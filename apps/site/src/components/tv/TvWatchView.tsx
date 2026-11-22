@@ -1,11 +1,34 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
 
 const AUTOPLAY_STORAGE_KEY = "shenron:tv:autoplay";
+
+function normalizeFilterText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+/** Filters playlist items by episode number or title (case- and accent-insensitive). */
+export function filterTvEpisodes(episodes: TvEpisodeItem[], query: string): TvEpisodeItem[] {
+  const normalized = normalizeFilterText(query);
+  if (!normalized) return episodes;
+  const numericToken = normalized.replace(/^(?:episode|ep\.?|#)\s*/i, "");
+  return episodes.filter((ep) => {
+    const numStr = String(ep.number);
+    if (numStr === normalized || (numericToken.length > 0 && numStr.includes(numericToken))) {
+      return true;
+    }
+    const haystack = normalizeFilterText(`episode ${numStr} #${numStr} ${ep.title}`);
+    return haystack.includes(normalized);
+  });
+}
 
 export interface TvEpisodeItem {
   id: number;
@@ -57,6 +80,7 @@ export function TvWatchView({
   const [copied, setCopied] = useState(false);
   const [autoplayEnabled, setAutoplayEnabled] = useState(true);
   const [autoplayCountdown, setAutoplayCountdown] = useState<number | null>(null);
+  const [episodeFilter, setEpisodeFilter] = useState("");
 
   useEffect(() => {
     try {
@@ -205,6 +229,8 @@ export function TvWatchView({
                   episodesList={episodesList}
                   autoplayEnabled={autoplayEnabled}
                   onToggleAutoplay={toggleAutoplay}
+                  filterQuery={episodeFilter}
+                  onFilterQueryChange={setEpisodeFilter}
                 />
               </aside>
             </div>
@@ -247,6 +273,8 @@ export function TvWatchView({
                 episodesList={episodesList}
                 autoplayEnabled={autoplayEnabled}
                 onToggleAutoplay={toggleAutoplay}
+                filterQuery={episodeFilter}
+                onFilterQueryChange={setEpisodeFilter}
               />
             </aside>
           </div>
@@ -384,6 +412,8 @@ interface EpisodePlaylistSectionProps {
   episodesList: TvEpisodeItem[];
   autoplayEnabled: boolean;
   onToggleAutoplay: () => void;
+  filterQuery: string;
+  onFilterQueryChange: (value: string) => void;
 }
 
 function EpisodePlaylistSection({
@@ -391,7 +421,17 @@ function EpisodePlaylistSection({
   episodesList,
   autoplayEnabled,
   onToggleAutoplay,
+  filterQuery,
+  onFilterQueryChange,
 }: EpisodePlaylistSectionProps) {
+  const filterInputId = useId();
+  const showFilter = episodesList.length > 5;
+  const filteredEpisodes = useMemo(
+    () => (showFilter ? filterTvEpisodes(episodesList, filterQuery) : episodesList),
+    [episodesList, filterQuery, showFilter],
+  );
+  const hasActiveFilter = showFilter && filterQuery.trim().length > 0;
+
   return (
     <section
       aria-label={`Liste des épisodes de ${seriesTitle}`}
@@ -401,7 +441,9 @@ function EpisodePlaylistSection({
         <div className="flex items-baseline gap-2 min-w-0">
           <h2 className="text-sm font-semibold text-[#F1F1F1] truncate">{seriesTitle}</h2>
           <span className="text-xs text-[#A1A1AA] tabular-nums shrink-0">
-            {episodesList.length}
+            {hasActiveFilter
+              ? `${filteredEpisodes.length} / ${episodesList.length}`
+              : episodesList.length}
           </span>
         </div>
 
@@ -428,11 +470,88 @@ function EpisodePlaylistSection({
         </button>
       </div>
 
+      {showFilter && (
+        <div className="px-3 py-2.5 border-b border-white/[0.08]">
+          <label htmlFor={filterInputId} className="sr-only">
+            Filtrer les épisodes par numéro ou titre
+          </label>
+          <div className="relative flex items-center">
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 h-4 w-4 text-[#A1A1AA]"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <input
+              id={filterInputId}
+              type="search"
+              value={filterQuery}
+              onChange={(event) => onFilterQueryChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && filterQuery) {
+                  event.stopPropagation();
+                  onFilterQueryChange("");
+                }
+              }}
+              placeholder="Filtrer par numéro ou titre…"
+              aria-label="Filtrer les épisodes par numéro ou titre"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full min-h-[40px] rounded-lg bg-[#0F0F0F] pl-9 pr-9 text-xs text-[#F1F1F1] placeholder:text-[#A1A1AA] ring-1 ring-white/[0.1] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] [&::-webkit-search-cancel-button]:hidden"
+            />
+            {filterQuery && (
+              <button
+                type="button"
+                onClick={() => onFilterQueryChange("")}
+                aria-label="Effacer le filtre"
+                className="absolute right-1 inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-[#A1A1AA] hover:text-[#F1F1F1] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+              >
+                <svg
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {episodesList.length === 0 ? (
         <p className="p-4 text-sm text-[#A1A1AA]">Aucun épisode disponible dans cette liste.</p>
+      ) : filteredEpisodes.length === 0 ? (
+        <div role="status" aria-live="polite" className="p-4 flex flex-col items-start gap-2.5">
+          <p className="text-sm text-[#A1A1AA]">
+            Aucun épisode ne correspond à « {filterQuery.trim()} ».
+          </p>
+          <button
+            type="button"
+            onClick={() => onFilterQueryChange("")}
+            className="min-h-[36px] rounded-full bg-white/[0.08] hover:bg-white/[0.14] px-3.5 text-xs font-medium text-[#F1F1F1] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+          >
+            Réinitialiser le filtre
+          </button>
+        </div>
       ) : (
         <div className="flex flex-col gap-0.5 p-2 max-h-[78vh] overflow-y-auto">
-          {episodesList.map((ep) => (
+          {filteredEpisodes.map((ep) => (
             <Link
               key={ep.id}
               href={ep.href}

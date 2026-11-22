@@ -39,7 +39,7 @@ export function Billboard({
   backdrop: string;
   /** Affiche portrait (chemin brut → assetUrl interne), affichée nette à droite. */
   poster?: string | null;
-  eyebrow: ReactNode;
+  eyebrow?: ReactNode;
   title: ReactNode;
   titleJa?: string | null;
   meta?: (ReactNode | null | undefined)[];
@@ -80,14 +80,16 @@ export function Billboard({
           {/* min-w-0 : sans ça, ce flex-1 ne descend pas sous la largeur de son
 					    contenu (min-width:auto) → titre/synopsis débordent sur mobile. */}
           <div className="reveal-up min-w-0 max-w-2xl flex-1">
-            <p className="mb-2 inline-flex items-center gap-3 font-display text-xs font-semibold text-dbz-orange">
-              <span aria-hidden className="h-px w-7 bg-dbz-orange/70" />
-              {eyebrow}
-            </p>
-            <h1 className="title-gold mb-2 hyphens-auto break-words font-saiyan text-2xl font-bold uppercase leading-tight sm:text-3xl md:text-4xl">
+            {eyebrow && (
+              <p className="mb-2 inline-flex items-center gap-3 font-display text-xs font-semibold text-dbz-orange">
+                <span aria-hidden className="h-px w-7 bg-dbz-orange/70" />
+                {eyebrow}
+              </p>
+            )}
+            <h1 className="mb-2 hyphens-auto break-words font-saiyan text-2xl font-bold uppercase leading-tight text-[#F1F1F1] sm:text-3xl md:text-4xl">
               {title}
             </h1>
-            {titleJa && <p className="mb-2 font-jp text-sm text-white/55">{titleJa}</p>}
+            {titleJa && <p className="mb-2 font-jp text-sm text-white/70">{titleJa}</p>}
 
             {(metaParts.length > 0 || hasVf || hasVostfr || hasVost) && (
               <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-display font-semibold uppercase tracking-wide text-white/70">

@@ -266,23 +266,23 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
           </div>
 
           <div className="relative flex-1 min-w-[180px]">
-            <Recherche className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50" />
+            <Recherche className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/70" />
             <input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               aria-label="Rechercher un titre dans la chronologie"
               placeholder="Rechercher un titre…"
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-dbz-bg/70 border border-dbz-border focus:border-dbz-orange outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange/60 text-[13px] text-white placeholder:text-white/50"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-dbz-bg/70 border border-dbz-border focus:border-dbz-orange outline-hidden focus-visible:ring-2 focus-visible:ring-dbz-orange/60 text-[13px] text-white placeholder:text-white/65"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-[12px] text-white/50">
+          <label className="flex items-center gap-2 text-[12px] text-white/70">
             Vue
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortMode)}
-              className="h-9 rounded-lg bg-dbz-bg/70 border border-dbz-border px-2 text-[13px] text-white outline-none focus:border-dbz-orange focus-visible:ring-2 focus-visible:ring-dbz-orange/60"
+              className="h-9 rounded-lg bg-dbz-bg/70 border border-dbz-border px-2 text-[13px] text-white outline-hidden focus:border-dbz-orange focus-visible:ring-2 focus-visible:ring-dbz-orange/60"
             >
               {SORTS.map((s) => (
                 <option key={s} value={s} className="bg-dbz-card">
@@ -325,10 +325,10 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
               <button
                 type="button"
                 onClick={() => setLimit((n) => n + CHUNK)}
-                className="dbz-button-ghost !text-xs"
+                className="dbz-button-ghost text-xs!"
               >
                 Afficher {Math.min(CHUNK, filtered.length - visible.length)} entrées de plus
-                <span className="ml-2 text-white/50">
+                <span className="ml-2 text-white/70">
                   {visible.length} / {filtered.length}
                 </span>
               </button>
@@ -337,7 +337,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
         </>
       )}
 
-      <p className="text-[11px] text-white/50 text-center pt-2">
+      <p className="text-[11px] text-white/70 text-center pt-2">
         Chronologie officielle Dragon Ball France — {items.length} entrées, ordre validé par
         l'équipe.
       </p>
@@ -452,7 +452,7 @@ function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
         {it.image ? (
           <div
             className={`relative h-14 overflow-hidden rounded ${
-              isMovie || isManga ? "w-10" : "w-[104px]"
+              isMovie || isManga ? "aspect-[2/3]" : "aspect-video"
             }`}
           >
             <Image
@@ -513,7 +513,7 @@ function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
             {it.title || "(sans titre)"}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-white/50">
+        <div className="flex items-center gap-2 text-[11px] text-white/70">
           {!grouped && (
             <span
               className="inline-flex items-center gap-1"
@@ -529,7 +529,7 @@ function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
           {it.hasVostfr && <span className="text-dbz-blue-light">VOSTFR</span>}
         </div>
         {it.note && (
-          <p className="mt-1 text-[11px] leading-snug text-white/55 italic border-l-2 border-dbz-yellow/40 pl-2">
+          <p className="mt-1 text-[11px] leading-snug text-white/75 italic border-l-2 border-dbz-yellow/40 pl-2">
             {it.note}
           </p>
         )}

@@ -13,20 +13,19 @@ Public wiki, news, and catalog pages read semantic `--color-dbz-*` / `.dbz-*` to
 | Shenron Nuit (default) | `#0a0a0a` | `#efe9d8` | `#e78220` / `#0a0a0a` | `#1e244d` | `#a39e90` | `#4ba8ff` | `#ff9593` | `#ff9c48` |
 | Shenron Jour | `#efe9d8` | `#131b08` | `#e78220` / `#0a0a0a` | `#1e244d` | `#5b584f` | `#4ba8ff` | `#a70025` | `#844500` |
 
-### 1.2 TV & Watch Surface (YouTube New Red + Crunchyroll Dark Cinema)
+### 1.2 TV & Watch Surface (YouTube Dark Cinema)
 
-The watch experience (`TvWatchView.tsx`, `TvPlayer.tsx`) uses a dedicated dark cinema palette so video frames remain the visual focal point:
+The watch experience (`TvWatchView.tsx`, `TvPlayer.tsx`) uses a dedicated YouTube Dark Cinema palette so video frames remain the sole focal point:
 
-| Role | Hex | Usage |
+| Role | Hex / Value | Usage |
 | --- | --- | --- |
-| Cinema Canvas | `#09090D` | Page backdrop, sticky header backdrop (`#09090D/90`) |
-| Cinema Surface | `#121218` | Synopsis card, playlist rail container, autoplay toast, player chrome |
-| Cinema Elevated | `#1A1A24` | Active/hover playlist rows, secondary action buttons, control pills |
-| Cinema Hairline | `#272733` | 1 px structural borders and dividers |
-| Cinema Ink Primary | `#F8FAFC` | Titles, active labels, timestamps |
-| Cinema Ink Muted | `#A1A1B3` | Secondary metadata, inactive labels (WCAG AA >= 4.5:1 on `#09090D` and `#121218`) |
-| YouTube New Red | `#FF0033` | Primary playback progress bar, active source pill, primary CTA, active episode badge |
-| YouTube New Red Gradient End | `#FF2791` | Scrubber progress gradient (`from-[#FF0033] to-[#FF2791]`), ambient cinema glow, active accents |
+| Cinema Canvas | `#0F0F0F` | Primary page backdrop and input wells inside dark surfaces |
+| Cinema Surface | `#181818` | Synopsis card, playlist rail container, source selector bar, autoplay toast, player chrome |
+| Cinema Elevated / Hover | `white/[0.08]` – `white/[0.14]` | Inactive/hover series chips, active playlist rows (`white/[0.11]`), secondary action buttons |
+| Cinema Hairline | `white/[0.08]` | 1 px structural borders and dividers |
+| Cinema Ink Primary | `#F1F1F1` | Titles, active labels, timestamps, active filter/source chip fill (`#0F0F0F` ink on `#F1F1F1`) |
+| Cinema Ink Muted | `#A1A1AA` | Secondary metadata, inactive labels, placeholders (WCAG AA >= 4.5:1 on `#0F0F0F` and `#181818`) |
+| YouTube New Red | `#FF0033` | Strictly reserved for playback progress, active « En cours » episode badge, autoplay active switch, and playback retry CTA — never for decorative headings, gradient text, or neutral chips |
 | Focus Ring | `#4BA8FF` | Keyboard `:focus-visible` outlines on all interactive controls |
 
 ## 2. Component Boundaries (`@base-ui/react` vs Public Kit)
@@ -51,6 +50,8 @@ The watch experience (`TvWatchView.tsx`, `TvPlayer.tsx`) uses a dedicated dark c
 - **Scale & measure**: 16 px body on web (`leading-relaxed` / 1.5), 65–75 characters per line on editorial text. No clipped fixed-height text containers.
 - **French typography**: « », ’, fine non-breaking spaces before `; ! ? :` (e.g., `Épisode 1 :`, `Diffusion :`, `Lien copié !`).
 - **i18n**: all user-facing strings go through `next-intl` catalogues (`fr`, `en`, `ja`).
+- **Zero gradient text**: headings render in solid, high-contrast ink (`#F1F1F1` on TV cinema surfaces, semantic ink tokens on public wiki pages) — never `bg-clip-text` gradient fills.
+- **Zero eyebrow kickers**: never stack uppercase tracked micro-labels above section or hero headings; let the primary heading and concise metadata establish hierarchy.
 - **Zero emoji**: SVG icons only (`aria-hidden="true"` on decorative icons).
 - **Zero buzzwords**: use direct, factual labels.
 

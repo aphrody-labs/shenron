@@ -16,7 +16,7 @@ export function WikiEditorialHero({
   imageAlt,
   category,
 }: {
-  eyebrow: ReactNode;
+  eyebrow?: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
   image?: string;
@@ -29,14 +29,16 @@ export function WikiEditorialHero({
     <header className={styles.hero} data-wiki-topic={topic}>
       <div className={styles.heroInner}>
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>
-            {measuredSubject ? (
-              <WikiMeasuredArtwork subject={measuredSubject} />
-            ) : (
-              <Orbit aria-hidden="true" size={18} strokeWidth={1.5} />
-            )}
-            {eyebrow}
-          </p>
+          {eyebrow && (
+            <p className={styles.eyebrow}>
+              {measuredSubject ? (
+                <WikiMeasuredArtwork subject={measuredSubject} />
+              ) : (
+                <Orbit aria-hidden="true" size={18} strokeWidth={1.5} />
+              )}
+              {eyebrow}
+            </p>
+          )}
           <h1 className={styles.heroTitle}>{title}</h1>
           {lead && <div className={styles.heroLead}>{lead}</div>}
         </div>

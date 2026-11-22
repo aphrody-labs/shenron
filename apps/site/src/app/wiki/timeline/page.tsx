@@ -87,7 +87,6 @@ export default async function ChronologiePage() {
       <JsonLd data={jsonLd} />
       <Billboard
         backdrop={await pageHero("chronologie")}
-        eyebrow={<WikiResearchText name="timelineEyebrow" />}
         title={<WikiResearchText name="timelineTitle" />}
         meta={[
           null,
@@ -141,14 +140,14 @@ function ChronologieUnavailable() {
       <h1 className="font-display text-3xl font-bold text-white">
         <WikiResearchText name="timelineTitle" />
       </h1>
-      <p className="mt-4 text-white/60">
+      <p className="mt-4 text-white/75">
         <WikiResearchText name="timelineUnavailable" />
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/wiki/episodes" className="dbz-button !text-xs">
+        <Link href="/wiki/episodes" className="dbz-button text-xs!">
           <T k="wikiExplorer.categories.episodes" />
         </Link>
-        <Link href="/wiki/movies" className="dbz-button-ghost !text-xs">
+        <Link href="/wiki/movies" className="dbz-button-ghost text-xs!">
           <T k="wikiExplorer.categories.movies" />
         </Link>
       </div>

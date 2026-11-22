@@ -51,7 +51,7 @@ export function WikiMediaSpotlight({
   subtitle?: string | null;
   description?: string | null;
   artwork?: string | null;
-  eyebrow: ReactNode;
+  eyebrow?: ReactNode;
   meta?: readonly { key: string; label: ReactNode }[];
   primary: { href: string; label: ReactNode; hardNav?: boolean };
   secondary?: { href: string; label: ReactNode };
@@ -75,7 +75,7 @@ export function WikiMediaSpotlight({
         </div>
       )}
       <div className={styles.spotlightContent}>
-        <p className={styles.eyebrow}>{eyebrow}</p>
+        {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
         <h2 id="featured-media-title" className={styles.title}>
           {title}
         </h2>

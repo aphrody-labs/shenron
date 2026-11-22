@@ -40,7 +40,7 @@ export function WikiIndexPage({
   width = "default",
   children,
 }: {
-  eyebrow: ReactNode;
+  eyebrow?: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
   /** Hero image: omit for the typographic hero. */

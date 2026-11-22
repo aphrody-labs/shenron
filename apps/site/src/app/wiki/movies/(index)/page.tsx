@@ -132,7 +132,6 @@ export default async function FilmsPage() {
   return (
     <WikiIndexPage
       category="movies"
-      eyebrow={<T k="wiki.films.eyebrow" />}
       title={<WikiMediaText name="moviesTitle" />}
       lead={<WikiMediaText name="moviesLead" />}
       image={await pageHero("films")}
@@ -167,7 +166,6 @@ export default async function FilmsPage() {
         ]}
       />
       <WikiMediaSpotlight
-        eyebrow={<WikiMediaText name="featuredMovie" />}
         title={featured.title}
         subtitle={featured.title_ja}
         artwork={featured.poster}
@@ -229,14 +227,14 @@ export default async function FilmsPage() {
 
       <Link
         href="/wiki/timeline"
-        className="group mt-4 flex items-center gap-4 rounded-xl border border-dbz-orange/25 bg-gradient-to-r from-dbz-orange/[0.08] to-transparent px-5 py-4 transition-colors hover:border-dbz-orange/60"
+        className="group mt-4 flex items-center gap-4 rounded-xl border border-dbz-orange/25 bg-gradient-to-r from-dbz-orange/[0.08] to-transparent px-5 py-4 transition-colors hover:border-dbz-orange/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-dbz-orange"
       >
         <Milestone aria-hidden="true" size={28} className="shrink-0 text-dbz-orange" />
         <span className="flex-1">
           <span className="block font-display font-bold text-white transition-colors group-hover:text-dbz-orange">
             <WikiMediaText name="chronologyTitle" />
           </span>
-          <span className="block text-[13px] text-white/50">
+          <span className="block text-[13px] text-white/70">
             <WikiMediaText name="chronologyLead" />
           </span>
         </span>

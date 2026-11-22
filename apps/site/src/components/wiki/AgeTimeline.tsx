@@ -87,13 +87,13 @@ export function AgeTimeline({ events }: { events: TimelineEvent[] }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("wikiTimeline.placeholder")}
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/40 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/60 focus:border-dbz-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-dbz-orange"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="absolute right-3 top-2.5 text-xs text-white/50 hover:text-white"
+              className="absolute right-3 top-2.5 text-xs text-white/70 hover:text-white"
             >
               {t("wikiTimeline.clear")}
             </button>
@@ -105,11 +105,12 @@ export function AgeTimeline({ events }: { events: TimelineEvent[] }) {
             <button
               key={k}
               type="button"
+              aria-pressed={selectedEra === k}
               onClick={() => setSelectedEra(k)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
                 selectedEra === k
-                  ? "bg-orange-600 text-white shadow-md shadow-orange-950/40"
-                  : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
+                  ? "bg-dbz-orange text-black"
+                  : "bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
               }`}
             >
               {k === "ALL" ? t("wikiTimeline.allEras") : k}
@@ -141,7 +142,7 @@ export function AgeTimeline({ events }: { events: TimelineEvent[] }) {
                 </div>
 
                 {ev.source_ref && (
-                  <span className="text-[11px] text-white/40 italic">{ev.source_ref}</span>
+                  <span className="text-[11px] text-white/65 italic">{ev.source_ref}</span>
                 )}
               </div>
 
@@ -149,14 +150,14 @@ export function AgeTimeline({ events }: { events: TimelineEvent[] }) {
                 {ev.title}
               </h4>
               {ev.title_ja && (
-                <p className="text-xs font-mono text-white/40 mt-0.5 mb-2">{ev.title_ja}</p>
+                <p className="text-xs font-mono text-white/65 mt-0.5 mb-2">{ev.title_ja}</p>
               )}
 
-              <p className="text-sm leading-relaxed text-white/80 mt-2">{ev.description}</p>
+              <p className="text-sm leading-relaxed text-white/85 mt-2">{ev.description}</p>
 
               {ev.characters_involved && ev.characters_involved.length > 0 && (
                 <div className="mt-3 pt-3 border-t border-white/5 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] text-white/40 mr-1">
+                  <span className="text-[11px] text-white/65 mr-1">
                     {t("wikiTimeline.characters")} :
                   </span>
                   {ev.characters_involved.map((ch) => (

@@ -37,10 +37,7 @@ export function ChronologyAtlas({
           className="pointer-events-none absolute inset-0 speed-lines opacity-[0.035]"
         />
         <div className="relative">
-          <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-dbz-orange">
-            <T k="wikiChronology.kicker" />
-          </p>
-          <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <h2
                 id="chronology-atlas-title"
@@ -48,7 +45,7 @@ export function ChronologyAtlas({
               >
                 <T k="wikiChronology.title" />
               </h2>
-              <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-white/65">
+              <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-white/75">
                 <T k="wikiChronology.lead" />
               </p>
             </div>
@@ -97,17 +94,12 @@ export function ChronologyAtlas({
       <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-labelledby="chronology-sagas-title">
           <div className="mb-4 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/45">
-                <T k="wikiChronology.narrativePath" />
-              </p>
-              <h2
-                id="chronology-sagas-title"
-                className="mt-1 font-display text-2xl font-bold text-white"
-              >
-                <T k="wikiChronology.sagasTitle" />
-              </h2>
-            </div>
+            <h2
+              id="chronology-sagas-title"
+              className="font-display text-2xl font-bold text-white"
+            >
+              <T k="wikiChronology.sagasTitle" />
+            </h2>
             <GatedLink
               href="/wiki/sagas"
               className="text-sm font-bold text-dbz-orange hover:text-white"
@@ -143,13 +135,13 @@ export function ChronologyAtlas({
                       <p className="text-xs font-bold uppercase tracking-[0.14em] text-dbz-orange">
                         {saga.series || "Dragon Ball"}
                       </p>
-                      <span className="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-xs text-white/60">
+                      <span className="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-xs text-white/75">
                         {sagaArcs.length} arc{sagaArcs.length > 1 ? "s" : ""}
                       </span>
                     </div>
                     <h3 className="mt-3 font-display text-xl font-bold text-white">{saga.name}</h3>
                     {saga.description && (
-                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-white/65">
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-white/75">
                         {markdownToPlainText(saga.description)}
                       </p>
                     )}
@@ -181,16 +173,13 @@ export function ChronologyAtlas({
           className="rounded-2xl border border-white/10 bg-dbz-card p-5 sm:p-6"
           aria-labelledby="chronology-sources-title"
         >
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-dbz-yellow">
-            <T k="wikiChronology.documentation" />
-          </p>
           <h2
             id="chronology-sources-title"
-            className="mt-1 font-display text-2xl font-bold text-white"
+            className="font-display text-2xl font-bold text-white"
           >
             <T k="wikiChronology.referenceBooks" />
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-white/60">
+          <p className="mt-2 text-sm leading-relaxed text-white/75">
             Databooks et guides qui accompagnent les dates, les personnages et la continuité.
           </p>
           <div className="mt-5 space-y-3">
@@ -205,13 +194,13 @@ export function ChronologyAtlas({
                     src={assetUrl(book.cover)}
                     alt=""
                     width={40}
-                    height={56}
+                    height={60}
                     loading="lazy"
                     decoding="async"
-                    className="h-14 w-10 rounded-md object-cover"
+                    className="aspect-[2/3] w-10 shrink-0 rounded-md object-cover"
                   />
                 ) : (
-                  <span className="grid h-14 w-10 place-items-center rounded-md bg-dbz-yellow/10 text-dbz-yellow">
+                  <span className="grid aspect-[2/3] w-10 shrink-0 place-items-center rounded-md bg-dbz-yellow/10 text-dbz-yellow">
                     <Livre className="h-4 w-4" />
                   </span>
                 )}
@@ -219,7 +208,7 @@ export function ChronologyAtlas({
                   <span className="line-clamp-2 block text-sm font-semibold text-white group-hover:text-dbz-yellow">
                     {book.title}
                   </span>
-                  <span className="mt-1 block text-xs text-white/45">
+                  <span className="mt-1 block text-xs text-white/70">
                     {book.category ?? book.kind}
                   </span>
                 </span>
@@ -271,7 +260,7 @@ function Metric({
       <span className="mt-3 block font-saiyan text-3xl text-white">
         {value.toLocaleString("fr-FR")}
       </span>
-      {suffix && <span className="mt-1 block text-xs text-white/50">{suffix}</span>}
+      {suffix && <span className="mt-1 block text-xs text-white/70">{suffix}</span>}
     </GatedLink>
   );
 }

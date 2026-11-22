@@ -62,7 +62,6 @@ export function StreamingHero({
       )}
       <div className={styles.scrim} />
       <div className={styles.copy}>
-        <p className={styles.eyebrow}>{t("featured")}</p>
         <div className={styles.feature}>
           <Heading id="streaming-title" className={styles.title}>
             {episode.series === "DBS_BEERUS" ? (

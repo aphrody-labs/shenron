@@ -52,7 +52,6 @@ export default async function StreamingCatalogue() {
     <WikiIndexPage
       width="wide"
       category="episodes"
-      eyebrow={<WikiMediaText name="episodesEyebrow" />}
       title={<WikiMediaText name="episodesTitle" />}
       lead={<WikiMediaText name="episodesLead" />}
       crumbs={[{ label: "Episodes", display: <T k="wiki.episodes.title" /> }]}

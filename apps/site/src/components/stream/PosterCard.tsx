@@ -46,7 +46,7 @@ export function PosterCard({
   return (
     <Link
       href={href}
-      className="group/card relative block w-[142px] shrink-0 snap-start rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg sm:w-[160px]"
+      className="group/card relative block w-[142px] shrink-0 snap-start rounded-lg outline-hidden focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg sm:w-[160px]"
     >
       <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-dbz-card shadow-lg ring-1 ring-white/[0.06] transition-all duration-300 will-change-transform group-hover/card:z-10 group-hover/card:scale-[1.05] group-hover/card:shadow-dbz-orange/20 group-hover/card:ring-dbz-orange/60 group-focus-visible/card:scale-[1.05] group-focus-visible/card:ring-dbz-orange/60">
         {poster ? (
@@ -113,7 +113,7 @@ export function PosterCard({
           {title}
         </p>
         {/* Deux lignes : « Aucune source » ne doit pas être tronqué en « Aucune sou… ». */}
-        <p className="line-clamp-2 text-[11px] leading-snug text-white/55">
+        <p className="line-clamp-2 text-[11px] leading-snug text-white/70">
           {[
             year,
             meta,
