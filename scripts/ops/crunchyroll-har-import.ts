@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: Apache-2.0
 import { resolve, join } from "node:path";
-import { convertHar } from "../../packages/crunchyroll/src/har-import";
-import { parseCrunchyrollHtml } from "../../packages/crunchyroll/src/html-import";
-import { inventoryEpisodeDirectory } from "../../packages/crunchyroll/src/source-directory";
+import { convertHar } from "../../packages/media/src/crunchyroll/har-import";
+import { parseCrunchyrollHtml } from "../../packages/media/src/crunchyroll/html-import";
+import { inventoryEpisodeDirectory } from "../../packages/media/src/crunchyroll/source-directory";
 import { normalizeCrunchyrollCookies, writeProtectedJson } from "./crunchyroll-cookies";
 
 export async function importCrunchyrollArchive(

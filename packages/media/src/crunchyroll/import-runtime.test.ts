@@ -5,8 +5,8 @@ import { join, resolve } from "node:path";
 
 const roots: string[] = [];
 const childCode = `
-  import { configureImportedRuntime } from "./packages/crunchyroll/src/import-runtime";
-  import { CrunchyrollClient } from "./packages/crunchyroll/src/client";
+  import { configureImportedRuntime } from "./packages/media/src/crunchyroll/import-runtime";
+  import { CrunchyrollClient } from "./packages/media/src/crunchyroll/client";
   for (const key of ["CRUNCHYROLL_COOKIES_FILE", "CRUNCHYROLL_TOKEN_FILE", "CRUNCHYROLL_BACKEND_ARCHIVE", "CRUNCHYROLL_IMPORT_FILE", "CRUNCHYROLL_BROWSER_PROFILE", "BUN_VIDEO_CRUNCHYROLL_ACCESS_TOKEN", "CRUNCHYROLL_BEARER_TOKEN", "BUN_VIDEO_CRUNCHYROLL_ACCOUNT_ID"]) delete process.env[key];
   try {
     await configureImportedRuntime(Bun.argv[1]);
@@ -31,7 +31,7 @@ const childCode = `
 async function fixture() {
   const home = resolve(
     import.meta.dir,
-    "../../../var/reports/crunchyroll-runtime-tests",
+    "../../../../var/reports/crunchyroll-runtime-tests",
     crypto.randomUUID(),
   );
   roots.push(home);
@@ -58,7 +58,7 @@ async function fixture() {
 
 async function execute(home: string) {
   const child = Bun.spawn([process.execPath, "-e", childCode, home], {
-    cwd: resolve(import.meta.dir, "../../.."),
+    cwd: resolve(import.meta.dir, "../../../.."),
     stdout: "pipe",
     stderr: "pipe",
   });

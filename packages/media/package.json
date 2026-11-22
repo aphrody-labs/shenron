@@ -26,7 +26,17 @@
     "./video-download": "./src/video-download.ts",
     "./r2-sync": "./src/r2-sync.ts",
     "./hyperframes-stream": "./src/hyperframes-stream.ts",
-    "./remotion-engine": "./src/remotion-engine.ts"
+    "./remotion-engine": "./src/remotion-engine.ts",
+    "./crunchyroll": "./src/crunchyroll/index.ts",
+    "./crunchyroll/types": "./src/crunchyroll/types.ts",
+    "./crunchyroll/har-import": "./src/crunchyroll/har-import.ts",
+    "./crunchyroll/html-import": "./src/crunchyroll/html-import.ts",
+    "./crunchyroll/source-directory": "./src/crunchyroll/source-directory.ts",
+    "./crunchyroll/import-runtime": "./src/crunchyroll/import-runtime.ts"
+  },
+  "bin": {
+    "crunchyroll-cli": "./src/crunchyroll/cli.ts",
+    "crunchyroll-mcp": "./src/crunchyroll/mcp.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -41,6 +51,7 @@
     "@aphrody/shenron-hyperframes": "workspace:*",
     "@aphrody/shenron-kit": "workspace:*",
     "@aphrody/shenron-remotion": "workspace:*",
+    "@modelcontextprotocol/sdk": "catalog:",
     "mediabunny": "catalog:"
   },
   "devDependencies": {
@@ -62,7 +73,13 @@
       "./video-download": "pure",
       "./r2-sync": "pure",
       "./hyperframes-stream": "pure",
-      "./remotion-engine": "pure"
+      "./remotion-engine": "pure",
+      "./crunchyroll": "bun",
+      "./crunchyroll/types": "pure",
+      "./crunchyroll/har-import": "pure",
+      "./crunchyroll/html-import": "pure",
+      "./crunchyroll/source-directory": "bun",
+      "./crunchyroll/import-runtime": "bun"
     }
   }
 }

@@ -59,7 +59,7 @@ test("complete conversion is readable by the backend CLI without printing secret
       const proc = Bun.spawn(
         [
           process.execPath,
-          "packages/crunchyroll/src/cli.ts",
+          "packages/media/src/crunchyroll/cli.ts",
           command,
           "--import-home",
           join(root, "home"),

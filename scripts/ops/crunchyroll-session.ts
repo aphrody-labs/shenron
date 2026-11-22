@@ -11,7 +11,7 @@
  * Nothing is printed except non-secret status; a Cloudflare challenge page is reported, never bypassed.
  */
 import { dirname, join, resolve } from "node:path";
-import { configureImportedRuntime } from "../../packages/crunchyroll/src/import-runtime";
+import { configureImportedRuntime } from "../../packages/media/src/crunchyroll/import-runtime";
 import {
   normalizeCrunchyrollCookies,
   protectPrivateDirectory,

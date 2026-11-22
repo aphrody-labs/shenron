@@ -24,7 +24,7 @@ const html = `<html lang="fr"><head><link rel="canonical" href="${watchUrl}"><sc
 async function runResolution(params: Record<string, unknown>, tampered = false) {
   const directory = resolve(
     import.meta.dir,
-    "../../../var/reports/crunchyroll-service-tests",
+    "../../../../var/reports/crunchyroll-service-tests",
     crypto.randomUUID(),
   );
   paths.push(directory);
@@ -43,14 +43,14 @@ async function runResolution(params: Record<string, unknown>, tampered = false) 
       process.execPath,
       "-e",
       `
-    import { CrunchyrollService } from "./packages/crunchyroll/src/service";
+    import { CrunchyrollService } from "./packages/media/src/crunchyroll/service";
     try { console.log(JSON.stringify({ url: await new CrunchyrollService().resolveWatchUrl(JSON.parse(Bun.argv[1])) })); }
     catch(error) { console.log(JSON.stringify({ error: error instanceof Error ? error.message : "failed" })); }
   `,
       JSON.stringify(params),
     ],
     {
-      cwd: resolve(import.meta.dir, "../../.."),
+      cwd: resolve(import.meta.dir, "../../../.."),
       env: { ...process.env, CRUNCHYROLL_BACKEND_ARCHIVE: backend },
       stdout: "pipe",
       stderr: "pipe",
