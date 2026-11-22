@@ -6,7 +6,7 @@ import {
   createVideoPlayback,
   type VideoPlayback,
   type VideoPlaybackState,
-} from "@aphrody/shenron-video/playback";
+} from "@aphrody/shenron-media/video/playback";
 
 const initialState = (source: string): VideoPlaybackState => ({
   source,

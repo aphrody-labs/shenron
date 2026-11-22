@@ -3,7 +3,8 @@
   "compilerOptions": {
     // Bun types fetch (Response, Headers) through lib.dom under the isolated linker, as in
     // packages/pipeline; no browser global is used.
-    "lib": ["ESNext", "DOM"]
+    "lib": ["ESNext", "DOM"],
+    "jsx": "react-jsx"
   },
-  "include": ["src/**/*.ts", "test/**/*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts"]
 }

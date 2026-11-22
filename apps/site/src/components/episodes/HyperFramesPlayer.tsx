@@ -8,7 +8,7 @@ import {
   formatTimecodeSMPTE,
   generateWaveformPeaks,
   type WaveformPoint,
-} from "@aphrody/shenron-remotion";
+} from "@aphrody/shenron-media/remotion";
 import {
   Play,
   Pause,

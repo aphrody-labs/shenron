@@ -37,9 +37,7 @@
     "typecheck": "bun check --project tsconfig.json",
     "sync:wasm": "bun scripts/sync-wasm.ts"
   },
-  "dependencies": {
-    "@aphrody/shenron-compression": "workspace:*"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@aphrody/shenron-config": "workspace:*",
     "@types/bun": "catalog:"

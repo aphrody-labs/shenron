@@ -32,11 +32,29 @@
     "./crunchyroll/har-import": "./src/crunchyroll/har-import.ts",
     "./crunchyroll/html-import": "./src/crunchyroll/html-import.ts",
     "./crunchyroll/source-directory": "./src/crunchyroll/source-directory.ts",
-    "./crunchyroll/import-runtime": "./src/crunchyroll/import-runtime.ts"
+    "./crunchyroll/import-runtime": "./src/crunchyroll/import-runtime.ts",
+    "./compression": "./src/compression/index.ts",
+    "./compression/engine": "./src/compression/engine.ts",
+    "./compression/texture": "./src/compression/texture-converter.ts",
+    "./compression/mesh": "./src/compression/mesh-optimizer.ts",
+    "./compression/pak": "./src/compression/pak-extractor.ts",
+    "./hyperframes": "./src/hyperframes/index.ts",
+    "./hyperframes/stream": "./src/hyperframes/stream.ts",
+    "./hyperframes/decoder": "./src/hyperframes/decoder.ts",
+    "./hyperframes/dragonball": "./src/hyperframes/dragonball.ts",
+    "./remotion": "./src/remotion/index.tsx",
+    "./remotion/timeline": "./src/remotion/timeline.ts",
+    "./remotion/waveform": "./src/remotion/waveform.ts",
+    "./remotion/subtitles": "./src/remotion/subtitles.ts",
+    "./video/hls": "./src/video/hls.ts",
+    "./video/playback": "./src/video/playback.ts",
+    "./video/crunchyroll": "./src/video/crunchyroll.ts",
+    "./video/crunchyroll/api": "./src/video/crunchyroll-api.ts"
   },
   "bin": {
     "crunchyroll-cli": "./src/crunchyroll/cli.ts",
-    "crunchyroll-mcp": "./src/crunchyroll/mcp.ts"
+    "crunchyroll-mcp": "./src/crunchyroll/mcp.ts",
+    "compression-cli": "./src/compression/cli.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -48,14 +66,15 @@
     "lint": "bun lint -c ../../.oxlintrc.json src"
   },
   "dependencies": {
-    "@aphrody/shenron-hyperframes": "workspace:*",
     "@aphrody/shenron-kit": "workspace:*",
-    "@aphrody/shenron-remotion": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
+    "hls.js": "1.7.4",
     "mediabunny": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "catalog:"
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:"
   },
   "engines": {
     "bun": ">=1.4.3"
@@ -79,7 +98,24 @@
       "./crunchyroll/har-import": "pure",
       "./crunchyroll/html-import": "pure",
       "./crunchyroll/source-directory": "bun",
-      "./crunchyroll/import-runtime": "bun"
+      "./crunchyroll/import-runtime": "bun",
+      "./compression": "bun",
+      "./compression/engine": "bun",
+      "./compression/texture": "bun",
+      "./compression/mesh": "bun",
+      "./compression/pak": "bun",
+      "./hyperframes": "pure",
+      "./hyperframes/stream": "pure",
+      "./hyperframes/decoder": "pure",
+      "./hyperframes/dragonball": "pure",
+      "./remotion": "react",
+      "./remotion/timeline": "pure",
+      "./remotion/waveform": "pure",
+      "./remotion/subtitles": "pure",
+      "./video/hls": "react",
+      "./video/playback": "react",
+      "./video/crunchyroll": "server",
+      "./video/crunchyroll/api": "server"
     }
   }
 }

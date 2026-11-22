@@ -7,9 +7,9 @@
  * subtitle synchronization for in-browser video players.
  */
 
-export * from "@aphrody/shenron-remotion/timeline";
-export * from "@aphrody/shenron-remotion/waveform";
-export * from "@aphrody/shenron-remotion/subtitles";
+export * from "./remotion/timeline.ts";
+export * from "./remotion/waveform.ts";
+export * from "./remotion/subtitles.ts";
 
 export interface RemotionCompositionProps {
   id: string;

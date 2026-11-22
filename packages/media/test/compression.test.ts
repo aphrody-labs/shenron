@@ -10,7 +10,7 @@ import {
   MeshOptimizer,
   PakExtractor,
   UE4_PAK_MAGIC,
-} from "../src/index";
+} from "../src/compression/index";
 
 describe("@aphrody/shenron-compression engine", () => {
   it("compresses and decompresses with GZIP round-trip", () => {

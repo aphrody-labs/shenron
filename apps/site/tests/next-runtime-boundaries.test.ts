@@ -11,7 +11,7 @@ test("Next keeps native modules outside the server bundle and checks types", asy
 
 test("the browser HLS adapter compiles without native runtime dependencies", async () => {
   const result = await Bun.build({
-    entrypoints: [Bun.resolveSync("@aphrody/shenron-video/hls", import.meta.dir)],
+    entrypoints: [Bun.resolveSync("@aphrody/shenron-media/video/hls", import.meta.dir)],
     target: "browser",
   });
   expect(result.success).toBe(true);

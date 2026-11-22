@@ -6,16 +6,13 @@
       "name": "shenron",
       "devDependencies": {
         "@aphrody/shenron-api": "workspace:*",
-        "@aphrody/shenron-compression": "workspace:*",
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-db": "workspace:*",
-        "@aphrody/shenron-hyperframes": "workspace:*",
         "@aphrody/shenron-kit": "workspace:*",
+        "@aphrody/shenron-media": "workspace:*",
         "@aphrody/shenron-next-host": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
-        "@aphrody/shenron-remotion": "workspace:*",
         "@aphrody/shenron-ui": "workspace:*",
-        "@aphrody/shenron-video": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@types/react": "catalog:",
@@ -119,9 +116,7 @@
         "@aphrody/shenron-native": "workspace:*",
         "@aphrody/shenron-next-host": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
-        "@aphrody/shenron-remotion": "workspace:*",
         "@aphrody/shenron-ui": "workspace:*",
-        "@aphrody/shenron-video": "workspace:*",
         "@codemirror/lang-markdown": "catalog:",
         "@codemirror/language-data": "catalog:",
         "@codemirror/state": "catalog:",
@@ -254,16 +249,6 @@
         "react",
       ],
     },
-    "packages/compression": {
-      "name": "@aphrody/shenron-compression",
-      "version": "1.4.7",
-      "bin": {
-        "compression-cli": "./src/cli.ts",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-      },
-    },
     "packages/config": {
       "name": "@aphrody/shenron-config",
       "version": "1.4.7",
@@ -272,21 +257,6 @@
       },
       "devDependencies": {
         "@aphrody/shenron-kit": "workspace:*",
-      },
-    },
-    "packages/crunchyroll": {
-      "name": "@aphrody/shenron-crunchyroll",
-      "version": "1.0.0",
-      "bin": {
-        "crunchyroll-cli": "./src/cli.ts",
-        "crunchyroll-mcp": "./src/mcp.ts",
-      },
-      "dependencies": {
-        "@aphrody/shenron-media": "workspace:*",
-        "@modelcontextprotocol/sdk": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
       },
     },
     "packages/db": {
@@ -336,18 +306,8 @@
     "packages/engine": {
       "name": "@aphrody/shenron-engine",
       "version": "1.4.7",
-      "dependencies": {
-        "@aphrody/shenron-compression": "workspace:*",
-      },
       "devDependencies": {
         "@aphrody/shenron-config": "workspace:*",
-        "@types/bun": "catalog:",
-      },
-    },
-    "packages/hyperframes": {
-      "name": "@aphrody/shenron-hyperframes",
-      "version": "1.4.7",
-      "devDependencies": {
         "@types/bun": "catalog:",
       },
     },
@@ -386,40 +346,11 @@
         "@types/bun": "catalog:",
       },
     },
-    "packages/m3-ai": {
-      "name": "@aphrody/shenron-m3-ai",
-      "version": "1.0.0",
-      "dependencies": {
-        "@aphrody/shenron-m3-motion": "workspace:*",
-        "@aphrody/shenron-m3-primitives": "workspace:*",
-        "clsx": "catalog:",
-        "motion": "catalog:",
-        "react-markdown": "catalog:",
-        "rehype-raw": "catalog:",
-        "remark-gfm": "catalog:",
-      },
-      "peerDependencies": {
-        "react": ">=18.0.0",
-        "react-dom": ">=18.0.0",
-        "tailwindcss": ">=4.1.0",
-      },
-    },
-    "packages/m3-motion": {
-      "name": "@aphrody/shenron-m3-motion",
-      "version": "1.0.0",
-      "dependencies": {
-        "motion": "catalog:",
-      },
-      "peerDependencies": {
-        "motion": ">=12.0.0",
-        "react": ">=18.0.0",
-      },
-    },
     "packages/m3-primitives": {
       "name": "@aphrody/shenron-m3-primitives",
       "version": "1.0.0",
       "dependencies": {
-        "@aphrody/shenron-m3-motion": "workspace:*",
+        "@aphrody/shenron-ui": "workspace:*",
         "@base-ui/react": "catalog:",
         "class-variance-authority": "catalog:",
         "clsx": "catalog:",
@@ -449,37 +380,24 @@
         "tailwindcss": ">=4.1.0",
       },
     },
-    "packages/m3-theme": {
-      "name": "@aphrody/shenron-m3-theme",
-      "version": "1.0.0",
-      "dependencies": {
-        "@aphrody/shenron-m3-tokens": "workspace:*",
-      },
-      "peerDependencies": {
-        "react": ">=18.0.0",
-      },
-    },
-    "packages/m3-tokens": {
-      "name": "@aphrody/shenron-m3-tokens",
-      "version": "1.0.0",
-      "dependencies": {
-        "@material/material-color-utilities": "^0.4.0",
-      },
-      "devDependencies": {
-        "@aphrody/shenron-config": "workspace:*",
-      },
-    },
     "packages/media": {
       "name": "@aphrody/shenron-media",
       "version": "1.4.7",
+      "bin": {
+        "crunchyroll-cli": "./src/crunchyroll/cli.ts",
+        "crunchyroll-mcp": "./src/crunchyroll/mcp.ts",
+        "compression-cli": "./src/compression/cli.ts",
+      },
       "dependencies": {
-        "@aphrody/shenron-hyperframes": "workspace:*",
         "@aphrody/shenron-kit": "workspace:*",
-        "@aphrody/shenron-remotion": "workspace:*",
+        "@modelcontextprotocol/sdk": "catalog:",
+        "hls.js": "1.7.4",
         "mediabunny": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "@types/react": "catalog:",
+        "react": "catalog:",
       },
     },
     "packages/native": {
@@ -525,14 +443,6 @@
         "zod": "catalog:",
       },
     },
-    "packages/remotion": {
-      "name": "@aphrody/shenron-remotion",
-      "version": "1.4.7",
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/react": "catalog:",
-      },
-    },
     "packages/stores": {
       "name": "@aphrody/shenron-stores",
       "version": "1.4.7",
@@ -553,13 +463,11 @@
       "dependencies": {
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-koharu": "workspace:*",
-        "@aphrody/shenron-m3-ai": "workspace:*",
         "@aphrody/shenron-m3-primitives": "workspace:*",
         "@aphrody/shenron-m3-reader": "workspace:*",
-        "@aphrody/shenron-m3-theme": "workspace:*",
-        "@aphrody/shenron-m3-tokens": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
         "@base-ui/react": "catalog:",
+        "@material/material-color-utilities": "^0.4.0",
         "@tanstack/react-query": "catalog:",
         "@tanstack/react-virtual": "catalog:",
         "@tauri-apps/api": "catalog:",
@@ -571,11 +479,13 @@
         "i18next-browser-languagedetector": "catalog:",
         "i18next-localstorage-backend": "catalog:",
         "lucide-react": "catalog:",
+        "motion": "catalog:",
         "next-themes": "catalog:",
         "react-colorful": "catalog:",
         "react-i18next": "catalog:",
         "react-markdown": "catalog:",
         "react-resizable-panels": "catalog:",
+        "rehype-raw": "catalog:",
         "remark-gfm": "catalog:",
         "swiper": "catalog:",
         "tailwind-merge": "catalog:",
@@ -601,16 +511,6 @@
       "peerDependencies": {
         "react": "catalog:",
         "react-dom": "catalog:",
-      },
-    },
-    "packages/video": {
-      "name": "@aphrody/shenron-video",
-      "version": "1.0.0",
-      "dependencies": {
-        "hls.js": "1.7.4",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
       },
     },
     "scripts/parity": {
@@ -785,11 +685,7 @@
 
     "@aphrody/shenron-bot": ["@aphrody/shenron-bot@workspace:apps/bot"],
 
-    "@aphrody/shenron-compression": ["@aphrody/shenron-compression@workspace:packages/compression"],
-
     "@aphrody/shenron-config": ["@aphrody/shenron-config@workspace:packages/config"],
-
-    "@aphrody/shenron-crunchyroll": ["@aphrody/shenron-crunchyroll@workspace:packages/crunchyroll"],
 
     "@aphrody/shenron-db": ["@aphrody/shenron-db@workspace:packages/db"],
 
@@ -801,8 +697,6 @@
 
     "@aphrody/shenron-engine": ["@aphrody/shenron-engine@workspace:packages/engine"],
 
-    "@aphrody/shenron-hyperframes": ["@aphrody/shenron-hyperframes@workspace:packages/hyperframes"],
-
     "@aphrody/shenron-images": ["@aphrody/shenron-images@workspace:packages/images"],
 
     "@aphrody/shenron-kit": ["@aphrody/shenron-kit@workspace:packages/kit"],
@@ -811,17 +705,9 @@
 
     "@aphrody/shenron-lexicon": ["@aphrody/shenron-lexicon@workspace:packages/lexicon"],
 
-    "@aphrody/shenron-m3-ai": ["@aphrody/shenron-m3-ai@workspace:packages/m3-ai"],
-
-    "@aphrody/shenron-m3-motion": ["@aphrody/shenron-m3-motion@workspace:packages/m3-motion"],
-
     "@aphrody/shenron-m3-primitives": ["@aphrody/shenron-m3-primitives@workspace:packages/m3-primitives"],
 
     "@aphrody/shenron-m3-reader": ["@aphrody/shenron-m3-reader@workspace:packages/m3-reader"],
-
-    "@aphrody/shenron-m3-theme": ["@aphrody/shenron-m3-theme@workspace:packages/m3-theme"],
-
-    "@aphrody/shenron-m3-tokens": ["@aphrody/shenron-m3-tokens@workspace:packages/m3-tokens"],
 
     "@aphrody/shenron-media": ["@aphrody/shenron-media@workspace:packages/media"],
 
@@ -833,8 +719,6 @@
 
     "@aphrody/shenron-pipeline": ["@aphrody/shenron-pipeline@workspace:packages/pipeline"],
 
-    "@aphrody/shenron-remotion": ["@aphrody/shenron-remotion@workspace:packages/remotion"],
-
     "@aphrody/shenron-server": ["@aphrody/shenron-server@workspace:apps/server"],
 
     "@aphrody/shenron-site": ["@aphrody/shenron-site@workspace:apps/site"],
@@ -844,8 +728,6 @@
     "@aphrody/shenron-test-dom": ["@aphrody/shenron-test-dom@workspace:packages/test-dom"],
 
     "@aphrody/shenron-ui": ["@aphrody/shenron-ui@workspace:packages/ui"],
-
-    "@aphrody/shenron-video": ["@aphrody/shenron-video@workspace:packages/video"],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
 

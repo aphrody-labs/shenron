@@ -8,7 +8,7 @@ import {
   generateWaveformPeaks,
   findActiveSubtitle,
   type SubtitleCue,
-} from "../src/index";
+} from "../src/remotion/index";
 
 describe("@aphrody/shenron-remotion timeline & SMPTE", () => {
   it("converts seconds to frames and vice versa accurately", () => {

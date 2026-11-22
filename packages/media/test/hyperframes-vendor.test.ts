@@ -7,7 +7,7 @@ import {
   DRAGON_BALL_HERO_TIMECODES,
   computeSceneTimecodes,
   buildCdnAssetUrls,
-} from "../src/index";
+} from "../src/hyperframes/index";
 
 describe("@aphrody/shenron-hyperframes stream & atom parsing", () => {
   it("parses MP4 binary atom headers correctly", () => {
