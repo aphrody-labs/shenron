@@ -71,9 +71,11 @@ export function tvSourcesForEpisode(ep: TvEpisodeSources): VideoSourceOption[] {
     if (url.hostname === "cdn.dragonballfr.com" && !url.pathname.includes(`/episodes/${ep.id}/`) && !(ep.id === 875 && url.pathname.includes("/episodes/beerus-01/"))) {
       continue;
     }
-    const label = [player.lang?.toUpperCase(), player.name?.trim() || player.provider?.trim() || `Lecteur ${idx + 1}`]
-      .filter(Boolean)
-      .join(" · ");
+    const rawName = (player.name?.trim() || player.provider?.trim() || `Lecteur ${idx + 1}`).replace(
+      /^\s*(VF|VOSTFR|VOST)\s*·\s*/i,
+      "",
+    );
+    const label = [player.lang?.toUpperCase(), rawName].filter(Boolean).join(" · ");
     pushUnique({
       id: `player-${idx + 1}`,
       name: label,

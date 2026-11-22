@@ -477,7 +477,7 @@ export function TvPlayer({
           <iframe
             src={currentSource.url}
             title={title}
-            className="w-full h-full border-0"
+            className="absolute inset-0 h-full w-full border-0"
             sandbox="allow-scripts allow-presentation allow-popups"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
