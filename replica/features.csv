@@ -1,0 +1,29 @@
+id,screen,feature,priority,status,notes
+F01,S01,Hero editorial billboard with primary watch CTA,must,yes,Implemented on apps/site/src/app/page.tsx with Billboard component
+F02,S01,Continue Watching rail synced from watch_progress,must,partial,Repo @aphrody/shenron-db/repos/watch-progress exists; full personalized rail wiring in progress
+F03,S01,Series and era discovery carousels (DB/DBZ/GT/Kai/Super/Daima),must,yes,Backed by episode series catalogue and chronology eras
+F04,S01,Spotlight drop card (e.g. DBS Beerus),should,yes,DbsBeerusSpotlight component active
+F05,S01,Global instant search bar from Discover header,must,yes,Routes to /wiki/search with loading skeleton
+F06,S02,16:9 HLS and direct video player stage,must,yes,TvWatchView + @aphrody/shenron-video/hls (hls.js 1.7.4)
+F07,S02,Up-next playlist rail with surrounding episodes,must,yes,Built from dbUniverse.episodeNav around current episode
+F08,S02,Ambient lighting mode and theater toggle,should,yes,Supported in TvWatchView on /tv
+F09,S02,Keyboard shortcuts (play/pause, seek, mute, fullscreen, next),must,yes,Handled in @aphrody/shenron-video/playback
+F10,S02,Audio track and subtitle selector (VOSTFR/VF/EN),must,partial,Source switcher exists; unified in-player multi-track VTT/audio menu needs polish
+F11,S02,Automatic watch-progress heartbeat and resume timestamp,must,partial,Schema and repo ready; client heartbeat persistence needs full end-to-end verification
+F12,S02,Graceful redirect to episode wiki sheet when no stream sources exist,must,yes,Implemented in apps/site/src/app/wiki/episodes/[id]/watch/page.tsx
+F13,S02,Skip intro / skip outro chapter markers,could,no,Planned via episode scene timestamps
+F14,S03,Static series billboard with era accent and banner,must,yes,Implemented on /wiki/episodes/series/[series] with revalidate = 3600
+F15,S03,Complete episode grid without dynamic pagination,must,yes,EpisodeSeriesGrid covers up to 1000 episodes statically
+F16,S03,Intercepted @modal episode quick preview,should,yes,apps/site/src/app/wiki/episodes/@modal/(.)[id]
+F17,S03,Video source coverage summary and official Crunchyroll links,must,yes,VideoSourceSummary and OfficialEpisodeSourceLinks
+F18,S03,Episode detail page with scene breakdown and JSON-LD,must,yes,apps/site/src/app/wiki/episodes/[id]/page.tsx
+F19,S04,Movies catalogue index with era/type filtering,must,yes,apps/site/src/app/wiki/movies/(index)/page.tsx
+F20,S04,Intercepted @modal movie quick preview,should,yes,apps/site/src/app/wiki/movies/@modal/(.)[slug]
+F21,S04,Movie detail sheet with synopsis, runtime, and watch links,must,yes,apps/site/src/app/wiki/movies/[slug]/page.tsx
+F22,S05,Chronological Dragon Ball timeline view,must,yes,apps/site/src/app/wiki/timeline/page.tsx
+F23,S05,Canon vs non-canon classification filter,must,yes,apps/site/src/app/wiki/canon/page.tsx
+F24,S05,Saga and arc drill-down links to episodes and movies,should,partial,Sagas and arcs pages exist; direct deep-link filters to S03/S04 can be tightened
+F25,S06,Games hub landing and wiki games catalogue,must,yes,apps/site/src/app/games/page.tsx and /wiki/games
+F26,S06,Game detail page with platform, release year, and media,must,yes,apps/site/src/app/wiki/games/[slug]/page.tsx
+F27,All,Watchlist and Favorites persistence across screens,must,yes,/watchlist and /favorites backed by @aphrody/shenron-db/repos/favorites
+F28,All,All 5 UI states (empty/loading/filled/error/mobile) verified per screen,must,partial,loading.tsx and error.tsx present on core wiki routes; mobile drawer and empty-state audit ongoing
