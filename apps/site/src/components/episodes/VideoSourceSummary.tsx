@@ -44,7 +44,7 @@ export function VideoSourceSummary({
       <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-white/75">
         {t("sourceCoverage")}
       </h2>
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-2 grid-cols-[repeat(auto-fit,minmax(135px,1fr))]">
         {LANGUAGES.map((language) => {
           const playerCount =
             coverage?.players[language] ??

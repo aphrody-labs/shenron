@@ -35,6 +35,7 @@ import { BackgroundImage } from "@/components/media/BackgroundImage";
 import { EpisodeScenes } from "./EpisodeScenes";
 import { isShenronEpisodeVideoURL } from "@/lib/episode-video-source";
 import { episodePlayback } from "@/lib/episode-playback";
+import { tvSourcesForEpisode } from "@/lib/tv-sources";
 import { EntityRating, EntityRatingSummary } from "@/components/ratings/EntityRating";
 import { CommunityRankBadge } from "@/components/ratings/CommunityRankBadge";
 import { JsonLd } from "@/components/JsonLd";
@@ -137,7 +138,7 @@ function NavCard({ ep, dir }: { ep: EpisodeNavItem; dir: "prev" | "next" }) {
             <ArrowRight size={15} aria-hidden="true" />
           )}
           <T k={dir === "prev" ? "mediaPlayback.previousEpisode" : "mediaPlayback.nextEpisode"} />
-          {ep.number_in_series}
+          {ep.number_in_series !== null && ` ${ep.number_in_series}`}
         </p>
         <p className={detailStyles.navTitle}>{ep.title}</p>
       </div>
@@ -306,28 +307,30 @@ export default async function EpisodeDetailPage({ params }: { params: Promise<{ 
               poster={ep.image ? assetUrl(ep.image) : undefined}
             />
           )}
-          <div className="flex items-center justify-between mt-2.5 px-1">
-            <Link
-              href={`/wiki/episodes/${ep.id}/watch`}
-              className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-600/15 text-rose-400 hover:bg-rose-600 hover:text-white border border-rose-500/30 transition-all shadow-sm group"
-              title="Ouvrir dans le lecteur TV haute fidélité"
-            >
-              <svg
-                className="w-4 h-4 text-rose-500 group-hover:text-white transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+          {tvSourcesForEpisode(ep).length > 0 && (
+            <div className="flex items-center justify-between mt-2.5 px-1">
+              <Link
+                href={`/wiki/episodes/${ep.id}/watch`}
+                className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-600/15 text-rose-400 hover:bg-rose-600 hover:text-white border border-rose-500/30 transition-all shadow-sm group"
+                title="Ouvrir dans le lecteur TV haute fidélité"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                />
-              </svg>
-              <span>Mode Cinéma / TV Watch</span>
-            </Link>
-          </div>
+                <svg
+                  className="w-4 h-4 text-rose-500 group-hover:text-white transition-colors"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                  />
+                </svg>
+                <span>Mode Cinéma / TV Watch</span>
+              </Link>
+            </div>
+          )}
         </WatchStage>
         <WikiEditBar table="db_episodes" id={ep.id} indexHref="/wiki/episodes" label={ep.title} />
         <WatchColumns

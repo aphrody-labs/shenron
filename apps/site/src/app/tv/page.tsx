@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { dbUniverse } from "@/lib/db-universe";
 import { assetUrl } from "@/lib/assets";
 import { TvWatchView, type TvEpisodeItem } from "@/components/tv/TvWatchView";
+import { SERIES_LABELS } from "@/lib/episode-series-links";
 import { tvSourcesForEpisode } from "@/lib/tv-sources";
 
 export const dynamic = "force-dynamic";
@@ -68,7 +69,7 @@ export default async function TvHubPage({
 
   return (
     <TvWatchView
-      seriesTitle={ep.series}
+      seriesTitle={SERIES_LABELS[ep.series] ?? ep.series}
       episodeNumber={ep.number_in_series ?? ep.id}
       episodeTitle={ep.title}
       synopsis={ep.synopsis ?? undefined}

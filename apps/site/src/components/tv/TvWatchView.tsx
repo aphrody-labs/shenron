@@ -91,7 +91,7 @@ export function TvWatchView({
               TV.DRAGONBALLFR
             </span>
             <span className="bg-zinc-800 text-zinc-300 text-[11px] px-2 py-0.5 rounded font-mono font-medium tracking-wide">
-              SOVEREIGN STREAM
+              DIFFUSION HD
             </span>
           </Link>
         </div>
