@@ -1,0 +1,13 @@
+{
+  "name": "@aphrody/shenron-tv",
+  "version": "1.4.5",
+  "private": true,
+  "type": "module",
+  "description": "Full-Bun native multimedia portal for Shenron (TV, Watch, Movies, Timeline, Games).",
+  "scripts": {
+    "dev": "bun --watch src/server.ts",
+    "start": "bun src/server.ts",
+    "test": "bun test",
+    "build": "bun build src/server.ts --compile --outfile dist/shenron-tv-bun"
+  }
+}
