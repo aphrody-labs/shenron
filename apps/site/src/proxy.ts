@@ -14,7 +14,15 @@ import { isWorkshopStaffPath } from "@/lib/library";
 import { publicLegacyRedirect, staffLegacyRedirect } from "@/lib/legacy-routes";
 
 /** Hôte canonique dérivé de {@link SITE_URL} (source unique des URL publiques). */
-const CANONICAL_HOST = new URL(SITE_URL).host;
+const CANONICAL_URL = new URL(SITE_URL);
+const CANONICAL_HOST = CANONICAL_URL.host;
+const CANONICAL_HOSTNAME = CANONICAL_URL.hostname.toLowerCase();
+
+/** Dedicated public subdomains served by the site process and their root rewrite targets. */
+const SUBDOMAIN_ROOT_REWRITES: Readonly<Record<string, string>> = {
+  [`wiki.${CANONICAL_HOSTNAME}`]: "/wiki",
+  [`tv.${CANONICAL_HOSTNAME}`]: "/tv",
+};
 
 // proxy.ts = « middleware » de Next 16 (renommé middleware.ts → proxy.ts).
 // Trois rôles : (1) canonicalisation du host vers dragonballfr.com ; (2) gating
@@ -107,8 +115,11 @@ function isSharedCacheablePath(pathname: string): boolean {
   );
 }
 
-function publicSharedCacheResponse(request: NextRequest, pathname: string): NextResponse {
-  const response = NextResponse.next();
+function publicSharedCacheResponse(
+  request: NextRequest,
+  pathname: string,
+  response: NextResponse = NextResponse.next(),
+): NextResponse {
   const method = request.method;
   if (
     (method === "GET" || method === "HEAD") &&
@@ -157,12 +168,17 @@ export async function proxy(request: NextRequest) {
   // Existing API handlers retain their own guards; only the isolated game profile narrows them.
   if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
 
+  const normalizedHost = host.toLowerCase().replace(/:\d+$/, "");
+  const subdomainRoot = SUBDOMAIN_ROOT_REWRITES[normalizedHost];
+
   // Rediriger vers le domaine unique canonique si la requête provient d'un autre hôte,
-  // tout en autorisant localhost en local. S2 (172cebb7^:docs/architecture/STACK.md §2.2) : tout hôte
-  // de preview ou d'alias hérité est redirigé.
+  // tout en autorisant localhost en local et les sous-domaines dédiés (wiki., tv.).
+  // S2 (172cebb7^:docs/architecture/STACK.md §2.2) : tout hôte de preview ou d'alias
+  // hérité est redirigé.
   if (
     host &&
     host !== CANONICAL_HOST &&
+    !subdomainRoot &&
     !host.includes("localhost") &&
     !host.includes("127.0.0.1")
   ) {
@@ -173,6 +189,12 @@ export async function proxy(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl;
+
+  if (subdomainRoot && pathname === "/") {
+    const target = request.nextUrl.clone();
+    target.pathname = subdomainRoot;
+    return publicSharedCacheResponse(request, subdomainRoot, NextResponse.rewrite(target));
+  }
 
   // Anciennes rubriques dont la page n'est plus qu'un `permanentRedirect()` de
   // composant. Sous le layout `/wiki` (streaming), ce redirect dégrade en
