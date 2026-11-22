@@ -331,7 +331,7 @@ export function TvPlayer({
       {ambientMode && (
         <div
           aria-hidden="true"
-          className="absolute -inset-4 bg-gradient-to-r from-rose-600/25 via-amber-500/20 to-orange-600/25 blur-3xl rounded-3xl opacity-50 transition-opacity duration-700 motion-reduce:transition-none pointer-events-none -z-10"
+          className="absolute -inset-4 bg-gradient-to-r from-[#FF0033]/25 via-[#FF2791]/20 to-[#FF0033]/15 blur-3xl rounded-3xl opacity-55 transition-opacity duration-700 motion-reduce:transition-none pointer-events-none -z-10"
         />
       )}
 
@@ -340,12 +340,12 @@ export function TvPlayer({
         onMouseMove={handleMouseMove}
         onFocusCapture={handleFocusCapture}
         onBlurCapture={handleBlurCapture}
-        className={`relative bg-black select-none overflow-hidden transition-all duration-300 motion-reduce:transition-none font-sans group ${
+        className={`relative bg-[#09090D] select-none overflow-hidden transition-all duration-300 motion-reduce:transition-none font-sans group ${
           isTheater
             ? "w-full max-h-[82vh] aspect-[16/9]"
-            : "w-full aspect-[16/9] rounded-xl shadow-2xl border border-zinc-800/80"
+            : "w-full aspect-[16/9] rounded-xl shadow-2xl border border-[#272733]"
         }`}
-        style={{ backgroundColor: "#000000" }}
+        style={{ backgroundColor: "#09090D" }}
       >
         {currentSource?.type === "direct" ? (
           <video
@@ -424,7 +424,7 @@ export function TvPlayer({
                 <button
                   type="button"
                   onClick={retry}
-                  className="pointer-events-auto min-h-[44px] rounded-full bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-white"
+                  className="pointer-events-auto min-h-[44px] rounded-full bg-[#FF0033] px-5 py-2 text-sm font-semibold text-white hover:bg-[#FF2791] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
                 >
                   {t("retryVideo")}
                 </button>
@@ -470,29 +470,30 @@ export function TvPlayer({
 
         {/* Floating Header Info */}
         <div
-          className={`absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-center justify-between transition-opacity duration-300 z-20 pointer-events-none ${
+          className={`absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-[#09090D]/90 via-[#09090D]/45 to-transparent flex items-center justify-between transition-opacity duration-300 motion-reduce:transition-none z-20 pointer-events-none ${
             showControls ? "opacity-100" : "opacity-0"
           }`}
         >
-          <div className="flex flex-col pr-4">
-            <span className="text-xs uppercase tracking-wider text-rose-500 font-bold">
-              {seriesTitle} • Episode {episodeNumber}
+          <div className="flex flex-col pr-4 min-w-0">
+            <span className="text-xs uppercase tracking-wider text-[#FF2791] font-bold">
+              {seriesTitle} · Épisode {episodeNumber}
             </span>
-            <h2 className="text-white text-base md:text-lg font-semibold truncate max-w-xl">
+            <h2 className="text-[#F8FAFC] text-base md:text-lg font-semibold truncate max-w-xl">
               {title}
             </h2>
           </div>
 
           {/* Source Selector Pill */}
-          <div className="flex items-center gap-1 bg-black/70 backdrop-blur-md p-1 rounded-lg border border-white/15 pointer-events-auto shrink-0">
+          <div className="flex items-center gap-1 bg-[#121218]/85 backdrop-blur-md p-1 rounded-lg border border-[#272733] pointer-events-auto shrink-0">
             {sources.map((src, idx) => (
               <button
                 key={src.id}
+                type="button"
                 onClick={() => setActiveSourceIndex(idx)}
-                className={`min-h-[32px] px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                className={`min-h-[44px] px-3 text-xs font-medium rounded-md transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
                   activeSourceIndex === idx
-                    ? "bg-rose-600 text-white font-semibold shadow"
-                    : "text-zinc-400 hover:text-white"
+                    ? "bg-[#FF0033] text-white font-semibold"
+                    : "text-[#A1A1B3] hover:text-[#F8FAFC] hover:bg-[#1A1A24]"
                 }`}
                 aria-label={t("playerTitle", { number: idx + 1, name: src.name })}
               >
@@ -505,7 +506,7 @@ export function TvPlayer({
         {/* Overlay Custom Controls for Direct Video */}
         {currentSource?.type === "direct" && (
           <div
-            className={`absolute bottom-0 left-0 right-0 p-3 pt-6 bg-gradient-to-t from-black/95 via-black/60 to-transparent transition-opacity duration-300 z-20 ${
+            className={`absolute bottom-0 left-0 right-0 p-3 pt-6 bg-gradient-to-t from-[#09090D]/95 via-[#09090D]/65 to-transparent transition-opacity duration-300 motion-reduce:transition-none z-20 ${
               showControls ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
             }`}
           >
@@ -519,7 +520,7 @@ export function TvPlayer({
               {/* Floating Hover Time Tooltip */}
               {hoverTime !== null && (
                 <div
-                  className="absolute bottom-5 -translate-x-1/2 bg-black/95 text-white text-[11px] font-mono font-medium px-2 py-0.5 rounded shadow pointer-events-none border border-white/10 z-20"
+                  className="absolute bottom-5 -translate-x-1/2 bg-[#121218]/95 text-[#F8FAFC] text-[11px] font-mono font-medium px-2 py-0.5 rounded pointer-events-none border border-[#272733] z-20"
                   style={{ left: `${hoverRatio * 100}%` }}
                 >
                   {formatTime(hoverTime)}
@@ -527,22 +528,22 @@ export function TvPlayer({
               )}
 
               {/* Background Track */}
-              <div className="absolute inset-x-0 h-1 group-hover/scrub:h-1.5 bg-zinc-700/60 rounded-full transition-all motion-reduce:transition-none overflow-hidden pointer-events-none group-has-[:focus-visible]/scrub:ring-2 group-has-[:focus-visible]/scrub:ring-amber-400">
+              <div className="absolute inset-x-0 h-1 group-hover/scrub:h-1.5 bg-white/20 rounded-full transition-all motion-reduce:transition-none overflow-hidden pointer-events-none group-has-[:focus-visible]/scrub:ring-2 group-has-[:focus-visible]/scrub:ring-[#4BA8FF]">
                 {/* Buffered Progress */}
                 <div
-                  className="absolute left-0 top-0 bottom-0 bg-white/25 transition-all duration-150"
+                  className="absolute left-0 top-0 bottom-0 bg-white/30 transition-all duration-150"
                   style={{ width: `${bufferedPercent}%` }}
                 />
-                {/* Active Played Progress */}
+                {/* Active Played Progress (YouTube New Red Gradient) */}
                 <div
-                  className="absolute left-0 top-0 bottom-0 bg-rose-600 transition-all"
+                  className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-[#FF0033] to-[#FF2791] transition-all"
                   style={{ width: `${currentPercent}%` }}
                 />
               </div>
 
               {/* Scrubber Thumb */}
               <div
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-rose-600 rounded-full shadow scale-0 group-hover/scrub:scale-100 group-has-[:focus-visible]/scrub:scale-100 transition-transform motion-reduce:transition-none pointer-events-none z-10"
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-[#FF0033] ring-2 ring-white/90 rounded-full scale-0 group-hover/scrub:scale-100 group-has-[:focus-visible]/scrub:scale-100 transition-transform motion-reduce:transition-none pointer-events-none z-10"
                 style={{ left: `${currentPercent}%` }}
               />
 
@@ -574,21 +575,22 @@ export function TvPlayer({
             </div>
 
             {/* Action Row */}
-            <div className="flex items-center justify-between text-white text-sm">
-              <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between text-[#F8FAFC] text-sm">
+              <div className="flex items-center gap-2">
                 {/* Play/Pause Button */}
                 <button
+                  type="button"
                   onClick={togglePlay}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-rose-500 transition-colors rounded-md focus-visible:ring-2 focus-visible:ring-amber-400"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
                   aria-label={`${isPlaying ? t("pause") : t("play")} (k)`}
                   title={`${isPlaying ? t("pause") : t("play")} (k)`}
                 >
                   {isPlaying ? (
-                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
                     </svg>
                   ) : (
-                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M8 5v14l11-7z" />
                     </svg>
                   )}
@@ -596,12 +598,13 @@ export function TvPlayer({
 
                 {/* Step Backward 10s */}
                 <button
+                  type="button"
                   onClick={() => seekRelative(-10)}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-rose-500 transition-colors rounded-md"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
                   aria-label={`${ui("backward")} (j)`}
                   title={`${ui("backwardShort")} (j)`}
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -613,12 +616,13 @@ export function TvPlayer({
 
                 {/* Step Forward 10s */}
                 <button
+                  type="button"
                   onClick={() => seekRelative(10)}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-rose-500 transition-colors rounded-md"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
                   aria-label={`${ui("forward")} (l)`}
                   title={`${ui("forwardShort")} (l)`}
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -632,11 +636,11 @@ export function TvPlayer({
                 {prevEpisodeHref && (
                   <Link
                     href={prevEpisodeHref}
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-rose-500 transition-colors rounded-md"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
                     title={t("previousEpisode")}
                     aria-label={t("previousEpisode")}
                   >
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
                     </svg>
                   </Link>
@@ -644,11 +648,11 @@ export function TvPlayer({
                 {nextEpisodeHref && (
                   <Link
                     href={nextEpisodeHref}
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-rose-500 transition-colors rounded-md"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
                     title={t("nextEpisode")}
                     aria-label={t("nextEpisode")}
                   >
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
                     </svg>
                   </Link>
@@ -657,17 +661,18 @@ export function TvPlayer({
                 {/* Volume / Mute */}
                 <div className="flex items-center gap-1.5 group/vol">
                   <button
+                    type="button"
                     onClick={toggleMute}
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-rose-500 transition-colors rounded-md"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
                     aria-label={`${isMuted || volume === 0 ? t("unmute") : t("mute")} (m)`}
                     title={`${isMuted || volume === 0 ? t("unmute") : t("mute")} (m)`}
                   >
                     {isMuted || volume === 0 ? (
-                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                      <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
                       </svg>
                     ) : (
-                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                      <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
                       </svg>
                     )}
@@ -687,13 +692,13 @@ export function TvPlayer({
                       }
                       setIsMuted(v === 0);
                     }}
-                    className="w-16 h-1 bg-zinc-600 appearance-none rounded-full cursor-pointer accent-rose-600 hidden group-hover/vol:block transition-all"
+                    className="w-16 h-1 bg-white/30 appearance-none rounded-full cursor-pointer accent-[#FF0033] hidden group-hover/vol:block focus-visible:block transition-all"
                     aria-label={t("volume")}
                   />
                 </div>
 
                 {/* Timestamp Display */}
-                <div className="text-xs text-zinc-300 font-mono tracking-tight pl-1">
+                <div className="text-xs text-[#F8FAFC]/85 font-mono tracking-tight pl-1">
                   {formatTime(currentTime)} / {formatTime(duration)}
                 </div>
               </div>
@@ -702,15 +707,16 @@ export function TvPlayer({
               <div className="flex items-center gap-2">
                 {/* Ambient Mode Toggle */}
                 <button
+                  type="button"
                   onClick={() => setAmbientMode((prev) => !prev)}
-                  className={`min-w-[40px] min-h-[40px] flex items-center justify-center p-1 rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                    ambientMode ? "text-amber-400" : "text-zinc-400 hover:text-white"
+                  className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                    ambientMode ? "text-[#FF2791]" : "text-[#A1A1B3] hover:text-[#F8FAFC]"
                   }`}
                   aria-pressed={ambientMode}
                   aria-label="Mode ambiant"
                   title="Éclairage ambiant"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -728,54 +734,56 @@ export function TvPlayer({
                     setPlaybackRate(rate);
                     if (videoRef.current) videoRef.current.playbackRate = rate;
                   }}
-                  className="bg-black/60 text-xs text-zinc-300 hover:text-white border border-white/20 rounded-md px-2 py-1 focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer"
+                  className="min-h-[44px] bg-[#121218]/80 text-xs text-[#F8FAFC] hover:bg-[#1A1A24] border border-[#272733] rounded-md px-2.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] cursor-pointer"
                   aria-label={t("speed")}
                 >
-                  <option value={0.5} className="bg-zinc-900">
+                  <option value={0.5} className="bg-[#121218]">
                     0.5x
                   </option>
-                  <option value={0.75} className="bg-zinc-900">
+                  <option value={0.75} className="bg-[#121218]">
                     0.75x
                   </option>
-                  <option value={1} className="bg-zinc-900">
+                  <option value={1} className="bg-[#121218]">
                     1x (Normal)
                   </option>
-                  <option value={1.25} className="bg-zinc-900">
+                  <option value={1.25} className="bg-[#121218]">
                     1.25x
                   </option>
-                  <option value={1.5} className="bg-zinc-900">
+                  <option value={1.5} className="bg-[#121218]">
                     1.5x
                   </option>
-                  <option value={2} className="bg-zinc-900">
+                  <option value={2} className="bg-[#121218]">
                     2x
                   </option>
                 </select>
 
                 {/* Theater Mode Toggle */}
                 <button
+                  type="button"
                   onClick={toggleTheater}
-                  className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:text-rose-500 transition-colors p-1 rounded-md"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
                   aria-label={`${isTheater ? t("exitTheater") : t("theater")} (t)`}
                   title={`${isTheater ? t("exitTheater") : t("theater")} (t)`}
                 >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                  <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z" />
                   </svg>
                 </button>
 
                 {/* Fullscreen Toggle */}
                 <button
+                  type="button"
                   onClick={toggleFullscreen}
-                  className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:text-rose-500 transition-colors p-1 rounded-md"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
                   aria-label={`${t("fullscreen")} (f)`}
                   title={`${t("fullscreen")} (f)`}
                 >
                   {isFullscreen ? (
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" />
                     </svg>
                   ) : (
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
                     </svg>
                   )}

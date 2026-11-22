@@ -50,6 +50,8 @@ export function TvWatchView({
       ? episodesList[currentIndex + 1]
       : undefined;
 
+  const qualityLabel = sources.find((src) => src.quality)?.quality;
+
   const handleShare = () => {
     navigator.clipboard.writeText(canonicalUrl);
     setCopied(true);
@@ -82,60 +84,72 @@ export function TvWatchView({
   }, [autoplayCountdown, nextEp, router]);
 
   return (
-    <div className="min-h-screen bg-[#000000] text-[#F8FAFC] pb-16 selection:bg-rose-600 selection:text-white">
+    <div className="min-h-screen bg-[#09090D] text-[#F8FAFC] pb-16 selection:bg-[#FF0033] selection:text-white">
       {/* Top Bar / Brand Navigation */}
-      <header className="sticky top-0 z-40 bg-[#09090B]/90 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link href="/wiki/episodes" className="flex items-center gap-2 group">
-            <span className="text-rose-600 font-black tracking-tight text-xl group-hover:scale-105 transition-transform">
+      <header className="sticky top-0 z-40 bg-[#09090D]/90 backdrop-blur-md border-b border-[#272733] px-4 py-2.5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link
+            href="/wiki/episodes"
+            className="min-h-[44px] flex items-center gap-2.5 group rounded-lg px-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+          >
+            <span className="bg-gradient-to-r from-[#FF0033] to-[#FF2791] bg-clip-text text-transparent font-black tracking-tight text-xl transition-opacity group-hover:opacity-90">
               TV.DRAGONBALLFR
-            </span>
-            <span className="bg-zinc-800 text-zinc-300 text-[11px] px-2 py-0.5 rounded font-mono font-medium tracking-wide">
-              DIFFUSION HD
             </span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-medium text-zinc-400">
-          <Link href="/wiki/episodes" className="hover:text-white transition-colors">
+        <nav aria-label="Navigation TV" className="flex items-center gap-2 text-xs font-medium text-[#A1A1B3]">
+          <Link
+            href="/wiki/episodes"
+            className="min-h-[44px] px-3 inline-flex items-center rounded-lg hover:text-[#F8FAFC] hover:bg-[#1A1A24] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+          >
             Catalogue
           </Link>
-          <Link href="/wiki/movies" className="hover:text-white transition-colors">
+          <Link
+            href="/wiki/movies"
+            className="min-h-[44px] px-3 inline-flex items-center rounded-lg hover:text-[#F8FAFC] hover:bg-[#1A1A24] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+          >
             Films
           </Link>
           <a
             href="https://discord.gg/dragonballfr"
             target="_blank"
             rel="noreferrer"
-            className="bg-rose-600 hover:bg-rose-500 text-white font-semibold px-3 py-1.5 rounded-md transition-colors"
+            className="min-h-[44px] px-4 inline-flex items-center bg-[#FF0033] hover:bg-[#FF2791] text-white font-semibold rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
           >
             Communauté
           </a>
-        </div>
+        </nav>
       </header>
 
       {/* Autoplay Next Episode Toast */}
       {autoplayCountdown !== null && nextEp && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#121214] border border-rose-500/50 p-4 rounded-xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-bottom duration-300">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 bg-[#121218] border border-[#FF0033]/50 p-4 rounded-xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-bottom duration-300 motion-reduce:animate-none"
+        >
           <div className="flex flex-col">
-            <span className="text-xs text-zinc-400 font-medium">Épisode suivant dans</span>
-            <span className="text-lg font-bold text-rose-500 font-mono">
+            <span className="text-xs text-[#A1A1B3] font-medium">Épisode suivant dans</span>
+            <span className="text-lg font-bold text-[#FF2791] font-mono">
               {autoplayCountdown}s : Épisode {nextEp.number}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setAutoplayCountdown(null)}
-              className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white bg-zinc-800 rounded-md transition-colors"
+              className="min-h-[44px] px-3.5 text-xs text-[#A1A1B3] hover:text-[#F8FAFC] bg-[#1A1A24] border border-[#272733] rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
             >
               Annuler
             </button>
             <button
+              type="button"
               onClick={() => {
                 router.push(nextEp.href);
                 setAutoplayCountdown(null);
               }}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-md transition-colors"
+              className="min-h-[44px] px-4 text-xs font-semibold text-white bg-[#FF0033] hover:bg-[#FF2791] rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
             >
               Lire maintenant
             </button>
@@ -143,8 +157,8 @@ export function TvWatchView({
         </div>
       )}
 
-      {/* Main Watch Layout (YouTube Responsive Grid) */}
-      <div className="max-w-[1780px] mx-auto p-4 lg:p-6">
+      {/* Main Watch Layout (YouTube / Crunchyroll Responsive Grid) */}
+      <main className="max-w-[1780px] mx-auto p-4 lg:p-6">
         {isTheater ? (
           /* Theater Layout: Full Width Player on Top */
           <div className="flex flex-col gap-6">
@@ -171,6 +185,8 @@ export function TvWatchView({
                   episodeNumber={episodeNumber}
                   episodeTitle={episodeTitle}
                   airDate={airDate}
+                  qualityLabel={qualityLabel}
+                  sourceCount={sources.length}
                   synopsis={synopsis}
                   handleShare={handleShare}
                   copied={copied}
@@ -178,9 +194,9 @@ export function TvWatchView({
               </div>
 
               {/* Right Playlist (4 / 12) */}
-              <div className="lg:col-span-4 flex flex-col gap-3">
+              <aside className="lg:col-span-4 flex flex-col gap-3">
                 <EpisodePlaylistSection seriesTitle={seriesTitle} episodesList={episodesList} />
-              </div>
+              </aside>
             </div>
           </div>
         ) : (
@@ -206,6 +222,8 @@ export function TvWatchView({
                 episodeNumber={episodeNumber}
                 episodeTitle={episodeTitle}
                 airDate={airDate}
+                qualityLabel={qualityLabel}
+                sourceCount={sources.length}
                 synopsis={synopsis}
                 handleShare={handleShare}
                 copied={copied}
@@ -213,12 +231,12 @@ export function TvWatchView({
             </div>
 
             {/* Right Column: Saga Episodes Playlist (4 / 12) */}
-            <div className="lg:col-span-4 flex flex-col gap-3">
+            <aside className="lg:col-span-4 flex flex-col gap-3">
               <EpisodePlaylistSection seriesTitle={seriesTitle} episodesList={episodesList} />
-            </div>
+            </aside>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }
@@ -228,6 +246,8 @@ interface EpisodeDetailsSectionProps {
   episodeNumber: number | string;
   episodeTitle: string;
   airDate?: string;
+  qualityLabel?: string;
+  sourceCount: number;
   synopsis?: string;
   handleShare: () => void;
   copied: boolean;
@@ -238,41 +258,59 @@ function EpisodeDetailsSection({
   episodeNumber,
   episodeTitle,
   airDate,
+  qualityLabel,
+  sourceCount,
   synopsis,
   handleShare,
   copied,
 }: EpisodeDetailsSectionProps) {
   return (
-    <div className="flex flex-col gap-4 pt-1">
+    <section className="flex flex-col gap-4 pt-1">
       {/* Title & Metadata Strip */}
-      <div className="flex flex-col gap-2 pb-4 border-b border-zinc-800/80">
-        <h1 className="text-xl md:text-2xl font-bold tracking-tight text-white">
-          {seriesTitle} - Épisode {episodeNumber} : {episodeTitle}
-        </h1>
+      <div className="flex flex-col gap-3 pb-4 border-b border-[#272733]">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#FF2791]">
+            {seriesTitle} · Épisode {episodeNumber}
+          </span>
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#F8FAFC]">
+            {episodeTitle}
+          </h1>
+        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {airDate && <span>Diffusion : {airDate}</span>}
-            <span>•</span>
-            <span className="text-emerald-400 font-semibold bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/30">
-              1080p FHD H.264
-            </span>
-            <span className="text-zinc-300 bg-zinc-800/70 px-2 py-0.5 rounded">
-              Codec AAC-LC Stéréo
-            </span>
-            <span className="text-amber-400 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-800/30 font-medium">
-              Canon Officiel
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#A1A1B3]">
+          <div className="flex flex-wrap items-center gap-2">
+            {airDate && (
+              <span className="bg-[#121218] border border-[#272733] text-[#F8FAFC] px-2.5 py-1 rounded-md">
+                Diffusion : {airDate}
+              </span>
+            )}
+            {qualityLabel && (
+              <span className="bg-[#121218] border border-[#FF0033]/40 text-[#F8FAFC] font-mono font-semibold px-2.5 py-1 rounded-md">
+                {qualityLabel}
+              </span>
+            )}
+            {sourceCount > 0 && (
+              <span className="bg-[#121218] border border-[#272733] text-[#A1A1B3] px-2.5 py-1 rounded-md">
+                {sourceCount} {sourceCount > 1 ? "sources" : "source"}
+              </span>
+            )}
           </div>
 
           {/* Action Row */}
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleShare}
-              className="bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors"
-              aria-label="Partager l'épisode"
+              className="min-h-[44px] bg-[#1A1A24] hover:bg-[#272733] border border-[#272733] text-[#F8FAFC] text-xs font-medium px-4 rounded-lg inline-flex items-center gap-2 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+              aria-label="Partager l’épisode"
             >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                aria-hidden="true"
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -288,14 +326,14 @@ function EpisodeDetailsSection({
 
       {/* Synopsis Card */}
       {synopsis && (
-        <div className="bg-[#0C0C0E] border border-zinc-800/80 rounded-xl p-4 text-sm text-zinc-300 leading-relaxed shadow-sm">
-          <h2 className="text-xs uppercase tracking-wider text-rose-500 font-bold mb-2">
-            Synopsis officiel
+        <div className="bg-[#121218] border border-[#272733] rounded-xl p-5 text-sm text-[#F8FAFC]/90 leading-relaxed">
+          <h2 className="text-xs uppercase tracking-wider text-[#FF2791] font-bold mb-2">
+            Synopsis
           </h2>
-          <p className="text-zinc-300 font-normal leading-relaxed">{synopsis}</p>
+          <p className="max-w-[72ch] font-normal leading-relaxed text-[#F8FAFC]/85">{synopsis}</p>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -306,58 +344,69 @@ interface EpisodePlaylistSectionProps {
 
 function EpisodePlaylistSection({ seriesTitle, episodesList }: EpisodePlaylistSectionProps) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between px-1">
-        <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-          {seriesTitle} ({episodesList.length} épisodes)
+    <section
+      aria-label={`Liste des épisodes de ${seriesTitle}`}
+      className="flex flex-col bg-[#121218] border border-[#272733] rounded-xl overflow-hidden"
+    >
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#272733]">
+        <h2 className="text-sm font-bold text-[#F8FAFC] truncate">
+          {seriesTitle}
         </h2>
-        <span className="text-[11px] text-zinc-500 font-mono tracking-tight">AUTOPLAY SUIVANT</span>
+        <span className="text-xs text-[#A1A1B3] font-mono shrink-0">
+          {episodesList.length} {episodesList.length > 1 ? "épisodes" : "épisode"}
+        </span>
       </div>
 
-      <div className="flex flex-col gap-2 max-h-[85vh] overflow-y-auto pr-1">
-        {episodesList.map((ep) => (
-          <Link
-            key={ep.id}
-            href={ep.href}
-            className={`flex gap-3 p-2 rounded-xl transition-all group ${
-              ep.active
-                ? "bg-zinc-800/90 border border-rose-500/60 shadow"
-                : "hover:bg-zinc-900/80 border border-transparent"
-            }`}
-          >
-            {/* Thumbnail */}
-            <div className="relative w-36 aspect-video bg-zinc-900 rounded-lg overflow-hidden flex-shrink-0">
-              <img
-                src={ep.thumbnail}
-                alt={ep.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                loading="lazy"
-              />
-              {ep.duration && (
-                <span className="absolute bottom-1 right-1 bg-black/85 text-[10px] font-mono px-1 rounded text-white border border-white/10">
-                  {ep.duration}
-                </span>
-              )}
-              {ep.active && (
-                <div className="absolute inset-0 bg-rose-600/25 flex items-center justify-center">
-                  <span className="bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow">
-                    EN COURS
+      {episodesList.length === 0 ? (
+        <p className="p-4 text-sm text-[#A1A1B3]">Aucun épisode disponible dans cette liste.</p>
+      ) : (
+        <div className="flex flex-col gap-1 p-2 max-h-[80vh] overflow-y-auto">
+          {episodesList.map((ep) => (
+            <Link
+              key={ep.id}
+              href={ep.href}
+              aria-current={ep.active ? "page" : undefined}
+              className={`flex gap-3 p-2 rounded-lg transition-colors group border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                ep.active
+                  ? "bg-[#1A1A24] border-[#FF0033]/60"
+                  : "border-transparent hover:bg-[#1A1A24]/70"
+              }`}
+            >
+              {/* Thumbnail */}
+              <div className="relative w-36 aspect-video bg-[#09090D] rounded-md overflow-hidden shrink-0 border border-[#272733]">
+                <img
+                  src={ep.thumbnail}
+                  alt={ep.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 motion-reduce:transition-none"
+                  loading="lazy"
+                />
+                {ep.duration && (
+                  <span className="absolute bottom-1 right-1 bg-[#09090D]/90 text-[11px] font-mono px-1.5 py-0.5 rounded text-[#F8FAFC] border border-white/10">
+                    {ep.duration}
                   </span>
-                </div>
-              )}
-            </div>
+                )}
+                {ep.active && (
+                  <div className="absolute inset-0 bg-[#FF0033]/20 flex items-center justify-center">
+                    <span className="bg-[#FF0033] text-white text-[10px] font-bold tracking-wide px-2 py-0.5 rounded">
+                      EN COURS
+                    </span>
+                  </div>
+                )}
+              </div>
 
-            {/* Episode Meta */}
-            <div className="flex flex-col justify-center min-w-0 pr-1">
-              <span className="text-xs text-rose-500 font-semibold">Épisode {ep.number}</span>
-              <h3 className="text-sm font-medium text-zinc-200 group-hover:text-white truncate">
-                {ep.title}
-              </h3>
-              <span className="text-[11px] text-zinc-400 mt-1">Canon Officiel • VOSTFR</span>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </div>
+              {/* Episode Meta */}
+              <div className="flex flex-col justify-center min-w-0 pr-1 gap-0.5">
+                <span className="text-xs text-[#FF2791] font-semibold font-mono">
+                  Épisode {ep.number}
+                </span>
+                <h3 className="text-sm font-medium text-[#F8FAFC] group-hover:text-white line-clamp-2 leading-snug">
+                  {ep.title}
+                </h3>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
