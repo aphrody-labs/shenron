@@ -1,0 +1,45 @@
+name: Auto-Deploy to Production (prd)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - "deploy/**"
+      - "scripts/deploy/**"
+      - "package.json"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prd
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-ship:
+    runs-on: [self-hosted, Linux, X64, shenron-factory]
+    timeout-minutes: 25
+    env:
+      SHENRON_DEPLOY_TARGET: ssh:prd
+      SHENRON_WIKI_DIR: /home/ubuntu/src/wiki
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-bun
+      - name: Build wiki native artifacts (Rust release)
+        run: |
+          cd "$SHENRON_WIKI_DIR"
+          cargo build --release --target x86_64-unknown-linux-gnu -p shenron-mcp -p shenron-ffi -p koharu-library
+      - name: Build and verify container image
+        run: |
+          SHENRON_COMPILE_BUN="$(command -v bun)" bash scripts/deploy/build-image.sh HEAD
+      - name: Ship and activate on prd (health-gated with auto-rollback)
+        run: |
+          SHENRON_ALLOW_ROLLBACK=1 bash scripts/deploy/ship-image.sh HEAD
+      - name: Post-deploy HTTP smoke verification
+        run: |
+          curl -fsS --max-time 15 https://dragonballfr.com/tv >/dev/null
+          curl -fsS --max-time 15 https://dragonballfr.com/api/episodes/880 >/dev/null
+          curl -fsS --max-time 15 https://dragonballfr.com/api/episodes/881 >/dev/null
