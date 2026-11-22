@@ -1,63 +1,98 @@
-# Shenron Multimedia Portal — Clean-Room Architecture
+# Shenron Multimedia Portal — Clean-Room Architecture (`replica/architecture.md`)
+
+Grounded in the live **17-package flattened Bun/TypeScript workspace** (post Waves 1–4 monorepo consolidation) and aligned with the self-hosted Rust/GPUI roadmap (`docs/decisions/0009-auto-hebergement-rust-integral.md`).
+
+---
 
 ## 1. Guiding Principles
 
-- **100% Clean-Room**: All UI components, layout tokens, playback controls, and copy are authored natively for Shenron (`dragonballfr.com`) using `@aphrody/shenron-ui` (`@base-ui/react`), Tailwind CSS v4, and i18n catalogues.
-- **Single Runtime & Toolchain**: Bun 1.4.5 (`bun test <package>`, `just ci`). Heavy Rust builds live in `aphrody-labs/wiki` (`../wiki`).
-- **Database-First**: PostgreSQL is the source of truth via Drizzle ORM (`@aphrody/shenron-db`), with `postgres-js` for Next.js server rendering and `Bun.SQL` (`@aphrody/shenron-db/bun-sql`) for Bun scripts, workers, and API services.
+- **100% Clean-Room Craft**: Every UI primitive, token, player state machine, and i18n string is authored natively for `dragonballfr.com` on `@aphrody/shenron-ui` (`@base-ui/react`), Tailwind CSS v4, and `next-intl` (`fr`, `en`, `ja`).
+- **Single JS/TS Runtime**: Bun 1.4.5 pinned in `package.json#packageManager` and `deploy/environment.json`. Rust crates (engine, Koharu studio, MCP, `shenron-re`, deployd, edge, desktop GPUI) live in `aphrody-labs/wiki` (`../wiki`).
+- **Database-First PostgreSQL**: Canonical corpus (882 episodes, 28 movies, 41 sagas, 60 games, 1,324 characters, 903 techniques, 40 locations, 33 transformations, 27 items, 28 official sources) lives in PostgreSQL via Drizzle ORM (`@aphrody/shenron-db`).
+- **Zero Duplicate Workspace Layers**: After Waves 1–4, 16 obsolete micro-packages (`video`, `compression`, `hyperframes`, `remotion`, `images`, `crunchyroll`, `m3-theme`, `m3-ai`, `m3-tokens`, `m3-motion`, `m3-reader`, `kit`, `stores`, `decision`, `test-dom`, `next-host`) were absorbed into the core pillar packages or `scripts/`.
 
-## 2. Workspace Packages & Boundaries
+---
+
+## 2. Core Workspace Pillars & Runtime Boundaries
 
 ### `@aphrody/shenron-db` (`packages/db`)
-Shared PostgreSQL layer, Drizzle schemas, and domain repositories:
-- `@aphrody/shenron-db/bun-sql`: Native `Bun.SQL` driver for Bun API services, ingestion scripts, and background workers (`runtime: "bun"`).
-- `@aphrody/shenron-db/postgres-js`: `postgres-js` connection pool for Next.js App Router server components (`runtime: "server"`).
-- `@aphrody/shenron-db/schema` & `./full-schema`: Canonical tables for episodes, series, movies, sagas, arcs, games, chronology, favorites, and watch progress.
-- Domain repositories:
-  - `@aphrody/shenron-db/repos/home`: Discover Hub (S01) rails and featured slots.
-  - `@aphrody/shenron-db/repos/watch-progress`: Per-user playback timestamps and resume state for S01/S02.
-  - `@aphrody/shenron-db/repos/favorites`: User watchlist and favorites persistence.
-  - `@aphrody/shenron-db/repos/chronology`: Canon Timeline (S05) ordering and era mapping.
-  - `@aphrody/shenron-db/repos/page-banners`: Series and section hero banners.
-  - `@aphrody/shenron-db/repos/wiki`: Canonical wiki entities (episodes, movies, games, sagas).
+Canonical PostgreSQL schemas, drivers, VFS/RAG, and domain repositories:
+- `@aphrody/shenron-db/postgres-js` (`server`): Connection pool for Next.js App Router Server Components (`apps/site`).
+- `@aphrody/shenron-db/bun-sql` (`bun`): Native `Bun.SQL` driver for `apps/server`, ingestion scripts, and workers.
+- `@aphrody/shenron-db/schema`, `./bot-schema`, `./full-schema` (`pure`): Complete Drizzle schema.
+- `@aphrody/shenron-db/stores` (`server`/`bun`): Consolidated data stores (absorbed from former `packages/stores`).
+- Domain repositories: `./repos/home`, `./repos/wiki`, `./repos/chronology`, `./repos/watch-progress`, `./repos/favorites`, `./repos/page-banners`, `./repos/site-theme`, `./repos/agent-keys`, `./repos/accounts`.
 
 ### `@aphrody/shenron-media` (`packages/media`)
-Pure TypeScript media planning, playback resolution, and asset pipeline (`runtime: "pure"`):
-- `@aphrody/shenron-media/episode-playback`: Resolves playable episode sources, audio tracks, and subtitle manifests.
-- `@aphrody/shenron-media/video-plan` & `./video-ladder`: ABR transcoding ladders and HLS packaging plans.
-- `@aphrody/shenron-media/crunchyroll-mapping`: Canonical mapping between Shenron episode IDs and official external watch URLs.
-- `@aphrody/shenron-media/r2-sync` & `./sha256`: Content-addressed object sync to CDN/Garage storage.
-- `@aphrody/shenron-media/video-download`, `./hyperframes-stream`, `./remotion-engine`: Offline/studio media utilities.
+Single media engine absorbing former `video`, `images`, `crunchyroll`, `compression`, `hyperframes`, and `remotion` packages:
+- `./video/hls` (`bun`) & `./video/playback` (`react`, browser-safe `hls-browser.ts` wrapping `hls.js` 1.7.4): Adaptive HLS playback and player controls for `VideoStage120fps`.
+- `./video/crunchyroll` & `./video/crunchyroll/api` (`server`, `node:crypto`): Official Crunchyroll catalogue resolver.
+- `./episode-playback`, `./video-plan`, `./video-ladder`, `./crunchyroll-mapping` (`pure`): Playable source resolution, ABR ladders, and legal watch mapping.
+- `./images/*` (`pure`/`bun`): Image variant resolution, `sharp` transforms, RGBA & ink-stroke utilities.
+- `./hyperframes/*` (`pure`): Virtual frame streaming (`dragonball.ts`, `stream.ts`, `decoder.ts`).
+- `./remotion/*` (`react`/`pure`): Timeline, waveform, and subtitle utilities.
+- `./compression/*` (`bun`): Texture, mesh, and PAK optimization pipelines.
+- `./r2-sync`, `./sha256`, `./ocr`, `./manga`: Content-addressed CDN/Garage sync and databook OCR helpers.
 
-### `@aphrody/shenron-video` (`packages/video`)
-Browser HLS playback and official provider clients:
-- `@aphrody/shenron-video/hls` (`runtime: "react"`): `hls.js` 1.7.4 wrapper for adaptive HLS streaming in S02.
-- `@aphrody/shenron-video/playback` (`runtime: "react"`): Player state machine, quality selection, keyboard shortcuts, and ambient lighting hooks.
-- `@aphrody/shenron-video/crunchyroll` & `./crunchyroll/api` (`runtime: "server"`): Server-side official Crunchyroll catalogue resolver.
+### `@aphrody/shenron-ui` (`packages/ui`)
+Single UI layer wrapping `@base-ui/react` primitives and design tokens (absorbing former `m3-theme`, `m3-ai`, `m3-tokens`, `m3-motion`, `m3-reader`, `kit`):
+- `./*` (`packages/ui/src/components/*.tsx`): Accessible Base UI primitives (`toast.tsx`, `dialog.tsx`, `tabs.tsx`, `card.tsx`, `button.tsx`, `select.tsx`, `switch.tsx`, `slider.tsx`, etc.).
+- `./navigation/*` & `./layout/*`: `ShellTopBar`, `MobileNavFrame`, `AppShell`, `PageHero`, `PageShell`.
+- `./public/*` & `./cinematic/*`: `CommandPalette`, `DragonRadarSearch`, `Chip`, `MangaCard`, `EmptyState`, `AnimeMomentCard`, `OfficialMediaCard`.
+- `./reader/*`: `MangaReader`, `DatabookReader`, `use-focus-trap.ts`.
+- `./m3/{theme,tokens,motion,ai}`: Material/dynamic color tokens, breakpoints, and motion curves.
+- `./toriyama/*`, `./toriyama-svg/*`, `./scene3d/*`, `./studio/*`, `./koharu/*`: Measured Toriyama SVGs, WebGPU scenes, and Koharu manga studio surfaces.
 
-## 3. `apps/site` Route Architecture
+### `@aphrody/shenron-config` & `@aphrody/shenron-pipeline`
+- `@aphrody/shenron-config/public-urls` (`pure`): Single source of truth for `DEFAULT_PUBLIC_ORIGINS` (`dragonballfr.com`, `bot.dragonballfr.com`, `cdn.dragonballfr.com`), `canonicalDbzAssetUrl()`, `canonicalLegacyCdnAssetUrl()`, `assetMirrorUrl()`, and `steamLaunchUrl()`.
+- `@aphrody/shenron-config/chronology`: Canonical era mapping and accent palette.
+- `@aphrody/shenron-pipeline/re-wasm-web`: Browser WASM bridge for `shenron-re` CPK/archive inspection in `/games/xenoverse-2` and `/games/dragon-pixel`.
 
-| Screen | App Router Path | Rendering Mode | Key Data & Components |
-| --- | --- | --- | --- |
-| **S01 Discover Hub** | `apps/site/src/app/page.tsx` | ISR / Server | `repos/home`, `repos/watch-progress`, `Billboard`, `DbsBeerusSpotlight` |
-| **S02 Watch Stage** | `apps/site/src/app/tv/page.tsx` | `force-dynamic` | `dbUniverse.episode`, `tvSourcesForEpisode`, `TvWatchView`, `@aphrody/shenron-video/hls` |
-| **S02 Watch Alias** | `apps/site/src/app/watch/page.tsx` | Redirect -> `/tv` | Permanent entry alias |
-| **S02 Episode Watch** | `apps/site/src/app/wiki/episodes/[id]/watch/page.tsx` | `force-dynamic` | `dbUniverse.episodeNav`, `TvWatchView`, fallback redirect to `/wiki/episodes/[id]` |
-| **S03 Series & Episodes** | `apps/site/src/app/wiki/episodes/(index)/page.tsx`, `series/[series]/page.tsx`, `[id]/page.tsx`, `@modal/(.)[id]` | Static / ISR (`revalidate = 3600`) | `getEpisodesCached`, `EpisodeSeriesGrid`, `VideoSourceSummary`, `OfficialEpisodeSourceLinks` |
-| **S04 Movies Catalogue** | `apps/site/src/app/wiki/movies/(index)/page.tsx`, `[slug]/page.tsx`, `@modal/(.)[slug]` | Static / ISR | Canonical movie records, `@modal` quick preview, `loading.tsx`, `error.tsx` |
-| **S05 Canon Timeline** | `apps/site/src/app/wiki/timeline/page.tsx`, `wiki/canon/page.tsx`, `wiki/sagas/(index)/page.tsx` | Static / ISR | `repos/chronology`, `@aphrody/shenron-config/chronology` (`eraOf`, `ERA_ACCENT`) |
-| **S06 Games Hub** | `apps/site/src/app/games/page.tsx`, `wiki/games/(index)/page.tsx`, `wiki/games/[slug]/page.tsx` | Static / ISR | Canonical game catalogue, platform/era filters, `loading.tsx`, `error.tsx` |
+---
 
-## 4. Data Flow
+## 3. `apps/site` Route & Subdomain Architecture
+
+| Screen | Route Path(s) | Subdomain | Rendering Mode | Key Modules |
+| --- | --- | --- | --- | --- |
+| **S01 Discover Hub** | `/` | `dragonballfr.com` | ISR / Server | `repos/home`, `HomeHero`, `Billboard`, `DbsBeerusSpotlight`, `HomeBeerusCarousel`, `ContinueWatchingRail` |
+| **S02 Watch Stage** | `/tv`, `/watch` (redirect), `/wiki/episodes/[id]/watch` | `tv.dragonballfr.com` | `force-dynamic` | `TvWatchView`, `TvPlayer`, `tvSourcesForEpisode`, `@aphrody/shenron-media/video/hls` |
+| **S03 Series & Episodes** | `/wiki/episodes`, `/wiki/episodes/series/[series]`, `/wiki/episodes/[id]`, `@modal/(.)[id]` | `wiki.dragonballfr.com` | Static / ISR (`3600s`) | `episodeSlug`, `parseEpisodeSlugOrId`, `EpisodesCatalogue`, `EpisodeTimeline`, `VideoSourceSummary`, `OfficialEpisodeSourceLinks` |
+| **S04 Movies Catalogue** | `/wiki/movies`, `/wiki/movies/[slug]`, `@modal/(.)[slug]` | `wiki.dragonballfr.com` | Static / ISR | `PosterCard`, `QuickLook`, canonical movie records |
+| **S05 Canon Timeline** | `/wiki/timeline`, `/wiki/canon`, `/wiki/sagas`, `/wiki/arcs` | `wiki.dragonballfr.com` | Static / ISR | `repos/chronology`, `AgeTimeline`, `ChronologyTimeline`, `HomeCanonArbitre` |
+| **S06 Games & WASM Hub** | `/games`, `/games/budokai-tenkaichi-3`, `/games/dragon-pixel/arena`, `/games/xenoverse-2`, `/wiki/games/*` | `games.dragonballfr.com` | Static / Client WebGPU | `Bt3Player` (`GECKO_WASM`), `DragonPixelArena` (`DRAGON_PIXEL_WASM`), `Xenoverse2Explorer` (`re-wasm-web`), `GamesExplorer` |
+| **S07 Wiki Encyclopaedia** | `/wiki/{characters,techniques,locations,transformations,items,databooks,sources}/*` | `wiki.dragonballfr.com` | Static / ISR | `repos/wiki`, `CharacterPosterCard`, `TechniqueGrid`, `CosmologyAtlas`, `DatabookReader` |
+| **S08 OpenAPI 3.1 & API** | `/api/openapi.json`, `/api/public/openapi.json`, `/api/agent/v1/openapi.json`, `/api/episodes/*`, `/api/episodes/[id]/timeline` | `dragonballfr.com` / `bot.dragonballfr.com` | `force-static` (spec) / Dynamic (data) | `packages/api/openapi/public.json`, `apps/site/src/app/api/openapi.json/route.ts`, `agent-openapi.ts` |
+
+---
+
+## 4. Design Token & Three-Mode Theme Pipeline
 
 ```text
-PostgreSQL (canonical DB)
-  ├── Next.js Server Components (apps/site) via @aphrody/shenron-db/postgres-js
-  ├── Bun API & Ingestion Workers (apps/server, scripts/) via @aphrody/shenron-db/bun-sql
-  └── Playback & Source Resolution via @aphrody/shenron-media/episode-playback
-        └── Browser Player (S02 TvWatchView) via @aphrody/shenron-video/hls + /playback
+replica/design/tokens.json (WCAG 2.2 AA/AAA gate: contrast.py — 15/15 pairs PASS)
+  ├── replica/design/tokens.css          (--sr-* base editorial obsidian tokens)
+  ├── replica/design/themes-3modes.css   (--tv-* 3-mode tokens: neutral | goku | beerus)
+  └── apps/site/src/components/tv/TvWatchView.tsx (data-shenron-theme + localStorage["shenron:tv:theme"])
 ```
 
-## 5. Future Target Alignment (ADR 0009)
+- **Fonts**: `Google Sans Flex`, `Noto Sans JP`, and `JetBrains Mono` are served from the verified site origin (`/fonts/`) with `Access-Control-Allow-Origin: *` and single-prefix preload guards in `layout.tsx` and `GameSurfaceLayout.tsx`.
+- **i18n**: `next-intl` catalogues (`apps/site/messages/{fr,en,ja}.json` + domain splits) with `<link rel="alternate" hreflang="fr|en|ja">` on canonical episode and wiki routes.
 
-- Keep all data access behind `@aphrody/shenron-db` repositories so migrating from Next.js (`apps/site`) to the self-hosted Rust/GPUI surfaces (`aphrody-labs/wiki`) preserves the exact screen contracts (S01-S06) and database schemas without rewriting business logic.
+---
+
+## 5. Data & Media Flow
+
+```text
+PostgreSQL (canonical DB: 882 eps, 28 movies, 41 sagas, 60 games, 1,324 chars, 903 techs, 40 locs, 33 forms, 27 items, 28 sources)
+  ├── apps/site (Next.js Server Components via @aphrody/shenron-db/postgres-js)
+  ├── apps/server & scripts/ (Bun API & workers via @aphrody/shenron-db/bun-sql)
+  ├── CDN Assets (cdn.dragonballfr.com <-> bot.dragonballfr.com failover via assetUrl() / assetMirrorUrl())
+  ├── HLS Proxy (bot.dragonballfr.com/api/hls/<id>/master.m3u8?lang=vf|vostfr via hlsMasterUrl())
+  └── Browser Watch Stage (TvWatchView -> TvPlayer -> hls.js 1.7.4 + recursive source failover + /api/episodes/<id>/timeline)
+```
+
+---
+
+## 6. ADR 0009 Target Alignment (Rust / GPUI / Garage)
+
+- Business logic, domain repositories (`@aphrody/shenron-db/repos/*`), OpenAPI 3.1 contracts (`/api/openapi.json`), and token definitions (`replica/design/tokens.json`) remain completely decoupled from Next.js internals.
+- Migrating public web and desktop surfaces to the self-hosted Rust/GPUI workspace in `aphrody-labs/wiki` preserves identical screen contracts (`S01`–`S08`), URL slug contracts (`<id>-<slug>`), CDN namespaces, and 3-mode theme semantics without rewriting domain models.

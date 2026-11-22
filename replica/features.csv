@@ -1,29 +1,46 @@
 id,screen,feature,priority,status,notes
-F01,S01,Hero editorial billboard with primary watch CTA,must,yes,Implemented on apps/site/src/app/page.tsx with Billboard component
-F02,S01,Continue Watching rail synced from watch_progress,must,partial,Repo @aphrody/shenron-db/repos/watch-progress exists; full personalized rail wiring in progress
-F03,S01,Series and era discovery carousels (DB/DBZ/GT/Kai/Super/Daima),must,yes,Backed by episode series catalogue and chronology eras
-F04,S01,Spotlight drop card (e.g. DBS Beerus),should,yes,DbsBeerusSpotlight component active
-F05,S01,Global instant search bar from Discover header,must,yes,Routes to /wiki/search with loading skeleton
-F06,S02,16:9 HLS and direct video player stage,must,yes,TvWatchView + @aphrody/shenron-video/hls (hls.js 1.7.4)
-F07,S02,Up-next playlist rail with surrounding episodes,must,yes,Built from dbUniverse.episodeNav around current episode
-F08,S02,Ambient lighting mode and theater toggle,should,yes,Supported in TvWatchView on /tv
-F09,S02,Keyboard shortcuts (play/pause, seek, mute, fullscreen, next),must,yes,Handled in @aphrody/shenron-video/playback
-F10,S02,Audio track and subtitle selector (VOSTFR/VF/EN),must,partial,Source switcher exists; unified in-player multi-track VTT/audio menu needs polish
-F11,S02,Automatic watch-progress heartbeat and resume timestamp,must,partial,Schema and repo ready; client heartbeat persistence needs full end-to-end verification
-F12,S02,Graceful redirect to episode wiki sheet when no stream sources exist,must,yes,Implemented in apps/site/src/app/wiki/episodes/[id]/watch/page.tsx
-F13,S02,Skip intro / skip outro chapter markers,could,no,Planned via episode scene timestamps
-F14,S03,Static series billboard with era accent and banner,must,yes,Implemented on /wiki/episodes/series/[series] with revalidate = 3600
-F15,S03,Complete episode grid without dynamic pagination,must,yes,EpisodeSeriesGrid covers up to 1000 episodes statically
-F16,S03,Intercepted @modal episode quick preview,should,yes,apps/site/src/app/wiki/episodes/@modal/(.)[id]
-F17,S03,Video source coverage summary and official Crunchyroll links,must,yes,VideoSourceSummary and OfficialEpisodeSourceLinks
-F18,S03,Episode detail page with scene breakdown and JSON-LD,must,yes,apps/site/src/app/wiki/episodes/[id]/page.tsx
-F19,S04,Movies catalogue index with era/type filtering,must,yes,apps/site/src/app/wiki/movies/(index)/page.tsx
-F20,S04,Intercepted @modal movie quick preview,should,yes,apps/site/src/app/wiki/movies/@modal/(.)[slug]
-F21,S04,Movie detail sheet with synopsis, runtime, and watch links,must,yes,apps/site/src/app/wiki/movies/[slug]/page.tsx
-F22,S05,Chronological Dragon Ball timeline view,must,yes,apps/site/src/app/wiki/timeline/page.tsx
-F23,S05,Canon vs non-canon classification filter,must,yes,apps/site/src/app/wiki/canon/page.tsx
-F24,S05,Saga and arc drill-down links to episodes and movies,should,partial,Sagas and arcs pages exist; direct deep-link filters to S03/S04 can be tightened
-F25,S06,Games hub landing and wiki games catalogue,must,yes,apps/site/src/app/games/page.tsx and /wiki/games
-F26,S06,Game detail page with platform, release year, and media,must,yes,apps/site/src/app/wiki/games/[slug]/page.tsx
-F27,All,Watchlist and Favorites persistence across screens,must,yes,/watchlist and /favorites backed by @aphrody/shenron-db/repos/favorites
-F28,All,All 5 UI states (empty/loading/filled/error/mobile) verified per screen,must,partial,loading.tsx and error.tsx present on core wiki routes; mobile drawer and empty-state audit ongoing
+F01,S02,16:9 HLS and direct video stage with hls.js 1.7.4,must,yes,TvWatchView + TvPlayer + @aphrody/shenron-media/video/hls
+F02,S02,Ambient cinema lighting aura and theater width toggle,should,yes,Supported in TvWatchView and TvPlayer on /tv
+F03,S02,YouTube-grade keyboard shortcuts guarded against form inputs,must,yes,isPlayerShortcut() in TvPlayer (Space/k/j/l/m/c/t/f/0-9/Shift+N/P)
+F04,S02,Up-next playlist rail with accent-insensitive episode filter,must,yes,filterTvEpisodes() + EpisodePlaylistRail in TvWatchView.tsx
+F05,S02,Interactive Autoplay suivant toggle persisted in localStorage with countdown,must,yes,shenron:tv:autoplay switch + next-episode countdown in TvWatchView.tsx
+F06,S02,In-player WebVTT subtitle track menu and playback speed selector,must,yes,TvPlayer passes real ep.subtitles with CC menu + VideoTrackControls.tsx
+F07,S02,Single-header cinema chrome on /tv with zero iframe overflow,must,yes,Legacy double header and floating bar purged in e89f46d5; iframe locked absolute inset-0
+F08,S02,Direct series switching on /tv via ?series=<code> tabs,must,yes,EPISODE_SERIES_LABELS series chip strip wired in apps/site/src/app/tv/page.tsx
+F09,S02,Watch-progress resume timestamp and automatic heartbeat persistence,must,partial,readResume/writeResume + @aphrody/shenron-db/repos/watch-progress ready; server heartbeat E2E verification ongoing
+F10,S02,Skip intro and skip outro chapter markers on episode stage,could,no,Planned from episode scene timestamp ranges in @aphrody/shenron-db
+F11,S02,Graceful redirect to episode wiki sheet when zero playable sources exist,must,yes,Implemented in apps/site/src/app/wiki/episodes/[id]/watch/page.tsx
+F12,S01,21:9 editorial hero billboard with monochrome watch CTA and zero eyebrow kicker,must,yes,HomeHero + Billboard on apps/site/src/app/page.tsx
+F13,S01,Continue Watching personalized rail synced from watch_progress,must,partial,ContinueWatchingRail.tsx + repos/watch-progress wired; cross-device sync QA ongoing
+F14,S01,9-series discovery carousels covering all 882 episodes,must,yes,Covers DB/DBZ/DBZ_KAI/DBZ_KAI_FINAL/DBGT/DBS/DBS_BEERUS/DB_DAIMA/SDBH
+F15,S03,Static series billboard with era accent and full episode grid (ISR 3600s),must,yes,/wiki/episodes/series/[series] renders complete grid statically without dynamic pagination
+F16,S03,Intercepted @modal quick preview for episodes and movies,should,yes,apps/site/src/app/wiki/episodes/@modal/(.)[id] and wiki/movies/@modal/(.)[slug]
+F17,S03,Video source coverage summary and verified official Crunchyroll links,must,yes,VideoSourceSummary + OfficialEpisodeSourceLinks + @aphrody/shenron-media/crunchyroll-mapping
+F18,S04,2:3 movies and OVAs catalogue (28 titles) with era/type filtering and detail sheet,must,yes,apps/site/src/app/wiki/movies/(index)/page.tsx and [slug]/page.tsx
+F19,All,Watchlist and Favorites persistence across Discover/Watch/Wiki,must,yes,/watchlist and /favorites backed by @aphrody/shenron-db/repos/favorites
+F20,S01,DBS Beerus celestial spotlight carousel with antique gold hairlines and diamond markers,should,yes,DbsBeerusSpotlight + HomeBeerusCarousel + HomeBeerusLogo backed by official-beerus-artwork.ts
+F21,All,Persistent 50px desktop LanguageRail inspired by DBS Beerus,should,partial,LanguageSwitcher.tsx active for fr/en/ja; 50px fixed vertical desktop rail layout polish pending
+F22,S03,Official episode stills gallery fallback preventing empty media cards,must,yes,Implemented on apps/site/src/app/wiki/episodes/[id]/page.tsx (598b044c)
+F23,S07,Complete wiki entity encyclopaedia (1324 characters/903 techniques/40 locations/33 forms/27 items/28 sources),must,yes,Backed by @aphrody/shenron-db/repos/wiki across /wiki/* index and detail pages
+F24,S01,Xenoverse 3 style 50/50 asymmetric SplitShowcaseRow with gold stage perimeter,should,yes,HomeBeerusFeature + HomeSection + HomeGames alternating editorial splits
+F25,S06,Interactive Xenoverse 2 CPK archive and 3D WebGPU model explorer,should,yes,Dbxv2CpkExplorer.tsx + Dbxv2GpuModelViewer.tsx + /games/xenoverse-2
+F26,S01,Global Cmd+K SearchCommandPalette and Dragon Radar instant entity search,must,yes,CommandPalette.tsx + packages/ui/src/public/DragonRadarSearch.tsx -> /wiki/search
+F27,All,DeepMind Genie 4 obsidian editorial hierarchy (#121317/#18191D) with WCAG 2.2 AA/AAA verification,must,yes,replica/design/tokens.json passes contrast.py with 15/15 pairs (12 AAA / 2 AA / 1 UI PASS)
+F28,All,Monochrome inverted primary pills and double-ring keyboard focus indicator,must,yes,--sr-cta-primary/#F8F9FC + --sr-focus-ring (2px #121317 + 4px #F8F9FC)
+F29,S03,24px-rounded RelatedBentoPanel for cross-linked wiki entities and prev/next navigation,should,yes,WikiSectionLinks + WikiRelatedCharacters + NavCard bento links
+F30,All,Zero-CORS self-hosted Google Sans Flex + Noto Sans JP + JetBrains Mono font delivery,must,yes,Served from verified origin /fonts/ with ACAO * header (5116e9da/48ec3c4b/73c8426a)
+F31,S02,3-mode visual theme architecture (Neutre / Goku SSG / Beerus) with CSS custom properties,must,yes,replica/design/themes-3modes.css + TvWatchView.tsx data-shenron-theme switcher
+F32,S02,Local theme preference persistence and Figma token parity across 3 modes,should,yes,shenron:tv:theme localStorage persistence + verified WCAG contrast across all 3 modes (6c89de14)
+F33,S02,Automatic recursive dead-source failover in TvPlayer without manual reload,must,yes,failedSourcesRef auto-steps through direct/HLS/iframe sources in TvPlayer.tsx (8f7ef54e)
+F34,S02,Dedicated non-overlay SourceFailoverBar with language-deduped VF/VOSTFR labels,must,yes,Positioned strictly below VideoStage120fps; deduped in tv-sources.ts (486a18b8)
+F35,S03,Deterministic ASCII episode SEO slugs (<id>-<slug>) with numeric ID compatibility,must,yes,episodeSlug() + parseEpisodeSlugOrId() in episode-series-links.ts + tests (598b044c)
+F36,S03,Canonical episode NavCard links and JSON-LD VideoObject/TVEpisode structured data,must,yes,NavCard wired to episodeSlug + JsonLd.tsx on episode/movie/character pages (8f7ef54e)
+F37,S08,Live public OpenAPI 3.1 specification at /api/openapi.json with CORS and SWR caching,must,yes,apps/site/src/app/api/openapi.json/route.ts + tests/api-openapi.test.ts (8f7ef54e)
+F38,S08,Dedicated Agent OpenAPI 3.1 contract and public wiki REST endpoints,should,yes,/api/agent/v1/openapi.json + /api/public/openapi.json + /api/episodes/*
+F39,All,BCP 47 trilingual catalogues (fr/en/ja) with <link rel=alternate hreflang> alternates,must,yes,next-intl messages/(fr/en/ja).json + hreflang metadata on episode pages (598b044c)
+F40,S05,Localized French/English/Japanese era labels in AgeTimeline and chronology views,must,yes,Localized era labels shipped in AgeTimeline.tsx (5116e9da)
+F41,S05,Chronological 41-saga Universe Timeline and Canon vs Non-Canon arbiter,must,yes,/wiki/timeline + /wiki/canon + ChronologyTimeline.tsx + HomeCanonArbitre.tsx
+F42,S03,On-demand virtual episode frame timeline and browser/API GIF exporter,should,yes,/api/episodes/[id]/timeline + EpisodeTimeline.tsx + encodeGif.ts + HyperFramesPlayer.tsx
+F43,S06,Budokai Tenkaichi 3 fullscreen WebGPU/WASM browser runtime (Gecko WASM),should,yes,apps/site/src/app/games/budokai-tenkaichi-3/Bt3Player.tsx + GECKO_WASM
+F44,S06,Dragon Pixel 3D Bevy/WebGPU fighting arena and DB 2048/Bingo/Canon mini-games,should,yes,/games/dragon-pixel/arena + DragonPixelArena.tsx + /games/2048 + /games/bingo + /games/canon
+F45,All,All 5 UI states (empty/loading/filled/error/mobile) plus CDN mirror failover verified per screen,must,partial,loading.tsx/error.tsx/assetMirrorUrl active across core routes; final mobile drawer & empty-state QA ongoing
