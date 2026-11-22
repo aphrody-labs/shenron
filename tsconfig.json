@@ -50,9 +50,6 @@
       "path": "packages/hyperframes/tsconfig.json"
     },
     {
-      "path": "packages/images/tsconfig.json"
-    },
-    {
       "path": "packages/koharu/tsconfig.json"
     },
     {

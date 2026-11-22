@@ -15,8 +15,8 @@
  * checks (B18), and `ocr` defaults to the `ppocr` engine.
  */
 import type { z } from "zod";
-import { JsonTransportError, parseRetryAfter, requestJson } from "@aphrody/shenron-kit/http";
-export { parseRetryAfter } from "@aphrody/shenron-kit/http";
+import { JsonTransportError, parseRetryAfter, requestJson } from "@aphrody/shenron-config/kit/http";
+export { parseRetryAfter } from "@aphrody/shenron-config/kit/http";
 import { type AiTimeouts, chatTimeoutMs, DEFAULT_AI_TIMEOUTS, SHENRON_E5 } from "./config";
 import {
   SHENRON_LIMITS,

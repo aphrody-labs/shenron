@@ -33,8 +33,6 @@
     "@aphrody/shenron-db": "workspace:*",
     "@aphrody/shenron-discord-kit": "workspace:*",
     "@aphrody/shenron-engine": "workspace:*",
-    "@aphrody/shenron-images": "workspace:*",
-    "@aphrody/shenron-kit": "workspace:*",
     "@aphrody/shenron-koharu": "workspace:*",
     "@aphrody/shenron-lexicon": "workspace:*",
     "@aphrody/shenron-media": "workspace:*",
@@ -105,7 +103,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@aphrody/shenron-kit": "workspace:*",
     "@aphrody/shenron-test-dom": "workspace:*",
     "@huggingface/transformers": "catalog:",
     "@tailwindcss/postcss": "catalog:",

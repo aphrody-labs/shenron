@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { measureInkStroke } from "../src/ink-stroke";
+import { measureInkStroke } from "../../src/images/ink-stroke";
 
 const dir = mkdtempSync(join(tmpdir(), "ink-stroke-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

@@ -16,7 +16,7 @@
  *   bun apps/site/scripts/rend-icones.ts --dry-run     (rend tout en mémoire, n'écrit rien)
  */
 
-import { tempPath } from "@aphrody/shenron-kit/paths";
+import { tempPath } from "@aphrody/shenron-config/kit/paths";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";

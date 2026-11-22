@@ -49,7 +49,12 @@
     "./video/hls": "./src/video/hls.ts",
     "./video/playback": "./src/video/playback.ts",
     "./video/crunchyroll": "./src/video/crunchyroll.ts",
-    "./video/crunchyroll/api": "./src/video/crunchyroll-api.ts"
+    "./video/crunchyroll/api": "./src/video/crunchyroll-api.ts",
+    "./images": "./src/images/index.ts",
+    "./images/variants": "./src/images/variants.ts",
+    "./images/resolve": "./src/images/resolve.ts",
+    "./images/ink-stroke": "./src/images/ink-stroke.ts",
+    "./images/rgba": "./src/images/rgba.ts"
   },
   "bin": {
     "crunchyroll-cli": "./src/crunchyroll/cli.ts",
@@ -66,10 +71,11 @@
     "lint": "bun lint -c ../../.oxlintrc.json src"
   },
   "dependencies": {
-    "@aphrody/shenron-kit": "workspace:*",
+    "@aphrody/shenron-config": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "hls.js": "1.7.4",
-    "mediabunny": "catalog:"
+    "mediabunny": "catalog:",
+    "sharp": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
@@ -115,7 +121,12 @@
       "./video/hls": "react",
       "./video/playback": "react",
       "./video/crunchyroll": "server",
-      "./video/crunchyroll/api": "server"
+      "./video/crunchyroll/api": "server",
+      "./images": "bun",
+      "./images/variants": "pure",
+      "./images/resolve": "server",
+      "./images/ink-stroke": "server",
+      "./images/rgba": "server"
     }
   }
 }

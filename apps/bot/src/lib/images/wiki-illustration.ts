@@ -26,7 +26,7 @@ import {
   type IllustrationProvider,
   type IllustrationSource,
   type SelectedIllustration,
-} from "@aphrody/shenron-images";
+} from "@aphrody/shenron-media/images";
 
 export const MIN_ILLUSTRATION_WIDTH = 400;
 

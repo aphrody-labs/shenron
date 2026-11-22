@@ -20,7 +20,8 @@
     "./engine": "./src/engine.ts",
     "./worker": "./src/worker.ts",
     "./web/pipeline": "./src/web-pipeline.ts",
-    "./re": "./src/re.ts"
+    "./re": "./src/re.ts",
+    "./inference": "./src/inference.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -34,10 +35,10 @@
     "typecheck": "bun check --project tsconfig.json"
   },
   "dependencies": {
+    "@aphrody/shenron-config": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:"
   },
   "devDependencies": {
-    "@aphrody/shenron-config": "workspace:*",
     "@types/bun": "catalog:"
   },
   "engines": {
@@ -49,7 +50,8 @@
       "./engine": "bun",
       "./worker": "bun",
       "./web/pipeline": "bun",
-      "./re": "bun"
+      "./re": "bun",
+      "./inference": "bun"
     }
   }
 }

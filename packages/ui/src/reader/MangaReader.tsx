@@ -12,7 +12,7 @@ import { type ReactElement, useRef } from "react";
 import {
   MangaReader as CanonicalMangaReader,
   type MangaReaderProps,
-} from "@aphrody/shenron-m3-reader/source";
+} from "../m3/reader";
 import { useTauriFullscreen } from "./use-tauri-fullscreen";
 
 export type { MangaReaderProps };

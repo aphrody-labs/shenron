@@ -7,7 +7,7 @@ import {
   supportedImageEncoders,
   toAvif,
   toWebp,
-} from "../src/index";
+} from "../../src/images/index";
 
 /** Deterministic noisy-but-compressible fixture, 8 bit RGB (or grey when `grey`). */
 async function fixture(width: number, height: number, grey = false) {

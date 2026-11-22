@@ -58,7 +58,9 @@
     "./wiki-launch": "./src/wiki-launch.ts",
     "./wiki-launch-config": "./src/wiki-launch-config.ts",
     "./manga-catalogue": "./src/manga-catalogue.ts",
-    "./decision": "./src/decision/index.ts"
+    "./decision": "./src/decision/index.ts",
+    "./kit/http": "./src/kit/http.ts",
+    "./kit/paths": "./src/kit/paths.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -72,9 +74,6 @@
   "dependencies": {
     "@typesafe-ai/sdk": "catalog:",
     "zod": "catalog:"
-  },
-  "devDependencies": {
-    "@aphrody/shenron-kit": "workspace:*"
   },
   "engines": {
     "bun": ">=1.4.3"
@@ -122,7 +121,9 @@
       "./wiki-launch": "pure",
       "./wiki-launch-config": "pure",
       "./manga-catalogue": "pure",
-      "./decision": "server"
+      "./decision": "server",
+      "./kit/http": "pure",
+      "./kit/paths": "server"
     }
   }
 }

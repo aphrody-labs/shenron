@@ -53,7 +53,6 @@ const PACKAGES: Readonly<Record<string, string>> = {
   "@aphrody/shenron-ui": "packages/ui",
 
   "@aphrody/shenron-activity": "packages/activity",
-  "@aphrody/shenron-images": "packages/images",
   "@aphrody/shenron-koharu": "packages/koharu",
   "@aphrody/shenron-lexicon": "packages/lexicon",
   "@aphrody/shenron-media": "packages/media",
@@ -75,8 +74,8 @@ const FFI_RULES: ReadonlySet<string> = new Set(["bun-ffi", "dlopen"]);
 const ALLOWED_EDGES: Readonly<
   Record<string, { runtime: readonly string[]; dev: readonly string[] }>
 > = {
-  // Leaf; its path tests exercise the kit locations.
-  "@aphrody/shenron-config": { runtime: [], dev: ["@aphrody/shenron-kit"] },
+  // Leaf.
+  "@aphrody/shenron-config": { runtime: [], dev: [] },
   "@aphrody/shenron-db": { runtime: ["@aphrody/shenron-config"], dev: [] },
   "@aphrody/shenron-auth": { runtime: ["@aphrody/shenron-config"], dev: ["@aphrody/shenron-db"] },
   // Private DBXV2 access: reads the private database through the db subpath only (never public).
@@ -87,7 +86,6 @@ const ALLOWED_EDGES: Readonly<
       "@aphrody/shenron-config",
       "@aphrody/shenron-db",
       "@aphrody/shenron-auth",
-      "@aphrody/shenron-kit",
       "@aphrody/shenron-lexicon",
       "@aphrody/shenron-pipeline",
     ],
@@ -100,23 +98,21 @@ const ALLOWED_EDGES: Readonly<
       "@aphrody/shenron-config",
       "@aphrody/shenron-koharu",
       "@aphrody/shenron-m3-primitives",
-      "@aphrody/shenron-m3-reader",
       "@aphrody/shenron-pipeline",
     ],
-    dev: ["@aphrody/shenron-config", "@aphrody/shenron-kit", "@aphrody/shenron-test-dom"],
+    dev: ["@aphrody/shenron-config", "@aphrody/shenron-media", "@aphrody/shenron-test-dom"],
   },
 
   // Discord activity rules and protocol: pure, reads only the lexicon.
   "@aphrody/shenron-activity": { runtime: ["@aphrody/shenron-lexicon"], dev: [] },
-  "@aphrody/shenron-images": { runtime: [], dev: [] },
   // The Koharu client and the shenron-ffi binding read only config (their wasm/generate scripts use
-  // `@aphrody/shenron-config/wiki-artifacts`); the media helpers are a leaf.
+  // `@aphrody/shenron-config/wiki-artifacts`); the media helpers read config for HTTP transport.
   "@aphrody/shenron-koharu": { runtime: ["@aphrody/shenron-config"], dev: [] },
   // The one ja/fr/en lexicon (data embedded, no I/O): a leaf every layer may read.
   "@aphrody/shenron-lexicon": { runtime: [], dev: [] },
-  // Video engines (hyperframes, remotion) and the kit HTTP transport.
+  // Video engines (hyperframes, remotion), image helpers, and config HTTP transport.
   "@aphrody/shenron-media": {
-    runtime: ["@aphrody/shenron-kit"],
+    runtime: ["@aphrody/shenron-config"],
     dev: [],
   },
   "@aphrody/shenron-native": { runtime: ["@aphrody/shenron-config"], dev: [] },
@@ -125,7 +121,6 @@ const ALLOWED_EDGES: Readonly<
     runtime: [
       "@aphrody/shenron-config",
       "@aphrody/shenron-db",
-      "@aphrody/shenron-kit",
       "@aphrody/shenron-koharu",
       "@aphrody/shenron-lexicon",
       "@aphrody/shenron-media",

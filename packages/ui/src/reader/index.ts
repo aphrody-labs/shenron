@@ -15,7 +15,7 @@ export type {
   ReaderTranscription,
 } from "./DatabookReader";
 export { CanonicalMangaReader, MangaReader } from "./MangaReader";
-export { CollectionReader } from "@aphrody/shenron-m3-reader/source";
+export { CollectionReader } from "../m3/reader";
 export { useKoharuCanvasWarmup } from "./use-koharu-canvas";
 export type { KoharuCanvasWarmup } from "./use-koharu-canvas";
 export type {
@@ -23,7 +23,7 @@ export type {
   MangaReaderProps,
   ReaderCollectionChapter,
   ReaderCollectionEdition,
-} from "@aphrody/shenron-m3-reader/source";
+} from "../m3/reader";
 export {
   TauriFullscreenSync,
   isTauriWindowFullscreen,

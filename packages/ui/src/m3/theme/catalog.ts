@@ -7,7 +7,7 @@ export const M3_UI_CATALOG = Object.freeze({
   forms: "@aphrody/shenron-m3-forms",
   ai: "@aphrody/shenron-ui/m3/ai",
   explorer: "@aphrody/shenron-m3-explorer",
-  reader: "@aphrody/shenron-m3-reader",
+  reader: "@aphrody/shenron-ui/m3/reader",
   icons: "crates/ui/bun/icons/material-symbols",
   native: "crates/ui/m3-tokens",
 } as const);

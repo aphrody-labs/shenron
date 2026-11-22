@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { userHome } from "@aphrody/shenron-kit/paths";
+import { userHome } from "@aphrody/shenron-config/kit/paths";
 /**
  * orchestre-donnees.ts — la chaîne complète qui mène les données du dépôt
  * jusqu'à ce que l'API sert réellement.

@@ -23,7 +23,7 @@ const scan = roots.length
       "apps/bot/assets",
       "apps/bot/public",
       "packages/ui/assets",
-      "packages/images",
+      "packages/media/src/images",
     ];
 
 const files = (await $`git -C ${ROOT} ls-files -- ${scan}`.text()).split("\n").filter(Boolean);

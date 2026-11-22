@@ -81,7 +81,6 @@
     "@ai-sdk/provider": "catalog:",
     "@aphrody/shenron-config": "workspace:*",
     "@aphrody/shenron-db": "workspace:*",
-    "@aphrody/shenron-kit": "workspace:*",
     "@aphrody/shenron-koharu": "workspace:*",
     "@aphrody/shenron-lexicon": "workspace:*",
     "@aphrody/shenron-media": "workspace:*",

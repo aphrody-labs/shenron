@@ -97,7 +97,10 @@
     "./m3/tokens/m3-tokens.css": "./src/m3/tokens/m3-tokens.css",
     "./m3/tokens/expressive": "./src/m3/tokens/expressive.ts",
     "./m3/tokens/expressive.css": "./src/m3/tokens/expressive.css",
-    "./m3/motion": "./src/m3/motion/index.ts"
+    "./m3/motion": "./src/m3/motion/index.ts",
+    "./m3/reader": "./src/m3/reader/index.ts",
+    "./m3/reader/styles.css": "./src/m3/reader/styles.css",
+    "./m3/reader/use-focus-trap": "./src/m3/reader/use-focus-trap.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -117,7 +120,6 @@
     "@aphrody/shenron-config": "workspace:*",
     "@aphrody/shenron-koharu": "workspace:*",
     "@aphrody/shenron-m3-primitives": "workspace:*",
-    "@aphrody/shenron-m3-reader": "workspace:*",
     "@aphrody/shenron-pipeline": "workspace:*",
     "@base-ui/react": "catalog:",
     "@material/material-color-utilities": "^0.4.0",
@@ -146,7 +148,7 @@
     "zustand": "catalog:"
   },
   "devDependencies": {
-    "@aphrody/shenron-kit": "workspace:*",
+    "@aphrody/shenron-media": "workspace:*",
     "@aphrody/shenron-test-dom": "workspace:*",
     "@tailwindcss/postcss": "catalog:",
     "@testing-library/jest-dom": "catalog:",
@@ -247,7 +249,10 @@
       "./m3/tokens/m3-tokens.css": "css",
       "./m3/tokens/expressive": "bun",
       "./m3/tokens/expressive.css": "css",
-      "./m3/motion": "react"
+      "./m3/motion": "react",
+      "./m3/reader": "react",
+      "./m3/reader/styles.css": "css",
+      "./m3/reader/use-focus-trap": "react"
     }
   }
 }

@@ -18,7 +18,7 @@ import {
   selectionnerIllustration,
   toWebp,
   type IllustrationCandidate,
-} from "../src/index";
+} from "../../src/images/index";
 
 const dir = mkdtempSync(join(tmpdir(), "shenron-images-"));
 

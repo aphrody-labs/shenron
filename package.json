@@ -133,7 +133,6 @@
     "@aphrody/shenron-api": "workspace:*",
     "@aphrody/shenron-config": "workspace:*",
     "@aphrody/shenron-db": "workspace:*",
-    "@aphrody/shenron-kit": "workspace:*",
     "@aphrody/shenron-media": "workspace:*",
     "@aphrody/shenron-next-host": "workspace:*",
     "@aphrody/shenron-pipeline": "workspace:*",

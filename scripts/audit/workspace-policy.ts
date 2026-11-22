@@ -9,7 +9,6 @@ export const PUBLIC_LIBRARY_FILES: Readonly<Record<string, readonly string[]>> =
   "@aphrody/shenron-db": ["src", "LICENSE"],
   "@aphrody/shenron-dbxv2": ["src", "LICENSE"],
   "@aphrody/shenron-engine": ["src", "LICENSE"],
-  "@aphrody/shenron-images": ["src", "LICENSE"],
   "@aphrody/shenron-koharu": ["src", "LICENSE"],
   "@aphrody/shenron-lexicon": ["src", "LICENSE"],
   "@aphrody/shenron-media": ["src", "LICENSE"],

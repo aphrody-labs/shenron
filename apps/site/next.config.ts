@@ -8,7 +8,7 @@ import {
   resolveApiUrl,
   resolveSiteUrl,
 } from "@aphrody/shenron-config/public-urls";
-import { sitePublicRedirects } from "@aphrody/shenron-images/resolve";
+import { sitePublicRedirects } from "@aphrody/shenron-media/images/resolve";
 import { cspRouteSources } from "./src/lib/csp-wasm-routes";
 import {
   AUTH_ROUTE_ALIASES,
@@ -173,7 +173,6 @@ const nextConfig: NextConfig = {
       "@tiptap/extensions",
       "@base-ui/react",
       "@aphrody/shenron-ui",
-      "@aphrody/shenron-kit",
       "@aphrody/shenron-config",
       "@aphrody/shenron-db",
       "lucide-react",

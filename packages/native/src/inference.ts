@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { CString, dlopen, FFIType, ptr, suffix, type Pointer } from "bun:ffi";
 import { isAbsolute } from "node:path";
-import { statePath } from "./paths";
+import { statePath } from "@aphrody/shenron-config/kit/paths";
 
 const symbols = {
   shenron_inference_abi_version: { args: [], returns: FFIType.u32 },

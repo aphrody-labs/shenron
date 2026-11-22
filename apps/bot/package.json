@@ -48,8 +48,6 @@
     "@aphrody/shenron-config": "workspace:*",
     "@aphrody/shenron-db": "workspace:*",
     "@aphrody/shenron-discord-kit": "workspace:*",
-    "@aphrody/shenron-images": "workspace:*",
-    "@aphrody/shenron-kit": "workspace:*",
     "@aphrody/shenron-media": "workspace:*",
     "@aphrody/shenron-native": "workspace:*",
     "@aphrody/shenron-pipeline": "workspace:*",

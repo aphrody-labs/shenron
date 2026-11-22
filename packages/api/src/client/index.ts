@@ -9,7 +9,7 @@
  * client was created is honoured.
  */
 import type { z } from "zod";
-import { JsonTransportError, requestJson } from "@aphrody/shenron-kit/http";
+import { JsonTransportError, requestJson } from "@aphrody/shenron-config/kit/http";
 import {
   endpoints,
   fillPath,

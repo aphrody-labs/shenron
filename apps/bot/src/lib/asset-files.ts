@@ -16,7 +16,7 @@
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { type AssetRoots, resolveAppFile } from "@aphrody/shenron-images/resolve";
+import { type AssetRoots, resolveAppFile } from "@aphrody/shenron-media/images/resolve";
 
 function assetRoots(cwd: string = process.cwd()): AssetRoots {
   return { bot: resolve(cwd), site: resolve(cwd, "..", "site") };

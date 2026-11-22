@@ -8,7 +8,6 @@
         "@aphrody/shenron-api": "workspace:*",
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-db": "workspace:*",
-        "@aphrody/shenron-kit": "workspace:*",
         "@aphrody/shenron-media": "workspace:*",
         "@aphrody/shenron-next-host": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
@@ -52,8 +51,6 @@
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-db": "workspace:*",
         "@aphrody/shenron-discord-kit": "workspace:*",
-        "@aphrody/shenron-images": "workspace:*",
-        "@aphrody/shenron-kit": "workspace:*",
         "@aphrody/shenron-media": "workspace:*",
         "@aphrody/shenron-native": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
@@ -107,8 +104,6 @@
         "@aphrody/shenron-db": "workspace:*",
         "@aphrody/shenron-discord-kit": "workspace:*",
         "@aphrody/shenron-engine": "workspace:*",
-        "@aphrody/shenron-images": "workspace:*",
-        "@aphrody/shenron-kit": "workspace:*",
         "@aphrody/shenron-koharu": "workspace:*",
         "@aphrody/shenron-lexicon": "workspace:*",
         "@aphrody/shenron-media": "workspace:*",
@@ -179,7 +174,6 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@aphrody/shenron-kit": "workspace:*",
         "@aphrody/shenron-test-dom": "workspace:*",
         "@huggingface/transformers": "catalog:",
         "@tailwindcss/postcss": "catalog:",
@@ -211,7 +205,6 @@
         "@aphrody/shenron-auth": "workspace:*",
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-db": "workspace:*",
-        "@aphrody/shenron-kit": "workspace:*",
         "@aphrody/shenron-lexicon": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
         "@better-auth/cimd": "catalog:",
@@ -254,9 +247,6 @@
       "dependencies": {
         "@typesafe-ai/sdk": "catalog:",
         "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@aphrody/shenron-kit": "workspace:*",
       },
     },
     "packages/db": {
@@ -301,23 +291,6 @@
         "@types/bun": "catalog:",
       },
     },
-    "packages/images": {
-      "name": "@aphrody/shenron-images",
-      "version": "1.4.7",
-      "dependencies": {
-        "sharp": "catalog:",
-      },
-    },
-    "packages/kit": {
-      "name": "@aphrody/shenron-kit",
-      "version": "1.0.0",
-      "dependencies": {
-        "sharp": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-      },
-    },
     "packages/koharu": {
       "name": "@aphrody/shenron-koharu",
       "version": "1.4.7",
@@ -356,20 +329,6 @@
         "tailwindcss": ">=4.1.0",
       },
     },
-    "packages/m3-reader": {
-      "name": "@aphrody/shenron-m3-reader",
-      "version": "1.0.0",
-      "dependencies": {
-        "@tanstack/react-virtual": "catalog:",
-        "lucide-react": "catalog:",
-        "swiper": "catalog:",
-      },
-      "peerDependencies": {
-        "react": ">=18.0.0",
-        "react-dom": ">=18.0.0",
-        "tailwindcss": ">=4.1.0",
-      },
-    },
     "packages/media": {
       "name": "@aphrody/shenron-media",
       "version": "1.4.7",
@@ -379,10 +338,11 @@
         "compression-cli": "./src/compression/cli.ts",
       },
       "dependencies": {
-        "@aphrody/shenron-kit": "workspace:*",
+        "@aphrody/shenron-config": "workspace:*",
         "@modelcontextprotocol/sdk": "catalog:",
         "hls.js": "1.7.4",
         "mediabunny": "catalog:",
+        "sharp": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -394,10 +354,10 @@
       "name": "@aphrody/shenron-native",
       "version": "1.4.7",
       "dependencies": {
+        "@aphrody/shenron-config": "workspace:*",
         "@modelcontextprotocol/sdk": "catalog:",
       },
       "devDependencies": {
-        "@aphrody/shenron-config": "workspace:*",
         "@types/bun": "catalog:",
       },
     },
@@ -419,7 +379,6 @@
         "@ai-sdk/provider": "catalog:",
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-db": "workspace:*",
-        "@aphrody/shenron-kit": "workspace:*",
         "@aphrody/shenron-koharu": "workspace:*",
         "@aphrody/shenron-lexicon": "workspace:*",
         "@aphrody/shenron-media": "workspace:*",
@@ -446,7 +405,6 @@
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-koharu": "workspace:*",
         "@aphrody/shenron-m3-primitives": "workspace:*",
-        "@aphrody/shenron-m3-reader": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
         "@base-ui/react": "catalog:",
         "@material/material-color-utilities": "^0.4.0",
@@ -475,7 +433,7 @@
         "zustand": "catalog:",
       },
       "devDependencies": {
-        "@aphrody/shenron-kit": "workspace:*",
+        "@aphrody/shenron-media": "workspace:*",
         "@aphrody/shenron-test-dom": "workspace:*",
         "@tailwindcss/postcss": "catalog:",
         "@testing-library/jest-dom": "catalog:",
@@ -677,17 +635,11 @@
 
     "@aphrody/shenron-engine": ["@aphrody/shenron-engine@workspace:packages/engine"],
 
-    "@aphrody/shenron-images": ["@aphrody/shenron-images@workspace:packages/images"],
-
-    "@aphrody/shenron-kit": ["@aphrody/shenron-kit@workspace:packages/kit"],
-
     "@aphrody/shenron-koharu": ["@aphrody/shenron-koharu@workspace:packages/koharu"],
 
     "@aphrody/shenron-lexicon": ["@aphrody/shenron-lexicon@workspace:packages/lexicon"],
 
     "@aphrody/shenron-m3-primitives": ["@aphrody/shenron-m3-primitives@workspace:packages/m3-primitives"],
-
-    "@aphrody/shenron-m3-reader": ["@aphrody/shenron-m3-reader@workspace:packages/m3-reader"],
 
     "@aphrody/shenron-media": ["@aphrody/shenron-media@workspace:packages/media"],
 
