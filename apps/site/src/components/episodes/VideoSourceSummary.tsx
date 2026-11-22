@@ -39,12 +39,12 @@ export function VideoSourceSummary({
   return (
     <section
       aria-label={t("sourceCoverage")}
-      className="rounded-xl border border-white/10 bg-white/[0.04] p-3"
+      className="@container rounded-xl border border-white/10 bg-white/[0.04] p-3"
     >
       <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-white/75">
         {t("sourceCoverage")}
       </h2>
-      <ul className="grid gap-2 grid-cols-[repeat(auto-fit,minmax(135px,1fr))]">
+      <ul className="grid gap-2 grid-cols-1 @md:grid-cols-2 @2xl:grid-cols-4">
         {LANGUAGES.map((language) => {
           const playerCount =
             coverage?.players[language] ??
