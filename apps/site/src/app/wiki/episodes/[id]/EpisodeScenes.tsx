@@ -156,6 +156,8 @@ export function EpisodeScenes({
     setErrorGif(null);
   }, []);
 
+  if (renderable.length === 0 && !timelineAvailable) return null;
+
   return (
     <section className="shenron-episode-scenes @container min-w-0 space-y-6">
       {timelineAvailable && episodeId != null && (

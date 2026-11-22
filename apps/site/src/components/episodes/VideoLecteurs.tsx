@@ -434,13 +434,29 @@ export function VideoLecteurs({
           />
         )
       ) : officialURL ? (
-        <div className="shenron-video flex aspect-video w-full flex-col items-center justify-center gap-4 p-6 text-center">
-          <p className="text-sm">{ui("officialProviderNote")}</p>
+        <div className="shenron-video relative flex aspect-video w-full flex-col items-center justify-center gap-4 overflow-hidden p-6 text-center">
+          {poster && (
+            <>
+              <img
+                src={poster}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/65 to-black/55"
+              />
+            </>
+          )}
+          <p className="relative z-10 max-w-md text-sm font-medium text-white drop-shadow">
+            {ui("officialProviderNote")}
+          </p>
           <a
             href={officialURL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2 text-sm font-bold text-primary-foreground"
+            className="relative z-10 inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2 text-sm font-bold text-primary-foreground shadow-lg"
           >
             {ui("openOfficialProvider", {
               provider: officialProviderName(
