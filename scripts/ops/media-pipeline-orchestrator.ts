@@ -135,11 +135,26 @@ if (import.meta.main) {
     const i = process.argv.indexOf(flag);
     return i >= 0 ? process.argv[i + 1] : undefined;
   };
+  const execute = process.argv.includes("--execute");
   const plan = buildPipelinePlan({
     query: idx("--query"),
     searxngUrl: idx("--searxng"),
     sourceUrl: idx("--source-url"),
     outputDir: idx("--out") ?? "/srv/shenron/staging",
   });
-  console.log(JSON.stringify(plan, null, 2));
+  if (!execute) {
+    console.log(JSON.stringify(plan, null, 2));
+  } else {
+    for (const stage of plan.stages) {
+      if (!stage.enabled || stage.command.length === 0) continue;
+      console.log(`==> [${stage.name}] ${stage.command.join(" ")}`);
+      const proc = Bun.spawn(stage.command, { stdout: "inherit", stderr: "inherit" });
+      const code = await proc.exited;
+      if (code !== 0) {
+        console.error(`Stage ${stage.name} failed with exit code ${code}`);
+        process.exit(code);
+      }
+    }
+    console.log("PIPELINE_EXECUTE_OK");
+  }
 }
