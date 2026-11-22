@@ -45,6 +45,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { AdUnit } from "@/components/ads/AdUnit";
 import { buildEpisodeSchema } from "@/lib/episode-schema";
+import { EPISODE_SERIES_LABELS as SERIES_LABELS } from "@/lib/episode-series-links";
 import { excerpt } from "../_text";
 import { idDeFiche } from "../../_id-fiche";
 
@@ -60,17 +61,6 @@ export async function generateStaticParams() {
   return (ids ?? []).map((id) => ({ id: String(id) }));
 }
 
-const SERIES_LABELS: Record<string, string> = {
-  DB: "Dragon Ball",
-  DBZ: "Dragon Ball Z",
-  DBZ_KAI: "Dragon Ball Z Kai",
-  DBZ_KAI_FINAL: "Dragon Ball Z Kai – Final Chapters",
-  DBGT: "Dragon Ball GT",
-  DBS: "Dragon Ball Super",
-  DBS_BEERUS: "Dragon Ball Super: Beerus",
-  DB_DAIMA: "Dragon Ball Daima",
-};
-
 export async function generateMetadata({
   params,
 }: {
@@ -80,21 +70,22 @@ export async function generateMetadata({
   const numero = idDeFiche(id);
   const ep = numero === null ? null : await dbUniverse.episode(numero);
   if (!ep) notFound();
+  const seriesLabel = SERIES_LABELS[ep.series] ?? ep.series;
   // Synopsis nettoyé (Markdown retiré) et tronqué ~160 car. pour meta/og :
   // certains synopsis contiennent du Markdown (*_#>) qui fuiterait sinon brut.
   const description =
     excerpt(ep.synopsis) ||
     (ep.number_in_series === null
-      ? `${ep.title} — ${ep.series}`
-      : `Fiche détaillée de l'épisode ${ep.number_in_series} de ${ep.series}.`);
+      ? `${ep.title} — ${seriesLabel}`
+      : `Fiche détaillée de l'épisode ${ep.number_in_series} de ${seriesLabel}.`);
   return {
     title: clampTitle(
       ep.number_in_series === null ? ep.title : `Épisode ${ep.number_in_series} : ${ep.title}`,
-      ` — ${SERIES_LABELS[ep.series] ?? ep.series}`,
+      ` — ${seriesLabel}`,
     ),
     description,
     ...ogMeta({
-      title: `${ep.title} — ${SERIES_LABELS[ep.series] ?? ep.series}`,
+      title: `${ep.title} — ${seriesLabel}`,
       description,
       image: ep.image ? assetUrl(ep.image) : undefined,
       video: ep.video_url || ep.stream_url || undefined,

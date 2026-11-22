@@ -150,6 +150,9 @@ export type EpisodeNavItem = {
   number_in_series: number;
   title: string;
   image: string | null;
+  duration_sec?: number | null;
+  video_url?: string | null;
+  stream_url?: string | null;
 };
 
 export type MovieNavItem = {
@@ -1582,6 +1585,9 @@ export const dbUniverse = {
         number_in_series: botEpisodes.numberInSeries,
         title: botEpisodes.title,
         image: botEpisodes.image,
+        duration_sec: botEpisodes.durationSec,
+        video_url: botEpisodes.videoUrl,
+        stream_url: botEpisodes.streamUrl,
       };
       const [prev] = await db
         .select(lite)
@@ -1627,6 +1633,9 @@ export const dbUniverse = {
               number_in_series: e.number_in_series,
               title: e.title ?? "",
               image: e.image,
+              duration_sec: e.duration_sec ?? null,
+              video_url: e.video_url ?? null,
+              stream_url: e.stream_url ?? null,
             }
           : null;
       return {
