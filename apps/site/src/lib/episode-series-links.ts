@@ -27,3 +27,24 @@ export function episodeSeriesHref(series: string): string | null {
   const code = entry?.[0] ?? (normalized === "dragon ball kai" ? "DBZ_KAI" : null);
   return code ? `/wiki/episodes/series/${code}` : null;
 }
+
+/** Deterministic, accent-stripped URL slug for an episode: `<id>-<slug>`. */
+export function episodeSlug(ep: { id: number; title?: string | null }): string {
+  const base = (ep.title ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 72)
+    .replace(/-+$/, "");
+  return base ? `${ep.id}-${base}` : String(ep.id);
+}
+
+/** Accepts canonical base-10 ID (`881`) or canonical `<id>-<slug>` (`881-la-resurrection-de-f`). */
+export function parseEpisodeSlugOrId(raw: string): number | null {
+  const match = /^(0|[1-9][0-9]*)(?:-[a-z0-9][a-z0-9-]*)?$/.exec(raw);
+  if (!match) return null;
+  const n = Number(match[1]);
+  return Number.isSafeInteger(n) ? n : null;
+}

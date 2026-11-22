@@ -45,9 +45,12 @@ import { ShareButton } from "@/components/ShareButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { AdUnit } from "@/components/ads/AdUnit";
 import { buildEpisodeSchema } from "@/lib/episode-schema";
-import { EPISODE_SERIES_LABELS as SERIES_LABELS } from "@/lib/episode-series-links";
+import {
+  EPISODE_SERIES_LABELS as SERIES_LABELS,
+  episodeSlug,
+  parseEpisodeSlugOrId,
+} from "@/lib/episode-series-links";
 import { excerpt } from "../_text";
-import { idDeFiche } from "../../_id-fiche";
 
 export const dynamic = "force-dynamic";
 
@@ -67,31 +70,41 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const numero = idDeFiche(id);
+  const numero = parseEpisodeSlugOrId(id);
   const ep = numero === null ? null : await dbUniverse.episode(numero);
   if (!ep) notFound();
   const seriesLabel = SERIES_LABELS[ep.series] ?? ep.series;
-  // Synopsis nettoyé (Markdown retiré) et tronqué ~160 car. pour meta/og :
-  // certains synopsis contiennent du Markdown (*_#>) qui fuiterait sinon brut.
-  const description =
-    excerpt(ep.synopsis) ||
+  const canonicalPath = `/wiki/episodes/${episodeSlug(ep)}`;
+  const rawDescription =
+    excerpt(ep.synopsis, 158) ||
     (ep.number_in_series === null
       ? `${ep.title} — ${seriesLabel}`
       : `Fiche détaillée de l'épisode ${ep.number_in_series} de ${seriesLabel}.`);
+  const description = rawDescription.replace(/\s+\S*…$/, "…");
+  const og = ogMeta({
+    title: `${ep.title} — ${seriesLabel}`,
+    description,
+    image: ep.image ? assetUrl(ep.image) : undefined,
+    video: ep.video_url || ep.stream_url || undefined,
+    type: "video.episode",
+    canonical: canonicalPath,
+  });
   return {
     title: clampTitle(
-      ep.number_in_series === null ? ep.title : `Épisode ${ep.number_in_series} : ${ep.title}`,
+      ep.number_in_series === null ? ep.title : `Ép. ${ep.number_in_series} : ${ep.title}`,
       ` — ${seriesLabel}`,
     ),
     description,
-    ...ogMeta({
-      title: `${ep.title} — ${seriesLabel}`,
-      description,
-      image: ep.image ? assetUrl(ep.image) : undefined,
-      video: ep.video_url || ep.stream_url || undefined,
-      type: "video.episode",
-      canonical: `/wiki/episodes/${ep.id}`,
-    }),
+    ...og,
+    alternates: {
+      ...og.alternates,
+      languages: {
+        fr: canonicalPath,
+        en: `${canonicalPath}?lang=en`,
+        ja: `${canonicalPath}?lang=ja`,
+        "x-default": canonicalPath,
+      },
+    },
   };
 }
 
@@ -139,7 +152,7 @@ function NavCard({ ep, dir }: { ep: EpisodeNavItem; dir: "prev" | "next" }) {
 
 export default async function EpisodeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const numero = idDeFiche(id);
+  const numero = parseEpisodeSlugOrId(id);
   const ep = numero === null ? null : await dbUniverse.episode(numero);
   if (!ep) notFound();
 
@@ -233,7 +246,28 @@ export default async function EpisodeDetailPage({ params }: { params: Promise<{ 
   // === Scènes d'épisode (additif, dégradation gracieuse) ===
   // On ne garde que les frames réellement écrites (imagePath non null : un
   // dry-run du pipeline laisse `imagePath === null`).
-  const frames = (ep.frames ?? []).filter((f) => f.imagePath != null);
+  const rawFrames = (ep.frames ?? []).filter((f) => f.imagePath != null);
+  const officialStills = Array.isArray((ep as { official_metadata?: { stills?: unknown } }).official_metadata?.stills)
+    ? ((ep as { official_metadata?: { stills?: string[] } }).official_metadata?.stills ?? [])
+    : [];
+  const frames =
+    rawFrames.length > 0
+      ? rawFrames
+      : officialStills.map((url, idx) => ({
+          source: "bun-video" as const,
+          sourceId: `official-still-${idx + 1}`,
+          sourceUrl: url,
+          episodeNumber: ep.number_in_series,
+          imagePath: url,
+          timecodeSec: null,
+          width: null,
+          height: null,
+          characterNames: [] as string[],
+          tags: ["officiel"],
+          caption: `Visuel officiel ${idx + 1} — ${ep.title}`,
+          isNotable: idx === 0,
+          sortOrder: idx,
+        }));
   const _hasFrames = frames.length > 0;
   // Première frame (poster du preview) + meilleure frame marquante (hero fallback).
   const firstFrame = frames[0] ?? null;
@@ -364,18 +398,14 @@ export default async function EpisodeDetailPage({ params }: { params: Promise<{ 
         >
           {/* Title and metadata stay outside the viewing stage. */}
           <header className={detailStyles.heading}>
-            <div className={detailStyles.kicker}>
-              <span className={detailStyles.number}>
-                {epNum === null ? <T k="mediaPlayback.numberUnverified" /> : `#${epNum}`}
-              </span>
-              <p>{seriesLabel}</p>
-            </div>
-
             <h1 className={detailStyles.title}>{ep.title}</h1>
 
             {ep.title_ja && <p className={detailStyles.japanese}>{ep.title_ja}</p>}
 
             <div className={detailStyles.metadata}>
+              <span className={detailStyles.number}>
+                {epNum === null ? <T k="mediaPlayback.numberUnverified" /> : `#${epNum}`} · {seriesLabel}
+              </span>
               {ep.air_date && <EpisodeAirDate seconds={ep.air_date} />}
               <div className="flex flex-wrap items-center gap-2">
                 <EntityRatingSummary targetType="episode" targetId={ep.id} />
