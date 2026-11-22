@@ -3,7 +3,9 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { TvPlayer, VideoSourceOption } from "./TvPlayer";
+import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
+
+const AUTOPLAY_STORAGE_KEY = "shenron:tv:autoplay";
 
 export interface TvEpisodeItem {
   id: number;
@@ -15,6 +17,14 @@ export interface TvEpisodeItem {
   active?: boolean;
 }
 
+export interface TvSeriesTab {
+  code: string;
+  label: string;
+  href: string;
+  active: boolean;
+  count?: number;
+}
+
 export interface TvWatchViewProps {
   seriesTitle: string;
   episodeNumber: number | string;
@@ -22,8 +32,10 @@ export interface TvWatchViewProps {
   synopsis?: string;
   airDate?: string;
   sources: VideoSourceOption[];
+  subtitles?: SubtitleTrack[];
   poster?: string;
   episodesList: TvEpisodeItem[];
+  seriesTabs?: TvSeriesTab[];
   canonicalUrl: string;
 }
 
@@ -34,14 +46,41 @@ export function TvWatchView({
   synopsis,
   airDate,
   sources,
+  subtitles,
   poster,
   episodesList,
+  seriesTabs,
   canonicalUrl,
 }: TvWatchViewProps) {
   const router = useRouter();
   const [isTheater, setIsTheater] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [autoplayEnabled, setAutoplayEnabled] = useState(true);
   const [autoplayCountdown, setAutoplayCountdown] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(AUTOPLAY_STORAGE_KEY);
+      if (saved === "false") {
+        setAutoplayEnabled(false);
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts.
+    }
+  }, []);
+
+  const toggleAutoplay = () => {
+    setAutoplayEnabled((prev) => {
+      const next = !prev;
+      if (!next) setAutoplayCountdown(null);
+      try {
+        window.localStorage.setItem(AUTOPLAY_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage write errors.
+      }
+      return next;
+    });
+  };
 
   const currentIndex = episodesList.findIndex((ep) => ep.active);
   const prevEp = currentIndex > 0 ? episodesList[currentIndex - 1] : undefined;
@@ -59,7 +98,7 @@ export function TvWatchView({
   };
 
   const handleVideoEnded = () => {
-    if (nextEp) {
+    if (autoplayEnabled && nextEp) {
       setAutoplayCountdown(5);
     }
   };
@@ -168,6 +207,7 @@ export function TvWatchView({
                 seriesTitle={seriesTitle}
                 episodeNumber={episodeNumber}
                 sources={sources}
+                subtitles={subtitles}
                 poster={poster}
                 prevEpisodeHref={prevEp?.href}
                 nextEpisodeHref={nextEp?.href}
@@ -195,7 +235,15 @@ export function TvWatchView({
 
               {/* Right Playlist (4 / 12) */}
               <aside className="lg:col-span-4 flex flex-col gap-3">
-                <EpisodePlaylistSection seriesTitle={seriesTitle} episodesList={episodesList} />
+                {seriesTabs && seriesTabs.length > 0 && (
+                  <SeriesSwitcherTabs seriesTabs={seriesTabs} />
+                )}
+                <EpisodePlaylistSection
+                  seriesTitle={seriesTitle}
+                  episodesList={episodesList}
+                  autoplayEnabled={autoplayEnabled}
+                  onToggleAutoplay={toggleAutoplay}
+                />
               </aside>
             </div>
           </div>
@@ -209,6 +257,7 @@ export function TvWatchView({
                 seriesTitle={seriesTitle}
                 episodeNumber={episodeNumber}
                 sources={sources}
+                subtitles={subtitles}
                 poster={poster}
                 prevEpisodeHref={prevEp?.href}
                 nextEpisodeHref={nextEp?.href}
@@ -232,7 +281,15 @@ export function TvWatchView({
 
             {/* Right Column: Saga Episodes Playlist (4 / 12) */}
             <aside className="lg:col-span-4 flex flex-col gap-3">
-              <EpisodePlaylistSection seriesTitle={seriesTitle} episodesList={episodesList} />
+              {seriesTabs && seriesTabs.length > 0 && (
+                <SeriesSwitcherTabs seriesTabs={seriesTabs} />
+              )}
+              <EpisodePlaylistSection
+                seriesTitle={seriesTitle}
+                episodesList={episodesList}
+                autoplayEnabled={autoplayEnabled}
+                onToggleAutoplay={toggleAutoplay}
+              />
             </aside>
           </div>
         )}
@@ -337,24 +394,77 @@ function EpisodeDetailsSection({
   );
 }
 
+function SeriesSwitcherTabs({ seriesTabs }: { seriesTabs: TvSeriesTab[] }) {
+  return (
+    <nav
+      aria-label="Séries Dragon Ball"
+      className="flex flex-wrap items-center gap-1.5 bg-[#121218] border border-[#272733] rounded-xl p-2"
+    >
+      {seriesTabs.map((tab) => (
+        <Link
+          key={tab.code}
+          href={tab.href}
+          aria-current={tab.active ? "page" : undefined}
+          className={`min-h-[44px] px-3 inline-flex items-center rounded-lg text-xs font-semibold transition-colors border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+            tab.active
+              ? "bg-[#FF0033] border-[#FF0033] text-white"
+              : "bg-[#1A1A24] border-[#272733] text-[#A1A1B3] hover:text-[#F8FAFC] hover:border-[#FF0033]/50"
+          }`}
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 interface EpisodePlaylistSectionProps {
   seriesTitle: string;
   episodesList: TvEpisodeItem[];
+  autoplayEnabled: boolean;
+  onToggleAutoplay: () => void;
 }
 
-function EpisodePlaylistSection({ seriesTitle, episodesList }: EpisodePlaylistSectionProps) {
+function EpisodePlaylistSection({
+  seriesTitle,
+  episodesList,
+  autoplayEnabled,
+  onToggleAutoplay,
+}: EpisodePlaylistSectionProps) {
   return (
     <section
       aria-label={`Liste des épisodes de ${seriesTitle}`}
       className="flex flex-col bg-[#121218] border border-[#272733] rounded-xl overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#272733]">
-        <h2 className="text-sm font-bold text-[#F8FAFC] truncate">
-          {seriesTitle}
-        </h2>
-        <span className="text-xs text-[#A1A1B3] font-mono shrink-0">
-          {episodesList.length} {episodesList.length > 1 ? "épisodes" : "épisode"}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[#272733]">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="text-sm font-bold text-[#F8FAFC] truncate">{seriesTitle}</h2>
+          <span className="text-xs text-[#A1A1B3] font-mono shrink-0">
+            ({episodesList.length})
+          </span>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autoplayEnabled}
+          onClick={onToggleAutoplay}
+          className="min-h-[44px] inline-flex items-center gap-2 px-2 rounded-lg text-xs font-medium text-[#A1A1B3] hover:text-[#F8FAFC] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] shrink-0"
+        >
+          <span>Autoplay suivant</span>
+          <span
+            aria-hidden="true"
+            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+              autoplayEnabled ? "bg-[#FF0033]" : "bg-[#272733]"
+            }`}
+          >
+            <span
+              className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                autoplayEnabled ? "translate-x-4.5" : "translate-x-1"
+              }`}
+            />
+          </span>
+        </button>
       </div>
 
       {episodesList.length === 0 ? (

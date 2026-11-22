@@ -107,6 +107,11 @@ export function TvPlayer({
   const [playbackRate, setPlaybackRate] = useState(1);
   const [ambientMode, setAmbientMode] = useState(true);
   const [waiting, setWaiting] = useState(false);
+  const [activeSubtitleLang, setActiveSubtitleLang] = useState<string | null>(
+    () => subtitles.find((sub) => sub.default)?.srcLang ?? null,
+  );
+  const [showSubtitleMenu, setShowSubtitleMenu] = useState(false);
+  const subtitleMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Scrubber hover preview state
   const [hoverTime, setHoverTime] = useState<number | null>(null);
@@ -228,6 +233,59 @@ export function TvPlayer({
     }
   }, [isTheater, onToggleTheater]);
 
+  const applySubtitleTrack = useCallback((lang: string | null) => {
+    const video = videoRef.current;
+    if (!video?.textTracks) return;
+    for (let i = 0; i < video.textTracks.length; i++) {
+      const track = video.textTracks[i];
+      track.mode = lang !== null && track.language === lang ? "showing" : "disabled";
+    }
+  }, []);
+
+  const selectSubtitle = useCallback(
+    (lang: string | null) => {
+      setActiveSubtitleLang(lang);
+      setShowSubtitleMenu(false);
+      applySubtitleTrack(lang);
+      const label = lang
+        ? (subtitles.find((sub) => sub.srcLang === lang)?.label ?? lang.toUpperCase())
+        : "CC Off";
+      triggerFeedback(label);
+    },
+    [applySubtitleTrack, subtitles, triggerFeedback],
+  );
+
+  const toggleSubtitles = useCallback(() => {
+    if (subtitles.length === 0) return;
+    if (activeSubtitleLang !== null) {
+      selectSubtitle(null);
+    } else {
+      const preferred = subtitles.find((sub) => sub.default) ?? subtitles[0];
+      if (preferred) selectSubtitle(preferred.srcLang);
+    }
+  }, [activeSubtitleLang, selectSubtitle, subtitles]);
+
+  useEffect(() => {
+    const nextDefault = subtitles.find((sub) => sub.default)?.srcLang ?? null;
+    setActiveSubtitleLang(nextDefault);
+    setShowSubtitleMenu(false);
+  }, [subtitles]);
+
+  useEffect(() => {
+    applySubtitleTrack(activeSubtitleLang);
+  }, [activeSubtitleLang, applySubtitleTrack]);
+
+  useEffect(() => {
+    if (!showSubtitleMenu) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (subtitleMenuRef.current && !subtitleMenuRef.current.contains(event.target as Node)) {
+        setShowSubtitleMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [showSubtitleMenu]);
+
   useEffect(() => {
     lastSaved.current = 0;
     setWaiting(false);
@@ -278,6 +336,9 @@ export function TvPlayer({
       } else if (key === "t") {
         e.preventDefault();
         toggleTheater();
+      } else if (key === "c" && subtitles.length > 0) {
+        e.preventDefault();
+        toggleSubtitles();
       } else if (key >= "0" && key <= "9") {
         e.preventDefault();
         seekToPercent(Number(key) / 10);
@@ -286,7 +347,16 @@ export function TvPlayer({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [togglePlay, seekRelative, seekToPercent, toggleMute, toggleFullscreen, toggleTheater]);
+  }, [
+    togglePlay,
+    seekRelative,
+    seekToPercent,
+    toggleMute,
+    toggleFullscreen,
+    toggleTheater,
+    toggleSubtitles,
+    subtitles.length,
+  ]);
 
   const formatTime = (seconds: number) => {
     if (!seconds || isNaN(seconds)) return "00:00";
@@ -352,6 +422,7 @@ export function TvPlayer({
             ref={videoRef}
             src={isHlsSource(currentSource.url) ? undefined : currentSource.url}
             poster={poster}
+            crossOrigin={subtitles.length > 0 ? "anonymous" : undefined}
             className="w-full h-full object-contain cursor-pointer"
             onClick={togglePlay}
             onDoubleClick={toggleFullscreen}
@@ -379,6 +450,7 @@ export function TvPlayer({
                 video.currentTime = resume;
                 lastSaved.current = resume;
               }
+              applySubtitleTrack(activeSubtitleLang);
             }}
             onEnded={() => {
               setIsPlaying(false);
@@ -705,6 +777,77 @@ export function TvPlayer({
 
               {/* Right Controls */}
               <div className="flex items-center gap-2">
+                {/* CC / Subtitles Selector */}
+                {subtitles.length > 0 && (
+                  <div ref={subtitleMenuRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setShowSubtitleMenu((prev) => !prev)}
+                      className={`min-w-[44px] min-h-[44px] px-2 flex items-center justify-center gap-1 rounded-md transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                        activeSubtitleLang !== null
+                          ? "text-[#FF2791] bg-[#1A1A24]/90 border border-[#FF0033]/50"
+                          : "text-[#A1A1B3] hover:text-[#F8FAFC]"
+                      }`}
+                      aria-label="Sous-titres (c)"
+                      aria-haspopup="menu"
+                      aria-expanded={showSubtitleMenu}
+                      title="Sous-titres (c)"
+                    >
+                      <span className="text-[11px] font-mono font-bold tracking-wider">CC</span>
+                      {activeSubtitleLang && (
+                        <span className="text-[10px] font-mono uppercase text-[#F8FAFC]">
+                          {activeSubtitleLang}
+                        </span>
+                      )}
+                    </button>
+
+                    {showSubtitleMenu && (
+                      <div
+                        role="menu"
+                        aria-label="Sélection des sous-titres"
+                        className="absolute bottom-full right-0 mb-2 min-w-[160px] bg-[#121218]/95 backdrop-blur-md border border-[#272733] rounded-lg shadow-2xl py-1 z-30"
+                      >
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={activeSubtitleLang === null}
+                          onClick={() => selectSubtitle(null)}
+                          className={`w-full min-h-[40px] px-3 text-left text-xs flex items-center justify-between gap-2 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                            activeSubtitleLang === null
+                              ? "bg-[#FF0033]/20 text-white font-semibold"
+                              : "text-[#A1A1B3] hover:text-[#F8FAFC] hover:bg-[#1A1A24]"
+                          }`}
+                        >
+                          <span>Désactivés</span>
+                          <span className="text-[10px] font-mono uppercase">Off</span>
+                        </button>
+                        {subtitles.map((sub) => {
+                          const isSelected = activeSubtitleLang === sub.srcLang;
+                          return (
+                            <button
+                              key={sub.srcLang}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={isSelected}
+                              onClick={() => selectSubtitle(sub.srcLang)}
+                              className={`w-full min-h-[40px] px-3 text-left text-xs flex items-center justify-between gap-2 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                                isSelected
+                                  ? "bg-[#FF0033]/20 text-white font-semibold"
+                                  : "text-[#A1A1B3] hover:text-[#F8FAFC] hover:bg-[#1A1A24]"
+                              }`}
+                            >
+                              <span className="truncate">{sub.label}</span>
+                              <span className="text-[10px] font-mono uppercase text-[#FF2791]">
+                                {sub.srcLang}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Ambient Mode Toggle */}
                 <button
                   type="button"
