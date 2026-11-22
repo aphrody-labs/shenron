@@ -155,7 +155,7 @@ export default async function RootLayout({
           <link
             key={href}
             rel="preload"
-            href={`${STATIC_PREFIX}${href}`}
+            href={href.startsWith("http") ? href : `${STATIC_PREFIX}${href}`}
             as="font"
             type="font/woff2"
             crossOrigin="anonymous"
