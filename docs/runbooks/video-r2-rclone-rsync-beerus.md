@@ -67,12 +67,8 @@ rsync -aH --partial --partial-dir=.rsync-partial --inplace \
 
 ---
 
-## 4. Workflow d'Ingestion `DBS_BEERUS` retire
+## 4. Synchronisation `DBS_BEERUS`
 
-Le script `scripts/ops/dbs-beerus-workflow.ts` est supprime : il telechargeait des flux Crunchyroll sous licence avec des cookies de compte, puis publiait `source.mp4` sur R2 (remplace par Garage, ADR 0009). Les episodes `DBS_BEERUS` sont maintenus par `scripts/ops/beerus-sync.ts`, voir la section 5.
+Les épisodes `DBS_BEERUS` sont synchronisés par `scripts/ops/beerus-sync.ts` (déclenché par `.github/workflows/beerus-sync.yml` le dimanche à 17h30 UTC et à la demande) et l’orchestrateur `scripts/ops/media-pipeline-orchestrator.ts` (crawl récursif `web-engine.ts`, `yt-dlp`, empaquetage HLS + 41 frames WebP, `rclone` R2/Garage S3 et `rsync` mesh WireGuard) sur le runner `fr1`, sous verrou `/run/lock/shenron-deploy.lock`.
 
-## 5. Episodes 880 and later: metadata only (2026-11-19)
-
-From episode 6 (`880`, `GE00389318JAJP`, « La Bataille des dieux », published by Crunchyroll France on 2026-11-15 at 17:00 UTC), new episodes are added by `.github/workflows/beerus-sync.yml` (Sunday 17:30 UTC and on demand). It runs `scripts/ops/beerus-sync.ts --apply` on the fr1 runner, which writes `bot.db_episodes` on prd over ssh under the deploy lock: titles, air date, arc and official source link. The watch offer is the Crunchyroll page. Downloading with account cookies and re-publishing `source.mp4` and subtitles on the CDN are not part of this workflow: they copy a licensed stream and stay out of any automation.
-
-Caches after a new row: the episode API answers at once; the fr2 nginx cache keeps a 404 for 1 minute and a 200 for 10 minutes; the Next episode lists revalidate after 1 hour. Redis holds no episode cache.
+Caches après mise à jour : l’API épisodes répond immédiatement ; le cache nginx `fr2` conserve un 404 pendant 1 minute et un 200 pendant 10 minutes ; les listes d’épisodes Next se revalident après 1 heure. Redis ne met pas en cache les épisodes.
