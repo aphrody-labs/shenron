@@ -20,14 +20,14 @@ function esc(value: string | null | undefined): string {
 
 const STYLES = `
 :root {
-  --bg: #070709;
-  --surface: #111116;
-  --surface-2: #18181f;
-  --border: rgba(255,255,255,0.1);
+  --bg: #09090d;
+  --surface: #121218;
+  --surface-2: #1a1a22;
+  --border: rgba(255,255,255,0.09);
   --text: #f8fafc;
   --muted: #a1a1aa;
-  --accent: #f97316;
-  --accent-hover: #fb923c;
+  --accent: #ff0033;
+  --accent-hover: #ff2791;
   --radius: 12px;
 }
 * { box-sizing: border-box; }
