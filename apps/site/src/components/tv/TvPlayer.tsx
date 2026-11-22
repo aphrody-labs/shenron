@@ -396,12 +396,12 @@ export function TvPlayer({
   const bufferedPercent = duration > 0 ? (bufferedEnd / duration) * 100 : 0;
 
   return (
-    <div className="relative w-full">
-      {/* Ambient Mode Backdrop Glow (YouTube Cinema Ambient) */}
-      {ambientMode && (
+    <div className="relative w-full flex flex-col gap-3">
+      {/* Subtle Ambient Glow (direct playback only) */}
+      {ambientMode && currentSource?.type === "direct" && (
         <div
           aria-hidden="true"
-          className="absolute -inset-4 bg-gradient-to-r from-[#FF0033]/25 via-[#FF2791]/20 to-[#FF0033]/15 blur-3xl rounded-3xl opacity-55 transition-opacity duration-700 motion-reduce:transition-none pointer-events-none -z-10"
+          className="absolute -inset-3 bg-gradient-to-r from-[#FF0033]/15 via-[#FF2791]/10 to-transparent blur-3xl rounded-3xl opacity-45 transition-opacity duration-700 motion-reduce:transition-none pointer-events-none -z-10"
         />
       )}
 
@@ -410,12 +410,11 @@ export function TvPlayer({
         onMouseMove={handleMouseMove}
         onFocusCapture={handleFocusCapture}
         onBlurCapture={handleBlurCapture}
-        className={`relative bg-[#09090D] select-none overflow-hidden transition-all duration-300 motion-reduce:transition-none font-sans group ${
+        className={`relative bg-black select-none overflow-hidden transition-all duration-300 motion-reduce:transition-none font-sans group ${
           isTheater
-            ? "w-full max-h-[82vh] aspect-[16/9]"
-            : "w-full aspect-[16/9] rounded-xl shadow-2xl border border-[#272733]"
+            ? "w-full max-h-[82vh] aspect-video rounded-none"
+            : "w-full aspect-video rounded-xl ring-1 ring-white/10"
         }`}
-        style={{ backgroundColor: "#09090D" }}
       >
         {currentSource?.type === "direct" ? (
           <video
@@ -540,40 +539,18 @@ export function TvPlayer({
           </div>
         )}
 
-        {/* Floating Header Info */}
-        <div
-          className={`absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-[#09090D]/90 via-[#09090D]/45 to-transparent flex items-center justify-between transition-opacity duration-300 motion-reduce:transition-none z-20 pointer-events-none ${
-            showControls ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          <div className="flex flex-col pr-4 min-w-0">
-            <span className="text-xs uppercase tracking-wider text-[#FF2791] font-bold">
-              {seriesTitle} · Épisode {episodeNumber}
-            </span>
-            <h2 className="text-[#F8FAFC] text-base md:text-lg font-semibold truncate max-w-xl">
-              {title}
+        {/* Minimal Floating Title (direct video only, never obscures iframes) */}
+        {currentSource?.type === "direct" && (
+          <div
+            className={`absolute top-0 left-0 right-0 px-4 py-3 bg-gradient-to-b from-black/80 to-transparent flex items-center justify-between transition-opacity duration-300 motion-reduce:transition-none z-20 pointer-events-none ${
+              showControls ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <h2 className="text-[#F1F1F1] text-sm md:text-base font-medium truncate max-w-2xl">
+              {seriesTitle} · Épisode {episodeNumber} — {title}
             </h2>
           </div>
-
-          {/* Source Selector Pill */}
-          <div className="flex items-center gap-1 bg-[#121218]/85 backdrop-blur-md p-1 rounded-lg border border-[#272733] pointer-events-auto shrink-0">
-            {sources.map((src, idx) => (
-              <button
-                key={src.id}
-                type="button"
-                onClick={() => setActiveSourceIndex(idx)}
-                className={`min-h-[44px] px-3 text-xs font-medium rounded-md transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
-                  activeSourceIndex === idx
-                    ? "bg-[#FF0033] text-white font-semibold"
-                    : "text-[#A1A1B3] hover:text-[#F8FAFC] hover:bg-[#1A1A24]"
-                }`}
-                aria-label={t("playerTitle", { number: idx + 1, name: src.name })}
-              >
-                {src.name}
-              </button>
-            ))}
-          </div>
-        </div>
+        )}
 
         {/* Overlay Custom Controls for Direct Video */}
         {currentSource?.type === "direct" && (
@@ -936,6 +913,33 @@ export function TvPlayer({
           </div>
         )}
       </div>
+
+      {/* Dedicated Source Selector Bar Below Stage (Never Overlays Video or Iframes) */}
+      {sources.length > 0 && (
+        <div
+          role="group"
+          aria-label="Sources de lecture"
+          className="flex flex-wrap items-center gap-2 rounded-xl bg-[#181818] px-3 py-2 ring-1 ring-white/[0.07]"
+        >
+          <span className="text-xs font-medium text-[#A1A1AA] mr-1">Sources</span>
+          {sources.map((src, idx) => (
+            <button
+              key={src.id}
+              type="button"
+              onClick={() => setActiveSourceIndex(idx)}
+              aria-pressed={activeSourceIndex === idx}
+              className={`min-h-[36px] px-3.5 text-xs font-medium rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                activeSourceIndex === idx
+                  ? "bg-[#F1F1F1] text-[#0F0F0F] font-semibold"
+                  : "bg-white/[0.08] text-[#E4E4E7] hover:bg-white/[0.14]"
+              }`}
+              aria-label={t("playerTitle", { number: idx + 1, name: src.name })}
+            >
+              {src.name}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
