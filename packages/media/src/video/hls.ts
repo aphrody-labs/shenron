@@ -13,7 +13,7 @@ export async function getHlsPublicAssets() {
   const directory = browser.replace(/[\\/][^\\/]+$/, "");
   const root = directory.replace(/[\\/][^\\/]+$/, "");
   const metadata = await Bun.file(`${root}/package.json`).json();
-  const owner = await Bun.file(new URL("../package.json", import.meta.url)).json();
+  const owner = await Bun.file(new URL("../../package.json", import.meta.url)).json();
   if (metadata.name !== "hls.js" || metadata.version !== owner.dependencies["hls.js"])
     throw new Error("The HLS decoder differs from its pinned dependency");
   return {
