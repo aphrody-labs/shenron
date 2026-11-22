@@ -97,6 +97,8 @@ const FRENCH_TITLES: Record<string, string> = {
   // Crunchyroll France titles, read from the watch pages on 2026-11-19.
   "The God of Destruction and Son Goku": "Le dieu de la Destruction et Son Goku",
   "Battle of Gods": "La Bataille des dieux",
+  "Resurrection 'F'": "La Résurrection de « F »",
+  "Revenge 'F'": "La Revanche de « F »",
 };
 
 if (import.meta.main) {
