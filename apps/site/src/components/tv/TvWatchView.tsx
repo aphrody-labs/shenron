@@ -6,6 +6,50 @@ import { useRouter } from "next/navigation";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
 
 const AUTOPLAY_STORAGE_KEY = "shenron:tv:autoplay";
+const THEME_STORAGE_KEY = "shenron:tv:theme";
+
+type TvThemeMode = "neutral" | "goku" | "beerus";
+
+const TV_THEME_CONFIG: Record<
+  TvThemeMode,
+  {
+    label: string;
+    bg: string;
+    surface: string;
+    accent: string;
+    secondary: string;
+    aura: string;
+    dot: string;
+  }
+> = {
+  neutral: {
+    label: "Neutre",
+    bg: "#121317",
+    surface: "#18191D",
+    accent: "#EDC760",
+    secondary: "#7DB3F0",
+    aura: "radial-gradient(60% 40% at 50% 0%, rgba(237, 199, 96, 0.08), transparent 70%)",
+    dot: "#F8F9FC",
+  },
+  goku: {
+    label: "Goku SSG",
+    bg: "#120906",
+    surface: "#1C100B",
+    accent: "#FF7A1A",
+    secondary: "#FFD147",
+    aura: "radial-gradient(65% 45% at 50% 0%, rgba(255, 122, 26, 0.24), rgba(255, 46, 77, 0.1) 45%, transparent 75%)",
+    dot: "#FF7A1A",
+  },
+  beerus: {
+    label: "Beerus",
+    bg: "#0B0714",
+    surface: "#130D22",
+    accent: "#C84BFF",
+    secondary: "#38C6FF",
+    aura: "radial-gradient(65% 45% at 50% 0%, rgba(200, 75, 255, 0.24), rgba(56, 198, 255, 0.1) 45%, transparent 75%)",
+    dot: "#C84BFF",
+  },
+};
 
 function normalizeFilterText(value: string): string {
   return value
@@ -81,6 +125,7 @@ export function TvWatchView({
   const [autoplayEnabled, setAutoplayEnabled] = useState(true);
   const [autoplayCountdown, setAutoplayCountdown] = useState<number | null>(null);
   const [episodeFilter, setEpisodeFilter] = useState("");
+  const [themeMode, setThemeMode] = useState<TvThemeMode>("neutral");
 
   useEffect(() => {
     try {
@@ -88,10 +133,25 @@ export function TvWatchView({
       if (saved === "false") {
         setAutoplayEnabled(false);
       }
+      const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === "neutral" || savedTheme === "goku" || savedTheme === "beerus") {
+        setThemeMode(savedTheme);
+      }
     } catch {
       // Ignore storage access errors in restricted browsing contexts.
     }
   }, []);
+
+  const selectTheme = (mode: TvThemeMode) => {
+    setThemeMode(mode);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage write errors.
+    }
+  };
+
+  const activeTheme = TV_THEME_CONFIG[themeMode];
 
   const toggleAutoplay = () => {
     setAutoplayEnabled((prev) => {
@@ -147,7 +207,11 @@ export function TvWatchView({
   }, [autoplayCountdown, nextEp, router]);
 
   return (
-    <div className="min-h-screen bg-[#0F0F0F] text-[#F1F1F1] pb-20 selection:bg-[#FF0033] selection:text-white">
+    <div
+      data-shenron-theme={themeMode}
+      style={{ backgroundColor: activeTheme.bg, backgroundImage: activeTheme.aura }}
+      className="min-h-screen text-[#F8F9FC] pb-20 transition-colors duration-300 selection:bg-[#7833CE] selection:text-white"
+    >
       {/* Autoplay Next Episode Toast */}
       {autoplayCountdown !== null && nextEp && (
         <div
@@ -183,12 +247,49 @@ export function TvWatchView({
         </div>
       )}
 
-      {/* Main Watch Canvas (YouTube Dark Cinema Layout) */}
+      {/* Main Watch Canvas (AAA 3-Theme Cinema Layout) */}
       <main className="max-w-[1680px] mx-auto px-4 lg:px-6 pt-4 flex flex-col gap-5">
-        {/* Single-Row Horizontal Series Chips (YouTube Category Strip) */}
-        {seriesTabs && seriesTabs.length > 0 && (
-          <SeriesSwitcherTabs seriesTabs={seriesTabs} />
-        )}
+        {/* Top Strip: Horizontal Series Chips + 3-Theme Switcher (Neutre · Goku SSG · Beerus) */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {seriesTabs && seriesTabs.length > 0 ? (
+            <div className="min-w-0 flex-1">
+              <SeriesSwitcherTabs seriesTabs={seriesTabs} />
+            </div>
+          ) : (
+            <div />
+          )}
+
+          <div
+            role="group"
+            aria-label="Thème visuel"
+            className="inline-flex items-center gap-1 self-start md:self-auto rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10 shrink-0"
+          >
+            {(["neutral", "goku", "beerus"] as const).map((mode) => {
+              const cfg = TV_THEME_CONFIG[mode];
+              const isSelected = themeMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => selectTheme(mode)}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                    isSelected
+                      ? "bg-[#F8F9FC] text-[#121317]"
+                      : "text-[#B2BBC5] hover:text-[#F8F9FC]"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: cfg.dot }}
+                  />
+                  <span>{cfg.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {isTheater ? (
           <div className="flex flex-col gap-6">
