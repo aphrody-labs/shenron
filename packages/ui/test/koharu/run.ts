@@ -16,7 +16,7 @@ for (const file of files) {
       "--timeout",
       timeout,
       "--preload",
-      "@aphrody/shenron-test-dom",
+      "./test/helpers/test-dom.ts",
       "--preload",
       "./test/koharu/setup.ts",
       ...extra,

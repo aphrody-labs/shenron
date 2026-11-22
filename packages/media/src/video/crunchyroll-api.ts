@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import {
   CrunchyrollError,
   createCrunchyrollClient,
@@ -47,7 +47,7 @@ function authorized(request: Request, token: string): boolean {
   const value = request.headers.get("authorization");
   const bearer = value && /^Bearer (\S+)$/i.exec(value)?.[1];
   if (!bearer || bearer.length > 4096) return false;
-  const digest = (value: string) => new Bun.CryptoHasher("sha256").update(value).digest();
+  const digest = (value: string) => createHash("sha256").update(value).digest();
   return timingSafeEqual(digest(bearer), digest(token));
 }
 

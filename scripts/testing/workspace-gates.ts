@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { nativeEnvironment, nativeRuntime } from "./native-runtime";
 
@@ -51,7 +51,9 @@ export function workspaceCommands(root: string, gate: Gate): GateCommand[] {
     }
   }
   for (const cwd of directories) {
-    const pkg = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"));
+    const manifestPath = join(cwd, "package.json");
+    if (!existsSync(manifestPath)) continue;
+    const pkg = JSON.parse(readFileSync(manifestPath, "utf8"));
     const script = pkg.scripts?.[gate];
     if (!script) continue;
     for (const args of splitGateScript(script)) result.push({ cwd, packageName: pkg.name, args });

@@ -9,7 +9,6 @@
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-db": "workspace:*",
         "@aphrody/shenron-media": "workspace:*",
-        "@aphrody/shenron-next-host": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
         "@aphrody/shenron-ui": "workspace:*",
         "@types/bun": "catalog:",
@@ -108,7 +107,6 @@
         "@aphrody/shenron-lexicon": "workspace:*",
         "@aphrody/shenron-media": "workspace:*",
         "@aphrody/shenron-native": "workspace:*",
-        "@aphrody/shenron-next-host": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
         "@aphrody/shenron-ui": "workspace:*",
         "@codemirror/lang-markdown": "catalog:",
@@ -174,7 +172,6 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@aphrody/shenron-test-dom": "workspace:*",
         "@huggingface/transformers": "catalog:",
         "@tailwindcss/postcss": "catalog:",
         "@types/howler": "catalog:",
@@ -361,13 +358,6 @@
         "@types/bun": "catalog:",
       },
     },
-    "packages/next-host": {
-      "name": "@aphrody/shenron-next-host",
-      "version": "1.0.0",
-      "peerDependencies": {
-        "next": ">=16.0.0",
-      },
-    },
     "packages/pipeline": {
       "name": "@aphrody/shenron-pipeline",
       "version": "1.4.7",
@@ -389,13 +379,6 @@
         "sharp": "catalog:",
         "sqlite-vec": "catalog:",
         "zod": "catalog:",
-      },
-    },
-    "packages/test-dom": {
-      "name": "@aphrody/shenron-test-dom",
-      "version": "1.0.0",
-      "dependencies": {
-        "@happy-dom/global-registrator": "^21.0.4",
       },
     },
     "packages/ui": {
@@ -434,7 +417,7 @@
       },
       "devDependencies": {
         "@aphrody/shenron-media": "workspace:*",
-        "@aphrody/shenron-test-dom": "workspace:*",
+        "@happy-dom/global-registrator": "^21.0.4",
         "@tailwindcss/postcss": "catalog:",
         "@testing-library/jest-dom": "catalog:",
         "@testing-library/react": "catalog:",
@@ -645,8 +628,6 @@
 
     "@aphrody/shenron-native": ["@aphrody/shenron-native@workspace:packages/native"],
 
-    "@aphrody/shenron-next-host": ["@aphrody/shenron-next-host@workspace:packages/next-host"],
-
     "@aphrody/shenron-parity": ["@aphrody/shenron-parity@workspace:scripts/parity"],
 
     "@aphrody/shenron-pipeline": ["@aphrody/shenron-pipeline@workspace:packages/pipeline"],
@@ -654,8 +635,6 @@
     "@aphrody/shenron-server": ["@aphrody/shenron-server@workspace:apps/server"],
 
     "@aphrody/shenron-site": ["@aphrody/shenron-site@workspace:apps/site"],
-
-    "@aphrody/shenron-test-dom": ["@aphrody/shenron-test-dom@workspace:packages/test-dom"],
 
     "@aphrody/shenron-ui": ["@aphrody/shenron-ui@workspace:packages/ui"],
 

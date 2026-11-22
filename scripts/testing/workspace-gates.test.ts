@@ -14,7 +14,7 @@ test("preserves isolated suites, quoted glob arguments and UI gate stages", () =
   ).toEqual([["bun", "test", "--isolate", "--path-ignore-patterns=**/*.live.test.ts", "tests/"]]);
   expect(
     splitGateScript(
-      "bun test && bun test/koharu/run.ts && bun test --preload @aphrody/shenron-test-dom ./test/dom",
+      "bun test && bun test/koharu/run.ts && bun test --preload ./test/helpers/test-dom.ts ./test/dom",
     ),
   ).toHaveLength(3);
 });
@@ -28,7 +28,7 @@ test("discovers every current package gate and retains the scripts typecheck", a
         .filter((command) => command.packageName !== "scripts")
         .map((command) => command.packageName),
     ).size,
-  ).toBe(23);
+  ).toBe(17);
   expect(commands.at(-1)?.args).toEqual(["bun", "check", "-p", "scripts"]);
   const solution = await Bun.file(resolve(root, "tsconfig.json")).json();
   const referenced = new Set(

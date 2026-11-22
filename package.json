@@ -134,7 +134,6 @@
     "@aphrody/shenron-config": "workspace:*",
     "@aphrody/shenron-db": "workspace:*",
     "@aphrody/shenron-media": "workspace:*",
-    "@aphrody/shenron-next-host": "workspace:*",
     "@aphrody/shenron-pipeline": "workspace:*",
     "@aphrody/shenron-ui": "workspace:*",
     "@types/bun": "catalog:",

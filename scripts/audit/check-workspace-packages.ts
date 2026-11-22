@@ -100,7 +100,7 @@ const ALLOWED_EDGES: Readonly<
       "@aphrody/shenron-m3-primitives",
       "@aphrody/shenron-pipeline",
     ],
-    dev: ["@aphrody/shenron-config", "@aphrody/shenron-media", "@aphrody/shenron-test-dom"],
+    dev: ["@aphrody/shenron-config", "@aphrody/shenron-media"],
   },
 
   // Discord activity rules and protocol: pure, reads only the lexicon.
@@ -685,7 +685,7 @@ function checkApps(): void {
   }
 
   // transpilePackages covers every first-rank @aphrody/shenron-* dependency of the site.
-  // withBun (@aphrody/shenron-next-host) detects workspace packages publishing TypeScript sources automatically.
+  // withBun (scripts/build/next-host) detects workspace packages publishing TypeScript sources automatically.
   const site = readJson<Manifest>(join(ROOT, "apps", "site", "package.json"));
   const nextConfigFile = join(ROOT, "apps", "site", "next.config.ts");
   const nextConfig = existsSync(nextConfigFile) ? readFileSync(nextConfigFile, "utf8") : "";

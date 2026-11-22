@@ -9,7 +9,7 @@ import {
   rmSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { flattenStandalone } from "@aphrody/shenron-next-host/standalone";
+import { flattenStandalone } from "./next-host/standalone";
 
 interface ExternalAlias {
   path: string;

@@ -118,7 +118,7 @@
       "./remotion/timeline": "pure",
       "./remotion/waveform": "pure",
       "./remotion/subtitles": "pure",
-      "./video/hls": "react",
+      "./video/hls": "bun",
       "./video/playback": "react",
       "./video/crunchyroll": "server",
       "./video/crunchyroll/api": "server",

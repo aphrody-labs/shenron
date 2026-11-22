@@ -108,7 +108,7 @@
   },
   "scripts": {
     "lint": "bun lint -c ../../.oxlintrc.json src",
-    "test": "bun test --path-ignore-patterns='test/koharu/**' --path-ignore-patterns='test/dom/**' && bun test/koharu/run.ts && bun test --preload @aphrody/shenron-test-dom ./test/dom",
+    "test": "bun test --path-ignore-patterns='test/koharu/**' --path-ignore-patterns='test/dom/**' && bun test/koharu/run.ts && bun test --preload ./test/helpers/test-dom.ts ./test/dom",
     "tokens": "bun scripts/generate-tokens.ts",
     "tokens:check": "bun scripts/generate-tokens.ts --check",
     "css:equivalence": "bun scripts/check-css-equivalence.ts",
@@ -149,7 +149,7 @@
   },
   "devDependencies": {
     "@aphrody/shenron-media": "workspace:*",
-    "@aphrody/shenron-test-dom": "workspace:*",
+    "@happy-dom/global-registrator": "^21.0.4",
     "@tailwindcss/postcss": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",

@@ -29,7 +29,7 @@ stages.push({
   args: [
     "test",
     "--preload",
-    Bun.resolveSync("@aphrody/shenron-test-dom", join(root, "packages/ui")),
+    join(root, "packages/ui/test/helpers/test-dom.ts"),
     "--isolate",
     "./tests/command-palette.dom.live.test.tsx",
   ],

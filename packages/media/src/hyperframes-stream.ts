@@ -7,7 +7,7 @@
  * using HTTP Range requests without ever downloading or uploading full MP4 files.
  */
 
-export * from "./hyperframes/index.ts";
+export * from "./hyperframes/index";
 
 export interface VideoSampleInfo {
   index: number;

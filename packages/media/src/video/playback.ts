@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type Hls from "hls.js";
 import type { HlsConfig } from "hls.js";
-import { attachVideoHlsPlayback } from "./hls";
+import { attachVideoHlsPlayback } from "./hls-browser";
 
 export type VideoPlaybackStatus = "loading" | "ready" | "recovering" | "failed";
 export interface VideoPlaybackState {

@@ -1,52 +1,38 @@
 area	files	bytes	tier	gate
-(root)	41	829937	config	just check
-.agents	353	5607787	config	just check
-.claude	64	664935	config	just check
+(root)	38	413470	config	just check
+.agents	352	5599940	config	just check
+.claude	4	7282	config	just check
 .claude-plugin	1	492	config	just check
-.codex	2	845	config	just check
-.github	18	36746	ops	just check
-.vscode	3	2304	config	just check
-apps/activity	63	330870	first-party	bun test apps/activity
-apps/bot	1439	29163020	first-party	bun test apps/bot
-apps/server	40	281984	first-party	bun test apps/server
-apps/site	2399	67356551	first-party	bun test apps/site
+.codex	2	1909	config	just check
+.github	17	27050	ops	just check
+.vscode	3	2109	config	just check
+apps/activity	63	330872	first-party	bun test apps/activity
+apps/bot	1436	29137054	first-party	bun test apps/bot
+apps/server	40	281190	first-party	bun test apps/server
+apps/site	2413	86576755	first-party	bun test apps/site
 config	5	11736	first-party	just check
-data	426	46419136	content	just check
-deploy	92	486523	ops	just check
-design-system	1	6513	first-party	just check
-docs	102	10004380	docs	link check
-packages/activity	40	275225	first-party	bun test packages/activity
-packages/api	120	917264	first-party	bun test packages/api
-packages/auth	34	112054	first-party	bun test packages/auth
-packages/compression	10	28060	first-party	bun test packages/compression
-packages/config	113	358022	first-party	bun test packages/config
-packages/crunchyroll	21	79806	first-party	bun test packages/crunchyroll
-packages/db	104	676700	first-party	bun test packages/db
-packages/dbxv2	33	159599	first-party	bun test packages/dbxv2
-packages/decision	4	15669	first-party	bun test packages/decision
-packages/discord-kit	13	38777	first-party	bun test packages/discord-kit
-packages/engine	51	2465902	first-party	bun test packages/engine
-packages/hyperframes	7	9333	first-party	bun test packages/hyperframes
-packages/images	17	69239	first-party	bun test packages/images
-packages/kit	5	13260	first-party	bun test packages/kit
-packages/koharu	21	2146203	first-party	bun test packages/koharu
-packages/lexicon	13	124620	first-party	bun test packages/lexicon
-packages/m3-ai	12	84887	first-party	bun test packages/m3-ai
-packages/m3-motion	14	49548	first-party	bun test packages/m3-motion
-packages/m3-primitives	56	252520	first-party	bun test packages/m3-primitives
-packages/m3-reader	9	83483	first-party	bun test packages/m3-reader
-packages/m3-theme	9	69125	first-party	bun test packages/m3-theme
-packages/m3-tokens	11	62755	first-party	bun test packages/m3-tokens
-packages/media	27	134440	first-party	bun test packages/media
-packages/native	21	130021	first-party	bun test packages/native
-packages/next-host	8	20691	first-party	bun test packages/next-host
-packages/pipeline	236	2246717	first-party	bun test packages/pipeline
-packages/remotion	7	11461	first-party	bun test packages/remotion
-packages/test-dom	2	4218	first-party	bun test packages/test-dom
-packages/ui	510	43236474	first-party	bun test packages/ui
-packages/video	6	31566	first-party	bun test packages/video
+data	424	46382057	content	just check
+deploy	94	488124	ops	just check
+design-system	6	8060	first-party	just check
+docs	121	13225547	docs	link check
+packages/activity	40	275275	first-party	bun test packages/activity
+packages/api	120	916650	first-party	bun test packages/api
+packages/auth	34	111581	first-party	bun test packages/auth
+packages/config	121	390239	first-party	bun test packages/config
+packages/db	117	708530	first-party	bun test packages/db
+packages/dbxv2	33	159101	first-party	bun test packages/dbxv2
+packages/discord-kit	13	38694	first-party	bun test packages/discord-kit
+packages/engine	47	2446369	first-party	bun test packages/engine
+packages/koharu	20	2121836	first-party	bun test packages/koharu
+packages/lexicon	13	124049	first-party	bun test packages/lexicon
+packages/m3-primitives	56	252538	first-party	bun test packages/m3-primitives
+packages/media	86	372300	first-party	bun test packages/media
+packages/native	22	137764	first-party	bun test packages/native
+packages/pipeline	236	2246089	first-party	bun test packages/pipeline
+packages/ui	568	43591811	first-party	bun test packages/ui
 patches	2	6109	first-party	just check
-plugin	68	884682	first-party	just check
-scripts	346	2803054	ops	bun test scripts
+plugin	68	886732	first-party	just check
+replica	4	15676	config	just check
+scripts	341	2761330	ops	bun test scripts
 templates	8	11226	content	just check
-themes	8	286701	content	just check
+themes	8	251683	content	just check

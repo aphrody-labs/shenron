@@ -49,7 +49,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
-import { nextCommand } from "@aphrody/shenron-next-host/run";
+import { nextCommand } from "./next-host/run";
 import { flattenStandaloneExternals } from "./standalone-externals";
 import { getHlsPublicAssets } from "@aphrody/shenron-media/video/hls";
 import { stageVideoPublic } from "./video-assets";

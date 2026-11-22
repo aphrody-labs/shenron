@@ -143,7 +143,11 @@ export async function decide<const Q extends Questions>(
   return Object.fromEntries(
     Object.entries(request.questions).map(([name, question]) => [
       name,
-      value((result.answers as Record<string, never>)[name], question, options.threshold),
+      value(
+        (result.answers as Record<string, AnswerFor<Question>>)[name]!,
+        question,
+        options.threshold,
+      ),
     ]),
   ) as { readonly [K in keyof Q]: ValueFor<Q[K]> };
 }

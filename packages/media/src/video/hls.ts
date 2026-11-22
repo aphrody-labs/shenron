@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 export * from "./hls-playback";
-import { attachHlsPlayback, type HlsPlaybackOptions } from "./hls-playback";
-import type Hls from "hls.js";
-import type { HlsConfig } from "hls.js";
+export { attachVideoHlsPlayback } from "./hls-browser";
 
 export function getHlsBrowserAssetPath(): string {
   return Bun.resolveSync("hls.js", import.meta.dir).replace(/[\\/][^\\/]+$/, "/hls.min.js");
@@ -21,19 +19,4 @@ export async function getHlsPublicAssets() {
     worker: `${directory}/hls.worker.js`,
     license: `${root}/LICENSE`,
   };
-}
-
-export async function attachVideoHlsPlayback(
-  video: HTMLVideoElement,
-  options: HlsPlaybackOptions<Partial<HlsConfig>, Hls> & { decoder?: typeof Hls },
-) {
-  const view = video.ownerDocument?.defaultView;
-  if (!view || !(video instanceof view.HTMLVideoElement))
-    throw new Error("HLS playback requires a browser video element.");
-  const { decoder, ...playbackOptions } = options;
-  const Decoder = decoder ?? (await import("hls.js")).default;
-  return attachHlsPlayback(video, Decoder, {
-    ...playbackOptions,
-    config: { enableWorker: false, ...options.config },
-  });
 }

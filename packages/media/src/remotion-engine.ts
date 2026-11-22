@@ -7,9 +7,9 @@
  * subtitle synchronization for in-browser video players.
  */
 
-export * from "./remotion/timeline.ts";
-export * from "./remotion/waveform.ts";
-export * from "./remotion/subtitles.ts";
+export * from "./remotion/timeline";
+export * from "./remotion/waveform";
+export * from "./remotion/subtitles";
 
 export interface RemotionCompositionProps {
   id: string;

@@ -1,4 +1,4 @@
-import { withBun } from "@aphrody/shenron-next-host";
+import { withBun } from "../../scripts/build/next-host/index.js";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { resolveSiteSurface } from "@aphrody/shenron-config/game";
@@ -608,7 +608,7 @@ const nextConfig: NextConfig = {
 // Next.js 16 Turbopack : analyse de bundle intégrée via `next build --turbopack --experimental-analyze`
 // qui écrit les métriques dans `.next/diagnostics/analyze` sans injecter de wrapper Webpack.
 //
-// `withBun` (@aphrody/shenron-next-host) porte les réglages génériques de Next sur Bun : racine Turbopack et
+// `withBun` (scripts/build/next-host) porte les réglages génériques de Next sur Bun : racine Turbopack et
 // file tracing à la racine du workspace (magasin isolé de Bun), `transpilePackages` déduit des paquets
 // qui publient leurs sources TypeScript (@aphrody/shenron-*, @aphrody/shenron-m3-*…), alias communs à Turbopack et
 // Webpack, et `next start` qui reprend le préfixe d'assets et l'identifiant de déploiement du build.
