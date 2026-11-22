@@ -1,0 +1,36 @@
+name: Wiki & Official Sources Auto-Sync
+
+on:
+  schedule:
+    # Daily at 04:00 UTC + Sunday 17:30 UTC (handled by beerus-sync.yml)
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply updates to production Postgres
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: wiki-sources-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync-sources:
+    runs-on: [self-hosted, Linux, X64, shenron-factory]
+    timeout-minutes: 30
+    env:
+      SHENRON_SSH_HOST: prd
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-bun
+      - name: Sync DBS_BEERUS metadata (Wikipedia + dragonball-super.com)
+        run: bun scripts/ops/beerus-sync.ts ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}
+      - name: Sync Crunchyroll metadata (when credentials are configured)
+        run: bun scripts/ops/crunchyroll-sync.ts --series DBS_BEERUS --locale fr-FR ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}
+      - name: Audit official Dragon Ball sources
+        run: bun test scripts/ops/crawl-dragon-ball-official.test.ts scripts/ops/web-engine.test.ts
