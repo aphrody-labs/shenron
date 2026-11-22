@@ -49,7 +49,18 @@ export function buildPipelinePlan(opts: OrchestratorOptions): {
   const searxngBase = opts.searxngUrl ?? process.env.SEARXNG_URL ?? "http://127.0.0.1:8888";
   const seeds = opts.seeds?.length
     ? opts.seeds
-    : ["https://dragonball-super.com", "https://dragonball-super.com/en/"];
+    : [
+        "https://dragonball-super.com",
+        "https://dragonball-super.com/en/",
+        "https://dragon-ball-official.com/",
+        "https://en.dragon-ball-official.com/",
+        "https://fr.dragon-ball-official.com/",
+        "https://es.dragon-ball-official.com/",
+        "https://de.dragon-ball-official.com/",
+        "https://dragonballdaima.com/",
+        "https://vjump.shueisha.co.jp/",
+        "https://www.toei-anim.co.jp/tv/dragon_s/",
+      ];
   const r2Remote = opts.r2Remote ?? "r2:shenron-cdn/_objects";
   const meshTarget = opts.meshTarget ?? "cdn:/srv/shenron/r2-mirror/";
   const durationSec = opts.durationSec ?? 1397;
