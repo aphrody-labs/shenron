@@ -5,8 +5,8 @@
 // stylesheet. Nothing here computes a colour or writes a colour role inline, so the Rust
 // `@media (prefers-contrast: more)` blocks keep their effect.
 
-export { M3_PLATFORM_CONTRACT, platformState } from "@aphrody/shenron-m3-tokens/platform-contract";
-export type { M3PlatformState } from "@aphrody/shenron-m3-tokens/platform-contract";
+export { M3_PLATFORM_CONTRACT, platformState } from "../tokens/platform-contract";
+export type { M3PlatformState } from "../tokens/platform-contract";
 export { M3_UI_CATALOG, resolveM3Layer } from "./catalog";
 export type { M3UiLayer } from "./catalog";
 export {

@@ -100,11 +100,8 @@ const ALLOWED_EDGES: Readonly<
     runtime: [
       "@aphrody/shenron-config",
       "@aphrody/shenron-koharu",
-      "@aphrody/shenron-m3-ai",
       "@aphrody/shenron-m3-primitives",
       "@aphrody/shenron-m3-reader",
-      "@aphrody/shenron-m3-theme",
-      "@aphrody/shenron-m3-tokens",
       "@aphrody/shenron-pipeline",
     ],
     dev: ["@aphrody/shenron-config", "@aphrody/shenron-kit", "@aphrody/shenron-test-dom"],
@@ -122,7 +119,7 @@ const ALLOWED_EDGES: Readonly<
   "@aphrody/shenron-stores": { runtime: [], dev: [] },
   // Video engines (hyperframes, remotion) and the kit HTTP transport.
   "@aphrody/shenron-media": {
-    runtime: ["@aphrody/shenron-hyperframes", "@aphrody/shenron-kit", "@aphrody/shenron-remotion"],
+    runtime: ["@aphrody/shenron-kit"],
     dev: [],
   },
   "@aphrody/shenron-native": { runtime: ["@aphrody/shenron-config"], dev: [] },

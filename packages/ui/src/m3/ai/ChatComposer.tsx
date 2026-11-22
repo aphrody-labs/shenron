@@ -4,7 +4,7 @@
 "use client";
 
 import { CircleButton, Popover, SelectPill, usePopover } from "@aphrody/shenron-m3-primitives";
-import { m3Durations, m3Easings } from "@aphrody/shenron-m3-motion";
+import { m3Durations, m3Easings } from "../motion";
 import { clsx } from "clsx";
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode } from "react";

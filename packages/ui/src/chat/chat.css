@@ -7,12 +7,12 @@
    portal) keeps its colours. */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
-@import "@aphrody/shenron-m3-tokens/m3-tokens.css";
-@import "@aphrody/shenron-m3-theme/tailwind.css";
+@import "../m3/tokens/m3-tokens.css";
+@import "../m3/theme/tailwind.css";
 
 @source "./";
 /* Only the m3-ai / m3-primitives modules the surface renders (the full sources weigh ~450 KB). */
-@source "../../node_modules/@aphrody/shenron-m3-ai/src/{ChatComposer,MessageBubble,Markdown,ModelSelector,internal}.tsx";
+@source "../m3/ai/{ChatComposer,MessageBubble,Markdown,ModelSelector,internal}.tsx";
 @source "../../node_modules/@aphrody/shenron-m3-primitives/src/{Banner,Button,CircleButton,Icon,Popover,SelectPill,base-ui}.tsx";
 
 :root,

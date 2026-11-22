@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { COMPOSE_M3 } from "../src/compose-m3.generated";
-import { rem } from "../src/expressive";
+import { COMPOSE_M3 } from "../src/m3/tokens/compose-m3.generated";
+import { rem } from "../src/m3/tokens/expressive";
 
 const css = ["m3-tokens.css", "expressive.css"].map((file) =>
-  Bun.file(join(import.meta.dir, "..", "src", file)).text(),
+  Bun.file(join(import.meta.dir, "..", "src", "m3", "tokens", file)).text(),
 );
 
 async function declarations(): Promise<Map<string, string>> {

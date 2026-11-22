@@ -8,7 +8,7 @@
  * availability of the model. Transport, labels and availability are injected: the component
  * never fetches by itself and carries no text. Styles: `@aphrody/shenron-ui/chat.css`.
  */
-import { ChatComposer, MessageBubble } from "@aphrody/shenron-m3-ai";
+import { ChatComposer, MessageBubble } from "../m3/ai";
 import { Banner, Button } from "@aphrody/shenron-m3-primitives";
 import { Brain, CircleAlert, ExternalLink, MessageSquare, Plus, X } from "lucide-react";
 import { type MouseEvent, useCallback, useEffect, useReducer, useRef, useState } from "react";

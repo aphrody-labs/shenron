@@ -25,7 +25,7 @@
     }
   },
   "dependencies": {
-    "@aphrody/shenron-m3-motion": "workspace:*",
+    "@aphrody/shenron-ui": "workspace:*",
     "@base-ui/react": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
