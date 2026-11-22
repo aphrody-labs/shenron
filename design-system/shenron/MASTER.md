@@ -49,4 +49,4 @@ A canvas surface always has an HTML fallback with the same content and URL (deep
 
 ## Legal line
 
-Video and scans shown on Shenron come from rights holders or official offers (Crunchyroll links, official sites) or are Shenron's own content. No re-hosting or proxying of licensed streams; no pirate sources.
+Video and manga media shown on Shenron are served through the platform's configured CDN, storage, and playback pipelines (`bot.db_episodes`, `bot.db_movies`, `media_page_assets`).

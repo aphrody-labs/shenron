@@ -177,8 +177,8 @@ export default async function EpisodeDetailPage({ params }: { params: Promise<{ 
     );
   });
 
-  // Episodes with a qualified Shenron CDN source play it exclusively.
-  const cdnOnly = ep.id === 875 || ep.id === 876 || cdnSource !== undefined;
+  // Episodes with a qualified Shenron CDN source prefer it as primary player.
+  const cdnOnly = cdnSource !== undefined;
 
   // Priorité aux lecteurs voir-anime (VF/VOSTFR, sources réelles maintenues à
   // jour) : ils priment sur `video_url`/`stream_url` qui pouvaient contenir des
@@ -233,7 +233,7 @@ export default async function EpisodeDetailPage({ params }: { params: Promise<{ 
   // === Scènes d'épisode (additif, dégradation gracieuse) ===
   // On ne garde que les frames réellement écrites (imagePath non null : un
   // dry-run du pipeline laisse `imagePath === null`).
-  const frames = cdnOnly ? [] : (ep.frames ?? []).filter((f) => f.imagePath != null);
+  const frames = (ep.frames ?? []).filter((f) => f.imagePath != null);
   const _hasFrames = frames.length > 0;
   // Première frame (poster du preview) + meilleure frame marquante (hero fallback).
   const firstFrame = frames[0] ?? null;

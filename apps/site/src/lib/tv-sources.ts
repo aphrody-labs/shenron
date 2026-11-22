@@ -6,15 +6,27 @@ interface TvEpisodeSources {
   id: number;
   video_url: string | null;
   stream_url: string | null;
-  players?: ReadonlyArray<{ embedUrl?: string }> | null;
+  players?: ReadonlyArray<{ name?: string; provider?: string; embedUrl?: string; lang?: string }> | null;
+}
+
+function isDirectMediaPath(pathname: string): boolean {
+  return /\.(?:mp4|m3u8|webm)$/i.test(pathname);
 }
 
 /**
- * Player sources for an episode: only first-party media on the Shenron CDN.
- * Third-party embeds and arbitrary direct URLs are never returned; an empty
- * list sends the visitor to the episode page and its official offers.
+ * Player sources for an episode: prioritizes Shenron CDN direct media,
+ * then direct HTTPS streams (HLS/MP4) and playable iframe providers stored in DB.
  */
 export function tvSourcesForEpisode(ep: TvEpisodeSources): VideoSourceOption[] {
+  const results: VideoSourceOption[] = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (opt: VideoSourceOption) => {
+    if (seen.has(opt.url)) return;
+    seen.add(opt.url);
+    results.push(opt);
+  };
+
   const candidates = [ep.video_url, ep.stream_url, ...(ep.players ?? []).map((p) => p.embedUrl)];
   for (const candidate of candidates) {
     if (!candidate || !URL.canParse(candidate)) continue;
@@ -24,15 +36,51 @@ export function tvSourcesForEpisode(ep: TvEpisodeSources): VideoSourceOption[] {
       (url.pathname.includes(`/episodes/${ep.id}/`) ||
         (ep.id === 875 && url.pathname.includes("/episodes/beerus-01/")))
     ) {
-      return [
-        {
-          id: "shenron-cdn",
-          name: "Shenron CDN",
-          type: "direct",
-          url: url.href,
-        },
-      ];
+      pushUnique({
+        id: "shenron-cdn",
+        name: "Shenron CDN",
+        type: "direct",
+        url: url.href,
+      });
     }
   }
-  return [];
+
+  for (const direct of [ep.video_url, ep.stream_url]) {
+    if (!direct || !URL.canParse(direct)) continue;
+    const url = new URL(direct);
+    if (url.protocol !== "https:" || url.username || url.password) continue;
+    if (url.hostname === "cdn.dragonballfr.com" && !url.pathname.includes(`/episodes/${ep.id}/`) && !(ep.id === 875 && url.pathname.includes("/episodes/beerus-01/"))) {
+      continue;
+    }
+    if (isDirectMediaPath(url.pathname)) {
+      pushUnique({
+        id: `direct-${results.length + 1}`,
+        name: url.pathname.endsWith(".m3u8") ? "Flux HLS" : "Flux Direct",
+        type: "direct",
+        url: url.href,
+      });
+    }
+  }
+
+  for (const [idx, player] of (ep.players ?? []).entries()) {
+    const raw = player.embedUrl?.trim();
+    if (!raw || !URL.canParse(raw)) continue;
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password) continue;
+    if (url.hostname === "crunchyroll.com" || url.hostname.endsWith(".crunchyroll.com")) continue;
+    if (url.hostname === "cdn.dragonballfr.com" && !url.pathname.includes(`/episodes/${ep.id}/`) && !(ep.id === 875 && url.pathname.includes("/episodes/beerus-01/"))) {
+      continue;
+    }
+    const label = [player.lang?.toUpperCase(), player.name?.trim() || player.provider?.trim() || `Lecteur ${idx + 1}`]
+      .filter(Boolean)
+      .join(" · ");
+    pushUnique({
+      id: `player-${idx + 1}`,
+      name: label,
+      type: isDirectMediaPath(url.pathname) ? "direct" : "iframe",
+      url: url.href,
+    });
+  }
+
+  return results;
 }

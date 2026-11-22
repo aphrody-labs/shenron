@@ -12,20 +12,22 @@ test("an episode with a CDN hash path returns one direct source", () => {
   expect(sources[0]).toMatchObject({ type: "direct", url });
 });
 
-test("third-party players and foreign direct URLs yield no source", () => {
+test("direct HTTPS streams and playable iframe providers are exposed in order", () => {
   const sources = tvSourcesForEpisode({
     id: 12,
     video_url: "https://example.com/episode.mp4",
-    stream_url: "https://27.mugiwara.one/dbs/dbs-1.mp4",
+    stream_url: "https://stream.example.com/12/master.m3u8",
     players: [
-      { embedUrl: "https://vidmoly.biz/embed-abc.html" },
-      { embedUrl: "https://www.yourupload.com/embed/abc" },
-      { embedUrl: "https://my.mail.ru/video/embed/abc" },
-      { embedUrl: "https://27.mugiwara.one/dbs/dbs-2.mp4" },
+      { name: "Player 1", provider: "voembed", lang: "vostfr", embedUrl: "https://vidmoly.biz/embed-abc.html" },
+      { name: "Crunchyroll", provider: "crunchyroll", embedUrl: "https://www.crunchyroll.com/fr/watch/GE00389318JAJP/battle-of-gods" },
       {},
     ],
   });
-  expect(sources).toEqual([]);
+  expect(sources.map((s) => ({ type: s.type, url: s.url }))).toEqual([
+    { type: "direct", url: "https://example.com/episode.mp4" },
+    { type: "direct", url: "https://stream.example.com/12/master.m3u8" },
+    { type: "iframe", url: "https://vidmoly.biz/embed-abc.html" },
+  ]);
 });
 
 test("a CDN URL of another episode is rejected", () => {

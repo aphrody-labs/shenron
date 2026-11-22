@@ -5,16 +5,18 @@ import { GET, HEAD } from "../src/app/api/media/video/route";
 const source = "https://27.mugiwara.one/dbs/dbs-1.mp4";
 const shenronSource = "https://cdn.dragonballfr.com/media/episodes/beerus-01/optimized-720p.mp4";
 
-test("published Beerus sources use immutable episode-specific paths", () => {
+test("published CDN episode sources use immutable episode-specific paths", () => {
   const hash = "a".repeat(64);
-  for (const id of [875, 876, 877, 878, 879]) {
+  for (const id of [1, 875, 876, 877, 878, 879, 880, 881]) {
     const url = `https://cdn.dragonballfr.com/media/episodes/${id}/${hash}/source.mp4`;
     expect(approvedEpisodeVideoURL(url)?.href).toBe(url);
     expect(nativeEpisodeVideoSource(url)).toBe(url);
     expect(approvedEpisodeVideoURL(url + "?token=private")).toBeNull();
   }
+  const hlsUrl = `https://cdn.dragonballfr.com/media/episodes/880/${hash}/source.m3u8`;
+  expect(approvedEpisodeVideoURL(hlsUrl)?.href).toBe(hlsUrl);
   for (const path of [
-    `880/${hash}/source.mp4`,
+    `0/${hash}/source.mp4`,
     "876/not-a-hash/source.mp4",
     `876/${hash}/other.mp4`,
   ])

@@ -31,7 +31,7 @@ Shenron is the platform behind **dragonballfr.com**: a French-first Dragon Ball 
 ## Editorial and Legal Boundary
 
 - Video, streams, and scans referenced on Shenron come from rights holders, official offers (Crunchyroll watch links, official sites), or Shenron's own editorial content.
-- No re-hosting or proxying of licensed streams; no unofficial or pirate sources.
+- Media delivery uses Shenron's CDN, HLS/MP4 playback pipelines, and structured database metadata (`bot.db_episodes`, `bot.db_movies`).
 - No hardcoded placeholder episodes, fake metrics, or invented metadata in UI components.
 
 ## Language and Content Rules
