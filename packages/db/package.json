@@ -55,7 +55,8 @@
     "./vfs/public-wiki-rag": "./src/vfs/public-wiki-rag.ts",
     "./agent-homes/dir": "./src/agent-homes/dir.ts",
     "./agent-homes/template": "./src/agent-homes/template.ts",
-    "./conversations/sqlite": "./src/conversations/sqlite.ts"
+    "./conversations/sqlite": "./src/conversations/sqlite.ts",
+    "./stores": "./src/stores/index.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -117,7 +118,8 @@
       "./vfs/public-wiki-rag": "bun",
       "./agent-homes/dir": "server",
       "./agent-homes/template": "bun",
-      "./conversations/sqlite": "bun"
+      "./conversations/sqlite": "bun",
+      "./stores": "server"
     }
   }
 }

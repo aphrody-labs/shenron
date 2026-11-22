@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
-import { choice, inspect, noul, selections } from "../src/index";
-import { letterProbabilities, llamaServer } from "../src/llama-server";
+import { choice, inspect, noul, selections } from "../../src/decision/index";
+import { letterProbabilities, llamaServer } from "../../src/decision/llama-server";
 
 function server(tops: { token: string; logprob: number }[][]) {
   const prompts: string[] = [];

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /** bun:yolo arbitrates between two drafts; abstention below the confidence floor keeps review. */
-import type { Provider } from "@aphrody/shenron-decision";
+import type { Provider } from "@aphrody/shenron-config/decision";
 import type { Draft, DraftTask } from "./workers";
 
 export interface Verdict {
@@ -21,7 +21,7 @@ export async function arbitrate(
     return { taskId: task.id, winner: mine[0]!, status: "single", confidence: null };
   const [a, b] = mine as [Draft, Draft];
   const { inspect, selections, confidenceThreshold, choice } =
-    await import("@aphrody/shenron-decision");
+    await import("@aphrody/shenron-config/decision");
   const minimum = confidenceThreshold(options.minimumConfidence ?? 0.6);
   const request = {
     state: {

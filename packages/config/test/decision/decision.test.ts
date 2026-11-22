@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { choice, code, confidenceThreshold, decide, inspect, selections } from "../src";
+import { choice, code, confidenceThreshold, decide, inspect, selections } from "../../src/decision";
 
 const q = { relation: choice("which?", { a: null, b: null }) };
 const answer = (c: "a" | "b", confidence: number) => ({

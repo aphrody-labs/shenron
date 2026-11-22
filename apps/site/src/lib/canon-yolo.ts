@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import type * as NativeYolo from "@aphrody/shenron-decision";
+import type * as NativeYolo from "@aphrody/shenron-config/decision";
 import type { CanonReference } from "./canon-engine";
 
 export type CanonDecisionRuntime = Pick<

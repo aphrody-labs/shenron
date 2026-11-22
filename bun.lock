@@ -105,7 +105,6 @@
         "@aphrody/shenron-auth": "workspace:*",
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-db": "workspace:*",
-        "@aphrody/shenron-decision": "workspace:*",
         "@aphrody/shenron-discord-kit": "workspace:*",
         "@aphrody/shenron-engine": "workspace:*",
         "@aphrody/shenron-images": "workspace:*",
@@ -253,6 +252,7 @@
       "name": "@aphrody/shenron-config",
       "version": "1.4.7",
       "dependencies": {
+        "@typesafe-ai/sdk": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -274,16 +274,6 @@
       "dependencies": {
         "@aphrody/shenron-db": "workspace:*",
         "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-      },
-    },
-    "packages/decision": {
-      "name": "@aphrody/shenron-decision",
-      "version": "1.0.0",
-      "dependencies": {
-        "@typesafe-ai/sdk": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -429,7 +419,6 @@
         "@ai-sdk/provider": "catalog:",
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-db": "workspace:*",
-        "@aphrody/shenron-decision": "workspace:*",
         "@aphrody/shenron-kit": "workspace:*",
         "@aphrody/shenron-koharu": "workspace:*",
         "@aphrody/shenron-lexicon": "workspace:*",
@@ -441,13 +430,6 @@
         "sharp": "catalog:",
         "sqlite-vec": "catalog:",
         "zod": "catalog:",
-      },
-    },
-    "packages/stores": {
-      "name": "@aphrody/shenron-stores",
-      "version": "1.4.7",
-      "devDependencies": {
-        "@types/bun": "catalog:",
       },
     },
     "packages/test-dom": {
@@ -691,8 +673,6 @@
 
     "@aphrody/shenron-dbxv2": ["@aphrody/shenron-dbxv2@workspace:packages/dbxv2"],
 
-    "@aphrody/shenron-decision": ["@aphrody/shenron-decision@workspace:packages/decision"],
-
     "@aphrody/shenron-discord-kit": ["@aphrody/shenron-discord-kit@workspace:packages/discord-kit"],
 
     "@aphrody/shenron-engine": ["@aphrody/shenron-engine@workspace:packages/engine"],
@@ -722,8 +702,6 @@
     "@aphrody/shenron-server": ["@aphrody/shenron-server@workspace:apps/server"],
 
     "@aphrody/shenron-site": ["@aphrody/shenron-site@workspace:apps/site"],
-
-    "@aphrody/shenron-stores": ["@aphrody/shenron-stores@workspace:packages/stores"],
 
     "@aphrody/shenron-test-dom": ["@aphrody/shenron-test-dom@workspace:packages/test-dom"],
 

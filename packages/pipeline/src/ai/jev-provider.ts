@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /** TypeSafe owns HTTP; Bun's Rust decision core owns validation and confidence abstention. */
 import { TypeSafeClient, type EntryType, type Questions } from "@typesafe-ai/sdk";
-import type { Provider } from "@aphrody/shenron-decision";
+import type { Provider } from "@aphrody/shenron-config/decision";
 import {
   CANON_JUDGMENT_POLICY,
   CANON_RELATION_CRITERIA,
@@ -38,7 +38,7 @@ export function createCanonJudgmentPort(provider: Provider): CanonJudgmentPort {
       const started = performance.now();
       try {
         const { inspect, selections, confidenceThreshold, choice } =
-          await import("@aphrody/shenron-decision");
+          await import("@aphrody/shenron-config/decision");
         const minimum = confidenceThreshold(CANON_JUDGMENT_POLICY.minimumConfidence);
         const state = {
           question: input.question.trim().slice(0, CANON_JUDGMENT_POLICY.maxQuestionCharacters),
@@ -103,7 +103,7 @@ export async function configuredProvider(
   // CPU-first local model (llama.cpp llama-server): preferred when configured, no key and no network egress.
   const llamaUrl = env.SHENRON_LLAMA_URL?.trim();
   if (llamaUrl) {
-    const { llamaServer } = await import("@aphrody/shenron-decision");
+    const { llamaServer } = await import("@aphrody/shenron-config/decision");
     const apiKey = env.SHENRON_LLAMA_API_KEY?.trim();
     return llamaServer({
       url: llamaUrl,

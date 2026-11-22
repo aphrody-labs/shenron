@@ -74,9 +74,6 @@
       "path": "packages/remotion/tsconfig.json"
     },
     {
-      "path": "packages/stores/tsconfig.json"
-    },
-    {
       "path": "packages/ui/tsconfig.json"
     },
     {

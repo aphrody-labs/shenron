@@ -31,7 +31,6 @@
     "@aphrody/shenron-auth": "workspace:*",
     "@aphrody/shenron-config": "workspace:*",
     "@aphrody/shenron-db": "workspace:*",
-    "@aphrody/shenron-decision": "workspace:*",
     "@aphrody/shenron-discord-kit": "workspace:*",
     "@aphrody/shenron-engine": "workspace:*",
     "@aphrody/shenron-images": "workspace:*",

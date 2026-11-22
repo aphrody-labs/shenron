@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
-import { parseResult as appstoreResult } from "../src/appstore";
-import { parseApp } from "../src/fdroid";
-import { ShapeError, asObject } from "../src/guard";
-import { parseResult as microsoftResult } from "../src/microsoft";
-import { isDragonBall } from "../src/relevance";
-import { parseSearchItem, steamDate } from "../src/steam";
-import type { StoreListing } from "../src/types";
+import { parseResult as appstoreResult } from "../../src/stores/appstore";
+import { parseApp } from "../../src/stores/fdroid";
+import { ShapeError, asObject } from "../../src/stores/guard";
+import { parseResult as microsoftResult } from "../../src/stores/microsoft";
+import { isDragonBall } from "../../src/stores/relevance";
+import { parseSearchItem, steamDate } from "../../src/stores/steam";
+import type { StoreListing } from "../../src/stores/types";
 
 describe("steam", () => {
   test("search item with a price", () => {
