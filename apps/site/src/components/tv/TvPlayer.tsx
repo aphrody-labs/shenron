@@ -124,6 +124,7 @@ export function TvPlayer({
 
   const controlsTimeoutRef = useRef<Timer | null>(null);
   const focusWithinRef = useRef(false);
+  const failedSourcesRef = useRef<Set<number>>(new Set());
   const currentSource = sources[activeSourceIndex] ?? sources[0];
   const directUrl = currentSource?.type === "direct" ? currentSource.url : "";
   const { status, retry } = useVideoSource(videoRef, directUrl);
@@ -137,8 +138,23 @@ export function TvPlayer({
     if (feedbackTimeoutRef.current) clearTimeout(feedbackTimeoutRef.current);
     feedbackTimeoutRef.current = setTimeout(() => {
       setActionFeedback(null);
-    }, 600);
+    }, 1200);
   }, []);
+
+  useEffect(() => {
+    failedSourcesRef.current = new Set();
+    setActiveSourceIndex(0);
+  }, [sources]);
+
+  useEffect(() => {
+    if (status !== "failed" || currentSource?.type !== "direct") return;
+    failedSourcesRef.current.add(activeSourceIndex);
+    const nextIdx = sources.findIndex((_, idx) => !failedSourcesRef.current.has(idx));
+    if (nextIdx >= 0) {
+      triggerFeedback(`Bascule auto · ${sources[nextIdx]!.name}`);
+      setActiveSourceIndex(nextIdx);
+    }
+  }, [status, currentSource?.type, activeSourceIndex, sources, triggerFeedback]);
 
   const handleMouseMove = () => {
     setShowControls(true);

@@ -120,7 +120,7 @@ function NavCard({ ep, dir }: { ep: EpisodeNavItem; dir: "prev" | "next" }) {
     HOME_HERO_FRAMES.find((frame) => frame.episodeId === ep.id)?.src ??
     (ep.image ? assetUrl(ep.image) : null);
   return (
-    <Link href={`/wiki/episodes/${ep.id}`} className={detailStyles.navCard}>
+    <Link href={`/wiki/episodes/${episodeSlug(ep)}`} className={detailStyles.navCard}>
       <div className={detailStyles.navImage}>
         {image ? (
           <img src={image} alt="" aria-hidden loading="lazy" decoding="async" />
