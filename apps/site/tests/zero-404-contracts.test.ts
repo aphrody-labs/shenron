@@ -10,14 +10,15 @@ describe("Zero-404 & static asset contracts", () => {
   test("every preloaded font exists in apps/site/public", () => {
     expect(FONT_PRELOADS.length).toBeGreaterThan(0);
     for (const rel of FONT_PRELOADS) {
-      const diskPath = join(SITE_ROOT, "public", rel.replace(/^\//, ""));
+      const pathname = rel.startsWith("http") ? new URL(rel).pathname : rel;
+      const diskPath = join(SITE_ROOT, "public", pathname.replace(/^\//, ""));
       expect(existsSync(diskPath)).toBe(true);
     }
   });
 
   test("every Google Sans Flex @font-face URL in fonts.css exists in apps/site/public", () => {
     const css = readFileSync(join(SITE_ROOT, "src", "app", "fonts.css"), "utf8");
-    const matches = [...css.matchAll(/url\((\/fonts\/google-sans-flex\/[^)]+)\)/g)].map((m) => m[1]!);
+    const matches = [...css.matchAll(/url\((?:https:\/\/dragonballfr\.com)?(\/fonts\/google-sans-flex\/[^)]+)\)/g)].map((m) => m[1]!);
     expect(matches.length).toBeGreaterThan(0);
     for (const rel of matches) {
       const diskPath = join(SITE_ROOT, "public", rel.replace(/^\//, ""));

@@ -113,7 +113,9 @@ export function AgeTimeline({ events }: { events: TimelineEvent[] }) {
                   : "bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
               }`}
             >
-              {k === "ALL" ? t("wikiTimeline.allEras") : k}
+              {k === "ALL"
+                ? t("wikiTimeline.allEras")
+                : (ERA_LABELS[k]?.label.split(" (")[0] ?? k)}
             </button>
           ))}
         </div>
