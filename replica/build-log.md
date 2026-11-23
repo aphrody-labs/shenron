@@ -4,6 +4,17 @@ Chronological record of clean-room specification, design system verification, mo
 
 ---
 
+## 2026-11-23 (Cutover AAA) — Full Parity (100% Must-Haves) + Subdomain Watch/Discover/Wiki + Social PG + Redis 8
+
+- **Scope**: Completed all 6 Chantiers of the Master Plan (`apps/server`, `@aphrody/shenron-db`, `@aphrody/shenron-pipeline`, Plugin Shenron 1.4.5, and 4-repo alignment).
+- **Deliverables Delivered**:
+  - **TV Discover & Fast-Feed (`tv.dragonballfr.com/`)**: `21:9` Hero Carousel, `TOUS / VOSTFR / VF` live language tabs, `VF` ribbon badges on cards & posters, 1-click latest episode pills (`EP 07`, `EP 06` + air date) on series cards, *Reprendre la lecture* rail synced with PostgreSQL + `localStorage` (CLS 0.00 skeleton), and *Prochainement* release shelf.
+  - **YouTube Watch Cinema + VoirAnime Quickbar (`tv.dragonballfr.com/watch/:slug` & `/films/:slug`)**: `#sr-host-select` (in-place switching), `#sr-ep-select`, `VOSTFR / VF / VO` toggle, `← Précédent / Suivant →`, seekbar hover frame preview (`#sr-seek-preview`), recursive failover with R2 presigned fallback (`X-Shenron-Stream-Provider` + CORS `*`), interactive 1–5 star ratings (`#sr-ratings-panel`) and community discussions (`#sr-comments-panel`) backed by PostgreSQL (`site_ratings`, `ContentComment`, `ContentReaction`).
+  - **Series & Wiki Surfaces (`wiki.dragonballfr.com`)**: Complete metadata table (Native, Romaji, Type, Status, Studio, Years, Episodes, Era, Versions), *Bande-annonce* button, `Premier EP` / `Dernier EP`, instant `#sr-ep-sort-btn` ascending/descending reorder, A–Z directory + numbered pagination on `/episodes` & `/personnages`, `/sources` live coverage directory, dynamic `url_redirects`, and multi-criteria + RAG corpus `/search` + `Ctrl+K`.
+  - **Verification**: `bun test apps/server`, `bun test packages/db packages/pipeline packages/dbxv2`, `impeccable detect` (0 violations), `parity.py` (`replica/parity.md`).
+
+---
+
 ## 2026-11-23 — Complete AAA Universe, 16-Component & 45-Feature Pack
 
 - **Scope**: Upgraded `replica/` from an initial token/recon draft into the full Shenron Design System, Universe Asset Contract, and Feature/Architecture Pack.

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Automated recursive all-media indexer daemon with persistent checkpoints and auto-restart.
+[Unit]
+Description=Shenron Automated Recursive Content, Stream, Manga & R2 CDN Indexer
+After=network-online.target shenron-server.service shenron-python-media.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/srv/xbuild/src/shenron
+Environment=HOME=/home/ubuntu
+Environment=PATH=/home/ubuntu/.bun/bin:/home/ubuntu/.cargo/bin:/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=SHENRON_PYTHON_BACKEND_URL=http://127.0.0.1:8788
+EnvironmentFile=-/etc/shenron/indexer.env
+ExecStart=/home/ubuntu/.bun/bin/bun packages/pipeline/src/cli.ts dragon-ball auto-index --daemon --interval 900 --apply
+Restart=always
+RestartSec=10
+TimeoutStopSec=45
+LimitNOFILE=32768
+
+[Install]
+WantedBy=multi-user.target

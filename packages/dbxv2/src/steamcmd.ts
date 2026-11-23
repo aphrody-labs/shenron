@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * SteamCMD automated setup and management for Dragon Ball Xenoverse 2.
- * App ID: 323470 (DRAGON BALL XENOVERSE 2)
+ * App ID: 454650 (DRAGON BALL XENOVERSE 2)
  *
  * Provides headless depot sync, integrity validation, and asset extraction
  * coordination for Shenron reverse engineering and data pipelines.
@@ -11,15 +11,15 @@ import { readdir, stat } from "node:fs/promises";
 import { join, parse, resolve } from "node:path";
 import { homedir } from "node:os";
 
-export const DBXV2_STEAM_APP_ID = 323470;
+export const DBXV2_STEAM_APP_ID = 454650;
 
 export const DBXV2_DEPOTS = {
-  content: 323471,
-  executableWindows: 323472,
-  audioVideo: 323473,
-  english: 323474,
-  french: 323475,
-  japanese: 323476,
+  content: 454651,
+  executableWindows: 454652,
+  audioVideo: 454653,
+  english: 454654,
+  french: 454655,
+  japanese: 454656,
 } as const;
 
 export interface Dbxv2InstallationReport {

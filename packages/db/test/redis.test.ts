@@ -228,4 +228,30 @@ describe("createResilientRedis", () => {
     expect(clients[0]!.closed).toBe(true);
     await expect(redis.send("PING", [])).rejects.toThrow(/fermé/);
   });
+
+  test("transparently falls back to MemoryCache when fallbackToMemory is enabled", async () => {
+    let clock = 1_000;
+    const events: ResilientRedisEvent[] = [];
+    const redis = createResilientRedis({
+      url: "redis://127.0.0.1:1",
+      name: "fallback-test",
+      fallbackToMemory: true,
+      backoffMs: [500],
+      now: () => clock,
+      createClient: () => ({
+        connected: false,
+        async send() {
+          throw new Error("ECONNREFUSED");
+        },
+        close() {},
+      }),
+      onEvent: (e) => events.push(e),
+    });
+
+    expect(await redis.set("episode:1", "beerus", 60)).toBe("OK");
+    expect(redis.mode).toBe("memory");
+    expect(await redis.get("episode:1")).toBe("beerus");
+    expect(events.some((e) => e.kind === "fallback")).toBe(true);
+    redis.close();
+  });
 });

@@ -4,7 +4,8 @@
       "command": "shenron-mcp",
       "args": [],
       "env": {
-        "SHENRON_MCP_LOG": "warn"
+        "SHENRON_MCP_LOG": "warn",
+        "SHENRON_API_URL": "https://api.dragonballfr.com"
       }
     }
   }

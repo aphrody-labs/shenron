@@ -49,13 +49,15 @@
     "./repos/page-banners": "./src/repos/page-banners.ts",
     "./repos/chronology": "./src/repos/chronology.ts",
     "./repos/wiki-launch": "./src/repos/wiki-launch.ts",
+    "./repos/social": "./src/repos/social.ts",
     "./vfs/rag": "./src/vfs/rag.ts",
     "./vfs/schema": "./src/vfs/schema.ts",
     "./vfs/public-wiki-rag": "./src/vfs/public-wiki-rag.ts",
     "./agent-homes/dir": "./src/agent-homes/dir.ts",
     "./agent-homes/template": "./src/agent-homes/template.ts",
     "./conversations/sqlite": "./src/conversations/sqlite.ts",
-    "./stores": "./src/stores/index.ts"
+    "./stores": "./src/stores/index.ts",
+    "./migrate": "./src/migrate.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -92,7 +94,7 @@
       "./repos/agent-keys": "pure",
       "./repos/accounts": "pure",
       "./guards": "server",
-      "./redis": "pure",
+      "./redis": "bun",
       "./vfs": "bun",
       "./dbxv2": "bun",
       "./replica": "bun",
@@ -110,13 +112,15 @@
       "./repos/page-banners": "server",
       "./repos/chronology": "server",
       "./repos/wiki-launch": "server",
+      "./repos/social": "server",
       "./vfs/rag": "bun",
       "./vfs/schema": "bun",
       "./vfs/public-wiki-rag": "bun",
       "./agent-homes/dir": "server",
       "./agent-homes/template": "bun",
       "./conversations/sqlite": "bun",
-      "./stores": "server"
+      "./stores": "server",
+      "./migrate": "bun"
     }
   }
 }

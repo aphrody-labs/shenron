@@ -47,23 +47,24 @@ export function buildPipelinePlan(opts: OrchestratorOptions): {
   cdnShard: string;
 } {
   const searxngBase = opts.searxngUrl ?? process.env.SEARXNG_URL ?? "http://127.0.0.1:8888";
-  const seeds = opts.seeds?.length
-    ? opts.seeds
-    : [
-        "https://dragonball-super.com",
-        "https://dragonball-super.com/en/",
-        "https://dragon-ball-official.com/",
-        "https://en.dragon-ball-official.com/",
-        "https://fr.dragon-ball-official.com/",
-        "https://es.dragon-ball-official.com/",
-        "https://de.dragon-ball-official.com/",
-        "https://dragonballdaima.com/",
-        "https://vjump.shueisha.co.jp/",
-        "https://www.toei-anim.co.jp/tv/dragon_s/",
-      ];
+  const seeds = opts.seeds?.filter((s) => s.trim().length > 0) ?? [];
   const r2Remote = opts.r2Remote ?? "r2:shenron-cdn/_objects";
   const meshTarget = opts.meshTarget ?? "cdn:/srv/shenron/r2-mirror/";
   const durationSec = opts.durationSec ?? 1397;
+
+  const crawlArgs = [
+    "bun",
+    "scripts/ops/web-engine.ts",
+    "run",
+    ...(seeds.length > 0 ? seeds.flatMap((s) => ["--seed", s]) : ["--from-db", "--open-web"]),
+    ...(opts.query ? ["--discover", opts.query] : []),
+    "--max-depth",
+    "2",
+    "--max-pages",
+    "300",
+    "--workers",
+    "6",
+  ];
 
   const stages: PipelineStage[] = [
     {
@@ -76,20 +77,9 @@ export function buildPipelinePlan(opts: OrchestratorOptions): {
     },
     {
       name: "crawl",
-      enabled: seeds.length > 0,
-      command: [
-        "bun",
-        "scripts/ops/web-engine.ts",
-        "run",
-        ...seeds.flatMap((s) => ["--seed", s]),
-        "--max-depth",
-        "2",
-        "--max-pages",
-        "300",
-        "--workers",
-        "6",
-      ],
-      notes: "Recursive crawl + manifest extraction",
+      enabled: true,
+      command: crawlArgs,
+      notes: "Database-seeded open-web recursive crawl + multi-media R2 manifest extraction (zero hardcoded URLs)",
     },
     {
       name: "yt-dlp",

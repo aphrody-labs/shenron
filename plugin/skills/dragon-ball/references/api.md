@@ -2,7 +2,27 @@
 
 > **Facultatif.** Ces routes enrichissent l'instantané embarqué ([faits](faits.md), [doctrine de canon](../../dragon-ball-canon/references/doctrine.md)) quand `https://bot.dragonballfr.com` et `https://dragonballfr.com` répondent. Une seule sonde courte : sur un délai dépassé, un 503 ou un champ `error`, revenir à l'instantané et le dire, sans rien inventer. Routes sondées le 2026-10-01 (HTTP 200 sauf mention) ; l'OpenAPI courant (`/api/openapi.json`) ne décrit qu'une partie de ces routes, à revérifier avant de s'y fier.
 
-Base : `https://bot.dragonballfr.com` · préfixe : `/api/public` · **lecture seule,
+Base : `https://api.dragonballfr.com` (ou `https://dragonballfr.com`, serveur natif `shenron-server`) · préfixe moderne : `/api/v1` (plus routes historiques `/api/public` sur `https://bot.dragonballfr.com`) · **lecture publique sans authentification**, CORS ouvert. Spec machine : `GET /api/openapi.json`.
+
+## API native `shenron-server` (`/api/v1`, v1.4.5)
+
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/v1/health` | — | État `shenron-server`, PostgreSQL et cache Redis 8 / MemoryCache |
+| `GET /api/v1/series` | — | Catalogue des 9 séries Dragon Ball (`slug`, `titleNative`, `titleRomaji`, `langs`, `latestEpisodes`) |
+| `GET /api/v1/series/{slugOrCode}` | `q`, `limit`, `offset` | Métadonnées complètes de la série + liste paginée des épisodes |
+| `GET /api/v1/episodes/{slugOrId}` | — | Fiche canonique, sources vidéo/CDN, sous-titres et frise d’images |
+| `GET /api/v1/stream/episode/{slugOrId}` | `lang` (`vostfr`\|`vf`\|`vo`) | Proxy flux HLS/MP4 avec bascule récursive et repli R2 présigné (`X-Shenron-Stream-Provider`) |
+| `GET /api/v1/stream/movie/{slugOrId}` | `lang` | Proxy flux film avec bascule récursive |
+| `GET /api/v1/sources` | — | Sources canoniques indexées (`bot.db_sources`) + métriques de couverture temps réel |
+| `GET /api/v1/corpus/search` | `q` (requis), `kind`, `limit` | Recherche plein-texte dans le corpus RAG (`external_source_records`, `canon_references`, `databooks`) |
+| `GET /api/v1/search` | `q` (requis), `category`, `limit` | Recherche transverse épisodes, films, personnages, sagas, jeux et chronologie |
+| `GET\|POST /api/v1/ratings/{targetType}/{targetId}` | `episode`\|`movie`\|`game`\|`arc` | Notes communautaires (1–5 étoiles) persistées en PostgreSQL |
+| `GET\|POST /api/v1/comments/{targetKind}/{targetId}` | `post`\|`wiki`\|`databook`\|`tierlist`\|`comment` | Commentaires communautaires + `POST /api/v1/comments/{commentId}/react` |
+
+---
+
+Base historique : `https://bot.dragonballfr.com` · préfixe : `/api/public` · **lecture seule,
 sans authentification**, CORS ouvert. Réponses JSON (sauf images PNG). Spec
 machine : `GET /api/openapi.json` ; UI : `https://bot.dragonballfr.com/api/docs`.
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# shenron-edge on prd: the loopback vhosts of deploy/nginx/{admin,tv,zz-koharu}.conf, same
-# headers, limits and timeouts. Install as /etc/shenron-edge/edge.toml.
+# shenron-edge on prd: single Bun backend + SSR host for dragonballfr.com,
+# tv.dragonballfr.com, wiki.dragonballfr.com, games.dragonballfr.com, api.dragonballfr.com,
+# plus admin and koharu. Install as /etc/shenron-edge/edge.toml.
 
 [server]
 http_listen = ["0.0.0.0:80", "[::]:80"]
@@ -9,24 +10,35 @@ forwarded_for = "append"
 
 [acme]
 directory_url = "https://acme-v02.api.letsencrypt.org/directory"
-contact = ["mailto:ops@example.invalid"]
+contact = ["mailto:ops@dragonballfr.com"]
 storage_dir = "/var/lib/shenron-edge/acme"
 
-# HTTP-01 per name: a wildcard needs DNS-01, so each public host is listed.
+# HTTP-01 per name: each public host is listed explicitly.
 [[certificate]]
 name = "dragonballfr-hosts"
-domains = ["admin.dragonballfr.com", "tv.dragonballfr.com", "koharu.dragonballfr.com"]
+domains = [
+  "dragonballfr.com",
+  "www.dragonballfr.com",
+  "tv.dragonballfr.com",
+  "wiki.dragonballfr.com",
+  "games.dragonballfr.com",
+  "api.dragonballfr.com",
+  "admin.dragonballfr.com",
+  "koharu.dragonballfr.com",
+]
 acme = true
+
+[[pool]]
+name = "server"
+connect_timeout = "5s"
+read_timeout = "120s"
+[[pool.server]]
+addr = "127.0.0.1:3000"
 
 [[pool]]
 name = "admin"
 [[pool.server]]
 addr = "127.0.0.1:5020"
-
-[[pool]]
-name = "tv"
-[[pool.server]]
-addr = "127.0.0.1:8793"
 
 [[pool]]
 name = "koharu"
@@ -36,6 +48,22 @@ read_timeout = "600s"
 addr = "127.0.0.1:8890"
 
 [[vhost]]
+names = [
+  "dragonballfr.com",
+  "www.dragonballfr.com",
+  "tv.dragonballfr.com",
+  "wiki.dragonballfr.com",
+  "games.dragonballfr.com",
+  "api.dragonballfr.com",
+]
+[vhost.headers.add]
+"X-Content-Type-Options" = "nosniff"
+"Referrer-Policy" = "strict-origin-when-cross-origin"
+[[vhost.route]]
+pool = "server"
+max_body = "16MiB"
+
+[[vhost]]
 names = ["admin.dragonballfr.com"]
 [vhost.headers.add]
 "X-Content-Type-Options" = "nosniff"
@@ -43,15 +71,6 @@ names = ["admin.dragonballfr.com"]
 "X-Frame-Options" = "DENY"
 [[vhost.route]]
 pool = "admin"
-
-[[vhost]]
-names = ["tv.dragonballfr.com"]
-[vhost.headers.add]
-"X-Content-Type-Options" = "nosniff"
-"Referrer-Policy" = "strict-origin-when-cross-origin"
-[[vhost.route]]
-pool = "tv"
-max_body = "1MiB"
 
 [[vhost]]
 names = ["koharu.dragonballfr.com"]

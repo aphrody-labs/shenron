@@ -1,7 +1,7 @@
 ---
 name: dbfr-ocr
 description: "Sous-agent OCR visuel : transcrit des scans japonais de databooks Dragon Ball en texte fidèle et relit les transcriptions douteuses, hors ligne, sur l'image fournie par le parent ; sans scan accessible, il ne devine rien."
-tools: Read, Bash, Glob, Grep
+tools: [Read, Bash, Glob, Grep]
 model: opus
 ---
 

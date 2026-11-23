@@ -79,3 +79,21 @@ test("parseArgs collects repeated flags", () => {
   expect(a.bare.has("publish")).toBe(true);
   expect(a.num("workers", 1)).toBe(3);
 });
+
+test("multi-media extraction and Dragon Ball relevance scoring work without hardcoded URLs", async () => {
+  const { classifyAssetUrl, isAllowedCrawlUrl, scoreDragonBallRelevance, TIER_NAMES } =
+    await import("./web-engine");
+  expect(TIER_NAMES).toEqual(["spider", "xh", "fetch", "lightpanda", "obscura", "webview"]);
+  expect(classifyAssetUrl("https://cdn.example/model.glb")).toBe("model3d");
+  expect(classifyAssetUrl("https://cdn.example/ep1.fr.vtt")).toBe("subtitle");
+  expect(classifyAssetUrl("https://cdn.example/master.m3u8")).toBe("video");
+  expect(classifyAssetUrl("https://player.example/embed/1", "iframe")).toBe("embed");
+  expect(isAllowedCrawlUrl("https://dragonball.fandom.com/wiki/Goku")).toBe(false);
+  expect(isAllowedCrawlUrl("https://fr.wikipedia.org/wiki/Dragon_Ball")).toBe(true);
+  expect(
+    scoreDragonBallRelevance({
+      url: "https://example.org/dragon-ball-super-beerus",
+      title: "Dragon Ball Super: Beerus — Son Goku",
+    }),
+  ).toBeGreaterThanOrEqual(4.5);
+});

@@ -37,6 +37,6 @@ jobs:
         run: bun scripts/ops/beerus-sync.ts ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}
       - name: Check the newest episode on the public API
         run: |
-          latest=$(ssh "$SHENRON_SSH_HOST" "sudo -n docker exec -i shenron-postgres psql -U postgres -d shenron_site -At -c \"select max(id) from bot.db_episodes where series = 'DBS_BEERUS'\"")
-          body=$(curl -fsS --max-time 20 "https://dragonballfr.com/api/episodes/${latest}")
+          latest=$(ssh "$SHENRON_SSH_HOST" "sudo -n -u postgres psql -d shenron_site -At -c \"select max(id) from bot.db_episodes where series = 'DBS_BEERUS'\"")
+          body=$(curl -fsS --max-time 20 "https://api.dragonballfr.com/api/v1/episodes/${latest}")
           echo "$body" | bun -e 'const r = await Bun.stdin.json(); if (!r.id || !r.title) process.exit(1); console.log(JSON.stringify({ id: r.id, n: r.numberInSeries, title: r.title, titleJa: r.titleJa }))'

@@ -32,5 +32,9 @@ jobs:
         run: bun scripts/ops/beerus-sync.ts ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}
       - name: Sync Crunchyroll metadata (when credentials are configured)
         run: bun scripts/ops/crunchyroll-sync.ts --series DBS_BEERUS --locale fr-FR ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}
-      - name: Audit official Dragon Ball sources
-        run: bun test scripts/ops/crawl-dragon-ball-official.test.ts scripts/ops/web-engine.test.ts
+      - name: Refresh episode streams, thumbnails, and missing frames
+        run: bun packages/pipeline/src/cli.ts dragon-ball streams-sync ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}
+      - name: Run database-seeded open-web crawl, VFS build, and RAG sync
+        run: bun packages/pipeline/src/cli.ts dragon-ball web-crawl --max-pages 300 --max-depth 2 ${{ (github.event_name == 'schedule' || inputs.apply) && '' || '--dry-run' }}
+      - name: Audit official Dragon Ball sources & web-engine
+        run: bun test scripts/ops/crawl-dragon-ball-official.test.ts scripts/ops/web-engine.test.ts scripts/ops/media-pipeline-orchestrator.test.ts

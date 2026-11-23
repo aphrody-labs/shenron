@@ -13,6 +13,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { AccountSessionResponse } from "@aphrody/shenron-api/contract";
 import { resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
+import { ensureDatabaseSchema } from "@aphrody/shenron-db/migrate";
 
 import { createBackendRouteTable } from "./api/backend-routes";
 import { type BackendDataStore, createBackendDataStore } from "./api/data-store";
@@ -117,6 +118,27 @@ export async function serveSite(
   },
 ): Promise<RunningSite> {
   const layout = locateSite(paths);
+  if (
+    !options.store &&
+    process.env.DATABASE_URL?.trim() &&
+    process.env.SHENRON_AUTO_MIGRATE !== "0"
+  ) {
+    try {
+      const migrated = await ensureDatabaseSchema({
+        env: process.env,
+        log: (msg) => console.log(JSON.stringify({ event: "shenron.db.migrate", message: msg })),
+      });
+      if (!migrated.ok) {
+        console.warn(
+          JSON.stringify({ event: "shenron.db.migrate_partial", failed: migrated.failed }),
+        );
+      }
+    } catch (error) {
+      console.warn(
+        JSON.stringify({ event: "shenron.db.migrate_error", error: String(error) }),
+      );
+    }
+  }
   const backend = await startBackend(paths, process.env, { payloadDir: options.payloadDir });
   const store = options.store ?? createBackendDataStore(process.env);
   const studio = createStudioRuntime({

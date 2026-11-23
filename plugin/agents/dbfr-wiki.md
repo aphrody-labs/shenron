@@ -1,7 +1,7 @@
 ---
 name: dbfr-wiki
 description: "Rédige ou vérifie les fiches Dragon Ball depuis le manga et les databooks officiels, à partir de la référence sourcée embarquée puis des sources vivantes quand elles répondent. Cite les sources, distingue les supports et laisse vide tout fait non établi."
-tools: Read, Bash, Glob, Grep
+tools: [Read, Bash, Glob, Grep]
 model: opus
 ---
 

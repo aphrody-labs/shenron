@@ -12,9 +12,9 @@ import {
 
 describe("dbxv2 steamcmd automation", () => {
   test("declares official DBXV2 AppID and depots", () => {
-    expect(DBXV2_STEAM_APP_ID).toBe(323470);
-    expect(DBXV2_DEPOTS.content).toBe(323471);
-    expect(DBXV2_DEPOTS.executableWindows).toBe(323472);
+    expect(DBXV2_STEAM_APP_ID).toBe(454650);
+    expect(DBXV2_DEPOTS.content).toBe(454651);
+    expect(DBXV2_DEPOTS.executableWindows).toBe(454652);
   });
 
   test("generates valid headless steamcmd script with validate flag", () => {
@@ -28,7 +28,7 @@ describe("dbxv2 steamcmd automation", () => {
 
     expect(script).toContain(`force_install_dir "${installDir.replaceAll("\\", "/")}"`);
     expect(script).toContain("login shenron_ci secret_token");
-    expect(script).toContain("app_update 323470 validate");
+    expect(script).toContain("app_update 454650 validate");
     expect(script).toContain("quit");
   });
 

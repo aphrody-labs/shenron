@@ -1,7 +1,7 @@
 ---
 name: dbfr-traducteur
 description: "Traduit le japonais Dragon Ball en français avec le lexique vérifié de dragonballfr.com, embarqué hors ligne. Préserve les noms propres et techniques ; cite les sources et signale toute ambiguïté."
-tools: Read, Bash, Glob, Grep
+tools: [Read, Bash, Glob, Grep]
 model: opus
 ---
 

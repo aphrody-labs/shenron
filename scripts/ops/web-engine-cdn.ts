@@ -12,6 +12,58 @@ import { createHash, createHmac } from "node:crypto";
 const BUCKET = "shenron-cdn";
 const CACHE = "public, max-age=31536000, immutable";
 
+export const MEDIA_MIME_TO_EXT: Readonly<Record<string, string>> = Object.freeze({
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "application/vnd.apple.mpegurl": "m3u8",
+  "application/x-mpegurl": "m3u8",
+  "audio/mpegurl": "m3u8",
+  "text/vtt": "vtt",
+  "application/x-subrip": "srt",
+  "text/srt": "srt",
+  "model/gltf-binary": "glb",
+  "model/gltf+json": "gltf",
+});
+
+export const MEDIA_EXT_TO_MIME: Readonly<Record<string, string>> = Object.freeze({
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  avif: "image/avif",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  m3u8: "application/vnd.apple.mpegurl",
+  vtt: "text/vtt",
+  srt: "application/x-subrip",
+  glb: "model/gltf-binary",
+  gltf: "model/gltf+json",
+});
+
+export function resolveMediaExtension(contentType: string, url: string): { ext: string; mime: string } | null {
+  const cleanType = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (cleanType && MEDIA_MIME_TO_EXT[cleanType]) {
+    return { ext: MEDIA_MIME_TO_EXT[cleanType]!, mime: cleanType };
+  }
+  try {
+    const pathname = new URL(url).pathname.toLowerCase();
+    const match = /\.([a-z0-9]{2,5})$/.exec(pathname);
+    const ext = match?.[1];
+    if (ext && MEDIA_EXT_TO_MIME[ext]) {
+      return { ext: ext === "jpeg" ? "jpg" : ext, mime: MEDIA_EXT_TO_MIME[ext]! };
+    }
+  } catch {
+    // ignore malformed URL
+  }
+  return null;
+}
+
 export interface CdnItem {
   path: string;
   sha256: string;

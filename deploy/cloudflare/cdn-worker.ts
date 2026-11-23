@@ -50,6 +50,10 @@ const ORIGIN = "https://cdn.dragonballfr.com";
 const ALLOWED_DYNAMIC_ORIGINS = new Set([
   "https://dragonballfr.com",
   "https://www.dragonballfr.com",
+  "https://tv.dragonballfr.com",
+  "https://wiki.dragonballfr.com",
+  "https://games.dragonballfr.com",
+  "https://dev.dragonballfr.com",
   "https://origin-cdn.dragonballfr.com",
 ]);
 const HASH = /^[a-f0-9]{64}$/;

@@ -61,7 +61,9 @@
     "./dragon-ball/crawl-ingest": "./src/dragon-ball/crawl-ingest.ts",
     "./dragon-ball/manga-publication-contract": "./src/dragon-ball/manga-publication-contract.ts",
     "./dragon-ball/sosh-reader-manifest": "./src/dragon-ball/sosh-reader-manifest.ts",
-    "./dragon-ball/assets": "./src/dragon-ball/assets.ts"
+    "./dragon-ball/assets": "./src/dragon-ball/assets.ts",
+    "./dragon-ball/streams-sync": "./src/dragon-ball/streams-sync.ts",
+    "./dragon-ball/auto-indexer": "./src/dragon-ball/auto-indexer.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -137,7 +139,9 @@
       "./dragon-ball/crawl-ingest": "bun",
       "./dragon-ball/manga-publication-contract": "server",
       "./dragon-ball/sosh-reader-manifest": "pure",
-      "./dragon-ball/assets": "bun"
+      "./dragon-ball/assets": "bun",
+      "./dragon-ball/streams-sync": "bun",
+      "./dragon-ball/auto-indexer": "bun"
     }
   }
 }

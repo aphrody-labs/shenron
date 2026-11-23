@@ -13,6 +13,7 @@
 | **Bandai Namco Xenoverse 3** | Alternating 50/50 asymmetric feature showcases, subtle gold stage perimeter, sky-blue metadata labels, interactive tab-stage switcher | `SplitShowcaseRow`, `HomeBeerusFeature`, Games & DBXV2 showcase |
 | **YouTube Watch** | `16:9` theater cinema stage, ambient radial aura, guarded keyboard shortcuts (`k/j/l/m/c/t/f`), right-hand filterable playlist rail with autoplay switch | `VideoStage120fps`, `SourceFailoverBar`, `SubtitleTrackMenu`, `EpisodePlaylistRail` |
 | **Crunchyroll Discover** | `21:9` hero billboards, `2:3` poster grids, `16:9` episode grids, Continue Watching progress bars, quick-look `@modal` previews, official legal watch routing | `HeroShowcaseStage`, `PosterCard2x3`, `EpisodeCard16x9`, `OfficialEpisodeSourceLinks` |
+| **VoirAnime (`voiranime.cx`)** | 1-click latest episode pills on feed cards, `Premier EP` / `Dernier EP` CTAs, `TOUS`/`VOSTFR`/`VF` filter tabs, structured metadata table, `Change Order` (`⇅`) episode sort, in-place host `<select>` + episode `<select>` + Prev/Next controls | Full recon in [`replica/recon-voiranime.md`](./recon-voiranime.md) & [`replica/features.csv`](./features.csv); merged cleanly into `tv.dragonballfr.com` & `wiki.dragonballfr.com` without duplicate `-vf` series splitting |
 
 ---
 

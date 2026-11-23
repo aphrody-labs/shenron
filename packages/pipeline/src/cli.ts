@@ -302,6 +302,171 @@ async function main() {
         process.off("SIGTERM", stop);
         jobs?.close();
       }
+    } else if (args[0] === "streams-sync") {
+      const { values } = parseArgs({
+        args: args.slice(1),
+        strict: true,
+        options: {
+          series: { type: "string" },
+          limit: { type: "string", default: "1000" },
+          apply: { type: "boolean", default: false },
+        },
+      });
+      const { runDragonBallStreamsSync } = await import("./dragon-ball/streams-sync");
+      console.log(
+        JSON.stringify(
+          await runDragonBallStreamsSync({
+            series: values.series,
+            limit: Number(values.limit),
+            apply: values.apply,
+            env: process.env,
+          }),
+          null,
+          2,
+        ),
+      );
+    } else if (args[0] === "web-crawl") {
+      const { values } = parseArgs({
+        args: args.slice(1),
+        strict: true,
+        options: {
+          discover: { type: "string", multiple: true },
+          "max-pages": { type: "string", default: "300" },
+          "max-depth": { type: "string", default: "3" },
+          workers: { type: "string", default: "12" },
+          "no-publish": { type: "boolean", default: false },
+          "dry-run": { type: "boolean", default: false },
+        },
+      });
+      const { runDragonBallWebCrawl } = await import("./dragon-ball/streams-sync");
+      console.log(
+        JSON.stringify(
+          await runDragonBallWebCrawl({
+            discover: values.discover,
+            maxPages: Number(values["max-pages"]),
+            maxDepth: Number(values["max-depth"]),
+            workers: Number(values.workers),
+            publish: !values["no-publish"],
+            dryRun: values["dry-run"],
+            env: process.env,
+          }),
+          null,
+          2,
+        ),
+      );
+    } else if (args[0] === "games-assets") {
+      const { values } = parseArgs({
+        args: args.slice(1),
+        strict: true,
+        options: {
+          "steam-root": { type: "string", default: "/srv/xbuild/steam" },
+          out: { type: "string", default: "/srv/shenron/games-assets" },
+          "no-publish": { type: "boolean", default: false },
+          "dry-run": { type: "boolean", default: false },
+        },
+      });
+      const { runDragonBallGamesAssets } = await import("./dragon-ball/streams-sync");
+      console.log(
+        JSON.stringify(
+          await runDragonBallGamesAssets({
+            steamRoot: values["steam-root"],
+            outputDir: values.out,
+            publish: !values["no-publish"],
+            dryRun: values["dry-run"],
+            env: process.env,
+          }),
+          null,
+          2,
+        ),
+      );
+    } else if (args[0] === "migrate") {
+      const { values } = parseArgs({
+        args: args.slice(1),
+        strict: true,
+        options: {
+          "dry-run": { type: "boolean", default: false },
+          "sql-dir": { type: "string" },
+        },
+      });
+      const { ensureDatabaseSchema } = await import("@aphrody/shenron-db/migrate");
+      console.log(
+        JSON.stringify(
+          await ensureDatabaseSchema({
+            sqlDir: values["sql-dir"],
+            dryRun: values["dry-run"],
+            env: process.env,
+          }),
+          null,
+          2,
+        ),
+      );
+    } else if (args[0] === "auto-index") {
+      const { values } = parseArgs({
+        args: args.slice(1),
+        strict: true,
+        options: {
+          daemon: { type: "boolean", default: false },
+          interval: { type: "string", default: "900" },
+          only: { type: "string" },
+          series: { type: "string" },
+          limit: { type: "string", default: "120" },
+          sandbox: { type: "string", default: "auto" },
+          apply: { type: "boolean", default: false },
+          "dry-run": { type: "boolean", default: false },
+        },
+      });
+      const { runAutoIndexerCycle, startAutoIndexerDaemon } =
+        await import("./dragon-ball/auto-indexer");
+      const allowedStages = ["sql", "anime", "films", "games", "web", "cache"] as const;
+      const stages = values.only
+        ? values.only
+            .split(",")
+            .map((s) => s.trim())
+            .filter((s): s is (typeof allowedStages)[number] =>
+              (allowedStages as readonly string[]).includes(s),
+            )
+        : undefined;
+      const sandbox =
+        values.sandbox === "kiri" || values.sandbox === "none" ? values.sandbox : "auto";
+      if (values.daemon) {
+        const controller = new AbortController();
+        const stop = () => controller.abort();
+        process.on("SIGINT", stop);
+        process.on("SIGTERM", stop);
+        try {
+          await startAutoIndexerDaemon({
+            stages,
+            series: values.series,
+            limit: Number(values.limit),
+            sandbox,
+            apply: values.apply,
+            dryRun: values["dry-run"],
+            intervalSec: Number(values.interval),
+            signal: controller.signal,
+            onCycle: (report, cycle) => {
+              console.log(JSON.stringify({ cycle, ...report }));
+            },
+          });
+        } finally {
+          process.off("SIGINT", stop);
+          process.off("SIGTERM", stop);
+        }
+      } else {
+        console.log(
+          JSON.stringify(
+            await runAutoIndexerCycle({
+              stages,
+              series: values.series,
+              limit: Number(values.limit),
+              sandbox,
+              apply: values.apply,
+              dryRun: values["dry-run"],
+            }),
+            null,
+            2,
+          ),
+        );
+      }
     } else if (args[0] === "catalogue-enrich") {
       const { values } = parseArgs({
         args: args.slice(1),

@@ -24,7 +24,7 @@ Deux décisions précédentes laissaient une ambiguïté bloquante sur le rendu 
 
 ### 2. Backend unique et frontière API stricte
 
-- **Backend de transition unique (Bun 1.4.5)** : `apps/server` repose sur `Bun.serve`, `Bun.SQL`, Drizzle et des schémas Zod générant un contrat OpenAPI 3.1. Il porte l’API HTTP, l’authentification, les accès PostgreSQL et le rendu serveur de transition sans dépendre d’un serveur Redis externe (cache en mémoire borné dans le processus).
+- **Backend de transition unique (Bun 1.4.5)** : `apps/server` repose sur `Bun.serve`, `Bun.SQL`, Drizzle et des schémas Zod générant un contrat OpenAPI 3.1. Il porte l’API HTTP, l’authentification, les accès PostgreSQL et le rendu serveur de transition avec **Redis 8 natif** via `REDIS_URL` (`Bun.RedisClient` dans `@aphrody/shenron-db/redis`) et repli transparent vers `MemoryCache` (LRU 10 000 entrées en mémoire bornée) lorsque `REDIS_URL` est absent ou indisponible.
 - **Cible Rust (`shenron-api`)** : le binaire Rust Axum (`shenron-api`) reprend progressivement les routes d’API et le rendu Dioxus 0.8 (`0.8.0-alpha.3` + Blitz `2026.11.0`) Fullstack SSR derrière `shenron-edge`.
 - **Zéro HTTP / zéro SQL dans le frontal et le bot** :
   - le frontal web consomme uniquement l’API HTTP documentée (`SHENRON_API_URL`), sans aucun accès direct à PostgreSQL ni logique serveur embarquée ;
@@ -48,7 +48,7 @@ Deux décisions précédentes laissaient une ambiguïté bloquante sur le rendu 
 | Surfaces bureau et ateliers GPU | — | `gpui-kit` / Blitz (`shenron-desktop`, `shenron-studio`, `koharu-app`, `shenron-admin-ui`) | Tauri, CEF |
 | API et accès base de données | `apps/server` (`Bun.serve` + `Bun.SQL` + Drizzle + Zod/OpenAPI 3.1) | `shenron-api` (Axum + SQLx) | Accès DB direct dans le site ou le bot, `postgres-js` |
 | Bot Discord | `apps/bot` (client Gateway pur vers `SHENRON_API_URL`) | `crates/shenron-bot` (Twilight vers `SHENRON_API_URL`) | Serveur HTTP et SQL embarqués dans le bot |
-| Données et cache | PostgreSQL natif sous systemd + cache mémoire borné | PostgreSQL natif + `moka` | Redis, PostgreSQL en conteneur |
+| Données et cache | PostgreSQL natif sous systemd + Redis 8 natif (`REDIS_URL` / `Bun.RedisClient`) + repli `MemoryCache` LRU 10k | PostgreSQL natif + Redis 8 / `moka` | PostgreSQL et Redis en conteneur Docker |
 | Déploiement et supervision | Binaires natifs `/opt/shenron/releases/<sha>` + lien `current` + unités systemd | `shenron-deployd` (manifestes signés ed25519) + unités systemd | Docker, Docker Compose, BuildKit, `docker-bake.hcl` |
 
 ## Options considérées

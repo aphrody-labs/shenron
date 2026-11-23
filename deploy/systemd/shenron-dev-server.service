@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# Persistent Vercel-style development server backing dev.dragonballfr.com on port 3100.
+[Unit]
+Description=Shenron Persistent Development Server (dev.dragonballfr.com)
+After=network-online.target shenron-python-media.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=shenron
+Group=shenron
+WorkingDirectory=/var/lib/shenron-dev
+Environment=SHENRON_ENV=development
+Environment=SHENRON_PUBLIC_ORIGIN=https://dev.dragonballfr.com
+Environment=SHENRON_PYTHON_BACKEND_URL=http://127.0.0.1:8788
+Environment=SHENRON_GAMES_CDN_URL=http://10.200.77.1:8800
+EnvironmentFile=-/etc/shenron/server.env
+EnvironmentFile=-/etc/shenron/dev-server.env
+ExecStart=/opt/shenron/dev/shenron-server serve --host 127.0.0.1 --port 3100
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+MemoryMax=1536M
+CPUQuota=150%
+LimitNOFILE=32768
+
+ProtectSystem=strict
+ReadWritePaths=/var/lib/shenron-dev /var/log/shenron
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

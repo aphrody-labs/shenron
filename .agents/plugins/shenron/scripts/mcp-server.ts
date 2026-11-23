@@ -11,18 +11,28 @@ const tools = [
   {
     name: "shenron_ops",
     description:
-      "Execute sovereign Shenron platform verification, zero-downtime lane deployment checks, and Bun gate commands across this repository.",
+      "Execute Shenron platform verification, native shenron-server/shenron-mcp API probes (/api/v1/{series,sources,corpus/search,stream,health}), zero-downtime lane deployment checks, and Bun gate commands across this repository.",
     inputSchema: {
       type: "object",
       properties: {
         action: {
           type: "string",
-          enum: ["check", "lint", "test", "drift", "deploy_plan", "deploy_check", "status"],
+          enum: [
+            "check",
+            "lint",
+            "test",
+            "drift",
+            "deploy_plan",
+            "deploy_check",
+            "status",
+            "api_health",
+            "api_sources",
+          ],
           description: "The Shenron platform action to execute.",
         },
         lane: {
           type: "string",
-          description: "Optional deployment lane name (e.g. site, bot, gateway, compute, cdn).",
+          description: "Optional deployment lane name (e.g. server, bot, site, cdn, pipeline).",
         },
       },
       required: ["action"],

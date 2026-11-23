@@ -15,6 +15,8 @@
  * `Bun.gzipSync` negotiation when payload >= 1024 bytes.
  */
 import type { BunRequest } from "bun";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { problemJson } from "@aphrody/shenron-api/http";
 import { buildOpenApiDocument } from "@aphrody/shenron-api/server";
 
@@ -30,9 +32,17 @@ import {
   THEME_COOKIE_NAME,
   verifyBearerToken,
 } from "./bun-http";
-import type { BackendDataStore } from "./data-store";
+import { type BackendDataStore, resolveSeriesMeta } from "./data-store";
 import { proxyGamesCdnRequest } from "./games-cdn-routes";
 import { createS3CdnClient } from "./s3-cdn";
+import {
+  isAllowedUpstreamUrl,
+  proxyFirstHealthyStream,
+  proxyUpstreamMedia,
+  type ResolvedMediaStream,
+  signProxyToken,
+  verifyProxyToken,
+} from "./stream-proxy";
 
 export { verifyBearerToken } from "./bun-http";
 
@@ -201,12 +211,56 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         },
       },
     },
+    "/api/v1/series": {
+      get: {
+        operationId: "listSeries",
+        tags: ["series"],
+        summary: "Canonical Dragon Ball anime series catalog with slugs, episode counts, and playable counts",
+        responses: { 200: { description: "Series list", content: { "application/json": { schema: { type: "object" } } } } },
+      },
+    },
+    "/api/v1/series/{slugOrCode}": {
+      get: {
+        operationId: "getSeries",
+        tags: ["series"],
+        summary: "Series metadata and paginated episodes by canonical slug or code",
+        parameters: [{ name: "slugOrCode", in: "path", required: true, schema: { type: "string" } }],
+        responses: {
+          200: { description: "Series detail", content: { "application/json": { schema: { type: "object" } } } },
+          404: { description: "Series not found", content: problemRef },
+        },
+      },
+    },
+    "/api/v1/episodes/{slugOrId}/neighbors": {
+      get: {
+        operationId: "getEpisodeNeighbors",
+        tags: ["episodes"],
+        summary: "Previous and next episodes in the same series",
+        parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
+        responses: {
+          200: { description: "Episode neighbors", content: { "application/json": { schema: { type: "object" } } } },
+          404: { description: "Episode not found", content: problemRef },
+        },
+      },
+    },
     "/api/v1/movies": {
       get: {
         operationId: "listMovies",
         tags: ["catalog"],
         summary: "Dragon Ball movies catalog",
         responses: { 200: { description: "Movies list", content: { "application/json": { schema: { type: "object" } } } } },
+      },
+    },
+    "/api/v1/movies/{slugOrId}": {
+      get: {
+        operationId: "getMovie",
+        tags: ["catalog"],
+        summary: "Movie detail with playable sources, subtitles, and trailer",
+        parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
+        responses: {
+          200: { description: "Movie detail", content: { "application/json": { schema: { type: "object" } } } },
+          404: { description: "Movie not found", content: problemRef },
+        },
       },
     },
     "/api/v1/sagas": {
@@ -217,6 +271,18 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         responses: { 200: { description: "Sagas list", content: { "application/json": { schema: { type: "object" } } } } },
       },
     },
+    "/api/v1/sagas/{slugOrId}": {
+      get: {
+        operationId: "getSaga",
+        tags: ["catalog"],
+        summary: "Saga detail with episode range and episodes list",
+        parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
+        responses: {
+          200: { description: "Saga detail", content: { "application/json": { schema: { type: "object" } } } },
+          404: { description: "Saga not found", content: problemRef },
+        },
+      },
+    },
     "/api/v1/games": {
       get: {
         operationId: "listGames",
@@ -225,12 +291,66 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         responses: { 200: { description: "Games list", content: { "application/json": { schema: { type: "object" } } } } },
       },
     },
+    "/api/v1/games/{slugOrId}": {
+      get: {
+        operationId: "getGame",
+        tags: ["catalog"],
+        summary: "Video game detail by slug or ID",
+        parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
+        responses: {
+          200: { description: "Game detail", content: { "application/json": { schema: { type: "object" } } } },
+          404: { description: "Game not found", content: problemRef },
+        },
+      },
+    },
     "/api/v1/characters": {
       get: {
         operationId: "listCharacters",
         tags: ["catalog"],
         summary: "Dragon Ball characters catalog",
         responses: { 200: { description: "Characters list", content: { "application/json": { schema: { type: "object" } } } } },
+      },
+    },
+    "/api/v1/characters/{slugOrId}": {
+      get: {
+        operationId: "getCharacter",
+        tags: ["catalog"],
+        summary: "Character detail by slug or ID",
+        parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
+        responses: {
+          200: { description: "Character detail", content: { "application/json": { schema: { type: "object" } } } },
+          404: { description: "Character not found", content: problemRef },
+        },
+      },
+    },
+    "/api/v1/stream/episode/{slugOrId}": {
+      get: {
+        operationId: "streamEpisode",
+        tags: ["stream"],
+        summary: "Signed HLS playlist or direct MP4 stream for an episode",
+        parameters: [
+          { name: "slugOrId", in: "path", required: true, schema: { type: "string" } },
+          { name: "lang", in: "query", required: false, schema: { type: "string" } },
+        ],
+        responses: {
+          200: { description: "HLS playlist or media stream" },
+          404: { description: "Stream not found", content: problemRef },
+        },
+      },
+    },
+    "/api/v1/stream/movie/{slugOrId}": {
+      get: {
+        operationId: "streamMovie",
+        tags: ["stream"],
+        summary: "Signed HLS playlist or direct MP4 stream for a movie",
+        parameters: [
+          { name: "slugOrId", in: "path", required: true, schema: { type: "string" } },
+          { name: "lang", in: "query", required: false, schema: { type: "string" } },
+        ],
+        responses: {
+          200: { description: "HLS playlist or media stream" },
+          404: { description: "Stream not found", content: problemRef },
+        },
       },
     },
     "/api/v1/timeline": {
@@ -255,6 +375,76 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
           200: { description: "Search results", content: { "application/json": { schema: { type: "object" } } } },
           400: { description: "Missing query parameter q", content: problemRef },
         },
+      },
+    },
+    "/api/v1/sources": {
+      get: {
+        operationId: "v1Sources",
+        tags: ["sources"],
+        summary: "Canonical Dragon Ball source registry (bot.db_sources) and live CDN/stream/frame coverage",
+        responses: {
+          200: { description: "Sources and coverage", content: { "application/json": { schema: { type: "object" } } } },
+        },
+      },
+    },
+    "/api/v1/corpus/search": {
+      get: {
+        operationId: "v1CorpusSearch",
+        tags: ["search"],
+        summary: "RAG & canon corpus search across canon_references, external_source_records, databooks, and wiki",
+        parameters: [
+          { name: "q", in: "query", required: true, schema: { type: "string" } },
+          { name: "kind", in: "query", required: false, schema: { type: "string" } },
+          { name: "limit", in: "query", required: false, schema: { type: "integer", default: 12 } },
+        ],
+        responses: {
+          200: { description: "Corpus search hits", content: { "application/json": { schema: { type: "object" } } } },
+          400: { description: "Missing query parameter q", content: problemRef },
+        },
+      },
+    },
+    "/api/v1/ratings/{targetType}/{targetId}": {
+      get: {
+        operationId: "v1GetRatings",
+        tags: ["social"],
+        summary: "Community rating summary (site_ratings) for an episode, movie, game, or arc",
+        parameters: [
+          { name: "targetType", in: "path", required: true, schema: { type: "string", enum: ["episode", "movie", "game", "arc"] } },
+          { name: "targetId", in: "path", required: true, schema: { type: "string" } },
+        ],
+        responses: { 200: { description: "Rating summary" } },
+      },
+      post: {
+        operationId: "v1UpsertRating",
+        tags: ["social"],
+        summary: "Create or update a 1..5 star rating in site_ratings",
+        parameters: [
+          { name: "targetType", in: "path", required: true, schema: { type: "string", enum: ["episode", "movie", "game", "arc"] } },
+          { name: "targetId", in: "path", required: true, schema: { type: "string" } },
+        ],
+        responses: { 200: { description: "Updated rating summary" }, 400: { description: "Invalid score", content: problemRef } },
+      },
+    },
+    "/api/v1/comments/{targetKind}/{targetId}": {
+      get: {
+        operationId: "v1ListComments",
+        tags: ["social"],
+        summary: "Community discussion thread (ContentComment + ContentReaction)",
+        parameters: [
+          { name: "targetKind", in: "path", required: true, schema: { type: "string", enum: ["post", "wiki", "databook", "tierlist", "comment"] } },
+          { name: "targetId", in: "path", required: true, schema: { type: "string" } },
+        ],
+        responses: { 200: { description: "Comments list" } },
+      },
+      post: {
+        operationId: "v1CreateComment",
+        tags: ["social"],
+        summary: "Post a comment in ContentComment",
+        parameters: [
+          { name: "targetKind", in: "path", required: true, schema: { type: "string", enum: ["post", "wiki", "databook", "tierlist", "comment"] } },
+          { name: "targetId", in: "path", required: true, schema: { type: "string" } },
+        ],
+        responses: { 201: { description: "Created comment" }, 400: { description: "Invalid body", content: problemRef } },
       },
     },
     "/api/internal/bot/health": {
@@ -385,6 +575,7 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
 
   const handleHealth = async (req: Request): Promise<Response> => {
     const database = await store.checkDb();
+    const cache = store.cacheStatus();
     const status = database.configured && !database.connected ? "degraded" : "ok";
     return jsonCompressed(
       req,
@@ -396,6 +587,7 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
         runtime: "bun",
         bunVersion: Bun.version,
         database,
+        cache,
         timestamp: new Date().toISOString(),
       },
       { "Cache-Control": "no-store" },
@@ -576,6 +768,461 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
     return jsonCompressed(req, { theme }, { "Cache-Control": "private, no-store" });
   };
 
+  const handleSeriesList = async (req: Request): Promise<Response> => {
+    const items = await store.listSeries();
+    return jsonCompressed(req, { items, total: items.length }, { "Cache-Control": SWR_PUBLIC_CACHE });
+  };
+
+  const handleSeriesDetail = async (req: BunRequest<"/api/v1/series/:slugOrCode">): Promise<Response> => {
+    const url = new URL(req.url);
+    const raw = decodeURIComponent(req.params.slugOrCode);
+    const meta = resolveSeriesMeta(raw);
+    if (!meta) {
+      return problemWithId(404, "Series not found", {
+        code: "series_not_found",
+        detail: `Unknown series "${raw}".`,
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const [allSeries, episodes] = await Promise.all([
+      store.listSeries(),
+      store.listEpisodes({
+        series: meta.code,
+        q: url.searchParams.get("q") ?? undefined,
+        limit: intParam(url, "limit") ?? 200,
+        offset: intParam(url, "offset") ?? 0,
+      }),
+    ]);
+    const summary = allSeries.find((s) => s.code === meta.code) ?? {
+      ...meta,
+      episodeCount: episodes.total,
+      playableCount: episodes.items.filter((e) => e.playable).length,
+      heroImage: episodes.items[0]?.image ?? null,
+      firstEpisodeSlug: episodes.items[0]?.canonicalSlug ?? null,
+    };
+    return jsonCompressed(req, { series: summary, episodes }, { "Cache-Control": SWR_PUBLIC_CACHE });
+  };
+
+  const handleEpisodeNeighbors = async (
+    req: BunRequest<"/api/v1/episodes/:slugOrId/neighbors">,
+  ): Promise<Response> => {
+    const url = new URL(req.url);
+    const slugOrId = decodeURIComponent(req.params.slugOrId);
+    const ep = await store.getEpisode(slugOrId);
+    if (!ep) {
+      return problemWithId(404, "Episode not found", {
+        code: "episode_not_found",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const neighbors = await store.getEpisodeNeighbors(ep);
+    return jsonCompressed(req, neighbors, { "Cache-Control": SWR_PUBLIC_CACHE });
+  };
+
+  const handleMovieDetail = async (req: BunRequest<"/api/v1/movies/:slugOrId">): Promise<Response> => {
+    const url = new URL(req.url);
+    const movie = await store.getMovie(decodeURIComponent(req.params.slugOrId));
+    if (!movie) {
+      return problemWithId(404, "Movie not found", {
+        code: "movie_not_found",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    return jsonCompressed(req, movie, { "Cache-Control": SWR_PUBLIC_CACHE });
+  };
+
+  const handleSagaDetail = async (req: BunRequest<"/api/v1/sagas/:slugOrId">): Promise<Response> => {
+    const url = new URL(req.url);
+    const saga = await store.getSaga(decodeURIComponent(req.params.slugOrId));
+    if (!saga) {
+      return problemWithId(404, "Saga not found", {
+        code: "saga_not_found",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    return jsonCompressed(req, saga, { "Cache-Control": SWR_PUBLIC_CACHE });
+  };
+
+  const handleGameDetail = async (req: BunRequest<"/api/v1/games/:slugOrId">): Promise<Response> => {
+    const url = new URL(req.url);
+    const game = await store.getGame(decodeURIComponent(req.params.slugOrId));
+    if (!game) {
+      return problemWithId(404, "Game not found", {
+        code: "game_not_found",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    return jsonCompressed(req, game, { "Cache-Control": SWR_PUBLIC_CACHE });
+  };
+
+  const handleCharacterDetail = async (
+    req: BunRequest<"/api/v1/characters/:slugOrId">,
+  ): Promise<Response> => {
+    const url = new URL(req.url);
+    const character = await store.getCharacter(decodeURIComponent(req.params.slugOrId));
+    if (!character) {
+      return problemWithId(404, "Character not found", {
+        code: "character_not_found",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    return jsonCompressed(req, character, { "Cache-Control": SWR_PUBLIC_CACHE });
+  };
+
+  const handleStreamResolve = async (
+    req: Request,
+    kind: "episode" | "movie",
+    rawSlugOrId: string,
+  ): Promise<Response> => {
+    const url = new URL(req.url);
+    const lang = url.searchParams.get("lang") ?? undefined;
+    const baseCandidates = await store.resolveStreamCandidates(
+      kind,
+      decodeURIComponent(rawSlugOrId),
+      lang,
+    );
+    if (baseCandidates.length === 0) {
+      return problemWithId(404, "Media stream not found", {
+        code: "stream_not_found",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const candidates: ResolvedMediaStream[] = [...baseCandidates];
+    if (s3Cdn) {
+      for (const c of baseCandidates) {
+        try {
+          const parsed = new URL(c.url);
+          if (parsed.hostname === "cdn.dragonballfr.com") {
+            const key = parsed.pathname.replace(/^\/+/, "");
+            if (key) {
+              candidates.push({
+                ...c,
+                url: s3Cdn.presign(key, { expiresIn: 300 }),
+                provider: `${c.provider}-r2-presigned`,
+              });
+            }
+          }
+        } catch {
+          // ignore non-URL candidate
+        }
+      }
+    }
+    return proxyFirstHealthyStream(req, candidates, "/api/v1/stream/proxy", env);
+  };
+
+  const handleSources = async (req: Request): Promise<Response> => {
+    const data = await store.listSources();
+    return jsonCompressed(req, data, { "Cache-Control": SWR_PUBLIC_CACHE });
+  };
+
+  const handleCorpusSearch = async (req: Request): Promise<Response> => {
+    const url = new URL(req.url);
+    const q = url.searchParams.get("q")?.trim() ?? "";
+    if (!q) {
+      return problemWithId(400, "Missing search query", {
+        code: "missing_query",
+        detail: "Query parameter 'q' is required.",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const data = await store.corpusSearch({
+      q,
+      kind: url.searchParams.get("kind") ?? undefined,
+      limit: intParam(url, "limit"),
+    });
+    return jsonCompressed(req, data, {
+      "Cache-Control": "public, max-age=15, stale-while-revalidate=60",
+    });
+  };
+
+  const VALID_RATING_TYPES = new Set(["episode", "movie", "game", "arc"]);
+  const VALID_COMMENT_KINDS = new Set(["post", "wiki", "databook", "tierlist", "comment"]);
+
+  const viewerActorId = (req: Request): string => {
+    const headerUser = req.headers.get("x-shenron-user-id")?.trim();
+    if (headerUser) return headerUser;
+    const cookie = req.headers.get("cookie") ?? "";
+    const m = /(?:^|;\s*)shenron_anon=([a-zA-Z0-9_-]{6,64})/.exec(cookie);
+    return m?.[1] ? `anon:${m[1]}` : "anon:guest";
+  };
+
+  const handleGetRatings = async (
+    req: BunRequest<"/api/v1/ratings/:targetType/:targetId">,
+  ): Promise<Response> => {
+    const url = new URL(req.url);
+    const targetType = decodeURIComponent(req.params.targetType);
+    const targetId = decodeURIComponent(req.params.targetId);
+    if (!VALID_RATING_TYPES.has(targetType)) {
+      return problemWithId(400, "Invalid rating targetType", {
+        code: "invalid_target_type",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const summary = await store.getRatings(
+      targetType as "episode" | "movie" | "game" | "arc",
+      targetId,
+      viewerActorId(req),
+    );
+    return jsonCompressed(req, summary, { "Cache-Control": "no-store" });
+  };
+
+  const handlePostRatings = async (
+    req: BunRequest<"/api/v1/ratings/:targetType/:targetId">,
+  ): Promise<Response> => {
+    const url = new URL(req.url);
+    const targetType = decodeURIComponent(req.params.targetType);
+    const targetId = decodeURIComponent(req.params.targetId);
+    if (!VALID_RATING_TYPES.has(targetType)) {
+      return problemWithId(400, "Invalid rating targetType", {
+        code: "invalid_target_type",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return problemWithId(400, "Invalid JSON body", {
+        code: "invalid_json",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const rec = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+    const score = Number(rec.score);
+    if (!Number.isInteger(score) || score < 1 || score > 5) {
+      return problemWithId(400, "Invalid rating score", {
+        code: "invalid_score",
+        detail: "Score must be an integer between 1 and 5.",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const userId =
+      typeof rec.userId === "string" && rec.userId.trim()
+        ? rec.userId.trim()
+        : viewerActorId(req);
+    const comment = typeof rec.comment === "string" ? rec.comment : null;
+    const summary = await store.upsertRating({
+      targetType: targetType as "episode" | "movie" | "game" | "arc",
+      targetId,
+      userId,
+      score,
+      comment,
+    });
+    return jsonCompressed(req, summary, { "Cache-Control": "no-store" });
+  };
+
+  const handleGetComments = async (
+    req: BunRequest<"/api/v1/comments/:targetKind/:targetId">,
+  ): Promise<Response> => {
+    const url = new URL(req.url);
+    const targetKind = decodeURIComponent(req.params.targetKind);
+    const targetId = decodeURIComponent(req.params.targetId);
+    if (!VALID_COMMENT_KINDS.has(targetKind)) {
+      return problemWithId(400, "Invalid comment targetKind", {
+        code: "invalid_target_kind",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const items = await store.listComments(
+      targetKind as "post" | "wiki" | "databook" | "tierlist" | "comment",
+      targetId,
+      viewerActorId(req),
+    );
+    return jsonCompressed(req, { items, total: items.length }, { "Cache-Control": "no-store" });
+  };
+
+  const handlePostComments = async (
+    req: BunRequest<"/api/v1/comments/:targetKind/:targetId">,
+  ): Promise<Response> => {
+    const url = new URL(req.url);
+    const targetKind = decodeURIComponent(req.params.targetKind);
+    const targetId = decodeURIComponent(req.params.targetId);
+    if (!VALID_COMMENT_KINDS.has(targetKind)) {
+      return problemWithId(400, "Invalid comment targetKind", {
+        code: "invalid_target_kind",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return problemWithId(400, "Invalid JSON body", {
+        code: "invalid_json",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const rec = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+    const textBody = typeof rec.body === "string" ? rec.body.trim() : "";
+    if (!textBody) {
+      return problemWithId(400, "Missing comment body", {
+        code: "missing_comment_body",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const authorName =
+      typeof rec.authorName === "string" && rec.authorName.trim()
+        ? rec.authorName.trim()
+        : "Visiteur Dragon Ball FR";
+    const created = await store.createComment({
+      targetKind: targetKind as "post" | "wiki" | "databook" | "tierlist" | "comment",
+      targetId,
+      authorId: typeof rec.authorId === "string" ? rec.authorId : null,
+      authorName,
+      body: textBody,
+      parentId: typeof rec.parentId === "string" ? rec.parentId : null,
+    });
+    return jsonCompressed(req, created, { "Cache-Control": "no-store" }, 201);
+  };
+
+  const handleReactComment = async (
+    req: BunRequest<"/api/v1/comments/:commentId/react">,
+  ): Promise<Response> => {
+    const commentId = decodeURIComponent(req.params.commentId);
+    const result = await store.toggleCommentReaction({
+      commentId,
+      userId: viewerActorId(req),
+    });
+    return jsonCompressed(req, result, { "Cache-Control": "no-store" });
+  };
+
+  const handleStreamProxy = async (req: Request): Promise<Response> => {
+    const url = new URL(req.url);
+    const token = url.searchParams.get("t")?.trim() ?? "";
+    const verified = token ? verifyProxyToken(token, env) : null;
+    if (!verified) {
+      return problemWithId(403, "Invalid or expired stream token", {
+        code: "invalid_stream_token",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    return proxyUpstreamMedia(req, verified.u, verified.h, "/api/v1/stream/proxy", env);
+  };
+
+  const handleMediaProxy = async (req: Request): Promise<Response> => {
+    const url = new URL(req.url);
+    const token = url.searchParams.get("t")?.trim() ?? "";
+    const verified = token ? verifyProxyToken(token, env) : null;
+    if (!verified) {
+      return problemWithId(403, "Invalid or expired media proxy token", {
+        code: "invalid_media_token",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    return proxyUpstreamMedia(req, verified.u, verified.h, "/api/v1/media/proxy", env, {
+      cacheControl: "public, max-age=86400, stale-while-revalidate=604800",
+    });
+  };
+
+  const handleDirectStreamResolve = async (req: Request): Promise<Response> => {
+    const url = new URL(req.url);
+    const targetUrl = url.searchParams.get("url")?.trim() ?? "";
+    if (!targetUrl || !isAllowedUpstreamUrl(targetUrl)) {
+      return problemWithId(400, "Invalid or disallowed target URL", {
+        code: "invalid_resolve_url",
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+    const pythonUrl = env.SHENRON_PYTHON_BACKEND_URL?.trim();
+    if (!pythonUrl) {
+      return jsonCompressed(
+        req,
+        {
+          ok: true,
+          url: targetUrl,
+          proxyUrl: `/api/v1/stream/proxy?t=${encodeURIComponent(signProxyToken(targetUrl, {}, env))}`,
+          stream_type: targetUrl.toLowerCase().includes(".m3u8") ? "hls" : "mp4",
+          provider: "direct",
+        },
+        { "Cache-Control": "no-store" },
+      );
+    }
+    try {
+      const pyRes = await fetch(`${pythonUrl.replace(/\/+$/, "")}/api/resolve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: targetUrl, verify: true }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!pyRes.ok) {
+        return problemWithId(502, "Python yt-dlp resolver returned error", {
+          code: "python_resolver_failed",
+          instance: url.pathname,
+          headers: PUBLIC_CORS,
+        });
+      }
+      const data = (await pyRes.json()) as {
+        ok?: boolean;
+        url?: string;
+        stream_type?: string;
+        headers?: Record<string, string>;
+        provider?: string;
+        error?: string;
+      };
+      const proxyUrl =
+        data.ok && data.url && data.stream_type !== "embed"
+          ? `/api/v1/stream/proxy?t=${encodeURIComponent(signProxyToken(data.url, data.headers ?? {}, env))}`
+          : data.url;
+      return jsonCompressed(req, { ...data, proxyUrl }, { "Cache-Control": "no-store" });
+    } catch (error) {
+      return problemWithId(502, "Python resolver unreachable", {
+        code: "python_resolver_unreachable",
+        detail: error instanceof Error ? error.message : String(error),
+        instance: url.pathname,
+        headers: PUBLIC_CORS,
+      });
+    }
+  };
+
+  const handleIndexerStatus = async (req: Request): Promise<Response> => {
+    const status = await store.indexerStatus();
+    return jsonCompressed(req, status, { "Cache-Control": "no-store" });
+  };
+
+  let cachedHlsJsPath: string | null | undefined;
+  const handleVendorHls = async (): Promise<Response> => {
+    if (cachedHlsJsPath === undefined) {
+      const candidates = [
+        resolve(import.meta.dir, "../../../../node_modules/hls.js/dist/hls.min.js"),
+        resolve(process.cwd(), "node_modules/hls.js/dist/hls.min.js"),
+        resolve(import.meta.dir, "../../../site/public/vendor/hls.min.js"),
+        "/opt/shenron/current/public/vendor/hls.min.js",
+      ];
+      cachedHlsJsPath = candidates.find((p) => existsSync(p)) ?? null;
+    }
+    if (cachedHlsJsPath) {
+      return new Response(Bun.file(cachedHlsJsPath), {
+        status: 200,
+        headers: {
+          ...PUBLIC_CORS,
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
+    }
+    // Fallback redirect to CDN-hosted hls.js if running as single standalone binary without node_modules
+    return Response.redirect("https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js", 302);
+  };
+
   const handlePostTheme = async (req: BunRequest<"/api/v1/theme">): Promise<Response> => {
     const url = new URL(req.url);
     let body: unknown;
@@ -601,10 +1248,18 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
         headers: PUBLIC_CORS,
       });
     }
+    const hostHeader = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "")
+      .split(":")[0]
+      ?.toLowerCase();
+    const sharedDomain =
+      hostHeader === "dragonballfr.com" || hostHeader?.endsWith(".dragonballfr.com")
+        ? ".dragonballfr.com"
+        : undefined;
     req.cookies.set(THEME_COOKIE_NAME, theme, {
       sameSite: "lax",
       path: "/",
       maxAge: THEME_COOKIE_MAX_AGE,
+      ...(sharedDomain ? { domain: sharedDomain } : {}),
     });
     return jsonCompressed(req, { ok: true, theme }, { "Cache-Control": "private, no-store" });
   };
@@ -677,9 +1332,29 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
       HEAD: handleLiveFrames,
       OPTIONS: optionsPreflight,
     },
+    "/vendor/hls.min.js": {
+      GET: handleVendorHls,
+      HEAD: handleVendorHls,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/series": {
+      GET: handleSeriesList,
+      HEAD: handleSeriesList,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/series/:slugOrCode": {
+      GET: handleSeriesDetail,
+      HEAD: handleSeriesDetail,
+      OPTIONS: optionsPreflight,
+    },
     "/api/v1/episodes": {
       GET: handleEpisodesList,
       HEAD: handleEpisodesList,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/episodes/:slugOrId/neighbors": {
+      GET: handleEpisodeNeighbors,
+      HEAD: handleEpisodeNeighbors,
       OPTIONS: optionsPreflight,
     },
     "/api/v1/episodes/:slugOrId": {
@@ -692,9 +1367,19 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
       HEAD: handleMovies,
       OPTIONS: optionsPreflight,
     },
+    "/api/v1/movies/:slugOrId": {
+      GET: handleMovieDetail,
+      HEAD: handleMovieDetail,
+      OPTIONS: optionsPreflight,
+    },
     "/api/v1/sagas": {
       GET: handleSagas,
       HEAD: handleSagas,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/sagas/:slugOrId": {
+      GET: handleSagaDetail,
+      HEAD: handleSagaDetail,
       OPTIONS: optionsPreflight,
     },
     "/api/v1/games": {
@@ -723,9 +1408,52 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
         problemWithId(404, "Steam app not found"),
       OPTIONS: optionsPreflight,
     },
+    "/api/v1/games/:slugOrId": {
+      GET: handleGameDetail,
+      HEAD: handleGameDetail,
+      OPTIONS: optionsPreflight,
+    },
     "/api/v1/characters": {
       GET: handleCharacters,
       HEAD: handleCharacters,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/characters/:slugOrId": {
+      GET: handleCharacterDetail,
+      HEAD: handleCharacterDetail,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/stream/episode/:slugOrId": {
+      GET: (req: BunRequest<"/api/v1/stream/episode/:slugOrId">) =>
+        handleStreamResolve(req, "episode", req.params.slugOrId),
+      HEAD: (req: BunRequest<"/api/v1/stream/episode/:slugOrId">) =>
+        handleStreamResolve(req, "episode", req.params.slugOrId),
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/stream/movie/:slugOrId": {
+      GET: (req: BunRequest<"/api/v1/stream/movie/:slugOrId">) =>
+        handleStreamResolve(req, "movie", req.params.slugOrId),
+      HEAD: (req: BunRequest<"/api/v1/stream/movie/:slugOrId">) =>
+        handleStreamResolve(req, "movie", req.params.slugOrId),
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/stream/proxy": {
+      GET: handleStreamProxy,
+      HEAD: handleStreamProxy,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/stream/resolve": {
+      GET: handleDirectStreamResolve,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/media/proxy": {
+      GET: handleMediaProxy,
+      HEAD: handleMediaProxy,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/indexer/status": {
+      GET: handleIndexerStatus,
+      HEAD: handleIndexerStatus,
       OPTIONS: optionsPreflight,
     },
     "/api/v1/timeline": {
@@ -736,6 +1464,30 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
     "/api/v1/search": {
       GET: handleSearch,
       HEAD: handleSearch,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/sources": {
+      GET: handleSources,
+      HEAD: handleSources,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/corpus/search": {
+      GET: handleCorpusSearch,
+      HEAD: handleCorpusSearch,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/ratings/:targetType/:targetId": {
+      GET: handleGetRatings,
+      POST: handlePostRatings,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/comments/:targetKind/:targetId": {
+      GET: handleGetComments,
+      POST: handlePostComments,
+      OPTIONS: optionsPreflight,
+    },
+    "/api/v1/comments/:commentId/react": {
+      POST: handleReactComment,
       OPTIONS: optionsPreflight,
     },
     "/api/internal/bot/health": {
@@ -826,13 +1578,12 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
             instance: url.pathname,
           });
         }
-        const action =
-          body &&
-          typeof body === "object" &&
-          "action" in body &&
-          typeof (body as { action: unknown }).action === "string"
-            ? (body as { action: string }).action.trim()
+        const rawAction =
+          body && typeof body === "object"
+            ? ((body as { action?: unknown; method?: unknown }).action ??
+              (body as { action?: unknown; method?: unknown }).method)
             : "";
+        const action = typeof rawAction === "string" ? rawAction.trim() : "";
         const params =
           body &&
           typeof body === "object" &&
@@ -851,7 +1602,7 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
           const result = await store.botRpc(action, params);
           return jsonCompressed(
             req,
-            { ok: true, action, result },
+            { ok: true, action, method: action, result },
             { "Cache-Control": "no-store" },
           );
         } catch (error) {
@@ -921,8 +1672,28 @@ export function createBackendRoutes(options: BackendRoutesOptions): BackendRoute
       return invokeEntry(table[pathname as keyof BackendRouteTable]);
     }
     if (pathname.startsWith("/api/v1/episodes/")) {
+      const rest = pathname.slice("/api/v1/episodes/".length);
+      if (rest.endsWith("/neighbors")) {
+        return invokeEntry(table["/api/v1/episodes/:slugOrId/neighbors"], {
+          slugOrId: rest.slice(0, -"/neighbors".length),
+        });
+      }
       return invokeEntry(table["/api/v1/episodes/:slugOrId"], {
-        slugOrId: pathname.slice("/api/v1/episodes/".length),
+        slugOrId: rest,
+      });
+    }
+    if (pathname.startsWith("/api/v1/ratings/")) {
+      const [targetType = "", targetId = ""] = pathname.slice("/api/v1/ratings/".length).split("/");
+      return invokeEntry(table["/api/v1/ratings/:targetType/:targetId"], { targetType, targetId });
+    }
+    if (pathname.startsWith("/api/v1/comments/")) {
+      const parts = pathname.slice("/api/v1/comments/".length).split("/");
+      if (parts.length === 2 && parts[1] === "react") {
+        return invokeEntry(table["/api/v1/comments/:commentId/react"], { commentId: parts[0] ?? "" });
+      }
+      return invokeEntry(table["/api/v1/comments/:targetKind/:targetId"], {
+        targetKind: parts[0] ?? "",
+        targetId: parts.slice(1).join("/"),
       });
     }
     if (pathname.startsWith("/api/internal/bot/settings/")) {

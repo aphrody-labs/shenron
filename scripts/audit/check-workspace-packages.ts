@@ -159,6 +159,8 @@ const EDGE_SUBPATHS: Readonly<Record<string, Readonly<Record<string, readonly st
       "@aphrody/shenron-db/env",
       "@aphrody/shenron-db/guards",
       "@aphrody/shenron-db/redis",
+      // Schema auto-migration helper for CLI/auto-indexer jobs.
+      "@aphrody/shenron-db/migrate",
       // Pure FTS query builder shared with the VFS retrieval (vector-reader).
       "@aphrody/shenron-db/vfs",
     ],

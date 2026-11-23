@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * In-process bounded LRU/TTL cache replacing the external Redis runtime
- * dependency (ADR 0009 step 5). Runtime class: `pure`.
- *
- * Keeps the `RedisLike` / `ResilientRedis` / `createResilientRedis` surface so
- * existing callers compile and run without `REDIS_URL` or any network socket.
+ * Resilient Redis 8 client (`Bun.RedisClient` when `REDIS_URL` is configured) with
+ * exponential backoff reconnection and transparent fallback to an in-process bounded
+ * LRU/TTL {@link MemoryCache} (10 000 entries) when `REDIS_URL` is absent or unreachable.
+ * Runtime class: `pure` (uses `globalThis.Bun.RedisClient` lazily when running under Bun).
  */
+
+interface BunRedisClientInstance {
+  readonly connected: boolean;
+  send(command: string, args: string[]): Promise<unknown>;
+  close(): void;
+}
+
+type BunRedisClientCtor = new (
+  url?: string,
+  options?: { autoReconnect?: boolean; connectionTimeout?: number; idleTimeout?: number },
+) => BunRedisClientInstance;
 
 export interface RedisLike {
   send(command: string, args: string[]): Promise<unknown>;
@@ -15,6 +25,7 @@ export interface RedisLike {
 
 export interface ResilientRedis extends RedisLike {
   readonly name: string;
+  readonly mode: "redis" | "memory";
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSeconds?: number): Promise<"OK">;
   del(...keys: string[]): Promise<number>;
@@ -23,7 +34,10 @@ export interface ResilientRedis extends RedisLike {
   quit(): Promise<string>;
 }
 
-export type ResilientRedisEvent = { kind: "connect" | "error" | "recreate"; attempt: number };
+export type ResilientRedisEvent = {
+  kind: "connect" | "error" | "recreate" | "fallback";
+  attempt: number;
+};
 
 export interface MemoryCacheOptions {
   /** Maximum distinct keys kept in memory before LRU eviction (default: 10 000). */
@@ -35,14 +49,21 @@ export interface MemoryCacheOptions {
 }
 
 export interface ResilientRedisOptions {
-  /** Legacy URL parameter (optional and ignored by the default in-process cache). */
+  /** Redis connection URL (e.g. `redis://127.0.0.1:6379`). Uses `Bun.RedisClient` when set. */
   url?: string;
   name: string;
   /** Optional custom client factory (tests or explicit adapters). */
   createClient?: (url: string) => RedisLike;
-  /** Maximum entries when using the default in-process {@link MemoryCache}. */
+  /**
+   * Transparently fall back to the bounded in-process {@link MemoryCache} when a
+   * URL-backed `Bun.RedisClient` is unavailable or in its reconnect backoff window.
+   * Defaults to `true` when using `url` without a custom `createClient`, and `false`
+   * when a custom `createClient` is supplied.
+   */
+  fallbackToMemory?: boolean;
+  /** Maximum entries when using {@link MemoryCache}. */
   maxEntries?: number;
-  /** Optional default TTL (ms) when using the default in-process {@link MemoryCache}. */
+  /** Optional default TTL (ms) when using {@link MemoryCache}. */
   defaultTtlMs?: number;
   /** Delay before each successive recreation; the last value repeats. */
   backoffMs?: readonly number[];
@@ -620,13 +641,64 @@ export function createMemoryCache(options?: MemoryCacheOptions): MemoryCache {
 }
 
 /**
- * Creates a resilient cache handle. Without a custom `createClient`, backs all
- * operations with an in-process bounded LRU/TTL {@link MemoryCache} (zero external
- * Redis dependency, works without `REDIS_URL`).
+ * Create a native `Bun.RedisClient` adapter conforming to {@link RedisLike}.
+ * Connects lazily on first command and disables Bun's internal infinite retry loop
+ * so {@link createResilientRedis} controls exponential backoff and MemoryCache fallback.
+ */
+export function createBunRedisClient(url: string): RedisLike {
+  const Ctor = (globalThis as { Bun?: { RedisClient?: BunRedisClientCtor } }).Bun?.RedisClient;
+  if (!Ctor) {
+    throw new Error("Bun.RedisClient est indisponible hors du runtime Bun.");
+  }
+  const raw = new Ctor(url, {
+    autoReconnect: false,
+    connectionTimeout: 3_000,
+    idleTimeout: 30_000,
+  });
+  let closed = false;
+  return {
+    get connected(): boolean {
+      return !closed && Boolean(raw.connected);
+    },
+    async send(command: string, args: string[] = []): Promise<unknown> {
+      if (closed) throw new Error("Bun.RedisClient fermé.");
+      return raw.send(command, args);
+    },
+    close(): void {
+      if (closed) return;
+      closed = true;
+      try {
+        raw.close();
+      } catch {
+        // already closed
+      }
+    },
+  };
+}
+
+/**
+ * Creates a resilient cache handle.
+ * - With `createClient`: uses the provided factory with exponential backoff.
+ * - With `url` (e.g. `REDIS_URL`): connects via native {@link createBunRedisClient}
+ *   (`Bun.RedisClient`) and falls back transparently to a bounded LRU/TTL
+ *   {@link MemoryCache} whenever Redis is unreachable (unless `fallbackToMemory: false`).
+ * - Without `url`: uses an in-process bounded LRU/TTL {@link MemoryCache} (zero network).
  */
 export function createResilientRedis(options: ResilientRedisOptions): ResilientRedis {
   const backoff = options.backoffMs?.length ? options.backoffMs : DEFAULT_REDIS_BACKOFF_MS;
   const now = options.now ?? Date.now;
+  const trimmedUrl = options.url?.trim() || "";
+  const useNetworkRedis = Boolean(options.createClient || trimmedUrl);
+  const fallbackToMemory =
+    options.fallbackToMemory ?? (!options.createClient && Boolean(trimmedUrl));
+  const fallbackCache = fallbackToMemory
+    ? new MemoryCache({
+        maxEntries: options.maxEntries,
+        defaultTtlMs: options.defaultTtlMs,
+        now,
+      })
+    : null;
+
   const emit = (event: ResilientRedisEvent) => {
     try {
       options.onEvent?.(event);
@@ -642,6 +714,7 @@ export function createResilientRedis(options: ResilientRedisOptions): ResilientR
   let deadUntil = 0;
   let lastCause: unknown;
   let closed = false;
+  let activeMode: "redis" | "memory" = useNetworkRedis ? "redis" : "memory";
 
   const build = (): Promise<RedisLike> => {
     if (client) return Promise.resolve(client);
@@ -649,14 +722,17 @@ export function createResilientRedis(options: ResilientRedisOptions): ResilientR
     const attempt = created;
     pending = (async () => {
       const c = options.createClient
-        ? options.createClient(options.url ?? "")
-        : new MemoryCache({
-            maxEntries: options.maxEntries,
-            defaultTtlMs: options.defaultTtlMs,
-            now,
-          });
+        ? options.createClient(trimmedUrl)
+        : trimmedUrl
+          ? createBunRedisClient(trimmedUrl)
+          : new MemoryCache({
+              maxEntries: options.maxEntries,
+              defaultTtlMs: options.defaultTtlMs,
+              now,
+            });
       created++;
       client = c;
+      activeMode = useNetworkRedis ? "redis" : "memory";
       emit({ kind: attempt === 0 ? "connect" : "recreate", attempt });
       return c;
     })().finally(() => {
@@ -682,16 +758,28 @@ export function createResilientRedis(options: ResilientRedisOptions): ResilientR
   const send = async (command: string, args: string[] = []): Promise<unknown> => {
     if (closed) throw new Error(`Redis "${options.name}" fermé.`);
     if (!client && now() < deadUntil) {
+      if (fallbackCache) {
+        activeMode = "memory";
+        emit({ kind: "fallback", attempt: created });
+        return fallbackCache.send(command, args);
+      }
       throw new RedisUnavailableError(options.name, deadUntil - now(), lastCause);
     }
     const c = await build();
     try {
       const result = await c.send(command, args);
       deaths = 0;
+      activeMode = useNetworkRedis ? "redis" : "memory";
       return result;
     } catch (error) {
       emit({ kind: "error", attempt: created - 1 });
       if (!c.connected) markDead(c, error);
+      if (fallbackCache) {
+        markDead(c, error);
+        activeMode = "memory";
+        emit({ kind: "fallback", attempt: created - 1 });
+        return fallbackCache.send(command, args);
+      }
       throw error;
     }
   };
@@ -701,12 +789,18 @@ export function createResilientRedis(options: ResilientRedisOptions): ResilientR
     const c = client;
     client = null;
     c?.close();
+    fallbackCache?.close();
   };
 
   return {
     name: options.name,
+    get mode(): "redis" | "memory" {
+      return activeMode;
+    },
     get connected() {
-      return client?.connected ?? false;
+      if (closed) return false;
+      if (client?.connected) return true;
+      return Boolean(fallbackCache?.connected && activeMode === "memory");
     },
     send,
     close,

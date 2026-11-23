@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Pure Bun SSR HTML5 renderer for `apps/server` (ZERO Next.js, ZERO external JS bundles).
+ * Pure Bun SSR HTML5 renderer & host-aware subdomain router for `apps/server`
+ * (ZERO Next.js, ZERO external JS frameworks).
  *
- * Serves W3C HTML5 + BCP 47 (`fr`, `en`, `ja`) with:
- *   - `<html lang="{locale}" data-shenron-theme="neutral">`
- *   - `<link rel="alternate" hreflang="fr|en|ja|x-default">`
- *   - JSON-LD (`WebSite`, `TVEpisode`, `VideoObject`, `CollectionPage`)
- *   - 3-Mode AAA Theme Switcher (`Neutre`, `Goku SSG`, `Beerus`) persisted in `localStorage`
- *   - Live 120 FPS `<canvas>` ambient color/luminance extractor (`extractFrameAura`)
- *     honoring `prefers-reduced-motion: reduce`
+ * Surfaces routed natively by `Host` / `X-Forwarded-Host`:
+ *   - `dragonballfr.com`       -> Apex Portal (+ 301 canonical redirects for `/wiki/*` & `/tv/*`)
+ *   - `tv.dragonballfr.com`    -> YouTube Watch + Crunchyroll Discover (`/`, `/watch/:slug`, `/series/:slug`, `/films`, `/films/:slug`)
+ *   - `wiki.dragonballfr.com`  -> Encyclopedia (`/`, `/series/:slug`, `/episodes`, `/episodes/:slug`, `/films`, `/personnages`, `/sagas`, `/manga`, `/chronologie`)
+ *   - `games.dragonballfr.com` -> WebGPU/WASM/Steam Games Hub (`/`, `/:slug`)
+ *   - `admin.dragonballfr.com` -> Operations & Telemetry
+ *   - `localhost` / `127.0.0.1` -> Unified path-prefixed dev/test mode (`/`, `/tv/*`, `/wiki/*`, `/games/*`, `/admin`)
  */
 import {
   compressedResponse,
@@ -16,7 +17,9 @@ import {
   type ShenronTheme,
 } from "../api/bun-http";
 import type { BackendDataStore } from "../api/data-store";
+import { resolveSeriesMeta, seriesSlugFromCode } from "../api/slugs";
 import { releaseId } from "../version";
+import { CLIENT_RUNTIME_JS } from "./client-runtime";
 import {
   type Locale,
   localizedHref,
@@ -28,316 +31,121 @@ import {
   escapeHtml,
   type RenderedPage,
   renderAdminPage,
-  renderEpisodeDetailPage,
-  renderEpisodesListPage,
+  renderGameDetailPage,
   renderGamesPage,
   renderHomePage,
-  renderMangaPage,
-  renderMoviesPage,
   renderNotFoundPage,
-  renderTimelinePage,
-  renderTvPage,
 } from "./pages";
 import { LIVING_UI_CSS } from "./styles";
+import { createSurfaceContext, type SurfaceContext } from "./subdomains";
+import {
+  renderTvDiscoverPage,
+  renderTvMoviesCatalogPage,
+  renderTvMovieWatchPage,
+  renderTvSeriesPage,
+  renderTvWatchPage,
+} from "./tv-pages";
+import {
+  renderSearchPage,
+  renderWikiCharacterDetailPage,
+  renderWikiCharactersPage,
+  renderWikiEpisodeDetailPage,
+  renderWikiEpisodesListPage,
+  renderWikiHomePage,
+  renderWikiMangaPage,
+  renderWikiMovieDetailPage,
+  renderWikiMoviesPage,
+  renderWikiSagaDetailPage,
+  renderWikiSagasPage,
+  renderWikiSeriesPage,
+  renderWikiSourcesPage,
+  renderWikiTimelinePage,
+} from "./wiki-pages";
 
 export type SsrHandler = (request: Request, url: URL) => Promise<Response>;
 
 const DRAGON_MARK_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="12 7 13.6 10.6 17.5 10.9 14.5 13.4 15.4 17.2 12 15.2 8.6 17.2 9.5 13.4 6.5 10.9 10.4 10.6 12 7" fill="currentColor" stroke="none"/></svg>`;
+const SEARCH_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
 
-/**
- * Compact inline browser runtime:
- *  - Anti-FOUC 3-Mode AAA Theme restore + radiogroup keyboard handler
- *  - `extractFrameAura(img, canvas)` sampling active CDN frame color & luminance at 120 FPS
- *  - Live CDN frame tile selector + mirror URL fallback
- *  - TV recursive source failover, theater mode, autoplay toggle, instant episode filter
- *  - Manga spread navigation (RTL/LTR + spread/single + arrow keys)
- *  - WebGPU capability probe on `/games`
- */
-const CLIENT_RUNTIME_JS = `(() => {
-  const THEME_KEY = "shenron:tv:theme";
-  const AUTOPLAY_KEY = "shenron:tv:autoplay";
-  const VALID_THEMES = ["neutral", "goku", "beerus"];
-  const root = document.documentElement;
-  const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  function applyTheme(theme) {
-    const next = VALID_THEMES.includes(theme) ? theme : "neutral";
-    root.dataset.shenronTheme = next;
-    try { localStorage.setItem(THEME_KEY, next); } catch {}
-    try { document.cookie = "shenron_theme=" + next + "; Path=/; Max-Age=31536000; SameSite=Lax"; } catch {}
-    document.querySelectorAll("[data-theme-mode]").forEach((btn) => {
-      btn.setAttribute("aria-checked", String(btn.dataset.themeMode === next));
-    });
-  }
-
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved && VALID_THEMES.includes(saved) && saved !== root.dataset.shenronTheme) applyTheme(saved);
-  } catch {}
-
-  const themeBtns = Array.from(document.querySelectorAll("[data-theme-mode]"));
-  themeBtns.forEach((btn, idx) => {
-    btn.addEventListener("click", () => applyTheme(btn.dataset.themeMode));
-    btn.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        const nextIdx = (idx + (e.key === "ArrowRight" ? 1 : -1) + themeBtns.length) % themeBtns.length;
-        themeBtns[nextIdx].focus();
-        applyTheme(themeBtns[nextIdx].dataset.themeMode);
-      }
-    });
+function redirect(location: string, status: 301 | 302 = 301): Response {
+  return new Response(null, {
+    status,
+    headers: {
+      Location: location,
+      "Cache-Control": status === 301 ? "public, max-age=3600" : "no-store",
+    },
   });
+}
 
-  // 120 FPS Ambient Color & Luminance Extractor from the active real-time CDN frame
-  let currentRgb = [237, 199, 96];
-  let targetRgb = [237, 199, 96];
-  let auraRaf = 0;
-
-  function extractFrameAura(img, canvas) {
-    if (!img || !img.complete || !img.naturalWidth) return;
-    try {
-      const sample = document.createElement("canvas");
-      sample.width = 24;
-      sample.height = 14;
-      const ctx = sample.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return;
-      ctx.drawImage(img, 0, 0, 24, 14);
-      const data = ctx.getImageData(0, 0, 24, 14).data;
-      let rSum = 0, gSum = 0, bSum = 0, weightSum = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i], g = data[i + 1], b = data[i + 2];
-        const max = Math.max(r, g, b), min = Math.min(r, g, b);
-        const sat = max === 0 ? 0 : (max - min) / max;
-        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-        const w = 0.25 + sat * 1.5 + (lum > 0.15 && lum < 0.88 ? 0.6 : 0.1);
-        rSum += r * w; gSum += g * w; bSum += b * w; weightSum += w;
-      }
-      if (weightSum > 0) {
-        targetRgb = [Math.round(rSum / weightSum), Math.round(gSum / weightSum), Math.round(bSum / weightSum)];
-      }
-      if (canvas && !reducedMotion()) {
-        const cctx = canvas.getContext("2d");
-        if (cctx) {
-          cctx.filter = "blur(10px) saturate(1.35)";
-          cctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        }
-      }
-    } catch {
-      // Cross-origin frame without CORS pixels: retain calibrated theme aura cleanly
-    }
-    if (reducedMotion()) {
-      currentRgb = targetRgb.slice();
-      root.style.setProperty("--live-aura-rgb", currentRgb.join(", "));
-      return;
-    }
-    if (!auraRaf) {
-      const step = () => {
-        let delta = 0;
-        for (let i = 0; i < 3; i++) {
-          const diff = targetRgb[i] - currentRgb[i];
-          currentRgb[i] += diff * 0.14;
-          delta += Math.abs(diff);
-        }
-        root.style.setProperty("--live-aura-rgb", currentRgb.map((v) => Math.round(v)).join(", "));
-        if (delta > 0.75) {
-          auraRaf = requestAnimationFrame(step);
-        } else {
-          auraRaf = 0;
-        }
-      };
-      auraRaf = requestAnimationFrame(step);
-    }
+function buildNavItems(
+  ctx: SurfaceContext,
+  msg: (typeof MESSAGES)[Locale],
+): { key: RenderedPage["activeNav"]; href: string; label: string; active: boolean }[] {
+  if (ctx.surface === "tv") {
+    return [
+      { key: "tv", href: ctx.tvUrl("/"), label: "Découvrir", active: false },
+      { key: "episodes", href: ctx.tvSeriesUrl("DBS_BEERUS"), label: "Séries", active: false },
+      { key: "movies", href: ctx.tvUrl("/films"), label: msg.nav.movies, active: false },
+      { key: "home", href: ctx.wikiUrl("/"), label: "Wiki", active: false },
+      { key: "games", href: ctx.gamesUrl("/"), label: msg.nav.games, active: false },
+    ];
   }
-  window.extractFrameAura = extractFrameAura;
-
-  const stageImg = document.getElementById("sr-stage-frame");
-  const auraCanvas = document.getElementById("sr-aura-canvas");
-  if (stageImg) {
-    stageImg.addEventListener("load", () => extractFrameAura(stageImg, auraCanvas));
-    if (stageImg.complete) extractFrameAura(stageImg, auraCanvas);
+  if (ctx.surface === "wiki") {
+    return [
+      { key: "home", href: ctx.wikiUrl("/"), label: "Accueil Wiki", active: false },
+      { key: "episodes", href: ctx.wikiUrl("/episodes"), label: msg.nav.episodes, active: false },
+      { key: "movies", href: ctx.wikiUrl("/films"), label: msg.nav.movies, active: false },
+      { key: "manga", href: ctx.wikiUrl("/manga"), label: msg.nav.manga, active: false },
+      { key: "timeline", href: ctx.wikiUrl("/chronologie"), label: msg.nav.timeline, active: false },
+      { key: "sources", href: ctx.wikiUrl("/sources"), label: "Sources", active: false },
+      { key: "tv", href: ctx.tvUrl("/"), label: "Shenron TV", active: false },
+      { key: "games", href: ctx.gamesUrl("/"), label: msg.nav.games, active: false },
+    ];
   }
-
-  // Mirror fallback for CDN images
-  document.querySelectorAll("img[data-mirror]").forEach((img) => {
-    img.addEventListener("error", () => {
-      const mirror = img.dataset.mirror;
-      if (mirror && img.src !== mirror) {
-        img.dataset.mirror = "";
-        img.src = mirror;
-      }
-    });
-  });
-
-  // Live frame reel click updates hero/stage frame + recalculates ambient aura
-  const frameButtons = Array.from(document.querySelectorAll("button[data-live-frame]"));
-  frameButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      frameButtons.forEach((other) => other.setAttribute("aria-pressed", String(other === btn)));
-      if (stageImg && btn.dataset.liveFrame) {
-        stageImg.src = btn.dataset.liveFrame;
-      }
-      const heroTitle = document.getElementById("sr-hero-title");
-      const heroSub = document.getElementById("sr-hero-sub");
-      if (heroTitle && btn.dataset.frameTitle) heroTitle.textContent = btn.dataset.frameTitle;
-      if (heroSub && btn.dataset.frameSub) heroSub.textContent = btn.dataset.frameSub;
-    });
-  });
-
-  // TV Theater controls, recursive source failover & instant episode filter
-  const tvLayout = document.getElementById("sr-tv-layout");
-  const theaterBtn = document.getElementById("sr-theater-btn");
-  if (tvLayout && theaterBtn) {
-    theaterBtn.addEventListener("click", () => {
-      const next = tvLayout.dataset.theater !== "true";
-      tvLayout.dataset.theater = String(next);
-      theaterBtn.setAttribute("aria-pressed", String(next));
-    });
+  if (ctx.surface === "games") {
+    return [
+      { key: "games", href: ctx.gamesUrl("/"), label: msg.nav.games, active: false },
+      { key: "tv", href: ctx.tvUrl("/"), label: "Shenron TV", active: false },
+      { key: "episodes", href: ctx.wikiUrl("/"), label: "Wiki", active: false },
+      { key: "home", href: ctx.portalUrl("/"), label: "Portail", active: false },
+    ];
   }
+  return [
+    { key: "home", href: ctx.portalUrl("/"), label: msg.nav.home, active: false },
+    { key: "tv", href: ctx.tvUrl("/"), label: msg.nav.tv, active: false },
+    { key: "episodes", href: ctx.wikiUrl("/episodes"), label: msg.nav.episodes, active: false },
+    { key: "movies", href: ctx.wikiUrl("/films"), label: msg.nav.movies, active: false },
+    { key: "manga", href: ctx.wikiUrl("/manga"), label: msg.nav.manga, active: false },
+    { key: "timeline", href: ctx.wikiUrl("/chronologie"), label: msg.nav.timeline, active: false },
+    { key: "games", href: ctx.gamesUrl("/"), label: msg.nav.games, active: false },
+    { key: "admin", href: ctx.adminUrl("/"), label: msg.nav.admin, active: false },
+  ];
+}
 
-  const autoplayBtn = document.getElementById("sr-autoplay-btn");
-  if (autoplayBtn) {
-    try {
-      const saved = localStorage.getItem(AUTOPLAY_KEY);
-      if (saved === "0") autoplayBtn.setAttribute("aria-checked", "false");
-    } catch {}
-    autoplayBtn.addEventListener("click", () => {
-      const next = autoplayBtn.getAttribute("aria-checked") !== "true";
-      autoplayBtn.setAttribute("aria-checked", String(next));
-      try { localStorage.setItem(AUTOPLAY_KEY, next ? "1" : "0"); } catch {}
-    });
-  }
-
-  const tvStage = document.getElementById("sr-tv-stage");
-  const sourceButtons = Array.from(document.querySelectorAll("button[data-source-url]"));
-  const failoverStatus = document.getElementById("sr-failover-status");
-  function activateSource(index) {
-    if (!tvStage || index >= sourceButtons.length) return;
-    const btn = sourceButtons[index];
-    sourceButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === index)));
-    const url = btn.dataset.sourceUrl;
-    const kind = btn.dataset.sourceKind;
-    tvStage.querySelectorAll("video, iframe").forEach((el) => el.remove());
-    if (kind === "direct" || kind === "hls") {
-      const video = document.createElement("video");
-      video.src = url;
-      video.controls = true;
-      video.playsInline = true;
-      video.crossOrigin = "anonymous";
-      video.addEventListener("error", () => {
-        if (failoverStatus) failoverStatus.textContent = "Failover -> " + (sourceButtons[index + 1]?.textContent || "CDN");
-        if (index + 1 < sourceButtons.length) activateSource(index + 1);
-      });
-      tvStage.appendChild(video);
-    } else if (kind === "embed") {
-      const iframe = document.createElement("iframe");
-      iframe.src = url;
-      iframe.allowFullscreen = true;
-      iframe.referrerPolicy = "no-referrer";
-      tvStage.appendChild(iframe);
-    }
-  }
-  sourceButtons.forEach((btn, idx) => btn.addEventListener("click", () => activateSource(idx)));
-
-  const epFilter = document.getElementById("sr-ep-filter");
-  const epList = document.getElementById("sr-ep-list");
-  const epEmpty = document.getElementById("sr-ep-empty");
-  const epReset = document.getElementById("sr-ep-reset");
-  if (epFilter && epList) {
-    const fold = (s) => s.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
-    const runFilter = () => {
-      const q = fold(epFilter.value.trim());
-      let visible = 0;
-      epList.querySelectorAll("li").forEach((li) => {
-        const hay = fold(li.dataset.epSearch || "");
-        const show = !q || hay.includes(q);
-        li.hidden = !show;
-        if (show) visible++;
-      });
-      if (epEmpty) epEmpty.hidden = visible > 0;
-    };
-    epFilter.addEventListener("input", runFilter);
-    epFilter.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") { epFilter.value = ""; runFilter(); }
-    });
-    if (epReset) epReset.addEventListener("click", () => { epFilter.value = ""; runFilter(); epFilter.focus(); });
-  }
-
-  // Manga Spread Reader controls
-  const spread = document.getElementById("sr-manga-spread");
-  if (spread) {
-    let pages = [];
-    try { pages = JSON.parse(spread.dataset.pages || "[]"); } catch {}
-    let idx = 0;
-    let mode = "spread";
-    const renderSpread = () => {
-      spread.dataset.mode = mode;
-      const step = mode === "spread" ? 2 : 1;
-      const slice = pages.slice(idx, idx + step);
-      spread.innerHTML = slice.map((p) => {
-        const fig = document.createElement("figure");
-        fig.className = "sr-manga-page";
-        fig.style.margin = "0";
-        const img = document.createElement("img");
-        img.src = p.url;
-        img.alt = p.label || "";
-        img.crossOrigin = "anonymous";
-        fig.appendChild(img);
-        return fig.outerHTML;
-      }).join("");
-    };
-    const prevBtn = document.getElementById("sr-manga-prev");
-    const nextBtn = document.getElementById("sr-manga-next");
-    const modeBtn = document.getElementById("sr-manga-mode");
-    const dirBtn = document.getElementById("sr-manga-dir");
-    const stepBy = (delta) => {
-      if (!pages.length) return;
-      const stride = mode === "spread" ? 2 : 1;
-      idx = Math.max(0, Math.min(Math.max(0, pages.length - stride), idx + delta * stride));
-      renderSpread();
-    };
-    if (prevBtn) prevBtn.addEventListener("click", () => stepBy(-1));
-    if (nextBtn) nextBtn.addEventListener("click", () => stepBy(1));
-    if (modeBtn) modeBtn.addEventListener("click", () => {
-      mode = mode === "spread" ? "single" : "spread";
-      modeBtn.setAttribute("aria-pressed", String(mode === "spread"));
-      renderSpread();
-    });
-    if (dirBtn) dirBtn.addEventListener("click", () => {
-      const nextDir = spread.getAttribute("dir") === "rtl" ? "ltr" : "rtl";
-      spread.setAttribute("dir", nextDir);
-      dirBtn.setAttribute("aria-pressed", String(nextDir === "rtl"));
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
-      if (e.key === "ArrowLeft") stepBy(spread.getAttribute("dir") === "rtl" ? 1 : -1);
-      if (e.key === "ArrowRight") stepBy(spread.getAttribute("dir") === "rtl" ? -1 : 1);
-    });
-  }
-
-  // WebGPU hardware probe on /games
-  const webgpuEl = document.getElementById("sr-webgpu-status");
-  if (webgpuEl) {
-    const readyText = webgpuEl.dataset.ready || "WebGPU ready";
-    const fallbackText = webgpuEl.dataset.fallback || "WebGL2 / WASM fallback";
-    if ("gpu" in navigator && navigator.gpu) {
-      navigator.gpu.requestAdapter().then((adapter) => {
-        webgpuEl.textContent = adapter ? readyText : fallbackText;
-      }).catch(() => {
-        webgpuEl.textContent = fallbackText;
-      });
-    } else {
-      webgpuEl.textContent = fallbackText;
-    }
-  }
-})();`;
+function surfaceBadge(surface: SurfaceContext["surface"], isDev: boolean): string {
+  const label =
+    surface === "tv"
+      ? "TV"
+      : surface === "wiki"
+        ? "WIKI"
+        : surface === "games"
+          ? "JEUX"
+          : surface === "admin"
+            ? "ADMIN"
+            : "";
+  const badges: string[] = [];
+  if (label) badges.push(`<span class="sr-brand-badge sr-mono">${label}</span>`);
+  if (isDev) badges.push(`<span class="sr-brand-badge sr-mono">DEV</span>`);
+  return badges.join("");
+}
 
 function buildHtmlDocument(
   page: RenderedPage,
-  locale: Locale,
+  ctx: SurfaceContext,
   theme: ShenronTheme,
   strippedPath: string,
-  origin: string,
 ): string {
+  const { locale, origin } = ctx;
   const msg = MESSAGES[locale];
   const canonicalUrl = `${origin}${localizedHref(locale, strippedPath)}`;
   const alternates = [
@@ -356,25 +164,23 @@ function buildHtmlDocument(
     </a>`;
   }).join("");
 
-  const navItems: { key: RenderedPage["activeNav"]; path: string; label: string }[] = [
-    { key: "home", path: "/", label: msg.nav.home },
-    { key: "tv", path: "/tv", label: msg.nav.tv },
-    { key: "episodes", path: "/wiki/episodes", label: msg.nav.episodes },
-    { key: "movies", path: "/wiki/movies", label: msg.nav.movies },
-    { key: "manga", path: "/wiki/manga", label: msg.nav.manga },
-    { key: "timeline", path: "/wiki/timeline", label: msg.nav.timeline },
-    { key: "games", path: "/games", label: msg.nav.games },
-    { key: "admin", path: "/admin", label: msg.nav.admin },
-  ];
-
+  const navItems = buildNavItems(ctx, msg);
   const navLinks = navItems
     .map(
       (item) =>
-        `<a class="sr-nav-link" href="${escapeHtml(localizedHref(locale, item.path))}" ${page.activeNav === item.key ? 'aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`,
+        `<a class="sr-nav-link" href="${escapeHtml(item.href)}" ${page.activeNav === item.key ? 'aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`,
     )
     .join("");
 
   const safeJsonLd = JSON.stringify(page.jsonLd).replace(/</g, "\\u003c");
+  const brandHref =
+    ctx.surface === "tv"
+      ? ctx.tvUrl("/")
+      : ctx.surface === "wiki"
+        ? ctx.wikiUrl("/")
+        : ctx.surface === "games"
+          ? ctx.gamesUrl("/")
+          : ctx.portalUrl("/");
 
   return `<!DOCTYPE html>
 <html lang="${locale}" data-shenron-theme="${theme}">
@@ -387,6 +193,7 @@ function buildHtmlDocument(
   ${alternates}
   <style>${LIVING_UI_CSS}</style>
   <script type="application/ld+json">${safeJsonLd}</script>
+  ${page.needsHls ? '<script defer src="/vendor/hls.min.js"></script>' : ""}
 </head>
 <body>
   <a class="sr-skip" href="#main-content">${escapeHtml(msg.skipToContent)}</a>
@@ -394,18 +201,38 @@ function buildHtmlDocument(
   <div class="sr-shell">
     <div class="sr-aura-backdrop" aria-hidden="true"></div>
     <header class="sr-header" role="banner">
-      <a class="sr-brand" href="${escapeHtml(localizedHref(locale, "/"))}">${DRAGON_MARK_SVG}<span>Dragon Ball FR</span></a>
-      <nav class="sr-nav" aria-label="${escapeHtml(msg.navLabel)}">${navLinks}</nav>
-      <div class="sr-theme-group" role="radiogroup" aria-label="${escapeHtml(msg.themeLabel)}">
-        <button type="button" class="sr-theme-btn" role="radio" aria-checked="${theme === "neutral"}" data-theme-mode="neutral"><span class="sr-dot sr-dot-neutral" aria-hidden="true"></span><span>${escapeHtml(msg.themes.neutral)}</span></button>
-        <button type="button" class="sr-theme-btn" role="radio" aria-checked="${theme === "goku"}" data-theme-mode="goku"><span class="sr-dot sr-dot-goku" aria-hidden="true"></span><span>${escapeHtml(msg.themes.goku)}</span></button>
-        <button type="button" class="sr-theme-btn" role="radio" aria-checked="${theme === "beerus"}" data-theme-mode="beerus"><span class="sr-dot sr-dot-beerus" aria-hidden="true"></span><span>${escapeHtml(msg.themes.beerus)}</span></button>
+      <div class="sr-header-left">
+        <a class="sr-brand" href="${escapeHtml(brandHref)}">${DRAGON_MARK_SVG}<span>Dragon Ball FR</span>${surfaceBadge(ctx.surface, ctx.isDevDomain || process.env.SHENRON_ENV === "development")}</a>
+        <nav class="sr-nav" aria-label="${escapeHtml(msg.navLabel)}">${navLinks}</nav>
+      </div>
+      <div class="sr-header-right">
+        <form class="sr-search-box" action="${escapeHtml(ctx.searchUrl())}" method="get" role="search">
+          <span class="sr-search-icon" aria-hidden="true">${SEARCH_SVG}</span>
+          <input id="sr-global-search" class="sr-search-input" type="search" name="q" placeholder="Rechercher VOSTFR / VF (Ctrl+K)…" autocomplete="off" aria-label="Rechercher dans Dragon Ball FR" />
+          <div class="sr-search-quick-langs" aria-label="Filtre rapide recherche">
+            <a class="sr-qlang sr-mono" href="${escapeHtml(`${ctx.searchUrl()}?lang=vostfr`)}">VOSTFR</a>
+            <a class="sr-qlang sr-mono" href="${escapeHtml(`${ctx.searchUrl()}?lang=vf`)}">VF</a>
+          </div>
+          <div id="sr-search-dropdown" class="sr-search-dropdown" hidden></div>
+        </form>
+        <a id="sr-account-btn" class="sr-account-btn" href="/api/auth/sign-in/social?provider=discord" aria-label="Connexion Discord">Discord</a>
+        <div class="sr-theme-group" role="radiogroup" aria-label="${escapeHtml(msg.themeLabel)}">
+          <button type="button" class="sr-theme-btn" role="radio" aria-checked="${theme === "neutral"}" data-theme-mode="neutral"><span class="sr-dot sr-dot-neutral" aria-hidden="true"></span><span>${escapeHtml(msg.themes.neutral)}</span></button>
+          <button type="button" class="sr-theme-btn" role="radio" aria-checked="${theme === "goku"}" data-theme-mode="goku"><span class="sr-dot sr-dot-goku" aria-hidden="true"></span><span>${escapeHtml(msg.themes.goku)}</span></button>
+          <button type="button" class="sr-theme-btn" role="radio" aria-checked="${theme === "beerus"}" data-theme-mode="beerus"><span class="sr-dot sr-dot-beerus" aria-hidden="true"></span><span>${escapeHtml(msg.themes.beerus)}</span></button>
+        </div>
       </div>
     </header>
     <main class="sr-main" id="main-content" tabindex="-1">
       ${page.body}
     </main>
     <footer class="sr-footer">
+      <div class="sr-footer-domains">
+        <a href="${escapeHtml(ctx.portalUrl("/"))}">dragonballfr.com</a>
+        <a href="${escapeHtml(ctx.tvUrl("/"))}">tv.dragonballfr.com</a>
+        <a href="${escapeHtml(ctx.wikiUrl("/"))}">wiki.dragonballfr.com</a>
+        <a href="${escapeHtml(ctx.gamesUrl("/"))}">games.dragonballfr.com</a>
+      </div>
       <span>${escapeHtml(msg.footer.note)}</span>
       <div class="sr-footer-links">
         <a href="/api/openapi.json">${escapeHtml(msg.footer.openapi)}</a>
@@ -416,6 +243,130 @@ function buildHtmlDocument(
   <script>${CLIENT_RUNTIME_JS}</script>
 </body>
 </html>`;
+}
+
+/** Dispatch routes for the TV surface (`tv.dragonballfr.com` or `/tv/*`). */
+async function dispatchTvRoute(
+  store: BackendDataStore,
+  ctx: SurfaceContext,
+  msg: (typeof MESSAGES)[Locale],
+  subPath: string,
+  url: URL,
+): Promise<RenderedPage | Response> {
+  // Handle legacy `?v=<uuid|slug|id>` or `?ep=<slug|id>` on `/`
+  if (subPath === "/" || subPath === "/watch") {
+    const vParam = url.searchParams.get("v")?.trim();
+    const epParam = url.searchParams.get("ep")?.trim();
+    const seriesParam = url.searchParams.get("series")?.trim();
+    if (vParam) {
+      const ep = await store.getEpisode(vParam);
+      if (ep) return redirect(ctx.watchEpisodeUrl(ep.canonicalSlug), 302);
+      const mv = await store.getMovie(vParam);
+      if (mv) return redirect(ctx.watchMovieUrl(mv.slug), 302);
+      // Old standalone Sintel demo UUID or unknown ?v -> land cleanly on TV Discover
+      return redirect(ctx.tvUrl("/"), 302);
+    }
+    if (epParam) {
+      return (await renderTvWatchPage(store, ctx, msg, epParam, url)) ?? renderNotFoundPage(ctx, msg);
+    }
+    if (seriesParam) {
+      const meta = resolveSeriesMeta(seriesParam);
+      if (meta) return (await renderTvSeriesPage(store, ctx, msg, meta.slug)) ?? renderNotFoundPage(ctx, msg);
+    }
+    if (subPath === "/watch") {
+      return (await renderTvWatchPage(store, ctx, msg, undefined, url)) ?? renderNotFoundPage(ctx, msg);
+    }
+    return renderTvDiscoverPage(store, ctx, msg);
+  }
+  if (subPath.startsWith("/watch/")) {
+    const slugOrId = decodeURIComponent(subPath.slice("/watch/".length));
+    const ep = await store.getEpisode(slugOrId);
+    if (ep && /^\d+$/.test(slugOrId) && ep.canonicalSlug !== slugOrId) {
+      return redirect(ctx.watchEpisodeUrl(ep.canonicalSlug), 301);
+    }
+    return (await renderTvWatchPage(store, ctx, msg, slugOrId, url)) ?? renderNotFoundPage(ctx, msg);
+  }
+  if (subPath.startsWith("/series/")) {
+    const raw = decodeURIComponent(subPath.slice("/series/".length));
+    const meta = resolveSeriesMeta(raw);
+    if (meta && raw !== meta.slug) return redirect(ctx.tvSeriesUrl(meta.slug), 301);
+    return (await renderTvSeriesPage(store, ctx, msg, raw)) ?? renderNotFoundPage(ctx, msg);
+  }
+  if (subPath === "/films" || subPath === "/movies") {
+    return renderTvMoviesCatalogPage(store, ctx, msg);
+  }
+  if (subPath.startsWith("/films/") || subPath.startsWith("/movies/")) {
+    const slug = decodeURIComponent(subPath.replace(/^\/(films|movies)\//, ""));
+    return (await renderTvMovieWatchPage(store, ctx, msg, slug)) ?? renderNotFoundPage(ctx, msg);
+  }
+  if (subPath === "/search") {
+    return renderSearchPage(store, ctx, msg, url);
+  }
+  return renderNotFoundPage(ctx, msg);
+}
+
+/** Dispatch routes for the Wiki surface (`wiki.dragonballfr.com` or `/wiki/*`). */
+async function dispatchWikiRoute(
+  store: BackendDataStore,
+  ctx: SurfaceContext,
+  msg: (typeof MESSAGES)[Locale],
+  subPath: string,
+  url: URL,
+): Promise<RenderedPage | Response> {
+  if (subPath === "/") return renderWikiHomePage(store, ctx, msg);
+  if (subPath === "/search") return renderSearchPage(store, ctx, msg, url);
+
+  // Legacy `/episodes/series/DBS_BEERUS` -> 301 to canonical `/series/dragon-ball-super-beerus`
+  if (subPath.startsWith("/episodes/series/")) {
+    const raw = decodeURIComponent(subPath.slice("/episodes/series/".length));
+    return redirect(ctx.wikiSeriesUrl(raw), 301);
+  }
+  if (subPath.startsWith("/series/")) {
+    const raw = decodeURIComponent(subPath.slice("/series/".length));
+    const meta = resolveSeriesMeta(raw);
+    if (meta && raw !== meta.slug) return redirect(ctx.wikiSeriesUrl(meta.slug), 301);
+    return (await renderWikiSeriesPage(store, ctx, msg, raw)) ?? renderNotFoundPage(ctx, msg);
+  }
+  if (subPath === "/episodes") return renderWikiEpisodesListPage(store, ctx, msg, url);
+  if (subPath.startsWith("/episodes/")) {
+    const rest = subPath.slice("/episodes/".length);
+    if (rest.endsWith("/watch")) {
+      const token = decodeURIComponent(rest.slice(0, -"/watch".length));
+      const ep = await store.getEpisode(token);
+      return redirect(ctx.watchEpisodeUrl(ep?.canonicalSlug ?? token), 301);
+    }
+    const slugOrId = decodeURIComponent(rest);
+    const ep = await store.getEpisode(slugOrId);
+    if (ep && /^\d+$/.test(slugOrId) && ep.canonicalSlug !== slugOrId) {
+      return redirect(ctx.wikiEpisodeUrl(ep.canonicalSlug), 301);
+    }
+    return (await renderWikiEpisodeDetailPage(store, ctx, msg, slugOrId)) ?? renderNotFoundPage(ctx, msg);
+  }
+  if (subPath === "/films" || subPath === "/movies") {
+    return renderWikiMoviesPage(store, ctx, msg);
+  }
+  if (subPath.startsWith("/films/") || subPath.startsWith("/movies/")) {
+    const slug = decodeURIComponent(subPath.replace(/^\/(films|movies)\//, ""));
+    return (await renderWikiMovieDetailPage(store, ctx, msg, slug)) ?? renderNotFoundPage(ctx, msg);
+  }
+  if (subPath === "/personnages" || subPath === "/characters") {
+    return renderWikiCharactersPage(store, ctx, msg, url);
+  }
+  if (subPath.startsWith("/personnages/") || subPath.startsWith("/characters/")) {
+    const slug = decodeURIComponent(subPath.replace(/^\/(personnages|characters)\//, ""));
+    return (await renderWikiCharacterDetailPage(store, ctx, msg, slug)) ?? renderNotFoundPage(ctx, msg);
+  }
+  if (subPath === "/sagas") return renderWikiSagasPage(store, ctx, msg);
+  if (subPath.startsWith("/sagas/")) {
+    const slug = decodeURIComponent(subPath.slice("/sagas/".length));
+    return (await renderWikiSagaDetailPage(store, ctx, msg, slug)) ?? renderNotFoundPage(ctx, msg);
+  }
+  if (subPath === "/manga") return renderWikiMangaPage(store, ctx, msg);
+  if (subPath === "/sources") return renderWikiSourcesPage(store, ctx, msg);
+  if (subPath === "/chronologie" || subPath === "/timeline" || subPath === "/canon") {
+    return renderWikiTimelinePage(store, ctx, msg, url);
+  }
+  return renderNotFoundPage(ctx, msg);
 }
 
 /** Create the standalone Bun SSR handler mounted as the HTML layer of `front.ts`. */
@@ -432,49 +383,112 @@ export function createSsrHandler(
       });
     }
 
-    const origin = options.publicOrigin ?? url.origin;
     const { locale, strippedPath } = resolveLocale(url.pathname, url, request);
+    const ctx = createSurfaceContext(request, url, locale, options.publicOrigin ?? url.origin);
     const theme = readThemeCookie(request);
     const normalized = strippedPath !== "/" ? strippedPath.replace(/\/+$/, "") : "/";
     const msg = MESSAGES[locale];
 
-    let page: RenderedPage;
-    if (normalized === "/") {
-      page = await renderHomePage(store, locale, msg, origin);
-    } else if (normalized === "/tv") {
-      page = await renderTvPage(store, locale, msg, origin, url);
-    } else if (normalized === "/wiki/episodes") {
-      page = await renderEpisodesListPage(store, locale, msg, origin, url);
-    } else if (normalized.startsWith("/wiki/episodes/")) {
-      const slugOrId = decodeURIComponent(normalized.slice("/wiki/episodes/".length));
-      page = await renderEpisodeDetailPage(store, locale, msg, origin, slugOrId);
-    } else if (normalized === "/wiki/movies") {
-      page = await renderMoviesPage(store, locale, msg, origin);
-    } else if (normalized === "/wiki/manga") {
-      page = await renderMangaPage(store, locale, msg, origin);
-    } else if (normalized === "/wiki/timeline") {
-      page = await renderTimelinePage(store, locale, msg, origin, url);
-    } else if (normalized === "/games") {
-      page = await renderGamesPage(store, locale, msg, origin);
-    } else if (normalized === "/admin") {
-      page = await renderAdminPage(store, locale, msg, origin);
+    let result: RenderedPage | Response;
+
+    if (ctx.surface === "tv") {
+      const tvSub = normalized.startsWith("/tv/")
+        ? normalized.slice(3)
+        : normalized === "/tv"
+          ? "/"
+          : normalized;
+      result = await dispatchTvRoute(store, ctx, msg, tvSub, url);
+    } else if (ctx.surface === "wiki") {
+      const wikiSub = normalized.startsWith("/wiki/")
+        ? normalized.slice(5)
+        : normalized === "/wiki"
+          ? "/"
+          : normalized;
+      result = await dispatchWikiRoute(store, ctx, msg, wikiSub, url);
+    } else if (ctx.surface === "games") {
+      const gamesSub = normalized.startsWith("/games/")
+        ? normalized.slice(6)
+        : normalized === "/games"
+          ? "/"
+          : normalized;
+      if (gamesSub === "/") {
+        result = await renderGamesPage(store, ctx, msg);
+      } else {
+        const slug = decodeURIComponent(gamesSub.slice(1));
+        result = (await renderGameDetailPage(store, ctx, msg, slug)) ?? renderNotFoundPage(ctx, msg);
+      }
+    } else if (ctx.surface === "admin") {
+      result = await renderAdminPage(store, ctx, msg);
     } else {
-      page = renderNotFoundPage(locale, msg, origin);
+      // Apex `dragonballfr.com` or localhost dev mode
+      if (ctx.isProdDomain) {
+        if (normalized === "/tv" || normalized.startsWith("/tv/") || normalized === "/watch") {
+          const targetSub = normalized === "/tv" ? "/" : normalized.startsWith("/tv/") ? normalized.slice(3) : "/watch";
+          return redirect(`${ctx.tvUrl(targetSub)}${url.search}`, 301);
+        }
+        if (normalized === "/wiki" || normalized.startsWith("/wiki/")) {
+          const wikiSub = normalized === "/wiki" ? "/" : normalized.slice(5);
+          if (wikiSub.startsWith("/episodes/series/")) {
+            const raw = decodeURIComponent(wikiSub.slice("/episodes/series/".length));
+            return redirect(ctx.wikiSeriesUrl(seriesSlugFromCode(raw)), 301);
+          }
+          if (wikiSub.startsWith("/episodes/") && !wikiSub.endsWith("/watch")) {
+            const token = decodeURIComponent(wikiSub.slice("/episodes/".length));
+            const ep = await store.getEpisode(token);
+            if (ep) return redirect(ctx.wikiEpisodeUrl(ep.canonicalSlug), 301);
+          }
+          return redirect(`${ctx.wikiUrl(wikiSub)}${url.search}`, 301);
+        }
+        if (normalized === "/games" || normalized.startsWith("/games/")) {
+          const gSub = normalized === "/games" ? "/" : normalized.slice(6);
+          return redirect(`${ctx.gamesUrl(gSub)}${url.search}`, 301);
+        }
+      }
+
+      if (normalized === "/") {
+        result = await renderHomePage(store, ctx, msg);
+      } else if (normalized === "/search") {
+        result = await renderSearchPage(store, ctx, msg, url);
+      } else if (normalized === "/tv" || normalized.startsWith("/tv/") || normalized === "/watch") {
+        const tvSub = normalized === "/tv" ? "/" : normalized.startsWith("/tv/") ? normalized.slice(3) : "/watch";
+        result = await dispatchTvRoute(store, ctx, msg, tvSub, url);
+      } else if (normalized === "/wiki" || normalized.startsWith("/wiki/")) {
+        const wikiSub = normalized === "/wiki" ? "/" : normalized.slice(5);
+        result = await dispatchWikiRoute(store, ctx, msg, wikiSub, url);
+      } else if (normalized === "/games") {
+        result = await renderGamesPage(store, ctx, msg);
+      } else if (normalized.startsWith("/games/")) {
+        const slug = decodeURIComponent(normalized.slice("/games/".length));
+        result = (await renderGameDetailPage(store, ctx, msg, slug)) ?? renderNotFoundPage(ctx, msg);
+      } else if (normalized === "/admin") {
+        result = await renderAdminPage(store, ctx, msg);
+      } else {
+        result = renderNotFoundPage(ctx, msg);
+      }
     }
 
-    const html = buildHtmlDocument(page, locale, theme, normalized, origin);
+    if (result instanceof Response) return result;
+
+    if (result.status === 404) {
+      const dbRedirect = await store.resolveRedirect(normalized);
+      if (dbRedirect) {
+        return redirect(dbRedirect.targetPath, dbRedirect.statusCode === 302 ? 302 : 301);
+      }
+    }
+
+    const html = buildHtmlDocument(result, ctx, theme, normalized);
     const headers = new Headers({
       "Content-Language": locale,
       "Cache-Control":
-        normalized === "/admin"
+        normalized === "/admin" || ctx.surface === "admin"
           ? "private, no-store"
           : "public, max-age=30, s-maxage=60, stale-while-revalidate=180",
-      Vary: "Accept-Language, Cookie",
+      Vary: "Accept-Language, Cookie, Host",
     });
     const release = releaseId();
     if (release) headers.set("x-shenron-release", release);
     return compressedResponse(request, html, {
-      status: page.status,
+      status: result.status,
       contentType: "text/html; charset=utf-8",
       headers,
     });
