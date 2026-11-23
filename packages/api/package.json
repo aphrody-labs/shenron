@@ -19,9 +19,9 @@
   "exports": {
     "./contract": "./src/contract/index.ts",
     "./client": "./src/client/index.ts",
+    "./bot-client": "./src/client/bot-client.ts",
     "./http": "./src/http.ts",
     "./server": "./src/server/index.ts",
-    "./next": "./src/next.ts",
     "./chat": "./src/chat/index.ts",
     "./host": "./src/host/index.ts",
     "./desktop-link": "./src/desktop-link.ts",
@@ -60,9 +60,9 @@
     "runtime": {
       "./contract": "pure",
       "./client": "pure",
+      "./bot-client": "pure",
       "./http": "pure",
       "./server": "server",
-      "./next": "server",
       "./chat": "bun",
       "./host": "bun",
       "./desktop-link": "server",

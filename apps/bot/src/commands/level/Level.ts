@@ -86,7 +86,14 @@ export class LevelCommands {
     const base = {
       roleMultiplier,
       race: user?.race,
-      raceBoostUntil: user?.raceBoostUntil?.getTime() ?? 0,
+      raceBoostUntil:
+        user?.raceBoostUntil instanceof Date
+          ? user.raceBoostUntil.getTime()
+          : typeof user?.raceBoostUntil === "number"
+            ? user.raceBoostUntil
+            : typeof user?.raceBoostUntil === "string"
+              ? Date.parse(user.raceBoostUntil) || 0
+              : 0,
       now,
     };
     // Mêmes lectures que les gains réels (MessageXP, VoiceXP).

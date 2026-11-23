@@ -17,12 +17,12 @@ import {
   type MangaWorkerPorts,
 } from "./manga-publication-worker";
 import { mangaDigest } from "./manga-cdn-projection";
-import { wikiUpdateSnapshotHash as hash } from "../../apps/site/src/lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash as hash } from "../lib/wiki-update-precondition";
 import {
   MANGA_REVALIDATION_CAPABILITIES,
   MANGA_REVALIDATION_SCHEMA,
   type MangaRevalidation,
-} from "../../apps/site/src/lib/manga-publication-revalidate";
+} from "../lib/manga-publication-revalidate";
 const roots: string[] = [];
 afterEach(async () => {
   for (const path of roots.splice(0)) await rm(path, { recursive: true, force: true });

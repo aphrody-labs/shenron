@@ -5,10 +5,10 @@
     "esModuleInterop": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "lib": ["ESNext"],
+    "lib": ["ESNext", "DOM"],
     "paths": {
       "~/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*", "tests/**/*", "scripts/sync-neon-to-sqlite.ts", "drizzle.config.ts"]
+  "include": ["src/**/*", "tests/**/*"]
 }

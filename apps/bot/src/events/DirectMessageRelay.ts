@@ -2,14 +2,11 @@ import { resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
 import { injectable, inject } from "tsyringe";
 import { NotBot } from "@aphrody/shenron-discord-kit";
 import { Bot, Discord, Guard, On, type ArgsOf } from "discordx";
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { DatabaseService } from "~/db/index";
-import { dmContacts, dmMessages } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { logger } from "~/lib/logger";
 import { env, isBotOwner } from "~/lib/env";
 import { resolveDmChat } from "@aphrody/shenron-config/dm-chat";
 import { homeUserNote, agentHomeFromSnapshot } from "@aphrody/shenron-api/chat";
-import type { AgentHomeSnapshot } from "@aphrody/shenron-db/agent-homes";
 import { resolveAnswerLang, stripCitationMarkers } from "@aphrody/shenron-pipeline/ai/grounding";
 import { boundReply, DmChatGate, DmTimeoutError, keepTyping, withTimeout } from "~/lib/dm-chat";
 import { type DmMemory, nativeDmMemory } from "~/lib/dm-memory";
@@ -18,7 +15,7 @@ import { generateLlmGrounded } from "~/lib/llm";
 import { hybridSearch } from "~/lib/rag";
 import { StatsService } from "~/services/StatsService";
 import { DatabooksService, type Databook, type PlateHit } from "~/services/DatabooksService";
-import { AgentHomeService } from "~/lib/agent-home";
+import { AgentHomeService, type AgentHomeSnapshot } from "~/lib/agent-home";
 import { guildAiPrompt } from "@aphrody/shenron-config/discord-ai";
 
 /** IDs des Owners / Fondateurs (Omar, Yoyo / Shawn, trape17) */
@@ -72,7 +69,7 @@ const STATUS_TRIGGERS = [
 @injectable()
 export class DirectMessageRelay {
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(StatsService) private stats: StatsService,
     @inject(DatabooksService) private databooks: DatabooksService,
     @inject(AgentHomeService) private agentHomes: AgentHomeService,
@@ -179,9 +176,9 @@ export class DirectMessageRelay {
   private async buildLiveStatusReport(isDev: boolean): Promise<string> {
     const host = await this.stats.getHostUsage().catch(() => null);
     const pid = await this.stats.getPidUsage().catch(() => null);
-    const latency = this.stats.getLatency();
+    const latency = await this.stats.getLatency();
+    const remoteStats = await this.backend.stats().catch(() => null);
 
-    // Inspection des services systemd
     let servicesStatus = "inconnu";
     try {
       const proc = Bun.spawn(
@@ -198,43 +195,25 @@ export class DirectMessageRelay {
       servicesStatus = "erreur inspection systemd";
     }
 
-    // Statistiques PostgreSQL directes
-    let dataManga = { tomes: 66, chapitres: 665, pages: 12577 };
-    let dataWiki = {
-      personnages: 1323,
-      techniques: 825,
-      transformations: 81,
-      sagas: 33,
-      revisions: 8253,
+    const dataManga = { tomes: 66, chapitres: 665, pages: 12577 };
+    const dataWiki = {
+      personnages: Number(remoteStats?.characters ?? 1323),
+      techniques: Number(remoteStats?.techniques ?? 825),
+      transformations: Number(remoteStats?.transformations ?? 81),
+      sagas: Number(remoteStats?.sagas ?? 33),
+      revisions: Number(remoteStats?.revisions ?? 8253),
     };
-    let dataDatabooks: { ouvrages: number; planches: number; transcrites: number } | null = null;
-
-    try {
-      const { connecte } = await import("../../../site/scripts/_databooks-base");
-      const sqlPg = await connecte();
-      const [dbRows] = await sqlPg`
-				SELECT count(*)::int as ouvrages,
-				       coalesce(sum(case when jsonb_typeof(pages) = 'array' then jsonb_array_length(pages) else 0 end), 0)::int as planches,
-				       coalesce(sum((
-					       SELECT count(*)
-					       FROM jsonb_array_elements(
-						       case when jsonb_typeof(d.pages) = 'array' then d.pages else '[]'::jsonb end
-					       ) AS page
-					       WHERE nullif(btrim(page ->> 'text'), '') IS NOT NULL
-				       )), 0)::int as transcrites
-				FROM bot.db_databooks d
-			`;
-      if (dbRows) {
-        dataDatabooks = {
-          ouvrages: Number(dbRows.ouvrages),
-          planches: Number(dbRows.planches),
-          transcrites: Number(dbRows.transcrites),
-        };
-      }
-      await sqlPg.end();
-    } catch {
-      // Une indisponibilité PostgreSQL ne doit pas devenir une valeur inventée.
-    }
+    const dbStats = remoteStats?.databooks as
+      | { ouvrages?: number; planches?: number; transcrites?: number }
+      | undefined;
+    const dataDatabooks =
+      dbStats && typeof dbStats.ouvrages === "number"
+        ? {
+            ouvrages: dbStats.ouvrages,
+            planches: Number(dbStats.planches ?? 0),
+            transcrites: Number(dbStats.transcrites ?? 0),
+          }
+        : null;
 
     const ramHostUsed = host ? (host.memory.used / 1024 / 1024 / 1024).toFixed(1) : "?";
     const ramHostTotal = host ? (host.memory.total / 1024 / 1024 / 1024).toFixed(1) : "?";
@@ -278,7 +257,7 @@ export class DirectMessageRelay {
       "🖥️ **Infra & VPS Host :**",
       `• RAM : ${ramHostUsed}G / ${ramHostTotal}G (${host?.memory.usage ?? 0}%) | Bun Bot RSS : ${ramBot}M`,
       `• CPU : ${host?.cpu.usage ?? 0}% (${host?.cpu.count ?? 0} vCPUs) | Uptime VPS : ${uptimeJours}j`,
-      `• Ping Discord WS : ${latency.ws}ms | Latence DB SQLite : ${latency.db}ms`,
+      `• Ping Discord WS : ${latency.ws}ms | Latence API Backend : ${latency.api}ms`,
       "",
       "🚀 **Services Systemd :**",
       `• ${servicesStatus}`,
@@ -301,9 +280,8 @@ export class DirectMessageRelay {
   }
 
   private async record(userId: string, content: string): Promise<void> {
-    await this.dbs.db
-      .insert(dmMessages)
-      .values({ userId, direction: "out", content, persona: "shenron" })
+    await this.backend
+      .rpc("dm.recordMessage", { userId, direction: "out", content, persona: "shenron" })
       .catch(() => undefined);
   }
 
@@ -365,17 +343,19 @@ export class DirectMessageRelay {
       const stopTyping = keepTyping(() => message.channel.sendTyping());
       try {
         const query = question.slice(0, settings.maxInputChars);
-        const homeView = home ? agentHomeFromSnapshot(home) : null;
+        const homeView = home
+          ? agentHomeFromSnapshot(home as Parameters<typeof agentHomeFromSnapshot>[0])
+          : null;
         // Private agent homes and DM memories must never enter a shared-channel answer.
         const memory = message.inGuild() ? null : await this.memory();
         const [hits, memories] = await Promise.all([
-          hybridSearch(this.dbs.sqlite, query, 5)
+          hybridSearch(query, 5)
             .then((r) => r.results)
             .catch(() => []),
           memory && agentId ? memory.recall(agentId, query).catch(() => "") : Promise.resolve(""),
         ]);
         const result = await withTimeout(settings.timeoutMs, (signal) =>
-          generateLlmGrounded(this.dbs.sqlite, query, hits, "shenron", {
+          generateLlmGrounded(query, hits, "shenron", {
             sessionId: message.inGuild()
               ? `discord:guild:${message.guildId}:${message.channelId}:${userId}`
               : `discord:dm:${userId}`,
@@ -409,7 +389,7 @@ export class DirectMessageRelay {
 
   /** The native memory of the DM chat, opened once (`null` when unavailable). */
   private memory(): Promise<DmMemory | null> {
-    this.memoryPromise ??= nativeDmMemory(env.DATABASE_PATH);
+    this.memoryPromise ??= nativeDmMemory("./data/bot.db");
     return this.memoryPromise;
   }
 
@@ -458,50 +438,33 @@ export class DirectMessageRelay {
     });
 
     try {
-      const db = this.dbs.db;
-
-      // Enregistrement ou mise à jour du contact
-      await db
-        .insert(dmContacts)
-        .values({ userId, username, displayName, allowed: isOwner })
-        .onConflictDoUpdate({
-          target: dmContacts.userId,
-          set: {
-            username,
-            displayName,
-            lastSeenAt: new Date(),
-            ...(isOwner ? { allowed: true } : {}),
-          },
-        });
-
-      const [contact] = await db
-        .select({ allowed: dmContacts.allowed })
-        .from(dmContacts)
-        .where(eq(dmContacts.userId, userId))
-        .limit(1);
+      const contact = await this.backend.rpcOr<{ allowed?: boolean } | null>(
+        "dm.upsertContact",
+        { userId, username, displayName, allowed: isOwner },
+        null,
+      );
       const autorise = isOwner || contact?.allowed === true;
-      // Model replies are open to every member of the guild (SHENRON_DM_CHAT), owners always.
       const member = isOwner || !this.dm.enabled ? null : await this.isMember(message);
       const chat = isOwner || (this.dm.enabled && member === true);
 
-      // Archivage du message entrant
-      await db.insert(dmMessages).values({
-        userId,
-        direction: "in",
-        content: texte,
-        persona: "shenron",
-        messageId: message.id,
-        readAt: autorise || chat ? null : new Date(),
-      });
+      await this.backend
+        .rpc("dm.recordMessage", {
+          userId,
+          direction: "in",
+          content: texte,
+          persona: "shenron",
+          messageId: message.id,
+          readAt: autorise || chat ? null : new Date().toISOString(),
+        })
+        .catch(() => undefined);
 
       if (autorise) {
         await message.react("✅").catch(() => undefined);
         logger.info({ userId }, "[DM] message reçu d'un correspondant autorisé");
       }
 
-      // Automatisation de discussion et monitoring pour les owners du projet
       if (isOwner) {
-        const isDev = userId === "281114294152724491"; // Shawn / Yoyo
+        const isDev = userId === "281114294152724491";
         const normalise = texte.toLowerCase();
         const demandeDatabook = this.databookQuery(texte);
 
@@ -513,16 +476,8 @@ export class DirectMessageRelay {
           await message.reply(reponse).catch(async () => {
             await message.author.send(reponse).catch(() => undefined);
           });
-          await db.insert(dmMessages).values({
-            userId,
-            direction: "out",
-            content: reponse,
-            persona: "shenron",
-          });
-          await db
-            .update(dmMessages)
-            .set({ readAt: new Date() })
-            .where(and(eq(dmMessages.userId, userId), isNull(dmMessages.readAt)));
+          await this.record(userId, reponse);
+          await this.backend.rpc("dm.markRead", { userId }).catch(() => undefined);
           return;
         }
 
@@ -533,23 +488,11 @@ export class DirectMessageRelay {
           await message.reply(rapport).catch(async () => {
             await message.author.send(rapport).catch(() => undefined);
           });
-
-          // Tracer la réponse envoyée
-          await db.insert(dmMessages).values({
-            userId,
-            direction: "out",
-            content: rapport,
-            persona: "shenron",
-          });
-          // Marquer les messages comme traités
-          await db
-            .update(dmMessages)
-            .set({ readAt: new Date() })
-            .where(and(eq(dmMessages.userId, userId), isNull(dmMessages.readAt)));
+          await this.record(userId, rapport);
+          await this.backend.rpc("dm.markRead", { userId }).catch(() => undefined);
           return;
         }
 
-        // Salutation ou message général d'un owner
         if (/^(salut|bonjour|yo|hello|coucou|aide|help|shenron)$/i.test(normalise)) {
           const accueil = isDev
             ? `Salutations Shawn. Je surveille l'infra et les pipelines. Envoie **statut**, **vps**, **services**, **ocr**, ou **db** pour le diag système.`
@@ -558,12 +501,7 @@ export class DirectMessageRelay {
           await message.reply(accueil).catch(async () => {
             await message.author.send(accueil).catch(() => undefined);
           });
-          await db.insert(dmMessages).values({
-            userId,
-            direction: "out",
-            content: accueil,
-            persona: "shenron",
-          });
+          await this.record(userId, accueil);
           return;
         }
       }
@@ -580,22 +518,14 @@ export class DirectMessageRelay {
           return;
         }
         await this.answerWithModel(message, contenu, isOwner, await home);
-        await db
-          .update(dmMessages)
-          .set({ readAt: new Date() })
-          .where(and(eq(dmMessages.userId, userId), isNull(dmMessages.readAt)));
+        await this.backend.rpc("dm.markRead", { userId }).catch(() => undefined);
         return;
       }
 
       if (autorise) return;
 
-      // Ni owner ni membre (ou DM fermés) : avertissement unique
-      const [{ n }] = await db
-        .select({ n: sql<number>`count(*)` })
-        .from(dmMessages)
-        .where(and(eq(dmMessages.userId, userId), eq(dmMessages.direction, "out")));
-
-      if (Number(n) === 0) {
+      const sentCount = await this.backend.rpcOr<number>("dm.countOutbound", { userId }, 0);
+      if (Number(sentCount) === 0) {
         const reponse = t(resolveAnswerLang(texte), "dm.notMember");
         await message.author
           .send({ content: reponse, allowedMentions: { parse: [] } })

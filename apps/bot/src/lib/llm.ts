@@ -1,17 +1,6 @@
 /**
- * llm.ts — Réponses conversationnelles ancrées sur le RAG, générées par Shenron.
- *
- * Le RAG fournit les FAITS ; le modèle
- * RÉFORMULE dans la voix du persona, comme une vraie conversation — il ne recopie jamais les chunks.
- *
- * - Personas, règles, garde anti-injection (B17) et génération : `@aphrody/shenron-pipeline/ai`
- *   (`prompts`, `generateGroundedAnswer`) ; ce module ne fournit que les ports.
- * - Mémoire : historique des derniers échanges par session (Redis résilient, B8), injecté dans le prompt.
- * - Chitchat : un simple "bonjour" reçoit une vraie réponse chaleureuse, sans réciter de faits.
- * - Cache sémantique : portée liée au modèle, à `PROMPT_VERSION` et aux preuves (B7).
- * - Jamais de dump d'archives. Repli persona si Shenron est indisponible.
+ * llm.ts — Conversational replies grounded on RAG hits (zero SQLite, zero Redis).
  */
-import type { Database } from "bun:sqlite";
 import { ShenronComputeClient } from "@aphrody/shenron-pipeline/shenron";
 import { PUBLIC_RAG_CHAT_MAX_OUTPUT_TOKENS } from "@aphrody/shenron-config/chat-model";
 import { createOpenAICompatibleChat } from "@aphrody/shenron-pipeline/ai/provider";
@@ -49,28 +38,20 @@ import {
   PERSONAS,
   resolvePersona,
 } from "@aphrody/shenron-pipeline/ai/prompts";
-import { createResilientRedis, type ResilientRedis } from "@aphrody/shenron-db/redis";
 import type { HomePersona } from "@aphrody/shenron-pipeline/ai/prompts";
 import type { RagHit } from "./rag";
-import { resolveRedisUrl } from "@aphrody/shenron-config/services";
 import { judgePublicChatHits, jevSourceKind, type ChatJevPort } from "@aphrody/shenron-api/chat";
 import { botChatJev } from "./jev";
 
-/** Options of one generation; the DM relay adds the user's agent home and bounds. */
 export interface LlmOptions {
   jev?: ChatJevPort | null;
   sessionId?: string;
   cache?: SemanticCachePort;
   lang?: string;
-  /** Tone, brevity and vibe of the user's agent home. */
   homePersona?: HomePersona | null;
-  /** System line of the user's agent home fields (`homeUserNote`). */
   systemNote?: string;
-  /** Recalled memories, as data (`memoryBlock`). */
   memories?: string;
-  /** Tokens the direct chat server may generate. */
   maxTokens?: number;
-  /** Timeout of the direct chat request, in milliseconds. */
   timeoutMs?: number;
   abortSignal?: AbortSignal;
 }
@@ -81,27 +62,24 @@ type SemanticCachePort = Pick<
 >;
 
 const MAX_CONCURRENCY = Number(process.env.LLM_MAX_CONCURRENCY ?? 3);
-const HISTORY_TURNS = Number(process.env.LLM_HISTORY_TURNS ?? 6); // messages gardés (3 échanges)
-const HISTORY_TTL_SECONDS = 60 * 60 * 6; // 6 h
+const HISTORY_TURNS = Number(process.env.LLM_HISTORY_TURNS ?? 6);
+const HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
+const HISTORY_MAX_SESSIONS = 1024;
 const CONTEXT_CHARS_PER_HIT = Number(process.env.LLM_CONTEXT_CHARS_PER_HIT ?? 700);
 const CONTEXT_CHARS_TOTAL = Number(process.env.LLM_CONTEXT_CHARS_TOTAL ?? 3200);
 
-/** Normalise un identifiant de persona (défaut : whis). */
 export function persona(id: string): string {
   return resolvePersona(id);
 }
 
-/** True when `answer` is a persona fallback, i.e. the LLM backend produced nothing. */
 export function isFallbackAnswer(answer: string): boolean {
   return sharedIsFallbackAnswer(answer);
 }
 
-/** Bavardage (salutations / smalltalk) : pas de RAG, juste de la conversation. */
 export function isChitchat(q: string): boolean {
   return sharedIsChitchat(q);
 }
 
-// ── Garde de concurrence ──
 let active = 0;
 const waiters: Array<() => void> = [];
 async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
@@ -115,88 +93,53 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Le créneau attend toujours : jamais `"busy"`. */
 const concurrencyPort: ConcurrencyPort = { run: (fn) => withSlot(fn) };
 
-// ── Mémoire conversationnelle (Redis résilient, par session) ──
-let historyRedis: ResilientRedis | undefined;
-function historyStore(): ResilientRedis {
-  historyRedis ??= createResilientRedis({
-    // Même résolution que le client `redis` par défaut de Bun.
-    url: resolveRedisUrl(process.env),
-    name: "llm-history",
-  });
-  return historyRedis;
-}
+// Bounded in-process conversation memory (replaces external Redis)
+const sessionHistory = new Map<string, { turns: HistoryTurn[]; expiresAt: number }>();
 
-function historyKey(sessionId: string): string {
-  return `dbz:chat:hist:${sessionId}`;
-}
-
-/** Historique Redis `dbz:chat:hist:<session>` (liste JSON de tours, TTL 6 h). */
-function createRedisHistoryPort(
-  store: Pick<ResilientRedis, "send"> = { send: (c, a) => historyStore().send(c, a) },
-): HistoryPort {
+function createMemoryHistoryPort(): HistoryPort {
   return {
     async load(sessionId, turns) {
-      const raw = await store.send("LRANGE", [historyKey(sessionId), String(-turns), "-1"]);
-      if (!Array.isArray(raw)) return [];
-      const out: HistoryTurn[] = [];
-      for (const item of raw) {
-        try {
-          const turn = JSON.parse(String(item)) as HistoryTurn;
-          if (turn?.content) out.push({ role: turn.role, content: turn.content });
-        } catch {
-          // tour corrompu ignoré
-        }
+      const entry = sessionHistory.get(sessionId);
+      if (!entry) return [];
+      if (entry.expiresAt <= Date.now()) {
+        sessionHistory.delete(sessionId);
+        return [];
       }
-      return out;
+      return entry.turns.slice(-turns);
     },
     async append(sessionId, { q, a }) {
-      const key = historyKey(sessionId);
-      await store.send("RPUSH", [
-        key,
-        JSON.stringify({ role: "user", content: q }),
-        JSON.stringify({ role: "assistant", content: a }),
-      ]);
-      await store.send("LTRIM", [key, String(-HISTORY_TURNS * 2), "-1"]);
-      await store.send("EXPIRE", [key, String(HISTORY_TTL_SECONDS)]);
+      const now = Date.now();
+      const existing = sessionHistory.get(sessionId);
+      const turns = existing && existing.expiresAt > now ? existing.turns : [];
+      turns.push({ role: "user", content: q }, { role: "assistant", content: a });
+      const trimmed = turns.slice(-HISTORY_TURNS * 2);
+      sessionHistory.delete(sessionId);
+      if (sessionHistory.size >= HISTORY_MAX_SESSIONS) {
+        const oldest = sessionHistory.keys().next().value;
+        if (oldest) sessionHistory.delete(oldest);
+      }
+      sessionHistory.set(sessionId, { turns: trimmed, expiresAt: now + HISTORY_TTL_MS });
     },
   };
 }
 
-/** Texte complet des chunks `rag_chunks` (SQLite) par rowid ; vide en mode Shenron. */
-function createSqliteChunkPort(db: Database): ChunkContentPort {
-  return {
-    async contentFor(hitIds) {
-      const out = new Map<string, string>();
-      if (process.env.RAG_BACKEND === "shenron") return out;
-      const rowids = hitIds.map(Number).filter((r) => Number.isInteger(r) && r >= 0);
-      if (rowids.length === 0) return out;
-      const ph = rowids.map(() => "?").join(",");
-      const rows = db
-        .query(`SELECT rowid, content FROM rag_chunks WHERE rowid IN (${ph})`)
-        .all(...rowids) as { rowid: number; content: string }[];
-      for (const r of rows) out.set(String(r.rowid), r.content);
-      return out;
-    },
-  };
-}
+const memoryHistoryPort = createMemoryHistoryPort();
 
-/** Adapte le cache sémantique Redis (question, persona, portée) au port de génération. */
+const emptyChunkPort: ChunkContentPort = {
+  async contentFor() {
+    return new Map<string, string>();
+  },
+};
+
 function semanticCachePort(cache: SemanticCachePort, pid: string): GroundedCachePort {
-  // La portée de `generateGroundedAnswer` est `<persona>:<empreinte>` ; le cache
-  // range déjà par persona, il ne garde que l'empreinte.
   const evidence = (scope: string) =>
     scope.startsWith(`${pid}:`) ? scope.slice(pid.length + 1) : scope;
   return {
     async lookup(scope, question) {
       const hit = await cache.getSemanticCache(question, pid, evidence(scope));
-      if (hit?.answer) {
-        console.log(`[LLM] Cache sémantique touché pour "${question}" -> persona ${pid}`);
-        return hit.answer;
-      }
-      return null;
+      return hit?.answer ?? null;
     },
     async store(scope, question, answer) {
       await cache.setSemanticCache(question, answer, pid, evidence(scope));
@@ -204,18 +147,15 @@ function semanticCachePort(cache: SemanticCachePort, pid: string): GroundedCache
   };
 }
 
-/** Cache sémantique chargé à la demande (le module n'est importé qu'en cas d'usage). */
 const lazySemanticCache: SemanticCachePort = {
   getSemanticCache: async (...args) => (await import("./semantic-cache")).getSemanticCache(...args),
   setSemanticCache: async (...args) => (await import("./semantic-cache")).setSemanticCache(...args),
 };
 
-/** `SHENRON_AI_CHAT_MODEL`, puis les alias hérités (résolveur unique @aphrody/shenron-pipeline/ai/config). */
 function shenronModel(): string {
   return resolveChatModel(process.env);
 }
 
-/** Hits dans l'ordre vu par le modèle : les fiches « document collecté » passent après le canon. */
 export function rankRagHits<T extends RagHit>(hits: readonly T[]): T[] {
   const byId = new Map(hits.map((h, i) => [`${i}`, h]));
   const ranked = rankHitsForContext(
@@ -232,25 +172,17 @@ export function rankRagHits<T extends RagHit>(hits: readonly T[]): T[] {
   return ranked.map((h) => byId.get(h.id)!);
 }
 
-/**
- * Génère une réponse conversationnelle. `hits` = faits RAG (peuvent être vides pour du bavardage).
- * `opts.sessionId` active la mémoire (historique par salon/utilisateur). Les marqueurs de
- * citation `[n]` sont retirés : un client qui veut les sources appelle {@link generateLlmGrounded}.
- */
 export async function generateLlmAnswer(
-  db: Database,
   query: string,
   hits: RagHit[],
   personaId = "shenron",
   opts: LlmOptions = {},
 ): Promise<string> {
-  const result = await generateLlmGrounded(db, query, hits, personaId, opts);
+  const result = await generateLlmGrounded(query, hits, personaId, opts);
   return stripCitationMarkers(result.answer);
 }
 
-/** Réponse ancrée complète : texte cité `[n]`, sources citées (toutes issues de `hits`), refus. */
 export async function generateLlmGrounded(
-  db: Database,
   query: string,
   hits: RagHit[],
   personaId = "shenron",
@@ -265,8 +197,7 @@ export async function generateLlmGrounded(
       (hit, index) => ({
         id: String(index),
         text: hit.content || hit.snippet,
-        source_kind: jevSourceKind(hit.kind),
-        // Legacy rag_chunks have no visibility proof: keep their passages local.
+        source_kind: jevSourceKind(hit.kind ?? "wiki"),
         public: false,
         url: hit.url,
         retrieval_score: hit.score,
@@ -275,10 +206,8 @@ export async function generateLlmGrounded(
       opts.abortSignal ?? new AbortController().signal,
     );
     hits = judged.hits;
-    console.error(JSON.stringify({ event: "shenron.chat.jev", ...judged.tool }));
   }
-  // Gemma réside dans le processus Bun et utilise le SOUL dbfr. Le transport HTTP
-  // reste sélectionnable explicitement pour les installations distantes.
+
   let model: Parameters<typeof generateGroundedAnswer>[0]["model"] | null = null;
   try {
     const backend = process.env.SHENRON_INFERENCE ?? "native";
@@ -288,8 +217,6 @@ export async function generateLlmGrounded(
         ...(process.env.SHENRON_NATIVE_LORA ? { lora: process.env.SHENRON_NATIVE_LORA } : {}),
       });
     } else if (backend === "http") {
-      // Serveur de chat direct (Gemma 4 E2B préchargé du vps) quand SHENRON_AI_CHAT_BASE_URL
-      // est déclaré, sinon shenron-ai-http.
       const direct = resolveDirectChat(process.env);
       if (!direct.ok)
         throw new Error(direct.issues.map((i) => `${i.name} ${i.problem}`).join("; "));
@@ -307,10 +234,11 @@ export async function generateLlmGrounded(
     }
   } catch (err) {
     console.error(
-      "[LLM] Échec génération Shenron:",
+      "[LLM] Generation setup failed:",
       err instanceof Error ? err.message : String(err),
     );
   }
+
   const groundedHits: GroundedHit[] = hits.map((h) => ({
     id: String(h.rowid),
     title: h.title,
@@ -320,11 +248,11 @@ export async function generateLlmGrounded(
     ...(h.sourceId ? { sourceId: h.sourceId } : {}),
     kind: h.kind,
   }));
+
   if (!model) {
-    // Shenron non configuré : même repli persona (et même mémoire) qu'une génération en échec.
     const fallback = PERSONAS[pid].fallback;
     if (opts.sessionId) {
-      await createRedisHistoryPort()
+      await memoryHistoryPort
         .append(opts.sessionId, { q: query, a: fallback })
         .catch(() => undefined);
     }
@@ -339,17 +267,16 @@ export async function generateLlmGrounded(
       uncovered: [],
     };
   }
-  const result = await generateGroundedAnswer({
+
+  return generateGroundedAnswer({
     model,
     maxOutputTokens: opts.maxTokens ?? PUBLIC_RAG_CHAT_MAX_OUTPUT_TOKENS,
     persona: pid,
     strict: true,
     question: query,
     hits: groundedHits,
-    chunks: createSqliteChunkPort(db),
-    history: createRedisHistoryPort(),
-    // Native Agent Home is reloaded on every turn. Do not serve a cached answer
-    // from an earlier SOUL or adapter; the HTTP owner's existing cache is unchanged.
+    chunks: emptyChunkPort,
+    history: memoryHistoryPort,
     ...(process.env.SHENRON_INFERENCE === "http"
       ? { cache: semanticCachePort(opts.cache ?? lazySemanticCache, pid) }
       : {}),
@@ -369,10 +296,8 @@ export async function generateLlmGrounded(
       : AbortSignal.timeout(opts.timeoutMs ?? chatTimeoutMs(shenronModel())),
     onError: (stage, err) => {
       const message = err instanceof Error ? err.message : String(err);
-      if (stage === "generate") console.error("[LLM] Échec génération Shenron:", message);
-      else if (stage === "cache") console.error("[LLM] Erreur du cache sémantique:", message);
-      // chunks / history : best-effort, comme avant.
+      if (stage === "generate") console.error("[LLM] Generation failed:", message);
+      else if (stage === "cache") console.error("[LLM] Semantic cache error:", message);
     },
   });
-  return result;
 }

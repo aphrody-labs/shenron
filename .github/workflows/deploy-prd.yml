@@ -1,4 +1,4 @@
-name: Auto-Deploy to Production (prd)
+name: Auto-Deploy to Production (prd, native systemd)
 
 on:
   push:
@@ -6,14 +6,17 @@ on:
     paths:
       - "apps/**"
       - "packages/**"
-      - "deploy/**"
+      - "deploy/systemd/**"
+      - "deploy/environment.json"
       - "scripts/deploy/**"
+      - "scripts/build/**"
+      - "scripts/ops/cutover-systemd-prd.ts"
       - "package.json"
   workflow_dispatch:
 
 concurrency:
   group: deploy-prd
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -23,21 +26,106 @@ jobs:
     runs-on: [self-hosted, Linux, X64, shenron-factory]
     timeout-minutes: 25
     env:
-      SHENRON_DEPLOY_TARGET: ssh:prd
+      SHENRON_DEPLOY_HOST: prd
+      SHENRON_RELEASE_ROOT: /opt/shenron
       SHENRON_WIKI_DIR: /home/ubuntu/src/wiki
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun
+
+      - name: Verify toolchain pin and systemd unit drift
+        run: |
+          bun scripts/deploy/environment.ts --check
+          bun scripts/deploy/environment.ts --verify-host
+          bun scripts/deploy/lanes.ts --check
+
       - name: Build wiki native artifacts (Rust release)
         run: |
           cd "$SHENRON_WIKI_DIR"
           cargo build --release --target x86_64-unknown-linux-gnu -p shenron-mcp -p shenron-ffi -p koharu-library
-      - name: Build and verify container image
+
+      - name: Build native Bun 1.4.5 server and bot binaries
         run: |
-          SHENRON_COMPILE_BUN="$(command -v bun)" bash scripts/deploy/build-image.sh HEAD
-      - name: Ship and activate on prd (health-gated with auto-rollback)
+          bun install --frozen-lockfile
+          bun scripts/deploy/native-artifacts.ts stage
+          bun scripts/build/server.ts --target linux-x64 --flavor production
+          bun scripts/build/bot.ts --target linux-x64
+
+      - name: Package native release archive
         run: |
-          SHENRON_ALLOW_ROLLBACK=1 bash scripts/deploy/ship-image.sh HEAD
+          set -euo pipefail
+          sha="${GITHUB_SHA}"
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          mkdir -p "$stage/deploy/systemd" "$stage/native"
+          cp -a dist/server/linux-x64/. "$stage/"
+          cp -a dist/bot/linux-x64/shenron-bot "$stage/shenron-bot"
+          if [ -f dist/mcp/linux-x64/shenron-mcp ]; then
+            cp -a dist/mcp/linux-x64/shenron-mcp "$stage/shenron-mcp"
+          fi
+          cp -a deploy/systemd/. "$stage/deploy/systemd/"
+          printf '%s\n' "$sha" > "$stage/.revision"
+          tar -C "$stage" -czf "/tmp/shenron-release-${sha}.tar.gz" .
+          sha256sum "/tmp/shenron-release-${sha}.tar.gz" > "/tmp/shenron-release-${sha}.tar.gz.sha256"
+
+      - name: Ship and activate native systemd release on prd (health-gated with rollback)
+        run: |
+          set -euo pipefail
+          sha="${GITHUB_SHA}"
+          archive="/tmp/shenron-release-${sha}.tar.gz"
+          trap 'rm -f "$archive" "${archive}.sha256"' EXIT
+          timeout 120 scp -o BatchMode=yes "$archive" "${archive}.sha256" "${SHENRON_DEPLOY_HOST}:/tmp/"
+          timeout 180 ssh -o BatchMode=yes "$SHENRON_DEPLOY_HOST" bash -s -- "$sha" "$SHENRON_RELEASE_ROOT" <<'EOF'
+          set -euo pipefail
+          sha="$1"
+          root="$2"
+          archive="/tmp/shenron-release-${sha}.tar.gz"
+          trap 'rm -f "$archive" "${archive}.sha256"' EXIT
+
+          mkdir -p /run/lock
+          exec 9>/run/lock/shenron-deploy.lock
+          flock -w 120 9
+
+          (cd /tmp && sha256sum -c "$(basename "$archive").sha256")
+          release_dir="${root}/releases/${sha}"
+          mkdir -p "$release_dir"
+          tar -xzf "$archive" -C "$release_dir"
+
+          if [ -L "${root}/current" ]; then
+            ln -sfn "$(readlink -f "${root}/current")" "${root}/previous"
+          fi
+          ln -sfn "$release_dir" "${root}/current"
+
+          for unit in shenron-server.service shenron-bot.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do
+            if [ -f "${root}/current/deploy/systemd/${unit}" ]; then
+              sudo install -m 0644 "${root}/current/deploy/systemd/${unit}" "/etc/systemd/system/${unit}"
+            fi
+          done
+          sudo systemctl daemon-reload
+          sudo systemctl enable --now shenron-postgres-backup.timer
+          sudo systemctl restart shenron-server.service
+          sudo systemctl restart shenron-bot.service
+
+          healthy=0
+          for _ in $(seq 1 20); do
+            if curl -fsS --max-time 5 http://127.0.0.1:3000/api/local/health >/dev/null 2>&1; then
+              healthy=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$healthy" -ne 1 ]; then
+            echo "Health check failed on 127.0.0.1:3000/api/local/health; rolling back" >&2
+            if [ -L "${root}/previous" ]; then
+              ln -sfn "$(readlink -f "${root}/previous")" "${root}/current"
+              sudo systemctl restart shenron-server.service
+              sudo systemctl restart shenron-bot.service
+            fi
+            exit 1
+          fi
+          EOF
+
       - name: Post-deploy HTTP smoke verification
         run: |
           curl -fsS --max-time 15 https://dragonballfr.com/tv >/dev/null

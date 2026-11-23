@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, Once, Client } from "discordx";
-import { CronRegistry } from "~/api/cron-registry";
+import { CronRegistry } from "~/lib/cron-registry";
 import { logger } from "~/lib/logger";
 import { SHENRON_DISCORD } from "@aphrody/shenron-config/discord-ai";
 import { initApplicationCommandsSafe } from "@aphrody/shenron-discord-kit";

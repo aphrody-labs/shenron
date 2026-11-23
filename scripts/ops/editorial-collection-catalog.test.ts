@@ -4,7 +4,7 @@ import {
   readEditorialCollections,
   projectEditorialCoverage,
   validateJapaneseTranscriptEvidence,
-} from "../../apps/site/src/lib/editorial-collections";
+} from "../lib/editorial-collections";
 import { inventoryEditorialCollections } from "./editorial-collection-catalog";
 import { resolve } from "node:path";
 

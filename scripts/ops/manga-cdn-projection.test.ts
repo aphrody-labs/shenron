@@ -6,7 +6,7 @@ import {
   mangaDigest,
   type MangaPublicSnapshot,
 } from "./manga-cdn-projection";
-import { validateMangaCdnIndex } from "../../apps/site/src/lib/manga-cdn-contract";
+import { validateMangaCdnIndex } from "../lib/manga-cdn-contract";
 
 export const indexUrl = "https://cdn.dragonballfr.com/publications/manga-catalogue/index.json";
 const imageSha = mangaDigest("qualified image fixture");

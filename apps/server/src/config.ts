@@ -31,11 +31,10 @@ export interface ServerPaths {
 
 /** Public, secret-free defaults shared by the desktop and public profiles. */
 export const PUBLIC_DEFAULTS: Readonly<Record<string, string>> = {
-  NEXT_PUBLIC_SITE_URL: "https://dragonballfr.com",
+  SHENRON_PUBLIC_SITE_URL: "https://dragonballfr.com",
   SHENRON_SITE_URL: "https://dragonballfr.com",
-  SHENRON_API_URL: "https://bot.dragonballfr.com",
-  NEXT_PUBLIC_SHENRON_API_URL: "https://bot.dragonballfr.com",
-  NEXT_TELEMETRY_DISABLED: "1",
+  SHENRON_PUBLIC_API_URL: "https://dragonballfr.com",
+  SHENRON_API_URL: "https://dragonballfr.com",
 };
 
 /** Secrets the production profile expects; reported by name only. */
@@ -45,8 +44,8 @@ export const SECRET_NAMES = [
   "DISCORD_CLIENT_ID",
   "DISCORD_CLIENT_SECRET",
   "SHENRON_ADMIN_TOKEN",
+  "SHENRON_BOT_API_TOKEN",
   "SHENRON_USER_SECRET",
-  "REDIS_URL",
   "DISCORD_TOKEN",
   "DISCORD_TOKEN_SHENRON",
 ] as const;

@@ -1,22 +1,10 @@
 /**
- * semantic-cache.ts — Cache sémantique intelligent basé sur Redis.
- *
- * Utilise les embeddings d'Shenron (ou du sidecar avant bascule) pour comparer les nouvelles questions
- * aux questions déjà répondues. Si une similarité sémantique élevée (cosinus >= 0.92)
- * est trouvée, retourne la réponse du cache en moins de 5ms, économisant des appels API.
- *
- * Clients construits paresseusement (B3) : aucune URL n'est lue à l'import.
- * Redis résilient (B8). Chemin Shenron via la façade de calcul (B18 : lots de
- * 16, 384 dimensions vérifiées, espaces réduits). Espace de noms `v3` (B7) :
- * la portée inclut désormais `PROMPT_VERSION`.
+ * semantic-cache.ts — Bounded in-process semantic cache (zero Redis, zero DB).
  */
 import { createHash } from "node:crypto";
 import { ShenronComputeClient } from "@aphrody/shenron-pipeline/shenron";
-import { createResilientRedis, type ResilientRedis } from "@aphrody/shenron-db/redis";
 import { embedQueryVector } from "./rag";
-import { resolveRedisUrl } from "@aphrody/shenron-config/services";
 
-/** Commandes Redis utilisées par le cache (même forme que le client `redis` de Bun). */
 export interface SemanticCacheStore {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, mode: "EX", seconds: number): Promise<unknown>;
@@ -28,44 +16,75 @@ export interface SemanticCacheStore {
   hincrby(key: string, field: string, increment: number): Promise<unknown>;
 }
 
-/** Adapte un client Redis résilient (`send`) à {@link SemanticCacheStore}. */
-export function resilientSemanticCacheStore(r: Pick<ResilientRedis, "send">): SemanticCacheStore {
-  const s = (command: string, ...args: (string | number)[]) => r.send(command, args.map(String));
+/** In-memory TTL + bounded sorted-set implementation of {@link SemanticCacheStore}. */
+export function createMemorySemanticCacheStore(): SemanticCacheStore {
+  const strings = new Map<string, { value: string; expiresAt: number }>();
+  const zsets = new Map<string, Map<string, number>>();
+  const hashes = new Map<string, Map<string, number>>();
+
+  const readString = (key: string): string | null => {
+    const entry = strings.get(key);
+    if (!entry) return null;
+    if (entry.expiresAt <= Date.now()) {
+      strings.delete(key);
+      return null;
+    }
+    return entry.value;
+  };
+
   return {
-    get: async (key) => {
-      const v = await s("GET", key);
-      return v === null || v === undefined ? null : String(v);
+    get: async (key) => readString(key),
+    set: async (key, value, _mode, seconds) => {
+      strings.set(key, { value, expiresAt: Date.now() + seconds * 1000 });
     },
-    set: (key, value, mode, seconds) => s("SET", key, value, mode, seconds),
-    zadd: (key, score, member) => s("ZADD", key, score, member),
+    zadd: async (key, score, member) => {
+      let set = zsets.get(key);
+      if (!set) {
+        set = new Map();
+        zsets.set(key, set);
+      }
+      set.set(member, score);
+    },
     zrange: async (key, start, stop) => {
-      const v = await s("ZRANGE", key, start, stop);
-      return Array.isArray(v) ? v.map(String) : [];
+      const set = zsets.get(key);
+      if (!set) return [];
+      const ordered = [...set.entries()].sort((a, b) => a[1] - b[1]).map(([m]) => m);
+      const len = ordered.length;
+      const s = start < 0 ? Math.max(0, len + start) : start;
+      const e = stop < 0 ? len + stop : stop;
+      if (s > e || s >= len) return [];
+      return ordered.slice(s, e + 1);
     },
-    zcard: async (key) => Number(await s("ZCARD", key)),
-    zrem: (key, member) => s("ZREM", key, member),
-    del: (key) => s("DEL", key),
-    hincrby: (key, field, increment) => s("HINCRBY", key, field, increment),
+    zcard: async (key) => zsets.get(key)?.size ?? 0,
+    zrem: async (key, member) => {
+      zsets.get(key)?.delete(member);
+    },
+    del: async (key) => {
+      strings.delete(key);
+    },
+    hincrby: async (key, field, increment) => {
+      let hash = hashes.get(key);
+      if (!hash) {
+        hash = new Map();
+        hashes.set(key, hash);
+      }
+      const next = (hash.get(field) ?? 0) + increment;
+      hash.set(field, next);
+      return next;
+    },
   };
 }
 
 let defaultStore: SemanticCacheStore | undefined;
-function redisStore(): SemanticCacheStore {
-  defaultStore ??= resilientSemanticCacheStore(
-    createResilientRedis({
-      // Même résolution que le client `redis` par défaut de Bun.
-      url: resolveRedisUrl(process.env),
-      name: "semantic-cache",
-    }),
-  );
+function memoryStore(): SemanticCacheStore {
+  defaultStore ??= createMemorySemanticCacheStore();
   return defaultStore;
 }
 
 const EMBED_TIMEOUT_MS = Number(process.env.EMBED_TIMEOUT_MS ?? 3000);
-// Seuil élevé : à 0.90 des entités différentes se télescopaient (Krillin -> réponse Goku).
 const CACHE_SIMILARITY_THRESHOLD = Number(process.env.SEMANTIC_CACHE_THRESHOLD ?? 0.97);
-const MAX_CACHE_SIZE = 500; // LRU de 500 entrées par persona
-const CACHE_TTL_SECONDS = 30 * 24 * 60; // 12 heures (Redis SET EX accepte les secondes)
+const MAX_CACHE_SIZE = 500;
+const CACHE_TTL_SECONDS = 12 * 60 * 60;
 
 function md5(text: string): string {
   return createHash("md5").update(text.toLowerCase().trim()).digest("hex");
@@ -91,186 +110,122 @@ function cachePrefix(persona: string): string {
     process.env.RAG_BACKEND === "shenron"
       ? `dbz:scache:shenron:${persona}`
       : `dbz:scache:${persona}`;
-  // B7: the scope now binds PROMPT_VERSION; v3 kept v2 answers (older prompts) out.
-  // v4 drops the answers cached before the Gemini Web restart-draft fix
-  // (shenron-gemini-web `strip_restarted_drafts`): some began with a cut, duplicated
-  // opening ("…bien fascinOh oh ! …"). Older keys expire with their TTL.
   return `${backendPrefix}:v4`;
 }
 
-/** Embed la question via le backend RAG sélectionné. */
-async function getQueryEmbedding(query: string): Promise<Float32Array | null> {
-  try {
-    if (process.env.RAG_BACKEND === "shenron") {
-      const vectors = await new ShenronComputeClient().embed([query]);
-      return Float32Array.from(vectors[0]!);
+async function embedText(text: string): Promise<number[] | null> {
+  if (process.env.RAG_BACKEND === "shenron") {
+    try {
+      const client = new ShenronComputeClient();
+      const [vec] = await client.embed([text]);
+      return vec ?? null;
+    } catch {
+      return null;
     }
-    const v = await embedQueryVector(query, EMBED_TIMEOUT_MS);
-    return v ? Float32Array.from(v) : null;
-  } catch (err) {
-    console.error("[SEMANTIC CACHE] Échec de l'embedding de la question :", err);
-    return null;
   }
+  return embedQueryVector(text, EMBED_TIMEOUT_MS);
 }
 
 export interface SemanticCacheHit {
   answer: string;
-  originalQuery: string;
   similarity: number;
+  cachedQuery: string;
 }
 
 export interface SemanticCacheDependencies {
   store?: SemanticCacheStore;
-  embed?: (query: string) => Promise<Float32Array | null>;
+  embed?: (text: string) => Promise<number[] | null>;
 }
 
-/**
- * Tente de récupérer une réponse sémantiquement similaire du cache.
- */
+interface CacheEntry {
+  query: string;
+  answer: string;
+  vector: number[];
+  scope: string;
+  createdAt: number;
+}
+
 export async function getSemanticCache(
   query: string,
   persona: string,
-  contextScope: string,
-  dependencies: SemanticCacheDependencies = {},
+  scope = "",
+  deps: SemanticCacheDependencies = {},
 ): Promise<SemanticCacheHit | null> {
-  const t0 = performance.now();
-  const store = dependencies.store ?? redisStore();
-
-  // 1. Embed la requête
-  const qv = await (dependencies.embed ?? getQueryEmbedding)(query);
-  if (!qv) return null;
-
+  const store = deps.store ?? memoryStore();
+  const embed = deps.embed ?? embedText;
   const prefix = cachePrefix(persona);
-  const lruKey = `${prefix}:lru`;
+  const exactKey = `${prefix}:entry:${md5(`${scope}\0${query}`)}`;
 
-  try {
-    // One bounded LRU per persona; only entries with the same prompt evidence qualify.
-    const hashes = (await store.zrange(lruKey, -MAX_CACHE_SIZE, -1))?.filter((hash) =>
-      hash.startsWith(`${contextScope}:`),
-    );
-    if (!hashes || hashes.length === 0) {
-      await store.hincrby("dbz:scache:stats", "misses", 1);
-      return null;
-    }
-
-    // 3. Récupérer les vecteurs et les requêtes correspondants en parallèle
-    const promises: Promise<string | null>[] = [];
-    for (const hash of hashes) {
-      promises.push(store.get(`${prefix}:${hash}:vector`));
-      promises.push(store.get(`${prefix}:${hash}:query`));
-    }
-    const results = await Promise.all(promises);
-
-    let bestSimilarity = -1;
-    let bestHash: string | null = null;
-    let bestQuery = "";
-
-    // 4. Calculer la similarité cosinus locale
-    for (let i = 0; i < hashes.length; i++) {
-      const vectorStr = results[i * 2];
-      const cachedQuery = results[i * 2 + 1];
-
-      if (!vectorStr || !cachedQuery) continue;
-
-      try {
-        const cachedVector = JSON.parse(vectorStr) as number[];
-        const sim = cosineSimilarity(qv, cachedVector);
-        if (sim > bestSimilarity) {
-          bestSimilarity = sim;
-          bestHash = hashes[i]!;
-          bestQuery = cachedQuery;
-        }
-      } catch {
-        // Ignorer les vecteurs corrompus
+  const exactRaw = await store.get(exactKey);
+  if (exactRaw) {
+    try {
+      const parsed = JSON.parse(exactRaw) as CacheEntry;
+      if (parsed.scope === scope) {
+        return { answer: parsed.answer, similarity: 1, cachedQuery: parsed.query };
       }
+    } catch {
+      // ignore corrupted entry
     }
-
-    // 5. Vérifier le seuil
-    if (bestHash && bestSimilarity >= CACHE_SIMILARITY_THRESHOLD) {
-      const answer = await store.get(`${prefix}:${bestHash}:answer`);
-      if (answer) {
-        // Mettre à jour LRU et stats
-        await Promise.all([
-          store.zadd(lruKey, Date.now(), bestHash),
-          store.hincrby("dbz:scache:stats", "hits", 1),
-        ]);
-
-        const latency = performance.now() - t0;
-        console.log(
-          `[SEMANTIC CACHE HIT] Persona=${persona}, Sim=${bestSimilarity.toFixed(4)}, Latency=${latency.toFixed(2)}ms`,
-        );
-
-        return {
-          answer,
-          originalQuery: bestQuery,
-          similarity: bestSimilarity,
-        };
-      }
-    }
-
-    // Cache miss
-    await store.hincrby("dbz:scache:stats", "misses", 1);
-    return null;
-  } catch (err) {
-    console.error("[SEMANTIC CACHE] Erreur lors de la lecture du cache :", err);
-    return null;
   }
+
+  const vector = await embed(query);
+  if (!vector || vector.length === 0) return null;
+
+  const indexKey = `${prefix}:index`;
+  const keys = await store.zrange(indexKey, 0, -1);
+  let best: SemanticCacheHit | null = null;
+  for (const key of keys) {
+    const raw = await store.get(key);
+    if (!raw) {
+      await store.zrem(indexKey, key);
+      continue;
+    }
+    try {
+      const entry = JSON.parse(raw) as CacheEntry;
+      if (entry.scope !== scope) continue;
+      const sim = cosineSimilarity(vector, entry.vector);
+      if (sim >= CACHE_SIMILARITY_THRESHOLD && (!best || sim > best.similarity)) {
+        best = { answer: entry.answer, similarity: sim, cachedQuery: entry.query };
+      }
+    } catch {
+      // ignore corrupted entry
+    }
+  }
+  return best;
 }
 
-/**
- * Enregistre une réponse dans le cache sémantique.
- */
 export async function setSemanticCache(
   query: string,
   answer: string,
   persona: string,
-  contextScope: string,
-  dependencies: SemanticCacheDependencies = {},
+  scope = "",
+  deps: SemanticCacheDependencies = {},
 ): Promise<void> {
-  if (!answer || answer.trim().length === 0) return;
-  const store = dependencies.store ?? redisStore();
+  const store = deps.store ?? memoryStore();
+  const embed = deps.embed ?? embedText;
+  const vector = await embed(query);
+  if (!vector || vector.length === 0) return;
 
-  try {
-    // 1. Embed la requête
-    const qv = await (dependencies.embed ?? getQueryEmbedding)(query);
-    if (!qv) return;
+  const prefix = cachePrefix(persona);
+  const entryKey = `${prefix}:entry:${md5(`${scope}\0${query}`)}`;
+  const indexKey = `${prefix}:index`;
+  const entry: CacheEntry = {
+    query,
+    answer,
+    vector,
+    scope,
+    createdAt: Date.now(),
+  };
 
-    const hash = `${contextScope}:${md5(query)}`;
-    const prefix = cachePrefix(persona);
-    const lruKey = `${prefix}:lru`;
-    const now = Date.now();
+  await store.set(entryKey, JSON.stringify(entry), "EX", CACHE_TTL_SECONDS);
+  await store.zadd(indexKey, entry.createdAt, entryKey);
 
-    // 2. Écrire dans Redis en parallèle avec TTL
-    await Promise.all([
-      store.set(`${prefix}:${hash}:query`, query, "EX", CACHE_TTL_SECONDS),
-      store.set(`${prefix}:${hash}:answer`, answer, "EX", CACHE_TTL_SECONDS),
-      store.set(
-        `${prefix}:${hash}:vector`,
-        JSON.stringify(Array.from(qv)),
-        "EX",
-        CACHE_TTL_SECONDS,
-      ),
-      store.zadd(lruKey, now, hash),
-    ]);
-
-    // 3. Purger les anciens éléments s'il y en a trop
-    const totalCached = await store.zcard(lruKey);
-    if (totalCached > MAX_CACHE_SIZE) {
-      // Récupérer les plus anciens à supprimer
-      const toRemove = await store.zrange(lruKey, 0, totalCached - MAX_CACHE_SIZE - 1);
-      if (toRemove && toRemove.length > 0) {
-        const cleanupPromises: Promise<any>[] = [];
-        for (const h of toRemove) {
-          cleanupPromises.push(store.del(`${prefix}:${h}:query`));
-          cleanupPromises.push(store.del(`${prefix}:${h}:answer`));
-          cleanupPromises.push(store.del(`${prefix}:${h}:vector`));
-          cleanupPromises.push(store.zrem(lruKey, h));
-        }
-        await Promise.all(cleanupPromises);
-        console.log(`[SEMANTIC CACHE PURGE] Supprimé ${toRemove.length} éléments obsolètes.`);
-      }
+  const size = await store.zcard(indexKey);
+  if (size > MAX_CACHE_SIZE) {
+    const victims = await store.zrange(indexKey, 0, size - MAX_CACHE_SIZE - 1);
+    for (const v of victims) {
+      await store.zrem(indexKey, v);
+      await store.del(v);
     }
-  } catch (err) {
-    console.error("[SEMANTIC CACHE] Erreur lors de l'écriture dans le cache :", err);
   }
 }

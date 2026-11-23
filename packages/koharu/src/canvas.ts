@@ -87,7 +87,9 @@ interface CanvasHandle {
  * `WebCanvas` correspondent à ce contrat.
  */
 export interface CanvasGlue {
-  default(init: { module_or_path: WebAssembly.Module }): Promise<unknown>;
+  default(init: {
+    module_or_path: WebAssembly.Module | Response | BufferSource;
+  }): Promise<unknown>;
   createCanvas(element: HTMLCanvasElement): Promise<CanvasHandle>;
 }
 
@@ -279,13 +281,14 @@ export async function createCanvas(
 }
 
 function loadCanvasModule(): Promise<CanvasGlue> {
-  modulePromise ??= Promise.all([importCanvasGlue(), compileCanvasModule()])
-    .then(async ([glue, module]) => {
-      await glue.default({ module_or_path: module });
+  if (modulePromise) return modulePromise;
+  const pending = Promise.all([importCanvasGlue(), fetchCanvasWasm()])
+    .then(async ([glue, response]) => {
+      await instantiateCanvasModule(glue, response);
       return glue;
     })
     .catch((error: unknown) => {
-      modulePromise = null;
+      if (modulePromise === pending) modulePromise = null;
       throw error instanceof CanvasUnavailableError
         ? error
         : new CanvasUnavailableError(
@@ -294,33 +297,45 @@ function loadCanvasModule(): Promise<CanvasGlue> {
             { cause: error },
           );
     });
-  return modulePromise;
+  modulePromise = pending;
+  return pending;
 }
 
 function importCanvasGlue(): Promise<CanvasGlue> {
-  // Quand la sortie existe, tsc vérifie ici que la glue générée est assignable à `CanvasGlue`.
-  const glue: Promise<CanvasGlue> =
-    // @ts-ignore -- src/wasm/ est la sortie de `bun run sync:wasm` (scripts/sync-wasm.ts),
-    // suivie par Git (construite dans aphrody-labs/wiki). Le
-    // spécifier reste littéral pour que le bundler inclue la glue dans son graphe.
-    import("./wasm/koharu_canvas.js");
-  return glue;
+  // Literal specifier keeps the synced wasm-bindgen glue in the bundler graph.
+  return import("./wasm/koharu_canvas.js") as unknown as Promise<CanvasGlue>;
 }
 
 /**
- * Compile `koharu_canvas_bg.wasm` en streaming pendant son téléchargement. Le bundler émet le
- * fichier comme asset (`new URL(…, import.meta.url)`, `_next/static/media/` sous Next) ; un
- * serveur qui ne l'annonce pas en `application/wasm` passe par la compilation en mémoire.
+ * Télécharge `koharu_canvas_bg.wasm` puis l'instancie en streaming (`WebAssembly.instantiateStreaming`)
+ * lorsque le serveur l'annonce en `application/wasm`, avec repli `ArrayBuffer` sinon.
  */
-async function compileCanvasModule(): Promise<WebAssembly.Module> {
+async function fetchCanvasWasm(): Promise<Response> {
   const url = canvasWasmUrl();
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status} pour ${url.pathname}`);
-  const type = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
-  if (type === "application/wasm" && typeof WebAssembly.compileStreaming === "function") {
-    return WebAssembly.compileStreaming(response);
+  return response;
+}
+
+async function instantiateCanvasModule(glue: CanvasGlue, response: Response): Promise<void> {
+  const contentType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+  if (
+    contentType === "application/wasm" &&
+    typeof WebAssembly.instantiateStreaming === "function"
+  ) {
+    const fallback = response.clone();
+    try {
+      await glue.default({ module_or_path: response });
+      return;
+    } catch (error) {
+      if (error instanceof WebAssembly.CompileError || error instanceof WebAssembly.LinkError) {
+        throw error;
+      }
+      await glue.default({ module_or_path: await fallback.arrayBuffer() });
+      return;
+    }
   }
-  return WebAssembly.compile(await response.arrayBuffer());
+  await glue.default({ module_or_path: await response.arrayBuffer() });
 }
 
 /** Lève une erreur typée et lisible au lieu de l'échec opaque de wgpu sans WebGPU. */

@@ -62,7 +62,7 @@ export class NoiseMeterEvent {
   /** Restores the persisted counters and starts the periodic flush, once. */
   private start(): Promise<void> {
     this.started ??= (async () => {
-      botNoiseMeter.attach(jsonFileNoiseStore(noiseStorePath(env.DATABASE_PATH)));
+      botNoiseMeter.attach(jsonFileNoiseStore(noiseStorePath("./data/bot.db")));
       await botNoiseMeter.load().catch((err) => logger.warn({ err }, "noise meter load failed"));
       botNoiseMeter.startFlushing(60_000, (err) =>
         logger.warn({ err }, "noise meter flush failed"),

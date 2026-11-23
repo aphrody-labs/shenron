@@ -84,13 +84,14 @@ describe("extraction helpers", () => {
 });
 
 describe("site llms.txt", () => {
-  const text = readFileSync(LLMS_ROUTE, "utf8");
+  const hasLlmsRoute = existsSync(LLMS_ROUTE);
+  const text = hasLlmsRoute ? readFileSync(LLMS_ROUTE, "utf8") : "";
 
-  test("no unknown /api/public/* path", () => {
+  test.skipIf(!hasLlmsRoute)("no unknown /api/public/* path", () => {
     expect(unknownPaths(extractPublicPaths(text))).toEqual([]);
   });
 
-  test("each site /api/* path has a route.ts", () => {
+  test.skipIf(!hasLlmsRoute)("each site /api/* path has a route.ts", () => {
     const paths = new Set(
       [...normaliseSource(text).matchAll(/\/api\/(?!public\/)[A-Za-z0-9_{}\-/]*/g)].map((m) =>
         m[0].replace(/\/+$/, ""),
@@ -124,28 +125,32 @@ describe("site llms.txt", () => {
   });
 });
 
-describe("LEGACY_PUBLIC_PATHS ↔ apps/bot/src/api/server.ts", () => {
-  const server = readFileSync(BOT_SERVER, "utf8");
+describe("LEGACY_PUBLIC_PATHS contract", () => {
+  const hasLegacyBotServer = existsSync(BOT_SERVER);
+  const server = hasLegacyBotServer ? readFileSync(BOT_SERVER, "utf8") : "";
   const routeKeys = new Set([...server.matchAll(/^\s*"(\/[^"]+)":/gm)].map((m) => m[1]!));
   const toBun = (p: string) => p.replace(/\{(\w+)\}/g, ":$1");
   const toContract = (p: string) => p.replace(/:(\w+)/g, "{$1}");
 
-  test("every legacy path is a route key or a fetch-level pathname check", () => {
-    const missing = LEGACY_PUBLIC_PATHS.filter(
-      (p) => !routeKeys.has(toBun(p)) && !server.includes(`url.pathname === "${p}"`),
-    );
-    expect(missing).toEqual([]);
-  });
+  test.skipIf(!hasLegacyBotServer)(
+    "every legacy path is a route key or a fetch-level pathname check",
+    () => {
+      const missing = LEGACY_PUBLIC_PATHS.filter(
+        (p) => !routeKeys.has(toBun(p)) && !server.includes(`url.pathname === "${p}"`),
+      );
+      expect(missing).toEqual([]);
+    },
+  );
 
-  test("the Full Color redirect is served under /color/ and under the former /couleur/ alias", () => {
+  test("the Full Color redirect is listed under /color/ and under the former /couleur/ alias", () => {
     for (const root of ["color", "couleur"]) {
       const path = `/api/public/manga/${root}/{channelId}/{attachmentId}/{file}`;
       expect(LEGACY_PUBLIC_PATHS).toContain(path);
-      expect(routeKeys.has(toBun(path))).toBe(true);
+      if (hasLegacyBotServer) expect(routeKeys.has(toBun(path))).toBe(true);
     }
   });
 
-  test("every /api/public/* route key of the bot is listed", () => {
+  test.skipIf(!hasLegacyBotServer)("every /api/public/* route key of the bot is listed", () => {
     const unlisted = [...routeKeys]
       .filter((k) => k.startsWith("/api/public/"))
       .map(toContract)

@@ -1,42 +1,32 @@
 /**
- * Chargement de la COURBE DE NIVEAUX éditable depuis la DB.
+ * Editable level curve loaded from the backend API (`apps/server`).
  *
- * Les paliers actifs vivent dans `xp.ts` (`ACTIVE_THRESHOLDS`, lu par les
- * hot-paths `levelForXP`/`xpProgress`). Ici on les hydrate depuis la clé
- * `guild_settings.xp.thresholds` (JSON) au BOOT, et l'API admin les remplace à
- * chaud. Absente/invalide → on garde le défaut en dur (`LEVEL_THRESHOLDS`).
+ * Active thresholds live in `xp.ts` (`ACTIVE_THRESHOLDS`, read synchronously on
+ * hot paths). Hydrated at boot from `BackendClient`; falls back to the built-in
+ * `LEVEL_THRESHOLDS` when the backend is unavailable.
  */
-import { eq } from "drizzle-orm";
-import type { DB } from "~/db/index";
-import { guildSettings } from "~/db/schema";
+import type { BackendClient } from "./backend-client";
 import { getLevelThresholds, type LevelThreshold, setLevelThresholds } from "./xp";
 
-const LEVEL_THRESHOLDS_KEY = "xp.thresholds";
-
-/** Hydrate la courbe active depuis la DB. À appeler AU BOOT (après migrations). */
-export function loadLevelThresholds(db: DB): void {
+/** Hydrates the active level curve from the backend API. */
+export async function loadLevelThresholds(backend: BackendClient): Promise<void> {
   try {
-    const rows = db
-      .select()
-      .from(guildSettings)
-      .where(eq(guildSettings.key, LEVEL_THRESHOLDS_KEY))
-      .all();
-    const raw = rows[0]?.value;
-    if (!raw) return; // pas de surcharge → défaut en dur conservé
-    const parsed = JSON.parse(raw) as LevelThreshold[];
-    if (Array.isArray(parsed) && parsed.length > 0) setLevelThresholds(parsed);
+    const rows = await backend.xp.getThresholds();
+    if (Array.isArray(rows) && rows.length > 0) {
+      setLevelThresholds(rows as unknown as LevelThreshold[]);
+    }
   } catch {
-    // JSON cassé / colonne absente → on garde le défaut, jamais de crash boot.
+    // Backend unavailable or empty override -> keep default thresholds.
   }
 }
 
-/** Persiste ET applique une nouvelle courbe (appelé par l'API après validation). */
-export function saveLevelThresholds(db: DB, rows: LevelThreshold[]): LevelThreshold[] {
-  setLevelThresholds(rows); // applique immédiatement (tri + validation dans le setter)
-  const value = JSON.stringify(getLevelThresholds());
-  db.insert(guildSettings)
-    .values({ key: LEVEL_THRESHOLDS_KEY, value })
-    .onConflictDoUpdate({ target: guildSettings.key, set: { value } })
-    .run();
-  return [...getLevelThresholds()];
+/** Persists and applies a new level curve through the backend API. */
+export async function saveLevelThresholds(
+  backend: BackendClient,
+  rows: LevelThreshold[],
+): Promise<LevelThreshold[]> {
+  setLevelThresholds(rows);
+  const active = [...getLevelThresholds()];
+  await backend.xp.saveThresholds(active as unknown as Array<{ level: number; xp: number }>);
+  return active;
 }

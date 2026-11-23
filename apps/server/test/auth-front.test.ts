@@ -1,20 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-// `/api/auth/*` is served by the Bun host before the Next relay, with the socket peer as the
-// client address; without a host auth port the path falls through to Next.
+// `/api/auth/*` is served by the Bun host before SSR, with the socket peer as the
+// client address; without a host auth port Bun answers 503 auth_unavailable.
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLocalApi } from "@aphrody/shenron-api/host";
 import { serveFront, type FrontHost } from "../src/front";
 
-const upstream = Bun.serve({
-  port: 0,
-  hostname: "127.0.0.1",
-  fetch: () => Response.json({ from: "next" }),
-});
 const dir = mkdtempSync(join(tmpdir(), "shenron-auth-front-"));
-mkdirSync(join(dir, ".next", "static"), { recursive: true });
 mkdirSync(join(dir, "public"), { recursive: true });
 
 const seen: { realIp: string | null; forwardedFor: string | null; path: string }[] = [];
@@ -44,10 +38,10 @@ const front = (host: FrontHost) =>
   serveFront({
     hostname: "127.0.0.1",
     port: 0,
-    layout: { dist: join(dir, ".next"), publicDir: join(dir, "public") } as never,
+    layout: { publicDir: join(dir, "public") },
     local: async () => null,
     host,
-    nextPort: upstream.port ?? 0,
+    ssr: async (_req, url) => Response.json({ from: "ssr", path: url.pathname }),
     ready: () => true,
   });
 const on = front(withAuth as unknown as FrontHost);
@@ -55,9 +49,9 @@ const off = front(without as unknown as FrontHost);
 afterAll(async () => {
   void on.stop(true);
   void off.stop(true);
-  void upstream.stop(true);
   await withAuth.close();
   await without.close();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test("the group reports itself in the host groups", () => {
@@ -79,14 +73,14 @@ test("/api/auth/* goes to Better Auth with the socket peer, forged headers dropp
   expect((await post.json()) as unknown).toEqual({ from: "better-auth" });
 });
 
-test("without an auth port Bun returns unavailable without a Next relay loop", async () => {
+test("without an auth port Bun returns unavailable directly", async () => {
   const response = await fetch(`http://127.0.0.1:${off.port}/api/auth/get-session`);
   expect(response.status).toBe(503);
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(await response.json()).toEqual({ error: "auth_unavailable" });
 });
 
-test("OAuth/MCP metadata aliases under /.well-known/ go to Better Auth, not the Next relay", async () => {
+test("OAuth/MCP metadata aliases under /.well-known/ go to Better Auth, others fall through to SSR", async () => {
   for (const path of [
     "/.well-known/oauth-protected-resource",
     "/.well-known/oauth-protected-resource/mcp",
@@ -97,5 +91,5 @@ test("OAuth/MCP metadata aliases under /.well-known/ go to Better Auth, not the 
     expect(seen.at(-1)?.path).toBe(path);
   }
   const other = await fetch(`http://127.0.0.1:${on.port}/.well-known/security.txt`);
-  expect(await other.json()).toEqual({ from: "next" });
+  expect(await other.json()).toEqual({ from: "ssr", path: "/.well-known/security.txt" });
 });

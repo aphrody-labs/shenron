@@ -17,7 +17,7 @@
  *   - l'URL est la route canonique du site (slug), jamais une URL qui redirige ;
  *   - une ligne sans texte exploitable ne produit aucun chunk.
  */
-import type postgres from "postgres";
+import type { SQL } from "bun";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { loadDatabaseUrl } from "@aphrody/shenron-db/env";
@@ -32,7 +32,7 @@ import {
   formatTransformationSlug,
 } from "@aphrody/shenron-config/wiki-slugs";
 
-type Sql = postgres.Sql;
+type Sql = SQL;
 type Row = Record<string, unknown>;
 
 /** Un chunk tel qu'il sera écrit dans `rag_chunks`. */

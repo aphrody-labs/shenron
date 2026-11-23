@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
 import {
+  MemoryCache,
   RedisUnavailableError,
+  createMemoryCache,
   createResilientRedis,
   type RedisLike,
   type ResilientRedisEvent,
@@ -64,7 +66,96 @@ function setup(failAfter = 2) {
   };
 }
 
+describe("MemoryCache (in-process LRU/TTL)", () => {
+  test("supports get/set/del/keys/ping/quit and TTL expiration", async () => {
+    let clock = 10_000;
+    const cache = createMemoryCache({ maxEntries: 10, now: () => clock });
+    expect(cache.connected).toBe(true);
+    expect(await cache.ping()).toBe("PONG");
+    expect(await cache.get("missing")).toBeNull();
+
+    expect(await cache.set("dbz:goku", "ssj", 5)).toBe("OK");
+    expect(await cache.set("dbz:vegeta", "blue")).toBe("OK");
+    expect(await cache.get("dbz:goku")).toBe("ssj");
+    expect(await cache.ttl("dbz:goku")).toBe(5);
+    expect(await cache.ttl("dbz:vegeta")).toBe(-1);
+    expect((await cache.keys("dbz:*")).toSorted()).toEqual(["dbz:goku", "dbz:vegeta"]);
+
+    clock += 5_000;
+    expect(await cache.get("dbz:goku")).toBeNull();
+    expect(await cache.ttl("dbz:goku")).toBe(-2);
+    expect(await cache.keys("dbz:*")).toEqual(["dbz:vegeta"]);
+
+    expect(await cache.del("dbz:vegeta", "dbz:missing")).toBe(1);
+    expect(cache.size).toBe(0);
+
+    expect(await cache.quit()).toBe("OK");
+    expect(cache.connected).toBe(false);
+    await expect(cache.ping()).rejects.toThrow(/fermé/);
+  });
+
+  test("evicts least recently used keys when maxEntries is exceeded", async () => {
+    const cache = new MemoryCache({ maxEntries: 2 });
+    await cache.set("a", "1");
+    await cache.set("b", "2");
+    // Touch "a" so "b" becomes least recently used.
+    expect(await cache.get("a")).toBe("1");
+    await cache.set("c", "3");
+    expect(await cache.get("b")).toBeNull();
+    expect(await cache.get("a")).toBe("1");
+    expect(await cache.get("c")).toBe("3");
+    expect(cache.size).toBe(2);
+  });
+
+  test("supports hash, set, list, zset, incr and publish commands via send()", async () => {
+    let clock = 1_000;
+    const cache = createMemoryCache({ now: () => clock });
+
+    expect(await cache.send("SET", ["k", "v", "EX", "2"])).toBe("OK");
+    expect(await cache.send("GET", ["k"])).toBe("v");
+    clock += 2_000;
+    expect(await cache.send("GET", ["k"])).toBeNull();
+
+    expect(await cache.send("INCR", ["hits"])).toBe(1);
+    expect(await cache.send("INCRBY", ["hits", "4"])).toBe(5);
+
+    expect(await cache.send("HSET", ["h", "f1", "a", "f2", "b"])).toBe(2);
+    expect(await cache.send("HGET", ["h", "f1"])).toBe("a");
+    expect(await cache.send("HINCRBY", ["h", "count", "3"])).toBe(3);
+    expect(await cache.send("HGETALL", ["h"])).toEqual({ f1: "a", f2: "b", count: "3" });
+
+    expect(await cache.send("SADD", ["s", "m1", "m2", "m1"])).toBe(2);
+    expect(await cache.send("SCARD", ["s"])).toBe(2);
+
+    expect(await cache.send("RPUSH", ["l", "x", "y", "z"])).toBe(3);
+    expect(await cache.send("LRANGE", ["l", "-2", "-1"])).toEqual(["y", "z"]);
+    expect(await cache.send("LTRIM", ["l", "-2", "-1"])).toBe("OK");
+    expect(await cache.send("LRANGE", ["l", "0", "-1"])).toEqual(["y", "z"]);
+
+    expect(await cache.send("ZADD", ["z", "20", "b", "10", "a"])).toBe(2);
+    expect(await cache.send("ZRANGE", ["z", "0", "-1"])).toEqual(["a", "b"]);
+    expect(await cache.send("ZCARD", ["z"])).toBe(2);
+    expect(await cache.send("ZREM", ["z", "a"])).toBe(1);
+    expect(await cache.send("ZCARD", ["z"])).toBe(1);
+
+    expect(await cache.send("PUBLISH", ["chan", "payload"])).toBe(0);
+  });
+});
+
 describe("createResilientRedis", () => {
+  test("defaults to in-process MemoryCache without REDIS_URL", async () => {
+    const cache = createResilientRedis({ name: "in-proc", maxEntries: 50 });
+    expect(await cache.ping()).toBe("PONG");
+    expect(cache.connected).toBe(true);
+    expect(await cache.set("hello", "world", 60)).toBe("OK");
+    expect(await cache.get("hello")).toBe("world");
+    expect(await cache.keys("hel*")).toEqual(["hello"]);
+    expect(await cache.del("hello")).toBe(1);
+    expect(await cache.get("hello")).toBeNull();
+    expect(await cache.quit()).toBe("OK");
+    expect(cache.connected).toBe(false);
+  });
+
   test("creates the client lazily and forwards commands", async () => {
     const { redis, clients, events } = setup();
     expect(clients).toHaveLength(0);

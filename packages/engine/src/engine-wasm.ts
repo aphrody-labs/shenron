@@ -155,7 +155,9 @@ export interface EngineGlue {
     a: Xv2FighterBytes,
     b: Xv2FighterBytes,
   ): Promise<Xv2DuelRenderer>;
-  default(options: { module_or_path: WebAssembly.Module }): Promise<unknown>;
+  default(options: {
+    module_or_path: WebAssembly.Module | Response | BufferSource;
+  }): Promise<unknown>;
   createToriyamaModel(
     canvas: HTMLCanvasElement,
     model: string,
@@ -200,17 +202,42 @@ export interface Xv2FighterBytes {
 
 let ready: Promise<EngineGlue> | null = null;
 
-async function compileModule(): Promise<WebAssembly.Module> {
+function engineWasmUrl(): URL {
   const asset = new URL("./wasm/shenron_engine_bg.wasm", import.meta.url);
-  const url =
-    typeof window === "undefined" ? asset : new URL(asset.pathname, window.location.origin);
+  return typeof window === "undefined" ? asset : new URL(asset.pathname, window.location.origin);
+}
+
+async function fetchEngineWasm(): Promise<Response> {
+  const url = engineWasmUrl();
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status} for ${url.pathname}`);
-  const type = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
-  if (type === "application/wasm" && typeof WebAssembly.compileStreaming === "function") {
-    return WebAssembly.compileStreaming(response);
+  return response;
+}
+
+async function instantiateEngine(glue: EngineGlue, response: Response): Promise<void> {
+  const contentType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+  if (
+    contentType === "application/wasm" &&
+    typeof WebAssembly.instantiateStreaming === "function"
+  ) {
+    const fallback = response.clone();
+    try {
+      await glue.default({ module_or_path: response });
+      return;
+    } catch (error) {
+      if (error instanceof WebAssembly.CompileError || error instanceof WebAssembly.LinkError) {
+        throw error;
+      }
+      await glue.default({ module_or_path: await fallback.arrayBuffer() });
+      return;
+    }
   }
-  return WebAssembly.compile(await response.arrayBuffer());
+  await glue.default({ module_or_path: await response.arrayBuffer() });
+}
+
+function importEngineGlue(): Promise<EngineGlue> {
+  // Literal specifier keeps the synced wasm-bindgen glue in the bundler graph.
+  return import("./wasm/shenron_engine.js") as unknown as Promise<EngineGlue>;
 }
 
 /** Rejects without WebGPU: there is no WebGL backend in the engine. */
@@ -221,18 +248,17 @@ export function assertWebGpu(): void {
 }
 
 export function loadEngine(): Promise<EngineGlue> {
-  ready ??= (async () => {
-    const [glue, module] = await Promise.all([
-      // @ts-ignore -- src/wasm/ is the output of scripts/sync-wasm.ts; the literal specifier
-      // keeps the glue in the bundler graph.
-      import("./wasm/shenron_engine.js") as Promise<EngineGlue>,
-      compileModule(),
-    ]);
-    await glue.default({ module_or_path: module });
-    return glue;
-  })();
-  ready.catch(() => {
-    ready = null;
-  });
-  return ready;
+  if (ready) return ready;
+  const pending = Promise.all([importEngineGlue(), fetchEngineWasm()])
+    .then(async ([glue, response]) => {
+      await instantiateEngine(glue, response);
+      return glue;
+    })
+    .catch((error: unknown) => {
+      if (ready === pending) ready = null;
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to load shenron-engine WASM module: ${detail}`, { cause: error });
+    });
+  ready = pending;
+  return pending;
 }

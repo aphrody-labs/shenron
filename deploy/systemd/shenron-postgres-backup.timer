@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Daily schedule for shenron-postgres-backup.service (ADR 0010).
+[Unit]
+Description=Daily Shenron PostgreSQL backup timer
+Documentation=https://github.com/aphrody-labs/shenron/blob/main/docs/decisions/0010-backend-unique-dioxus-ssr-purge-docker-next.md
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+Unit=shenron-postgres-backup.service
+
+[Install]
+WantedBy=timers.target

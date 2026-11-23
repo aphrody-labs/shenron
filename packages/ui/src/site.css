@@ -506,22 +506,14 @@ main:focus {
 
   /* === Texte stylé === (`.scouter-text` est en couche `components`, plus haut) */
   .text-galactic {
-    background: var(--gradient-galactic);
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
+    color: var(--sr-accent-primary, #edc760);
   }
 
-  /* === Titre de marque : dégradé or signature + lisibilité sur image ===
+  /* === Titre de marque : encre or signature + lisibilité sur image ===
 	   Traitement unique des grands titres de hero (PageHero, recherche, hub)
-	   pour une typographie cohérente partout — fini les titres tantôt gris
-	   plat, tantôt dorés. */
+	   pour une typographie cohérente partout — encre solide haut contraste. */
   .title-gold {
-    background: var(--gradient-galactic);
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+    color: var(--sr-accent-primary, #edc760);
     filter: drop-shadow(0 2px 20px rgba(0, 0, 0, 0.55));
   }
 
@@ -565,17 +557,7 @@ main:focus {
     );
   }
   .hud-grid {
-    background-image:
-      linear-gradient(
-        color-mix(in srgb, var(--color-dbz-ember) 7%, transparent) 1px,
-        transparent 1px
-      ),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--color-dbz-ember) 7%, transparent) 1px,
-        transparent 1px
-      );
-    background-size: 24px 24px;
+    background-color: var(--sr-surface, var(--color-dbz-card, #18191d));
   }
   .hud-frame {
     position: relative;
@@ -716,10 +698,7 @@ main:focus {
   }
   .title-jagged {
     font-family: var(--font-sans);
-    background: var(--gradient-galactic);
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
+    color: var(--sr-text-primary, #f8f9fc);
     filter: drop-shadow(0 0 16px color-mix(in srgb, var(--color-dbz-ember) 50%, transparent))
       drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8));
     letter-spacing: 0.04em;
@@ -1813,7 +1792,7 @@ main:focus {
 .wiki-content .wiki-callout {
   margin: 1.25rem 0;
   padding: 0.9rem 1.1rem;
-  border-left: 4px solid var(--cl, #38bdf8);
+  border: 1px solid color-mix(in oklab, var(--cl, #38bdf8) 45%, transparent);
   border-radius: 0.5rem;
   background: color-mix(in oklab, var(--cl, #38bdf8) 12%, transparent);
   clear: both;

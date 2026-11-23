@@ -1,11 +1,17 @@
 import { singleton, inject, container } from "tsyringe";
 import type { Client, SendableChannels } from "discord.js";
-import { eq } from "drizzle-orm";
 import { Client as DiscordxClient } from "discordx";
-import { DatabaseService } from "~/db/index";
+import { BackendClient } from "~/lib/backend-client";
 import { EventBusService } from "./EventBusService";
-import { messageTemplates, type MessageTemplate } from "~/db/schema";
 import { SettingsService } from "./SettingsService";
+
+export interface MessageTemplate {
+  event: string;
+  template: string | null;
+  channelKey: string | null;
+  enabled: boolean;
+  updatedAt?: Date | string | number | null;
+}
 import {
   EVENTS,
   defaultTemplateFor,
@@ -39,15 +45,13 @@ export class MessageTemplateService {
   private TTL = 30_000;
 
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(EventBusService) private bus: EventBusService,
-    // Channel overrides come from the settings cache, which `set()` updates at once:
-    // a second copy of `guild_settings` here stayed stale up to 30 s after `/config channel`.
     @inject(SettingsService) private settings: SettingsService,
   ) {}
 
   private async refresh(): Promise<void> {
-    const templates = await this.dbs.db.select().from(messageTemplates);
+    const templates = await this.backend.rpcOr<MessageTemplate[]>("messageTemplates.list", {}, []);
     this.templateCache.clear();
     for (const t of templates) this.templateCache.set(t.event, t);
     this.cacheTs = Date.now();
@@ -252,24 +256,13 @@ export class MessageTemplateService {
       enabled: input.enabled ?? true,
       updatedAt: new Date(),
     };
-    await this.dbs.db
-      .insert(messageTemplates)
-      .values(values)
-      .onConflictDoUpdate({
-        target: messageTemplates.event,
-        set: {
-          template: values.template,
-          channelKey: values.channelKey,
-          enabled: values.enabled,
-          updatedAt: values.updatedAt,
-        },
-      });
+    await this.backend.rpc("messageTemplates.upsert", values);
     await this.invalidate();
     this.bus.emit("messages:template:changed", { event: input.event, action: "set" });
   }
 
   async reset(event: string): Promise<void> {
-    await this.dbs.db.delete(messageTemplates).where(eq(messageTemplates.event, event));
+    await this.backend.rpc("messageTemplates.reset", { event });
     await this.invalidate();
     this.bus.emit("messages:template:changed", { event, action: "reset" });
   }

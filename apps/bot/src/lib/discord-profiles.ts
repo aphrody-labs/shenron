@@ -1,30 +1,10 @@
 /**
- * Discord user profiles (username + avatar hash) for the public API.
- *
- * The public leaderboard and profile routes build avatar URLs from a Discord
- * avatar hash. The hash used to come from `client.users.cache`, which the
- * gateway only refreshes for users that are still guild members: a member who
- * left kept the hash cached at the time of the first REST fetch forever, and
- * once they changed their avatar the URL answered 404 on the Discord CDN.
- *
- * Resolution order (`fetchDiscordUserCached`):
- *   1. in-memory cache (5 min) shared by every public route;
- *   2. the guild member cache — kept up to date by the gateway (GuildMembers
- *      intent), so it is always the freshest source when available;
- *   3. the persisted profile (`discord_user_profiles`) when it was confirmed
- *      recently, to avoid a REST call per former member on every cold cache;
- *   4. a forced REST fetch (bounded by a hard timeout);
- *   5. the persisted profile of any age, as a last resort.
- *
- * `recordDiscordProfile` is called by the `userUpdate` / `guildMemberUpdate`
- * gateway events (see `events/DiscordProfileSync.ts`) so that an avatar change
- * is persisted and served immediately instead of after the cache expires.
+ * Discord user profiles (username + avatar hash) cached in memory and synced to
+ * `apps/server` via `BackendClient` (zero direct DB access).
  */
-import type { Database } from "bun:sqlite";
 import type { Client, User } from "discord.js";
 import { container } from "tsyringe";
-import { DatabaseService } from "~/db/index";
-import { PgService } from "~/db/pg";
+import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 
@@ -41,66 +21,19 @@ type ProfileRow = {
   updated_at: number;
 };
 
-function fromPostgres(row: Record<string, unknown>): ProfileRow {
-  const updatedAt = Number(row.updated_at);
-  if (!Number.isSafeInteger(updatedAt) || updatedAt < 0)
-    throw new Error("Invalid PostgreSQL profile timestamp");
-  return {
-    user_id: String(row.user_id),
-    username: row.username == null ? null : String(row.username),
-    avatar_hash: row.avatar_hash == null ? null : String(row.avatar_hash),
-    updated_at: updatedAt,
-  };
-}
-
 const MEMORY_TTL_MS = 5 * 60_000;
 const MEMORY_MAX = 1024;
-/** A persisted profile younger than this is trusted without a REST call. */
 const PERSISTED_FRESH_MS = 6 * 60 * 60_000;
 const REST_TIMEOUT_MS = 2500;
 
 const memory = new Map<string, DiscordUserData>();
-const initialised = new WeakSet<Database>();
-
-function sqlite(): Database {
-  const db = container.resolve(DatabaseService).sqlite;
-  if (!initialised.has(db)) {
-    db.exec(`
-			CREATE TABLE IF NOT EXISTS discord_user_profiles (
-				user_id TEXT PRIMARY KEY,
-				username TEXT,
-				avatar_hash TEXT,
-				updated_at INTEGER NOT NULL
-			);
-		`);
-    initialised.add(db);
-  }
-  return db;
-}
 
 async function readPersisted(id: string): Promise<ProfileRow | null> {
-  const pg = container.resolve(PgService).get();
-  if (pg) {
-    try {
-      const rows = await pg.sql`
-        SELECT user_id, username, avatar_hash, updated_at
-        FROM bot.discord_user_profiles WHERE user_id = ${id}
-      `;
-      if (rows.length) return fromPostgres(rows[0]);
-    } catch {
-      logger.warn({ userId: id }, "discord profile PostgreSQL read failed");
-    }
-  }
   try {
-    return (
-      (sqlite()
-        .query(
-          "SELECT user_id, username, avatar_hash, updated_at FROM discord_user_profiles WHERE user_id = ?1",
-        )
-        .get(id) as ProfileRow | null) ?? null
-    );
+    const backend = container.resolve(BackendClient);
+    return await backend.rpc<ProfileRow | null>("discordProfiles.get", { userId: id });
   } catch (err) {
-    logger.warn({ err, userId: id }, "discord profile read failed");
+    logger.debug({ err, userId: id }, "discord profile backend read skipped");
     return null;
   }
 }
@@ -111,55 +44,25 @@ async function persist(
   avatarHash: string | null,
 ): Promise<ProfileRow> {
   const updatedAt = Date.now();
-  let canonical: ProfileRow = {
+  const fallback: ProfileRow = {
     user_id: id,
     username,
     avatar_hash: avatarHash,
     updated_at: updatedAt,
   };
-  const pg = container.resolve(PgService).get();
-  if (pg) {
-    try {
-      const saved = await pg.sql`
-        INSERT INTO bot.discord_user_profiles
-          (user_id, username, avatar_hash, updated_at, source_id)
-        VALUES (${id}, ${username}, ${avatarHash}, ${updatedAt}, 'shenron-bot')
-        ON CONFLICT (user_id) DO UPDATE SET
-          username = EXCLUDED.username,
-          avatar_hash = EXCLUDED.avatar_hash,
-          updated_at = EXCLUDED.updated_at,
-          source_id = EXCLUDED.source_id
-        WHERE bot.discord_user_profiles.updated_at < EXCLUDED.updated_at
-        RETURNING user_id, username, avatar_hash, updated_at
-      `;
-      if (saved.length) canonical = fromPostgres(saved[0]);
-      else {
-        const newer = await pg.sql`
-          SELECT user_id, username, avatar_hash, updated_at
-          FROM bot.discord_user_profiles WHERE user_id = ${id}
-        `;
-        if (newer.length) canonical = fromPostgres(newer[0]);
-      }
-    } catch {
-      logger.warn({ userId: id }, "discord profile PostgreSQL write failed; SQLite retry retained");
-    }
-  }
   try {
-    sqlite()
-      .query(
-        `INSERT INTO discord_user_profiles (user_id, username, avatar_hash, updated_at)
-				 VALUES (?1, ?2, ?3, ?4)
-				 ON CONFLICT(user_id) DO UPDATE SET
-					username = excluded.username,
-					avatar_hash = excluded.avatar_hash,
-					updated_at = excluded.updated_at
-				 WHERE discord_user_profiles.updated_at <= excluded.updated_at`,
-      )
-      .run(canonical.user_id, canonical.username, canonical.avatar_hash, canonical.updated_at);
+    const backend = container.resolve(BackendClient);
+    const saved = await backend.rpc<ProfileRow | null>("discordProfiles.upsert", {
+      userId: id,
+      username,
+      avatarHash,
+      updatedAt,
+    });
+    return saved ?? fallback;
   } catch (err) {
-    logger.warn({ err, userId: id }, "discord profile write failed");
+    logger.debug({ err, userId: id }, "discord profile backend write skipped");
+    return fallback;
   }
-  return canonical;
 }
 
 function remember(id: string, username: string | null, avatarHash: string | null): DiscordUserData {
@@ -180,14 +83,12 @@ function remember(id: string, username: string | null, avatarHash: string | null
 function clients(): Client[] {
   try {
     const map = container.resolve<Map<string, Client>>("ClientMap");
-    // Every persona alias points to the same Gateway client: dedupe.
     return [...new Set(map.values())];
   } catch {
     return [];
   }
 }
 
-/** Live member of the production guild, kept fresh by the gateway. */
 function liveMemberUser(id: string): User | null {
   for (const c of clients()) {
     const member = c.guilds.cache.get(env.GUILD_ID)?.members.cache.get(id);
@@ -212,23 +113,20 @@ async function restFetch(id: string): Promise<User | null> {
   }
 }
 
-/**
- * Persists the current username/avatar of a Discord user and refreshes the
- * in-memory entry. Writes only when the stored values differ, so it is cheap
- * to call on every `guildMemberUpdate`.
- */
 export async function recordDiscordProfile(
   user: Pick<User, "id" | "username" | "avatar">,
 ): Promise<DiscordUserData> {
   const username = user.username ?? null;
   const avatarHash = user.avatar ?? null;
-  const stored = await readPersisted(user.id);
-  const changed = !stored || stored.username !== username || stored.avatar_hash !== avatarHash;
-  const current = changed ? await persist(user.id, username, avatarHash) : stored;
-  return remember(user.id, current!.username, current!.avatar_hash);
+  const cached = memory.get(user.id);
+  const changed = !cached || cached.username !== username || cached.avatarHash !== avatarHash;
+  if (changed) {
+    const current = await persist(user.id, username, avatarHash);
+    return remember(user.id, current.username, current.avatar_hash);
+  }
+  return remember(user.id, username, avatarHash);
 }
 
-/** Username + avatar hash of a Discord user, freshest available source first. */
 export async function fetchDiscordUserCached(id: string): Promise<DiscordUserData> {
   const cached = memory.get(id);
   if (cached && cached.expiresAt > Date.now()) return cached;
@@ -247,6 +145,5 @@ export async function fetchDiscordUserCached(id: string): Promise<DiscordUserDat
     return remember(id, current.username, current.avatar_hash);
   }
 
-  // REST unavailable (timeout, unknown user): last known profile, else nothing.
   return remember(id, stored?.username ?? null, stored?.avatar_hash ?? null);
 }

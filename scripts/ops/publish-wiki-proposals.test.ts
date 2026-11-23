@@ -6,7 +6,7 @@ import {
   type Operation,
 } from "./publish-wiki-proposals";
 import { attachSectionContexts, candidateFor } from "./wiki-fill-agents";
-import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
 
 const snapshot = { id: 15, slug: "jaco", title: "Jaco", visible: true, synopsisFr: "" };
 const evidence = {

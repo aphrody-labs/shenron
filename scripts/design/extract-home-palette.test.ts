@@ -64,15 +64,9 @@ test("text and button role pairs meet normal-text AA contrast in both themes", (
     }
   }
 });
-test("site consumes the UI-owned generated palette without handwritten hex", async () => {
+test("UI-owned generated palette matches homeThemeCss without forcing color adjust", async () => {
   const root = `${import.meta.dir}/../..`;
-  expect(await Bun.file(`${root}/packages/ui/src/home-theme.generated.css`).text()).toBe(
-    homeThemeCss(),
-  );
-  const consumer = await Bun.file(`${root}/apps/site/src/app/dragon-ball-design.css`).text();
-  expect(consumer).toContain('@import "../../../../packages/ui/src/home-theme.generated.css"');
-  expect(consumer).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-  expect(consumer).toContain("forced-colors: active");
-  expect(consumer).toContain("CanvasText");
-  expect(consumer).not.toContain("forced-color-adjust: none");
+  const generated = await Bun.file(`${root}/packages/ui/src/home-theme.generated.css`).text();
+  expect(generated).toBe(homeThemeCss());
+  expect(generated).not.toContain("forced-color-adjust: none");
 });

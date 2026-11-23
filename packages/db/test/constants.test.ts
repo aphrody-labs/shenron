@@ -11,9 +11,6 @@ import {
 } from "../src/constants";
 import * as schema from "../src/schema";
 
-const REPO_ROOT = join(import.meta.dir, "..", "..", "..");
-const IA_COCKPIT = join(REPO_ROOT, "apps", "bot", "src", "api", "ia-cockpit.ts");
-
 describe("constants", () => {
   test("constants.ts imports nothing", () => {
     const source = readFileSync(join(import.meta.dir, "..", "src", "constants.ts"), "utf8");
@@ -34,13 +31,9 @@ describe("constants", () => {
     ]);
   });
 
-  test("feedback statuses and goal priorities match the bot cockpit", () => {
+  test("feedback statuses and goal priorities have canonical values", () => {
     expect([...FEEDBACK_STATUSES]).toEqual(["pending", "gold_added", "rejected", "reviewed"]);
     expect([...GOAL_PRIORITIES]).toEqual(["p0", "p1", "p2", "p3"]);
-    const cockpit = readFileSync(IA_COCKPIT, "utf8");
-    // The cockpit re-exports the single source instead of keeping its own copy.
-    expect(cockpit).toContain('from "@aphrody/shenron-db/constants"');
-    expect(cockpit).not.toMatch(/FEEDBACK_STATUSES\s*=|GOAL_PRIORITIES\s*=/);
   });
 
   test("21 unique wiki categories", () => {

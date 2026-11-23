@@ -1,5 +1,4 @@
 import { singleton, inject } from "tsyringe";
-import { and, eq } from "drizzle-orm";
 import {
   ChannelType,
   PermissionFlagsBits,
@@ -7,16 +6,11 @@ import {
   type VoiceChannel,
   type GuildMember,
 } from "discord.js";
-import { DatabaseService } from "~/db/index";
-import { vocalTempo, vocalTempoBans } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 
 @singleton()
 export class VocalTempoService {
-  constructor(@inject(DatabaseService) private dbs: DatabaseService) {}
-
-  private get db() {
-    return this.dbs.db;
-  }
+  constructor(@inject(BackendClient) private backend: BackendClient) {}
 
   async createFor(
     guild: Guild,
@@ -43,45 +37,31 @@ export class VocalTempoService {
       ],
     })) as VoiceChannel;
 
-    await this.db.insert(vocalTempo).values({ channelId: channel.id, ownerId: owner.id });
+    await this.backend.rpc("vocalTempo.create", { channelId: channel.id, ownerId: owner.id });
     return channel;
   }
 
   async isTempo(channelId: string): Promise<boolean> {
-    const row = await this.db.query.vocalTempo.findFirst({
-      where: eq(vocalTempo.channelId, channelId),
-    });
-    return !!row;
+    return (await this.ownerOf(channelId)) !== null;
   }
 
   async ownerOf(channelId: string): Promise<string | null> {
-    const row = await this.db.query.vocalTempo.findFirst({
-      where: eq(vocalTempo.channelId, channelId),
-    });
-    return row?.ownerId ?? null;
+    return this.backend.rpcOr<string | null>("vocalTempo.ownerOf", { channelId }, null);
   }
 
   async remove(channelId: string) {
-    await this.db.delete(vocalTempo).where(eq(vocalTempo.channelId, channelId));
+    await this.backend.rpc("vocalTempo.remove", { channelId }).catch(() => null);
   }
 
   async banUser(ownerId: string, targetId: string) {
-    await this.db
-      .insert(vocalTempoBans)
-      .values({ ownerId, bannedUserId: targetId })
-      .onConflictDoNothing();
+    await this.backend.rpc("vocalTempo.ban", { ownerId, targetId });
   }
 
   async unbanUser(ownerId: string, targetId: string) {
-    await this.db
-      .delete(vocalTempoBans)
-      .where(and(eq(vocalTempoBans.ownerId, ownerId), eq(vocalTempoBans.bannedUserId, targetId)));
+    await this.backend.rpc("vocalTempo.unban", { ownerId, targetId });
   }
 
   async isBanned(ownerId: string, targetId: string): Promise<boolean> {
-    const row = await this.db.query.vocalTempoBans.findFirst({
-      where: and(eq(vocalTempoBans.ownerId, ownerId), eq(vocalTempoBans.bannedUserId, targetId)),
-    });
-    return !!row;
+    return this.backend.rpcOr<boolean>("vocalTempo.isBanned", { ownerId, targetId }, false);
   }
 }

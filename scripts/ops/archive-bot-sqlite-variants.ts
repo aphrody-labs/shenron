@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { Database } from "bun:sqlite";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 
 type Table = "economy_index" | "race_level_roles" | "card_themes";
 type Row = Record<string, string | number | null>;
@@ -101,7 +101,11 @@ async function main() {
   } finally {
     db.close();
   }
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  const sql = createSql({
+    url: process.env.DATABASE_URL!,
+    max: 1,
+    applicationName: "shenron-archive-bot-sqlite-variants",
+  });
   const report: Record<
     Table,
     {
@@ -208,7 +212,7 @@ async function main() {
     });
     console.log(JSON.stringify({ ok: true, apply, sourceId, tables: report }));
   } finally {
-    await sql.end();
+    await sql.close();
   }
 }
 

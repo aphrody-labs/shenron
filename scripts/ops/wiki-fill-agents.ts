@@ -3,8 +3,8 @@
 import { Database } from "bun:sqlite";
 import { mkdir, chmod } from "node:fs/promises";
 import { resolve, join } from "node:path";
-import { WIKI_TABLE_SPECS } from "../../apps/site/src/lib/wiki-tables";
-import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
+import { WIKI_TABLE_SPECS } from "../lib/wiki-tables";
+import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
 import {
   buildSourceBundles,
   type CorpusRecord,

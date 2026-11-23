@@ -11,7 +11,7 @@ export {
 export {
   DEFAULT_CANON_CONFIG,
   DEFAULT_POWER_SCALING_CONFIG,
-} from "../../../apps/site/src/lib/canon-engine";
+} from "./canon-engine";
 export {
   CANON_INFLATION_FACTOR,
   CANON_PRICES,

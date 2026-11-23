@@ -9,11 +9,9 @@ import {
   type ButtonInteraction,
   type CommandInteraction,
 } from "discord.js";
-import { eq } from "drizzle-orm";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
-import { DatabaseService } from "~/db/index";
-import { users } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { LevelService } from "~/services/LevelService";
 import {
   RACES,
@@ -35,7 +33,7 @@ import { COLORS } from "~/lib/embeds";
 @injectable()
 export class RaceCommands {
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(LevelService) private levels: LevelService,
   ) {}
 
@@ -96,10 +94,11 @@ export class RaceCommands {
     // accordées à une interaction. On acquitte d'abord.
     await interaction.deferUpdate();
     await this.levels.ensureUser(interaction.user.id);
-    await this.dbs.db
-      .update(users)
-      .set({ race: id, raceChosenAt: new Date() })
-      .where(eq(users.id, interaction.user.id));
+    await this.backend.rpc("users.setRace", {
+      userId: interaction.user.id,
+      race: id,
+      raceChosenAt: Date.now(),
+    });
 
     // Rôle Discord exclusif : pose celui de la race choisie, retire les autres.
     try {

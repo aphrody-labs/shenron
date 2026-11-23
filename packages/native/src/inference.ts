@@ -15,10 +15,19 @@ function openLibrary() {
   const filename = `${process.platform === "win32" ? "" : "lib"}shenron_ffi.${suffix}`;
   const path = process.env.SHENRON_INFERENCE_LIBRARY ?? statePath("lib", filename);
   if (!isAbsolute(path)) throw new Error("SHENRON_INFERENCE_LIBRARY must be an absolute path");
-  const opened = dlopen(path, symbols);
-  if (opened.symbols.shenron_inference_abi_version() !== 1) {
+  let opened: ReturnType<typeof dlopen<typeof symbols>>;
+  try {
+    opened = dlopen(path, symbols);
+  } catch (error) {
+    throw new Error(
+      `Unable to load shenron-ffi inference library at ${path}: ${String(error)}`,
+      { cause: error },
+    );
+  }
+  const abi = opened.symbols.shenron_inference_abi_version();
+  if (abi !== 1) {
     opened.close();
-    throw new Error("Shenron inference ABI mismatch (expected 1)");
+    throw new Error(`Shenron inference ABI mismatch at ${path}: expected 1, found ${abi}`);
   }
   return opened;
 }
@@ -30,10 +39,13 @@ function library() {
 }
 
 function read(pointer: Pointer | bigint | null): Record<string, unknown> {
-  if (!pointer) throw new Error("Native inference returned an empty buffer");
-  const address = Number(pointer) as Pointer;
-  if (!Number.isSafeInteger(address))
+  if (pointer === null || pointer === 0 || pointer === 0n) {
+    throw new Error("Native inference returned an empty buffer");
+  }
+  const address = (typeof pointer === "bigint" ? Number(pointer) : pointer) as Pointer;
+  if (!Number.isSafeInteger(address) || address <= 0) {
     throw new Error("Native inference returned an unrepresentable pointer");
+  }
   try {
     const value: unknown = JSON.parse(new CString(address).toString());
     if (!value || typeof value !== "object" || Array.isArray(value))

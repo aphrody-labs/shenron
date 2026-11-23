@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { Database } from "bun:sqlite";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 
 type Table = "dm_contacts" | "dm_messages" | "jails";
 type Row = Record<string, string | number | null>;
@@ -125,7 +125,11 @@ async function main() {
     db.close();
   }
 
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  const sql = createSql({
+    url: process.env.DATABASE_URL!,
+    max: 1,
+    applicationName: "shenron-sync-bot-private",
+  });
   const report: Record<
     Table,
     { source: number; same: number; insert: number; update: number; pending: number }
@@ -142,9 +146,13 @@ async function main() {
       for (const table of TABLES) {
         const rows = snapshots.get(table)!;
         report[table].source = rows.length;
-        const targets = await tx.unsafe(`SELECT ${COLUMNS[table].join(", ")} FROM bot.${table}`);
-        const byId = new Map(targets.map((row) => [String(row[KEY[table]]), row]));
-        const semantic = new Set(targets.map((row) => semanticKey(table, row)));
+        const targets = (await tx.unsafe(
+          `SELECT ${COLUMNS[table].join(", ")} FROM bot.${table}`,
+        )) as Record<string, unknown>[];
+        const byId = new Map<string, Record<string, unknown>>(
+          targets.map((row) => [String(row[KEY[table]]), row]),
+        );
+        const semantic = new Set<string>(targets.map((row) => semanticKey(table, row)));
         const seen = new Set<string>();
         for (const row of rows) {
           const sourceKey = String(row[KEY[table]]);
@@ -210,7 +218,7 @@ async function main() {
     });
     console.log(JSON.stringify({ ok: true, apply, sourceId, tables: report }));
   } finally {
-    await sql.end();
+    await sql.close();
   }
 }
 

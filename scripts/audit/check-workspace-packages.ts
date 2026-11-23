@@ -683,23 +683,6 @@ function checkApps(): void {
       }
     }
   }
-
-  // transpilePackages covers every first-rank @aphrody/shenron-* dependency of the site.
-  // withBun (scripts/build/next-host) detects workspace packages publishing TypeScript sources automatically.
-  const site = readJson<Manifest>(join(ROOT, "apps", "site", "package.json"));
-  const nextConfigFile = join(ROOT, "apps", "site", "next.config.ts");
-  const nextConfig = existsSync(nextConfigFile) ? readFileSync(nextConfigFile, "utf8") : "";
-  if (!/\bwithBun\s*\(/.test(nextConfig)) {
-    const listMatch = /transpilePackages\s*:\s*\[([^\]]*)\]/.exec(nextConfig);
-    const transpiled = new Set(
-      [...(listMatch?.[1] ?? "").matchAll(/["']([^"']+)["']/g)].map((m) => m[1]),
-    );
-    for (const dep of Object.keys(site?.dependencies ?? {})) {
-      if (PACKAGES[dep] && !transpiled.has(dep)) {
-        report("apps/site", "transpile", `${dep} missing from transpilePackages`);
-      }
-    }
-  }
 }
 
 // ── Run ──────────────────────────────────────────────────────────────────────

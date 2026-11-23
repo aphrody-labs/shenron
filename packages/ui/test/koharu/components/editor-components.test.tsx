@@ -8,7 +8,6 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ThemeProvider } from "next-themes";
 import { StrictMode, type ReactNode } from "react";
 import { describe, expect, it, vi, mock } from "bun:test";
 import { hoisted } from "../hoisted";
@@ -1197,11 +1196,7 @@ describe("greenfield editor", () => {
         providers,
         typesetting,
       }));
-    render(
-      <ThemeProvider attribute="class">
-        <SettingsNavigationHarness />
-      </ThemeProvider>,
-    );
+    render(<SettingsNavigationHarness />);
 
     await user.click(screen.getByRole("button", { name: "Processing settings" }));
     await user.click(screen.getByRole("button", { name: /Scope Selection/ }));
@@ -1390,11 +1385,7 @@ describe("greenfield editor", () => {
     const user = userEvent.setup();
     useKoharuStore.setState({ settingsOpen: true });
     const save = vi.spyOn(commands, "savePreferences").mockResolvedValue(preferences);
-    render(
-      <ThemeProvider attribute="class">
-        <SettingsPage />
-      </ThemeProvider>,
-    );
+    render(<SettingsPage />);
 
     fireEvent.click(screen.getByRole("button", { name: "Pipeline" }));
     expect(screen.getByRole("heading", { level: 2, name: "Pipeline" })).toBeInTheDocument();
@@ -1514,11 +1505,7 @@ describe("greenfield editor", () => {
       ],
     });
     const save = vi.spyOn(commands, "savePreferences").mockResolvedValue(configured);
-    render(
-      <ThemeProvider attribute="class">
-        <SettingsPage />
-      </ThemeProvider>,
-    );
+    render(<SettingsPage />);
 
     fireEvent.click(screen.getByRole("button", { name: "Translation" }));
     const reasoning = screen.getByRole("switch", { name: "Enable reasoning" });
@@ -1603,11 +1590,7 @@ describe("greenfield editor", () => {
         },
         typesetting,
       }));
-    render(
-      <ThemeProvider attribute="class">
-        <SettingsPage />
-      </ThemeProvider>,
-    );
+    render(<SettingsPage />);
 
     await user.click(screen.getByRole("button", { name: "Providers" }));
     const input = screen.getByLabelText("DeepL credential");
@@ -1625,11 +1608,7 @@ describe("greenfield editor", () => {
     installProject();
     useKoharuStore.setState({ settingsOpen: true });
     const save = vi.spyOn(commands, "savePreferences").mockResolvedValue(preferences);
-    render(
-      <ThemeProvider attribute="class">
-        <SettingsPage />
-      </ThemeProvider>,
-    );
+    render(<SettingsPage />);
 
     fireEvent.click(screen.getByRole("button", { name: "Pipeline" }));
     fireEvent.change(screen.getByRole("spinbutton", { name: "Text threshold" }), {
@@ -1695,11 +1674,7 @@ describe("greenfield editor", () => {
         }
         return saved;
       });
-    render(
-      <ThemeProvider attribute="class">
-        <SettingsPage />
-      </ThemeProvider>,
-    );
+    render(<SettingsPage />);
 
     await user.click(screen.getByRole("button", { name: "Providers" }));
     await user.type(screen.getByLabelText("OpenRouter credential"), "secret");
@@ -1778,11 +1753,7 @@ describe("greenfield editor", () => {
         providers,
         typesetting,
       }));
-    render(
-      <ThemeProvider attribute="class">
-        <SettingsPage />
-      </ThemeProvider>,
-    );
+    render(<SettingsPage />);
 
     await user.click(screen.getByRole("button", { name: "Typesetting" }));
     expect(screen.getByRole("heading", { level: 2, name: "Typesetting" })).toBeInTheDocument();

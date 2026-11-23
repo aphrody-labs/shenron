@@ -2,7 +2,7 @@
 /** Shenron owns editorial deposits; Shenron owns acquisition and parsing. */
 import { rename } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { createDatabooksFreezeGate } from "@aphrody/shenron-db/guards";
 import { enrichCatalogue, validateCatalogue, type DragonBallCatalogue } from "./catalogue";
 import { DATABOOK_ISBNS } from "./edition-metadata";
@@ -37,7 +37,11 @@ async function depositPostgres(
   catalogue: DragonBallCatalogue,
   databaseUrl: string,
 ): Promise<number> {
-  const sql = postgres(databaseUrl, { max: 2 });
+  const sql = createSql({
+    url: databaseUrl,
+    applicationName: "shenron-pipeline-enrichment",
+    max: 2,
+  });
   try {
     return await sql.begin(async (transaction) => {
       for (const [id, isbn] of DATABOOK_ISBNS) {
@@ -61,7 +65,7 @@ async function depositPostgres(
       return updated;
     });
   } finally {
-    await sql.end();
+    await sql.close();
   }
 }
 

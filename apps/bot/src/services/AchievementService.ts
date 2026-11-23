@@ -1,15 +1,16 @@
 import { singleton, inject } from "tsyringe";
-import { eq } from "drizzle-orm";
-import { DatabaseService } from "~/db/index";
-import { achievementTriggers, type AchievementTrigger } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { EconomyService } from "./EconomyService";
 import { logger } from "~/lib/logger";
 
-/**
- * Drapeaux sans état (`g` et `y` retirés), `i` par défaut. Avec `g`, `test()`
- * garde `lastIndex` d'un message à l'autre : un déclencheur ne répondait
- * qu'un message sur deux.
- */
+export interface AchievementTrigger {
+  code: string;
+  description: string | null;
+  pattern: string;
+  flags: string | null;
+  enabled: boolean;
+}
+
 function statelessFlags(flags: string | null | undefined): string {
   return (flags ?? "i").replace(/[gy]/g, "");
 }
@@ -24,15 +25,16 @@ export class AchievementService {
   private TTL = 5 * 60_000;
 
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(EconomyService) private eco: EconomyService,
   ) {}
 
   async refresh() {
-    const triggers = await this.dbs.db
-      .select()
-      .from(achievementTriggers)
-      .where(eq(achievementTriggers.enabled, true));
+    const triggers = await this.backend.rpcOr<AchievementTrigger[]>(
+      "achievements.listEnabled",
+      {},
+      [],
+    );
     const compiled = new Map<string, RegExp>();
     for (const t of triggers) {
       try {
@@ -56,13 +58,12 @@ export class AchievementService {
     return granted;
   }
 
-  /** Description configured for a trigger (cached with the triggers), `undefined` when none. */
   descriptionOf(code: string): string | undefined {
     return this.cache.triggers.find((t) => t.code === code)?.description ?? undefined;
   }
 
-  async list() {
-    return this.dbs.db.select().from(achievementTriggers);
+  async list(): Promise<AchievementTrigger[]> {
+    return this.backend.rpcOr<AchievementTrigger[]>("achievements.list", {}, []);
   }
 
   async upsert(trigger: {
@@ -72,59 +73,32 @@ export class AchievementService {
     flags?: string;
     enabled?: boolean;
   }) {
-    await this.dbs.db
-      .insert(achievementTriggers)
-      .values({
-        code: trigger.code,
-        description: trigger.description ?? null,
-        pattern: trigger.pattern,
-        flags: trigger.flags ?? "i",
-        enabled: trigger.enabled ?? true,
-      })
-      .onConflictDoUpdate({
-        target: achievementTriggers.code,
-        set: {
-          description: trigger.description ?? null,
-          pattern: trigger.pattern,
-          flags: trigger.flags ?? "i",
-          enabled: trigger.enabled ?? true,
-        },
-      });
+    await this.backend.rpc("achievements.upsert", {
+      code: trigger.code,
+      description: trigger.description ?? null,
+      pattern: trigger.pattern,
+      flags: trigger.flags ?? "i",
+      enabled: trigger.enabled ?? true,
+    });
     await this.refresh();
   }
 
   async remove(code: string) {
-    await this.dbs.db.delete(achievementTriggers).where(eq(achievementTriggers.code, code));
+    await this.backend.rpc("achievements.remove", { code });
     await this.refresh();
   }
 
-  /** Active ou désactive un trigger sans le supprimer. */
   async setEnabled(code: string, enabled: boolean): Promise<boolean> {
-    const existing = await this.dbs.db
-      .select()
-      .from(achievementTriggers)
-      .where(eq(achievementTriggers.code, code))
-      .limit(1);
-    if (existing.length === 0) return false;
-    await this.dbs.db
-      .update(achievementTriggers)
-      .set({ enabled })
-      .where(eq(achievementTriggers.code, code));
-    await this.refresh();
-    return true;
+    const ok = await this.backend.rpcOr<boolean>("achievements.setEnabled", { code, enabled }, false);
+    if (ok) await this.refresh();
+    return ok;
   }
 
-  /** Teste un pattern contre une chaîne — utile pour debug avant /succes set. */
   async test(
     code: string,
     sample: string,
   ): Promise<{ match: boolean; pattern: string; flags: string } | null> {
-    const existing = await this.dbs.db
-      .select()
-      .from(achievementTriggers)
-      .where(eq(achievementTriggers.code, code))
-      .limit(1);
-    const t = existing[0];
+    const t = await this.backend.rpcOr<AchievementTrigger | null>("achievements.get", { code }, null);
     if (!t) return null;
     try {
       const re = new RegExp(t.pattern, statelessFlags(t.flags));

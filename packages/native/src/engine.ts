@@ -117,9 +117,18 @@ export function checkBunRuntime(version = Bun.version, range = SHENRON_NATIVE_BU
 /** A `ptr` return: bun-types widen it to `bigint`; pointers come back as numbers. */
 type PointerReturn = Pointer | bigint | null;
 
+function toPointer(returned: PointerReturn, operation: string): Pointer | null {
+  if (returned === null || returned === 0 || returned === 0n) return null;
+  const address = typeof returned === "bigint" ? Number(returned) : returned;
+  if (!Number.isSafeInteger(address) || address <= 0) {
+    throw new Error(`${operation} returned an unrepresentable pointer`);
+  }
+  return address as Pointer;
+}
+
 /** Copy then free an owned string of `lib`; NULL reports the calling thread's last error. */
 function takeOwned(lib: NativeLibrary, returned: PointerReturn, operation: string): string {
-  const ptr = returned as Pointer | null;
+  const ptr = toPointer(returned, operation);
   if (!ptr) throw new Error(lastErrorOf(lib) ?? `${operation} returned a null string`);
   try {
     return new CString(ptr).toString();
@@ -129,7 +138,7 @@ function takeOwned(lib: NativeLibrary, returned: PointerReturn, operation: strin
 }
 
 function lastErrorOf(lib: NativeLibrary): string | null {
-  const ptr = lib.symbols.shenron_last_error();
+  const ptr = toPointer(lib.symbols.shenron_last_error(), "shenron_last_error");
   if (!ptr) return null;
   const text = new CString(ptr).toString();
   return text.length > 0 ? text : null;
@@ -275,11 +284,19 @@ export function shenronAbiVersion(): number {
   return loadLib().symbols.shenron_abi_version();
 }
 
+function readStaticCString(value: unknown, operation: string): string {
+  if (value === null || value === undefined) {
+    throw new Error(`${operation} returned a null pointer`);
+  }
+  if (typeof value === "object" && "ptr" in value && !(value as { ptr?: unknown }).ptr) {
+    throw new Error(`${operation} returned a null pointer`);
+  }
+  return String(value);
+}
+
 /** Shenron CLI version. */
 export function shenronVersion(): string {
-  const value = loadLib().symbols.shenron_version();
-  if (value === null) throw new Error("shenron-ffi returned a null version");
-  return value.toString();
+  return readStaticCString(loadLib().symbols.shenron_version(), "shenron_version");
 }
 
 /** Identity of the open library (version, ABI, target, profile, features, compiler). */
@@ -358,14 +375,16 @@ export function shenronJobCount(): number {
 /** Run a Shenron command with inherited stdio. Arguments exclude `shenron`. */
 export function shenronRun(args: string[]): number {
   validateCliArgs(args);
-  return loadLib().symbols.shenron_run_json(cstr(JSON.stringify(args)));
+  const payload = cstr(JSON.stringify(args));
+  return loadLib().symbols.shenron_run_json(payload);
 }
 
 /** Run a Shenron command and capture stdout and stderr without spawning a process. */
 export function shenronRunCaptured(args: string[]): CapturedResult {
   validateCliArgs(args);
+  const payload = cstr(JSON.stringify(args));
   return parseCapturedResult(
-    readOwnedString(loadLib().symbols.shenron_run_captured(cstr(JSON.stringify(args)))),
+    readOwnedString(loadLib().symbols.shenron_run_captured(payload)),
     "Shenron",
   );
 }
@@ -379,11 +398,9 @@ export function checkLimit(limit: number, what: string): void {
 /** Search Shenron RAG; the returned JSON carries the CLI code, stdout and stderr. */
 export function shenronRagSearch(query: string, limit = 10, kind?: string): CapturedResult {
   checkLimit(limit, "RAG");
-  const pointer = loadLib().symbols.shenron_rag_search(
-    cstr(query),
-    limit,
-    kind === undefined ? null : cstr(kind),
-  );
+  const queryArg = cstr(query);
+  const kindArg = kind === undefined ? null : cstr(kind);
+  const pointer = loadLib().symbols.shenron_rag_search(queryArg, limit, kindArg);
   return parseCapturedResult(readOwnedString(pointer), "Shenron RAG search");
 }
 
@@ -424,8 +441,9 @@ export function shenronRagChunk(markdown: string, maxChars = 1400, overlapPct = 
     throw new RangeError("maxChars must be positive");
   if (!Number.isFinite(overlapPct) || overlapPct < 0 || overlapPct > 1)
     throw new RangeError("overlapPct must be between zero and one");
+  const markdownArg = cstr(markdown);
   const result = JSON.parse(
-    readOwnedString(loadLib().symbols.shenron_rag_chunk(cstr(markdown), maxChars, overlapPct)),
+    readOwnedString(loadLib().symbols.shenron_rag_chunk(markdownArg, maxChars, overlapPct)),
   ) as unknown;
   if (!Array.isArray(result)) {
     const error = (result as Partial<FfiError> | null)?.error;
@@ -444,15 +462,14 @@ export function shenronAuthStatus(): CapturedResult {
 
 /** Read the canonical local Shenron persona prompt. */
 export function shenronPersonaPrompt(): string {
-  const value = loadLib().symbols.shenron_persona_prompt();
-  if (value === null) throw new Error("shenron_persona_prompt returned a null pointer");
-  return value.toString();
+  return readStaticCString(loadLib().symbols.shenron_persona_prompt(), "shenron_persona_prompt");
 }
 
 /** Ask the Shenron persona; result carries code/stdout/stderr. Blocks: prefer the worker. */
 export function shenronPersonaAsk(question: string): CapturedResult {
+  const questionArg = cstr(question);
   return parseCapturedResult(
-    readOwnedString(loadLib().symbols.shenron_persona_ask(cstr(question))),
+    readOwnedString(loadLib().symbols.shenron_persona_ask(questionArg)),
     "Shenron persona",
   );
 }
@@ -503,9 +520,11 @@ const memoryOf = (entry: MemoryEntry): ShenronMemory => ({
 
 /** Store one memory in the SQLite memory at `dbPath` (created on first use, mode 600). */
 export function shenronMemoryAdd(dbPath: string, request: ShenronMemoryAdd): ShenronMemory {
+  const dbPathArg = cstr(dbPath);
+  const requestArg = cstr(JSON.stringify(request));
   return memoryOf(
     memoryOutcome<MemoryEntry>(
-      loadLib().symbols.shenron_memory_add(cstr(dbPath), cstr(JSON.stringify(request))),
+      loadLib().symbols.shenron_memory_add(dbPathArg, requestArg),
       "shenron_memory_add",
     ),
   );
@@ -513,24 +532,31 @@ export function shenronMemoryAdd(dbPath: string, request: ShenronMemoryAdd): She
 
 /** Memories of one agent, newest first. */
 export function shenronMemorySearch(dbPath: string, request: ShenronMemorySearch): ShenronMemory[] {
+  const dbPathArg = cstr(dbPath);
+  const requestArg = cstr(JSON.stringify(request));
   return memoryOutcome<MemoryEntry[]>(
-    loadLib().symbols.shenron_memory_search(cstr(dbPath), cstr(JSON.stringify(request))),
+    loadLib().symbols.shenron_memory_search(dbPathArg, requestArg),
     "shenron_memory_search",
   ).map(memoryOf);
 }
 
 /** Delete memory `id` of `agentId`; `false` when the agent has no such memory. */
 export function shenronMemoryDelete(dbPath: string, agentId: string, id: string): boolean {
+  const dbPathArg = cstr(dbPath);
+  const agentIdArg = cstr(agentId);
+  const idArg = cstr(id);
   return memoryOutcome<boolean>(
-    loadLib().symbols.shenron_memory_delete(cstr(dbPath), cstr(agentId), cstr(id)),
+    loadLib().symbols.shenron_memory_delete(dbPathArg, agentIdArg, idArg),
     "shenron_memory_delete",
   );
 }
 
 /** Delete every memory of `agentId`; returns how many were deleted. */
 export function shenronMemoryClear(dbPath: string, agentId: string): number {
+  const dbPathArg = cstr(dbPath);
+  const agentIdArg = cstr(agentId);
   return memoryOutcome<number>(
-    loadLib().symbols.shenron_memory_clear(cstr(dbPath), cstr(agentId)),
+    loadLib().symbols.shenron_memory_clear(dbPathArg, agentIdArg),
     "shenron_memory_clear",
   );
 }
@@ -581,16 +607,20 @@ export class ShenronLlamaError extends Error {
 
 /** Latest progress of the running provisioning job `job`, or `null`. */
 export function shenronLlamaProgress(job: number): LlamaProgress | null {
+  if (!Number.isSafeInteger(job) || job < 1) {
+    throw new RangeError("job must be a positive safe integer");
+  }
   return JSON.parse(
-    readOwnedString(loadLib().symbols.shenron_llama_progress(job), "shenron_llama_progress"),
+    readOwnedString(loadLib().symbols.shenron_llama_progress(BigInt(job)), "shenron_llama_progress"),
   ) as LlamaProgress | null;
 }
 
 /** Serve the chat router in this process (replacing a previous one); resolves once it listens. */
 export function shenronLlamaRouterStart(request: ShenronLlamaRouterStart): LlamaRouterInfo {
+  const payload = cstr(JSON.stringify(request));
   const outcome = JSON.parse(
     readOwnedString(
-      loadLib().symbols.shenron_llama_router_start(cstr(JSON.stringify(request))),
+      loadLib().symbols.shenron_llama_router_start(payload),
       "shenron_llama_router_start",
     ),
   ) as JobOutcome<LlamaRouterInfo>;
@@ -612,5 +642,7 @@ export function shenronLlamaRouterStop(): boolean {
  * daemon launcher of `shenronLlamaRouterStart`); returns its exit code. Blocks the thread.
  */
 export function shenronLlamaDaemon(args: readonly string[]): number {
-  return loadLib().symbols.shenron_llama_daemon(cstr(JSON.stringify(args)));
+  validateCliArgs(args);
+  const payload = cstr(JSON.stringify(args));
+  return loadLib().symbols.shenron_llama_daemon(payload);
 }

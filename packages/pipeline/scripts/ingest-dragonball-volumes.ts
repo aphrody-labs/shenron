@@ -13,7 +13,7 @@
  * Env requis : DATABASE_URL (PostgreSQL).
  * Usage : env DATABASE_URL=… bun scripts/ingest-dragonball-volumes.ts [--from 1] [--to 43] [--force] [--dry-run]
  */
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import sharp from "sharp";
 import { mkdir, statfs, unlink } from "node:fs/promises";
 import { join } from "node:path";
@@ -40,7 +40,12 @@ const ASSETS_ROOT = join(import.meta.dir, "..", "assets");
 const MIN_FREE_BYTES = 1200 * 1024 * 1024; // garde-fou conservateur : 1.2 Go
 const HEADERS = { "User-Agent": UA, Referer: "https://sushiscan.fr/" };
 
-const sql = postgres(DATABASE_URL, { max: 2, prepare: false });
+const sql = createSql({
+  url: DATABASE_URL,
+  applicationName: "shenron-ingest-dragonball-volumes",
+  max: 2,
+  prepare: false,
+});
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const freeBytes = async () => {
   const s = await statfs(ASSETS_ROOT);
@@ -140,7 +145,7 @@ async function ingestVolume(volume: number, volumeId: number): Promise<void> {
   const cover = local[0];
   await sql`
 		INSERT INTO bot.db_manga_chapters (series, chapter_number, title, cover, pages, volume_id)
-		VALUES ('DB', ${volume}, ${`Tome ${volume}`}, ${cover}, ${sql.json(local)}, ${volumeId})
+		VALUES ('DB', ${volume}, ${`Tome ${volume}`}, ${cover}, ${JSON.stringify(local)}::text::jsonb, ${volumeId})
 		ON CONFLICT DO NOTHING`;
   console.log(
     `   ✅ Tome ${volume} : ${local.length} planches (libre ${((await freeBytes()) / 2 ** 30).toFixed(2)} Go)`,
@@ -152,9 +157,12 @@ async function main() {
     `📚 Ingestion Dragon Ball original (tomes ${FROM}→${TO})${dryRun ? " (dry-run)" : ""}`,
   );
   console.log(`   libre: ${((await freeBytes()) / 2 ** 30).toFixed(2)} Go`);
-  const vols = await sql<{ id: number; volume_number: number }[]>`
-		SELECT id, volume_number FROM bot.db_manga_volumes WHERE title LIKE 'Dragon Ball Vol. %'`;
-  const idByNum = new Map(vols.map((v) => [Number(v.volume_number), v.id]));
+  const vols = (await sql`
+		SELECT id, volume_number FROM bot.db_manga_volumes WHERE title LIKE 'Dragon Ball Vol. %'`) as {
+    id: number;
+    volume_number: number;
+  }[];
+  const idByNum = new Map(vols.map((v) => [Number(v.volume_number), Number(v.id)]));
 
   for (let n = FROM; n <= TO; n++) {
     const vid = idByNum.get(n);
@@ -174,7 +182,7 @@ async function main() {
     }
   }
   console.log("\n✨ Terminé.");
-  await sql.end();
+  await sql.close();
 }
 
 main().catch((e) => {

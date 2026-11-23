@@ -162,7 +162,7 @@ export async function genererFaits(
   const cfg = m.DEFAULT_CANON_CONFIG;
   const hierarchie = {
     source:
-      "apps/site/src/lib/canon-engine.ts (doctrine par défaut ; la production peut la retoucher)",
+      "scripts/plugin/src/canon-engine.ts (doctrine par défaut ; la production peut la retoucher)",
     rangs: cfg.tiers.map((t, i) => ({
       ordre: i + 1,
       rang: t.id,

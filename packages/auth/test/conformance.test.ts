@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle } from "drizzle-orm/bun-sql";
 import { fullSchema } from "@aphrody/shenron-db/full-schema";
 import { createAgentKeyRepository } from "@aphrody/shenron-db/repos/agent-keys";
 import { createDiscordAccountLookup } from "@aphrody/shenron-db/repos/accounts";

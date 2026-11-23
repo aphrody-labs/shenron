@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-unused-vars -- behavior-preserving legacy pattern, reviewed */
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "bun:test";
@@ -9,7 +8,6 @@ import {
   getStoryChapters,
   createSpeechBubblePath,
   layoutText,
-  VectorPath,
   createWasmGameEngine,
 } from "../src";
 
@@ -171,7 +169,7 @@ describe("@aphrody/shenron-engine — Unified Full-Stack Game Engine", () => {
     expect(engine.getViewport().zoom).toBe(1);
   });
 
-  it("renders procedural manga boards and speech bubbles", () => {
+  it("renders procedural manga boards and speech bubbles", async () => {
     const { ShenronCanvasEngine } = require("../src");
     const engine = new ShenronCanvasEngine({ preference: "canvas2d" });
 
@@ -207,7 +205,7 @@ describe("@aphrody/shenron-engine — Unified Full-Stack Game Engine", () => {
       getContext: () => mockCtx,
     };
 
-    engine.initialize(mockCanvas as any);
+    await engine.initialize(mockCanvas as unknown as HTMLCanvasElement);
     expect(engine.getBackend()).toBe("canvas2d");
 
     // Render manga board with panels and speech bubbles

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * How `bun build --compile` turns the bot and the server into executables (Bun 1.4.4).
+ * How `bun build --compile` turns the bot and the server into executables (Bun 1.4.5).
  *
  * - `aot`: `--aot` compiles the JavaScript to machine code. It cannot cross-compile (the
  *   compiler only targets the platform it runs on) and the executable carries no Bun command
- *   line, so `BUN_BE_BUN=1` cannot run a script from disk with it: the server, which starts
- *   the Next standalone `server.js`, ships a real Bun at runtime/bun beside its AOT executable.
- *   Not every Bun 1.4.4 canary build links big module graphs: 11c367163 panics in LinkAndEmit on
- *   Linux for the bot and the server (5b598476c does not), hence the fallback to `bytecode`.
+ *   line, so `BUN_BE_BUN=1` cannot run a script from disk with it. Both `shenron-server`
+ *   (single Bun backend API + SSR binary, ADR 0010) and `shenron-bot` (pure Discord Gateway
+ *   client) compile as self-contained executables without any external runtime sidecar.
+ *   When a canary AOT linker fails on a large module graph, the build falls back to `bytecode`.
  * - `bytecode`: the bundle plus a JavaScriptCore bytecode cache (`--bytecode --format=esm`),
  *   which skips parsing at start-up. The cache is only valid for the JavaScriptCore of the Bun
  *   that writes it, so it is left out when another runtime (`SHENRON_COMPILE_BUN`) is embedded.
@@ -23,7 +23,7 @@
  */
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { SUPPORTED_LOCALES } from "../../apps/site/src/lib/i18n/types";
+import { SUPPORTED_LOCALES } from "../../apps/site/src/index";
 
 export type CompileMode = "aot" | "bytecode" | "bundle";
 export type CompileTarget = "linux-x64" | "linux-x64-musl" | "windows-x64";
@@ -91,10 +91,10 @@ export function aotRequested(
 }
 
 /**
- * The Bun that runs `bun build --compile --aot`, and that the executable embeds. Bun 1.4.4
- * canaries differ in whether the AOT linker handles the bot and server module graphs (see the
- * header), so a release can name a known good one with `SHENRON_AOT_BUN`; otherwise the Bun
- * running the build is used.
+ * The Bun that runs `bun build --compile --aot`, and that the executable embeds. Canary builds
+ * differ in whether the AOT linker handles the bot and server module graphs (see the header),
+ * so a release can name a known good one with `SHENRON_AOT_BUN`; otherwise the Bun running the
+ * build is used.
  */
 export function aotBun(
   mode: CompileMode,
@@ -114,9 +114,9 @@ export interface BuildFlagSupport {
 const SUPPORT_CACHE = new Map<string, BuildFlagSupport>();
 
 /**
- * The build flags `bun` knows. A Bun without one (the Shenron 1.4.3 runtime of the container
- * images has no `--aot`) ignores it silently and writes a plain bundle, so each flag must be
- * decided from the help text, not from the exit code.
+ * The build flags `bun` knows. A stable Bun 1.4.5 runtime without `--aot` ignores an unknown
+ * flag silently and writes a plain bundle, so each flag must be decided from the help text,
+ * not from the exit code.
  */
 export function buildFlagSupport(bun: string): BuildFlagSupport {
   const cached = SUPPORT_CACHE.get(bun);

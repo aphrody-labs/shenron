@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { fullSchema } from "@aphrody/shenron-db/full-schema";
 import { createWikiReadRepository } from "@aphrody/shenron-db/repos/wiki";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle } from "drizzle-orm/bun-sql";
 import { createMemoryRateLimiter, createPublicCache, noopInvalidation } from "../src/http";
 import { createShenronApi, type WikiReadPort } from "../src/server";
 

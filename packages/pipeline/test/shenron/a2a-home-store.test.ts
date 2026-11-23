@@ -62,30 +62,13 @@ test("production tasks survive a fresh process using only the application home",
   }
 });
 
-test("production compose keeps the durable store inside its writable application volume", async () => {
-  for (const [file, service] of [
-    ["compose.yaml", "site"],
-    ["compose.complete.yaml", "server"],
-  ] as const) {
-    const compose = Bun.YAML.parse(
-      await Bun.file(new URL(`../../../../deploy/docker/${file}`, import.meta.url)).text(),
-    ) as {
-      services: Record<
-        string,
-        {
-          environment: Record<string, string>;
-          volumes: (string | { target: string; read_only?: boolean })[];
-        }
-      >;
-    };
-    const app = compose.services[service]!;
-    expect(app.environment.A2A_COORD_DIR).toBe(`${app.environment.SHENRON_HOME}/data/a2a`);
-    expect(
-      app.volumes.some((volume) =>
-        typeof volume === "string"
-          ? volume.endsWith(":/var/lib/shenron")
-          : volume.target === "/var/lib/shenron" && !volume.read_only,
-      ),
-    ).toBe(true);
+test("production systemd units keep the durable store inside writable /var/lib/shenron", async () => {
+  for (const unit of ["shenron-server.service", "shenron-api.service"] as const) {
+    const text = await Bun.file(
+      new URL(`../../../../deploy/systemd/${unit}`, import.meta.url),
+    ).text();
+    expect(text).toContain("WorkingDirectory=/var/lib/shenron");
+    expect(text).toContain("ProtectSystem=strict");
+    expect(text).toMatch(/^ReadWritePaths=.*\/var\/lib\/shenron\b/m);
   }
 });

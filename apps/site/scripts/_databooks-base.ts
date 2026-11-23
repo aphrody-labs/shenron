@@ -11,18 +11,18 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type postgres from "postgres";
+import type { SQL } from "bun";
 import { loadDatabaseUrl } from "@aphrody/shenron-db/env";
 import { createSql } from "@aphrody/shenron-db/sql";
-import { defautCertain, signalArtefactsConnus } from "../src/lib/databooks-audit-traductions";
-import { intraduisible, refus } from "../src/lib/databooks-traduction";
-import { contientJaponais } from "../src/lib/ja/normalisation";
-import { jetonsResiduels } from "../src/lib/ja/traduction";
+import { defautCertain, signalArtefactsConnus } from "../../../scripts/lib/databooks-audit-traductions";
+import { intraduisible, refus } from "../../../scripts/lib/databooks-traduction";
+import { contientJaponais } from "../../../scripts/lib/ja/normalisation";
+import { jetonsResiduels } from "../../../scripts/lib/ja/traduction";
 import {
   DATABOOKS_FREEZE_EXIT_CODE,
   DATABOOKS_FREEZE_FILE,
   databooksFreeze,
-} from "../src/lib/databooks-freeze";
+} from "../../../scripts/lib/databooks-freeze";
 
 /** Racine du dépôt (ce fichier vit dans `apps/site/scripts/`). */
 export const RACINE_SITE = join(import.meta.dir, "..");
@@ -109,8 +109,8 @@ export async function urlBase(): Promise<string> {
   return resultat.url;
 }
 
-/** Une connexion à la base du site. À fermer par l'appelant (`sql.end()`). */
-export async function connecte(): Promise<postgres.Sql> {
+/** Une connexion à la base du site. À fermer par l'appelant (`sql.close()`). */
+export async function connecte(): Promise<SQL> {
   return createSql({ url: await urlBase(), max: 4, applicationName: "shenron-databooks-scripts" });
 }
 
@@ -183,27 +183,26 @@ export type Ouvrage = {
 
 /** Charge les ouvrages qui portent des planches, filtrés au besoin. */
 export async function chargeOuvrages(
-  sql: postgres.Sql,
+  sql: SQL,
   filtre: { ids?: number[]; categorie?: string | null } = {},
 ): Promise<Ouvrage[]> {
   const { ids, categorie } = filtre;
-  const lignes = await sql<
-    {
-      id: string | number;
-      title: string | null;
-      category: string | null;
-      visible: boolean | null;
-      cover: string | null;
-      pages: PlancheBrute[] | null;
-    }[]
-  >`
+  type LigneOuvrage = {
+    id: string | number;
+    title: string | null;
+    category: string | null;
+    visible: boolean | null;
+    cover: string | null;
+    pages: PlancheBrute[] | null;
+  };
+  const lignes = (await sql`
 		select id, title, category, visible, cover, pages
 		from bot.db_databooks
 		where pages is not null
 		  ${ids?.length ? sql`and id in ${sql(ids)}` : sql``}
 		  ${categorie ? sql`and category = ${categorie}` : sql``}
-		order by id`;
-  // `Number()` obligatoire : postgres-js rend les bigint en CHAÎNES, et une
+		order by id`) as LigneOuvrage[];
+  // `Number()` obligatoire : postgres rend les bigint en CHAÎNES, et une
   // comparaison lexicographique fait passer "163" pour plus petit que "35".
   return lignes.map((l) => ({
     id: Number(l.id),
@@ -497,7 +496,7 @@ export interface ResultatEcriture {
 }
 
 /** Une connexion ou une transaction. */
-type Sql = postgres.Sql | postgres.TransactionSql;
+type Sql = Pick<SQL, never> & SQL;
 
 /**
  * Pose (et/ou retire) des clés sur UNE planche, en une instruction SQL, sous
@@ -516,9 +515,7 @@ export async function ecrirePlanche(
   // Gel : jamais d'écriture sur `bot.db_databooks` tant que le fichier existe.
   // Seule la table temporaire des tests (`options.table`) y échappe.
   if (!options.table) arretSiGel("ecrirePlanche");
-  // Même interface d'appel pour une connexion et une transaction ; les types de
-  // postgres-js ne les rendent pas assignables l'une à l'autre.
-  const sql = connexion as postgres.Sql;
+  const sql = connexion as SQL;
   if (!Number.isInteger(cible.numero) || cible.numero < 0) {
     return { applique: false, index: null, avant: null, motif: "numéro de planche invalide" };
   }
@@ -526,17 +523,17 @@ export async function ecrirePlanche(
   const poser = modification.poser ?? {};
   const retirer = modification.retirer ?? [];
   const nouvelElement = retirer.reduce((acc, cle) => sql`(${acc} - ${cle}::text)`, sql`c.p`);
-  const texteDe = (col: postgres.PendingQuery<postgres.Row[]>) => sql`regexp_replace(coalesce(
+  const cp = sql`c.p`;
+  const texteDe = (col: typeof cp) => sql`regexp_replace(coalesce(
 		case jsonb_typeof(${col}->'text') when 'string' then ${col}->>'text'
 			when 'object' then ${col}->'text'->>'markdown' end, ''),
 		'^[[:space:]]+|[[:space:]]+$', '', 'g')`;
-  const traductionDe = (col: postgres.PendingQuery<postgres.Row[]>) => sql`regexp_replace(coalesce(
+  const traductionDe = (col: typeof cp) => sql`regexp_replace(coalesce(
 		case jsonb_typeof(${col}->'text_fr') when 'string' then ${col}->>'text_fr'
 			when 'object' then ${col}->'text_fr'->>'markdown' end, ''),
 		'^[[:space:]]+|[[:space:]]+$', '', 'g')`;
-  const cp = sql`c.p`;
 
-  const lignes = await sql<{ idx: number; texte_avant: string; traduction_avant: string }[]>`
+  const lignes = (await sql`
 		with cible as (
 			select d.id, (t.ord - 1)::int as idx, t.p
 			from ${table} d
@@ -550,7 +547,7 @@ export async function ecrirePlanche(
 			           else false end
 		)
 		update ${table} d
-		set pages = jsonb_set(d.pages, array[c.idx::text], ${nouvelElement} || ${sql.json(poser as postgres.JSONValue)}, false)
+		set pages = jsonb_set(d.pages, array[c.idx::text], ${nouvelElement} || ${JSON.stringify(poser)}::jsonb, false)
 		from cible c
 		where d.id = c.id
 		  and (select count(*) from cible) = 1
@@ -558,7 +555,11 @@ export async function ecrirePlanche(
 		  ${garde.texte !== undefined ? sql`and ${texteDe(cp)} = ${garde.texte.trim()}` : sql``}
 		  ${garde.traduction !== undefined ? sql`and ${traductionDe(cp)} = ${garde.traduction.trim()}` : sql``}
 		  ${garde.image !== undefined ? sql`and coalesce(c.p->>'image', '') = ${garde.image ?? ""}` : sql``}
-		returning c.idx, ${texteDe(cp)} as texte_avant, ${traductionDe(cp)} as traduction_avant`;
+		returning c.idx, ${texteDe(cp)} as texte_avant, ${traductionDe(cp)} as traduction_avant`) as {
+    idx: number;
+    texte_avant: string;
+    traduction_avant: string;
+  }[];
 
   const ligne = lignes[0];
   if (ligne) {

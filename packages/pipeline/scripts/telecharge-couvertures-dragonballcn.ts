@@ -24,7 +24,7 @@
  *   bun apps/bot/scripts/telecharge-couvertures-dragonballcn.ts --collection dragonball_jp_original
  */
 import { join } from "node:path";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 
 const args = process.argv.slice(2);
 const opt = (nom: string, defaut?: string) => {
@@ -94,7 +94,12 @@ async function telecharge(url: string, referer: string): Promise<Uint8Array | nu
   return donnees;
 }
 
-const sql = postgres(await urlBase(), { max: 2, prepare: false });
+const sql = createSql({
+  url: await urlBase(),
+  applicationName: "shenron-telecharge-couvertures",
+  max: 2,
+  prepare: false,
+});
 
 try {
   const catalogue = await Bun.file(CATALOGUE).json();
@@ -195,5 +200,5 @@ try {
   );
   if (SIMULATION) console.log("(simulation — relancer sans --simulation)");
 } finally {
-  await sql.end();
+  await sql.close();
 }

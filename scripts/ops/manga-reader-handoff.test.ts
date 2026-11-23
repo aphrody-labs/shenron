@@ -4,7 +4,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { handoffDigest as digest, handoffReader } from "./manga-reader-handoff";
-import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
 const roots: string[] = [];
 afterEach(async () => {
   for (const path of roots.splice(0)) await rm(path, { recursive: true, force: true });

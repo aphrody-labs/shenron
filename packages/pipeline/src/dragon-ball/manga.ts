@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /** Product manga policy over native Web acquisition; no network/image engine. */
 import { join, relative, resolve } from "node:path";
-import type postgres from "postgres";
+import type { SQL } from "bun";
 import { createDatabooksFreezeGate } from "@aphrody/shenron-db/guards";
 import { runShenronCommand, type NativeCommandExecutor } from "../shenron/native-commands";
 import {
@@ -196,11 +196,14 @@ export async function importDragonBallManga(
 }
 
 /** Caller owns connection, production authority and transaction lifetime. */
-export function createPostgresMangaEditorialPort(sql: postgres.Sql): MangaEditorialPort {
+export function createPostgresMangaEditorialPort(sql: SQL): MangaEditorialPort {
   return {
     async listVolumes() {
       const rows =
-        await sql`select id,volume_number from bot.db_manga_volumes where title like 'Dragon Ball Vol. %'`;
+        (await sql`select id,volume_number from bot.db_manga_volumes where title like 'Dragon Ball Vol. %'`) as Array<{
+          id: number | string;
+          volume_number: number | string;
+        }>;
       return rows.map((row) => ({ id: Number(row.id), number: Number(row.volume_number) }));
     },
     async hasPages(volumeId, title) {
@@ -212,7 +215,7 @@ export function createPostgresMangaEditorialPort(sql: postgres.Sql): MangaEditor
     },
     async insertChapter(chapter) {
       const rows =
-        await sql`insert into bot.db_manga_chapters (series,chapter_number,title,cover,pages,volume_id) values ('DB',${chapter.number},${chapter.title},${chapter.cover},${sql.json(chapter.pages)},${chapter.volumeId}) on conflict do nothing returning id`;
+        await sql`insert into bot.db_manga_chapters (series,chapter_number,title,cover,pages,volume_id) values ('DB',${chapter.number},${chapter.title},${chapter.cover},${JSON.stringify(chapter.pages)}::text::jsonb,${chapter.volumeId}) on conflict do nothing returning id`;
       if (!rows.length)
         throw new Error("Existing editorial chapter requires review before replacement");
     },

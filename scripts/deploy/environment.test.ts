@@ -6,11 +6,12 @@ import {
   driftProblems,
   hostProblems,
   loadDefinition,
+  resolveSystemdUnit,
   resolveTriadNode,
   shellExports,
 } from "./environment.ts";
 
-test("every consumer of this repository matches deploy/environment.json", () => {
+test("every consumer of this repository matches deploy/environment.json with native systemd units", () => {
   expect(driftProblems()).toEqual([]);
 });
 
@@ -45,7 +46,7 @@ test("a pin changed in the definition alone is reported", () => {
   const drifted = { ...definition, toolchain: { ...definition.toolchain, bun: "0.0.0" } };
   const problems = driftProblems(undefined, drifted);
   expect(problems.some((problem) => problem.startsWith("package.json#packageManager"))).toBe(true);
-  expect(problems.some((problem) => problem.startsWith("Dockerfile.build BUN_VERSION"))).toBe(true);
+  expect(problems.some((problem) => problem.startsWith("package.json#engines.bun"))).toBe(true);
 });
 
 test("shell exports leave $HOME to the shell and keep explicit overrides", () => {
@@ -59,12 +60,16 @@ test("shell exports leave $HOME to the shell and keep explicit overrides", () =>
   );
 });
 
-test("the activation environment covers every activated service", () => {
+test("the activation environment emits systemd units without Docker container keys", () => {
   const text = activationEnv(loadDefinition());
   expect(text).toContain("ACTIVATION_ORDER='site bot'");
+  expect(text).toContain("UNIT_SITE='shenron-server.service'");
+  expect(text).toContain("UNIT_BOT='shenron-bot.service'");
   expect(text).toContain("HEALTH_SITE='http://127.0.0.1:5011/api/local/health'");
-  expect(text).toContain("CONTAINER_BOT='shenron-bot'");
+  expect(text).not.toContain("CONTAINER_");
+  expect(text).not.toContain("KEEP_IMAGES");
   expect(text).not.toMatch(/postgres|redis|chat|compute|embed/i);
+  expect(resolveSystemdUnit("api")).toBe("shenron-api.service");
 });
 
 const STABLE = "1.4.5+a7733435c";
@@ -117,7 +122,7 @@ test("a definition pinning canary or a malformed revision fails the drift gate",
     toolchain: { ...definition.toolchain, bunChannel: "canary" as const },
   };
   expect(driftProblems(undefined, canary)).toContain(
-    'Dockerfile.build bun channel: found "stable", the definition says "canary"',
+    'toolchain.bunChannel: found "canary", the definition says "stable"',
   );
   const malformed = { ...definition, toolchain: { ...definition.toolchain, bunRevision: "HEAD" } };
   expect(driftProblems(undefined, malformed)).toContain(

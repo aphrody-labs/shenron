@@ -19,8 +19,8 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { rename } from "node:fs/promises";
 import { join } from "node:path";
-import postgres from "postgres";
-import { defautDePlanche } from "../../apps/site/src/lib/databooks-defauts";
+import { createSql } from "@aphrody/shenron-db/sql";
+import { defautDePlanche } from "@aphrody/shenron-config/databooks-defauts";
 
 export type WikiPageCandidate = {
   id: string;
@@ -227,7 +227,12 @@ async function databaseUrl(): Promise<string> {
 }
 
 async function loadCorpusRecords(): Promise<CorpusRecord[]> {
-  const sql = postgres(await databaseUrl(), { max: 2, prepare: false });
+  const sql = createSql({
+    url: await databaseUrl(),
+    max: 2,
+    prepare: false,
+    applicationName: "shenron-wiki-corpus-enricher",
+  });
   try {
     const manga = (await sql`
 			select p.series, p.tome, p.planche, p.text, v.id as volume_id
@@ -277,7 +282,7 @@ async function loadCorpusRecords(): Promise<CorpusRecord[]> {
     }
     return records;
   } finally {
-    await sql.end({ timeout: 5 });
+    await sql.close({ timeout: 5 });
   }
 }
 

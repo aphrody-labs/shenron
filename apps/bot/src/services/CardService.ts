@@ -3,8 +3,7 @@ import { BackgroundCacheService } from "./BackgroundCacheService";
 import type { User } from "discord.js";
 import { logger } from "~/lib/logger";
 import { xpProgress } from "~/lib/xp";
-import { DatabaseService } from "~/db/index";
-import { cardThemes } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { SettingsService } from "./SettingsService";
 import { container } from "tsyringe";
 import {
@@ -183,8 +182,24 @@ export class CardService {
     }
     const out = new Map<string, CardTheme>(Object.entries(CARDS));
     try {
-      const dbs = container.resolve(DatabaseService);
-      const rows = await dbs.db.select().from(cardThemes);
+      const backend = container.resolve(BackendClient);
+      const rows = await backend.rpcOr<
+        Array<{
+          id: string;
+          enabled: boolean;
+          name: string;
+          accent: string;
+          aura: string;
+          bgGrad1: string;
+          bgGrad2: string;
+          bgGrad3: string;
+          bgFile?: string | null;
+          textShadow: string;
+          overlayOpacity?: number;
+          tintStrength?: number;
+          gradientAngle?: number;
+        }>
+      >("cardThemes.list", {}, []);
       for (const r of rows) {
         if (!r.enabled) continue;
         out.set(r.id, {
@@ -248,10 +263,12 @@ export class CardService {
     if (bannerKey.startsWith("assets/banners/")) return bannerKey;
     if (bannerKey.startsWith("banner-")) return `assets/banners/${bannerKey}`;
     try {
-      const dbs = container.resolve(DatabaseService);
-      const item = await dbs.db.query.shopItems.findFirst({
-        where: (s, { eq }) => eq(s.key, bannerKey),
-      });
+      const backend = container.resolve(BackendClient);
+      const item = await backend.rpcOr<{ meta?: string | null } | null>(
+        "economy.getShopItem",
+        { key: bannerKey },
+        null,
+      );
       if (item?.meta) {
         const parsed = JSON.parse(item.meta) as { bannerPath?: string };
         if (parsed.bannerPath) return parsed.bannerPath;

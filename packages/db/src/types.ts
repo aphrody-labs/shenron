@@ -9,7 +9,7 @@ export type { AgentAuditRow, AgentKeyRow } from "./schema";
 export type { AgentScope, FeedbackStatus, GoalPriority, WikiCategoryName } from "./constants";
 export type { EnvSource } from "./config";
 
-/** Any Drizzle PostgreSQL database (postgres-js, Bun.SQL, mock) over schema `S`. */
+/** Any Drizzle PostgreSQL database (Bun.SQL, mock) over schema `S`. */
 export type ShenronPgDatabase<S extends Record<string, unknown> = FullSchema> = PgDatabase<
   PgQueryResultHKT,
   S

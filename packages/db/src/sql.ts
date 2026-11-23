@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Raw postgres-js client. Runtime class: `server`.
- *
- * The client returned here is NEVER handed to `drizzle()`: the Drizzle
- * postgres-js driver replaces the json/jsonb/timestamptz serializers of the
- * client it wraps with identity functions. Raw SQL callers need the postgres-js
- * defaults, hence a distinct pool.
+ * Raw native Bun.SQL client and PostgreSQL connection option resolution.
+ * Runtime class: `bun`.
  */
-import postgres from "postgres";
+import { SQL } from "bun";
 import { type EnvSource, resolveDatabaseUrl, resolvePoolMax } from "./config";
+
+/** Default connection lifetime (seconds) before Bun.SQL recycles it. */
+export const DEFAULT_MAX_LIFETIME_SECONDS = 1800;
 
 export interface PgClientOptions {
   /** Explicit URL; defaults to `env.DATABASE_URL`, read at call time. */
@@ -25,6 +24,11 @@ export interface PgClientOptions {
   connectTimeoutSeconds?: number;
   /** Default true (local PostgreSQL, no pgbouncer). */
   prepare?: boolean;
+}
+
+export interface BunSqlOptions extends PgClientOptions {
+  /** Default 1800 s. */
+  maxLifetimeSeconds?: number;
 }
 
 export interface ResolvedPgClientOptions {
@@ -53,19 +57,22 @@ export function resolvePgClientOptions(options: PgClientOptions): ResolvedPgClie
   };
 }
 
-/** postgres-js options derived from {@link PgClientOptions}. */
-export function postgresJsOptions(resolved: ResolvedPgClientOptions): postgres.Options<{}> {
+/** Bun.SQL constructor options derived from {@link BunSqlOptions} (no connection). */
+export function bunSqlOptions(options: BunSqlOptions) {
+  const resolved = resolvePgClientOptions(options);
   return {
-    prepare: resolved.prepare,
+    url: resolved.url,
     max: resolved.max,
-    idle_timeout: resolved.idleTimeoutSeconds,
-    connect_timeout: resolved.connectTimeoutSeconds,
+    idleTimeout: resolved.idleTimeoutSeconds,
+    connectionTimeout: resolved.connectTimeoutSeconds,
+    maxLifetime: options.maxLifetimeSeconds ?? DEFAULT_MAX_LIFETIME_SECONDS,
+    prepare: resolved.prepare,
     connection: { application_name: resolved.applicationName },
   };
 }
 
-/** Raw postgres-js pool (connects lazily on first query). */
-export function createSql(options: PgClientOptions): postgres.Sql {
-  const resolved = resolvePgClientOptions(options);
-  return postgres(resolved.url, postgresJsOptions(resolved));
+/** Raw native Bun.SQL pool (connects lazily on first query). */
+export function createSql(options: BunSqlOptions): SQL {
+  const { url, ...rest } = bunSqlOptions(options);
+  return new SQL(url, rest);
 }

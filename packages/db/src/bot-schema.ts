@@ -456,6 +456,7 @@ export type Availability = {
 
 export const botEpisodes = bot.table("db_episodes", {
   id: int("id").primaryKey(),
+  slug: text("slug"),
   series: text("series").notNull(),
   numberInSeries: int("number_in_series"),
   title: text("title"),

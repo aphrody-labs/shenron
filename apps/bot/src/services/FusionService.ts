@@ -2,7 +2,7 @@ import { singleton, inject } from "tsyringe";
 import { createCanvas, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import type { User } from "discord.js";
 import { BackgroundCacheService } from "./BackgroundCacheService";
-import { DatabaseService } from "~/db/index";
+import { BackendClient } from "~/lib/backend-client";
 import {
   drawImageCover,
   drawStar,
@@ -43,18 +43,18 @@ const COLOR_FUSION = "#ec4899"; // rose central
 export class FusionService {
   constructor(
     @inject(BackgroundCacheService) private bgCache: BackgroundCacheService,
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
   ) {}
-
-  private get db() {
-    return this.dbs.db;
-  }
 
   /** Retourne la fusion active d'un utilisateur si elle existe. */
   async getFusion(userId: string) {
-    const row = await this.db.query.fusions.findFirst({
-      where: (f, { or, eq }) => or(eq(f.userA, userId), eq(f.userB, userId)),
-    });
+    const row = await this.backend.rpcOr<{
+      id: number;
+      userA: string;
+      userB: string;
+      fusedName: string;
+      createdAt?: string | number | Date;
+    } | null>("fusions.get", { userId }, null);
     if (!row) return null;
     const partnerId = row.userA === userId ? row.userB : row.userA;
     return { ...row, partnerId };

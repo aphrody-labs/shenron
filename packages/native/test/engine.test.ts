@@ -9,10 +9,17 @@ import {
   cstr,
   resolveNativeLibraryPath,
   SHENRON_FFI_FILE,
+  shenronLlamaDaemon,
+  shenronLlamaProgress,
   shenronLoad,
   shenronLocalSearch,
+  shenronMemoryAdd,
+  shenronPersonaAsk,
+  shenronRagChunk,
+  shenronRagSearch,
   shenronReXenoverse3Map,
 } from "../src/engine";
+import { NativeInference } from "../src/inference";
 import * as shenron from "../src/shenron";
 
 const PACKAGE_ROOT = join(import.meta.dir, "..");
@@ -103,6 +110,24 @@ describe("argument checks run before the library is opened", () => {
   test("shenronLocalSearch without a library surfaces the load error", () => {
     withoutLibrary();
     expect(() => shenronLocalSearch("Goku")).toThrow("SHENRON_FFI_LIB points to a missing file");
+  });
+
+  test("other FFI wrappers reject invalid arguments before opening the library", async () => {
+    withoutLibrary();
+    expect(() => shenronRagSearch("Go\0ku")).toThrow(TypeError);
+    expect(() => shenronRagSearch("Goku", 10, "wi\0ki")).toThrow(TypeError);
+    expect(() => shenronRagChunk("a\0b")).toThrow(TypeError);
+    expect(() => shenronPersonaAsk("hi\0")).toThrow(TypeError);
+    expect(() => shenronMemoryAdd("bad\0path", { agentId: "a", content: "c" })).toThrow(TypeError);
+    expect(() => shenronLlamaProgress(0)).toThrow(RangeError);
+    expect(() => shenronLlamaProgress(-1)).toThrow(RangeError);
+    expect(() => shenronLlamaDaemon(["--flag", "bad\0arg"])).toThrow(TypeError);
+    await expect(NativeInference.open({ model: "", profile: "default" })).rejects.toThrow(
+      "model and explicit Agent Home profile",
+    );
+    await expect(NativeInference.open({ model: "m", profile: "../bad" })).rejects.toThrow(
+      "model and explicit Agent Home profile",
+    );
   });
 });
 

@@ -148,14 +148,19 @@ async function main() {
         if (!report.complete) process.exitCode = 2;
       } else {
         if (!process.env.DATABASE_URL) throw new Error("The DBFR DATABASE_URL is required");
-        const { default: postgres } = await import("postgres");
-        const sql = postgres(process.env.DATABASE_URL, { max: 2, prepare: false });
+        const { createSql } = await import("@aphrody/shenron-db/sql");
+        const sql = createSql({
+          url: process.env.DATABASE_URL,
+          applicationName: "shenron-pipeline-ingest-crawl",
+          max: 2,
+          prepare: false,
+        });
         try {
           const report = await ingestNativeCrawl(options, createPostgresCrawlRegistry(sql));
           console.log(JSON.stringify(report, null, 2));
           if (!report.complete) process.exitCode = 2;
         } finally {
-          await sql.end({ timeout: 5 });
+          await sql.close({ timeout: 5 });
         }
       }
     } else if (args[0] === "automate") {

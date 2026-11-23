@@ -1,53 +1,41 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Bun-native driver (Bun.SQL, zero dependency) for scripts, the bot and the
- * standalone API. Same schema and URL rules as the postgres-js entry point.
- * Runtime class: `bun`.
+ * Sole PostgreSQL driver for Shenron: native `Bun.SQL` + `drizzle-orm/bun-sql`.
+ * Zero external PostgreSQL driver dependency. Runtime class: `bun`.
  */
-import { SQL } from "bun";
+import type { SQL } from "bun";
 import { drizzle, type BunSQLDatabase } from "drizzle-orm/bun-sql";
 import { fullSchema, type FullSchema } from "./full-schema";
 import * as schema from "./schema";
-import { type PgClientOptions, resolvePgClientOptions } from "./sql";
+import {
+  type BunSqlOptions,
+  DEFAULT_MAX_LIFETIME_SECONDS,
+  type PgClientOptions,
+  type ResolvedPgClientOptions,
+  bunSqlOptions,
+  createSql,
+  resolvePgClientOptions,
+} from "./sql";
 
-export { schema };
-export type { PgClientOptions } from "./sql";
+export { DEFAULT_MAX_LIFETIME_SECONDS, bunSqlOptions, createSql, resolvePgClientOptions, schema };
+export type { BunSqlOptions, PgClientOptions, ResolvedPgClientOptions };
+
 export type ShenronBunDb = BunSQLDatabase<typeof schema>;
 export type ShenronFullBunDb = BunSQLDatabase<FullSchema>;
+export type ShenronDb = ShenronBunDb;
+export type ShenronFullDb = ShenronFullBunDb;
 
-/** Default connection lifetime (seconds) before Bun.SQL recycles it. */
-export const DEFAULT_MAX_LIFETIME_SECONDS = 1800;
-
-export interface BunSqlOptions extends PgClientOptions {
-  /** Default 1800 s. */
-  maxLifetimeSeconds?: number;
-}
-
-/** Bun.SQL constructor options derived from {@link BunSqlOptions} (no connection). */
-export function bunSqlOptions(options: BunSqlOptions) {
-  const resolved = resolvePgClientOptions(options);
-  return {
-    url: resolved.url,
-    max: resolved.max,
-    idleTimeout: resolved.idleTimeoutSeconds,
-    connectionTimeout: resolved.connectTimeoutSeconds,
-    maxLifetime: options.maxLifetimeSeconds ?? DEFAULT_MAX_LIFETIME_SECONDS,
-    prepare: resolved.prepare,
-    connection: { application_name: resolved.applicationName },
-  };
-}
-
-/**
- * Raw native Bun.SQL pool (connects lazily). 100% Bun native.
- */
+/** Raw native Bun.SQL pool (connects lazily). 100% Bun native. */
 export function createBunSql(options: BunSqlOptions): SQL {
-  const { url, ...rest } = bunSqlOptions(options);
-  return new SQL(url, rest);
+  return createSql(options);
 }
 
 export interface CreateBunDbOptions extends Partial<BunSqlOptions> {
+  /** Relational schema given to Drizzle: `public` (default) or `full` (public + bot). */
   schema?: "public" | "full";
 }
+
+export interface CreateDbOptions extends CreateBunDbOptions {}
 
 export function createBunDb(options: CreateBunDbOptions & { schema: "full" }): {
   db: ShenronFullBunDb;
@@ -62,6 +50,36 @@ export function createBunDb(options: CreateBunDbOptions = {}): {
     ...options,
     applicationName: options.applicationName ?? "shenron-bun",
   });
-  if (options.schema === "full") return { db: drizzle({ client, schema: fullSchema }), client };
+  if (options.schema === "full") {
+    return { db: drizzle({ client, schema: fullSchema }), client };
+  }
   return { db: drizzle({ client, schema }), client };
+}
+
+/** Primary Drizzle + native Bun.SQL factory (backwards-compatible signature). */
+export function createDb(options: CreateDbOptions & { schema: "full" }): {
+  db: ShenronFullDb;
+  client: SQL;
+};
+export function createDb(options?: CreateDbOptions): { db: ShenronDb; client: SQL };
+export function createDb(options: CreateDbOptions = {}): {
+  db: ShenronDb | ShenronFullDb;
+  client: SQL;
+} {
+  if (options.schema === "full") {
+    return createBunDb({ ...options, schema: "full" });
+  }
+  return createBunDb(options);
+}
+
+type CloseableClient = Pick<SQL, "close">;
+
+/** Gracefully drains and closes a native Bun.SQL client or `{ client }` handle. */
+export async function closeDb(
+  target: CloseableClient | { client: CloseableClient } | null | undefined,
+  timeoutSeconds = 5,
+): Promise<void> {
+  if (!target) return;
+  const client = "client" in target ? target.client : target;
+  await client.close({ timeout: timeoutSeconds });
 }

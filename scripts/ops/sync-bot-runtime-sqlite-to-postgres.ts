@@ -29,7 +29,7 @@ import {
 } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Database } from "bun:sqlite";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { BOT_STATE_REPLICA_NAMES } from "@aphrody/shenron-db/bot-schema";
 import {
   DEFAULT_BATCH_SIZE,
@@ -234,7 +234,11 @@ async function main() {
   }
   const snapshots = snapshot.journals;
 
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  const sql = createSql({
+    url: process.env.DATABASE_URL!,
+    max: 1,
+    applicationName: "shenron-sync-bot-runtime",
+  });
   const client: SqlClient = sql;
   const errors: string[] = [];
   let journals: JournalReport | undefined;
@@ -296,7 +300,7 @@ async function main() {
     );
     if (errors.length > 0) process.exitCode = 1;
   } finally {
-    await sql.end();
+    await sql.close();
   }
 }
 

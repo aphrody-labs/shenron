@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "bun:test";
 import { drizzle as bunDrizzle } from "drizzle-orm/bun-sql";
-import { drizzle as pgDrizzle } from "drizzle-orm/postgres-js";
 import { fullSchema } from "../src/full-schema";
 import {
   accountProfileQuery,
@@ -11,7 +10,7 @@ import {
 } from "../src/repos/accounts";
 import type { ShenronPgDatabase } from "../src/types";
 
-const drivers = [pgDrizzle.mock({ schema: fullSchema }), bunDrizzle.mock({ schema: fullSchema })];
+const driver = bunDrizzle.mock({ schema: fullSchema });
 const profile: AccountProfile = {
   id: "app-1",
   discordId: "123456789012345678",
@@ -21,31 +20,28 @@ const profile: AccountProfile = {
   createdAt: new Date(0),
 };
 
-test("both PG drivers read the current auth profile and lock only the auth user", () => {
-  const queries = drivers.map((driver) => accountProfileQuery(driver, "auth-1").toSQL());
-  expect(queries[0]).toEqual(queries[1]);
-  expect(queries[0]?.params).toEqual(["auth-1", "discord", 1]);
-  expect(queries[0]?.sql).toContain('inner join "ba_account"');
-  expect(queries[0]?.sql).toContain('left join "User"');
-  expect(queries[0]?.sql).toContain('for update of "ba_user"');
+test("Bun.SQL driver reads the current auth profile and locks only the auth user", () => {
+  const query = accountProfileQuery(driver, "auth-1").toSQL();
+  expect(query.params).toEqual(["auth-1", "discord", 1]);
+  expect(query.sql).toContain('inner join "ba_account"');
+  expect(query.sql).toContain('left join "User"');
+  expect(query.sql).toContain('for update of "ba_user"');
 });
 
 test("upsert preserves identity, preferences, dates and concurrent manually granted rights", () => {
-  for (const driver of drivers) {
-    const query = accountProfileUpsert(driver, {
-      discordId: profile.discordId,
-      name: "Vegeta",
-      image: "https://example.test/v.png",
-      staff: false,
-    }).toSQL();
-    const update = query.sql.slice(query.sql.indexOf("do update"));
-    expect(update).toContain('"roleAdmin" = "User"."roleAdmin" or');
-    expect(update).not.toContain('"id" =');
-    expect(update).not.toContain('"createdAt" =');
-    expect(update).not.toContain('"discordId" =');
-    expect(query.params).toContain("Vegeta");
-    expect(query.params).toContain(false);
-  }
+  const query = accountProfileUpsert(driver, {
+    discordId: profile.discordId,
+    name: "Vegeta",
+    image: "https://example.test/v.png",
+    staff: false,
+  }).toSQL();
+  const update = query.sql.slice(query.sql.indexOf("do update"));
+  expect(update).toContain('"roleAdmin" = "User"."roleAdmin" or');
+  expect(update).not.toContain('"id" =');
+  expect(update).not.toContain('"createdAt" =');
+  expect(update).not.toContain('"discordId" =');
+  expect(query.params).toContain("Vegeta");
+  expect(query.params).toContain(false);
 });
 
 function fixture(

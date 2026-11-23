@@ -1,12 +1,49 @@
 import { singleton, inject } from "tsyringe";
-import { and, eq, isNull, sql, gte, desc } from "drizzle-orm";
 import type { Guild, GuildMember } from "discord.js";
-import { DatabaseService } from "~/db/index";
-import { warns, jails, actionLogs, bans } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 
-/** Parses a `previousRoles` snapshot; a corrupt value restores nothing rather than throwing. */
+export interface WarnRow {
+  id: number;
+  userId: string;
+  moderatorId: string;
+  reason: string | null;
+  active: boolean;
+  createdAt: Date;
+}
+
+export interface JailRow {
+  id: number;
+  userId: string;
+  moderatorId: string;
+  reason: string | null;
+  expiresAt: Date | null;
+  releasedAt: Date | null;
+  previousRoles: string | null;
+  createdAt: Date;
+}
+
+export interface BanRow {
+  id: number;
+  userId: string;
+  moderatorId: string;
+  reason: string | null;
+  active: boolean;
+  createdAt: Date;
+  updatedAt?: Date | null;
+}
+
+export interface ActionLogRow {
+  id: number;
+  action: string;
+  userId: string | null;
+  moderatorId: string | null;
+  reason: string | null;
+  meta: string | null;
+  createdAt: Date;
+}
+
 export function parseRoleSnapshot(raw: string | null | undefined): string[] {
   if (!raw) return [];
   try {
@@ -17,11 +54,6 @@ export function parseRoleSnapshot(raw: string | null | undefined): string[] {
   }
 }
 
-/**
- * Roles to give back at release: the union of every open snapshot, without
- * the jail role, @everyone, deleted roles, managed roles and roles the bot
- * cannot assign (they would make `roles.set` fail as a whole).
- */
 export function restorableRoles(
   rows: readonly { previousRoles: string | null }[],
   guild: Pick<Guild, "id" | "roles">,
@@ -41,13 +73,61 @@ export function restorableRoles(
   return [...out];
 }
 
+function toDate(v: unknown): Date {
+  if (v instanceof Date) return v;
+  if (typeof v === "number" || typeof v === "string") return new Date(v);
+  return new Date();
+}
+
+function toNullableDate(v: unknown): Date | null {
+  if (v === null || v === undefined) return null;
+  return toDate(v);
+}
+
+function hydrateJail(raw: Record<string, unknown>): JailRow {
+  return {
+    id: Number(raw.id ?? 0),
+    userId: String(raw.userId ?? ""),
+    moderatorId: String(raw.moderatorId ?? ""),
+    reason: typeof raw.reason === "string" ? raw.reason : null,
+    expiresAt: toNullableDate(raw.expiresAt),
+    releasedAt: toNullableDate(raw.releasedAt),
+    previousRoles:
+      typeof raw.previousRoles === "string"
+        ? raw.previousRoles
+        : Array.isArray(raw.savedRoles)
+          ? JSON.stringify(raw.savedRoles)
+          : null,
+    createdAt: toDate(raw.createdAt),
+  };
+}
+
+function hydrateWarn(raw: Record<string, unknown>): WarnRow {
+  return {
+    id: Number(raw.id ?? 0),
+    userId: String(raw.userId ?? ""),
+    moderatorId: String(raw.moderatorId ?? ""),
+    reason: typeof raw.reason === "string" ? raw.reason : null,
+    active: Boolean(raw.active ?? true),
+    createdAt: toDate(raw.createdAt),
+  };
+}
+
+function hydrateBan(raw: Record<string, unknown>): BanRow {
+  return {
+    id: Number(raw.id ?? 0),
+    userId: String(raw.userId ?? ""),
+    moderatorId: String(raw.moderatorId ?? ""),
+    reason: typeof raw.reason === "string" ? raw.reason : null,
+    active: Boolean(raw.active ?? true),
+    createdAt: toDate(raw.createdAt),
+    updatedAt: toNullableDate(raw.updatedAt),
+  };
+}
+
 @singleton()
 export class ModerationService {
-  constructor(@inject(DatabaseService) private dbs: DatabaseService) {}
-
-  private get db() {
-    return this.dbs.db;
-  }
+  constructor(@inject(BackendClient) private backend: BackendClient) {}
 
   async log(
     action: string,
@@ -56,56 +136,44 @@ export class ModerationService {
     reason?: string,
     meta?: unknown,
   ) {
-    await this.db.insert(actionLogs).values({
-      action,
-      userId: userId ?? null,
-      moderatorId: moderatorId ?? null,
-      reason: reason ?? null,
-      meta: meta ? JSON.stringify(meta) : null,
-    });
+    await this.backend.moderation
+      .logAction({
+        type: action,
+        userId,
+        targetId: moderatorId,
+        details: {
+          moderatorId,
+          reason: reason ?? null,
+          meta: meta ?? null,
+        },
+      })
+      .catch(() => null);
   }
 
-  // Warns
   async addWarn(userId: string, moderatorId: string, reason?: string) {
-    await this.db.insert(warns).values({ userId, moderatorId, reason: reason ?? null });
+    await this.backend.rpc("moderation.addWarn", { userId, moderatorId, reason: reason ?? null });
     await this.log("WARN", userId, moderatorId, reason);
   }
 
   async removeLastWarn(userId: string, moderatorId?: string): Promise<boolean> {
-    const w = await this.db.query.warns.findFirst({
-      where: and(eq(warns.userId, userId), eq(warns.active, true)),
-      // oxlint-disable-next-line eslint/no-shadow -- intentional local name reuse
-      orderBy: (t, { desc }) => desc(t.createdAt),
-    });
-    if (!w) return false;
-    await this.db.update(warns).set({ active: false }).where(eq(warns.id, w.id));
-    await this.log("UNWARN", userId, moderatorId ?? null, `removed warn #${w.id}`);
+    const res = await this.backend.rpcOr<{ removed: boolean; id?: number }>(
+      "moderation.removeLastWarn",
+      { userId, moderatorId: moderatorId ?? null },
+      { removed: false },
+    );
+    if (!res.removed) return false;
+    await this.log("UNWARN", userId, moderatorId ?? null, res.id ? `removed warn #${res.id}` : undefined);
     return true;
   }
 
   async countWarns(userId: string): Promise<number> {
-    const [row] = await this.db
-      .select({ c: sql<number>`count(*)` })
-      .from(warns)
-      .where(and(eq(warns.userId, userId), eq(warns.active, true)));
-    return Number(row?.c ?? 0);
+    return this.backend.rpcOr<number>("moderation.countWarns", { userId }, 0);
   }
 
-  // Jail
-  // On utilise `roles.add(jailRoleId)` plutôt que `roles.set([jailRoleId])` :
-  // `set()` exige que le bot puisse retirer TOUS les rôles existants — si le
-  // membre porte un rôle au-dessus du bot dans la hiérarchie, Discord refuse
-  // l'opération entière (Missing Permissions). `add()` ne vérifie que la
-  // hiérarchie du seul rôle ajouté. Le mute effectif est porté par les
-  // overrides de salon posés par `/jail-setup` (deny ViewChannel/SendMessages
-  // pour le rôle jail) : ils s'appliquent quels que soient les autres rôles
-  // du membre car les `deny` battent les `allow` au même niveau.
   async jail(member: GuildMember, moderatorId: string, reason?: string, durationMs?: number) {
     const roleId = env.JAIL_ROLE_ID;
     if (!roleId) throw new Error("JAIL_ROLE_ID not configured");
 
-    // Hiérarchie : refuser proprement avant l'appel REST plutôt que d'attendre
-    // un Missing Permissions opaque côté Discord.
     const me = await member.guild.members.fetchMe();
     const jailRole = member.guild.roles.cache.get(roleId);
     if (jailRole && jailRole.position >= me.roles.highest.position) {
@@ -117,33 +185,23 @@ export class ModerationService {
     const prev = member.roles.cache
       .filter((r) => r.id !== member.guild.id && r.id !== roleId)
       .map((r) => r.id);
-    const expiresAt = durationMs ? new Date(Date.now() + durationMs) : null;
-    const active = await this.getActiveJail(member.id);
-    if (active) {
-      // Already jailed (anti-link re-jail, second /jail): update the sentence
-      // instead of stacking a row whose snapshot would only hold the jail
-      // role — the original roles must survive until the release.
-      await this.db
-        .update(jails)
-        .set({ moderatorId, reason: reason ?? active.reason, expiresAt })
-        .where(eq(jails.id, active.id));
-    } else {
-      await this.db.insert(jails).values({
-        userId: member.id,
-        moderatorId,
-        reason: reason ?? null,
-        expiresAt,
-        previousRoles: JSON.stringify(prev),
-      });
-    }
+    const expiresAt = durationMs ? Date.now() + durationMs : null;
+
+    await this.backend.moderation.createJail({
+      userId: member.id,
+      moderatorId,
+      reason: reason ?? null,
+      savedRoles: prev,
+      expiresAt,
+    });
 
     const botHighestPosition = me.roles.highest.position;
     const rolesToKeep = member.roles.cache
       .filter(
         (r) =>
-          r.id === member.guild.id || // @everyone
-          r.position >= botHighestPosition || // au-dessus du bot
-          r.managed, // booster, bot intégration, etc.
+          r.id === member.guild.id ||
+          r.position >= botHighestPosition ||
+          r.managed,
       )
       .map((r) => r.id);
 
@@ -188,12 +246,8 @@ export class ModerationService {
     moderatorId: string,
     reason?: string,
   ): Promise<boolean> {
-    // Every open row is closed at once: a leftover row would make the expiry
-    // cron unjail the member again and again.
-    const open = await this.db
-      .select()
-      .from(jails)
-      .where(and(eq(jails.userId, userId), isNull(jails.releasedAt)));
+    const active = await this.getActiveJail(userId);
+    const open = active ? [active] : [];
     const member = await guild.members.fetch(userId).catch(() => null);
     const roleId = env.JAIL_ROLE_ID;
     const isJailedOnDiscord = !!roleId && !!member?.roles.cache.has(roleId);
@@ -220,188 +274,134 @@ export class ModerationService {
     }
 
     if (open.length > 0) {
-      await this.db
-        .update(jails)
-        .set({ releasedAt: new Date() })
-        .where(and(eq(jails.userId, userId), isNull(jails.releasedAt)));
+      await this.backend.moderation.releaseJail(userId).catch(() => null);
     }
     await this.log("UNJAIL", userId, moderatorId, reason);
     return true;
   }
 
-  async getActiveJail(userId: string) {
-    return this.db.query.jails.findFirst({
-      where: and(eq(jails.userId, userId), isNull(jails.releasedAt)),
-      // oxlint-disable-next-line eslint/no-shadow -- intentional local name reuse
-      orderBy: (t, { desc }) => desc(t.createdAt),
-    });
+  async getActiveJail(userId: string): Promise<JailRow | undefined> {
+    const raw = await this.backend.moderation.getActiveJail(userId).catch(() => null);
+    return raw ? hydrateJail(raw as unknown as Record<string, unknown>) : undefined;
   }
 
   async manuallyJail(userId: string, moderatorId: string, previousRoles: string[]) {
     const active = await this.getActiveJail(userId);
     if (!active) {
-      await this.db.insert(jails).values({
+      await this.backend.moderation.createJail({
         userId,
         moderatorId,
         reason: "Manual role assignment",
-        previousRoles: JSON.stringify(previousRoles),
+        savedRoles: previousRoles,
+        expiresAt: null,
       });
       await this.log("JAIL", userId, moderatorId, "Manual role assignment");
     }
   }
 
-  // Bans persistants
   async addBan(userId: string, moderatorId: string, reason?: string) {
-    const active = await this.getActiveBan(userId);
-    if (!active) {
-      await this.db.insert(bans).values({
-        userId,
-        moderatorId,
-        reason: reason ?? null,
-        active: true,
-      });
-    } else {
-      await this.db
-        .update(bans)
-        .set({
-          moderatorId,
-          reason: reason ?? null,
-          updatedAt: new Date(),
-        })
-        .where(eq(bans.id, active.id));
-    }
+    await this.backend.rpc("moderation.addBan", { userId, moderatorId, reason: reason ?? null });
     await this.log("BAN", userId, moderatorId, reason);
   }
 
   async removeBan(userId: string, moderatorId?: string, reason?: string): Promise<boolean> {
-    const active = await this.getActiveBan(userId);
-    if (!active) return false;
-    await this.db
-      .update(bans)
-      .set({ active: false, updatedAt: new Date() })
-      .where(eq(bans.id, active.id));
-    await this.log("UNBAN", userId, moderatorId ?? null, reason);
-    return true;
+    const ok = await this.backend.rpcOr<boolean>(
+      "moderation.removeBan",
+      { userId, moderatorId: moderatorId ?? null, reason: reason ?? null },
+      false,
+    );
+    if (ok) await this.log("UNBAN", userId, moderatorId ?? null, reason);
+    return ok;
   }
 
-  async getActiveBan(userId: string) {
-    return this.db.query.bans.findFirst({
-      where: and(eq(bans.userId, userId), eq(bans.active, true)),
-      // oxlint-disable-next-line eslint/no-shadow -- intentional local name reuse
-      orderBy: (t, { desc }) => desc(t.createdAt),
-    });
+  async getActiveBan(userId: string): Promise<BanRow | undefined> {
+    const raw = await this.backend.rpcOr<Record<string, unknown> | null>(
+      "moderation.getActiveBan",
+      { userId },
+      null,
+    );
+    return raw ? hydrateBan(raw) : undefined;
   }
 
-  /** Warns actifs d'un membre — utilisé par /warns et le dashboard. */
-  async listActiveWarns(userId: string) {
-    return this.db
-      .select()
-      .from(warns)
-      .where(and(eq(warns.userId, userId), eq(warns.active, true)))
-      .orderBy(desc(warns.createdAt));
+  async listActiveWarns(userId: string): Promise<WarnRow[]> {
+    const rows = await this.backend.rpcOr<Record<string, unknown>[]>(
+      "moderation.listActiveWarns",
+      { userId },
+      [],
+    );
+    return rows.map(hydrateWarn);
   }
 
-  /** Tous les warns actifs (paginé) pour le dashboard. */
   async listAllActiveWarns(limit = 100, offset = 0) {
-    const rows = await this.db
-      .select()
-      .from(warns)
-      .where(eq(warns.active, true))
-      .orderBy(desc(warns.createdAt))
-      .limit(limit)
-      .offset(offset);
-    const [count] = await this.db
-      .select({ c: sql<number>`count(*)` })
-      .from(warns)
-      .where(eq(warns.active, true));
-    return { rows, total: Number(count?.c ?? 0), limit, offset };
+    const res = await this.backend.rpcOr<{
+      rows: Record<string, unknown>[];
+      total: number;
+    }>("moderation.listAllActiveWarns", { limit, offset }, { rows: [], total: 0 });
+    return { rows: res.rows.map(hydrateWarn), total: res.total, limit, offset };
   }
 
-  /** Désactive un warn par id (admin/dashboard). */
   async unwarnById(warnId: number, moderatorId?: string): Promise<boolean> {
-    const w = await this.db.query.warns.findFirst({
-      where: and(eq(warns.id, warnId), eq(warns.active, true)),
-    });
-    if (!w) return false;
-    await this.db.update(warns).set({ active: false }).where(eq(warns.id, warnId));
-    await this.log("UNWARN", w.userId, moderatorId ?? null, `removed warn #${warnId}`);
-    return true;
+    return this.backend.rpcOr<boolean>(
+      "moderation.unwarnById",
+      { warnId, moderatorId: moderatorId ?? null },
+      false,
+    );
   }
 
-  /** Purge tous les warns actifs d'un membre. Retourne le nb supprimé. */
   async clearWarns(userId: string, moderatorId: string): Promise<number> {
-    const active = await this.db
-      .select({ id: warns.id })
-      .from(warns)
-      .where(and(eq(warns.userId, userId), eq(warns.active, true)));
-    if (active.length === 0) return 0;
-    await this.db
-      .update(warns)
-      .set({ active: false })
-      .where(and(eq(warns.userId, userId), eq(warns.active, true)));
-    await this.log("CLEARWARNS", userId, moderatorId, undefined, { count: active.length });
-    return active.length;
+    const count = await this.backend.rpcOr<number>(
+      "moderation.clearWarns",
+      { userId, moderatorId },
+      0,
+    );
+    if (count > 0) await this.log("CLEARWARNS", userId, moderatorId, undefined, { count });
+    return count;
   }
 
-  /** Jails actifs (releasedAt is null). Pour le dashboard. */
   async listActiveJails(limit = 100, offset = 0) {
-    const rows = await this.db
-      .select()
-      .from(jails)
-      .where(isNull(jails.releasedAt))
-      .orderBy(desc(jails.createdAt))
-      .limit(limit)
-      .offset(offset);
-    const [count] = await this.db
-      .select({ c: sql<number>`count(*)` })
-      .from(jails)
-      .where(isNull(jails.releasedAt));
-    return { rows, total: Number(count?.c ?? 0), limit, offset };
+    const res = await this.backend.rpcOr<{
+      rows: Record<string, unknown>[];
+      total: number;
+    }>("moderation.listActiveJails", { limit, offset }, { rows: [], total: 0 });
+    return { rows: res.rows.map(hydrateJail), total: res.total, limit, offset };
   }
 
-  /** Bans actifs. Pour le dashboard. */
   async listActiveBans(limit = 100, offset = 0) {
-    const rows = await this.db
-      .select()
-      .from(bans)
-      .where(eq(bans.active, true))
-      .orderBy(desc(bans.createdAt))
-      .limit(limit)
-      .offset(offset);
-    const [count] = await this.db
-      .select({ c: sql<number>`count(*)` })
-      .from(bans)
-      .where(eq(bans.active, true));
-    return { rows, total: Number(count?.c ?? 0), limit, offset };
+    const res = await this.backend.rpcOr<{
+      rows: Record<string, unknown>[];
+      total: number;
+    }>("moderation.listActiveBans", { limit, offset }, { rows: [], total: 0 });
+    return { rows: res.rows.map(hydrateBan), total: res.total, limit, offset };
   }
 
-  /** Note interne (pas de sanction Discord, pour traçabilité mod). */
   async note(userId: string, moderatorId: string, content: string) {
     await this.log("NOTE", userId, moderatorId, content);
   }
 
-  /**
-   * Résumé des actions de modération sur la fenêtre `windowMs` (default 7 j).
-   * Renvoie le nombre d'occurrences par action — pour les KPIs du dashboard.
-   */
   async statsWindow(windowMs = 7 * 86_400_000) {
     const since = Date.now() - windowMs;
-    const rows = await this.db
-      .select({ action: actionLogs.action, c: sql<number>`count(*)` })
-      .from(actionLogs)
-      .where(gte(actionLogs.createdAt, new Date(since)))
-      .groupBy(actionLogs.action);
-    const out: Record<string, number> = {};
-    for (const r of rows) out[r.action] = Number(r.c);
-    return { windowMs, since, byAction: out };
+    const byAction = await this.backend.rpcOr<Record<string, number>>(
+      "moderation.statsWindow",
+      { windowMs, since },
+      {},
+    );
+    return { windowMs, since, byAction };
   }
 
-  /** Dernières N entrées d'audit (logs déjà filtrés par action whitelist). */
-  async recentActions(limit = 50, actionsFilter?: string[]) {
-    const q = this.db.select().from(actionLogs).orderBy(desc(actionLogs.createdAt)).limit(limit);
-    const rows = await q;
-    if (!actionsFilter?.length) return rows;
-    const set = new Set(actionsFilter);
-    return rows.filter((r) => set.has(r.action));
+  async recentActions(limit = 50, actionsFilter?: string[]): Promise<ActionLogRow[]> {
+    const rows = await this.backend.rpcOr<Array<Record<string, unknown>>>(
+      "moderation.recentActions",
+      { limit, actionsFilter },
+      [],
+    );
+    return rows.map((r) => ({
+      id: Number(r.id ?? 0),
+      action: String(r.action ?? ""),
+      userId: typeof r.userId === "string" ? r.userId : null,
+      moderatorId: typeof r.moderatorId === "string" ? r.moderatorId : null,
+      reason: typeof r.reason === "string" ? r.reason : null,
+      meta: typeof r.meta === "string" ? r.meta : null,
+      createdAt: toDate(r.createdAt),
+    }));
   }
 }

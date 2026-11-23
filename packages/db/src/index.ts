@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Legacy root entry: postgres-js `createDb`, config helpers and `schema`,
- * unchanged for existing consumers. Runtime class: `server`.
+ * Root entry: native Bun.SQL `createDb` / `closeDb`, config helpers and `schema`.
+ * Runtime class: `bun`.
  */
 import * as schema from "./schema";
 
 export * from "./config";
 export { schema };
-export { createDb, type CreateDbOptions, type ShenronDb } from "./postgres-js";
+export {
+  closeDb,
+  createBunDb,
+  createBunSql,
+  createDb,
+  type BunSqlOptions,
+  type CreateBunDbOptions,
+  type CreateDbOptions,
+  type PgClientOptions,
+  type ShenronBunDb,
+  type ShenronDb,
+  type ShenronFullBunDb,
+  type ShenronFullDb,
+} from "./bun-sql";

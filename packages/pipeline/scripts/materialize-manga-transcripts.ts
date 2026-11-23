@@ -2,7 +2,7 @@
 /** Matérialise PostgreSQL en Markdown par tome pour le RAG et l'archivage local. */
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import {
   atomicWriteText,
   MANGA_SERIES,
@@ -70,17 +70,18 @@ function parseLines(value: string | null, fallback: string): string[] {
   return fallback.trim() ? [fallback.trim()] : [];
 }
 
-const sql = postgres(await databaseUrl(), {
+const sql = createSql({
+  url: await databaseUrl(),
+  applicationName: "shenron-materialize-manga-transcripts",
   max: 2,
   prepare: false,
-  onnotice: () => {},
 });
 try {
-  const rows = await sql<Row[]>`
+  const rows = (await sql`
 		SELECT series, tome, planche::text, lines, text
 		FROM bot.db_manga_pages
-		WHERE series IN ${sql(series)} AND text IS NOT NULL AND length(trim(text)) > 0
-		ORDER BY series, tome, planche`;
+		WHERE series = ANY(${series}) AND text IS NOT NULL AND length(trim(text)) > 0
+		ORDER BY series, tome, planche`) as Row[];
   const groups = new Map<
     string,
     {
@@ -115,5 +116,5 @@ try {
     console.log(`✓ ${groups.size} fichiers Markdown matérialisés atomiquement`);
   }
 } finally {
-  await sql.end();
+  await sql.close();
 }

@@ -6,7 +6,7 @@ const SCRIPT = `${import.meta.dir}/active-release.ts`;
 const REVISION = "0123456789abcdef0123456789abcdef01234567";
 
 async function run(argument: string[], env: Record<string, string>) {
-  const child = Bun.spawn(["bun", SCRIPT, ...argument], {
+  const child = Bun.spawn([process.execPath, SCRIPT, ...argument], {
     env: { ...process.env, SHENRON_DEPLOY_TARGET: "local", ...env },
     stdout: "pipe",
     stderr: "pipe",
@@ -19,10 +19,11 @@ async function run(argument: string[], env: Record<string, string>) {
   return { stdout, stderr, code };
 }
 
-test("service defaults to site and rejects anything but site or bot", () => {
+test("service defaults to site and accepts site, bot, or api only", () => {
   expect(parseService(undefined)).toBe("site");
   expect(parseService("")).toBe("site");
   expect(parseService("bot")).toBe("bot");
+  expect(parseService("api")).toBe("api");
   expect(parseService("redis")).toBeUndefined();
 });
 
@@ -30,14 +31,22 @@ test("host aliases follow the SHENRON_*_HOST overrides", () => {
   expect(resolveHost("bunos", {})).toBe("cdn");
   expect(resolveHost("vps", { SHENRON_VPS_HOST: "v1" })).toBe("v1");
   expect(resolveHost("prod", { SHENRON_PROD_HOST: "p1" })).toBe("p1");
+  expect(resolveHost("prd", { SHENRON_PROD_HOST: "p1" })).toBe("p1");
   expect(resolveHost("fr2", {})).toBe("fr2");
 });
 
-test("probe reads the container tag, then the per-service and shared .env tags", () => {
-  const probe = probeCommand("bot");
-  expect(probe).toContain("shenron-bot");
-  expect(probe).toContain("s/^SHENRON_BOT_TAG=//p; s/^SHENRON_IMAGE_TAG=//p");
-  expect(probe).toContain("${SHENRON_ROOT:-$(docker inspect");
+test("probe reads native release symlink, /etc/shenron env, and systemd unit without Docker", () => {
+  const botProbe = probeCommand("bot");
+  expect(botProbe).toContain("/opt/shenron");
+  expect(botProbe).toContain("shenron-bot.service");
+  expect(botProbe).toContain("/etc/shenron/bot.env");
+  expect(botProbe).toContain("SHENRON_BOT_REV=");
+  expect(botProbe).not.toContain("docker");
+
+  const siteProbe = probeCommand("site");
+  expect(siteProbe).toContain("shenron-server.service");
+  expect(siteProbe).toContain("/etc/shenron/server.env");
+  expect(siteProbe).not.toContain("docker");
 });
 
 test("only a line that is exactly a 40-hex commit counts", () => {

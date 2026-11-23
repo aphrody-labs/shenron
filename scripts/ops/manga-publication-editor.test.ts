@@ -3,14 +3,14 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import {
   prepareMangaEditorial,
   applyMangaEditorial,
   verifyMangaEditorial,
 } from "./manga-publication-editor";
 import { readerWikiRow, type SoshAssetFetcher } from "./import-sosh-readers";
-import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
 import type { MangaBundle } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
 
 const url = process.env.SOSH_IMPORT_PG_URL;
@@ -24,7 +24,12 @@ if (
 test.skipIf(!url)(
   "canonical adapter creates absent chapter, publishes empty stub, recovers SQL acknowledgement and preserves CAS",
   async () => {
-    const sql = postgres(url!, { max: 1, prepare: false }),
+    const sql = createSql({
+        url: url!,
+        max: 1,
+        prepare: false,
+        applicationName: "shenron-manga-publication-editor-test",
+      }),
       root = await mkdtemp(join(tmpdir(), "manga-editorial-"));
     const image = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
     const digest = (value: string | Uint8Array) =>
@@ -170,7 +175,7 @@ test.skipIf(!url)(
       await expect(verifyMangaEditorial(stub, options)).rejects.toThrow("replay");
     } finally {
       await sql`DROP TABLE IF EXISTS public.wiki_revisions,bot.db_manga_chapters,bot.db_manga_volumes`;
-      await sql.end({ timeout: 5 });
+      await sql.close({ timeout: 5 });
       await rm(root, { recursive: true, force: true });
     }
   },

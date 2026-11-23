@@ -7,14 +7,12 @@
  *   bun scripts/deploy/environment.ts --verify-host      this host's Bun matches it (factory)
  *   bun scripts/deploy/environment.ts --emit shell       cache and toolchain exports for a build
  *   bun scripts/deploy/environment.ts --emit runtime-env runtime ENV as KEY=value lines
- *   bun scripts/deploy/environment.ts --emit activation  services, health URLs and order read by
- *                                                       deploy/activation/activate.sh
+ *   bun scripts/deploy/environment.ts --emit activation  services, systemd units, health URLs and order
  *
- * The native and the Docker path read the same pins: --check compares
- * package.json#packageManager, Dockerfile.build and deploy/docker/Dockerfile to the definition, so
- * a pin changed in one place only fails here instead of building a different environment.
+ * Under ADR 0010 (Docker purged), --check verifies package.json toolchain pins, triad metadata,
+ * absence of retired Dockerfiles/compose configs, and presence/hardening of deploy/systemd/ units.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../..");
@@ -44,16 +42,69 @@ export type Definition = {
     bunRevision: string;
     bunLinuxSha256: string;
     bunWindowsSha256: string;
-    baseImage: string;
+    baseImage?: string;
   };
   caches: Record<string, string | number>;
   runtime: { packages: string[]; env: Record<string, string>; files: string[] };
   services: Record<
     string,
-    { container: string; health: string; healthHost?: string; waitSeconds: number }
+    {
+      container?: string;
+      unit?: string;
+      health: string;
+      healthHost?: string;
+      waitSeconds: number;
+    }
   >;
-  activation: { order: string[]; keepImages: number; keepReleases: number };
+  activation: { order: string[]; keepImages?: number; keepReleases: number };
 };
+
+export const REQUIRED_SYSTEMD_UNITS = [
+  {
+    file: "deploy/systemd/shenron-server.service",
+    requiredLines: [
+      "User=shenron",
+      "DynamicUser=no",
+      "ProtectSystem=strict",
+      "ExecStart=/opt/shenron/current/shenron-server",
+    ],
+  },
+  {
+    file: "deploy/systemd/shenron-bot.service",
+    requiredLines: [
+      "User=shenron",
+      "DynamicUser=no",
+      "ProtectSystem=strict",
+      "ExecStart=/opt/shenron/current/shenron-bot",
+    ],
+  },
+  {
+    file: "deploy/systemd/shenron-api.service",
+    requiredLines: [
+      "User=shenron",
+      "DynamicUser=no",
+      "ProtectSystem=strict",
+      "ExecStart=/opt/shenron/current/shenron-api",
+    ],
+  },
+  {
+    file: "deploy/systemd/shenron-postgres-backup.service",
+    requiredLines: ["ProtectSystem=strict", "pg_dump"],
+  },
+  {
+    file: "deploy/systemd/shenron-postgres-backup.timer",
+    requiredLines: ["OnCalendar=", "Unit=shenron-postgres-backup.service"],
+  },
+] as const;
+
+export const RETIRED_DOCKER_PATHS = [
+  "Dockerfile.build",
+  "Dockerfile.build.dockerignore",
+  ".dockerignore",
+  "docker-bake.hcl",
+  "deploy/docker",
+  "deploy/prod/compose.yaml",
+] as const;
 
 const TRIAD_ALIASES: Record<string, keyof Definition["triad"]> = {
   vps: "vps",
@@ -61,6 +112,14 @@ const TRIAD_ALIASES: Record<string, keyof Definition["triad"]> = {
   bunos: "cdn",
   prod: "prod",
   dbfr: "prod",
+};
+
+const SERVICE_SYSTEMD_UNITS: Record<string, string> = {
+  site: "shenron-server.service",
+  server: "shenron-server.service",
+  bot: "shenron-bot.service",
+  api: "shenron-api.service",
+  gateway: "shenron-edge.service",
 };
 
 /** Resolve any canonical or legacy host alias (`bunos` -> `cdn`, `dbfr` -> `prod`) to its triad node. */
@@ -72,52 +131,19 @@ export function resolveTriadNode(
   return key ? definition.triad[key] : undefined;
 }
 
+/** Resolve the native systemd unit name for a Shenron service. */
+export function resolveSystemdUnit(
+  serviceName: string,
+  service?: { unit?: string; container?: string },
+): string {
+  if (service?.unit) return service.unit;
+  return SERVICE_SYSTEMD_UNITS[serviceName] ?? `shenron-${serviceName}.service`;
+}
+
 export const loadDefinition = (root = ROOT): Definition =>
   JSON.parse(readFileSync(join(root, "deploy/environment.json"), "utf8"));
 
 const read = (root: string, path: string) => readFileSync(join(root, path), "utf8");
-
-/** Value of `ARG <name>=<value>` in a Dockerfile. */
-function arg(dockerfile: string, name: string) {
-  return dockerfile.match(new RegExp(`^ARG ${name}=(.+)$`, "m"))?.[1]?.trim();
-}
-
-/** The text of one stage: from its FROM line to the next FROM. */
-function stage(dockerfile: string, name?: string) {
-  const lines = dockerfile.split(/\r?\n/);
-  const start = name
-    ? lines.findIndex((line) => new RegExp(`^FROM .+ AS ${name}$`).test(line))
-    : lines.findIndex((line) => line.startsWith("FROM "));
-  if (start < 0) return "";
-  const end = lines.findIndex((line, index) => index > start && line.startsWith("FROM "));
-  return lines.slice(start, end < 0 ? undefined : end).join("\n");
-}
-
-/** KEY=value pairs of the first multi-line ENV instruction of a stage. */
-function envOf(text: string): Record<string, string> {
-  const block = text.match(/^ENV ((?:.*\\\r?\n)*.*)$/m)?.[1] ?? "";
-  const pairs = block
-    .replace(/\\\r?\n/g, " ")
-    .trim()
-    .split(/\s+/);
-  return Object.fromEntries(
-    pairs.filter(Boolean).map((pair) => {
-      const index = pair.indexOf("=");
-      return [pair.slice(0, index), pair.slice(index + 1)];
-    }),
-  );
-}
-
-function packagesOf(text: string): string[] {
-  const line = text.match(/apt-get install -y --no-install-recommends ([^\\&\r\n]+)/)?.[1] ?? "";
-  return line.trim().split(/\s+/).filter(Boolean);
-}
-
-/** Destinations of the COPY instructions of a stage, in order. */
-function copiesOf(text: string): string[] {
-  return [...text.matchAll(/^COPY .* (\/\S+)$/gm)].map((match) => match[1]!);
-}
-
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export function driftProblems(root = ROOT, definition = loadDefinition(root)): string[] {
@@ -128,7 +154,8 @@ export function driftProblems(root = ROOT, definition = loadDefinition(root)): s
         `${label}: found ${JSON.stringify(actual)}, the definition says ${JSON.stringify(wanted)}`,
       );
   };
-  const { triad, toolchain, runtime } = definition;
+
+  const { triad, toolchain } = definition;
   expect("triad.vps meshIp", triad?.vps?.meshIp, "10.200.77.1");
   expect("triad.vps publicIp", triad?.vps?.publicIp, "51.77.147.152");
   expect("triad.cdn meshIp", triad?.cdn?.meshIp, "10.200.77.3");
@@ -138,6 +165,7 @@ export function driftProblems(root = ROOT, definition = loadDefinition(root)): s
   expect("triad.prod publicIp", triad?.prod?.publicIp, "72.60.186.43");
   expect("triad.prod os", triad?.prod?.os, "Arch Linux 7.2.11");
   expect("triad.prod domain", triad?.prod?.domain, "dragonballfr.com");
+
   const checkouts = JSON.parse(read(root, "deploy/checkouts.json")) as {
     checkouts?: Array<{ name: string; paths: Record<string, string> }>;
   };
@@ -148,57 +176,40 @@ export function driftProblems(root = ROOT, definition = loadDefinition(root)): s
       );
     }
   }
-  expect(
-    "package.json#packageManager",
-    JSON.parse(read(root, "package.json")).packageManager,
-    `bun@${toolchain.bun}`,
-  );
-  const build = read(root, "Dockerfile.build");
-  expect("Dockerfile.build BASE_IMAGE", arg(build, "BASE_IMAGE"), toolchain.baseImage);
-  expect("Dockerfile.build BUN_VERSION", arg(build, "BUN_VERSION"), toolchain.bun);
-  expect("Dockerfile.build bun channel", "stable", toolchain.bunChannel);
-  if (!/^[0-9a-f]{7,40}$/.test(toolchain.bunRevision ?? ""))
+
+  const pkg = JSON.parse(read(root, "package.json")) as {
+    packageManager?: string;
+    engines?: { bun?: string };
+  };
+  expect("package.json#packageManager", pkg.packageManager, `bun@${toolchain.bun}`);
+  expect("package.json#engines.bun", pkg.engines?.bun, `>=${toolchain.bun}`);
+  expect("toolchain.bunChannel", toolchain.bunChannel, "stable");
+  if (!/^[0-9a-f]{7,40}$/.test(toolchain.bunRevision ?? "")) {
     problems.push(
       `toolchain.bunRevision: found ${JSON.stringify(toolchain.bunRevision)}, the definition says a 7 to 40 digit lowercase hex commit`,
     );
-  expect(
-    "Dockerfile.build BUN_LINUX_SHA256",
-    arg(build, "BUN_LINUX_SHA256"),
-    toolchain.bunLinuxSha256,
-  );
-  expect(
-    "Dockerfile.build BUN_WINDOWS_SHA256",
-    arg(build, "BUN_WINDOWS_SHA256"),
-    toolchain.bunWindowsSha256,
-  );
-  expect(
-    "deploy/docker/all-in-one/Dockerfile BUN_VERSION",
-    arg(read(root, "deploy/docker/all-in-one/Dockerfile"), "BUN_VERSION"),
-    toolchain.bun,
-  );
-  expect(
-    "deploy/docker/Dockerfile.games-engine bun image",
-    read(root, "deploy/docker/Dockerfile.games-engine").match(
-      /^FROM oven\/bun:(\S+?)-debian\b/m,
-    )?.[1],
-    toolchain.bun,
-  );
-  expect(
-    "package.json#engines.bun",
-    JSON.parse(read(root, "package.json")).engines?.bun,
-    `>=${toolchain.bun}`,
-  );
-  const factory = read(root, "deploy/docker/Dockerfile");
-  expect("deploy/docker/Dockerfile base", factory.match(/^FROM (\S+)/m)?.[1], toolchain.baseImage);
-  const images = [
-    ["deploy/docker/Dockerfile", stage(factory)],
-    ["Dockerfile.build release-linux", stage(build, "release-linux")],
-  ] as const;
-  for (const [label, text] of images) {
-    expect(`${label} ENV`, envOf(text), runtime.env);
-    expect(`${label} packages`, packagesOf(text), runtime.packages);
-    expect(`${label} files`, copiesOf(text), runtime.files);
   }
+
+  for (const retired of RETIRED_DOCKER_PATHS) {
+    if (existsSync(join(root, retired))) {
+      problems.push(`retired Docker artifact still present: ${retired}`);
+    }
+  }
+
+  for (const spec of REQUIRED_SYSTEMD_UNITS) {
+    const fullPath = join(root, spec.file);
+    if (!existsSync(fullPath)) {
+      problems.push(`missing systemd unit: ${spec.file}`);
+      continue;
+    }
+    const content = readFileSync(fullPath, "utf8");
+    for (const token of spec.requiredLines) {
+      if (!content.includes(token)) {
+        problems.push(`${spec.file}: missing required directive ${JSON.stringify(token)}`);
+      }
+    }
+  }
+
   return problems;
 }
 
@@ -256,16 +267,15 @@ export function shellExports(definition: Definition): string {
 
 const quote = (value: string | number) => `'${String(value).replaceAll("'", `'\\''`)}'`;
 
-/** Shell assignments read by deploy/activation/activate.sh (it sources them, nothing else). */
+/** Shell assignments for native systemd activation scripts. */
 export function activationEnv(definition: Definition): string {
   const lines = [
     `ACTIVATION_ORDER=${quote(definition.activation.order.join(" "))}`,
-    `KEEP_IMAGES=${quote(definition.activation.keepImages)}`,
     `KEEP_RELEASES=${quote(definition.activation.keepReleases)}`,
   ];
   for (const [name, service] of Object.entries(definition.services)) {
     const upper = name.toUpperCase();
-    lines.push(`CONTAINER_${upper}=${quote(service.container)}`);
+    lines.push(`UNIT_${upper}=${quote(resolveSystemdUnit(name, service))}`);
     lines.push(`HEALTH_${upper}=${quote(service.health)}`);
     lines.push(`HEALTH_HOST_${upper}=${quote(service.healthHost ?? "")}`);
     lines.push(`WAIT_${upper}=${quote(service.waitSeconds)}`);
@@ -279,7 +289,7 @@ function main(argv: string[]) {
     const problems = driftProblems();
     for (const problem of problems) console.error(problem);
     if (problems.length > 0) process.exit(1);
-    console.log("environment: every consumer matches deploy/environment.json");
+    console.log("environment: every consumer matches deploy/environment.json (native systemd)");
     return;
   }
   if (argv.includes("--verify-host")) {

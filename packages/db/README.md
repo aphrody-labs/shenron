@@ -1,6 +1,6 @@
 # @aphrody/shenron-db
 
-PostgreSQL partagé de Shenron: schéma Drizzle, pool postgres-js, driver Bun.SQL pour les scripts et l'API.
+PostgreSQL partagé de Shenron: schéma Drizzle et driver natif Bun.SQL pour le site, le bot, les scripts et l'API.
 
 ## Commandes
 

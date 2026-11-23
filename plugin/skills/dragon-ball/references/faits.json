@@ -5,7 +5,6 @@
   "apps/site/data/illustrations-lieux-objets.json",
   "apps/site/scripts/_technique-lexicon.ts",
   "apps/site/scripts/inventaires/canon-citations-fr.json",
-  "apps/site/src/lib/canon-engine.ts",
   "data/ja-identities-2026-09-23.json",
   "packages/config/src/economy-canon.ts",
   "packages/config/src/shenron-corpus.ts"
@@ -15,7 +14,7 @@
  "statut": "Chaque enregistrement est établi par la source qu'il cite (instantané) ; un thème de non_embarque est non établi hors ligne.",
  "donnees": {
   "hierarchie_sources": {
-   "source": "apps/site/src/lib/canon-engine.ts (doctrine par défaut ; la production peut la retoucher)",
+   "source": "scripts/plugin/src/canon-engine.ts (doctrine par défaut ; la production peut la retoucher)",
    "rangs": [
     {
      "ordre": 1,

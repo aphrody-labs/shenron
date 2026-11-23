@@ -1,7 +1,6 @@
 import { singleton, inject } from "tsyringe";
-import { eq } from "drizzle-orm";
-import { DatabaseService } from "~/db/index";
-import { guildSettings } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
+import { env } from "~/lib/env";
 import { EventBusService } from "./EventBusService";
 import {
   XP_MESSAGE_COOLDOWN_MS,
@@ -1371,16 +1370,26 @@ export class SettingsService {
   private TTL = 30_000;
 
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(EventBusService) private bus: EventBusService,
   ) {}
 
   private async refresh() {
-    const rows = await this.dbs.db.select().from(guildSettings);
-    this.cache.clear();
-    for (const r of rows) this.cache.set(r.key, r.value);
-    this.cacheTs = Date.now();
-    setRaceTuning(this.cache);
+    try {
+      const res = await this.backend.settings.list(env.GUILD_ID);
+      this.cache.clear();
+      if (res.settings && typeof res.settings === "object") {
+        for (const [k, v] of Object.entries(res.settings)) {
+          this.cache.set(k, String(v));
+        }
+      } else if (Array.isArray(res.entries)) {
+        for (const r of res.entries) this.cache.set(r.key, r.value);
+      }
+      this.cacheTs = Date.now();
+      setRaceTuning(this.cache);
+    } catch {
+      this.cacheTs = Date.now();
+    }
   }
 
   /** Force le rechargement du cache au prochain accès (appelé par /admin reload). */
@@ -1498,21 +1507,15 @@ export class SettingsService {
         if (!/^(true|false|0|1)$/i.test(value)) throw new Error(`${key} attend true/false.`);
       }
     }
-    await this.dbs.db
-      .insert(guildSettings)
-      .values({ key, value, updatedAt: new Date() })
-      .onConflictDoUpdate({
-        target: guildSettings.key,
-        set: { value, updatedAt: new Date() },
-      });
+    await this.backend.settings.set(env.GUILD_ID, key, value);
     this.cache.set(key, value);
-    this.cacheTs = Date.now(); // évite un refresh DB inutile juste après set
+    this.cacheTs = Date.now();
     setRaceTuning(this.cache);
     this.bus.emit("setting:changed", { key, value });
   }
 
   async unset(key: string): Promise<void> {
-    await this.dbs.db.delete(guildSettings).where(eq(guildSettings.key, key));
+    await this.backend.settings.remove(env.GUILD_ID, key);
     this.cache.delete(key);
     setRaceTuning(this.cache);
     this.bus.emit("setting:reset", { key });

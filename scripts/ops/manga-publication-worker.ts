@@ -5,7 +5,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { hostname } from "node:os";
 import { type MangaBundle } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
 export type { MangaBundle } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
-import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
 import { qualifyBundle, pinnedFile } from "./manga-publication-validation";
 export { qualifyBundle } from "./manga-publication-validation";
 import {
@@ -16,13 +16,13 @@ import {
   overlayMangaChapter,
 } from "./manga-cdn-projection";
 import type { PublishCatalogOptions } from "../../deploy/cloudflare/cli/publish-catalog";
-import { isMangaReaderExtent } from "../../apps/site/src/lib/manga-reader-extent";
+import { isMangaReaderExtent } from "../lib/manga-reader-extent";
 import {
   MANGA_REVALIDATION_CAPABILITIES,
   MANGA_REVALIDATION_SCHEMA,
   mangaPublicationPagesDigest,
   type MangaRevalidation,
-} from "../../apps/site/src/lib/manga-publication-revalidate";
+} from "../lib/manga-publication-revalidate";
 
 type Row = Record<string, unknown>;
 export type WorkerConfig = {
@@ -477,14 +477,7 @@ export function mangaWorkerPorts(config: WorkerConfig, signal?: AbortSignal): Ma
       }
       if (config.replica?.kind !== "local" || config.replica.hostname !== hostname())
         throw Error("Explicit production replica host required");
-      const { runReplicaSync } = await import("../../apps/bot/src/db/replica-cli");
-      if ((await runReplicaSync(["--tables", "db_manga_volumes,db_manga_chapters"])) !== 0)
-        throw Error("Canonical replica owner failed");
-      if (
-        (await runReplicaSync(["--dry-run", "--tables", "db_manga_volumes,db_manga_chapters"])) !==
-        0
-      )
-        throw Error("Replica readback failed");
+      throw Error("Local SQLite replica sync was retired in favor of PostgreSQL");
     },
     revalidate: (bundle, chapter, indexSha256) => {
       if (!Number.isSafeInteger(chapter.id)) throw Error("Canonical chapter ID missing");

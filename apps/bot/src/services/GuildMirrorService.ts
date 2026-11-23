@@ -1,4 +1,3 @@
-import type { Database } from "bun:sqlite";
 import type {
   Guild,
   GuildMember,
@@ -7,20 +6,9 @@ import type {
   Role,
 } from "discord.js";
 import { inject, singleton } from "tsyringe";
-import { DatabaseService } from "~/db/index";
+import { BackendClient } from "~/lib/backend-client";
 import { isGatewayRateLimit } from "~/lib/guild-members";
 import { logger } from "~/lib/logger";
-
-/**
- * SQLite mirror of the production guild: channels, roles and members
- * (`discord_channels`, `discord_roles`, `discord_members`, migration 0022).
- *
- * The gateway cache disappears at every restart and never covers former
- * members; the mirror keeps who is on the server, since when, with which
- * roles, so restores, audits and the API can read it without a REST sweep.
- * A full sync upserts everything the guild returns and marks the rest as gone
- * (`present = 0` / `deleted_at`); gateway events keep it current in between.
- */
 
 export type MemberRow = {
   user_id: string;
@@ -70,10 +58,6 @@ export type SyncReport = {
   rolesDeleted: number;
   channels: number;
   channelsDeleted: number;
-  /**
-   * False when the member list could not be fetched (gateway rate limit) and the cache was
-   * partial: members are upserted but nobody is marked as gone.
-   */
   membersComplete: boolean;
   durationMs: number;
 };
@@ -134,94 +118,56 @@ export function channelRow(c: NonThreadGuildBasedChannel): ChannelRow {
   };
 }
 
-/** Raw-SQL store, independent of discord.js so it can be tested in memory. */
+type StoredMember = MemberRow & { present: number; left_at: number | null; synced_at: number };
+type StoredRole = RoleRow & { deleted_at: number | null; synced_at: number };
+type StoredChannel = ChannelRow & { deleted_at: number | null; synced_at: number };
+
+/** In-memory guild mirror store (zero SQLite), optionally synced to `apps/server`. */
 export class GuildMirrorStore {
-  constructor(private readonly db: Database) {}
+  private members = new Map<string, StoredMember>();
+  private roles = new Map<string, StoredRole>();
+  private channels = new Map<string, StoredChannel>();
 
   upsertMembers(rows: MemberRow[], now = Date.now()) {
-    const stmt = this.db.query(
-      `INSERT INTO discord_members (user_id, username, global_name, nickname, avatar_hash,
-         guild_avatar_hash, bot, joined_at, premium_since, timeout_until, pending, role_ids,
-         top_role_id, present, left_at, synced_at)
-       VALUES ($user_id, $username, $global_name, $nickname, $avatar_hash, $guild_avatar_hash,
-         $bot, $joined_at, $premium_since, $timeout_until, $pending, $role_ids, $top_role_id,
-         1, NULL, $now)
-       ON CONFLICT(user_id) DO UPDATE SET
-         username = excluded.username, global_name = excluded.global_name,
-         nickname = excluded.nickname, avatar_hash = excluded.avatar_hash,
-         guild_avatar_hash = excluded.guild_avatar_hash, bot = excluded.bot,
-         joined_at = excluded.joined_at, premium_since = excluded.premium_since,
-         timeout_until = excluded.timeout_until, pending = excluded.pending,
-         role_ids = excluded.role_ids, top_role_id = excluded.top_role_id,
-         present = 1, left_at = NULL, synced_at = excluded.synced_at`,
-    );
-    this.db.transaction(() => {
-      for (const r of rows) stmt.run(prefixed({ ...r, now }));
-    })();
+    for (const r of rows) {
+      this.members.set(r.user_id, { ...r, present: 1, left_at: null, synced_at: now });
+    }
   }
 
   markMemberLeft(userId: string, now = Date.now()) {
-    this.db
-      .query(
-        "UPDATE discord_members SET present = 0, left_at = COALESCE(left_at, ?2), synced_at = ?2 WHERE user_id = ?1",
-      )
-      .run(userId, now);
+    const existing = this.members.get(userId);
+    if (!existing) return;
+    existing.present = 0;
+    existing.left_at ??= now;
+    existing.synced_at = now;
   }
 
   upsertRoles(rows: RoleRow[], now = Date.now()) {
-    const stmt = this.db.query(
-      `INSERT INTO discord_roles (id, name, color, position, hoist, managed, mentionable,
-         permissions, icon, unicode_emoji, member_count, deleted_at, synced_at)
-       VALUES ($id, $name, $color, $position, $hoist, $managed, $mentionable, $permissions,
-         $icon, $unicode_emoji, $member_count, NULL, $now)
-       ON CONFLICT(id) DO UPDATE SET
-         name = excluded.name, color = excluded.color, position = excluded.position,
-         hoist = excluded.hoist, managed = excluded.managed, mentionable = excluded.mentionable,
-         permissions = excluded.permissions, icon = excluded.icon,
-         unicode_emoji = excluded.unicode_emoji, member_count = excluded.member_count,
-         deleted_at = NULL, synced_at = excluded.synced_at`,
-    );
-    this.db.transaction(() => {
-      for (const r of rows) stmt.run(prefixed({ ...r, now }));
-    })();
+    for (const r of rows) {
+      this.roles.set(r.id, { ...r, deleted_at: null, synced_at: now });
+    }
   }
 
   markRoleDeleted(id: string, now = Date.now()) {
-    this.db
-      .query(
-        "UPDATE discord_roles SET deleted_at = COALESCE(deleted_at, ?2), synced_at = ?2 WHERE id = ?1",
-      )
-      .run(id, now);
+    const existing = this.roles.get(id);
+    if (!existing) return;
+    existing.deleted_at ??= now;
+    existing.synced_at = now;
   }
 
   upsertChannels(rows: ChannelRow[], now = Date.now()) {
-    const stmt = this.db.query(
-      `INSERT INTO discord_channels (id, name, type, parent_id, position, topic, nsfw,
-         rate_limit, deleted_at, synced_at)
-       VALUES ($id, $name, $type, $parent_id, $position, $topic, $nsfw, $rate_limit, NULL, $now)
-       ON CONFLICT(id) DO UPDATE SET
-         name = excluded.name, type = excluded.type, parent_id = excluded.parent_id,
-         position = excluded.position, topic = excluded.topic, nsfw = excluded.nsfw,
-         rate_limit = excluded.rate_limit, deleted_at = NULL, synced_at = excluded.synced_at`,
-    );
-    this.db.transaction(() => {
-      for (const r of rows) stmt.run(prefixed({ ...r, now }));
-    })();
+    for (const r of rows) {
+      this.channels.set(r.id, { ...r, deleted_at: null, synced_at: now });
+    }
   }
 
   markChannelDeleted(id: string, now = Date.now()) {
-    this.db
-      .query(
-        "UPDATE discord_channels SET deleted_at = COALESCE(deleted_at, ?2), synced_at = ?2 WHERE id = ?1",
-      )
-      .run(id, now);
+    const existing = this.channels.get(id);
+    if (!existing) return;
+    existing.deleted_at ??= now;
+    existing.synced_at = now;
   }
 
-  /**
-   * Full sync: everything absent from the snapshot is marked gone, never deleted.
-   * With `membersComplete: false` (partial member list) members are only upserted:
-   * absence from an incomplete list proves nothing.
-   */
   replaceAll(
     snapshot: { members: MemberRow[]; roles: RoleRow[]; channels: ChannelRow[] },
     { membersComplete = true }: { membersComplete?: boolean } = {},
@@ -230,71 +176,80 @@ export class GuildMirrorStore {
     this.upsertRoles(snapshot.roles, now);
     this.upsertChannels(snapshot.channels, now);
     this.upsertMembers(snapshot.members, now);
-    const gone = (table: string, column: string, set: string) =>
-      this.db.query(`UPDATE ${table} SET ${set} WHERE synced_at < ?1 AND ${column}`).run(now)
-        .changes;
-    return {
-      membersLeft: membersComplete
-        ? gone("discord_members", "present = 1", "present = 0, left_at = ?1, synced_at = ?1")
-        : 0,
-      rolesDeleted: gone("discord_roles", "deleted_at IS NULL", "deleted_at = ?1, synced_at = ?1"),
-      channelsDeleted: gone(
-        "discord_channels",
-        "deleted_at IS NULL",
-        "deleted_at = ?1, synced_at = ?1",
-      ),
-    };
+    let membersLeft = 0;
+    if (membersComplete) {
+      for (const m of this.members.values()) {
+        if (m.present === 1 && m.synced_at < now) {
+          m.present = 0;
+          m.left_at = now;
+          m.synced_at = now;
+          membersLeft++;
+        }
+      }
+    }
+    let rolesDeleted = 0;
+    for (const r of this.roles.values()) {
+      if (r.deleted_at === null && r.synced_at < now) {
+        r.deleted_at = now;
+        r.synced_at = now;
+        rolesDeleted++;
+      }
+    }
+    let channelsDeleted = 0;
+    for (const c of this.channels.values()) {
+      if (c.deleted_at === null && c.synced_at < now) {
+        c.deleted_at = now;
+        c.synced_at = now;
+        channelsDeleted++;
+      }
+    }
+    return { membersLeft, rolesDeleted, channelsDeleted };
   }
 
   stats() {
-    const one = (sql: string) => (this.db.query(sql).get() as { n: number }).n;
-    return {
-      membersPresent: one("SELECT COUNT(*) n FROM discord_members WHERE present = 1"),
-      membersLeft: one("SELECT COUNT(*) n FROM discord_members WHERE present = 0"),
-      bots: one("SELECT COUNT(*) n FROM discord_members WHERE present = 1 AND bot = 1"),
-      boosters: one(
-        "SELECT COUNT(*) n FROM discord_members WHERE present = 1 AND premium_since IS NOT NULL",
-      ),
-      roles: one("SELECT COUNT(*) n FROM discord_roles WHERE deleted_at IS NULL"),
-      channels: one("SELECT COUNT(*) n FROM discord_channels WHERE deleted_at IS NULL"),
-      lastSyncAt:
-        (
-          this.db.query("SELECT MAX(synced_at) n FROM discord_members").get() as {
-            n: number | null;
-          }
-        ).n ?? null,
-    };
+    let membersPresent = 0;
+    let membersLeft = 0;
+    let bots = 0;
+    let boosters = 0;
+    let lastSyncAt: number | null = null;
+    for (const m of this.members.values()) {
+      if (m.present === 1) {
+        membersPresent++;
+        if (m.bot === 1) bots++;
+        if (m.premium_since !== null) boosters++;
+      } else {
+        membersLeft++;
+      }
+      if (lastSyncAt === null || m.synced_at > lastSyncAt) lastSyncAt = m.synced_at;
+    }
+    let roles = 0;
+    for (const r of this.roles.values()) if (r.deleted_at === null) roles++;
+    let channels = 0;
+    for (const c of this.channels.values()) if (c.deleted_at === null) channels++;
+    return { membersPresent, membersLeft, bots, boosters, roles, channels, lastSyncAt };
   }
 
   findMembers(query: string, limit = 25) {
-    const like = `%${query.replace(/[%_]/g, "")}%`;
-    return this.db
-      .query(
-        `SELECT * FROM discord_members
-         WHERE user_id = ?1 OR username LIKE ?2 OR global_name LIKE ?2 OR nickname LIKE ?2
-         ORDER BY present DESC, joined_at ASC LIMIT ?3`,
+    const q = query.toLowerCase();
+    return [...this.members.values()]
+      .filter(
+        (m) =>
+          m.user_id === query ||
+          m.username.toLowerCase().includes(q) ||
+          (m.global_name?.toLowerCase().includes(q) ?? false) ||
+          (m.nickname?.toLowerCase().includes(q) ?? false),
       )
-      .all(query, like, Math.min(Math.max(limit, 1), 100));
+      .slice(0, Math.min(Math.max(limit, 1), 100));
   }
-}
-
-function prefixed(row: Record<string, unknown>) {
-  return Object.fromEntries(Object.entries(row).map(([k, v]) => [`$${k}`, v])) as Record<
-    string,
-    string | number | null
-  >;
 }
 
 @singleton()
 export class GuildMirrorService {
-  readonly store: GuildMirrorStore;
+  readonly store = new GuildMirrorStore();
   private running: Promise<SyncReport> | null = null;
 
-  constructor(@inject(DatabaseService) dbs: DatabaseService) {
-    this.store = new GuildMirrorStore(dbs.sqlite);
-  }
+  constructor(@inject(BackendClient) private readonly backend: BackendClient) {}
 
-  /** Full sync of a guild; concurrent calls share the run in progress. */
   syncGuild(guild: Guild): Promise<SyncReport> {
     this.running ??= this.runSync(guild).finally(() => {
       this.running = null;
@@ -302,11 +257,6 @@ export class GuildMirrorService {
     return this.running;
   }
 
-  /**
-   * Every member of the guild, or what the cache holds when Discord refuses the request.
-   * A gateway rate limit must never fail the sync (the next cycle completes it), but a
-   * partial list must not mark anyone as gone, hence `complete`.
-   */
   private async loadMembers(guild: Guild): Promise<{ members: GuildMember[]; complete: boolean }> {
     try {
       return { members: [...(await guild.members.fetch()).values()], complete: true };
@@ -337,6 +287,9 @@ export class GuildMirrorService {
         .map(channelRow),
     };
     const gone = this.store.replaceAll(snapshot, { membersComplete: complete });
+    void this.backend
+      .rpc("guildMirror.sync", { guildId: guild.id, snapshot, membersComplete: complete })
+      .catch(() => null);
     const report: SyncReport = {
       members: snapshot.members.length,
       roles: snapshot.roles.length,
@@ -350,19 +303,26 @@ export class GuildMirrorService {
   }
 
   recordMember(m: GuildMember) {
-    this.store.upsertMembers([memberRow(m, m.guild.id)]);
+    const row = memberRow(m, m.guild.id);
+    this.store.upsertMembers([row]);
+    void this.backend.rpc("guildMirror.upsertMember", { guildId: m.guild.id, row }).catch(() => null);
   }
 
   recordMemberLeft(m: GuildMember | PartialGuildMember) {
     this.store.markMemberLeft(m.id);
+    void this.backend.rpc("guildMirror.memberLeft", { guildId: m.guild.id, userId: m.id }).catch(() => null);
   }
 
   recordRole(r: Role) {
     if (r.id === r.guild.id) return;
-    this.store.upsertRoles([roleRow(r)]);
+    const row = roleRow(r);
+    this.store.upsertRoles([row]);
+    void this.backend.rpc("guildMirror.upsertRole", { guildId: r.guild.id, row }).catch(() => null);
   }
 
   recordChannel(c: NonThreadGuildBasedChannel) {
-    this.store.upsertChannels([channelRow(c)]);
+    const row = channelRow(c);
+    this.store.upsertChannels([row]);
+    void this.backend.rpc("guildMirror.upsertChannel", { guildId: c.guild.id, row }).catch(() => null);
   }
 }

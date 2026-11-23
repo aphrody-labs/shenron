@@ -1,8 +1,8 @@
 // @bun
 // Généré par scripts/plugin/build-references.ts — ne pas éditer.
-// Sources : apps/site/src/lib/canon-engine.ts, scripts/plugin/src/canon.ts
-// Révision : 3b23ca81 (2026-11-16)
-// apps/site/src/lib/canon-engine.ts
+// Sources : scripts/plugin/src/canon-engine.ts, scripts/plugin/src/canon.ts
+// Révision : non commitée (inconnue)
+// scripts/plugin/src/canon-engine.ts
 var CANON_TIERS = [
   "CANON_ABSOLU",
   "CANON_SUPERVISE",
@@ -2150,7 +2150,7 @@ var CATEGORIES = new Set([
 // scripts/plugin/src/canon.ts
 function instantane() {
   try {
-    return { revision: "3b23ca81", date: "2026-11-16", source: "apps/site/src/lib/canon-engine.ts" };
+    return { revision: "non commit\xE9e", date: "inconnue", source: "scripts/plugin/src/canon-engine.ts" };
   } catch {
     return { revision: "d\xE9p\xF4t", date: "courante", source: "apps/site/src/lib/canon-engine.ts" };
   }

@@ -14,18 +14,15 @@ import {
   type CommandInteraction,
   type TextChannel,
 } from "discord.js";
-import { and, count, eq, lte } from "drizzle-orm";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { ModOnly } from "~/guards/ModOnly";
 import { FeatureEnabled } from "~/guards/FeatureEnabled";
-import { DatabaseService } from "~/db/index";
-import { giveaways, giveawayEntries } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
-import { CronRegistry } from "~/api/cron-registry";
+import { CronRegistry } from "~/lib/cron-registry";
 import { COLORS } from "~/lib/embeds";
 import { logger } from "~/lib/logger";
 
-/** Durée la plus longue acceptée : au-delà, `Date` déborde ou le tirage n'a plus de sens. */
 const MAX_DURATION_MS = 365 * 86_400_000;
 
 function parseDuration(input: string): number | undefined {
@@ -38,10 +35,36 @@ function parseDuration(input: string): number | undefined {
   return ms > 0 && ms <= MAX_DURATION_MS ? ms : undefined;
 }
 
-type GiveawayRow = typeof giveaways.$inferSelect;
+interface GiveawayView {
+  id: number;
+  title: string;
+  reward: string;
+  description: string | null;
+  winners: number;
+  endsAt: Date;
+  ended: boolean;
+  channelId: string;
+  messageId: string;
+  hostId: string;
+}
+
+function hydrateGiveaway(raw: Record<string, unknown>): GiveawayView {
+  return {
+    id: Number(raw.id ?? 0),
+    title: String(raw.title ?? raw.prize ?? "Giveaway"),
+    reward: String(raw.reward ?? raw.prize ?? ""),
+    description: typeof raw.description === "string" ? raw.description : null,
+    winners: Number(raw.winners ?? raw.winnersCount ?? 1),
+    endsAt: new Date((raw.endsAt as string | number | Date) ?? Date.now()),
+    ended: Boolean(raw.ended),
+    channelId: String(raw.channelId ?? ""),
+    messageId: String(raw.messageId ?? ""),
+    hostId: String(raw.hostId ?? ""),
+  };
+}
 
 function giveawayEmbed(
-  gw: Pick<GiveawayRow, "title" | "reward" | "description" | "winners" | "endsAt">,
+  gw: Pick<GiveawayView, "title" | "reward" | "description" | "winners" | "endsAt">,
   state: { entrants: number; winnerIds?: string[] | null },
 ): EmbedBuilder {
   const ended = state.winnerIds !== undefined && state.winnerIds !== null;
@@ -87,7 +110,7 @@ function enterRow(disabled: boolean) {
 @Guard(GuildOnly, FeatureEnabled("features.giveaway", "Le système de giveaway"))
 @injectable()
 export class GiveawayCommands {
-  constructor(@inject(DatabaseService) private dbs: DatabaseService) {}
+  constructor(@inject(BackendClient) private backend: BackendClient) {}
 
   @Slash({
     name: "giveaway",
@@ -164,7 +187,6 @@ export class GiveawayCommands {
     const endsAt = new Date(Date.now() + ms);
     const draft = { title, reward, description: description ?? null, winners, endsAt };
 
-    // Un salon sans permission d'écriture faisait échouer la commande sans réponse.
     const msg = await ch
       .send({ embeds: [giveawayEmbed(draft, { entrants: 0 })], components: [enterRow(false)] })
       .catch((err) => {
@@ -175,11 +197,15 @@ export class GiveawayCommands {
       await interaction.editReply({ content: `❌ Impossible de publier dans ${ch}.` });
       return;
     }
-    await this.dbs.db.insert(giveaways).values({
-      ...draft,
-      messageId: msg.id,
+    await this.backend.giveaways.create({
       channelId: ch.id,
+      messageId: msg.id,
+      prize: reward,
+      winnersCount: winners,
       hostId: interaction.user.id,
+      endsAt: endsAt.getTime(),
+      ...(title ? ({ title } as Record<string, unknown>) : {}),
+      ...(description ? ({ description } as Record<string, unknown>) : {}),
     });
     await interaction.editReply({ content: `✅ Giveaway publié dans ${ch}.` });
   }
@@ -187,32 +213,23 @@ export class GiveawayCommands {
   @ButtonComponent({ id: "giveaway:enter" })
   async enter(interaction: ButtonInteraction) {
     if (!interaction.message) return;
-    const gw = await this.dbs.db.query.giveaways.findFirst({
-      where: eq(giveaways.messageId, interaction.message.id),
-    });
-    // Échu mais pas encore tiré (le tirage passe chaque minute) : déjà fermé.
+    const raw = await this.backend.giveaways.getByMessage(interaction.message.id).catch(() => null);
+    const gw = raw ? hydrateGiveaway(raw as unknown as Record<string, unknown>) : null;
     if (!gw || gw.ended || gw.endsAt.getTime() <= Date.now()) {
       await interaction.reply({ content: "Giveaway terminé.", flags: MessageFlags.Ephemeral });
       return;
     }
-    const inserted = await this.dbs.db
-      .insert(giveawayEntries)
-      .values({ giveawayId: gw.id, userId: interaction.user.id })
-      .onConflictDoNothing()
-      .returning({ id: giveawayEntries.id });
-    const [row] = await this.dbs.db
-      .select({ n: count() })
-      .from(giveawayEntries)
-      .where(eq(giveawayEntries.giveawayId, gw.id));
-    const entrants = Number(row?.n ?? 0);
+    const res = await this.backend.giveaways.toggleEntry(gw.id, interaction.user.id);
     await interaction.reply({
-      content: inserted.length
-        ? `🎉 Participation enregistrée ! (${entrants} participant${entrants > 1 ? "s" : ""})`
+      content: res.entered
+        ? `🎉 Participation enregistrée ! (${res.count} participant${res.count > 1 ? "s" : ""})`
         : "Tu participes déjà.",
       flags: MessageFlags.Ephemeral,
     });
-    if (inserted.length) {
-      await interaction.message.edit({ embeds: [giveawayEmbed(gw, { entrants })] }).catch(() => {});
+    if (res.entered) {
+      await interaction.message
+        .edit({ embeds: [giveawayEmbed(gw, { entrants: res.count })] })
+        .catch(() => {});
     }
   }
 }
@@ -222,7 +239,7 @@ export class GiveawayCommands {
 @injectable()
 export class GiveawayTicker {
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(MessageTemplateService) private msg: MessageTemplateService,
     @inject(CronRegistry) private cron: CronRegistry,
   ) {}
@@ -242,51 +259,32 @@ export class GiveawayTicker {
   }
 
   async tick(client: Client) {
-    const now = new Date();
-    const ready = await this.dbs.db
-      .select()
-      .from(giveaways)
-      .where(and(eq(giveaways.ended, false), lte(giveaways.endsAt, now)));
-    for (const gw of ready) {
-      // Clôture réclamée d'abord : un tirage ne peut pas être joué deux fois.
-      const claimed = await this.dbs.db
-        .update(giveaways)
-        .set({ ended: true })
-        .where(and(eq(giveaways.id, gw.id), eq(giveaways.ended, false)))
-        .returning({ id: giveaways.id });
-      if (claimed.length === 0) continue;
-
-      const entries = await this.dbs.db
-        .select()
-        .from(giveawayEntries)
-        .where(eq(giveawayEntries.giveawayId, gw.id));
+    const due = await this.backend.giveaways.listDue(Date.now()).catch(() => []);
+    for (const raw of due) {
+      const gw = hydrateGiveaway(raw as unknown as Record<string, unknown>);
+      const pool = await this.backend.giveaways.listEntries(gw.id).catch(() => []);
       const picked: string[] = [];
-      const pool = entries.map((e) => e.userId);
-      const n = Math.min(gw.winners, pool.length);
+      const copy = [...pool];
+      const n = Math.min(gw.winners, copy.length);
       for (let i = 0; i < n; i++) {
-        const idx = Math.floor(Math.random() * pool.length);
-        picked.push(pool.splice(idx, 1)[0]!);
+        const idx = Math.floor(Math.random() * copy.length);
+        picked.push(copy.splice(idx, 1)[0]!);
       }
-      await this.dbs.db
-        .update(giveaways)
-        .set({ winnerIds: JSON.stringify(picked) })
-        .where(eq(giveaways.id, gw.id));
+      await this.backend.giveaways.finish(gw.id, picked).catch(() => null);
 
       const channel = (await client.channels
         .fetch(gw.channelId)
         .catch(() => null)) as TextChannel | null;
-      // Le message d'origine affiche le résultat et son bouton se désactive :
-      // il restait cliquable et répondait « terminé » sans rien montrer.
-      const original = await channel?.messages.fetch(gw.messageId).catch(() => null);
+      const original = gw.messageId
+        ? await channel?.messages.fetch(gw.messageId).catch(() => null)
+        : null;
       await original
         ?.edit({
-          embeds: [giveawayEmbed(gw, { entrants: entries.length, winnerIds: picked })],
+          embeds: [giveawayEmbed(gw, { entrants: pool.length, winnerIds: picked })],
           components: [enterRow(true)],
         })
         .catch(() => {});
 
-      // Annonce templatable (channel.giveaway) si gagnants — sinon fallback dans
-      // le salon d'origine du giveaway pour signaler l'absence de participants.
       if (picked.length) {
         const target = await this.msg.resolveTarget("giveaway_winner", client);
         if (target?.enabled !== false) {

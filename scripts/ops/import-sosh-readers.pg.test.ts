@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, chmod, rm, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import {
   importSoshReaders,
   ReaderImportConflict,
@@ -16,7 +16,7 @@ import {
   applyMangaEditorial,
   verifyMangaEditorial,
 } from "./manga-publication-editor";
-import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
 import type { MangaBundle } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
 import { archiveDigest } from "./apply-archive-catalog";
 
@@ -32,7 +32,12 @@ if (
 test.skipIf(!url)(
   "PostgreSQL importer: real JSON arrays, revisions, optimistic conflicts, replay and rollback",
   async () => {
-    const sql = postgres(url!, { max: 1, prepare: false });
+    const sql = createSql({
+      url: url!,
+      max: 1,
+      prepare: false,
+      applicationName: "shenron-import-sosh-readers-test",
+    });
     const jobs: string[] = [];
     const oldUrl = process.env.DATABASE_URL;
     const image = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
@@ -319,7 +324,7 @@ test.skipIf(!url)(
       if (oldUrl === undefined) delete process.env.DATABASE_URL;
       else process.env.DATABASE_URL = oldUrl;
       await sql`DROP TABLE IF EXISTS public.wiki_revisions, bot.db_manga_chapters, bot.db_manga_volumes`;
-      await sql.end({ timeout: 5 });
+      await sql.close({ timeout: 5 });
       for (const directory of jobs) await rm(directory, { recursive: true, force: true });
     }
   },

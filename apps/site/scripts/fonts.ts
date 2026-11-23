@@ -24,8 +24,7 @@ import { join } from "node:path";
 
 const SITE = join(import.meta.dir, "..");
 const PUBLIC = join(SITE, "public", "fonts");
-const CSS = join(SITE, "src", "app", "fonts.css");
-const PRELOADS = join(SITE, "src", "lib", "font-preloads.ts");
+const CSS = join(PUBLIC, "fonts.css");
 const LOCK = join(SITE, "scripts", "fonts.lock.json");
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
@@ -177,7 +176,6 @@ for (const family of FAMILIES) {
 }
 
 const css = `${cssParts.join("\n\n")}\n`;
-const ts = `// Généré par apps/site/scripts/fonts.ts : ne pas éditer.\n/** Fichiers de police préchargés par le layout racine (chemins sous \`public/\`, servis par le CDN). */\nexport const FONT_PRELOADS: readonly string[] = ${JSON.stringify(preloads)};\n`;
 
 if (check) {
   const stale: string[] = [];
@@ -186,13 +184,7 @@ if (check) {
       .text()
       .catch(() => "")) !== css
   )
-    stale.push("src/app/fonts.css");
-  if (
-    (await Bun.file(PRELOADS)
-      .text()
-      .catch(() => "")) !== ts
-  )
-    stale.push("src/lib/font-preloads.ts");
+    stale.push("public/fonts/fonts.css");
   for (const file of wanted)
     if (!(await Bun.file(join(PUBLIC, file)).exists())) stale.push(`public/fonts/${file}`);
   if (stale.length) {
@@ -204,7 +196,6 @@ if (check) {
   console.log(`polices : ${wanted.size} fichiers, CSS à jour`);
 } else {
   await Bun.write(CSS, css);
-  await Bun.write(PRELOADS, ts);
   await Bun.write(LOCK, `${JSON.stringify(nextLock, null, 2)}\n`);
   // Fichiers des familles gérées qui ne sont plus référencés.
   for (const family of FAMILIES) {

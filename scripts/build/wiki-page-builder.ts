@@ -12,7 +12,7 @@
  *   DATABASE_URL=... bun scripts/build/wiki-page-builder.ts --since ... --limit 50 > candidates.json
  */
 import { createHash } from "node:crypto";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 
 const SCHEMA = "shenron-wiki-page-candidates/v1";
 const DEFAULT_LIMIT = 100;
@@ -208,9 +208,14 @@ async function main(): Promise<void> {
   const { since, limit } = parseOptions(process.argv.slice(2));
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is required.");
-  const sql = postgres(databaseUrl, { max: 1, prepare: false, onnotice: () => {} });
+  const sql = createSql({
+    url: databaseUrl,
+    max: 1,
+    prepare: false,
+    applicationName: "shenron-wiki-page-builder",
+  });
   try {
-    const records = await sql<CrawlSourceRecord[]>`
+    const records = (await sql`
 			SELECT records.url, records.kind, records.title, records.excerpt,
 				records.http_status AS "httpStatus", records.content_hash AS "contentHash",
 				records.fetched_at AS "fetchedAt", records.canonical_eligible AS "canonicalEligible",
@@ -221,9 +226,9 @@ async function main(): Promise<void> {
 				AND records.http_status BETWEEN 200 AND 299
 			ORDER BY records.fetched_at ASC, records.url ASC
 			LIMIT ${limit}
-		`;
-    const existing = await sql<{ slug: string }[]>`SELECT slug FROM public."WikiPage"`;
-    const occupiedSlugs = new Set(existing.map(({ slug }) => slug));
+		`) as CrawlSourceRecord[];
+    const existing = (await sql`SELECT slug FROM public."WikiPage"`) as { slug: string }[];
+    const occupiedSlugs = new Set<string>(existing.map(({ slug }) => slug));
     const candidates = records.map((record) => {
       const candidate = buildWikiPageCandidate(record, { occupiedSlugs });
       occupiedSlugs.add(candidate.slug);
@@ -237,7 +242,7 @@ async function main(): Promise<void> {
       ),
     );
   } finally {
-    await sql.end();
+    await sql.close();
   }
 }
 

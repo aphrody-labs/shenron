@@ -151,3 +151,51 @@ export const noopInvalidation: InvalidationPort = {
   async paths() {},
   async tags() {},
 };
+
+/** RFC 9457 Problem Details payload (`application/problem+json`). */
+export interface ProblemDetails {
+  type: string;
+  title: string;
+  status: number;
+  detail?: string;
+  instance?: string;
+  code?: string;
+  [extension: string]: unknown;
+}
+
+export interface ProblemJsonOptions {
+  type?: string;
+  detail?: string;
+  instance?: string;
+  code?: string;
+  headers?: ConstructorParameters<typeof Headers>[0];
+  extensions?: Record<string, unknown>;
+}
+
+/**
+ * Build an RFC 9457 `application/problem+json` error response.
+ * Runtime class: `pure` (standard Fetch API `Response` and `Headers` only).
+ */
+export function problemJson(
+  status: number,
+  title: string,
+  options: ProblemJsonOptions = {},
+): Response {
+  const safeStatus = Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500;
+  const type =
+    options.type ??
+    (options.code ? `https://dragonballfr.com/problems/${encodeURIComponent(options.code)}` : "about:blank");
+  const body: ProblemDetails = {
+    ...(options.extensions ?? {}),
+    type,
+    title,
+    status: safeStatus,
+    ...(options.detail !== undefined ? { detail: options.detail } : {}),
+    ...(options.instance !== undefined ? { instance: options.instance } : {}),
+    ...(options.code !== undefined ? { code: options.code } : {}),
+  };
+  const headers = new Headers(options.headers);
+  headers.set("Content-Type", "application/problem+json; charset=utf-8");
+  if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-store");
+  return new Response(JSON.stringify(body), { status: safeStatus, headers });
+}

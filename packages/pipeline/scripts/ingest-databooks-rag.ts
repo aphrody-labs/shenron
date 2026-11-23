@@ -27,7 +27,7 @@
  * Idempotent : réécrit intégralement corpus-databooks.json à chaque run.
  * Usage : bun apps/bot/scripts/ingest-databooks-rag.ts
  */
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { defautDePlanche } from "@aphrody/shenron-config/databooks-defauts";
 import { urlPostgres } from "./_rag-sources-pg";
 
@@ -63,7 +63,12 @@ interface Doc {
   lang: string;
 }
 
-const sql = postgres(await urlPostgres(), { max: 2, prepare: false });
+const sql = createSql({
+  url: await urlPostgres(),
+  applicationName: "shenron-ingest-databooks-rag",
+  max: 2,
+  prepare: false,
+});
 
 const ouvrages = (await sql`
 	select id, kind, title, title_ja, author, published_at, description, category, pages
@@ -146,7 +151,7 @@ for (const o of ouvrages) {
 }
 
 await Bun.write(OUT, JSON.stringify({ docs }, null, 0));
-await sql.end();
+await sql.close();
 
 const octets = Bun.file(OUT).size;
 console.log(

@@ -2,7 +2,7 @@
 import { chmod, lstat } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import {
   crawlIngestPolicySchema,
   createPostgresCrawlRegistry,
@@ -136,11 +136,11 @@ async function run() {
     throw new Error("Canonical archive preflight differs");
   if (!process.env.DATABASE_URL)
     throw new Error("The existing protected DBFR environment is required");
-  const sql = postgres(process.env.DATABASE_URL, {
+  const sql = createSql({
+    url: process.env.DATABASE_URL,
     max: 2,
     prepare: false,
-    onnotice: () => {},
-    connection: { statement_timeout: 30000 },
+    applicationName: "shenron-apply-archive-catalog",
   });
   const urls = records.map((record) => record.url);
   const owner = createPostgresCrawlRegistry(sql);
@@ -150,15 +150,24 @@ async function run() {
     await Bun.write(path, JSON.stringify(value, null, 2) + "\n");
     await chmod(path, 0o600);
   };
-  async function snapshot() {
-    const rows = await sql<Row[]>`SELECT r.*, p.provenance, p.updated_at AS provenance_updated_at
+  async function snapshot(): Promise<{
+    rows: Row[];
+    counts: Record<string, unknown> | undefined;
+    untouchedDigest: string | null;
+  }> {
+    const rows = (await sql`SELECT r.*, p.provenance, p.updated_at AS provenance_updated_at
       FROM public.external_source_records r LEFT JOIN public.external_source_provenance p USING(url)
-      WHERE r.url IN ${sql(urls)} ORDER BY r.url`;
-    const counts = await sql`SELECT current_database() AS database, count(*)::int AS records,
-      count(*) FILTER (WHERE kind='archive')::int AS archives FROM public.external_source_records`;
+      WHERE r.url IN ${sql(urls)} ORDER BY r.url`) as Row[];
+    const counts = (await sql`SELECT current_database() AS database, count(*)::int AS records,
+      count(*) FILTER (WHERE kind='archive')::int AS archives FROM public.external_source_records`) as Record<
+      string,
+      unknown
+    >[];
     const other =
-      await sql`SELECT md5(string_agg(url || '|' || coalesce(content_hash,'') || '|' || canonical_eligible::text,
-      E'\n' ORDER BY url)) AS digest FROM public.external_source_records WHERE url NOT IN ${sql(urls)}`;
+      (await sql`SELECT md5(string_agg(url || '|' || coalesce(content_hash,'') || '|' || canonical_eligible::text,
+      E'\n' ORDER BY url)) AS digest FROM public.external_source_records WHERE url NOT IN ${sql(urls)}`) as {
+        digest: string | null;
+      }[];
     return { rows, counts: counts[0], untouchedDigest: other[0]!.digest };
   }
   try {
@@ -274,7 +283,7 @@ async function run() {
     await save("receipt.json", receipt);
     console.log(JSON.stringify(receipt));
   } finally {
-    await sql.end({ timeout: 5 });
+    await sql.close({ timeout: 5 });
   }
 }
 if (import.meta.main) await run();

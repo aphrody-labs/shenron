@@ -2,7 +2,7 @@
 /** Editorial asset registration consumes native acquisition receipts only. */
 import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve } from "node:path";
-import type postgres from "postgres";
+import type { SQL } from "bun";
 import { createDatabooksFreezeGate } from "@aphrody/shenron-db/guards";
 import { runShenronCommand, type NativeCommandExecutor } from "../shenron/native-commands";
 
@@ -233,7 +233,7 @@ export async function importDragonBallCovers(
 }
 
 /** SQL connection lifetime and production authority belong to the caller. */
-export function createPostgresCoverAssetPort(sql: postgres.Sql): CoverAssetPort {
+export function createPostgresCoverAssetPort(sql: SQL): CoverAssetPort {
   return {
     async exists(path) {
       return (await sql`select path from bot.db_assets where path=${path} limit 1`).length > 0;

@@ -16,7 +16,7 @@
  * Usage :
  *   env DATABASE_URL=… bun scripts/selfhost-manga-pages.ts [--series DBS] [--limit 20] [--chapter <id>] [--dry-run]
  */
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { mkdir, statfs } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -40,7 +40,12 @@ const UA =
 const ASSETS_ROOT = join(import.meta.dir, "..", "assets");
 const MIN_FREE_BYTES = 800 * 1024 * 1024;
 
-const sql = postgres(DATABASE_URL, { max: 2, prepare: false });
+const sql = createSql({
+  url: DATABASE_URL,
+  applicationName: "shenron-selfhost-manga-pages",
+  max: 2,
+  prepare: false,
+});
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Referer par hôte (anti-hotlink). */
@@ -146,7 +151,7 @@ async function main() {
     }
     if (!dryRun) {
       // Couverture = première planche (convention DB/DBFC), posée si elle manque.
-      await sql`UPDATE bot.db_manga_chapters SET pages=${sql.json(pages)},
+      await sql`UPDATE bot.db_manga_chapters SET pages=${JSON.stringify(pages)}::text::jsonb,
 				cover=coalesce(nullif(btrim(cover), ''), ${pages[0] ?? null}) WHERE id=${ch.id}`;
     }
     done++;
@@ -156,7 +161,7 @@ async function main() {
   }
 
   console.log(`\n✨ Terminé : ${done} rapatrié(s), ${failed} échec(s)/partiel(s).`);
-  await sql.end();
+  await sql.close();
 }
 
 main().catch((e) => {

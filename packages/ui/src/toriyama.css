@@ -258,11 +258,10 @@
     position: absolute;
     bottom: -14px;
     left: 2rem;
-    width: 0;
-    height: 0;
-    border-left: 12px solid transparent;
-    border-right: 12px solid transparent;
-    border-top: 14px solid var(--color-os);
+    width: 24px;
+    height: 14px;
+    background: var(--color-os);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
     z-index: 2;
   }
   .toriyama-speech-bubble::before {
@@ -270,11 +269,10 @@
     position: absolute;
     bottom: -18px;
     left: 1.85rem;
-    width: 0;
-    height: 0;
-    border-left: 14px solid transparent;
-    border-right: 14px solid transparent;
-    border-top: 17px solid var(--color-encre);
+    width: 28px;
+    height: 17px;
+    background: var(--color-encre);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
     z-index: 1;
   }
 
@@ -323,14 +321,6 @@
   .budokai-slab {
     border: 1px solid var(--color-encre);
     background: var(--color-dbz-card);
-    background-image:
-      linear-gradient(color-mix(in srgb, var(--color-os) 4%, transparent) 1px, transparent 1px),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--color-os) 4%, transparent) 1px,
-        transparent 1px
-      );
-    background-size: 32px 32px;
     box-shadow: none;
   }
 

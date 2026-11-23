@@ -1,5 +1,5 @@
 {
-  "goal": "ADR 0009: Shenron fully self-hosted in Rust, no PaaS, Docker, SSH or nginx; verified in a real browser and deployed",
+  "goal": "ADR 0009 + ADR 0010: Shenron self-hosted with single backend API, Dioxus 0.7 Fullstack SSR on Axum + gpui-kit/Blitz, native systemd units and PostgreSQL, no PaaS, Docker, Next.js, Redis, SSH or nginx",
   "active": true,
   "maxContinuations": 40,
   "steps": [
@@ -12,10 +12,10 @@
     },
     {
       "id": "0b",
-      "name": "Ship pending fixes to prd (23d70bf9 /.well-known, React #418) via fr1 build",
+      "name": "Ship pending fixes to prd (23d70bf9 /.well-known, React #418) via native systemd release",
       "status": "in_progress",
-      "evidence": "41266025 image never built (build stopped by user order 2026-11-19); prd still on 4d53e013; Cargo.lock fixed in 5383a2fe (Rust workspace moved to aphrody-labs/wiki); prep on prd inert (bin/activate.sh, compose.pertag.yaml, deploy-backups/0b dump)",
-      "blocked": "resume: build-image.sh then ship-image.sh under the deploy lock; create shenron_* views and RAG_BACKEND=shenron first"
+      "evidence": "Docker image path purged under ADR 0010; native Bun 1.4.5 server/bot build + systemd cutover kit ready in deploy/systemd/ and scripts/ops/cutover-systemd-prd.ts",
+      "blocked": "run cutover-systemd-prd.ts --apply under /run/lock/shenron-deploy.lock on prd; verify shenron_* views and RAG_BACKEND=shenron"
     },
     {
       "id": 1,
@@ -26,22 +26,24 @@
     },
     {
       "id": "1b",
-      "name": "shenron-mcp admin tier: Postgres (schema, read query, audited write), Redis (info/get/scan), real-time context via LISTEN/NOTIFY + MCP resource subscriptions, auto-learn into shenron-memory; Claude Code connects with a bearer from env",
+      "name": "shenron-mcp admin tier: Postgres (schema, read query, audited write), real-time context via LISTEN/NOTIFY + MCP resource subscriptions, auto-learn into shenron-memory; Claude Code connects with a bearer from env",
       "status": "in_progress",
-      "evidence": "code bb557ba5 and audit SQL verified on fr2 (Postgres 18, Redis 8); prd prepared: audit and notify SQL, role shenron_mcp, three SHENRON_MCP_* lines in site.env",
-      "blocked": "live proof waits for the 0b release (prd binary predates the data plane)"
+      "evidence": "code bb557ba5 and audit SQL verified on fr2 (Postgres 18); prd prepared: audit and notify SQL, role shenron_mcp, three SHENRON_MCP_* lines in site.env",
+      "blocked": "live proof waits for the 0b native release (prd binary predates the data plane)"
     },
     {
       "id": 2,
-      "name": "Leave Docker: native Postgres/Redis, systemd units per service, restore test on fr2",
-      "status": "todo"
+      "name": "Purge Docker and cut over to native PostgreSQL + hardened systemd units (ADR 0010)",
+      "status": "in_progress",
+      "evidence": "ADR 0010 authored; all Dockerfiles, Compose files, deploy/docker/, and Docker build/ship scripts purged; hardened units created in deploy/systemd/ (shenron-server, shenron-bot, shenron-api, shenron-postgres-backup.{service,timer}); cutover-systemd-prd.ts + tests added",
+      "remaining": "execute scripts/ops/cutover-systemd-prd.ts --apply on prd under /run/lock/shenron-deploy.lock, confirm docker ps has no shenron containers, and verify pg_dump restore test on fr2"
     },
     {
       "id": 3,
       "name": "shenron-edge (Pingora + rustls + ACME) replaces nginx on fr2 then prd, header diff empty",
       "status": "in_progress",
       "evidence": "shenron-edge (Rust, moved to aphrody-labs/wiki, formerly crates/ here) (Pingora 0.9.1, rustls ring, instant-acme HTTP-01, disk cache, pool failover) built and tested on fr1 at e70db843: clippy -D warnings clean, 25 unit + 1 integration test pass. Run on fr2 spare ports 18443 and 18444 beside nginx: scripts/ops/edge-header-diff.ts (Bun, stays here) 17 URLs, 0 differing for both the 127.0.0.1:18082 bridge upstream and direct TLS to prd 10.200.77.5:443; cookie-bypass and Accept-avif runs 0 differing; SIGHUP reload logged.",
-      "remaining": "nginx cutover on fr2 (swap listeners 80/443), ACME issuance against a CA (code compiled, not exercised), prd vhosts (bot., cdn origin, dragonballfr.com behind the docker nginx), Cargo.lock regeneration (in aphrody-labs/wiki), nginx uninstall"
+      "remaining": "nginx cutover on fr2 (swap listeners 80/443), ACME issuance against a CA (code compiled, not exercised), prd vhosts (bot., cdn origin, dragonballfr.com), Cargo.lock regeneration (in aphrody-labs/wiki), nginx uninstall"
     },
     {
       "id": 4,
@@ -52,18 +54,18 @@
     },
     {
       "id": 5,
-      "name": "Remove Redis (moka, Postgres queues)",
-      "status": "todo"
+      "name": "Remove Redis (bounded in-process cache / moka, Postgres queues)",
+      "status": "in_progress"
     },
     {
       "id": 6,
-      "name": "Bot in Rust (twilight); Rust work now tracked in aphrody-labs/wiki",
+      "name": "Bot as pure Discord Gateway client calling SHENRON_API_URL (Bun transition -> Rust twilight in aphrody-labs/wiki)",
       "status": "todo"
     },
     {
       "id": 7,
-      "name": "Site in Rust (Leptos), route by route; Rust work now tracked in aphrody-labs/wiki",
-      "status": "todo"
+      "name": "Site in Rust (Dioxus 0.7 Fullstack SSR on Axum DioxusRouterExt + gpui-kit/Blitz desktop surfaces, ADR 0010), retire Next.js; Rust work tracked in aphrody-labs/wiki",
+      "status": "in_progress"
     },
     {
       "id": 8,

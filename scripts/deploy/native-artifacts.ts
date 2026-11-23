@@ -18,7 +18,7 @@ import { nativeArtifact } from "@aphrody/shenron-config/wiki-artifacts";
 const ROOT = resolve(import.meta.dir, "../..");
 const TRIPLE = "x86_64-unknown-linux-gnu";
 
-/** Artifact file name and its place in the release tree (what deploy/docker/Dockerfile copies). */
+/** Artifact file name and its place in the native release tree (packaged for systemd deployment). */
 export const ARTIFACTS = [
   { file: "shenron-mcp", dest: "dist/mcp/linux-x64/shenron-mcp" },
   { file: "libshenron_ffi.so", dest: "dist/server/linux-x64/native/libshenron_ffi.so" },

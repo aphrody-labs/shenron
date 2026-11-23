@@ -1,6 +1,6 @@
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, Once } from "discordx";
-import { CronRegistry } from "~/api/cron-registry";
+import { CronRegistry } from "~/lib/cron-registry";
 import { InflationService } from "~/services/InflationService";
 import { UrsafService } from "~/services/UrsafService";
 import { logger } from "~/lib/logger";

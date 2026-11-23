@@ -19,7 +19,7 @@
  *
  * Usage : bun packages/pipeline/scripts/rag-lexique.ts
  */
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { lexicon } from "@aphrody/shenron-lexicon/data";
 import { urlPostgres } from "./_rag-sources-pg";
 import { resolveLexiquePath } from "./lib/script-env";
@@ -52,7 +52,12 @@ const s = (v: unknown) => (v == null ? "" : String(v).trim());
 /** Une graphie trop courte ou générique déclencherait l'expansion partout. */
 const utile = (forme: string) => forme.length >= 3 && !/^\d+$/.test(forme);
 
-const sql = postgres(await urlPostgres(), { max: 1, prepare: false });
+const sql = createSql({
+  url: await urlPostgres(),
+  applicationName: "shenron-rag-lexique",
+  max: 1,
+  prepare: false,
+});
 const groupes: string[][] = [];
 try {
   const tables: [string, string][] = [
@@ -89,7 +94,7 @@ try {
     }
   }
 } finally {
-  await sql.end();
+  await sql.close();
 }
 
 // Le lexique canonique : forme française, japonaise, anglaise, romaji et alias d'un terme.

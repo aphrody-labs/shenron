@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { mkdir } from "node:fs/promises";
 import { isAbsolute, join, resolve, relative } from "node:path";
-import { readEditorialCollections } from "../../apps/site/src/lib/editorial-collections";
+import { readEditorialCollections } from "../lib/editorial-collections";
 
 interface MetadataRecord {
   id?: number;

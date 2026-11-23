@@ -40,8 +40,8 @@ export function KintoUnCloud({
       viewBox={`0 0 ${n.largeur} ${n.hauteur}`}
       width={width}
       height={height}
-      className={`inline-block select-none ${animated ? "animate-bounce motion-reduce:animate-none" : ""} ${className}`}
-      style={animated ? { animationDuration: "2.4s", ...style } : style}
+      className={`inline-block select-none ${animated ? "transition-transform duration-300 ease-out motion-reduce:transition-none" : ""} ${className}`}
+      style={style}
       {...a11y}
       {...props}
       // Préfixe d'ids propre (`ktc-*`) : il ne vole pas le `clipPath` d'un

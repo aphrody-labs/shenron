@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, parse } from "node:path";
 import {
   WORDMARK_LETTERS,
   WORDMARK_FRANCE_GLYPHS,
@@ -97,6 +100,10 @@ json.dump({'glyphs':details,'unitsPerEm':1000,'capHeight':800,'ascent':850,'desc
 `;
 
 export async function buildLettering(output: string) {
+  const env = { ...process.env };
+  if (env.UV_CACHE_DIR && !existsSync(parse(env.UV_CACHE_DIR).root)) {
+    env.UV_CACHE_DIR = join(tmpdir(), "uv-cache");
+  }
   const child = Bun.spawn(
     [
       ...uvCommand(),
@@ -113,6 +120,7 @@ export async function buildLettering(output: string) {
       output,
     ],
     {
+      env,
       stdin: new TextEncoder().encode(JSON.stringify({ glyphs: LETTERING_GLYPHS })),
       stdout: "pipe",
       stderr: "pipe",

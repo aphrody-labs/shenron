@@ -215,7 +215,7 @@ async function importer<T>(texte: string, nom: string): Promise<T> {
 }
 
 const sectionCanon: Section = async (o, ctx) => {
-  const moteur = "apps/site/src/lib/canon-engine.ts";
+  const moteur = "scripts/plugin/src/canon-engine.ts";
   const c = await ctx([moteur]);
   const { texte, sources } = await empaqueter("scripts/plugin/src/canon.ts", o, {
     __INSTANTANE__: JSON.stringify({ revision: c.revision, date: c.date, source: moteur }),

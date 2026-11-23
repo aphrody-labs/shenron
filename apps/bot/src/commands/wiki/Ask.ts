@@ -27,11 +27,11 @@ import {
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { FeatureEnabled } from "~/guards/FeatureEnabled";
-import { DatabaseService } from "~/db/index";
+import { BackendClient } from "~/lib/backend-client";
+import { botStaffPolicy } from "~/lib/env";
 import { hybridSearch, hitTruthWeight, type SearchOptions } from "~/lib/rag";
 import { TrainingService } from "~/services/TrainingService";
 import { ShenronComputeClient } from "@aphrody/shenron-pipeline/shenron";
-import { isBotStaff } from "~/api/staff-check";
 import { SingleUseTokens } from "~/services/games/anti-farm";
 import { clip, linkLabel, siteLink, wikiFooter } from "~/lib/wiki-embeds";
 
@@ -84,7 +84,7 @@ const KIND_META: Record<string, { icon: string; label: string }> = {
 @injectable()
 export class AskCommands {
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(TrainingService) private training: TrainingService,
   ) {}
 
@@ -104,11 +104,7 @@ export class AskCommands {
           }
         : null;
     }
-    return this.dbs.sqlite
-      .query(
-        "SELECT rowid, kind, title, url, snippet, entity, source_id FROM rag_chunks WHERE rowid = ?",
-      )
-      .get(rowid) as RagChunkDetails | null;
+    return this.backend.rpcOr<RagChunkDetails | null>("rag.getChunk", { rowid }, null);
   }
 
   @Slash({
@@ -166,7 +162,7 @@ export class AskCommands {
         entity: entity || undefined,
         sourceId: sourceId || undefined,
       };
-      const out = await hybridSearch(this.dbs.sqlite, q, 5, opts);
+      const out = await hybridSearch(q, 5, opts);
       results = out.results;
       mode = out.mode;
     } catch {
@@ -192,7 +188,7 @@ export class AskCommands {
     const previews = results
       .slice(0, 3)
       .map((r, i) => {
-        const meta = KIND_META[r.kind] ?? { icon: "•", label: r.kind };
+        const meta = KIND_META[r.kind ?? "wiki"] ?? { icon: "•", label: r.kind ?? "wiki" };
         const snip = (r.snippet ?? "").replace(/\s+/g, " ").trim().slice(0, 280);
         const pct = Math.round((r.score ?? 0) * 100);
         return `**[${i + 1}] ${meta.icon} [${linkLabel(r.title)}](${siteLink(r.url)})** · ${pct}%\n> ${snip || "_(voir la source)_"}`;
@@ -214,7 +210,7 @@ export class AskCommands {
     // Ajout des sources consultées (mêmes numéros que les extraits ci-dessus)
     const sourcesText = results
       .map((r, i) => {
-        const meta = KIND_META[r.kind] ?? { icon: "•", label: r.kind };
+        const meta = KIND_META[r.kind ?? "wiki"] ?? { icon: "•", label: r.kind ?? "wiki" };
         return `[${i + 1}] ${meta.icon} [${linkLabel(r.title, 60)}](${siteLink(r.url)})`;
       })
       .join("  ·  ");
@@ -274,7 +270,7 @@ export class AskCommands {
   async handleGoldBtn(interaction: ButtonInteraction) {
     const rowid = Number(interaction.customId.split(":")[3]);
     // Une référence « vérité » entraîne le RAG de tout le serveur : réservé au staff.
-    if (!isBotStaff(interaction.user.id)) {
+    if (!botStaffPolicy().isStaff(interaction.user.id)) {
       await interaction.reply({
         content:
           "La validation des sources est réservée au staff. Utilise « Signaler » pour proposer une correction.",

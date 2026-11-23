@@ -1,9 +1,7 @@
 import { singleton, inject } from "tsyringe";
 import type { Message } from "discord.js";
-import { DatabaseService } from "~/db/index";
-import { dbNews } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { logger } from "~/lib/logger";
-import { eq, desc } from "drizzle-orm";
 
 const NEWS_TITLE_MAX = 140;
 const NEWS_EXCERPT_MAX = 600;
@@ -23,45 +21,24 @@ export interface DBNews {
 
 @singleton()
 export class NewsService {
-  constructor(@inject(DatabaseService) private dbs: DatabaseService) {}
-
-  private get db() {
-    return this.dbs.db;
-  }
+  constructor(@inject(BackendClient) private backend: BackendClient) {}
 
   async getLatestNews(limit = 10): Promise<DBNews[]> {
-    return this.db
-      .select()
-      .from(dbNews)
-      .orderBy(desc(dbNews.publishedAt))
-      .limit(limit) as unknown as Promise<DBNews[]>;
+    return this.backend.rpcOr<DBNews[]>("news.latest", { limit }, []);
   }
 
   async saveNews(news: Omit<DBNews, "id" | "fetchedAt">) {
     try {
-      await this.db
-        .insert(dbNews)
-        .values({
-          ...news,
-          fetchedAt: new Date(),
-        })
-        .onConflictDoUpdate({
-          target: dbNews.sourceUrl,
-          set: {
-            title: news.title,
-            titleJa: news.titleJa,
-            excerpt: news.excerpt,
-            category: news.category,
-            publishedAt: news.publishedAt,
-            image: news.image,
-          },
-        });
+      await this.backend.rpc("news.upsert", {
+        ...news,
+        publishedAt: news.publishedAt.toISOString(),
+        fetchedAt: new Date().toISOString(),
+      });
     } catch (e) {
       logger.error(`[NewsService] Failed to save news: ${e instanceof Error ? e.message : e}`);
     }
   }
 
-  /** Première image exploitable d'un message (attachment image > embed image/thumbnail). */
   private extractImage(message: Message): string | null {
     const att = message.attachments.find((a) => (a.contentType ?? "").startsWith("image/"));
     if (att) return att.url;
@@ -72,12 +49,6 @@ export class NewsService {
     return null;
   }
 
-  /**
-   * Mappe un message d'un salon d'annonces Discord vers `db_news` (alimente la
-   * page Actualités du site). Titre = 1re ligne, excerpt = reste, image = 1re
-   * pièce jointe/embed. Idempotent via `sourceUrl` (lien message). Retourne
-   * `false` si rien d'exploitable (message vide sans image).
-   */
   async saveFromDiscord(message: Message, category = "Annonce"): Promise<boolean> {
     const raw = (message.content ?? "").trim();
     const embedText = message.embeds
@@ -87,17 +58,13 @@ export class NewsService {
     const body = raw || embedText;
     const image = this.extractImage(message);
 
-    // Retire seulement les tokens Discord (mentions rôle/user/salon, custom
-    // emoji, @everyone/@here) — on PRÉSERVE le markdown (gras, listes, liens)
-    // pour que le site puisse le rendre via react-markdown.
     const stripTokens = (s: string) =>
       s
-        .replace(/<a?:(\w+):\d+>/g, ":$1:") // custom emoji → :nom:
-        .replace(/<[@#][!&]?\d+>/g, "") // mentions
+        .replace(/<a?:(\w+):\d+>/g, ":$1:")
+        .replace(/<[@#][!&]?\d+>/g, "")
         .replace(/@everyone|@here/g, "")
         .replace(/[ \t]+/g, " ")
         .trim();
-    // Pour le titre : en plus, on enlève la syntaxe markdown de tête (#, >, *, -).
     const titleLine = (s: string) =>
       stripTokens(s)
         .replace(/^[#>*\-\s]+/, "")
@@ -106,7 +73,6 @@ export class NewsService {
     const lines = body.split("\n").map(stripTokens);
     const nonEmpty = lines.filter(Boolean);
 
-    // Rien d'exploitable (que des mentions/emoji) et pas d'image → on saute.
     if (nonEmpty.length === 0 && !image) return false;
 
     const channelName =
@@ -117,7 +83,6 @@ export class NewsService {
       0,
       NEWS_TITLE_MAX,
     );
-    // Excerpt = corps après la 1re ligne, markdown préservé (newlines compris).
     const firstIdx = lines.findIndex(Boolean);
     const excerpt =
       lines
@@ -141,12 +106,10 @@ export class NewsService {
   }
 
   async deleteBySourceUrl(url: string) {
-    await this.db.delete(dbNews).where(eq(dbNews.sourceUrl, url));
+    await this.backend.rpc("news.deleteBySourceUrl", { url }).catch(() => null);
   }
 
   async syncFromSitemap(url: string, sourceId: string) {
     logger.info(`[NewsService] Syncing news from ${url} (${sourceId})`);
-    // Implementation for parsing sitemap and fetching news items
-    // This will be expanded with actual fetch and parse logic
   }
 }

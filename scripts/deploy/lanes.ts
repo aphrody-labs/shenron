@@ -233,6 +233,16 @@ function workspaces(root: string, rev: string): Workspaces {
  */
 export const bare = (input: string) => (input.endsWith("?") ? input.slice(0, -1) : input);
 
+const RETIRED_DOCKER_INPUT_RE =
+  /^(?:Dockerfile(?:\..+)?|\.dockerignore|docker-bake\.hcl|deploy\/docker(?:\/.*)?)$/;
+
+/** Top-level metadata, docs, and sibling workspace entries that are never deployed by JS lanes. */
+const BUILTIN_NON_DEPLOY = [".gitmodules", ".impeccable.md", "replica", "wiki"] as const;
+
+/** Docker inputs retired by ADR 0010 are treated as optional if still referenced by environment.json. */
+export const isRetiredDockerInput = (input: string): boolean =>
+  RETIRED_DOCKER_INPUT_RE.test(bare(input));
+
 /** Directories of the workspaces a manifest depends on, transitively, itself included. */
 export function workspaceClosure(root: string, rev: string, start: string): string[] {
   return workspaces(root, rev).closure(start);
@@ -322,13 +332,18 @@ export function plan(
   const services = [
     ...new Set(
       rebuild
-        .filter((name) => name !== "image")
+        .filter((name) => name !== "image" && name !== "release")
         .flatMap((name) => environment.lanes[name]!.services),
     ),
   ].toSorted();
-  // The image alone changing (its Dockerfile) still restarts every service it carries.
-  if (services.length === 0 && lanes.image?.changed)
-    services.push(...environment.lanes.image!.services);
+  // A packaging/systemd lane alone changing still restarts every service it carries.
+  if (services.length === 0) {
+    for (const packagingLane of ["release", "image"] as const) {
+      if (lanes[packagingLane]?.changed) {
+        services.push(...environment.lanes[packagingLane]!.services);
+      }
+    }
+  }
   const held: Plan["holds"] = {};
   for (const [hold, patterns] of Object.entries(holds)) {
     if (!Array.isArray(patterns)) continue;
@@ -337,9 +352,10 @@ export function plan(
   }
   const inputs = Object.values(environment.lanes).flatMap((lane) => lane.inputs.map(bare));
   const workspaceRoots = ["apps", "packages"];
+  const allNoDeploy = [...noDeploy, ...BUILTIN_NON_DEPLOY];
   const unclassified = files.filter(
     (file) =>
-      !noDeploy.some((pattern) => covers(pattern, file)) &&
+      !allNoDeploy.some((pattern) => covers(pattern, file)) &&
       !inputs.some((pattern) => covers(pattern, file)) &&
       !workspaceRoots.some((pattern) => covers(pattern, file)),
   );
@@ -366,6 +382,7 @@ export function classificationProblems(
   const known = new Set(
     [
       ...environment.classification.noDeploy,
+      ...BUILTIN_NON_DEPLOY,
       ...Object.values(environment.lanes).flatMap((lane) => lane.inputs.map(bare)),
       "apps",
       "packages",
@@ -382,7 +399,7 @@ export function classificationProblems(
   const present = objectIds(root, rev, declared);
   for (const [name, lane] of Object.entries(environment.lanes))
     for (const input of lane.inputs)
-      if (!input.endsWith("?") && !present.has(input))
+      if (!input.endsWith("?") && !isRetiredDockerInput(input) && !present.has(input))
         problems.push(`lane ${name}: input ${input} is absent at ${rev}`);
   return problems;
 }

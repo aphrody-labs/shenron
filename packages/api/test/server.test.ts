@@ -8,7 +8,6 @@ import {
   noopInvalidation,
   type RateLimitPort,
 } from "../src/http";
-import { nextInvalidationPort, toNextRouteHandlers } from "../src/next";
 import { createShenronApi, type ShenronApiPorts, type WikiReadPort } from "../src/server";
 
 const ROWS: Record<string, Record<string, unknown>[]> = {
@@ -319,39 +318,5 @@ describe("handles()", () => {
       // The document does not depend on the enabled groups.
       expect(Object.keys((api.openApiDocument() as { paths: object }).paths)).toEqual(full);
     }
-  });
-});
-
-describe("./next adapter", () => {
-  test("toNextRouteHandlers forwards GET, HEAD and OPTIONS", async () => {
-    const handlers = toNextRouteHandlers(createShenronApi(ports(), { service: "shenron-site" }));
-    expect((await handlers.GET(new Request("http://site/api/public/wiki/categories"))).status).toBe(
-      200,
-    );
-    expect(
-      (
-        await handlers.HEAD(
-          new Request("http://site/api/public/wiki/categories", { method: "HEAD" }),
-        )
-      ).status,
-    ).toBe(200);
-    expect(
-      (
-        await handlers.OPTIONS(
-          new Request("http://site/api/public/wiki/categories", { method: "OPTIONS" }),
-        )
-      ).status,
-    ).toBe(204);
-  });
-
-  test("nextInvalidationPort calls the injected functions", async () => {
-    const seen: string[] = [];
-    const port = nextInvalidationPort({
-      revalidatePath: (p) => seen.push(`path:${p}`),
-      revalidateTag: (t) => seen.push(`tag:${t}`),
-    });
-    await port.paths(["/wiki", "/wiki/personnages"]);
-    await port.tags(["wiki"]);
-    expect(seen).toEqual(["path:/wiki", "path:/wiki/personnages", "tag:wiki"]);
   });
 });

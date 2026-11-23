@@ -1,29 +1,41 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Build, verify and ship one Shenron revision: build-image.sh then ship-image.sh.
+# Plan, build and activate a native Shenron systemd release (ADR 0010, zero Docker).
 #
 #   scripts/deploy/release.sh [--build-only | --ship-only | --auto | --plan] [revision]
 #
 #   --plan   print what --auto would do against the revisions production runs, change nothing
-#   --auto   the auto-deploy entry: compare the revision (default origin/main) with what each
-#            service runs (scripts/deploy/active-release.ts), then build only the changed lanes
-#            and switch only the services they reach. Exit 0 with nothing to do; exit 78 when the
-#            diff touches database migrations (held: Infra applies them, then rerun with
-#            SHENRON_ACCEPT_HOLDS=1); exit 65 when a changed path is not classified.
-#
-# Every setting is an environment variable of those scripts (see their headers); run it on any
-# Linux x64 builder, for any target (ssh:<host>, registry:<repository>, local).
-# Runbook: docs/operations/AUTO-DEPLOY.md.
+#   --auto   compare the revision (default origin/main) with what each systemd service runs
+#            (scripts/deploy/active-release.ts), build native Bun 1.4.5 binaries for the changed
+#            lanes, and activate via scripts/ops/cutover-systemd-prd.ts under
+#            /run/lock/shenron-deploy.lock.
+#            Exit 0 with nothing to do; exit 78 on migration HOLD; exit 65 on unclassified path.
 set -euo pipefail
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ROOT=$(cd -- "$HERE/../.." && pwd)
 mode=all
 case "${1:-}" in
   --build-only) mode=build; shift ;;
   --ship-only) mode=ship; shift ;;
   --auto) mode=auto; shift ;;
   --plan) mode=plan; shift ;;
-  -h | --help) sed -n '3,16p' "$0"; exit 0 ;;
+  -h | --help) sed -n '3,12p' "$0"; exit 0 ;;
 esac
+
+build_native() {
+  bun "$ROOT/scripts/deploy/environment.ts" --check
+  bun "$ROOT/scripts/build/server.ts" --target linux-x64 --flavor production
+  bun "$ROOT/scripts/build/bot.ts" --target linux-x64
+}
+
+activate_systemd() {
+  local host="${SHENRON_DEPLOY_HOST:-prd}"
+  if [ "${SHENRON_DEPLOY_TARGET:-}" = "local" ]; then
+    bun "$ROOT/scripts/ops/cutover-systemd-prd.ts" --apply --local
+  else
+    bun "$ROOT/scripts/ops/cutover-systemd-prd.ts" --apply --host "$host"
+  fi
+}
 
 if [ "$mode" = auto ] || [ "$mode" = plan ]; then
   SOURCE=${SHENRON_SOURCE_REPO:-$(git -C "$HERE" rev-parse --show-toplevel)}
@@ -47,12 +59,12 @@ if [ "$mode" = auto ] || [ "$mode" = plan ]; then
   for service in site bot; do
     base=${active_revs[$service]}
     if [ -z "$base" ]; then
-      echo "== $service: no active revision found, full release"
+      echo "== $service: no active revision found, full native release"
       services="$services $service"
       continue
     fi
     git -C "$SOURCE" cat-file -e "$base^{commit}" 2>/dev/null || {
-      echo "== $service runs $base, unknown to this clone: full release"
+      echo "== $service runs $base, unknown to this clone: full native release"
       services="$services $service"
       continue
     }
@@ -91,15 +103,14 @@ if [ "$mode" = auto ] || [ "$mode" = plan ]; then
   fi
   echo "== release $head for: $services"
   [ "$mode" = auto ] || exit 0
-  bash "$HERE/build-image.sh" "$head"
-  SHENRON_SERVICES=$services bash "$HERE/ship-image.sh"
+  build_native
+  activate_systemd
   exit 0
 fi
 
 if [ "$mode" != ship ]; then
-  bash "$HERE/build-image.sh" "$@"
+  build_native
 fi
 if [ "$mode" != build ]; then
-  # Ship exactly the revision the build worktree holds.
-  bash "$HERE/ship-image.sh"
+  activate_systemd
 fi

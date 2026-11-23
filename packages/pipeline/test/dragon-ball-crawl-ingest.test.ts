@@ -3,7 +3,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import {
   crawlIngestPolicySchema,
   auditNativeCrawlMedia,
@@ -72,7 +72,12 @@ test.skipIf(!crawlPgUrl)(
     )
       throw new Error("Isolated crawl fixture PostgreSQL URL required");
     const sql = new Bun.SQL(crawlPgUrl!, { max: 1 });
-    const compatible = postgres(crawlPgUrl!, { max: 1, prepare: false });
+    const compatible = createSql({
+      url: crawlPgUrl!,
+      applicationName: "shenron-crawl-fixture",
+      max: 1,
+      prepare: false,
+    });
     let recordsCreated = false;
     let provenanceCreated = false;
     try {
@@ -119,7 +124,7 @@ test.skipIf(!crawlPgUrl)(
         await sql`DELETE FROM public.external_source_records`;
       }
     } finally {
-      await compatible.end({ timeout: 5 });
+      await compatible.close({ timeout: 5 });
       try {
         if (provenanceCreated) await sql`DROP TABLE public.external_source_provenance`;
         if (recordsCreated) await sql`DROP TABLE public.external_source_records`;

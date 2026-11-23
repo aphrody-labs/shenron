@@ -2,7 +2,7 @@ import { Bot, Discord, Once } from "discordx";
 import type { Client } from "discord.js";
 import { inject, injectable } from "tsyringe";
 import { logger } from "~/lib/logger";
-import { CronRegistry } from "~/api/cron-registry";
+import { CronRegistry } from "~/lib/cron-registry";
 import { CanonService } from "~/services/CanonService";
 
 /**

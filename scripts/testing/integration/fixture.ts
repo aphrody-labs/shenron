@@ -43,17 +43,15 @@ export function createFixture(nextPort = 0) {
     { vfsDatabase: db, betterAuth: null },
   );
   const front = serveFront({
-    development: nextPort > 0,
     hostname: "127.0.0.1",
     port: 0,
-    layout: { dist: join(root, "dist"), publicDir: join(root, "public") },
+    layout: { publicDir: join(root, "public") },
     local: localApi(
       resolvePaths({ SHENRON_HOME: root }),
       () => ({ site: nextPort > 0, groups: host.groups }),
       {},
     ),
     host,
-    nextPort,
     ready: () => nextPort > 0,
   });
   return {

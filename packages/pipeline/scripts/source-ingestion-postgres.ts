@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import postgres from "postgres";
+import type { SQL } from "bun";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createDatabooksFreezeGate } from "@aphrody/shenron-db/guards";
@@ -167,7 +168,7 @@ function chunks(source: SourceManifest): SourceChunk[] {
     });
 }
 
-export async function databaseSourceAudit(sql: postgres.Sql, source: SourceManifest) {
+export async function databaseSourceAudit(sql: SQL, source: SourceManifest) {
   const target = source.databaseTarget;
   const candidates =
     target?.table === "db_databooks"
@@ -204,9 +205,8 @@ export async function databaseSourceAudit(sql: postgres.Sql, source: SourceManif
         issues.push(`chapter-mapping-required:${page.number}`);
         continue;
       }
-      const [chapter] = await sql<
-        Chapter[]
-      >`SELECT id, series, chapter_number, volume_id, visible, pages FROM bot.db_manga_chapters WHERE id=${page.mangaReader.chapterId}`;
+      const [chapter] =
+        (await sql`SELECT id, series, chapter_number, volume_id, visible, pages FROM bot.db_manga_chapters WHERE id=${page.mangaReader.chapterId}`) as Chapter[];
       try {
         if (!chapter) throw new Error("Chapter missing");
         const locator = mangaLocator(source, page, chapter);
@@ -242,11 +242,13 @@ export async function databaseSourceAudit(sql: postgres.Sql, source: SourceManif
       if (page.lang === "en") issues.push(`unsupported-language:${page.number}`);
     }
   return {
-    candidates: candidates.map((item) => ({
-      id: item.id,
-      title: item.title,
-      visible: item.visible,
-    })),
+    candidates: (candidates as Array<{ id: unknown; title: unknown; visible: unknown }>).map(
+      (item) => ({
+        id: item.id,
+        title: item.title,
+        visible: item.visible,
+      }),
+    ),
     issues,
     stored,
     locators,
@@ -255,7 +257,7 @@ export async function databaseSourceAudit(sql: postgres.Sql, source: SourceManif
 }
 
 export function postgresIngestionPorts(
-  sql: postgres.Sql,
+  sql: SQL,
   client: ShenronComputeClient,
   repoRoot: string,
 ): IngestionPorts {
@@ -399,7 +401,13 @@ export async function auditBibliography(path: string, databaseUrl: string | unde
     throw new Error("Invalid source bibliography");
   const sources: { id: string; candidates: readonly unknown[]; issues: string[] }[] = [];
   const sql = databaseUrl
-    ? postgres(databaseUrl, { max: 1, prepare: false, connect_timeout: 5 })
+    ? createSql({
+        url: databaseUrl,
+        applicationName: "shenron-bibliography-audit",
+        max: 1,
+        prepare: false,
+        connectTimeoutSeconds: 5,
+      })
     : null;
   try {
     for (const entry of payload.entries as Record<string, unknown>[]) {
@@ -425,7 +433,7 @@ export async function auditBibliography(path: string, databaseUrl: string | unde
     }
     return { version: 1 as const, complete: false, databaseChecked: Boolean(sql), sources };
   } finally {
-    await sql?.end();
+    await sql?.close();
   }
 }
 
@@ -468,7 +476,13 @@ if (import.meta.main && Bun.argv[2] === "--bibliography-audit") {
     );
     process.exitCode = 2;
   } else {
-    const sql = postgres(url, { max: 1, prepare: false, connect_timeout: 5 });
+    const sql = createSql({
+      url,
+      applicationName: "shenron-source-ingestion",
+      max: 1,
+      prepare: false,
+      connectTimeoutSeconds: 5,
+    });
     try {
       const audit = await databaseSourceAudit(sql, source);
       if (!Bun.argv.includes("--apply")) {
@@ -501,7 +515,7 @@ if (import.meta.main && Bun.argv[2] === "--bibliography-audit") {
         );
       }
     } finally {
-      await sql.end();
+      await sql.close();
     }
   }
 }

@@ -2,14 +2,14 @@
 /** Deterministic image/metadata allowlist over the existing public manga API, not a second editor. */
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { mangaReaderExtent } from "../../apps/site/src/lib/manga-reader-extent";
+import { mangaReaderExtent } from "../lib/manga-reader-extent";
 import {
   validateMangaCdnIndex,
   mangaPublicationRoot,
   type CdnMangaChapter,
   type CdnMangaVolume,
   type MangaCdnIndex,
-} from "../../apps/site/src/lib/manga-cdn-contract";
+} from "../lib/manga-cdn-contract";
 type Row = Record<string, any>;
 export type MangaPublicSnapshot = {
   observedAt: string;

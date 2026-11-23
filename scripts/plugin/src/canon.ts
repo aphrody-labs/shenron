@@ -20,7 +20,7 @@ import {
   DEFAULT_CANON_CONFIG,
   analyzeCanon,
   type CanonAnalysisResult,
-} from "../../../apps/site/src/lib/canon-engine";
+} from "./canon-engine";
 
 export { CANON_TIERS, DEFAULT_CANON_CONFIG, analyzeCanon };
 

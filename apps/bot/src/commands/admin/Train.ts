@@ -619,7 +619,7 @@ export class TrainCommands {
           "",
           SHENRON_SEPARATORS.solid,
           `📚 **Corpus RAG :** \`${s.totalChunks.toLocaleString("fr-FR")} chunks indexés\` (${remoteRag ? "Shenron" : "FTS5 BM25"})`,
-          `⚡ **Vecteurs denses :** \`${s.totalVectors.toLocaleString("fr-FR")} embeddings\` (${remoteRag ? "Shenron" : "sqlite-vec"})`,
+          `⚡ **Vecteurs denses :** \`${s.totalVectors.toLocaleString("fr-FR")} embeddings\` (${remoteRag ? "Shenron" : "Backend API"})`,
           `🎯 **Cas de test Gold :** \`${s.totalGoldCases} questions validées\``,
           `📝 **Feedbacks utilisateurs :** \`${s.totalFeedbacks} retours\` (\`${s.goldFeedbacks} gold\` · \`${s.pendingFeedbacks} en attente\`)`,
           "",

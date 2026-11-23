@@ -10,19 +10,8 @@ hoist = true
 hoistPattern = ["react", "react-dom"]
 saveTextLockfile = true
 minimumReleaseAge = 259200
-# Security fixes (next, nodemailer, undici) track upstream in real time.
+# Security fixes (nodemailer, undici) track upstream in real time.
 minimumReleaseAgeExcludes = [
-  "next",
-  "@next/env",
-  "@next/third-parties",
-  "@next/swc-linux-x64-gnu",
-  "@next/swc-linux-x64-musl",
-  "@next/swc-win32-x64-msvc",
-  "@next/swc-darwin-arm64",
-  "@next/swc-darwin-x64",
-  "@next/swc-linux-arm64-gnu",
-  "@next/swc-linux-arm64-musl",
-  "@next/swc-win32-arm64-msvc",
   "nodemailer",
   "undici",
 ]

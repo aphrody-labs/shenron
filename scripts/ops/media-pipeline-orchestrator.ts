@@ -121,7 +121,7 @@ export function buildPipelinePlan(opts: OrchestratorOptions): {
     {
       name: "rclone-cdn",
       enabled: true,
-      command: ["rclone", ...buildRcloneR2Args({ source: `${opts.outputDir}/_objects`, bucket: "shenron-cdn", remote: "r2", prefix: "_objects" })],
+      command: ["rclone", ...buildRcloneR2Args({ source: `${opts.outputDir}/_objects`, bucket: "shenron-cdn/_objects", remote: "r2" })],
       notes: "Immutable content-addressed upload to Cloudflare R2 / Garage S3",
     },
     {

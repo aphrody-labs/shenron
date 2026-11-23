@@ -11,7 +11,6 @@ import {
   type EmbedBuilder,
   type Role,
 } from "discord.js";
-import { eq } from "drizzle-orm";
 import { GuildOnly } from "~/guards/GuildOnly";
 import {
   SettingsService,
@@ -22,8 +21,7 @@ import {
 } from "~/services/SettingsService";
 import { EconomyService } from "~/services/EconomyService";
 import { FusionRoleService } from "~/services/FusionRoleService";
-import { DatabaseService } from "~/db/index";
-import { actionLogs, levelRewards } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { xpRequiredForLevel } from "~/lib/xp";
 import { DEFAULT_XP_BOOST_CONFIG, roleBoostLimit } from "~/lib/xp-boosts";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
@@ -133,7 +131,7 @@ const CHANNEL_KIND_LABEL: Record<string, string> = {
 export class ConfigCommand {
   constructor(
     @inject(SettingsService) private settings: SettingsService,
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(EconomyService) private eco: EconomyService,
     @inject(FusionRoleService) private fusionRoles: FusionRoleService,
   ) {}
@@ -409,13 +407,12 @@ export class ConfigCommand {
     const bonus = zeniBonus ?? 1000;
 
     try {
-      await this.dbs.db
-        .insert(levelRewards)
-        .values({ level, roleId: role.id, xpThreshold: computed, zeniBonus: bonus })
-        .onConflictDoUpdate({
-          target: levelRewards.level,
-          set: { roleId: role.id, xpThreshold: computed, zeniBonus: bonus },
-        });
+      await this.backend.rpc("xp.upsertLevelReward", {
+        level,
+        roleId: role.id,
+        xpThreshold: computed,
+        zeniBonus: bonus,
+      });
     } catch (err) {
       await interaction.editReply({
         embeds: [errorEmbed("Enregistrement échoué", errorText(err))],
@@ -445,13 +442,10 @@ export class ConfigCommand {
     level: number,
     interaction: CommandInteraction,
   ) {
-    const removed = await this.dbs.db
-      .delete(levelRewards)
-      .where(eq(levelRewards.level, level))
-      .returning({ level: levelRewards.level });
+    const res = await this.backend.xp.removeLevelReward(level).catch(() => ({ ok: false }));
     await this.replyEphemeral(
       interaction,
-      removed.length
+      res.ok
         ? successEmbed("Level reward supprimée", `Niveau **${level}**`)
         : errorEmbed("Aucune level reward", `Aucune récompense configurée au niveau **${level}**.`),
     );
@@ -459,7 +453,9 @@ export class ConfigCommand {
 
   @Slash({ name: "level-rewards", description: "Liste des level rewards configurées" })
   async levelRewardsList(interaction: CommandInteraction) {
-    const rows = await this.dbs.db.select().from(levelRewards).orderBy(levelRewards.level);
+    const rows = await this.backend.rpcOr<
+      Array<{ level: number; roleId: string; xpThreshold: number; zeniBonus: number }>
+    >("xp.getLevelRewards", {}, []);
     if (!rows.length) {
       await this.replyEphemeral(
         interaction,
@@ -480,7 +476,7 @@ export class ConfigCommand {
         description: rows
           .map(
             (r) =>
-              `**Niv. ${r.level}** → <@&${r.roleId}> · seuil \`${r.xpThreshold.toLocaleString("fr-FR")}\` XP · +${formatZeni(r.zeniBonus)}`,
+              `**Niv. ${r.level}** → <@&${r.roleId}> · seuil \`${(r.xpThreshold ?? 0).toLocaleString("fr-FR")}\` XP · +${formatZeni(r.zeniBonus ?? 0)}`,
           )
           .join("\n"),
       }),
@@ -510,17 +506,16 @@ export class ConfigCommand {
     const key = `${XP_BOOST_ROLE_PREFIX}${role.id}`;
     const previous = await this.settings.getRaw(key);
     const audit = (extra: Record<string, unknown>) =>
-      this.dbs.db
-        .insert(actionLogs)
-        .values({
-          moderatorId: interaction.user.id,
-          action: "CONFIG_SET",
-          meta: JSON.stringify({
+      this.backend.moderation
+        .logAction({
+          type: "CONFIG_SET",
+          userId: interaction.user.id,
+          details: {
             key,
             value: String(multiplier),
             previous: previous ?? null,
             ...extra,
-          }),
+          },
         })
         .catch((err) => logger.error({ err, key }, "CONFIG_SET ledger write failed"));
     try {

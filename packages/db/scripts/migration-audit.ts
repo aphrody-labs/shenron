@@ -6,7 +6,7 @@
  * Reports, without touching any file nor any database:
  * - journal vs SQL files (journaled / unjournaled / journal entries without file);
  * - snapshots present in `meta/`;
- * - `tablesFilter` coverage of `apps/site/drizzle.config.ts` against the
+ * - `tablesFilter` coverage of `packages/db/drizzle.config.ts` against the
  *   `pgTable("…")` declarations of `packages/db/src/schema.ts`;
  * - `bot` schema DDL found inside public migrations;
  * - the Drizzle hash of each file (sha256 of the text, as `readMigrationFiles`
@@ -31,7 +31,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 export const MIGRATIONS_DIR = "apps/site/src/db/migrations";
-export const DRIZZLE_CONFIG = "apps/site/drizzle.config.ts";
+export const DRIZZLE_CONFIG = "packages/db/drizzle.config.ts";
 export const PUBLIC_SCHEMA = "packages/db/src/schema.ts";
 export const DEFAULT_SNAPSHOT = "packages/db/migration-audit.snapshot.json";
 
@@ -192,14 +192,18 @@ async function probe(root: string, audit: MigrationAudit): Promise<number> {
   }
   const sql = createSql({ url: loaded.url, applicationName: "shenron-migration-audit", max: 1 });
   try {
-    const result = await sql.begin("read only", async (tx) => {
-      const applied = await tx<{ id: number; hash: string; created_at: string }[]>`
-				select id, hash, created_at::text as created_at from drizzle.__drizzle_migrations order by id`;
-      const extensions = await tx<{ extname: string; extversion: string }[]>`
-				select extname, extversion from pg_extension order by extname`;
-      const tables = await tx<{ table_schema: string; table_name: string }[]>`
-				select table_schema, table_name from information_schema.tables
-				where table_schema in ('public', 'bot', 'drizzle') order by 1, 2`;
+    const result = await sql.begin(async (tx) => {
+      await tx.unsafe("SET TRANSACTION READ ONLY");
+      const applied = (await tx.unsafe(
+        "select id, hash, created_at::text as created_at from drizzle.__drizzle_migrations order by id",
+      )) as { id: number; hash: string; created_at: string }[];
+      const extensions = (await tx.unsafe(
+        "select extname, extversion from pg_extension order by extname",
+      )) as { extname: string; extversion: string }[];
+      const tables = (await tx.unsafe(
+        `select table_schema, table_name from information_schema.tables
+         where table_schema in ('public', 'bot', 'drizzle') order by 1, 2`,
+      )) as { table_schema: string; table_name: string }[];
       return { applied, extensions, tables };
     });
     const byHash = new Map(Object.entries(audit.hashes).map(([tag, h]) => [h, tag]));
@@ -224,7 +228,7 @@ async function probe(root: string, audit: MigrationAudit): Promise<number> {
     );
     return 0;
   } finally {
-    await sql.end({ timeout: 5 });
+    await sql.close({ timeout: 5 });
   }
 }
 

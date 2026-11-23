@@ -3,7 +3,7 @@ import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
 import type { Client, GuildMember } from "discord.js";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
-import { CronRegistry } from "~/api/cron-registry";
+import { CronRegistry } from "~/lib/cron-registry";
 import { SettingsService } from "~/services/SettingsService";
 
 /**

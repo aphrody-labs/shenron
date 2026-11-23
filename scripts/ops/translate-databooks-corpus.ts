@@ -23,7 +23,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import postgres from "postgres";
+import type { SQL } from "bun";
 import {
   arretSiGel,
   bruitOcr,
@@ -39,7 +39,7 @@ import {
   demasquerVocabulaireStrict,
   masquerVocabulaire,
   verifierTexteSource,
-} from "../../apps/site/src/lib/ja/lexique-canonique";
+} from "../lib/ja/lexique-canonique";
 
 // Gel des écrivains : sortie 3 avant toute connexion si .coord/FREEZE-databooks.json existe.
 if (import.meta.main) arretSiGel("translate-databooks-corpus");
@@ -106,7 +106,7 @@ export interface PlancheTraductionResultat {
 /**
  * Affiche l'état d'avancement global et détaillé de la traduction des databooks et citations.
  */
-async function afficherStatutGlobal(sql: postgres.Sql) {
+async function afficherStatutGlobal(sql: SQL) {
   console.log("================================================================================");
   console.log("  ÉTAT GLOBAL DE LA TRADUCTION DES DATABOOKS & DU CANON (SHENRON ENCYCLOPÉDIE) ");
   console.log("================================================================================\n");
@@ -213,7 +213,7 @@ async function afficherStatutGlobal(sql: postgres.Sql) {
  * Extrait un lot de planches japonaises non traduites avec masquage lexical.
  */
 export async function extraireLotPlanches(
-  sql: postgres.Sql,
+  sql: SQL,
   options: { databookId?: number | null; taille?: number } = {},
 ): Promise<PlancheCorpus[]> {
   const { databookId, taille = 20 } = options;
@@ -268,7 +268,7 @@ export async function extraireLotPlanches(
  * Dépose un lot de traductions avec contrôle de conformité et démasquage.
  */
 export async function deposerLotTraductions(
-  sql: postgres.Sql,
+  sql: SQL,
   items: PlancheTraductionResultat[],
   appliquer: boolean,
 ): Promise<{ acceptes: number; refuses: number; details: string[] }> {
@@ -410,7 +410,7 @@ export async function deposerLotTraductions(
 /**
  * Synchronise les références canoniques en attente.
  */
-async function synchroniserCanon(sql: postgres.Sql, appliquer: boolean) {
+async function synchroniserCanon(sql: SQL, appliquer: boolean) {
   console.log("\n=== Synchronisation des Références Canoniques ===");
   const enAttente = await sql<
     { id: string; subject: string; source: string; text: string; text_fr: string | null }[]
@@ -495,7 +495,7 @@ async function main() {
       for (const d of bilan.details) console.log(d);
     }
   } finally {
-    await sql.end();
+    await sql.close();
   }
 }
 

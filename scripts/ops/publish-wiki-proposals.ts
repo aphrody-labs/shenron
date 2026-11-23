@@ -9,7 +9,7 @@ import {
   type Evidence,
   type Candidate,
 } from "./wiki-fill-agents";
-import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
 
 type Row = Record<string, unknown>;
 export type Operation = {

@@ -13,7 +13,7 @@
  */
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import {
   type ParsedMangaPage,
   parseMangaResults,
@@ -180,30 +180,31 @@ const duplicate = pages.find(
 );
 if (duplicate) throw new Error(`planche présente dans plusieurs lots: ${duplicate.entry.id}`);
 
-const sql = postgres(await databaseUrl(), {
+const sql = createSql({
+  url: await databaseUrl(),
+  applicationName: "shenron-deposit-manga-transcriptions",
   max: 2,
   prepare: false,
-  onnotice: () => {},
 });
 let inserted = 0;
 let updated = 0;
 let unchanged = 0;
 let conflicts = 0;
 try {
-  const [{ duplicates }] = await sql<{ duplicates: string }[]>`
+  const [{ duplicates }] = (await sql`
 		SELECT count(*)::text AS duplicates FROM (
 			SELECT series, tome, planche FROM bot.db_manga_pages
 			GROUP BY series, tome, planche HAVING count(*) > 1
-		) d`;
+		) d`) as { duplicates: string }[];
   if (Number(duplicates) > 0)
     throw new Error(`base incohérente: ${duplicates} localisateur(s) manga dupliqué(s)`);
 
   for (const page of pages) {
-    const [before] = await sql<ExistingPage[]>`
+    const [before] = (await sql`
 			SELECT id::text, series, tome, planche::text, lines, text, lang,
 				has_ja::text, line_count::text, char_count::text
 			FROM bot.db_manga_pages
-			WHERE series = ${page.entry.series} AND tome = ${page.entry.tome} AND planche = ${page.entry.planche}`;
+			WHERE series = ${page.entry.series} AND tome = ${page.entry.tome} AND planche = ${page.entry.planche}`) as ExistingPage[];
     if (before?.text?.trim() === page.text) unchanged++;
     else if (before?.text?.trim() && !REPLACE) conflicts++;
     else if (before) updated++;
@@ -218,10 +219,10 @@ try {
     process.exit(0);
   }
 
-  const indexes = await sql<{ ok: number }[]>`
+  const indexes = (await sql`
 		SELECT 1 AS ok FROM pg_indexes
 		WHERE schemaname = 'bot' AND tablename = 'db_manga_pages'
-			AND indexdef ILIKE 'CREATE UNIQUE INDEX%series%tome%planche%'`;
+			AND indexdef ILIKE 'CREATE UNIQUE INDEX%series%tome%planche%'`) as { ok: number }[];
   if (indexes.length === 0) {
     throw new Error(
       "index unique manga absent: appliquer apps/site/src/db/bot-indexes.sql avant le dépôt",
@@ -234,17 +235,18 @@ try {
   conflicts = 0;
   await sql.begin(async (tx) => {
     await tx`LOCK TABLE bot.db_manga_pages IN SHARE ROW EXCLUSIVE MODE`;
-    const [{ maxId }] = await tx<
-      { maxId: string }[]
-    >`SELECT coalesce(max(id), 0)::text AS "maxId" FROM bot.db_manga_pages`;
+    const [{ maxId }] =
+      (await tx`SELECT coalesce(max(id), 0)::text AS "maxId" FROM bot.db_manga_pages`) as {
+        maxId: string;
+      }[];
     let nextId = Number(maxId);
     for (const page of pages) {
-      const [before] = await tx<ExistingPage[]>`
+      const [before] = (await tx`
 				SELECT id::text, series, tome, planche::text, lines, text, lang,
 					has_ja::text, line_count::text, char_count::text
 				FROM bot.db_manga_pages
 				WHERE series = ${page.entry.series} AND tome = ${page.entry.tome} AND planche = ${page.entry.planche}
-				FOR UPDATE`;
+				FOR UPDATE`) as ExistingPage[];
       if (before?.text?.trim() === page.text) {
         unchanged++;
         continue;
@@ -289,5 +291,5 @@ try {
     `✓ dépôt versionné: ${inserted} créations, ${updated} mises à jour, ${unchanged} identiques, ${conflicts} conflits protégés`,
   );
 } finally {
-  await sql.end();
+  await sql.close();
 }

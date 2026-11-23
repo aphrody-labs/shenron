@@ -1,9 +1,9 @@
 # Doctrine de canonicité Shenron
 
-<!-- Généré par scripts/plugin/build-references.ts — ne pas éditer. Sources : apps/site/src/lib/canon-engine.ts. -->
+<!-- Généré par scripts/plugin/build-references.ts — ne pas éditer. Sources : scripts/plugin/src/canon-engine.ts. -->
 
-> **Instantané hors ligne** — sources du dépôt Shenron (`apps/site/src/lib/canon-engine.ts`),
-> révision `3b23ca81` du 2026-11-16. Citer cette révision et cette date avec toute
+> **Instantané hors ligne** — sources du dépôt Shenron (`scripts/plugin/src/canon-engine.ts`),
+> révision `non commitée` du inconnue. Citer cette révision et cette date avec toute
 > réponse tirée d'ici ; une source vivante plus récente peut avoir changé.
 
 Doctrine **livrée avec le dépôt** (défauts de `canon-engine.ts`). La doctrine de

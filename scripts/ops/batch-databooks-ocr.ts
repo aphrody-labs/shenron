@@ -51,7 +51,7 @@ async function main() {
       ids: DATABOOK_ID ? [DATABOOK_ID] : undefined,
     });
   } finally {
-    await sql.end();
+    await sql.close();
   }
 
   const planchesManquantes: PlancheOcrManquante[] = [];

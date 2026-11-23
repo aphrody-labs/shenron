@@ -1,12 +1,10 @@
 import { injectable, inject } from "tsyringe";
 import { NotBot } from "@aphrody/shenron-discord-kit";
 import { Bot, Discord, Guard, On, type ArgsOf } from "discordx";
-import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { LevelService } from "~/services/LevelService";
 import { EconomyService } from "~/services/EconomyService";
 import { AchievementService } from "~/services/AchievementService";
-import { DatabaseService } from "~/db/index";
-import { actionLogs, users } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { DISCORD_INVITE_REGEX, ZENI_DAILY_QUEST } from "~/lib/constants";
 import { env } from "~/lib/env";
 import { levelFromXp, randomInt } from "~/lib/xp";
@@ -34,7 +32,7 @@ export class MessageXPEvent {
   constructor(
     @inject(LevelService) private levels: LevelService,
     @inject(EconomyService) private eco: EconomyService,
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(ModerationService) private mod: ModerationService,
     @inject(AchievementService) private achievements: AchievementService,
     @inject(MessageTemplateService) private msg: MessageTemplateService,
@@ -108,31 +106,30 @@ export class MessageXPEvent {
     if (!user) return;
     const now = Date.now();
 
-    // Quête quotidienne — message rendu par le template `daily_quest`.
+    const toMs = (v: Date | string | number | null | undefined): number => {
+      if (!v) return 0;
+      if (v instanceof Date) return v.getTime();
+      if (typeof v === "number") return v;
+      const n = Date.parse(v);
+      return Number.isFinite(n) ? n : 0;
+    };
+
     const today = new Date(now).setHours(0, 0, 0, 0);
-    const lastQuest = user.lastDailyQuestAt?.getTime() ?? 0;
+    const lastQuest = toMs(user.lastDailyQuestAt);
     if (lastQuest < today) {
       const yesterday = new Date(now);
       yesterday.setDate(yesterday.getDate() - 1);
       const yesterdayDelta = today - yesterday.setHours(0, 0, 0, 0);
-      const streak = lastQuest >= today - yesterdayDelta ? user.dailyStreak + 1 : 1;
-      // Réclamation conditionnelle : deux messages simultanés lisaient tous
-      // deux « nouveau jour » et versaient la quête deux fois.
-      if (this.claim(userId, "lastDailyQuestAt", today, now, { dailyStreak: streak })) {
+      const streak = lastQuest >= today - yesterdayDelta ? (user.dailyStreak ?? 0) + 1 : 1;
+      if (await this.claim(userId, "lastDailyQuestAt", today, now, { dailyStreak: streak })) {
         const dailyZeni = applyZeniRace(
           user.race,
           await this.settings.getInt("zeni.daily_quest", ZENI_DAILY_QUEST),
         );
-        // Via `addZeni` : incrément atomique (l'ancien `user.zeni + n`, calculé
-        // sur une lecture antérieure, écrasait les gains concurrents), gel et
-        // anti-triche respectés. La race est déjà appliquée ci-dessus.
         await this.eco.addZeni(userId, dailyZeni, { source: "daily", applyRace: false });
-        await this.dbs.db.insert(actionLogs).values({
-          userId,
-          action: "ZENI_DAILY",
-          meta: JSON.stringify({ amount: dailyZeni }),
-        });
-        // `streakDays` agrees the noun with the count ("1 jour", "5 jours"), per language.
+        await this.backend.moderation
+          .logAction({ type: "ZENI_DAILY", userId, details: { amount: dailyZeni } })
+          .catch(() => null);
         const lang = await this.msg.lang();
         await this.msg.publish(
           "daily_quest",
@@ -177,35 +174,26 @@ export class MessageXPEvent {
         message.client,
       );
     }
-    // Incrément atomique (l'ancien `messageCount + 1` perdait des messages concurrents).
-    await this.dbs.db
-      .update(users)
-      .set({ messageCount: sql`${users.messageCount} + 1` })
-      .where(eq(users.id, userId));
+    await this.backend.rpc("xp.incrementMessageCount", { userId }).catch(() => null);
 
-    // Toggle features.message_xp — fallback true (DB vide = activé par défaut, jamais couper l'XP par accident).
     if (!(await this.settings.getBool("features.message_xp", true))) return;
 
-    // XP cooldown — settings runtime avec fallback constants. Le créneau est
-    // réclamé atomiquement : deux messages dans la même milliseconde ne
-    // rapportent plus deux gains.
     const base = await loadMessageXpConfig(this.settings);
-    if (!this.claim(userId, "lastMessageAt", now - base.cooldownMs + 1, now)) return;
+    if (!(await this.claim(userId, "lastMessageAt", now - base.cooldownMs + 1, now))) return;
     let gain = randomInt(base.min, base.max);
 
-    // Régén passive Namek : 1×/24 h, à la 1re activité du jour (+XP & +zéni).
     const regen = regenTuning();
-    if (hasRegen(user.race) && this.claim(userId, "lastRaceRegenAt", now - regen.ms + 1, now)) {
+    if (
+      hasRegen(user.race) &&
+      (await this.claim(userId, "lastRaceRegenAt", now - regen.ms + 1, now))
+    ) {
       await this.eco.addZeni(userId, regen.zeni, { source: "regen", applyRace: false });
-      await this.dbs.db.insert(actionLogs).values({
-        userId,
-        action: "ZENI_REGEN",
-        meta: JSON.stringify({ amount: regen.zeni }),
-      });
+      await this.backend.moderation
+        .logAction({ type: "ZENI_REGEN", userId, details: { amount: regen.zeni } })
+        .catch(() => null);
       gain += regen.xp;
     }
 
-    // Drop zeni aléatoire (zeni.message_chance probabilité) + notif templatable
     const dropChance = await this.settings.getFloat("zeni.message_chance", 0);
     if (dropChance > 0 && Math.random() < dropChance) {
       const dropMin = await this.settings.getInt("zeni.message_drop_min", 5);
@@ -213,19 +201,13 @@ export class MessageXPEvent {
       const drop = applyZeniRace(user.race, randomInt(dropMin, dropMax));
       if (drop > 0) {
         await this.eco.addZeni(userId, drop, { source: "drop", applyRace: false });
-        await this.dbs.db.insert(actionLogs).values({
-          userId,
-          action: "ZENI_DROP",
-          meta: JSON.stringify({ amount: drop }),
-        });
+        await this.backend.moderation
+          .logAction({ type: "ZENI_DROP", userId, details: { amount: drop } })
+          .catch(() => null);
         await this.msg.publish("zeni_drop", { user: `<@${userId}>`, zeni: drop }, message.client);
       }
     }
 
-    // Multiplicateurs : meilleur rôle boosté ou boost booster (ne se cumulent
-    // pas), race et Zenkai, boost de nuit, sous le plafond `xp.multiplier.max`.
-    // A tier role only multiplies from the level at which the ladder grants it:
-    // "Perfect Ultra Instinct" (x32,000) held by a level-17 member earns nothing.
     const member = message.member;
     const roleMultiplier = member
       ? bestRoleMultiplier(
@@ -236,7 +218,7 @@ export class MessageXPEvent {
         )
       : 1;
     const boost = messageBoost(
-      { roleMultiplier, race: user.race, raceBoostUntil: user.raceBoostUntil?.getTime() ?? 0, now },
+      { roleMultiplier, race: user.race, raceBoostUntil: toMs(user.raceBoostUntil), now },
       await loadXpBoostConfig(this.settings),
     );
     gain = Math.floor(gain * boost.total);
@@ -268,25 +250,17 @@ export class MessageXPEvent {
     }
   }
 
-  /**
-   * Pose `column = now` seulement si sa valeur précédente est absente ou
-   * antérieure à `before`. Synchrone (bun:sqlite) : aucun `await` entre le
-   * contrôle et l'écriture, donc un seul message concurrent l'emporte.
-   */
-  private claim(
+  private async claim(
     userId: string,
     column: "lastDailyQuestAt" | "lastMessageAt" | "lastRaceRegenAt",
     before: number,
     now: number,
-    extra: Partial<typeof users.$inferInsert> = {},
-  ): boolean {
-    const col = users[column];
-    const rows = this.dbs.db
-      .update(users)
-      .set({ [column]: new Date(now), ...extra })
-      .where(and(eq(users.id, userId), or(isNull(col), lt(col, new Date(before)))))
-      .returning({ id: users.id })
-      .all();
-    return rows.length > 0;
+    extra: Record<string, unknown> = {},
+  ): Promise<boolean> {
+    return this.backend.rpcOr<boolean>(
+      "xp.claimWindow",
+      { userId, column, beforeMs: before, nowMs: now, extra },
+      false,
+    );
   }
 }

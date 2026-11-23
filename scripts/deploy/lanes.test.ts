@@ -4,14 +4,15 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+  bare,
   classificationProblems,
   type Environment,
   globToRegExp,
+  isRetiredDockerInput,
   laneKeys,
   plan,
   planToShell,
   ROOT,
-  bare,
 } from "./lanes.ts";
 
 const environment: Environment = {
@@ -37,10 +38,10 @@ const environment: Environment = {
       outputs: [],
       services: ["bot"],
     },
-    image: {
+    release: {
       toolchain: "none",
       after: ["tools", "site", "bot"],
-      inputs: ["Dockerfile"],
+      inputs: ["deploy/systemd/shenron-server.service"],
       outputs: [],
       services: ["site", "bot"],
     },
@@ -49,7 +50,7 @@ const environment: Environment = {
     noDeploy: ["docs", "README.md"],
     ignoreInKeys: ["**/test/**", "**/*.test.ts"],
     holds: { migrations: ["apps/site/migrations"] },
-    infraNotices: ["deploy/prod"],
+    infraNotices: ["deploy/systemd"],
   },
 };
 
@@ -95,7 +96,7 @@ beforeAll(() => {
   write("tools.json", "{}");
   write("tools/a/lib.ts", "a");
   write("tools/inner/lib.ts", "i");
-  write("Dockerfile", "FROM x");
+  write("deploy/systemd/shenron-server.service", "[Unit]\nDescription=test\n");
   write("README.md", "r");
   write(
     "apps/site/package.json",
@@ -126,7 +127,7 @@ describe("plan", () => {
     write("tools/a/lib.ts", "a2");
     const head = commit("crate");
     const result = plan(repo, `${head}^`, head, {}, environment);
-    expect(result.rebuild).toEqual(["tools", "image"]);
+    expect(result.rebuild).toEqual(["tools", "release"]);
     expect(result.services).toEqual(["bot", "site"]);
   });
 
@@ -149,21 +150,21 @@ describe("plan", () => {
     expect(plan(repo, `${lonely}^`, lonely, {}, environment).deploy).toBe(false);
   });
 
-  test("the image alone changing restarts every service it carries", () => {
-    write("Dockerfile", "FROM y");
-    const head = commit("image");
+  test("a systemd release unit change alone restarts every service it carries", () => {
+    write("deploy/systemd/shenron-server.service", "[Unit]\nDescription=updated\n");
+    const head = commit("systemd");
     const result = plan(repo, `${head}^`, head, {}, environment);
-    expect(result.rebuild).toEqual(["image"]);
+    expect(result.rebuild).toEqual(["release"]);
     expect(result.services).toEqual(["site", "bot"]);
   });
 
   test("migrations hold the release and infra paths are reported", () => {
     write("apps/site/migrations/0001.sql", "select 1");
-    write("deploy/prod/compose.yaml", "x");
+    write("deploy/systemd/shenron-bot.service", "[Unit]\nDescription=bot\n");
     const head = commit("migration");
     const result = plan(repo, `${head}^`, head, {}, environment);
     expect(result.holds.migrations).toEqual(["apps/site/migrations/0001.sql"]);
-    expect(result.infraNotices).toEqual(["deploy/prod/compose.yaml"]);
+    expect(result.infraNotices).toEqual(["deploy/systemd/shenron-bot.service"]);
     expect(planToShell(result)).toContain("PLAN_HOLDS='migrations'");
   });
 
@@ -186,7 +187,7 @@ describe("plan", () => {
     const b = laneKeys(repo, base, { vfs: "b" }, withExtras);
     expect(a.site).not.toBe(b.site);
     expect(a.bot).toBe(b.bot);
-    expect(a.image).not.toBe(b.image);
+    expect(a.release).not.toBe(b.release);
   });
 
   test("shell output quotes values", () => {
@@ -196,9 +197,13 @@ describe("plan", () => {
 });
 
 describe("repository", () => {
-  test("an input ending in ? is optional", () => {
+  test("an input ending in ? is optional and retired Docker inputs are recognized", () => {
     expect(bare("vendor?")).toBe("vendor");
     expect(bare("tools")).toBe("tools");
+    expect(isRetiredDockerInput("deploy/docker/Dockerfile")).toBe(true);
+    expect(isRetiredDockerInput(".dockerignore")).toBe(true);
+    expect(isRetiredDockerInput("Dockerfile.build")).toBe(true);
+    expect(isRetiredDockerInput("deploy/systemd/shenron-server.service")).toBe(false);
   });
 
   test("every tracked top-level path of this repository is classified", () => {

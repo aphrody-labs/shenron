@@ -1,29 +1,12 @@
-/**
- * AutonomousChat.ts — messageCreate : indexation Redis temps réel + réponses autonomes
- * (mention, interpellation par nom, ou proactif) grondées par RAG + NOTRE LLM maison.
- *
- * Intents (cf. personas.ts) :
- *   - whis a GuildMessages -> reçoit les messages, contenu dispo sur @mention (exempté MessageContent).
- *   - grandPretre a GuildMessages + MessageContent -> contenu COMPLET sur tous les messages :
- *     c'est donc lui le persona PROACTIF (lecture du lore) ET l'indexeur temps réel (contenu pour
- *     les analytics lore/sentiment). Anti-collision : un seul persona proactif.
- *   - beerus/shenron n'ont pas GuildMessages -> leur handler reste inerte tant que l'intent n'est
- *     pas ajouté (changement sûr et non privilégié, à activer plus tard si besoin).
- */
-import { container, inject, injectable } from "tsyringe";
+import { container, injectable } from "tsyringe";
 import { ChannelType } from "discord.js";
 import { NotBot } from "@aphrody/shenron-discord-kit";
 import { Bot, Discord, Guard, On, type ArgsOf } from "discordx";
-import { DatabaseService } from "~/db/index";
-import { RedisIndexerService } from "~/lib/redis-indexer";
 import { hybridSearch } from "~/lib/rag";
 import { generateLlmAnswer } from "~/lib/llm";
 import { logger } from "~/lib/logger";
 import { SettingsService } from "~/services/SettingsService";
 
-/** Persona qui assure l'indexation temps réel (a MessageContent -> voit le contenu). */
-const INDEXER_PERSONA = "grandpretre";
-/** Personas autorisés au déclenchement proactif (anti-collision multi-bots ; MessageContent requis). */
 const PROACTIVE_PERSONAS = new Set(["grandpretre"]);
 
 const LORE_KEYWORDS = [
@@ -59,17 +42,9 @@ const ASK_MORE: Record<string, string> = {
 
 class BaseAutonomousChat {
   constructor(
-    protected dbs: DatabaseService,
-    protected redisIndexer: RedisIndexerService,
     protected personaId: "whis" | "beerus" | "shenron" | "grandpretre" | "kaio",
   ) {}
 
-  /**
-   * Vrai si le salon interdit le chat autonome :
-   *   - salon Discord de type Annonces (ou thread d'annonce) ;
-   *   - salon configuré comme `channel.announce` ;
-   *   - salon listé dans `chat.blacklist_channels` (settings, cache mémoire).
-   */
   private async isNoChatChannel(message: ArgsOf<"messageCreate">[0]): Promise<boolean> {
     const type = message.channel.type;
     if (type === ChannelType.GuildAnnouncement || type === ChannelType.AnnouncementThread) {
@@ -90,45 +65,15 @@ class BaseAutonomousChat {
     return false;
   }
 
-  /** Message humain : la garde NotBot est posée sur chaque écoute `messageCreate` ci-dessous. */
   async handleMessage(message: ArgsOf<"messageCreate">[0]) {
     if (!message.inGuild()) return;
 
-    // 1. Indexation temps réel — un seul persona (celui qui a MessageContent) pour éviter les doublons.
-    if (this.personaId === INDEXER_PERSONA) {
-      try {
-        this.redisIndexer.indexSingleMessage(
-          message.id,
-          message.content || "",
-          message.author.id,
-          message.channelId,
-          message.createdAt,
-          {
-            id: message.author.id,
-            username: message.author.username,
-            displayName:
-              message.member?.displayName ?? message.author.globalName ?? message.author.username,
-            bot: message.author.bot,
-          },
-        );
-      } catch (e) {
-        logger.error(e as Error, "[REDIS INDEX] Échec indexation temps réel");
-      }
-    }
-
-    // 2. Kill-switch réponses IA autonomes. Désactivable à chaud (`/config`,
-    // clé `chat.autonomous_enabled`) SANS redéploiement. L'indexation temps réel
-    // ci-dessus reste active (analytics) — seule la réponse IA est supprimée.
     const settings = container.resolve(SettingsService);
     if (!(await settings.getBool("chat.autonomous_enabled", false))) return;
 
-    // 3. Décider d'une réponse autonome.
     const botUser = message.client.user;
     if (!botUser) return;
 
-    // JAMAIS de réponse autonome dans un salon d'annonces (bug : Whis & Grand
-    // Prêtre répondaient aux annonces) ni dans un salon blacklisté. L'indexation
-    // ci-dessus reste active (analytics), seule la réponse est supprimée.
     if (await this.isNoChatChannel(message)) return;
 
     const content = (message.content || "").toLowerCase();
@@ -143,15 +88,11 @@ class BaseAutonomousChat {
       const containsDbzTerms = LORE_KEYWORDS.some((k) => content.includes(k));
       if (isQuestion && containsDbzTerms && Math.random() < 0.03) {
         shouldRespond = true;
-        logger.info(
-          `[PROACTIVE CHAT] ${this.personaId} s'active : "${message.content?.slice(0, 80)}"`,
-        );
       }
     }
 
     if (!shouldRespond) return;
 
-    logger.info(`[AUTONOMOUS CHAT] ${this.personaId} s'active dans ${message.channelId}`);
     const query = (message.content || "")
       .replace(new RegExp(`<@!?${botUser.id}>`, "g"), "")
       .replace(new RegExp(this.personaId, "gi"), "")
@@ -165,22 +106,17 @@ class BaseAutonomousChat {
     try {
       await message.channel.sendTyping().catch(() => {});
       const answer = await this.generateAnswer(query, message.channelId);
-      // S6 : un texte généré ne notifie que l'auteur de la question — jamais
-      // @everyone/@here, un rôle ou un utilisateur injecté dans la réponse.
       await message
         .reply({ content: answer, allowedMentions: { parse: [], repliedUser: true } })
         .catch(() => {});
     } catch (err) {
-      logger.error(err as Error, `[AUTONOMOUS CHAT] Échec génération pour ${this.personaId}`);
+      logger.error(err as Error, `[AUTONOMOUS CHAT] Generation failed for ${this.personaId}`);
     }
   }
 
-  /** Réponse LLM ancrée par le RAG, avec mémoire par salon. */
   protected async generateAnswer(query: string, channelId: string): Promise<string> {
-    // On récupère des faits RAG (peuvent être vides : le modèle gère le bavardage tout seul).
-    const { results } = await hybridSearch(this.dbs.sqlite, query, 5);
-    // Mémoire par salon -> vraie conversation avec contexte.
-    return generateLlmAnswer(this.dbs.sqlite, query, results, this.personaId, {
+    const { results } = await hybridSearch(query, 5);
+    return generateLlmAnswer(query, results, this.personaId, {
       sessionId: `discord:${channelId}`,
     });
   }
@@ -190,11 +126,8 @@ class BaseAutonomousChat {
 @Bot("shenron")
 @injectable()
 export class GrandPretreAutonomousChat extends BaseAutonomousChat {
-  constructor(
-    @inject(DatabaseService) dbs: DatabaseService,
-    @inject(RedisIndexerService) redisIndexer: RedisIndexerService,
-  ) {
-    super(dbs, redisIndexer, "grandpretre");
+  constructor() {
+    super("grandpretre");
   }
 
   @On({ event: "messageCreate" })
@@ -208,11 +141,8 @@ export class GrandPretreAutonomousChat extends BaseAutonomousChat {
 @Bot("shenron")
 @injectable()
 export class WhisAutonomousChat extends BaseAutonomousChat {
-  constructor(
-    @inject(DatabaseService) dbs: DatabaseService,
-    @inject(RedisIndexerService) redisIndexer: RedisIndexerService,
-  ) {
-    super(dbs, redisIndexer, "whis");
+  constructor() {
+    super("whis");
   }
 
   @On({ event: "messageCreate" })
@@ -226,11 +156,8 @@ export class WhisAutonomousChat extends BaseAutonomousChat {
 @Bot("shenron")
 @injectable()
 export class BeerusAutonomousChat extends BaseAutonomousChat {
-  constructor(
-    @inject(DatabaseService) dbs: DatabaseService,
-    @inject(RedisIndexerService) redisIndexer: RedisIndexerService,
-  ) {
-    super(dbs, redisIndexer, "beerus");
+  constructor() {
+    super("beerus");
   }
 
   @On({ event: "messageCreate" })
@@ -244,11 +171,8 @@ export class BeerusAutonomousChat extends BaseAutonomousChat {
 @Bot("shenron")
 @injectable()
 export class ShenronAutonomousChat extends BaseAutonomousChat {
-  constructor(
-    @inject(DatabaseService) dbs: DatabaseService,
-    @inject(RedisIndexerService) redisIndexer: RedisIndexerService,
-  ) {
-    super(dbs, redisIndexer, "shenron");
+  constructor() {
+    super("shenron");
   }
 
   @On({ event: "messageCreate" })

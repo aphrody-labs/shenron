@@ -2,8 +2,7 @@
 // Parity with apps/site/src/lib/session.ts (ba_account, provider discord → accountId).
 import { describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import { drizzle as bunSqlDrizzle } from "drizzle-orm/bun-sql";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle } from "drizzle-orm/bun-sql";
 import { fullSchema } from "../src/full-schema";
 import { createDiscordAccountLookup, discordAccountQuery } from "../src/repos/accounts";
 import { baAccount, users } from "../src/schema";
@@ -27,11 +26,6 @@ describe("discord account lookup", () => {
     );
     expect(where(repo.sql)).toBe(where(site.sql));
     expect(repo.params).toEqual(site.params);
-    const bun = discordAccountQuery(
-      bunSqlDrizzle.mock({ schema: fullSchema }) as unknown as ShenronPgDatabase,
-      "u1",
-    ).toSQL();
-    expect(bun).toEqual(repo);
   });
 
   test("maps the row to the Discord id or null", async () => {

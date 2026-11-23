@@ -1,8 +1,7 @@
 import type { Client } from "discord.js";
 import { ChannelType } from "discord.js";
 import { container } from "tsyringe";
-import { DatabaseService } from "~/db/index";
-import { levelRewards } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 
@@ -95,9 +94,9 @@ export async function runBootAudit(client: Client) {
     }
   }
 
-  // Level rewards: vérifie que chaque rôle existe et est gérable
-  const dbs = container.resolve(DatabaseService);
-  const rewards = await dbs.db.select().from(levelRewards);
+  // Level rewards: verify each configured role exists and is manageable by the bot
+  const backend = container.resolve(BackendClient);
+  const rewards = await backend.xp.getLevelRewards().catch(() => []);
   for (const r of rewards) {
     const role = guild.roles.cache.get(r.roleId);
     if (!role) {

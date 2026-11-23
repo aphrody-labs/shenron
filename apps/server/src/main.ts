@@ -23,8 +23,7 @@ import {
 import { LLAMA_DAEMON_VERB } from "./chat-model";
 import { libraryPath } from "./local-api";
 import { extract } from "./payload";
-import { serveSite } from "./site";
-import { stopStandaloneChild } from "./next-startup";
+import { serveSite, stopChildProcess } from "./site";
 import { VERSION } from "./version";
 
 export { VERSION } from "./version";
@@ -155,7 +154,7 @@ export async function main(
     stopping = true;
     void Promise.allSettled([
       site.stop(),
-      bot ? stopStandaloneChild(bot) : Promise.resolve(),
+      bot ? stopChildProcess(bot) : Promise.resolve(),
       closeShenronWorkerPool(),
     ]).then((results) => {
       const failed = results.some((result) => result.status === "rejected");

@@ -11,9 +11,7 @@
  * rolling 24 h counted in the `XP_GAIN` ledger.
  */
 import { singleton, inject } from "tsyringe";
-import { and, eq, gte, like, sql } from "drizzle-orm";
-import { DatabaseService } from "~/db/index";
-import { actionLogs } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { EconomyService } from "~/services/EconomyService";
 import { LevelService } from "~/services/LevelService";
 import { SettingsService } from "~/services/SettingsService";
@@ -85,43 +83,28 @@ export class GameRewardService {
   private readonly xpQueue = new Map<string, Promise<unknown>>();
 
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(SettingsService) private settings: SettingsService,
     @inject(EconomyService) private eco: EconomyService,
     @inject(LevelService) private levels: LevelService,
   ) {}
 
   async rewardedWinsLastDay(userId: string, now = Date.now()): Promise<number> {
-    const rows = await this.dbs.db
-      .select({ n: sql<number>`count(*)` })
-      .from(actionLogs)
-      .where(
-        and(
-          eq(actionLogs.userId, userId),
-          eq(actionLogs.action, "ZENI_GAIN"),
-          like(actionLogs.meta, '%"kind":"game"%'),
-          gte(actionLogs.createdAt, new Date(now - DAY_MS)),
-        ),
-      );
-    return Number(rows[0]?.n ?? 0);
+    return this.backend.rpcOr<number>(
+      "games.rewardedWinsLastDay",
+      { userId, sinceMs: now - DAY_MS },
+      0,
+    );
   }
 
   /** Game XP received over the last 24 h (the `XP_GAIN` ledger, `source: "game"`). */
   async gameXpLastDay(userId: string, now = Date.now()): Promise<number> {
-    const rows = await this.dbs.db
-      .select({
-        total: sql<number>`coalesce(sum(case when json_valid(${actionLogs.meta}) then json_extract(${actionLogs.meta}, '$.amount') else 0 end), 0)`,
-      })
-      .from(actionLogs)
-      .where(
-        and(
-          eq(actionLogs.userId, userId),
-          eq(actionLogs.action, "XP_GAIN"),
-          like(actionLogs.meta, '%"source":"game"%'),
-          gte(actionLogs.createdAt, new Date(now - GAME_XP_WINDOW_MS)),
-        ),
-      );
-    return Math.max(0, Number(rows[0]?.total ?? 0));
+    const total = await this.backend.rpcOr<number>(
+      "games.gameXpLastDay",
+      { userId, sinceMs: now - GAME_XP_WINDOW_MS },
+      0,
+    );
+    return Math.max(0, Number(total ?? 0));
   }
 
   /**

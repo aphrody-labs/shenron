@@ -21,7 +21,7 @@
  */
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 
 const PG_URL = process.env.DATABASE_URL;
 if (!PG_URL) {
@@ -32,7 +32,12 @@ const DRY = process.argv.includes("--dry-run");
 
 const ASSETS_ROOT = join(import.meta.dir, "..", "assets");
 const MANGA_ROOT = join(ASSETS_ROOT, "manga");
-const sql = postgres(PG_URL, { max: 2, prepare: false, onnotice: () => {} });
+const sql = createSql({
+  url: PG_URL,
+  applicationName: "shenron-reconstruct-manga-pages",
+  max: 2,
+  prepare: false,
+});
 
 const isImg = (f: string) => /\.(webp|jpe?g|png)$/i.test(f);
 
@@ -58,8 +63,11 @@ async function reconstructDbRegularVolumes(): Promise<number> {
   }
 
   // volume_number → id des 42 tomes canoniques « Dragon Ball Vol. N ».
-  const vols = await sql<{ id: number | string; volume_number: number | string }[]>`
-		SELECT id, volume_number FROM bot.db_manga_volumes WHERE title LIKE 'Dragon Ball Vol. %'`;
+  const vols = (await sql`
+		SELECT id, volume_number FROM bot.db_manga_volumes WHERE title LIKE 'Dragon Ball Vol. %'`) as {
+    id: number | string;
+    volume_number: number | string;
+  }[];
   const volIdByNum = new Map(vols.map((v) => [Number(v.volume_number), Number(v.id)]));
 
   let written = 0;
@@ -82,12 +90,12 @@ async function reconstructDbRegularVolumes(): Promise<number> {
       // UPDATE du chapitre « Tome N » existant ; sinon INSERT (modèle ingest).
       const upd = await sql`
 				UPDATE bot.db_manga_chapters
-				SET pages = ${sql.json(pages)}, cover = COALESCE(cover, ${pages[0]})
+				SET pages = ${JSON.stringify(pages)}::text::jsonb, cover = COALESCE(cover, ${pages[0]})
 				WHERE series = 'DB' AND volume_id = ${volId} AND title = ${`Tome ${n}`}`;
       if (upd.count === 0) {
         await sql`
 					INSERT INTO bot.db_manga_chapters (series, chapter_number, title, cover, pages, volume_id)
-					VALUES ('DB', ${n}, ${`Tome ${n}`}, ${pages[0]}, ${sql.json(pages)}, ${volId})`;
+					VALUES ('DB', ${n}, ${`Tome ${n}`}, ${pages[0]}, ${JSON.stringify(pages)}::text::jsonb, ${volId})`;
       }
     }
     written++;
@@ -103,8 +111,8 @@ async function main() {
   // Chapitres connus en base (id → series) pour ne réécrire que les ids valides.
   // NB: postgres-js rend les colonnes bigint en STRING → coercer en Number pour
   // que la lookup par id numérique (parsé du nom de dossier `ch<id>`) matche.
-  const chapters = await sql<{ id: number | string; series: string }[]>`
-		SELECT id, series FROM bot.db_manga_chapters`;
+  const chapters = (await sql`
+		SELECT id, series FROM bot.db_manga_chapters`) as { id: number | string; series: string }[];
   const seriesById = new Map(chapters.map((c) => [Number(c.id), c.series]));
 
   // Parcours du disque : assets/manga/<SERIES>/ch<id>/*.webp
@@ -146,7 +154,7 @@ async function main() {
       totalPages += pages.length;
 
       if (!DRY) {
-        await sql`UPDATE bot.db_manga_chapters SET pages = ${sql.json(pages)} WHERE id = ${chId}`;
+        await sql`UPDATE bot.db_manga_chapters SET pages = ${JSON.stringify(pages)}::text::jsonb WHERE id = ${chId}`;
       }
       written++;
       if (written <= 5 || written % 25 === 0) {
@@ -168,7 +176,7 @@ async function main() {
   );
   console.log(`base : ${withpages} chapitres avec pages non vides${DRY ? " (avant dry-run)" : ""}`);
 
-  await sql.end();
+  await sql.close();
   console.log(`✓ Reconstruction manga pages depuis disque${DRY ? " (dry-run)" : ""} terminée.`);
 }
 

@@ -95,9 +95,9 @@ const schema = z.object({
     .regex(/^[0-9a-f]{64}$/i, "DISCORD_PUBLIC_KEY must be a 64-hex-char key")
     .optional(),
 
-  DATABASE_PATH: z.string().default("./data/bot.db"),
-  SHENRON_SOURCE_PIPELINE_CONFIG: z.string().min(1).optional(),
-  SHENRON_SOURCE_PIPELINE_INTERVAL_MS: z.coerce.number().int().min(1000).max(86400000).optional(),
+  // Backend HTTP API (apps/server) — pure Discord Gateway client (ADR 0010)
+  SHENRON_API_URL: z.string().url().default("http://127.0.0.1:3000"),
+  SHENRON_BOT_API_TOKEN: z.string().min(1).optional(),
 
   LOG_MESSAGE_CHANNEL_ID: z.string().optional(),
   LOG_SANCTION_CHANNEL_ID: z.string().optional(),
@@ -119,30 +119,8 @@ const schema = z.object({
   ACHIEVEMENT_CHANNEL_ID: z.string().optional(),
   LEVEL_CHANNEL_ID: z.string().optional(),
 
-  // API REST (Bun.serve) — surface tscord-compatible pour dashboard
-  API_PORT: z.coerce.number().int().min(1).max(65535).default(5006),
-  API_HOST: z.string().default("127.0.0.1"),
-  API_ADMIN_TOKEN: z.string().min(16).optional(), // bearer token requis sur les routes /bot, /database, /stats, /health/monitoring|/logs
-  // Shared secret entre site Next et bot pour les routes user-authentifiées
-  // (`/api/games/*`, `/api/me/*`). Le site signe `discordId` via HMAC-SHA256
-  // et le bot vérifie. Permet au site d'agir au nom d'un user sans qu'un
-  // utilisateur browser puisse forger l'identité.
+  // Shared HMAC secret for game tokens / acting-user signatures
   API_USER_SECRET: z.string().min(32).optional(),
-  API_ENABLED: z.coerce.boolean().default(true),
-  // Local desktop mode keeps the admin API on loopback without Discord OAuth/Gateway.
-  SHENRON_DESKTOP_LOCAL: z.coerce.boolean().default(false),
-
-  // OAuth2 Discord (login dashboard)
-  // Le client_secret ne doit JAMAIS être commit ; uniquement dans .env (gitignored).
-  // SESSION_SECRET = clé HMAC pour signer le cookie session (séparée d'API_ADMIN_TOKEN
-  // pour que rotation token n'invalide pas les sessions OAuth en cours).
-  DISCORD_CLIENT_ID: z
-    .string()
-    .regex(/^\d{17,20}$/)
-    .optional(),
-  DISCORD_CLIENT_SECRET: z.string().min(16).optional(),
-  OAUTH_REDIRECT_URI: z.string().url().optional(),
-  // CSV de snowflakes autorisés à se connecter ; OWNER_ID est implicitement whitelisté.
   OAUTH_ALLOWED_USERS: z
     .string()
     .optional()
@@ -154,8 +132,6 @@ const schema = z.object({
             .filter(Boolean)
         : [],
     ),
-  SESSION_SECRET: z.string().min(32).optional(),
-  BETTER_AUTH_URL: z.string().url().optional(),
 
   JAIL_ROLE_ID: z.string().optional(),
   URL_IN_BIO_ROLE_ID: z.string().optional(),
@@ -180,7 +156,7 @@ if (!parsed.success) {
 
 const raw = parsed.data;
 const shenronToken = raw.DISCORD_TOKEN_SHENRON ?? raw.DISCORD_TOKEN;
-if (!shenronToken && !raw.SHENRON_DESKTOP_LOCAL) {
+if (!shenronToken) {
   console.error("✗ Invalid environment:");
   console.error("  - DISCORD_TOKEN_SHENRON (or legacy DISCORD_TOKEN) is required");
   process.exit(1);

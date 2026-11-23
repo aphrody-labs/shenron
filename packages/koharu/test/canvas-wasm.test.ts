@@ -95,8 +95,73 @@ describe("module WASM de koharu-canvas (WebAssembly natif de Bun)", () => {
   });
 
   withWasm("preloadCanvasModule compile, lie et instancie le module", async () => {
-    // fetch(file://) puis WebAssembly.compileStreaming ou compile, puis l'init de la glue :
+    // fetch(file://) puis WebAssembly.instantiateStreaming (avec repli ArrayBuffer) :
     // une incohérence d'imports échouerait ici en LinkError.
     expect(await preloadCanvasModule()).toBe(true);
+  });
+
+  withWasm(
+    "bascule sur ArrayBuffer lorsque content-type n'est pas application/wasm",
+    async () => {
+      const moduleUrl = new URL("../src/canvas.ts", import.meta.url).href;
+      const script = `
+        const bytes = await Bun.file(${JSON.stringify(wasmPath)}).bytes();
+        let streamingCalls = 0;
+        const origStreaming = WebAssembly.instantiateStreaming;
+        WebAssembly.instantiateStreaming = (...args) => {
+          streamingCalls += 1;
+          return origStreaming.apply(WebAssembly, args);
+        };
+        globalThis.fetch = async () => new Response(bytes, {
+          headers: { "content-type": "application/octet-stream" },
+        });
+        const { preloadCanvasModule } = await import(${JSON.stringify(moduleUrl)});
+        const ok = await preloadCanvasModule();
+        console.log(JSON.stringify({ ok, streamingCalls }));
+      `;
+      const result = Bun.spawnSync([process.execPath, "--eval", script], {
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: 15_000,
+      });
+      expect(result.exitCode).toBe(0);
+      const parsed = JSON.parse(result.stdout.toString().trim()) as {
+        ok: boolean;
+        streamingCalls: number;
+      };
+      expect(parsed.ok).toBe(true);
+      expect(parsed.streamingCalls).toBe(0);
+    },
+  );
+
+  withWasm("retourne false sur HTTP 404 et autorise une nouvelle tentative", async () => {
+    const moduleUrl = new URL("../src/canvas.ts", import.meta.url).href;
+    const script = `
+      const bytes = await Bun.file(${JSON.stringify(wasmPath)}).bytes();
+      let attempts = 0;
+      globalThis.fetch = async () => {
+        attempts += 1;
+        if (attempts === 1) return new Response("missing", { status: 404 });
+        return new Response(bytes, { headers: { "content-type": "application/wasm" } });
+      };
+      const { preloadCanvasModule } = await import(${JSON.stringify(moduleUrl)});
+      const first = await preloadCanvasModule();
+      const second = await preloadCanvasModule();
+      console.log(JSON.stringify({ attempts, first, second }));
+    `;
+    const result = Bun.spawnSync([process.execPath, "--eval", script], {
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 15_000,
+    });
+    expect(result.exitCode).toBe(0);
+    const parsed = JSON.parse(result.stdout.toString().trim()) as {
+      attempts: number;
+      first: boolean;
+      second: boolean;
+    };
+    expect(parsed.attempts).toBe(2);
+    expect(parsed.first).toBe(false);
+    expect(parsed.second).toBe(true);
   });
 });

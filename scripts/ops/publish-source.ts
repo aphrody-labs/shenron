@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { chmod, mkdir, lstat } from "node:fs/promises";
 import { join, resolve, isAbsolute } from "node:path";
 import { parseArgs } from "node:util";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 import {
   ingestNativeCrawl,
@@ -513,10 +513,11 @@ async function finalizeQualified(
     );
   if (expected.length !== 1) throw new Error("Reviewed record cardinality differs");
   const before = await Bun.file(join(root, "registry-before.json")).json(),
-    sql = postgres(process.env.DATABASE_URL!, {
+    sql = createSql({
+      url: process.env.DATABASE_URL!,
       max: 1,
       prepare: false,
-      connection: { statement_timeout: 30000 },
+      applicationName: "shenron-publish-source-finalize",
     });
   try {
     await sql`SELECT pg_advisory_lock(hashtext('shenron-source-publication'))`;
@@ -622,7 +623,7 @@ async function finalizeQualified(
     );
   } finally {
     await sql`SELECT pg_advisory_unlock(hashtext('shenron-source-publication'))`.catch(() => {});
-    await sql.end({ timeout: 5 });
+    await sql.close({ timeout: 5 });
   }
 }
 async function run() {
@@ -996,19 +997,29 @@ async function run() {
       expectedCodeSha256: state.codeSha256,
     });
   }
-  const sql = postgres(process.env.DATABASE_URL, {
+  const sql = createSql({
+    url: process.env.DATABASE_URL,
     max: 1,
     prepare: false,
-    connection: { statement_timeout: 30000 },
+    applicationName: "shenron-publish-source",
   });
   try {
     await sql`SELECT pg_advisory_lock(hashtext('shenron-source-publication'))`;
     const registry = createPostgresCrawlRegistry(sql);
     await registry.assertReady();
     const urls = pages.map((page) => page.url);
-    const snapshot = () => sql`SELECT r.*, p.provenance, p.updated_at AS provenance_updated_at
+    type RegistrySnapshotRow = Record<string, unknown> & {
+      url: string;
+      canonical_eligible: boolean;
+      content_hash: string;
+      title: string;
+      excerpt: string;
+      provenance: unknown;
+    };
+    const snapshot = async (): Promise<RegistrySnapshotRow[]> =>
+      (await sql`SELECT r.*, p.provenance, p.updated_at AS provenance_updated_at
       FROM public.external_source_records r LEFT JOIN public.external_source_provenance p USING(url)
-      WHERE r.url IN ${sql(urls)} ORDER BY r.url`;
+      WHERE r.url IN ${sql(urls)} ORDER BY r.url`) as RegistrySnapshotRow[];
     const before = await snapshot();
     await privateWrite(join(root, "registry-before.json"), before);
     const cdnOptions = {
@@ -1089,7 +1100,7 @@ async function run() {
     );
   } finally {
     await sql`SELECT pg_advisory_unlock(hashtext('shenron-source-publication'))`.catch(() => {});
-    await sql.end({ timeout: 5 });
+    await sql.close({ timeout: 5 });
   }
 }
 if (import.meta.main)

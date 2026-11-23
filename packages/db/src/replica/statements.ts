@@ -21,7 +21,7 @@ export function quoteIdent(name: string): string {
 export const qualified = (schema: string, table: string) =>
   `${quoteIdent(schema)}.${quoteIdent(table)}`;
 
-/** `$n` with the cast that fixes its type (JSON goes through text: postgres.js re-encodes json). */
+/** `$n` with the cast that fixes its type (JSON goes through text so drivers never double-encode). */
 export function placeholder(index: number, type: string): string {
   if (JSON_TYPES.has(type)) return `($${index}::text)::${type}`;
   if (TEXT_TYPES.has(type) && type !== "text") return `$${index}::text`;

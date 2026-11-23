@@ -13,9 +13,9 @@ import {
   texteDePlanche,
   type PlancheBrute,
 } from "../../apps/site/scripts/_databooks-base";
-import { classerDefaut } from "../../apps/site/src/lib/databooks-defauts";
+import { classerDefaut } from "@aphrody/shenron-config/databooks-defauts";
+import type { SQL } from "bun";
 import { Database } from "bun:sqlite";
-import type postgres from "postgres";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
@@ -60,7 +60,7 @@ function cleAsset(image: string | null | undefined): string | null {
   return m ? m[1]! : null;
 }
 
-async function ingererOcr(sql: postgres.Sql, ocrDb: Database) {
+async function ingererOcr(sql: SQL, ocrDb: Database) {
   const statuts = ACCEPTER_A_RELIRE ? ["text", "needs-review"] : ["text"];
   const lignes = ocrDb
     .query<{ path: string; markdown: string; status: string }, []>(
@@ -69,8 +69,11 @@ async function ingererOcr(sql: postgres.Sql, ocrDb: Database) {
     .all();
   console.log(`Lectures OCR retenues (${statuts.join(", ")}) : ${lignes.length}`);
 
-  const books = await sql<{ id: string; pages: PlancheBrute[] | null }[]>`
-		SELECT id, pages FROM bot.db_databooks WHERE pages IS NOT NULL`;
+  const books = (await sql`
+		SELECT id, pages FROM bot.db_databooks WHERE pages IS NOT NULL`) as {
+    id: string;
+    pages: PlancheBrute[] | null;
+  }[];
   type Cible = { databookId: number; numero: number; image: string | null; texte: string };
   const parAsset = new Map<string, Cible[]>();
   const parLivre = new Map<number, { contigu: boolean; pages: Map<number, Cible[]> }>();
@@ -313,7 +316,7 @@ async function main() {
 
     console.log("\n=== NUTRITION SHENRON COMPLÉTÉE AVEC SUCCÈS ===");
   } finally {
-    await sql.end();
+    await sql.close();
   }
 }
 

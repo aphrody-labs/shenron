@@ -26,7 +26,6 @@ const EXPECTED: Record<string, string> = {
   "./options": "server",
   "./policy": "pure",
   "./agent-keys": "server",
-  "./next": "next",
   "./client": "react",
 };
 

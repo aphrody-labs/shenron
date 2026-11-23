@@ -1,26 +1,19 @@
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, Once } from "discordx";
 import type { Client } from "discord.js";
-import { and, isNull, lte } from "drizzle-orm";
-import { DatabaseService } from "~/db/index";
-import { jails } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { ModerationService } from "~/services/ModerationService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
-import { CronRegistry } from "~/api/cron-registry";
+import { CronRegistry } from "~/lib/cron-registry";
 
-/**
- * Auto-unjail. The cron query reads the database, not a timer kept in memory:
- * a sentence that ended while the bot was down is released at the first tick
- * after the restart.
- */
 @Discord()
 @Bot("shenron")
 @injectable()
 export class JailExpiryEvent {
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(ModerationService) private mod: ModerationService,
     @inject(CronRegistry) private cron: CronRegistry,
     @inject(MessageTemplateService) private msg: MessageTemplateService,
@@ -34,7 +27,6 @@ export class JailExpiryEvent {
       intervalMs: 60_000,
       fn: () => this.tick(client),
     });
-    // Catch up immediately on sentences that expired during the downtime.
     await this.tick(client).catch((err) =>
       logger.warn({ err }, "jail-expiry: startup tick failed"),
     );
@@ -43,11 +35,7 @@ export class JailExpiryEvent {
   async tick(client: Client) {
     const guild = client.guilds.cache.get(env.GUILD_ID);
     if (!guild) return;
-    const expired = await this.dbs.db
-      .select()
-      .from(jails)
-      .where(and(isNull(jails.releasedAt), lte(jails.expiresAt, new Date())));
-    // One release per member, even when several rows are open.
+    const expired = await this.backend.moderation.listExpiredJails(Date.now()).catch(() => []);
     const seen = new Set<string>();
     for (const j of expired) {
       if (seen.has(j.userId)) continue;
@@ -59,10 +47,9 @@ export class JailExpiryEvent {
         logger.warn({ err, userId: j.userId }, "jail-expiry: unjail failed, retried next tick");
         continue;
       }
-      // Announce only a release that happened: a failure must not repost every minute.
       if (!released) continue;
       const member = guild.members.cache.get(j.userId);
-      const durationMs = j.expiresAt ? j.expiresAt.getTime() - j.createdAt.getTime() : 0;
+      const durationMs = j.expiresAt && j.createdAt ? j.expiresAt - j.createdAt : 0;
       await this.msg
         .publish(
           "jail_expired",
@@ -78,7 +65,6 @@ export class JailExpiryEvent {
   }
 }
 
-/** Sentence length with two units (`2j 3h`, `1h 30m`, `15m`). */
 export function formatSentence(ms: number): string {
   if (ms <= 0) return "—";
   const s = Math.floor(ms / 1000);

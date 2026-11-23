@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Live qualification of the replica engine against a real PostgreSQL, through both clients the
- * repository uses (postgres-js for the scripts, Bun.SQL for the bot).
+ * Live qualification of the replica engine against a real PostgreSQL, through native Bun.SQL.
  *
  * Runs only with `SHENRON_LIVE=1` and `SHENRON_TEST_DATABASE_URL` pointing at a throwaway database:
  * every test file creates its own schema and drops it, nothing else is touched. The PostgreSQL
@@ -15,7 +14,6 @@
 import { SQL } from "bun";
 import { Database } from "bun:sqlite";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import postgres from "postgres";
 import {
   PgCursorStore,
   readJournalRows,
@@ -40,11 +38,7 @@ interface Connection {
   close(): Promise<void>;
 }
 
-function connect(kind: "postgres-js" | "bun-sql"): Connection {
-  if (kind === "postgres-js") {
-    const sql = postgres(url!, { max: 2, onnotice: () => {} });
-    return { name: kind, client: sql, close: () => sql.end() };
-  }
+function connect(kind: "bun-sql"): Connection {
   const sql = new SQL(url!, { max: 2 });
   return { name: kind, client: sql as unknown as SqlClient, close: () => sql.close() };
 }
@@ -68,7 +62,7 @@ function counting(client: SqlClient): { client: SqlClient; statements: string[] 
   };
 }
 
-for (const kind of ["postgres-js", "bun-sql"] as const)
+for (const kind of ["bun-sql"] as const)
   describe.if(live)(`replica engine over ${kind}`, () => {
     const connection = connect(kind);
     const { client } = connection;

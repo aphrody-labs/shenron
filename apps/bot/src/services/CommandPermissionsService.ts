@@ -1,7 +1,5 @@
 import { singleton, inject } from "tsyringe";
-import { eq } from "drizzle-orm";
-import { DatabaseService } from "~/db/index";
-import { commandPermissions, type CommandPermission } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { EventBusService } from "./EventBusService";
 
 export interface PermissionRule {
@@ -20,32 +18,6 @@ export type CheckResult =
       rule: string;
     };
 
-function parseList(raw: string): string[] {
-  try {
-    const v = JSON.parse(raw);
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function rowToRule(row: CommandPermission): PermissionRule {
-  return {
-    name: row.name,
-    enabled: row.enabled,
-    allowedRoles: parseList(row.allowedRoles),
-    deniedRoles: parseList(row.deniedRoles),
-    deniedUsers: parseList(row.deniedUsers),
-  };
-}
-
-/**
- * Permissions runtime des slash commands. Source : table `command_permissions`.
- *
- * Lookup hiérarchique : `admin reload` → `admin *` → `*` (joker global).
- * La règle exacte gagne ; sinon fallback sur le joker du groupe ; sinon
- * autorisé par défaut.
- */
 @singleton()
 export class CommandPermissionsService {
   private cache = new Map<string, PermissionRule>();
@@ -53,14 +25,14 @@ export class CommandPermissionsService {
   private TTL = 30_000;
 
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(EventBusService) private bus: EventBusService,
   ) {}
 
   private async refresh(): Promise<void> {
-    const rows = await this.dbs.db.select().from(commandPermissions);
+    const rows = await this.backend.rpcOr<PermissionRule[]>("commandPermissions.list", {}, []);
     this.cache.clear();
-    for (const r of rows) this.cache.set(r.name, rowToRule(r));
+    for (const r of rows) this.cache.set(r.name, r);
     this.cacheTs = Date.now();
   }
 
@@ -72,10 +44,6 @@ export class CommandPermissionsService {
     this.cacheTs = 0;
   }
 
-  /**
-   * Cherche la règle applicable à `name` selon la hiérarchie :
-   *   "admin reload" → "admin *" → "*"
-   */
   private async resolve(name: string): Promise<PermissionRule | undefined> {
     await this.ensureFresh();
     const exact = this.cache.get(name);
@@ -88,13 +56,6 @@ export class CommandPermissionsService {
     return this.cache.get("*");
   }
 
-  /**
-   * Vérifie qu'un membre peut exécuter une commande.
-   *
-   * @param name nom canonique (ex: `"admin reload"`, `"daily"`).
-   * @param userId ID du membre.
-   * @param userRoleIds liste des rôles du membre dans la guild.
-   */
   async check(name: string, userId: string, userRoleIds: readonly string[]): Promise<CheckResult> {
     const rule = await this.resolve(name);
     if (!rule) return { allowed: true };
@@ -147,26 +108,7 @@ export class CommandPermissionsService {
       deniedRoles: rule.deniedRoles ?? [],
       deniedUsers: rule.deniedUsers ?? [],
     };
-    await this.dbs.db
-      .insert(commandPermissions)
-      .values({
-        name: next.name,
-        enabled: next.enabled,
-        allowedRoles: JSON.stringify(next.allowedRoles),
-        deniedRoles: JSON.stringify(next.deniedRoles),
-        deniedUsers: JSON.stringify(next.deniedUsers),
-        updatedAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: commandPermissions.name,
-        set: {
-          enabled: next.enabled,
-          allowedRoles: JSON.stringify(next.allowedRoles),
-          deniedRoles: JSON.stringify(next.deniedRoles),
-          deniedUsers: JSON.stringify(next.deniedUsers),
-          updatedAt: new Date(),
-        },
-      });
+    await this.backend.rpc("commandPermissions.upsert", next as unknown as Record<string, unknown>);
     this.cache.set(next.name, next);
     this.cacheTs = Date.now();
     this.bus.emit("command:permissions:changed", { name: next.name, action: "upsert" });
@@ -174,7 +116,7 @@ export class CommandPermissionsService {
   }
 
   async remove(name: string): Promise<void> {
-    await this.dbs.db.delete(commandPermissions).where(eq(commandPermissions.name, name));
+    await this.backend.rpc("commandPermissions.remove", { name });
     this.cache.delete(name);
     this.bus.emit("command:permissions:changed", { name, action: "delete" });
   }

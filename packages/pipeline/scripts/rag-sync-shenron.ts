@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: Apache-2.0
 /** Continuous, source-scoped PostgreSQL editorial RAG sync to Shenron. */
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { ShenronComputeClient } from "@aphrody/shenron-pipeline/shenron";
 import { mkdir, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -206,7 +206,14 @@ try {
   // Shenron embeds in the index space of the contract (shenron-rag); a configuration
   // asking for another space is refused before any document is sent.
   if (apply) requireScriptEmbeddingSpace(process.env);
-  const sql = crawlOnly ? null : postgres(await urlPostgres(), { max: 2, prepare: false });
+  const sql = crawlOnly
+    ? null
+    : createSql({
+        url: await urlPostgres(),
+        applicationName: "shenron-rag-sync",
+        max: 2,
+        prepare: false,
+      });
   const client = apply ? new ShenronComputeClient() : null;
   const results: Array<SyncResult & { validatedAt: string }> = [];
   let failed = false;
@@ -250,7 +257,7 @@ try {
       }
     }
   } finally {
-    await sql?.end();
+    await sql?.close();
   }
   if (reportPath) {
     const path = resolve(reportPath);

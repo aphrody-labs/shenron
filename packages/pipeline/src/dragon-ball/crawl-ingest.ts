@@ -13,7 +13,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import type postgres from "postgres";
+import type { SQL } from "bun";
 import { z } from "zod";
 
 const sourceUrl = z
@@ -535,12 +535,8 @@ export function createBunSqlCrawlRegistry(sql: Bun.SQL): CrawlRegistryPort {
   });
 }
 
-export function createPostgresCrawlRegistry(sql: postgres.Sql): CrawlRegistryPort {
-  return createSqlCrawlRegistry({
-    query: (strings, ...values) => sql(strings, ...values),
-    begin: (work) =>
-      sql.begin((transaction) => work((strings, ...values) => transaction(strings, ...values))),
-  });
+export function createPostgresCrawlRegistry(sql: SQL): CrawlRegistryPort {
+  return createBunSqlCrawlRegistry(sql);
 }
 
 /** Availability-only plan. Recovery needs a separately verified acquired file and CDN owner. */

@@ -5,9 +5,7 @@ import { LogService } from "~/services/LogService";
 import { InviteTracker } from "~/services/InviteTracker";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { SettingsService } from "~/services/SettingsService";
-import { DatabaseService } from "~/db/index";
-import { users, invitesLog, jails } from "~/db/schema";
-import { eq } from "drizzle-orm";
+import { BackendClient } from "~/lib/backend-client";
 import { AUTO_ROLE_ID } from "~/lib/constants";
 import { ModerationService } from "~/services/ModerationService";
 import { LevelService } from "~/services/LevelService";
@@ -22,7 +20,7 @@ export class JoinLeaveEvent {
   constructor(
     @inject(LogService) private logs: LogService,
     @inject(InviteTracker) private invites: InviteTracker,
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(MessageTemplateService) private msg: MessageTemplateService,
     @inject(SettingsService) private settings: SettingsService,
     @inject(ModerationService) private mod: ModerationService,
@@ -49,19 +47,14 @@ export class JoinLeaveEvent {
 
   @On({ event: "guildMemberAdd" })
   async onJoin([member]: ArgsOf<"guildMemberAdd">) {
-    // 🎯 Sync structurel : tout nouveau membre Discord = row users immediate
-    await this.dbs.db.insert(users).values({ id: member.id }).onConflictDoNothing();
+    await this.backend.economy.ensureUser(member.id).catch(() => null);
 
     const activeJail = await this.mod.getActiveJail(member.id);
     let jailedOnRejoin = false;
 
     if (activeJail) {
       if (activeJail.expiresAt && activeJail.expiresAt.getTime() <= Date.now()) {
-        // Expired while offline
-        await this.dbs.db
-          .update(jails)
-          .set({ releasedAt: new Date() })
-          .where(eq(jails.id, activeJail.id));
+        await this.backend.moderation.releaseJail(member.id).catch(() => null);
         await this.mod.log("UNJAIL", member.id, "bot", "Jail expired while offline");
       } else {
         // Still active! Re-jail them.
@@ -116,15 +109,13 @@ export class JoinLeaveEvent {
       await this.assignAutoRole(member);
     }
     const detected = await this.invites.detectInviter(member.guild);
-    // Persiste la paire inviter→invited pour /invitations (best-effort).
-    await this.dbs.db
-      .insert(invitesLog)
-      .values({
+    await this.backend
+      .rpc("invites.record", {
         userId: member.id,
         inviterId: detected.inviterId,
         code: detected.code,
       })
-      .catch(() => {});
+      .catch(() => null);
     const embed = this.logs
       .makeEmbed("Nouveau membre", 0x22c55e)
       .setThumbnail(member.user.displayAvatarURL())
@@ -268,31 +259,24 @@ export class JoinLeaveEvent {
     const removed = [...oldRoles].filter((r) => !newRoles.has(r));
     if (added.length === 0 && removed.length === 0) return;
 
-    // Changement d'un rôle de RACE (via /race OU le menu de rôles Discord) → on
-    // persiste la race en base et on réaligne les rôles de palier : retire ceux
-    // des AUTRES races, pose ceux de la nouvelle race jusqu'au niveau atteint.
     if ([...added, ...removed].some((r) => RACE_ROLE_IDS.includes(r))) {
       const race = memberRaceId(newM);
-      await this.dbs.db
-        .insert(users)
-        .values({ id: newM.id, race })
-        .onConflictDoUpdate({ target: users.id, set: { race, updatedAt: new Date() } });
+      await this.backend.rpc("users.setRace", { userId: newM.id, race }).catch(() => null);
       await this.levels.syncRaceLevelRoles(newM);
       return;
     }
 
-    // Sinon : un rôle de palier a changé (action admin) → re-dérive UNIQUEMENT le
-    // rôle de palier courant affiché. Le NIVEAU suit l'XP et n'est jamais re-dérivé
-    // des rôles (une race sans paliers ne doit pas faire retomber le niveau à 0).
     if (![...added, ...removed].some((r) => levelOfRoleId(r) !== null)) return;
     let best: { level: number; roleId: string } | null = null;
     for (const rid of newRoles) {
       const lvl = levelOfRoleId(rid);
       if (lvl !== null && (!best || lvl > best.level)) best = { level: lvl, roleId: rid };
     }
-    await this.dbs.db
-      .update(users)
-      .set({ currentLevelRoleId: best?.roleId ?? null, updatedAt: new Date() })
-      .where(eq(users.id, newM.id));
+    await this.backend
+      .rpc("xp.updateLevelRoleState", {
+        userId: newM.id,
+        currentLevelRoleId: best?.roleId ?? null,
+      })
+      .catch(() => null);
   }
 }

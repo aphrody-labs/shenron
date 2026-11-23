@@ -2,7 +2,7 @@ import { createMonoGuildGuard } from "@aphrody/shenron-discord-kit";
 import type { Client } from "discord.js";
 import { Bot, Discord, Guard, On, Once, type ArgsOf } from "discordx";
 import { inject, injectable } from "tsyringe";
-import { CronRegistry } from "~/api/cron-registry";
+import { CronRegistry } from "~/lib/cron-registry";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 import { GuildMirrorService } from "~/services/GuildMirrorService";

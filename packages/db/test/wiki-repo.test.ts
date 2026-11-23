@@ -2,7 +2,6 @@
 import { describe, expect, test } from "bun:test";
 import { drizzle as bunSqlDrizzle } from "drizzle-orm/bun-sql";
 import { getTableConfig } from "drizzle-orm/pg-core";
-import { drizzle as postgresJsDrizzle } from "drizzle-orm/postgres-js";
 import * as botSchema from "../src/bot-schema";
 import { WIKI_CATEGORIES, type WikiCategoryName } from "../src/constants";
 import { fullSchema } from "../src/full-schema";
@@ -20,10 +19,7 @@ const NO_SLUG: ReadonlySet<WikiCategoryName> = new Set<WikiCategoryName>([
   "wishes",
 ]);
 
-const drivers = {
-  "postgres-js": postgresJsDrizzle.mock({ schema: fullSchema }),
-  "bun-sql": bunSqlDrizzle.mock({ schema: fullSchema }),
-} as unknown as Record<string, ShenronPgDatabase>;
+const bunSqlDb = bunSqlDrizzle.mock({ schema: fullSchema }) as unknown as ShenronPgDatabase;
 
 interface Compiled {
   sql: string;
@@ -86,25 +82,17 @@ describe("wiki registry", () => {
 });
 
 describe("wiki read repository SQL", () => {
-  const compiled = Object.fromEntries(
-    Object.entries(drivers).map(([driver, db]) => [driver, compileAll(db)]),
-  );
+  const compiled = compileAll(bunSqlDb);
 
   test("every query binds visible = true and never selects it", () => {
-    for (const queries of Object.values(compiled)) {
-      for (const q of Object.values(queries)) assertVisibleBound(q);
-    }
-  });
-
-  test("SQL text and params identical across postgres-js and bun-sql", () => {
-    expect(compiled["bun-sql"]).toEqual(compiled["postgres-js"]!);
+    for (const q of Object.values(compiled)) assertVisibleBound(q);
   });
 
   test("search folds accents, tolerates typos on name columns and escapes metacharacters", () => {
     const FUZZY_EXCLUDED = new Set(["slug", "description", "wishText"]);
     const count = (sql: string, fragment: string) => sql.split(fragment).length - 1;
     for (const category of ["techniques", "tools", "wishes"] as const) {
-      const q = compiled["postgres-js"]![`${category}:list-q`]!;
+      const q = compiled[`${category}:list-q`]!;
       const columns = WIKI_REGISTRY[category].searchColumns;
       const fuzzy = columns.filter((key) => !FUZZY_EXCLUDED.has(key));
       expect(q.sql).not.toContain(" ilike ");
@@ -116,18 +104,17 @@ describe("wiki read repository SQL", () => {
       expect(q.params).toContain("Son 50%_");
       expect(q.params).toContain(0.3);
     }
-    const tools = compiled["postgres-js"]!["tools:list-q"]!;
+    const tools = compiled["tools:list-q"]!;
     expect(tools.sql).not.toContain('similarity(unaccent(lower("bot"."db_tools"."slug"))');
     expect(tools.sql).not.toContain('similarity(unaccent(lower("bot"."db_tools"."description"))');
     expect(tools.sql).toContain('similarity(unaccent(lower("bot"."db_tools"."name"))');
-    const q = compiled["postgres-js"]!["techniques:list-q"]!;
+    const q = compiled["techniques:list-q"]!;
     expect(q.sql).toMatch(/order by "bot"\."db_techniques"\."id" asc limit \$\d+$/);
-    expect(compiled["bun-sql"]!["techniques:list-q"]).toEqual(q);
     expect(escapeLike("a\\b")).toBe("a\\\\b");
   });
 
   test("idOrSlug: numeric by id, otherwise slug when the table has one", () => {
-    const q = wikiQueries(drivers["postgres-js"]!);
+    const q = wikiQueries(bunSqlDb);
     const byId = q.get("races", "7")!.toSQL();
     expect(byId.sql).toContain('"bot"."db_races"."id" = $');
     expect(byId.params).toContain(7);
@@ -139,7 +126,7 @@ describe("wiki read repository SQL", () => {
   });
 
   test("limit clamped to 200", () => {
-    const q = wikiQueries(drivers["postgres-js"]!);
+    const q = wikiQueries(bunSqlDb);
     const sql = q.list({ category: "items", limit: 10_000, offset: -3 }).toSQL();
     expect(sql.params).toEqual([true, 200]);
     const paged = q.list({ category: "items", limit: 5, offset: 40 }).toSQL();
@@ -147,7 +134,7 @@ describe("wiki read repository SQL", () => {
   });
 
   test("stream columns are not public", () => {
-    const q = wikiQueries(drivers["postgres-js"]!);
+    const q = wikiQueries(bunSqlDb);
     const sql = q.list({ category: "episodes", limit: 1, offset: 0 }).toSQL().sql;
     expect(sql).not.toContain('"stream_headers"');
     expect(sql).toContain('"title"');

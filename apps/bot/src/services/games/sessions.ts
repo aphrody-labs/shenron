@@ -10,7 +10,6 @@ import { Client } from "discordx";
 import { EmbedBuilder } from "discord.js";
 import { container, inject, singleton } from "tsyringe";
 import { COLORS } from "~/lib/embeds";
-import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { GameRewardService } from "~/services/GameRewardService";
@@ -29,7 +28,7 @@ const GAME_TITLES: Record<string, string> = {
 
 @singleton()
 export class GameSessionsService {
-  readonly journal = new GameSessionJournal(journalPathFor(env.DATABASE_PATH));
+  readonly journal = new GameSessionJournal(journalPathFor(undefined));
   private started = false;
 
   constructor(@inject(GameRewardService) private rewards: GameRewardService) {}

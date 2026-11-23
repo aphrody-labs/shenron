@@ -151,7 +151,7 @@ export class ReportCommands {
     await interaction.deferReply();
 
     const filter = status ?? "open";
-    const reports = this.service.listReports(filter);
+    const reports = await this.service.listReports(filter);
     if (reports.length === 0) {
       await interaction.editReply({
         embeds: [
@@ -373,7 +373,7 @@ export class GoalCommands {
     await interaction.deferReply();
 
     const filter = status ?? "pending";
-    const goals = this.service.listGoals(filter);
+    const goals = await this.service.listGoals(filter);
     if (goals.length === 0) {
       await interaction.editReply({
         embeds: [

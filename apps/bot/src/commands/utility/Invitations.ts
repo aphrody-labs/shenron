@@ -8,28 +8,36 @@ import {
 } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
-import { DatabaseService } from "~/db/index";
-import { invitesLog } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { userTransformer } from "~/lib/slash-user";
 import { brandedEmbed } from "~/lib/embeds";
-import { and, desc, eq, gte, sql } from "drizzle-orm";
 
-/**
- * `/invitations [@user]` — affiche les stats d'invitations Discord :
- * - nombre total d'invités par cette personne
- * - 5 plus récents
- * - nombre sur 7 jours
- * - première invitation
- *
- * Géré par Whis (utility). Backed par la table `invites_log` alimentée
- * par `JoinLeave.onJoin` via `InviteTracker.detectInviter`.
- */
+interface InviteEntry {
+  userId: string;
+  inviterId: string | null;
+  code: string | null;
+  joinedAt: string | number;
+}
+
+interface InviteStatsResponse {
+  total: number;
+  week: number;
+  firstTs?: string | number | null;
+  recent: InviteEntry[];
+}
+
+function toEpochSec(v: string | number | null | undefined): number {
+  if (!v) return 0;
+  const ms = typeof v === "number" ? v : Date.parse(v);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
+}
+
 @Discord()
 @Bot("shenron")
 @Guard(GuildOnly, CommandsChannelOnly)
 @injectable()
 export class InvitationsCommand {
-  constructor(@inject(DatabaseService) private dbs: DatabaseService) {}
+  constructor(@inject(BackendClient) private backend: BackendClient) {}
 
   @Slash({ name: "invitations", description: "Voir qui un membre a invité" })
   async invitations(
@@ -46,15 +54,13 @@ export class InvitationsCommand {
     interaction: CommandInteraction,
   ) {
     const user = target ?? interaction.user;
-    const db = this.dbs.db;
+    const stats = await this.backend.rpcOr<InviteStatsResponse>(
+      "invites.stats",
+      { inviterId: user.id },
+      { total: 0, week: 0, firstTs: null, recent: [] },
+    );
 
-    const [totalRow] = await db
-      .select({ c: sql<number>`count(*)` })
-      .from(invitesLog)
-      .where(eq(invitesLog.inviterId, user.id));
-    const total = Number(totalRow?.c ?? 0);
-
-    if (total === 0) {
+    if (stats.total === 0) {
       await interaction.reply({
         embeds: [
           brandedEmbed({
@@ -68,32 +74,10 @@ export class InvitationsCommand {
       return;
     }
 
-    const since7d = new Date(Date.now() - 7 * 86_400_000);
-    const [weekRow] = await db
-      .select({ c: sql<number>`count(*)` })
-      .from(invitesLog)
-      .where(and(eq(invitesLog.inviterId, user.id), gte(invitesLog.joinedAt, since7d)));
-    const week = Number(weekRow?.c ?? 0);
-
-    const recent = await db
-      .select()
-      .from(invitesLog)
-      .where(eq(invitesLog.inviterId, user.id))
-      .orderBy(desc(invitesLog.joinedAt))
-      .limit(5);
-
-    const first = await db
-      .select()
-      .from(invitesLog)
-      .where(eq(invitesLog.inviterId, user.id))
-      .orderBy(invitesLog.joinedAt)
-      .limit(1);
-    const firstTs = first[0]?.joinedAt;
-
-    const recentLines = recent
+    const recentLines = stats.recent
       .map(
         (r) =>
-          `• <@${r.userId}> · <t:${Math.floor(r.joinedAt.getTime() / 1000)}:R> · code \`${r.code ?? "?"}\``,
+          `• <@${r.userId}> · <t:${toEpochSec(r.joinedAt)}:R> · code \`${r.code ?? "?"}\``,
       )
       .join("\n");
 
@@ -104,11 +88,11 @@ export class InvitationsCommand {
     })
       .setThumbnail(user.displayAvatarURL({ size: 256 }))
       .addFields(
-        { name: "Total", value: `**${total}** membre(s) invité(s)`, inline: true },
-        { name: "7 derniers jours", value: `**${week}**`, inline: true },
+        { name: "Total", value: `**${stats.total}** membre(s) invité(s)`, inline: true },
+        { name: "7 derniers jours", value: `**${stats.week}**`, inline: true },
         {
           name: "Première invitation",
-          value: firstTs ? `<t:${Math.floor(firstTs.getTime() / 1000)}:R>` : "—",
+          value: stats.firstTs ? `<t:${toEpochSec(stats.firstTs)}:R>` : "—",
           inline: true,
         },
         { name: "5 plus récents", value: recentLines || "—" },
@@ -131,14 +115,13 @@ export class InvitationsCommand {
     target: User,
     interaction: CommandInteraction,
   ) {
-    const row = await this.dbs.db
-      .select()
-      .from(invitesLog)
-      .where(eq(invitesLog.userId, target.id))
-      .orderBy(desc(invitesLog.joinedAt))
-      .limit(1);
+    const entry = await this.backend.rpcOr<InviteEntry | null>(
+      "invites.inviterOf",
+      { userId: target.id },
+      null,
+    );
 
-    if (row.length === 0 || !row[0]) {
+    if (!entry) {
       await interaction.reply({
         embeds: [
           brandedEmbed({
@@ -152,7 +135,6 @@ export class InvitationsCommand {
       return;
     }
 
-    const entry = row[0];
     const embed = brandedEmbed({ title: `🔍 Inviteur de ${target.username}`, kind: "success" })
       .setThumbnail(target.displayAvatarURL({ size: 256 }))
       .addFields(
@@ -169,7 +151,7 @@ export class InvitationsCommand {
         },
         {
           name: "Rejoint",
-          value: `<t:${Math.floor(entry.joinedAt.getTime() / 1000)}:F>`,
+          value: `<t:${toEpochSec(entry.joinedAt)}:F>`,
           inline: false,
         },
       );

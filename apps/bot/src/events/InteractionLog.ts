@@ -1,8 +1,7 @@
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, On, type ArgsOf } from "discordx";
 import { EmbedBuilder, type CommandInteractionOption, type Interaction } from "discord.js";
-import { DatabaseService } from "~/db/index";
-import { actionLogs } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { logger } from "~/lib/logger";
 import { auditInputs, neutralize, type InputAudit } from "~/lib/input-audit";
 import { LogService } from "~/services/LogService";
@@ -55,7 +54,7 @@ function entriesOf(interaction: Interaction): Array<{ name: string; value: unkno
 @injectable()
 export class InteractionLogEvent {
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(LogService) private logs: LogService,
     @inject(SettingsService) private settings: SettingsService,
   ) {}
@@ -108,13 +107,14 @@ export class InteractionLogEvent {
       });
       void this.report(interaction, type, name, entries, audit);
 
-      await this.dbs.db.insert(actionLogs).values({
-        userId: interaction.user.id,
-        moderatorId: null,
-        action: "interaction",
-        reason: null,
-        meta,
-      });
+      await this.backend.moderation
+        .logAction({
+          type: "interaction",
+          userId: interaction.user.id,
+          channelId: interaction.channelId,
+          details: meta,
+        })
+        .catch(() => null);
     } catch (err) {
       logger.debug({ err }, "interaction log insert failed");
     }

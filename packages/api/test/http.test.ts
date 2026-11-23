@@ -6,6 +6,7 @@ import {
   createPublicCache,
   fnvEtag,
   noopInvalidation,
+  problemJson,
   PUBLIC_RATE_LIMIT,
   publicCacheHeaders,
   publicCacheKey,
@@ -130,5 +131,38 @@ describe("publicCacheKey and noopInvalidation", () => {
   test("noopInvalidation resolves", async () => {
     await noopInvalidation.paths(["/wiki"]);
     await noopInvalidation.tags(["wiki"]);
+  });
+});
+
+describe("problemJson (RFC 9457)", () => {
+  test("returns application/problem+json with standard fields and extensions", async () => {
+    const res = problemJson(404, "Episode not found", {
+      code: "episode_not_found",
+      detail: "No visible episode matches slug 9999-missing",
+      instance: "/api/v1/episodes/9999-missing",
+      headers: { "Access-Control-Allow-Origin": "*" },
+    });
+    expect(res.status).toBe(404);
+    expect(res.headers.get("content-type")).toBe("application/problem+json; charset=utf-8");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(await res.json()).toEqual({
+      type: "https://dragonballfr.com/problems/episode_not_found",
+      title: "Episode not found",
+      status: 404,
+      detail: "No visible episode matches slug 9999-missing",
+      instance: "/api/v1/episodes/9999-missing",
+      code: "episode_not_found",
+    });
+  });
+
+  test("defaults type to about:blank and clamps invalid statuses to 500", async () => {
+    const res = problemJson(200, "Unexpected");
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      type: "about:blank",
+      title: "Unexpected",
+      status: 500,
+    });
   });
 });

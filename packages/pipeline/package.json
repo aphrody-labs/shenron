@@ -87,7 +87,6 @@
     "@aphrody/shenron-native": "workspace:*",
     "@typesafe-ai/sdk": "catalog:",
     "ai": "catalog:",
-    "postgres": "catalog:",
     "sharp": "catalog:",
     "sqlite-vec": "catalog:",
     "zod": "catalog:"
@@ -112,7 +111,7 @@
       "./ai/wire": "pure",
       "./shenron/remote-ocr": "bun",
       "./shenron/a2a-transport": "server",
-      "./shenron/a2a": "server",
+      "./shenron/a2a": "bun",
       "./shenron/cli": "bun",
       "./shenron/compute": "server",
       "./shenron/native": "bun",

@@ -21,7 +21,7 @@
 import { readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import type postgres from "postgres";
+import type { SQL } from "bun";
 import {
   arretSiGel,
   bruitOcr,
@@ -37,7 +37,7 @@ import {
   demasquerVocabulaireStrict,
   masquerVocabulaire,
   verifierTexteSource,
-} from "../../apps/site/src/lib/ja/lexique-canonique";
+} from "../lib/ja/lexique-canonique";
 
 // Gel des écrivains : sortie 3 avant toute connexion si .coord/FREEZE-databooks.json existe.
 arretSiGel("translate-databooks");
@@ -206,7 +206,7 @@ async function exporterLots(ouvrages: Ouvrage[]) {
   }
 }
 
-async function ingererTraductions(cheminFichier: string, sql: postgres.Sql) {
+async function ingererTraductions(cheminFichier: string, sql: SQL) {
   console.log(`\nIngestion du fichier traduit : ${cheminFichier}`);
   const contenu = readFileSync(cheminFichier, "utf-8");
   const lignes = contenu.split("\n").filter((l) => l.trim().length > 0);
@@ -326,7 +326,7 @@ async function main() {
       await exporterLots(ouvrages);
     }
   } finally {
-    await sql.end();
+    await sql.close();
   }
 }
 

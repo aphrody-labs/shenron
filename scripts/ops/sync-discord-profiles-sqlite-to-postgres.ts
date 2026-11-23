@@ -3,7 +3,7 @@
 /** Reconcile the bot's private Discord profile cache into PostgreSQL. */
 import { Database } from "bun:sqlite";
 import { resolve } from "node:path";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 
 type Profile = {
   user_id: string;
@@ -56,7 +56,11 @@ async function main() {
     db.close();
   }
 
-  const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+  const sql = createSql({
+    url: process.env.DATABASE_URL,
+    max: 1,
+    applicationName: "shenron-sync-discord-profiles",
+  });
   const report = {
     source: rows.length,
     same: 0,
@@ -104,7 +108,7 @@ async function main() {
     }
     console.log(JSON.stringify({ ok: true, apply, sourceId, profiles: report }));
   } finally {
-    await sql.end();
+    await sql.close();
   }
 }
 

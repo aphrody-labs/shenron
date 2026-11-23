@@ -1,5 +1,4 @@
 import { singleton, inject, container } from "tsyringe";
-import { and, eq } from "drizzle-orm";
 import {
   ChannelType,
   PermissionFlagsBits,
@@ -10,8 +9,7 @@ import {
   ButtonStyle,
   ActionRowBuilder,
 } from "discord.js";
-import { DatabaseService } from "~/db/index";
-import { tickets } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
 import { SettingsService, TICKET_KIND_LABELS, type TicketKind } from "./SettingsService";
 import { MessageTemplateService } from "./MessageTemplateService";
@@ -21,16 +19,37 @@ import { brandedEmbed } from "~/lib/embeds";
 
 export type { TicketKind };
 
+export interface TicketRow {
+  channelId: string;
+  ownerId: string;
+  kind: string;
+  context: string | null;
+  closed: boolean;
+  createdAt: Date;
+  closedAt?: Date | null;
+  closedBy?: string | null;
+}
+
+function hydrateTicket(raw: Record<string, unknown> | null | undefined): TicketRow | undefined {
+  if (!raw || typeof raw.channelId !== "string") return undefined;
+  return {
+    channelId: raw.channelId,
+    ownerId: String(raw.ownerId ?? raw.userId ?? ""),
+    kind: String(raw.kind ?? "report"),
+    context: typeof raw.context === "string" ? raw.context : typeof raw.subject === "string" ? raw.subject : null,
+    closed: Boolean(raw.closed ?? raw.status === "closed"),
+    createdAt: raw.createdAt ? new Date(raw.createdAt as string | number | Date) : new Date(),
+    closedAt: raw.closedAt ? new Date(raw.closedAt as string | number | Date) : null,
+    closedBy: typeof raw.closedBy === "string" ? raw.closedBy : null,
+  };
+}
+
 @singleton()
 export class TicketService {
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(SettingsService) private settings: SettingsService,
   ) {}
-
-  private get db() {
-    return this.dbs.db;
-  }
 
   async create(
     guild: Guild,
@@ -70,17 +89,18 @@ export class TicketService {
     })) as TextChannel;
 
     try {
-      await this.db.insert(tickets).values({ channelId: channel.id, ownerId, kind, context });
+      await this.backend.tickets.create({
+        channelId: channel.id,
+        userId: ownerId,
+        kind,
+        subject: context,
+      });
     } catch (err) {
-      // No row = a channel nobody can close with /close: remove it.
       await channel.delete("ticket row insert failed").catch(() => {});
       throw err;
     }
     await this.applyAccessRoles(guild, channel.id, kind);
 
-    // Header templatable depuis /messages (toggle enabled + texte custom).
-    // Si l'admin a désactivé l'événement, le canal du ticket reste créé mais
-    // sans message d'accueil — on garde quand même le bouton de fermeture.
     const templates = container.resolve(MessageTemplateService);
     const ticketRender = await templates.render("ticket_opened", {
       ownerId,
@@ -114,7 +134,6 @@ export class TicketService {
         })
         .catch((err) => logger.warn({ err, channelId: channel.id }, "ticket header: send failed"));
     } else {
-      // Bouton seul (admin a désactivé le message d'accueil)
       await channel
         .send({
           content: `<@${ownerId}>`,
@@ -124,7 +143,6 @@ export class TicketService {
         .catch((err) => logger.warn({ err, channelId: channel.id }, "ticket header: send failed"));
     }
 
-    // Notification webhook (best-effort, n'échoue jamais le flow ticket)
     void this.notifyWebhook({
       title: `🎫 Ticket ouvert — ${TICKET_KIND_LABELS[kind]}`,
       description: context || "Aucun contexte fourni.",
@@ -139,10 +157,6 @@ export class TicketService {
     return channel;
   }
 
-  /**
-   * Pousse un embed sur le webhook configuré dans `webhook.tickets`.
-   * Best-effort silencieux : URL invalide / Discord 404 → log warn et drop.
-   */
   private async notifyWebhook(embed: WebhookEmbed): Promise<void> {
     try {
       const settings = container.resolve(SettingsService);
@@ -164,20 +178,16 @@ export class TicketService {
     }
   }
 
-  async findByChannel(channelId: string) {
-    return this.db.query.tickets.findFirst({ where: eq(tickets.channelId, channelId) });
+  async findByChannel(channelId: string): Promise<TicketRow | undefined> {
+    const raw = await this.backend.tickets.getByChannel(channelId).catch(() => null);
+    return hydrateTicket(raw as Record<string, unknown> | null);
   }
 
-  /**
-   * Open ticket of `ownerId` for `kind` whose channel still exists. A ticket
-   * whose channel was deleted by hand (outside `/close`) is closed on the way:
-   * without that, the orphan row would block or clutter forever.
-   */
-  async findOpenForOwner(guild: Guild, ownerId: string, kind: TicketKind) {
-    const open = await this.db.query.tickets.findMany({
-      where: and(eq(tickets.ownerId, ownerId), eq(tickets.kind, kind), eq(tickets.closed, false)),
-    });
-    for (const t of open) {
+  async findOpenForOwner(guild: Guild, ownerId: string, kind: TicketKind): Promise<TicketRow | undefined> {
+    const rawList = await this.backend.tickets.listOpen(ownerId).catch(() => []);
+    for (const item of rawList) {
+      const t = hydrateTicket(item as unknown as Record<string, unknown>);
+      if (!t || t.kind !== kind || t.closed) continue;
       const ch = await guild.channels.fetch(t.channelId).catch(() => null);
       if (ch) return t;
       await this.markOrphanClosed(t.channelId);
@@ -185,20 +195,10 @@ export class TicketService {
     return undefined;
   }
 
-  /** Closes the row of a ticket whose channel no longer exists. */
   async markOrphanClosed(channelId: string): Promise<void> {
-    await this.db
-      .update(tickets)
-      .set({ closed: true, closedAt: new Date(), closedBy: "orphan" })
-      .where(and(eq(tickets.channelId, channelId), eq(tickets.closed, false)));
+    await this.backend.tickets.close(channelId, "orphan").catch(() => null);
   }
 
-  /**
-   * Pose les permission overwrites des rôles staff configurés (dashboard →
-   * Réglages → Tickets → `tickets.access.<kind>.<roleId>`) sur un salon de
-   * ticket. Rôles supprimés du serveur depuis leur config = ignorés
-   * silencieusement (jamais d'échec de création de ticket pour ça).
-   */
   async applyAccessRoles(guild: Guild, channelId: string, kind: TicketKind): Promise<void> {
     const roleIds = await this.settings.getTicketAccessRoles(kind);
     if (roleIds.length === 0) return;
@@ -218,17 +218,13 @@ export class TicketService {
     }
   }
 
-  /**
-   * Rejoue `applyAccessRoles` sur tous les tickets encore ouverts en DB —
-   * pour que changer la config de rôles côté dashboard s'applique aussi aux
-   * tickets déjà en cours (pas seulement aux futurs). Appelé à la demande
-   * (bouton dashboard), pas automatiquement à chaque `set()`.
-   */
   async syncOpenTicketsAccess(guild: Guild): Promise<{ updated: number; skipped: number }> {
-    const open = await this.db.query.tickets.findMany({ where: eq(tickets.closed, false) });
+    const open = await this.backend.tickets.listOpen().catch(() => []);
     let updated = 0;
     let skipped = 0;
-    for (const t of open) {
+    for (const item of open) {
+      const t = hydrateTicket(item as unknown as Record<string, unknown>);
+      if (!t) continue;
       const ch = await guild.channels.fetch(t.channelId).catch(() => null);
       if (!ch) {
         await this.markOrphanClosed(t.channelId);
@@ -244,10 +240,7 @@ export class TicketService {
   async close(channelId: string, closerId: string): Promise<boolean> {
     const t = await this.findByChannel(channelId);
     if (!t || t.closed) return false;
-    await this.db
-      .update(tickets)
-      .set({ closed: true, closedAt: new Date(), closedBy: closerId })
-      .where(eq(tickets.channelId, channelId));
+    await this.backend.tickets.close(channelId, closerId);
     void this.notifyWebhook({
       title: `🔒 Ticket fermé — ${TICKET_KIND_LABELS[t.kind as TicketKind] ?? t.kind}`,
       description: t.context ?? "Aucun contexte.",
@@ -262,7 +255,6 @@ export class TicketService {
   }
 
   async addUser(guild: Guild, channelId: string, userId: string): Promise<boolean> {
-    // Opening the ticket to @everyone would make it public.
     if (userId === guild.id) return false;
     const ch = (await guild.channels.fetch(channelId).catch(() => null)) as TextChannel | null;
     if (!ch) return false;
@@ -274,10 +266,6 @@ export class TicketService {
     return true;
   }
 
-  /**
-   * Removes a user or role overwrite. Never @everyone (its deny is what keeps
-   * the ticket private) nor the ticket owner; returns `false` when refused.
-   */
   async removeUser(guild: Guild, channelId: string, userId: string): Promise<boolean> {
     if (userId === guild.id) return false;
     const t = await this.findByChannel(channelId);

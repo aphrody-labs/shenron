@@ -1,7 +1,7 @@
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, Once } from "discordx";
 import type { Client } from "discord.js";
-import { CronRegistry } from "~/api/cron-registry";
+import { CronRegistry } from "~/lib/cron-registry";
 import { LevelService } from "~/services/LevelService";
 import { SettingsService } from "~/services/SettingsService";
 import { logger } from "~/lib/logger";

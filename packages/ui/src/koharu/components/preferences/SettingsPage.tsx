@@ -2,7 +2,6 @@
 "use client";
 
 import { ArrowLeft, Monitor, Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
 import { useCallback, useEffect, useRef, useState, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -219,6 +218,33 @@ export function SettingsPage() {
       </main>
     </section>
   );
+}
+
+function useTheme(): { theme: string; setTheme: (next: "light" | "dark" | "system") => void } {
+  const [theme, setThemeState] = useState<string>(() => {
+    try {
+      return globalThis.localStorage?.getItem("theme") ?? "system";
+    } catch {
+      return "system";
+    }
+  });
+  const setTheme = useCallback((next: "light" | "dark" | "system") => {
+    setThemeState(next);
+    try {
+      globalThis.localStorage?.setItem("theme", next);
+    } catch {
+      // ignore storage unavailability
+    }
+    const root = globalThis.document?.documentElement;
+    if (!root) return;
+    const isDark =
+      next === "dark" ||
+      (next === "system" &&
+        Boolean(globalThis.matchMedia?.("(prefers-color-scheme: dark)")?.matches));
+    root.classList.toggle("dark", isDark);
+    root.classList.toggle("light", !isDark);
+  }, []);
+  return { theme, setTheme };
 }
 
 function AppearancePreferences() {

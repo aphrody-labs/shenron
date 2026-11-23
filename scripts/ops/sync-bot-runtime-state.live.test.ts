@@ -15,8 +15,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { SQL } from "bun";
 import { Database } from "bun:sqlite";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import {
   mirrorTable,
   type MirrorOptions,
@@ -28,7 +29,7 @@ const url = process.env.SHENRON_TEST_DATABASE_URL;
 const live = process.env.SHENRON_LIVE === "1" && Boolean(url);
 
 describe.if(live)("bot state mirror against PostgreSQL", () => {
-  let sql: postgres.Sql;
+  let sql: SQL;
   let schema: string;
   const sqlite = new Database(":memory:");
   const scratch = mkdtempSync(join(tmpdir(), "shenron-state-sync-"));
@@ -55,10 +56,15 @@ describe.if(live)("bot state mirror against PostgreSQL", () => {
     const { columns, rows } = read(table);
     return mirrorTable(sql, table, columns, rows, options(over));
   };
-  const rows = (query: string) => sql.unsafe(`SELECT * FROM ${schema}.${query}`);
+  const rows = (query: string) =>
+    sql.unsafe(`SELECT * FROM ${schema}.${query}`) as Promise<Row[]>;
 
   beforeAll(async () => {
-    sql = postgres(url!, { max: 1, onnotice: () => {} });
+    sql = createSql({
+      url: url!,
+      max: 1,
+      applicationName: "shenron-sync-bot-runtime-state-test",
+    });
     schema = `bot_sync_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     await sql.unsafe(`CREATE SCHEMA ${schema}`);
     await sql.unsafe(`
@@ -93,7 +99,7 @@ describe.if(live)("bot state mirror against PostgreSQL", () => {
 
   afterAll(async () => {
     await sql.unsafe(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-    await sql.end();
+    await sql.close();
     sqlite.close();
     rmSync(scratch, { recursive: true, force: true });
   });
@@ -259,9 +265,9 @@ describe.if(live)("bot state mirror against PostgreSQL", () => {
       `INSERT INTO guild_settings VALUES ('welcome', '{"b":[1,2],"a":true}'), ('plain', '"text"')`,
     );
     expect((await mirror("guild_settings")).status).toBe("applied");
-    const stored = await sql.unsafe(
+    const stored = (await sql.unsafe(
       `SELECT key, value, jsonb_typeof(value) AS kind FROM ${schema}.guild_settings ORDER BY key`,
-    );
+    )) as { key: string; value: unknown; kind: string }[];
     expect(stored.map((row) => row.kind)).toEqual(["string", "object"]);
     expect(stored[1]!.value).toEqual({ a: true, b: [1, 2] });
     expect(await mirror("guild_settings", { apply: false })).toMatchObject({ status: "in-sync" });
@@ -305,7 +311,11 @@ describe.if(live)("bot state mirror against PostgreSQL", () => {
   });
 
   test("two runs cannot interleave: the second waits for the first transaction", async () => {
-    const other = postgres(url!, { max: 1, onnotice: () => {} });
+    const other = createSql({
+      url: url!,
+      max: 1,
+      applicationName: "shenron-sync-bot-runtime-state-test-lock",
+    });
     try {
       let release!: () => void;
       const held = new Promise<void>((resolve) => (release = resolve));
@@ -325,7 +335,7 @@ describe.if(live)("bot state mirror against PostgreSQL", () => {
       await holder;
       expect((await waiting).status).toBe("applied");
     } finally {
-      await other.end();
+      await other.close();
     }
   });
 

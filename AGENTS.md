@@ -4,17 +4,18 @@ Shenron is the platform behind dragonballfr.com: web portal, Discord bot, API, e
 
 ## Stack
 
-- Runtime and tooling: Bun 1.4.5, the official upstream release (no fork). This repository is Bun and TypeScript only. The Rust workspace (engine, API units, native tools, Koharu studio, MCP, FFI, deployd, edge, desktop) lives in `github.com/aphrody-labs/wiki` (`../wiki`, `SHENRON_WIKI_DIR`); Bun scripts consume its output (`docs/development/rust.md`).
+- Runtime and tooling: Bun 1.4.5, the official upstream release (no fork). This repository is Bun and TypeScript only. The Rust workspace (engine, API units, native tools, Koharu studio, MCP, FFI, deployd, edge, desktop, Dioxus site) lives in `github.com/aphrody-labs/wiki` (`../wiki`, `SHENRON_WIKI_DIR`); Bun scripts consume its output (`docs/development/rust.md`).
 - Dependencies come from public npm and PyPI at their newest versions, read live. Code that used to come from Aphrody packages lives in this repository.
-- UI: Next.js for the site until ADR 0009 step 7; GPUI (`gpui-kit`, ADR 0008) for native and web application surfaces, which replaced Dioxus and Leptos. ADR 0009 still names Leptos for the public site: open conflict, see `docs/plans/base-ui-vers-gpui.md`.
-- Data: PostgreSQL and Redis today (compose on prd); target is native PostgreSQL and no Redis (ADR 0009 steps 2 and 5).
-- Direction: self-hosted Rust stack without PaaS, Docker, SSH or nginx (`docs/decisions/0009-auto-hebergement-rust-integral.md`). Step status and evidence: `.claude/goal.json`. Runbooks: `docs/runbooks/` (deployd, Garage CDN, MCP admin); skill `shenron-selfhost`.
+- Backend and boundaries (ADR 0010): `apps/server` (Bun 1.4.5 `Bun.serve` + `Bun.SQL` + Drizzle + Zod/OpenAPI 3.1) is the single transition backend API and Bun SSR server until Rust `shenron-api` takes over. Frontends and `apps/bot` (pure Discord Gateway client calling `SHENRON_API_URL`) never open direct database connections or embed backend HTTP servers.
+- UI (ADR 0010, resolving ADR 0008 vs ADR 0009): Dioxus 0.8 (`0.8.0-alpha.3` + Blitz `2026.11.0`) Fullstack SSR on Axum (`DioxusRouterExt`, `crates/shenron-site`) for public W3C HTML/SEO/ARIA pages; `gpui-kit` / Blitz for GPU desktop and studio surfaces. Next.js and Leptos are retired.
+- Data: native PostgreSQL under systemd on `prd` with daily `pg_dump` backups (`deploy/systemd/shenron-postgres-backup.timer`) and bounded in-process caching (no Redis, no Docker).
+- Direction: native self-hosted Rust and Bun binaries under hardened systemd units without PaaS, Docker, Compose, SSH or nginx (`docs/decisions/0009-auto-hebergement-rust-integral.md`, `docs/decisions/0010-backend-unique-dioxus-ssr-purge-docker-next.md`). Step status and evidence: `.claude/goal.json`. Runbooks: `docs/runbooks/` (deployd, Garage CDN, MCP admin); skill `shenron-selfhost`.
 
 ## Layout
 
-- `apps/site` (web portal), `apps/bot` (Discord bot), `apps/server` (single Bun server), `apps/activity` (Discord Activity).
+- `apps/site` (legacy web portal being retired), `apps/bot` (pure Discord Gateway bot), `apps/server` (single Bun backend API + SSR server), `apps/activity` (Discord Activity).
 - `packages/*` (`@aphrody/shenron-*` workspace packages), `data/` (canonical Dragon Ball content; the wiki repository reads it through `../shenron/data`, `SHENRON_DATA_DIR`).
-- `deploy/` (compose, nginx, units, SQL migrations), `scripts/`, `docs/` (ADRs and runbooks), `.agents/skills` (skills).
+- `deploy/` (systemd units, nginx during transition, SQL migrations, environment manifest), `scripts/`, `docs/` (ADRs and runbooks), `.agents/skills` (skills).
 - Map: `MAP.tsv` lists every area with its tracked file count, bytes, tier and gate; default searches skip vendored trees, lockfiles and generated output (`.rgignore`, `.fdignore`). Rust work and how Bun consumes it: `docs/development/rust.md`.
 
 ## Hosts

@@ -1,8 +1,8 @@
 # Faits Dragon Ball — référence publique sourcée
 
-<!-- Généré par scripts/plugin/build-references.ts — ne pas éditer. Sources : apps/bot/data/manga-spin-offs-manifest.json, apps/site/data/illustrations-lieux-objets.json, apps/site/scripts/_technique-lexicon.ts, apps/site/scripts/inventaires/canon-citations-fr.json, apps/site/src/lib/canon-engine.ts, data/ja-identities-2026-09-23.json, packages/config/src/economy-canon.ts, packages/config/src/shenron-corpus.ts. -->
+<!-- Généré par scripts/plugin/build-references.ts — ne pas éditer. Sources : apps/bot/data/manga-spin-offs-manifest.json, apps/site/data/illustrations-lieux-objets.json, apps/site/scripts/_technique-lexicon.ts, apps/site/scripts/inventaires/canon-citations-fr.json, data/ja-identities-2026-09-23.json, packages/config/src/economy-canon.ts, packages/config/src/shenron-corpus.ts. -->
 
-> **Instantané hors ligne** — sources du dépôt Shenron (`apps/bot/data/manga-spin-offs-manifest.json`, `apps/site/data/illustrations-lieux-objets.json`, `apps/site/scripts/_technique-lexicon.ts`, `apps/site/scripts/inventaires/canon-citations-fr.json`, `apps/site/src/lib/canon-engine.ts`, `data/ja-identities-2026-09-23.json`, `packages/config/src/economy-canon.ts`, `packages/config/src/shenron-corpus.ts`),
+> **Instantané hors ligne** — sources du dépôt Shenron (`apps/bot/data/manga-spin-offs-manifest.json`, `apps/site/data/illustrations-lieux-objets.json`, `apps/site/scripts/_technique-lexicon.ts`, `apps/site/scripts/inventaires/canon-citations-fr.json`, `data/ja-identities-2026-09-23.json`, `packages/config/src/economy-canon.ts`, `packages/config/src/shenron-corpus.ts`),
 > révision `3b23ca81` du 2026-11-16. Citer cette révision et cette date avec toute
 > réponse tirée d'ici ; une source vivante plus récente peut avoir changé.
 

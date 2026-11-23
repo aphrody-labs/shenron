@@ -47,10 +47,9 @@ describe("native OpenAI provider transport", () => {
     const server = serveFront({
       hostname: "127.0.0.1",
       port: 0,
-      nextPort: 0,
       host: null,
       ready: () => false,
-      layout: { dist: "/unused", publicDir: "/unused" },
+      layout: { publicDir: "/unused" },
       local: localApi({} as ServerPaths, () => ({ groups: {} as never }), {
         SHENRON_OPENAI_BASE_URL: base,
       }),

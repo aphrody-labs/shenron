@@ -57,6 +57,15 @@ function invoke(lib: Library, request: CallRequest): Pointer | bigint | null {
   throw new Error(`unknown job operation ${String((request as { op: unknown }).op)}`);
 }
 
+function toPointer(returned: Pointer | bigint | null, operation: string): Pointer | null {
+  if (returned === null || returned === 0 || returned === 0n) return null;
+  const address = typeof returned === "bigint" ? Number(returned) : returned;
+  if (!Number.isSafeInteger(address) || address <= 0) {
+    throw new Error(`${operation} returned an unrepresentable pointer`);
+  }
+  return address as Pointer;
+}
+
 function run(request: CallRequest): ResultResponse {
   const started = performance.now();
   const answer = (outcome: ResultResponse["outcome"], lastError: string | null) => ({
@@ -73,12 +82,12 @@ function run(request: CallRequest): ResultResponse {
   }
   let pointer: Pointer | null;
   try {
-    pointer = invoke(library, request) as Pointer | null;
+    pointer = toPointer(invoke(library, request), request.op);
   } catch (error) {
     return answer({ status: status?.usage ?? 64, value: null, error: String(error) }, null);
   }
   if (!pointer) {
-    const last = library.symbols.shenron_last_error();
+    const last = toPointer(library.symbols.shenron_last_error(), "shenron_last_error");
     return answer(null, last ? new CString(last).toString() : null);
   }
   let text: string;
@@ -87,7 +96,15 @@ function run(request: CallRequest): ResultResponse {
   } finally {
     library.symbols.shenron_string_free(pointer);
   }
-  return answer(JSON.parse(text) as ResultResponse["outcome"], null);
+  try {
+    return answer(JSON.parse(text) as ResultResponse["outcome"], null);
+  } catch (error) {
+    const software = status?.software ?? 70;
+    return answer(
+      { status: software, value: null, error: `${request.op} returned invalid JSON: ${String(error)}` },
+      null,
+    );
+  }
 }
 
 addEventListener("message", (event: MessageEvent<WorkerRequest>) => {

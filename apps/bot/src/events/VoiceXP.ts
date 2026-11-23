@@ -5,8 +5,7 @@ import { LevelService } from "~/services/LevelService";
 import { VocalTempoService } from "~/services/VocalTempoService";
 import { SettingsService } from "~/services/SettingsService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
-import { DatabaseService } from "~/db/index";
-import { actionLogs } from "~/db/schema";
+import { BackendClient } from "~/lib/backend-client";
 import { XP_VOICE_TICK_MS, VOCAL_TEMPO_EMPTY_DELAY_MS } from "~/lib/constants";
 import { env } from "~/lib/env";
 import { resolveLevelChannel } from "~/lib/announce";
@@ -31,7 +30,7 @@ import { logger } from "~/lib/logger";
 import { levelFromXp } from "~/lib/xp";
 import { DEFAULT_LEVEL_RACE, memberRaceId, tierEntitlement } from "~/lib/race-levels";
 import { ChannelType } from "discord.js";
-import { CronRegistry } from "~/api/cron-registry";
+import { CronRegistry } from "~/lib/cron-registry";
 
 interface VoiceSession {
   channelId: string;
@@ -66,7 +65,7 @@ export class VoiceXPEvent {
     @inject(CronRegistry) private cron: CronRegistry,
     @inject(SettingsService) private settings: SettingsService,
     @inject(MessageTemplateService) private msg: MessageTemplateService,
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
   ) {}
 
   @Once({ event: "clientReady" })
@@ -149,7 +148,14 @@ export class VoiceXPEvent {
       {
         roleMultiplier,
         race: u?.race,
-        raceBoostUntil: u?.raceBoostUntil?.getTime() ?? 0,
+        raceBoostUntil:
+          u?.raceBoostUntil instanceof Date
+            ? u.raceBoostUntil.getTime()
+            : typeof u?.raceBoostUntil === "number"
+              ? u.raceBoostUntil
+              : typeof u?.raceBoostUntil === "string"
+                ? Date.parse(u.raceBoostUntil) || 0
+                : 0,
         now,
         status: sess.status,
         channel,
@@ -281,11 +287,13 @@ export class VoiceXPEvent {
         xp: sleepcall.xp,
       });
       try {
-        await this.dbs.db
-          .insert(actionLogs)
-          .values(
-            [...sleepcall.participants].map((userId) => ({ userId, action: "SLEEPCALL", meta })),
-          );
+        for (const userId of sleepcall.participants) {
+          await this.backend.moderation.logAction({
+            type: "SLEEPCALL",
+            userId,
+            details: meta,
+          });
+        }
       } catch (err) {
         logger.warn({ err, channelId: sleepcall.channelId }, "sleepcall log failed");
       }

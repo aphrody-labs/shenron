@@ -250,8 +250,6 @@ export interface Backend {
   chatModel: ChatModel | null;
   /** Agent homes of this machine (`/api/local/agent-home`); `null` in production. */
   agentHomes: AgentHomes | null;
-  /** Variables the Next child adds to the process environment (the sidecar MCP URL). */
-  nextEnv: Record<string, string>;
   /** Settles once the background MCP sidecar is healthy or has failed (never rejects). */
   mcpSettled: Promise<void>;
   /** Whether the host may answer `/mcp` (false once the sidecar failed or exited). */
@@ -363,7 +361,6 @@ export async function startBackend(
     koharu,
     chatModel,
     agentHomes,
-    nextEnv: sidecar ? { SHENRON_MCP_URL: sidecar.url } : {},
     mcpSettled: sidecar ? sidecar.ready.catch(() => undefined) : Promise.resolve(),
     mcpRouted: () => !sidecarFailed() && !sidecar?.exited(),
     groups() {

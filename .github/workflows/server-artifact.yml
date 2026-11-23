@@ -49,12 +49,11 @@ jobs:
     runs-on: [self-hosted, Linux, X64, shenron-prod]
     timeout-minutes: 90
     env:
-      # build-image.sh builds from a reusable worktree of this checkout (fetch).
+      # release.sh builds native Bun 1.4.5 server/bot binaries and activates systemd units on prd.
       SHENRON_SOURCE_REPO: ${{ github.workspace }}
       SHENRON_BUILD_REPO: ${{ vars.SHENRON_BUILD_REPO }}
       SHENRON_VFS_SOURCE: ${{ vars.SHENRON_VFS_SOURCE }}
       SHENRON_DEPLOY_TARGET: ${{ vars.SHENRON_DEPLOY_TARGET || 'local' }}
-      SHENRON_DEPLOY_COMMAND: ${{ vars.SHENRON_DEPLOY_COMMAND || 'bash ~/deploy-shenron-image.sh' }}
       SHENRON_ACCEPT_HOLDS: ${{ inputs.accept_holds && '1' || '0' }}
       REVISION: ${{ inputs.revision || github.sha }}
     steps:

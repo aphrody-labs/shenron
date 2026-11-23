@@ -4,7 +4,7 @@
  */
 import { join } from "node:path";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { Database } from "bun:sqlite";
 
 const RACINE_BOT = join(import.meta.dir, "..");
@@ -1392,7 +1392,7 @@ if (existsSync(ASSETS_INDEX_PATH)) {
 const databaseUrl = process.env.DATABASE_URL?.trim();
 if (!databaseUrl) throw new Error("DATABASE_URL is required");
 console.log("Connexion à PostgreSQL...");
-const sql = postgres(databaseUrl);
+const sql = createSql({ url: databaseUrl, applicationName: "shenron-enrichit-dragonballcn" });
 
 try {
   // Mise à jour de bot.db_databooks
@@ -1449,7 +1449,7 @@ try {
   }
   console.log(`✓ ${nbVolPg} volumes mis à jour dans bot.dragonballcn_volumes (PG).`);
 } finally {
-  await sql.end();
+  await sql.close();
 }
 
 // 3. Mise à jour de SQLite (bot.db)

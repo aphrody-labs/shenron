@@ -1,16 +1,5 @@
-/**
- * Inflation du serveur : indice des prix indexé sur la masse monétaire.
- *
- * Chaque jour, un instantané note les zénis en circulation et calcule l'indice
- * (`lib/inflation-rules`). Tant que `economy.inflation.enabled` vaut `false`,
- * l'historique se remplit quand même — on veut une courbe à montrer le jour où
- * on active — mais la boutique garde ses prix de base.
- *
- * La masse de référence est figée au premier instantané pris APRÈS activation :
- * l'indice mesure la dérive depuis ce jour-là, pas depuis la création du bot.
- */
 import { singleton, inject } from "tsyringe";
-import { DatabaseService } from "~/db/index";
+import { BackendClient } from "~/lib/backend-client";
 import { SettingsService } from "~/services/SettingsService";
 import { CANON_INFLATION_FACTOR } from "@aphrody/shenron-config/economy-canon";
 import { changePercent, computeIndex, indexedPrice } from "@aphrody/shenron-config/inflation-rules";
@@ -39,62 +28,27 @@ export class InflationService {
   private cache: { at: number; index: number } | null = null;
 
   constructor(
-    @inject(DatabaseService) private dbs: DatabaseService,
+    @inject(BackendClient) private backend: BackendClient,
     @inject(SettingsService) private settings: SettingsService,
-  ) {
-    this.ensureSchema();
+  ) {}
+
+  async moneySupply(): Promise<number> {
+    return this.backend.rpcOr<number>("inflation.moneySupply", {}, 0);
   }
 
-  ensureSchema() {
-    try {
-      this.dbs.sqlite.exec(`
-				CREATE TABLE IF NOT EXISTS economy_index (
-					day TEXT PRIMARY KEY,
-					supply INTEGER NOT NULL,
-					index_value REAL NOT NULL,
-					enabled INTEGER NOT NULL DEFAULT 0,
-					created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch() * 1000 AS INTEGER))
-				);
-			`);
-    } catch (e) {
-      logger.warn({ err: e }, "[inflation] ensureSchema failed");
-    }
+  private async history(limit = 60): Promise<IndexPoint[]> {
+    return this.backend.rpcOr<IndexPoint[]>("inflation.history", { limit }, []);
   }
 
-  /**
-   * Zeni in circulation. Frozen accounts are excluded: a frozen account held 99.96 % of the
-   * supply (999,999,948,999) and pushed the index toward its ceiling by +2 % a day, though
-   * that money cannot move.
-   */
-  moneySupply(): number {
-    const row = this.dbs.sqlite
-      .query(`SELECT COALESCE(SUM(zeni), 0) AS s FROM users WHERE COALESCE(zeni_frozen, 0) = 0`)
-      .get() as { s: number } | null;
-    return Number(row?.s ?? 0);
-  }
-
-  private history(limit = 60): IndexPoint[] {
-    const rows = this.dbs.sqlite
-      .query(`SELECT day, supply, index_value FROM economy_index ORDER BY day DESC LIMIT ?`)
-      .all(limit) as Array<{ day: string; supply: number; index_value: number }>;
-    return rows
-      .toReversed()
-      .map((r) => ({ day: r.day, supply: Number(r.supply), index: r.index_value }));
-  }
-
-  /**
-   * Snapshot of the day (idempotent: one day = one row, recomputed when rerun). Returns `null`
-   * and writes nothing when the money supply is zero: an empty or just-restored database
-   * must not leave a spurious point that resets the index to 1.0.
-   */
   async snapshot(): Promise<IndexPoint | null> {
     const enabled = await this.settings.getBool("economy.inflation.enabled", false);
-    const supply = this.moneySupply();
+    const supply = await this.moneySupply();
     if (supply <= 0) {
       logger.warn({ supply }, "[inflation] snapshot skipped: no zeni in circulation");
       return null;
     }
-    const last = this.history(2).findLast((p) => p.day !== dayOf());
+    const hist = await this.history(2);
+    const last = hist.findLast((p) => p.day !== dayOf());
 
     let reference = await this.settings.getInt("economy.inflation.reference_supply", 0);
     if (enabled && reference <= 0 && supply > 0) {
@@ -116,42 +70,44 @@ export class InflationService {
         })
       : 1;
 
-    this.dbs.sqlite
-      .query(
-        `INSERT INTO economy_index (day, supply, index_value, enabled) VALUES (?, ?, ?, ?)
-				 ON CONFLICT(day) DO UPDATE SET supply = excluded.supply, index_value = excluded.index_value, enabled = excluded.enabled`,
-      )
-      .run(dayOf(), supply, index, enabled ? 1 : 0);
+    await this.backend.rpc("inflation.recordSnapshot", {
+      day: dayOf(),
+      supply,
+      index,
+      enabled,
+    });
     this.cache = null;
     logger.info({ supply, index, enabled }, "[inflation] snapshot");
     return { day: dayOf(), supply, index };
   }
 
-  /** Indice appliqué aux prix (1 tant que l'inflation est désactivée). */
   async currentIndex(): Promise<number> {
     if (!(await this.settings.getBool("economy.inflation.enabled", false))) return 1;
     if (this.cache && Date.now() - this.cache.at < 5 * 60_000) return this.cache.index;
-    const last = this.history(1).at(-1);
+    const hist = await this.history(1);
+    const last = hist.at(-1);
     const index = last?.index && last.index > 0 ? last.index : 1;
     this.cache = { at: Date.now(), index };
     return index;
   }
 
-  /** Prix effectif d'un article de boutique. */
   async priceOf(basePrice: number): Promise<number> {
     const index = await this.currentIndex();
     return index === 1 ? basePrice : indexedPrice(basePrice, index);
   }
 
   async status(): Promise<InflationStatus> {
-    const history = this.history(60);
-    const index = await this.currentIndex();
+    const [history, index, supply] = await Promise.all([
+      this.history(60),
+      this.currentIndex(),
+      this.moneySupply(),
+    ]);
     const weekAgo = history.at(-8)?.index ?? history[0]?.index ?? 1;
     return {
       enabled: await this.settings.getBool("economy.inflation.enabled", false),
       index,
       referenceSupply: await this.settings.getInt("economy.inflation.reference_supply", 0),
-      supply: this.moneySupply(),
+      supply,
       change7d: changePercent(weekAgo, history.at(-1)?.index ?? index),
       ceiling: await this.settings.getFloat("economy.inflation.ceiling", CANON_INFLATION_FACTOR),
       history,

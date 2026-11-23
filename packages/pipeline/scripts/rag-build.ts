@@ -20,7 +20,7 @@
  */
 import { Database } from "bun:sqlite";
 import * as sqliteVec from "sqlite-vec";
-import postgres from "postgres";
+import { createSql } from "@aphrody/shenron-db/sql";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { ShenronEmbeddingsClient } from "@aphrody/shenron-pipeline/shenron";
@@ -99,7 +99,12 @@ const add = (
 };
 
 // ── PostgreSQL ──────────────────────────────────────────────────────────────
-const sql = postgres(await urlPostgres(), { max: 2, prepare: false });
+const sql = createSql({
+  url: await urlPostgres(),
+  applicationName: "shenron-rag-build",
+  max: 2,
+  prepare: false,
+});
 try {
   for (const [sourceId, rendu] of Object.entries(PG_SOURCES)) {
     let chunks;
@@ -117,7 +122,7 @@ try {
     console.log(`✓ ${sourceId} : ${chunks.length} chunks`);
   }
 } finally {
-  await sql.end();
+  await sql.close();
 }
 
 // ── Corpus scrapé (Kanzenshuu…), Xenoverse 2 et corpus d'auteur ────────────

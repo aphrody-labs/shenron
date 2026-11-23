@@ -1,6 +1,6 @@
 import "./setup";
 import { describe, expect, it } from "bun:test";
-import { CronRegistry } from "../src/api/cron-registry";
+import { CronRegistry } from "../src/lib/cron-registry";
 
 describe("S3 — Job Classification, Idempotence & Metrics", () => {
   it("classifies periodic jobs with owner, category, idempotence, and duplicate behavior", () => {

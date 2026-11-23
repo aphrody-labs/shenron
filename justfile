@@ -78,17 +78,17 @@ test-live:
 # bun fmt --check on apps, packages and scripts
 [group('bun')]
 bun-format-check:
-    bun fmt --check --ignore-pattern "**/examples/**" --ignore-pattern "**/*.min.js" --ignore-pattern "**/packages/koharu/src/wasm/**" --ignore-pattern "**/packages/engine/src/wasm/**" --ignore-pattern "**/packages/pipeline/src/wasm/**" --ignore-pattern "**/packages/koharu/src/protocol.ts" --ignore-pattern "**/packages/native/src/generated/**" --ignore-pattern "**/plugin/references/**" --ignore-pattern "**/packages/ui/src/tokens.ts" --ignore-pattern "**/packages/lexicon/src/terms.generated.ts" --ignore-pattern "**/packages/ui/src/m3/tokens/compose-m3.generated.ts" --ignore-pattern "**/apps/site/public/wasm/**" --ignore-pattern "**/packages/api/openapi/public.json" --ignore-pattern "**/apps/site/src/app/fonts.css" --ignore-pattern "**/apps/site/scripts/fonts.lock.json" apps packages scripts
+    bun fmt --check --ignore-pattern "**/examples/**" --ignore-pattern "**/*.min.js" --ignore-pattern "**/packages/koharu/src/wasm/**" --ignore-pattern "**/packages/engine/src/wasm/**" --ignore-pattern "**/packages/pipeline/src/wasm/**" --ignore-pattern "**/packages/koharu/src/protocol.ts" --ignore-pattern "**/packages/native/src/generated/**" --ignore-pattern "**/plugin/references/**" --ignore-pattern "**/packages/ui/src/tokens.ts" --ignore-pattern "**/packages/lexicon/src/terms.generated.ts" --ignore-pattern "**/packages/ui/src/m3/tokens/compose-m3.generated.ts" --ignore-pattern "**/apps/site/public/wasm/**" --ignore-pattern "**/packages/api/openapi/public.json" --ignore-pattern "**/apps/site/public/fonts/fonts.css" --ignore-pattern "**/apps/site/scripts/fonts.lock.json" apps packages scripts
 
 # Dragon Ball Ultimate Games Package Manager (SteamDB, Libretro, R2, SteamCMD)
 [group('games')]
 db-games *args="help":
     bun scripts/ops/dragon-ball-games-manager.ts {{args}}
 
-# Next dev server of the site
+# Local Bun 1.4.5 Backend API + SSR server of the site
 [group('bun')]
 dev-site:
-    bun --filter @aphrody/shenron-site dev
+    bun --filter @aphrody/shenron-server dev
 
 # Remote dev on the build VPS: up | gates | dev | stop | sync | doctor | clean-wsl | backup
 [group('bun')]
@@ -119,50 +119,31 @@ build-bot *args:
 entries:
     bun --filter @aphrody/shenron-bot gen:entries
 
-# Gate: the site loader references only wasm files and exports that the build produces
+# Gate: staged Dragon Pixel wasm binary and JS glue under apps/site/public/wasm/
 [group('wiki-artifacts')]
 dragon-pixel-wasm-check:
     DRAGON_PIXEL_WASM_STRICT=1 bun test apps/site/tests/dragon-pixel-wasm.test.ts
 
-# Container stack: prepare secrets and environment files (--prod|--dev)
-[group('container')]
-container-env *args="":
-    bun scripts/ops/container.ts env {{args}}
+# Systemd native release: compile Linux x64 server and bot binaries (no Docker)
+[group('systemd')]
+systemd-build *args="":
+    bun scripts/build/server.ts --target linux-x64 --flavor production {{args}}
+    bun scripts/build/bot.ts --target linux-x64 {{args}}
 
-# Container stack: build Docker image (--all-in-one)
-[group('container')]
-container-build *args="":
-    bun scripts/ops/container.ts build {{args}}
+# Systemd native cutover on prd (--dry-run by default; pass --apply to execute)
+[group('systemd')]
+systemd-cutover *args="--dry-run":
+    bun scripts/ops/cutover-systemd-prd.ts {{args}}
 
-# Container stack: start containers (--all-in-one)
-[group('container')]
-container-up *args="":
-    bun scripts/ops/container.ts up {{args}}
+# Systemd service status on prd (read-only)
+[group('systemd')]
+systemd-status host="prd":
+    timeout 20 ssh {{host}} "systemctl status --no-pager shenron-server.service shenron-bot.service shenron-api.service shenron-postgres-backup.timer"
 
-# Container stack: stop containers
-[group('container')]
-container-down:
-    bun scripts/ops/container.ts down
-
-# Container stack: check service health and status
-[group('container')]
-container-status:
-    bun scripts/ops/container.ts status
-
-# Container stack: initialize database and apply migrations
-[group('container')]
-container-db-init *args="":
-    bun scripts/ops/container.ts db-init {{args}}
-
-# Container stack: OVH operations and DNS validation
-[group('container')]
-container-ovh *args="":
-    bun scripts/ops/container.ts ovh {{args}}
-
-# Container stack: backup container databases
-[group('container')]
-container-backup:
-    bun scripts/ops/container.ts backup
+# Systemd rollback on prd under /run/lock/shenron-deploy.lock
+[group('systemd')]
+systemd-rollback *args="":
+    bun scripts/ops/cutover-systemd-prd.ts --rollback {{args}}
 
 # Connectors: generate ready-to-use configs for Codex, AGY and Claude Code
 [group('connectors')]
@@ -294,29 +275,24 @@ re-telemetry-sync:
 typecheck-scripts:
     bun check -p scripts
 
-# Live AI layer suite (Gemini)
-[group('bun')]
-test-live-ai:
-    cd apps/site && SHENRON_LIVE=1 bun test --isolate tests/ai-layer-gemini.live.test.ts
-
 # Cross-package integration suite
 [group('bun')]
 test-integration:
     bun scripts/testing/integration/run.ts
 
-# Production server of the site
+# Production Bun 1.4.5 server of the site
 [group('bun')]
 start-site:
-    bun --filter @aphrody/shenron-site start
+    bun --filter @aphrody/shenron-server start
 
 # Build the server and the bot binaries
 [group('bun')]
 build: build-server build-bot
 
-# Next build of the site
+# Sync static public assets for the site (zero Next.js build)
 [group('bun')]
 build-site:
-    bun --filter @aphrody/shenron-site build
+    bun scripts/build/server.ts --site-only
 
 # Release: build, publish and deploy through scripts/deploy/release.sh
 [group('deploy')]

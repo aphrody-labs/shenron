@@ -2,9 +2,8 @@
 /**
  * Shared shapes of the SQLite -> PostgreSQL replica engine.
  *
- * The engine talks to PostgreSQL through two methods only (`unsafe` and `begin`), which both
- * postgres-js and Bun.SQL provide, so the same code serves the manual scripts (postgres-js) and the
- * bot (the Bun.SQL pool of `PgService`).
+ * The engine talks to PostgreSQL through two methods only (`unsafe` and `begin`), provided by
+ * native `Bun.SQL`, so the same code serves the manual scripts and the bot (`PgService`).
  */
 
 /** A row as a SQL client or `bun:sqlite` returns it. */

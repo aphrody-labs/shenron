@@ -8,6 +8,45 @@ import "./setup"; // doit être en premier
 import { describe, expect, test } from "bun:test";
 import { container } from "tsyringe";
 import { makeInteraction, makeUser, assertResponded, type MockInteraction } from "./_mock";
+import { BackendClient } from "~/lib/backend-client";
+
+// Register an in-memory HTTP stub for BackendClient so smoke tests exercise the full
+// command -> service -> BackendClient pipeline without requiring a live server process.
+const stubBackend = BackendClient.withOptions({
+  baseUrl: "http://127.0.0.1:3000",
+  token: "test-token",
+  fetchImpl: (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    if (url.includes("/api/internal/bot/settings/")) {
+      return Response.json({ settings: {} });
+    }
+    if (url.endsWith("/api/internal/bot/health")) {
+      return Response.json({ ok: true });
+    }
+    if (url.endsWith("/api/internal/bot/stats")) {
+      return Response.json({ users: 0, episodes: 0 });
+    }
+    if (url.endsWith("/api/internal/bot/rpc")) {
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : {};
+      const method = String(body.method ?? "");
+      if (method === "economy.ensureUser") {
+        return Response.json({ ok: true, result: { id: body.params?.userId ?? "u", xp: 0, level: 0, zeni: 0 } });
+      }
+      if (method === "xp.findUser" || method === "economy.getUser") {
+        return Response.json({ ok: true, result: { id: body.params?.userId ?? "u", xp: 0, zeni: 0, messageCount: 0 } });
+      }
+      if (method === "economy.getBalance" || method === "moderation.countWarns" || method === "xp.totalUsers") {
+        return Response.json({ ok: true, result: 0 });
+      }
+      if (method === "xp.top" || method === "economy.topRich" || method === "economy.listShop" || method === "economy.listInventory" || method === "xp.getLevelRewards" || method === "achievements.list" || method === "achievements.listEnabled" || method === "wiki.listCharacters" || method === "wiki.searchCharacters") {
+        return Response.json({ ok: true, result: [] });
+      }
+      return Response.json({ ok: true, result: null });
+    }
+    return Response.json({ ok: true });
+  }) as typeof fetch,
+});
+container.registerInstance(BackendClient, stubBackend);
 
 // Imports lazy pour laisser setup.ts configurer env avant DI
 const { EconomyCommands } = await import("~/commands/economy/Economy");

@@ -1,16 +1,73 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
+import { FFIType } from "bun:ffi";
 import { SHENRON_FFI_VERSION } from "../src/generated/symbols";
 import {
+  SHENRON_RE_ABI_VERSION,
+  SHENRON_RE_SYMBOLS,
   reAbiVersion,
   reVersion,
   reTriage,
+  reExtractCpkFile,
   reParseSave,
   reCatalog,
   reLiveProcessFind,
+  reLiveBattleRead,
   reUnifiedState,
   resolveShenronReLibraryPath,
 } from "../src/re";
+
+describe("shenron-re FFI contract (no library required)", () => {
+  it("uses FFIType.u64 for every Rust usize parameter in SHENRON_RE_SYMBOLS", () => {
+    expect(SHENRON_RE_ABI_VERSION).toBe(1);
+    const usizeSymbols = [
+      "shenron_re_free_bytes",
+      "shenron_re_triage_json",
+      "shenron_re_cpk_list_json",
+      "shenron_re_cpk_extract",
+      "shenron_re_bac_parse_json",
+      "shenron_re_bdm_parse_json",
+      "shenron_re_cus_parse_json",
+      "shenron_re_pup_parse_json",
+      "shenron_re_msg_parse_json",
+      "shenron_re_sav_parse_json",
+      "shenron_re_unified_state_json",
+    ] as const;
+
+    for (const [name, def] of Object.entries(SHENRON_RE_SYMBOLS)) {
+      for (const arg of def.args) {
+        expect(arg).not.toBe("usize");
+        expect(typeof arg).toBe("number");
+      }
+      expect(typeof def.returns).toBe("number");
+      if ((usizeSymbols as readonly string[]).includes(name)) {
+        expect(def.args).toContain(FFIType.u64);
+      }
+    }
+    expect(SHENRON_RE_SYMBOLS.shenron_re_unified_state_json.args).toEqual([
+      FFIType.ptr,
+      FFIType.u64,
+      FFIType.ptr,
+      FFIType.u64,
+      FFIType.ptr,
+      FFIType.u64,
+      FFIType.ptr,
+      FFIType.u64,
+      FFIType.u32,
+    ]);
+  });
+
+  it("validates NUL strings, pid, and address before opening the native library", () => {
+    expect(() => reExtractCpkFile(new Uint8Array(0), "bad\0name")).toThrow(TypeError);
+    expect(() => reLiveProcessFind("DBXV2\0.exe")).toThrow(TypeError);
+    expect(() => reLiveBattleRead(-1, 0x1000)).toThrow(RangeError);
+    expect(() => reLiveBattleRead(1.5, 0x1000)).toThrow(RangeError);
+    expect(() => reLiveBattleRead(1234, -1n)).toThrow(RangeError);
+    expect(() => reLiveBattleRead(1234, -5)).toThrow(RangeError);
+    expect(() => reLiveBattleRead(1234, 1.5)).toThrow(RangeError);
+    expect(() => reUnifiedState({ pid: -1 })).toThrow(RangeError);
+  });
+});
 
 describe.if(resolveShenronReLibraryPath() !== undefined)("shenron-re Bun FFI", () => {
   it("resolves the native library path", () => {
