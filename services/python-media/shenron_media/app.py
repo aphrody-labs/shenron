@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import sys
+import uuid
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -25,6 +26,7 @@ from .crawlers import (
     notify_content_updated,
 )
 from .ytdlp_backend import extract_playable_stream, search_ytdlp
+from .voiranime_sync import rollback_run, sync_voiranime
 
 
 class ResolveRequest(BaseModel):
@@ -214,6 +216,17 @@ def cli(argv: list[str] | None = None) -> int:
     p_all.add_argument("--limit", type=int, default=120)
     p_all.add_argument("--apply", action="store_true")
 
+    p_vo = sub.add_parser("sync-voiranime", help="Add VoirAnime embeds to every episode and film (snapshots for rollback)")
+    p_vo.add_argument("--run-id", default=None)
+    p_vo.add_argument("--series")
+    p_vo.add_argument("--pace", type=float, default=0.6)
+    p_vo.add_argument("--max-pages", type=int)
+    p_vo.add_argument("--apply", action="store_true")
+
+    p_rb = sub.add_parser("rollback", help="Restore players changed by a sync run (all, or one series / FILMS)")
+    p_rb.add_argument("--run-id", required=True)
+    p_rb.add_argument("--series")
+
     ns = parser.parse_args(argv)
     if ns.cmd == "serve":
         uvicorn.run(app, host=ns.host, port=ns.port, log_level="info")
@@ -227,6 +240,13 @@ def cli(argv: list[str] | None = None) -> int:
     if not db_url:
         print(json.dumps({"ok": False, "error": "DATABASE_URL is required"}), file=sys.stderr)
         return 1
+    if ns.cmd == "sync-voiranime":
+        report = sync_voiranime(db_url, run_id=ns.run_id or str(uuid.uuid4()), apply=ns.apply, only_series=ns.series, pace=ns.pace, max_pages=ns.max_pages, redis_url=redis_url)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+    if ns.cmd == "rollback":
+        print(json.dumps(rollback_run(db_url, ns.run_id, series=ns.series, redis_url=redis_url), ensure_ascii=False, indent=2))
+        return 0
     if ns.cmd == "fix-episodes":
         print(json.dumps(fix_broken_episodes(db_url, series=ns.series, limit=ns.limit, apply=ns.apply, redis_url=redis_url, extract_frames=not ns.no_frames), ensure_ascii=False, indent=2))
         return 0

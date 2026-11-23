@@ -400,6 +400,27 @@ async function main() {
           2,
         ),
       );
+    } else if (args[0] === "nightly-sync") {
+      const { values } = parseArgs({
+        args: args.slice(1),
+        strict: true,
+        options: {
+          series: { type: "string" },
+          tolerance: { type: "string", default: "0" },
+          apply: { type: "boolean", default: false },
+          "dry-run": { type: "boolean", default: false },
+        },
+      });
+      const { runNightlySync } = await import("./dragon-ball/nightly-sync");
+      const report = await runNightlySync({
+        series: values.series,
+        tolerance: Number(values.tolerance),
+        apply: values.apply,
+        dryRun: values["dry-run"],
+        log: (line) => console.error(line),
+      });
+      console.log(JSON.stringify(report, null, 2));
+      if (report.status === "failed") process.exitCode = 1;
     } else if (args[0] === "auto-index") {
       const { values } = parseArgs({
         args: args.slice(1),
