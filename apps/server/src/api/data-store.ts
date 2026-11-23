@@ -169,6 +169,63 @@ export interface MangaVolumeItem {
   isbn: string | null;
 }
 
+export interface MangaChapterItem {
+  id: number;
+  series: string;
+  chapterNumber: number | null;
+  title: string | null;
+  titleJa: string | null;
+  volumeId: number | null;
+  publishedAt: number | null;
+  cover: string | null;
+  pageCount: number;
+  readerExtent: Record<string, unknown> | null;
+}
+
+export interface MangaPageItem {
+  pageNumber: number;
+  url: string;
+  chapterId: number;
+  chapterNumber: number | null;
+  chapterTitle: string | null;
+  volumeId: number | null;
+  series: string;
+  ocrText?: string | null;
+}
+
+export interface MangaPagesResponse {
+  series: string | null;
+  volumeId: number | null;
+  chapterId: number | null;
+  totalPages: number;
+  chapters: MangaChapterItem[];
+  pages: MangaPageItem[];
+  limit: number;
+  offset: number;
+}
+
+export interface DatabookPageItem {
+  number: number;
+  image: string | null;
+  text: string | null;
+}
+
+export interface DatabookItem {
+  id: number;
+  kind: string;
+  category: string | null;
+  title: string;
+  titleJa: string | null;
+  author: string | null;
+  publishedAt: number | null;
+  cover: string | null;
+  description: string | null;
+  isbn: string | null;
+  sourceUrl: string | null;
+  pageCount: number;
+  pages?: DatabookPageItem[];
+}
+
 export interface DbHealthStatus {
   configured: boolean;
   connected: boolean;
@@ -306,6 +363,29 @@ export interface BackendDataStore {
     limit?: number;
     offset?: number;
   }): Promise<{ items: MangaVolumeItem[]; total: number; limit: number; offset: number }>;
+  listMangaChapters(opts?: {
+    series?: string;
+    volumeId?: number;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: MangaChapterItem[]; total: number; limit: number; offset: number }>;
+  listMangaPages(opts?: {
+    series?: string;
+    volumeId?: number;
+    chapterId?: number;
+    includeOcr?: boolean;
+    limit?: number;
+    offset?: number;
+  }): Promise<MangaPagesResponse>;
+  listDatabooks(opts?: {
+    kind?: string;
+    category?: string;
+    q?: string;
+    id?: number;
+    includePages?: boolean;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: DatabookItem[]; total: number; limit: number; offset: number }>;
   listSources(): Promise<SourcesOverview>;
   corpusSearch(opts: { q: string; limit?: number; kind?: string }): Promise<CorpusSearchResponse>;
   getRatings(
@@ -446,6 +526,8 @@ interface FallbackDataset {
   characters: CharacterItem[];
   timeline: TimelineItem[];
   mangaVolumes: MangaVolumeItem[];
+  mangaChapters: (MangaChapterItem & { pageUrls: string[] })[];
+  databooks: DatabookItem[];
 }
 
 /**
@@ -951,7 +1033,47 @@ function buildFallbackDataset(cdnBase: string = CDN_BASE): FallbackDataset {
     },
   ];
 
-  return { episodes, movies, sagas, games, characters, timeline, mangaVolumes };
+  const mangaChapters: (MangaChapterItem & { pageUrls: string[] })[] = [
+    {
+      id: 1420,
+      series: "DB",
+      chapterNumber: 1,
+      title: "Tome 1 — Son Goku et ses amis",
+      titleJa: "孫悟空と仲間たち",
+      volumeId: 82,
+      publishedAt: 495158400,
+      cover: cdn("assets/manga/DB/regular/vol1/001.webp"),
+      pageCount: 2,
+      readerExtent: { kind: "full" },
+      pageUrls: [
+        cdn("assets/manga/DB/regular/vol1/001.webp"),
+        cdn("assets/manga/DB/regular/vol1/002.webp"),
+      ],
+    },
+  ];
+
+  const databooks: DatabookItem[] = [
+    {
+      id: 458,
+      kind: "artbook",
+      category: "Art Book",
+      title: "Dragon Ball Super Gallery — Hommage 40e Anniversaire",
+      titleJa: "ドラゴンボール スーパーギャラリー",
+      author: "Akira Toriyama",
+      publishedAt: 1730419200,
+      cover: cdn("assets/wiki/databooks/01.jpg"),
+      description: "Galerie hommage des 42 couvertures Dragon Ball pour le 40e anniversaire.",
+      isbn: null,
+      sourceUrl: null,
+      pageCount: 2,
+      pages: [
+        { number: 1, image: cdn("assets/wiki/databooks/01.jpg"), text: null },
+        { number: 2, image: cdn("assets/wiki/databooks/02.jpg"), text: null },
+      ],
+    },
+  ];
+
+  return { episodes, movies, sagas, games, characters, timeline, mangaVolumes, mangaChapters, databooks };
 }
 
 interface StreamEntry {
@@ -3219,7 +3341,21 @@ export function createBackendDataStore(
       const series = opts.series?.trim() || null;
       const limit = clamp(opts.limit, 50, 1, 500);
       const offset = clamp(opts.offset, 0, 0, 10_000);
-      return tryQuery(
+      const cacheKey = `shenron:manga:volumes:${series?.toLowerCase() ?? "*"}:${limit}:${offset}`;
+      try {
+        const hit = await cache.get(cacheKey);
+        if (hit) {
+          return JSON.parse(hit) as {
+            items: MangaVolumeItem[];
+            total: number;
+            limit: number;
+            offset: number;
+          };
+        }
+      } catch {
+        // Proceed to DB query on cache miss/error.
+      }
+      const result = await tryQuery(
         async (sql) => {
           const rows = series
             ? await sql`
@@ -3236,7 +3372,9 @@ export function createBackendDataStore(
                 ORDER BY id ASC
                 LIMIT ${limit} OFFSET ${offset}
               `;
-          const totalRows = await sql`SELECT count(*)::int AS total FROM bot.db_manga_volumes WHERE visible = true`;
+          const totalRows = series
+            ? await sql`SELECT count(*)::int AS total FROM bot.db_manga_volumes WHERE visible = true AND lower(series) = ${series.toLowerCase()}`
+            : await sql`SELECT count(*)::int AS total FROM bot.db_manga_volumes WHERE visible = true`;
           const items: MangaVolumeItem[] = (rows as Record<string, unknown>[]).map((r) => ({
             id: Number(r.id),
             series: String(r.series),
@@ -3260,6 +3398,414 @@ export function createBackendDataStore(
           return { items: list.slice(offset, offset + limit), total: list.length, limit, offset };
         },
       );
+      void cache.set(cacheKey, JSON.stringify(result), 120).catch(() => {});
+      return result;
+    },
+
+    async listMangaChapters(opts = {}) {
+      const series = opts.series?.trim() || null;
+      const volumeId = opts.volumeId != null && Number.isFinite(opts.volumeId) ? Math.trunc(opts.volumeId) : null;
+      const limit = clamp(opts.limit, 100, 1, 500);
+      const offset = clamp(opts.offset, 0, 0, 10_000);
+      const cacheKey = `shenron:manga:chapters:${series?.toLowerCase() ?? "*"}:${volumeId ?? "*"}:${limit}:${offset}`;
+      try {
+        const hit = await cache.get(cacheKey);
+        if (hit) {
+          return JSON.parse(hit) as {
+            items: MangaChapterItem[];
+            total: number;
+            limit: number;
+            offset: number;
+          };
+        }
+      } catch {
+        // Proceed to DB query.
+      }
+      const result = await tryQuery(
+        async (sql) => {
+          const rows = volumeId !== null
+            ? await sql`
+                SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, reader_extent,
+                       CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
+                FROM bot.db_manga_chapters
+                WHERE visible = true AND volume_id = ${volumeId}
+                ORDER BY chapter_number ASC NULLS LAST, id ASC
+                LIMIT ${limit} OFFSET ${offset}
+              `
+            : series
+              ? await sql`
+                  SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, reader_extent,
+                         CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
+                  FROM bot.db_manga_chapters
+                  WHERE visible = true AND lower(series) = ${series.toLowerCase()}
+                  ORDER BY chapter_number ASC NULLS LAST, id ASC
+                  LIMIT ${limit} OFFSET ${offset}
+                `
+              : await sql`
+                  SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, reader_extent,
+                         CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
+                  FROM bot.db_manga_chapters
+                  WHERE visible = true
+                  ORDER BY series ASC, chapter_number ASC NULLS LAST, id ASC
+                  LIMIT ${limit} OFFSET ${offset}
+                `;
+          const totalRows = volumeId !== null
+            ? await sql`SELECT count(*)::int AS total FROM bot.db_manga_chapters WHERE visible = true AND volume_id = ${volumeId}`
+            : series
+              ? await sql`SELECT count(*)::int AS total FROM bot.db_manga_chapters WHERE visible = true AND lower(series) = ${series.toLowerCase()}`
+              : await sql`SELECT count(*)::int AS total FROM bot.db_manga_chapters WHERE visible = true`;
+          const items: MangaChapterItem[] = (rows as Record<string, unknown>[]).map((r) => ({
+            id: Number(r.id),
+            series: String(r.series),
+            chapterNumber: r.chapter_number != null ? Number(r.chapter_number) : null,
+            title: (r.title as string | null) ?? null,
+            titleJa: (r.title_ja as string | null) ?? null,
+            volumeId: r.volume_id != null ? Number(r.volume_id) : null,
+            publishedAt: r.published_at != null ? Number(r.published_at) : null,
+            cover: resolveCdnUrl(r.cover as string | null, cdnBase),
+            pageCount: Number(r.page_count ?? 0),
+            readerExtent:
+              r.reader_extent && typeof r.reader_extent === "object"
+                ? (r.reader_extent as Record<string, unknown>)
+                : null,
+          }));
+          return {
+            items,
+            total: Number((totalRows as { total?: number }[])[0]?.total ?? items.length),
+            limit,
+            offset,
+          };
+        },
+        () => {
+          let list = fallback.mangaChapters.map(({ pageUrls: _urls, ...rest }) => rest);
+          if (volumeId !== null) list = list.filter((c) => c.volumeId === volumeId);
+          if (series) list = list.filter((c) => c.series.toLowerCase() === series.toLowerCase());
+          return { items: list.slice(offset, offset + limit), total: list.length, limit, offset };
+        },
+      );
+      void cache.set(cacheKey, JSON.stringify(result), 120).catch(() => {});
+      return result;
+    },
+
+    async listMangaPages(opts = {}) {
+      const series = opts.series?.trim() || null;
+      const volumeId = opts.volumeId != null && Number.isFinite(opts.volumeId) ? Math.trunc(opts.volumeId) : null;
+      const chapterId = opts.chapterId != null && Number.isFinite(opts.chapterId) ? Math.trunc(opts.chapterId) : null;
+      const includeOcr = Boolean(opts.includeOcr);
+      const limit = clamp(opts.limit, 250, 1, 1000);
+      const offset = clamp(opts.offset, 0, 0, 50_000);
+      const cacheKey = `shenron:manga:pages:${series?.toLowerCase() ?? "*"}:${volumeId ?? "*"}:${chapterId ?? "*"}:${includeOcr ? 1 : 0}:${limit}:${offset}`;
+      try {
+        const hit = await cache.get(cacheKey);
+        if (hit) {
+          return JSON.parse(hit) as MangaPagesResponse;
+        }
+      } catch {
+        // Proceed to DB query.
+      }
+      const result = await tryQuery<MangaPagesResponse>(
+        async (sql) => {
+          const rows = chapterId !== null
+            ? await sql`
+                SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, pages, reader_extent
+                FROM bot.db_manga_chapters
+                WHERE visible = true AND id = ${chapterId}
+                ORDER BY id ASC
+              `
+            : volumeId !== null
+              ? await sql`
+                  SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, pages, reader_extent
+                  FROM bot.db_manga_chapters
+                  WHERE visible = true AND volume_id = ${volumeId}
+                  ORDER BY chapter_number ASC NULLS LAST, id ASC
+                `
+              : series
+                ? await sql`
+                    SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, pages, reader_extent
+                    FROM bot.db_manga_chapters
+                    WHERE visible = true AND lower(series) = ${series.toLowerCase()}
+                    ORDER BY chapter_number ASC NULLS LAST, id ASC
+                    LIMIT 25
+                  `
+                : await sql`
+                    SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, pages, reader_extent
+                    FROM bot.db_manga_chapters
+                    WHERE visible = true AND pages IS NOT NULL AND jsonb_typeof(pages) = 'array' AND jsonb_array_length(pages) > 0
+                    ORDER BY id ASC
+                    LIMIT 5
+                  `;
+
+          const chapters: MangaChapterItem[] = [];
+          const allPages: MangaPageItem[] = [];
+          let globalPageNum = 0;
+
+          for (const r of rows as Record<string, unknown>[]) {
+            const rawPages = parseJsonArray<string | { url?: string; image?: string }>(r.pages);
+            const cid = Number(r.id);
+            const cSeries = String(r.series);
+            const cNum = r.chapter_number != null ? Number(r.chapter_number) : null;
+            const cTitle = (r.title as string | null) ?? null;
+            const cVolId = r.volume_id != null ? Number(r.volume_id) : null;
+
+            const resolvedUrls: string[] = [];
+            for (const entry of rawPages) {
+              const rawUrl = typeof entry === "string" ? entry : (entry?.url ?? entry?.image ?? null);
+              const url = resolveCdnUrl(rawUrl, cdnBase);
+              if (url) resolvedUrls.push(url);
+            }
+
+            chapters.push({
+              id: cid,
+              series: cSeries,
+              chapterNumber: cNum,
+              title: cTitle,
+              titleJa: (r.title_ja as string | null) ?? null,
+              volumeId: cVolId,
+              publishedAt: r.published_at != null ? Number(r.published_at) : null,
+              cover: resolveCdnUrl(r.cover as string | null, cdnBase) ?? resolvedUrls[0] ?? null,
+              pageCount: resolvedUrls.length,
+              readerExtent:
+                r.reader_extent && typeof r.reader_extent === "object"
+                  ? (r.reader_extent as Record<string, unknown>)
+                  : null,
+            });
+
+            for (const url of resolvedUrls) {
+              globalPageNum += 1;
+              allPages.push({
+                pageNumber: globalPageNum,
+                url,
+                chapterId: cid,
+                chapterNumber: cNum,
+                chapterTitle: cTitle,
+                volumeId: cVolId,
+                series: cSeries,
+              });
+            }
+          }
+
+          const sliced = allPages.slice(offset, offset + limit);
+
+          if (includeOcr && sliced.length > 0) {
+            const firstChapter = chapters[0];
+            if (firstChapter) {
+              const ocrTomeKey =
+                firstChapter.series === "DBS"
+                  ? `ch${firstChapter.id}`
+                  : firstChapter.chapterNumber != null
+                    ? `vol${firstChapter.chapterNumber}`
+                    : null;
+              if (ocrTomeKey) {
+                const ocrRows = await sql`
+                  SELECT planche, text
+                  FROM bot.db_manga_pages
+                  WHERE lower(series) = ${firstChapter.series.toLowerCase()} AND tome = ${ocrTomeKey}
+                  ORDER BY planche ASC
+                `.catch(() => []);
+                const ocrMap = new Map<number, string>();
+                for (const o of ocrRows as Record<string, unknown>[]) {
+                  if (o.planche != null && typeof o.text === "string") {
+                    ocrMap.set(Number(o.planche), o.text);
+                  }
+                }
+                for (const p of sliced) {
+                  const txt = ocrMap.get(p.pageNumber);
+                  if (txt) p.ocrText = txt;
+                }
+              }
+            }
+          }
+
+          return {
+            series: series ?? chapters[0]?.series ?? null,
+            volumeId,
+            chapterId,
+            totalPages: allPages.length,
+            chapters,
+            pages: sliced,
+            limit,
+            offset,
+          };
+        },
+        () => {
+          let list = fallback.mangaChapters;
+          if (chapterId !== null) list = list.filter((c) => c.id === chapterId);
+          else if (volumeId !== null) list = list.filter((c) => c.volumeId === volumeId);
+          else if (series) list = list.filter((c) => c.series.toLowerCase() === series.toLowerCase());
+          const chapters: MangaChapterItem[] = list.map(({ pageUrls: _u, ...rest }) => rest);
+          const allPages: MangaPageItem[] = [];
+          let n = 0;
+          for (const ch of list) {
+            for (const url of ch.pageUrls) {
+              n += 1;
+              allPages.push({
+                pageNumber: n,
+                url,
+                chapterId: ch.id,
+                chapterNumber: ch.chapterNumber,
+                chapterTitle: ch.title,
+                volumeId: ch.volumeId,
+                series: ch.series,
+              });
+            }
+          }
+          return {
+            series: series ?? chapters[0]?.series ?? null,
+            volumeId,
+            chapterId,
+            totalPages: allPages.length,
+            chapters,
+            pages: allPages.slice(offset, offset + limit),
+            limit,
+            offset,
+          };
+        },
+      );
+      void cache.set(cacheKey, JSON.stringify(result), 120).catch(() => {});
+      return result;
+    },
+
+    async listDatabooks(opts = {}) {
+      const kind = opts.kind?.trim() || null;
+      const category = opts.category?.trim() || null;
+      const q = opts.q?.trim() || null;
+      const id = opts.id != null && Number.isFinite(opts.id) ? Math.trunc(opts.id) : null;
+      const includePages = Boolean(opts.includePages || id !== null);
+      const limit = clamp(opts.limit, 50, 1, 500);
+      const offset = clamp(opts.offset, 0, 0, 10_000);
+      const cacheKey = `shenron:databooks:${id ?? "*"}:${kind?.toLowerCase() ?? "*"}:${category?.toLowerCase() ?? "*"}:${q?.toLowerCase() ?? "*"}:${includePages ? 1 : 0}:${limit}:${offset}`;
+      try {
+        const hit = await cache.get(cacheKey);
+        if (hit) {
+          return JSON.parse(hit) as {
+            items: DatabookItem[];
+            total: number;
+            limit: number;
+            offset: number;
+          };
+        }
+      } catch {
+        // Proceed to DB query.
+      }
+      const result = await tryQuery(
+        async (sql) => {
+          const pattern = q ? `%${q}%` : null;
+          const rows = id !== null
+            ? await sql`
+                SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
+                       pages,
+                       CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
+                FROM bot.db_databooks
+                WHERE visible = true AND id = ${id}
+                LIMIT 1
+              `
+            : pattern
+              ? await sql`
+                  SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
+                         ${includePages ? sql`pages` : sql`NULL::jsonb AS pages`},
+                         CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
+                  FROM bot.db_databooks
+                  WHERE visible = true
+                    AND (title ILIKE ${pattern} OR COALESCE(title_ja, '') ILIKE ${pattern} OR COALESCE(description, '') ILIKE ${pattern})
+                  ORDER BY published_at DESC NULLS LAST, id ASC
+                  LIMIT ${limit} OFFSET ${offset}
+                `
+              : category
+                ? await sql`
+                    SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
+                           ${includePages ? sql`pages` : sql`NULL::jsonb AS pages`},
+                           CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
+                    FROM bot.db_databooks
+                    WHERE visible = true AND lower(COALESCE(category, '')) = ${category.toLowerCase()}
+                    ORDER BY published_at DESC NULLS LAST, id ASC
+                    LIMIT ${limit} OFFSET ${offset}
+                  `
+                : kind
+                  ? await sql`
+                      SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
+                             ${includePages ? sql`pages` : sql`NULL::jsonb AS pages`},
+                             CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
+                      FROM bot.db_databooks
+                      WHERE visible = true AND lower(kind) = ${kind.toLowerCase()}
+                      ORDER BY published_at DESC NULLS LAST, id ASC
+                      LIMIT ${limit} OFFSET ${offset}
+                    `
+                  : await sql`
+                      SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
+                             ${includePages ? sql`pages` : sql`NULL::jsonb AS pages`},
+                             CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
+                      FROM bot.db_databooks
+                      WHERE visible = true
+                      ORDER BY published_at DESC NULLS LAST, id ASC
+                      LIMIT ${limit} OFFSET ${offset}
+                    `;
+
+          const totalRows = id !== null
+            ? [{ total: (rows as unknown[]).length }]
+            : pattern
+              ? await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true AND (title ILIKE ${pattern} OR COALESCE(title_ja, '') ILIKE ${pattern} OR COALESCE(description, '') ILIKE ${pattern})`
+              : category
+                ? await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true AND lower(COALESCE(category, '')) = ${category.toLowerCase()}`
+                : kind
+                  ? await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true AND lower(kind) = ${kind.toLowerCase()}`
+                  : await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true`;
+
+          const items: DatabookItem[] = (rows as Record<string, unknown>[]).map((r) => {
+            const base: DatabookItem = {
+              id: Number(r.id),
+              kind: String(r.kind ?? "databook"),
+              category: (r.category as string | null) ?? null,
+              title: String(r.title ?? ""),
+              titleJa: (r.title_ja as string | null) ?? null,
+              author: (r.author as string | null) ?? null,
+              publishedAt: r.published_at != null ? Number(r.published_at) : null,
+              cover: resolveCdnUrl(r.cover as string | null, cdnBase),
+              description: (r.description as string | null) ?? null,
+              isbn: (r.isbn as string | null) ?? null,
+              sourceUrl: (r.source_url as string | null) ?? null,
+              pageCount: Number(r.page_count ?? 0),
+            };
+            if (includePages && r.pages) {
+              const rawPages = parseJsonArray<{ number?: number; image?: string; url?: string; text?: string }>(r.pages);
+              base.pages = rawPages.map((p, idx) => ({
+                number: p.number != null ? Number(p.number) : idx + 1,
+                image: resolveCdnUrl(p.image ?? p.url ?? null, cdnBase),
+                text: typeof p.text === "string" && p.text.length > 0 ? p.text : null,
+              }));
+            }
+            return base;
+          });
+
+          return {
+            items,
+            total: Number((totalRows as { total?: number }[])[0]?.total ?? items.length),
+            limit,
+            offset,
+          };
+        },
+        () => {
+          let list = fallback.databooks;
+          if (id !== null) list = list.filter((d) => d.id === id);
+          if (kind) list = list.filter((d) => d.kind.toLowerCase() === kind.toLowerCase());
+          if (category) list = list.filter((d) => (d.category ?? "").toLowerCase() === category.toLowerCase());
+          if (q) {
+            const lq = q.toLowerCase();
+            list = list.filter(
+              (d) =>
+                d.title.toLowerCase().includes(lq) ||
+                (d.description ?? "").toLowerCase().includes(lq),
+            );
+          }
+          const items = list.slice(offset, offset + limit).map((d) => {
+            if (includePages) return d;
+            const { pages: _p, ...rest } = d;
+            return rest;
+          });
+          return { items, total: list.length, limit, offset };
+        },
+      );
+      void cache.set(cacheKey, JSON.stringify(result), 120).catch(() => {});
+      return result;
     },
 
     async search(opts): Promise<BotSearchResponse> {

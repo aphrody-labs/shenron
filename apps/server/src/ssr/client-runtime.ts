@@ -984,6 +984,8 @@ export const CLIENT_RUNTIME_JS = `(() => {
     try { pages = JSON.parse(spread.dataset.pages || "[]"); } catch {}
     let idx = 0;
     let mode = "spread";
+    let activeTitle = "";
+    const statusEl = document.getElementById("sr-manga-status");
     const renderSpread = () => {
       spread.dataset.mode = mode;
       const step = mode === "spread" ? 2 : 1;
@@ -995,10 +997,16 @@ export const CLIENT_RUNTIME_JS = `(() => {
         const img = document.createElement("img");
         img.src = p.url;
         img.alt = p.label || "";
-        img.crossOrigin = "anonymous";
+        img.referrerPolicy = "no-referrer";
         fig.appendChild(img);
         return fig.outerHTML;
       }).join("");
+      if (statusEl && pages.length > 0) {
+        const start = idx + 1;
+        const end = Math.min(pages.length, idx + step);
+        const range = start === end ? "p. " + start : "p. " + start + "–" + end;
+        statusEl.textContent = (activeTitle ? activeTitle + " · " : "") + range + " / " + pages.length;
+      }
     };
     const stepBy = (delta) => {
       if (!pages.length) return;
@@ -1006,6 +1014,15 @@ export const CLIENT_RUNTIME_JS = `(() => {
       idx = Math.max(0, Math.min(Math.max(0, pages.length - stride), idx + delta * stride));
       renderSpread();
     };
+    spread.addEventListener("sr:manga:load", (e) => {
+      const detail = e && e.detail ? e.detail : {};
+      if (Array.isArray(detail.pages) && detail.pages.length > 0) {
+        pages = detail.pages;
+        activeTitle = detail.title || "";
+        idx = 0;
+        renderSpread();
+      }
+    });
     const prevBtn = document.getElementById("sr-manga-prev");
     const nextBtn = document.getElementById("sr-manga-next");
     const modeBtn = document.getElementById("sr-manga-mode");

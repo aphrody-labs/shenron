@@ -970,10 +970,14 @@ export async function renderWikiMangaPage(
     body: `<h1>${escapeHtml(msg.manga.title)}</h1>
       <p style="margin-top:10px">${escapeHtml(msg.manga.description)}</p>
       <section class="sr-manga-stage" aria-label="${escapeHtml(msg.manga.title)}">
-        <div class="sr-stage-bar" style="margin-top:0;margin-bottom:16px">
+        <div class="sr-stage-bar" style="margin-top:0;margin-bottom:12px;flex-wrap:wrap;gap:8px">
           <div class="sr-source-pills">
             <button type="button" class="sr-chip" id="sr-manga-prev">${escapeHtml(msg.manga.prevSpread)}</button>
             <button type="button" class="sr-chip" id="sr-manga-next">${escapeHtml(msg.manga.nextSpread)}</button>
+          </div>
+          <div class="sr-source-pills" style="align-items:center;gap:8px">
+            <select id="sr-manga-chapter-select" class="sr-chip" hidden aria-label="Choisir un chapitre"></select>
+            <span id="sr-manga-status" class="sr-frame-sub sr-mono" aria-live="polite"></span>
           </div>
           <div class="sr-source-pills">
             <button type="button" class="sr-chip" id="sr-manga-mode" aria-pressed="true">${escapeHtml(msg.manga.spreadMode)}</button>
@@ -997,7 +1001,7 @@ export async function renderWikiMangaPage(
       <div class="sr-poster-grid" id="sr-manga-grid">
         ${res.items
           .map(
-            (vol) => `<article class="sr-poster-card" data-series="${escapeHtml(vol.series)}">
+            (vol) => `<article class="sr-poster-card" role="button" tabindex="0" style="cursor:pointer" data-series="${escapeHtml(vol.series)}" data-volume-id="${vol.id}" data-volume-title="${escapeHtml(vol.title ?? `${msg.manga.volumePrefix} ${vol.volumeNumber ?? vol.id}`)}" data-volume-cover="${escapeHtml(vol.cover ?? "")}">
               <div class="sr-poster-frame">
                 ${vol.cover ? `<img src="${escapeHtml(vol.cover)}" alt="${escapeHtml(vol.title ?? vol.series)}" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="sr-thumb-fallback sr-mono">${escapeHtml(`${vol.series} #${vol.volumeNumber ?? vol.id}`)}</div>`}
               </div>
@@ -1015,6 +1019,9 @@ export async function renderWikiMangaPage(
         (function(){
           const btns = document.querySelectorAll("[data-manga-series]");
           const cards = document.querySelectorAll("#sr-manga-grid [data-series]");
+          const spread = document.getElementById("sr-manga-spread");
+          const statusEl = document.getElementById("sr-manga-status");
+          const chSelect = document.getElementById("sr-manga-chapter-select");
           btns.forEach((btn) => btn.addEventListener("click", () => {
             const target = btn.getAttribute("data-manga-series");
             btns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
@@ -1022,6 +1029,69 @@ export async function renderWikiMangaPage(
               c.hidden = target !== "ALL" && c.getAttribute("data-series") !== target;
             });
           }));
+          const loadPages = async (params, fallbackTitle, fallbackCover) => {
+            if (!spread) return;
+            if (statusEl) statusEl.textContent = "Chargement des planches…";
+            try {
+              const res = await fetch("/api/v1/manga/pages?" + params.toString());
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              const data = await res.json();
+              if (chSelect) {
+                if (Array.isArray(data.chapters) && data.chapters.length > 1) {
+                  chSelect.innerHTML = data.chapters.map((ch) =>
+                    '<option value="' + ch.id + '">' + (ch.title || ('Chapitre ' + (ch.chapterNumber ?? ch.id))) + ' (' + ch.pageCount + ' p.)</option>'
+                  ).join("");
+                  chSelect.hidden = false;
+                } else {
+                  chSelect.hidden = true;
+                }
+              }
+              const list = Array.isArray(data.pages) && data.pages.length > 0
+                ? data.pages.map((p) => ({
+                    url: p.url,
+                    label: (p.chapterTitle || fallbackTitle) + " — Page " + p.pageNumber,
+                  }))
+                : (fallbackCover ? [{ url: fallbackCover, label: fallbackTitle + " (Couverture)" }] : []);
+              if (list.length > 0) {
+                spread.dispatchEvent(new CustomEvent("sr:manga:load", { detail: { pages: list, title: fallbackTitle } }));
+              } else if (statusEl) {
+                statusEl.textContent = fallbackTitle + " — Aucune planche disponible";
+              }
+            } catch {
+              if (fallbackCover) {
+                spread.dispatchEvent(new CustomEvent("sr:manga:load", { detail: { pages: [{ url: fallbackCover, label: fallbackTitle }], title: fallbackTitle } }));
+              } else if (statusEl) {
+                statusEl.textContent = "Impossible de charger les planches.";
+              }
+            }
+          };
+          if (chSelect) {
+            chSelect.addEventListener("change", () => {
+              const cid = chSelect.value;
+              if (!cid) return;
+              const opt = chSelect.options[chSelect.selectedIndex];
+              const q = new URLSearchParams({ chapterId: cid, limit: "500" });
+              void loadPages(q, opt ? opt.textContent : "Chapitre", "");
+            });
+          }
+          cards.forEach((card) => {
+            const openVol = () => {
+              const volId = card.getAttribute("data-volume-id");
+              const title = card.getAttribute("data-volume-title") || "Tome";
+              const cover = card.getAttribute("data-volume-cover") || "";
+              if (!volId) return;
+              const q = new URLSearchParams({ volumeId: volId, limit: "500" });
+              void loadPages(q, title, cover);
+              if (spread) spread.scrollIntoView({ behavior: "smooth", block: "start" });
+            };
+            card.addEventListener("click", openVol);
+            card.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openVol();
+              }
+            });
+          });
         })();
       </script>`,
   };

@@ -325,4 +325,37 @@ describe("consolidated backend API routes (Bun.serve native routes) + BotApiClie
       expect(badRpc.problem?.code).toBe("rpc_failed");
     }
   });
+
+  test("GET /api/v1/manga/volumes, /chapters, /pages and /api/v1/databooks serve page-by-page CDN payloads", async () => {
+    const volsRes = await fetch(`${baseUrl}/api/v1/manga/volumes?limit=10`);
+    expect(volsRes.status).toBe(200);
+    expect(volsRes.headers.get("access-control-allow-origin")).toBe("*");
+    expect(volsRes.headers.get("cache-control")).toContain("stale-while-revalidate");
+    const vols = (await volsRes.json()) as { items: Array<{ id: number }>; total: number };
+    expect(vols.items.length).toBeGreaterThan(0);
+
+    const chRes = await fetch(`${baseUrl}/api/v1/manga/chapters?volumeId=82`);
+    expect(chRes.status).toBe(200);
+    const ch = (await chRes.json()) as { items: Array<{ id: number; pageCount: number }>; total: number };
+    expect(ch.items.length).toBeGreaterThan(0);
+    expect(ch.items[0]?.pageCount).toBeGreaterThan(0);
+
+    const pgRes = await fetch(`${baseUrl}/api/v1/manga/pages?volumeId=82`);
+    expect(pgRes.status).toBe(200);
+    const pg = (await pgRes.json()) as { totalPages: number; pages: Array<{ pageNumber: number; url: string }> };
+    expect(pg.totalPages).toBeGreaterThan(0);
+    expect(pg.pages[0]?.url).toContain("https://cdn.dragonballfr.com/");
+
+    const dbkRes = await fetch(`${baseUrl}/api/v1/databooks?includePages=true`);
+    expect(dbkRes.status).toBe(200);
+    const dbk = (await dbkRes.json()) as { items: Array<{ id: number; pageCount: number; pages?: unknown[] }>; total: number };
+    expect(dbk.items.length).toBeGreaterThan(0);
+    expect(dbk.items[0]?.pages?.length).toBeGreaterThan(0);
+
+    const specRes = await fetch(`${baseUrl}/api/openapi.json`);
+    const spec = (await specRes.json()) as { paths: Record<string, unknown> };
+    expect(spec.paths).toHaveProperty("/api/v1/manga/chapters");
+    expect(spec.paths).toHaveProperty("/api/v1/manga/pages");
+    expect(spec.paths).toHaveProperty("/api/v1/databooks");
+  });
 });

@@ -142,6 +142,59 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         },
       },
     },
+    "/api/v1/manga/chapters": {
+      get: {
+        operationId: "v1ListMangaChapters",
+        tags: ["manga"],
+        summary: "List Dragon Ball manga chapters with page counts and volume mapping",
+        parameters: [
+          { name: "series", in: "query", required: false, schema: { type: "string" } },
+          { name: "volumeId", in: "query", required: false, schema: { type: "integer" } },
+          { name: "limit", in: "query", required: false, schema: { type: "integer", default: 100, maximum: 500 } },
+          { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
+        ],
+        responses: {
+          200: { description: "Manga chapter catalog", content: { "application/json": { schema: { type: "object" } } } },
+        },
+      },
+    },
+    "/api/v1/manga/pages": {
+      get: {
+        operationId: "v1ListMangaPages",
+        tags: ["manga"],
+        summary: "Fetch page-by-page CDN image URLs (and optional OCR text) for a manga volume, chapter, or series",
+        parameters: [
+          { name: "volumeId", in: "query", required: false, schema: { type: "integer" } },
+          { name: "chapterId", in: "query", required: false, schema: { type: "integer" } },
+          { name: "series", in: "query", required: false, schema: { type: "string" } },
+          { name: "includeOcr", in: "query", required: false, schema: { type: "boolean", default: false } },
+          { name: "limit", in: "query", required: false, schema: { type: "integer", default: 250, maximum: 1000 } },
+          { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
+        ],
+        responses: {
+          200: { description: "Page-by-page manga spread payload", content: { "application/json": { schema: { type: "object" } } } },
+        },
+      },
+    },
+    "/api/v1/databooks": {
+      get: {
+        operationId: "v1ListDatabooks",
+        tags: ["databooks"],
+        summary: "List Dragon Ball databooks, guidebooks, artbooks, and interviews with optional page-by-page assets",
+        parameters: [
+          { name: "id", in: "query", required: false, schema: { type: "integer" } },
+          { name: "kind", in: "query", required: false, schema: { type: "string" } },
+          { name: "category", in: "query", required: false, schema: { type: "string" } },
+          { name: "q", in: "query", required: false, schema: { type: "string" } },
+          { name: "includePages", in: "query", required: false, schema: { type: "boolean", default: false } },
+          { name: "limit", in: "query", required: false, schema: { type: "integer", default: 50, maximum: 500 } },
+          { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
+        ],
+        responses: {
+          200: { description: "Databooks catalog", content: { "application/json": { schema: { type: "object" } } } },
+        },
+      },
+    },
     "/api/v1/media/card": {
       get: {
         operationId: "v1MediaCard",
@@ -1666,6 +1719,47 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
         const limit = intParam(url, "limit");
         const offset = intParam(url, "offset");
         const data = await store.listMangaVolumes({ series, limit, offset });
+        return jsonCompressed(req, data, { "Cache-Control": SWR_PUBLIC_CACHE });
+      },
+    },
+    "/api/v1/manga/chapters": {
+      OPTIONS: () => optionsPreflight(),
+      GET: async (req: Request) => {
+        const url = new URL(req.url);
+        const series = url.searchParams.get("series")?.trim() || undefined;
+        const volumeId = intParam(url, "volumeId");
+        const limit = intParam(url, "limit");
+        const offset = intParam(url, "offset");
+        const data = await store.listMangaChapters({ series, volumeId, limit, offset });
+        return jsonCompressed(req, data, { "Cache-Control": SWR_PUBLIC_CACHE });
+      },
+    },
+    "/api/v1/manga/pages": {
+      OPTIONS: () => optionsPreflight(),
+      GET: async (req: Request) => {
+        const url = new URL(req.url);
+        const series = url.searchParams.get("series")?.trim() || undefined;
+        const volumeId = intParam(url, "volumeId");
+        const chapterId = intParam(url, "chapterId");
+        const includeOcr = url.searchParams.get("includeOcr") === "true" || url.searchParams.get("includeOcr") === "1";
+        const limit = intParam(url, "limit");
+        const offset = intParam(url, "offset");
+        const data = await store.listMangaPages({ series, volumeId, chapterId, includeOcr, limit, offset });
+        return jsonCompressed(req, data, { "Cache-Control": SWR_PUBLIC_CACHE });
+      },
+    },
+    "/api/v1/databooks": {
+      OPTIONS: () => optionsPreflight(),
+      GET: async (req: Request) => {
+        const url = new URL(req.url);
+        const id = intParam(url, "id");
+        const kind = url.searchParams.get("kind")?.trim() || undefined;
+        const category = url.searchParams.get("category")?.trim() || undefined;
+        const q = url.searchParams.get("q")?.trim() || undefined;
+        const includePages = url.searchParams.get("includePages") === "true" || url.searchParams.get("includePages") === "1";
+        const limit = intParam(url, "limit");
+        const offset = intParam(url, "offset");
+        const data = await store.listDatabooks({ id, kind, category, q, includePages, limit, offset });
         return jsonCompressed(req, data, { "Cache-Control": SWR_PUBLIC_CACHE });
       },
     },
