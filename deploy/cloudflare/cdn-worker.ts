@@ -113,7 +113,38 @@ export function resolveCacheControl(path: string, entryCacheControl: string): st
 }
 
 const COMPRESSIBLE_MIME =
-  /^(?:text\/|application\/(?:json|javascript|manifest\+json|wasm|xml|xhtml\+xml)|image\/svg\+xml|font\/(?:ttf|otf))(?:;|$)/i;
+  /^(?:text\/|application\/(?:json|javascript|manifest\+json|wasm|xml|xhtml\+xml)|image\/svg\+xml|font\/(?:ttf|otf)|model\/gltf(?:-binary|\+json))(?:;|$)/i;
+
+const DYNAMIC_FALLBACK_PREFIXES = [
+  "/_next/static/",
+  "/wasm/",
+  "/assets/crawl/",
+  "/wiki-diorama/",
+] as const;
+
+const CANONICAL_MIME_BY_EXT: Readonly<Record<string, string>> = {
+  ".wasm": "application/wasm",
+  ".glb": "model/gltf-binary",
+  ".gltf": "model/gltf+json",
+};
+
+function resolveAssetContentType(path: string, contentType?: string | null): string {
+  const trimmed = contentType?.trim() ?? "";
+  if (trimmed && trimmed !== "application/octet-stream") return trimmed;
+  const dot = path.lastIndexOf(".");
+  if (dot >= 0) {
+    const canonical = CANONICAL_MIME_BY_EXT[path.slice(dot).toLowerCase()];
+    if (canonical) return canonical;
+  }
+  return trimmed || "application/octet-stream";
+}
+
+function isDynamicFallbackAssetPath(path: string): boolean {
+  return (
+    DYNAMIC_FALLBACK_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
+    /\.(?:wasm|glb|gltf)$/i.test(path)
+  );
+}
 
 function negotiateEncoding(
   request: Request,
@@ -316,7 +347,7 @@ function validEntry(entry: unknown): entry is ManifestEntry {
 
 function responseHeaders(entry: ManifestEntry, path?: string): Headers {
   const headers = new Headers({
-    "Content-Type": entry.contentType,
+    "Content-Type": path ? resolveAssetContentType(path, entry.contentType) : entry.contentType,
     "Cache-Control": path ? resolveCacheControl(path, entry.cacheControl) : entry.cacheControl,
     "Content-Length": String(entry.size),
     ETag: `"${entry.sha256}"`,
@@ -455,7 +486,9 @@ async function dynamicRoute(
 function failure(status: number): Response {
   return new Response(null, {
     status,
-    headers: applyZeroTrustHeaders(new Headers({ "Cache-Control": "no-store" })),
+    headers: applyZeroTrustHeaders(
+      new Headers({ "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }),
+    ),
   });
 }
 
@@ -484,11 +517,31 @@ export async function handleCdn(
   env: CdnEnvironment,
   fetchOrigin: OriginFetch = fetch,
 ): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: applyZeroTrustHeaders(
+        new Headers({
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+          "Access-Control-Allow-Headers": "Range, If-None-Match, If-Range, Content-Type",
+          "Access-Control-Expose-Headers":
+            "Content-Length, Content-Range, ETag, X-Content-SHA256, X-Content-Size",
+          "Access-Control-Max-Age": "86400",
+          "Cache-Control": "no-store",
+        }),
+      ),
+    });
+  }
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, {
       status: 405,
       headers: applyZeroTrustHeaders(
-        new Headers({ Allow: "GET, HEAD", "Cache-Control": "no-store" }),
+        new Headers({
+          Allow: "GET, HEAD, OPTIONS",
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "no-store",
+        }),
       ),
     });
   }
@@ -526,7 +579,7 @@ export async function handleCdn(
     if (!entries || typeof entries !== "object" || Array.isArray(entries)) return failure(503);
     if (!Object.hasOwn(entries, path)) {
       const dynamicOrigin = env.DYNAMIC_ORIGIN?.trim().replace(/\/+$/, "") ?? "";
-      if (path.startsWith("/_next/static/") && ALLOWED_DYNAMIC_ORIGINS.has(dynamicOrigin)) {
+      if (isDynamicFallbackAssetPath(path) && ALLOWED_DYNAMIC_ORIGINS.has(dynamicOrigin)) {
         const upstreamUrl = new URL(request.url);
         const target = new URL(`${upstreamUrl.pathname}${upstreamUrl.search}`, dynamicOrigin);
         const upstream = await fetchOrigin(target.href, {
@@ -536,15 +589,21 @@ export async function handleCdn(
           headers: { Accept: request.headers.get("Accept") ?? "*/*" },
         });
         if (upstream.status === 200) {
+          const defaultCache = upstream.headers.get("Cache-Control") ??
+            "public, max-age=3600, stale-while-revalidate=86400";
           const proxyHeaders = applyZeroTrustHeaders(
             new Headers({
-              "Content-Type": upstream.headers.get("Content-Type") ?? "application/octet-stream",
-              "Cache-Control": IMMUTABLE_CACHE_CONTROL,
+              "Content-Type": resolveAssetContentType(path, upstream.headers.get("Content-Type")),
+              "Cache-Control": resolveCacheControl(path, defaultCache),
               "Access-Control-Allow-Origin": "*",
+              "Access-Control-Expose-Headers":
+                "Content-Length, Content-Range, ETag, X-Content-SHA256, X-Content-Size",
             }),
           );
           const len = upstream.headers.get("Content-Length");
           if (len) proxyHeaders.set("Content-Length", len);
+          const etag = upstream.headers.get("ETag");
+          if (etag) proxyHeaders.set("ETag", etag);
           return new Response(request.method === "HEAD" ? null : upstream.body, {
             status: 200,
             headers: proxyHeaders,

@@ -13,10 +13,17 @@ export interface InventoryEntry {
   sourcePath: string;
 }
 const extensions = new Set(
-  "jpg jpeg png webp avif svg ico gif mp4 webm mp3 m4a ogg flac wav srt vtt woff woff2 ttf otf eot css js mjs json webmanifest html wasm br gz zip rar 7z pdf txt md wgsl".split(
+  "jpg jpeg png webp avif svg ico gif mp4 webm mp3 m4a ogg flac wav srt vtt woff woff2 ttf otf eot css js mjs json webmanifest html wasm glb gltf ktx2 br gz zip rar 7z pdf txt md wgsl".split(
     " ",
   ),
 );
+
+const canonicalMimeByExt: Readonly<Record<string, string>> = {
+  wasm: "application/wasm",
+  glb: "model/gltf-binary",
+  gltf: "model/gltf+json",
+  ktx2: "image/ktx2",
+};
 
 /** Retain old URLs, overlay current public assets, preserve gateway static precedence. */
 export function mergeEntries(
@@ -57,12 +64,19 @@ async function scan(root: string, prefix: string): Promise<Record<string, Invent
       const after = await stat(resolved);
       if (before.size !== after.size || before.mtimeMs !== after.mtimeMs)
         throw new Error("Public source changed during inventory");
+      const ext = extname(file.name).slice(1).toLowerCase();
+      const detectedType = Bun.file(resolved).type;
+      const contentType =
+        canonicalMimeByExt[ext] ??
+        (detectedType && detectedType !== "application/octet-stream"
+          ? detectedType
+          : "application/octet-stream");
       const path = `${prefix}/${local}`;
       entries[path] = {
         sourcePath: resolved,
         sha256: hash.digest("hex"),
         size: after.size,
-        contentType: Bun.file(resolved).type || "application/octet-stream",
+        contentType,
         cacheControl: /^\/publications\/[^/]+\/index\.json$/.test(path)
           ? "no-store"
           : path.startsWith("/_next/static/")

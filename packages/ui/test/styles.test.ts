@@ -1,18 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { THEME_COLOR_VARS } from "@aphrody/shenron-config/site-theme";
 
-// The package lives at packages/ui of the shenron checkout that hosts the
-// Shenron apps; the package stylesheet is read next to this test.
-const root = new URL("../../../", import.meta.url);
-const read = (p: string) => Bun.file(new URL(p, root)).text();
-
+// The package lives at packages/ui of the shenron checkout; its stylesheets are read next to this test.
 const pkgCss = await Bun.file(new URL("../src/styles.css", import.meta.url)).text();
-const siteCss = await read("apps/site/src/app/globals.css");
-const themeAdapters = ["./frame-theme.css", "./neutral-theme.css"];
-const adapterCss = await Promise.all(
-  themeAdapters.map((path) => read(`apps/site/src/app/${path.slice(2)}`)),
-);
-const combined = [siteCss, pkgCss, ...adapterCss].join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+const siteStylesCss = await Bun.file(new URL("../src/site.css", import.meta.url)).text();
+const episodeThemesCss = await Bun.file(
+  new URL("../src/episode-themes.css", import.meta.url),
+).text();
+const combined = [pkgCss, siteStylesCss, episodeThemesCss]
+  .join("\n")
+  .replace(/\/\*[\s\S]*?\*\//g, "");
 
 const themeVars = Object.values(THEME_COLOR_VARS);
 
@@ -40,29 +37,29 @@ describe("styles.css", () => {
     expect(new Set(themeVars).size).toBe(themeVars.length);
   });
 
-  test("every editable color has a CSS consumer with a fallback in an imported theme layer", () => {
-    for (const adapter of themeAdapters) expect(siteCss).toContain(`@import "${adapter}";`);
+  test("every editable color has a CSS consumer with a fallback in the UI theme layers", () => {
+    expect(siteStylesCss).toContain('@import "./episode-themes.css";');
     expect(
       themeVars.filter((variable) => !new RegExp(`var\\(\\s*${variable}\\s*,`).test(combined)),
     ).toEqual([]);
   });
 
-  test("globals.css imports the package stylesheet right after tailwindcss", () => {
-    const imports = siteCss.split(/\r?\n/).filter((l) => l.startsWith("@import"));
-    expect(imports.slice(0, 2)).toEqual([
-      '@import "tailwindcss";',
-      '@import "@aphrody/shenron-ui/styles.css";',
+  test("site.css imports the generated episode themes, video player and shell controls first", () => {
+    const imports = siteStylesCss.split(/\r?\n/).filter((l) => l.startsWith("@import"));
+    expect(imports.slice(0, 3)).toEqual([
+      '@import "./episode-themes.css";',
+      '@import "./video-player.css";',
+      '@import "./shell-controls.css";',
     ]);
   });
 
-  test("the public site shell uses the DBS editorial palette and preserves the app sidebar", async () => {
-    const siteStyles = await read("packages/ui/src/site.css");
-    expect(siteStyles).toContain('[data-shell-variant="site"]');
-    expect(siteStyles).toContain("var(--dbz-bg, #000000)");
-    expect(siteStyles).toContain("var(--dbz-yellow, #ffde00)");
-    expect(siteStyles).toContain("var(--dbz-os, #e8e6db)");
-    expect(siteStyles).toContain('[data-shell-navigation="horizontal"]');
-    expect(siteStyles).toContain("@media (prefers-reduced-motion: reduce)");
+  test("the public site shell uses the DBS editorial palette and preserves the app sidebar", () => {
+    expect(siteStylesCss).toContain('[data-shell-variant="site"]');
+    expect(siteStylesCss).toContain("var(--dbz-bg, #000000)");
+    expect(siteStylesCss).toContain("var(--dbz-yellow, #ffde00)");
+    expect(siteStylesCss).toContain("var(--dbz-os, #e8e6db)");
+    expect(siteStylesCss).toContain('[data-shell-navigation="horizontal"]');
+    expect(siteStylesCss).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
   test("shared classes sit in @layer components", () => {

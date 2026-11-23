@@ -6,10 +6,10 @@ import postcss, { type Root, type Rule } from "postcss";
 import tailwindcss from "@tailwindcss/postcss";
 
 const root = join(import.meta.dir, "../../..");
-const site = join(root, "apps/site");
+const uiDir = join(root, "packages/ui");
 const sheets = await Promise.all(
   ["site.css", "toriyama.css"].map((name) =>
-    Bun.file(join(root, "packages/ui/src", name))
+    Bun.file(join(uiDir, "src", name))
       .text()
       .then((text) => postcss.parse(text)),
   ),
@@ -22,8 +22,8 @@ beforeAll(async () => {
 @import "@aphrody/shenron-ui/site.css";
 @import "@aphrody/shenron-ui/toriyama.css";
 @source inline("bg-dbz-bg toriyama-panel toriyama-btn wiki-content-card");`;
-  const result = await postcss([tailwindcss({ base: site, optimize: false })]).process(source, {
-    from: join(site, "src/app/globals.css"),
+  const result = await postcss([tailwindcss({ base: uiDir, optimize: false })]).process(source, {
+    from: join(uiDir, "src/styles.css"),
   });
   compiled = result.root;
 }, 30_000);

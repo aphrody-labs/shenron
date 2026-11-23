@@ -582,4 +582,83 @@ describe("CDN manifest and import", () => {
     expect(bucket.reads).toEqual([`_objects/${sha256}`]);
     expect(garageCalls).toBe(1);
   });
+
+  test("CORS preflight, WASM/crawl/diorama routes and .glb/.wasm MIME + ACAO headers", async () => {
+    const bucket = new Bucket();
+    bucket.entries["/wasm/dragon-pixel/dragon_pixel_bg.141378da798b49f4.wasm"] = {
+      ...entry,
+      contentType: "application/octet-stream",
+    };
+    bucket.entries["/wiki-diorama/kame-house.glb"] = {
+      ...entry,
+      contentType: "application/octet-stream",
+      cacheControl: "public, max-age=86400",
+    };
+    bucket.entries["/assets/crawl/dbs-beerus/hero.webp"] = {
+      ...entry,
+      contentType: "image/webp",
+      cacheControl: "public, max-age=86400",
+    };
+    bucket.objects.set(`_objects/${sha256}`, bytes);
+
+    const preflight = await handleCdn(
+      request("/wasm/dragon-pixel/dragon_pixel_bg.141378da798b49f4.wasm", "OPTIONS"),
+      { CDN: bucket },
+    );
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(preflight.headers.get("Access-Control-Allow-Methods")).toBe("GET, HEAD, OPTIONS");
+
+    const wasmResp = await handleCdn(
+      request("/wasm/dragon-pixel/dragon_pixel_bg.141378da798b49f4.wasm"),
+      { CDN: bucket },
+    );
+    expect(wasmResp.status).toBe(200);
+    expect(wasmResp.headers.get("Content-Type")).toBe("application/wasm");
+    expect(wasmResp.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(wasmResp.headers.get("Cross-Origin-Resource-Policy")).toBe("cross-origin");
+    expect(wasmResp.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+
+    const glbResp = await handleCdn(request("/wiki-diorama/kame-house.glb"), { CDN: bucket });
+    expect(glbResp.status).toBe(200);
+    expect(glbResp.headers.get("Content-Type")).toBe("model/gltf-binary");
+    expect(glbResp.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+    const crawlResp = await handleCdn(request("/assets/crawl/dbs-beerus/hero.webp"), {
+      CDN: bucket,
+    });
+    expect(crawlResp.status).toBe(200);
+    expect(crawlResp.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+    // Unmanifested /wasm/*, /assets/crawl/*, /wiki-diorama/* fall back to DYNAMIC_ORIGIN without credentials.
+    const seen: Array<{ url: string; headers: Headers }> = [];
+    const origin: OriginFetch = async (url, init) => {
+      seen.push({ url, headers: new Headers(init.headers) });
+      return new Response("origin-asset", {
+        status: 200,
+        headers: { "Content-Type": "application/octet-stream", "Content-Length": "12" },
+      });
+    };
+    const envWithOrigin = { CDN: bucket, DYNAMIC_ORIGIN: "https://dragonballfr.com" };
+    for (const [assetPath, expectedMime] of [
+      ["/wasm/shenron_re_bg.a1b2c3d4e5f67890.wasm", "application/wasm"],
+      ["/wiki-diorama/namek-island.glb", "model/gltf-binary"],
+      ["/assets/crawl/official/banner.png", "application/octet-stream"],
+    ] as const) {
+      const resp = await handleCdn(
+        request(assetPath, "GET", { Cookie: "secret", Authorization: "Bearer secret" }),
+        envWithOrigin,
+        origin,
+      );
+      expect(resp.status).toBe(200);
+      expect(resp.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(resp.headers.get("Content-Type")).toBe(expectedMime);
+      expect(await resp.text()).toBe("origin-asset");
+    }
+    expect(seen).toHaveLength(3);
+    for (const call of seen) {
+      expect(call.headers.has("Cookie")).toBe(false);
+      expect(call.headers.has("Authorization")).toBe(false);
+    }
+  });
 });

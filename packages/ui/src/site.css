@@ -114,6 +114,9 @@ main:focus {
 	   101 — et la page semblait décalée à chaque changement de bloc. */
   --shell-max: 1720px;
   --shell-pad: clamp(1.25rem, 3vw, 2.5rem);
+  --primary-foreground: var(--frame-on-primary, #000000);
+  --muted-foreground: var(--frame-on-surface-variant, var(--color-dbz-blue-light));
+  --destructive-foreground: var(--frame-on-error, #000000);
 }
 
 @layer base {

@@ -6,20 +6,40 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag à releaser (ex. v0.2.0)"
+        description: "Tag à releaser (ex. v1.4.5)"
         required: true
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 env:
   SHENRON_RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
+  preflight:
+    name: Release preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Verify toolchain pin and release version
+        run: |
+          bun scripts/deploy/environment.ts --check
+          bun scripts/release/check-version.ts "$SHENRON_RELEASE_TAG"
+
   build:
     name: Compile (${{ matrix.target }})
+    needs: [preflight]
     # Bun compile en croisé : les deux cibles se construisent sur Linux.
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -31,6 +51,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
+          persist-credentials: false
       - uses: ./.github/actions/setup-bun
       - name: Cache ~/.bun
         uses: actions/cache@v6
@@ -40,14 +61,10 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
 
       - name: Install
-        run: bun ci
+        run: bun install --frozen-lockfile
 
-      - name: Verify the one release version
-        run: bun scripts/release/check-version.ts "$SHENRON_RELEASE_TAG"
-
-      # Les modules WASM sont suivis par Git (packages/*/src/wasm/, produits par le dépôt wiki) :
-      # aucun outillage Rust ici.
-      # Application frontale (Next standalone, sans base) + API locales, un seul fichier.
+      # Les modules WASM sont suivis par Git (packages/*/src/wasm/ et apps/site/public/wasm/,
+      # produits par le dépôt wiki) : aucun outillage Rust ici.
       - name: shenron-server
         run: bun scripts/build/server.ts --target ${{ matrix.target }} --flavor desktop
 
@@ -59,7 +76,7 @@ jobs:
         if: matrix.target == 'linux-x64'
         run: dist/bot/linux-x64/shenron-bot --smoke
 
-      - name: Package
+      - name: Package binaries
         run: |
           mkdir -p release
           cp "dist/server/${{ matrix.target }}/shenron-server${{ matrix.ext }}" "release/shenron-server-${{ matrix.target }}${{ matrix.ext }}"
@@ -77,22 +94,349 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  wasm-bundles:
+    name: Verify & package WASM bundles
+    needs: [preflight]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Cache ~/.bun
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Verify staged WASM bundles (dragon_pixel, shenron_re, koharu_canvas)
+        run: |
+          DRAGON_PIXEL_WASM_STRICT=1 bun test apps/site/tests/dragon-pixel-wasm.test.ts
+          bun test packages/pipeline/src/re-wasm.test.ts packages/koharu/test/canvas-wasm.test.ts
+      - name: Stage WASM release bundle and SHA-256 manifest
+        run: |
+          bun -e '
+            import { copyFile, mkdir, readdir } from "node:fs/promises";
+            import { join } from "node:path";
+
+            const tag = process.env.SHENRON_RELEASE_TAG!;
+            const outFiles = "dist/wasm-release/files";
+            const outRelease = "dist/wasm-release/archive";
+            await mkdir(outFiles, { recursive: true });
+            await mkdir(outRelease, { recursive: true });
+
+            const modules: Array<{ id: string; dir: string; files: string[] }> = [
+              {
+                id: "shenron_re",
+                dir: "packages/pipeline/src/wasm",
+                files: ["shenron_re.js", "shenron_re.d.ts", "shenron_re_bg.wasm", "shenron_re_bg.wasm.d.ts"],
+              },
+              {
+                id: "koharu_canvas",
+                dir: "packages/koharu/src/wasm",
+                files: ["koharu_canvas.js", "koharu_canvas.d.ts", "koharu_canvas_bg.wasm", "koharu_canvas_bg.wasm.d.ts"],
+              },
+              {
+                id: "dragon_pixel",
+                dir: "apps/site/public/wasm/dragon-pixel",
+                files: (await readdir("apps/site/public/wasm/dragon-pixel"))
+                  .filter((f) => /^dragon_pixel(?:_bg)?\.[a-f0-9]{16}\.(?:js|wasm)$/.test(f))
+                  .toSorted(),
+              },
+            ];
+            if (await Bun.file("packages/engine/src/wasm/shenron_engine_bg.wasm").exists()) {
+              modules.push({
+                id: "shenron_engine",
+                dir: "packages/engine/src/wasm",
+                files: ["shenron_engine.js", "shenron_engine.d.ts", "shenron_engine_bg.wasm", "shenron_engine_bg.wasm.d.ts"],
+              });
+            }
+
+            const manifest: { tag: string; generatedAt: string; bundles: Record<string, Array<{ file: string; bytes: number; sha256: string; contentType: string }>> } = {
+              tag,
+              generatedAt: new Date().toISOString(),
+              bundles: {},
+            };
+
+            for (const mod of modules) {
+              if (mod.files.length === 0) throw new Error(`Missing WASM files for ${mod.id}`);
+              const targetDir = join(outFiles, mod.id);
+              await mkdir(targetDir, { recursive: true });
+              manifest.bundles[mod.id] = [];
+              for (const file of mod.files) {
+                const src = join(mod.dir, file);
+                const bytes = await Bun.file(src).bytes();
+                const sha256 = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+                await copyFile(src, join(targetDir, file));
+                const contentType = file.endsWith(".wasm")
+                  ? "application/wasm"
+                  : file.endsWith(".js")
+                    ? "application/javascript"
+                    : "text/plain; charset=utf-8";
+                manifest.bundles[mod.id]!.push({ file: `${mod.id}/${file}`, bytes: bytes.byteLength, sha256, contentType });
+              }
+            }
+
+            const manifestText = `${JSON.stringify(manifest, null, 2)}\n`;
+            await Bun.write(join(outFiles, "wasm-manifest.json"), manifestText);
+            await Bun.write(join(outRelease, `shenron-wasm-${tag}-manifest.json`), manifestText);
+            console.log(`Staged WASM bundles: ${Object.keys(manifest.bundles).join(", ")}`);
+          '
+          tar -C dist/wasm-release/files -czf "dist/wasm-release/archive/shenron-wasm-${SHENRON_RELEASE_TAG}.tar.gz" .
+      - name: Upload WASM release archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: shenron-wasm
+          path: dist/wasm-release/archive/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload WASM R2 files
+        uses: actions/upload-artifact@v7
+        with:
+          name: shenron-wasm-r2
+          path: dist/wasm-release/files/**
+          if-no-files-found: error
+          retention-days: 7
+
+  github-packages:
+    name: Publish GitHub Packages
+    needs: [build, wasm-bundles]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Cache ~/.bun
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Configure GitHub Packages registry
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_OWNER: ${{ github.repository_owner }}
+        run: |
+          scope="$(printf '%s' "$GH_OWNER" | tr '[:upper:]' '[:lower:]')"
+          cat > "$HOME/.npmrc" <<EOF
+          @${scope}:registry=https://npm.pkg.github.com/
+          //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+          EOF
+      - name: Pack, audit and publish public workspace packages to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_OWNER: ${{ github.repository_owner }}
+        run: |
+          bun -e '
+            import { mkdir, readdir, rm } from "node:fs/promises";
+            import { join } from "node:path";
+            import { auditArchive } from "./scripts/release/publication.ts";
+
+            const owner = process.env.GH_OWNER!.toLowerCase();
+            const stageRoot = join(process.env.RUNNER_TEMP ?? "/tmp", "gh-packages");
+            await rm(stageRoot, { recursive: true, force: true });
+            await mkdir(stageRoot, { recursive: true });
+
+            const folders = (await readdir("packages")).toSorted();
+            const manifests = new Map<string, { folder: string; deps: Record<string, string> }>();
+            for (const folder of folders) {
+              const file = Bun.file(join("packages", folder, "package.json"));
+              if (!(await file.exists())) continue;
+              const manifest = await file.json();
+              if (!manifest.private && typeof manifest.name === "string" && manifest.name.startsWith("@aphrody/shenron-")) {
+                manifests.set(manifest.name, { folder, deps: manifest.dependencies ?? {} });
+              }
+            }
+
+            const ordered: string[] = [];
+            const visited = new Set<string>();
+            const visit = (name: string) => {
+              if (visited.has(name)) return;
+              visited.add(name);
+              const entry = manifests.get(name);
+              if (!entry) return;
+              for (const dep of Object.keys(entry.deps)) {
+                if (manifests.has(dep)) visit(dep);
+              }
+              ordered.push(entry.folder);
+            };
+            for (const name of manifests.keys()) visit(name);
+
+            for (const folder of ordered) {
+              const pkgDir = join("packages", folder);
+              const tgz = join(stageRoot, `${folder}.tgz`);
+              const pack = Bun.spawnSync(["bun", "pm", "pack", "--ignore-scripts", "--filename", tgz], {
+                cwd: pkgDir,
+                stdout: "pipe",
+                stderr: "pipe",
+              });
+              if (pack.exitCode !== 0) {
+                throw new Error(`bun pm pack failed for ${folder}: ${new TextDecoder().decode(pack.stderr)}`);
+              }
+              const audit = auditArchive(new Uint8Array(await Bun.file(tgz).arrayBuffer()));
+              if (audit.issues.length > 0) {
+                throw new Error(`Archive audit failed for ${folder}: ${JSON.stringify(audit.issues)}`);
+              }
+
+              const unpackDir = join(stageRoot, folder);
+              await mkdir(unpackDir, { recursive: true });
+              const extract = Bun.spawnSync(["tar", "-xzf", tgz, "-C", unpackDir], { stdout: "inherit", stderr: "inherit" });
+              if (extract.exitCode !== 0) throw new Error(`tar extract failed for ${folder}`);
+
+              const stagedPkgPath = join(unpackDir, "package", "package.json");
+              const stagedPkg = await Bun.file(stagedPkgPath).json();
+              const rewriteName = (n: string) => n.replace(/^@aphrody\//, `@${owner}/`);
+              stagedPkg.name = rewriteName(stagedPkg.name);
+              stagedPkg.publishConfig = { access: "public", registry: "https://npm.pkg.github.com/" };
+              for (const field of ["dependencies", "optionalDependencies", "peerDependencies"] as const) {
+                if (!stagedPkg[field]) continue;
+                const rewritten: Record<string, string> = {};
+                for (const [k, v] of Object.entries(stagedPkg[field] as Record<string, string>)) {
+                  rewritten[k.startsWith("@aphrody/shenron-") ? rewriteName(k) : k] = v;
+                }
+                stagedPkg[field] = rewritten;
+              }
+              await Bun.write(stagedPkgPath, `${JSON.stringify(stagedPkg, null, 2)}\n`);
+
+              const pub = Bun.spawnSync(
+                [
+                  "bun",
+                  "publish",
+                  "--registry",
+                  "https://npm.pkg.github.com/",
+                  "--access",
+                  "public",
+                  "--ignore-scripts",
+                  "--tolerate-republish",
+                ],
+                { cwd: join(unpackDir, "package"), stdout: "inherit", stderr: "inherit" },
+              );
+              if (pub.exitCode !== 0) throw new Error(`GitHub Packages publish failed for ${stagedPkg.name}`);
+              console.log(`Published ${stagedPkg.name}@${stagedPkg.version} to GitHub Packages`);
+            }
+          '
+
+  cloudflare-edge:
+    name: Deploy Cloudflare Worker & R2 release WASM
+    needs: [build, wasm-bundles]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Verify Cloudflare Worker, origin, CLI and wrangler.jsonc
+        run: |
+          bun test deploy/cloudflare/cdn-worker.test.ts deploy/cloudflare/cdn-origin.test.ts deploy/cloudflare/cli
+          bun check -p deploy/cloudflare
+          bun deploy/cloudflare/cli/cf-deploy.ts --check
+      - name: Download WASM R2 files
+        uses: actions/download-artifact@v8
+        with:
+          name: shenron-wasm-r2
+          path: dist/wasm-r2
+      - name: Check Cloudflare credentials availability
+        id: cf-creds
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare secrets unavailable; skipping remote Worker/R2 publish."
+          fi
+      - name: Deploy shenron-cdn Worker
+        if: steps.cf-creds.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: deploy/cloudflare
+          command: deploy --config wrangler.jsonc --keep-vars
+      - name: Upload versioned WASM release bundles to R2 (shenron-cdn)
+        if: steps.cf-creds.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: deploy/cloudflare
+          command: r2 object put "shenron-cdn/releases/${{ env.SHENRON_RELEASE_TAG }}/wasm/wasm-manifest.json" --file "../../dist/wasm-r2/wasm-manifest.json" --content-type "application/json" --cache-control "public, max-age=31536000, immutable" --remote
+      - name: Upload WASM bundle binaries and JS glue to R2 (shenron-cdn)
+        if: steps.cf-creds.outputs.enabled == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          bun -e '
+            import { join } from "node:path";
+
+            const tag = process.env.SHENRON_RELEASE_TAG!;
+            const acc = process.env.CLOUDFLARE_ACCOUNT_ID!;
+            const token = process.env.CLOUDFLARE_API_TOKEN!;
+            const manifest = await Bun.file("dist/wasm-r2/wasm-manifest.json").json() as {
+              bundles: Record<string, Array<{ file: string; sha256: string; contentType: string }>>;
+            };
+            for (const entries of Object.values(manifest.bundles)) {
+              for (const entry of entries) {
+                const key = `releases/${tag}/wasm/${entry.file}`;
+                const data = await Bun.file(join("dist/wasm-r2", entry.file)).bytes();
+                const res = await fetch(
+                  `https://api.cloudflare.com/client/v4/accounts/${acc}/r2/buckets/shenron-cdn/objects/${key}`,
+                  {
+                    method: "PUT",
+                    headers: {
+                      Authorization: `Bearer ${token}`,
+                      "Content-Type": entry.contentType,
+                      "Cache-Control": "public, max-age=31536000, immutable",
+                      "cf-r2-custom-metadata-sha256": entry.sha256,
+                    },
+                    body: data,
+                    signal: AbortSignal.timeout(120_000),
+                  },
+                );
+                if (!res.ok) throw new Error(`R2 upload failed for ${key}: HTTP ${res.status}`);
+                console.log(`Uploaded R2 shenron-cdn/${key} (${data.byteLength} bytes)`);
+              }
+            }
+          '
+
   release:
     name: Create GitHub Release (draft)
-    needs: [build]
-    runs-on: ubuntu-26.04
+    needs: [build, wasm-bundles, github-packages, cloudflare-edge]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
-      - name: Download all artifacts
+          persist-credentials: false
+      - name: Download release artifacts
         uses: actions/download-artifact@v8
         with:
+          pattern: shenron-{linux-x64,windows-x64,wasm}
           path: artifacts
           merge-multiple: true
 
-      # One checksum index covers every server and bot asset in this release.
+      # One checksum index covers every binary and WASM archive in this release.
       - name: Generate SHA256 sums
         run: |
           cd artifacts
@@ -129,10 +473,16 @@ jobs:
 
             ## Binaires autonomes
 
-            | Binaire | Linux x64 | Windows x64 |
+            | Artefact | Linux x64 | Windows x64 |
             |---|---|---|
             | `shenron-server` : application frontale + API locales | `shenron-server-linux-x64` | `shenron-server-windows-x64.exe` |
             | `shenron-bot` : bot Discord + API publique (migrations incluses) | `shenron-bot-linux-x64.tar.gz` | `shenron-bot-windows-x64.zip` |
+
+            ## Bundles WebAssembly & CDN
+
+            - Archive WASM (`shenron_re`, `dragon_pixel`, `koharu_canvas`) : `shenron-wasm-${{ steps.changelog.outputs.tag }}.tar.gz`
+            - Manifeste SHA-256 WASM : `shenron-wasm-${{ steps.changelog.outputs.tag }}-manifest.json`
+            - Paquets publiés sur GitHub Packages (`https://npm.pkg.github.com/`) et Worker `shenron-cdn` / R2 `shenron-cdn` synchronisés.
 
             `shenron-server doctor` affiche le profil et la présence des secrets ; `shenron-bot --smoke`
             vérifie le binaire sans Discord ni base. Intégrité : `SHA256SUMS`.

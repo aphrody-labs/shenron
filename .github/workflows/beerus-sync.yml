@@ -3,7 +3,7 @@ name: Beerus episode sync
 # Adds each newly announced Dragon Ball Super: Beerus episode to production (bot.db_episodes):
 # titles (Wikipedia episode table, official site), air date, arc and official source link.
 # Existing values are never overwritten.
-# Runs on the fr1 runner, which reaches prd Postgres over ssh under the deploy lock.
+# Runs on the fr1 runner, connecting to native systemd PostgreSQL on prd over ssh under the deploy lock.
 
 on:
   schedule:
@@ -32,11 +32,15 @@ jobs:
       SHENRON_SSH_HOST: prd
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-bun
       - name: Sync announced episodes
         run: bun scripts/ops/beerus-sync.ts ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}
       - name: Check the newest episode on the public API
         run: |
-          latest=$(ssh "$SHENRON_SSH_HOST" "sudo -n -u postgres psql -d shenron_site -At -c \"select max(id) from bot.db_episodes where series = 'DBS_BEERUS'\"")
+          set -euo pipefail
+          latest=$(timeout 30 ssh -o BatchMode=yes "$SHENRON_SSH_HOST" "sudo -n -u postgres psql -d shenron_site -At -c \"select max(id) from bot.db_episodes where series = 'DBS_BEERUS'\"")
+          [[ "$latest" =~ ^[0-9]+$ ]] || { echo "Expected numeric episode id from prd Postgres, got: '$latest'" >&2; exit 1; }
           body=$(curl -fsS --max-time 20 "https://api.dragonballfr.com/api/v1/episodes/${latest}")
           echo "$body" | bun -e 'const r = await Bun.stdin.json(); if (!r.id || !r.title) process.exit(1); console.log(JSON.stringify({ id: r.id, n: r.numberInSeries, title: r.title, titleJa: r.titleJa }))'

@@ -104,7 +104,7 @@ export async function acquirePublicationLock(stateDirectory: string) {
         if ((error as { code?: string }).code === "ESRCH") alive = false;
         else throw error;
       }
-      if (alive) throw Error("Publication lock owner is still alive");
+      if (alive) throw Error("Publication lock is busy: owner is still alive");
       await unlink(ownerPath);
       await rmdir(lock);
     }
