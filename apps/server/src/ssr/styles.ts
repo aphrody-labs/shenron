@@ -668,10 +668,11 @@ p {
   gap: 8px;
   padding: 6px 14px;
   border-radius: var(--sr-radius-pill);
-  background: rgba(18, 19, 23, 0.82);
+  background: color-mix(in srgb, var(--tv-surface) 92%, transparent);
   border: 1px solid var(--tv-border);
   font-size: 0.8rem;
   color: var(--tv-text);
+  backdrop-filter: blur(8px);
 }
 
 .sr-aura-swatch {
@@ -1022,17 +1023,20 @@ p {
 
 .sr-manga-page {
   aspect-ratio: 2 / 3;
-  background: #090a0d;
+  background: var(--tv-elevated);
   border-radius: var(--sr-radius-sm);
   overflow: hidden;
-  border: 1px solid var(--tv-border);
+  border: 2px solid var(--tv-border);
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .sr-manga-page img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -1326,14 +1330,16 @@ p {
   gap: 8px;
   margin-top: 14px;
   font-size: 0.8rem;
-  color: var(--tv-muted);
+  color: var(--tv-text);
 }
 
 .sr-hero-tags span {
   padding: 4px 10px;
   border-radius: 6px;
-  background: rgba(18, 19, 23, 0.72);
+  background: color-mix(in srgb, var(--tv-surface) 92%, transparent);
+  color: var(--tv-text);
   border: 1px solid var(--tv-border);
+  backdrop-filter: blur(8px);
 }
 
 .sr-carousel-nav {

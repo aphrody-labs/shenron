@@ -245,6 +245,17 @@ export async function renderGamesPage(
   msg: SsrMessages,
 ): Promise<RenderedPage> {
   const res = await store.listGames({ limit: 60 });
+  const bt3Cover =
+    res.items.find((g) => g.slug.includes("budokai-tenkaichi-3") && g.cover)?.cover ??
+    res.items.find((g) => g.slug.includes("sparking-zero") && g.cover)?.cover ??
+    "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1790600/header.jpg";
+  const xv2Cover =
+    res.items.find((g) => g.slug.includes("xenoverse-2") && g.cover)?.cover ??
+    "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/454650/header.jpg";
+  const pixelCover =
+    res.items.find((g) => g.slug === "dragon-pixel" && g.cover)?.cover ??
+    resolveCdnUrl("assets/crawl/dragon-ball-super.com/st06-01.jpg") ??
+    "";
   const featured = [
     {
       slug: "budokai-tenkaichi-3",
@@ -252,10 +263,7 @@ export async function renderGamesPage(
       runtime: "WebGPU / WASM",
       description: msg.games.bt3Desc,
       href: ctx.gameDetailUrl("budokai-tenkaichi-3"),
-      cover:
-        res.items.find((g) => g.slug === "budokai-tenkaichi-3")?.cover ??
-        resolveCdnUrl("assets/games/budokai-tenkaichi-3.webp") ??
-        "",
+      cover: bt3Cover,
     },
     {
       slug: "dragon-ball-xenoverse-2",
@@ -263,10 +271,7 @@ export async function renderGamesPage(
       runtime: "Steam / Native PC · CDN 40.09 GB",
       description: msg.games.xv2Desc,
       href: steamStoreUrl(454650),
-      cover:
-        res.items.find((g) => g.slug === "dragon-ball-xenoverse-2")?.cover ??
-        resolveCdnUrl("assets/games/xenoverse-2.webp") ??
-        "",
+      cover: xv2Cover,
     },
     {
       slug: "dragon-pixel",
@@ -274,10 +279,7 @@ export async function renderGamesPage(
       runtime: "WebGPU 120 FPS",
       description: msg.games.dragonPixelDesc,
       href: ctx.gameDetailUrl("dragon-pixel"),
-      cover:
-        res.items.find((g) => g.slug === "dragon-pixel")?.cover ??
-        resolveCdnUrl("assets/games/dragon-pixel.webp") ??
-        "",
+      cover: pixelCover,
     },
   ];
 
@@ -285,7 +287,7 @@ export async function renderGamesPage(
     .map(
       (game) => `<article class="sr-game-tile" id="${escapeHtml(game.slug)}">
         <div class="sr-frame-media">
-          <img src="${escapeHtml(game.cover)}" alt="${escapeHtml(game.title)}" loading="eager" crossorigin="anonymous" />
+          <img src="${escapeHtml(game.cover)}" alt="${escapeHtml(game.title)}" loading="eager" referrerpolicy="no-referrer" />
         </div>
         <div class="sr-game-body">
           <h3>${escapeHtml(game.title)}</h3>
@@ -303,7 +305,7 @@ export async function renderGamesPage(
     .map(
       (game: GameItem) => `<a class="sr-cr-card" href="${escapeHtml(ctx.gameDetailUrl(game.slug))}">
         <div class="sr-cr-thumb">
-          ${game.cover ? `<img src="${escapeHtml(game.cover)}" alt="${escapeHtml(game.title)}" loading="lazy" crossorigin="anonymous" />` : ""}
+          ${game.cover ? `<img src="${escapeHtml(game.cover)}" alt="${escapeHtml(game.title)}" loading="lazy" referrerpolicy="no-referrer" />` : ""}
         </div>
         <div class="sr-cr-body">
           <span class="sr-cr-title">${escapeHtml(game.title)}</span>
@@ -374,7 +376,7 @@ export async function renderGameDetailPage(
       </nav>
       <section class="sr-detail-split">
         <div class="sr-detail-poster">
-          ${game.cover ? `<img src="${escapeHtml(game.cover)}" alt="${escapeHtml(game.title)}" crossorigin="anonymous" />` : ""}
+          ${game.cover ? `<img src="${escapeHtml(game.cover)}" alt="${escapeHtml(game.title)}" referrerpolicy="no-referrer" />` : ""}
         </div>
         <div class="sr-detail-info">
           <h1>${escapeHtml(game.title)}</h1>

@@ -903,20 +903,57 @@ export async function renderWikiSagaDetailPage(
   };
 }
 
+const MANGA_SERIES_LABELS: Record<string, string> = {
+  DB: "Dragon Ball (Tankōbon FR)",
+  DBKZ: "Kanzenban (Perfect Edition)",
+  DBJP: "Dragon Ball (Édition JP)",
+  DBS: "Dragon Ball Super",
+  SOSH: "Sōshūhen / Full Color",
+  DBZ_ANIME_COMICS: "DBZ Anime Comics",
+  DBS_ANIME_COMICS: "DBS Anime Comics",
+  DBGT_ANIME_COMICS: "DBGT Anime Comics",
+  DB_SD: "Dragon Ball SD",
+  DB_MOVIES: "Films Anime Comics",
+  ARALE: "Dr. Slump",
+  JACO: "Jaco le Patrouilleur",
+  NEKOMAJIN: "Neko Majin",
+  DB_GAIDEN_YAMCHA: "Gaiden : Yamcha",
+  DB_LIGHT_NOVELS: "Light Novels",
+};
+
 /** Manga Spread Reader (`wiki.dragonballfr.com/manga`). */
 export async function renderWikiMangaPage(
   store: BackendDataStore,
   ctx: SurfaceContext,
   msg: SsrMessages,
 ): Promise<RenderedPage> {
-  const res = await store.listMangaVolumes({ limit: 50 });
+  const res = await store.listMangaVolumes({ limit: 350 });
+  const seriesCounts = new Map<string, number>();
+  for (const v of res.items) {
+    seriesCounts.set(v.series, (seriesCounts.get(v.series) ?? 0) + 1);
+  }
+  const preferredOrder = ["DB", "DBKZ", "DBS", "DBJP", "SOSH", "DBZ_ANIME_COMICS", "DB_SD", "ARALE"];
+  const orderedSeries = [
+    ...preferredOrder.filter((s) => seriesCounts.has(s)),
+    ...[...seriesCounts.keys()].filter((s) => !preferredOrder.includes(s)).sort(),
+  ];
+
   const pages = res.items
     .filter((v): v is MangaVolumeItem & { cover: string } => Boolean(v.cover))
     .map((v) => ({
       url: v.cover,
-      label: `${v.series} · ${msg.manga.volumePrefix} ${v.volumeNumber ?? v.id} — ${v.title ?? ""}`,
+      series: v.series,
+      label: `${MANGA_SERIES_LABELS[v.series] ?? v.series} · ${msg.manga.volumePrefix} ${v.volumeNumber ?? v.id}${v.title ? ` — ${v.title}` : ""}`,
     }));
   const firstTwo = pages.slice(0, 2);
+
+  const filterChips = [
+    `<button type="button" class="sr-chip" data-manga-series="ALL" aria-pressed="true">Toutes (${res.items.length})</button>`,
+    ...orderedSeries.map(
+      (s) =>
+        `<button type="button" class="sr-chip" data-manga-series="${escapeHtml(s)}" aria-pressed="false">${escapeHtml(MANGA_SERIES_LABELS[s] ?? s)} (${seriesCounts.get(s) ?? 0})</button>`,
+    ),
+  ].join("");
 
   return {
     status: 200,
@@ -947,28 +984,46 @@ export async function renderWikiMangaPage(
           ${firstTwo
             .map(
               (page) => `<figure class="sr-manga-page" style="margin:0">
-                <img src="${escapeHtml(page.url)}" alt="${escapeHtml(page.label)}" crossorigin="anonymous" />
+                <img src="${escapeHtml(page.url)}" alt="${escapeHtml(page.label)}" referrerpolicy="no-referrer" />
               </figure>`,
             )
             .join("")}
         </div>
       </section>
-      <h2 id="manga-vols">${escapeHtml(msg.manga.volumesHeading)}</h2>
-      <div class="sr-poster-grid">
+      <div class="sr-stage-bar" style="margin-top:28px;flex-wrap:wrap;gap:8px" role="group" aria-label="Filtrer par édition manga">
+        ${filterChips}
+      </div>
+      <h2 id="manga-vols">${escapeHtml(msg.manga.volumesHeading)} (${res.items.length})</h2>
+      <div class="sr-poster-grid" id="sr-manga-grid">
         ${res.items
           .map(
-            (vol) => `<article class="sr-poster-card">
+            (vol) => `<article class="sr-poster-card" data-series="${escapeHtml(vol.series)}">
               <div class="sr-poster-frame">
-                ${vol.cover ? `<img src="${escapeHtml(vol.cover)}" alt="${escapeHtml(vol.title ?? vol.series)}" loading="lazy" crossorigin="anonymous" />` : ""}
+                ${vol.cover ? `<img src="${escapeHtml(vol.cover)}" alt="${escapeHtml(vol.title ?? vol.series)}" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="sr-thumb-fallback sr-mono">${escapeHtml(`${vol.series} #${vol.volumeNumber ?? vol.id}`)}</div>`}
               </div>
               <div class="sr-poster-body">
                 <h3 class="sr-clamp-2">${escapeHtml(vol.title ?? `${msg.manga.volumePrefix} ${vol.volumeNumber ?? vol.id}`)}</h3>
-                <span class="sr-frame-sub sr-mono">${escapeHtml(`${vol.series} · ${msg.manga.volumePrefix} ${vol.volumeNumber ?? vol.id}`)}</span>
+                ${vol.titleJa ? `<span class="sr-frame-sub">${escapeHtml(vol.titleJa)}</span>` : ""}
+                <span class="sr-frame-sub sr-mono">${escapeHtml(`${MANGA_SERIES_LABELS[vol.series] ?? vol.series} · ${msg.manga.volumePrefix} ${vol.volumeNumber ?? vol.id}`)}</span>
+                ${vol.isbn ? `<span class="sr-frame-sub sr-mono">ISBN ${escapeHtml(vol.isbn)}</span>` : ""}
               </div>
             </article>`,
           )
           .join("")}
-      </div>`,
+      </div>
+      <script>
+        (function(){
+          const btns = document.querySelectorAll("[data-manga-series]");
+          const cards = document.querySelectorAll("#sr-manga-grid [data-series]");
+          btns.forEach((btn) => btn.addEventListener("click", () => {
+            const target = btn.getAttribute("data-manga-series");
+            btns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+            cards.forEach((c) => {
+              c.hidden = target !== "ALL" && c.getAttribute("data-series") !== target;
+            });
+          }));
+        })();
+      </script>`,
   };
 }
 

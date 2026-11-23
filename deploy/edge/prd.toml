@@ -53,6 +53,13 @@ addr = "127.0.0.1:9077"
 [[vhost]]
 names = ["www.dragonballfr.com"]
 redirect_to = "dragonballfr.com"
+redirect_status = 308
+
+[[vhost]]
+names = ["mcp.dragonballfr.com"]
+redirect_to = "dragonballfr.com"
+redirect_status = 308
+redirect_path = "/mcp"
 
 # Apex : le site complet (shenron-site) et le serveur MCP.
 [[vhost]]
