@@ -1,6 +1,6 @@
 area	files	bytes	tier	gate
-(root)	37	251256	config	just check
-.agents	352	5600758	config	just check
+(root)	37	251696	config	just check
+.agents	316	5151914	config	just check
 .claude	4	7919	config	just check
 .claude-plugin	1	492	config	just check
 .codex	2	1909	config	just check
@@ -13,9 +13,9 @@ apps/site	694	76103716	first-party	bun test apps/site
 config	5	11736	first-party	just check
 Content	1	688	content	just check
 data	424	46382057	content	just check
-deploy	100	458941	ops	just check
+deploy	103	463685	ops	just check
 design-system	6	9113	first-party	just check
-docs	125	13245550	docs	link check
+docs	121	11819702	docs	link check
 Engine	2	1806	first-party	just check
 packages/activity	40	275275	first-party	bun test packages/activity
 packages/api	121	929006	first-party	bun test packages/api
@@ -34,7 +34,7 @@ packages/ui	621	43842132	first-party	bun test packages/ui
 patches	2	6109	first-party	just check
 plugin	68	889006	first-party	just check
 replica	11	87696	config	just check
-scripts	353	2997216	ops	bun test scripts
+scripts	352	2993493	ops	bun test scripts
 services/python-media	9	479274	first-party	uv run --directory services/python-media pytest
 Source	1	3872	first-party	just check
 templates	8	11226	content	just check

@@ -1,6 +1,6 @@
 ---
 name: base-ui
-description: Base UI (@base-ui/react) usage in Shenron — unstyled accessible primitives wrapped in packages/ui/src/components and packages/m3-primitives. Use when adding, editing or debugging a component that imports @base-ui/react.
+description: Base UI (@base-ui/react) usage in Shenron — unstyled accessible primitives wrapped in packages/ui/src/components and packages/ui/src/m3-primitives. Use when adding, editing or debugging a component that imports @base-ui/react.
 ---
 
 # Base UI in Shenron
@@ -10,7 +10,7 @@ description: Base UI (@base-ui/react) usage in Shenron — unstyled accessible p
 - `packages/ui/src/components/*` wraps `@base-ui/react` with `cva` + semantic tokens
   (`bg-primary`, `ring`, `destructive`). It serves the admin article editor
   (`app/admin/posts/`) and the Koharu editor, not the public site design system — see the
-  header of `packages/ui/src/components/button.tsx`. `packages/m3-primitives/src` holds the other Base UI wrappers.
+  header of `packages/ui/src/components/button.tsx`. `packages/ui/src/m3-primitives` holds the other Base UI wrappers.
 - Public pages use `components/kit/` and the `.dbz-*` classes / `--color-dbz-*` tokens in
   `src/app/globals.css` (see the `tailwind-v4` skill). Do not spread `<Button>` to public pages.
 

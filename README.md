@@ -1,6 +1,6 @@
 # Shenron
 
-Platform behind `dragonballfr.com`: Next.js site, HTTP API server, Discord bot, manga translation studio, and Akira Toriyama databook pipeline, written in Bun and TypeScript.
+Platform behind `dragonballfr.com`: Bun 1.4.5 HTTP API & SSR server, Discord bot, manga translation studio, and Akira Toriyama databook pipeline. The Rust workspace (`shenron-site` Dioxus 0.8 SSR, `shenron-edge`, `shenron-mcp`, Koharu studio, FFI) lives in [aphrody-labs/wiki](https://github.com/aphrody-labs/wiki).
 
 [![license](https://img.shields.io/github/license/aphrody-labs/shenron)](LICENSE)
 
@@ -12,13 +12,14 @@ Maintaining community wikis, bilingual manga chapter scans, search indexes, and 
 
 | Path | Role |
 |---|---|
-| `apps/site` | Web portal (`dragonballfr.com`, Next.js on Bun) |
-| `apps/server` | Native Bun HTTP API and asset server |
-| `apps/bot` | Discord bot (`discordx`) |
+| `apps/server` | Native Bun 1.4.5 HTTP API and SSR server (`dragonballfr.com`, `tv.`, `wiki.`, `manga.`, `games.`, `admin.`) |
+| `apps/bot` | Discord bot (`discordx`) calling `SHENRON_API_URL` |
 | `apps/activity` | Discord Embedded Activity client |
+| `apps/site` | Legacy web assets being retired into `apps/server` and Rust `shenron-site` |
 | `packages/*` | Shared TypeScript packages (`@aphrody/shenron-*`) |
+| `services/python-media` | Python media crawler and yt-dlp backend |
 | `data/` | Canonical Dragon Ball content; the wiki repository reads it through `../shenron/data` (`SHENRON_DATA_DIR`) |
-| `deploy/` | Systemd units, edge and Garage configuration, SQL migrations, release scripts (legacy: compose, nginx, Cloudflare Worker) |
+| `deploy/` | Kiri + Alpine 3.21 musl images (`deploy/kiri/`), edge & Garage config, SQL migrations, Cloudflare Access |
 | `scripts/` | Build, audit, translation, and ship automation |
 
 ## Install & Development
