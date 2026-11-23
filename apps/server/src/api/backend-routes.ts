@@ -127,6 +127,21 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         },
       },
     },
+    "/api/v1/manga/volumes": {
+      get: {
+        operationId: "v1ListMangaVolumes",
+        tags: ["manga"],
+        summary: "List Dragon Ball manga volumes (all 329 Tankobon, Kanzenban, DBS, Soshuhen, SD, Arale, SDBH)",
+        parameters: [
+          { name: "series", in: "query", required: false, schema: { type: "string" } },
+          { name: "limit", in: "query", required: false, schema: { type: "integer", default: 50, maximum: 500 } },
+          { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
+        ],
+        responses: {
+          200: { description: "Manga volume catalog", content: { "application/json": { schema: { type: "object" } } } },
+        },
+      },
+    },
     "/api/v1/media/card": {
       get: {
         operationId: "v1MediaCard",
@@ -1641,6 +1656,17 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
             instance: url.pathname,
           });
         }
+      },
+    },
+    "/api/v1/manga/volumes": {
+      OPTIONS: () => optionsPreflight(),
+      GET: async (req: Request) => {
+        const url = new URL(req.url);
+        const series = url.searchParams.get("series")?.trim() || undefined;
+        const limit = intParam(url, "limit");
+        const offset = intParam(url, "offset");
+        const data = await store.listMangaVolumes({ series, limit, offset });
+        return jsonCompressed(req, data, { "Cache-Control": SWR_PUBLIC_CACHE });
       },
     },
     "/api/v1/media/card": {

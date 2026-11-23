@@ -191,8 +191,19 @@ body {
 }
 
 ::selection {
-  background: var(--sr-selection-bg);
-  color: #f8f9fc;
+  background: var(--tv-accent);
+  color: #ffffff;
+}
+
+.sr-pill-count,
+.sr-cr-badge,
+.sr-ep-pill {
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
 }
 
 ::-webkit-scrollbar {
