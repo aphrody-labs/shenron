@@ -16,7 +16,7 @@ Environment=SHENRON_PYTHON_BACKEND_URL=http://127.0.0.1:8788
 Environment=SHENRON_GAMES_CDN_URL=http://10.200.77.1:8800
 EnvironmentFile=-/etc/shenron/server.env
 EnvironmentFile=-/etc/shenron/dev-server.env
-ExecStart=/opt/shenron/dev/shenron-server serve --host 127.0.0.1 --port 3100
+ExecStart=/opt/shenron/dev/shenron-server serve --host 127.0.0.1 --port 3131
 Restart=always
 RestartSec=3
 KillSignal=SIGTERM
