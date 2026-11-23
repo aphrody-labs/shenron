@@ -179,6 +179,8 @@ html {
   text-rendering: optimizeLegibility;
   scrollbar-color: var(--tv-border) var(--tv-bg);
   scrollbar-width: thin;
+  scroll-padding-top: calc(var(--header-height) + 16px);
+  scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
 }
 
 body {
@@ -232,7 +234,8 @@ a {
 }
 
 :focus-visible {
-  outline: none;
+  outline: 2px solid var(--tv-accent);
+  outline-offset: 2px;
   box-shadow: var(--sr-focus-ring);
 }
 
@@ -573,10 +576,11 @@ a {
     left: 0;
     bottom: 0;
     width: 100%;
-    height: 60px;
+    min-height: 60px;
+    height: auto;
     flex-direction: row;
     justify-content: space-around;
-    padding: 4px 8px;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
     border-right: none;
     border-top: 1px solid var(--tv-border);
   }
@@ -590,7 +594,7 @@ a {
   }
   .sr-shell {
     padding-left: 0;
-    padding-bottom: 64px;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
 }
 

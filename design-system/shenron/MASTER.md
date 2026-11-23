@@ -8,11 +8,11 @@ Sources: measured palette `packages/ui/src/tokens.ts`, generated outputs of `bun
 
 | Target | Engine | Why |
 | --- | --- | --- |
-| Public pages (wiki, episode, manga index, news) | Server-rendered HTML (Next.js today, Rust SSR per ADR 0009 step 7) | Indexing, screen readers, first paint without a GPU |
-| Readers and players (manga reader, databook viewer, `tv.` player, games) | GPUI / NSH canvas over wgpu, wasm on the web | 120 fps target, GPU upscale, gestures |
-| Admin and desktop | GPUI (`gpui-kit`, `shenron-admin-ui`, `shenron-desktop`) | Dense data, keyboard first |
+| Public pages (wiki, episode, manga index, news) | Bun 1.4.5 SSR (`apps/server`) -> Dioxus 0.8 Fullstack SSR + Blitz (`crates/shenron-site`, ADR 0010) | Indexing, screen readers, W3C HTML5/ARIA, first paint without a GPU |
+| Readers and players (manga reader, databook viewer, `tv.` player, games) | GPUI / Blitz over wgpu, WASM (`aphrody-re`, `dragon-pixel`, `koharu-canvas`) on the web | 120 fps target, GPU upscale, gestures |
+| Admin and desktop | GPUI (`gpui-kit`, `shenron-admin-ui`, `shenron-desktop`) + Cloudflare Access web telemetry | Dense data, keyboard first |
 
-A canvas surface always has an HTML fallback with the same content and URL (deep links stay `/wiki/...`, `/tv/...`). The open Leptos versus GPUI decision for public pages is `docs/plans/base-ui-vers-gpui.md`.
+A canvas surface always has an HTML fallback with the same content and URL (deep links stay `/wiki/...`, `/tv/...`). Next.js and Leptos are retired per ADR 0010.
 
 ## Colour
 
