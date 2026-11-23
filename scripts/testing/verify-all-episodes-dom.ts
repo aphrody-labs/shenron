@@ -76,12 +76,20 @@ export async function auditAllEpisodesDom(options: {
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
   const headers: Record<string, string> = options.hostHeader ? { Host: options.hostHeader } : {};
 
-  const listRes = await fetch(`${baseUrl}/api/v1/episodes?limit=1500`, { headers });
-  if (!listRes.ok) {
-    throw new Error(`Failed to list episodes from ${baseUrl}/api/v1/episodes: HTTP ${listRes.status}`);
+  const allItems: EpisodeSummaryRow[] = [];
+  let totalListed = 0;
+  for (let offset = 0; offset < 5000; offset += 200) {
+    const listRes = await fetch(`${baseUrl}/api/v1/episodes?limit=200&offset=${offset}`, { headers });
+    if (!listRes.ok) {
+      throw new Error(`Failed to list episodes from ${baseUrl}/api/v1/episodes: HTTP ${listRes.status}`);
+    }
+    const listJson = (await listRes.json()) as { items: EpisodeSummaryRow[]; total: number };
+    totalListed = listJson.total;
+    if (!listJson.items.length) break;
+    allItems.push(...listJson.items);
+    if (allItems.length >= totalListed || (options.limit && allItems.length >= options.limit)) break;
   }
-  const listJson = (await listRes.json()) as { items: EpisodeSummaryRow[]; total: number };
-  const episodes = options.limit ? listJson.items.slice(0, options.limit) : listJson.items;
+  const episodes = options.limit ? allItems.slice(0, options.limit) : allItems;
 
   let passed = 0;
   let playableEpisodes = 0;
@@ -176,7 +184,7 @@ export async function auditAllEpisodesDom(options: {
   return {
     schema: "shenron-episodes-dom-audit/v1",
     baseUrl,
-    totalListed: listJson.total,
+    totalListed,
     checked: episodes.length,
     passed,
     failed: failures.length,
