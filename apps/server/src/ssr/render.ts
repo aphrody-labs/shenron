@@ -37,6 +37,7 @@ import {
   renderNotFoundPage,
 } from "./pages";
 import { LIVING_UI_CSS } from "./styles";
+import { renderStudioMangaPage } from "./studio-pages";
 import { createSurfaceContext, type SurfaceContext } from "./subdomains";
 import {
   renderBrandWordmarkSvg,
@@ -470,7 +471,7 @@ export function createSsrHandler(
           : normalized;
       result = await dispatchWikiRoute(store, ctx, msg, wikiSub, url);
     } else if (ctx.surface === "manga") {
-      result = await renderWikiMangaPage(store, ctx, msg);
+      result = await renderStudioMangaPage(store, ctx, msg);
     } else if (ctx.surface === "games") {
       const gamesSub = normalized.startsWith("/games/")
         ? normalized.slice(6)

@@ -1221,6 +1221,209 @@ p {
   display: block;
 }
 
+/* Shenron Studio (manga.dragonballfr.com) — Bird Studio G-Pen Ink & Kanzenban Spread */
+.sr-studio-hero {
+  padding: 28px 32px;
+  border-radius: var(--sr-radius-lg);
+  border: 2px solid var(--tv-border);
+  background: var(--tv-surface);
+}
+
+.sr-studio-hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.sr-studio-lead {
+  margin-top: 12px;
+  max-width: 72ch;
+  color: var(--tv-muted);
+  line-height: 1.6;
+}
+
+.sr-studio-desk {
+  margin-top: 22px;
+  padding: 18px;
+  border-radius: var(--sr-radius-lg);
+  border: 2px solid var(--tv-border);
+  background: color-mix(in srgb, var(--tv-bg) 82%, var(--tv-surface));
+}
+
+.sr-studio-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--tv-border);
+}
+
+.sr-studio-counter {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--tv-text);
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-studio-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.sr-studio-workspace[data-ocr-open="true"] {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.sr-studio-stage {
+  overflow: auto;
+  padding: 8px 4px;
+}
+
+.sr-studio-stage[data-zoom="1.35"] .sr-studio-spread {
+  max-width: 1320px;
+}
+
+.sr-studio-stage[data-zoom="1.75"] .sr-studio-spread {
+  max-width: 1680px;
+}
+
+.sr-studio-spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  max-width: 980px;
+  margin: 0 auto;
+  background: #07080b;
+  border: 2px solid var(--tv-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.sr-studio-spread[data-mode="single"] {
+  grid-template-columns: minmax(0, 560px);
+  justify-content: center;
+}
+
+.sr-studio-sheet {
+  margin: 0;
+  position: relative;
+  aspect-ratio: 2 / 3;
+  background: var(--tv-elevated);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.sr-studio-spread[data-mode="spread"] .sr-studio-sheet[data-sheet="right"] {
+  box-shadow: inset 18px 0 24px -18px rgba(0, 0, 0, 0.72);
+}
+
+.sr-studio-spread[data-mode="spread"] .sr-studio-sheet[data-sheet="left"] {
+  box-shadow: inset -18px 0 24px -18px rgba(0, 0, 0, 0.72);
+}
+
+.sr-studio-sheet img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.sr-studio-caption {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tv-bg) 88%, transparent);
+  border: 1px solid var(--tv-border);
+  color: var(--tv-text);
+  font-size: 0.72rem;
+  backdrop-filter: blur(8px);
+}
+
+.sr-studio-inspector {
+  padding: 18px;
+  border-radius: var(--sr-radius-md);
+  border: 1px solid var(--tv-border);
+  background: var(--tv-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sr-studio-ocr-box {
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: var(--sr-radius-sm);
+  background: var(--tv-elevated);
+  border: 1px solid var(--tv-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.sr-studio-ocr-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.82rem;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--tv-border);
+}
+
+.sr-studio-library {
+  margin-top: 32px;
+}
+
+.sr-studio-lib-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sr-studio-edition-note {
+  max-width: 72ch;
+  color: var(--tv-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.sr-studio-tabs {
+  margin-top: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sr-studio-vol {
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+@media (max-width: 900px) {
+  .sr-studio-workspace[data-ocr-open="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sr-studio-spread {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Timeline Track */
 .sr-chrono-list {
   list-style: none;
