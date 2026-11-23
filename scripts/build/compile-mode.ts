@@ -23,7 +23,7 @@
  */
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { SUPPORTED_LOCALES } from "../../apps/site/src/index";
+const SUPPORTED_LOCALES = ["fr", "en", "ja"] as const;
 
 export type CompileMode = "aot" | "bytecode" | "bundle";
 export type CompileTarget = "linux-x64" | "linux-x64-musl" | "windows-x64";
