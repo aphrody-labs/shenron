@@ -37,11 +37,13 @@ export type Definition = {
     prod: TriadNode;
   };
   toolchain: {
-    bun: string;
     bunChannel: BunChannel;
-    bunRevision: string;
-    bunLinuxSha256: string;
-    bunWindowsSha256: string;
+    bunSource?: string;
+    bunUpgrade?: string;
+    bun?: string;
+    bunRevision?: string;
+    bunLinuxSha256?: string;
+    bunWindowsSha256?: string;
     baseImage?: string;
   };
   caches: Record<string, string | number>;
@@ -175,19 +177,42 @@ export function driftProblems(root = ROOT, definition = loadDefinition(root)): s
         `deploy/checkouts.json ${spec.name}: cdn path ${JSON.stringify(spec.paths.cdn)} must match legacy bunos path ${JSON.stringify(spec.paths.bunos)}`,
       );
     }
+    for (const [hostKey, rawPath] of Object.entries(spec.paths ?? {})) {
+      const normalized = rawPath.trim().replaceAll("\\", "/");
+      if (
+        normalized === "/root" ||
+        normalized.startsWith("/root/") ||
+        normalized.startsWith("~/src") ||
+        normalized.includes("/home/ubuntu/src")
+      ) {
+        problems.push(
+          `deploy/checkouts.json ${spec.name}.${hostKey}: forbidden checkout path ${JSON.stringify(rawPath)} (never checkout in /root or /home/ubuntu/src)`,
+        );
+      }
+    }
   }
 
   const pkg = JSON.parse(read(root, "package.json")) as {
     packageManager?: string;
     engines?: { bun?: string };
   };
-  expect("package.json#packageManager", pkg.packageManager, `bun@${toolchain.bun}`);
-  expect("package.json#engines.bun", pkg.engines?.bun, `>=${toolchain.bun}`);
-  expect("toolchain.bunChannel", toolchain.bunChannel, "stable");
-  if (!/^[0-9a-f]{7,40}$/.test(toolchain.bunRevision ?? "")) {
+  if (pkg.packageManager !== undefined) {
     problems.push(
-      `toolchain.bunRevision: found ${JSON.stringify(toolchain.bunRevision)}, the definition says a 7 to 40 digit lowercase hex commit`,
+      `package.json#packageManager: found ${JSON.stringify(pkg.packageManager)}, Bun canary policy forbids pinning a version`,
     );
+  }
+  if (!pkg.engines?.bun?.trim().startsWith(">=")) {
+    problems.push(
+      `package.json#engines.bun: found ${JSON.stringify(pkg.engines?.bun)}, expected an unpinned minimum constraint starting with ">="`,
+    );
+  }
+  expect("toolchain.bunChannel", toolchain.bunChannel, "canary");
+  for (const pinnedField of ["bun", "bunRevision", "bunLinuxSha256", "bunWindowsSha256"] as const) {
+    if (toolchain[pinnedField] !== undefined) {
+      problems.push(
+        `toolchain.${pinnedField}: found ${JSON.stringify(toolchain[pinnedField])}, Bun canary policy forbids hardcoded version, revision, or archive SHA-256 pins`,
+      );
+    }
   }
 
   for (const retired of RETIRED_DOCKER_PATHS) {
@@ -213,7 +238,7 @@ export function driftProblems(root = ROOT, definition = loadDefinition(root)): s
   return problems;
 }
 
-/** Channel and commit of `bun --revision`: `1.4.5+a7733435c` is stable, `1.4.5-canary.1+6db952080` canary. */
+/** Channel and commit of `bun --revision`: `1.4.6-canary.1+6bd9289db` is canary, `1.4.5+a7733435c` is stable. */
 export function bunBuildOf(revision: string): { channel: string; commit: string } {
   const text = revision.trim();
   if (!text) return { channel: "", commit: "" };
@@ -223,22 +248,18 @@ export function bunBuildOf(revision: string): { channel: string; commit: string 
   };
 }
 
-/** A commit is the same one when either abbreviation is a prefix of the other. */
-const sameCommit = (found: string, wanted: string) =>
-  found !== "" && wanted !== "" && (found.startsWith(wanted) || wanted.startsWith(found));
-
 export type HostToolchain = { bun: string; revision: string };
 
-/** What this host runs against what the definition pins; the channel is not visible in `bun --version`. */
+/** What this host runs against the unpinned upstream canary policy; any latest upstream canary commit passes. */
 export function hostProblems(definition: Definition, host: HostToolchain): string[] {
-  const { bun, bunChannel, bunRevision } = definition.toolchain;
+  const { bunChannel } = definition.toolchain;
   const problems: string[] = [];
-  if (host.bun !== bun) problems.push(`bun: found "${host.bun}", wanted ${bun}`);
+  if (!host.bun.trim()) problems.push("bun: missing executable version");
   const build = bunBuildOf(host.revision);
   if (build.channel !== bunChannel)
     problems.push(`bun channel: found "${build.channel}", wanted ${bunChannel}`);
-  if (!sameCommit(build.commit, bunRevision))
-    problems.push(`bun revision: found "${build.commit}", wanted ${bunRevision}`);
+  if (build.channel === "canary" && !/^[0-9a-f]{7,40}$/.test(build.commit))
+    problems.push(`bun revision: found "${build.commit}", expected upstream commit hash`);
   return problems;
 }
 

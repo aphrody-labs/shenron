@@ -28,12 +28,12 @@ jobs:
     env:
       SHENRON_DEPLOY_HOST: prd
       SHENRON_RELEASE_ROOT: /opt/shenron
-      SHENRON_WIKI_DIR: /home/ubuntu/src/wiki
+      SHENRON_WIKI_DIR: /srv/xbuild/src/wiki
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun
 
-      - name: Verify toolchain pin and systemd unit drift
+      - name: Verify canary policy and systemd unit drift
         run: |
           bun scripts/deploy/environment.ts --check
           bun scripts/deploy/environment.ts --verify-host
@@ -44,7 +44,7 @@ jobs:
           cd "$SHENRON_WIKI_DIR"
           cargo build --release --target x86_64-unknown-linux-gnu -p shenron-mcp -p shenron-ffi -p koharu-library
 
-      - name: Build native Bun 1.4.5 server and bot binaries
+      - name: Build native Bun canary server and bot binaries
         run: |
           bun install --frozen-lockfile
           bun scripts/deploy/native-artifacts.ts stage
@@ -59,7 +59,7 @@ jobs:
           trap 'rm -rf "$stage"' EXIT
           mkdir -p "$stage/deploy/systemd" "$stage/native"
           cp -a dist/server/linux-x64/. "$stage/"
-          cp -a dist/bot/linux-x64/shenron-bot "$stage/shenron-bot"
+          cp -a dist/bot/linux-x64/. "$stage/"
           if [ -f dist/mcp/linux-x64/shenron-mcp ]; then
             cp -a dist/mcp/linux-x64/shenron-mcp "$stage/shenron-mcp"
           fi

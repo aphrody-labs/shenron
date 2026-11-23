@@ -4,7 +4,7 @@
 
 Shenron is the platform behind **dragonballfr.com**: a French-first Dragon Ball encyclopedia, editorial portal, watch directory (`tv.dragonballfr.com`), manga and databook OCR/translation pipeline (Koharu), Discord bot, and MCP/RAG service.
 
-- **Repository**: `github.com/aphrody-labs/shenron` (Bun 1.4.5 and TypeScript only).
+- **Repository**: `github.com/aphrody-labs/shenron` (Bun canary and TypeScript only).
 - **Native / Rust companion**: `github.com/aphrody-labs/wiki` (`../wiki`) for engine, API units, Koharu studio, MCP, deployd, edge, and GPUI desktop/canvas shells.
 - **Standalone product**: no runtime dependency on the Aphrody monorepo.
 
@@ -19,7 +19,7 @@ Shenron is the platform behind **dragonballfr.com**: a French-first Dragon Ball 
 
 ## Stack Truth
 
-- **Runtime & tooling**: Bun 1.4.5 (pinned in `package.json#packageManager` and `deploy/environment.json`).
+- **Runtime & tooling**: Bun upstream `canary` (`oven-sh/bun`, unpinned, tracked in `deploy/environment.json` and `just bun-canary`).
 - **Web framework**: Next.js (App Router) for the public site until ADR 0009 step 7 (self-hosted Rust SSR).
 - **Styling**: Tailwind CSS v4, CSS-first configuration in `apps/site/src/app/globals.css` (no `tailwind.config.*`).
 - **Component boundaries**:

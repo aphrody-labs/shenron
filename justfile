@@ -85,7 +85,13 @@ bun-format-check:
 db-games *args="help":
     bun scripts/ops/dragon-ball-games-manager.ts {{args}}
 
-# Local Bun 1.4.5 Backend API + SSR server of the site
+# Check upstream oven-sh/bun canary changelog vs local Bun revision (--upgrade to update)
+[group('bun')]
+bun-canary *args="":
+    bun scripts/ops/bun-canary-watch.ts {{ args }}
+
+# Dev server of the site
+# Local Bun Backend API + SSR server of the site
 [group('bun')]
 dev-site:
     bun --filter @aphrody/shenron-server dev

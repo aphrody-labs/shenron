@@ -41,12 +41,15 @@ test("canonical triad nodes and legacy aliases resolve accurately", () => {
   expect(resolveTriadNode("unknown", definition)).toBeUndefined();
 });
 
-test("a pin changed in the definition alone is reported", () => {
+test("any hardcoded Bun version or stable pin in definition is rejected", () => {
   const definition = loadDefinition();
-  const drifted = { ...definition, toolchain: { ...definition.toolchain, bun: "0.0.0" } };
-  const problems = driftProblems(undefined, drifted);
-  expect(problems.some((problem) => problem.startsWith("package.json#packageManager"))).toBe(true);
-  expect(problems.some((problem) => problem.startsWith("package.json#engines.bun"))).toBe(true);
+  const pinnedStable = {
+    ...definition,
+    toolchain: { ...definition.toolchain, bunChannel: "stable" as const, bun: "1.4.5" },
+  };
+  const problems = driftProblems(undefined, pinnedStable);
+  expect(problems.some((problem) => problem.startsWith("toolchain.bunChannel"))).toBe(true);
+  expect(problems.some((problem) => problem.startsWith("toolchain.bun:"))).toBe(true);
 });
 
 test("shell exports leave $HOME to the shell and keep explicit overrides", () => {
@@ -73,59 +76,43 @@ test("the activation environment emits systemd units without Docker container ke
 });
 
 const STABLE = "1.4.5+a7733435c";
-const CANARY = "1.4.5-canary.1+6db952080";
+const CANARY = "1.4.6-canary.1+6bd9289db";
 
-test("the definition pins the Bun channel and the exact revision", () => {
+test("the definition enforces unpinned upstream canary without committing a commit or SHA-256", () => {
   const { toolchain } = loadDefinition();
-  expect(toolchain.bunChannel).toBe("stable");
-  expect(toolchain.bunRevision).toMatch(/^[0-9a-f]{7,40}$/);
+  expect(toolchain.bunChannel).toBe("canary");
+  expect(toolchain.bun).toBeUndefined();
+  expect(toolchain.bunRevision).toBeUndefined();
   expect(bunBuildOf(STABLE)).toEqual({ channel: "stable", commit: "a7733435c" });
-  expect(bunBuildOf(CANARY)).toEqual({ channel: "canary", commit: "6db952080" });
+  expect(bunBuildOf(CANARY)).toEqual({ channel: "canary", commit: "6bd9289db" });
   expect(bunBuildOf("")).toEqual({ channel: "", commit: "" });
 });
 
-test("a host on the pinned channel and revision reports nothing", () => {
+test("any upstream canary host passes without rejecting newer revisions", () => {
   const definition = loadDefinition();
-  const host = { bun: definition.toolchain.bun, revision: STABLE };
-  expect(hostProblems(definition, host)).toEqual([]);
-  expect(hostProblems(definition, { ...host, revision: "1.4.5+a7733435cf40429e3b" })).toEqual([]);
+  expect(hostProblems(definition, { bun: "1.4.6", revision: CANARY })).toEqual([]);
+  expect(hostProblems(definition, { bun: "1.5.0", revision: "1.5.0-canary.2+deadbeef99" })).toEqual(
+    [],
+  );
 });
 
-test("a canary host against the stable pin reports the channel and the revision", () => {
+test("a non-canary host against the canary policy reports channel drift", () => {
   const definition = loadDefinition();
-  const host = { bun: definition.toolchain.bun, revision: CANARY };
-  expect(hostProblems(definition, host)).toEqual([
-    'bun channel: found "canary", wanted stable',
-    'bun revision: found "6db952080", wanted a7733435c',
+  expect(hostProblems(definition, { bun: "1.4.5", revision: STABLE })).toEqual([
+    'bun channel: found "stable", wanted canary',
   ]);
 });
 
-test("a stable host on another revision reports the revision alone", () => {
-  const definition = loadDefinition();
-  const host = { bun: definition.toolchain.bun, revision: "1.4.5+0123456ab" };
-  expect(hostProblems(definition, host)).toEqual([
-    'bun revision: found "0123456ab", wanted a7733435c',
-  ]);
-});
-
-test("a missing Bun is reported with an empty channel and revision", () => {
+test("a missing Bun is reported cleanly", () => {
   const definition = loadDefinition();
   const problems = hostProblems(definition, { bun: "", revision: "" });
-  expect(problems).toContain('bun channel: found "", wanted stable');
-  expect(problems).toContain('bun revision: found "", wanted a7733435c');
+  expect(problems).toContain("bun: missing executable version");
+  expect(problems).toContain('bun channel: found "", wanted canary');
 });
 
-test("a definition pinning canary or a malformed revision fails the drift gate", () => {
+test("a canary revision with missing commit hash is rejected", () => {
   const definition = loadDefinition();
-  const canary = {
-    ...definition,
-    toolchain: { ...definition.toolchain, bunChannel: "canary" as const },
-  };
-  expect(driftProblems(undefined, canary)).toContain(
-    'toolchain.bunChannel: found "canary", the definition says "stable"',
-  );
-  const malformed = { ...definition, toolchain: { ...definition.toolchain, bunRevision: "HEAD" } };
-  expect(driftProblems(undefined, malformed)).toContain(
-    'toolchain.bunRevision: found "HEAD", the definition says a 7 to 40 digit lowercase hex commit',
-  );
+  expect(hostProblems(definition, { bun: "1.4.6", revision: "1.4.6-canary.1" })).toEqual([
+    'bun revision: found "", expected upstream commit hash',
+  ]);
 });

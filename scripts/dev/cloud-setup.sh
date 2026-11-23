@@ -48,14 +48,14 @@ if (( dry == 0 )); then
   flock -n 9 || { echo "another cloud setup is running"; exit 0; }
 fi
 
-step "versions from the repository"
-# Bun: the official release pinned by package.json#packageManager (bun@<version>).
-bun_pin="$(sed -nE 's/.*"packageManager"[[:space:]]*:[[:space:]]*"bun@([^"]+)".*/\1/p' "$root/package.json" 2>/dev/null | head -1)"
-echo "  bun: ${bun_pin:-latest}"
+step "toolchain policy from the repository"
+echo "  bun: upstream canary (no version pin)"
 
-step "bun"
-if ! have bun; then
-  run bash -c "curl -fsSL https://bun.sh/install | bash -s ${bun_pin:+bun-v$bun_pin}"
+step "bun canary"
+if have bun; then
+  run bun upgrade --canary
+else
+  run bash -c "curl -fsSL https://bun.sh/install | bash -s bun-canary"
 fi
 
 step "uv and Graphify"

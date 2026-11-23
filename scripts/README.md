@@ -1,6 +1,6 @@
 # Scripts
 
-Scripts Bun et shell du dépôt. La version de Bun est épinglée dans `package.json#packageManager`. Les tâches courantes passent par `just` (`justfile`), qui appelle ces scripts.
+Scripts Bun et shell du dépôt. Le projet suit en continu le canal `canary` officiel de Bun (`oven-sh/bun`) sans épinglage de version (`just bun-canary`). Les tâches courantes passent par `just` (`justfile`), qui appelle ces scripts.
 
 ## Arborescence
 

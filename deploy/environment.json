@@ -28,11 +28,9 @@
     }
   },
   "toolchain": {
-    "bun": "1.4.5",
-    "bunChannel": "stable",
-    "bunRevision": "a7733435c",
-    "bunLinuxSha256": "94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb",
-    "bunWindowsSha256": "815ab45ec7f549abf87e6869584b506eab088e24225683957b7e150b47d6de30",
+    "bunChannel": "canary",
+    "bunSource": "oven-sh/bun",
+    "bunUpgrade": "canary",
     "baseImage": "ubuntu:26.10"
   },
   "caches": {

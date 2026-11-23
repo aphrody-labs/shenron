@@ -9,10 +9,10 @@
       "mode": "ff-only",
       "enabled": true,
       "paths": {
-        "vps": "~/src/shenron",
-        "cdn": "~/src/shenron",
-        "windows": "~/src/shenron",
-        "prod": "$SHENRON_ROOT/build/source"
+        "vps": "/srv/xbuild/src/shenron",
+        "cdn": "/srv/xbuild/src/shenron",
+        "windows": "C:/src/shenron",
+        "prod": "/opt/shenron/build/source"
       }
     }
   ],

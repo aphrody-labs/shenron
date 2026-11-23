@@ -293,6 +293,7 @@ export interface RedirectRule {
 export interface BackendDataStore {
   checkDb(): Promise<DbHealthStatus>;
   cacheStatus(): CacheHealthStatus;
+  checkCache?(): Promise<CacheHealthStatus>;
   liveFrames(opts?: { series?: string; limit?: number; kind?: string }): Promise<LiveCdnFrame[]>;
   listSeries(): Promise<SeriesSummaryItem[]>;
   listEpisodes(opts?: {
@@ -1469,6 +1470,17 @@ export function createBackendDataStore(
         mode: cache.mode,
         connected: cache.connected || cache.mode === "memory",
       };
+    },
+
+    async checkCache(): Promise<CacheHealthStatus> {
+      if (redisUrl && !cache.connected) {
+        try {
+          await cache.ping();
+        } catch {
+          // ResilientRedis falls back transparently to MemoryCache when unreachable.
+        }
+      }
+      return this.cacheStatus();
     },
 
     async liveFrames(opts = {}): Promise<LiveCdnFrame[]> {

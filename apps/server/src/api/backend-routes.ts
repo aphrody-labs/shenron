@@ -724,8 +724,10 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
   }
 
   const handleHealth = async (req: Request): Promise<Response> => {
-    const database = await store.checkDb();
-    const cache = store.cacheStatus();
+    const [database, cache] = await Promise.all([
+      store.checkDb(),
+      store.checkCache ? store.checkCache() : Promise.resolve(store.cacheStatus()),
+    ]);
     const status = database.configured && !database.connected ? "degraded" : "ok";
     return jsonCompressed(
       req,
@@ -2101,7 +2103,11 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
             instance: url.pathname,
           });
         }
-        const [dbHealth, indexer] = await Promise.all([store.checkDb(), store.indexerStatus()]);
+        const [dbHealth, indexer, cacheHealth] = await Promise.all([
+          store.checkDb(),
+          store.indexerStatus(),
+          store.checkCache ? store.checkCache() : Promise.resolve(store.cacheStatus()),
+        ]);
         return jsonCompressed(
           req,
           {
@@ -2110,7 +2116,7 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
             version: VERSION,
             runtime: `bun-${Bun.version}`,
             db: dbHealth,
-            cache: store.cacheStatus(),
+            cache: cacheHealth,
             indexer,
           },
           { "Cache-Control": "no-store" },

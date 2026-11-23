@@ -19,7 +19,7 @@ Read `docs/decisions/0009-auto-hebergement-rust-integral.md` first, then the run
 | CDN origin replacing R2 and the Worker | `docs/runbooks/cdn-garage-cutover.md`, `deploy/garage/` |
 | Claude on Postgres, Redis and Dragon Ball context | `docs/runbooks/shenron-mcp-admin.md` |
 | Dated dependency versions | `docs/research/` (re-run the survey before pinning) |
-| Bun and Rust pins | `package.json#packageManager`, `../wiki/rust-toolchain.toml`, `bun scripts/deploy/environment.ts --check` |
+| Bun canary & Rust pin | `deploy/environment.json` (`bunChannel: canary`), `just bun-canary`, `../wiki/rust-toolchain.toml`, `bun scripts/deploy/environment.ts --check` |
 
 ## Rules that bit before
 

@@ -4,7 +4,7 @@
 # Usage:
 #   kiri build -f deploy/kiri/Dockerfile.backend-alpine -t shenron/server:alpine .
 
-FROM oven/bun:1.4.5-alpine AS builder
+FROM oven/bun:canary-alpine AS builder
 
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml tsconfig.json ./
