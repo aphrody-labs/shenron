@@ -17,11 +17,11 @@ L'analyse parallèle NTFS (`c:\src\{shenron,wiki,nie}`), XFS (`fr1:/srv/xbuild/s
 
 ## Décision (Frontières strictes)
 
-| Dépôt | Périmètre exclusif | Consomme |
-| --- | --- | --- |
-| **`shenron`** | **Dragon Ball uniquement** (`data/`, `apps/server`, `apps/bot`, `apps/activity`, `Source/ShenronGame`, `Content/Mounts.json`, `packages/dbxv2`, `packages/lexicon`, `packages/config`) | `wiki` (crates Rust/WASM/FFI) |
-| **`nie`** | **Inazuma Eleven: Victory Road (IEVR) uniquement** (`nie-re`, `nie-forge`, `nie-launcher`, `nie-camera`, `nie-ocgen`, zéro code Dragon Ball) | `wiki` (crates génériques) |
-| **`wiki`** | **Tout le socle générique partagé** (`shenron-re`, `shenron-game`, `shenron-site`, `shenron-theme`, `shenron-engine`, `shenron-ffi`, `shenron-deployd`, `shenron-edge`, `shenron-gpu`, `koharu-*`, futur transfert `nie-link` / `nie-steam` / `nie-wiki-vfs`) | — (source unique) |
+| Dépôt | Préfixe / Scope | Périmètre exclusif | Consomme |
+| --- | --- | --- | --- |
+| **`wiki`** | **`aphrody-*`** | **Tout le socle générique partagé** (`aphrody-game`, `aphrody-re`, moteurs, CDN, UI, FFI, deploy, GPU, `koharu-*`) | — (source unique) |
+| **`shenron`** | **`shenron-*` / `@shenron/*`** | **Dragon Ball uniquement** (`data/`, `apps/server`, `apps/bot`, `apps/activity`, `Source/ShenronGame`, `Content/Mounts.json`) | `wiki` (`aphrody-*`) |
+| **`nie`** | **`nie-*`** | **Inazuma Eleven: Victory Road (IEVR) uniquement** (`nie-re`, `nie-forge`, `nie-launcher`, `nie-camera`, `nie-ocgen`, zéro code Dragon Ball) | `wiki` (`aphrody-*`) |
 
 ## Actions exécutées
 
