@@ -118,7 +118,7 @@ function buildTopMenus(ctx: SurfaceContext, msg: (typeof MESSAGES)[Locale]): Nav
       label: "Livres & Archives",
       activeKeys: ["manga"],
       items: [
-        { href: ctx.wikiUrl("/manga"), label: "Manga (329 tomes)" },
+        { href: ctx.mangaUrl("/"), label: "Shenron Studio · Manga (329 tomes)", badge: "STUDIO" },
         { href: ctx.wikiUrl("/sources"), label: "Databooks & Guides" },
         { href: ctx.wikiUrl("/chronologie"), label: "Âges canoniques" },
       ],
@@ -151,11 +151,13 @@ function surfaceBadge(surface: SurfaceContext["surface"], isDev: boolean): strin
       ? "TV"
       : surface === "wiki"
         ? "WIKI"
-        : surface === "games"
-          ? "JEUX"
-          : surface === "admin"
-            ? "ADMIN"
-            : "";
+        : surface === "manga"
+          ? "STUDIO"
+          : surface === "games"
+            ? "JEUX"
+            : surface === "admin"
+              ? "ADMIN"
+              : "";
   const badges: string[] = [];
   if (label) badges.push(`<span class="sr-brand-badge sr-mono">${label}</span>`);
   if (isDev) badges.push(`<span class="sr-brand-badge sr-mono">DEV</span>`);
@@ -208,7 +210,7 @@ function buildHtmlDocument(
     { key: "home", href: ctx.portalUrl("/"), label: "Portail", icon: RAIL_ICONS.portal, active: ctx.surface === "portal" && page.activeNav === "home" },
     { key: "tv", href: ctx.tvUrl("/"), label: "TV", icon: RAIL_ICONS.tv, active: ctx.surface === "tv" || page.activeNav === "tv" },
     { key: "wiki", href: ctx.wikiUrl("/"), label: "Wiki", icon: RAIL_ICONS.wiki, active: (ctx.surface === "wiki" && page.activeNav !== "manga") || ["characters", "sagas", "timeline", "sources"].includes(page.activeNav) },
-    { key: "manga", href: ctx.wikiUrl("/manga"), label: "Manga", icon: RAIL_ICONS.manga, active: page.activeNav === "manga" },
+    { key: "manga", href: ctx.mangaUrl("/"), label: "Manga", icon: RAIL_ICONS.manga, active: ctx.surface === "manga" || page.activeNav === "manga" },
     { key: "games", href: ctx.gamesUrl("/"), label: "Jeux", icon: RAIL_ICONS.games, active: ctx.surface === "games" || page.activeNav === "games" },
   ]
     .map(
@@ -290,6 +292,7 @@ function buildHtmlDocument(
           <a href="${escapeHtml(ctx.portalUrl("/"))}">dragonballfr.com</a>
           <a href="${escapeHtml(ctx.tvUrl("/"))}">tv.dragonballfr.com</a>
           <a href="${escapeHtml(ctx.wikiUrl("/"))}">wiki.dragonballfr.com</a>
+          <a href="${escapeHtml(ctx.mangaUrl("/"))}">manga.dragonballfr.com</a>
           <a href="${escapeHtml(ctx.gamesUrl("/"))}">games.dragonballfr.com</a>
         </div>
       </div>
@@ -466,6 +469,8 @@ export function createSsrHandler(
           ? "/"
           : normalized;
       result = await dispatchWikiRoute(store, ctx, msg, wikiSub, url);
+    } else if (ctx.surface === "manga") {
+      result = await renderWikiMangaPage(store, ctx, msg);
     } else if (ctx.surface === "games") {
       const gamesSub = normalized.startsWith("/games/")
         ? normalized.slice(6)

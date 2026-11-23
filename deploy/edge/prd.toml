@@ -62,6 +62,11 @@ redirect_status = 308
 redirect_path = "/mcp"
 
 [[vhost]]
+names = ["manga.dragonballfr.com", "studio.dragonballfr.com"]
+[[vhost.route]]
+pool = "shenron-server"
+
+[[vhost]]
 names = ["admin.dragonballfr.com"]
 [[vhost.route]]
 pool = "shenron-server"

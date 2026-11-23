@@ -13,7 +13,7 @@
 import { seriesSlugFromCode } from "../api/slugs";
 import { type Locale, localizedHref } from "./i18n";
 
-export type SurfaceKind = "portal" | "tv" | "wiki" | "games" | "admin";
+export type SurfaceKind = "portal" | "tv" | "wiki" | "manga" | "games" | "admin";
 
 export interface SurfaceContext {
   surface: SurfaceKind;
@@ -25,6 +25,7 @@ export interface SurfaceContext {
   portalUrl(path?: string): string;
   tvUrl(path?: string): string;
   wikiUrl(path?: string): string;
+  mangaUrl(path?: string): string;
   gamesUrl(path?: string): string;
   adminUrl(path?: string): string;
   watchEpisodeUrl(slug: string): string;
@@ -57,6 +58,9 @@ export function detectSurfaceFromHost(host: string): {
 } {
   if (host === `tv.${APEX_DOMAIN}`) return { surface: "tv", isProdDomain: true, isDevDomain: false };
   if (host === `wiki.${APEX_DOMAIN}`) return { surface: "wiki", isProdDomain: true, isDevDomain: false };
+  if (host === `manga.${APEX_DOMAIN}` || host === `studio.${APEX_DOMAIN}` || host === `koharu.${APEX_DOMAIN}`) {
+    return { surface: "manga", isProdDomain: true, isDevDomain: false };
+  }
   if (host === `games.${APEX_DOMAIN}`) return { surface: "games", isProdDomain: true, isDevDomain: false };
   if (host === `admin.${APEX_DOMAIN}`) return { surface: "admin", isProdDomain: true, isDevDomain: false };
   if (host === APEX_DOMAIN || host === `www.${APEX_DOMAIN}`) {
@@ -66,7 +70,11 @@ export function detectSurfaceFromHost(host: string): {
   if (host === `dev.${APEX_DOMAIN}` || host.endsWith(devSuffix)) {
     const sub = host === `dev.${APEX_DOMAIN}` ? "" : host.slice(0, -devSuffix.length).split(".").pop() ?? "";
     const surface: SurfaceKind =
-      sub === "tv" || sub === "wiki" || sub === "games" || sub === "admin" ? sub : "portal";
+      sub === "tv" || sub === "wiki" || sub === "manga" || sub === "studio" || sub === "games" || sub === "admin"
+        ? sub === "studio"
+          ? "manga"
+          : sub
+        : "portal";
     return { surface, isProdDomain: false, isDevDomain: true };
   }
   return { surface: "portal", isProdDomain: false, isDevDomain: false };
@@ -112,6 +120,7 @@ export function createSurfaceContext(
     portalUrl: (path = "/") => buildUrl("portal", path),
     tvUrl: (path = "/") => buildUrl("tv", path),
     wikiUrl: (path = "/") => buildUrl("wiki", path),
+    mangaUrl: (path = "/") => buildUrl("manga", path),
     gamesUrl: (path = "/") => buildUrl("games", path),
     adminUrl: (path = "/") => buildUrl("admin", path),
     watchEpisodeUrl: (slug) => buildUrl("tv", `/watch/${encodeURIComponent(slug)}`),
