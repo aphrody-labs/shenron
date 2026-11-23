@@ -124,7 +124,7 @@ function buildTopMenus(ctx: SurfaceContext, msg: (typeof MESSAGES)[Locale]): Nav
       ],
     },
     {
-      label: "Jeux & Communauté",
+      label: "Communauté",
       activeKeys: ["games", "admin"],
       items: [
         { href: ctx.gamesUrl("/"), label: "Jeux WebGPU & WASM" },
