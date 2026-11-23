@@ -17,14 +17,12 @@ import { siteRatings, users, type RatingTargetType, type SiteRating } from "@/db
 // Les règles pures vivent dans `ratings-rules.ts` (client-safe) : ce module
 // impose `server-only`, ce qui les rendait intestables et forçait le fichier de
 // test à en tenir une copie. Réexportées ici pour ne rien casser côté appelants.
+import type { RatingSummaryBase as RatingSummary } from "@aphrody/shenron-api/contract";
 export { RATING_COMMENT_MAX, isRatingTargetType, type RatingTargetType } from "@/lib/ratings-rules";
 
 import { RATING_COMMENT_MAX, clampScore } from "@/lib/ratings-rules";
 
-export type RatingSummary = {
-  average: number;
-  count: number;
-};
+export type { RatingSummary };
 
 type RatingComment = {
   id: string;

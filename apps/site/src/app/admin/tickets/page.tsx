@@ -3,19 +3,15 @@
 import { LoadingText } from "@/components/LoadingText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Ticket as TicketIcon, RefreshCw, ExternalLink } from "lucide-react";
+import type { TicketKind, TicketRow as TicketDto } from "@aphrody/shenron-api/bot-client";
 import { useState } from "react";
 import { api } from "@/lib/admin-api";
 import { TicketAccessPanel } from "./TicketAccessPanel";
 
-interface TicketRow {
+interface TicketRow extends TicketDto {
   id: number;
-  channelId: string;
-  ownerId: string;
-  kind: "report" | "achat" | "shop" | "abus";
-  context: string | null;
-  closed: boolean;
+  kind: TicketKind;
   closedAt: string | null;
-  closedBy: string | null;
   createdAt: string;
 }
 

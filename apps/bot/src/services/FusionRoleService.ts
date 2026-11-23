@@ -1,5 +1,5 @@
 import { singleton, inject } from "tsyringe";
-import type { Guild, GuildMember, Role } from "discord.js";
+import type { Guild, Role } from "discord.js";
 import { PermissionFlagsBits } from "discord.js";
 import { SettingsService } from "./SettingsService";
 import { logger } from "~/lib/logger";
@@ -81,15 +81,5 @@ export class FusionRoleService {
         .remove(role.id, "Fusion dissoute")
         .catch((err) => logger.warn({ err, userId: id }, "fusion-role: remove failed"));
     }
-  }
-
-  /** Helper alternatif — retire à un seul membre déjà résolu (utile sur leave). */
-  async removeFromMember(member: GuildMember): Promise<void> {
-    const role = await this.resolveRole(member.guild);
-    if (!role) return;
-    if (!member.roles.cache.has(role.id)) return;
-    await member.roles
-      .remove(role.id, "Fusion dissoute")
-      .catch((err) => logger.warn({ err, userId: member.id }, "fusion-role: remove failed"));
   }
 }

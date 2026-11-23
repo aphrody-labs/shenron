@@ -6,61 +6,17 @@ import type {
   Role,
 } from "discord.js";
 import { inject, singleton } from "tsyringe";
+import type {
+  GuildChannelMirrorRow as ChannelRow,
+  GuildMemberMirrorRow as MemberRow,
+  GuildMirrorSyncReport as SyncReport,
+  GuildRoleMirrorRow as RoleRow,
+} from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { isGatewayRateLimit } from "~/lib/guild-members";
 import { logger } from "~/lib/logger";
 
-export type MemberRow = {
-  user_id: string;
-  username: string;
-  global_name: string | null;
-  nickname: string | null;
-  avatar_hash: string | null;
-  guild_avatar_hash: string | null;
-  bot: number;
-  joined_at: number | null;
-  premium_since: number | null;
-  timeout_until: number | null;
-  pending: number;
-  role_ids: string;
-  top_role_id: string | null;
-};
-
-export type RoleRow = {
-  id: string;
-  name: string;
-  color: number;
-  position: number;
-  hoist: number;
-  managed: number;
-  mentionable: number;
-  permissions: string;
-  icon: string | null;
-  unicode_emoji: string | null;
-  member_count: number;
-};
-
-export type ChannelRow = {
-  id: string;
-  name: string;
-  type: number;
-  parent_id: string | null;
-  position: number;
-  topic: string | null;
-  nsfw: number;
-  rate_limit: number;
-};
-
-export type SyncReport = {
-  members: number;
-  membersLeft: number;
-  roles: number;
-  rolesDeleted: number;
-  channels: number;
-  channelsDeleted: number;
-  membersComplete: boolean;
-  durationMs: number;
-};
+export type { ChannelRow, MemberRow, RoleRow, SyncReport };
 
 const flag = (v: unknown) => (v ? 1 : 0);
 

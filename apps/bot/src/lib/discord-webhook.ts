@@ -1,13 +1,8 @@
 /**
  * Helpers pour les Discord webhooks.
- *
- * Deux modes :
- *  1. Bot token (`Authorization: Bot <DISCORD_TOKEN>`) → list/create/delete sur un channel.
- *  2. Webhook token (URL `https://discord.com/api/webhooks/{id}/{token}`) → execute, edit,
- *     delete message. Pas d'auth bot requise.
+ * Webhook token (URL `https://discord.com/api/webhooks/{id}/{token}`) → execute.
+ * Pas d'auth bot requise.
  */
-
-import { discordFetch } from "./discord-rest";
 
 const WEBHOOK_URL_RE =
   /^https?:\/\/(?:discord(?:app)?|ptb\.discord|canary\.discord)\.com\/api(?:\/v\d+)?\/webhooks\/(\d{17,20})\/([\w-]+)/;
@@ -25,19 +20,6 @@ export function parseWebhookUrl(url: string): ParsedWebhook | null {
 
 function buildWebhookUrl(id: string, token: string): string {
   return `https://discord.com/api/v10/webhooks/${id}/${token}`;
-}
-
-export interface DiscordWebhook {
-  id: string;
-  type: number;
-  guild_id: string | null;
-  channel_id: string | null;
-  user?: { id: string; username: string; avatar: string | null };
-  name: string | null;
-  avatar: string | null;
-  token?: string;
-  application_id: string | null;
-  url?: string;
 }
 
 interface EmbedField {
@@ -74,40 +56,6 @@ export interface ExecuteWebhookPayload {
   flags?: number;
   thread_id?: string;
   thread_name?: string;
-}
-
-export async function listChannelWebhooks(channelId: string): Promise<DiscordWebhook[]> {
-  const { data } = await discordFetch<DiscordWebhook[]>(`/channels/${channelId}/webhooks`, {
-    mode: "Bot",
-  });
-  return data;
-}
-
-export async function listGuildWebhooks(guildId: string): Promise<DiscordWebhook[]> {
-  const { data } = await discordFetch<DiscordWebhook[]>(`/guilds/${guildId}/webhooks`, {
-    mode: "Bot",
-  });
-  return data;
-}
-
-export async function createChannelWebhook(
-  channelId: string,
-  body: { name: string; avatar?: string | null },
-): Promise<DiscordWebhook> {
-  const { data } = await discordFetch<DiscordWebhook>(`/channels/${channelId}/webhooks`, {
-    mode: "Bot",
-    method: "POST",
-    body,
-  });
-  return data;
-}
-
-export async function deleteWebhook(webhookId: string, reason?: string): Promise<void> {
-  await discordFetch<void>(`/webhooks/${webhookId}`, {
-    mode: "Bot",
-    method: "DELETE",
-    body: reason ? { reason } : undefined,
-  });
 }
 
 /**

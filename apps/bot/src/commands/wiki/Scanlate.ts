@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { resolveApiUrl } from "@aphrody/shenron-config/public-urls";
+import type { MangaCandidatePair, MangaCandidateRow } from "@aphrody/shenron-api/bot-client";
 import { injectable, inject } from "tsyringe";
 import { Bot, ButtonComponent, Discord, Guard, Slash, SlashGroup, SlashOption } from "discordx";
 import {
@@ -17,25 +18,7 @@ import { BackendClient } from "~/lib/backend-client";
 import { botStaffPolicy } from "~/lib/env";
 import { SHENRON_THEME } from "~/lib/embeds";
 
-export interface MangaCandidatePair {
-  sourceText: string | null;
-  translatedText: string | null;
-}
-
-export interface MangaCandidateRow {
-  id: number;
-  pageId: string;
-  candidateHash: string;
-  status: "unreviewed" | "approved" | "rejected" | "published";
-  reviewer?: string | null;
-  payload: {
-    image?: string | null;
-    source: { url?: string | null };
-    pipeline: { name: string; version: string };
-    pairs?: MangaCandidatePair[];
-    blocks?: Array<{ text?: string | null; translation?: string | null }>;
-  };
-}
+export type { MangaCandidatePair, MangaCandidateRow };
 
 const ASSETS = resolveApiUrl(Bun.env);
 

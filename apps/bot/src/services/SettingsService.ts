@@ -1,7 +1,6 @@
 import { singleton, inject } from "tsyringe";
 import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
-import { EventBusService } from "./EventBusService";
 import {
   XP_MESSAGE_COOLDOWN_MS,
   XP_PER_MESSAGE_MAX,
@@ -1369,10 +1368,7 @@ export class SettingsService {
   private cacheTs = 0;
   private TTL = 30_000;
 
-  constructor(
-    @inject(BackendClient) private backend: BackendClient,
-    @inject(EventBusService) private bus: EventBusService,
-  ) {}
+  constructor(@inject(BackendClient) private backend: BackendClient) {}
 
   private async refresh() {
     try {
@@ -1511,14 +1507,12 @@ export class SettingsService {
     this.cache.set(key, value);
     this.cacheTs = Date.now();
     setRaceTuning(this.cache);
-    this.bus.emit("setting:changed", { key, value });
   }
 
   async unset(key: string): Promise<void> {
     await this.backend.settings.remove(env.GUILD_ID, key);
     this.cache.delete(key);
     setRaceTuning(this.cache);
-    this.bus.emit("setting:reset", { key });
   }
 
   async list(): Promise<Array<{ key: string; value: string; def?: SettingDef }>> {

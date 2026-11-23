@@ -1,37 +1,25 @@
 import { singleton, inject } from "tsyringe";
 import type { Message } from "discord.js";
+import type { WikiNewsRecord } from "@aphrody/shenron-api/contract";
 import { BackendClient } from "~/lib/backend-client";
 import { logger } from "~/lib/logger";
 
 const NEWS_TITLE_MAX = 140;
 const NEWS_EXCERPT_MAX = 600;
 
-export interface DBNews {
-  id: number;
-  sourceId: string;
-  sourceUrl: string;
-  title: string;
-  titleJa: string | null;
-  excerpt: string | null;
-  category: string | null;
-  publishedAt: Date;
-  fetchedAt: Date;
-  image: string | null;
-}
+export type DBNews = WikiNewsRecord;
 
 @singleton()
 export class NewsService {
   constructor(@inject(BackendClient) private backend: BackendClient) {}
 
-  async getLatestNews(limit = 10): Promise<DBNews[]> {
-    return this.backend.rpcOr<DBNews[]>("news.latest", { limit }, []);
-  }
-
   async saveNews(news: Omit<DBNews, "id" | "fetchedAt">) {
     try {
+      const publishedAt =
+        news.publishedAt instanceof Date ? news.publishedAt.toISOString() : news.publishedAt;
       await this.backend.rpc("news.upsert", {
         ...news,
-        publishedAt: news.publishedAt.toISOString(),
+        publishedAt,
         fetchedAt: new Date().toISOString(),
       });
     } catch (e) {
@@ -107,9 +95,5 @@ export class NewsService {
 
   async deleteBySourceUrl(url: string) {
     await this.backend.rpc("news.deleteBySourceUrl", { url }).catch(() => null);
-  }
-
-  async syncFromSitemap(url: string, sourceId: string) {
-    logger.info(`[NewsService] Syncing news from ${url} (${sourceId})`);
   }
 }

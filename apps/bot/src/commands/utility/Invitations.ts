@@ -1,5 +1,6 @@
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, Guard, Slash, SlashOption } from "discordx";
+import type { InviteEntry, InviteStatsResponse } from "@aphrody/shenron-api/bot-client";
 import {
   ApplicationCommandOptionType,
   MessageFlags,
@@ -11,20 +12,6 @@ import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { BackendClient } from "~/lib/backend-client";
 import { userTransformer } from "~/lib/slash-user";
 import { brandedEmbed } from "~/lib/embeds";
-
-interface InviteEntry {
-  userId: string;
-  inviterId: string | null;
-  code: string | null;
-  joinedAt: string | number;
-}
-
-interface InviteStatsResponse {
-  total: number;
-  week: number;
-  firstTs?: string | number | null;
-  recent: InviteEntry[];
-}
 
 function toEpochSec(v: string | number | null | undefined): number {
   if (!v) return 0;

@@ -3,6 +3,7 @@
  * `apps/server` via `BackendClient` (zero direct DB access).
  */
 import type { Client, User } from "discord.js";
+import type { DiscordProfileRow as ProfileRow } from "@aphrody/shenron-api/bot-client";
 import { container } from "tsyringe";
 import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
@@ -12,13 +13,6 @@ export type DiscordUserData = {
   username: string | null;
   avatarHash: string | null;
   expiresAt: number;
-};
-
-type ProfileRow = {
-  user_id: string;
-  username: string | null;
-  avatar_hash: string | null;
-  updated_at: number;
 };
 
 const MEMORY_TTL_MS = 5 * 60_000;

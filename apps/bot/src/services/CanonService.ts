@@ -1,3 +1,4 @@
+import { CANON_TIERS, isCanonTier, type CanonTier } from "@aphrody/shenron-api/contract";
 import { resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
 import { inject, singleton } from "tsyringe";
 import {
@@ -9,6 +10,8 @@ import {
 } from "discord.js";
 import { logger } from "~/lib/logger";
 import { SettingsService } from "~/services/SettingsService";
+
+export { CANON_TIERS, isCanonTier, type CanonTier };
 
 /**
  * Canon — client de l'arbitre de canonicité du site (`/api/canon`).
@@ -29,13 +32,6 @@ import { SettingsService } from "~/services/SettingsService";
  * Contrat de dégradation : site injoignable ⇒ `null`, message clair, jamais
  * une trace. Même règle que `DatabooksService`.
  */
-
-export type CanonTier =
-  | "CANON_ABSOLU"
-  | "CANON_SUPERVISE"
-  | "EXTENSION_OFFICIELLE"
-  | "NON_CANON_DERIVE"
-  | "APOCRYPHE_FANON";
 
 interface CanonTierInfo {
   id: CanonTier;

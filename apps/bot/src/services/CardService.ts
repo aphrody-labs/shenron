@@ -1,11 +1,11 @@
-import { singleton, inject } from "tsyringe";
-import { BackgroundCacheService } from "./BackgroundCacheService";
+import { singleton, inject, container } from "tsyringe";
 import type { User } from "discord.js";
+import type { CardThemeRow } from "@aphrody/shenron-api/bot-client";
+import { BackgroundCacheService } from "./BackgroundCacheService";
 import { logger } from "~/lib/logger";
 import { xpProgress } from "~/lib/xp";
 import { BackendClient } from "~/lib/backend-client";
 import { SettingsService } from "./SettingsService";
-import { container } from "tsyringe";
 import {
   RENDER_WORKERS_KEY,
   imageSourceFrom,
@@ -183,23 +183,7 @@ export class CardService {
     const out = new Map<string, CardTheme>(Object.entries(CARDS));
     try {
       const backend = container.resolve(BackendClient);
-      const rows = await backend.rpcOr<
-        Array<{
-          id: string;
-          enabled: boolean;
-          name: string;
-          accent: string;
-          aura: string;
-          bgGrad1: string;
-          bgGrad2: string;
-          bgGrad3: string;
-          bgFile?: string | null;
-          textShadow: string;
-          overlayOpacity?: number;
-          tintStrength?: number;
-          gradientAngle?: number;
-        }>
-      >("cardThemes.list", {}, []);
+      const rows = await backend.rpcOr<CardThemeRow[]>("cardThemes.list", {}, []);
       for (const r of rows) {
         if (!r.enabled) continue;
         out.set(r.id, {
@@ -248,16 +232,6 @@ export class CardService {
     return { ...theme, bgFile: fallback };
   }
 
-  /** Themes whose configured background is absent from disk (diagnostics). */
-  missingBackgrounds(): { theme: string; bgFile: string }[] {
-    return [...this.missing].map(([theme, bgFile]) => ({ theme, bgFile }));
-  }
-
-  /** Invalide le cache thèmes (appelé par admin POST/PUT/DELETE card-themes). */
-  invalidateThemes(): void {
-    this.themesCache = null;
-  }
-
   async resolveBannerPath(bannerKey: string): Promise<string | null> {
     if (!bannerKey) return null;
     if (bannerKey.startsWith("assets/banners/")) return bannerKey;
@@ -275,16 +249,6 @@ export class CardService {
       }
     } catch {}
     return null;
-  }
-
-  async listCards(): Promise<string[]> {
-    const themes = await this.getThemes();
-    return [...themes.keys()];
-  }
-
-  async describeCard(key: string): Promise<CardTheme | undefined> {
-    const themes = await this.getThemes();
-    return themes.get(key);
   }
 
   /** Thème effectif d'une carte équipée (clé brute, préfixe `card_` ou inconnue → défaut). */

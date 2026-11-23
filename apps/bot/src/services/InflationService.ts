@@ -1,25 +1,12 @@
 import { singleton, inject } from "tsyringe";
+import type { IndexPoint, InflationStatus } from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { SettingsService } from "~/services/SettingsService";
 import { CANON_INFLATION_FACTOR } from "@aphrody/shenron-config/economy-canon";
 import { changePercent, computeIndex, indexedPrice } from "@aphrody/shenron-config/inflation-rules";
 import { logger } from "~/lib/logger";
 
-export type IndexPoint = {
-  day: string;
-  supply: number;
-  index: number;
-};
-
-export type InflationStatus = {
-  enabled: boolean;
-  index: number;
-  referenceSupply: number;
-  supply: number;
-  change7d: number;
-  ceiling: number;
-  history: IndexPoint[];
-};
+export type { IndexPoint, InflationStatus };
 
 const dayOf = (d = new Date()) => d.toISOString().slice(0, 10);
 

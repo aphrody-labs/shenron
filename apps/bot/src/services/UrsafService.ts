@@ -1,27 +1,12 @@
 import { container, singleton, inject } from "tsyringe";
 import { Client, EmbedBuilder } from "discord.js";
+import type { UrsafMode, UrsafNotice } from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { SettingsService } from "~/services/SettingsService";
 import { LogService } from "~/services/LogService";
-import { type FlagSeverity } from "~/lib/ursaf-rules";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
-export type UrsafMode = "off" | "notice" | "collect";
-
-export type UrsafNotice = {
-  id: number;
-  reference: string;
-  userId: string;
-  flagIds: number[];
-  taxable: number;
-  rate: number;
-  amount: number;
-  collected: number;
-  severity: FlagSeverity;
-  status: "pending" | "notified" | "collected" | "cancelled";
-  createdAt: number;
-  note: string | null;
-};
+export type { UrsafMode, UrsafNotice };
 
 @singleton()
 export class UrsafService {
@@ -41,13 +26,6 @@ export class UrsafService {
       high: await this.settings.getFloat("economy.ursaf.rate_high", 0.5),
       critical: await this.settings.getFloat("economy.ursaf.rate_critical", 0.9),
     };
-  }
-
-  async assessAll(opts: { dryRun: boolean }) {
-    const rates = await this.rates();
-    return this.backend.rpcOr<
-      Array<Omit<UrsafNotice, "id" | "reference" | "createdAt" | "status" | "collected" | "note">>
-    >("ursaf.assessAll", { dryRun: opts.dryRun, rates }, []);
   }
 
   async list(opts: { status?: string; userId?: string; limit?: number } = {}): Promise<UrsafNotice[]> {

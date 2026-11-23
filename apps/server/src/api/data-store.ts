@@ -6,6 +6,11 @@
  */
 import type { SQL } from "bun";
 import type {
+  CorpusHitItem as CorpusHit,
+  CorpusSearchResult as CorpusSearchResponse,
+  RatingSummary,
+} from "@aphrody/shenron-api/contract";
+import type {
   BotEpisodeDetail,
   BotEpisodeFrame,
   BotEpisodeSource,
@@ -17,6 +22,7 @@ import type {
   BotStatsResponse,
   LiveCdnFrame,
 } from "@aphrody/shenron-api/bot-client";
+import { createBotRpcHandler } from "./bot-rpc";
 import {
   assetMirrorUrl,
   canonicalLegacyCdnAssetUrl,
@@ -262,31 +268,7 @@ export interface SourcesOverview {
   generatedAt: string;
 }
 
-export interface CorpusHit {
-  id: string;
-  kind: string;
-  title: string;
-  snippet: string;
-  url: string;
-  source: string;
-  score: number;
-}
-
-export interface CorpusSearchResponse {
-  query: string;
-  total: number;
-  hits: CorpusHit[];
-}
-
-export interface RatingSummary {
-  targetType: "game" | "episode" | "movie" | "arc";
-  targetId: string;
-  average: number;
-  count: number;
-  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
-  userScore: number | null;
-  userComment: string | null;
-}
+export type { CorpusHit, CorpusSearchResponse, RatingSummary };
 
 export interface CommentItem {
   id: string;
@@ -1452,7 +1434,7 @@ export function createBackendDataStore(
   const FRAME_CACHE_TTL_MS = 30_000;
   const FRAME_CACHE_MAX = 32;
 
-  async function tryQuery<T>(fn: (sql: SQL) => Promise<T>, onFallback: () => T): Promise<T> {
+  async function tryQuery<T>(fn: (sql: SQL) => Promise<T>, onFallback: () => T | Promise<T>): Promise<T> {
     const sql = getSql();
     if (!sql) return onFallback();
     try {
@@ -1462,7 +1444,9 @@ export function createBackendDataStore(
     }
   }
 
-  return {
+  let handleBotRpc: ((action: string, params: Record<string, unknown>) => Promise<unknown>) | null = null;
+
+  const store: BackendDataStore = {
     async checkDb(): Promise<DbHealthStatus> {
       const sql = getSql();
       if (!sql) return { configured: false, connected: false };
@@ -3934,7 +3918,7 @@ export function createBackendDataStore(
       const timestamp = new Date().toISOString();
       return tryQuery<BotStatsResponse>(
         async (sql) => {
-          const [ep, mv, sg, gm, ch, tl, mg, us, tk, gv] = await Promise.all([
+          const [ep, mv, sg, gm, ch, tl, mg, tk_t, tf, rv, dbk, us, tk, gv] = await Promise.all([
             sql`SELECT count(*)::int AS c FROM bot.db_episodes WHERE visible = true`,
             sql`SELECT count(*)::int AS c FROM bot.db_movies WHERE visible = true`,
             sql`SELECT count(*)::int AS c FROM bot.db_sagas WHERE visible = true`,
@@ -3942,8 +3926,12 @@ export function createBackendDataStore(
             sql`SELECT count(*)::int AS c FROM bot.db_characters WHERE visible = true`,
             sql`SELECT count(*)::int AS c FROM bot.db_timeline_events WHERE visible = true`,
             sql`SELECT count(*)::int AS c FROM bot.db_manga_volumes WHERE visible = true`,
+            sql`SELECT count(*)::int AS c FROM bot.db_techniques WHERE visible = true`.catch(() => [{ c: 0 }]),
+            sql`SELECT count(*)::int AS c FROM bot.db_transformations WHERE visible = true`.catch(() => [{ c: 0 }]),
+            sql`SELECT count(*)::int AS c FROM public.wiki_revisions`.catch(() => [{ c: 0 }]),
+            sql`SELECT count(*)::int AS c FROM bot.db_databooks WHERE visible = true`.catch(() => [{ c: 0 }]),
             sql`SELECT count(*)::int AS c FROM bot.users`.catch(() => [{ c: 0 }]),
-            sql`SELECT count(*)::int AS c FROM bot.tickets WHERE status = 'open'`.catch(() => [{ c: 0 }]),
+            sql`SELECT count(*)::int AS c FROM bot.tickets WHERE closed = 0`.catch(() => [{ c: 0 }]),
             sql`SELECT count(*)::int AS c FROM bot.giveaways WHERE ended = 0`.catch(() => [{ c: 0 }]),
           ]);
           const n = (rows: unknown) => Number((rows as { c?: number }[])[0]?.c ?? 0);
@@ -3956,6 +3944,14 @@ export function createBackendDataStore(
               characters: n(ch),
               timelineEvents: n(tl),
               mangaVolumes: n(mg),
+              techniques: n(tk_t),
+              transformations: n(tf),
+              revisions: n(rv),
+              databooks: {
+                ouvrages: n(dbk),
+                planches: 0,
+                transcrites: 0,
+              },
               botUsers: n(us),
               activeTickets: n(tk),
               activeGiveaways: n(gv),
@@ -3973,6 +3969,11 @@ export function createBackendDataStore(
             characters: fallback.characters.length,
             timelineEvents: fallback.timeline.length,
             mangaVolumes: fallback.mangaVolumes.length,
+            databooks: {
+              ouvrages: fallback.databooks.length,
+              planches: fallback.databooks.reduce((acc, d) => acc + (d.pageCount ?? 0), 0),
+              transcrites: 0,
+            },
             botUsers: 0,
             activeTickets: 0,
             activeGiveaways: 0,
@@ -4050,54 +4051,16 @@ export function createBackendDataStore(
     },
 
     async botRpc(action: string, params: Record<string, unknown>): Promise<unknown> {
-      switch (action) {
-        case "ping":
-          return { pong: true, timestamp: new Date().toISOString() };
-        case "stats":
-          return this.botStats();
-        case "rag.search": {
-          const q = typeof params.query === "string" ? params.query : typeof params.q === "string" ? params.q : "";
-          const limit = typeof params.limit === "number" ? params.limit : 10;
-          return this.corpusSearch({ q, limit });
-        }
-        case "wiki.lookup": {
-          const q = typeof params.q === "string" ? params.q : "";
-          const category = typeof params.category === "string" ? params.category : undefined;
-          const limit = typeof params.limit === "number" ? params.limit : 10;
-          return this.search({ q, category, limit });
-        }
-        case "guild.settings.get": {
-          const guildId = typeof params.guildId === "string" ? params.guildId : "";
-          if (!guildId) throw new Error("guildId is required");
-          return this.getGuildSettings(guildId);
-        }
-        case "guild.settings.set": {
-          const guildId = typeof params.guildId === "string" ? params.guildId : "";
-          const settings =
-            params.settings && typeof params.settings === "object"
-              ? (params.settings as Record<string, string | null>)
-              : null;
-          if (!guildId || !settings) throw new Error("guildId and settings are required");
-          return this.updateGuildSettings(guildId, settings);
-        }
-        case "xp.leaderboard": {
-          const limit = clamp(typeof params.limit === "number" ? params.limit : 10, 10, 1, 50);
-          return tryQuery(
-            async (sql) => {
-              const rows = await sql`
-                SELECT id, username, xp, level, zeni
-                FROM bot.users
-                ORDER BY xp DESC NULLS LAST
-                LIMIT ${limit}
-              `;
-              return { items: rows };
-            },
-            () => ({ items: [] }),
-          );
-        }
-        default:
-          throw new Error(`Unknown RPC action: ${action}`);
-      }
+      handleBotRpc ??= createBotRpcHandler({
+        getSql,
+        tryQuery,
+        botStats: () => store.botStats(),
+        corpusSearch: (opts) => store.corpusSearch(opts),
+        search: (opts) => store.search(opts),
+        getGuildSettings: (guildId) => store.getGuildSettings(guildId),
+        updateGuildSettings: (guildId, patch) => store.updateGuildSettings(guildId, patch),
+      });
+      return handleBotRpc(action, params);
     },
 
     async indexerStatus(): Promise<IndexerStatusResponse> {
@@ -4265,4 +4228,5 @@ export function createBackendDataStore(
       }
     },
   };
+  return store;
 }

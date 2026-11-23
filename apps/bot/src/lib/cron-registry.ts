@@ -1,6 +1,5 @@
 import { container, singleton } from "tsyringe";
 import { logger } from "~/lib/logger";
-import { EventBusService } from "~/services/EventBusService";
 import { SettingsService } from "~/services/SettingsService";
 
 /**
@@ -181,7 +180,6 @@ export class CronRegistry {
         error: null,
         runCount: job.runCount,
       };
-      container.resolve(EventBusService).emit("cron:run", { name, ok: true, durationMs: duration });
       return { ok: true, durationMs: duration, error: null };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -200,9 +198,6 @@ export class CronRegistry {
         runCount: job.runCount,
       };
       logger.warn({ err, name }, "cron job failed");
-      container
-        .resolve(EventBusService)
-        .emit("cron:run", { name, ok: false, durationMs: job.lastDurationMs });
       return { ok: false, durationMs: job.lastDurationMs, error: msg };
     } finally {
       job.running = false;

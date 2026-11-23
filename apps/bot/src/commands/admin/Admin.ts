@@ -80,9 +80,16 @@ export class AdminCommands {
     try {
       const [health, stats] = await Promise.all([
         this.backend.health().catch(() => ({ ok: false })),
-        this.backend.stats().catch(() => ({} as Record<string, unknown>)),
+        this.backend.stats().catch(() => null),
       ]);
-      const lines = Object.entries(stats).map(([k, v]) => `${k.padEnd(20)} ${String(v)}`);
+      const metrics: Record<string, unknown> = stats?.counts
+        ? { databaseConnected: stats.databaseConnected, ...stats.counts }
+        : stats
+          ? (stats as unknown as Record<string, unknown>)
+          : {};
+      const lines = Object.entries(metrics)
+        .filter(([, v]) => typeof v !== "object" || v === null)
+        .map(([k, v]) => `${k.padEnd(20)} ${String(v)}`);
       const embed = shenronEmbed({
         header: "ADMINISTRATION",
         title: "📊 Backend API Shenron",

@@ -1,5 +1,13 @@
 import { container, singleton, inject } from "tsyringe";
 import type { GuildMember } from "discord.js";
+import type {
+  AchievementRow,
+  BotUserRow,
+  CosmeticType,
+  FusionRow,
+  InventoryRow,
+  ShopItemRow,
+} from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { FUSION_XP_BONUS_RATIO, FUSION_ZENI_BONUS_RATIO } from "~/lib/constants";
 import { logger } from "~/lib/logger";
@@ -10,69 +18,7 @@ import { InflationService } from "~/services/InflationService";
 
 export const ZENI_MAX = Number.MAX_SAFE_INTEGER;
 
-export type CosmeticType = "card" | "badge" | "color" | "title" | "banner";
-
-export interface BotUserRow {
-  id: string;
-  xp: number;
-  zeni: number;
-  zeniFrozen?: boolean | number | null;
-  messageCount: number;
-  totalVoiceMs?: number | null;
-  race?: string | null;
-  lastLevelReached?: number | null;
-  currentLevelRoleId?: string | null;
-  equippedCard?: string | null;
-  equippedBadge?: string | null;
-  equippedColor?: string | null;
-  equippedTitle?: string | null;
-  equippedBanner?: string | null;
-  lastDailyQuestAt?: Date | string | number | null;
-  dailyStreak?: number | null;
-  lastRegenAt?: Date | string | number | null;
-  lastRaceRegenAt?: Date | string | number | null;
-  raceBoostUntil?: Date | string | number | null;
-  zenkaiUntil?: Date | string | number | null;
-  bioRoleActive?: boolean | null;
-  createdAt?: Date | string | number | null;
-  updatedAt?: Date | string | number | null;
-}
-
-export interface ShopItemRow {
-  key: string;
-  type: CosmeticType;
-  name: string;
-  description?: string | null;
-  price: number;
-  roleId?: string | null;
-  previewUrl?: string | null;
-  meta?: string | null;
-  enabled: boolean;
-  department?: string | null;
-  sortOrder?: number | null;
-}
-
-export interface InventoryRow {
-  id: number;
-  userId: string;
-  itemType: CosmeticType;
-  itemKey: string;
-  acquiredAt?: Date | string | number | null;
-}
-
-export interface FusionRow {
-  id: number;
-  userA: string;
-  userB: string;
-  createdAt?: Date | string | number | null;
-}
-
-export interface AchievementRow {
-  id: number;
-  userId: string;
-  code: string;
-  unlockedAt?: Date | string | number | null;
-}
+export type { AchievementRow, BotUserRow, CosmeticType, FusionRow, InventoryRow, ShopItemRow };
 
 export const EQUIPPED_FIELD = {
   card: "equippedCard",

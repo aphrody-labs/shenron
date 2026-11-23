@@ -182,7 +182,7 @@ export class DirectMessageRelay {
     let servicesStatus = "inconnu";
     try {
       const proc = Bun.spawn(
-        ["systemctl", "is-active", "shenron", "shenron-site", "shenron-mcp", "shenron-embed"],
+        ["systemctl", "is-active", "shenron-server", "shenron-dev-server", "shenron-bot", "shenron-python-media"],
         {
           stdout: "pipe",
           stderr: "ignore",
@@ -190,22 +190,21 @@ export class DirectMessageRelay {
       );
       const out = await new Response(proc.stdout).text();
       const lines = out.trim().split("\n");
-      servicesStatus = `bot: ${lines[0] ?? "?"} | site: ${lines[1] ?? "?"} | mcp: ${lines[2] ?? "?"} | embed: ${lines[3] ?? "?"}`;
+      servicesStatus = `server: ${lines[0] ?? "?"} | dev: ${lines[1] ?? "?"} | bot: ${lines[2] ?? "?"} | media: ${lines[3] ?? "?"}`;
     } catch {
       servicesStatus = "erreur inspection systemd";
     }
 
     const dataManga = { tomes: 66, chapitres: 665, pages: 12577 };
+    const counts = remoteStats?.counts;
     const dataWiki = {
-      personnages: Number(remoteStats?.characters ?? 1323),
-      techniques: Number(remoteStats?.techniques ?? 825),
-      transformations: Number(remoteStats?.transformations ?? 81),
-      sagas: Number(remoteStats?.sagas ?? 33),
-      revisions: Number(remoteStats?.revisions ?? 8253),
+      personnages: Number(counts?.characters ?? 1323),
+      techniques: Number(counts?.techniques ?? 825),
+      transformations: Number(counts?.transformations ?? 81),
+      sagas: Number(counts?.sagas ?? 33),
+      revisions: Number(counts?.revisions ?? 8253),
     };
-    const dbStats = remoteStats?.databooks as
-      | { ouvrages?: number; planches?: number; transcrites?: number }
-      | undefined;
+    const dbStats = counts?.databooks;
     const dataDatabooks =
       dbStats && typeof dbStats.ouvrages === "number"
         ? {

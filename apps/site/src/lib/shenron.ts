@@ -1,4 +1,6 @@
 import "server-only";
+import type { PublicLeaderboardEntry } from "@aphrody/shenron-api/contract";
+import type { CanonPrice } from "@aphrody/shenron-config/economy-canon";
 import { and, asc, eq, like, ne, sql, inArray, count } from "drizzle-orm";
 import { foldText } from "@aphrody/shenron-config/slug";
 import { escapeLike } from "@aphrody/shenron-db/repos/wiki";
@@ -125,12 +127,7 @@ export interface ShenronShopItem {
 }
 
 /** Repère de prix canon, avec la planche qui l'imprime. */
-export interface CanonPrice {
-  key: string;
-  label: string;
-  zeni: number;
-  source: { title: string; url: string };
-}
+export type { CanonPrice };
 
 /** État économique affiché par la boutique. */
 export interface ShopEconomy {
@@ -142,15 +139,7 @@ export interface ShopEconomy {
   parity: { ratio: number; source: { title: string; url: string } };
 }
 
-export interface LeaderboardEntry {
-  rank: number;
-  discordId: string;
-  username: string | null;
-  avatarUrl: string | null;
-  xp: number;
-  zeni: number;
-  level: number;
-}
+export type LeaderboardEntry = PublicLeaderboardEntry;
 
 interface PresenceMember {
   id: string;

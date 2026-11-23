@@ -1,19 +1,16 @@
 import { singleton, inject } from "tsyringe";
+import type {
+  AntiCheatDetection,
+  AntiCheatSeverity,
+  ZeniSource,
+} from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { SettingsService } from "~/services/SettingsService";
 import { logger } from "~/lib/logger";
 
-export type ZeniSource =
-  | "game"
-  | "daily"
-  | "drop"
-  | "regen"
-  | "level"
-  | "shop_refund"
-  | "admin"
-  | "fusion"
-  | "activity"
-  | "other";
+export type { ZeniSource };
+export type Severity = AntiCheatSeverity;
+export type Detection = AntiCheatDetection;
 
 export interface GainContext {
   userId: string;
@@ -21,16 +18,6 @@ export interface GainContext {
   balanceAfter: number;
   source: ZeniSource;
   detail?: string;
-}
-
-export type Severity = "low" | "medium" | "high" | "critical";
-
-export interface Detection {
-  code: string;
-  severity: Severity;
-  reason: string;
-  meta: Record<string, unknown>;
-  freeze?: boolean;
 }
 
 const EXEMPT: ReadonlySet<ZeniSource> = new Set(["admin"]);
@@ -80,34 +67,5 @@ export class AntiCheatService {
       logger.error({ err: e, userId, code: detection.code }, "[anticheat] flag failed");
       return { id: null, frozen: false };
     }
-  }
-
-  async isFrozen(userId: string): Promise<boolean> {
-    return this.backend.rpcOr<boolean>("anticheat.isFrozen", { userId }, false);
-  }
-
-  async setFrozen(userId: string, frozen: boolean, by = "system", reason?: string): Promise<void> {
-    await this.backend.rpc("anticheat.setFrozen", { userId, frozen, by, reason: reason ?? null });
-  }
-
-  async listFlags(opts: { status?: string; userId?: string; limit?: number } = {}) {
-    return this.backend.rpcOr<Array<Record<string, unknown>>>(
-      "anticheat.listFlags",
-      opts as Record<string, unknown>,
-      [],
-    );
-  }
-
-  async resolveFlag(
-    id: number,
-    status: "resolved" | "false_positive" | "reviewing",
-    by: string,
-    note?: string,
-  ): Promise<boolean> {
-    return this.backend.rpcOr<boolean>(
-      "anticheat.resolveFlag",
-      { id, status, by, note: note ?? null },
-      false,
-    );
   }
 }

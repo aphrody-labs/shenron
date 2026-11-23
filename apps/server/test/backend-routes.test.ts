@@ -317,6 +317,59 @@ describe("consolidated backend API routes (Bun.serve native routes) + BotApiClie
       expect(badRpc.status).toBe(400);
       expect(badRpc.problem?.code).toBe("rpc_failed");
     }
+
+    // Live RPC round-trips for core Discord subsystems (XP, economy, warns, tickets, invites, templates)
+    const ensured = await client.callRpc("economy.ensureUser", { userId: "discord-u1" });
+    expect(ensured.ok).toBe(true);
+    const addedXp = await client.callRpc("xp.add", {
+      userId: "discord-u1",
+      amount: 1200,
+      source: "message",
+      incrementMessages: true,
+    });
+    expect(addedXp.ok).toBe(true);
+    if (addedXp.ok) {
+      expect(addedXp.data.result.xp).toBe(1200);
+      expect(addedXp.data.result.granted).toBe(1200);
+    }
+
+    const credited = await client.callRpc("economy.creditZeni", {
+      userId: "discord-u1",
+      amount: 500,
+      source: "daily",
+    });
+    expect(credited.ok).toBe(true);
+    if (credited.ok) expect(credited.data.result.balanceAfter).toBe(500);
+
+    const warn = await client.callRpc("moderation.addWarn", {
+      userId: "discord-u1",
+      moderatorId: "mod-1",
+      reason: "test",
+    });
+    expect(warn.ok).toBe(true);
+    const warnCount = await client.callRpc("moderation.countWarns", { userId: "discord-u1" });
+    expect(warnCount.ok).toBe(true);
+    if (warnCount.ok) expect(warnCount.data.result).toBe(1);
+
+    const ticket = await client.callRpc("tickets.create", {
+      channelId: "ch-1",
+      userId: "discord-u1",
+      kind: "report",
+      subject: "bug",
+    });
+    expect(ticket.ok).toBe(true);
+    const openTickets = await client.callRpc("tickets.listOpen", {});
+    expect(openTickets.ok).toBe(true);
+    if (openTickets.ok) expect(openTickets.data.result.length).toBe(1);
+
+    await client.callRpc("invites.record", {
+      userId: "discord-u2",
+      inviterId: "discord-u1",
+      code: "ZWARRIOR",
+    });
+    const invStats = await client.callRpc("invites.stats", { inviterId: "discord-u1" });
+    expect(invStats.ok).toBe(true);
+    if (invStats.ok) expect(invStats.data.result.total).toBe(1);
   });
 
   test("GET /api/v1/manga/volumes, /chapters, /pages and /api/v1/databooks serve page-by-page CDN payloads", async () => {

@@ -16,17 +16,10 @@ import {
   Loader2,
   RefreshCw,
 } from "lucide-react";
+import type { AchievementTrigger } from "@aphrody/shenron-api/bot-client";
 import { type FormEvent, useMemo, useState } from "react";
 import { api } from "@/lib/admin-api";
 import { PlainField } from "@/components/editor/PlainField";
-
-interface AchievementTrigger {
-  code: string;
-  description: string | null;
-  pattern: string;
-  flags: string | null;
-  enabled: boolean;
-}
 
 function ConfirmDialog({
   title,

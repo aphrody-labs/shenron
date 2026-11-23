@@ -1,8 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
 import { inject, singleton } from "tsyringe";
-import { BackendClient, type BackendEpisode } from "~/lib/backend-client";
-import { logger } from "~/lib/logger";
+import type { BotEpisodeDetail } from "@aphrody/shenron-api/bot-client";
 import { latestOfficialCrunchyrollWatchOffer } from "@aphrody/shenron-api/contract";
-import type { ShenronEpisodeRow } from "@aphrody/shenron-media/crunchyroll-mapping";
+import { BackendClient } from "~/lib/backend-client";
+import { logger } from "~/lib/logger";
 
 export interface LecteurEpisode {
   readonly lang?: "vf" | "vostfr" | null;
@@ -40,8 +41,9 @@ export class EpisodesService {
 
   constructor(@inject(BackendClient) private readonly backend: BackendClient) {}
 
-  private normalise(raw: BackendEpisode): EpisodeComplet {
-    const rawPlayers = (raw as Record<string, unknown>).players ?? raw.sources ?? [];
+  private normalise(raw: BotEpisodeDetail): EpisodeComplet {
+    const rec = raw as unknown as Record<string, unknown>;
+    const rawPlayers = rec.players ?? raw.sources ?? [];
     const players: LecteurEpisode[] = Array.isArray(rawPlayers)
       ? rawPlayers
           .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
@@ -57,48 +59,30 @@ export class EpisodesService {
                   : null,
           }))
       : [];
-    const officialOffer = latestOfficialCrunchyrollWatchOffer(
-      (raw as Record<string, unknown>).availability,
-    );
-    const officialWatchUrl = officialOffer?.url ?? null;
+    const officialOffer = latestOfficialCrunchyrollWatchOffer(rec.availability);
+    const officialWatchUrl = officialOffer?.url ?? raw.officialSourceUrl ?? null;
     const officialLanguages = officialOffer
       ? (["vf", "vostfr"] as const).filter((language) => officialOffer.languages.includes(language))
       : [];
-    const rec = raw as Record<string, unknown>;
+
     return {
       id: nombre(raw.id) ?? 0,
       series: raw.series,
-      numero: nombre((rec.number_in_series as string | number | undefined) ?? raw.number),
-      titre: (rec.title as string | null | undefined) ?? raw.titleFr ?? raw.titleEn ?? null,
-      titreJa: (rec.title_ja as string | null | undefined) ?? raw.titleJa ?? null,
-      dateDiffusion: nombre((rec.air_date as string | number | undefined) ?? raw.airDate),
+      numero:
+        raw.numberInSeries ??
+        nombre(
+          (rec.number_in_series as string | number | undefined) ??
+            (rec.number as string | number | undefined),
+        ),
+      titre: raw.title ?? (rec.titleFr as string | null | undefined) ?? (rec.titleEn as string | null | undefined) ?? null,
+      titreJa: raw.titleJa ?? (rec.title_ja as string | null | undefined) ?? null,
+      dateDiffusion: raw.airDate ?? nombre(rec.air_date as string | number | undefined),
       synopsis: raw.synopsis ?? null,
-      image: (rec.image as string | null | undefined) ?? raw.thumbnailUrl ?? null,
+      image: raw.image ?? (rec.thumbnailUrl as string | null | undefined) ?? null,
       players,
       officialWatchUrl,
       officialLanguages,
     };
-  }
-
-  async parSerie(series: string): Promise<ShenronEpisodeRow[] | null> {
-    try {
-      const res = await this.backend.episodes.list({ series, limit: 1000 });
-      const items = res.episodes ?? res.items ?? [];
-      return items.map((ep) => {
-        const rec = ep as Record<string, unknown>;
-        return {
-          id: ep.id,
-          series: ep.series,
-          number_in_series:
-            nombre((rec.number_in_series as string | number | undefined) ?? ep.number) ?? 0,
-          title: (rec.title as string | null | undefined) ?? ep.titleFr ?? ep.titleEn ?? null,
-          availability: rec.availability ?? null,
-        } as unknown as ShenronEpisodeRow;
-      });
-    } catch (e) {
-      logger.warn({ err: e, series }, "[episodes] backend series fetch failed");
-      return null;
-    }
   }
 
   async parId(id: number): Promise<EpisodeComplet | null> {

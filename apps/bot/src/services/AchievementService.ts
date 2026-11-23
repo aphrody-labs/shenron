@@ -1,15 +1,10 @@
 import { singleton, inject } from "tsyringe";
+import type { AchievementTrigger } from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { EconomyService } from "./EconomyService";
 import { logger } from "~/lib/logger";
 
-export interface AchievementTrigger {
-  code: string;
-  description: string | null;
-  pattern: string;
-  flags: string | null;
-  enabled: boolean;
-}
+export type { AchievementTrigger };
 
 function statelessFlags(flags: string | null | undefined): string {
   return (flags ?? "i").replace(/[gy]/g, "");

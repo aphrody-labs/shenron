@@ -4,25 +4,11 @@
  * (`apps/server`) with an in-process cache. Zero direct DB access.
  */
 import { inject, singleton } from "tsyringe";
+import type { AgentHomeSnapshot } from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { logger } from "~/lib/logger";
 
-export interface AgentHomeSnapshot {
-  agentId: string;
-  name?: string | null;
-  language?: string | null;
-  avatarUrl?: string | null;
-  persona?: {
-    tone?: string;
-    brevity?: string;
-    vibe?: string;
-    [key: string]: unknown;
-  } | null;
-  userNote?: string | null;
-  files?: Record<string, string>;
-  updatedAt?: number | string | null;
-  [key: string]: unknown;
-}
+export type { AgentHomeSnapshot };
 
 export interface DiscordAuthor {
   id: string;

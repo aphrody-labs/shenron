@@ -1,27 +1,15 @@
 import { inject, singleton } from "tsyringe";
+import type {
+  AdminGoalRow,
+  AdminReportRow,
+  CreateGoalInput,
+  CreateReportInput,
+} from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { sendAdminLabMessage, type AdminLabMessageOptions } from "~/lib/admin-lab";
 import { COLORS, shenronEmbed, truncate } from "~/lib/embeds";
 
-export interface CreateReportInput {
-  userId: string;
-  userTag: string;
-  category: "wiki" | "bot" | "site" | "rag" | "manga" | "canon" | "databook" | "other";
-  title: string;
-  description: string;
-  severity?: "minor" | "major" | "critical";
-  targetUrl?: string;
-}
-
-export interface CreateGoalInput {
-  userId: string;
-  userTag: string;
-  title: string;
-  description: string;
-  priority?: "p0" | "p1" | "p2" | "p3";
-  targetSession?: string;
-  assignedTo?: string;
-}
+export type { AdminGoalRow, AdminReportRow, CreateGoalInput, CreateReportInput };
 
 export type ReportSeverity = NonNullable<CreateReportInput["severity"]>;
 
@@ -48,36 +36,6 @@ export interface AdminReportGoalOptions {
 
 export function isBunTestRunner(): boolean {
   return process.env.NODE_ENV === "test" || process.argv.some((a) => a.includes(".test."));
-}
-
-export interface AdminReportRow {
-  id: number;
-  user_id: string;
-  user_tag: string;
-  category: string;
-  title: string;
-  description: string;
-  severity: string;
-  target_url: string | null;
-  status: string;
-  resolution_notes: string | null;
-  created_at: number;
-  resolved_at: number | null;
-}
-
-export interface AdminGoalRow {
-  id: number;
-  user_id: string;
-  user_tag: string;
-  title: string;
-  description: string;
-  priority: string;
-  target_session: string;
-  assigned_to?: string | null;
-  status: string;
-  notes: string | null;
-  created_at: number;
-  completed_at: number | null;
 }
 
 @singleton()

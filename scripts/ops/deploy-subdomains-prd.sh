@@ -44,8 +44,10 @@ systemctl restart shenron-bot.service
 echo "==> [3/6] Verify unified shenron-server health and 308 consolidation on 127.0.0.1:3000"
 healthy=0
 for attempt in $(seq 1 30); do
-  if curl -fsS --max-time 5 http://127.0.0.1:3000/api/v1/health | grep -q '"ok":true' \
-    && curl -fsS --max-time 5 -H 'Host: dragonballfr.com' http://127.0.0.1:3000/ | grep -qi '<!doctype html>'; then
+  if health_json="$(curl -fsS --max-time 10 http://127.0.0.1:3000/api/v1/health 2>/dev/null)" \
+    && [[ "$health_json" == *'"ok":true'* ]] \
+    && home_html="$(curl -fsS --max-time 10 -H 'Host: dragonballfr.com' http://127.0.0.1:3000/ 2>/dev/null)" \
+    && [[ "${home_html,,}" == *'<!doctype html>'* ]]; then
     healthy=1
     break
   fi

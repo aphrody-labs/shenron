@@ -1,7 +1,6 @@
 import { singleton, inject } from "tsyringe";
 import { Client } from "discordx";
 import { BackendClient } from "~/lib/backend-client";
-import { env } from "~/lib/env";
 
 export interface PidUsage {
   cpu: number;
@@ -20,13 +19,6 @@ export interface HostUsage {
 export interface LatencyStats {
   ws: number;
   api: number;
-}
-
-export interface TotalStats {
-  totalUsers: number;
-  totalGuilds: number;
-  totalActiveUsers: number;
-  totalCommands: number;
 }
 
 @singleton()
@@ -80,41 +72,6 @@ export class StatsService {
       },
       platform: process.platform,
       uptime: Math.round(process.uptime()),
-    };
-  }
-
-  async getTotalStats(): Promise<TotalStats> {
-    const remote = await this.backend.stats().catch(() => ({} as Record<string, unknown>));
-    const totalCommands = this.client.applicationCommands?.length ?? 0;
-    const totalGuilds = this.client.guilds.cache.has(env.GUILD_ID) ? 1 : 0;
-    return {
-      totalUsers: Number(remote.users ?? remote.totalUsers ?? 0),
-      totalGuilds,
-      totalActiveUsers: Number(remote.activeUsers ?? remote.totalActiveUsers ?? 0),
-      totalCommands,
-    };
-  }
-
-  async getLastInteraction(): Promise<{
-    date: string | null;
-    userId: string | null;
-    action: string | null;
-    meta: string | null;
-  }> {
-    return this.backend.rpcOr(
-      "stats.lastInteraction",
-      {},
-      { date: null, userId: null, action: null, meta: null },
-    );
-  }
-
-  getLastGuildAdded(): { id: string; name: string; joinedAt: string } | null {
-    const last = this.client.guilds.cache.get(env.GUILD_ID);
-    if (!last) return null;
-    return {
-      id: last.id,
-      name: last.name,
-      joinedAt: new Date(last.joinedTimestamp ?? 0).toISOString(),
     };
   }
 }

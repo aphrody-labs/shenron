@@ -60,8 +60,4 @@ export class VocalTempoService {
   async unbanUser(ownerId: string, targetId: string) {
     await this.backend.rpc("vocalTempo.unban", { ownerId, targetId });
   }
-
-  async isBanned(ownerId: string, targetId: string): Promise<boolean> {
-    return this.backend.rpcOr<boolean>("vocalTempo.isBanned", { ownerId, targetId }, false);
-  }
 }

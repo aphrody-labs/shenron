@@ -95,12 +95,6 @@ export function roundRectPath(
   ctx.closePath();
 }
 
-export function circlePath(ctx: SKRSContext2D, cx: number, cy: number, r: number): void {
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.closePath();
-}
-
 // ─── Effets ────────────────────────────────────────────────────────────────
 
 /** Glow radial centré — remplit un carré englobant. */
@@ -273,53 +267,6 @@ export function drawStar(
   ctx.restore();
 }
 
-/** Dragon Ball avec étoile(s) rouge(s). starCount 1-7. */
-export function drawDragonBall(
-  ctx: SKRSContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  starCount: number,
-): void {
-  const grad = ctx.createRadialGradient(cx - r / 3, cy - r / 3, r / 8, cx, cy, r);
-  grad.addColorStop(0, "#fef3c7");
-  grad.addColorStop(0.35, "#f59e0b");
-  grad.addColorStop(1, "#c2410c");
-  ctx.fillStyle = grad;
-  circlePath(ctx, cx, cy, r);
-  ctx.fill();
-
-  ctx.strokeStyle = "rgba(124, 45, 18, 0.5)";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  const starR = r * 0.18;
-  const ring = r * 0.45;
-  if (starCount === 1) {
-    drawStar(ctx, cx, cy, starR, 5, "#b91c1c");
-  } else {
-    for (let i = 0; i < starCount; i++) {
-      const angle = (i * 2 * Math.PI) / starCount - Math.PI / 2;
-      drawStar(ctx, cx + Math.cos(angle) * ring, cy + Math.sin(angle) * ring, starR, 5, "#b91c1c");
-    }
-  }
-
-  // Reflet
-  const shine = ctx.createRadialGradient(
-    cx - r / 2.2,
-    cy - r / 2.2,
-    0,
-    cx - r / 3,
-    cy - r / 3,
-    r / 2.5,
-  );
-  shine.addColorStop(0, "rgba(255, 255, 255, 0.6)");
-  shine.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = shine;
-  circlePath(ctx, cx, cy, r);
-  ctx.fill();
-}
-
 // ─── Images ────────────────────────────────────────────────────────────────
 
 /**
@@ -354,17 +301,6 @@ export function drawImageCover(
   }
   // @ts-expect-error signature drawImage 9-arg
   ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
-}
-
-// ─── Formatters ────────────────────────────────────────────────────────────
-
-/** Compresse un nombre en K / M / B / T (pour affichage scouter). */
-export function kiScouterLabel(n: number): string {
-  if (n >= 1e12) return `${(n / 1e12).toFixed(1).replace(/\.0$/, "")}T`;
-  if (n >= 1e9) return `${(n / 1e9).toFixed(1).replace(/\.0$/, "")}B`;
-  if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
-  if (n >= 1e3) return `${(n / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
-  return String(n);
 }
 
 // ─── Images distantes (avatars, frames d'épisodes) ─────────────────────────

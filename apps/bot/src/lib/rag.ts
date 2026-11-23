@@ -71,10 +71,10 @@ export function rerankRequestBody(
 }
 
 export function rerankScores(payload: unknown, count: number): number[] {
-  if (!payload || typeof payload !== "object") return new Array(count).fill(0);
+  if (!payload || typeof payload !== "object") return Array.from({ length: count }, () => 0);
   const rec = payload as Record<string, unknown>;
   const results = Array.isArray(rec.results) ? rec.results : [];
-  const out = new Array<number>(count).fill(0);
+  const out = Array.from({ length: count }, () => 0);
   for (const item of results) {
     if (!item || typeof item !== "object") continue;
     const entry = item as Record<string, unknown>;
@@ -224,17 +224,15 @@ export async function hybridSearch(
   try {
     const res = await backend.wiki.ragSearch(query, { limit, ...options });
     const hits = (res?.hits ?? []).map((h, i): RagHit => ({
-      rowid: typeof h.id === "number" ? h.id : i + 1,
+      rowid: i + 1,
       id: h.id ?? i + 1,
       title: h.title ?? "Sans titre",
       url: h.url ?? "",
-      snippet: h.snippet ?? h.content?.slice(0, 240) ?? "",
-      content: h.content,
-      kind: h.type ?? h.table ?? "wiki",
+      snippet: h.snippet ?? "",
+      kind: h.kind ?? "wiki",
       sourceId: h.source,
       score: typeof h.score === "number" ? h.score : 1 / (i + 1),
       source: h.source,
-      metadata: h.metadata,
     }));
     return { results: hits, mode: "hybrid" };
   } catch {
@@ -244,18 +242,14 @@ export async function hybridSearch(
         type: options.kind,
         lang: options.lang,
       });
-      const hits = (res?.hits ?? []).map((h, i): RagHit => ({
+      const hits = (res?.items ?? []).map((h, i): RagHit => ({
         rowid: typeof h.id === "number" ? h.id : i + 1,
         id: h.id ?? i + 1,
         title: h.title ?? "Sans titre",
-        url: h.url ?? "",
-        snippet: h.snippet ?? h.content?.slice(0, 240) ?? "",
-        content: h.content,
-        kind: h.type ?? h.table ?? "wiki",
-        sourceId: h.source,
-        score: typeof h.score === "number" ? h.score : 1 / (i + 1),
-        source: h.source,
-        metadata: h.metadata,
+        url: h.href ?? "",
+        snippet: h.subtitle ?? "",
+        kind: h.kind ?? "wiki",
+        score: 1 / (i + 1),
       }));
       return { results: hits, mode: "lexical" };
     } catch {

@@ -26,3 +26,4 @@ export * from "./video";
 export * from "./activity";
 
 export * from "./playback-capabilities";
+export * from "./shared-types";

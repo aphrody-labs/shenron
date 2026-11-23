@@ -168,14 +168,6 @@ export class TrainingService {
     return this.backend.rpcOr("training.recordEval", { metrics }, null);
   }
 
-  async getEvalHistory(limit = 10): Promise<Array<Record<string, unknown>>> {
-    return this.backend.rpcOr<Array<Record<string, unknown>>>(
-      "training.getEvalHistory",
-      { limit },
-      [],
-    );
-  }
-
   async inspectRag(query: string): Promise<RagInspection> {
     const t0 = performance.now();
     const sidecarActive = await this.isSidecarOnline();
@@ -228,20 +220,21 @@ export class TrainingService {
   ): Promise<MangaInspection> {
     const t0 = performance.now();
     const limit = typeof opts === "number" ? opts : (opts?.limit ?? 5);
+    const defaultSeries = typeof opts === "object" ? opts.series : undefined;
     const res = await this.backend.wiki
       .botSearch(query, { limit, type: "manga" })
-      .catch(() => ({ query, hits: [] }));
+      .catch(() => ({ query, total: 0, items: [] }));
     return {
       query,
-      count: res.hits.length,
+      count: res.items.length,
       latencyMs: Math.round(performance.now() - t0),
-      results: res.hits.map((h, i) => ({
-        series: String(h.metadata?.series ?? (typeof opts === "object" ? opts.series : undefined) ?? "dragon-ball"),
-        volume: String(h.metadata?.volume ?? "?"),
-        page: Number(h.metadata?.page ?? 0),
-        excerpt: h.snippet ?? h.content?.slice(0, 200) ?? "",
-        href: h.url ?? "",
-        score: typeof h.score === "number" ? h.score : 1 / (i + 1),
+      results: res.items.map((h, i) => ({
+        series: defaultSeries ?? "dragon-ball",
+        volume: String(h.id ?? "?"),
+        page: 0,
+        excerpt: h.subtitle ?? h.title ?? "",
+        href: h.href ?? "",
+        score: 1 / (i + 1),
       })),
     };
   }

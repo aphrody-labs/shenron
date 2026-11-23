@@ -27,6 +27,7 @@ import {
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { FeatureEnabled } from "~/guards/FeatureEnabled";
+import type { RagChunkDetails } from "@aphrody/shenron-api/contract";
 import { BackendClient } from "~/lib/backend-client";
 import { botStaffPolicy } from "~/lib/env";
 import { hybridSearch, hitTruthWeight, type SearchOptions } from "~/lib/rag";
@@ -46,16 +47,6 @@ const GOLD_VOTE_TTL_MS = 24 * 60 * 60_000;
  */
 function llmAllowedMentions(): MessageMentionOptions {
   return { parse: [], repliedUser: true };
-}
-
-interface RagChunkDetails {
-  rowid: number;
-  title: string;
-  url: string;
-  kind: string;
-  snippet: string;
-  entity?: string;
-  source_id?: string;
 }
 
 /** Métadonnées d'affichage par type de chunk RAG. */

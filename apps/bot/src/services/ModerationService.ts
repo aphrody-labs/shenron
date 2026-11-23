@@ -1,47 +1,27 @@
 import { singleton, inject } from "tsyringe";
 import type { Guild, GuildMember } from "discord.js";
+import type {
+  BanRow as BanDto,
+  JailRow as JailDto,
+  WarnRow as WarnDto,
+} from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 
-export interface WarnRow {
-  id: number;
-  userId: string;
-  moderatorId: string;
-  reason: string | null;
-  active: boolean;
+export interface WarnRow extends Omit<WarnDto, "createdAt"> {
   createdAt: Date;
 }
 
-export interface JailRow {
-  id: number;
-  userId: string;
-  moderatorId: string;
-  reason: string | null;
+export interface JailRow extends Omit<JailDto, "expiresAt" | "releasedAt" | "createdAt"> {
   expiresAt: Date | null;
   releasedAt: Date | null;
-  previousRoles: string | null;
   createdAt: Date;
 }
 
-export interface BanRow {
-  id: number;
-  userId: string;
-  moderatorId: string;
-  reason: string | null;
-  active: boolean;
+export interface BanRow extends Omit<BanDto, "createdAt" | "updatedAt"> {
   createdAt: Date;
   updatedAt?: Date | null;
-}
-
-export interface ActionLogRow {
-  id: number;
-  action: string;
-  userId: string | null;
-  moderatorId: string | null;
-  reason: string | null;
-  meta: string | null;
-  createdAt: Date;
 }
 
 export function parseRoleSnapshot(raw: string | null | undefined): string[] {
@@ -332,22 +312,6 @@ export class ModerationService {
     return rows.map(hydrateWarn);
   }
 
-  async listAllActiveWarns(limit = 100, offset = 0) {
-    const res = await this.backend.rpcOr<{
-      rows: Record<string, unknown>[];
-      total: number;
-    }>("moderation.listAllActiveWarns", { limit, offset }, { rows: [], total: 0 });
-    return { rows: res.rows.map(hydrateWarn), total: res.total, limit, offset };
-  }
-
-  async unwarnById(warnId: number, moderatorId?: string): Promise<boolean> {
-    return this.backend.rpcOr<boolean>(
-      "moderation.unwarnById",
-      { warnId, moderatorId: moderatorId ?? null },
-      false,
-    );
-  }
-
   async clearWarns(userId: string, moderatorId: string): Promise<number> {
     const count = await this.backend.rpcOr<number>(
       "moderation.clearWarns",
@@ -356,22 +320,6 @@ export class ModerationService {
     );
     if (count > 0) await this.log("CLEARWARNS", userId, moderatorId, undefined, { count });
     return count;
-  }
-
-  async listActiveJails(limit = 100, offset = 0) {
-    const res = await this.backend.rpcOr<{
-      rows: Record<string, unknown>[];
-      total: number;
-    }>("moderation.listActiveJails", { limit, offset }, { rows: [], total: 0 });
-    return { rows: res.rows.map(hydrateJail), total: res.total, limit, offset };
-  }
-
-  async listActiveBans(limit = 100, offset = 0) {
-    const res = await this.backend.rpcOr<{
-      rows: Record<string, unknown>[];
-      total: number;
-    }>("moderation.listActiveBans", { limit, offset }, { rows: [], total: 0 });
-    return { rows: res.rows.map(hydrateBan), total: res.total, limit, offset };
   }
 
   async note(userId: string, moderatorId: string, content: string) {
@@ -386,22 +334,5 @@ export class ModerationService {
       {},
     );
     return { windowMs, since, byAction };
-  }
-
-  async recentActions(limit = 50, actionsFilter?: string[]): Promise<ActionLogRow[]> {
-    const rows = await this.backend.rpcOr<Array<Record<string, unknown>>>(
-      "moderation.recentActions",
-      { limit, actionsFilter },
-      [],
-    );
-    return rows.map((r) => ({
-      id: Number(r.id ?? 0),
-      action: String(r.action ?? ""),
-      userId: typeof r.userId === "string" ? r.userId : null,
-      moderatorId: typeof r.moderatorId === "string" ? r.moderatorId : null,
-      reason: typeof r.reason === "string" ? r.reason : null,
-      meta: typeof r.meta === "string" ? r.meta : null,
-      createdAt: toDate(r.createdAt),
-    }));
   }
 }

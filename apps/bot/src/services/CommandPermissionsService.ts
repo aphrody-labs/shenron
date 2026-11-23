@@ -1,22 +1,9 @@
 import { singleton, inject } from "tsyringe";
+import type { CommandCheckResult, PermissionRule } from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
-import { EventBusService } from "./EventBusService";
 
-export interface PermissionRule {
-  name: string;
-  enabled: boolean;
-  allowedRoles: string[];
-  deniedRoles: string[];
-  deniedUsers: string[];
-}
-
-export type CheckResult =
-  | { allowed: true }
-  | {
-      allowed: false;
-      reason: "disabled" | "not_in_allowed_roles" | "in_denied_role" | "in_denied_users";
-      rule: string;
-    };
+export type { PermissionRule };
+export type CheckResult = CommandCheckResult;
 
 @singleton()
 export class CommandPermissionsService {
@@ -24,10 +11,7 @@ export class CommandPermissionsService {
   private cacheTs = 0;
   private TTL = 30_000;
 
-  constructor(
-    @inject(BackendClient) private backend: BackendClient,
-    @inject(EventBusService) private bus: EventBusService,
-  ) {}
+  constructor(@inject(BackendClient) private backend: BackendClient) {}
 
   private async refresh(): Promise<void> {
     const rows = await this.backend.rpcOr<PermissionRule[]>("commandPermissions.list", {}, []);
@@ -111,13 +95,11 @@ export class CommandPermissionsService {
     await this.backend.rpc("commandPermissions.upsert", next as unknown as Record<string, unknown>);
     this.cache.set(next.name, next);
     this.cacheTs = Date.now();
-    this.bus.emit("command:permissions:changed", { name: next.name, action: "upsert" });
     return next;
   }
 
   async remove(name: string): Promise<void> {
     await this.backend.rpc("commandPermissions.remove", { name });
     this.cache.delete(name);
-    this.bus.emit("command:permissions:changed", { name, action: "delete" });
   }
 }

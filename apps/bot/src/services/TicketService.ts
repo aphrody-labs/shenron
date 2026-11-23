@@ -9,6 +9,7 @@ import {
   ButtonStyle,
   ActionRowBuilder,
 } from "discord.js";
+import type { TicketRow as TicketDto } from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
 import { SettingsService, TICKET_KIND_LABELS, type TicketKind } from "./SettingsService";
@@ -19,15 +20,9 @@ import { brandedEmbed } from "~/lib/embeds";
 
 export type { TicketKind };
 
-export interface TicketRow {
-  channelId: string;
-  ownerId: string;
-  kind: string;
-  context: string | null;
-  closed: boolean;
+export interface TicketRow extends Omit<TicketDto, "id" | "createdAt" | "closedAt"> {
   createdAt: Date;
   closedAt?: Date | null;
-  closedBy?: string | null;
 }
 
 function hydrateTicket(raw: Record<string, unknown> | null | undefined): TicketRow | undefined {
@@ -216,25 +211,6 @@ export class TicketService {
         })
         .catch((err) => logger.warn({ err, roleId, channelId }, "ticket access role: edit failed"));
     }
-  }
-
-  async syncOpenTicketsAccess(guild: Guild): Promise<{ updated: number; skipped: number }> {
-    const open = await this.backend.tickets.listOpen().catch(() => []);
-    let updated = 0;
-    let skipped = 0;
-    for (const item of open) {
-      const t = hydrateTicket(item as unknown as Record<string, unknown>);
-      if (!t) continue;
-      const ch = await guild.channels.fetch(t.channelId).catch(() => null);
-      if (!ch) {
-        await this.markOrphanClosed(t.channelId);
-        skipped++;
-        continue;
-      }
-      await this.applyAccessRoles(guild, t.channelId, t.kind as TicketKind);
-      updated++;
-    }
-    return { updated, skipped };
   }
 
   async close(channelId: string, closerId: string): Promise<boolean> {

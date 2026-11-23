@@ -24,25 +24,9 @@
  * définition, œuvres incluses — s'édite en base.
  */
 
-export type CanonTier =
-  | "CANON_ABSOLU" // Manga original 42 tomes, Jaco, Minus, interviews autographes
-  | "CANON_SUPERVISE" // DBS manga, films BoG/Broly/Super Hero, Daima (script/design Toriyama)
-  | "EXTENSION_OFFICIELLE" // Daizenshuu, SEG, Chōzenshū supervisés/préfacés par l'auteur
-  | "NON_CANON_DERIVE" // Fillers anime DB/DBZ, films vintage Toei 1986-1995, DBGT, SDBH
-  | "APOCRYPHE_FANON"; // Rumeurs, mythes, fausses interviews, AF/Multiverse
+import { CANON_TIERS, isCanonTier, type CanonTier } from "@aphrody/shenron-api/contract";
 
-/** Les cinq rangs, dans l'ordre décroissant d'autorité. Vocabulaire figé. */
-export const CANON_TIERS: readonly CanonTier[] = [
-  "CANON_ABSOLU",
-  "CANON_SUPERVISE",
-  "EXTENSION_OFFICIELLE",
-  "NON_CANON_DERIVE",
-  "APOCRYPHE_FANON",
-] as const;
-
-function isCanonTier(v: unknown): v is CanonTier {
-  return typeof v === "string" && (CANON_TIERS as readonly string[]).includes(v);
-}
+export { CANON_TIERS, type CanonTier };
 
 interface CanonQuote {
   text: string;

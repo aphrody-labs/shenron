@@ -1,17 +1,11 @@
 import { singleton, inject, container } from "tsyringe";
 import type { Client, SendableChannels } from "discord.js";
 import { Client as DiscordxClient } from "discordx";
+import type { MessageTemplate } from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
-import { EventBusService } from "./EventBusService";
 import { SettingsService } from "./SettingsService";
 
-export interface MessageTemplate {
-  event: string;
-  template: string | null;
-  channelKey: string | null;
-  enabled: boolean;
-  updatedAt?: Date | string | number | null;
-}
+export type { MessageTemplate };
 import {
   EVENTS,
   defaultTemplateFor,
@@ -46,7 +40,6 @@ export class MessageTemplateService {
 
   constructor(
     @inject(BackendClient) private backend: BackendClient,
-    @inject(EventBusService) private bus: EventBusService,
     @inject(SettingsService) private settings: SettingsService,
   ) {}
 
@@ -258,13 +251,11 @@ export class MessageTemplateService {
     };
     await this.backend.rpc("messageTemplates.upsert", values);
     await this.invalidate();
-    this.bus.emit("messages:template:changed", { event: input.event, action: "set" });
   }
 
   async reset(event: string): Promise<void> {
     await this.backend.rpc("messageTemplates.reset", { event });
     await this.invalidate();
-    this.bus.emit("messages:template:changed", { event, action: "reset" });
   }
 
   private envFallback(channelKey: string): string | undefined {

@@ -1,5 +1,6 @@
 import { container, singleton, inject } from "tsyringe";
 import type { Guild, GuildMember, TextBasedChannel } from "discord.js";
+import type { LevelRewardRow } from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
 import { ZENI_PER_LEVEL, FUSION_XP_BONUS_RATIO } from "~/lib/constants";
 import { XP_MAX, levelFromXp, sanitizeXp } from "~/lib/xp";
@@ -59,11 +60,7 @@ export interface TierReconcileStats {
   sample: Array<{ userId: string; above: string[]; foreign: string[] }>;
 }
 
-export interface LevelRewardRow {
-  level: number;
-  roleId: string;
-  zeniBonus: number;
-}
+export type { LevelRewardRow };
 
 export interface AddXpOptions {
   propagateFusion?: boolean;

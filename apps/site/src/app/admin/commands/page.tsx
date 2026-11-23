@@ -12,6 +12,7 @@ import {
   UserMinus,
   X,
 } from "lucide-react";
+import type { PermissionRule } from "@aphrody/shenron-api/bot-client";
 import { useMemo, useState } from "react";
 import { api } from "@/lib/admin-api";
 import { RoleBadge, RoleSelect } from "@/components/admin/RoleSelect";
@@ -20,14 +21,6 @@ interface CommandLeaf {
   name: string;
   description: string;
   group: string;
-}
-
-interface PermissionRule {
-  name: string;
-  enabled: boolean;
-  allowedRoles: string[];
-  deniedRoles: string[];
-  deniedUsers: string[];
 }
 
 const GLOBAL_KEY = "*";
