@@ -185,6 +185,11 @@
   "classification": {
     "$comment": "Every tracked top-level entry is either a lane input or listed here, so a new directory cannot silently escape change detection (lanes.ts --check).",
     "noDeploy": [
+      "Content",
+      "Engine",
+      "Shenron.uproject.json",
+      "Source",
+      "services",
       ".agents",
       ".claude",
       ".claude-plugin",
