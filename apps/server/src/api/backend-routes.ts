@@ -1660,19 +1660,20 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
         let title = "";
         let subtitle = "";
         let imageUrl = "";
-        let frames: Array<{ url: string; timeSec?: number | null }> = [];
+        let frames: Array<{ url: string; caption?: string | null }> = [];
         if (kind === "episode") {
           const ep = await store.getEpisode(id);
           if (!ep) return problemWithId(404, "Episode not found", { code: "not_found", instance: url.pathname });
           title = ep.title ?? `${ep.series} #${ep.numberInSeries ?? ep.id}`;
           subtitle = `${ep.series} · EP ${String(ep.numberInSeries ?? ep.id).padStart(2, "0")}`;
           imageUrl = ep.image ?? ep.frames[0]?.url ?? "";
-          frames = ep.frames.map((f) => ({ url: f.url, timeSec: f.timeSec }));
+          frames = ep.frames.map((f) => ({ url: f.url, caption: f.caption ?? null }));
         } else if (kind === "movie") {
           const mv = await store.getMovie(id);
           if (!mv) return problemWithId(404, "Movie not found", { code: "not_found", instance: url.pathname });
           title = mv.title;
-          subtitle = `FILM · ${mv.releaseYear ?? "Dragon Ball"}`;
+          const mvYear = mv.releaseDate ? new Date(mv.releaseDate * 1000).getUTCFullYear() : "Dragon Ball";
+          subtitle = `FILM · ${mvYear}`;
           imageUrl = mv.poster ?? "";
           if (mv.poster) frames = [{ url: mv.poster }];
         } else if (kind === "game") {
