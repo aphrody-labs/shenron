@@ -245,41 +245,40 @@ export async function renderGamesPage(
   msg: SsrMessages,
 ): Promise<RenderedPage> {
   const res = await store.listGames({ limit: 60 });
-  const bt3Cover =
-    res.items.find((g) => g.slug.includes("budokai-tenkaichi-3") && g.cover)?.cover ??
-    res.items.find((g) => g.slug.includes("sparking-zero") && g.cover)?.cover ??
-    "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1790600/header.jpg";
-  const xv2Cover =
-    res.items.find((g) => g.slug.includes("xenoverse-2") && g.cover)?.cover ??
-    "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/454650/header.jpg";
-  const pixelCover =
-    res.items.find((g) => g.slug === "dragon-pixel" && g.cover)?.cover ??
-    resolveCdnUrl("assets/crawl/dragon-ball-super.com/st06-01.jpg") ??
-    "";
+  const bt3Item = res.items.find((g) => g.slug.includes("budokai-tenkaichi-3") || g.slug.includes("sparking-zero"));
+  const xv2Item = res.items.find((g) => g.slug.includes("xenoverse-2"));
+  const pixelItem = res.items.find((g) => g.slug === "dragon-pixel");
   const featured = [
     {
-      slug: "budokai-tenkaichi-3",
-      title: "Dragon Ball Z: Budokai Tenkaichi 3",
-      runtime: "WebGPU / WASM",
-      description: msg.games.bt3Desc,
-      href: ctx.gameDetailUrl("budokai-tenkaichi-3"),
-      cover: bt3Cover,
+      slug: bt3Item?.slug ?? "budokai-tenkaichi-3",
+      title: bt3Item?.title ?? "Dragon Ball Z: Budokai Tenkaichi 3",
+      runtime: [bt3Item?.platforms, bt3Item?.developer].filter(Boolean).join(" · ") || "WebGPU / WASM",
+      description: bt3Item?.description ?? msg.games.bt3Desc,
+      href: ctx.gameDetailUrl(bt3Item?.slug ?? "budokai-tenkaichi-3"),
+      cover:
+        bt3Item?.cover ??
+        "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1790600/header.jpg",
     },
     {
-      slug: "dragon-ball-xenoverse-2",
-      title: "Dragon Ball Xenoverse 2",
-      runtime: "Steam / Native PC · CDN 40.09 GB",
-      description: msg.games.xv2Desc,
-      href: steamStoreUrl(454650),
-      cover: xv2Cover,
+      slug: xv2Item?.slug ?? "dragon-ball-xenoverse-2",
+      title: xv2Item?.title ?? "Dragon Ball Xenoverse 2",
+      runtime: [xv2Item?.platforms, xv2Item?.developer].filter(Boolean).join(" · ") || "Steam / PC",
+      description: xv2Item?.description ?? msg.games.xv2Desc,
+      href: xv2Item?.officialUrl ?? steamStoreUrl(454650),
+      cover:
+        xv2Item?.cover ??
+        "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/454650/header.jpg",
     },
     {
-      slug: "dragon-pixel",
-      title: "Dragon Pixel",
-      runtime: "WebGPU 120 FPS",
-      description: msg.games.dragonPixelDesc,
-      href: ctx.gameDetailUrl("dragon-pixel"),
-      cover: pixelCover,
+      slug: pixelItem?.slug ?? "dragon-pixel",
+      title: pixelItem?.title ?? "Dragon Pixel",
+      runtime: [pixelItem?.platforms, pixelItem?.developer].filter(Boolean).join(" · ") || "WebGPU / WASM",
+      description: pixelItem?.description ?? msg.games.dragonPixelDesc,
+      href: ctx.gameDetailUrl(pixelItem?.slug ?? "dragon-pixel"),
+      cover:
+        pixelItem?.cover ??
+        resolveCdnUrl("assets/crawl/dragon-ball-super.com/st06-01.jpg") ??
+        "",
     },
   ];
 

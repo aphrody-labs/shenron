@@ -217,25 +217,23 @@ export async function renderTvDiscoverPage(
     })
     .join("");
 
-  const maxBeerusEp = beerusEps.items.reduce(
-    (max, ep) => Math.max(max, ep.numberInSeries ?? 0),
-    0,
-  );
+  const latestBeerus = [...beerusEps.items]
+    .sort((a, b) => (b.numberInSeries ?? b.id) - (a.numberInSeries ?? a.id))
+    .slice(0, 2);
   const upcomingItems = [
-    {
-      badge: "ANIME · SIMULCAST",
-      title: `Dragon Ball Super : Beerus — Épisode ${String(maxBeerusEp + 1).padStart(2, "0")}`,
-      sub: "Prochaine diffusion Fuji TV / Simulcast VOSTFR",
-      href: ctx.tvSeriesUrl("DBS_BEERUS"),
-    },
-    {
-      badge: "ANIME · SIMULCAST",
-      title: `Dragon Ball Super : Beerus — Épisode ${String(maxBeerusEp + 2).padStart(2, "0")}`,
-      sub: "Arc du Dieu de la Destruction — indexation automatique",
-      href: ctx.wikiSeriesUrl("DBS_BEERUS"),
-    },
+    ...latestBeerus.map((ep) => ({
+      badge: `ANIME · ${ep.series}`,
+      title: `${ep.title ?? `Épisode ${String(ep.numberInSeries ?? ep.id).padStart(2, "0")}`}`,
+      sub: [
+        `EP ${String(ep.numberInSeries ?? ep.id).padStart(2, "0")}`,
+        fmtShortDate(ep.airDate),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      href: ctx.watchEpisodeUrl(ep.canonicalSlug),
+    })),
     ...gamesRes.items.slice(0, 2).map((g) => ({
-      badge: "JEUX · MAJ",
+      badge: "JEUX · CATALOGUE",
       title: g.title,
       sub: [g.developer, g.platforms].filter(Boolean).join(" · ") || "Fiche jeu Dragon Ball",
       href: ctx.gameDetailUrl(g.slug),

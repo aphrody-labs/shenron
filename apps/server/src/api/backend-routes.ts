@@ -127,6 +127,18 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         },
       },
     },
+    "/api/v1/admin/status": {
+      get: {
+        operationId: "v1AdminStatus",
+        tags: ["admin"],
+        summary: "Authenticated admin telemetry (DB, Redis, indexer counts, runtime version)",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: { description: "Admin telemetry", content: { "application/json": { schema: { type: "object" } } } },
+          401: { description: "Unauthorized", content: problemRef },
+        },
+      },
+    },
     "/api/openapi.json": {
       get: {
         operationId: "openapiSpec",
@@ -1612,6 +1624,38 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
             instance: url.pathname,
           });
         }
+      },
+    },
+    "/api/v1/admin/status": {
+      OPTIONS: () => optionsPreflight(),
+      GET: async (req: Request) => {
+        const url = new URL(req.url);
+        const expectedAdmin =
+          env.SHENRON_ADMIN_TOKEN?.trim() ||
+          env.API_ADMIN_TOKEN?.trim() ||
+          env.SHENRON_API_ADMIN_TOKEN?.trim() ||
+          "";
+        if (!expectedAdmin || !verifyBearerToken(req.headers.get("authorization"), expectedAdmin)) {
+          return problemWithId(401, "Unauthorized", {
+            code: "admin_unauthorized",
+            detail: "Valid Bearer SHENRON_ADMIN_TOKEN required",
+            instance: url.pathname,
+          });
+        }
+        const [dbHealth, indexer] = await Promise.all([store.checkDb(), store.indexerStatus()]);
+        return jsonCompressed(
+          req,
+          {
+            ok: true,
+            service: "shenron-server",
+            version: VERSION,
+            runtime: `bun-${Bun.version}`,
+            db: dbHealth,
+            cache: store.cacheStatus(),
+            indexer,
+          },
+          { "Cache-Control": "no-store" },
+        );
       },
     },
     "/api/internal/bot/*": (req: Request) => {
