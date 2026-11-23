@@ -69,10 +69,71 @@ import {
 
 export type SsrHandler = (request: Request, url: URL) => Promise<Response>;
 
-const BRAND_WORDMARK_SVG = renderBrandWordmarkSvg("sr-hdr-wm", 38);
+const BRAND_WORDMARK_SVG = renderBrandWordmarkSvg("sr-hdr-wm", 36);
+const RAIL_SPHERE_SVG = renderDragonBallSphereSvg(4, 28, "sr-rail-db");
 const FOOTER_SPHERE_SVG = renderDragonBallSphereSvg(4, 22, "sr-ftr-db");
 const FOOTER_KINTO_SVG = renderKintoUnSvg("sr-ftr-kinto", 42, "sr-kinto-footer");
 const SEARCH_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+const CHEVRON_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`;
+const RAIL_ICONS = {
+  portal: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>`,
+  tv: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2.5"/><polygon points="10 8.5 15.5 11 10 13.5" fill="currentColor" stroke="none"/><line x1="8" y1="21" x2="16" y2="21"/></svg>`,
+  wiki: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+  manga: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>`,
+  games: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="1" fill="currentColor"/><circle cx="18" cy="13" r="1" fill="currentColor"/></svg>`,
+  admin: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 2 4 5v6c0 5.5 3.4 10.4 8 11 4.6-.6 8-5.5 8-11V5z"/></svg>`,
+};
+
+interface NavMenuGroup {
+  label: string;
+  activeKeys: RenderedPage["activeNav"][];
+  items: Array<{ href: string; label: string; badge?: string }>;
+}
+
+function buildTopMenus(ctx: SurfaceContext, msg: (typeof MESSAGES)[Locale]): NavMenuGroup[] {
+  return [
+    {
+      label: "Encyclopédie",
+      activeKeys: ["characters", "sagas", "timeline", "sources"],
+      items: [
+        { href: ctx.wikiUrl("/"), label: "Accueil Wiki" },
+        { href: ctx.wikiUrl("/personnages"), label: "Personnages" },
+        { href: ctx.wikiUrl("/sagas"), label: "Sagas & Arcs" },
+        { href: ctx.wikiUrl("/chronologie"), label: msg.nav.timeline },
+        { href: ctx.wikiUrl("/sources"), label: "Sources officielles" },
+      ],
+    },
+    {
+      label: "Œuvres & Diffusion",
+      activeKeys: ["tv", "episodes", "movies"],
+      items: [
+        { href: ctx.tvUrl("/"), label: "Shenron TV" },
+        { href: ctx.tvSeriesUrl("DBS_BEERUS"), label: "DBS : Beerus", badge: "LIVE" },
+        { href: ctx.tvSeriesUrl("DB_DAIMA"), label: "Dragon Ball DAIMA" },
+        { href: ctx.wikiUrl("/episodes"), label: msg.nav.episodes },
+        { href: ctx.tvUrl("/films"), label: msg.nav.movies },
+      ],
+    },
+    {
+      label: "Livres & Archives",
+      activeKeys: ["manga"],
+      items: [
+        { href: ctx.wikiUrl("/manga"), label: "Manga (329 tomes)" },
+        { href: ctx.wikiUrl("/sources"), label: "Databooks & Guides" },
+        { href: ctx.wikiUrl("/chronologie"), label: "Âges canoniques" },
+      ],
+    },
+    {
+      label: "Jeux & Communauté",
+      activeKeys: ["games", "admin"],
+      items: [
+        { href: ctx.gamesUrl("/"), label: "Jeux WebGPU & WASM" },
+        { href: ctx.portalUrl("/"), label: "Portail Dragon Ball FR" },
+        { href: ctx.adminUrl("/"), label: msg.nav.admin },
+      ],
+    },
+  ];
+}
 
 function redirect(location: string, status: 301 | 302 = 301): Response {
   return new Response(null, {
@@ -82,56 +143,6 @@ function redirect(location: string, status: 301 | 302 = 301): Response {
       "Cache-Control": status === 301 ? "public, max-age=3600" : "no-store",
     },
   });
-}
-
-function buildNavItems(
-  ctx: SurfaceContext,
-  msg: (typeof MESSAGES)[Locale],
-): { key: RenderedPage["activeNav"]; href: string; label: string; active: boolean }[] {
-  if (ctx.surface === "tv") {
-    return [
-      { key: "tv", href: ctx.tvUrl("/"), label: "Découvrir", active: false },
-      { key: "episodes", href: ctx.tvSeriesUrl("DBS_BEERUS"), label: "Séries", active: false },
-      { key: "movies", href: ctx.tvUrl("/films"), label: msg.nav.movies, active: false },
-      { key: "home", href: ctx.wikiUrl("/"), label: "Wiki", active: false },
-      { key: "manga", href: ctx.wikiUrl("/manga"), label: msg.nav.manga, active: false },
-      { key: "games", href: ctx.gamesUrl("/"), label: msg.nav.games, active: false },
-    ];
-  }
-  if (ctx.surface === "wiki") {
-    return [
-      { key: "home", href: ctx.wikiUrl("/"), label: "Accueil Wiki", active: false },
-      { key: "characters", href: ctx.wikiUrl("/personnages"), label: "Personnages", active: false },
-      { key: "sagas", href: ctx.wikiUrl("/sagas"), label: "Sagas", active: false },
-      { key: "episodes", href: ctx.wikiUrl("/episodes"), label: msg.nav.episodes, active: false },
-      { key: "movies", href: ctx.wikiUrl("/films"), label: msg.nav.movies, active: false },
-      { key: "manga", href: ctx.wikiUrl("/manga"), label: msg.nav.manga, active: false },
-      { key: "timeline", href: ctx.wikiUrl("/chronologie"), label: msg.nav.timeline, active: false },
-      { key: "sources", href: ctx.wikiUrl("/sources"), label: "Sources", active: false },
-      { key: "tv", href: ctx.tvUrl("/"), label: "Shenron TV", active: false },
-      { key: "games", href: ctx.gamesUrl("/"), label: msg.nav.games, active: false },
-    ];
-  }
-  if (ctx.surface === "games") {
-    return [
-      { key: "games", href: ctx.gamesUrl("/"), label: msg.nav.games, active: false },
-      { key: "tv", href: ctx.tvUrl("/"), label: "Shenron TV", active: false },
-      { key: "episodes", href: ctx.wikiUrl("/"), label: "Wiki", active: false },
-      { key: "home", href: ctx.portalUrl("/"), label: "Portail", active: false },
-    ];
-  }
-  return [
-    { key: "home", href: ctx.portalUrl("/"), label: msg.nav.home, active: false },
-    { key: "tv", href: ctx.tvUrl("/"), label: msg.nav.tv, active: false },
-    { key: "characters", href: ctx.wikiUrl("/personnages"), label: "Personnages", active: false },
-    { key: "sagas", href: ctx.wikiUrl("/sagas"), label: "Sagas", active: false },
-    { key: "episodes", href: ctx.wikiUrl("/episodes"), label: msg.nav.episodes, active: false },
-    { key: "movies", href: ctx.wikiUrl("/films"), label: msg.nav.movies, active: false },
-    { key: "manga", href: ctx.wikiUrl("/manga"), label: msg.nav.manga, active: false },
-    { key: "timeline", href: ctx.wikiUrl("/chronologie"), label: msg.nav.timeline, active: false },
-    { key: "games", href: ctx.gamesUrl("/"), label: msg.nav.games, active: false },
-    { key: "admin", href: ctx.adminUrl("/"), label: msg.nav.admin, active: false },
-  ];
 }
 
 function surfaceBadge(surface: SurfaceContext["surface"], isDev: boolean): string {
@@ -176,11 +187,35 @@ function buildHtmlDocument(
     </a>`;
   }).join("");
 
-  const navItems = buildNavItems(ctx, msg);
-  const navLinks = navItems
+  const topMenus = buildTopMenus(ctx, msg);
+  const navLinks = topMenus
+    .map((group) => {
+      const isActive = group.activeKeys.includes(page.activeNav);
+      const menuItems = group.items
+        .map(
+          (item) =>
+            `<a class="sr-menu-item" href="${escapeHtml(item.href)}"><span>${escapeHtml(item.label)}</span>${item.badge ? `<span class="sr-menu-badge sr-mono">${escapeHtml(item.badge)}</span>` : ""}</a>`,
+        )
+        .join("");
+      return `<details class="sr-menu" ${isActive ? 'data-active="true"' : ""}>
+        <summary class="sr-nav-link"><span>${escapeHtml(group.label)}</span>${CHEVRON_SVG}</summary>
+        <div class="sr-menu-panel" role="menu">${menuItems}</div>
+      </details>`;
+    })
+    .join("");
+
+  const railDestinations = [
+    { key: "home", href: ctx.portalUrl("/"), label: "Portail", icon: RAIL_ICONS.portal, active: ctx.surface === "portal" && page.activeNav === "home" },
+    { key: "tv", href: ctx.tvUrl("/"), label: "TV", icon: RAIL_ICONS.tv, active: ctx.surface === "tv" || page.activeNav === "tv" },
+    { key: "wiki", href: ctx.wikiUrl("/"), label: "Wiki", icon: RAIL_ICONS.wiki, active: (ctx.surface === "wiki" && page.activeNav !== "manga") || ["characters", "sagas", "timeline", "sources"].includes(page.activeNav) },
+    { key: "manga", href: ctx.wikiUrl("/manga"), label: "Manga", icon: RAIL_ICONS.manga, active: page.activeNav === "manga" },
+    { key: "games", href: ctx.gamesUrl("/"), label: "Jeux", icon: RAIL_ICONS.games, active: ctx.surface === "games" || page.activeNav === "games" },
+  ]
     .map(
-      (item) =>
-        `<a class="sr-nav-link" href="${escapeHtml(item.href)}" ${page.activeNav === item.key ? 'aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`,
+      (d) => `<a class="sr-rail-item" href="${escapeHtml(d.href)}" ${d.active ? 'aria-current="page"' : ""} title="${escapeHtml(d.label)}">
+        <span class="sr-rail-icon">${d.icon}</span>
+        <span class="sr-rail-label">${escapeHtml(d.label)}</span>
+      </a>`,
     )
     .join("");
 
@@ -210,7 +245,16 @@ function buildHtmlDocument(
 </head>
 <body>
   <a class="sr-skip" href="#main-content">${escapeHtml(msg.skipToContent)}</a>
-  <nav class="sr-lang-rail" aria-label="${escapeHtml(msg.langLabel)}">${langRail}</nav>
+  <aside class="sr-lang-rail sr-app-rail" aria-label="Navigation principale">
+    <a class="sr-rail-brand" href="${escapeHtml(ctx.portalUrl("/"))}" aria-label="Dragon Ball FR">${RAIL_SPHERE_SVG}</a>
+    <nav class="sr-rail-nav" aria-label="Surfaces Dragon Ball FR">${railDestinations}</nav>
+    <div class="sr-rail-footer">
+      <div class="sr-rail-langs" aria-label="${escapeHtml(msg.langLabel)}">${langRail}</div>
+      <a class="sr-rail-item sr-rail-admin" href="${escapeHtml(ctx.adminUrl("/"))}" ${ctx.surface === "admin" ? 'aria-current="page"' : ""} title="${escapeHtml(msg.nav.admin)}">
+        <span class="sr-rail-icon">${RAIL_ICONS.admin}</span>
+      </a>
+    </div>
+  </aside>
   <div class="sr-shell">
     <div class="sr-aura-backdrop" aria-hidden="true"></div>
     <header class="sr-header" role="banner">
