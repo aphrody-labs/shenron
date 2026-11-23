@@ -1234,6 +1234,9 @@ export function createBackendDataStore(
     maxEntries: 10_000,
     defaultTtlMs: 30_000,
   });
+  if (redisUrl) {
+    void cache.ping().catch(() => {});
+  }
 
   let sqlClient: SQL | null = null;
   let pgListenStarted = false;
@@ -3566,8 +3569,13 @@ export function createBackendDataStore(
             SELECT
               (SELECT count(*)::int FROM bot.db_episodes) AS episodes_total,
               (SELECT count(*)::int FROM bot.db_episodes WHERE visible = true) AS episodes_visible,
-              (SELECT count(*)::int FROM bot.db_episodes WHERE visible = true AND (coalesce(btrim(video_url), '') <> '' OR coalesce(btrim(stream_url), '') <> '' OR jsonb_array_length(coalesce(streams, '[]'::jsonb)) > 0)) AS episodes_with_video,
-              (SELECT count(*)::int FROM bot.db_episodes WHERE visible = true AND jsonb_array_length(coalesce(frames, '[]'::jsonb)) > 0) AS episodes_with_frames,
+              (SELECT count(*)::int FROM bot.db_episodes WHERE visible = true AND (
+                coalesce(btrim(video_url), '') <> ''
+                OR coalesce(btrim(stream_url), '') <> ''
+                OR (jsonb_typeof(streams) = 'array' AND jsonb_array_length(streams) > 0)
+                OR (jsonb_typeof(streams) = 'object' AND streams <> '{}'::jsonb)
+              )) AS episodes_with_video,
+              (SELECT count(*)::int FROM bot.db_episodes WHERE visible = true AND jsonb_typeof(frames) = 'array' AND jsonb_array_length(frames) > 0) AS episodes_with_frames,
               (SELECT count(*)::int FROM bot.db_episodes WHERE visible = true AND (coalesce(btrim(image), '') = '' OR image LIKE '%dragonball-super.com%')) AS episodes_broken_image,
               (SELECT count(*)::int FROM bot.db_movies WHERE visible = true) AS movies,
               (SELECT count(*)::int FROM bot.db_games WHERE visible = true) AS games,

@@ -22,7 +22,8 @@
     "@aphrody/shenron-db": "workspace:*",
     "@aphrody/shenron-koharu": "workspace:*",
     "@aphrody/shenron-native": "workspace:*",
-    "@aphrody/shenron-pipeline": "workspace:*"
+    "@aphrody/shenron-pipeline": "workspace:*",
+    "@aphrody/shenron-ui": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:"

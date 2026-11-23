@@ -27,6 +27,7 @@ import {
 import type { SsrMessages } from "./i18n";
 import { escapeHtml, type RenderedPage, renderLoreMarkdown } from "./pages";
 import type { SurfaceContext } from "./subdomains";
+import { renderDragonBallSphereSvg, renderKintoUnSvg } from "./toriyama";
 
 const PLAY_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
 const AZ_LETTERS = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")] as const;
@@ -165,7 +166,11 @@ export async function renderWikiHomePage(
 
   const body = `
   <section class="sr-wiki-banner">
-    <h1>Encyclopédie Dragon Ball FR</h1>
+    ${renderKintoUnSvg("wiki-kinto", 148, "sr-kinto-deco")}
+    <div class="sr-wiki-title-row">
+      ${renderDragonBallSphereSvg(4, 42, "wiki-db")}
+      <h1>Encyclopédie Dragon Ball FR</h1>
+    </div>
     <p>Base canonique francophone : épisodes, films, personnages, sagas, mangas et chronologie officielle par Âges diégétiques.</p>
     <div class="sr-stat-strip sr-mono">
       <a class="sr-stat-pill" href="${escapeHtml(ctx.wikiUrl("/episodes"))}"><strong>${stats.counts.episodes}</strong><span>Épisodes</span></a>
@@ -213,7 +218,7 @@ export async function renderWikiHomePage(
     title: `Encyclopédie Dragon Ball — ${msg.siteName}`,
     description:
       "Encyclopédie Dragon Ball complète : 882 épisodes, 28 films, personnages, sagas, mangas et chronologie officielle.",
-    activeNav: "episodes",
+    activeNav: "home",
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "WebSite",

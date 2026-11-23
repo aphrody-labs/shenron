@@ -141,20 +141,55 @@ def _http_get_text(url: str, headers: dict[str, str] | None = None, timeout: flo
 
 def probe_media_url(url: str, headers: dict[str, str] | None = None, timeout: float = 8.0) -> tuple[bool, int]:
     """Verify an extracted HLS/MP4 URL is actually readable (`200`/`206`) with the given headers."""
-    req_headers = {"User-Agent": DEFAULT_UA, "Range": "bytes=0-1023", **(headers or {})}
+    is_manifest = ".m3u8" in url.lower() or ".mpd" in url.lower()
+    req_headers: dict[str, str] = {"User-Agent": DEFAULT_UA, **(headers or {})}
+    if not is_manifest:
+        req_headers.setdefault("Range", "bytes=0-1023")
     try:
         if cffi_requests is not None:
             resp = cffi_requests.get(url, headers=req_headers, impersonate="chrome", timeout=timeout, allow_redirects=True)
             status = int(resp.status_code)
             if status in (200, 206):
+                if is_manifest and "#EXTM3U" not in resp.text[:2048] and "<MPD" not in resp.text[:2048]:
+                    return False, status
                 return True, status
             if status != 403 and status != 405:
                 return False, status
         with httpx.Client(follow_redirects=True, timeout=timeout, headers=req_headers) as client:
             resp = client.get(url)
-            return resp.status_code in (200, 206), int(resp.status_code)
+            status = int(resp.status_code)
+            if status in (200, 206):
+                if is_manifest and "#EXTM3U" not in resp.text[:2048] and "<MPD" not in resp.text[:2048]:
+                    return False, status
+                return True, status
+            return False, status
     except Exception:
         return False, 0
+
+
+def _probe_with_referer_variants(
+    media_url: str,
+    embed_url: str,
+    upstream_headers: dict[str, str] | None = None,
+) -> tuple[bool, int, dict[str, str]]:
+    """Try clean Referer/Origin permutations required by anime HLS CDNs (vidmoly, sibnet, sendvid)."""
+    parsed = urlparse(embed_url)
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    variants: list[dict[str, str]] = [
+        {"Referer": f"{origin}/", "Origin": origin, "User-Agent": DEFAULT_UA, **(upstream_headers or {})},
+        {"Referer": embed_url, "Origin": origin, "User-Agent": DEFAULT_UA, **(upstream_headers or {})},
+        {"User-Agent": DEFAULT_UA},
+    ]
+    if "vidmoly" in parsed.netloc.lower():
+        for alt in ("https://vidmoly.to", "https://vidmoly.me", "https://vidmoly.net", "https://vidmoly.biz"):
+            variants.append({"Referer": f"{alt}/", "Origin": alt, "User-Agent": DEFAULT_UA})
+    last_status = 0
+    for hdrs in variants:
+        ok, status = probe_media_url(media_url, hdrs)
+        last_status = status
+        if ok:
+            return True, status, hdrs
+    return False, last_status, variants[0]
 
 
 def _extract_candidates_from_html(embed_url: str, html_text: str) -> list[str]:
@@ -284,19 +319,19 @@ def extract_playable_stream(
         msg = str(exc)
         error_messages.append(msg)
         # Note: yt-dlp generic extractor often exposes an un-probed `master.m3u8?...` URL in its error trace
-        # when the host requires the embed's Referer header!
+        # when the host requires the embed's Referer/Origin header!
         for found in YT_ERR_URL_RE.findall(msg):
             if verify:
-                ok, status = probe_media_url(found, base_headers)
+                ok, status, working_headers = _probe_with_referer_variants(found, url, upstream_headers)
                 if not ok:
                     continue
             else:
-                status = 200
+                status, working_headers = 200, base_headers
             return ResolvedMediaResult(
                 ok=True,
                 url=found,
                 stream_type="hls" if ".m3u8" in found.lower() else "mp4",
-                headers=base_headers,
+                headers=working_headers,
                 provider=_provider_name(url),
                 extractor="yt-dlp-trace",
                 http_status=status,
@@ -309,16 +344,16 @@ def extract_playable_stream(
             candidates = _extract_candidates_from_html(final_url or url, html_text)
             for cand in candidates:
                 if verify:
-                    ok, status = probe_media_url(cand, {"Referer": final_url or url, "User-Agent": DEFAULT_UA})
+                    ok, status, working_headers = _probe_with_referer_variants(cand, final_url or url, upstream_headers)
                     if not ok:
                         continue
                 else:
-                    status = 200
+                    status, working_headers = 200, {"Referer": final_url or url, "User-Agent": DEFAULT_UA}
                 return ResolvedMediaResult(
                     ok=True,
                     url=cand,
                     stream_type="hls" if ".m3u8" in cand.lower() else "mp4",
-                    headers={"Referer": final_url or url, "User-Agent": DEFAULT_UA},
+                    headers=working_headers,
                     provider=_provider_name(url, "embed-scraper"),
                     extractor="curl_cffi+selectolax",
                     http_status=status,

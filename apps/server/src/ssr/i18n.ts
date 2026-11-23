@@ -662,9 +662,6 @@ export function resolveLocale(
   if (cookieMatch) {
     return { locale: cookieMatch[1] as Locale, strippedPath: pathname };
   }
-  const accept = (request.headers.get("accept-language") ?? "").toLowerCase();
-  if (accept.startsWith("ja") || accept.includes(",ja")) return { locale: "ja", strippedPath: pathname };
-  if (accept.startsWith("en") || accept.includes(",en")) return { locale: "en", strippedPath: pathname };
   return { locale: "fr", strippedPath: pathname };
 }
 

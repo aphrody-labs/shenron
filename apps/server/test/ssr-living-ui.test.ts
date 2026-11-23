@@ -8,6 +8,7 @@ import { createBackendRouteTable } from "../src/api/backend-routes";
 import { createBackendDataStore, resolveCdnUrl } from "../src/api/data-store";
 import { serveFront } from "../src/front";
 import { createSsrHandler } from "../src/ssr/render";
+import { CLIENT_RUNTIME_JS } from "../src/ssr/client-runtime";
 
 const EMOJI_RE = /\p{Extended_Pictographic}/u;
 
@@ -103,6 +104,19 @@ describe("Pure Bun SSR Real-Time CDN Frame-Driven Living UI", () => {
     expect(gamesHtml).toContain("Budokai Tenkaichi 3");
     expect(gamesHtml).toContain("Dragon Ball Xenoverse 2");
     expect(gamesHtml).toContain("Dragon Pixel");
+  });
+
+  test("CLIENT_RUNTIME_JS parses cleanly as strict browser JavaScript (zero SyntaxError)", () => {
+    expect(() => new Function(CLIENT_RUNTIME_JS)).not.toThrow();
+  });
+
+  test("SSR shell renders authentic Toriyama SVG wordmark, 4-star sphere, Kinto-Un and [hidden] CSS guard", async () => {
+    const html = await (await fetch(`${baseUrl}/wiki`)).text();
+    expect(html).toContain("sr-wordmark-svg");
+    expect(html).toContain("sr-db-sphere-svg");
+    expect(html).toContain("sr-kinto-deco");
+    expect(html).toContain("[hidden] {\n  display: none !important;\n}");
+    expect(html).not.toMatch(/\d+:\d+\.\d{4,}/);
   });
 
   test("unknown path returns clean 404 HTML page", async () => {

@@ -35,39 +35,54 @@ export const LIVING_UI_CSS = `
 }
 
 :root,
-[data-shenron-theme="neutral"] {
-  --sr-bg: #121317;
-  --sr-surface: #18191d;
-  --sr-surface-high: #212226;
-  --sr-border: #2f3034;
-  --sr-border-input: #6d7480;
-  --sr-text: #f8f9fc;
-  --sr-text-muted: #b2bbc5;
-  --sr-accent: #edc760;
-  --sr-on-accent: #121317;
-  --sr-accent-gold: #beaf62;
-  --sr-accent-sky: #7db3f0;
-  --sr-accent-playback: #e1002d;
-  --sr-on-playback: #ffffff;
-  --sr-cta-primary: #f8f9fc;
-  --sr-on-cta-primary: #121317;
-  --sr-selection-bg: #7833ce;
-  --sr-danger: #ff6b6b;
-  --sr-success: #4ade80;
+[data-shenron-theme="neutral"],
+[data-episode-theme="neutral"] {
+  color-scheme: dark;
+  /* Authentic Dragon Ball FR Toriyama palette (packages/ui/src/tokens.ts) */
+  --dbz-bg: #0a0a0a;
+  --dbz-card: #141410;
+  --dbz-border: #2a2a26;
+  --dbz-orange: #e78220;
+  --dbz-orange-dark: #c46f1b;
+  --dbz-yellow: #fefd03;
+  --dbz-red: #f10c3b;
+  --dbz-green: #2e9b41;
+  --dbz-ki: #4ba8ff;
+  --dbz-encre: #131b08;
+  --dbz-os: #efe9d8;
 
-  --tv-bg: #121317;
-  --tv-surface: #18191d;
-  --tv-elevated: #212226;
-  --tv-border: #2f3034;
-  --tv-text: #f8f9fc;
-  --tv-muted: #b2bbc5;
-  --tv-accent: #edc760;
-  --tv-accent-secondary: #7db3f0;
-  --tv-playback: #e1002d;
-  --tv-cta-bg: #f8f9fc;
-  --tv-cta-text: #121317;
-  --tv-aura: rgba(237, 199, 96, 0.14);
-  --live-aura-rgb: 237, 199, 96;
+  --sr-bg: #0a0a0a;
+  --sr-surface: #141410;
+  --sr-surface-high: #1e1e18;
+  --sr-border: #2a2a26;
+  --sr-border-input: #5a5a50;
+  --sr-text: #efe9d8;
+  --sr-text-muted: #b8b29e;
+  --sr-accent: #e78220;
+  --sr-on-accent: #0a0a0a;
+  --sr-accent-gold: #fefd03;
+  --sr-accent-sky: #4ba8ff;
+  --sr-accent-playback: #f10c3b;
+  --sr-on-playback: #ffffff;
+  --sr-cta-primary: #e78220;
+  --sr-on-cta-primary: #0a0a0a;
+  --sr-selection-bg: #e78220;
+  --sr-danger: #f10c3b;
+  --sr-success: #2e9b41;
+
+  --tv-bg: #0a0a0a;
+  --tv-surface: #141410;
+  --tv-elevated: #1e1e18;
+  --tv-border: #2a2a26;
+  --tv-text: #efe9d8;
+  --tv-muted: #b8b29e;
+  --tv-accent: #e78220;
+  --tv-accent-secondary: #4ba8ff;
+  --tv-playback: #f10c3b;
+  --tv-cta-bg: #e78220;
+  --tv-cta-text: #0a0a0a;
+  --tv-aura: rgba(231, 130, 32, 0.16);
+  --live-aura-rgb: 231, 130, 32;
   --live-aura-alpha: 0.16;
 
   --sr-font-sans: "Google Sans Flex", "Noto Sans JP", system-ui, -apple-system, sans-serif;
@@ -75,57 +90,83 @@ export const LIVING_UI_CSS = `
   --sr-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --sr-radius-sm: 8px;
-  --sr-radius-md: 16px;
-  --sr-radius-lg: 24px;
+  --sr-radius-md: 14px;
+  --sr-radius-lg: 20px;
   --sr-radius-pill: 9999px;
 
-  --sr-shadow-stage: 0 20px 56px rgba(0, 0, 0, 0.55);
-  --sr-focus-ring: 0 0 0 2px var(--tv-bg), 0 0 0 4px var(--tv-text);
+  --sr-shadow-stage: 0 20px 56px rgba(0, 0, 0, 0.62);
+  --sr-focus-ring: 0 0 0 2px var(--tv-bg), 0 0 0 4px var(--dbz-orange);
 
   --sr-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sr-motion-fast: 120ms;
   --sr-motion-base: 220ms;
   --sr-motion-slow: 420ms;
   --rail-width: 50px;
-  --header-height: 64px;
+  --header-height: 68px;
 }
 
-[data-shenron-theme="goku"] {
-  --tv-bg: #120906;
-  --tv-surface: #1c100b;
-  --tv-elevated: #281710;
-  --tv-border: #4d2a1a;
-  --tv-text: #fff7ed;
-  --tv-muted: #d6b49b;
-  --tv-accent: #ff7a1a;
-  --tv-accent-secondary: #ffd147;
-  --tv-playback: #ff2e4d;
-  --tv-cta-bg: #ffd147;
-  --tv-cta-text: #120906;
-  --tv-aura: rgba(255, 122, 26, 0.24);
-  --live-aura-rgb: 255, 122, 26;
-  --live-aura-alpha: 0.22;
+/* Authentic Goku Theme (packages/ui/src/episode-themes.css — Light Toriyama Manga Parchment) */
+[data-shenron-theme="goku"],
+[data-episode-theme="goku"] {
+  color-scheme: light;
+  --dbz-bg: #fdfae3;
+  --dbz-card: #f7f4dd;
+  --dbz-border: #aaa88f;
+  --dbz-orange: #545400;
+  --dbz-yellow: #8000bd;
+  --dbz-ki: #005877;
+  --dbz-os: #1c1c0e;
+
+  --tv-bg: #fdfae3;
+  --tv-surface: #f7f4dd;
+  --tv-elevated: #e8e6cf;
+  --tv-border: #aaa88f;
+  --tv-text: #1c1c0e;
+  --tv-muted: #484834;
+  --tv-accent: #545400;
+  --tv-accent-secondary: #005877;
+  --tv-playback: #a6050f;
+  --tv-cta-bg: #545400;
+  --tv-cta-text: #ffffff;
+  --tv-aura: rgba(172, 173, 0, 0.16);
+  --live-aura-rgb: 172, 173, 0;
+  --live-aura-alpha: 0.14;
 }
 
-[data-shenron-theme="beerus"] {
-  --tv-bg: #0b0714;
-  --tv-surface: #130d22;
-  --tv-elevated: #1d1533;
-  --tv-border: #36275c;
-  --tv-text: #f7f2ff;
-  --tv-muted: #b8a8d9;
-  --tv-accent: #c84bff;
-  --tv-accent-secondary: #38c6ff;
-  --tv-playback: #c84bff;
-  --tv-cta-bg: #38c6ff;
-  --tv-cta-text: #0b0714;
-  --tv-aura: rgba(200, 75, 255, 0.24);
-  --live-aura-rgb: 200, 75, 255;
-  --live-aura-alpha: 0.22;
+/* Authentic Beerus Theme (packages/ui/src/episode-themes.css — Episode 875 Cosmic Destruction) */
+[data-shenron-theme="beerus"],
+[data-episode-theme="beerus"] {
+  color-scheme: dark;
+  --dbz-bg: #17111a;
+  --dbz-card: #201a23;
+  --dbz-border: #635866;
+  --dbz-orange: #e5b4ff;
+  --dbz-yellow: #cdcd00;
+  --dbz-ki: #79d1ff;
+  --dbz-os: #ebdeec;
+
+  --tv-bg: #17111a;
+  --tv-surface: #201a23;
+  --tv-elevated: #312a34;
+  --tv-border: #635866;
+  --tv-text: #ebdeec;
+  --tv-muted: #d0c2d3;
+  --tv-accent: #e5b4ff;
+  --tv-accent-secondary: #79d1ff;
+  --tv-playback: #ffb4ab;
+  --tv-cta-bg: #e5b4ff;
+  --tv-cta-text: #47006c;
+  --tv-aura: rgba(229, 180, 255, 0.20);
+  --live-aura-rgb: 229, 180, 255;
+  --live-aura-alpha: 0.18;
 }
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html {
@@ -291,18 +332,84 @@ a {
 .sr-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
   font-weight: 700;
   font-size: 1rem;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sr-wordmark-svg {
+  display: block;
+  height: 36px;
+  width: auto;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+
+.sr-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sr-db-sphere-svg {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.sr-kinto-deco {
+  position: absolute;
+  right: 16px;
+  top: 10px;
+  pointer-events: none;
+  opacity: 0.14;
+  z-index: 0;
+}
+
+.sr-kinto-footer {
+  height: 28px;
+  width: auto;
+  opacity: 0.85;
+}
+
+.sr-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sr-wiki-banner {
+  position: relative;
+  overflow: hidden;
+  background-image: radial-gradient(color-mix(in srgb, var(--dbz-os) 9%, transparent) 1px, transparent 0);
+  background-size: 10px 10px;
+}
+
+.sr-wiki-banner > *:not(.sr-kinto-deco) {
+  position: relative;
+  z-index: 1;
+}
+
+.sr-wiki-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .sr-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -313,10 +420,10 @@ a {
 
 .sr-nav-link {
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 10px;
   display: inline-flex;
   align-items: center;
-  font-size: 0.92rem;
+  font-size: 0.85rem;
   font-weight: 500;
   color: var(--tv-muted);
   border-radius: var(--sr-radius-sm);
@@ -382,9 +489,9 @@ a {
   flex-shrink: 0;
 }
 
-.sr-dot-neutral { background: #f8f9fc; border: 1px solid #6d7480; }
-.sr-dot-goku { background: #ff7a1a; }
-.sr-dot-beerus { background: #c84bff; }
+.sr-dot-neutral { background: #e78220; border: 1px solid #131b08; }
+.sr-dot-goku { background: #fdfae3; border: 1px solid #545400; }
+.sr-dot-beerus { background: #e5b4ff; border: 1px solid #8f00d3; }
 
 /* Main container */
 .sr-main {
@@ -1099,7 +1206,7 @@ p {
 .sr-search-input {
   width: 100%;
   min-height: 40px;
-  padding: 6px 12px 6px 36px;
+  padding: 6px 104px 6px 36px;
   border-radius: var(--sr-radius-pill);
   border: 1px solid var(--tv-border);
   background: var(--tv-surface);

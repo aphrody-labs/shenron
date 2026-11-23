@@ -24,6 +24,8 @@ export interface RenderedPage {
   activeNav:
     | "home"
     | "tv"
+    | "characters"
+    | "sagas"
     | "episodes"
     | "movies"
     | "manga"
@@ -327,7 +329,12 @@ export async function renderGamesPage(
       <p style="margin-top:10px">${escapeHtml(msg.games.description)}</p>
       <div class="sr-stage-bar" style="margin-top:18px">
         <span id="sr-webgpu-status" class="sr-mono" data-ready="${escapeHtml(msg.games.webgpuReady)}" data-fallback="${escapeHtml(msg.games.webgpuFallback)}">${escapeHtml(msg.games.webgpuChecking)}</span>
-        <a class="sr-btn sr-btn-secondary" href="/api/v1/games/cdn/manifest">Manifeste CDN Jeux</a>
+        <div class="sr-actions">
+          <a class="sr-btn sr-btn-secondary sr-btn-compact" href="/api/v1/games/cdn/manifest">Manifeste CDN Jeux</a>
+          <a class="sr-btn sr-btn-secondary sr-btn-compact" href="/api/v1/indexer/status">Index &amp; VFS</a>
+          <a class="sr-btn sr-btn-secondary sr-btn-compact" href="https://cdn.dragonballfr.com/wasm/shenron_re.js" target="_blank" rel="noopener">WASM RE</a>
+          <a class="sr-btn sr-btn-secondary sr-btn-compact" href="/wiki-diorama/kenney-nature/tree_default.glb" target="_blank" rel="noopener">Diorama 3D GLB</a>
+        </div>
       </div>
       <h2>${escapeHtml(msg.games.launcherHeading)}</h2>
       <div class="sr-games-grid">${launcherCards}</div>

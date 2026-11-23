@@ -14,6 +14,7 @@
 
 export const CLIENT_RUNTIME_JS = `(() => {
   const THEME_KEY = "shenron:tv:theme";
+  const EPISODE_THEME_KEY = "shenron:episode-theme";
   const AUTOPLAY_KEY = "shenron:tv:autoplay";
   const PROGRESS_KEY = "shenron:tv:progress";
   const WATCHLIST_KEY = "shenron:tv:watchlist";
@@ -35,7 +36,12 @@ export const CLIENT_RUNTIME_JS = `(() => {
   function applyTheme(theme, persistRemote) {
     const next = VALID_THEMES.includes(theme) ? theme : "neutral";
     root.dataset.shenronTheme = next;
-    try { localStorage.setItem(THEME_KEY, next); } catch {}
+    root.dataset.episodeTheme = next;
+    root.classList.toggle("dark", next !== "goku");
+    try {
+      localStorage.setItem(THEME_KEY, next);
+      localStorage.setItem(EPISODE_THEME_KEY, next);
+    } catch {}
     const domainPart = location.hostname.endsWith("dragonballfr.com") ? "; Domain=.dragonballfr.com" : "";
     try { document.cookie = "shenron_theme=" + next + "; Path=/; Max-Age=31536000; SameSite=Lax" + domainPart; } catch {}
     document.querySelectorAll("[data-theme-mode]").forEach((btn) => {
@@ -51,7 +57,7 @@ export const CLIENT_RUNTIME_JS = `(() => {
   }
 
   try {
-    const saved = localStorage.getItem(THEME_KEY);
+    const saved = localStorage.getItem(EPISODE_THEME_KEY) || localStorage.getItem(THEME_KEY);
     if (saved && VALID_THEMES.includes(saved) && saved !== root.dataset.shenronTheme) applyTheme(saved, false);
   } catch {}
 
@@ -198,7 +204,7 @@ export const CLIENT_RUNTIME_JS = `(() => {
               subtitle: c.source + " · " + c.snippet.slice(0, 72),
               href: c.url,
               image: null,
-            })) : [];
+            }));
             const combined = [...entityItems, ...corpusItems];
             if (!combined.length) {
               searchDrop.innerHTML = '<div class="sr-search-empty">Aucun résultat pour « ' + q.replace(/</g, "&lt;") + ' »</div>';

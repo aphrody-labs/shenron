@@ -355,11 +355,11 @@ def collect_seed_urls_from_db_rag_and_sitemaps(
     rag_urls: list[str] = []
 
     with psycopg.connect(database_url, connect_timeout=5) as conn:
-        for (u,) in conn.execute("SELECT DISTINCT url FROM bot.db_sources WHERE url IS NOT NULL AND url LIKE 'http%' ORDER BY 1 LIMIT %s", (limit_per_table,)).fetchall():
+        for (u,) in conn.execute("SELECT DISTINCT url FROM bot.db_sources WHERE url IS NOT NULL AND url LIKE 'http%%' ORDER BY 1 LIMIT %s", (limit_per_table,)).fetchall():
             db_sources.append(str(u))
-        for (u,) in conn.execute("SELECT DISTINCT url FROM public.external_source_records WHERE url IS NOT NULL AND url LIKE 'http%' ORDER BY 1 LIMIT %s", (limit_per_table,)).fetchall():
+        for (u,) in conn.execute("SELECT DISTINCT url FROM public.external_source_records WHERE url IS NOT NULL AND url LIKE 'http%%' ORDER BY 1 LIMIT %s", (limit_per_table,)).fetchall():
             ext_urls.append(str(u))
-        for (u,) in conn.execute("SELECT DISTINCT url FROM shenron_compute.aphrody_rag_documents WHERE url IS NOT NULL AND url LIKE 'http%' ORDER BY 1 LIMIT %s", (limit_per_table,)).fetchall():
+        for (u,) in conn.execute("SELECT DISTINCT url FROM shenron_compute.aphrody_rag_documents WHERE url IS NOT NULL AND url LIKE 'http%%' ORDER BY 1 LIMIT %s", (limit_per_table,)).fetchall():
             rag_urls.append(str(u))
 
     voiranime_urls = crawl_voiranime_dragonball_sitemap() if include_voiranime else []
@@ -570,55 +570,44 @@ def _extract_episode_frames_with_ffmpeg(
 
 
 def _find_manga_cover_image(title: str, series: str, vol_num: int | None) -> tuple[str | None, str]:
-    """Query Jikan/AniList/Wikimedia/open web to discover a real manga volume cover image."""
-    clean_query = f"{title} manga".strip()
-    # 1. AniList GraphQL
+    """Query AniList/Jikan strictly for verified Dragon Ball manga volume covers (never unrelated Wikipedia photos)."""
+    clean_query = f"Dragon Ball {title}".strip() if "dragon ball" not in title.lower() else title.strip()
+    # 1. AniList GraphQL (require Dragon Ball match)
     gql = """
     query ($search: String) {
       Media(search: $search, type: MANGA) {
+        title { romaji english native }
         coverImage { extraLarge large }
       }
     }
     """
     try:
-        with httpx.Client(timeout=10.0, headers={"User-Agent": DEFAULT_UA}) as client:
+        with httpx.Client(timeout=4.5, headers={"User-Agent": DEFAULT_UA}) as client:
             r = client.post("https://graphql.anilist.co", json={"query": gql, "variables": {"search": clean_query}})
             if r.status_code == 200:
                 media = (r.json().get("data") or {}).get("Media") or {}
-                ci = media.get("coverImage") or {}
-                cover = ci.get("extraLarge") or ci.get("large")
-                if cover:
-                    return cover, "anilist"
+                titles = " ".join(str(v or "") for v in (media.get("title") or {}).values()).lower()
+                if "dragon ball" in titles or "ドラゴンボール" in titles:
+                    ci = media.get("coverImage") or {}
+                    cover = ci.get("extraLarge") or ci.get("large")
+                    if cover:
+                        return cover, "anilist"
     except Exception:
         pass
 
-    # 2. Jikan v4 REST
+    # 2. Jikan v4 REST (require Dragon Ball match)
     try:
-        with httpx.Client(timeout=10.0, headers={"User-Agent": DEFAULT_UA}) as client:
-            r = client.get("https://api.jikan.moe/v4/manga", params={"q": title, "limit": 3})
+        with httpx.Client(timeout=4.5, headers={"User-Agent": DEFAULT_UA}) as client:
+            r = client.get("https://api.jikan.moe/v4/manga", params={"q": clean_query, "limit": 5})
             if r.status_code == 200:
-                items = r.json().get("data") or []
-                if items:
-                    imgs = ((items[0].get("images") or {}).get("webp") or {})
+                for item in r.json().get("data") or []:
+                    cand_title = f"{item.get('title') or ''} {item.get('title_english') or ''} {item.get('title_japanese') or ''}".lower()
+                    if "dragon ball" not in cand_title and "ドラゴンボール" not in cand_title:
+                        continue
+                    imgs = ((item.get("images") or {}).get("webp") or {})
                     cover = imgs.get("large_image_url") or imgs.get("image_url")
                     if cover:
                         return cover, "jikan"
-    except Exception:
-        pass
-
-    # 3. Wikimedia Commons search fallback
-    try:
-        with httpx.Client(timeout=10.0, headers={"User-Agent": DEFAULT_UA}) as client:
-            r = client.get(
-                "https://en.wikipedia.org/w/api.php",
-                params={"action": "query", "generator": "search", "gsrsearch": clean_query, "prop": "pageimages", "pithumbsize": 800, "format": "json"},
-            )
-            if r.status_code == 200:
-                pages = (r.json().get("query") or {}).get("pages") or {}
-                for page in pages.values():
-                    thumb = (page.get("thumbnail") or {}).get("source")
-                    if thumb:
-                        return thumb, "wikipedia"
     except Exception:
         pass
 
@@ -633,6 +622,8 @@ def fix_manga_and_articles(
     redis_url: str | None = None,
 ) -> dict[str, Any]:
     """Repair missing `bot.db_manga_volumes.cover` and index rich text via trafilatura + BeautifulSoup/selectolax."""
+    from concurrent.futures import ThreadPoolExecutor
+
     fixed = 0
     checked = 0
     creds = load_r2_credentials_from_env_or_rclone() if apply else None
@@ -651,15 +642,15 @@ def fix_manga_and_articles(
             (limit,),
         ).fetchall()
 
-        for vol_id, series, vol_num, title, title_ja in rows:
-            checked += 1
+        def resolve_one(row: tuple[Any, ...]) -> dict[str, Any] | None:
+            vol_id, series, vol_num, title, title_ja = row
             query_title = str(title or title_ja or series)
             img_url, source_tag = _find_manga_cover_image(query_title, str(series), vol_num)
             if not img_url:
-                continue
+                return None
             final_url = img_url
             if apply and creds:
-                st, raw, ctype = fetch_url_bytes(img_url)
+                st, raw, ctype = fetch_url_bytes(img_url, timeout=8.0)
                 if st == 200 and len(raw) > 512:
                     ext = "webp" if "webp" in ctype else "png" if "png" in ctype else "jpg"
                     cdn_path = f"/assets/ext/db_manga_volumes/{vol_id}.{ext}"
@@ -667,10 +658,17 @@ def fix_manga_and_articles(
                         final_url = publish_bytes_to_r2(cdn_path, raw, ctype.split(";")[0] or f"image/{ext}", creds)
                     except Exception:
                         final_url = img_url
-            if apply:
-                conn.execute("UPDATE bot.db_manga_volumes SET cover = %s WHERE id = %s", (final_url, vol_id))
-                fixed += 1
-            details.append({"id": vol_id, "series": series, "source": source_tag, "cover": final_url})
+            return {"id": vol_id, "series": series, "source": source_tag, "cover": final_url}
+
+        checked = len(rows)
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for res in pool.map(resolve_one, rows):
+                if not res:
+                    continue
+                if apply:
+                    conn.execute("UPDATE bot.db_manga_volumes SET cover = %s WHERE id = %s", (res["cover"], res["id"]))
+                    fixed += 1
+                details.append(res)
 
         update_checkpoint(
             conn,

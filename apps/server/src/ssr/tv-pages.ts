@@ -523,7 +523,7 @@ export async function renderTvWatchPage(
               (frame, idx) => `<button type="button" class="sr-frame-tile" data-live-frame="${escapeHtml(frame.url)}" ${frame.timecodeSec !== null ? `data-timecode="${frame.timecodeSec}"` : ""} aria-pressed="${idx === 0 ? "true" : "false"}">
                 <div class="sr-frame-media"><img src="${escapeHtml(frame.url)}" alt="${escapeHtml(frame.caption ?? activeEpisode.title ?? "")}" loading="lazy" crossorigin="anonymous" /></div>
                 <div class="sr-frame-caption">
-                  <span class="sr-frame-sub sr-mono">${frame.timecodeSec !== null ? `${Math.floor(frame.timecodeSec / 60)}:${String(frame.timecodeSec % 60).padStart(2, "0")}` : `#${idx + 1}`}</span>
+                  <span class="sr-frame-sub sr-mono">${frame.timecodeSec !== null ? `${Math.floor(Math.max(0, Math.floor(frame.timecodeSec)) / 60)}:${String(Math.max(0, Math.floor(frame.timecodeSec)) % 60).padStart(2, "0")}` : `#${idx + 1}`}</span>
                 </div>
               </button>`,
             )

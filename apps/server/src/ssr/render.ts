@@ -39,6 +39,11 @@ import {
 import { LIVING_UI_CSS } from "./styles";
 import { createSurfaceContext, type SurfaceContext } from "./subdomains";
 import {
+  renderBrandWordmarkSvg,
+  renderDragonBallSphereSvg,
+  renderKintoUnSvg,
+} from "./toriyama";
+import {
   renderTvDiscoverPage,
   renderTvMoviesCatalogPage,
   renderTvMovieWatchPage,
@@ -64,7 +69,9 @@ import {
 
 export type SsrHandler = (request: Request, url: URL) => Promise<Response>;
 
-const DRAGON_MARK_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="12 7 13.6 10.6 17.5 10.9 14.5 13.4 15.4 17.2 12 15.2 8.6 17.2 9.5 13.4 6.5 10.9 10.4 10.6 12 7" fill="currentColor" stroke="none"/></svg>`;
+const BRAND_WORDMARK_SVG = renderBrandWordmarkSvg("sr-hdr-wm", 38);
+const FOOTER_SPHERE_SVG = renderDragonBallSphereSvg(4, 22, "sr-ftr-db");
+const FOOTER_KINTO_SVG = renderKintoUnSvg("sr-ftr-kinto", 42, "sr-kinto-footer");
 const SEARCH_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
 
 function redirect(location: string, status: 301 | 302 = 301): Response {
@@ -87,12 +94,15 @@ function buildNavItems(
       { key: "episodes", href: ctx.tvSeriesUrl("DBS_BEERUS"), label: "Séries", active: false },
       { key: "movies", href: ctx.tvUrl("/films"), label: msg.nav.movies, active: false },
       { key: "home", href: ctx.wikiUrl("/"), label: "Wiki", active: false },
+      { key: "manga", href: ctx.wikiUrl("/manga"), label: msg.nav.manga, active: false },
       { key: "games", href: ctx.gamesUrl("/"), label: msg.nav.games, active: false },
     ];
   }
   if (ctx.surface === "wiki") {
     return [
       { key: "home", href: ctx.wikiUrl("/"), label: "Accueil Wiki", active: false },
+      { key: "characters", href: ctx.wikiUrl("/personnages"), label: "Personnages", active: false },
+      { key: "sagas", href: ctx.wikiUrl("/sagas"), label: "Sagas", active: false },
       { key: "episodes", href: ctx.wikiUrl("/episodes"), label: msg.nav.episodes, active: false },
       { key: "movies", href: ctx.wikiUrl("/films"), label: msg.nav.movies, active: false },
       { key: "manga", href: ctx.wikiUrl("/manga"), label: msg.nav.manga, active: false },
@@ -113,6 +123,8 @@ function buildNavItems(
   return [
     { key: "home", href: ctx.portalUrl("/"), label: msg.nav.home, active: false },
     { key: "tv", href: ctx.tvUrl("/"), label: msg.nav.tv, active: false },
+    { key: "characters", href: ctx.wikiUrl("/personnages"), label: "Personnages", active: false },
+    { key: "sagas", href: ctx.wikiUrl("/sagas"), label: "Sagas", active: false },
     { key: "episodes", href: ctx.wikiUrl("/episodes"), label: msg.nav.episodes, active: false },
     { key: "movies", href: ctx.wikiUrl("/films"), label: msg.nav.movies, active: false },
     { key: "manga", href: ctx.wikiUrl("/manga"), label: msg.nav.manga, active: false },
@@ -192,6 +204,7 @@ function buildHtmlDocument(
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
   ${alternates}
   <style>${LIVING_UI_CSS}</style>
+  <script>try{const s=document.documentElement.dataset.shenronTheme||"neutral";const ls=localStorage.getItem("shenron:episode-theme")||localStorage.getItem("shenron:tv:theme");const t=(ls==="goku"||ls==="beerus"||ls==="neutral")?ls:s;document.documentElement.dataset.shenronTheme=t;document.documentElement.dataset.episodeTheme=t;document.documentElement.classList.toggle("dark",t!=="goku");}catch{}</script>
   <script type="application/ld+json">${safeJsonLd}</script>
   ${page.needsHls ? '<script defer src="/vendor/hls.min.js"></script>' : ""}
 </head>
@@ -202,7 +215,7 @@ function buildHtmlDocument(
     <div class="sr-aura-backdrop" aria-hidden="true"></div>
     <header class="sr-header" role="banner">
       <div class="sr-header-left">
-        <a class="sr-brand" href="${escapeHtml(brandHref)}">${DRAGON_MARK_SVG}<span>Dragon Ball FR</span>${surfaceBadge(ctx.surface, ctx.isDevDomain || process.env.SHENRON_ENV === "development")}</a>
+        <a class="sr-brand" href="${escapeHtml(brandHref)}" aria-label="Dragon Ball FR — Accueil">${BRAND_WORDMARK_SVG}<span class="sr-sr-only">Dragon Ball FR</span>${surfaceBadge(ctx.surface, ctx.isDevDomain || process.env.SHENRON_ENV === "development")}</a>
         <nav class="sr-nav" aria-label="${escapeHtml(msg.navLabel)}">${navLinks}</nav>
       </div>
       <div class="sr-header-right">
@@ -227,14 +240,18 @@ function buildHtmlDocument(
       ${page.body}
     </main>
     <footer class="sr-footer">
-      <div class="sr-footer-domains">
-        <a href="${escapeHtml(ctx.portalUrl("/"))}">dragonballfr.com</a>
-        <a href="${escapeHtml(ctx.tvUrl("/"))}">tv.dragonballfr.com</a>
-        <a href="${escapeHtml(ctx.wikiUrl("/"))}">wiki.dragonballfr.com</a>
-        <a href="${escapeHtml(ctx.gamesUrl("/"))}">games.dragonballfr.com</a>
+      <div class="sr-footer-brand">
+        ${FOOTER_SPHERE_SVG}
+        <div class="sr-footer-domains">
+          <a href="${escapeHtml(ctx.portalUrl("/"))}">dragonballfr.com</a>
+          <a href="${escapeHtml(ctx.tvUrl("/"))}">tv.dragonballfr.com</a>
+          <a href="${escapeHtml(ctx.wikiUrl("/"))}">wiki.dragonballfr.com</a>
+          <a href="${escapeHtml(ctx.gamesUrl("/"))}">games.dragonballfr.com</a>
+        </div>
       </div>
       <span>${escapeHtml(msg.footer.note)}</span>
       <div class="sr-footer-links">
+        ${FOOTER_KINTO_SVG}
         <a href="/api/openapi.json">${escapeHtml(msg.footer.openapi)}</a>
         <a href="/api/v1/health">${escapeHtml(msg.footer.health)}</a>
       </div>
