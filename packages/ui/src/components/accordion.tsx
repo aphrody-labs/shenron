@@ -15,7 +15,7 @@ function AccordionItem({
   return (
     <AccordionPrimitive.Item
       className={cn(
-        "overflow-hidden rounded-xl border-2 border-black bg-[#0d0d12] transition-all",
+        "overflow-hidden rounded-xl border-2 border-black bg-dbz-surface transition-all",
         "data-open:border-dbz-orange/80",
         className,
       )}
@@ -33,7 +33,7 @@ function AccordionTrigger({
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         className={cn(
-          "flex flex-1 items-center justify-between px-5 py-4 text-left font-sans text-sm font-extrabold uppercase tracking-wider text-white transition-all select-none outline-none cursor-pointer",
+          "flex flex-1 items-center justify-between px-5 py-4 text-left font-sans text-sm font-extrabold uppercase tracking-wider text-white transition-all select-none outline-hidden cursor-pointer",
           "hover:text-dbz-orange focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-dbz-orange",
           "[&[data-panel-open]>svg]:rotate-180",
           className,

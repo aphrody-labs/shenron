@@ -38,13 +38,13 @@ function SelectTrigger({
       className={cn(
         planche
           ? [
-              "inline-flex w-full items-center justify-between gap-2 rounded-lg border border-input bg-transparent text-foreground outline-none transition-colors",
+              "inline-flex w-full items-center justify-between gap-2 rounded-lg border border-input bg-transparent text-foreground outline-hidden transition-colors",
               "hover:border-foreground/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 data-[popup-open]:border-ring",
               "data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
               sm ? "h-7 gap-1 px-2 text-xs" : "h-9 px-3 text-sm",
             ]
           : [
-              "inline-flex w-full items-center justify-between rounded-xl border-2 border-black bg-[#121218] font-semibold uppercase tracking-wider text-gray-100 shadow-[2.5px_2.5px_0px_#000] outline-none transition-all",
+              "inline-flex w-full items-center justify-between rounded-xl border-2 border-black bg-dbz-surface font-semibold uppercase tracking-wider text-gray-100 shadow-[2.5px_2.5px_0px_#000] outline-hidden transition-all",
               "hover:border-dbz-orange/70 hover:shadow-[3.5px_3.5px_0px_#000] active:translate-x-px active:translate-y-px active:shadow-none focus-visible:border-dbz-orange focus-visible:ring-2 focus-visible:ring-dbz-orange",
               sm ? "h-8 gap-1.5 px-2.5 py-1 text-[11px]" : "h-10 px-3.5 py-2 text-xs",
             ],
@@ -141,15 +141,15 @@ function SelectPopup({
         sideOffset={sideOffset}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        className="z-50 outline-none"
+        className="z-50 outline-hidden"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
           {...surface.portalAttributes}
           className={cn(
             planche
-              ? "relative z-50 max-h-[var(--available-height)] min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground outline-none transition-[opacity,scale] duration-150 select-none"
-              : "relative z-50 max-h-72 min-w-[var(--anchor-width)] overflow-y-auto rounded-xl border-2 border-black bg-[#0d0d14] p-1.5 text-gray-100 shadow-[5px_5px_0px_#000] outline-none transition-all select-none",
+              ? "relative z-50 max-h-[var(--available-height)] min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground outline-hidden transition-[opacity,scale] duration-150 select-none"
+              : "relative z-50 max-h-72 min-w-[var(--anchor-width)] overflow-y-auto rounded-xl border-2 border-black bg-dbz-surface p-1.5 text-gray-100 shadow-[5px_5px_0px_#000] outline-hidden transition-all select-none",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             className,
           )}
@@ -185,9 +185,9 @@ function SelectItem({
       data-slot="select-item"
       className={cn(
         planche
-          ? "relative flex min-h-7 w-full cursor-default select-none items-center gap-1.5 rounded-md py-1 pr-7 pl-2 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+          ? "relative flex min-h-7 w-full cursor-default select-none items-center gap-1.5 rounded-md py-1 pr-7 pl-2 text-sm outline-hidden data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
           : [
-              "relative flex cursor-pointer select-none items-center rounded-lg py-2 pl-9 pr-3 text-xs font-semibold uppercase tracking-wider outline-none transition-colors",
+              "relative flex cursor-pointer select-none items-center rounded-lg py-2 pl-9 pr-3 text-xs font-semibold uppercase tracking-wider outline-hidden transition-colors",
               "data-[highlighted]:bg-dbz-orange data-[highlighted]:text-black text-gray-200",
             ],
         className,

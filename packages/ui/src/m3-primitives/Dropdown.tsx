@@ -17,7 +17,7 @@ export const Section = ({ className, ...props }: React.HTMLAttributes<HTMLDivEle
 /** M3 menu item (desktop density, 32dp); `selected` is the M3 active indicator. */
 const itemStyles = cva(
   [
-    "group flex min-h-8 w-full shrink-0 grow items-center gap-3 whitespace-nowrap px-3 outline-none",
+    "group flex min-h-8 w-full shrink-0 grow items-center gap-3 whitespace-nowrap px-3 outline-hidden",
     "text-label-large transition-colors duration-200 ease-standard",
     "disabled:pointer-events-none disabled:text-on-surface/38 data-disabled:pointer-events-none data-disabled:text-on-surface/38",
   ],
@@ -128,21 +128,21 @@ export const Root = (props: PropsWithChildren<DropdownRootProps>) => {
             // <button>); a <div role="button"> wrapper avoids nesting interactive content.
             nativeButton={false}
             render={<div />}
-            className="outline-none"
+            className="outline-hidden"
           >
             {props.button}
           </Menu.Trigger>
         </div>
         <Menu.Portal>
           <Menu.Positioner
-            className="z-50 outline-none"
+            className="z-50 outline-hidden"
             side="bottom"
             align={props.align === "left" ? "start" : "end"}
             sideOffset={4}
           >
             <Menu.Popup
               className={clsx(
-                "w-(--anchor-width) min-w-fit max-w-[280px] divide-y divide-outline-variant outline-none",
+                "w-(--anchor-width) min-w-fit max-w-[280px] divide-y divide-outline-variant outline-hidden",
                 "rounded-extra-small bg-surface-container text-on-surface shadow-md3-2",
                 "origin-(--transform-origin) transition-[opacity,scale]",
                 "duration-250 ease-emphasized-decelerate",

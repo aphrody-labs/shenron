@@ -49,15 +49,15 @@ function PopoverPopup({
         align={align}
         sideOffset={sideOffset}
         alignOffset={alignOffset}
-        className="z-50 outline-none"
+        className="z-50 outline-hidden"
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           {...surface.portalAttributes}
           className={cn(
             planche
-              ? "relative z-50 flex w-72 origin-[var(--transform-origin)] flex-col gap-2.5 rounded-lg border border-border bg-popover p-2.5 text-sm text-popover-foreground outline-none transition-[opacity,scale] duration-150"
-              : "relative z-50 w-72 rounded-xl border-2 border-black bg-[#0e0e14] p-4 text-gray-100 shadow-[4px_4px_0px_#000] outline-none select-none transition-all duration-150",
+              ? "relative z-50 flex w-72 origin-[var(--transform-origin)] flex-col gap-2.5 rounded-lg border border-border bg-popover p-2.5 text-sm text-popover-foreground outline-hidden transition-[opacity,scale] duration-150"
+              : "relative z-50 w-72 rounded-xl border-2 border-black bg-dbz-surface p-4 text-gray-100 shadow-[4px_4px_0px_#000] outline-hidden select-none transition-all duration-150",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             className,
           )}

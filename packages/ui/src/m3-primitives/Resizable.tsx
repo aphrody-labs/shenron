@@ -104,7 +104,7 @@ const ResizableHandle = ({ className, ...props }: HTMLAttributes<HTMLDivElement>
   return (
     <div
       className={clsx(
-        "group relative shrink-0 touch-none select-none outline-none",
+        "group relative shrink-0 touch-none select-none outline-hidden",
         "transition-colors duration-200 ease-standard",
         // Hit area and cursor per orientation.
         "w-2 aria-[orientation=horizontal]:h-2 aria-[orientation=horizontal]:w-auto",

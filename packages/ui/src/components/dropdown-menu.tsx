@@ -52,15 +52,15 @@ function DropdownMenuPopup({
         align={align}
         sideOffset={sideOffset}
         alignOffset={alignOffset}
-        className="z-50 outline-none"
+        className="z-50 outline-hidden"
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           {...surface.portalAttributes}
           className={cn(
             planche
-              ? "relative z-50 max-h-[var(--available-height)] min-w-32 origin-[var(--transform-origin)] overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground outline-none transition-[opacity,scale] duration-150 select-none"
-              : "relative z-50 min-w-[12rem] overflow-hidden rounded-xl border-2 border-black bg-[#0d0d12] p-1.5 text-gray-100 shadow-[4px_4px_0px_#000] outline-none transition-all duration-150 select-none",
+              ? "relative z-50 max-h-[var(--available-height)] min-w-32 origin-[var(--transform-origin)] overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground outline-hidden transition-[opacity,scale] duration-150 select-none"
+              : "relative z-50 min-w-[12rem] overflow-hidden rounded-xl border-2 border-black bg-dbz-surface p-1.5 text-gray-100 shadow-[4px_4px_0px_#000] outline-hidden transition-all duration-150 select-none",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             className,
           )}
@@ -93,7 +93,7 @@ function DropdownMenuSubContent({
 }
 
 const plancheItem =
-  "relative flex cursor-default select-none items-center gap-1.5 rounded-md px-2 py-1.5 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+  "relative flex cursor-default select-none items-center gap-1.5 rounded-md px-2 py-1.5 text-sm outline-hidden data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 function DropdownMenuItem({
   className,
@@ -131,7 +131,7 @@ function DropdownMenuItem({
       className={cn(
         planche
           ? plancheItem
-          : "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-xs font-sans font-semibold uppercase tracking-wider outline-none transition-colors data-[inset]:pl-9",
+          : "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-xs font-sans font-semibold uppercase tracking-wider outline-hidden transition-colors data-[inset]:pl-9",
         variants[variant],
         className,
       )}
@@ -157,7 +157,7 @@ function DropdownMenuCheckboxItem({
               plancheItem,
               "pr-8 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
             )
-          : "relative flex cursor-pointer select-none items-center rounded-lg py-2 pl-9 pr-3 text-xs font-semibold uppercase tracking-wider outline-none transition-colors data-[highlighted]:bg-white/10",
+          : "relative flex cursor-pointer select-none items-center rounded-lg py-2 pl-9 pr-3 text-xs font-semibold uppercase tracking-wider outline-hidden transition-colors data-[highlighted]:bg-white/10",
         className,
       )}
       {...props}
@@ -194,7 +194,7 @@ function DropdownMenuRadioItem({
               plancheItem,
               "pr-8 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
             )
-          : "relative flex cursor-pointer select-none items-center rounded-lg py-2 pl-9 pr-3 text-xs font-semibold uppercase tracking-wider outline-none transition-colors data-[highlighted]:bg-white/10",
+          : "relative flex cursor-pointer select-none items-center rounded-lg py-2 pl-9 pr-3 text-xs font-semibold uppercase tracking-wider outline-hidden transition-colors data-[highlighted]:bg-white/10",
         className,
       )}
       {...props}
@@ -240,7 +240,7 @@ function DropdownMenuSubTrigger({
               plancheItem,
               "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground",
             )
-          : "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-200 outline-none transition-colors data-[highlighted]:bg-white/10 data-[highlighted]:text-white data-[inset]:pl-9 data-[popup-open]:bg-white/10 data-[popup-open]:text-white",
+          : "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-200 outline-hidden transition-colors data-[highlighted]:bg-white/10 data-[highlighted]:text-white data-[inset]:pl-9 data-[popup-open]:bg-white/10 data-[popup-open]:text-white",
         className,
       )}
       {...props}

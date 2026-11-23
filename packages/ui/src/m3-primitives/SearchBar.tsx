@@ -79,10 +79,10 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
           onChange={handleChange}
           placeholder={placeholder}
           className={clsx(
-            "relative min-w-0 flex-1 border-0 bg-transparent p-0 outline-none",
+            "relative min-w-0 flex-1 border-0 bg-transparent p-0 outline-hidden",
             dense ? "text-body-medium" : "text-body-large",
             "text-on-surface placeholder:text-on-surface-variant",
-            "focus:border-0 focus:outline-none focus:ring-0",
+            "focus:border-0 focus:outline-hidden focus:ring-0",
           )}
           {...props}
         />
@@ -92,7 +92,7 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
             onClick={handleClear}
             aria-label="Clear Search"
             className={clsx(
-              "relative -mr-1 inline-flex shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-none",
+              "relative -mr-1 inline-flex shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-hidden",
               "transition-colors duration-200 ease-standard hover:bg-on-surface-variant/8 active:bg-on-surface-variant/10",
               "focus-visible:outline-3 focus-visible:outline-secondary",
               size === "xs" ? "size-6" : dense ? "size-8" : "size-10",

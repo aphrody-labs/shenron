@@ -30,7 +30,7 @@ export const selectStyles = cva(
   [
     "group relative flex items-center justify-between gap-2 whitespace-nowrap text-left",
     "text-on-surface data-[placeholder]:text-on-surface-variant",
-    "outline-none transition-[background-color,border-color,box-shadow] duration-200 ease-standard",
+    "outline-hidden transition-[background-color,border-color,box-shadow] duration-200 ease-standard",
     "disabled:cursor-not-allowed disabled:opacity-38 data-disabled:cursor-not-allowed data-disabled:opacity-38",
   ],
   {
@@ -80,7 +80,7 @@ const itemHeights: Record<SelectSize, string> = {
 };
 
 const menuContent = clsx(
-  "min-w-(--anchor-width) max-h-(--available-height) overflow-y-auto rounded-extra-small bg-surface-container py-2 text-on-surface shadow-md3-2 outline-none",
+  "min-w-(--anchor-width) max-h-(--available-height) overflow-y-auto rounded-extra-small bg-surface-container py-2 text-on-surface shadow-md3-2 outline-hidden",
   "origin-(--transform-origin) transition-[opacity,scale] duration-250 ease-emphasized-decelerate",
   "data-starting-style:scale-95 data-starting-style:opacity-0",
   "data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-emphasized-accelerate",
@@ -88,7 +88,7 @@ const menuContent = clsx(
 );
 
 const menuItem = [
-  "relative flex w-full cursor-pointer select-none items-center gap-3 pl-11 pr-3 outline-none",
+  "relative flex w-full cursor-pointer select-none items-center gap-3 pl-11 pr-3 outline-hidden",
   "text-label-large text-on-surface",
   // State layer (on-surface 8 % hover / keyboard highlight).
   "before:pointer-events-none before:absolute before:inset-0 before:content-[''] data-[highlighted]:before:bg-on-surface/8",
@@ -105,7 +105,7 @@ const DropdownIcon = ({ size }: { size: number }) => (
   />
 );
 
-/** `value → label` pairs for Base UI `items`, so the trigger shows the label before the popup mounts. */
+/** `value â†’ label` pairs for Base UI `items`, so the trigger shows the label before the popup mounts. */
 export type SelectItems = Record<string, ReactNode>;
 
 /**
@@ -186,7 +186,7 @@ export const Select = forwardRef(
 
             <RS.Portal>
               <RS.Positioner
-                className="z-[100] outline-none"
+                className="z-[100] outline-hidden"
                 sideOffset={4}
                 alignItemWithTrigger={false}
               >
@@ -334,7 +334,7 @@ export const SelectContent = ({
 }: SelectContentProps) => (
   <RS.Portal>
     <RS.Positioner
-      className="z-[100] outline-none"
+      className="z-[100] outline-hidden"
       alignItemWithTrigger={position === "item-aligned"}
       side={side}
       sideOffset={sideOffset}

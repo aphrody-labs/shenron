@@ -57,7 +57,7 @@ function AlertDialogPopup({
   const resolved = variant ?? (surface.variant === "planche" ? "planche" : "shenron");
   const planche = resolved === "planche";
   const variants = {
-    shenron: "border-3 border-black bg-[#0d0d14] shadow-[8px_8px_0px_#000] text-gray-100",
+    shenron: "border-3 border-black bg-dbz-surface shadow-[8px_8px_0px_#000] text-gray-100",
     danger:
       "border-3 border-red-600/90 bg-[#140608] shadow-[0_0_30px_rgba(220,38,38,0.4)] text-red-200",
     saiyan:
@@ -77,8 +77,8 @@ function AlertDialogPopup({
           {...surface.portalAttributes}
           className={cn(
             planche
-              ? "relative w-full max-w-md outline-none transition-[opacity,scale] duration-150"
-              : "relative w-full max-w-md rounded-2xl p-6 sm:p-8 transition-all duration-200 outline-none",
+              ? "relative w-full max-w-md outline-hidden transition-[opacity,scale] duration-150"
+              : "relative w-full max-w-md rounded-2xl p-6 sm:p-8 transition-all duration-200 outline-hidden",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             variants[resolved],
             className,

@@ -29,7 +29,7 @@ const menuMotion = clsx(
 
 /** M3 menu container: `surface-container`, extra-small corners, level 2, 8dp vertical padding. */
 export const menuSurfaceClassNames = clsx(
-  "z-50 min-w-[112px] max-w-[280px] overflow-hidden py-2 outline-none",
+  "z-50 min-w-[112px] max-w-[280px] overflow-hidden py-2 outline-hidden",
   "rounded-extra-small bg-surface-container shadow-md3-2",
   "text-label-large text-on-surface",
   "origin-(--transform-origin)",
@@ -37,7 +37,7 @@ export const menuSurfaceClassNames = clsx(
 
 /** M3 menu item (desktop density, 32dp), state layers on `on-surface`. */
 export const menuItemClassNames = clsx(
-  "relative flex min-h-8 cursor-default select-none items-center gap-3 px-3 outline-none",
+  "relative flex min-h-8 cursor-default select-none items-center gap-3 px-3 outline-hidden",
   "text-label-large text-on-surface transition-colors duration-200 ease-standard",
   "data-[highlighted]:bg-on-surface/8 focus-visible:bg-on-surface/10 active:bg-on-surface/10",
   "data-[disabled]:pointer-events-none data-[disabled]:text-on-surface/38",
@@ -116,7 +116,7 @@ function menuContent(defaultSideOffset: number, displayName: string) {
     ) => (
       <EnsurePortal keepMounted={forceMount}>
         <MenuPrimitive.Positioner
-          className="z-50 outline-none"
+          className="z-50 outline-hidden"
           side={side}
           sideOffset={sideOffset}
           align={align}

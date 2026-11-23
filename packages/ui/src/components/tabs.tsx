@@ -23,7 +23,7 @@ function TabsTab({ className, ...props }: React.ComponentProps<typeof TabsPrimit
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "inline-flex min-h-9 items-center justify-center rounded-lg px-4 py-1.5 text-xs font-sans font-extrabold uppercase tracking-wider text-gray-300 transition-all select-none outline-none cursor-pointer",
+        "inline-flex min-h-9 items-center justify-center rounded-lg px-4 py-1.5 text-xs font-sans font-extrabold uppercase tracking-wider text-gray-300 transition-all select-none outline-hidden cursor-pointer",
         "border-2 border-transparent",
         "hover:border-black/60 hover:text-white hover:bg-white/5",
         "data-active:bg-dbz-orange data-active:text-black data-active:border-black data-active:active:translate-x-px data-active:active:translate-y-px",
@@ -38,7 +38,7 @@ function TabsPanel({ className, ...props }: React.ComponentProps<typeof TabsPrim
   return (
     <TabsPrimitive.Panel
       className={cn(
-        "mt-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange",
+        "mt-4 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange",
         className,
       )}
       {...props}

@@ -62,7 +62,7 @@ export const AlertDialogPopup = forwardRef<HTMLDivElement, AlertDialogPopupProps
           "fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2",
           "w-full max-w-[calc(100vw-3rem)] sm:max-w-lg",
           "rounded-extra-large bg-surface-container-high p-6 shadow-elevation-3",
-          "flex flex-col gap-4 text-on-surface outline-none",
+          "flex flex-col gap-4 text-on-surface outline-hidden",
           "transition-[opacity,transform] duration-200 ease-emphasized",
           "data-[ending-style]:scale-90 data-[ending-style]:opacity-0",
           "data-[starting-style]:scale-90 data-[starting-style]:opacity-0",

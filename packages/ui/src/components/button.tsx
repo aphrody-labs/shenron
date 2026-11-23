@@ -1,16 +1,16 @@
 "use client";
 
 /**
- * Bouton de la trousse `@aphrody/shenron-ui` (base-ui + cva + jetons sémantiques :
- * `bg-primary`, `ring`, `destructive`…).
+ * Bouton de la trousse `@aphrody/shenron-ui` (base-ui + cva + jetons sÃ©mantiques :
+ * `bg-primary`, `ring`, `destructive`â€¦).
  *
- * Il sert les surfaces applicatives : l'éditeur d'articles de l'admin
- * (`app/admin/posts/`), l'éditeur de traduction Koharu (`src/koharu/`, où les
- * jetons pointent sur les rôles M3 de l'hôte) et les parties de la trousse qui
- * en dérivent (`AlertDialogAction`, `AlertDialogCancel`).
+ * Il sert les surfaces applicatives : l'Ã©diteur d'articles de l'admin
+ * (`app/admin/posts/`), l'Ã©diteur de traduction Koharu (`src/koharu/`, oÃ¹ les
+ * jetons pointent sur les rÃ´les M3 de l'hÃ´te) et les parties de la trousse qui
+ * en dÃ©rivent (`AlertDialogAction`, `AlertDialogCancel`).
  *
  * Les pages publiques de dragonballfr.com gardent leur langage visuel dans
- * `globals.css` (`.dbz-button`, `.btn`, `.input`), adossé aux jetons
+ * `globals.css` (`.dbz-button`, `.btn`, `.input`), adossÃ© aux jetons
  * `--color-dbz-*` que `/admin/design` pilote au runtime : ne pas y substituer
  * `<Button>` sans revue visuelle.
  */
@@ -20,7 +20,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/utils";
 
 const buttonVariants = cva(
-  "cible-44 group/button inline-flex shrink-0 items-center justify-center rounded-lg border-2 border-black/80 bg-clip-padding text-sm font-bold tracking-wide uppercase whitespace-nowrap transition-all outline-none select-none hover:border-dbz-yellow active:translate-x-[1.5px] active:translate-y-[1.5px] focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "cible-44 group/button inline-flex shrink-0 items-center justify-center rounded-lg border-2 border-black/80 bg-clip-padding text-sm font-bold tracking-wide uppercase whitespace-nowrap transition-all outline-hidden select-none hover:border-dbz-yellow active:translate-x-[1.5px] active:translate-y-[1.5px] focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

@@ -10,7 +10,7 @@ function Card({
   variant?: "toriyama" | "capsule" | "scouter" | "saiyan";
 }) {
   const variants = {
-    toriyama: "border-2 border-black bg-[#0d0d12] text-gray-100",
+    toriyama: "border-2 border-black bg-dbz-surface text-gray-100",
     capsule: "border-2 border-dbz-blue-light/60 bg-[#081224] text-white rounded-2xl",
     scouter: "border-2 border-green-500/80 bg-[#051408] text-green-300 font-mono",
     saiyan: "border-2 border-amber-500/80 bg-[#120c04] text-amber-100",
@@ -62,7 +62,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** Action alignée à droite dans l'en-tête (colonne de fin de la grille). */
+/** Action alignÃ©e Ã  droite dans l'en-tÃªte (colonne de fin de la grille). */
 function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

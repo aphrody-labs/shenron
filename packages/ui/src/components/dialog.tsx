@@ -60,7 +60,7 @@ function DialogPopup({
   const resolved = variant ?? surface.variant ?? "toriyama";
   const planche = resolved === "planche";
   const variantStyles = {
-    toriyama: "border-3 border-black bg-[#0d0d12] shadow-[6px_6px_0px_#000] text-gray-100",
+    toriyama: "border-3 border-black bg-dbz-surface shadow-[6px_6px_0px_#000] text-gray-100",
     capsule:
       "border-2 border-dbz-blue-light/60 bg-[#080d1a] shadow-[0_0_25px_rgba(0,180,255,0.25)] text-white rounded-3xl",
     scouter:
@@ -80,8 +80,8 @@ function DialogPopup({
           {...surface.portalAttributes}
           className={cn(
             planche
-              ? "relative w-full max-w-lg outline-none transition-[opacity,scale] duration-150"
-              : "relative w-full max-w-lg rounded-2xl p-6 sm:p-8 transition-all duration-200 outline-none",
+              ? "relative w-full max-w-lg outline-hidden transition-[opacity,scale] duration-150"
+              : "relative w-full max-w-lg rounded-2xl p-6 sm:p-8 transition-all duration-200 outline-hidden",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             variantStyles[resolved],
             className,

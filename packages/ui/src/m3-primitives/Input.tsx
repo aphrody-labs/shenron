@@ -62,7 +62,7 @@ const filled = [
 export const inputStyles = cva(
   [
     "relative text-on-surface caret-primary",
-    "outline-none transition-[background-color,border-color,box-shadow] duration-200 ease-standard",
+    "outline-hidden transition-[background-color,border-color,box-shadow] duration-200 ease-standard",
     "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-38",
   ],
   {
@@ -170,7 +170,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
           <input
             className={clsx(
-              "h-full min-w-0 flex-1 truncate border-none bg-transparent text-on-surface outline-none",
+              "h-full min-w-0 flex-1 truncate border-none bg-transparent text-on-surface outline-hidden",
               "placeholder:text-on-surface-variant focus:ring-0 disabled:cursor-not-allowed",
               dense ? "px-3 text-body-medium" : "px-4 text-body-large",
               (right || (icon && iconPosition === "right")) && "pr-0",
@@ -314,7 +314,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             aria-pressed={showPassword}
             disabled={props.disabled}
             className={clsx(
-              "inline-flex shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-none",
+              "inline-flex shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-hidden",
               "transition-colors duration-200 ease-standard hover:bg-on-surface-variant/8 active:bg-on-surface-variant/10",
               "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary",
               "disabled:pointer-events-none disabled:opacity-38",

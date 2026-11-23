@@ -202,7 +202,7 @@ export const dialogSurfaceClassNames = clsx(
 /** M3 dialog actions are text buttons; `danger` is the destructive tone. */
 const dialogActionStyles = cva(
   [
-    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 outline-none",
+    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 outline-hidden",
     "text-label-large transition-colors duration-200 ease-standard",
     "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary",
     "disabled:pointer-events-none disabled:text-on-surface/38",
@@ -365,7 +365,7 @@ export function Dialog<S extends FieldValues>({
         />
         <DialogPrimitive.Viewport className="fixed inset-0 z-[103] grid place-items-center overflow-y-auto">
           <DialogPrimitive.Popup
-            className={clsx("my-8 outline-none", surfaceMotion)}
+            className={clsx("my-8 outline-hidden", surfaceMotion)}
             style={{ transformOrigin: props.transformOrigin || "center" }}
           >
             <Form
@@ -499,7 +499,7 @@ export const DialogContent = ({
     <DialogPrimitive.Popup
       className={withClassName(
         clsx(
-          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-48px)] -translate-x-1/2 -translate-y-1/2 gap-4 outline-none",
+          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-48px)] -translate-x-1/2 -translate-y-1/2 gap-4 outline-hidden",
           dialogSurfaceClassNames,
           surfaceMotion,
         ),
@@ -510,7 +510,7 @@ export const DialogContent = ({
       {children}
       <DialogPrimitive.Close
         className={clsx(
-          "absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-full outline-none",
+          "absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-full outline-hidden",
           "text-on-surface-variant transition-colors duration-200 ease-standard",
           "hover:bg-on-surface-variant/8 active:bg-on-surface-variant/10",
           "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary",

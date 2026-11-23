@@ -24,7 +24,7 @@ function ToastViewport({
         data-slot="toast-viewport"
         {...surface.portalAttributes}
         className={cn(
-          "fixed bottom-4 right-4 z-50 flex max-h-screen w-full max-w-sm flex-col-reverse gap-2 p-4 outline-none",
+          "fixed bottom-4 right-4 z-50 flex max-h-screen w-full max-w-sm flex-col-reverse gap-2 p-4 outline-hidden",
           className,
         )}
         {...props}
@@ -49,7 +49,7 @@ function ToastRoot({
   const variants = {
     scouter:
       "border-2 border-green-500/80 bg-[#061408]/95 text-green-300 font-mono shadow-[0_0_15px_rgba(34,197,94,0.3)]",
-    shenron: "border-2 border-black bg-[#0e0e14] text-gray-100 shadow-[4px_4px_0px_#000]",
+    shenron: "border-2 border-black bg-dbz-surface text-gray-100 shadow-[4px_4px_0px_#000]",
     warning:
       "border-2 border-amber-500/90 bg-[#140e06] text-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.3)]",
     danger:

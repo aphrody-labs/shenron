@@ -24,7 +24,7 @@ const stateLayer = [
 ];
 
 const focusRing =
-  "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary";
+  "outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary";
 
 const styles = cva(
   [

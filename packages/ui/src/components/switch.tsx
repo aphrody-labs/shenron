@@ -6,8 +6,8 @@ import { cn } from "../lib/utils";
 
 /**
  * base-ui expose `data-checked` / `data-unchecked` sur la Root ET le Thumb
- * (cf. `switch/stateAttributesMapping.js`) — pas de `data-state="checked"`
- * façon radix. Le Thumb est rendu par `Switch` (il est aussi exporté seul pour
+ * (cf. `switch/stateAttributesMapping.js`) â€” pas de `data-state="checked"`
+ * faÃ§on radix. Le Thumb est rendu par `Switch` (il est aussi exportÃ© seul pour
  * les compositions sur mesure via `SwitchPrimitive.Root`).
  */
 function Switch({
@@ -19,11 +19,11 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        // `cible-44` : le dessin reste à 36 × 20 px (l'interrupteur doit rester
-        // discret dans une rangée de réglages) mais la zone atteignable au
-        // pouce passe à 44 px via un pseudo-élément, hors flux. Sans lui, la
-        // cible échouait même le minimum de 24 px de WCAG 2.5.8.
-        "cible-44 peer inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black/80 bg-black/60 p-0.5 transition-all outline-none cursor-pointer",
+        // `cible-44` : le dessin reste Ã  36 Ã— 20 px (l'interrupteur doit rester
+        // discret dans une rangÃ©e de rÃ©glages) mais la zone atteignable au
+        // pouce passe Ã  44 px via un pseudo-Ã©lÃ©ment, hors flux. Sans lui, la
+        // cible Ã©chouait mÃªme le minimum de 24 px de WCAG 2.5.8.
+        "cible-44 peer inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black/80 bg-black/60 p-0.5 transition-all outline-hidden cursor-pointer",
         "data-[unchecked]:bg-black/80",
         "data-[checked]:bg-gradient-to-r data-[checked]:from-dbz-orange data-[checked]:to-amber-500",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange",

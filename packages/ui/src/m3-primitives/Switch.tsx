@@ -11,8 +11,8 @@ import { type StateClassName, withClassName } from "./base-ui";
 import { Icon } from "./Icon";
 
 /**
- * M3 switch on Base UI (a native `<button>` with a hidden checkbox input). `md` and `lg` are the M3 baseline (track 52×32dp, handle 16dp off, 24dp on, 28dp
- * pressed); `sm` is a density step (track 40×24dp, handle 12 / 16 / 20dp) for dense desktop rows.
+ * M3 switch on Base UI (a native `<button>` with a hidden checkbox input). `md` and `lg` are the M3 baseline (track 52Ã—32dp, handle 16dp off, 24dp on, 28dp
+ * pressed); `sm` is a density step (track 40Ã—24dp, handle 12 / 16 / 20dp) for dense desktop rows.
  */
 export interface SwitchProps
   extends VariantProps<typeof switchStyles>, Omit<SwitchPrimitive.Root.Props, "className"> {
@@ -30,7 +30,7 @@ const switchStyles = cva(
     "border-outline bg-surface-container-highest",
     // Selected: primary track.
     "data-checked:border-primary data-checked:bg-primary",
-    "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary",
+    "outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary",
     "data-disabled:cursor-not-allowed data-disabled:opacity-38",
   ],
   {

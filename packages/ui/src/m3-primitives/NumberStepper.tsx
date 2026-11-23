@@ -88,7 +88,7 @@ const NumberStepper = forwardRef<HTMLDivElement, NumberStepperProps>(
     const progress = max !== undefined ? ((value - min) / (max - min)) * 100 : undefined;
 
     const iconButton = clsx(
-      "inline-flex shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-none",
+      "inline-flex shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-hidden",
       "transition-colors duration-200 ease-standard hover:bg-on-surface-variant/8 active:bg-on-surface-variant/10",
       "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary",
       "disabled:cursor-not-allowed disabled:text-on-surface/38 disabled:hover:bg-transparent",
@@ -139,7 +139,7 @@ const NumberStepper = forwardRef<HTMLDivElement, NumberStepperProps>(
                 if (e.key === "Enter") commitInput();
                 if (e.key === "Escape") setEditing(false);
               }}
-              className={clsx(valueText, "w-[4rem] bg-transparent caret-primary outline-none")}
+              className={clsx(valueText, "w-[4rem] bg-transparent caret-primary outline-hidden")}
             />
           ) : (
             <span

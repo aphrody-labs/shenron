@@ -97,7 +97,7 @@ export const popoverSurfaceClassNames = clsx(
   "text-left text-body-medium text-on-surface",
   "bg-surface-container",
   "shadow-md3-2",
-  "origin-(--transform-origin) outline-none",
+  "origin-(--transform-origin) outline-hidden",
   "transition-[opacity,scale] duration-250 ease-emphasized-decelerate",
   "data-starting-style:scale-95 data-starting-style:opacity-0",
   "data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-emphasized-accelerate",

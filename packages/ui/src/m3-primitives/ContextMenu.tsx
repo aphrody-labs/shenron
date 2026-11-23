@@ -36,7 +36,7 @@ const menuMotion = clsx(
 
 /** M3 menu container: `surface-container`, extra-small corners, level 2, 8dp vertical padding. */
 export const contextMenuClassNames = clsx(
-  "z-50 max-h-[calc(100vh-20px)] overflow-y-auto outline-none",
+  "z-50 max-h-[calc(100vh-20px)] overflow-y-auto outline-hidden",
   "min-w-[112px] max-w-[280px] py-2",
   "bg-surface-container text-on-surface shadow-md3-2",
   "cursor-default select-none rounded-extra-small",
@@ -72,7 +72,7 @@ const Root = ({
     <CM.Root disabled={disabled} onOpenChange={(open) => onOpenChange?.(open)}>
       <CM.Trigger render={area} />
       <CM.Portal>
-        <CM.Positioner className="z-50 outline-none">
+        <CM.Positioner className="z-50 outline-hidden">
           <CM.Popup className={clsx(contextMenuClassNames, menuMotion, className)} {...props}>
             <ContextMenuContext.Provider value={true}>{children}</ContextMenuContext.Provider>
           </CM.Popup>
@@ -101,7 +101,7 @@ const SubMenu = ({
       </CM.SubmenuTrigger>
       <CM.Portal>
         <Suspense fallback={null}>
-          <CM.Positioner className="z-50 outline-none" alignOffset={-8}>
+          <CM.Positioner className="z-50 outline-hidden" alignOffset={-8}>
             <CM.Popup
               className={clsx(contextMenuClassNames, menuMotion, className)}
               {...(props as CM.Popup.Props)}
@@ -145,7 +145,7 @@ export interface ContextMenuItemProps
 }
 
 /** Classes of the Base UI item element; the visible row is {@link ContextMenuDivItem}. */
-export const contextMenuItemClassNames = "group outline-none";
+export const contextMenuItemClassNames = "group outline-hidden";
 
 const Item = ({
   icon,

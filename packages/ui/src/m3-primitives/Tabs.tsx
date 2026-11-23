@@ -23,7 +23,7 @@ export type ContentProps = TabsPrimitive.Panel.Props;
 export const Content = ({ className, ...props }: ContentProps) => (
   <TabsPrimitive.Panel
     className={withClassName(
-      "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary",
+      "outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary",
       className,
     )}
     data-m3-component="TabsContent"
@@ -65,7 +65,7 @@ export const Trigger = ({ className, size = "md", ...props }: TriggerProps) => (
       clsx(
         "relative -mb-px inline-flex items-center justify-center gap-2 whitespace-nowrap",
         size === "sm" ? "h-8 px-3" : "h-12 px-4",
-        "text-label-large text-on-surface-variant outline-none",
+        "text-label-large text-on-surface-variant outline-hidden",
         "transition-colors duration-200 ease-standard hover:text-on-surface",
         "data-active:text-primary data-active:hover:text-primary",
         // State layer.

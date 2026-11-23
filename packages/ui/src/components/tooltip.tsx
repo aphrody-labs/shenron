@@ -55,7 +55,7 @@ function TooltipPopup({
           data-slot="tooltip-content"
           {...surface.portalAttributes}
           className={cn(
-            "relative z-50 transition-all duration-150 outline-none select-none",
+            "relative z-50 transition-all duration-150 outline-hidden select-none",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             variantStyles[resolved],
             className,

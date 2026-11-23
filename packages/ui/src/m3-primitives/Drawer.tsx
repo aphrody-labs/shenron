@@ -70,7 +70,7 @@ export const DrawerPopup = forwardRef<HTMLDivElement, DrawerPopupProps>(
         ref={ref}
         className={withClassName(
           clsx(
-            "z-50 bg-surface-container p-6 shadow-elevation-3 text-on-surface outline-none",
+            "z-50 bg-surface-container p-6 shadow-elevation-3 text-on-surface outline-hidden",
             "transition-transform duration-300 ease-emphasized",
             sideStyles,
           ),

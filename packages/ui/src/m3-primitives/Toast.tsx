@@ -12,7 +12,7 @@ export const TOAST_TIMEOUT = 4000;
 
 /** M3 snackbar action: a text button in `inverse-primary`. */
 const actionButtonClassName = clsx(
-  "inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3 outline-none",
+  "inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3 outline-hidden",
   "text-label-large text-inverse-primary transition-colors duration-200 ease-standard",
   "hover:bg-inverse-primary/8 active:bg-inverse-primary/10 focus-visible:bg-inverse-primary/10",
 );
@@ -205,7 +205,7 @@ const ToastComponent = forwardRef<HTMLDivElement, ToastProps>(
             type="button"
             aria-label="Close"
             className={clsx(
-              "inline-flex size-9 shrink-0 items-center justify-center rounded-full outline-none",
+              "inline-flex size-9 shrink-0 items-center justify-center rounded-full outline-hidden",
               "text-inverse-on-surface transition-colors duration-200 ease-standard",
               "hover:bg-inverse-on-surface/8 active:bg-inverse-on-surface/10 focus-visible:bg-inverse-on-surface/10",
             )}

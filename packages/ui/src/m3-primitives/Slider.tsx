@@ -74,13 +74,13 @@ export const Slider = ({
       >
         <SliderPrimitive.Track
           className={clsx(
-            "relative h-1 grow rounded-full bg-secondary-container outline-none",
+            "relative h-1 grow rounded-full bg-secondary-container outline-hidden",
             "data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1",
           )}
         >
           <SliderPrimitive.Indicator
             className={clsx(
-              "rounded-full bg-primary outline-none",
+              "rounded-full bg-primary outline-hidden",
               "data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full",
             )}
           />
@@ -90,7 +90,7 @@ export const Slider = ({
               index={i}
               getAriaLabel={getAriaLabel}
               className={clsx(
-                "z-10 block size-5 cursor-grab rounded-full bg-primary shadow-md3-1 outline-none active:cursor-grabbing",
+                "z-10 block size-5 cursor-grab rounded-full bg-primary shadow-md3-1 outline-hidden active:cursor-grabbing",
                 "transition-shadow duration-200 ease-standard",
                 "before:pointer-events-none before:absolute before:left-1/2 before:top-1/2 before:size-10 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:content-['']",
                 "before:transition-colors before:duration-200 before:ease-standard",

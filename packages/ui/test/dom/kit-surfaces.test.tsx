@@ -126,7 +126,7 @@ describe("site defaults stay unchanged", () => {
     await user.click(screen.getByRole("button", { name: "Infos" }));
     const popup = await screen.findByRole("dialog");
     expect(popup).toHaveAttribute("data-side", "bottom");
-    expect(popup).toHaveClass("bg-[#0e0e14]", "border-black", "shadow-[4px_4px_0px_#000]");
+    expect(popup).toHaveClass("bg-dbz-surface", "border-black", "shadow-[4px_4px_0px_#000]");
     expect(popup).not.toHaveAttribute("data-host-layer");
     expect(band(popup)).not.toBeNull();
     expect(screen.getByText("Saga")).toHaveClass("font-saiyan");
@@ -143,7 +143,7 @@ describe("site defaults stay unchanged", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Filtres" });
     expect(dialog).toHaveAttribute("data-slot", "dialog-content");
-    expect(dialog).toHaveClass("bg-[#0d0d12]", "border-3", "p-6");
+    expect(dialog).toHaveClass("bg-dbz-surface", "border-3", "p-6");
     expect(band(dialog)).not.toBeNull();
     expect(screen.getByText("Filtres")).toHaveClass("font-saiyan", "uppercase");
     expect(screen.getByRole("button", { name: "Fermer" })).toHaveAttribute(
@@ -159,8 +159,8 @@ describe("site defaults stay unchanged", () => {
         <Textarea aria-label="Message" />
       </>,
     );
-    expect(screen.getByRole("textbox", { name: "Pseudo" })).toHaveClass("bg-[#121218]");
-    expect(screen.getByRole("textbox", { name: "Message" })).toHaveClass("bg-[#121218]");
+    expect(screen.getByRole("textbox", { name: "Pseudo" })).toHaveClass("bg-dbz-surface");
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveClass("bg-dbz-surface");
   });
 });
 
@@ -528,7 +528,7 @@ describe("planche surface", () => {
 
     await user.click(screen.getByRole("button", { name: "Infos" }));
     const popup = await screen.findByRole("dialog");
-    expect(popup).toHaveClass("bg-[#0e0e14]");
+    expect(popup).toHaveClass("bg-dbz-surface");
     expect(band(popup)).not.toBeNull();
     // The scope's portal attributes still apply: the host stylesheet must reach every popup.
     expect(popup).toHaveAttribute("data-host-layer");
