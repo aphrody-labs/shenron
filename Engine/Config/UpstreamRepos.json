@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "mirrorRootOnFr1": "/srv/xbuild/src/dragon-ball-upstreams",
+  "engineTargets": {
+    "rust": "wiki/crates/shenron-game",
+    "typescript": "packages/engine/src/games"
+  },
+  "repositories": [
+    { "id": "libxenoverse2", "repo": "Olganix/LibXenoverse2", "lang": "cpp", "game": "dbxv2", "formats": ["cpk", "emd", "ean", "esk", "emb"] },
+    { "id": "xv2-tools", "repo": "LazyBone152/XV2-Tools", "lang": "csharp", "game": "dbxv2", "formats": ["eepk", "acb", "cus", "bac", "bdm"] },
+    { "id": "sparking-zero-mod", "repo": "WistfulHopes/SparkingZERO_ModProject", "lang": "cpp", "game": "sparking-zero", "formats": ["pak", "utoc", "ucas"] },
+    { "id": "dbfz-mod-manager", "repo": "Daniel-Griffiths/dbfz-mod-manager", "lang": "csharp", "game": "dbfz", "formats": ["pak"] },
+    { "id": "raging-tools", "repo": "adsl14/Raging-tools", "lang": "python", "game": "raging-blast", "formats": ["vram", "pak"] },
+    { "id": "budokai-modding-tool", "repo": "SamuelDBZMAAM/Budokai-Modding-Tool", "lang": "python", "game": "budokai", "formats": ["afs", "bin"] },
+    { "id": "dokkan-api", "repo": "MNprojects/DokkanAPI", "lang": "typescript", "game": "dokkan", "formats": ["graphql", "sqlite"] },
+    { "id": "dbl-api", "repo": "feijoes/DBlegendsAPI", "lang": "rust+python", "game": "legends", "formats": ["json"] }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "Shenron-Bevy-Bun-1.4.5",
+  "Category": "DragonBallCleanRoom",
+  "Description": "Shenron Clean-Room Bandai/Unreal/Steam Monorepo (Bun 1.4.5 + Bevy ECS + Dioxus 0.8 + XFS Real-Time CDN)",
+  "Modules": [
+    { "Name": "ShenronCore", "Type": "Runtime", "Path": "packages/engine" },
+    { "Name": "ShenronGame", "Type": "Runtime", "Path": "Source/ShenronGame" },
+    { "Name": "ShenronServer", "Type": "Server", "Path": "apps/server" },
+    { "Name": "ShenronDiscord", "Type": "Client", "Path": "apps/bot" },
+    { "Name": "ShenronUI", "Type": "Client", "Path": "packages/ui" },
+    { "Name": "ShenronBevy", "Type": "Runtime", "Path": "wiki/crates/shenron-game" }
+  ],
+  "Plugins": [
+    { "Name": "DBXV2CleanRoom", "Enabled": true, "SteamAppId": 454650, "MountPoint": "/Game/DBXV2" },
+    { "Name": "DBFZCleanRoom", "Enabled": true, "SteamAppId": 678950, "MountPoint": "/Game/DBFZ" },
+    { "Name": "NieLinkXfsCdn", "Enabled": true, "OriginUrl": "http://10.200.77.1:8800" },
+    { "Name": "KoharuStudio", "Enabled": true, "Path": "packages/koharu" }
+  ]
+}

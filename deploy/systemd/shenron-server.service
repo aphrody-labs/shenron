@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+# Shenron single backend API and Bun SSR server (ADR 0010).
+# Installed as /etc/systemd/system/shenron-server.service on prd.
+[Unit]
+Description=Shenron single backend API and Bun SSR server
+Documentation=https://github.com/aphrody-labs/shenron/blob/main/docs/decisions/0010-backend-unique-dioxus-ssr-purge-docker-next.md
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=shenron
+Group=shenron
+DynamicUser=no
+WorkingDirectory=/var/lib/shenron
+Environment=SHENRON_GAMES_CDN_URL=http://10.200.77.1:8800
+EnvironmentFile=/etc/shenron/server.env
+ExecStart=/opt/shenron/current/shenron-server serve --host 127.0.0.1 --port 3000
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# Resource bounds
+MemoryMax=2G
+CPUQuota=200%
+LimitNOFILE=65536
+
+# Filesystem and kernel hardening (MemoryDenyWriteExecute stays off for Bun JSC JIT)
+ProtectSystem=strict
+ReadWritePaths=/var/lib/shenron /var/log/shenron
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
