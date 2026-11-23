@@ -14,7 +14,8 @@
     "logs": { "enabled": true, "invocation_logs": true, "head_sampling_rate": 0.1 },
     "traces": { "enabled": true, "head_sampling_rate": 0.05 }
   },
-  "routes": [{ "pattern": "cdn.dragonballfr.com/*", "zone_name": "dragonballfr.com" }],
+  // No `routes`: cdn.dragonballfr.com/* is owned by the ay-edge Worker, which reaches this one through
+  // the SVC_SHENRON_CDN service binding. A route here would take the hostname away from ay-edge.
   "r2_buckets": [{ "binding": "CDN", "bucket_name": "shenron-cdn" }],
   "vars": {
     "IMPORT_ENABLED": "false",

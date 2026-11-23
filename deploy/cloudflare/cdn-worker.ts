@@ -119,6 +119,7 @@ const DYNAMIC_FALLBACK_PREFIXES = [
   "/_next/static/",
   "/wasm/",
   "/assets/crawl/",
+  "/assets/ext/",
   "/wiki-diorama/",
 ] as const;
 

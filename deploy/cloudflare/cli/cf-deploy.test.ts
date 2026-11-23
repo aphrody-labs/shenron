@@ -28,6 +28,18 @@ describe("cf-deploy wrangler verification", () => {
     ).toThrow("keep_vars");
   });
 
+  test("rejects a route: cdn.dragonballfr.com/* belongs to ay-edge", () => {
+    expect(() =>
+      validateWranglerConfig({
+        name: "shenron-cdn",
+        main: "cdn-worker.ts",
+        keep_vars: true,
+        routes: [{ pattern: "cdn.dragonballfr.com/*", zone_name: "dragonballfr.com" }],
+        r2_buckets: [{ binding: "CDN", bucket_name: "shenron-cdn" }],
+      }),
+    ).toThrow("ay-edge");
+  });
+
   test("verifies live deploy/cloudflare/wrangler.jsonc and bundles cdn-worker.ts", async () => {
     const cloudflareDir = resolve(import.meta.dir, "..");
     const result = await verifyWorkerBundle(cloudflareDir);

@@ -65,11 +65,10 @@ export function validateWranglerConfig(config: WranglerConfig): void {
     (b) => b.binding === "CDN" && b.bucket_name === "shenron-cdn",
   );
   if (!hasCdnBucket) throw new Error("wrangler.jsonc missing CDN -> shenron-cdn R2 binding");
-  const hasCdnRoute = config.routes?.some(
-    (r) => r.pattern === "cdn.dragonballfr.com/*" && r.zone_name === "dragonballfr.com",
-  );
-  if (!hasCdnRoute) {
-    throw new Error("wrangler.jsonc missing cdn.dragonballfr.com/* route on dragonballfr.com");
+  if (config.routes?.length) {
+    throw new Error(
+      "wrangler.jsonc must not declare routes: cdn.dragonballfr.com/* belongs to ay-edge (service binding)",
+    );
   }
 }
 

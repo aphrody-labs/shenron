@@ -503,7 +503,7 @@ cf-check:
 # Verify and deploy the shenron-cdn Cloudflare Worker (--dry-run by default; pass --apply to deploy)
 [group('cloudflare')]
 cf-deploy *args="--dry-run": cf-check
-    bun deploy/cloudflare/cli/cf-deploy.ts {{ args }}
+    bun deploy/cloudflare/cli/deploy-worker.ts {{ args }}
 
 # Check the wiki object store
 [group('tools')]
