@@ -1,4 +1,4 @@
-/* oxlint-disable react/exhaustive-effect-dependencies, react/set-state-in-effect, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
+﻿/* oxlint-disable react/exhaustive-effect-dependencies, react/set-state-in-effect, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 /**
@@ -6,7 +6,7 @@
  * searchable, each fact deletable, and a two-step "forget everything". Transport, labels and
  * availability are injected (no fetch, no text). Styles: `@aphrody/shenron-ui/chat.css`.
  */
-import { Banner, Button } from "@aphrody/shenron-m3-primitives";
+import { Banner, Button } from "@aphrody/shenron-ui/m3-primitives";
 import { Brain, CircleAlert, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatGroupStatus } from "./model";

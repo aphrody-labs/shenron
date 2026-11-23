@@ -1578,7 +1578,7 @@ p {
 
 .sr-search-box {
   position: relative;
-  width: 240px;
+  width: 196px;
 }
 
 .sr-search-icon {

@@ -76,6 +76,7 @@
         "@aphrody/shenron-koharu": "workspace:*",
         "@aphrody/shenron-native": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
+        "@aphrody/shenron-ui": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -207,26 +208,6 @@
         "@types/bun": "catalog:",
       },
     },
-    "packages/m3-primitives": {
-      "name": "@aphrody/shenron-m3-primitives",
-      "version": "1.0.0",
-      "dependencies": {
-        "@aphrody/shenron-ui": "workspace:*",
-        "@base-ui/react": "catalog:",
-        "class-variance-authority": "catalog:",
-        "clsx": "catalog:",
-        "motion": "catalog:",
-        "react-hook-form": "^7.89.0",
-        "react-resizable-layout": "^0.7.3",
-        "sonner": "^2.0.8",
-        "zod": "catalog:",
-      },
-      "peerDependencies": {
-        "react": ">=18.0.0",
-        "react-dom": ">=18.0.0",
-        "tailwindcss": ">=4.1.0",
-      },
-    },
     "packages/media": {
       "name": "@aphrody/shenron-media",
       "version": "1.4.7",
@@ -287,7 +268,6 @@
       "dependencies": {
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-koharu": "workspace:*",
-        "@aphrody/shenron-m3-primitives": "workspace:*",
         "@aphrody/shenron-pipeline": "workspace:*",
         "@base-ui/react": "catalog:",
         "@material/material-color-utilities": "^0.4.0",
@@ -304,14 +284,18 @@
         "lucide-react": "catalog:",
         "motion": "catalog:",
         "react-colorful": "catalog:",
+        "react-hook-form": "^7.89.0",
         "react-i18next": "catalog:",
         "react-markdown": "catalog:",
+        "react-resizable-layout": "^0.7.3",
         "react-resizable-panels": "catalog:",
         "rehype-raw": "catalog:",
         "remark-gfm": "catalog:",
+        "sonner": "^2.0.8",
         "swiper": "catalog:",
         "tailwind-merge": "catalog:",
         "three": "catalog:",
+        "zod": "catalog:",
         "zustand": "catalog:",
       },
       "devDependencies": {
@@ -506,8 +490,6 @@
     "@aphrody/shenron-koharu": ["@aphrody/shenron-koharu@workspace:packages/koharu"],
 
     "@aphrody/shenron-lexicon": ["@aphrody/shenron-lexicon@workspace:packages/lexicon"],
-
-    "@aphrody/shenron-m3-primitives": ["@aphrody/shenron-m3-primitives@workspace:packages/m3-primitives"],
 
     "@aphrody/shenron-media": ["@aphrody/shenron-media@workspace:packages/media"],
 

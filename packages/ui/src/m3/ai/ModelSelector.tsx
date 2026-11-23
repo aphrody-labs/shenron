@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0 AND MIT
+﻿// SPDX-License-Identifier: Apache-2.0 AND MIT
 // Derived from SpaceUI (SpaceUI), MIT, rebuilt on Material Design 3.
 
 "use client";
@@ -8,7 +8,7 @@ import {
   usePopover,
   SelectPill,
   type SelectPillProps,
-} from "@aphrody/shenron-m3-primitives";
+} from "@aphrody/shenron-ui/m3-primitives";
 import { clsx } from "clsx";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 

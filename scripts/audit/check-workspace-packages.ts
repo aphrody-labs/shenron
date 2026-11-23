@@ -97,7 +97,6 @@ const ALLOWED_EDGES: Readonly<
     runtime: [
       "@aphrody/shenron-config",
       "@aphrody/shenron-koharu",
-      "@aphrody/shenron-m3-primitives",
       "@aphrody/shenron-pipeline",
     ],
     dev: ["@aphrody/shenron-config", "@aphrody/shenron-media"],

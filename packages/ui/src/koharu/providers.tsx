@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -28,8 +28,8 @@ import {
   type ModelResources,
   type ProjectInfo,
 } from "@aphrody/shenron-koharu/protocol";
-import { Toaster } from "@aphrody/shenron-m3-primitives";
-import { TooltipProvider } from "@aphrody/shenron-m3-primitives";
+import { Toaster } from "@aphrody/shenron-ui/m3-primitives";
+import { TooltipProvider } from "@aphrody/shenron-ui/m3-primitives";
 import { AtlasPreviewContext, type AtlasPreviewFactory } from "./lib/atlas-preview";
 export type { AtlasPreviewFactory } from "./lib/atlas-preview";
 

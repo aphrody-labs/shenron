@@ -59,7 +59,7 @@ export const SelectPill = forwardRef<HTMLButtonElement, SelectPillProps>(
     <button
       ref={ref}
       type="button"
-      data-selected={selected ? "" : undefined}
+      aria-pressed={!!selected}
       className={clsx(selectPillStyles({ variant, size, selected: !!selected }), className)}
       {...props}
     >

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Bot, CircleStop, LogOut, Send, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -16,7 +16,7 @@ import {
   type Reasoning,
   type RunId,
 } from "@aphrody/shenron-koharu/protocol";
-import { Badge } from "@aphrody/shenron-m3-primitives";
+import { Badge } from "@aphrody/shenron-ui/m3-primitives";
 import { Button } from "../../../components/button";
 import { ScrollArea } from "../../internal/components/scroll-area";
 import {

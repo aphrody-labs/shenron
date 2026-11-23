@@ -1,15 +1,15 @@
-/* oxlint-disable react/exhaustive-effect-dependencies, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
+﻿/* oxlint-disable react/exhaustive-effect-dependencies, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 /**
  * Material 3 chat surface of Shenron Studio (list-detail canonical layout): the Shenron
- * assembly around `@aphrody/shenron-m3-ai` (`MessageBubble`, `ChatComposer`) — persisted
+ * assembly around `@aphrody/shenron-m3-ai` (`MessageBubble`, `ChatComposer`) â€” persisted
  * conversations in a side pane, the streamed thread with its numbered citations, the
  * availability of the model. Transport, labels and availability are injected: the component
  * never fetches by itself and carries no text. Styles: `@aphrody/shenron-ui/chat.css`.
  */
 import { ChatComposer, MessageBubble } from "../m3/ai";
-import { Banner, Button } from "@aphrody/shenron-m3-primitives";
+import { Banner, Button } from "@aphrody/shenron-ui/m3-primitives";
 import { Brain, CircleAlert, ExternalLink, MessageSquare, Plus, X } from "lucide-react";
 import { type MouseEvent, useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { safeMarkdownHref } from "../markdown";
@@ -51,7 +51,7 @@ export interface ChatLabels {
   errors: Record<ChatFailureKind, string>;
   /** Discreet note of the persistent memory of a turn (counts > 0 only). */
   memoryUsed: (memory: ChatTurnMemory) => string;
-  /** Provider group of a model in the selector (`local` → on this computer, remote otherwise). */
+  /** Provider group of a model in the selector (`local` â†’ on this computer, remote otherwise). */
   modelProvider: (model: ChatModelChoice) => string;
 }
 

@@ -13,7 +13,7 @@
 @source "./";
 /* Only the m3-ai / m3-primitives modules the surface renders (the full sources weigh ~450 KB). */
 @source "../m3/ai/{ChatComposer,MessageBubble,Markdown,ModelSelector,internal}.tsx";
-@source "../../node_modules/@aphrody/shenron-m3-primitives/src/{Banner,Button,CircleButton,Icon,Popover,SelectPill,base-ui}.tsx";
+@source "../m3-primitives/{Banner,Button,CircleButton,Icon,Popover,SelectPill,base-ui}.tsx";
 
 :root,
 [data-shenron-chat] {

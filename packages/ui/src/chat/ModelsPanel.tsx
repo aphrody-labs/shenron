@@ -1,4 +1,4 @@
-/* oxlint-disable react/set-state-in-effect, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
+﻿/* oxlint-disable react/set-state-in-effect, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 /**
@@ -7,7 +7,7 @@
  * import of the fine-tuned adapter (native file dialog when the host has one, a path field
  * otherwise). Transport, labels and the file picker are injected. Styles: `@aphrody/shenron-ui/chat.css`.
  */
-import { Banner, Button } from "@aphrody/shenron-m3-primitives";
+import { Banner, Button } from "@aphrody/shenron-ui/m3-primitives";
 import { CircleAlert, Cpu, Globe } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatGroupStatus } from "./model";
@@ -403,7 +403,7 @@ export function ModelsPanel({
                         const left = labels.eta
                           ? etaSeconds(samples.get(m.id), m.progress.total)
                           : null;
-                        return left !== null && labels.eta ? ` · ${labels.eta(left)}` : null;
+                        return left !== null && labels.eta ? ` Â· ${labels.eta(left)}` : null;
                       })()}
                     </p>
                   </div>

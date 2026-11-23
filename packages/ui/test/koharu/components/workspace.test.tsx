@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+﻿import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, mock } from "bun:test";
 import { hoisted, stubGlobal, unstubAllGlobals } from "../hoisted";
@@ -7,7 +7,7 @@ import { CanvasWorkspace } from "@aphrody/shenron-ui/koharu/components/editor/Ca
 import { pageKey, pagesKey, projectKey, queryClient } from "@aphrody/shenron-ui/koharu/lib/queries";
 import { useKoharuStore } from "@aphrody/shenron-ui/koharu/lib/store";
 import { commands, type Layer } from "@aphrody/shenron-koharu/protocol";
-import { TooltipProvider } from "@aphrody/shenron-m3-primitives";
+import { TooltipProvider } from "@aphrody/shenron-ui/m3-primitives";
 
 const canvas = hoisted(() => ({
   resize: vi.fn(),

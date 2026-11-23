@@ -1,4 +1,4 @@
-// @aphrody/shenron-m3-primitives — SpaceUI primitives rebuilt on Material Design 3, on the Base UI
+﻿// @aphrody/shenron-ui/m3-primitives â€” SpaceUI primitives rebuilt on Material Design 3, on the Base UI
 // (@base-ui/react) headless layer
 // (fusion rules: docs/design)
 

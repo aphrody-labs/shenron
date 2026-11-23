@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+﻿// SPDX-License-Identifier: MIT OR Apache-2.0
 // The editor imports the shared @aphrody/shenron-ui kit directly under its planche scope: these tests
 // pin the hooks its stylesheet targets (`data-slot`, `data-koharu-ui-layer`), the semantic
 // surface it paints on the host M3 roles, and the keyboard behaviour.
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "bun:test";
-import { Toaster, TooltipProvider } from "@aphrody/shenron-m3-primitives";
+import { Toaster, TooltipProvider } from "@aphrody/shenron-ui/m3-primitives";
 import type { ReactNode } from "react";
 
 import {

@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0 AND MIT
+﻿// SPDX-License-Identifier: Apache-2.0 AND MIT
 // Derived from SpaceUI (SpaceUI), MIT, rebuilt on Material Design 3.
 
 "use client";
 
-import { CircleButton, Popover, SelectPill, usePopover } from "@aphrody/shenron-m3-primitives";
+import { CircleButton, Popover, SelectPill, usePopover } from "@aphrody/shenron-ui/m3-primitives";
 import { m3Durations, m3Easings } from "../motion";
 import { clsx } from "clsx";
 import { AnimatePresence, motion } from "motion/react";
@@ -26,27 +26,27 @@ export interface ChatComposerProps {
   placeholder?: string;
   /** Show an optional heading above the composer */
   heading?: ReactNode;
-  /** Disable the composer — draft can still change, but send/voice are blocked */
+  /** Disable the composer â€” draft can still change, but send/voice are blocked */
   isSending?: boolean;
   /**
    * Disable the whole composer (e.g. the model is unavailable): the textarea, send, voice and
    * the selectors are all inert. Distinct from `isSending`, which keeps the draft editable.
    */
   disabled?: boolean;
-  /** Project selector config — omit to hide */
+  /** Project selector config â€” omit to hide */
   projectSelector?: {
     value: string;
     options: string[];
     onChange: (project: string) => void;
     popover: ReturnType<typeof usePopover>;
   };
-  /** Model selector config — omit to hide */
+  /** Model selector config â€” omit to hide */
   modelSelector?: {
     value: string;
     options: ModelOption[];
     onChange: (model: string) => void;
   };
-  /** Voice button handler — omit to hide */
+  /** Voice button handler â€” omit to hide */
   onOpenVoice?: () => void;
   /** Optional content rendered at the far right of the toolbar (before send) */
   toolbarExtra?: ReactNode;

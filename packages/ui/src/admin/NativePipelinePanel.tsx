@@ -1,7 +1,7 @@
-/* oxlint-disable jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
+﻿/* oxlint-disable jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
 // SPDX-License-Identifier: Apache-2.0
 "use client";
-import { Button, Banner } from "@aphrody/shenron-m3-primitives";
+import { Button, Banner } from "@aphrody/shenron-ui/m3-primitives";
 
 export interface NativePipelineSnapshot {
   native: {
@@ -88,8 +88,8 @@ export function NativePipelinePanel({
       {snapshot && (
         <>
           <p className="font-mono text-xs">
-            Bun {snapshot.native.bun} · FFI {snapshot.native.version ?? "—"} · ABI{" "}
-            {snapshot.native.abi ?? "—"}
+            Bun {snapshot.native.bun} Â· FFI {snapshot.native.version ?? "â€”"} Â· ABI{" "}
+            {snapshot.native.abi ?? "â€”"}
           </p>
           {snapshot.native.rag && (
             <p>{labels.ragCounts(snapshot.native.rag.chunks, snapshot.native.rag.vectors)}</p>
@@ -102,7 +102,7 @@ export function NativePipelinePanel({
                 className="min-w-0 space-y-2 rounded-lg border border-border p-3"
               >
                 <p>
-                  {labels.categories[action.category]} · <code>{action.target}</code>
+                  {labels.categories[action.category]} Â· <code>{action.target}</code>
                 </p>
                 <code className="block break-all text-xs">{action.id}</code>
                 <Button

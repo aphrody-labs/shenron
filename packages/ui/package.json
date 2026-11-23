@@ -100,7 +100,8 @@
     "./m3/motion": "./src/m3/motion/index.ts",
     "./m3/reader": "./src/m3/reader/index.ts",
     "./m3/reader/styles.css": "./src/m3/reader/styles.css",
-    "./m3/reader/use-focus-trap": "./src/m3/reader/use-focus-trap.ts"
+    "./m3/reader/use-focus-trap": "./src/m3/reader/use-focus-trap.ts",
+    "./m3-primitives": "./src/m3-primitives/index.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -119,7 +120,6 @@
   "dependencies": {
     "@aphrody/shenron-config": "workspace:*",
     "@aphrody/shenron-koharu": "workspace:*",
-    "@aphrody/shenron-m3-primitives": "workspace:*",
     "@aphrody/shenron-pipeline": "workspace:*",
     "@base-ui/react": "catalog:",
     "@material/material-color-utilities": "^0.4.0",
@@ -136,14 +136,18 @@
     "lucide-react": "catalog:",
     "motion": "catalog:",
     "react-colorful": "catalog:",
+    "react-hook-form": "^7.89.0",
     "react-i18next": "catalog:",
     "react-markdown": "catalog:",
+    "react-resizable-layout": "^0.7.3",
     "react-resizable-panels": "catalog:",
     "rehype-raw": "catalog:",
     "remark-gfm": "catalog:",
+    "sonner": "^2.0.8",
     "swiper": "catalog:",
     "tailwind-merge": "catalog:",
     "three": "catalog:",
+    "zod": "catalog:",
     "zustand": "catalog:"
   },
   "devDependencies": {
@@ -251,7 +255,8 @@
       "./m3/motion": "react",
       "./m3/reader": "react",
       "./m3/reader/styles.css": "css",
-      "./m3/reader/use-focus-trap": "react"
+      "./m3/reader/use-focus-trap": "react",
+      "./m3-primitives": "react"
     }
   }
 }

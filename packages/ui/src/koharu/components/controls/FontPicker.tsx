@@ -1,4 +1,4 @@
-/* oxlint-disable react/incompatible-library, react/set-state-in-effect, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
+﻿/* oxlint-disable react/incompatible-library, react/set-state-in-effect, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
 "use client";
 
 import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import { useFontPreview } from "../../lib/queries";
 import type { FontFamily, FontSource } from "@aphrody/shenron-koharu/protocol";
-import { Badge } from "@aphrody/shenron-m3-primitives";
+import { Badge } from "@aphrody/shenron-ui/m3-primitives";
 import { Button } from "../../../components/button";
 import {
   DropdownMenu,

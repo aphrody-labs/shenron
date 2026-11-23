@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -14,7 +14,7 @@ import type {
   ProviderPreference,
   TranslationConfig as TranslationSettings,
 } from "@aphrody/shenron-koharu/protocol";
-import { Badge } from "@aphrody/shenron-m3-primitives";
+import { Badge } from "@aphrody/shenron-ui/m3-primitives";
 import { Popover, PopoverPopup, PopoverTrigger } from "../../../components/popover";
 import {
   Select,
@@ -176,7 +176,7 @@ function ModelLabel({
       </Badge>
       <span className="truncate">
         {model.name}
-        {quantization && <span className="text-muted-foreground"> · {quantization}</span>}
+        {quantization && <span className="text-muted-foreground"> Â· {quantization}</span>}
       </span>
     </span>
   );

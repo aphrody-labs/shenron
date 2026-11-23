@@ -93,7 +93,7 @@ const menuItem = [
   // State layer (on-surface 8 % hover / keyboard highlight).
   "before:pointer-events-none before:absolute before:inset-0 before:content-[''] data-[highlighted]:before:bg-on-surface/8",
   // Selected: M3 active indicator.
-  "data-selected:bg-secondary-container data-selected:text-on-secondary-container",
+  "aria-selected:bg-secondary-container aria-selected:text-on-secondary-container",
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-38",
 ];
 
