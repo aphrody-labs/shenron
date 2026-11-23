@@ -61,6 +61,11 @@ redirect_to = "dragonballfr.com"
 redirect_status = 308
 redirect_path = "/mcp"
 
+[[vhost]]
+names = ["admin.dragonballfr.com"]
+[[vhost.route]]
+pool = "shenron-server"
+
 # Apex : le site complet (shenron-site) et le serveur MCP.
 [[vhost]]
 names = ["dragonballfr.com"]
