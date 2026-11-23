@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Autonomous Bun 1.4.5 front + backend server for `dragonballfr.com`.
+ * Unified Bun 1.4.5 front + backend server for `dragonballfr.com`.
  *
- * Serves in a single process with zero Next.js child process:
- *   - Local APIs (`/api/local/*`, `/v1/*`, `/api/studio/*`)
+ * Serves in one origin:
  *   - Consolidated Backend API (`/api/v1/*`, `/api/openapi.json`, `/api/internal/bot/*`)
+ *   - Local APIs (`/api/local/*`, `/v1/*`, `/api/studio/*`)
  *   - Shenron API Host (`/api/auth/*`, `/api/public/*`, `/mcp`, `/api/v1/chat*`, VFS)
- *   - Static assets from `public/` (self-hosted fonts, WebAssembly)
- *   - Real-time CDN frame-driven Bun SSR Living UI (`/`, `/fr`, `/en`, `/ja`, `/tv`, `/wiki/*`, `/games`, `/admin`)
+ *   - Immutable assets (`/_next/static/*`, `public/`) straight from disk
+ *   - Canonical Next.js standalone UI (`apps/site`) running on a private loopback port
  */
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { AccountSessionResponse } from "@aphrody/shenron-api/contract";
 import { resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
@@ -19,69 +19,55 @@ import { createBackendRouteTable } from "./api/backend-routes";
 import { type BackendDataStore, createBackendDataStore } from "./api/data-store";
 import { type Backend, startBackend } from "./backend";
 import type { ServerPaths } from "./config";
-import { type FrontHost, serveFront } from "./front";
+import { type FrontHost, freePort, serveFront } from "./front";
 import { localApi } from "./local-api";
-import { createSsrHandler } from "./ssr/render";
+import { startNextStandalone, stopStandaloneChild } from "./next-startup";
 import { createStudioRuntime } from "./studio";
-import { VERSION } from "./version";
 
 export interface SiteLayout {
-  /** Root directory containing static assets (`public/`). */
+  /** Standalone root (contains `apps/site/server.js` and traced `node_modules`). */
   root: string;
-  /** Public directory served from disk at `/`. */
+  /** `apps/site` inside the standalone root. */
+  app: string;
+  /** `.next-standalone` or `.next` directory (`static/`, manifests, `BUILD_ID`). */
+  dist: string;
+  /** Public directory served at `/`. */
   publicDir: string;
   buildId: string;
 }
 
-/**
- * Locate the static public directory (`SHENRON_PUBLIC_DIR`, `SHENRON_SITE_DIR/public`,
- * `public/` beside the executable, or the monorepo `apps/site/public` during development).
- * Never requires a Next.js build: falls back cleanly to `paths.data`.
- */
+/** Find the standalone build: `SHENRON_SITE_DIR`, then `site/` beside the executable. */
 export function locateSite(paths: ServerPaths, env: NodeJS.ProcessEnv = process.env): SiteLayout {
   const candidates = [
-    env.SHENRON_PUBLIC_DIR?.trim(),
-    env.SHENRON_SITE_DIR?.trim() ? join(env.SHENRON_SITE_DIR.trim(), "public") : undefined,
-    join(paths.exeDir, "public"),
-    join(paths.exeDir, "..", "site", "public"),
+    env.SHENRON_SITE_DIR?.trim(),
+    join(paths.exeDir, "site"),
+    join(paths.exeDir, "..", "site", ".next-standalone", "standalone"),
   ].filter((value): value is string => Boolean(value));
 
   for (const candidate of candidates) {
-    const publicDir = resolve(candidate);
-    if (existsSync(publicDir)) {
-      return {
-        root: resolve(publicDir, ".."),
-        publicDir,
-        buildId: `bun-ssr-${VERSION}`,
-      };
-    }
+    const root = resolve(candidate);
+    const app = join(root, "apps", "site");
+    if (!existsSync(join(app, "server.js"))) continue;
+    const dist = [".next-standalone", ".next"]
+      .map((dir) => join(app, dir))
+      .find((dir) => existsSync(join(dir, "BUILD_ID")));
+    if (!dist) continue;
+    return {
+      root,
+      app,
+      dist,
+      publicDir: join(app, "public"),
+      buildId: readFileSync(join(dist, "BUILD_ID"), "utf8").trim() || "unknown",
+    };
   }
-  return {
-    root: paths.home,
-    publicDir: paths.data,
-    buildId: `bun-ssr-${VERSION}`,
-  };
+
+  throw new Error(
+    `Shenron site build not found (looked in ${candidates.join(", ")}); set SHENRON_SITE_DIR or run just build-server`,
+  );
 }
 
-type ChildProcess = Pick<Bun.Subprocess, "exitCode" | "signalCode" | "exited" | "kill">;
-
-/** Gracefully stop an optional sibling subprocess (`shenron-bot`), escalating to SIGKILL after grace period. */
-export async function stopChildProcess(child: ChildProcess, graceMs = 3_000): Promise<void> {
-  const terminated = () => child.exitCode !== null || child.signalCode !== null;
-  if (terminated()) {
-    await child.exited;
-    return;
-  }
-  child.kill("SIGTERM");
-  const force = setTimeout(() => {
-    if (!terminated()) child.kill("SIGKILL");
-  }, graceMs);
-  try {
-    await child.exited;
-  } finally {
-    clearTimeout(force);
-  }
-}
+/** Gracefully stop an optional sibling subprocess (`shenron-bot` or standalone Next). */
+export const stopChildProcess = stopStandaloneChild;
 
 export interface RunningSite {
   url: string;
@@ -106,7 +92,7 @@ export function frontHost(backend: Backend): FrontHost | null {
   };
 }
 
-/** Serve the autonomous Bun Backend API + SSR Living UI on `hostname:port` (port 0 picks a free one). */
+/** Serve the unified Bun Backend API + Next.js standalone front app on `hostname:port`. */
 export async function serveSite(
   paths: ServerPaths,
   options: {
@@ -118,6 +104,8 @@ export async function serveSite(
   },
 ): Promise<RunningSite> {
   const layout = locateSite(paths);
+  const nextPort = freePort();
+
   if (
     !options.store &&
     process.env.DATABASE_URL?.trim() &&
@@ -139,6 +127,7 @@ export async function serveSite(
       );
     }
   }
+
   const backend = await startBackend(paths, process.env, { payloadDir: options.payloadDir });
   const store = options.store ?? createBackendDataStore(process.env);
   const studio = createStudioRuntime({
@@ -146,6 +135,7 @@ export async function serveSite(
     home: process.env.SHENRON_STUDIO_HOME,
     origin: resolveSiteUrl(process.env),
   });
+
   const base = localApi(
     paths,
     () => ({ site: true, buildId: layout.buildId, groups: backend.groups() }),
@@ -177,14 +167,8 @@ export async function serveSite(
   };
 
   const routes = createBackendRouteTable({ store, env: process.env });
-  const ssr = createSsrHandler(store, { publicOrigin: resolveSiteUrl(process.env) });
 
-  let ready = true;
-  let resolveExited!: (code: number) => void;
-  const exited = new Promise<number>((res) => {
-    resolveExited = res;
-  });
-
+  let ready = false;
   const front = serveFront({
     hostname: options.hostname,
     port: options.port,
@@ -192,12 +176,29 @@ export async function serveSite(
     local: api,
     routes,
     host: frontHost(backend),
-    ssr,
+    nextPort,
     ready: () => ready,
   });
 
   // The editor engine's agent searches the local corpus of this server.
   backend.koharu.setServerUrl(`http://127.0.0.1:${front.port}`);
+
+  let next: ReturnType<typeof Bun.spawn>;
+  try {
+    next = await startNextStandalone(layout.app, nextPort, {
+      ...backend.nextEnv,
+      SHENRON_HOST_URL: `http://127.0.0.1:${front.port}`,
+    });
+  } catch (error) {
+    await Promise.allSettled([front.stop(true), backend.stop(), store.close(), studio.stop()]);
+    throw error;
+  }
+
+  ready = true;
+  const exited = next.exited.then((code) => {
+    ready = false;
+    return code;
+  });
 
   let stopping: Promise<void> | undefined;
   const url = `http://${options.hostname === "0.0.0.0" ? "127.0.0.1" : options.hostname}:${front.port}`;
@@ -222,12 +223,12 @@ export async function serveSite(
       ready = false;
       return (stopping ??= (async () => {
         const results = await Promise.allSettled([
+          stopStandaloneChild(next),
           front.stop(true),
           backend.stop(),
           store.close(),
           studio.stop(),
         ]);
-        resolveExited(0);
         const errors = results.flatMap((result) =>
           result.status === "rejected" ? [result.reason] : [],
         );
@@ -237,7 +238,7 @@ export async function serveSite(
   };
 }
 
-/** Names of the top-level entries of the public asset root (diagnostics). */
+/** Names of the top-level entries of the standalone root (diagnostics). */
 export function describeSite(layout: SiteLayout): string[] {
-  return existsSync(layout.root) ? readdirSync(layout.root) : [];
+  return readdirSync(layout.root);
 }

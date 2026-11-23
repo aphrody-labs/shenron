@@ -28,6 +28,7 @@
     "./options": "./src/options.ts",
     "./policy": "./src/policy.ts",
     "./agent-keys": "./src/agent-keys.ts",
+    "./next": "./src/next.ts",
     "./client": "./src/client.ts"
   },
   "publishConfig": {
@@ -49,13 +50,18 @@
     "@types/react": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
+    "next": "catalog:",
     "react": "catalog:"
   },
   "peerDependencies": {
     "better-auth": "catalog:",
+    "next": "catalog:",
     "react": "catalog:"
   },
   "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    },
     "react": {
       "optional": true
     }
@@ -77,6 +83,7 @@
       "./options": "server",
       "./policy": "pure",
       "./agent-keys": "server",
+      "./next": "next",
       "./client": "react"
     }
   }

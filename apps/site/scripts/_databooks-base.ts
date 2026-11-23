@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Accès partagé de la chaîne databooks : base de données, jeton, chemin des
  * planches.
  *

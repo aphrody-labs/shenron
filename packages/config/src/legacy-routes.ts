@@ -49,7 +49,9 @@ export const PUBLIC_ROUTE_RENAMES: readonly RouteRename[] = [
   { from: "/wiki/films", to: "/wiki/movies" },
   { from: "/wiki/hasard", to: "/wiki/random" },
   { from: "/wiki/episodes/serie", to: "/wiki/episodes/series" },
+  { from: "/wiki/series", to: "/wiki/episodes/series" },
   { from: "/wiki/manga/revue", to: "/wiki/manga/review" },
+  { from: "/manga", to: "/wiki/manga" },
   // Retired sections, merged into their hub (former and English names alike).
   { from: "/wiki/combats", to: "/wiki/events", keepRest: false },
   { from: "/wiki/battles", to: "/wiki/events", keepRest: false },

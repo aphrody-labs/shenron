@@ -34,6 +34,7 @@ import {
 } from "./bun-http";
 import { type BackendDataStore, resolveSeriesMeta } from "./data-store";
 import { proxyGamesCdnRequest } from "./games-cdn-routes";
+import { type CrawlEvent, RealtimeEnrichmentEngine } from "./realtime-crawler";
 import { createS3CdnClient } from "./s3-cdn";
 import {
   isAllowedUpstreamUrl,
@@ -51,6 +52,7 @@ export type BackendRouteHandler = (request: Request, url: URL) => Promise<Respon
 export interface BackendRoutesOptions {
   store: BackendDataStore;
   env?: Readonly<Record<string, string | undefined>>;
+  crawler?: RealtimeEnrichmentEngine;
 }
 
 const PUBLIC_CORS: Record<string, string> = {
@@ -275,6 +277,56 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         ],
         responses: {
           200: { description: "Live verified CDN frames", content: { "application/json": { schema: { type: "object" } } } },
+        },
+      },
+    },
+    "/api/v1/tv/enrichment/{slugOrId}": {
+      get: {
+        operationId: "v1TvEnrichment",
+        tags: ["tv", "crawler"],
+        summary: "Real-time Redis -> PostgreSQL -> Web-Crawled episode enrichment (frames, GIFs, JA titles, synopsis)",
+        parameters: [
+          { name: "slugOrId", in: "path", required: true, schema: { type: "string" } },
+          { name: "force", in: "query", required: false, schema: { type: "boolean" } },
+        ],
+        responses: {
+          200: { description: "Enriched episode complementary media payload" },
+          404: { description: "Episode not found", content: problemRef },
+        },
+      },
+    },
+    "/api/v1/games/preload": {
+      get: {
+        operationId: "v1GamesPreload",
+        tags: ["games", "vfs", "crawler"],
+        summary: "Real-time VFS, CDN & WebAssembly preload manifest + live Steam player counts",
+        parameters: [
+          { name: "slug", in: "query", required: false, schema: { type: "string" } },
+        ],
+        responses: {
+          200: { description: "Preloadable WASM, VFS and CDN game manifest" },
+        },
+      },
+    },
+    "/api/v1/crawl/enrich": {
+      post: {
+        operationId: "v1CrawlEnrich",
+        tags: ["crawler"],
+        summary: "Trigger on-demand Redis -> Postgres -> Web crawl enrichment for episode or game",
+        responses: {
+          200: { description: "Enrichment completed" },
+          400: { description: "Invalid crawl target", content: problemRef },
+          404: { description: "Target not found", content: problemRef },
+        },
+      },
+    },
+    "/api/v1/crawl/stream": {
+      get: {
+        operationId: "v1CrawlStream",
+        tags: ["crawler"],
+        summary: "Real-time Server-Sent Events stream of live enrichments and PostgreSQL NOTIFY invalidations",
+        responses: {
+          200: { description: "text/event-stream live updates" },
         },
       },
     },
@@ -648,6 +700,7 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
   const { store } = options;
   const env = options.env ?? process.env;
   const s3Cdn = createS3CdnClient(env);
+  const crawler = options.crawler ?? new RealtimeEnrichmentEngine({ store, env });
   let cachedOpenApiJson: string | null = null;
 
   function authorizeBot(request: Request, pathname: string): Response | null {
@@ -1429,6 +1482,176 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
       HEAD: handleLiveFrames,
       OPTIONS: optionsPreflight,
     },
+    "/api/v1/tv/enrichment/:slugOrId": {
+      OPTIONS: () => optionsPreflight(),
+      GET: async (req: BunRequest<"/api/v1/tv/enrichment/:slugOrId">) => {
+        const url = new URL(req.url);
+        let slugOrId: string;
+        try {
+          slugOrId = decodeURIComponent(req.params.slugOrId);
+        } catch {
+          return problemWithId(400, "Invalid episode identifier", {
+            code: "invalid_episode_id",
+            instance: url.pathname,
+          });
+        }
+        const force = url.searchParams.get("force") === "1" || url.searchParams.get("force") === "true";
+        const enriched = await crawler.enrichEpisode(slugOrId, { force });
+        if (!enriched) {
+          return problemWithId(404, "Episode not found", {
+            code: "episode_not_found",
+            instance: url.pathname,
+            headers: PUBLIC_CORS,
+          });
+        }
+        return jsonCompressed(req, enriched, {
+          "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",
+          "X-Shenron-Source": enriched.source,
+        });
+      },
+    },
+    "/api/v1/games/preload": {
+      OPTIONS: () => optionsPreflight(),
+      GET: async (req: Request) => {
+        const url = new URL(req.url);
+        const slug = url.searchParams.get("slug")?.trim() || undefined;
+        const includeSteam = url.searchParams.get("steam") !== "0";
+        const manifest = await crawler.getGamesPreload({ slug, includeSteam });
+        return jsonCompressed(req, manifest, {
+          "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=180",
+          "X-Shenron-Source": manifest.source,
+        });
+      },
+    },
+    "/api/v1/crawl/enrich": {
+      OPTIONS: () => optionsPreflight(),
+      POST: async (req: Request) => {
+        const url = new URL(req.url);
+        let body: unknown;
+        try {
+          body = await req.json();
+        } catch {
+          return problemWithId(400, "Invalid JSON body", {
+            code: "invalid_json",
+            instance: url.pathname,
+          });
+        }
+        const raw = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+        const kind = typeof raw.kind === "string" ? raw.kind.trim().toLowerCase() : "";
+        const id = raw.id != null ? String(raw.id).trim() : "";
+        const force = raw.force === true;
+        if (kind === "episode" && id) {
+          const result = await crawler.enrichEpisode(id, { force });
+          if (!result) {
+            return problemWithId(404, "Episode not found", {
+              code: "not_found",
+              instance: url.pathname,
+            });
+          }
+          return jsonCompressed(req, result, {
+            "Cache-Control": "no-store",
+            "X-Shenron-Source": result.source,
+          });
+        }
+        if (kind === "game") {
+          const result = await crawler.getGamesPreload({ slug: id || undefined, includeSteam: true });
+          return jsonCompressed(req, result, {
+            "Cache-Control": "no-store",
+            "X-Shenron-Source": result.source,
+          });
+        }
+        return problemWithId(400, "Unsupported crawl target", {
+          code: "invalid_crawl_target",
+          detail: "Provide kind='episode'|'game' and non-empty id.",
+          instance: url.pathname,
+        });
+      },
+    },
+    "/api/v1/crawl/stream": {
+      OPTIONS: () => optionsPreflight(),
+      GET: (req: Request) => {
+        const url = new URL(req.url);
+        const kind = url.searchParams.get("kind")?.trim().toLowerCase();
+        const id = url.searchParams.get("id")?.trim();
+        const encoder = new TextEncoder();
+        let cleanup: (() => void) | null = null;
+
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            const sendEvent = (event: CrawlEvent) => {
+              try {
+                controller.enqueue(encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`));
+              } catch {
+                cleanup?.();
+              }
+            };
+
+            const unsub = crawler.subscribe(sendEvent);
+            const pingTimer = setInterval(() => {
+              sendEvent({ type: "heartbeat", timestamp: new Date().toISOString() });
+            }, 20_000);
+
+            cleanup = () => {
+              clearInterval(pingTimer);
+              unsub();
+              req.signal.removeEventListener("abort", onAbort);
+            };
+            const onAbort = () => {
+              cleanup?.();
+              try {
+                controller.close();
+              } catch {
+                // already closed
+              }
+            };
+            req.signal.addEventListener("abort", onAbort, { once: true });
+
+            if (kind === "episode" && id) {
+              void crawler.enrichEpisode(id).then((res) => {
+                if (res) {
+                  sendEvent({
+                    type: "enrichment",
+                    kind: "episode",
+                    id: res.episodeId,
+                    source: res.source,
+                    crawledFrom: res.crawledFrom,
+                    enrichedFields: res.enrichedFields,
+                    frameCount: res.frames.length,
+                    gifCount: res.gifs.length,
+                    timestamp: res.updatedAt,
+                  });
+                }
+              });
+            } else if (kind === "game") {
+              void crawler.getGamesPreload({ slug: id || undefined }).then((res) => {
+                sendEvent({
+                  type: "preload_ready",
+                  kind: "game",
+                  source: res.source,
+                  timestamp: res.updatedAt,
+                });
+              });
+            } else {
+              sendEvent({ type: "heartbeat", kind: "system", timestamp: new Date().toISOString() });
+            }
+          },
+          cancel() {
+            cleanup?.();
+          },
+        });
+
+        return new Response(stream, {
+          status: 200,
+          headers: {
+            ...PUBLIC_CORS,
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache, no-transform",
+            Connection: "keep-alive",
+            "X-Accel-Buffering": "no",
+          },
+        });
+      },
+    },
     "/vendor/hls.min.js": {
       GET: handleVendorHls,
       HEAD: handleVendorHls,
@@ -1486,22 +1709,22 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
     },
     "/api/v1/games/cdn/manifest": {
       GET: async (req: Request) =>
-        (await proxyGamesCdnRequest(req, new URL(req.url), env)) ??
+        (await proxyGamesCdnRequest(req, new URL(req.url), env, { store, crawler })) ??
         problemWithId(404, "Games CDN manifest not found"),
       OPTIONS: optionsPreflight,
     },
     "/api/v1/games/cdn/*": {
       GET: async (req: Request) =>
-        (await proxyGamesCdnRequest(req, new URL(req.url), env)) ??
+        (await proxyGamesCdnRequest(req, new URL(req.url), env, { store, crawler })) ??
         problemWithId(404, "Game CDN asset not found"),
       HEAD: async (req: Request) =>
-        (await proxyGamesCdnRequest(req, new URL(req.url), env)) ??
+        (await proxyGamesCdnRequest(req, new URL(req.url), env, { store, crawler })) ??
         problemWithId(404, "Game CDN asset not found"),
       OPTIONS: optionsPreflight,
     },
     "/api/v1/games/steam/:appId": {
       GET: async (req: Request) =>
-        (await proxyGamesCdnRequest(req, new URL(req.url), env)) ??
+        (await proxyGamesCdnRequest(req, new URL(req.url), env, { store, crawler })) ??
         problemWithId(404, "Steam app not found"),
       OPTIONS: optionsPreflight,
     },
@@ -1950,6 +2173,11 @@ export function createBackendRoutes(options: BackendRoutesOptions): BackendRoute
 
     if (pathname in table) {
       return invokeEntry(table[pathname as keyof BackendRouteTable]);
+    }
+    if (pathname.startsWith("/api/v1/tv/enrichment/")) {
+      return invokeEntry(table["/api/v1/tv/enrichment/:slugOrId"], {
+        slugOrId: pathname.slice("/api/v1/tv/enrichment/".length),
+      });
     }
     if (pathname.startsWith("/api/v1/episodes/")) {
       const rest = pathname.slice("/api/v1/episodes/".length);

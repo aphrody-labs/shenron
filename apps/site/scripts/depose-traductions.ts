@@ -30,7 +30,7 @@
  * (bruit, intraduisible) pour une planche relue à l'image.
  * Une ligne refusée n'interrompt pas le dépôt : elle est comptée et listée.
  */
-import postgres from "postgres";
+import type { SQL } from "bun";
 import {
   arretSiGel,
   connecte,
@@ -65,7 +65,7 @@ const APPLIQUER = flag("appliquer");
 const SOURCE_RELUE = flag("source-relue");
 const PAR = opt("par", "machine:sonnet")!;
 
-const sql: postgres.Sql = await connecte();
+const sql: SQL = await connecte();
 const idRevision = () =>
   Array.from(
     { length: 24 },
@@ -183,8 +183,8 @@ try {
       rowId: String(ouvrage.id),
       action: "update",
       label: `${ouvrage.title} — traduction FR de ${touchees} planches`,
-      before: sql.json(avant as postgres.JSONValue),
-      after: sql.json(apres as postgres.JSONValue),
+      before: JSON.stringify(avant),
+      after: JSON.stringify(apres),
       editorId: "agent",
       editorName: `Traduction ja→fr (${PAR})`,
     })}`;
@@ -199,5 +199,5 @@ try {
   console.error(`✗ ${(e as Error).message}`);
   process.exitCode = 1;
 } finally {
-  await sql.end();
+  await sql.close();
 }

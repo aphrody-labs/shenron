@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # shenron-edge sur prd, en double de nginx (ADR 0012, étape 1). Ecoute sur la boucle locale :
-# nginx reste l'entrée réelle. Les routes ci-dessous sont celles de /srv/shenron/current/nginx/*.conf
-# qui sont de simples proxys ; les chemins servis depuis le disque ne sont pas couverts (voir l'ADR).
+# nginx reste l'entrée réelle. Tout trafic public HTML/308/API passe par shenron-server (127.0.0.1:3000).
 
 [server]
 http_listen = ["127.0.0.1:18180"]
@@ -9,8 +8,6 @@ https_listen = ["127.0.0.1:18543"]
 forwarded_for = "append"
 trusted_proxies = ["127.0.0.1/32"]
 
-# Même certificat que nginx (Let's Encrypt, `*.dragonballfr.com` et `dragonballfr.com`),
-# lu sur l'hôte : le conteneur nginx monte ce dossier sur /etc/letsencrypt.
 [[certificate]]
 name = "dragonballfr"
 domains = ["dragonballfr.com", "*.dragonballfr.com"]
@@ -18,19 +15,14 @@ cert_file = "/srv/shenron/config/tls/live/dragonballfr.com/fullchain.pem"
 key_file = "/srv/shenron/config/tls/live/dragonballfr.com/privkey.pem"
 
 [[pool]]
-name = "site"
-[[pool.server]]
-addr = "127.0.0.1:5011"
-
-[[pool]]
-name = "site-long"
-read_timeout = "300s"
-[[pool.server]]
-addr = "127.0.0.1:5011"
-
-[[pool]]
 name = "server"
 read_timeout = "120s"
+[[pool.server]]
+addr = "127.0.0.1:3000"
+
+[[pool]]
+name = "server-long"
+read_timeout = "300s"
 [[pool.server]]
 addr = "127.0.0.1:3000"
 
@@ -61,43 +53,32 @@ redirect_to = "dragonballfr.com"
 redirect_status = 308
 redirect_path = "/mcp"
 
-[[vhost]]
-names = ["manga.dragonballfr.com", "studio.dragonballfr.com"]
-[[vhost.route]]
-pool = "shenron-server"
-
-[[vhost]]
-names = ["admin.dragonballfr.com"]
-[[vhost.route]]
-pool = "shenron-server"
-
-# Apex : le site complet (shenron-site) et le serveur MCP.
+# Apex canonical origin: unified Next standalone UI + API + MCP.
 [[vhost]]
 names = ["dragonballfr.com"]
 [vhost.headers.add]
 "X-Content-Type-Options" = "nosniff"
 [[vhost.route]]
 prefix = "/mcp"
-pool = "site-long"
+pool = "server-long"
 max_body = "64MiB"
 [[vhost.route]]
 prefix = "/"
-pool = "site"
+pool = "server"
 max_body = "64MiB"
 
-# Wiki : le site complet.
+# Consolidated subdomains & API -> shenron-server (308 redirects for content hosts, 200 JSON for api.).
 [[vhost]]
-names = ["wiki.dragonballfr.com"]
-[vhost.headers.add]
-"X-Content-Type-Options" = "nosniff"
-"Referrer-Policy" = "strict-origin-when-cross-origin"
-[[vhost.route]]
-prefix = "/"
-pool = "site"
-
-# API, TV, Jeux : apps/server.
-[[vhost]]
-names = ["api.dragonballfr.com", "tv.dragonballfr.com", "games.dragonballfr.com"]
+names = [
+  "api.dragonballfr.com",
+  "wiki.dragonballfr.com",
+  "tv.dragonballfr.com",
+  "manga.dragonballfr.com",
+  "studio.dragonballfr.com",
+  "koharu.dragonballfr.com",
+  "games.dragonballfr.com",
+  "admin.dragonballfr.com",
+]
 [vhost.headers.add]
 "X-Content-Type-Options" = "nosniff"
 "Referrer-Policy" = "strict-origin-when-cross-origin"
@@ -106,14 +87,14 @@ prefix = "/"
 pool = "server"
 max_body = "64MiB"
 
-# Aperçu persistant.
+# Persistent dev preview.
 [[vhost]]
 names = ["dev.dragonballfr.com"]
 [[vhost.route]]
 prefix = "/"
 pool = "dev"
 
-# Bot Discord (zz-dragonballfr-subdomains.conf).
+# Discord Bot Gateway / webhook surface.
 [[vhost]]
 names = ["bot.dragonballfr.com"]
 [[vhost.route]]
@@ -121,7 +102,7 @@ prefix = "/"
 pool = "bot"
 max_body = "64MiB"
 
-# Origine du CDN pour le Worker.
+# CDN origin for the Cloudflare Worker.
 [[vhost]]
 names = ["origin-cdn.dragonballfr.com"]
 [[vhost.route]]

@@ -4,6 +4,7 @@
   "subtitle": "A puzzle, a Ki duel or a match with the community: choose your playground.",
   "choose": "Choose a game",
   "navigation": "Browse games",
+  "cdnStatus": "CDN catalogue: {count} archive(s) ready · {wasm} WebAssembly module(s) preloaded",
   "browserTitle": "In your browser",
   "browserIntro": "Five games. No installation.",
   "explorersTitle": "Explore Dragon Ball",

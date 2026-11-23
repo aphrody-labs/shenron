@@ -1,23 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The front `Bun.serve` of `shenron-server`: one autonomous origin powered by Bun 1.4.5's
- * native radix router (`routes`), `fetch`, `websocket`, and `error` handlers.
- *
- * Zero Next.js child process, zero `/_next/static` dependency.
+ * The front `Bun.serve` of `shenron-server`: unified radix router (`routes`), subdomain 308
+ * consolidation, local & API host routing, immutable static assets, and Next.js standalone relay.
  *
  * Routing priority:
  *   1. Native `Bun.serve({ routes })` radix table:
- *      `/api/v1/health`, `/api/openapi.json`, `/api/v1/csrf`, `/api/v1/theme`,
- *      `/api/v1/frames/live`, `/api/v1/episodes`, `/api/v1/episodes/:slugOrId`,
- *      `/api/v1/{movies,sagas,games,characters,timeline,search}`, `/api/internal/bot/*`
- *   2. `fetch` fallback (first match wins):
- *      a. `/api/local/*`, `/v1/*`, `/api/studio/*`  local APIs & OpenAI gateway
- *      b. Optional imperative `backendRoutes` hook
- *      c. `/api/auth/*`, remaining `/api/v1/*`, `/api/public/*`, `/mcp`, `/.well-known/*`
- *         (Shenron API host)
- *      d. Static files from `public/` (self-hosted fonts, WebAssembly)
- *      e. `/assets/*` (VFS assets via host)
- *      f. Native Bun SSR HTML5 Living UI renderer
+ *      `/api/v1/*`, `/api/openapi.json`, `/api/internal/bot/*`
+ *   2. `fetch` fallback:
+ *      a. Next dev HMR WebSocket (`/\_next/hmr`, `/\_next/webpack-hmr`) when in development mode
+ *      b. Subdomain 308 redirects (`www.`, `tv.`, `wiki.`, `manga.`, `studio.`, `koharu.`,
+ *         `games.`, `admin.`, `mcp.`, non-API `api.`) to `https://dragonballfr.com`
+ *      c. `/api/local/*`, `/v1/*`, `/api/studio/*`
+ *      d. Optional imperative `backendRoutes` hook
+ *      e. `/api/auth/*`, remaining `/api/v1/*`, `/api/public/*`, `/mcp`, `/.well-known/*`
+ *      f. Immutable `/_next/static/*` (when `layout.dist` is set) and `public/` assets
+ *      g. `/assets/*` (VFS assets via host)
+ *      h. Next standalone HTTP relay (or custom `ssr` handler in tests)
  */
 import type { ServerWebSocket, WebSocketHandler } from "bun";
 import { existsSync, statSync } from "node:fs";
@@ -28,7 +26,8 @@ import type { ChatSocketData } from "@aphrody/shenron-api/server";
 import type { BackendRouteHandler, BackendRouteTable } from "./api/backend-routes";
 import { requestId } from "./api/bun-http";
 import type { LocalApi } from "./local-api";
-import type { SsrHandler } from "./ssr/render";
+import { connectNextDev, frontWebSockets, type FrontSocketData } from "./next-dev";
+import { resolveSubdomainRedirect } from "./subdomain-redirect";
 import { releaseId } from "./version";
 
 /** Idle timeout of the front server, in seconds (Bun's maximum is 255). */
@@ -41,12 +40,16 @@ export interface FrontHost {
   websocket: WebSocketHandler<ChatSocketData>;
 }
 
+export type SsrFallbackHandler = (request: Request, url: URL) => Promise<Response>;
+
 export interface FrontOptions {
+  /** Dev mode (`next dev --webpack` upstream and HMR WebSocket). */
+  development?: boolean;
   hostname: string;
   /** 0 picks a free port. */
   port: number;
-  /** Public directory served from disk at `/` (fonts, wasm, static files). */
-  layout: { publicDir: string };
+  /** Static layout (`publicDir` at `/` and optional `dist/static` at `/_next/static/`). */
+  layout: { dist?: string; publicDir: string };
   local: LocalApi;
   /** Native `Bun.serve({ routes })` radix route table (preferred). */
   routes?: BackendRouteTable;
@@ -54,9 +57,11 @@ export interface FrontOptions {
   backendRoutes?: BackendRouteHandler | null;
   /** `null` when the API host could not be created. */
   host: FrontHost | null;
-  /** Native Bun SSR handler (or custom fallback handler in tests). */
-  ssr?: SsrHandler | null;
-  /** Whether the server is ready to render SSR pages (defaults to `true`). */
+  /** Loopback port of the Next standalone / dev child process. */
+  nextPort?: number;
+  /** Optional custom SSR handler (used in unit tests without spawning Next). */
+  ssr?: SsrFallbackHandler | null;
+  /** Whether the site is ready to serve HTML (defaults to `true`). */
   ready?: () => boolean;
   idleTimeout?: number;
 }
@@ -93,6 +98,16 @@ export async function staticAsset(
   layout: FrontOptions["layout"],
   pathname: string,
 ): Promise<Response | null> {
+  if (pathname.startsWith("/_next/static/")) {
+    if (!layout.dist) return null;
+    const file = inside(join(layout.dist, "static"), pathname.slice("/_next/static".length));
+    if (file && existsSync(file) && statSync(file).isFile()) {
+      return new Response(Bun.file(file), {
+        headers: assetHeaders(file, "public, max-age=31536000, immutable"),
+      });
+    }
+    return null;
+  }
   if (pathname === "/" || pathname.startsWith("/api/")) return null;
   const file = inside(layout.publicDir, pathname);
   if (file && existsSync(file) && statSync(file).isFile()) {
@@ -106,11 +121,12 @@ export async function staticAsset(
 const under = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);
 
-/** API paths the Shenron API host answers. */
+/** API paths the Shenron API host answers before Next. */
 export function hostClaims(host: FrontHost, pathname: string): boolean {
   if (under(pathname, "/api/v1")) return true;
   if (under(pathname, "/api/auth")) return host.handles(pathname);
   if (pathname.startsWith("/api/public/") || under(pathname, "/mcp")) return host.handles(pathname);
+  // OAuth/MCP metadata aliases (RFC 9728, RFC 8414) live beside Better Auth on the host.
   if (pathname.startsWith("/.well-known/")) return host.handles(pathname);
   return false;
 }
@@ -139,7 +155,71 @@ export function freePort(): number {
   return port;
 }
 
-/** Page shown while the server initializes: HTML navigations reload themselves, other requests retry. */
+const HOP_BY_HOP = new Set([
+  "connection",
+  "keep-alive",
+  "transfer-encoding",
+  "upgrade",
+  "proxy-connection",
+]);
+
+function relayHeaders(request: Request, url: URL, peer?: string): Headers {
+  const headers = new Headers(request.headers);
+  for (const name of HOP_BY_HOP) headers.delete(name);
+  headers.delete("x-real-ip");
+  headers.delete("x-forwarded-for");
+  if (peer) headers.set("x-real-ip", plainAddress(peer));
+  const forwardedHost = request.headers.get("x-forwarded-host")?.trim() || url.host;
+  headers.set("x-forwarded-host", forwardedHost);
+  headers.set(
+    "x-forwarded-proto",
+    request.headers.get("x-forwarded-proto")?.trim() || url.protocol.replace(":", ""),
+  );
+  return headers;
+}
+
+function decorateHtmlResponse(response: Response): Response {
+  const release = releaseId();
+  const isHtml = (response.headers.get("content-type") ?? "").startsWith("text/html");
+  const needsRelease = Boolean(release) && isHtml && !response.headers.has("x-shenron-release");
+  const needsReqId = !response.headers.has("x-request-id");
+  if (!needsRelease && !needsReqId) return response;
+  const headers = new Headers(response.headers);
+  if (needsRelease && release) headers.set("x-shenron-release", release);
+  if (needsReqId) headers.set("x-request-id", requestId());
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function relay(
+  request: Request,
+  url: URL,
+  nextPort: number,
+  peer?: string,
+): Promise<Response> {
+  const headers = relayHeaders(request, url, peer);
+  const upstream = await fetch(`http://127.0.0.1:${nextPort}${url.pathname}${url.search}`, {
+    method: request.method,
+    headers,
+    body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+    redirect: "manual",
+    decompress: false,
+  });
+  const responseHeaders = new Headers(upstream.headers);
+  for (const name of HOP_BY_HOP) responseHeaders.delete(name);
+  return decorateHtmlResponse(
+    new Response(upstream.body, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: responseHeaders,
+    }),
+  );
+}
+
+/** Page shown while Next starts: HTML navigations reload themselves, other requests retry. */
 const STARTING_PAGE = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="refresh" content="1"><title>Shenron</title><style>html,body{height:100%;margin:0;display:grid;place-items:center;background:#121317;color:#f8f9fc;font-family:system-ui,sans-serif}.s{width:40px;height:40px;border:4px solid #ffffff33;border-top-color:#edc760;border-radius:50%;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(1turn)}}</style></head><body><div class="s" role="progressbar" aria-busy="true"></div></body></html>`;
 
 export function startingResponse(request: Request): Response {
@@ -159,16 +239,16 @@ const NO_WEBSOCKET: WebSocketHandler<ChatSocketData> = {
   },
 };
 
-export function serveFront(o: FrontOptions): Bun.Server<ChatSocketData> {
+export function serveFront(o: FrontOptions): Bun.Server<FrontSocketData> {
   const host = o.host;
   const isReady = o.ready ?? (() => true);
-  return Bun.serve<ChatSocketData>({
+  return Bun.serve<FrontSocketData>({
     hostname: o.hostname,
     port: o.port,
-    development: false,
+    development: o.development ?? false,
     idleTimeout: o.idleTimeout ?? FRONT_IDLE_TIMEOUT_S,
     routes: o.routes,
-    websocket: host?.websocket ?? NO_WEBSOCKET,
+    websocket: frontWebSockets(host?.websocket ?? NO_WEBSOCKET),
     error(err) {
       return problemJson(500, "Internal Server Error", {
         code: "internal_error",
@@ -180,6 +260,37 @@ export function serveFront(o: FrontOptions): Bun.Server<ChatSocketData> {
       const url = new URL(request.url);
       const peer = server.requestIP(request)?.address;
       const ready = isReady();
+
+      if (
+        (url.pathname === "/_next/hmr" || url.pathname === "/_next/webpack-hmr") &&
+        request.headers.get("upgrade")?.toLowerCase() === "websocket"
+      ) {
+        const origin = request.headers.get("origin");
+        if (
+          !o.development ||
+          !o.nextPort ||
+          !peer ||
+          !["127.0.0.1", "::1"].includes(plainAddress(peer)) ||
+          (origin && origin !== url.origin)
+        ) {
+          return new Response(null, { status: 403 });
+        }
+        if (!ready) return startingResponse(request);
+        try {
+          const data = await connectNextDev(
+            `ws://127.0.0.1:${o.nextPort}${url.pathname}${url.search}`,
+            relayHeaders(request, url, peer),
+          );
+          if (server.upgrade(request, { data })) return undefined as unknown as Response;
+          data.upstream.close();
+          return new Response(null, { status: 400 });
+        } catch {
+          return new Response(null, { status: 503, headers: { "retry-after": "1" } });
+        }
+      }
+
+      const subdomainRedirect = resolveSubdomainRedirect(request, url);
+      if (subdomainRedirect) return subdomainRedirect;
 
       const local = await o.local(request, url, ready, peer);
       if (local) return local;
@@ -204,25 +315,12 @@ export function serveFront(o: FrontOptions): Bun.Server<ChatSocketData> {
 
       if (!ready) return startingResponse(request);
 
+      if (o.nextPort) {
+        return relay(request, url, o.nextPort, peer);
+      }
+
       if (o.ssr) {
-        const response = await o.ssr(withPeerAddress(request, peer), url);
-        const release = releaseId();
-        const needsRelease =
-          Boolean(release) &&
-          (response.headers.get("content-type") ?? "").startsWith("text/html") &&
-          !response.headers.has("x-shenron-release");
-        const needsReqId = !response.headers.has("x-request-id");
-        if (needsRelease || needsReqId) {
-          const headers = new Headers(response.headers);
-          if (needsRelease && release) headers.set("x-shenron-release", release);
-          if (needsReqId) headers.set("x-request-id", requestId());
-          return new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers,
-          });
-        }
-        return response;
+        return decorateHtmlResponse(await o.ssr(withPeerAddress(request, peer), url));
       }
 
       return new Response("Not Found", {

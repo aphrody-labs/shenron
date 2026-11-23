@@ -1,64 +1,65 @@
 # Shenron (`apps/site`) — Design System (`DESIGN.md`)
 
-This document defines the 3-Mode AAA Living UI tokens, real-time CDN frame-driven architecture, runtime surfaces, typography, and accessibility floor for **dragonballfr.com** (ADR 0010). It aligns `apps/site` (static public assets and trilingual i18n catalogues), `apps/server/src/ssr` (Bun 1.4.5 SSR), `wiki/crates/shenron-site` (Rust Dioxus 0.8 + Axum 0.8 + Blitz 2026.11 GPU), and `replica/design/`.
+This document defines the visual tokens, component boundaries, accessibility floor, and typography rules for `apps/site`. It complements `design-system/shenron/MASTER.md` and `apps/site/src/app/globals.css`.
 
-## 1. Real-Time CDN Frame-Driven Architecture
+## 1. Visual Worlds and Color Tokens
 
-The interface is constructed directly from live verified Dragon Ball media frames fetched from `cdn.dragonballfr.com` via `GET /api/v1/frames/live`:
+### 1.1 Public Site (Shenron Nuit / Shenron Jour)
 
-- **Live frame reel & ambient lighting**: `apps/server/src/ssr/` renders semantic HTML5 and drives a client-side `<canvas>` ambient color/luminance extractor (`extractFrameAura`) from the active CDN frame to modulate `--live-aura-rgb` / `--live-aura-alpha` stage lighting at up to 120 FPS (automatically frozen when `prefers-reduced-motion: reduce` is active).
-- **Four living pillars in one shell**:
-  1. **Anime Theater** (`/tv`, `/wiki/episodes/:slug`): 16:9 cinema stage, live CDN frame scrubber, recursive source failover bar, keyboard shortcuts, and saga playlist rail.
-  2. **Manga Spread Reader** (`/wiki/manga`): 2:3 spread and single-page reader fed by verified CDN volumes and editions.
-  3. **Native Games WebGPU / WASM** (`/games`): browser and desktop launcher for staged WebAssembly builds under `apps/site/public/wasm/` (Dragon Pixel, Budokai Tenkaichi 3, Xenoverse 2).
-  4. **Wiki Encyclopedia & Chronology** (`/wiki/*`, `/wiki/movies`, `/wiki/timeline`): structured editorial index over canonical Dragon Ball series, episodes, movies, sagas, characters, techniques, and timelines.
-- **CLS-zero media ratios**: `21:9` desktop hero stage (`16:9` mobile), `16:9` episode frames and split showcases, `2:3` movie and manga posters, `1:1` portraits.
+Public wiki, news, and catalog pages read semantic `--color-dbz-*` / `.dbz-*` tokens declared in `apps/site/src/app/globals.css` (overridable at runtime via `/admin/design`):
 
-## 2. Three-Mode AAA Visual Identity (`Neutre · Goku SSG · Beerus`)
+| Theme | Background | Primary Ink | Primary Accent / Ink | Secondary | Muted Ink | Focus Ring | Danger Ink | Link |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Shenron Nuit (default) | `#0a0a0a` | `#efe9d8` | `#e78220` / `#0a0a0a` | `#1e244d` | `#a39e90` | `#4ba8ff` | `#ff9593` | `#ff9c48` |
+| Shenron Jour | `#efe9d8` | `#131b08` | `#e78220` / `#0a0a0a` | `#1e244d` | `#5b584f` | `#4ba8ff` | `#a70025` | `#844500` |
 
-Themes are toggled via `data-shenron-theme` on `<html>` (persisted in `localStorage` and exposed through an accessible ARIA `radiogroup` switcher in both `apps/server/src/ssr/styles.ts` and `wiki/crates/shenron-site/src/theme.rs`). All text/surface pairs meet WCAG 2.2 AA (>= 4.5:1) or AAA (>= 7:1):
+### 1.2 TV & Watch Surface (YouTube Dark Cinema)
 
-| Mode (`data-shenron-theme`) | Canvas (`--tv-bg`) | Surface (`--tv-surface`) | Elevated (`--tv-elevated`) | Border (`--tv-border`) | Primary Ink (`--tv-text`) | Muted Ink (`--tv-muted`) | Primary Accent (`--tv-accent`) | Secondary Accent (`--tv-accent-secondary`) | Primary CTA (`--tv-cta-bg` / `--tv-cta-text`) | Playback (`--tv-playback`) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Neutre** (`neutral`, default) | `#121317` | `#18191d` | `#212226` | `#2f3034` | `#f8f9fc` | `#b2bbc5` | `#edc760` | `#7db3f0` | `#f8f9fc` / `#121317` | `#e1002d` |
-| **Goku SSG** (`goku`) | `#120906` | `#1c100b` | `#281710` | `#4d2a1a` | `#fff7ed` | `#d6b49b` | `#ff7a1a` | `#ffd147` | `#ffd147` / `#120906` | `#ff2e4d` |
-| **Beerus** (`beerus`) | `#0b0714` | `#130d22` | `#1d1533` | `#36275c` | `#f7f2ff` | `#b8a8d9` | `#c84bff` | `#38c6ff` | `#38c6ff` / `#0b0714` | `#c84bff` |
+The watch experience (`TvWatchView.tsx`, `TvPlayer.tsx`) uses a dedicated YouTube Dark Cinema palette so video frames remain the sole focal point:
 
-Shared structural tokens:
-- **Selection**: `#7833ce` background with `#f8f9fc` foreground (`--sr-selection-bg`).
-- **Focus ring**: double-ring `--sr-focus-ring: 0 0 0 2px var(--tv-bg), 0 0 0 4px var(--tv-text)` on `:focus-visible`.
-- **Playback red (`--tv-playback`)**: reserved exclusively for active playback progress, live "En cours" state, autoplay switch, and retry actions — never for decorative headings or neutral chips.
-- **Radii & motion**: `--sr-radius-sm: 8px`, `--sr-radius-md: 16px`, `--sr-radius-lg: 24px`, `--sr-radius-pill: 9999px`; `--sr-ease: cubic-bezier(0.2, 0.8, 0.2, 1)` (`120ms` fast / `220ms` base / `420ms` slow).
+| Role | Hex / Value | Usage |
+| --- | --- | --- |
+| Cinema Canvas | `#0F0F0F` | Primary page backdrop and input wells inside dark surfaces |
+| Cinema Surface | `#181818` | Synopsis card, playlist rail container, source selector bar, autoplay toast, player chrome |
+| Cinema Elevated / Hover | `white/[0.08]` – `white/[0.14]` | Inactive/hover series chips, active playlist rows (`white/[0.11]`), secondary action buttons |
+| Cinema Hairline | `white/[0.08]` | 1 px structural borders and dividers |
+| Cinema Ink Primary | `#F1F1F1` | Titles, active labels, timestamps, active filter/source chip fill (`#0F0F0F` ink on `#F1F1F1`) |
+| Cinema Ink Muted | `#A1A1AA` | Secondary metadata, inactive labels, placeholders (WCAG AA >= 4.5:1 on `#0F0F0F` and `#181818`) |
+| YouTube New Red | `#FF0033` | Strictly reserved for playback progress, active « En cours » episode badge, autoplay active switch, and playback retry CTA — never for decorative headings, gradient text, or neutral chips |
+| Focus Ring | `#4BA8FF` | Keyboard `:focus-visible` outlines on all interactive controls |
 
-## 3. Runtime & Package Boundaries (ADR 0010)
+## 2. Component Boundaries (`@base-ui/react` vs Public Kit)
 
-| Layer | Location | Technology | Responsibility |
+| Layer | Location | Primitives | Allowed Surfaces |
 | --- | --- | --- | --- |
-| Static assets & i18n manifest | `apps/site` (`public/`, `messages/`, `src/index.ts`) | Pure TypeScript + static assets | Self-hosted fonts, staged WebAssembly, favicons, trilingual JSON catalogues (`fr`, `en`, `ja`). Zero HTTP server, zero UI framework, zero DB client. |
-| Transition Backend API + SSR | `apps/server` (`src/api/`, `src/ssr/`) | Bun 1.4.5 `Bun.serve` + `Bun.SQL` + Drizzle + Zod/OpenAPI 3.1 | Single backend API (`/api/v1/*`, `/api/openapi.json`, `/api/internal/bot/*`), static asset serving from `apps/site/public`, and native HTML5 SSR Living UI. |
-| Native Rust Web + Desktop UI | `wiki/crates/shenron-site` | Dioxus 0.8 (`0.8.0-alpha.3`) + Axum 0.8.9 + Blitz `2026.11.0` (`vello-hybrid`) | Fullstack SSR (`server`), browser WASM (`web`), and native GPU desktop (`native`) consuming `${SHENRON_API_URL}` over HTTP only (zero direct DB access). |
-| Koharu & Admin UI primitives | `packages/ui` | `@base-ui/react` (`cva` + semantic tokens) | Dense keyboard-first Koharu manga editor and editorial admin panels. |
+| Admin & Koharu UI | `packages/ui/src/components/*`, `packages/m3-primitives/src` | `@base-ui/react` (`cva` + semantic tokens) | `/admin/*`, `/admin/posts/*`, Koharu editor |
+| Public Site Kit | `apps/site/src/components/kit/*` | Native HTML + Tailwind v4 `.dbz-*` / `--color-dbz-*` | Public wiki, news, catalog, landing pages |
+| TV Cinema Watch | `apps/site/src/components/tv/*` | Native HTML + Tailwind v4 Cinema/Red tokens | `/tv`, `/wiki/episodes/[id]/watch` |
 
-## 4. Typography, i18n, and Craft-Floor Rules
+### Base UI Rules (Admin / Koharu Only)
 
-- **Self-hosted font families** (`apps/site/public/fonts/`, verified by `bun apps/site/scripts/fonts.ts --check`):
-  - UI & display: `Google Sans Flex` (`--sr-font-sans`)
-  - Japanese titles & canon terms: `Noto Sans JP` (`--sr-font-jp`, automatically promoted on `html[lang="ja"]`)
-  - Editorial long-form: `Newsreader` (`--font-editorial`)
-  - Timestamps, episode counters, IDs, technical readouts: `JetBrains Mono` (`--sr-font-mono`, `font-variant-numeric: tabular-nums`)
-- **Trilingual BCP 47 i18n**: all user-facing strings live in `apps/site/messages/{fr,en,ja}.json` and `apps/server/src/ssr/i18n.ts` / `wiki/crates/shenron-site/src/routes.rs` with `<html lang="...">` and `<link rel="alternate" hreflang="fr|en|ja|x-default">`.
-- **French typography**: guillemets (« »), typographic apostrophe (’), fine non-breaking spaces before `; ! ? :`.
-- **Strict craft floor**:
-  - **Zero eyebrow kickers**: never stack uppercase tracked micro-labels above section or hero headings.
-  - **Zero gradient text**: headings render in solid high-contrast ink (`var(--tv-text)`).
-  - **Zero emoji**: inline SVG icons only (`aria-hidden="true"` on decorative glyphs).
-  - **Zero nested cards & zero one-sided accent bars**: use flat structural borders (`var(--tv-border)`) and clear typographic rhythm.
-  - **Custom chrome details**: themed scrollbars (`scrollbar-color`), `::selection`, `caret-color: var(--tv-accent)`, `text-wrap: balance` on headings, `max-width: 68ch` on prose.
+1. Import primitives by subpath: `import { Dialog } from "@base-ui/react/dialog"`.
+2. Compose with the `render` prop (`render={<Link href="..." />}`), never Radix `asChild`.
+3. Style states via Base UI data attributes (`data-[open]`, `data-[disabled]`, `data-[highlighted]`, `data-[starting-style]`, `data-[ending-style]`), never `data-state="open"`.
+4. Portal parts (Popover, Select, Menu, Dialog, Tooltip) require `*.Portal` + `*.Positioner` (or `Backdrop` / `Popup` for Dialog) inside `"use client"` components.
+5. Never spread `packages/ui` `<Button>` into public pages.
 
-## 5. Accessibility & Interaction Floor
+## 3. Typography and Copy Rules
 
-- **Contrast**: >= 4.5:1 normal text, >= 3:1 large text and UI controls across all 3 themes (`Neutre`, `Goku SSG`, `Beerus`), validated by `.agents/skills/replica-design/contrast.py replica/design/tokens.json`.
-- **Touch targets**: >= 44 × 44 px minimum on every interactive link, button, language rail item, and theme toggle.
-- **Keyboard & focus**: skip link (`.sr-skip`), full keyboard reachability, double-ring `:focus-visible`, and semantic HTML5 landmarks (`header`, `nav`, `main`, `article`, `footer`).
-- **Player shortcuts**: `Space` / `k` (play/pause), `j` / `l` (-10s / +10s), `ArrowLeft` / `ArrowRight` (-5s / +5s), `m` (mute), `f` (fullscreen), `t` (theater), `0`–`9` (seek percentage), ignoring text inputs.
-- **Motion**: honor `prefers-reduced-motion: reduce` for transitions, hover transforms, and live canvas aura animation.
+- **Font families**: Inter for UI and headings; Japanese system fallback for `name_ja` / `title_ja`; monospace for timestamps, episode counters, IDs, and technical readouts.
+- **Scale & measure**: 16 px body on web (`leading-relaxed` / 1.5), 65–75 characters per line on editorial text. No clipped fixed-height text containers.
+- **French typography**: « », ’, fine non-breaking spaces before `; ! ? :` (e.g., `Épisode 1 :`, `Diffusion :`, `Lien copié !`).
+- **i18n**: all user-facing strings go through `next-intl` catalogues (`fr`, `en`, `ja`).
+- **Zero gradient text**: headings render in solid, high-contrast ink (`#F1F1F1` on TV cinema surfaces, semantic ink tokens on public wiki pages) — never `bg-clip-text` gradient fills.
+- **Zero eyebrow kickers**: never stack uppercase tracked micro-labels above section or hero headings; let the primary heading and concise metadata establish hierarchy.
+- **Zero emoji**: SVG icons only (`aria-hidden="true"` on decorative icons).
+- **Zero buzzwords**: use direct, factual labels.
+
+## 4. Accessibility and Interaction Floor
+
+- **Contrast**: >= 4.5:1 for all normal text, >= 3:1 for large text and UI controls.
+- **Touch targets**: >= 44 × 44 px (`min-w-[44px] min-h-[44px]`) on all interactive controls, with >= 8 px gap between adjacent targets.
+- **Keyboard & focus**: every control reachable via keyboard with a visible `:focus-visible` ring (`focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]`).
+- **Player shortcuts**: `Space` / `k` (play/pause), `j` / `l` (-10s / +10s), `ArrowLeft` / `ArrowRight` (-5s / +5s), `m` (mute), `f` (fullscreen), `t` (theater), `0`–`9` (seek percentage). Shortcuts ignore text inputs and native button/slider activation.
+- **Motion**: honor `prefers-reduced-motion: reduce` (`motion-reduce:transition-none`). No gratuitous bounce on data lists.
+- **Tailwind v4 conventions**: CSS-first (`globals.css`), slash opacity (`bg-black/75`), `outline-hidden` instead of `outline-none`, `shadow-xs`/`shadow-sm` v4 scale, no drop shadows on `components/kit/` cards.

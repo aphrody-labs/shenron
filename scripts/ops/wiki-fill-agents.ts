@@ -849,7 +849,9 @@ export async function executeJob(
 }
 
 /** Environment allowlist: administrative/database tokens never enter a model job. */
-export function codexEnvironment(env: NodeJS.ProcessEnv): Record<string, string> {
+export function codexEnvironment(
+  env: Readonly<Record<string, string | undefined>>,
+): Record<string, string> {
   return Object.fromEntries(
     ["PATH", "HOME", "CODEX_HOME", "SSL_CERT_FILE", "SSL_CERT_DIR", "LANG", "TMPDIR"].flatMap(
       (key) => (env[key] ? [[key, env[key]!]] : []),

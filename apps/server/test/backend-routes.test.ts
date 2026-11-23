@@ -15,8 +15,6 @@ import {
 import { createBackendDataStore } from "../src/api/data-store";
 import { createS3CdnClient } from "../src/api/s3-cdn";
 import { serveFront } from "../src/front";
-import { escapeHtml, renderLoreMarkdown } from "../src/ssr/pages";
-import { createSsrHandler } from "../src/ssr/render";
 
 const BOT_TOKEN = "shenron-bot-test-token-9b7a";
 const CSRF_SECRET = "shenron-csrf-test-secret-42";
@@ -44,7 +42,14 @@ describe("consolidated backend API routes (Bun.serve native routes) + BotApiClie
         },
       }),
       host: null,
-      ssr: createSsrHandler(store, { publicOrigin: "https://dragonballfr.com" }),
+      ssr: async (request) => {
+        const cookie = request.headers.get("cookie") ?? "";
+        const theme = /(?:^|;\s*)shenron_theme=([a-z]+)/.exec(cookie)?.[1] ?? "dark";
+        return new Response(
+          `<!doctype html><html lang="fr" data-shenron-theme="${theme}"><body><button aria-checked="true" data-theme-mode="${theme}">${theme}</button></body></html>`,
+          { headers: { "content-type": "text/html; charset=utf-8" } },
+        );
+      },
     });
     baseUrl = `http://127.0.0.1:${server.port}`;
   });
@@ -207,18 +212,6 @@ describe("consolidated backend API routes (Bun.serve native routes) + BotApiClie
     expect(signed).toContain("X-Amz-Algorithm=AWS4-HMAC-SHA256");
     expect(signed).toContain("X-Amz-Expires=120");
     expect(signed).toContain("assets/ext/db_episodes_frames/dbz/001/frame_001.webp");
-  });
-
-  test("Bun.escapeHTML and Bun.markdown.html safely format lore and strip raw HTML tags", () => {
-    expect(escapeHtml('<script>"Goku" & \'Vegeta\'</script>')).toBe(
-      "&lt;script&gt;&quot;Goku&quot; &amp; &#x27;Vegeta&#x27;&lt;/script&gt;",
-    );
-    const rendered = renderLoreMarkdown(
-      "Le **Super Saiyan** ~~mythe~~ affronte <script>alert(1)</script> sur Namek.",
-    );
-    expect(rendered).toContain("<strong>Super Saiyan</strong>");
-    expect(rendered).toContain("<del>mythe</del>");
-    expect(rendered).not.toContain("<script>");
   });
 
   test("GET /api/v1/episodes and /api/v1/episodes/:slugOrId support numeric ID and <id>-<slug>", async () => {

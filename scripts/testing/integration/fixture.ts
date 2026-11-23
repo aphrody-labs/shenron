@@ -49,7 +49,7 @@ export function createFixture(nextPort = 0) {
     local: localApi(
       resolvePaths({ SHENRON_HOME: root }),
       () => ({ site: nextPort > 0, groups: host.groups }),
-      {},
+      { NODE_ENV: "test" },
     ),
     host,
     ready: () => nextPort > 0,

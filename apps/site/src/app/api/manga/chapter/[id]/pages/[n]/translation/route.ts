@@ -1,0 +1,40 @@
+/**
+ * GET /api/manga/chapter/:id/pages/:n/translation — traductions FR publiées
+ * d'une planche (bulles dans l'ordre de lecture, cadres optionnels).
+ *
+ * Résout `(chapitre, rang)` vers l'identifiant de page du bot, puis relaie
+ * `GET {bot}/api/manga/planche/:pageId/traduction`. 404 quand rien n'est publié.
+ */
+import { traductionPlanche } from "@/lib/manga-api";
+import { CORS_MANGA } from "@/lib/manga-cors";
+
+export const runtime = "nodejs";
+export const revalidate = 300;
+
+export function OPTIONS() {
+  return new Response(null, { status: 204, headers: CORS_MANGA });
+}
+
+export async function GET(_req: Request, ctx: { params: Promise<{ id: string; n: string }> }) {
+  const { id: idBrut, n: nBrut } = await ctx.params;
+  const id = Number(idBrut);
+  const n = Number(nBrut);
+  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(n) || n <= 0) {
+    return Response.json(
+      { error: "Adresse invalide : /api/manga/chapter/{id}/pages/{n}/translation." },
+      { status: 400, headers: CORS_MANGA },
+    );
+  }
+
+  const traduction = await traductionPlanche(id, n);
+  if (!traduction) {
+    return Response.json(
+      { error: "Aucune traduction publiée pour cette planche." },
+      { status: 404, headers: CORS_MANGA },
+    );
+  }
+
+  return Response.json(traduction, {
+    headers: { ...CORS_MANGA, "Cache-Control": "public, max-age=120, s-maxage=600" },
+  });
+}

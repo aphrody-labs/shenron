@@ -438,6 +438,10 @@ export interface BackendDataStore {
   botRpc(action: string, params: Record<string, unknown>): Promise<unknown>;
   indexerStatus(): Promise<IndexerStatusResponse>;
   invalidateCache(reason?: string): Promise<void>;
+  readCache?(key: string): Promise<string | null>;
+  writeCache?(key: string, value: string, ttlSeconds?: number): Promise<void>;
+  runSql?<T = unknown>(fn: (sql: SQL) => Promise<T>): Promise<T | null>;
+  subscribeUpdates?(listener: (event: { table: string; op: string; at: number }) => void): () => void;
   close(): Promise<void>;
 }
 
@@ -1364,6 +1368,7 @@ export function createBackendDataStore(
   let pgListenStarted = false;
   let pgUnlisten: (() => Promise<void>) | null = null;
   let invalidateTimer: ReturnType<typeof setTimeout> | null = null;
+  const updateListeners = new Set<(event: { table: string; op: string; at: number }) => void>();
 
   const invalidateCacheNow = async (): Promise<void> => {
     frameCache.clear();
@@ -1387,7 +1392,24 @@ export function createBackendDataStore(
     ).listen;
     if (typeof listenFn !== "function") return;
     void Promise.resolve(
-      listenFn.call(sql, "shenron_content_updated", () => {
+      listenFn.call(sql, "shenron_content_updated", (payload) => {
+        try {
+          const parsed = JSON.parse(payload) as { table?: string; op?: string; at?: number };
+          const event = {
+            table: String(parsed.table ?? "unknown"),
+            op: String(parsed.op ?? "UPDATE"),
+            at: typeof parsed.at === "number" ? parsed.at : Date.now() / 1000,
+          };
+          for (const listener of updateListeners) {
+            try {
+              listener(event);
+            } catch {
+              // Isolate subscriber errors
+            }
+          }
+        } catch {
+          // Ignore malformed PG NOTIFY payloads
+        }
         if (invalidateTimer) clearTimeout(invalidateTimer);
         invalidateTimer = setTimeout(() => {
           invalidateTimer = null;
@@ -2926,7 +2948,7 @@ export function createBackendDataStore(
                 kind: "canon",
                 title: String(r.subject ?? "Référence canon"),
                 snippet: String(r.snippet ?? "").slice(0, 260),
-                url: (r.href as string | null) ?? "/wiki/chronologie",
+                url: (r.href as string | null) ?? "/wiki/timeline",
                 source: String(r.source ?? "Canon Dragon Ball"),
                 score: 0.95,
               });
@@ -2948,7 +2970,7 @@ export function createBackendDataStore(
                 kind: "databook",
                 title: String(r.title ?? `Databook #${r.id}`),
                 snippet: String(r.description ?? "").slice(0, 260),
-                url: (r.source_url as string | null) ?? "/wiki/sources",
+                url: (r.source_url as string | null) ?? "/sources",
                 source: String(r.category ?? "Databook"),
                 score: 0.9,
               });
@@ -4193,7 +4215,41 @@ export function createBackendDataStore(
       await invalidateCacheNow();
     },
 
+    async readCache(key: string): Promise<string | null> {
+      try {
+        return await cache.get(key);
+      } catch {
+        return null;
+      }
+    },
+
+    async writeCache(key: string, value: string, ttlSeconds = 300): Promise<void> {
+      try {
+        await cache.set(key, value, ttlSeconds);
+      } catch {
+        // Resilient cache write is best-effort
+      }
+    },
+
+    async runSql<T = unknown>(fn: (sql: SQL) => Promise<T>): Promise<T | null> {
+      const sql = getSql();
+      if (!sql) return null;
+      try {
+        return await fn(sql);
+      } catch {
+        return null;
+      }
+    },
+
+    subscribeUpdates(listener: (event: { table: string; op: string; at: number }) => void): () => void {
+      updateListeners.add(listener);
+      return () => {
+        updateListeners.delete(listener);
+      };
+    },
+
     async close(): Promise<void> {
+      updateListeners.clear();
       if (invalidateTimer) {
         clearTimeout(invalidateTimer);
         invalidateTimer = null;

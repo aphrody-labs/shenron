@@ -1,0 +1,261 @@
+// SPDX-License-Identifier: Apache-2.0
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { excerpt } from "@/app/wiki/episodes/_text";
+import { JsonLd } from "@/components/JsonLd";
+import type { SubtitleTrack } from "@/components/tv/TvPlayer";
+import { TvWatchView, type TvEpisodeItem, type TvSeriesTab } from "@/components/tv/TvWatchView";
+import { assetUrl } from "@/lib/assets";
+import { SITE_URL } from "@/lib/config";
+import { dbUniverse, type Episode } from "@/lib/db-universe";
+import { buildEpisodeSchema } from "@/lib/episode-schema";
+import {
+  EPISODE_SERIES_LABELS,
+  episodeSeriesSlug,
+  episodeSlug,
+  resolveEpisodeSeriesCode,
+} from "@/lib/episode-series-links";
+import { ogMeta } from "@/lib/og";
+import { tvSourcesForEpisode } from "@/lib/tv-sources";
+import { videoLanguages } from "@/lib/video-languages";
+
+const DEFAULT_TV_TITLE = "TV Dragon Ball — Lecteur Streaming Haute Définition";
+const DEFAULT_TV_DESCRIPTION =
+  "Regardez Dragon Ball, Dragon Ball Z, GT, Kai, Super et Daima en streaming direct avec ambient lighting, raccourcis clavier et lecteur TV.";
+
+function resolvePositiveInt(raw?: string): number | null {
+  const n = raw ? Number(raw.trim()) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+function subtitleTrackUrl(src: string): string {
+  return /^https?:\/\//i.test(src)
+    ? src
+    : `/api/subtitles?src=${encodeURIComponent(src.replace(/^\.?\/*/, ""))}`;
+}
+
+function mapEpisodeSubtitles(
+  raw: { lang: string; label: string; src: string }[] | null | undefined,
+): SubtitleTrack[] {
+  if (!raw?.length) return [];
+  return raw
+    .filter((sub) => Boolean(sub?.src))
+    .map((sub, idx) => ({
+      label: sub.label || sub.lang.toUpperCase(),
+      srcLang: sub.lang,
+      src: subtitleTrackUrl(sub.src),
+      default: idx === 0 && sub.lang.toLowerCase().startsWith("fr"),
+    }));
+}
+
+function formatDuration(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isSafeInteger(seconds) || seconds <= 0) return "23:40";
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+async function firstPlayableInSeries(seriesCode: string): Promise<Episode | null> {
+  const result = await dbUniverse.episodes(seriesCode, 60, 0);
+  const list = result?.episodes ?? [];
+  const playable = list.find((item) => tvSourcesForEpisode(item).length > 0);
+  return playable ?? list[0] ?? null;
+}
+
+export async function resolveTvEpisode(options: {
+  ep?: string;
+  v?: string;
+  series?: string;
+  watchSlug?: string;
+  seriesSlug?: string;
+}): Promise<{ episode: Episode | null; explicitMissing: boolean }> {
+  const slugOrId = options.watchSlug?.trim() || options.v?.trim() || options.ep?.trim();
+  if (slugOrId) {
+    const bySlug = await dbUniverse.episodeBySlugOrId(slugOrId);
+    if (bySlug) return { episode: bySlug, explicitMissing: false };
+    const id = resolvePositiveInt(slugOrId);
+    if (id !== null) {
+      const byId = await dbUniverse.episode(id);
+      if (byId) return { episode: byId, explicitMissing: false };
+    }
+    if (options.watchSlug) return { episode: null, explicitMissing: true };
+  }
+
+  const rawSeries = options.seriesSlug ?? options.series;
+  if (rawSeries) {
+    const code = resolveEpisodeSeriesCode(rawSeries);
+    if (code) {
+      const ep = await firstPlayableInSeries(code);
+      if (ep) return { episode: ep, explicitMissing: false };
+    }
+    if (options.seriesSlug) return { episode: null, explicitMissing: true };
+  }
+
+  const defaultEp = (await dbUniverse.episode(875)) ?? (await dbUniverse.episode(1));
+  return { episode: defaultEp, explicitMissing: false };
+}
+
+export async function buildTvMetadata(options: {
+  ep?: string;
+  v?: string;
+  series?: string;
+  watchSlug?: string;
+  seriesSlug?: string;
+  canonicalPath?: string;
+}): Promise<Metadata> {
+  const { episode: ep } = await resolveTvEpisode(options);
+  if (!ep) {
+    return {
+      title: DEFAULT_TV_TITLE,
+      description: DEFAULT_TV_DESCRIPTION,
+      robots: { index: true, follow: true },
+      ...ogMeta({
+        title: DEFAULT_TV_TITLE,
+        description: DEFAULT_TV_DESCRIPTION,
+        type: "website",
+        canonical: options.canonicalPath ?? "/tv",
+      }),
+    };
+  }
+
+  const seriesLabel = EPISODE_SERIES_LABELS[ep.series] ?? ep.series;
+  const title =
+    ep.number_in_series === null
+      ? `${ep.title} — ${seriesLabel} · TV Dragon Ball`
+      : `Épisode ${ep.number_in_series} : ${ep.title} — ${seriesLabel} · TV Dragon Ball`;
+  const description = excerpt(ep.synopsis) || DEFAULT_TV_DESCRIPTION;
+  const sources = tvSourcesForEpisode(ep, { includeApiFailover: true });
+  const canonical =
+    options.canonicalPath ??
+    (options.watchSlug
+      ? `/tv/watch/${episodeSlug(ep)}`
+      : options.ep || options.v || options.series
+        ? `/tv?ep=${ep.id}`
+        : "/tv");
+
+  return {
+    title,
+    description,
+    robots: { index: true, follow: true },
+    ...ogMeta({
+      title,
+      description,
+      image: ep.image ? assetUrl(ep.image) : undefined,
+      video: sources[0]?.url,
+      type: sources.length > 0 ? "video.episode" : "website",
+      canonical,
+    }),
+  };
+}
+
+export async function renderTvPage(options: {
+  ep?: string;
+  v?: string;
+  series?: string;
+  watchSlug?: string;
+  seriesSlug?: string;
+  canonicalPath?: string;
+}) {
+  const [{ episode: ep, explicitMissing }, availableSeries] = await Promise.all([
+    resolveTvEpisode(options),
+    dbUniverse.episodeSeries(),
+  ]);
+
+  if (explicitMissing) notFound();
+  if (!ep) {
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center p-8">
+        <h1 className="text-base font-normal">Le catalogue TV est en cours de synchronisation.</h1>
+      </div>
+    );
+  }
+
+  const sources = tvSourcesForEpisode(ep, { includeApiFailover: true });
+  if (sources.length === 0) redirect(`/wiki/episodes/${ep.id}`);
+
+  const nav = await dbUniverse.episodeNav(ep.series, ep.number_in_series);
+  const seriesLabel = EPISODE_SERIES_LABELS[ep.series] ?? ep.series;
+  const episodeSchema = buildEpisodeSchema(ep, { seriesLabel });
+  const subtitles = mapEpisodeSubtitles(ep.subtitles);
+
+  const seriesOrder = Object.keys(EPISODE_SERIES_LABELS);
+  const seriesCountMap = new Map((availableSeries ?? []).map((item) => [item.series, item.count]));
+  const seriesTabs: TvSeriesTab[] = seriesOrder
+    .filter((code) => seriesCountMap.has(code) || code === ep.series)
+    .map((code) => ({
+      code,
+      label: EPISODE_SERIES_LABELS[code] ?? code,
+      href: `/tv/series/${episodeSeriesSlug(code)}`,
+      active: code === ep.series,
+      count: seriesCountMap.get(code),
+    }));
+
+  const aroundEpisodes = nav?.around ?? [ep];
+  const episodesList: TvEpisodeItem[] = aroundEpisodes.map((item) => {
+    const isCurrent = item.id === ep.id;
+    const itemPlayers = "players" in item ? item.players : null;
+    const hasCdnSource =
+      isCurrent ||
+      tvSourcesForEpisode({
+        id: item.id,
+        video_url: item.video_url ?? null,
+        stream_url: item.stream_url ?? null,
+        players: itemPlayers,
+      }).length > 0;
+    const durationSec = item.duration_sec ?? (isCurrent ? ep.duration_sec : null);
+    const langs = videoLanguages(itemPlayers ?? (isCurrent ? ep.players : null)).map((l) =>
+      l === "vf" ? "vf" : "vostfr",
+    );
+
+    return {
+      id: item.id,
+      number: item.number_in_series ?? item.id,
+      title: item.title,
+      thumbnail: item.image
+        ? assetUrl(item.image)
+        : `/api/v1/media/card?kind=episode&id=${encodeURIComponent(String(item.id))}&format=svg`,
+      duration: formatDuration(durationSec),
+      href: hasCdnSource ? `/tv/watch/${episodeSlug(item)}` : `/wiki/episodes/${item.id}`,
+      active: isCurrent,
+      languages: [...new Set(langs)],
+    };
+  });
+
+  const initialFrames = (ep.frames ?? []).slice(0, 12).map((f, idx) => ({
+    id: f.sourceId ?? `ep-${ep.id}-frame-${idx}`,
+    url: assetUrl(f.imagePath),
+    caption: f.caption ?? null,
+    timecodeSec: typeof f.timecodeSec === "number" ? f.timecodeSec : null,
+  }));
+
+  const airDate = ep.air_date
+    ? new Date(ep.air_date * 1000).toLocaleDateString("fr-FR", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
+    : undefined;
+
+  const canonical =
+    options.canonicalPath ??
+    (options.watchSlug ? `/tv/watch/${episodeSlug(ep)}` : `/tv?ep=${ep.id}`);
+
+  return (
+    <>
+      <JsonLd data={episodeSchema} />
+      <TvWatchView
+        seriesTitle={seriesLabel}
+        episodeId={ep.id}
+        episodeNumber={ep.number_in_series ?? ep.id}
+        episodeTitle={ep.title}
+        synopsis={ep.synopsis ?? undefined}
+        airDate={airDate}
+        sources={sources}
+        subtitles={subtitles}
+        poster={ep.image ? assetUrl(ep.image) : undefined}
+        initialFrames={initialFrames}
+        episodesList={episodesList}
+        seriesTabs={seriesTabs}
+        canonicalUrl={`${SITE_URL}${canonical}`}
+      />
+    </>
+  );
+}

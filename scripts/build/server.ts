@@ -36,6 +36,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { nextCommand } from "./next-host/run";
+import { flattenStandaloneExternals } from "./standalone-externals";
 import { getHlsPublicAssets } from "@aphrody/shenron-media/video/hls";
 import { stageVideoPublic } from "./video-assets";
 
@@ -162,6 +164,8 @@ async function runServerBuild(): Promise<void> {
 
   const SITE = join(ROOT, "apps/site");
   const SITE_PUBLIC = join(SITE, "public");
+  const DIST_DIR = ".next-standalone";
+  const CDN_URL = "https://cdn.dragonballfr.com";
   const OUT = join(ROOT, "dist/server", target);
   const MEASURES = join(ROOT, "dist/server/measures.jsonl");
   mkdirSync(join(ROOT, "dist/server"), { recursive: true });
@@ -207,16 +211,43 @@ async function runServerBuild(): Promise<void> {
       );
   };
 
-  // 1. Sync static UI assets into apps/site/public (zero Next.js build).
+  // 1. Front app Next 16 standalone build (without editorial database).
+  const keepNextCache = process.env.SHENRON_NEXT_BUILD_CACHE !== "0";
   if (!existsSync(SITE_PUBLIC)) {
     throw new Error(`missing static public directory: ${SITE_PUBLIC}`);
   }
   if (flag("--skip-site")) {
     await syncUiAssets(SITE_PUBLIC);
   } else {
-    await Promise.all([syncUiAssets(SITE_PUBLIC), Promise.resolve().then(requireKoharuWasm)]);
+    await Promise.all([
+      syncUiAssets(SITE_PUBLIC),
+      Promise.resolve().then(requireKoharuWasm),
+      Promise.resolve().then(() => resetDistDir(join(SITE, DIST_DIR), keepNextCache)),
+    ]);
+    const siteBuild = nextCommand(
+      ["build", "--turbopack", "--experimental-build-mode=compile"],
+      SITE,
+    );
+    siteBuild.cmd.splice(1, 0, "--no-env-file");
+    const defaultBuildCpus = String(Math.min(8, Math.max(2, navigator.hardwareConcurrency || 4)));
+    await measured("site-build-standalone", siteBuild.cmd, SITE, {
+      PATH: siteBuild.env.PATH!,
+      NEXT_OUTPUT: "standalone",
+      NEXT_DIST_DIR: DIST_DIR,
+      NEXT_TELEMETRY_DISABLED: "1",
+      ...(flavor === "production" ? {} : { SHENRON_IMAGES_UNOPTIMIZED: "1" }),
+      SHENRON_SKIP_NEXT_TYPECHECK: process.env.SHENRON_SKIP_NEXT_TYPECHECK ?? "1",
+      BUILD_CPUS: process.env.BUILD_CPUS ?? defaultBuildCpus,
+      SHENRON_NEXT_BUILD_CACHE: process.env.SHENRON_NEXT_BUILD_CACHE ?? (keepNextCache ? "1" : "0"),
+      ...(flavor === "production"
+        ? { NEXT_PUBLIC_CDN_URL: CDN_URL, NEXT_PUBLIC_SHENRON_ASSETS_URL: CDN_URL }
+        : { NEXT_PUBLIC_CDN_URL: "", NEXT_PUBLIC_SHENRON_ASSETS_URL: "" }),
+    });
   }
   if (siteOnly) process.exit(0);
+  const standalone = join(SITE, DIST_DIR, "standalone");
+  if (!existsSync(join(standalone, "apps/site/server.js")))
+    throw new Error(`no standalone build in ${standalone}`);
 
   // 2. Release tree & 3. Native, VFS, home, plugin, data, and CDN tree in parallel.
   rmSync(OUT, { recursive: true, force: true });
@@ -229,16 +260,30 @@ async function runServerBuild(): Promise<void> {
   const pluginOut = join(OUT, "plugin");
   const dataOut = join(OUT, "data");
   const cdn = join(ROOT, "dist/cdn");
-  const buildId = `bun-ssr-${VERSION}`;
 
   const stageSite = async () => {
-    const publicOut = join(siteOut, "public");
+    cpSync(standalone, siteOut, { recursive: true, verbatimSymlinks: true });
+    console.error(
+      JSON.stringify({ label: "flatten-node-modules", ...flattenStandaloneExternals(siteOut) }),
+    );
+    const publicOut = join(siteOut, "apps/site/public");
     mkdirSync(publicOut, { recursive: true });
     cpSync(SITE_PUBLIC, publicOut, {
       recursive: true,
       dereference: true,
     });
     stageVideoPublic(videoAssets, publicOut);
+    cpSync(join(SITE, DIST_DIR, "static"), join(siteOut, "apps/site", DIST_DIR, "static"), {
+      recursive: true,
+    });
+    for (const extra of new Bun.Glob("**/*.{map,d.ts,d.mts,d.cts}").scanSync({
+      cwd: siteOut,
+      dot: true,
+    })) {
+      rmSync(join(siteOut, extra), { force: true });
+    }
+    rmSync(join(siteOut, "dist"), { recursive: true, force: true });
+    rmSync(join(siteOut, "packages/dbxv2"), { recursive: true, force: true });
     // Nothing private may ship: no database, env file or key.
     const leaks = privateFiles(siteOut);
     if (leaks.length)
@@ -321,11 +366,13 @@ async function runServerBuild(): Promise<void> {
     rmSync(cdn, { recursive: true, force: true });
     cpSync(SITE_PUBLIC, join(cdn, "site"), { recursive: true, dereference: true });
     stageVideoPublic(videoAssets, join(cdn, "site"));
-    writeFileSync(join(cdn, "BUILD_ID"), `${buildId}\n`);
-    return buildId;
+    cpSync(join(SITE, DIST_DIR, "static"), join(cdn, "_next/static"), { recursive: true });
+    const id = readFileSync(join(SITE, DIST_DIR, "BUILD_ID"), "utf8").trim();
+    writeFileSync(join(cdn, "BUILD_ID"), `${id}\n`);
+    return id;
   };
 
-  const [, libCandidate, vfsShipped, , pluginSource, dataShipped] = await Promise.all([
+  const [, libCandidate, vfsShipped, , pluginSource, dataShipped, buildId] = await Promise.all([
     stageSite(),
     stageNative(),
     stageVfs(),
@@ -473,6 +520,13 @@ async function runServerBuild(): Promise<void> {
     if (embed) rmSync(payloadFile, { force: true });
   }
 
+  const runtimeDir = join(OUT, "runtime");
+  rmSync(runtimeDir, { recursive: true, force: true });
+  if (compileMode === "aot") {
+    mkdirSync(runtimeDir, { recursive: true });
+    cpSync(aotBun(compileMode), join(runtimeDir, target === "windows-x64" ? "bun.exe" : "bun"));
+  }
+
   const size = statSync(join(OUT, spec.exe)).size;
   console.log(
     JSON.stringify({
@@ -488,6 +542,16 @@ async function runServerBuild(): Promise<void> {
       cdn,
     }),
   );
+}
+
+function resetDistDir(dir: string, keepCache: boolean) {
+  if (!keepCache || !existsSync(dir)) {
+    rmSync(dir, { recursive: true, force: true });
+    return;
+  }
+  for (const entry of readdirSync(dir)) {
+    if (entry !== "cache") rmSync(join(dir, entry), { recursive: true, force: true });
+  }
 }
 
 function payloadLevel(): number {

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Persistent Vercel-style development server backing dev.dragonballfr.com on port 3100.
+# Persistent development server backing dev.dragonballfr.com on port 3131.
 [Unit]
 Description=Shenron Persistent Development Server (dev.dragonballfr.com)
 After=network-online.target shenron-python-media.service
@@ -10,6 +10,7 @@ Type=simple
 User=shenron
 Group=shenron
 WorkingDirectory=/var/lib/shenron-dev
+Environment=SHENRON_HOME=/var/lib/shenron-dev
 Environment=SHENRON_ENV=development
 Environment=SHENRON_PUBLIC_ORIGIN=https://dev.dragonballfr.com
 Environment=SHENRON_PYTHON_BACKEND_URL=http://127.0.0.1:8788
@@ -22,7 +23,7 @@ RestartSec=3
 KillSignal=SIGTERM
 TimeoutStopSec=20
 
-MemoryMax=1536M
+MemoryMax=2G
 CPUQuota=150%
 LimitNOFILE=32768
 

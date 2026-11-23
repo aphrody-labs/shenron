@@ -1,7 +1,13 @@
 # apps/site
 
-Commandes et règles du dossier : `README.md`. Règles du dépôt : `AGENTS.md` à la racine.
+Commandes et règles du dossier: `README.md`. Règles du dépôt: `AGENTS.md` à la racine.
 
-`apps/site` expose uniquement les ressources statiques (`public/` : polices auto-hébergées `Google Sans Flex`, `JetBrains Mono`, `Newsreader`, `Noto Sans JP`, modules `wasm/`, médias), les catalogues i18n trilingues (`messages/{fr,en,ja}.json`), les migrations SQL canoniques (`src/db/migrations/`) et le manifeste `src/index.ts`.
+<!-- BEGIN:nextjs-agent-rules -->
 
-Le serveur HTTP, l'API et le rendu SSR résident dans `apps/server` (Bun 1.4.5) et `wiki/crates/shenron-site` (Rust Dioxus 0.8 + Axum + Blitz). Ne jamais réintroduire Next.js, de route API ou d'accès base de données directe dans `apps/site`.
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

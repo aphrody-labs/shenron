@@ -574,7 +574,7 @@ async function a2aTick(
     ],
     {
       cwd: ROOT,
-      env: { ...Bun.env, SHENRON_COORD_DIR: COORD_DIR },
+      env: { ...(process.env as Record<string, string | undefined>), SHENRON_COORD_DIR: COORD_DIR },
       stdout: "pipe",
       stderr: "pipe",
     },

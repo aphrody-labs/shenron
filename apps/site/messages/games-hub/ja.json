@@ -4,6 +4,7 @@
   "subtitle": "パズル、気の対決、仲間との勝負。好きな遊び方を選ぼう。",
   "choose": "ゲームを選ぶ",
   "navigation": "ゲームを探す",
+  "cdnStatus": "CDNカタログ：{count}件のアーカイブ・WebAssembly {wasm}本プリロード済み",
   "browserTitle": "ブラウザーで遊ぶ",
   "browserIntro": "インストール不要の5つのゲーム。",
   "explorersTitle": "ドラゴンボールを探索",

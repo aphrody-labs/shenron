@@ -4,6 +4,7 @@
   "subtitle": "Un défi de réflexion, un duel de Ki ou une partie entre membres : choisis ton terrain de jeu.",
   "choose": "Choisir un jeu",
   "navigation": "Parcourir les jeux",
+  "cdnStatus": "Catalogue CDN : {count} archive(s) disponible(s) · {wasm} module(s) WebAssembly prêt(s)",
   "browserTitle": "Dans ton navigateur",
   "browserIntro": "Cinq jeux, sans installation.",
   "explorersTitle": "Explorer Dragon Ball",

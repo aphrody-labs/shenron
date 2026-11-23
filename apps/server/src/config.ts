@@ -31,10 +31,13 @@ export interface ServerPaths {
 
 /** Public, secret-free defaults shared by the desktop and public profiles. */
 export const PUBLIC_DEFAULTS: Readonly<Record<string, string>> = {
+  NEXT_PUBLIC_SITE_URL: "https://dragonballfr.com",
   SHENRON_PUBLIC_SITE_URL: "https://dragonballfr.com",
   SHENRON_SITE_URL: "https://dragonballfr.com",
   SHENRON_PUBLIC_API_URL: "https://dragonballfr.com",
   SHENRON_API_URL: "https://dragonballfr.com",
+  NEXT_PUBLIC_SHENRON_API_URL: "https://dragonballfr.com",
+  NEXT_TELEMETRY_DISABLED: "1",
 };
 
 /** Secrets the production profile expects; reported by name only. */
@@ -46,6 +49,7 @@ export const SECRET_NAMES = [
   "SHENRON_ADMIN_TOKEN",
   "SHENRON_BOT_API_TOKEN",
   "SHENRON_USER_SECRET",
+  "REDIS_URL",
   "DISCORD_TOKEN",
   "DISCORD_TOKEN_SHENRON",
 ] as const;
@@ -58,7 +62,9 @@ function platformHome(): string {
   return join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "shenron");
 }
 
-export function executableDir(env: NodeJS.ProcessEnv = process.env): string {
+export function executableDir(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string {
   const serverBin = env.SHENRON_SERVER_BIN?.trim();
   if (serverBin) return dirname(resolve(serverBin));
   // A compiled Bun binary runs from a virtual root; its real location is process.execPath.
@@ -67,7 +73,9 @@ export function executableDir(env: NodeJS.ProcessEnv = process.env): string {
   return compiled ? dirname(process.execPath) : resolve(import.meta.dir, "..");
 }
 
-export function resolvePaths(env: NodeJS.ProcessEnv = process.env): ServerPaths {
+export function resolvePaths(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ServerPaths {
   const home = resolve(env.SHENRON_HOME?.trim() || platformHome());
   const config = join(home, "config");
   return {
@@ -122,7 +130,7 @@ export function readEnvFile(path: string): Record<string, string> {
   return parseDotenv(readFileSync(path, "utf8"));
 }
 
-export function profileOf(env: NodeJS.ProcessEnv): Profile {
+export function profileOf(env: Readonly<Record<string, string | undefined>>): Profile {
   const value = env.SHENRON_PROFILE?.trim().toLowerCase();
   if (value === "desktop" || value === "public" || value === "production") return value;
   return env.DATABASE_URL ? "production" : "public";

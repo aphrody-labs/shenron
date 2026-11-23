@@ -1,23 +1,24 @@
 # @aphrody/shenron-site
 
-Ressources statiques (`public/`), catalogues i18n trilingues (`messages/{fr,en,ja}.json`) et manifeste léger (`src/index.ts`) pour **dragonballfr.com** (ADR 0010).
-
-Next.js a été purgé. Le rendu SSR piloté en temps réel par les frames du CDN et l'API consolidée sont servis par `apps/server` (`Bun.serve` + `Bun.SQL`) et par la cible Rust `wiki/crates/shenron-site` (Dioxus 0.8 + Axum + Blitz).
+Site dragonballfr.com actuel (Next.js 16, pages fr/en/ja, wiki, lecteurs). Remplacement prévu : ADR 0008 (`gpui-kit`), conflit ouvert avec l'ADR 0009 (Leptos), voir `docs/plans/base-ui-vers-gpui.md`.
 
 ## Commandes
 
 ```sh
-bun run --filter @aphrody/shenron-site typecheck
-bun run --filter @aphrody/shenron-site lint
+bun run --filter @aphrody/shenron-site dev
+bun run --filter @aphrody/shenron-site start
+bun run --filter @aphrody/shenron-site build
 bun run --filter @aphrody/shenron-site test
-bun run --filter @aphrody/shenron-site fonts:check
+bun run --filter @aphrody/shenron-site lint
+bun run --filter @aphrody/shenron-site typecheck
 ```
+
+Les tests utilisent `bun test`. Lancer `test` avant tout commit qui touche ce dossier.
 
 ## Règles du dossier
 
-- Aucune dépendance Next.js, React ou client SQL dans `apps/site`.
+- Aucune nouvelle dépendance de pile (Next, Tailwind, Base UI): le dossier sera remplacé.
 - Textes visibles dans `apps/site/messages/{fr,en,ja}.json` et `apps/site/messages/<espace>/{fr,en,ja}.json`, jamais en dur.
-- Polices auto-hébergées vérifiées par `bun apps/site/scripts/fonts.ts --check`.
-- Migrations SQL canoniques conservées dans `apps/site/src/db/migrations/` (auditées par `@aphrody/shenron-db`).
+- Migrations dans `apps/site/src/db/migrations`; `db:push` est interdit.
 
-Règles générales : `AGENTS.md` à la racine.
+Règles générales: `AGENTS.md` à la racine.
