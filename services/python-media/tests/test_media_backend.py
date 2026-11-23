@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 import unittest
-from shenron_media.crawlers import extract_article_with_scrapers
+from shenron_media.crawlers import extract_article_with_scrapers, parse_sitemap_locs
 from shenron_media.ytdlp_backend import normalize_youtube_embed, unpack_packer_js
 
 
@@ -30,6 +30,10 @@ class TestMediaBackend(unittest.TestCase):
         self.assertIn("Beerus", res["title"])
         self.assertIn("https://dragonballfr.com/img/beerus.jpg", res["images"])
         self.assertIn("https://dragonballfr.com/media/ep1.mp4", res["videos"])
+
+    def test_parse_sitemap_locs(self) -> None:
+        xml = "<sitemapindex><sitemap><loc>https://voiranime.cx/wp-manga-sitemap.xml</loc></sitemap></sitemapindex>"
+        self.assertEqual(parse_sitemap_locs(xml), ["https://voiranime.cx/wp-manga-sitemap.xml"])
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from .crawlers import (
+    collect_seed_urls_from_db_rag_and_sitemaps,
     extract_article_with_scrapers,
     fix_broken_episodes,
     fix_manga_and_articles,
@@ -172,6 +173,14 @@ def api_crawl_manga(req: CrawlRequest) -> dict[str, Any]:
 @app.post("/api/scrape")
 def api_scrape(req: ScrapeRequest) -> dict[str, Any]:
     return extract_article_with_scrapers(req.url)
+
+
+@app.get("/api/seeds")
+def api_seeds(limit: int = 100, voiranime: bool = True) -> dict[str, Any]:
+    db_url = os.environ.get("DATABASE_URL", "").strip()
+    if not db_url:
+        raise HTTPException(status_code=503, detail="DATABASE_URL is required")
+    return collect_seed_urls_from_db_rag_and_sitemaps(db_url, include_voiranime=voiranime, limit_per_table=max(10, min(1000, limit)))
 
 
 @app.get("/api/search")

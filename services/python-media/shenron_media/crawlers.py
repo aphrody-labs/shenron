@@ -290,7 +290,7 @@ def update_checkpoint(
 
 
 def discover_open_web_video(series: str, ep_num: int | None, title: str | None) -> list[dict[str, str]]:
-    """Use yt-dlp search + DuckDuckGo HTML (selectolax + curl_cffi) to find live fallback embeds for missing episodes."""
+    """Use yt-dlp search + VoirAnime sitemap to find live fallback embeds for missing episodes."""
     q_parts = [series.replace("_", " "), f"episode {ep_num}" if ep_num else "", title or "", "vostfr vf"]
     query = " ".join(p for p in q_parts if p).strip()
     found: list[dict[str, str]] = []
@@ -299,6 +299,83 @@ def discover_open_web_video(series: str, ep_num: int | None, title: str | None) 
         if u:
             found.append({"name": f"YouTube · {item.get('uploader') or 'Vidéo'}", "provider": "youtube", "embedUrl": u, "lang": "vostfr"})
     return found
+
+
+def parse_sitemap_locs(xml_text: str) -> list[str]:
+    """Extract `<loc>` URLs from any XML sitemap or sitemapindex."""
+    return [m.group(1).strip() for m in re.finditer(r"<loc>\s*([^<\s]+)\s*</loc>", xml_text, re.IGNORECASE)]
+
+
+def crawl_voiranime_dragonball_sitemap(
+    sitemap_index_url: str = "https://voiranime.cx/sitemap_index.xml",
+    max_sitemaps: int = 8,
+) -> list[str]:
+    """Fetch VoirAnime XML sitemaps and return all Dragon Ball anime/episode URLs."""
+    st, raw, _ = fetch_url_bytes(sitemap_index_url, timeout=12.0)
+    if st != 200 or not raw:
+        return []
+    text = raw.decode("utf-8", "replace")
+    locs = parse_sitemap_locs(text)
+    db_urls: list[str] = []
+    seen: set[str] = set()
+
+    def collect(urls: list[str]) -> None:
+        for u in urls:
+            low = u.lower()
+            if ("dragon-ball" in low or "dragonball" in low) and u not in seen:
+                seen.add(u)
+                db_urls.append(u)
+
+    if "<sitemapindex" in text.lower():
+        sub_maps = [u for u in locs if "manga" in u.lower() or "anime" in u.lower() or "post" in u.lower()][:max_sitemaps]
+        for sm in sub_maps:
+            sst, sraw, _ = fetch_url_bytes(sm, timeout=12.0)
+            if sst == 200 and sraw:
+                collect(parse_sitemap_locs(sraw.decode("utf-8", "replace")))
+    else:
+        collect(locs)
+    return db_urls
+
+
+def collect_seed_urls_from_db_rag_and_sitemaps(
+    database_url: str,
+    *,
+    include_voiranime: bool = True,
+    limit_per_table: int = 100,
+) -> dict[str, Any]:
+    """
+    Build the recursive crawl frontier directly from:
+      1. `bot.db_sources` (canonical official/community Dragon Ball sources)
+      2. `public.external_source_records` (historical crawls)
+      3. `shenron_compute.aphrody_rag_documents` (RAG corpus URLs)
+      4. `https://voiranime.cx/sitemap_index.xml` (Dragon Ball anime & episode pages)
+    """
+    db_sources: list[str] = []
+    ext_urls: list[str] = []
+    rag_urls: list[str] = []
+
+    with psycopg.connect(database_url, connect_timeout=5) as conn:
+        for (u,) in conn.execute("SELECT DISTINCT url FROM bot.db_sources WHERE url IS NOT NULL AND url LIKE 'http%' ORDER BY 1 LIMIT %s", (limit_per_table,)).fetchall():
+            db_sources.append(str(u))
+        for (u,) in conn.execute("SELECT DISTINCT url FROM public.external_source_records WHERE url IS NOT NULL AND url LIKE 'http%' ORDER BY 1 LIMIT %s", (limit_per_table,)).fetchall():
+            ext_urls.append(str(u))
+        for (u,) in conn.execute("SELECT DISTINCT url FROM shenron_compute.aphrody_rag_documents WHERE url IS NOT NULL AND url LIKE 'http%' ORDER BY 1 LIMIT %s", (limit_per_table,)).fetchall():
+            rag_urls.append(str(u))
+
+    voiranime_urls = crawl_voiranime_dragonball_sitemap() if include_voiranime else []
+    merged = list(dict.fromkeys([*db_sources, *voiranime_urls, *ext_urls, *rag_urls]))
+    return {
+        "ok": True,
+        "counts": {
+            "dbSources": len(db_sources),
+            "externalCrawl": len(ext_urls),
+            "ragCorpus": len(rag_urls),
+            "voiranimeSitemap": len(voiranime_urls),
+            "totalUnique": len(merged),
+        },
+        "voiranimeSample": voiranime_urls[:20],
+        "urls": merged,
+    }
 
 
 def fix_broken_episodes(
