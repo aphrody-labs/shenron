@@ -3217,7 +3217,7 @@ export function createBackendDataStore(
 
     async listMangaVolumes(opts = {}) {
       const series = opts.series?.trim() || null;
-      const limit = clamp(opts.limit, 50, 1, 200);
+      const limit = clamp(opts.limit, 50, 1, 500);
       const offset = clamp(opts.offset, 0, 0, 10_000);
       return tryQuery(
         async (sql) => {

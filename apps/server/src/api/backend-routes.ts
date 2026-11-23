@@ -127,6 +127,23 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         },
       },
     },
+    "/api/v1/media/card": {
+      get: {
+        operationId: "v1MediaCard",
+        tags: ["media"],
+        summary: "On-the-fly SVG or JSON frame/poster/cover media manifest for any episode, movie, game or manga volume",
+        parameters: [
+          { name: "kind", in: "query", required: true, schema: { type: "string", enum: ["episode", "movie", "game", "manga"] } },
+          { name: "id", in: "query", required: true, schema: { type: "string" } },
+          { name: "format", in: "query", required: false, schema: { type: "string", enum: ["svg", "json"], default: "svg" } },
+        ],
+        responses: {
+          200: { description: "On-the-fly SVG card or JSON frame manifest" },
+          400: { description: "Invalid parameters", content: problemRef },
+          404: { description: "Item not found", content: problemRef },
+        },
+      },
+    },
     "/api/v1/admin/status": {
       get: {
         operationId: "v1AdminStatus",
@@ -1624,6 +1641,104 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
             instance: url.pathname,
           });
         }
+      },
+    },
+    "/api/v1/media/card": {
+      OPTIONS: () => optionsPreflight(),
+      GET: async (req: Request) => {
+        const url = new URL(req.url);
+        const kind = (url.searchParams.get("kind") ?? "").trim().toLowerCase();
+        const id = (url.searchParams.get("id") ?? "").trim();
+        const format = (url.searchParams.get("format") ?? "svg").trim().toLowerCase();
+        if (!id || !["episode", "movie", "game", "manga"].includes(kind)) {
+          return problemWithId(400, "Invalid media card parameters", {
+            code: "invalid_media_card_params",
+            detail: "Required query params: kind=episode|movie|game|manga & id=<slugOrId>",
+            instance: url.pathname,
+          });
+        }
+        let title = "";
+        let subtitle = "";
+        let imageUrl = "";
+        let frames: Array<{ url: string; timeSec?: number | null }> = [];
+        if (kind === "episode") {
+          const ep = await store.getEpisode(id);
+          if (!ep) return problemWithId(404, "Episode not found", { code: "not_found", instance: url.pathname });
+          title = ep.title ?? `${ep.series} #${ep.numberInSeries ?? ep.id}`;
+          subtitle = `${ep.series} · EP ${String(ep.numberInSeries ?? ep.id).padStart(2, "0")}`;
+          imageUrl = ep.image ?? ep.frames[0]?.url ?? "";
+          frames = ep.frames.map((f) => ({ url: f.url, timeSec: f.timeSec }));
+        } else if (kind === "movie") {
+          const mv = await store.getMovie(id);
+          if (!mv) return problemWithId(404, "Movie not found", { code: "not_found", instance: url.pathname });
+          title = mv.title;
+          subtitle = `FILM · ${mv.releaseYear ?? "Dragon Ball"}`;
+          imageUrl = mv.poster ?? "";
+          if (mv.poster) frames = [{ url: mv.poster }];
+        } else if (kind === "game") {
+          const gm = await store.getGame(id);
+          if (!gm) return problemWithId(404, "Game not found", { code: "not_found", instance: url.pathname });
+          title = gm.title;
+          subtitle = [gm.developer, gm.platforms].filter(Boolean).join(" · ") || "Dragon Ball Game";
+          imageUrl = gm.cover ?? "";
+          if (gm.cover) frames = [{ url: gm.cover }];
+        } else {
+          const vols = await store.listMangaVolumes({ limit: 500 });
+          const mv = vols.items.find((v) => String(v.id) === id || `${v.series}-${v.volumeNumber}` === id);
+          if (!mv) return problemWithId(404, "Manga volume not found", { code: "not_found", instance: url.pathname });
+          title = mv.title ?? `${mv.series} #${mv.volumeNumber ?? mv.id}`;
+          subtitle = `${mv.series} · Tome ${mv.volumeNumber ?? mv.id}`;
+          imageUrl = mv.cover ?? "";
+          if (mv.cover) frames = [{ url: mv.cover }];
+        }
+        if (format === "json") {
+          return jsonCompressed(
+            req,
+            {
+              ok: true,
+              kind,
+              id,
+              title,
+              subtitle,
+              imageUrl: imageUrl || null,
+              frameCount: frames.length,
+              frames,
+              svgUrl: `/api/v1/media/card?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}&format=svg`,
+            },
+            { "Cache-Control": SWR_PUBLIC_CACHE },
+          );
+        }
+        const esc = (s: string) =>
+          s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="${esc(title)}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0c0d11"/>
+      <stop offset="100%" stop-color="#1b1f2a"/>
+    </linearGradient>
+    <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0c0d11" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#0c0d11" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  ${imageUrl ? `<image href="${esc(imageUrl)}" x="0" y="0" width="1200" height="630" preserveAspectRatio="xMidYMid slice"/>` : ""}
+  <rect width="1200" height="630" fill="url(#scrim)"/>
+  <rect x="44" y="42" width="210" height="36" rx="18" fill="#f85b1a"/>
+  <text x="149" y="66" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="800" fill="#ffffff">DRAGON BALL FR</text>
+  <text x="48" y="510" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="#fef48f">${esc(subtitle)}</text>
+  <text x="48" y="566" font-family="system-ui, sans-serif" font-size="44" font-weight="900" fill="#ffffff">${esc(title.slice(0, 56))}</text>
+</svg>`;
+        return new Response(svg, {
+          status: 200,
+          headers: {
+            ...PUBLIC_CORS,
+            "Content-Type": "image/svg+xml; charset=utf-8",
+            "Cache-Control": SWR_PUBLIC_CACHE,
+            "X-Request-Id": requestId(),
+          },
+        });
       },
     },
     "/api/v1/admin/status": {
