@@ -14,6 +14,7 @@ User=shenron
 Group=shenron
 DynamicUser=no
 WorkingDirectory=/var/lib/shenron
+Environment=SHENRON_BOT_ASSETS_DIR=/opt/shenron/current/share
 EnvironmentFile=/etc/shenron/bot.env
 ExecStart=/opt/shenron/current/shenron-bot
 Restart=on-failure
