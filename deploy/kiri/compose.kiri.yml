@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0
+# Kiri Compose stack for Shenron backend + Rust services on optimized Alpine images.
+# Replaces ad-hoc systemd unit copying with reproducible Kiri OCI micro-VMs/containers.
+#
+# Usage:
+#   kiri compose -f deploy/kiri/compose.kiri.yml up -d --build
+
+services:
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - shenron
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: deploy/kiri/Dockerfile.backend-alpine
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PORT: "3000"
+      REDIS_URL: "redis://redis:6379"
+      DATABASE_URL: "${DATABASE_URL:-}"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - redis
+    networks:
+      - shenron
+
+  site:
+    build:
+      context: ../../../wiki
+      dockerfile: ../shenron/deploy/kiri/Dockerfile.rust-alpine
+      args:
+        MANIFEST_PATH: crates/shenron-site/Cargo.toml
+        BIN_NAME: shenron-site
+        FEATURES: server
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      SHENRON_SITE_ADDR: "0.0.0.0:3010"
+      SHENRON_API_URL: "http://backend:3000"
+    ports:
+      - "127.0.0.1:3010:3010"
+    depends_on:
+      - backend
+    networks:
+      - shenron
+
+  edge:
+    build:
+      context: ../../../wiki
+      dockerfile: ../shenron/deploy/kiri/Dockerfile.rust-alpine
+      args:
+        MANIFEST_PATH: crates/shenron-edge/Cargo.toml
+        BIN_NAME: shenron-edge
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - backend
+      - site
+    networks:
+      - shenron
+
+networks:
+  shenron:
+    driver: bridge

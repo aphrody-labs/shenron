@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# Optimized Alpine Linux + static musl builder for Shenron Rust services
+# (shenron-edge, shenron-site, shenron-api, shenron-mcp) running on Kiri.
+#
+# Usage:
+#   kiri build -f deploy/kiri/Dockerfile.rust-alpine \
+#     --build-arg MANIFEST_PATH=crates/shenron-site/Cargo.toml \
+#     --build-arg BIN_NAME=shenron-site \
+#     --build-arg FEATURES=server \
+#     -t shenron/site:alpine ../wiki
+
+FROM rust:1.86-alpine AS builder
+
+RUN apk add --no-cache musl-dev pkgconfig openssl-dev openssl-libs-static perl make
+
+WORKDIR /src
+COPY . .
+
+ARG MANIFEST_PATH=crates/shenron-edge/Cargo.toml
+ARG BIN_NAME=shenron-edge
+ARG FEATURES=""
+
+RUN rustup target add x86_64-unknown-linux-musl && \
+    if [ -n "$FEATURES" ]; then \
+      cargo build --manifest-path "$MANIFEST_PATH" --release --target x86_64-unknown-linux-musl --features "$FEATURES" --bin "$BIN_NAME"; \
+    else \
+      cargo build --manifest-path "$MANIFEST_PATH" --release --target x86_64-unknown-linux-musl --bin "$BIN_NAME"; \
+    fi && \
+    BIN_PATH=$(find target crates -path "*/x86_64-unknown-linux-musl/release/$BIN_NAME" -type f | head -n 1) && \
+    cp "$BIN_PATH" /out-bin && \
+    strip --strip-all /out-bin
+
+FROM alpine:3.21 AS runtime
+
+RUN apk add --no-cache ca-certificates tzdata && \
+    addgroup -S shenron && \
+    adduser -S -G shenron -H -s /sbin/nologin shenron && \
+    mkdir -p /app/public && \
+    chown -R shenron:shenron /app
+
+WORKDIR /app
+COPY --from=builder --chown=shenron:shenron /out-bin /app/service
+
+USER shenron
+ENTRYPOINT ["/app/service"]
