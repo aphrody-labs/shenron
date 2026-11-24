@@ -18,35 +18,27 @@ function articleFor(html: string, href: string) {
   return article!;
 }
 
-test("each browser game has its own named destination and discloses account access", () => {
+test("only real wired WASM/WebGPU engines are exposed, never unwired slop mini-games", () => {
   const html = renderHub();
-  const destinations = [
-    ["/games/dragon-pixel/arena", fr.arena.name, false],
-    ["/games/2048", fr.merge.name, false],
-    ["/games/tic-tac-toe", fr.morpion.name, true],
-    ["/games/rock-paper-scissors", fr.pfc.name, true],
-    ["/games/bingo", fr.bingo.name, true],
-  ] as const;
-  for (const [href, name, account] of destinations) {
-    const article = articleFor(html, href);
-    expect(article).toContain(`aria-label="${fr.play} — ${name}"`);
-    expect(article).toContain(account ? fr.account : fr.noAccount);
-    expect(article).not.toContain(account ? fr.noAccount : fr.account);
-    expect(article.match(/<a\b/g)).toHaveLength(1);
+  for (const retired of [
+    "/games/2048",
+    "/games/tic-tac-toe",
+    "/games/rock-paper-scissors",
+    "/games/bingo",
+    "/games/canon",
+  ]) {
+    expect(html).not.toContain(`href="${retired}"`);
   }
-});
 
-test("explorers have contextual actions instead of game-play promises", () => {
-  const html = renderHub();
   for (const [href, action] of [
+    ["/games/dragon-pixel/arena", fr.play],
     ["/games/dragon-pixel", fr.pixel.action],
     ["/games/xenoverse-2", fr.xenoverse.action],
-  ]) {
-    const article = articleFor(html, href!);
-    expect(article).toContain(action!);
-    expect(article).not.toMatch(/>Jouer(?:<|\s)/);
-    expect(article).not.toContain("15 chapitres");
-    expect(article).not.toContain("8 combattants");
+    ["/games/budokai-tenkaichi-3", fr.bt3.action],
+  ] as const) {
+    const article = articleFor(html, href);
+    expect(article).toContain(action);
+    expect(article.match(/<a\b/g)).toHaveLength(1);
   }
   expect(articleFor(html, "/games/xenoverse-2")).toContain("selon sa disponibilité");
 });
@@ -56,26 +48,10 @@ test("section shortcuts resolve to unique labelled sections", () => {
   const ids = Array.from(html.matchAll(/\bid="([^"]+)"/g), (match) => match[1]);
   expect(new Set(ids).size).toBe(ids.length);
   const anchors = Array.from(html.matchAll(/href="#([^"]+)"/g), (match) => match[1]);
-  expect(new Set(anchors)).toEqual(
-    new Set(["official-catalogue", "browser-games", "explorers", "discord-games"]),
-  );
+  expect(new Set(anchors)).toEqual(new Set(["official-catalogue", "explorers"]));
   for (const anchor of anchors) expect(ids).toContain(anchor);
   for (const match of html.matchAll(/aria-labelledby="([^"]+)"/g)) expect(ids).toContain(match[1]);
   expect(html.match(/<h1\b/g)).toHaveLength(1);
-});
-
-test("Discord commands and scoped rewards remain visible alongside faithful rules", () => {
-  const html = renderHub();
-  expect(articleFor(html, "/games/bingo")).toContain("entre 1 et 100 en dix scans");
-  expect(articleFor(html, "/games/tic-tac-toe")).toContain("Contre le bot");
-  expect(articleFor(html, "/games/rock-paper-scissors")).toContain("Contre le bot");
-  const discord = html.slice(html.indexOf('id="discord-games"'));
-  for (const command of ["/pendu", "/morpion", "/pfc", "/bingo"])
-    expect(discord).toContain(`<code>${command}</code>`);
-  expect(discord).toContain(fr.rewardsDescription);
-  expect(discord).toContain(fr.rewardDefaults);
-  expect(discord).toContain(fr.join);
-  expect(discord).toMatch(/href="https:\/\/discord\.(?:gg|com)\//);
 });
 
 function leaves(value: unknown, prefix = ""): Record<string, string> {

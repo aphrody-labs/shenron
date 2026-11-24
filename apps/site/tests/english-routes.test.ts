@@ -168,8 +168,10 @@ describe("anciennes adresses publiques : 308 de next.config", () => {
 
   test("exemples concrets", () => {
     expect(followRedirects("/wiki/personnages/son-goku").target).toBe("/wiki/characters/son-goku");
-    expect(followRedirects("/jeux/morpion").target).toBe("/games/tic-tac-toe");
-    expect(followRedirects("/jeux/2048").target).toBe("/games/2048");
+    expect(followRedirects("/jeux/morpion").target).toBe("/games");
+    expect(followRedirects("/jeux/2048").target).toBe("/games");
+    expect(followRedirects("/games/2048").target).toBe("/games");
+    expect(followRedirects("/games/bingo").target).toBe("/games");
     expect(followRedirects("/profil").target).toBe("/profile/me");
     expect(followRedirects("/profil/123456789012345678").target).toBe(
       "/profile/123456789012345678",

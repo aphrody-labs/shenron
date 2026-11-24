@@ -5,26 +5,17 @@ import Link from "next/link";
 import {
   ArrowRight,
   Cpu,
-  Flame,
   Gamepad2,
-  Grid2X2,
-  Hand,
   HardDrive,
-  MessageCircle,
   MonitorPlay,
-  Radar,
   ScanLine,
   Search,
   Star,
-  Swords,
-  Trophy,
-  UserRound,
   X,
   Zap,
 } from "lucide-react";
 import {
   assetMirrorUrl,
-  DEFAULT_DISCORD_INVITE,
   DEFAULT_PUBLIC_ORIGINS,
   steamStoreUrl,
 } from "@aphrody/shenron-config/public-urls";
@@ -42,19 +33,12 @@ import styles from "./games-hub.module.css";
 
 const dictionaries = { fr, en, ja };
 
-const games = [
-  { id: "arena", href: "/games/dragon-pixel/arena", icon: Zap, account: false },
-  { id: "merge", href: "/games/2048", icon: Grid2X2, account: false },
-  { id: "morpion", href: "/games/tic-tac-toe", icon: Swords, account: true },
-  { id: "pfc", href: "/games/rock-paper-scissors", icon: Hand, account: true },
-  { id: "bingo", href: "/games/bingo", icon: Radar, account: true },
-] as const;
-
-const explorers = [
-  { id: "canon", href: "/games/canon", icon: Flame },
-  { id: "pixel", href: "/games/dragon-pixel", icon: Gamepad2 },
-  { id: "xenoverse", href: "/games/xenoverse-2", icon: ScanLine },
-  { id: "bt3", href: "/games/budokai-tenkaichi-3", icon: MonitorPlay },
+/** Wired Rust/WASM/WebGPU engines and reverse-engineering explorers only (no unwired mini-games). */
+const nativeEngines = [
+  { id: "arena", href: "/games/dragon-pixel/arena", icon: Zap, isExplorer: false },
+  { id: "pixel", href: "/games/dragon-pixel", icon: Gamepad2, isExplorer: true },
+  { id: "xenoverse", href: "/games/xenoverse-2", icon: ScanLine, isExplorer: true },
+  { id: "bt3", href: "/games/budokai-tenkaichi-3", icon: MonitorPlay, isExplorer: true },
 ] as const;
 
 interface WasmModuleEntry {
@@ -115,8 +99,8 @@ function releaseYear(timestamp: number | null | undefined): number | null {
 }
 
 /**
- * Dragon Ball Games Hub — combines the real Dragon Ball video-games database catalog,
- * live WebGPU/WASM & Steam/CDN game runtime packages, browser games, and native RE explorers.
+ * Dragon Ball Games Hub — real Dragon Ball video-games database catalog (`/api/v1/games`),
+ * live WebGPU/WASM & Steam/CDN runtimes (`/api/v1/games/preload?steam=1`), and native WASM engines.
  */
 export function GamesHub({
   access = null,
@@ -161,37 +145,24 @@ export function GamesHub({
       document.head.appendChild(link);
     };
 
-    // Fetch live WASM modules + Steam/CDN game archives
     fetch("/api/v1/games/preload?steam=1", { signal: ctrl.signal })
-      .then((res) =>
-        res.ok
-          ? res.json()
-          : fetch("/api/v1/games/cdn/manifest", { signal: ctrl.signal }).then((r) =>
-              r.ok ? r.json() : null,
-            ),
-      )
-      .then((payload: unknown) => {
-        if (!active || !payload || typeof payload !== "object") return undefined;
-        const p = payload as {
-          cdnGames?: CdnGameEntry[];
-          games?: CdnGameEntry[];
-          wasmModules?: WasmModuleEntry[];
-        };
-        const list = Array.isArray(p.cdnGames) ? p.cdnGames : Array.isArray(p.games) ? p.games : [];
-        if (list.length > 0) setCdnGames(list);
-        const wasms = Array.isArray(p.wasmModules) ? p.wasmModules : [];
-        if (wasms.length > 0) {
-          setWasmModules(wasms);
-          for (const mod of wasms) {
-            if (mod.preloadPriority === "high" && mod.jsUrl) warmUrl(mod.jsUrl, "script");
-            if (mod.preloadPriority === "high" && mod.wasmUrl) warmUrl(mod.wasmUrl, "fetch");
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { wasmModules?: WasmModuleEntry[]; games?: CdnGameEntry[] } | null) => {
+        if (!active || !data) return undefined;
+        if (Array.isArray(data.wasmModules)) {
+          setWasmModules(data.wasmModules);
+          for (const mod of data.wasmModules) {
+            if (mod.jsUrl) warmUrl(mod.jsUrl, "script");
+            if (mod.wasmUrl) warmUrl(mod.wasmUrl, "fetch");
           }
+        }
+        if (Array.isArray(data.games)) {
+          setCdnGames(data.games);
         }
         return undefined;
       })
       .catch(() => undefined);
 
-    // If SSR did not receive the DB games list, hydrate directly from `/api/v1/games`
     if (initialGames.length === 0) {
       fetch("/api/v1/games?limit=100", { signal: ctrl.signal })
         .then((res) => (res.ok ? res.json() : null))
@@ -224,19 +195,20 @@ export function GamesHub({
     };
   }, [initialGames.length]);
 
-  const coverUrlFor = (cover: string) => {
-    const primary = assetUrl(cover);
-    return fallbackCovers.has(cover)
-      ? (assetMirrorUrl(primary, cdnOrigin, API_ORIGIN) ?? primary)
-      : primary;
+  const coverUrlFor = (raw: string): string => {
+    const primary = assetUrl(raw);
+    if (!fallbackCovers.has(raw)) return primary;
+    return assetMirrorUrl(primary, cdnOrigin, API_ORIGIN) ?? primary;
   };
 
-  const onCoverError = (cover: string) => {
-    if (!fallbackCovers.has(cover) && assetMirrorUrl(assetUrl(cover), cdnOrigin, API_ORIGIN)) {
-      setFallbackCovers((prev) => new Set(prev).add(cover));
+  const onCoverError = (raw: string) => {
+    const primary = assetUrl(raw);
+    const mirror = assetMirrorUrl(primary, cdnOrigin, API_ORIGIN);
+    if (mirror && !fallbackCovers.has(raw)) {
+      setFallbackCovers((prev) => new Set(prev).add(raw));
       return;
     }
-    setFailedCovers((prev) => new Set(prev).add(cover));
+    setFailedCovers((prev) => new Set(prev).add(raw));
   };
 
   const featuredCovers = useMemo(
@@ -277,17 +249,16 @@ export function GamesHub({
               <ArrowRight size={18} aria-hidden="true" />
             </a>
             <a
-              href="#browser-games"
+              href="#explorers"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-background/60 px-4 text-sm font-semibold text-foreground transition-colors hover:border-dbz-orange"
             >
-              {t.choose}
+              {t.explorersTitle}
             </a>
           </div>
         </div>
 
-        {/* Real Dragon Ball game box art collage (no placeholder blocks) */}
         {featuredCovers.length > 0 && (
-          <div className="grid grid-cols-2 gap-2.5 max-w-[260px]" aria-hidden="true">
+          <div className="grid max-w-[260px] grid-cols-2 gap-2.5" aria-hidden="true">
             {featuredCovers.map((game) => (
               <div
                 key={game.id}
@@ -311,13 +282,9 @@ export function GamesHub({
           Catalogue officiel
           <span>{String(catalogGames.length).padStart(2, "0")}</span>
         </a>
-        <a href="#browser-games">
-          {t.browserTitle}
-          <span>{String(games.length).padStart(2, "0")}</span>
-        </a>
         <a href="#explorers">
           {t.explorersTitle}
-          <span>{String(explorers.length).padStart(2, "0")}</span>
+          <span>{String(nativeEngines.length).padStart(2, "0")}</span>
         </a>
         {(cdnGames.length > 0 || wasmModules.length > 0) && (
           <a href="#native-runtimes">
@@ -325,13 +292,9 @@ export function GamesHub({
             <span>{String(cdnGames.length + wasmModules.length).padStart(2, "0")}</span>
           </a>
         )}
-        <a href="#discord-games">
-          {t.discordTitle}
-          <MessageCircle size={16} aria-hidden="true" />
-        </a>
       </nav>
 
-      {/* Real Official Dragon Ball Games Catalog (60 games from DB + /api/v1/games) */}
+      {/* Real Official Dragon Ball Games Catalog (DB + /api/v1/games) */}
       <section
         id="official-catalogue"
         aria-labelledby="official-catalogue-heading"
@@ -370,7 +333,7 @@ export function GamesHub({
                   }}
                   className={`inline-flex min-h-[44px] items-center rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
                     active
-                      ? "bg-dbz-orange text-black"
+                      ? "bg-dbz-orange text-encre"
                       : "border border-border bg-background text-foreground hover:border-dbz-orange/60"
                   }`}
                 >
@@ -382,7 +345,7 @@ export function GamesHub({
 
           <div className="relative flex w-full items-center sm:w-72">
             <Search
-              size={16}
+              size={15}
               aria-hidden="true"
               className="pointer-events-none absolute left-3 text-muted-foreground"
             />
@@ -448,7 +411,7 @@ export function GamesHub({
                         )}
                       </div>
                       <div className="flex flex-1 flex-col gap-1 p-3">
-                        <h3 className="line-clamp-2 text-sm font-semibold text-foreground leading-snug">
+                        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
                           {game.title}
                         </h3>
                         {game.developer && (
@@ -561,99 +524,38 @@ export function GamesHub({
         </section>
       )}
 
-      {/* Browser Playable Games */}
-      <section id="browser-games" aria-labelledby="browser-heading" className={styles.section}>
-        <div className={styles.sectionHeading}>
-          <h2 id="browser-heading">{t.browserTitle}</h2>
-          <p>{t.browserIntro}</p>
-        </div>
-        <ul className={styles.grid}>
-          {games.map(({ id, href, icon: Icon, account }) => (
-            <li key={id}>
-              <article className={`${styles.card} vie-glow`}>
-                <div className={styles.cardArt} aria-hidden="true">
-                  <Icon size={48} strokeWidth={1.6} />
-                </div>
-                <div className={styles.cardBody}>
-                  <p className={styles.category}>{t[id].category}</p>
-                  <h3>{t[id].name}</h3>
-                  <p className={styles.description}>{t[id].description}</p>
-                  <p className={styles.access}>
-                    <UserRound size={15} aria-hidden="true" />
-                    {account ? t.account : t.noAccount}
-                  </p>
-                  <Link
-                    href={href}
-                    className={styles.cardLink}
-                    aria-label={`${t.play} — ${t[id].name}`}
-                  >
-                    {t.play}
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Native Reverse-Engineering & Canon Explorers */}
+      {/* Real Wired Native WASM / WebGPU Engines & RE Explorers */}
       <section id="explorers" aria-labelledby="explorers-heading" className={styles.section}>
         <div className={styles.sectionHeading}>
           <h2 id="explorers-heading">{t.explorersTitle}</h2>
           <p>{t.explorersIntro}</p>
         </div>
         <ul className={styles.explorerGrid}>
-          {explorers.map(({ id, href, icon: Icon }) => (
-            <li key={id}>
-              <article className={styles.explorer}>
-                <Icon className={styles.explorerIcon} size={32} aria-hidden="true" />
-                <div>
-                  <p className={styles.category}>{t[id].category}</p>
-                  <h3>{t[id].name}</h3>
-                  <p className={styles.description}>{t[id].description}</p>
-                  <Link href={href} className={styles.textLink}>
-                    {t[id].action}
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            </li>
-          ))}
+          {nativeEngines.map(({ id, href, icon: Icon, isExplorer }) => {
+            const copy = t[id];
+            const actionLabel = isExplorer ? (copy as { action: string }).action : t.play;
+            return (
+              <li key={id}>
+                <article className={styles.explorer}>
+                  <Icon className={styles.explorerIcon} size={32} aria-hidden="true" />
+                  <div>
+                    <p className={styles.category}>{copy.category}</p>
+                    <h3>{copy.name}</h3>
+                    <p className={styles.description}>{copy.description}</p>
+                    <Link
+                      href={href}
+                      className={styles.textLink}
+                      aria-label={`${actionLabel} — ${copy.name}`}
+                    >
+                      {actionLabel}
+                      <ArrowRight size={18} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
+              </li>
+            );
+          })}
         </ul>
-      </section>
-
-      {/* Discord Community Games */}
-      <section
-        id="discord-games"
-        aria-labelledby="discord-heading"
-        className={`${styles.section} ${styles.discord}`}
-      >
-        <div>
-          <h2 id="discord-heading">{t.discordTitle}</h2>
-          <p className={styles.description}>{t.discordIntro}</p>
-          <a href={DEFAULT_DISCORD_INVITE} className={styles.primary}>
-            {t.join}
-            <ArrowRight size={18} aria-hidden="true" />
-          </a>
-        </div>
-        <div>
-          <h3>{t.hangman}</h3>
-          <p className={styles.description}>{t.hangmanDescription}</p>
-          <div className={styles.commands}>
-            {["/pendu", "/morpion", "/pfc", "/bingo"].map((command) => (
-              <code key={command}>{command}</code>
-            ))}
-          </div>
-          <div className={styles.rewards}>
-            <Trophy size={20} aria-hidden="true" />
-            <div>
-              <h3>{t.rewards}</h3>
-              <p>{t.rewardsDescription}</p>
-              <p>{t.rewardDefaults}</p>
-            </div>
-          </div>
-        </div>
       </section>
     </PageShell>
   );

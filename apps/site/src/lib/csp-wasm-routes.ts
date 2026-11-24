@@ -9,7 +9,6 @@ export const WASM_ROUTE_PREFIXES = [
   "/ask",
   "/canvas",
   "/games/budokai-tenkaichi-3",
-  "/games/canon",
   "/games/dragon-pixel",
   "/games/xenoverse-2",
   "/studio",

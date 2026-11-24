@@ -1,26 +1,47 @@
-/**
- * Les mini-jeux, mis en avant sur l'accueil juste après la reprise de lecture :
- * les quatre jeux jouables dans le navigateur, chacun avec son bouton « Jouer ».
- *
- * Les jeux sont des pairs (aucun ne prime) : une grille de tuiles égales est ici
- * la bonne forme. Le titre et la phrase viennent de la section « play » de
- * `/admin/home` quand elle est renseignée, sinon des textes par défaut.
- *
- * Composant serveur sans état ; les textes passent par `<T>` pour suivre la
- * langue du lecteur sans casser le cache de la page.
- */
+// SPDX-License-Identifier: Apache-2.0
 import Link from "next/link";
 import { T } from "@/components/T";
 import { HomeSection } from "./HomeSection";
 import { primaryButton, surfaceLink } from "./ui";
 
-/** Jeux jouables sur le site, dans l'ordre de la page `/games`. */
+/** Real wired Dragon Ball game hubs and Rust/WASM/WebGPU engines (zero unwired mini-games). */
 export const HOME_GAMES = [
-  { key: "dragon_pixel", name: "Dragon Pixel", href: "/games/dragon-pixel", glyph: "⚡" },
-  { key: "2048", name: "2048 : Ki Merge", href: "/games/2048", glyph: "2048" },
-  { key: "pfc", name: "Pierre-Feuille-Ciseaux", href: "/games/rock-paper-scissors", glyph: "✊" },
-  { key: "morpion", name: "Morpion", href: "/games/tic-tac-toe", glyph: "✕" },
-  { key: "bingo", name: "Bingo", href: "/games/bingo", glyph: "1–100" },
+  {
+    key: "catalogue",
+    name: "Catalogue Dragon Ball",
+    href: "/games",
+    badge: "DB",
+    description:
+      "Base complète des jeux vidéo Dragon Ball : fiches, plateformes, studios, couvertures CDN et archives Steam.",
+    action: "Explorer",
+  },
+  {
+    key: "dragon_pixel",
+    name: "Dragon Pixel",
+    href: "/games/dragon-pixel",
+    badge: "WASM",
+    description:
+      "Moteur Bevy WebAssembly et scène 3D WebGPU pour explorer les combattants et arènes Dragon Ball.",
+    action: "Ouvrir",
+  },
+  {
+    key: "xenoverse",
+    name: "Xenoverse 2 Explorer",
+    href: "/games/xenoverse-2",
+    badge: "CPK",
+    description:
+      "Inspecteur natif Rust/WASM des archives CPK, BAC, BDM, CUS et modèles 3D de Dragon Ball Xenoverse 2.",
+    action: "Ouvrir",
+  },
+  {
+    key: "bt3",
+    name: "Budokai Tenkaichi 3",
+    href: "/games/budokai-tenkaichi-3",
+    badge: "GPU",
+    description:
+      "Runtime Gecko WebAssembly & WebGPU pour lancer localement ta propre image disque Wii / GameCube.",
+    action: "Ouvrir",
+  },
 ] as const;
 
 export function HomeGames({
@@ -28,7 +49,7 @@ export function HomeGames({
   subtitle,
   className = "",
 }: {
-  /** Titre éditable (section « play » de `/admin/home`). */
+  /** Editable heading (section "play" of /admin/home). */
   title?: string;
   subtitle?: string;
   className?: string;
@@ -36,8 +57,12 @@ export function HomeGames({
   return (
     <HomeSection
       id="jeux"
-      title={title?.trim() ? title : <T k="accueil.games.title" />}
-      subtitle={subtitle?.trim() ? subtitle : <T k="accueil.games.subtitle" />}
+      title={title?.trim() ? title : "Jeux vidéo & Moteurs WASM"}
+      subtitle={
+        subtitle?.trim()
+          ? subtitle
+          : "Catalogue officiel Dragon Ball, archives CDN et moteurs natifs WebAssembly / WebGPU."
+      }
       moreHref="/games"
       moreLabel={<T k="accueil.games.all" />}
       className={className}
@@ -55,24 +80,17 @@ export function HomeGames({
                 </span>
                 <span
                   aria-hidden
-                  className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg bg-dbz-orange px-2 text-sm font-[850] tabular-nums text-encre"
+                  className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg bg-dbz-orange px-2 font-mono text-xs font-extrabold tracking-wider text-encre"
                 >
-                  {game.glyph}
+                  {game.badge}
                 </span>
               </span>
-              <span className="flex-1 text-sm leading-relaxed text-os/75">
-                <T k={`accueil.games.items.${game.key}`} />
-              </span>
-              <span className={`${primaryButton} self-start`}>
-                <T k="accueil.games.play" />
-              </span>
+              <span className="flex-1 text-sm leading-relaxed text-os/75">{game.description}</span>
+              <span className={`${primaryButton} self-start`}>{game.action}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm text-os/70">
-        <T k="accueil.games.discord" />
-      </p>
     </HomeSection>
   );
 }

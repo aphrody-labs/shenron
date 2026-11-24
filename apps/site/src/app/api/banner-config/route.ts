@@ -35,7 +35,6 @@ const REVALIDATE_PATHS = [
   "/actualites",
   "/news",
   "/news/page/[n]",
-  "/games/2048",
 ];
 
 export async function GET(req: Request) {

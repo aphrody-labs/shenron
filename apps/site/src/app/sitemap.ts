@@ -83,16 +83,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (dest.href === "/wiki/cards" && !hasPublishedCards) continue;
     push(dest.href === "/" ? "" : dest.href, dest.priority, dest.changeFrequency ?? "weekly");
   }
-  // Les mini-jeux sont des pages filles d'une rubrique déjà portée par le
-  // registre (`/games`) : elles n'ont pas d'entrée propre, mais chacune est une
-  // page réelle et indexable.
+  // Real wired WASM/WebGPU engines under `/games`.
   for (const p of [
-    "/games/2048",
-    "/games/bingo",
-    "/games/tic-tac-toe",
-    "/games/rock-paper-scissors",
+    "/games/dragon-pixel",
+    "/games/dragon-pixel/arena",
+    "/games/xenoverse-2",
+    "/games/budokai-tenkaichi-3",
   ])
-    push(p, 0.4);
+    push(p, 0.5);
   // Onglets du fil d'actualité — une URL par nature d'événement.
   for (const p of ["/news/feed/articles", "/news/feed/discussions"]) {
     push(p, 0.5, "daily");
