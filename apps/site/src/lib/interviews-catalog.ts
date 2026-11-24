@@ -4,7 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type { InterviewIndexEntry, InterviewRecord } from "./interview-types";
 
-const DATA_DIR = path.join(process.cwd(), "src/data/interviews");
+const DATA_DIR = fs.existsSync(path.join(process.cwd(), "src/data/interviews"))
+  ? path.join(process.cwd(), "src/data/interviews")
+  : path.join(process.cwd(), "apps/site/src/data/interviews");
 const INDEX_PATH = path.join(DATA_DIR, "index.json");
 const BY_SLUG_DIR = path.join(DATA_DIR, "fiches");
 
