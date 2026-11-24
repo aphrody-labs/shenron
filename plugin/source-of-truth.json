@@ -3,7 +3,9 @@
   "sources": [
     {
       "root": ".",
-      "evidence": ["references/instantane.json"]
+      "evidence": [
+        "references/instantane.json"
+      ]
     }
   ],
   "knowledge": [
@@ -36,6 +38,7 @@
     "skills/publish-source/SKILL.md",
     "skills/shenron-admin/SKILL.md",
     "skills/shenron-design/SKILL.md",
+    "skills/shenron-llm-gateway/SKILL.md",
     "skills/source-of-truth/SKILL.md",
     "skills/toei-animation/SKILL.md",
     "skills/toei-animation/references/workflow.md",

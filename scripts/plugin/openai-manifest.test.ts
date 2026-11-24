@@ -61,9 +61,11 @@ describe("portable OpenAI plugin package", () => {
         };
       };
     }>("plugin/openai/plugin.json");
-    // The MCP server is Rust, built in aphrody-labs/wiki: its tool registry is only read when that
-    // checkout sits next to this repository (SHENRON_WIKI_DIR, default ../wiki).
-    const mcpSource = join(wikiRoot(), "crates/shenron-mcp/src/lib.rs");
+    // Prefer the local unified monorepo crate; fall back to a sibling wiki checkout if absent.
+    const localMcpSource = join(new URL("../../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), "crates/shenron-mcp/src/lib.rs");
+    const mcpSource = existsSync(localMcpSource)
+      ? localMcpSource
+      : join(wikiRoot(), "crates/shenron-mcp/src/lib.rs");
     const registered = existsSync(mcpSource)
       ? new Set(
           [...(await readFile(mcpSource, "utf8")).matchAll(/name = "(dragonball\.[^"]+)"/g)].map(

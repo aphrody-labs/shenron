@@ -2,13 +2,13 @@
 
 > **Facultatif.** Ces routes enrichissent l'instantané embarqué ([faits](faits.md), [doctrine de canon](../../dragon-ball-canon/references/doctrine.md)) quand `https://bot.dragonballfr.com` et `https://dragonballfr.com` répondent. Une seule sonde courte : sur un délai dépassé, un 503 ou un champ `error`, revenir à l'instantané et le dire, sans rien inventer. Routes sondées le 2026-10-01 (HTTP 200 sauf mention) ; l'OpenAPI courant (`/api/openapi.json`) ne décrit qu'une partie de ces routes, à revérifier avant de s'y fier.
 
-Base : `https://api.dragonballfr.com` (ou `https://dragonballfr.com`, serveur natif `shenron-server`) · préfixe moderne : `/api/v1` (plus routes historiques `/api/public` sur `https://bot.dragonballfr.com`) · **lecture publique sans authentification**, CORS ouvert. Spec machine : `GET /api/openapi.json`.
+Base : `https://api.dragonballfr.com` (ou `https://dragonballfr.com`, backend natif Rust `shenron-api` / `shenron serve`) · préfixe moderne : `/api/v1` (plus routes `/api/public` et passerelle locale LLM `/api/llm/*` sur `127.0.0.1:5091`) · **lecture publique sans authentification**, CORS ouvert. Spec machine : `GET /api/openapi.json`.
 
-## API native `shenron-server` (`/api/v1`, v1.4.5)
+## API native Rust `shenron-api` (`/api/v1`, v1.4.5)
 
 | Méthode & chemin | Paramètres | Renvoie |
 | --- | --- | --- |
-| `GET /api/v1/health` | — | État `shenron-server`, PostgreSQL et cache Redis 8 / MemoryCache |
+| `GET /api/v1/health` | — | État Rust `shenron-api`, PostgreSQL et cache Redis 8 / MemoryCache |
 | `GET /api/v1/series` | — | Catalogue des 9 séries Dragon Ball (`slug`, `titleNative`, `titleRomaji`, `langs`, `latestEpisodes`) |
 | `GET /api/v1/series/{slugOrCode}` | `q`, `limit`, `offset` | Métadonnées complètes de la série + liste paginée des épisodes |
 | `GET /api/v1/episodes/{slugOrId}` | — | Fiche canonique, sources vidéo/CDN, sous-titres et frise d’images |

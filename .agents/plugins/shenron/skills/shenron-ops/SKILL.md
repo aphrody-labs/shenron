@@ -1,14 +1,14 @@
 ---
 name: shenron-ops
-description: Gate and deploy-plan commands of the Shenron repository (type check, lint, format, tests, deploy lanes).
+description: Gate, deploy-plan, control-plane, and zero-friction LLM gateway commands for the unified Rust + Bun Shenron repository.
 ---
 
 # shenron-ops
 
-- Type check: `just check`.
-- Lint and format: `just lint`, `just format-check`.
-- Scoped tests: `bun test apps/server`, `bun test packages/db packages/pipeline packages/media packages/api packages/dbxv2`.
-- Native quality & drift: `bun scripts/testing/native-quality.ts check`, `bun scripts/deploy/environment.ts --check`.
-- Pipeline Dragon Ball: `bun run pipeline dragon-ball streams-sync`, `bun run pipeline dragon-ball web-crawl`, `bun run pipeline dragon-ball games-assets`.
-- Native `shenron-server` API probes: `/api/v1/health`, `/api/v1/series`, `/api/v1/sources`, `/api/v1/corpus/search?q=...`, `/api/v1/stream/episode/:slug`.
-- Affected deploy lanes: `just deploy-plan`.
+- **Full CI gates**: `just ci` (`just drift`, `just check`, `just lint`, `just test`).
+- **Scoped Bun tests**: `bun --filter @aphrody/shenron-bot test`, `bun test scripts/`.
+- **Rust heavy builds & tests (run on `fr1`)**: `just build-shenron`, `just cargo-test`, `just cargo-lint`.
+- **Full-Rust deploy & version gates**: `just deploy-check`, `just deploy-plan`, `just bump`.
+- **Isolated Control Plane (`127.0.0.1:5090`)**: `just dashboard` (Web UI + Queue + Skills + MCP + `/api/llm/*`).
+- **Zero-Friction LLM Data Gateway (`127.0.0.1:5091`)**: `just llm-gateway` (`GET /api/llm/status|schema`, `POST /api/llm/pg|pg/batch|redis|proxy|api`, `ANY /api/llm/server/*`).
+- **Native Rust backend probes (`shenron serve`, port `3000`)**: `/api/v1/health`, `/api/local/health`, `/api/v1/series`, `/api/v1/sources`, `/api/public/rag/search?q=...`, `/.well-known/mcp.json`.
