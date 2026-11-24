@@ -19,10 +19,9 @@ function openLibrary() {
   try {
     opened = dlopen(path, symbols);
   } catch (error) {
-    throw new Error(
-      `Unable to load shenron-ffi inference library at ${path}: ${String(error)}`,
-      { cause: error },
-    );
+    throw new Error(`Unable to load shenron-ffi inference library at ${path}: ${String(error)}`, {
+      cause: error,
+    });
   }
   const abi = opened.symbols.shenron_inference_abi_version();
   if (abi !== 1) {

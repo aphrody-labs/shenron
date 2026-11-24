@@ -261,12 +261,16 @@ export class GuildMirrorService {
   recordMember(m: GuildMember) {
     const row = memberRow(m, m.guild.id);
     this.store.upsertMembers([row]);
-    void this.backend.rpc("guildMirror.upsertMember", { guildId: m.guild.id, row }).catch(() => null);
+    void this.backend
+      .rpc("guildMirror.upsertMember", { guildId: m.guild.id, row })
+      .catch(() => null);
   }
 
   recordMemberLeft(m: GuildMember | PartialGuildMember) {
     this.store.markMemberLeft(m.id);
-    void this.backend.rpc("guildMirror.memberLeft", { guildId: m.guild.id, userId: m.id }).catch(() => null);
+    void this.backend
+      .rpc("guildMirror.memberLeft", { guildId: m.guild.id, userId: m.id })
+      .catch(() => null);
   }
 
   recordRole(r: Role) {
@@ -279,6 +283,8 @@ export class GuildMirrorService {
   recordChannel(c: NonThreadGuildBasedChannel) {
     const row = channelRow(c);
     this.store.upsertChannels([row]);
-    void this.backend.rpc("guildMirror.upsertChannel", { guildId: c.guild.id, row }).catch(() => null);
+    void this.backend
+      .rpc("guildMirror.upsertChannel", { guildId: c.guild.id, row })
+      .catch(() => null);
   }
 }

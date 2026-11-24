@@ -13,7 +13,7 @@ exclude = [
 ]
 
 [workspace.package]
-version = "1.4.5"
+version = "1.4.6"
 edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"
@@ -104,24 +104,24 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock", "s
 clap = { version = "4.6.6", features = ["derive", "env", "color"] }
 criterion = { version = "0.8.2", features = ["html_reports"] }
 dirs = "7.0.0"
-dragon-pixel = { path = "crates/dragon-pixel", version = "1.4.5" }
+dragon-pixel = { path = "crates/dragon-pixel", version = "1.4.6" }
 encoding_rs = "0.8.41"
 fs4 = "1.1.0"
 futures = "0.3.34"
 image = "0.25.10"
 js-sys = "0.3.105"
-koharu-agent = { path = "crates/koharu-agent", version = "1.4.5" }
-koharu-desktop = { path = "crates/koharu-desktop", version = "1.4.5" }
-koharu-library = { path = "crates/koharu-library", version = "1.4.5" }
-koharu-ml = { path = "crates/koharu-ml", version = "1.4.5" }
-koharu-pipeline = { path = "crates/koharu-pipeline", version = "1.4.5" }
-koharu-psd = { path = "crates/koharu-psd", version = "1.4.5" }
-koharu-rasterizer = { path = "crates/koharu-rasterizer", version = "1.4.5" }
-koharu-renderer = { path = "crates/koharu-renderer", version = "1.4.5" }
-koharu-scene = { path = "crates/koharu-scene", version = "1.4.5" }
-koharu-secrets = { path = "crates/koharu-secrets", version = "1.4.5" }
-koharu-storage = { path = "crates/koharu-storage", version = "1.4.5" }
-koharu-translator = { path = "crates/koharu-translator", version = "1.4.5" }
+koharu-agent = { path = "crates/koharu-agent", version = "1.4.6" }
+koharu-desktop = { path = "crates/koharu-desktop", version = "1.4.6" }
+koharu-library = { path = "crates/koharu-library", version = "1.4.6" }
+koharu-ml = { path = "crates/koharu-ml", version = "1.4.6" }
+koharu-pipeline = { path = "crates/koharu-pipeline", version = "1.4.6" }
+koharu-psd = { path = "crates/koharu-psd", version = "1.4.6" }
+koharu-rasterizer = { path = "crates/koharu-rasterizer", version = "1.4.6" }
+koharu-renderer = { path = "crates/koharu-renderer", version = "1.4.6" }
+koharu-scene = { path = "crates/koharu-scene", version = "1.4.6" }
+koharu-secrets = { path = "crates/koharu-secrets", version = "1.4.6" }
+koharu-storage = { path = "crates/koharu-storage", version = "1.4.6" }
+koharu-translator = { path = "crates/koharu-translator", version = "1.4.6" }
 llguidance = "1.8.0"
 log = "0.4.34"
 memmap2 = "0.9.11"
@@ -166,19 +166,19 @@ schemars = { version = "1.2.2", features = ["derive", "chrono04", "indexmap2", "
 serde = { version = "1.0.229", features = ["derive", "std"], default-features = false }
 serde_json = "1.0.151"
 sha2 = "0.11.0"
-shenron-api = { path = "crates/shenron-api", version = "1.4.5" }
-shenron-cli = { path = "crates/shenron-cli", version = "1.4.5" }
-shenron-edge = { path = "crates/shenron-edge", version = "1.4.5" }
-shenron-home = { path = "crates/shenron-home", version = "1.4.5" }
-shenron-jev = { path = "crates/shenron-jev", version = "1.4.5" }
-shenron-lexicon = { path = "crates/shenron-lexicon", version = "1.4.5" }
-shenron-mcp = { path = "crates/shenron-mcp", version = "1.4.5" }
-shenron-memory = { path = "crates/shenron-memory", version = "1.4.5" }
-shenron-ocr-core = { path = "crates/shenron-ocr-core", version = "1.4.5" }
-shenron-rag-core = { path = "crates/shenron-rag-core", version = "1.4.5" }
-shenron-manga = { path = "crates/shenron-manga", version = "1.4.5" }
-shenron-panels = { path = "crates/shenron-panels", version = "1.4.5" }
-shenron-rag = { path = "crates/shenron-rag", version = "1.4.5" }
+shenron-api = { path = "crates/shenron-api", version = "1.4.6" }
+shenron-cli = { path = "crates/shenron-cli", version = "1.4.6" }
+shenron-edge = { path = "crates/shenron-edge", version = "1.4.6" }
+shenron-home = { path = "crates/shenron-home", version = "1.4.6" }
+shenron-jev = { path = "crates/shenron-jev", version = "1.4.6" }
+shenron-lexicon = { path = "crates/shenron-lexicon", version = "1.4.6" }
+shenron-mcp = { path = "crates/shenron-mcp", version = "1.4.6" }
+shenron-memory = { path = "crates/shenron-memory", version = "1.4.6" }
+shenron-ocr-core = { path = "crates/shenron-ocr-core", version = "1.4.6" }
+shenron-rag-core = { path = "crates/shenron-rag-core", version = "1.4.6" }
+shenron-manga = { path = "crates/shenron-manga", version = "1.4.6" }
+shenron-panels = { path = "crates/shenron-panels", version = "1.4.6" }
+shenron-rag = { path = "crates/shenron-rag", version = "1.4.6" }
 skrifa = "0.47.0"
 specta = { version = "=2.0.0-rc.26", features = ["derive", "url", "uuid"] }
 specta-typescript = "=0.0.13"

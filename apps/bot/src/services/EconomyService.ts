@@ -150,11 +150,7 @@ export class EconomyService {
   }
 
   async listShop(type?: CosmeticType): Promise<ShopItemRow[]> {
-    return this.backend.rpcOr<ShopItemRow[]>(
-      "economy.listShop",
-      type ? { type } : {},
-      [],
-    );
+    return this.backend.rpcOr<ShopItemRow[]>("economy.listShop", type ? { type } : {}, []);
   }
 
   async getShopItem(key: string): Promise<ShopItemRow | undefined> {

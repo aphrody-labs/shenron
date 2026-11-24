@@ -28,7 +28,9 @@ export class UrsafService {
     };
   }
 
-  async list(opts: { status?: string; userId?: string; limit?: number } = {}): Promise<UrsafNotice[]> {
+  async list(
+    opts: { status?: string; userId?: string; limit?: number } = {},
+  ): Promise<UrsafNotice[]> {
     return this.backend.rpcOr<UrsafNotice[]>("ursaf.list", opts as Record<string, unknown>, []);
   }
 

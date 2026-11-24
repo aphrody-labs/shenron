@@ -157,9 +157,7 @@ export class BackendClient {
 
     const contentType = res.headers.get("content-type") ?? "";
     const isJson = contentType.includes("application/json") || contentType.includes("+json");
-    const parsed = isJson
-      ? await res.json().catch(() => null)
-      : await res.text().catch(() => "");
+    const parsed = isJson ? await res.json().catch(() => null) : await res.text().catch(() => "");
 
     if (!res.ok) {
       const detail =
@@ -254,21 +252,15 @@ export class BackendClient {
         `/api/internal/bot/settings/${encodeURIComponent(guildId)}`,
       ),
     set: (guildId: string, key: string, value: string) =>
-      this.request<{ ok: boolean }>(
-        `/api/internal/bot/settings/${encodeURIComponent(guildId)}`,
-        {
-          method: "PUT",
-          body: { key, value },
-        },
-      ),
+      this.request<{ ok: boolean }>(`/api/internal/bot/settings/${encodeURIComponent(guildId)}`, {
+        method: "PUT",
+        body: { key, value },
+      }),
     remove: (guildId: string, key: string) =>
-      this.request<{ ok: boolean }>(
-        `/api/internal/bot/settings/${encodeURIComponent(guildId)}`,
-        {
-          method: "DELETE",
-          query: { key },
-        },
-      ),
+      this.request<{ ok: boolean }>(`/api/internal/bot/settings/${encodeURIComponent(guildId)}`, {
+        method: "DELETE",
+        query: { key },
+      }),
   };
 
   // ── XP & Levels ─────────────────────────────────────────────────────────

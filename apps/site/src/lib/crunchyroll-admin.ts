@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { createCrunchyrollClient, CrunchyrollError } from "@aphrody/shenron-media/video/crunchyroll";
+import {
+  createCrunchyrollClient,
+  CrunchyrollError,
+} from "@aphrody/shenron-media/video/crunchyroll";
 import {
   createCrunchyrollApi,
   type CrunchyrollMetadataClient,

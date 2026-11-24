@@ -4,16 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import {
-  Play,
-  Pause,
-  RefreshCw,
-  Download,
-  Layers,
-  Sliders,
-  Film,
-  ArrowLeft,
-} from "lucide-react";
+import { Play, Pause, RefreshCw, Download, Layers, Sliders, Film, ArrowLeft } from "lucide-react";
 
 interface StudioEpisodeSummary {
   id: number;

@@ -611,7 +611,10 @@ export function shenronLlamaProgress(job: number): LlamaProgress | null {
     throw new RangeError("job must be a positive safe integer");
   }
   return JSON.parse(
-    readOwnedString(loadLib().symbols.shenron_llama_progress(BigInt(job)), "shenron_llama_progress"),
+    readOwnedString(
+      loadLib().symbols.shenron_llama_progress(BigInt(job)),
+      "shenron_llama_progress",
+    ),
   ) as LlamaProgress | null;
 }
 

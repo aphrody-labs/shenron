@@ -113,10 +113,7 @@ export async function loadSqlMigrations(
   return loaded;
 }
 
-async function detectPreexistingBaseline(
-  sql: SQL,
-  migrationId: string,
-): Promise<boolean> {
+async function detectPreexistingBaseline(sql: SQL, migrationId: string): Promise<boolean> {
   try {
     switch (migrationId) {
       case "20261011_media_edition_aliases.sql": {

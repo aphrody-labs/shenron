@@ -173,9 +173,7 @@ export default function Bt3Player() {
         if (!active) return;
         geckoModuleRef.current = mod;
 
-        const headRes = discUrl
-          ? await fetch(discUrl, { method: "HEAD" }).catch(() => null)
-          : null;
+        const headRes = discUrl ? await fetch(discUrl, { method: "HEAD" }).catch(() => null) : null;
 
         if (discUrl && headRes && headRes.ok) {
           setStatusText("Connexion au disque Dragon Ball Z : Budokai Tenkaichi 3…");

@@ -94,11 +94,7 @@ const ALLOWED_EDGES: Readonly<
   // The UI layer hosts the Koharu editor (protocol, canvas), the studio (config/admin) and the
   // Koharu export of the pipeline; none of them depends back on @aphrody/shenron-ui.
   "@aphrody/shenron-ui": {
-    runtime: [
-      "@aphrody/shenron-config",
-      "@aphrody/shenron-koharu",
-      "@aphrody/shenron-pipeline",
-    ],
+    runtime: ["@aphrody/shenron-config", "@aphrody/shenron-koharu", "@aphrody/shenron-pipeline"],
     dev: ["@aphrody/shenron-config", "@aphrody/shenron-media"],
   },
 

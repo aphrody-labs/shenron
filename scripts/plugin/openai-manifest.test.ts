@@ -62,7 +62,10 @@ describe("portable OpenAI plugin package", () => {
       };
     }>("plugin/openai/plugin.json");
     // Prefer the local unified monorepo crate; fall back to a sibling wiki checkout if absent.
-    const localMcpSource = join(new URL("../../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), "crates/shenron-mcp/src/lib.rs");
+    const localMcpSource = join(
+      new URL("../../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"),
+      "crates/shenron-mcp/src/lib.rs",
+    );
     const mcpSource = existsSync(localMcpSource)
       ? localMcpSource
       : join(wikiRoot(), "crates/shenron-mcp/src/lib.rs");

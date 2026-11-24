@@ -12,7 +12,12 @@
  *   bun scripts/ops/media-pipeline-orchestrator.ts --mode plan [--query "Dragon Ball Super Beerus"] [--source-url https://...]
  */
 import { buildYtDlpArgs, computeBeerusFrameTimecodes } from "@aphrody/shenron-media/video-download";
-import { buildRcloneR2Args, buildRsyncMeshArgs, r2ObjectKey, r2ShardId } from "@aphrody/shenron-media/r2-sync";
+import {
+  buildRcloneR2Args,
+  buildRsyncMeshArgs,
+  r2ObjectKey,
+  r2ShardId,
+} from "@aphrody/shenron-media/r2-sync";
 
 export interface PipelineStage {
   name: "searxng" | "crawl" | "yt-dlp" | "hls-frames" | "rclone-cdn" | "rsync-mesh";
@@ -70,22 +75,27 @@ export function buildPipelinePlan(opts: OrchestratorOptions): {
     {
       name: "searxng",
       enabled: Boolean(opts.query),
-      command: opts.query
-        ? ["xh", "GET", buildSearxngUrl(searxngBase, opts.query)]
-        : [],
+      command: opts.query ? ["xh", "GET", buildSearxngUrl(searxngBase, opts.query)] : [],
       notes: "Query SearXNG JSON API via xh/fetch for official metadata discovery",
     },
     {
       name: "crawl",
       enabled: true,
       command: crawlArgs,
-      notes: "Database-seeded open-web recursive crawl + multi-media R2 manifest extraction (zero hardcoded URLs)",
+      notes:
+        "Database-seeded open-web recursive crawl + multi-media R2 manifest extraction (zero hardcoded URLs)",
     },
     {
       name: "yt-dlp",
       enabled: Boolean(opts.sourceUrl),
       command: opts.sourceUrl
-        ? ["yt-dlp", ...buildYtDlpArgs({ url: opts.sourceUrl, outputTemplate: `${opts.outputDir}/source.mp4` })]
+        ? [
+            "yt-dlp",
+            ...buildYtDlpArgs({
+              url: opts.sourceUrl,
+              outputTemplate: `${opts.outputDir}/source.mp4`,
+            }),
+          ]
         : [],
       notes: "Deterministic media acquisition for authorized/owned HTTPS sources",
     },
@@ -111,13 +121,23 @@ export function buildPipelinePlan(opts: OrchestratorOptions): {
     {
       name: "rclone-cdn",
       enabled: true,
-      command: ["rclone", ...buildRcloneR2Args({ source: `${opts.outputDir}/_objects`, bucket: "shenron-cdn/_objects", remote: "r2" })],
+      command: [
+        "rclone",
+        ...buildRcloneR2Args({
+          source: `${opts.outputDir}/_objects`,
+          bucket: "shenron-cdn/_objects",
+          remote: "r2",
+        }),
+      ],
       notes: "Immutable content-addressed upload to Cloudflare R2 / Garage S3",
     },
     {
       name: "rsync-mesh",
       enabled: true,
-      command: ["rsync", ...buildRsyncMeshArgs({ source: `${opts.outputDir}/`, destination: meshTarget })],
+      command: [
+        "rsync",
+        ...buildRsyncMeshArgs({ source: `${opts.outputDir}/`, destination: meshTarget }),
+      ],
       notes: "WireGuard zstd mesh replication (fr1 <-> fr2 <-> prd)",
     },
   ];

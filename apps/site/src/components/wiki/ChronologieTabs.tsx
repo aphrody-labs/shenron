@@ -33,9 +33,7 @@ export function ChronologieTabs({
             aria-selected={activeTab === "media"}
             onClick={() => setActiveTab("media")}
             className={`min-h-[40px] rounded-lg px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
-              activeTab === "media"
-                ? "bg-dbz-orange text-black"
-                : "text-white/75 hover:text-white"
+              activeTab === "media" ? "bg-dbz-orange text-black" : "text-white/75 hover:text-white"
             }`}
           >
             Ordre des Œuvres ({mediaItems.length} médias)
@@ -46,9 +44,7 @@ export function ChronologieTabs({
             aria-selected={activeTab === "ages"}
             onClick={() => setActiveTab("ages")}
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
-              activeTab === "ages"
-                ? "bg-dbz-orange text-black"
-                : "text-white/75 hover:text-white"
+              activeTab === "ages" ? "bg-dbz-orange text-black" : "text-white/75 hover:text-white"
             }`}
           >
             <Horloge aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />

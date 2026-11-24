@@ -48,8 +48,12 @@ export class EpisodesService {
       ? rawPlayers
           .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
           .map((p) => ({
-            lang: (p.lang === "vf" || p.lang === "vostfr" ? p.lang : null) as "vf" | "vostfr" | null,
-            name: typeof p.name === "string" ? p.name : typeof p.label === "string" ? p.label : null,
+            lang: (p.lang === "vf" || p.lang === "vostfr" ? p.lang : null) as
+              | "vf"
+              | "vostfr"
+              | null,
+            name:
+              typeof p.name === "string" ? p.name : typeof p.label === "string" ? p.label : null,
             provider: typeof p.provider === "string" ? p.provider : null,
             embedUrl:
               typeof p.embedUrl === "string"
@@ -74,7 +78,11 @@ export class EpisodesService {
           (rec.number_in_series as string | number | undefined) ??
             (rec.number as string | number | undefined),
         ),
-      titre: raw.title ?? (rec.titleFr as string | null | undefined) ?? (rec.titleEn as string | null | undefined) ?? null,
+      titre:
+        raw.title ??
+        (rec.titleFr as string | null | undefined) ??
+        (rec.titleEn as string | null | undefined) ??
+        null,
       titreJa: raw.titleJa ?? (rec.title_ja as string | null | undefined) ?? null,
       dateDiffusion: raw.airDate ?? nombre(rec.air_date as string | number | undefined),
       synopsis: raw.synopsis ?? null,

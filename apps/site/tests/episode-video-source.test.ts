@@ -15,11 +15,7 @@ test("published CDN episode sources use immutable episode-specific paths", () =>
   }
   const hlsUrl = `https://cdn.dragonballfr.com/media/episodes/880/${hash}/source.m3u8`;
   expect(approvedEpisodeVideoURL(hlsUrl)?.href).toBe(hlsUrl);
-  for (const path of [
-    `0/${hash}/source.mp4`,
-    "876/not-a-hash/source.mp4",
-    `876/${hash}/other.mp4`,
-  ])
+  for (const path of [`0/${hash}/source.mp4`, "876/not-a-hash/source.mp4", `876/${hash}/other.mp4`])
     expect(
       approvedEpisodeVideoURL(`https://cdn.dragonballfr.com/media/episodes/${path}`),
     ).toBeNull();

@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ASSET_ALIASES, dbPathToDisk, resolveAppFile, sitePublicRedirects } from "../../src/images/resolve";
+import {
+  ASSET_ALIASES,
+  dbPathToDisk,
+  resolveAppFile,
+  sitePublicRedirects,
+} from "../../src/images/resolve";
 
 const APPS = join(import.meta.dir, "..", "..", "..", "..", "apps");
 const ROOTS = { bot: join(APPS, "bot"), site: join(APPS, "site") };

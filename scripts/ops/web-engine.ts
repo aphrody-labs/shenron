@@ -247,7 +247,16 @@ export async function fetchTier(tier: Tier, url: string, timeoutMs = 30_000): Pr
   }
   if (tier === "xh") {
     const html = await spawnText(
-      ["xh", "--body", "--follow", "--timeout", String(Math.ceil(timeoutMs / 1000)), "GET", url, `User-Agent:${UA}`],
+      [
+        "xh",
+        "--body",
+        "--follow",
+        "--timeout",
+        String(Math.ceil(timeoutMs / 1000)),
+        "GET",
+        url,
+        `User-Agent:${UA}`,
+      ],
       timeoutMs,
     );
     return { tier, status: 200, html };
@@ -259,7 +268,8 @@ export async function fetchTier(tier: Tier, url: string, timeoutMs = 30_000): Pr
       signal: AbortSignal.timeout(timeoutMs),
     });
     const type = response.headers.get("content-type") ?? "";
-    if (!/html|xml|text|json/i.test(type) && type) return { tier, status: response.status, html: "" };
+    if (!/html|xml|text|json/i.test(type) && type)
+      return { tier, status: response.status, html: "" };
     return { tier, status: response.status, html: await response.text() };
   }
   if (tier === "lightpanda")
@@ -369,7 +379,11 @@ export async function fetchLadder(
 export async function loadDbSeeds(databaseUrl: string, limitPerTable = 250): Promise<string[]> {
   if (!databaseUrl.trim()) return [];
   const { createBunSql, closeDb } = await import("@aphrody/shenron-db");
-  const sql = createBunSql({ url: databaseUrl, applicationName: "shenron-web-engine-seeds", max: 2 });
+  const sql = createBunSql({
+    url: databaseUrl,
+    applicationName: "shenron-web-engine-seeds",
+    max: 2,
+  });
   const urls = new Set<string>();
   const add = (rows: unknown, field: string) => {
     for (const row of rows as Record<string, unknown>[]) {
@@ -487,7 +501,9 @@ export async function discoverOpenWebSeeds(
       });
       if (!res.ok) return;
       const json = (await res.json()) as {
-        data?: { Page?: { media?: Array<{ siteUrl?: string; externalLinks?: Array<{ url?: string }> }> } };
+        data?: {
+          Page?: { media?: Array<{ siteUrl?: string; externalLinks?: Array<{ url?: string }> }> };
+        };
       };
       for (const m of json.data?.Page?.media ?? []) {
         push(m.siteUrl);
@@ -663,7 +679,9 @@ export async function publish(db: Database, limit: number, kinds?: string[]) {
   );
   const placeholders = allowedKinds.map((_, i) => `?${i + 2}`).join(",");
   const rows = db
-    .query(`SELECT url, page, kind FROM assets WHERE state='new' AND kind IN (${placeholders}) LIMIT ?1`)
+    .query(
+      `SELECT url, page, kind FROM assets WHERE state='new' AND kind IN (${placeholders}) LIMIT ?1`,
+    )
     .all(limit || 1_000_000, ...allowedKinds) as { url: string; page: string; kind: string }[];
   const update = db.prepare(
     "UPDATE assets SET state=?2, sha256=?3, bytes=?4, cdn_path=?5, note=?6 WHERE url=?1",

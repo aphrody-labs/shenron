@@ -41,11 +41,7 @@ export class AntiCheatService {
         levelRatio: await this.settings.getInt("anticheat.zeni.level_ratio", 75_000),
         autoFreezeHigh: await this.settings.getBool("anticheat.zeni.auto_freeze_high", true),
       };
-      return await this.backend.rpcOr<Detection[]>(
-        "anticheat.inspect",
-        { ctx, thresholds },
-        [],
-      );
+      return await this.backend.rpcOr<Detection[]>("anticheat.inspect", { ctx, thresholds }, []);
     } catch (e) {
       logger.error({ err: e, userId: ctx.userId }, "[anticheat] inspect failed");
       return [];

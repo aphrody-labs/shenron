@@ -26,7 +26,17 @@ describe("dragon-ball automated recursive indexer", () => {
         image: "shenron-re:latest",
         hasKiriBin: true,
       }),
-    ).toEqual(["kiri", "run", "--rm", "-w", "/work", "shenron-re:latest", "nie-dbxv2-re", "inventory", "/data"]);
+    ).toEqual([
+      "kiri",
+      "run",
+      "--rm",
+      "-w",
+      "/work",
+      "shenron-re:latest",
+      "nie-dbxv2-re",
+      "inventory",
+      "/data",
+    ]);
   });
 
   test("executes full 6-stage dry-run cycle and runs finite daemon cleanly", async () => {

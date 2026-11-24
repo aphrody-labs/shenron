@@ -19,11 +19,7 @@ export async function generateMetadata({
   });
 }
 
-export default async function TvHubPage({
-  searchParams,
-}: {
-  searchParams?: TvSearchParams;
-}) {
+export default async function TvHubPage({ searchParams }: { searchParams?: TvSearchParams }) {
   const query = await searchParams;
   return renderTvPage({
     ep: query?.ep,

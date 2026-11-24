@@ -4,8 +4,12 @@ import { episodeSlug, parseEpisodeSlugOrId } from "../src/lib/episode-series-lin
 
 describe("episodeSlug & parseEpisodeSlugOrId", () => {
   test("builds clean accent-stripped SEO slugs", () => {
-    expect(episodeSlug({ id: 881, title: "La Résurrection de « F »" })).toBe("881-la-resurrection-de-f");
-    expect(episodeSlug({ id: 880, title: "La Bataille des dieux" })).toBe("880-la-bataille-des-dieux");
+    expect(episodeSlug({ id: 881, title: "La Résurrection de « F »" })).toBe(
+      "881-la-resurrection-de-f",
+    );
+    expect(episodeSlug({ id: 880, title: "La Bataille des dieux" })).toBe(
+      "880-la-bataille-des-dieux",
+    );
     expect(episodeSlug({ id: 875, title: "" })).toBe("875");
   });
 

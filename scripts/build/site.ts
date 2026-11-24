@@ -52,7 +52,7 @@ async function runSiteBuild(): Promise<void> {
 
   const videoAssets = await getHlsPublicAssets();
   await syncUiAssets(SITE_PUBLIC);
-  await stageVideoPublic(SITE_PUBLIC, videoAssets);
+  stageVideoPublic(videoAssets, SITE_PUBLIC);
 
   if (flag("--skip-next")) {
     console.log("apps/site static assets synchronized (--skip-next).");

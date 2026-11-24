@@ -29,7 +29,10 @@ export const PROBES: readonly Probe[] = [
   { host: "api.dragonballfr.com", path: "/api/v1/health" },
   { host: "api.dragonballfr.com", path: "/api/openapi.json", body: true },
   { host: "tv.dragonballfr.com", path: "/" },
-  { host: "tv.dragonballfr.com", path: "/watch/dragon-ball-super-beerus-001-le-dieu-de-la-destruction" },
+  {
+    host: "tv.dragonballfr.com",
+    path: "/watch/dragon-ball-super-beerus-001-le-dieu-de-la-destruction",
+  },
   { host: "tv.dragonballfr.com", path: "/robots.txt", body: true },
   { host: "games.dragonballfr.com", path: "/" },
   { host: "games.dragonballfr.com", path: "/api/v1/games/cdn/manifest" },
@@ -71,7 +74,10 @@ async function observe(target: string, probe: Probe): Promise<Observation> {
 
 if (import.meta.main) {
   const { values } = parseArgs({
-    options: { nginx: { type: "string", default: "127.0.0.1:28443" }, edge: { type: "string", default: "127.0.0.1:28444" } },
+    options: {
+      nginx: { type: "string", default: "127.0.0.1:28443" },
+      edge: { type: "string", default: "127.0.0.1:28444" },
+    },
   });
   let failures = 0;
   for (const probe of PROBES) {
@@ -79,10 +85,14 @@ if (import.meta.main) {
       const [a, b] = [await observe(values.nginx!, probe), await observe(values.edge!, probe)];
       const diff = differences(a, b, probe.body === true);
       if (diff.length) failures++;
-      console.log(`${diff.length ? "DIFF" : "same"}  ${a.status}/${b.status}  ${probe.host}${probe.path}${diff.length ? "  " + diff.join("; ") : ""}`);
+      console.log(
+        `${diff.length ? "DIFF" : "same"}  ${a.status}/${b.status}  ${probe.host}${probe.path}${diff.length ? "  " + diff.join("; ") : ""}`,
+      );
     } catch (error) {
       failures++;
-      console.log(`FAIL  ${probe.host}${probe.path}  ${error instanceof Error ? error.message : error}`);
+      console.log(
+        `FAIL  ${probe.host}${probe.path}  ${error instanceof Error ? error.message : error}`,
+      );
     }
   }
   console.log(`${PROBES.length - failures}/${PROBES.length} identical`);

@@ -8,7 +8,8 @@ describe("BackendClient (pure HTTP Gateway client)", () => {
       [];
 
     const mockFetch = (async (input: string | URL | Request, init?: RequestInit) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       const headers = new Headers(init?.headers);
       calls.push({
         url,
@@ -28,7 +29,13 @@ describe("BackendClient (pure HTTP Gateway client)", () => {
         });
       }
       if (url.includes("/api/v1/episodes/42-goku")) {
-        return Response.json({ id: 42, slug: "42-goku", canonicalSlug: "42-goku", series: "DBZ", numberInSeries: 42 });
+        return Response.json({
+          id: 42,
+          slug: "42-goku",
+          canonicalSlug: "42-goku",
+          series: "DBZ",
+          numberInSeries: 42,
+        });
       }
       if (url.includes("/api/internal/bot/settings/123")) {
         return Response.json({ settings: { "features.wiki": "true" } });

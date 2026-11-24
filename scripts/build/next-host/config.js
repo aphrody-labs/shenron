@@ -127,10 +127,7 @@ function aliasTables(projectDir, alias = {}, dedupe = []) {
   }
   for (const name of dedupe) {
     const dir = findPackageDir(name, projectDir);
-    if (!dir)
-      throw new Error(
-        `next-host: dedupe: ${name} is not installed for ${projectDir}`,
-      );
+    if (!dir) throw new Error(`next-host: dedupe: ${name} is not installed for ${projectDir}`);
     absolute[name] = dir;
     absolute[`${name}/*`] = `${dir}/*`;
   }

@@ -94,10 +94,7 @@ export function ChronologyAtlas({
       <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-labelledby="chronology-sagas-title">
           <div className="mb-4 flex items-end justify-between gap-4">
-            <h2
-              id="chronology-sagas-title"
-              className="font-display text-2xl font-bold text-white"
-            >
+            <h2 id="chronology-sagas-title" className="font-display text-2xl font-bold text-white">
               <T k="wikiChronology.sagasTitle" />
             </h2>
             <GatedLink
@@ -173,10 +170,7 @@ export function ChronologyAtlas({
           className="rounded-2xl border border-white/10 bg-dbz-card p-5 sm:p-6"
           aria-labelledby="chronology-sources-title"
         >
-          <h2
-            id="chronology-sources-title"
-            className="font-display text-2xl font-bold text-white"
-          >
+          <h2 id="chronology-sources-title" className="font-display text-2xl font-bold text-white">
             <T k="wikiChronology.referenceBooks" />
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-white/75">

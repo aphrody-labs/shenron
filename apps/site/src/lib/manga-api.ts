@@ -151,7 +151,8 @@ async function ocrDuChapitre(chapter: {
 			WHERE series = ${cle.series} AND tome = ${cle.tome}
 		`);
     const map = new Map<number, LigneOcr>();
-    for (const r of rows) if (r.planche != null) map.set(Number(r.planche), r as unknown as LigneOcr);
+    for (const r of rows)
+      if (r.planche != null) map.set(Number(r.planche), r as unknown as LigneOcr);
     return map;
   } catch (e) {
     // L'OCR est un BONUS : une table absente ou un miroir en retard ne doit

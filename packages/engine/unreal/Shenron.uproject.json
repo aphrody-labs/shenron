@@ -12,7 +12,12 @@
     { "Name": "ShenronBevy", "Type": "Runtime", "Path": "wiki/crates/shenron-game" }
   ],
   "Plugins": [
-    { "Name": "DBXV2CleanRoom", "Enabled": true, "SteamAppId": 454650, "MountPoint": "/Game/DBXV2" },
+    {
+      "Name": "DBXV2CleanRoom",
+      "Enabled": true,
+      "SteamAppId": 454650,
+      "MountPoint": "/Game/DBXV2"
+    },
     { "Name": "DBFZCleanRoom", "Enabled": true, "SteamAppId": 678950, "MountPoint": "/Game/DBFZ" },
     { "Name": "NieLinkXfsCdn", "Enabled": true, "OriginUrl": "http://10.200.77.1:8800" },
     { "Name": "KoharuStudio", "Enabled": true, "Path": "packages/koharu" }

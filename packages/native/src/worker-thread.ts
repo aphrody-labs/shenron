@@ -101,7 +101,11 @@ function run(request: CallRequest): ResultResponse {
   } catch (error) {
     const software = status?.software ?? 70;
     return answer(
-      { status: software, value: null, error: `${request.op} returned invalid JSON: ${String(error)}` },
+      {
+        status: software,
+        value: null,
+        error: `${request.op} returned invalid JSON: ${String(error)}`,
+      },
       null,
     );
   }

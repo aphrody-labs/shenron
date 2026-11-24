@@ -181,11 +181,7 @@ export function createRatingsRepository(db: SocialDatabase) {
       return this.getSummary(input.targetType, input.targetId, input.userId);
     },
 
-    async remove(
-      targetType: RatingTargetType,
-      targetId: string,
-      userId: string,
-    ): Promise<boolean> {
+    async remove(targetType: RatingTargetType, targetId: string, userId: string): Promise<boolean> {
       const deleted = await db
         .delete(siteRatings)
         .where(

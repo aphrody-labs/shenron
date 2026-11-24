@@ -4,11 +4,11 @@ Normative tokens, typography, and component boundaries (`src/app/globals.css`, `
 
 ## Colors
 
-| Surface / Theme | Background | Primary Ink | Accent | Muted Ink | Focus Ring | Danger |
-| --- | --- | --- | --- | --- | --- | --- |
-| Shenron Nuit (default) | `#0a0a0a` | `#efe9d8` | `#e78220` | `#a39e90` | `#4ba8ff` | `#ff9593` |
-| Shenron Jour | `#efe9d8` | `#131b08` | `#e78220` | `#5b584f` | `#4ba8ff` | `#a70025` |
-| TV Dark Cinema | `#0F0F0F` | `#F1F1F1` | `#FF0033` | `#A1A1AA` | `#4BA8FF` | `#FF0033` |
+| Surface / Theme        | Background | Primary Ink | Accent    | Muted Ink | Focus Ring | Danger    |
+| ---------------------- | ---------- | ----------- | --------- | --------- | ---------- | --------- |
+| Shenron Nuit (default) | `#0a0a0a`  | `#efe9d8`   | `#e78220` | `#a39e90` | `#4ba8ff`  | `#ff9593` |
+| Shenron Jour           | `#efe9d8`  | `#131b08`   | `#e78220` | `#5b584f` | `#4ba8ff`  | `#a70025` |
+| TV Dark Cinema         | `#0F0F0F`  | `#F1F1F1`   | `#FF0033` | `#A1A1AA` | `#4BA8FF`  | `#FF0033` |
 
 Cinema surface: `#181818`; playback red `#FF0033` is strictly reserved for playback progress, active episode badge, autoplay toggle, and retry CTA.
 
@@ -21,10 +21,10 @@ Cinema surface: `#181818`; playback red `#FF0033` is strictly reserved for playb
 
 ## Components
 
-| Layer | Location | Primitives | Surfaces |
-| --- | --- | --- | --- |
-| Admin & Studio | `../../packages/ui/src/components`, `../../packages/ui/src/m3-primitives` | Base UI (`cva` + semantic tokens) | Admin and Studio |
-| Public Kit | `src/components/kit` | Native HTML + Tailwind v4 `.dbz-*` | Portal, Wiki, Games |
-| TV Watch | `src/components/tv` | Native HTML + Cinema/Red tokens | TV & Watch |
+| Layer          | Location                                                                  | Primitives                         | Surfaces            |
+| -------------- | ------------------------------------------------------------------------- | ---------------------------------- | ------------------- |
+| Admin & Studio | `../../packages/ui/src/components`, `../../packages/ui/src/m3-primitives` | Base UI (`cva` + semantic tokens)  | Admin and Studio    |
+| Public Kit     | `src/components/kit`                                                      | Native HTML + Tailwind v4 `.dbz-*` | Portal, Wiki, Games |
+| TV Watch       | `src/components/tv`                                                       | Native HTML + Cinema/Red tokens    | TV & Watch          |
 
 Base UI rules (Admin & Studio only): subpath imports, `render` prop composition (never Radix `asChild`), `data-[open]`/`data-[disabled]`/`data-[highlighted]` state styling, >= 44 x 44 px touch targets (>= 8 px gap), >= 4.5:1 contrast.

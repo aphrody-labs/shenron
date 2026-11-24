@@ -23,6 +23,7 @@ function createFakeDb(rowsQueue: unknown[][] = []) {
       onConflictDoUpdate: () => Promise.resolve(next()),
       onConflictDoNothing: () => Promise.resolve(next()),
       returning: () => Promise.resolve(next()),
+      // eslint-disable-next-line unicorn/no-thenable -- Drizzle query builder mock
       then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
         Promise.resolve(next()).then(resolve, reject),
     };
@@ -97,7 +98,13 @@ describe("social repositories (@aphrody/shenron-db/repos/social)", () => {
 
   test("createRedirectsRepository normalizes paths and status codes", async () => {
     const db = createFakeDb([
-      [{ sourcePath: "/wiki/episodes/879", targetPath: "/episodes/dbs-beerus-005", statusCode: 301 }],
+      [
+        {
+          sourcePath: "/wiki/episodes/879",
+          targetPath: "/episodes/dbs-beerus-005",
+          statusCode: 301,
+        },
+      ],
     ]);
     const repo = createRedirectsRepository(db as never);
     const rule = await repo.resolve("wiki/episodes/879/");

@@ -100,11 +100,9 @@ describe("module WASM de koharu-canvas (WebAssembly natif de Bun)", () => {
     expect(await preloadCanvasModule()).toBe(true);
   });
 
-  withWasm(
-    "bascule sur ArrayBuffer lorsque content-type n'est pas application/wasm",
-    async () => {
-      const moduleUrl = new URL("../src/canvas.ts", import.meta.url).href;
-      const script = `
+  withWasm("bascule sur ArrayBuffer lorsque content-type n'est pas application/wasm", async () => {
+    const moduleUrl = new URL("../src/canvas.ts", import.meta.url).href;
+    const script = `
         const bytes = await Bun.file(${JSON.stringify(wasmPath)}).bytes();
         let streamingCalls = 0;
         const origStreaming = WebAssembly.instantiateStreaming;
@@ -119,20 +117,19 @@ describe("module WASM de koharu-canvas (WebAssembly natif de Bun)", () => {
         const ok = await preloadCanvasModule();
         console.log(JSON.stringify({ ok, streamingCalls }));
       `;
-      const result = Bun.spawnSync([process.execPath, "--eval", script], {
-        stdout: "pipe",
-        stderr: "pipe",
-        timeout: 15_000,
-      });
-      expect(result.exitCode).toBe(0);
-      const parsed = JSON.parse(result.stdout.toString().trim()) as {
-        ok: boolean;
-        streamingCalls: number;
-      };
-      expect(parsed.ok).toBe(true);
-      expect(parsed.streamingCalls).toBe(0);
-    },
-  );
+    const result = Bun.spawnSync([process.execPath, "--eval", script], {
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 15_000,
+    });
+    expect(result.exitCode).toBe(0);
+    const parsed = JSON.parse(result.stdout.toString().trim()) as {
+      ok: boolean;
+      streamingCalls: number;
+    };
+    expect(parsed.ok).toBe(true);
+    expect(parsed.streamingCalls).toBe(0);
+  });
 
   withWasm("retourne false sur HTTP 404 et autorise une nouvelle tentative", async () => {
     const moduleUrl = new URL("../src/canvas.ts", import.meta.url).href;

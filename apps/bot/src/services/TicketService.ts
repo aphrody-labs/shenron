@@ -31,7 +31,12 @@ function hydrateTicket(raw: Record<string, unknown> | null | undefined): TicketR
     channelId: raw.channelId,
     ownerId: String(raw.ownerId ?? raw.userId ?? ""),
     kind: String(raw.kind ?? "report"),
-    context: typeof raw.context === "string" ? raw.context : typeof raw.subject === "string" ? raw.subject : null,
+    context:
+      typeof raw.context === "string"
+        ? raw.context
+        : typeof raw.subject === "string"
+          ? raw.subject
+          : null,
     closed: Boolean(raw.closed ?? raw.status === "closed"),
     createdAt: raw.createdAt ? new Date(raw.createdAt as string | number | Date) : new Date(),
     closedAt: raw.closedAt ? new Date(raw.closedAt as string | number | Date) : null,
@@ -178,7 +183,11 @@ export class TicketService {
     return hydrateTicket(raw as Record<string, unknown> | null);
   }
 
-  async findOpenForOwner(guild: Guild, ownerId: string, kind: TicketKind): Promise<TicketRow | undefined> {
+  async findOpenForOwner(
+    guild: Guild,
+    ownerId: string,
+    kind: TicketKind,
+  ): Promise<TicketRow | undefined> {
     const rawList = await this.backend.tickets.listOpen(ownerId).catch(() => []);
     for (const item of rawList) {
       const t = hydrateTicket(item as unknown as Record<string, unknown>);

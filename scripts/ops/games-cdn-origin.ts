@@ -308,12 +308,18 @@ export function createGamesCdnServer(options?: {
       if (rangeHeader) {
         const rangeMatch = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
         if (!rangeMatch) {
-          return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+          return new Response(null, {
+            status: 416,
+            headers: { "Content-Range": `bytes */${size}` },
+          });
         }
         const start = rangeMatch[1] ? Number(rangeMatch[1]) : 0;
         const end = rangeMatch[2] ? Math.min(Number(rangeMatch[2]), size - 1) : size - 1;
         if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= size) {
-          return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+          return new Response(null, {
+            status: 416,
+            headers: { "Content-Range": `bytes */${size}` },
+          });
         }
         headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
         headers.set("Content-Length", String(end - start + 1));

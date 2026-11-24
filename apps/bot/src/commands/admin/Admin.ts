@@ -96,12 +96,16 @@ export class AdminCommands {
         color: health.ok ? COLORS.info : COLORS.warning,
         description: [
           `Statut API : **${health.ok ? "En ligne" : "Indisponible"}** · \`${this.backend.baseUrl}\``,
-          lines.length > 0 ? `\`\`\`\n${truncate(lines.join("\n"), 3800)}\n\`\`\`` : "Aucune métrique.",
+          lines.length > 0
+            ? `\`\`\`\n${truncate(lines.join("\n"), 3800)}\n\`\`\``
+            : "Aucune métrique.",
         ].join("\n"),
       });
       await interaction.editReply({ embeds: [embed] });
     } catch (err) {
-      await interaction.editReply({ embeds: [errorEmbed("Statistiques indisponibles", errorText(err))] });
+      await interaction.editReply({
+        embeds: [errorEmbed("Statistiques indisponibles", errorText(err))],
+      });
     }
   }
 
@@ -144,7 +148,11 @@ export class AdminCommands {
     }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     try {
-      const deleted = await this.backend.rpcOr<boolean>("users.reset", { userId: target.id }, false);
+      const deleted = await this.backend.rpcOr<boolean>(
+        "users.reset",
+        { userId: target.id },
+        false,
+      );
       await interaction.editReply({
         embeds: [
           deleted

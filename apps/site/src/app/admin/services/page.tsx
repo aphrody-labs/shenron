@@ -75,10 +75,7 @@ export default function ServicesPage() {
           className="rounded-lg border border-border bg-card px-4 py-3 text-xs text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-2"
         >
           <span className="inline-flex items-center gap-2 font-semibold text-foreground">
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-emerald-400 shrink-0"
-            />
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
             <span>
               {serverStatus.data.service ?? "shenron-server"}
               {serverStatus.data.version ? ` v${serverStatus.data.version}` : ""}
@@ -101,9 +98,7 @@ export default function ServicesPage() {
                 : ""}
             </span>
           )}
-          {serverStatus.data.cache?.mode && (
-            <span>Cache : {serverStatus.data.cache.mode}</span>
-          )}
+          {serverStatus.data.cache?.mode && <span>Cache : {serverStatus.data.cache.mode}</span>}
         </output>
       )}
       {serverStatus.isError && (

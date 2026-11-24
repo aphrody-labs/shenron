@@ -6,7 +6,12 @@ interface TvEpisodeSources {
   id: number;
   video_url: string | null;
   stream_url: string | null;
-  players?: ReadonlyArray<{ name?: string; provider?: string; embedUrl?: string; lang?: string }> | null;
+  players?: ReadonlyArray<{
+    name?: string;
+    provider?: string;
+    embedUrl?: string;
+    lang?: string;
+  }> | null;
 }
 
 function isDirectMediaPath(pathname: string): boolean {
@@ -52,7 +57,11 @@ export function tvSourcesForEpisode(
     if (!direct || !URL.canParse(direct)) continue;
     const url = new URL(direct);
     if (url.protocol !== "https:" || url.username || url.password) continue;
-    if (url.hostname === "cdn.dragonballfr.com" && !url.pathname.includes(`/episodes/${ep.id}/`) && !(ep.id === 875 && url.pathname.includes("/episodes/beerus-01/"))) {
+    if (
+      url.hostname === "cdn.dragonballfr.com" &&
+      !url.pathname.includes(`/episodes/${ep.id}/`) &&
+      !(ep.id === 875 && url.pathname.includes("/episodes/beerus-01/"))
+    ) {
       continue;
     }
     if (isDirectMediaPath(url.pathname)) {
@@ -71,13 +80,18 @@ export function tvSourcesForEpisode(
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password) continue;
     if (url.hostname === "crunchyroll.com" || url.hostname.endsWith(".crunchyroll.com")) continue;
-    if (url.hostname === "cdn.dragonballfr.com" && !url.pathname.includes(`/episodes/${ep.id}/`) && !(ep.id === 875 && url.pathname.includes("/episodes/beerus-01/"))) {
+    if (
+      url.hostname === "cdn.dragonballfr.com" &&
+      !url.pathname.includes(`/episodes/${ep.id}/`) &&
+      !(ep.id === 875 && url.pathname.includes("/episodes/beerus-01/"))
+    ) {
       continue;
     }
-    const rawName = (player.name?.trim() || player.provider?.trim() || `Lecteur ${idx + 1}`).replace(
-      /^\s*(VF|VOSTFR|VOST)\s*·\s*/i,
-      "",
-    );
+    const rawName = (
+      player.name?.trim() ||
+      player.provider?.trim() ||
+      `Lecteur ${idx + 1}`
+    ).replace(/^\s*(VF|VOSTFR|VOST)\s*·\s*/i, "");
     const label = [player.lang?.toUpperCase(), rawName].filter(Boolean).join(" · ");
     pushUnique({
       id: `player-${idx + 1}`,

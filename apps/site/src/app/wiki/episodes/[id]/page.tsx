@@ -45,10 +45,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { AdUnit } from "@/components/ads/AdUnit";
 import { buildEpisodeSchema } from "@/lib/episode-schema";
-import {
-  EPISODE_SERIES_LABELS as SERIES_LABELS,
-  episodeSlug,
-} from "@/lib/episode-series-links";
+import { EPISODE_SERIES_LABELS as SERIES_LABELS, episodeSlug } from "@/lib/episode-series-links";
 import { excerpt } from "../_text";
 
 export const dynamic = "force-dynamic";
@@ -244,7 +241,9 @@ export default async function EpisodeDetailPage({ params }: { params: Promise<{ 
   // On ne garde que les frames réellement écrites (imagePath non null : un
   // dry-run du pipeline laisse `imagePath === null`).
   const rawFrames = (ep.frames ?? []).filter((f) => f.imagePath != null);
-  const officialStills = Array.isArray((ep as { official_metadata?: { stills?: unknown } }).official_metadata?.stills)
+  const officialStills = Array.isArray(
+    (ep as { official_metadata?: { stills?: unknown } }).official_metadata?.stills,
+  )
     ? ((ep as { official_metadata?: { stills?: string[] } }).official_metadata?.stills ?? [])
     : [];
   const frames =
@@ -401,7 +400,8 @@ export default async function EpisodeDetailPage({ params }: { params: Promise<{ 
 
             <div className={detailStyles.metadata}>
               <span className={detailStyles.number}>
-                {epNum === null ? <T k="mediaPlayback.numberUnverified" /> : `#${epNum}`} · {seriesLabel}
+                {epNum === null ? <T k="mediaPlayback.numberUnverified" /> : `#${epNum}`} ·{" "}
+                {seriesLabel}
               </span>
               {ep.air_date && <EpisodeAirDate seconds={ep.air_date} />}
               <div className="flex flex-wrap items-center gap-2">

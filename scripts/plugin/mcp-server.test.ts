@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
-import {
-  MCP_TOOLS,
-  handleJsonRpc,
-} from "../../.agents/plugins/shenron/scripts/mcp-server";
+import { MCP_TOOLS, handleJsonRpc } from "../../.agents/plugins/shenron/scripts/mcp-server";
 import { evaluateGuard } from "../../.agents/plugins/shenron/hooks/guard";
 
 describe("Shenron local MCP server and safety guard", () => {
@@ -15,7 +12,7 @@ describe("Shenron local MCP server and safety guard", () => {
     });
 
     const listed = await handleJsonRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-    const names = ((listed?.result as { tools: typeof MCP_TOOLS }).tools).map((t) => t.name);
+    const names = (listed!.result as { tools: typeof MCP_TOOLS }).tools.map((t) => t.name);
     expect(names).toEqual([
       "shenron_ops",
       "shenron_pg",
@@ -35,9 +32,8 @@ describe("Shenron local MCP server and safety guard", () => {
       method: "tools/call",
       params: { name: "shenron_ops", arguments: { action: "git_status" } },
     });
-    const text = (
-      res?.result as { content: Array<{ type: string; text: string }> }
-    ).content[0]!.text;
+    const text = (res!.result as { content: Array<{ type: string; text: string }> }).content[0]!
+      .text;
     const parsed = JSON.parse(text) as { ok: boolean; exitCode: number; stdout: string };
     expect(parsed.ok).toBe(true);
     expect(parsed.exitCode).toBe(0);

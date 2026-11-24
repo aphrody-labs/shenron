@@ -41,9 +41,7 @@ const ASK_MORE: Record<string, string> = {
 };
 
 class BaseAutonomousChat {
-  constructor(
-    protected personaId: "whis" | "beerus" | "shenron" | "grandpretre" | "kaio",
-  ) {}
+  constructor(protected personaId: "whis" | "beerus" | "shenron" | "grandpretre" | "kaio") {}
 
   private async isNoChatChannel(message: ArgsOf<"messageCreate">[0]): Promise<boolean> {
     const type = message.channel.type;

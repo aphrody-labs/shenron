@@ -9,6 +9,11 @@
     "url": "git+https://github.com/aphrody-labs/shenron.git",
     "directory": "packages/media"
   },
+  "bin": {
+    "compression-cli": "./src/compression/cli.ts",
+    "crunchyroll-cli": "./src/crunchyroll/cli.ts",
+    "crunchyroll-mcp": "./src/crunchyroll/mcp.ts"
+  },
   "files": [
     "src",
     "LICENSE"
@@ -55,11 +60,6 @@
     "./images/resolve": "./src/images/resolve.ts",
     "./images/ink-stroke": "./src/images/ink-stroke.ts",
     "./images/rgba": "./src/images/rgba.ts"
-  },
-  "bin": {
-    "crunchyroll-cli": "./src/crunchyroll/cli.ts",
-    "crunchyroll-mcp": "./src/crunchyroll/mcp.ts",
-    "compression-cli": "./src/compression/cli.ts"
   },
   "publishConfig": {
     "access": "public",

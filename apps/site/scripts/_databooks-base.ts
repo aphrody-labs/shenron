@@ -14,7 +14,10 @@ import { join } from "node:path";
 import type { SQL } from "bun";
 import { loadDatabaseUrl } from "@aphrody/shenron-db/env";
 import { createSql } from "@aphrody/shenron-db/sql";
-import { defautCertain, signalArtefactsConnus } from "../../../scripts/lib/databooks-audit-traductions";
+import {
+  defautCertain,
+  signalArtefactsConnus,
+} from "../../../scripts/lib/databooks-audit-traductions";
 import { intraduisible, refus } from "../../../scripts/lib/databooks-traduction";
 import { contientJaponais } from "../../../scripts/lib/ja/normalisation";
 import { jetonsResiduels } from "../../../scripts/lib/ja/traduction";

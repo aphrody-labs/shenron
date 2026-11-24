@@ -2,7 +2,7 @@
 version: 1
 slug: "apps-site"
 primary_target: "."
-related_targets: ["../../crates/shenron-api","../../crates/shenron-site"]
+related_targets: ["../../crates/shenron-api", "../../crates/shenron-site"]
 ---
 
 # Surface Brief — Shenron Living Canvas (Web / Desktop / Mobile)

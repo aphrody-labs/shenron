@@ -11,7 +11,11 @@ describe("edge parity comparison", () => {
 
   test("reports status, type and redirect target changes", () => {
     const other = { status: 301, type: "text/plain", location: "https://x/", hash: "a" };
-    expect(differences(base, other, false)).toEqual(["status 200 vs 301", "type text/html vs text/plain", "location  vs https://x/"]);
+    expect(differences(base, other, false)).toEqual([
+      "status 200 vs 301",
+      "type text/html vs text/plain",
+      "location  vs https://x/",
+    ]);
   });
 
   test("the body is compared only when asked", () => {
@@ -22,7 +26,15 @@ describe("edge parity comparison", () => {
 
   test("every public host of the nginx configuration is probed", () => {
     const hosts = new Set(PROBES.map((p) => p.host));
-    for (const host of ["dragonballfr.com", "wiki.dragonballfr.com", "api.dragonballfr.com", "tv.dragonballfr.com", "games.dragonballfr.com", "dev.dragonballfr.com", "bot.dragonballfr.com"]) {
+    for (const host of [
+      "dragonballfr.com",
+      "wiki.dragonballfr.com",
+      "api.dragonballfr.com",
+      "tv.dragonballfr.com",
+      "games.dragonballfr.com",
+      "dev.dragonballfr.com",
+      "bot.dragonballfr.com",
+    ]) {
       expect(hosts.has(host)).toBe(true);
     }
   });

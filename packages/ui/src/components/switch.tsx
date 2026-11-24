@@ -19,10 +19,9 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        // `cible-44` : le dessin reste Ã  36 Ã— 20 px (l'interrupteur doit rester
-        // discret dans une rangÃ©e de rÃ©glages) mais la zone atteignable au
-        // pouce passe Ã  44 px via un pseudo-Ã©lÃ©ment, hors flux. Sans lui, la
-        // cible Ã©chouait mÃªme le minimum de 24 px de WCAG 2.5.8.
+        // `cible-44`: the visual stays 36 x 20 px (the switch remains compact
+        // in a settings row) while the touch target expands to 44 px via an
+        // out-of-flow pseudo-element to satisfy WCAG 2.5.8 (minimum 24 px).
         "cible-44 peer inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black/80 bg-black/60 p-0.5 transition-all outline-hidden cursor-pointer",
         "data-[unchecked]:bg-black/80",
         "data-[checked]:bg-gradient-to-r data-[checked]:from-dbz-orange data-[checked]:to-amber-500",

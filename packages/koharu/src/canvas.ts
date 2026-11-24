@@ -87,9 +87,7 @@ interface CanvasHandle {
  * `WebCanvas` correspondent à ce contrat.
  */
 export interface CanvasGlue {
-  default(init: {
-    module_or_path: WebAssembly.Module | Response | BufferSource;
-  }): Promise<unknown>;
+  default(init: { module_or_path: WebAssembly.Module | Response | BufferSource }): Promise<unknown>;
   createCanvas(element: HTMLCanvasElement): Promise<CanvasHandle>;
 }
 

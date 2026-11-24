@@ -62,7 +62,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** Action alignÃ©e Ã  droite dans l'en-tÃªte (colonne de fin de la grille). */
+/** Action aligned to the right in the header (end column of the grid). */
 function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

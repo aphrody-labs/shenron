@@ -21,7 +21,12 @@ export interface CleanRoomGameSpec {
   readonly steamAppId: number;
   readonly primaryDepotId: number;
   readonly virtualRoot: `/Game/${string}`;
-  readonly engineFormat: "dimps-cpk" | "arcsys-ue4-pak" | "cc2-ue4-pak" | "spike-ue5-pak" | "ue4-pak";
+  readonly engineFormat:
+    | "dimps-cpk"
+    | "arcsys-ue4-pak"
+    | "cc2-ue4-pak"
+    | "spike-ue5-pak"
+    | "ue4-pak";
 }
 
 export const CLEAN_ROOM_GAMES: Readonly<Record<DragonBallGameSlug, CleanRoomGameSpec>> = {

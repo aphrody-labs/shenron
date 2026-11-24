@@ -1,11 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
-import { decideRollback, pythonMediaCommand, runNightlySync } from "../src/dragon-ball/nightly-sync";
+import {
+  decideRollback,
+  pythonMediaCommand,
+  runNightlySync,
+} from "../src/dragon-ball/nightly-sync";
 
 describe("nightly sync", () => {
   test("rolls back only the series that lost playable rows", () => {
-    const before = { DBZ: { total: 291, playable: 280 }, FILMS: { total: 28, playable: 20 }, DB: { total: 153, playable: 100 } };
-    const after = { DBZ: { total: 291, playable: 281 }, FILMS: { total: 28, playable: 18 }, DB: { total: 153, playable: 100 } };
+    const before = {
+      DBZ: { total: 291, playable: 280 },
+      FILMS: { total: 28, playable: 20 },
+      DB: { total: 153, playable: 100 },
+    };
+    const after = {
+      DBZ: { total: 291, playable: 281 },
+      FILMS: { total: 28, playable: 18 },
+      DB: { total: 153, playable: 100 },
+    };
     expect(decideRollback(before, after)).toEqual(["FILMS"]);
     expect(decideRollback(before, after, 2)).toEqual([]);
   });
@@ -15,7 +27,9 @@ describe("nightly sync", () => {
   });
 
   test("python command comes from the environment or uv", () => {
-    expect(pythonMediaCommand({ SHENRON_PYTHON_MEDIA_CMD: "/opt/py/bin/shenron-media" })).toEqual(["/opt/py/bin/shenron-media"]);
+    expect(pythonMediaCommand({ SHENRON_PYTHON_MEDIA_CMD: "/opt/py/bin/shenron-media" })).toEqual([
+      "/opt/py/bin/shenron-media",
+    ]);
     expect(pythonMediaCommand({})[0]).toBe("uv");
   });
 

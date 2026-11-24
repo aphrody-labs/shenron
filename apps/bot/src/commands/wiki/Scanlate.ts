@@ -222,7 +222,8 @@ export class ScanlateCommands {
           ? `Candidat #${id} introuvable.`
           : `Candidat #${id} déjà traité.`;
     }
-    const row = r.row ?? (await this.backend.rpcOr<MangaCandidateRow | null>("scanlate.get", { id }, null));
+    const row =
+      r.row ?? (await this.backend.rpcOr<MangaCandidateRow | null>("scanlate.get", { id }, null));
     await interaction.update({
       content: message,
       embeds: row ? [candidateEmbed(row)] : [],

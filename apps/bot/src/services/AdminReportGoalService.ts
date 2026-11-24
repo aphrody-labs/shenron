@@ -87,11 +87,7 @@ export class AdminReportGoalService {
   }
 
   async listReports(status?: string): Promise<AdminReportRow[]> {
-    return this.backend.rpcOr<AdminReportRow[]>(
-      "admin.listReports",
-      status ? { status } : {},
-      [],
-    );
+    return this.backend.rpcOr<AdminReportRow[]>("admin.listReports", status ? { status } : {}, []);
   }
 
   async createGoal(input: CreateGoalInput): Promise<{ id: number }> {

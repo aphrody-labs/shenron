@@ -692,108 +692,257 @@ export interface CardThemeRow {
 export interface BotRpcContract {
   ping: { params: Record<string, unknown>; result: { pong: boolean; timestamp: string } };
   stats: { params: Record<string, never>; result: BotStatsResponse };
-  "rag.search": { params: { query?: string; q?: string; limit?: number; [k: string]: unknown }; result: CorpusSearchResult };
+  "rag.search": {
+    params: { query?: string; q?: string; limit?: number; [k: string]: unknown };
+    result: CorpusSearchResult;
+  };
   "rag.getChunk": { params: { rowid: number }; result: RagChunkDetails | null };
-  "wiki.lookup": { params: { q: string; category?: string; limit?: number }; result: BotSearchResponse };
+  "wiki.lookup": {
+    params: { q: string; category?: string; limit?: number };
+    result: BotSearchResponse;
+  };
   "guild.settings.get": { params: { guildId: string }; result: BotGuildSettingsResponse };
-  "guild.settings.set": { params: { guildId: string; settings: Record<string, string | null> }; result: BotGuildSettingsResponse };
+  "guild.settings.set": {
+    params: { guildId: string; settings: Record<string, string | null> };
+    result: BotGuildSettingsResponse;
+  };
 
   // XP & Users
   "xp.getUser": { params: { userId: string }; result: BotUserProfile | null };
   "xp.findUser": { params: { userId: string }; result: BotUserRow | null };
-  "xp.add": { params: { userId: string; amount: number; source?: string; incrementMessages?: boolean }; result: { xp: number; granted: number; race?: string | null } };
+  "xp.add": {
+    params: { userId: string; amount: number; source?: string; incrementMessages?: boolean };
+    result: { xp: number; granted: number; race?: string | null };
+  };
   "xp.set": { params: { userId: string; xp: number }; result: BotUserProfile };
-  "xp.leaderboard": { params: { sortBy?: string; limit?: number; offset?: number }; result: { items: BotLeaderboardRow[] } };
+  "xp.leaderboard": {
+    params: { sortBy?: string; limit?: number; offset?: number };
+    result: { items: BotLeaderboardRow[] };
+  };
   "xp.top": { params: { limit?: number; offset?: number }; result: BotUserRow[] };
   "xp.rankOf": { params: { userId: string }; result: number | null };
   "xp.totalUsers": { params: Record<string, never>; result: number };
-  "xp.claimWindow": { params: { userId: string; column: "lastDailyQuestAt" | "lastMessageAt" | "lastRaceRegenAt"; beforeMs: number; nowMs: number; extra?: Record<string, unknown> }; result: boolean };
+  "xp.claimWindow": {
+    params: {
+      userId: string;
+      column: "lastDailyQuestAt" | "lastMessageAt" | "lastRaceRegenAt";
+      beforeMs: number;
+      nowMs: number;
+      extra?: Record<string, unknown>;
+    };
+    result: boolean;
+  };
   "xp.incrementMessageCount": { params: { userId: string }; result: boolean };
   "xp.addVoiceTime": { params: { userId: string; ms: number }; result: number };
   "xp.setZenkaiUntil": { params: { userId: string; untilMs: number }; result: boolean };
-  "xp.updateLevelRoleState": { params: { userId: string; level: number; roleId: string | null }; result: boolean };
+  "xp.updateLevelRoleState": {
+    params: { userId: string; level: number; roleId: string | null };
+    result: boolean;
+  };
   "xp.getLevelRewards": { params: Record<string, never>; result: LevelRewardRow[] };
-  "xp.upsertLevelReward": { params: { level: number; roleId: string; xpThreshold?: number; zeniBonus?: number }; result: LevelRewardRow };
+  "xp.upsertLevelReward": {
+    params: { level: number; roleId: string; xpThreshold?: number; zeniBonus?: number };
+    result: LevelRewardRow;
+  };
   "xp.removeLevelReward": { params: { level: number }; result: { ok: boolean } };
   "xp.getThresholds": { params: Record<string, never>; result: LevelThresholdRow[] };
   "xp.saveThresholds": { params: { rows: LevelThresholdRow[] }; result: LevelThresholdRow[] };
   "xp.getRaceLevelRoles": { params: Record<string, never>; result: RaceLevelRoleRow[] };
   "users.reset": { params: { userId: string }; result: boolean };
-  "users.setRace": { params: { userId: string; race: string | null; raceChosenAt?: number }; result: boolean };
+  "users.setRace": {
+    params: { userId: string; race: string | null; raceChosenAt?: number };
+    result: boolean;
+  };
 
   // Economy & Fusions & Achievements
   "economy.ensureUser": { params: { userId: string }; result: BotUserProfile };
   "economy.getUser": { params: { userId: string }; result: BotUserRow | null };
   "economy.getBalance": { params: { userId: string }; result: number };
-  "economy.creditZeni": { params: { userId: string; amount: number; source?: string; kind?: string; propagateFusion?: boolean }; result: { credited: number; balanceAfter: number; fusionBonus?: number } };
-  "economy.removeZeni": { params: { userId: string; amount: number }; result: { ok: boolean; balance: number } };
+  "economy.creditZeni": {
+    params: {
+      userId: string;
+      amount: number;
+      source?: string;
+      kind?: string;
+      propagateFusion?: boolean;
+    };
+    result: { credited: number; balanceAfter: number; fusionBonus?: number };
+  };
+  "economy.removeZeni": {
+    params: { userId: string; amount: number };
+    result: { ok: boolean; balance: number };
+  };
   "economy.removeZeniUpTo": { params: { userId: string; amount: number }; result: number };
   "economy.setZeni": { params: { userId: string; amount: number }; result: { balance: number } };
   "economy.listShop": { params: { type?: CosmeticType }; result: ShopItemRow[] };
   "economy.getShopItem": { params: { key: string }; result: ShopItemRow | null };
   "economy.setShopItemRole": { params: { key: string; roleId: string | null }; result: boolean };
-  "economy.upsertShopItem": { params: { key: string; type: CosmeticType; name: string; description?: string | null; price: number; roleId?: string | null; previewUrl?: string | null; enabled?: boolean }; result: boolean };
-  "economy.grantItem": { params: { userId: string; type: CosmeticType; key: string }; result: boolean };
-  "economy.removeItem": { params: { userId: string; type: CosmeticType; key: string }; result: boolean };
-  "economy.ownsItem": { params: { userId: string; type: CosmeticType; key: string }; result: boolean };
-  "economy.purchase": { params: { userId: string; itemKey: string; price: number }; result: { ok: boolean; reason?: string; price?: number; roleId?: string | null; name?: string; type?: CosmeticType } };
+  "economy.upsertShopItem": {
+    params: {
+      key: string;
+      type: CosmeticType;
+      name: string;
+      description?: string | null;
+      price: number;
+      roleId?: string | null;
+      previewUrl?: string | null;
+      enabled?: boolean;
+    };
+    result: boolean;
+  };
+  "economy.grantItem": {
+    params: { userId: string; type: CosmeticType; key: string };
+    result: boolean;
+  };
+  "economy.removeItem": {
+    params: { userId: string; type: CosmeticType; key: string };
+    result: boolean;
+  };
+  "economy.ownsItem": {
+    params: { userId: string; type: CosmeticType; key: string };
+    result: boolean;
+  };
+  "economy.purchase": {
+    params: { userId: string; itemKey: string; price: number };
+    result: {
+      ok: boolean;
+      reason?: string;
+      price?: number;
+      roleId?: string | null;
+      name?: string;
+      type?: CosmeticType;
+    };
+  };
   "economy.listInventory": { params: { userId: string }; result: InventoryRow[] };
-  "economy.setEquipped": { params: { userId: string; type: CosmeticType; key: string | null }; result: boolean };
+  "economy.setEquipped": {
+    params: { userId: string; type: CosmeticType; key: string | null };
+    result: boolean;
+  };
   "economy.grantAchievement": { params: { userId: string; code: string }; result: boolean };
   "economy.revokeAchievement": { params: { userId: string; code: string }; result: boolean };
   "economy.listAchievements": { params: { userId: string }; result: AchievementRow[] };
   "economy.topRich": { params: { limit?: number; offset?: number }; result: BotUserRow[] };
   "economy.listRegisteredIds": { params: Record<string, never>; result: string[] };
-  "fusions.get": { params: { userId: string }; result: (FusionRow & { fusedName?: string }) | null };
+  "fusions.get": {
+    params: { userId: string };
+    result: (FusionRow & { fusedName?: string }) | null;
+  };
   "fusions.create": { params: { a: string; b: string }; result: boolean };
   "fusions.break": { params: { userId: string }; result: boolean };
   "fusions.listAll": { params: Record<string, never>; result: FusionRow[] };
   "achievements.listEnabled": { params: Record<string, never>; result: AchievementTrigger[] };
   "achievements.list": { params: Record<string, never>; result: AchievementTrigger[] };
   "achievements.get": { params: { code: string }; result: AchievementTrigger | null };
-  "achievements.upsert": { params: { code: string; description?: string | null; pattern: string; flags?: string | null; enabled?: boolean }; result: AchievementTrigger };
+  "achievements.upsert": {
+    params: {
+      code: string;
+      description?: string | null;
+      pattern: string;
+      flags?: string | null;
+      enabled?: boolean;
+    };
+    result: AchievementTrigger;
+  };
   "achievements.remove": { params: { code: string }; result: boolean };
   "achievements.setEnabled": { params: { code: string; enabled: boolean }; result: boolean };
   "cardThemes.list": { params: Record<string, never>; result: CardThemeRow[] };
 
   // AntiCheat, Inflation & URSAF
-  "anticheat.inspect": { params: { ctx: Record<string, unknown>; thresholds: Record<string, unknown> }; result: AntiCheatDetection[] };
-  "anticheat.flag": { params: { userId: string; detection: AntiCheatDetection; autoFreezeHigh?: boolean }; result: { id: number | null; frozen: boolean } };
+  "anticheat.inspect": {
+    params: { ctx: Record<string, unknown>; thresholds: Record<string, unknown> };
+    result: AntiCheatDetection[];
+  };
+  "anticheat.flag": {
+    params: { userId: string; detection: AntiCheatDetection; autoFreezeHigh?: boolean };
+    result: { id: number | null; frozen: boolean };
+  };
   "inflation.moneySupply": { params: Record<string, never>; result: number };
   "inflation.history": { params: { limit?: number }; result: IndexPoint[] };
-  "inflation.recordSnapshot": { params: { day: string; supply: number; index: number; enabled: boolean }; result: boolean };
-  "ursaf.list": { params: { status?: string; userId?: string; limit?: number }; result: UrsafNotice[] };
-  "ursaf.run": { params: { mode: UrsafMode; rates: Record<string, number> }; result: { created: number; collected: number; notices?: Array<{ notice: UrsafNotice; kind: "notified" | "collected" }> } };
-  "ursaf.cancel": { params: { id: number; by: string; note: string | null }; result: UrsafNotice | null };
+  "inflation.recordSnapshot": {
+    params: { day: string; supply: number; index: number; enabled: boolean };
+    result: boolean;
+  };
+  "ursaf.list": {
+    params: { status?: string; userId?: string; limit?: number };
+    result: UrsafNotice[];
+  };
+  "ursaf.run": {
+    params: { mode: UrsafMode; rates: Record<string, number> };
+    result: {
+      created: number;
+      collected: number;
+      notices?: Array<{ notice: UrsafNotice; kind: "notified" | "collected" }>;
+    };
+  };
+  "ursaf.cancel": {
+    params: { id: number; by: string; note: string | null };
+    result: UrsafNotice | null;
+  };
 
   // Giveaways
   "giveaways.create": { params: Record<string, unknown>; result: GiveawayRecord };
   "giveaways.get": { params: { id: number }; result: GiveawayRecord | null };
   "giveaways.getByMessage": { params: { messageId: string }; result: GiveawayRecord | null };
   "giveaways.listDue": { params: { nowMs: number }; result: GiveawayRecord[] };
-  "giveaways.toggleEntry": { params: { giveawayId: number; userId: string }; result: { entered: boolean; count: number } };
+  "giveaways.toggleEntry": {
+    params: { giveawayId: number; userId: string };
+    result: { entered: boolean; count: number };
+  };
   "giveaways.listEntries": { params: { giveawayId: number }; result: string[] };
-  "giveaways.finish": { params: { giveawayId: number; winnerIds: string[] }; result: { ok: boolean } };
+  "giveaways.finish": {
+    params: { giveawayId: number; winnerIds: string[] };
+    result: { ok: boolean };
+  };
 
   // Moderation & Tickets
   "moderation.createJail": { params: Record<string, unknown>; result: JailRecord };
   "moderation.releaseJail": { params: { userId: string }; result: JailRecord | null };
   "moderation.getActiveJail": { params: { userId: string }; result: JailRecord | null };
   "moderation.listExpiredJails": { params: { nowMs: number }; result: JailRecord[] };
-  "moderation.logAction": { params: { type: string; userId?: string | null; targetId?: string | null; channelId?: string | null; details?: Record<string, unknown> | string | null }; result: { ok: boolean } };
-  "moderation.addWarn": { params: { userId: string; moderatorId: string; reason: string | null }; result: WarnRow };
-  "moderation.removeLastWarn": { params: { userId: string; moderatorId?: string | null }; result: { removed: boolean; id?: number } };
+  "moderation.logAction": {
+    params: {
+      type: string;
+      userId?: string | null;
+      targetId?: string | null;
+      channelId?: string | null;
+      details?: Record<string, unknown> | string | null;
+    };
+    result: { ok: boolean };
+  };
+  "moderation.addWarn": {
+    params: { userId: string; moderatorId: string; reason: string | null };
+    result: WarnRow;
+  };
+  "moderation.removeLastWarn": {
+    params: { userId: string; moderatorId?: string | null };
+    result: { removed: boolean; id?: number };
+  };
   "moderation.countWarns": { params: { userId: string }; result: number };
   "moderation.listActiveWarns": { params: { userId: string }; result: WarnRow[] };
   "moderation.clearWarns": { params: { userId: string; moderatorId: string }; result: number };
-  "moderation.addBan": { params: { userId: string; moderatorId: string; reason: string | null }; result: BanRow };
-  "moderation.removeBan": { params: { userId: string; moderatorId?: string | null; reason?: string | null }; result: boolean };
+  "moderation.addBan": {
+    params: { userId: string; moderatorId: string; reason: string | null };
+    result: BanRow;
+  };
+  "moderation.removeBan": {
+    params: { userId: string; moderatorId?: string | null; reason?: string | null };
+    result: boolean;
+  };
   "moderation.getActiveBan": { params: { userId: string }; result: BanRow | null };
-  "moderation.statsWindow": { params: { windowMs: number; since: number }; result: Record<string, number> };
-  "tickets.create": { params: { channelId: string; userId: string; kind?: string | null; subject?: string | null }; result: TicketRecord };
+  "moderation.statsWindow": {
+    params: { windowMs: number; since: number };
+    result: Record<string, number>;
+  };
+  "tickets.create": {
+    params: { channelId: string; userId: string; kind?: string | null; subject?: string | null };
+    result: TicketRecord;
+  };
   "tickets.getByChannel": { params: { channelId: string }; result: TicketRecord | null };
   "tickets.listOpen": { params: { userId?: string }; result: TicketRecord[] };
-  "tickets.close": { params: { channelId: string; closedBy?: string }; result: TicketRecord | null };
+  "tickets.close": {
+    params: { channelId: string; closedBy?: string };
+    result: TicketRecord | null;
+  };
   "tickets.claim": { params: { channelId: string; staffId: string }; result: TicketRecord | null };
 
   // Vocal, Permissions, Templates, Admin, Games, GuildMirror, Invites, DM, Profiles, News, Scanlate, Training, Wiki
@@ -806,7 +955,10 @@ export interface BotRpcContract {
   "commandPermissions.upsert": { params: PermissionRule; result: PermissionRule };
   "commandPermissions.remove": { params: { name: string }; result: boolean };
   "messageTemplates.list": { params: Record<string, never>; result: MessageTemplate[] };
-  "messageTemplates.upsert": { params: Omit<MessageTemplate, "updatedAt">; result: MessageTemplate };
+  "messageTemplates.upsert": {
+    params: Omit<MessageTemplate, "updatedAt">;
+    result: MessageTemplate;
+  };
   "messageTemplates.reset": { params: { event: string }; result: boolean };
   "admin.createReport": { params: CreateReportInput; result: { id: number } };
   "admin.resolveReport": { params: { id: number; notes?: string }; result: AdminReportRow | null };
@@ -816,12 +968,27 @@ export interface BotRpcContract {
   "admin.listGoals": { params: { status?: string }; result: AdminGoalRow[] };
   "games.rewardedWinsLastDay": { params: { userId: string; sinceMs: number }; result: number };
   "games.gameXpLastDay": { params: { userId: string; sinceMs: number }; result: number };
-  "guildMirror.sync": { params: { guildId: string; snapshot: GuildMirrorSnapshot; membersComplete: boolean }; result: { ok: boolean } };
-  "guildMirror.upsertMember": { params: { guildId: string; row: GuildMemberMirrorRow }; result: boolean };
+  "guildMirror.sync": {
+    params: { guildId: string; snapshot: GuildMirrorSnapshot; membersComplete: boolean };
+    result: { ok: boolean };
+  };
+  "guildMirror.upsertMember": {
+    params: { guildId: string; row: GuildMemberMirrorRow };
+    result: boolean;
+  };
   "guildMirror.memberLeft": { params: { guildId: string; userId: string }; result: boolean };
-  "guildMirror.upsertRole": { params: { guildId: string; row: GuildRoleMirrorRow }; result: boolean };
-  "guildMirror.upsertChannel": { params: { guildId: string; row: GuildChannelMirrorRow }; result: boolean };
-  "invites.record": { params: { userId: string; inviterId: string | null; code: string | null }; result: boolean };
+  "guildMirror.upsertRole": {
+    params: { guildId: string; row: GuildRoleMirrorRow };
+    result: boolean;
+  };
+  "guildMirror.upsertChannel": {
+    params: { guildId: string; row: GuildChannelMirrorRow };
+    result: boolean;
+  };
+  "invites.record": {
+    params: { userId: string; inviterId: string | null; code: string | null };
+    result: boolean;
+  };
   "invites.inviterOf": { params: { userId: string }; result: InviteEntry | null };
   "invites.stats": { params: { inviterId: string }; result: InviteStatsResponse };
   "dm.upsertContact": { params: Record<string, unknown>; result: { allowed?: boolean } | null };
@@ -829,19 +996,62 @@ export interface BotRpcContract {
   "dm.markRead": { params: { userId: string }; result: boolean };
   "dm.countOutbound": { params: { userId: string }; result: number };
   "discordProfiles.get": { params: { userId: string }; result: DiscordProfileRow | null };
-  "discordProfiles.upsert": { params: { userId: string; username: string | null; avatarHash: string | null; updatedAt: number }; result: DiscordProfileRow | null };
-  "agentHome.ensure": { params: { agentId: string; name?: string | null; language?: string | null; avatarUrl?: string | null }; result: AgentHomeSnapshot | null };
+  "discordProfiles.upsert": {
+    params: {
+      userId: string;
+      username: string | null;
+      avatarHash: string | null;
+      updatedAt: number;
+    };
+    result: DiscordProfileRow | null;
+  };
+  "agentHome.ensure": {
+    params: {
+      agentId: string;
+      name?: string | null;
+      language?: string | null;
+      avatarUrl?: string | null;
+    };
+    result: AgentHomeSnapshot | null;
+  };
   "news.upsert": { params: Record<string, unknown>; result: WikiNewsRecord | null };
   "news.deleteBySourceUrl": { params: { sourceUrl: string }; result: boolean };
-  "scanlate.list": { params: { status?: string; pageId?: string; limit?: number; offset?: number }; result: { rows: MangaCandidateRow[]; total: number } };
+  "scanlate.list": {
+    params: { status?: string; pageId?: string; limit?: number; offset?: number };
+    result: { rows: MangaCandidateRow[]; total: number };
+  };
   "scanlate.get": { params: { id: number }; result: MangaCandidateRow | null };
-  "scanlate.approve": { params: { id: number; reviewer: string }; result: { ok: boolean; code?: string; pairsCount?: number; pageId?: string; row?: MangaCandidateRow | null } };
-  "scanlate.reject": { params: { id: number; reviewer: string }; result: { ok: boolean; code?: string; pairsCount?: number; pageId?: string; row?: MangaCandidateRow | null } };
+  "scanlate.approve": {
+    params: { id: number; reviewer: string };
+    result: {
+      ok: boolean;
+      code?: string;
+      pairsCount?: number;
+      pageId?: string;
+      row?: MangaCandidateRow | null;
+    };
+  };
+  "scanlate.reject": {
+    params: { id: number; reviewer: string };
+    result: {
+      ok: boolean;
+      code?: string;
+      pairsCount?: number;
+      pageId?: string;
+      row?: MangaCandidateRow | null;
+    };
+  };
   "training.recordEval": { params: { metrics: Record<string, unknown> }; result: { ok: boolean } };
   "training.recordFeedback": { params: Record<string, unknown>; result: { ok: boolean } };
-  "training.addGoldCase": { params: { q: string; expectUrl: string[]; tags?: string[]; userId?: string; username?: string }; result: { added?: boolean } | boolean };
+  "training.addGoldCase": {
+    params: { q: string; expectUrl: string[]; tags?: string[]; userId?: string; username?: string };
+    result: { added?: boolean } | boolean;
+  };
   "training.stats": { params: Record<string, never>; result: Record<string, number> };
-  "wiki.searchCharacters": { params: { query: string; limit?: number }; result: WikiCharacterRecord[] };
+  "wiki.searchCharacters": {
+    params: { query: string; limit?: number };
+    result: WikiCharacterRecord[];
+  };
   "wiki.getCharacter": { params: { id: number }; result: WikiCharacterWithRelations | null };
   "wiki.listRaces": { params: Record<string, never>; result: WikiRaceRecord[] };
   "wiki.listCharactersByRace": { params: { race: string }; result: WikiCharacterRecord[] };
@@ -861,7 +1071,10 @@ function joinUrl(baseUrl: string | URL, path: string): URL {
   return new URL(`${prefix}${path}`, base.origin);
 }
 
-function appendQuery(url: URL, query?: Record<string, string | number | boolean | undefined | null>): void {
+function appendQuery(
+  url: URL,
+  query?: Record<string, string | number | boolean | undefined | null>,
+): void {
   if (!query) return;
   for (const [key, value] of Object.entries(query)) {
     if (value === undefined || value === null || value === "") continue;
@@ -941,7 +1154,10 @@ export function createBotApiClient(options: BotApiClientOptions) {
           };
         }
         const message =
-          parsed && typeof parsed === "object" && "error" in parsed && typeof (parsed as { error: unknown }).error === "string"
+          parsed &&
+          typeof parsed === "object" &&
+          "error" in parsed &&
+          typeof (parsed as { error: unknown }).error === "string"
             ? (parsed as { error: string }).error
             : `HTTP ${response.status}`;
         return { ok: false, status: response.status, error: message };
@@ -960,11 +1176,9 @@ export function createBotApiClient(options: BotApiClientOptions) {
     episodes: (query?: { series?: string; q?: string; limit?: number; offset?: number }) =>
       request<BotEpisodesResponse>("GET", "/api/internal/bot/episodes", { query }),
     episode: (slugOrId: string | number) =>
-      request<BotEpisodeDetail>(
-        "GET",
-        `/api/v1/episodes/${encodeURIComponent(String(slugOrId))}`,
-        { auth: false },
-      ),
+      request<BotEpisodeDetail>("GET", `/api/v1/episodes/${encodeURIComponent(String(slugOrId))}`, {
+        auth: false,
+      }),
     search: (query: { q: string; category?: string; limit?: number }) =>
       request<BotSearchResponse>("GET", "/api/internal/bot/search", { query }),
     getSettings: (guildId: string) =>

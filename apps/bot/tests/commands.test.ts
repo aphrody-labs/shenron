@@ -16,7 +16,8 @@ const stubBackend = BackendClient.withOptions({
   baseUrl: "http://127.0.0.1:3000",
   token: "test-token",
   fetchImpl: (async (input: string | URL | Request, init?: RequestInit) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    const url =
+      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
     if (url.includes("/api/internal/bot/settings/")) {
       return Response.json({ settings: {} });
     }
@@ -30,15 +31,35 @@ const stubBackend = BackendClient.withOptions({
       const body = typeof init?.body === "string" ? JSON.parse(init.body) : {};
       const method = String(body.method ?? "");
       if (method === "economy.ensureUser") {
-        return Response.json({ ok: true, result: { id: body.params?.userId ?? "u", xp: 0, level: 0, zeni: 0 } });
+        return Response.json({
+          ok: true,
+          result: { id: body.params?.userId ?? "u", xp: 0, level: 0, zeni: 0 },
+        });
       }
       if (method === "xp.findUser" || method === "economy.getUser") {
-        return Response.json({ ok: true, result: { id: body.params?.userId ?? "u", xp: 0, zeni: 0, messageCount: 0 } });
+        return Response.json({
+          ok: true,
+          result: { id: body.params?.userId ?? "u", xp: 0, zeni: 0, messageCount: 0 },
+        });
       }
-      if (method === "economy.getBalance" || method === "moderation.countWarns" || method === "xp.totalUsers") {
+      if (
+        method === "economy.getBalance" ||
+        method === "moderation.countWarns" ||
+        method === "xp.totalUsers"
+      ) {
         return Response.json({ ok: true, result: 0 });
       }
-      if (method === "xp.top" || method === "economy.topRich" || method === "economy.listShop" || method === "economy.listInventory" || method === "xp.getLevelRewards" || method === "achievements.list" || method === "achievements.listEnabled" || method === "wiki.listCharacters" || method === "wiki.searchCharacters") {
+      if (
+        method === "xp.top" ||
+        method === "economy.topRich" ||
+        method === "economy.listShop" ||
+        method === "economy.listInventory" ||
+        method === "xp.getLevelRewards" ||
+        method === "achievements.list" ||
+        method === "achievements.listEnabled" ||
+        method === "wiki.listCharacters" ||
+        method === "wiki.searchCharacters"
+      ) {
         return Response.json({ ok: true, result: [] });
       }
       return Response.json({ ok: true, result: null });

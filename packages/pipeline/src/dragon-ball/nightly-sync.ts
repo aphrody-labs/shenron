@@ -76,8 +76,15 @@ const PLAYABLE = `(coalesce(btrim(video_url), '') <> ''
   OR coalesce(btrim(stream_url), '') <> ''
   OR (jsonb_typeof(players) = 'array' AND jsonb_array_length(players) > 0))`;
 
-async function readCoverage(databaseUrl: string): Promise<{ coverage: Coverage; chronology: ChronologyGaps }> {
-  const sql = createSql({ url: databaseUrl, applicationName: "shenron-nightly-sync", max: 1, prepare: false });
+async function readCoverage(
+  databaseUrl: string,
+): Promise<{ coverage: Coverage; chronology: ChronologyGaps }> {
+  const sql = createSql({
+    url: databaseUrl,
+    applicationName: "shenron-nightly-sync",
+    max: 1,
+    prepare: false,
+  });
   try {
     const episodes = await sql.unsafe(
       `SELECT upper(series) AS series, count(*)::int AS total, count(*) FILTER (WHERE ${PLAYABLE})::int AS playable
@@ -113,8 +120,18 @@ async function readCoverage(databaseUrl: string): Promise<{ coverage: Coverage; 
   }
 }
 
-async function recordRun(databaseUrl: string, runId: string, report: NightlySyncReport, finished: boolean): Promise<void> {
-  const sql = createSql({ url: databaseUrl, applicationName: "shenron-nightly-sync", max: 1, prepare: false });
+async function recordRun(
+  databaseUrl: string,
+  runId: string,
+  report: NightlySyncReport,
+  finished: boolean,
+): Promise<void> {
+  const sql = createSql({
+    url: databaseUrl,
+    applicationName: "shenron-nightly-sync",
+    max: 1,
+    prepare: false,
+  });
   try {
     await sql`
       INSERT INTO public.shenron_sync_runs (run_id, kind, status, coverage_before, coverage_after, rolled_back, report, finished_at)
@@ -177,12 +194,17 @@ export async function runNightlySync(options: NightlySyncOptions = {}): Promise<
 
   const seriesArgs = options.series ? ["--series", options.series] : [];
   const syncOk = await step("voiranime-sync", () =>
-    py(["sync-voiranime", "--run-id", runId, ...seriesArgs, ...(apply ? ["--apply"] : [])], 4 * 3_600_000),
+    py(
+      ["sync-voiranime", "--run-id", runId, ...seriesArgs, ...(apply ? ["--apply"] : [])],
+      4 * 3_600_000,
+    ),
   );
   await step("fix-episodes", () =>
     py(["fix-episodes", "--limit", "400", ...seriesArgs, ...(apply ? ["--apply"] : [])], 3_600_000),
   );
-  await step("fix-manga", () => py(["fix-manga", "--limit", "100", ...(apply ? ["--apply"] : [])], 1_800_000));
+  await step("fix-manga", () =>
+    py(["fix-manga", "--limit", "100", ...(apply ? ["--apply"] : [])], 1_800_000),
+  );
   await step("games-inventory (rust nie-dbxv2-re)", () =>
     runDragonBallGamesAssets({
       steamRoot: env.SHENRON_STEAM_ROOT ?? "/srv/xbuild/steam",
@@ -199,11 +221,16 @@ export async function runNightlySync(options: NightlySyncOptions = {}): Promise<
     report.coverageAfter = read.coverage;
     report.chronology = read.chronology;
     const regressed =
-      report.coverageBefore === null ? [] : decideRollback(report.coverageBefore, read.coverage, options.tolerance ?? 0);
+      report.coverageBefore === null
+        ? []
+        : decideRollback(report.coverageBefore, read.coverage, options.tolerance ?? 0);
     const targets = syncOk ? regressed : ["*"];
     for (const series of targets) {
       const ok = await step(`rollback ${series}`, () =>
-        py(["rollback", "--run-id", runId, ...(series === "*" ? [] : ["--series", series])], 600_000),
+        py(
+          ["rollback", "--run-id", runId, ...(series === "*" ? [] : ["--series", series])],
+          600_000,
+        ),
       );
       if (ok) report.rolledBack.push(series);
     }
@@ -215,7 +242,9 @@ export async function runNightlySync(options: NightlySyncOptions = {}): Promise<
     }
   }
 
-  await step("cache", () => runAutoIndexerCycle({ stages: ["cache"], apply, dryRun, databaseUrl, env }));
+  await step("cache", () =>
+    runAutoIndexerCycle({ stages: ["cache"], apply, dryRun, databaseUrl, env }),
+  );
   report.finishedAt = new Date().toISOString();
   if (!dryRun && databaseUrl) await recordRun(databaseUrl, runId, report, true);
   return report;

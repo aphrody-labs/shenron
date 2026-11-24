@@ -46,7 +46,10 @@ export const MEDIA_EXT_TO_MIME: Readonly<Record<string, string>> = Object.freeze
   gltf: "model/gltf+json",
 });
 
-export function resolveMediaExtension(contentType: string, url: string): { ext: string; mime: string } | null {
+export function resolveMediaExtension(
+  contentType: string,
+  url: string,
+): { ext: string; mime: string } | null {
   const cleanType = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
   if (cleanType && MEDIA_MIME_TO_EXT[cleanType]) {
     return { ext: MEDIA_MIME_TO_EXT[cleanType]!, mime: cleanType };

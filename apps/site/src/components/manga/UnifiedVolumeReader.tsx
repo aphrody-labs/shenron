@@ -220,39 +220,39 @@ export function UnifiedVolumeReader({
         </output>
       ) : (
         <CollectionReader
-        title={volume.title || ui("volume", { number: volume.volume_number })}
-        editions={editions}
-        initialEdition={initialEdition}
-        initialChapter={initialChapter}
-        emptyLabel={ui("reader.empty")}
-        contentsLabel={ui("reader.contents")}
-        previousLabel={ui("reader.previous")}
-        nextLabel={ui("reader.next")}
-        onSelectionChange={onSelectionChange}
-        renderChapter={(edition, selected, index) => {
-          const chapter = chapters.find((item) => item.id === selected.id);
-          if (!chapter) return null;
-          const list = edition.chapters;
-          const previous =
-            list[index - 1] && chapters.find((item) => item.id === list[index - 1].id);
-          const next = list[index + 1] && chapters.find((item) => item.id === list[index + 1].id);
-          return (
-            <MangaReader
-              key={`${chapter.id}-${edition.id}`}
-              pages={chapter.pages ?? []}
-              sourceKind={sourceKind}
-              title={`${volume.title || ui("volume", { number: volume.volume_number })} — ${formatChapterTitle(chapter)}`}
-              direction="rtl"
-              chapterId={chapter.id}
-              readerExtent={chapter.reader_extent}
-              prevHref={
-                previous ? `?chapter=${previous.chapter_number}&edition=${edition.id}` : null
-              }
-              nextHref={next ? `?chapter=${next.chapter_number}&edition=${edition.id}` : null}
-            />
-          );
-        }}
-      />
+          title={volume.title || ui("volume", { number: volume.volume_number })}
+          editions={editions}
+          initialEdition={initialEdition}
+          initialChapter={initialChapter}
+          emptyLabel={ui("reader.empty")}
+          contentsLabel={ui("reader.contents")}
+          previousLabel={ui("reader.previous")}
+          nextLabel={ui("reader.next")}
+          onSelectionChange={onSelectionChange}
+          renderChapter={(edition, selected, index) => {
+            const chapter = chapters.find((item) => item.id === selected.id);
+            if (!chapter) return null;
+            const list = edition.chapters;
+            const previous =
+              list[index - 1] && chapters.find((item) => item.id === list[index - 1].id);
+            const next = list[index + 1] && chapters.find((item) => item.id === list[index + 1].id);
+            return (
+              <MangaReader
+                key={`${chapter.id}-${edition.id}`}
+                pages={chapter.pages ?? []}
+                sourceKind={sourceKind}
+                title={`${volume.title || ui("volume", { number: volume.volume_number })} — ${formatChapterTitle(chapter)}`}
+                direction="rtl"
+                chapterId={chapter.id}
+                readerExtent={chapter.reader_extent}
+                prevHref={
+                  previous ? `?chapter=${previous.chapter_number}&edition=${edition.id}` : null
+                }
+                nextHref={next ? `?chapter=${next.chapter_number}&edition=${edition.id}` : null}
+              />
+            );
+          }}
+        />
       )}
     </div>
   );

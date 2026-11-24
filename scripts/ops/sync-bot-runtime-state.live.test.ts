@@ -56,8 +56,7 @@ describe.if(live)("bot state mirror against PostgreSQL", () => {
     const { columns, rows } = read(table);
     return mirrorTable(sql, table, columns, rows, options(over));
   };
-  const rows = (query: string) =>
-    sql.unsafe(`SELECT * FROM ${schema}.${query}`) as Promise<Row[]>;
+  const rows = (query: string) => sql.unsafe(`SELECT * FROM ${schema}.${query}`) as Promise<Row[]>;
 
   beforeAll(async () => {
     sql = createSql({

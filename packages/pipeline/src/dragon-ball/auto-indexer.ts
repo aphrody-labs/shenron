@@ -18,7 +18,11 @@ import { ensureDatabaseSchema } from "@aphrody/shenron-db/migrate";
 import { createResilientRedis } from "@aphrody/shenron-db/redis";
 import { createSql } from "@aphrody/shenron-db/sql";
 import { executeCommand, type CommandRunner } from "../execution";
-import { runDragonBallGamesAssets, runDragonBallStreamsSync, runDragonBallWebCrawl } from "./streams-sync";
+import {
+  runDragonBallGamesAssets,
+  runDragonBallStreamsSync,
+  runDragonBallWebCrawl,
+} from "./streams-sync";
 
 const REPO_ROOT = resolve(import.meta.dir, "../../../..");
 
@@ -72,11 +76,7 @@ export function wrapWithKiriSandbox(
   options: { sandbox: SandboxMode; workdir: string; image?: string; hasKiriBin?: boolean },
 ): string[] {
   const image = options.image?.trim();
-  if (
-    options.sandbox === "none" ||
-    !image ||
-    (!options.hasKiriBin && options.sandbox !== "kiri")
-  ) {
+  if (options.sandbox === "none" || !image || (!options.hasKiriBin && options.sandbox !== "kiri")) {
     return [...command];
   }
   return ["kiri", "run", "--rm", "-w", options.workdir, image, ...command];
@@ -90,7 +90,10 @@ async function persistCheckpoint(
     try {
       await mkdir(dirname(opts.stateFile), { recursive: true });
       const prev = existsSync(opts.stateFile)
-        ? (JSON.parse(await readFile(opts.stateFile, "utf8")) as Record<string, AutoIndexerCheckpoint>)
+        ? (JSON.parse(await readFile(opts.stateFile, "utf8")) as Record<
+            string,
+            AutoIndexerCheckpoint
+          >)
         : {};
       prev[checkpoint.job] = checkpoint;
       await writeFile(opts.stateFile, `${JSON.stringify(prev, null, 2)}\n`, "utf8");
@@ -99,9 +102,17 @@ async function persistCheckpoint(
     }
   }
   if (opts.redisUrl) {
-    const redis = createResilientRedis({ url: opts.redisUrl, name: "shenron-indexer-ckpt", fallbackToMemory: false });
+    const redis = createResilientRedis({
+      url: opts.redisUrl,
+      name: "shenron-indexer-ckpt",
+      fallbackToMemory: false,
+    });
     try {
-      await redis.set(`shenron:indexer:checkpoint:${checkpoint.job}`, JSON.stringify(checkpoint), 86400);
+      await redis.set(
+        `shenron:indexer:checkpoint:${checkpoint.job}`,
+        JSON.stringify(checkpoint),
+        86400,
+      );
     } catch {
       // ignore redis failures cleanly
     } finally {
@@ -109,7 +120,12 @@ async function persistCheckpoint(
     }
   }
   if (opts.databaseUrl) {
-    const sql = createSql({ url: opts.databaseUrl, applicationName: "shenron-indexer-ckpt", max: 1, prepare: false });
+    const sql = createSql({
+      url: opts.databaseUrl,
+      applicationName: "shenron-indexer-ckpt",
+      max: 1,
+      prepare: false,
+    });
     try {
       await sql`
         INSERT INTO public.shenron_indexer_checkpoints
@@ -179,7 +195,9 @@ async function invokePythonJob(
 }
 
 /** Run one complete recursive checkpointed indexing cycle across SQL, anime, films, games, web/manga, and cache. */
-export async function runAutoIndexerCycle(options: AutoIndexerOptions = {}): Promise<AutoIndexerCycleReport> {
+export async function runAutoIndexerCycle(
+  options: AutoIndexerOptions = {},
+): Promise<AutoIndexerCycleReport> {
   const startMs = Date.now();
   const env = options.env ?? process.env;
   const apply = options.apply === true;
@@ -188,15 +206,28 @@ export async function runAutoIndexerCycle(options: AutoIndexerOptions = {}): Pro
   const sandbox: SandboxMode = options.sandbox ?? "auto";
   const databaseUrl = (options.databaseUrl ?? env.DATABASE_URL ?? "").trim();
   const redisUrl = (options.redisUrl ?? env.REDIS_URL ?? "").trim();
-  const pythonUrl = (options.pythonBackendUrl ?? env.SHENRON_PYTHON_BACKEND_URL ?? "http://127.0.0.1:8788").trim();
-  const serverUrl = (options.serverUrl ?? env.SHENRON_PUBLIC_ORIGIN ?? "http://127.0.0.1:3000").trim();
-  const stateFile = options.stateFile ?? join(REPO_ROOT, "var/reports/pipeline/auto-indexer-checkpoints.json");
+  const pythonUrl = (
+    options.pythonBackendUrl ??
+    env.SHENRON_PYTHON_BACKEND_URL ??
+    "http://127.0.0.1:8788"
+  ).trim();
+  const serverUrl = (
+    options.serverUrl ??
+    env.SHENRON_PUBLIC_ORIGIN ??
+    "http://127.0.0.1:3000"
+  ).trim();
+  const stateFile =
+    options.stateFile ?? join(REPO_ROOT, "var/reports/pipeline/auto-indexer-checkpoints.json");
 
   const stages: Record<string, unknown> = {};
   const errors: Array<{ stage: string; error: string }> = [];
 
   for (const stage of stagesToRun) {
-    const ckptOpts = { databaseUrl: dryRun ? "" : databaseUrl, redisUrl: dryRun ? "" : redisUrl, stateFile };
+    const ckptOpts = {
+      databaseUrl: dryRun ? "" : databaseUrl,
+      redisUrl: dryRun ? "" : redisUrl,
+      stateFile,
+    };
     if (!dryRun) {
       await persistCheckpoint(
         {
@@ -235,7 +266,12 @@ export async function runAutoIndexerCycle(options: AutoIndexerOptions = {}): Pro
         const pyEpisodes = await invokePythonJob(
           pythonUrl,
           "/api/crawl/episodes",
-          { series: options.series, limit: options.limit ?? 120, apply: apply && !dryRun, extract_frames: true },
+          {
+            series: options.series,
+            limit: options.limit ?? 120,
+            apply: apply && !dryRun,
+            extract_frames: true,
+          },
           dryRun,
           options.runner,
         );
@@ -287,7 +323,12 @@ export async function runAutoIndexerCycle(options: AutoIndexerOptions = {}): Pro
       } else if (stage === "cache") {
         const cacheActions: string[] = [];
         if (!dryRun && databaseUrl) {
-          const sql = createSql({ url: databaseUrl, applicationName: "shenron-auto-cache", max: 1, prepare: false });
+          const sql = createSql({
+            url: databaseUrl,
+            applicationName: "shenron-auto-cache",
+            max: 1,
+            prepare: false,
+          });
           try {
             await sql`SELECT pg_notify('shenron_content_updated', 'auto-indexer')`;
             cacheActions.push("pg_notify:shenron_content_updated");
@@ -296,7 +337,11 @@ export async function runAutoIndexerCycle(options: AutoIndexerOptions = {}): Pro
           }
         }
         if (!dryRun && redisUrl) {
-          const redis = createResilientRedis({ url: redisUrl, name: "shenron-auto-cache", fallbackToMemory: true });
+          const redis = createResilientRedis({
+            url: redisUrl,
+            name: "shenron-auto-cache",
+            fallbackToMemory: true,
+          });
           try {
             const keys = await redis.keys("shenron:*");
             if (keys.length) await redis.del(...keys);
@@ -307,7 +352,9 @@ export async function runAutoIndexerCycle(options: AutoIndexerOptions = {}): Pro
         }
         if (!dryRun && /^https?:\/\//.test(serverUrl)) {
           for (const path of ["/api/v1/series", "/api/v1/indexer/status"]) {
-            await fetch(`${serverUrl.replace(/\/+$/, "")}${path}`, { signal: AbortSignal.timeout(4000) }).catch(() => {});
+            await fetch(`${serverUrl.replace(/\/+$/, "")}${path}`, {
+              signal: AbortSignal.timeout(4000),
+            }).catch(() => {});
           }
           cacheActions.push("warm_http");
         }

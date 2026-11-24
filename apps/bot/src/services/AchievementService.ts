@@ -84,7 +84,11 @@ export class AchievementService {
   }
 
   async setEnabled(code: string, enabled: boolean): Promise<boolean> {
-    const ok = await this.backend.rpcOr<boolean>("achievements.setEnabled", { code, enabled }, false);
+    const ok = await this.backend.rpcOr<boolean>(
+      "achievements.setEnabled",
+      { code, enabled },
+      false,
+    );
     if (ok) await this.refresh();
     return ok;
   }
@@ -93,7 +97,11 @@ export class AchievementService {
     code: string,
     sample: string,
   ): Promise<{ match: boolean; pattern: string; flags: string } | null> {
-    const t = await this.backend.rpcOr<AchievementTrigger | null>("achievements.get", { code }, null);
+    const t = await this.backend.rpcOr<AchievementTrigger | null>(
+      "achievements.get",
+      { code },
+      null,
+    );
     if (!t) return null;
     try {
       const re = new RegExp(t.pattern, statelessFlags(t.flags));

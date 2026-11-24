@@ -6,13 +6,7 @@
  * `{ entries: [{ path, size, mode }] }`, then the file bytes in manifest order.
  */
 import { Database } from "bun:sqlite";
-import {
-  closeSync,
-  openSync,
-  readdirSync,
-  readSync,
-  statSync,
-} from "node:fs";
+import { closeSync, openSync, readdirSync, readSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 const MAGIC = "SHENRONPAK1\n";

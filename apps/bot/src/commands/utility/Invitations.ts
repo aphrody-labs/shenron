@@ -62,10 +62,7 @@ export class InvitationsCommand {
     }
 
     const recentLines = stats.recent
-      .map(
-        (r) =>
-          `• <@${r.userId}> · <t:${toEpochSec(r.joinedAt)}:R> · code \`${r.code ?? "?"}\``,
-      )
+      .map((r) => `• <@${r.userId}> · <t:${toEpochSec(r.joinedAt)}:R> · code \`${r.code ?? "?"}\``)
       .join("\n");
 
     const embed = brandedEmbed({

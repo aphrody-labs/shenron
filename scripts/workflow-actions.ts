@@ -96,11 +96,7 @@ async function backupPostgres(): Promise<void> {
     }
   }
   const result = await run(
-    [
-      "ssh",
-      sshHost(),
-      `/opt/shenron/current/shenron ops backup-pg --analyze --json`,
-    ],
+    ["ssh", sshHost(), `/opt/shenron/current/shenron ops backup-pg --analyze --json`],
     { log: logPath },
   );
   if (result.exitCode !== 0) {

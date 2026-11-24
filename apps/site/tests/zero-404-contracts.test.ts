@@ -18,7 +18,9 @@ describe("Zero-404 & static asset contracts", () => {
 
   test("every Google Sans Flex @font-face URL in fonts.css exists in apps/site/public", () => {
     const css = readFileSync(join(SITE_ROOT, "src", "app", "fonts.css"), "utf8");
-    const matches = [...css.matchAll(/url\((?:https:\/\/dragonballfr\.com)?(\/fonts\/google-sans-flex\/[^)]+)\)/g)].map((m) => m[1]!);
+    const matches = [
+      ...css.matchAll(/url\((?:https:\/\/dragonballfr\.com)?(\/fonts\/google-sans-flex\/[^)]+)\)/g),
+    ].map((m) => m[1]!);
     expect(matches.length).toBeGreaterThan(0);
     for (const rel of matches) {
       const diskPath = join(SITE_ROOT, "public", rel.replace(/^\//, ""));
@@ -29,7 +31,10 @@ describe("Zero-404 & static asset contracts", () => {
   test("/watch redirect page exists and TvWatchView contains no legacy buzzwords", () => {
     const watchPage = join(SITE_ROOT, "src", "app", "watch", "page.tsx");
     expect(existsSync(watchPage)).toBe(true);
-    const tvWatch = readFileSync(join(SITE_ROOT, "src", "components", "tv", "TvWatchView.tsx"), "utf8");
+    const tvWatch = readFileSync(
+      join(SITE_ROOT, "src", "components", "tv", "TvWatchView.tsx"),
+      "utf8",
+    );
     expect(tvWatch).not.toContain("SOVEREIGN");
   });
 });

@@ -54,7 +54,11 @@ function decodeHtmlAttr(raw: string): string {
 
 function isFictionalOrBrokenSource(src: SourceEntry): string | null {
   const lower = src.url.toLowerCase();
-  if (lower.includes("preview.mp4") || lower.includes("example.com") || lower.includes("example.invalid")) {
+  if (
+    lower.includes("preview.mp4") ||
+    lower.includes("example.com") ||
+    lower.includes("example.invalid")
+  ) {
     return `fictional_url:${src.url}`;
   }
   if (
@@ -79,15 +83,20 @@ export async function auditAllEpisodesDom(options: {
   const allItems: EpisodeSummaryRow[] = [];
   let totalListed = 0;
   for (let offset = 0; offset < 5000; offset += 200) {
-    const listRes = await fetch(`${baseUrl}/api/v1/episodes?limit=200&offset=${offset}`, { headers });
+    const listRes = await fetch(`${baseUrl}/api/v1/episodes?limit=200&offset=${offset}`, {
+      headers,
+    });
     if (!listRes.ok) {
-      throw new Error(`Failed to list episodes from ${baseUrl}/api/v1/episodes: HTTP ${listRes.status}`);
+      throw new Error(
+        `Failed to list episodes from ${baseUrl}/api/v1/episodes: HTTP ${listRes.status}`,
+      );
     }
     const listJson = (await listRes.json()) as { items: EpisodeSummaryRow[]; total: number };
     totalListed = listJson.total;
     if (!listJson.items.length) break;
     allItems.push(...listJson.items);
-    if (allItems.length >= totalListed || (options.limit && allItems.length >= options.limit)) break;
+    if (allItems.length >= totalListed || (options.limit && allItems.length >= options.limit))
+      break;
   }
   const episodes = options.limit ? allItems.slice(0, options.limit) : allItems;
 
@@ -106,16 +115,22 @@ export async function auditAllEpisodesDom(options: {
       while (queue.length > 0) {
         const ep = queue.shift()!;
         const reasons: string[] = [];
-        const watchPath = baseUrl.includes("://tv.") ? `/watch/${encodeURIComponent(ep.canonicalSlug)}` : `/tv/watch/${encodeURIComponent(ep.canonicalSlug)}`;
+        const watchPath = baseUrl.includes("://tv.")
+          ? `/watch/${encodeURIComponent(ep.canonicalSlug)}`
+          : `/tv/watch/${encodeURIComponent(ep.canonicalSlug)}`;
         let status = 0;
         try {
-          const res = await fetch(`${baseUrl}${watchPath}`, { headers, signal: AbortSignal.timeout(15_000) });
+          const res = await fetch(`${baseUrl}${watchPath}`, {
+            headers,
+            signal: AbortSignal.timeout(15_000),
+          });
           status = res.status;
           const html = await res.text();
           if (status !== 200) {
             reasons.push(`http_${status}`);
           } else {
-            const hasQuickbar = html.includes('id="sr-host-select"') && html.includes('id="sr-ep-select"');
+            const hasQuickbar =
+              html.includes('id="sr-host-select"') && html.includes('id="sr-ep-select"');
             if (!hasQuickbar) reasons.push("missing_quickbar_dom");
 
             const hasCinemaPlayer = html.includes('id="sr-cinema-player"');
@@ -124,7 +139,10 @@ export async function auditAllEpisodesDom(options: {
             const hasControls = html.includes('id="sr-player-controls"');
             const hasFallbackStage = html.includes("sr-player-fallback");
 
-            if (html.includes("https://dragonball-super.com/img/story/") || html.includes("http://dragonball-super.com/img/story/")) {
+            if (
+              html.includes("https://dragonball-super.com/img/story/") ||
+              html.includes("http://dragonball-super.com/img/story/")
+            ) {
               reasons.push("unmirrored_dbs_hotlink_image");
             }
             if (html.includes("/preview.mp4")) {
@@ -148,7 +166,8 @@ export async function auditAllEpisodesDom(options: {
                     const bad = isFictionalOrBrokenSource(src);
                     if (bad) reasons.push(bad);
                   }
-                  if (playable.some((s) => s.kind === "direct" || s.kind === "hls")) hlsOrDirectCount++;
+                  if (playable.some((s) => s.kind === "direct" || s.kind === "hls"))
+                    hlsOrDirectCount++;
                   else embedOnlyCount++;
                 } catch {
                   reasons.push("invalid_data_sources_json");
@@ -161,11 +180,14 @@ export async function auditAllEpisodesDom(options: {
             }
 
             if (options.probeStreams && hasCinemaPlayer) {
-              const sRes = await fetch(`${baseUrl}/api/v1/stream/episode/${encodeURIComponent(ep.canonicalSlug)}`, {
-                method: "HEAD",
-                headers,
-                signal: AbortSignal.timeout(12_000),
-              }).catch(() => null);
+              const sRes = await fetch(
+                `${baseUrl}/api/v1/stream/episode/${encodeURIComponent(ep.canonicalSlug)}`,
+                {
+                  method: "HEAD",
+                  headers,
+                  signal: AbortSignal.timeout(12_000),
+                },
+              ).catch(() => null);
               if (!sRes || (sRes.status >= 400 && sRes.status !== 405)) {
                 reasons.push(`stream_probe_http_${sRes?.status ?? 0}`);
               }
@@ -176,7 +198,8 @@ export async function auditAllEpisodesDom(options: {
         }
 
         if (reasons.length === 0) passed++;
-        else failures.push({ id: ep.id, slug: ep.canonicalSlug, series: ep.series, status, reasons });
+        else
+          failures.push({ id: ep.id, slug: ep.canonicalSlug, series: ep.series, status, reasons });
       }
     }),
   );

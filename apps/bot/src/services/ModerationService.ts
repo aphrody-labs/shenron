@@ -142,7 +142,12 @@ export class ModerationService {
       { removed: false },
     );
     if (!res.removed) return false;
-    await this.log("UNWARN", userId, moderatorId ?? null, res.id ? `removed warn #${res.id}` : undefined);
+    await this.log(
+      "UNWARN",
+      userId,
+      moderatorId ?? null,
+      res.id ? `removed warn #${res.id}` : undefined,
+    );
     return true;
   }
 
@@ -177,12 +182,7 @@ export class ModerationService {
 
     const botHighestPosition = me.roles.highest.position;
     const rolesToKeep = member.roles.cache
-      .filter(
-        (r) =>
-          r.id === member.guild.id ||
-          r.position >= botHighestPosition ||
-          r.managed,
-      )
+      .filter((r) => r.id === member.guild.id || r.position >= botHighestPosition || r.managed)
       .map((r) => r.id);
 
     if (!rolesToKeep.includes(roleId)) {

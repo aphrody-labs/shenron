@@ -18,8 +18,17 @@ test("direct HTTPS streams and playable iframe providers are exposed in order", 
     video_url: "https://example.com/episode.mp4",
     stream_url: "https://stream.example.com/12/master.m3u8",
     players: [
-      { name: "Player 1", provider: "voembed", lang: "vostfr", embedUrl: "https://vidmoly.biz/embed-abc.html" },
-      { name: "Crunchyroll", provider: "crunchyroll", embedUrl: "https://www.crunchyroll.com/fr/watch/GE00389318JAJP/battle-of-gods" },
+      {
+        name: "Player 1",
+        provider: "voembed",
+        lang: "vostfr",
+        embedUrl: "https://vidmoly.biz/embed-abc.html",
+      },
+      {
+        name: "Crunchyroll",
+        provider: "crunchyroll",
+        embedUrl: "https://www.crunchyroll.com/fr/watch/GE00389318JAJP/battle-of-gods",
+      },
       {},
     ],
   });

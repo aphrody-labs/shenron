@@ -224,7 +224,8 @@ export async function importSoshReaders(
     volume.chapterId === null ? [] : [volume.chapterId],
   );
   const snapshot = async (db: SQL | TransactionSQL): Promise<SoshSnapshot> => ({
-    volumes: (await db`SELECT * FROM bot.db_manga_volumes WHERE id IN ${db(volumeIds)} ORDER BY id`) as Row[],
+    volumes:
+      (await db`SELECT * FROM bot.db_manga_volumes WHERE id IN ${db(volumeIds)} ORDER BY id`) as Row[],
     chapters: (chapterIds.length
       ? await db`SELECT * FROM bot.db_manga_chapters WHERE volume_id IN ${db(volumeIds)} OR id IN ${db(chapterIds)} ORDER BY id`
       : await db`SELECT * FROM bot.db_manga_chapters WHERE volume_id IN ${db(volumeIds)} ORDER BY id`) as Row[],
@@ -340,10 +341,11 @@ export async function importSoshReaders(
         const row = current.chapters.find((c) => Number(c.volume_id) === target.volumeId);
         if (!row) throw Error("Committed reader missing");
         const previous = before.chapters.find((c: Row) => Number(c.id) === Number(row.id)) ?? null;
-        const revisions = (await sql`SELECT before,after FROM public.wiki_revisions WHERE "tableName"='db_manga_chapters' AND "rowId"=${String(row.id)} AND "editorName"=${marker}`) as {
-          before: Row | null;
-          after: Row | null;
-        }[];
+        const revisions =
+          (await sql`SELECT before,after FROM public.wiki_revisions WHERE "tableName"='db_manga_chapters' AND "rowId"=${String(row.id)} AND "editorName"=${marker}`) as {
+            before: Row | null;
+            after: Row | null;
+          }[];
         const sameRow = (a: Row | null, b: Row | null) =>
           a === null || b === null
             ? a === b
@@ -378,20 +380,24 @@ export async function importSoshReaders(
             const chapterId =
               existingChapter?.id ??
               volume.chapterId ??
-              ((await tx`SELECT coalesce(max(id),0)+1 AS id FROM bot.db_manga_chapters`) as {
-                id: number;
-              }[])[0]!.id;
+              (
+                (await tx`SELECT coalesce(max(id),0)+1 AS id FROM bot.db_manga_chapters`) as {
+                  id: number;
+                }[]
+              )[0]!.id;
             if (
               !Number.isSafeInteger(Number(chapterId)) ||
               Number(chapterId) < 1 ||
               Number(chapterId) > 2147483647
             )
               throw Error("Canonical chapter identity exhausted");
-            const written = (existingChapter
-              ? await tx`UPDATE bot.db_manga_chapters SET title=${volume.title}, title_ja=${volume.titleJa}, cover=${pages[0]!}, pages=${pagesJson}::jsonb, reader_extent=COALESCE(${extentJson}::jsonb,reader_extent), visible=true
+            const written = (
+              existingChapter
+                ? await tx`UPDATE bot.db_manga_chapters SET title=${volume.title}, title_ja=${volume.titleJa}, cover=${pages[0]!}, pages=${pagesJson}::jsonb, reader_extent=COALESCE(${extentJson}::jsonb,reader_extent), visible=true
               WHERE id=${chapterId} AND visible=false AND pages='[]'::jsonb RETURNING *`
-              : await tx`INSERT INTO bot.db_manga_chapters (id, series, chapter_number, volume_id, title, title_ja, cover, pages, reader_extent, visible)
-              VALUES (${chapterId}, ${seriesFor(volume)}, ${chapterNumberFor(volume)}, ${volume.volumeId}, ${volume.title}, ${volume.titleJa}, ${pages[0]!}, ${pagesJson}::jsonb, ${extentJson}::jsonb, true) RETURNING *`) as Row[];
+                : await tx`INSERT INTO bot.db_manga_chapters (id, series, chapter_number, volume_id, title, title_ja, cover, pages, reader_extent, visible)
+              VALUES (${chapterId}, ${seriesFor(volume)}, ${chapterNumberFor(volume)}, ${volume.volumeId}, ${volume.title}, ${volume.titleJa}, ${pages[0]!}, ${pagesJson}::jsonb, ${extentJson}::jsonb, true) RETURNING *`
+            ) as Row[];
             if (written.length !== 1) throw new Error("SOSH chapter write precondition differs");
             const wikiRowJson = (row: Row): string => JSON.stringify(readerWikiRow(row));
             await tx`INSERT INTO public.wiki_revisions (id, "tableName", "rowId", action, label, before, after, "editorName")

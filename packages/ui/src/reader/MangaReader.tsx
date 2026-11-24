@@ -9,10 +9,7 @@
  * seule WebView. `display: contents` : aucune boîte en plus dans la mise en page de l'hôte.
  */
 import { type ReactElement, useRef } from "react";
-import {
-  MangaReader as CanonicalMangaReader,
-  type MangaReaderProps,
-} from "../m3/reader";
+import { MangaReader as CanonicalMangaReader, type MangaReaderProps } from "../m3/reader";
 import { useTauriFullscreen } from "./use-tauri-fullscreen";
 
 export type { MangaReaderProps };

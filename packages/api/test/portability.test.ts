@@ -137,7 +137,14 @@ describe("@aphrody/shenron-api manifest", () => {
   test(
     "portable exports reach only pure Web contracts; chat and host add doctrine subpaths",
     () => {
-      for (const key of ["./contract", "./client", "./bot-client", "./http", "./server", "./next"]) {
+      for (const key of [
+        "./contract",
+        "./client",
+        "./bot-client",
+        "./http",
+        "./server",
+        "./next",
+      ]) {
         expect(
           bareImports(key).filter(({ specifier }) =>
             specifier.startsWith("@aphrody/shenron-pipeline"),

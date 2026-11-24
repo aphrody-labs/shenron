@@ -31,7 +31,12 @@ export interface StreamsSyncReport {
   series: string | null;
   checkedEpisodes: number;
   repairedImages: number;
-  missingVideos: Array<{ id: number; series: string; numberInSeries: number | null; slug: string | null }>;
+  missingVideos: Array<{
+    id: number;
+    series: string;
+    numberInSeries: number | null;
+    slug: string | null;
+  }>;
   missingFrames: Array<{ id: number; series: string; numberInSeries: number | null }>;
   checkedMovies: number;
   healthyStreams: number;
@@ -136,21 +141,23 @@ export async function runDragonBallStreamsSync(
   });
 
   try {
-    const episodes = (seriesFilter
-      ? await sql`
+    const episodes = (
+      seriesFilter
+        ? await sql`
           SELECT id, slug, series, number_in_series, image, video_url, stream_url, streams, players, frames
           FROM bot.db_episodes
           WHERE visible = true AND upper(series) = ${seriesFilter}
           ORDER BY number_in_series ASC NULLS LAST, id ASC
           LIMIT ${limit}
         `
-      : await sql`
+        : await sql`
           SELECT id, slug, series, number_in_series, image, video_url, stream_url, streams, players, frames
           FROM bot.db_episodes
           WHERE visible = true
           ORDER BY id ASC
           LIMIT ${limit}
-        `) as Array<Record<string, unknown>>;
+        `
+    ) as Array<Record<string, unknown>>;
 
     report.checkedEpisodes = episodes.length;
 
@@ -185,7 +192,9 @@ export async function runDragonBallStreamsSync(
 
       const hasPlayers = Array.isArray(ep.players) && ep.players.length > 0;
       const hasStreamsObj =
-        ep.streams && typeof ep.streams === "object" && Object.keys(ep.streams as object).length > 0;
+        ep.streams &&
+        typeof ep.streams === "object" &&
+        Object.keys(ep.streams as object).length > 0;
 
       if (!candidateUrl && !hasPlayers && !hasStreamsObj) {
         report.missingVideos.push({ id, series, numberInSeries: num, slug });
@@ -295,10 +304,11 @@ export async function runDragonBallGamesAssets(
     const gameDir = `${steamRoot}/${game}`;
     const gameOut = `${outputDir}/${game}`;
     steps.push(
-      await executeCommand(
-        [reBin, "inventory", gameDir, "--output", `${gameOut}/inventory.json`],
-        { cwd: REPO_ROOT, dryRun, runner: options.runner },
-      ),
+      await executeCommand([reBin, "inventory", gameDir, "--output", `${gameOut}/inventory.json`], {
+        cwd: REPO_ROOT,
+        dryRun,
+        runner: options.runner,
+      }),
     );
   }
   if (options.publish !== false) {

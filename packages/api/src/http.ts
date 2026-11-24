@@ -184,9 +184,11 @@ export function problemJson(
   const safeStatus = Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500;
   const type =
     options.type ??
-    (options.code ? `https://dragonballfr.com/problems/${encodeURIComponent(options.code)}` : "about:blank");
+    (options.code
+      ? `https://dragonballfr.com/problems/${encodeURIComponent(options.code)}`
+      : "about:blank");
   const body: ProblemDetails = {
-    ...(options.extensions ?? {}),
+    ...options.extensions,
     type,
     title,
     status: safeStatus,
