@@ -171,13 +171,6 @@
       ],
       "outputs": ["dist/server/linux-x64", "dist/mcp/linux-x64", "dist/cdn"],
       "services": ["site"]
-    },
-    "image": {
-      "toolchain": "none",
-      "after": ["bot", "server"],
-      "inputs": ["deploy/docker/Dockerfile", ".dockerignore"],
-      "outputs": [],
-      "services": ["site", "bot"]
     }
   },
   "classification": {
@@ -189,6 +182,7 @@
       "Source",
       "services",
       ".agents",
+      ".cargo",
       ".claude",
       ".claude-plugin",
       ".codex",
@@ -207,6 +201,8 @@
       "AGENTS.md",
       "CLAUDE.md",
       "CONTRIBUTING.md",
+      "Cargo.lock",
+      "Cargo.toml",
       "DESIGN.md",
       "Dockerfile.build",
       "Dockerfile.build.dockerignore",
@@ -219,6 +215,7 @@
       "SECURITY.md",
       "TODO.md",
       "config",
+      "crates",
       "deploy",
       "design-system",
       "docker-bake.hcl",
@@ -230,6 +227,8 @@
       "naming.toml",
       "paths.allow",
       "robots.txt",
+      "rust-toolchain.toml",
+      "rustfmt.toml",
       "scripts",
       "themes",
       "turbo.json"
@@ -253,11 +252,9 @@
       ]
     },
     "infraNotices": [
-      "deploy/docker/compose.yaml",
-      "deploy/docker/compose.complete.yaml",
-      "deploy/docker/compose-gateway.nginx.conf",
-      "deploy/prod",
-      "deploy/activation"
+      "deploy/systemd",
+      "deploy/edge/prd.toml",
+      "deploy/prod"
     ]
   }
 }

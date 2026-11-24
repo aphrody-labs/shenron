@@ -81,12 +81,28 @@ export const REQUIRED_SYSTEMD_UNITS = [
     ],
   },
   {
+    file: "deploy/systemd/shenron.service",
+    requiredLines: [
+      "User=shenron",
+      "DynamicUser=no",
+      "ProtectSystem=strict",
+      "ExecStart=/opt/shenron/current/shenron serve",
+    ],
+  },
+  {
     file: "deploy/systemd/shenron-api.service",
     requiredLines: [
       "User=shenron",
       "DynamicUser=no",
       "ProtectSystem=strict",
-      "ExecStart=/opt/shenron/current/shenron-api",
+      "ExecStart=/opt/shenron/current/shenron api",
+    ],
+  },
+  {
+    file: "deploy/systemd/shenron-edge.service",
+    requiredLines: [
+      "ProtectSystem=strict",
+      "ExecStart=/opt/shenron/current/shenron edge",
     ],
   },
   {
@@ -105,6 +121,7 @@ export const RETIRED_DOCKER_PATHS = [
   ".dockerignore",
   "docker-bake.hcl",
   "deploy/docker",
+  "deploy/kiri",
   "deploy/prod/compose.yaml",
 ] as const;
 

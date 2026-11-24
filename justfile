@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# One entry point for the Bun tasks of Shenron: `just` lists them. Recipes call the existing
-# scripts (package.json, scripts/) and never duplicate their logic. Names follow package.json
-# (`format:check` -> `format-check`). Rust is not built here: it lives in aphrody-labs/wiki
-# (see docs/development/rust.md).
+# One entry point for the unified Bun + Rust Shenron monorepo: `just` lists all recipes.
+# Recipes call workspace Cargo and Bun scripts and never duplicate their logic.
 
 # Bun Shell runs every recipe line, on Linux, WSL and Windows alike.
 set shell := ["bun", "exec"]
@@ -11,6 +9,38 @@ set windows-shell := ["bun", "exec"]
 [private]
 default:
     @just --list --unsorted
+
+# Build the single self-hostable unified Rust binary (`shenron serve|api|mcp|edge|...`)
+[group('rust')]
+build-shenron *args="":
+    cargo build --release -p shenron-cli --features selfhost {{ args }}
+
+# Type-check the Rust workspace crates
+[group('rust')]
+cargo-check *args="":
+    cargo check --workspace --all-targets {{ args }}
+
+# Run unit tests for the unified `shenron` binary (API + MCP + CLI)
+[group('rust')]
+cargo-test *args="":
+    cargo test -p shenron-cli -p shenron-api -p shenron-mcp {{ args }}
+
+# Clippy gate on the unified `shenron` binary crates
+[group('rust')]
+cargo-lint *args="":
+    cargo clippy -p shenron-cli -p shenron-api -p shenron-mcp --features shenron-cli/selfhost --lib --bins -- -D warnings {{ args }}
+
+# Launch the unified Shenron Zellij workspace (API + MCP + Pingora edge + xh probes)
+[group('rust')]
+zellij:
+    zellij --layout deploy/zellij/shenron.kdl
+
+# Probe the unified Shenron HTTP/MCP endpoints using xh (https://github.com/ducaale/xh)
+[group('rust')]
+probe base="http://127.0.0.1:5013":
+    xh --check-status GET "{{ base }}/health"
+    xh --check-status GET "{{ base }}/api/health"
+    xh --check-status GET "{{ base }}/.well-known/mcp.json"
 
 # Type-check everything: native bun check (packages and scripts)
 [group('all')]

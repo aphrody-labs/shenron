@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+# Unified self-hostable Shenron native binary (HTTP API + Streamable HTTP MCP + optional Pingora edge).
+# Installed as /etc/systemd/system/shenron.service for single-binary self-hosting.
+[Unit]
+Description=Shenron unified self-hosted binary (API + MCP + Edge)
+Documentation=https://github.com/aphrody-labs/shenron
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=shenron
+Group=shenron
+DynamicUser=no
+WorkingDirectory=/var/lib/shenron
+Environment=SHENRON_HOME=/var/lib/shenron
+Environment=SHENRON_LISTEN=127.0.0.1:5013
+EnvironmentFile=-/etc/shenron/shenron.env
+ExecStart=/opt/shenron/current/shenron serve --listen ${SHENRON_LISTEN} --public
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# Resource bounds
+MemoryMax=2G
+CPUQuota=200%
+LimitNOFILE=65536
+
+# Kernel & filesystem hardening
+ProtectSystem=strict
+ReadWritePaths=/var/lib/shenron /var/log/shenron
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

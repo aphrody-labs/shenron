@@ -28,7 +28,7 @@ jobs:
     env:
       SHENRON_DEPLOY_HOST: prd
       SHENRON_RELEASE_ROOT: /opt/shenron
-      SHENRON_WIKI_DIR: /srv/xbuild/src/wiki
+      SHENRON_WIKI_DIR: .
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun
@@ -39,10 +39,9 @@ jobs:
           bun scripts/deploy/environment.ts --verify-host
           bun scripts/deploy/lanes.ts --check
 
-      - name: Build wiki native artifacts (Rust release)
+      - name: Build unified self-hostable Shenron binary and native FFI artifacts (Rust release)
         run: |
-          cd "$SHENRON_WIKI_DIR"
-          cargo build --release --target x86_64-unknown-linux-gnu -p shenron-mcp -p shenron-ffi -p koharu-library
+          cargo build --release --target x86_64-unknown-linux-gnu -p shenron-cli --features selfhost -p shenron-mcp -p shenron-ffi -p koharu-library
 
       - name: Build native Bun canary server and bot binaries
         run: |
@@ -60,6 +59,9 @@ jobs:
           mkdir -p "$stage/deploy/systemd" "$stage/native"
           cp -a dist/server/linux-x64/. "$stage/"
           cp -a dist/bot/linux-x64/. "$stage/"
+          if [ -f target/x86_64-unknown-linux-gnu/release/shenron ]; then
+            cp -a target/x86_64-unknown-linux-gnu/release/shenron "$stage/shenron"
+          fi
           if [ -f dist/mcp/linux-x64/shenron-mcp ]; then
             cp -a dist/mcp/linux-x64/shenron-mcp "$stage/shenron-mcp"
           fi

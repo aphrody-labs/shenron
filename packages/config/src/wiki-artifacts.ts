@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Rust artifacts are built in the sibling repository aphrody-labs/wiki, never here. This module
- * resolves where a Bun script finds them. Runtime class: `server` (reads the environment and the file system at call time).
+ * Resolves Rust workspace artifacts in the unified Shenron monorepo (`crates/`, `target/`).
+ * Runtime class: `server` (reads the environment and the file system at call time).
  *
- * - `SHENRON_WIKI_DIR`: the wiki checkout (default `../wiki`, next to this repository).
- * - `SHENRON_NATIVE_DIR`: a directory holding the native outputs (`shenron-mcp`, `libshenron_ffi.so`,
- *   `koharu-sdk`, and the Windows `.exe`/`.dll`), flat or laid out as cargo does
- *   (`<triple>/<profile>/<file>`); it wins over the wiki checkout.
+ * - `SHENRON_WIKI_DIR`: optional override for an external Rust checkout (defaults to the unified
+ *   monorepo root itself).
+ * - `SHENRON_NATIVE_DIR`: a directory holding the native outputs (`shenron`, `shenron-mcp`,
+ *   `libshenron_ffi.so`, `koharu-sdk`, and the Windows `.exe`/`.dll`), flat or laid out as cargo
+ *   does (`<triple>/<profile>/<file>`); it wins over `<root>/target`.
  */
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -17,9 +18,14 @@ const ROOT = resolve(import.meta.dir, "../../..");
 /** Cargo profiles a native artifact may come from, shipped first. */
 const PROFILES = ["production", "release"] as const;
 
-/** Sibling checkout of aphrody-labs/wiki (the Rust workspace). */
+/** Root of the Rust workspace (unified inside this monorepo; overridable via `SHENRON_WIKI_DIR`). */
 export function wikiRoot(): string {
-  return resolve(envString(process.env, "SHENRON_WIKI_DIR") ?? join(ROOT, "..", "wiki"));
+  const override = envString(process.env, "SHENRON_WIKI_DIR");
+  if (override) return resolve(override);
+  if (existsSync(join(ROOT, "Cargo.toml")) && existsSync(join(ROOT, "crates"))) {
+    return ROOT;
+  }
+  return resolve(join(ROOT, "..", "wiki"));
 }
 
 /**

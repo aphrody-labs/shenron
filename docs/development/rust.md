@@ -1,38 +1,28 @@
-# Rust : déplacé dans aphrody-labs/wiki
+# Monorepo unifié Rust & Bun (`shenron`)
 
-Shenron est un dépôt Bun et TypeScript. L'espace de travail Rust (moteur, crates `shenron-*` et `koharu-*`, `dragon-pixel`, CLI, serveur MCP, FFI, `shenron-deployd`, `shenron-edge`, studio Koharu, bureau Tauri, `xtask`, configuration cargo, clippy, rustfmt, nextest) vit dans `github.com/aphrody-labs/wiki`, extrait en `../wiki` (variable `SHENRON_WIKI_DIR`). Les règles de style, la chaîne et la porte des crates y sont définies ; ce dépôt n'a plus de `Cargo.toml`, de `crates/` ni de workflow Rust.
+L'espace de travail Rust (`Cargo.toml`, `Cargo.lock`, `.cargo/`, `crates/*`) et l'espace de travail Bun/TypeScript (`apps/*`, `packages/*`, `data/`, `scripts/`, `deploy/`) sont fusionnés dans un seul monorepo unifié (`github.com/aphrody-labs/shenron`).
 
-## Données
+## Binaire unique auto-hébergeable (`shenron`)
 
-`data/` reste ici : c'est le contenu Dragon Ball canonique, disposition inchangée. Le dépôt wiki le lit par `../shenron/data` (variable `SHENRON_DATA_DIR`).
+La crate `crates/shenron-cli` produit un seul binaire natif `shenron` (`cargo build --release -p shenron-cli --features selfhost`, ou `just build-shenron`) qui embarque directement :
 
-## Comment les scripts Bun consomment la sortie de wiki
+- `shenron serve [--listen 127.0.0.1:5013] [--public] [--edge-config <fichier>]` : serveur HTTP unifié (API Rust `shenron-api` + serveur MCP Streamable HTTP sur `/mcp` et `/.well-known/mcp.json` + proxy inverse Pingora optionnel en processus sous Linux) ;
+- `shenron api [--listen 127.0.0.1:5013] [--operations]` : API HTTP Rust seule ;
+- `shenron mcp [--http [ADDR]] [--public]` : serveur MCP (stdio ou Streamable HTTP) ;
+- `shenron edge --config <fichier> [--check]` : proxy inverse Pingora TLS/ACME ;
+- `shenron chat|models|conversations|memory|jev|dbfr|panels|manga|doctor|status|rag|train|ocr` : tous les outils CLI Shenron et Koharu.
 
-Rien n'est compilé ici. `packages/config/src/wiki-artifacts.ts` résout les sorties du dépôt wiki, échoue avec la marche à suivre quand elles manquent, et ne lance jamais cargo.
+Unité systemd unique de référence : `deploy/systemd/shenron.service`.
 
-| Variable | Contenu | Défaut |
-| --- | --- | --- |
-| `SHENRON_WIKI_DIR` | extraction de `aphrody-labs/wiki` | `../wiki` |
-| `SHENRON_NATIVE_DIR` | binaires natifs : `shenron-mcp`, `libshenron_ffi.so`, `koharu-sdk`, `shenron_ffi.dll` | `<wiki>/target` |
-| `SHENRON_KOHARU_WASM_DIR`, `SHENRON_ENGINE_WASM_DIR`, `SHENRON_RE_WASM_DIR` | modules wasm de Koharu, du moteur et de `shenron-re` | sous `<wiki>` |
-| `SHENRON_DRAGON_PIXEL_WASM_DIR` | build wasm de dragon-pixel | `<wiki>/target/wasm/dragon-pixel` |
-| `SHENRON_NATIVE_GENERATED_DIR` | TypeScript généré par specta | sous `<wiki>` |
-| `SHENRON_THEME_DIR` | thèmes GPUI natifs (`shenron.json`, `compose-m3-springs.json`) | `<wiki>/crates/shenron-theme/themes` |
-| `SHENRON_DESKTOP_DIR` | application bureau | sous `<wiki>` |
+## Données canoniques
 
-Recettes `just` du groupe `wiki-artifacts` :
+`data/` vit à la racine du monorepo. `.cargo/config.toml` exporte `SHENRON_DATA_DIR = "data"` (relatif à la racine) pour que toutes les crates embarquent et lisent directement les données canoniques sans dépôt frère.
 
-- `just wasm-sync` : `packages/koharu/scripts/sync-wasm.ts`, `packages/engine/scripts/sync-wasm.ts` et `packages/pipeline/scripts/sync-re-wasm.ts` copient les wasm dans les arbres `src/wasm` suivis ;
-- `just native-generate` : `packages/native/scripts/generate.ts` copie le TypeScript généré par specta (`--check` échoue s'il est périmé) ;
-- `just dragon-pixel-stage` : `scripts/ops/stage-dragon-pixel-wasm.ts` prépare le wasm de dragon-pixel (noms hachés, manifeste) ;
-- `just dragon-pixel-wasm-check` : le chargeur du site ne référence que des fichiers et exports produits par le build.
+## Consommation par les scripts Bun
 
-Image et déploiement : `scripts/deploy/native-artifacts.ts digest|stage` fournit l'empreinte (clé `native` de la lane `server` dans `deploy/environment.json`) et la mise en place des trois binaires natifs ; le build Docker les reçoit par le contexte nommé `native` (`docker-bake.hcl`, `NATIVE_DIR`).
+`packages/config/src/wiki-artifacts.ts` résout par défaut la racine du monorepo unifié (`Cargo.toml` + `crates/` + `target/`), tout en conservant la surcharge optionnelle `SHENRON_WIKI_DIR` et `SHENRON_NATIVE_DIR`.
 
-## Portes de ce dépôt
+## Portes du dépôt
 
-`just check`, `just lint`, `just test`, `just format-check` et `just ci` sont des recettes Bun seules. La version de release vient du `package.json` racine (`scripts/release/check-version.ts`).
-
-## Bun compilé
-
-`scripts/build/compile-mode.ts` choisit `--aot` seulement si le Bun qui compile l'annonce ; avec le Bun stable épinglé dans `deploy/environment.json` et `Dockerfile.build`, le mode effectif est `--bytecode`. `deploy/environment.json` porte le canal et la révision de Bun ; `bun scripts/deploy/environment.ts --verify-host` signale un hôte dont le canal ou la révision diffèrent.
+- Bun/TypeScript : `just ci` (`just drift`, `just typecheck`, `just bun-lint`, `just bun-test`, `just test-scripts`).
+- Rust (exécuté sur `fr1` pour les compilations lourdes) : `just cargo-check`, `just cargo-test`, `just cargo-lint`, `just build-shenron`.

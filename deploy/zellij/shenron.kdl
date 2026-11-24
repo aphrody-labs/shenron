@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: Apache-2.0
+// Shenron unified self-hosted workspace layout for Zellij (https://github.com/zellij-org/zellij).
+// Launch with: `just zellij` or `zellij --layout deploy/zellij/shenron.kdl`
+
+layout {
+    default_tab_template {
+        pane size=1 borderless=true {
+            plugin location="zellij:tab-bar"
+        }
+        children
+        pane size=2 borderless=true {
+            plugin location="zellij:status-bar"
+        }
+    }
+
+    tab name="shenron-serve" focus=true {
+        pane split_direction="vertical" {
+            pane name="shenron (API + MCP)" {
+                command "cargo"
+                args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "serve" "--listen" "127.0.0.1:5013"
+            }
+            pane split_direction="horizontal" {
+                pane name="pingora edge check" {
+                    command "cargo"
+                    args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "edge" "--check" "--config" "deploy/edge/prd.toml"
+                }
+                pane name="xh probes" {
+                    command "bash"
+                    args "-lc" "echo 'Ready: run xh GET http://127.0.0.1:5013/health or just probe'; exec $SHELL"
+                }
+            }
+        }
+    }
+
+    tab name="site-dev" {
+        pane split_direction="vertical" {
+            pane name="bun server" {
+                command "just"
+                args "dev-site"
+            }
+            pane name="gates" {
+                command "bash"
+                args "-lc" "echo 'Run: just typecheck | just cargo-test | just probe'; exec $SHELL"
+            }
+        }
+    }
+}
