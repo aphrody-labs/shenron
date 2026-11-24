@@ -46,7 +46,22 @@ fn build_info_json() -> String {
 fn rag_chunk_json(py: Python<'_>, markdown: &str, max_chars: usize, overlap_pct: f32) -> PyResult<String> {
     let md = markdown.to_owned();
     let result = py.detach(move || {
-        let chunks = shenron_rag_core::chunk_markdown(&md, max_chars, overlap_pct);
+        use shenron_rag_core::Chunker;
+        let mut options = shenron_rag_core::ChunkOptions::shenron_parity();
+        options.max_chars = max_chars.max(1);
+        options.overlap_pct = overlap_pct.clamp(0.0, 1.0);
+        let chunks: Vec<serde_json::Value> = shenron_rag_core::MarkdownChunker
+            .chunk("input.md", &md, &options)
+            .into_iter()
+            .map(|c| {
+                serde_json::json!({
+                    "content": c.content,
+                    "section": c.symbol,
+                    "startLine": c.start_line,
+                    "endLine": c.end_line,
+                })
+            })
+            .collect();
         serde_json::to_string(&chunks).map_err(|e| e.to_string())
     });
     result.map_err(PyRuntimeError::new_err)
