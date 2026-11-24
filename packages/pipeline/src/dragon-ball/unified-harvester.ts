@@ -247,6 +247,10 @@ export function openHarvesterDb(home: string): Database {
   return db;
 }
 
+function txImmediate<T>(db: Database, fn: () => T): T {
+  return db.transaction(fn).immediate();
+}
+
 /** Reset crashed `running` leases and due `retry` entries back to `pending`. */
 export function recoverStaleLeases(db: Database, leaseMs = 5 * 60_000, now = Date.now()): number {
   const staleCutoff = now - leaseMs;
@@ -284,7 +288,7 @@ export function enqueueCandidates(
 
   let enqueued = 0;
   let mediaQueued = 0;
-  db.transaction(() => {
+  txImmediate(db, () => {
     for (const c of candidates) {
       const url = canonicalizeUrl(c.url);
       if (!url) continue;
@@ -317,7 +321,7 @@ export function enqueueCandidates(
         if (Number(mRes.changes) > 0) mediaQueued++;
       }
     }
-  })();
+  });
 
   return { enqueued, mediaQueued };
 }
@@ -344,7 +348,7 @@ export function claimFrontierBatch(
   perHost: number,
   now = Date.now(),
 ): FrontierJob[] {
-  return db.transaction(() => {
+  return txImmediate(db, () => {
     const busyRows = db
       .query("SELECT host, count(*) AS c FROM frontier WHERE state='running' GROUP BY host")
       .all() as Array<{ host: string; c: number }>;
@@ -370,7 +374,7 @@ export function claimFrontierBatch(
     const mark = db.prepare("UPDATE frontier SET state='running', claimed_at=?2 WHERE url=?1");
     for (const row of claimed) mark.run(row.url, now);
     return claimed;
-  })();
+  });
 }
 
 export function classifyMediaKind(href: string): "image" | "video" | "subtitle" | "model3d" | null {
@@ -890,9 +894,9 @@ export async function exportRagCorpusJsonl(
   await Bun.write(outPath, `${existing}${lines.join("\n")}\n`);
 
   const markRag = db.prepare("UPDATE documents SET rag_synced = 1 WHERE url = ?1");
-  db.transaction(() => {
+  txImmediate(db, () => {
     for (const r of rows) markRag.run(r.url);
-  })();
+  });
   return rows.length;
 }
 
@@ -1074,7 +1078,7 @@ export async function runUnifiedDragonBallHarvester(
       );
       if (!cls.isDragonBall) continue;
       const host = new URL(cand.url).host;
-      db.transaction(() => {
+      txImmediate(db, () => {
         upsertDoc.run(
           cand.url,
           host,
@@ -1102,7 +1106,7 @@ export async function runUnifiedDragonBallHarvester(
         db.prepare(
           "UPDATE frontier SET state='done', tier='api', http_status=200 WHERE url=?1",
         ).run(cand.url);
-      })();
+      });
       preIndexed++;
     }
 
@@ -1241,7 +1245,7 @@ export async function runUnifiedDragonBallHarvester(
               continue;
             }
 
-            db.transaction(() => {
+            txImmediate(db, () => {
               upsertDoc.run(
                 job.url,
                 job.host,
@@ -1278,7 +1282,7 @@ export async function runUnifiedDragonBallHarvester(
                 `rel:${cls.relevanceScore}:${cls.category}:${cls.lang}`,
                 0,
               );
-            })();
+            });
             relevantKept++;
 
             // Dynamic worldwide outlink + auto-discovered RSS/Atom feed expansion
