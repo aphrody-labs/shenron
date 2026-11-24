@@ -5,6 +5,8 @@ import { listToriyamaWords } from "@/lib/toriyama-words";
 import { ogMeta } from "@/lib/og";
 import { T } from "@/components/T";
 import { InterviewsExplorer } from "@/components/wiki/InterviewsExplorer";
+import { InterviewsAtlas } from "@/components/wiki/InterviewsAtlas";
+import { getAllInterviews } from "@/lib/interviews-catalog";
 import { dbUniverse } from "@/lib/db-universe";
 import { GatedLink } from "@/components/GatedLink";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
@@ -35,6 +37,7 @@ export default async function InterviewsPage() {
     getLaunchConfig().catch(() => null),
   ]);
   const groups = mergeInterviewGallery(authorGroups, catalogue?.items ?? []);
+  const interviews = getAllInterviews();
 
   return (
     <WikiIndexPage
@@ -46,7 +49,16 @@ export default async function InterviewsPage() {
       ]}
       contributeKey="kit.contribute.what.interview"
     >
-      <InterviewsExplorer groups={groups} access={access} ragResults={rag?.results ?? []} />
+      <InterviewsAtlas interviews={interviews} />
+
+      <details className="mt-10 rounded-2xl border border-white/10 bg-black/30 p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-white/80 hover:text-orange-400">
+          Archives documentaires & citations extraites par ouvrage ({groups.length} documents)
+        </summary>
+        <div className="mt-5">
+          <InterviewsExplorer groups={groups} access={access} ragResults={rag?.results ?? []} />
+        </div>
+      </details>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
           <T k="wiki.interviews.eyebrow" />
