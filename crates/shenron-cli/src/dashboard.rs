@@ -568,25 +568,28 @@ const CONTROL_DASHBOARD_HTML: &str = r##"<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Shenron Control Plane — Auto-Deploy, Queue, Bump, Skills & MCP</title>
 <style>
-:root{--bg:#121317;--surface:#18191d;--elevated:#212226;--border:#2f3034;--text:#f8f9fc;--muted:#b2bbc5;--accent:#edc760;--sky:#7db3f0;--ok:#4ade80;--err:#ff6b6b;--font:Inter,system-ui,-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root{color-scheme:dark;--bg:#121317;--surface:#18191d;--elevated:#212226;--border:#2f3034;--text:#f8f9fc;--muted:#b2bbc5;--accent:#edc760;--sky:#7db3f0;--ok:#4ade80;--err:#ff6b6b;--font:Inter,system-ui,-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(60% 40% at 50% 0%,rgba(237,199,96,.12),transparent 70%),var(--bg);color:var(--text);font-family:var(--font);line-height:1.5}
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;background:rgba(18,19,23,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+html{caret-color:var(--accent);scrollbar-color:var(--border) transparent;text-underline-offset:.22em}
+::selection{background:rgba(237,199,96,.28);color:var(--text)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.5}
+h1,h2,h3,strong{text-wrap:balance}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;background:rgba(18,19,23,.94);border-bottom:1px solid var(--border)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
 .dot{width:10px;height:10px;border-radius:999px;background:var(--ok)}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}
-button{cursor:pointer;font-family:inherit;font-weight:600;border-radius:10px;border:1px solid var(--border);background:var(--elevated);color:var(--text);min-height:40px;padding:0 14px;transition:.15s}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+button{cursor:pointer;font-family:inherit;font-weight:600;border-radius:10px;border:1px solid var(--border);background:var(--elevated);color:var(--text);min-height:44px;padding:0 14px;transition:border-color .15s ease,background-color .15s ease}
 button:hover{border-color:var(--accent)}
-button.primary{background:var(--accent);color:#121317;border-color:transparent}
-button.active{background:var(--accent);color:#121317;border-color:transparent}
+button.primary,button.active{background:var(--accent);color:#121317;border-color:transparent}
 main{max-width:1400px;margin:0 auto;padding:24px;display:grid;gap:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px}
-.k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.v{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums;margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px}
+.k{font-size:12px;color:var(--muted);font-weight:600}
+.v{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:-.02em}
 .sub{font-size:13px;color:var(--muted);margin-top:4px}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-table{width:100%;border-collapse:collapse;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
 th{color:var(--muted);font-weight:600}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;font-family:var(--mono)}
@@ -594,21 +597,22 @@ th{color:var(--muted);font-weight:600}
 .failed,.err{background:rgba(255,107,107,.16);color:var(--err)}
 .queued,.running{background:rgba(125,179,240,.16);color:var(--sky)}
 .cancelled{background:rgba(178,187,197,.14);color:var(--muted)}
-input[type=search]{width:min(360px,100%);min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--elevated);color:var(--text)}
+input[type=search]{width:min(360px,100%);min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--elevated);color:var(--text)}
 pre{background:#0d0e11;border:1px solid var(--border);border-radius:12px;padding:14px;overflow:auto;font-family:var(--mono);font-size:12px;max-height:360px;white-space:pre-wrap}
 .hidden{display:none}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="dot"></span><span>Shenron Control Plane</span><span id="hdr-rev" class="pill queued">…</span></div>
-  <nav class="tabs" aria-label="Control Plane Sections">
-    <button class="active" data-tab="overview">Overview &amp; Deploy</button>
-    <button data-tab="queue">Parallel Queue</button>
-    <button data-tab="studio">ML / RAG / OCR Studio</button>
-    <button data-tab="mcp">MCP Tools</button>
-    <button data-tab="skills">Skills Registry</button>
+  <div class="brand"><span class="dot" aria-hidden="true"></span><span>Shenron Control Plane</span><span id="hdr-rev" class="pill queued">…</span></div>
+  <nav class="tabs" role="tablist" aria-label="Control Plane Sections">
+    <button role="tab" aria-selected="true" class="active" data-tab="overview">Overview &amp; Deploy</button>
+    <button role="tab" aria-selected="false" data-tab="queue">Parallel Queue</button>
+    <button role="tab" aria-selected="false" data-tab="studio">ML / RAG / OCR Studio</button>
+    <button role="tab" aria-selected="false" data-tab="mcp">MCP Tools</button>
+    <button role="tab" aria-selected="false" data-tab="skills">Skills Registry</button>
   </nav>
 </header>
 <main>
@@ -664,10 +668,12 @@ pre{background:#0d0e11;border:1px solid var(--border);border-radius:12px;padding
 </main>
 <script>
 let MCP_TOOLS=[], SKILLS=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.querySelectorAll('header nav button').forEach(btn=>{
   btn.onclick=()=>{
-    document.querySelectorAll('header nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('header nav button').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false');});
     btn.classList.add('active');
+    btn.setAttribute('aria-selected','true');
     document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));
     document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
   };
@@ -682,11 +688,11 @@ async function loadOverview(){
     ['Deploy Preflight', dc.ok?'PASS':'DRIFT', `${dc.units_checked||0} systemd units · ${dc.tracked_top_level||0} paths`],
     ['Parallel Queue', `${q.succeeded||0} OK`, `queued=${q.queued||0} running=${q.running||0} failed=${q.failed||0} (workers=${d.concurrency})`],
     ['MCP + Skills', `${d.mcp_tools_count} / ${d.skills_count}`, 'Streamable HTTP /mcp · .agents/skills'],
-  ].map(([k,val,sub])=>`<div class="card"><div class="k">${k}</div><div class="v">${val}</div><div class="sub">${sub}</div></div>`).join('');
+  ].map(([k,val,sub])=>`<div class="card"><div class="k">${esc(k)}</div><div class="v">${esc(val)}</div><div class="sub">${esc(sub)}</div></div>`).join('');
 }
 async function loadQueue(){
   const d=await api('/api/control/queue');
-  document.getElementById('queue-body').innerHTML=(d.jobs||[]).map(j=>`<tr><td>#${j.id}</td><td><code>${j.kind}</code></td><td>${j.lane}</td><td><span class="pill ${j.status}">${j.status}</span></td><td>${j.duration_ms??'-'} ms</td><td><pre style="margin:0;max-height:110px">${(j.output||'').slice(0,400)}</pre></td></tr>`).join('')||'<tr><td colspan="6">No jobs yet.</td></tr>';
+  document.getElementById('queue-body').innerHTML=(d.jobs||[]).map(j=>`<tr><td>#${esc(j.id)}</td><td><code>${esc(j.kind)}</code></td><td>${esc(j.lane)}</td><td><span class="pill ${esc(j.status)}">${esc(j.status)}</span></td><td>${esc(j.duration_ms??'-')} ms</td><td><pre style="margin:0;max-height:110px">${esc((j.output||'').slice(0,400))}</pre></td></tr>`).join('')||'<tr><td colspan="6">No jobs yet.</td></tr>';
 }
 async function enqueue(kind,payload){
   const res=await api('/api/control/queue',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,payload})});

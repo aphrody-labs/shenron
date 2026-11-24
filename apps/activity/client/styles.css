@@ -38,6 +38,26 @@ html,
 body {
   height: 100%;
   margin: 0;
+  caret-color: var(--dbz-orange);
+  scrollbar-color: var(--line) transparent;
+  text-underline-offset: 0.22em;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--dbz-orange) 34%, transparent);
+  color: var(--paper);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+output,
+time,
+[data-numeric] {
+  font-variant-numeric: tabular-nums;
 }
 
 body {

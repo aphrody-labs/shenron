@@ -36,6 +36,7 @@ export function ImageCropDialog({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [error, setError] = useState("");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const measureViewport = useCallback(() => {
     const element = viewportRef.current;
@@ -55,12 +56,10 @@ export function ImageCropDialog({
     return natural.width / Math.max(1, natural.height);
   }, [aspectKey, natural.height, natural.width]);
 
-  // The object URL is an external resource: attach it to the preview and revoke it on change.
+  // The object URL is an external resource: bind via state and revoke it on change.
   useEffect(() => {
-    const image = imageRef.current;
-    if (!image) return;
     const objectUrl = URL.createObjectURL(file);
-    image.src = objectUrl;
+    setPreviewUrl(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
 
@@ -235,26 +234,29 @@ export function ImageCropDialog({
             }}
           >
             {/* The image is positioned from its measured source dimensions so dragging maps directly to crop offsets. */}
-            <img
-              ref={imageRef}
-              alt={t("cropPreview")}
-              draggable={false}
-              onLoad={(event) => {
-                setNatural({
-                  width: event.currentTarget.naturalWidth,
-                  height: event.currentTarget.naturalHeight,
-                });
-                requestAnimationFrame(measureViewport);
-              }}
-              className="pointer-events-none absolute max-w-none select-none"
-              style={{
-                width: imageWidth,
-                height: imageHeight,
-                left: `calc(50% + ${pan.x}px)`,
-                top: `calc(50% + ${pan.y}px)`,
-                transform: "translate(-50%, -50%)",
-              }}
-            />
+            {previewUrl ? (
+              <img
+                ref={imageRef}
+                src={previewUrl}
+                alt={t("cropPreview")}
+                draggable={false}
+                onLoad={(event) => {
+                  setNatural({
+                    width: event.currentTarget.naturalWidth,
+                    height: event.currentTarget.naturalHeight,
+                  });
+                  requestAnimationFrame(measureViewport);
+                }}
+                className="pointer-events-none absolute max-w-none select-none"
+                style={{
+                  width: imageWidth,
+                  height: imageHeight,
+                  left: `calc(50% + ${pan.x}px)`,
+                  top: `calc(50% + ${pan.y}px)`,
+                  transform: "translate(-50%, -50%)",
+                }}
+              />
+            ) : null}
             <div className="pointer-events-none absolute inset-0 border border-white/50" />
           </div>
         </div>

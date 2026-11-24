@@ -16,8 +16,8 @@ export const Shortcut = (props: ShortcutProps) => {
     <kbd
       className={clsx(
         "inline-flex h-5 min-w-5 items-center justify-center px-1",
-        "rounded-extra-small border border-b-2 border-outline-variant",
-        "bg-surface-container-high font-code text-label-small text-on-surface-variant",
+        "rounded-extra-small border border-outline-variant",
+        "bg-surface-container-high font-code tabular-nums text-label-small text-on-surface-variant",
         className,
       )}
       {...(rest as ComponentProps<"kbd">)}

@@ -18,8 +18,21 @@ main#contenu:has(.shenron-video[data-theater="true"]) {
 }
 
 html {
+  caret-color: var(--color-dbz-orange, #e78220);
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.22em;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+table,
+time,
+[data-numeric] {
+  font-variant-numeric: tabular-nums;
 }
 
 ::selection {
@@ -28,12 +41,14 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+
+  [data-motion="decorative"],
+  .animate-pulse,
+  .animate-spin {
+    animation-iteration-count: 1;
+    animation-duration: 0.15s;
   }
 }

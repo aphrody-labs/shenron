@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -62,11 +62,14 @@ function BlobPreviewImage({
   className: string;
   onError: () => void;
 }) {
-  const image = useRef<HTMLImageElement>(null);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
   useEffect(() => {
     const url = URL.createObjectURL(blob);
-    if (image.current) image.current.src = url;
-    return () => URL.revokeObjectURL(url);
+    setBlobUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
   }, [blob]);
-  return <img ref={image} alt={alt} className={className} onError={onError} />;
+  if (!blobUrl) return null;
+  return <img src={blobUrl} alt={alt} className={className} onError={onError} />;
 }
