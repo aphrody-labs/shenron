@@ -3,7 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import {
   ACTIVITY_ENV,
+  CLOUD_ENV_ALIASES,
   checkAlias,
+  diagnoseEnvAliases,
   ENV_ALIASES,
   envFirst,
   envString,
@@ -131,5 +133,22 @@ describe("ACTIVITY_ENV", () => {
     expect(aliasNames).not.toContain(ACTIVITY_ENV.secret);
     expect(aliasNames).not.toContain(ACTIVITY_ENV.token);
     expect(envString({ [ACTIVITY_ENV.secret]: "  value  " }, ACTIVITY_ENV.secret)).toBe("value");
+  });
+});
+
+describe("CLOUD_ENV_ALIASES / diagnoseEnvAliases", () => {
+  test("detects cloud, storage, and bot alias mismatches without leaking secrets", () => {
+    expect(CLOUD_ENV_ALIASES.botApiToken).toEqual(["SHENRON_BOT_API_TOKEN", "BOT_API_TOKEN"]);
+    expect(CLOUD_ENV_ALIASES.cloudflareApiToken).toEqual(["CLOUDFLARE_API_TOKEN", "CF_API_TOKEN"]);
+    const issues = diagnoseEnvAliases({
+      CLOUDFLARE_API_TOKEN: SECRET,
+      CF_API_TOKEN: `${SECRET}-mismatch`,
+      SHENRON_BOT_API_TOKEN: SECRET,
+      BOT_API_TOKEN: SECRET,
+    });
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.name).toBe("CLOUDFLARE_API_TOKEN");
+    expect(issues[0]?.problem).toBe("mismatch");
+    assertNoSecret(issues);
   });
 });

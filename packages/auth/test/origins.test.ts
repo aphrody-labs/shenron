@@ -46,24 +46,36 @@ describe("S2 — origin policy", () => {
   }
 
   test("exact production lists (canonical hosts only, no wildcard, no localhost)", () => {
-    expect(siteAllowedHosts(production)).toEqual(["dragonballfr.com", "www.dragonballfr.com"]);
+    expect(siteAllowedHosts(production)).toEqual([
+      "dragonballfr.com",
+      "www.dragonballfr.com",
+      "tv.dragonballfr.com",
+      "api.dragonballfr.com",
+    ]);
     expect(siteTrustedOrigins(production)).toEqual([
       "https://dragonballfr.com",
       "https://www.dragonballfr.com",
+      "https://tv.dragonballfr.com",
+      "https://api.dragonballfr.com",
     ]);
     expect(botTrustedOrigins(production)).toEqual([
       "https://dragonballfr.com",
       "https://www.dragonballfr.com",
+      "https://tv.dragonballfr.com",
+      "https://api.dragonballfr.com",
       "https://bot.dragonballfr.com",
     ]);
   });
 
   test("exact development additions", () => {
     expect(siteAllowedHosts(development)).toContain("localhost:3000");
+    expect(siteAllowedHosts(development)).toContain("127.0.0.1:3001");
     expect(siteTrustedOrigins(development)).toContain("http://localhost:3000");
+    expect(siteTrustedOrigins(development)).toContain("http://127.0.0.1:3001");
     expect(botTrustedOrigins(development)).toEqual([
       ...botTrustedOrigins(production),
       "http://localhost:3000",
+      "http://127.0.0.1:3000",
       "http://localhost:5006",
     ]);
   });

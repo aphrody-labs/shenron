@@ -65,6 +65,50 @@ export const ENV_ALIASES = {
 } as const satisfies Record<string, readonly [string, string]>;
 
 /**
+ * Extended canonical + legacy aliases shared with the native Rust backend (`crates/shenron-api/src/env.rs`)
+ * covering bot credentials, cloud providers (Cloudflare, R2/Garage S3), media CDN, OAuth, and AI.
+ */
+export const CLOUD_ENV_ALIASES = {
+  botApiToken: ["SHENRON_BOT_API_TOKEN", "BOT_API_TOKEN"],
+  betterAuthSecret: ["BETTER_AUTH_SECRET", "AUTH_SECRET"],
+  redisUrl: ["REDIS_URL", "VALKEY_URL"],
+  cloudflareApiToken: ["CLOUDFLARE_API_TOKEN", "CF_API_TOKEN"],
+  cloudflareAccountId: ["CLOUDFLARE_ACCOUNT_ID", "R2_ACCOUNT_ID", "CF_ACCOUNT_ID"],
+  cloudflareZoneId: ["CLOUDFLARE_ZONE_ID", "CF_ZONE_ID"],
+  s3Endpoint: ["SHENRON_S3_ENDPOINT", "GARAGE_S3_ENDPOINT", "R2_ENDPOINT", "S3_ENDPOINT"],
+  s3Region: ["SHENRON_S3_REGION", "GARAGE_S3_REGION", "R2_REGION", "AWS_REGION"],
+  s3Bucket: ["SHENRON_S3_BUCKET", "R2_BUCKET", "GARAGE_BUCKET", "S3_BUCKET"],
+  s3AccessKeyId: [
+    "SHENRON_S3_ACCESS_KEY_ID",
+    "GARAGE_ACCESS_KEY_ID",
+    "R2_ACCESS_KEY_ID",
+    "AWS_ACCESS_KEY_ID",
+  ],
+  s3SecretAccessKey: [
+    "SHENRON_S3_SECRET_ACCESS_KEY",
+    "GARAGE_SECRET_ACCESS_KEY",
+    "R2_SECRET_ACCESS_KEY",
+    "AWS_SECRET_ACCESS_KEY",
+  ],
+  cdnPublicUrl: ["SHENRON_CDN_URL", "NEXT_PUBLIC_CDN_URL", "R2_PUBLIC_URL"],
+  gamesCdnUrl: ["SHENRON_GAMES_CDN_URL", "GAMES_CDN_URL"],
+  geminiApiKey: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
+  aiChatBaseUrl: ["SHENRON_AI_CHAT_BASE_URL", "SHENRON_LOCAL_MODEL_URL", "OPENAI_BASE_URL"],
+  crunchyrollClientId: ["CRUNCHYROLL_OAUTH_CLIENT_ID", "CRUNCHYROLL_CLIENT_ID"],
+  crunchyrollClientSecret: ["CRUNCHYROLL_OAUTH_CLIENT_SECRET", "CRUNCHYROLL_CLIENT_SECRET"],
+} as const satisfies Record<string, readonly string[]>;
+
+/** Audit all canonical + cloud alias groups for conflicting values (never returns values). */
+export function diagnoseEnvAliases(env: EnvSource): EnvIssue[] {
+  const issues: EnvIssue[] = [];
+  for (const names of [...Object.values(ENV_ALIASES), ...Object.values(CLOUD_ENV_ALIASES)]) {
+    const issue = checkAlias(env, names);
+    if (issue) issues.push(issue);
+  }
+  return issues;
+}
+
+/**
  * Variables of the Arène Shenron Activity (172cebb7^:docs/operations/ENV.md, section "Activité").
  * Names only: the secret and the token are read by their owners at call time.
  */

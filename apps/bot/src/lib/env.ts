@@ -95,7 +95,7 @@ const schema = z.object({
     .regex(/^[0-9a-f]{64}$/i, "DISCORD_PUBLIC_KEY must be a 64-hex-char key")
     .optional(),
 
-  // Backend HTTP API (apps/server) — pure Discord Gateway client (ADR 0010)
+  // Native Rust Backend HTTP API (crates/shenron-api) — pure Discord Gateway client (ADR 0010)
   SHENRON_API_URL: z.string().url().default("http://127.0.0.1:3000"),
   SHENRON_BOT_API_TOKEN: z.string().min(1).optional(),
 

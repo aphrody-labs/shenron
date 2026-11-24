@@ -15,21 +15,44 @@ export interface OriginPolicyInput {
   production: boolean;
 }
 
-const SITE_PRODUCTION_HOSTS = ["dragonballfr.com", "www.dragonballfr.com"] as const;
-const SITE_DEVELOPMENT_HOSTS = ["localhost:3000"] as const;
+const SITE_PRODUCTION_HOSTS = [
+  "dragonballfr.com",
+  "www.dragonballfr.com",
+  "tv.dragonballfr.com",
+  "api.dragonballfr.com",
+] as const;
+const SITE_DEVELOPMENT_HOSTS = [
+  "localhost:3000",
+  "127.0.0.1:3000",
+  "localhost:3001",
+  "127.0.0.1:3001",
+] as const;
 
 const SITE_PRODUCTION_ORIGINS = [
   "https://dragonballfr.com",
   "https://www.dragonballfr.com",
+  "https://tv.dragonballfr.com",
+  "https://api.dragonballfr.com",
 ] as const;
-const SITE_DEVELOPMENT_ORIGINS = ["http://localhost:3000"] as const;
+const SITE_DEVELOPMENT_ORIGINS = [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:3001",
+  "http://127.0.0.1:3001",
+] as const;
 
 const BOT_PRODUCTION_ORIGINS = [
   "https://dragonballfr.com",
   "https://www.dragonballfr.com",
+  "https://tv.dragonballfr.com",
+  "https://api.dragonballfr.com",
   "https://bot.dragonballfr.com",
 ] as const;
-const BOT_DEVELOPMENT_ORIGINS = ["http://localhost:3000", "http://localhost:5006"] as const;
+const BOT_DEVELOPMENT_ORIGINS = [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5006",
+] as const;
 
 function compose(
   production: readonly string[],

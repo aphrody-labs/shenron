@@ -7,13 +7,16 @@
 //! `/api/internal/bot/*`, `/api/local/*`, `/api/studio/*`, `/v1/*`, signed stream/media/CDN
 //! proxies, subdomain 308 consolidation, and optional pure-UI reverse proxy to `apps/site`).
 
+pub mod auth;
 pub mod bot_rpc;
 pub mod db;
+pub mod env;
 pub mod front;
 mod http;
 mod lexicon;
 pub mod llm_gateway;
 pub mod media_proxy;
+pub mod providers;
 pub mod slugs;
 pub mod v1;
 
@@ -48,7 +51,13 @@ pub const OPERATIONS: &[(&str, &str)] = &[
 pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("get", "/health"),
     ("get", "/api/health"),
+    ("get", "/api/health/check"),
     ("get", "/api/v1/health"),
+    ("get", "/api/v1/auth/status"),
+    ("get", "/api/v1/providers/status"),
+    ("get", "/api/v1/env/diagnostics"),
+    ("get", "/api/v1/canon"),
+    ("get", "/api/v1/favorites"),
     ("get", "/api/openapi.json"),
     ("get", "/api/public/openapi.json"),
     ("get", "/api/v1/csrf"),
@@ -133,29 +142,46 @@ pub struct AppState {
     pub http: reqwest::Client,
     pub bot_fallback: SharedBotFallback,
     pub site_upstream: Option<Arc<str>>,
+    pub env: Arc<env::ServerEnv>,
 }
 
 impl AppState {
-    /// Construct runtime state from environment (`DATABASE_URL`, `REDIS_URL`, `SHENRON_SITE_UPSTREAM`).
+    /// Construct runtime state from centralized [`env::ServerEnv`].
     #[must_use]
     pub fn from_env() -> Self {
-        let site_upstream = std::env::var("SHENRON_SITE_UPSTREAM")
-            .ok()
-            .map(|v| v.trim().to_owned())
-            .filter(|v| !v.is_empty())
-            .map(Arc::from);
-        Self::new(BackendStore::from_env(), site_upstream)
+        let resolved_env = env::ServerEnv::from_env();
+        let site_upstream = resolved_env
+            .site_upstream
+            .as_ref()
+            .map(|v| Arc::<str>::from(v.value.as_str()));
+        let store = BackendStore::from_server_env(&resolved_env);
+        Self::with_env(store, site_upstream, Arc::new(resolved_env))
     }
 
     /// Construct offline state for deterministic tests without PostgreSQL/Redis.
     #[must_use]
     pub fn offline() -> Self {
-        Self::new(BackendStore::offline(), None)
+        let empty = std::collections::HashMap::<String, String>::new();
+        Self::with_env(
+            BackendStore::offline(),
+            None,
+            Arc::new(env::ServerEnv::from_source(&empty)),
+        )
     }
 
     /// Construct explicit state with an optional pure-UI `apps/site` upstream URL.
     #[must_use]
     pub fn new(store: BackendStore, site_upstream: Option<Arc<str>>) -> Self {
+        Self::with_env(store, site_upstream, Arc::new(env::ServerEnv::from_env()))
+    }
+
+    /// Construct explicit state with a custom [`env::ServerEnv`].
+    #[must_use]
+    pub fn with_env(
+        store: BackendStore,
+        site_upstream: Option<Arc<str>>,
+        server_env: Arc<env::ServerEnv>,
+    ) -> Self {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let http = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(30))
@@ -166,6 +192,7 @@ impl AppState {
             http,
             bot_fallback: Arc::new(RwLock::new(BotMemoryFallback::default())),
             site_upstream,
+            env: server_env,
         }
     }
 }
@@ -208,7 +235,13 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
     let mut api = Router::new()
         .route("/health", get(health(http::public_cache(5))))
         .route("/api/health", get(health("no-store".into())))
+        .route("/api/health/check", get(v1::handle_v1_health))
         .route("/api/v1/health", get(v1::handle_v1_health))
+        .route("/api/v1/auth/status", get(v1::handle_auth_status))
+        .route("/api/v1/providers/status", get(v1::handle_providers_status))
+        .route("/api/v1/env/diagnostics", get(v1::handle_env_diagnostics))
+        .route("/api/v1/canon", get(v1::handle_canon_config))
+        .route("/api/v1/favorites", get(v1::handle_favorites_list))
         .route("/api/openapi.json", get(v1::handle_openapi))
         .route("/api/public/openapi.json", get(v1::handle_openapi))
         .route("/api/v1/csrf", get(v1::handle_csrf))
@@ -394,5 +427,32 @@ mod tests {
             res.headers().get("location").and_then(|v| v.to_str().ok()),
             Some("https://tv.dragonballfr.com/movies")
         );
+
+        // 6. Site readiness probe (/api/health/check) + auth/providers/canon endpoints
+        for uri in [
+            "/api/health/check",
+            "/api/v1/auth/status",
+            "/api/v1/providers/status",
+            "/api/v1/canon",
+        ] {
+            let res = app
+                .clone()
+                .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::OK, "expected 200 for {uri}");
+        }
+
+        // 7. Admin-gated /api/v1/env/diagnostics fails closed (503) when unconfigured
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/env/diagnostics")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 }

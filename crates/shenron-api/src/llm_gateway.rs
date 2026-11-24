@@ -15,10 +15,14 @@
 //! Endpoints:
 //! - `GET  /api/llm/status`          live DB/Redis/API health + endpoint map
 //! - `GET  /api/llm/schema`          PostgreSQL tables/columns/row estimates + full server routes
+//! - `GET  /api/llm/env`             secret-free server env & alias conflict diagnostics
+//! - `GET  /api/llm/providers`       unified Cloud, Storage, Media, Auth & AI provider status (`?probe=1`)
 //! - `POST /api/llm/pg`              direct PostgreSQL query (typed JSON rows, optional readOnly/maxRows)
 //! - `POST /api/llm/pg/batch`        multi-statement batch with optional atomic transaction
 //! - `POST /api/llm/redis`           direct Redis command or pipeline (with MemoryCache fallback)
 //! - `POST /api/llm/proxy`           pooled HTTP/2 proxy returning parsed JSON or text/base64
+//! - `POST /api/llm/cf`              zero-friction Cloudflare API v4 client (server token + account/zone)
+//! - `POST /api/llm/s3`              zero-friction S3 / R2 / Garage SigV4 client (list/head/get/put/delete)
 //! - `POST /api/llm/api`             zero-hop in-process single or concurrent batch server API call
 //! - `ANY  /api/llm/server/{*path}`  transparent zero-hop passthrough to any server route
 
@@ -27,7 +31,7 @@ use std::{collections::BTreeMap, time::Duration, time::Instant};
 use axum::{
     Json, Router,
     body::{Body, to_bytes},
-    extract::{Path, Request, State},
+    extract::{Path, Query, Request, State},
     http::{HeaderName, HeaderValue, Method, StatusCode, header},
     response::{IntoResponse, Response},
     routing::{any, get, post},
@@ -39,7 +43,10 @@ use serde_json::{Map, Value, json};
 use tokio_postgres::types::Type;
 use tower::ServiceExt;
 
-use crate::{ALL_BACKEND_ROUTES, AppState};
+use crate::{
+    ALL_BACKEND_ROUTES, AppState,
+    providers::{CloudflareRequest, S3Request, execute_cloudflare, execute_s3, providers_status_json},
+};
 
 const DEFAULT_MAX_ROWS: usize = 500;
 const HARD_MAX_ROWS: usize = 10_000;
@@ -47,25 +54,36 @@ const DEFAULT_PROXY_TIMEOUT_MS: u64 = 15_000;
 const MAX_PROXY_TIMEOUT_MS: u64 = 60_000;
 const DEFAULT_PROXY_MAX_BYTES: usize = 2 * 1024 * 1024;
 const HARD_PROXY_MAX_BYTES: usize = 16 * 1024 * 1024;
-const INTERNAL_BOT_ENV: &str = "SHENRON_BOT_API_TOKEN";
 
 /// Shared state for the LLM Data & Server Gateway.
 #[derive(Clone)]
 pub struct LlmGatewayState {
     pub api_state: AppState,
     pub server_router: Router,
-    pub bot_token: Option<String>,
 }
 
 impl LlmGatewayState {
-    /// Construct a gateway state sharing the exact `AppState` and in-process server `Router`.
+    /// Construct a gateway state sharing the exact `AppState` (including `ServerEnv`) and server `Router`.
     #[must_use]
     pub fn new(api_state: AppState, server_router: Router) -> Self {
-        let bot_token = std::env::var(INTERNAL_BOT_ENV)
-            .ok()
-            .map(|v| v.trim().to_owned())
-            .filter(|v| !v.is_empty());
-        Self { api_state, server_router, bot_token }
+        Self { api_state, server_router }
+    }
+
+    /// Pick the appropriate server-scope Bearer token for an internal in-process route.
+    #[must_use]
+    fn scope_token_for_path(&self, path: &str) -> Option<&str> {
+        let env = &self.api_state.env;
+        if path.starts_with("/api/v1/admin") || path.starts_with("/api/v1/env") {
+            env.admin_token
+                .as_ref()
+                .or(env.bot_api_token.as_ref())
+                .map(|v| v.value.as_str())
+        } else {
+            env.bot_api_token
+                .as_ref()
+                .or(env.admin_token.as_ref())
+                .map(|v| v.value.as_str())
+        }
     }
 }
 
@@ -75,10 +93,14 @@ pub fn routes(api_state: AppState, server_router: Router) -> Router {
     Router::new()
         .route("/api/llm/status", get(handle_status))
         .route("/api/llm/schema", get(handle_schema))
+        .route("/api/llm/env", get(handle_env))
+        .route("/api/llm/providers", get(handle_providers))
         .route("/api/llm/pg", post(handle_pg))
         .route("/api/llm/pg/batch", post(handle_pg_batch))
         .route("/api/llm/redis", post(handle_redis))
         .route("/api/llm/proxy", post(handle_proxy))
+        .route("/api/llm/cf", post(handle_cf))
+        .route("/api/llm/s3", post(handle_s3))
         .route("/api/llm/api", post(handle_api))
         .route("/api/llm/server/{*path}", any(handle_server_passthrough))
         .with_state(state)
@@ -189,16 +211,69 @@ async fn handle_status(State(state): State<LlmGatewayState>) -> Response {
         "endpoints": {
             "status": "GET /api/llm/status",
             "schema": "GET /api/llm/schema",
+            "env": "GET /api/llm/env",
+            "providers": "GET /api/llm/providers?probe=1",
             "postgres": "POST /api/llm/pg",
             "postgresBatch": "POST /api/llm/pg/batch",
             "redis": "POST /api/llm/redis",
             "proxy": "POST /api/llm/proxy",
+            "cloudflare": "POST /api/llm/cf",
+            "s3": "POST /api/llm/s3",
             "api": "POST /api/llm/api",
             "serverPassthrough": "ANY /api/llm/server/{*path}",
         },
+        "aliasConflicts": state.api_state.env.alias_conflicts.len(),
         "timestamp": chrono::Utc::now().to_rfc3339(),
     }))
     .into_response()
+}
+
+/// `GET /api/llm/env` — Secret-free server environment & alias conflict diagnostics.
+async fn handle_env(State(state): State<LlmGatewayState>) -> Response {
+    Json(state.api_state.env.diagnostics_json()).into_response()
+}
+
+#[derive(Debug, Deserialize)]
+struct ProvidersQuery {
+    probe: Option<String>,
+}
+
+/// `GET /api/llm/providers` — Unified cloud, storage, media, auth, and AI provider matrix.
+async fn handle_providers(
+    State(state): State<LlmGatewayState>,
+    Query(q): Query<ProvidersQuery>,
+) -> Response {
+    let probe = q
+        .probe
+        .as_deref()
+        .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"));
+    Json(providers_status_json(&state.api_state, probe).await).into_response()
+}
+
+/// `POST /api/llm/cf` — Direct zero-friction Cloudflare API v4 proxy using server credentials.
+async fn handle_cf(
+    State(state): State<LlmGatewayState>,
+    Json(req): Json<CloudflareRequest>,
+) -> Response {
+    let (status, payload) = execute_cloudflare(&state.api_state.http, &state.api_state.env, &req).await;
+    (
+        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        Json(payload),
+    )
+        .into_response()
+}
+
+/// `POST /api/llm/s3` — Direct zero-friction S3 / R2 / Garage SigV4 operations using server credentials.
+async fn handle_s3(
+    State(state): State<LlmGatewayState>,
+    Json(req): Json<S3Request>,
+) -> Response {
+    let (status, payload) = execute_s3(&state.api_state.http, &state.api_state.env, &req).await;
+    (
+        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        Json(payload),
+    )
+        .into_response()
 }
 
 /// `GET /api/llm/schema` — Live PostgreSQL catalog + full backend route inventory in 1 call.
@@ -1047,7 +1122,7 @@ async fn handle_server_passthrough(
         builder = builder.header(k, v);
     }
     if !in_headers.contains_key(header::AUTHORIZATION)
-        && let Some(token) = &state.bot_token
+        && let Some(token) = state.scope_token_for_path(&target_uri)
         && let Ok(val) = HeaderValue::from_str(&format!("Bearer {token}"))
     {
         builder = builder.header(header::AUTHORIZATION, val);
@@ -1101,9 +1176,9 @@ async fn dispatch_in_process(state: &LlmGatewayState, spec: &ApiCallSpec) -> Api
             builder = builder.header(hn, hv);
         }
     }
-    // Auto-inject server-scope bot credentials so LLMs never fight auth headers on localhost.
+    // Auto-inject exact server-scope credentials (admin or bot) so LLMs never fight auth headers on localhost.
     if !has_auth
-        && let Some(token) = &state.bot_token
+        && let Some(token) = state.scope_token_for_path(&uri)
         && let Ok(hv) = HeaderValue::from_str(&format!("Bearer {token}"))
     {
         builder = builder.header(header::AUTHORIZATION, hv);
@@ -1264,7 +1339,45 @@ mod tests {
         let pass_req = Request::get("/api/llm/server/api/v1/series")
             .body(Body::empty())
             .unwrap();
-        let res = app.oneshot(pass_req).await.unwrap();
+        let res = app.clone().oneshot(pass_req).await.unwrap();
         assert_eq!(res.status(), StatusCode::OK);
+
+        // 5. Env & provider diagnostics endpoints (zero secrets)
+        let res = app
+            .clone()
+            .oneshot(Request::get("/api/llm/env").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let env_body: Value =
+            serde_json::from_slice(&to_bytes(res.into_body(), 1024 * 1024).await.unwrap()).unwrap();
+        assert!(env_body["domains"]["cloudflare"].is_object());
+        assert!(env_body["domains"]["storage"].is_object());
+
+        let res = app
+            .clone()
+            .oneshot(Request::get("/api/llm/providers").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let prov_body: Value =
+            serde_json::from_slice(&to_bytes(res.into_body(), 1024 * 1024).await.unwrap()).unwrap();
+        assert!(prov_body["providers"]["s3Storage"].is_object());
+        assert!(prov_body["providers"]["cloudflareApi"].is_object());
+
+        // 6. Unconfigured CF & S3 fail cleanly with 503
+        let cf_req = Request::post("/api/llm/cf")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(json!({ "path": "/user/tokens/verify" }).to_string()))
+            .unwrap();
+        let res = app.clone().oneshot(cf_req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+        let s3_req = Request::post("/api/llm/s3")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(json!({ "op": "list" }).to_string()))
+            .unwrap();
+        let res = app.oneshot(s3_req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 }

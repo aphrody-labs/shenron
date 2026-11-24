@@ -24,10 +24,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    AppState,
-    media_proxy::{
-        constant_time_eq, generate_csrf_token, render_media_card_svg, sign_proxy_token,
-    },
+    AppState, auth,
+    media_proxy::{generate_csrf_token, render_media_card_svg, sign_proxy_token},
+    providers,
     slugs::{
         SERIES_REGISTRY, canonical_episode_slug, resolve_series_meta, series_aura_color,
         series_code_from_input,
@@ -67,26 +66,8 @@ fn bad_request_json(title: &str, code: &str, detail: &str) -> Response {
         .into_response()
 }
 
-fn viewer_actor_id(headers: &HeaderMap) -> String {
-    if let Some(u) = headers
-        .get("x-shenron-user-id")
-        .and_then(|v| v.to_str().ok())
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        return u.to_owned();
-    }
-    if let Some(cookie) = headers.get(header::COOKIE).and_then(|v| v.to_str().ok()) {
-        for part in cookie.split(';') {
-            if let Some(val) = part.trim().strip_prefix("shenron_anon=") {
-                let v = val.trim();
-                if (6..=64).contains(&v.len()) {
-                    return format!("anon:{v}");
-                }
-            }
-        }
-    }
-    "anon:guest".to_owned()
+fn viewer_actor_id(headers: &HeaderMap, state: &AppState) -> String {
+    auth::viewer_actor_id(headers, &state.env)
 }
 
 /// `GET /api/v1/health`
@@ -192,8 +173,16 @@ pub async fn handle_post_theme(headers: HeaderMap, Json(body): Json<Value>) -> R
     } else {
         ""
     };
-    let cookie_val =
-        format!("shenron_theme={theme}; Path=/; Max-Age=31536000; SameSite=Lax{domain_attr}");
+    let is_https = headers
+        .get("x-forwarded-proto")
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|p| p.eq_ignore_ascii_case("https"))
+        || host == "dragonballfr.com"
+        || host.ends_with(".dragonballfr.com");
+    let secure_attr = if is_https { "; Secure" } else { "" };
+    let cookie_val = format!(
+        "shenron_theme={theme}; Path=/; Max-Age=31536000; SameSite=Lax{secure_attr}{domain_attr}"
+    );
     let mut resp = cached_json(json!({ "ok": true, "theme": theme }), "private, no-store");
     if let Ok(hv) = HeaderValue::from_str(&cookie_val) {
         resp.headers_mut().append(header::SET_COOKIE, hv);
@@ -1159,7 +1148,7 @@ pub async fn handle_get_ratings(
     if !matches!(target_type.as_str(), "episode" | "movie" | "game" | "arc") {
         return bad_request_json("Invalid rating targetType", "invalid_target_type", "Expected episode|movie|game|arc");
     }
-    let actor = viewer_actor_id(&headers);
+    let actor = viewer_actor_id(&headers, &state);
     if let Ok(client) = state.store.pg_client().await
         && let Ok(row) = client
             .query_one(
@@ -1202,7 +1191,7 @@ pub async fn handle_post_ratings(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
-        .unwrap_or_else(|| viewer_actor_id(&headers));
+        .unwrap_or_else(|| viewer_actor_id(&headers, &state));
     let comment = body.get("comment").and_then(Value::as_str);
     let score_i32 = score as i32;
     if let Ok(client) = state.store.pg_client().await {
@@ -1281,11 +1270,12 @@ pub async fn handle_post_comments(
 
 /// `POST /api/v1/comments/{commentId}/react`
 pub async fn handle_react_comment(
+    State(state): State<AppState>,
     AxumPath(comment_id): AxumPath<String>,
     headers: HeaderMap,
 ) -> Response {
     cached_json(
-        json!({ "ok": true, "commentId": comment_id, "actor": viewer_actor_id(&headers) }),
+        json!({ "ok": true, "commentId": comment_id, "actor": viewer_actor_id(&headers, &state) }),
         "no-store",
     )
 }
@@ -1296,47 +1286,99 @@ pub async fn handle_indexer_status(State(state): State<AppState>) -> Response {
     cached_json(json!({ "ok": true, "runtime": "rust", "counts": counts }), "no-store")
 }
 
+/// `GET /api/v1/auth/status` — Secret-free caller identity & configured auth methods.
+pub async fn handle_auth_status(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    cached_json(auth::auth_status_json(&headers, &state.env), "no-store")
+}
+
+#[derive(Deserialize)]
+pub struct ProviderStatusQuery {
+    pub probe: Option<String>,
+}
+
+/// `GET /api/v1/providers/status` — Unified Cloud, Data, Media, Auth & AI provider matrix (zero secrets).
+pub async fn handle_providers_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<ProviderStatusQuery>,
+) -> Response {
+    let want_probe = q
+        .probe
+        .as_deref()
+        .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"));
+    // Active external network probes require admin auth on the public API to prevent abuse.
+    let probe = want_probe && auth::authenticate_request(&headers, &state.env, auth::now_ms()).is_admin();
+    cached_json(providers::providers_status_json(&state, probe).await, "no-store")
+}
+
+/// `GET /api/v1/env/diagnostics` — Admin-gated secret-free environment & alias-conflict audit.
+pub async fn handle_env_diagnostics(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(denied) = auth::require_admin(&headers, &state.env) {
+        return *denied;
+    }
+    cached_json(state.env.diagnostics_json(), "no-store")
+}
+
 /// `GET /api/v1/admin/status`
 pub async fn handle_admin_status(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    let expected = ["SHENRON_ADMIN_TOKEN", "API_ADMIN_TOKEN", "SHENRON_API_ADMIN_TOKEN"]
-        .iter()
-        .find_map(|k| std::env::var(k).ok().map(|v| v.trim().to_owned()).filter(|v| !v.is_empty()));
-    let provided = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|raw| raw.strip_prefix("Bearer "))
-        .map(str::trim);
-    match (expected, provided) {
-        (Some(exp), Some(prov)) if constant_time_eq(&exp, prov) => {
-            let (db, cache, counts) = tokio::join!(
-                state.store.check_db(),
-                state.store.check_cache(),
-                state.store.catalog_counts(),
-            );
-            cached_json(
-                json!({
-                    "ok": true,
-                    "service": "shenron-api",
-                    "version": env!("CARGO_PKG_VERSION"),
-                    "runtime": "rust",
-                    "db": db,
-                    "cache": cache,
-                    "indexer": counts,
-                }),
-                "no-store",
-            )
-        },
-        _ => (
-            StatusCode::UNAUTHORIZED,
-            Json(json!({
-                "title": "Unauthorized",
-                "status": 401,
-                "code": "admin_unauthorized",
-                "detail": "Valid Bearer SHENRON_ADMIN_TOKEN required"
-            })),
+    let caller = match auth::require_admin(&headers, &state.env) {
+        Ok(c) => c,
+        Err(denied) => return *denied,
+    };
+    let (db, cache, counts, prov) = tokio::join!(
+        state.store.check_db(),
+        state.store.check_cache(),
+        state.store.catalog_counts(),
+        providers::providers_status_json(&state, false),
+    );
+    cached_json(
+        json!({
+            "ok": true,
+            "service": "shenron-api",
+            "version": env!("CARGO_PKG_VERSION"),
+            "runtime": "rust",
+            "caller": caller,
+            "db": db,
+            "cache": cache,
+            "indexer": counts,
+            "providers": prov.get("providers"),
+            "aliasConflicts": state.env.alias_conflicts,
+        }),
+        "no-store",
+    )
+}
+
+/// `GET /api/v1/canon`
+pub async fn handle_canon_config(State(state): State<AppState>) -> Response {
+    let row = state
+        .store
+        .query_json_rows("SELECT row_to_json(t) FROM public.\"CanonConfig\" t LIMIT 1", &[])
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .next();
+    cached_json(
+        json!({
+            "ok": true,
+            "runtime": "rust",
+            "config": row.unwrap_or_else(|| json!({})),
+        }),
+        SWR_PUBLIC_CACHE,
+    )
+}
+
+/// `GET /api/v1/favorites`
+pub async fn handle_favorites_list(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let actor = viewer_actor_id(&headers, &state);
+    let items = state
+        .store
+        .query_json_rows(
+            "SELECT row_to_json(f) FROM public.\"UserFavorite\" f WHERE user_id = $1 ORDER BY created_at DESC LIMIT 200",
+            &[&actor],
         )
-            .into_response(),
-    }
+        .await
+        .unwrap_or_default();
+    cached_json(json!({ "ok": true, "actor": actor, "items": items, "total": items.len() }), "no-store")
 }
 
 /// `GET /api/v1/tv/enrichment/{slugOrId}`
@@ -1457,7 +1499,16 @@ pub async fn handle_memory_list(Query(q): Query<CatalogQuery>) -> Response {
 }
 
 /// `POST /api/v1/memory/{id}/delete`
-pub async fn handle_memory_delete(AxumPath(id): AxumPath<String>) -> Response {
+pub async fn handle_memory_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(id): AxumPath<String>,
+) -> Response {
+    if (state.env.admin_token.is_some() || state.env.bot_api_token.is_some())
+        && let Err(denied) = auth::require_bot(&headers, &state.env)
+    {
+        return *denied;
+    }
     let Ok(path) = shenron_home::paths::state_dir().map(|d| d.join("memory.sqlite")) else {
         return cached_json(json!({ "deleted": false }), "no-store");
     };
@@ -1501,7 +1552,7 @@ pub async fn handle_local_health(State(state): State<AppState>) -> Response {
     )
 }
 
-/// `GET /api/v1/site/{section}` (`launch`, `chronology`, `banners`, `home`, `theme`)
+/// `GET /api/v1/site/{section}` (`launch`, `chronology`, `banners`, `home`, `theme`, `canon`)
 pub async fn handle_site_config_get(
     State(state): State<AppState>,
     AxumPath(section): AxumPath<String>,
@@ -1512,6 +1563,7 @@ pub async fn handle_site_config_get(
         "banners" => "public.\"PageBanners\"",
         "home" => "public.\"HomeConfig\"",
         "theme" => "public.\"SiteTheme\"",
+        "canon" => "public.\"CanonConfig\"",
         _ => return not_found_json("Site config section not found", "site_config_not_found"),
     };
     let sql = format!("SELECT row_to_json(t) FROM {table} t LIMIT 1");

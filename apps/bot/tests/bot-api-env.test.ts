@@ -13,6 +13,7 @@ describe("shared bot API credential aliases", () => {
     expect(resolved.API_USER_SECRET).toBe("canonical-user");
     expect(input).not.toHaveProperty("API_ADMIN_TOKEN");
   });
+
   test("legacy-only credentials remain supported and blank values stay absent", () => {
     expect(botApiEnvironment({ API_ADMIN_TOKEN: "legacy-admin" }).API_ADMIN_TOKEN).toBe(
       "legacy-admin",
@@ -23,6 +24,7 @@ describe("shared bot API credential aliases", () => {
     ).toBe("legacy-admin");
     expect(botApiEnvironment({ API_ADMIN_TOKEN: "null" }).API_ADMIN_TOKEN).toBeUndefined();
   });
+
   test("conflicting credentials fail with variable names only", () => {
     for (const [canonical, legacy] of [
       ["SHENRON_ADMIN_TOKEN", "API_ADMIN_TOKEN"],
@@ -38,5 +40,23 @@ describe("shared bot API credential aliases", () => {
         expect(message).not.toContain("private-legacy");
       }
     }
+  });
+
+  test("resolves SHENRON_BOT_API_TOKEN and legacy BOT_API_TOKEN alias with mismatch guard", () => {
+    expect(botApiEnvironment({ BOT_API_TOKEN: " legacy-bot-token " }).SHENRON_BOT_API_TOKEN).toBe(
+      "legacy-bot-token",
+    );
+    expect(
+      botApiEnvironment({
+        SHENRON_BOT_API_TOKEN: "same-bot-token",
+        BOT_API_TOKEN: "same-bot-token",
+      }).SHENRON_BOT_API_TOKEN,
+    ).toBe("same-bot-token");
+    expect(() =>
+      botApiEnvironment({
+        SHENRON_BOT_API_TOKEN: "secret-a",
+        BOT_API_TOKEN: "secret-b",
+      }),
+    ).toThrow("Environment alias mismatch: SHENRON_BOT_API_TOKEN, BOT_API_TOKEN");
   });
 });

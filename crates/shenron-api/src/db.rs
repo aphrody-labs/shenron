@@ -55,19 +55,21 @@ pub struct BackendStore {
 }
 
 impl BackendStore {
-    /// Create a store from `DATABASE_URL` and `REDIS_URL` environment variables.
+    /// Create a store from centralized [`crate::env::ServerEnv`] (`DATABASE_URL`, `REDIS_URL`/`VALKEY_URL`).
+    /// Missing variables degrade gracefully so unit tests and offline mode still run.
+    #[must_use]
+    pub fn from_server_env(env: &crate::env::ServerEnv) -> Self {
+        Self::new(
+            env.database_url.as_ref().map(|v| v.value.as_str()),
+            env.redis_url.as_ref().map(|v| v.value.as_str()),
+        )
+    }
+
+    /// Create a store from `DATABASE_URL` and `REDIS_URL`/`VALKEY_URL` environment variables.
     /// Missing variables degrade gracefully so unit tests and offline mode still run.
     #[must_use]
     pub fn from_env() -> Self {
-        let db_url = std::env::var("DATABASE_URL")
-            .ok()
-            .map(|v| v.trim().to_owned())
-            .filter(|v| !v.is_empty());
-        let redis_url = std::env::var("REDIS_URL")
-            .ok()
-            .map(|v| v.trim().to_owned())
-            .filter(|v| !v.is_empty());
-        Self::new(db_url.as_deref(), redis_url.as_deref())
+        Self::from_server_env(&crate::env::ServerEnv::from_env())
     }
 
     /// Create an empty offline store (for unit tests without PostgreSQL/Redis).

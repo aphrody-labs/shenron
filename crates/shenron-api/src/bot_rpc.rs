@@ -15,13 +15,13 @@ use std::{
 use axum::{
     Json,
     extract::{Path as AxumPath, Query, State},
-    http::{HeaderMap, StatusCode, header},
+    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{AppState, media_proxy::constant_time_eq};
+use crate::{AppState, auth};
 
 /// In-memory fallback store for bot RPC state when PostgreSQL is offline (unit tests / dev).
 #[derive(Debug, Default)]
@@ -35,51 +35,13 @@ pub struct BotMemoryFallback {
 /// Shared fallback state attached to [`AppState`].
 pub type SharedBotFallback = Arc<RwLock<BotMemoryFallback>>;
 
-fn authorize_bot(headers: &HeaderMap) -> Option<Response> {
-    let expected = std::env::var("SHENRON_BOT_API_TOKEN")
-        .ok()
-        .map(|v| v.trim().to_owned())
-        .filter(|v| !v.is_empty());
-    let Some(expected) = expected else {
-        return Some(
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(json!({
-                    "title": "Bot API unavailable",
-                    "status": 503,
-                    "code": "bot_api_unconfigured",
-                    "detail": "SHENRON_BOT_API_TOKEN is not configured on this server."
-                })),
-            )
-                .into_response(),
-        );
-    };
-    let provided = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|raw| raw.strip_prefix("Bearer "))
-        .map(str::trim);
-    if provided.is_some_and(|tok| constant_time_eq(tok, &expected)) {
-        return None;
-    }
-    Some(
-        (
-            StatusCode::UNAUTHORIZED,
-            [(header::WWW_AUTHENTICATE, "Bearer realm=\"shenron-bot\"")],
-            Json(json!({
-                "title": "Unauthorized",
-                "status": 401,
-                "code": "invalid_bot_token",
-                "detail": "A valid Bearer token is required for /api/internal/bot/* endpoints."
-            })),
-        )
-            .into_response(),
-    )
+fn authorize_bot(headers: &HeaderMap, state: &AppState) -> Option<Response> {
+    auth::require_bot(headers, &state.env).err().map(|r| *r)
 }
 
 /// `GET /api/internal/bot/health`
 pub async fn handle_bot_health(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    if let Some(denied) = authorize_bot(&headers) {
+    if let Some(denied) = authorize_bot(&headers, &state) {
         return denied;
     }
     let db = state.store.check_db().await;
@@ -97,7 +59,7 @@ pub async fn handle_bot_health(State(state): State<AppState>, headers: HeaderMap
 
 /// `GET /api/internal/bot/stats`
 pub async fn handle_bot_stats(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    if let Some(denied) = authorize_bot(&headers) {
+    if let Some(denied) = authorize_bot(&headers, &state) {
         return denied;
     }
     let counts = state.store.catalog_counts().await;
@@ -133,7 +95,7 @@ pub async fn handle_bot_episodes(
     headers: HeaderMap,
     Query(q): Query<BotEpisodesQuery>,
 ) -> Response {
-    if let Some(denied) = authorize_bot(&headers) {
+    if let Some(denied) = authorize_bot(&headers, &state) {
         return denied;
     }
     crate::v1::list_episodes_inner(&state, q.series, q.q, q.limit, q.offset).await
@@ -152,7 +114,7 @@ pub async fn handle_bot_search(
     headers: HeaderMap,
     Query(q): Query<BotSearchQuery>,
 ) -> Response {
-    if let Some(denied) = authorize_bot(&headers) {
+    if let Some(denied) = authorize_bot(&headers, &state) {
         return denied;
     }
     let query = q.q.unwrap_or_default();
@@ -165,7 +127,7 @@ pub async fn handle_bot_get_settings(
     headers: HeaderMap,
     AxumPath(guild_id): AxumPath<String>,
 ) -> Response {
-    if let Some(denied) = authorize_bot(&headers) {
+    if let Some(denied) = authorize_bot(&headers, &state) {
         return denied;
     }
     let settings = load_guild_settings(&state, &guild_id).await;
@@ -179,7 +141,7 @@ pub async fn handle_bot_update_settings(
     AxumPath(guild_id): AxumPath<String>,
     Json(body): Json<Value>,
 ) -> Response {
-    if let Some(denied) = authorize_bot(&headers) {
+    if let Some(denied) = authorize_bot(&headers, &state) {
         return denied;
     }
     let raw = body.get("settings").unwrap_or(&body);
@@ -280,7 +242,7 @@ pub async fn handle_bot_rpc(
     headers: HeaderMap,
     Json(req): Json<BotRpcRequest>,
 ) -> Response {
-    if let Some(denied) = authorize_bot(&headers) {
+    if let Some(denied) = authorize_bot(&headers, &state) {
         return denied;
     }
     let action = req

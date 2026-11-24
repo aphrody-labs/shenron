@@ -21,9 +21,13 @@ use axum::{
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 
-use crate::AppState;
+use crate::{
+    AppState,
+    env::{ALIAS_GAMES_CDN_URL, ALIAS_STREAM_PROXY_SECRET, ProcessEnv, env_first},
+};
+
+pub use crate::auth::{constant_time_eq, hmac_sha256_hex};
 
 const STREAM_TOKEN_TTL_SEC: u64 = 6 * 3600;
 
@@ -37,65 +41,11 @@ pub struct SignedProxyPayload {
 }
 
 fn signing_secret() -> String {
-    for key in ["SHENRON_STREAM_PROXY_SECRET", "SHENRON_CSRF_SECRET", "BETTER_AUTH_SECRET"] {
-        if let Ok(val) = std::env::var(key)
-            && !val.trim().is_empty()
-        {
-            return val.trim().to_owned();
-        }
+    if let Some(resolved) = env_first(&ProcessEnv, ALIAS_STREAM_PROXY_SECRET) {
+        return resolved.value;
     }
     static EPHEMERAL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     EPHEMERAL.get_or_init(|| uuid::Uuid::now_v7().to_string()).clone()
-}
-
-/// Pure-Rust HMAC-SHA256 hex digest (RFC 2104, zero extra crate needed).
-#[must_use]
-pub fn hmac_sha256_hex(secret: &str, payload: &str) -> String {
-    const BLOCK_SIZE: usize = 64;
-    let mut key = [0_u8; BLOCK_SIZE];
-    let raw = secret.as_bytes();
-    if raw.len() > BLOCK_SIZE {
-        let hashed = Sha256::digest(raw);
-        key[..hashed.len()].copy_from_slice(&hashed);
-    } else {
-        key[..raw.len()].copy_from_slice(raw);
-    }
-    let mut ipad = [0x36_u8; BLOCK_SIZE];
-    let mut opad = [0x5c_u8; BLOCK_SIZE];
-    for i in 0..BLOCK_SIZE {
-        ipad[i] ^= key[i];
-        opad[i] ^= key[i];
-    }
-    let mut inner = Sha256::new();
-    inner.update(ipad);
-    inner.update(payload.as_bytes());
-    let inner_digest = inner.finalize();
-
-    let mut outer = Sha256::new();
-    outer.update(opad);
-    outer.update(inner_digest);
-    let digest = outer.finalize();
-    let mut hex = String::with_capacity(64);
-    for b in digest {
-        use std::fmt::Write as _;
-        let _ = write!(hex, "{b:02x}");
-    }
-    hex
-}
-
-/// Constant-time equality comparison for HMAC signatures and Bearer tokens.
-#[must_use]
-pub fn constant_time_eq(a: &str, b: &str) -> bool {
-    let ab = a.as_bytes();
-    let bb = b.as_bytes();
-    if ab.len() != bb.len() {
-        return false;
-    }
-    let mut diff = 0_u8;
-    for (&x, &y) in ab.iter().zip(bb.iter()) {
-        diff |= x ^ y;
-    }
-    diff == 0
 }
 
 /// SSRF guard: allow only public `http://` / `https://` upstream hosts.
@@ -361,10 +311,8 @@ pub async fn handle_stream_resolve_url(Query(q): Query<ResolveQuery>) -> Respons
 }
 
 fn games_cdn_origin() -> String {
-    std::env::var("SHENRON_GAMES_CDN_URL")
-        .ok()
-        .map(|v| v.trim().trim_end_matches('/').to_owned())
-        .filter(|v| !v.is_empty())
+    env_first(&ProcessEnv, ALIAS_GAMES_CDN_URL)
+        .map(|v| v.value.trim_end_matches('/').to_owned())
         .unwrap_or_else(|| "http://10.200.77.1:8800".to_owned())
 }
 

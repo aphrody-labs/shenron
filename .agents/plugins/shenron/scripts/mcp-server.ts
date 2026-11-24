@@ -50,6 +50,8 @@ export const MCP_TOOLS = [
             "api_sources",
             "llm_status",
             "llm_schema",
+            "llm_env",
+            "llm_providers",
           ],
           description: "The real Shenron operation to execute.",
         },
@@ -160,6 +162,45 @@ export const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "shenron_cf",
+    description:
+      "Execute a real Cloudflare API v4 request using the server's CLOUDFLARE_API_TOKEN & account/zone IDs via POST /api/llm/cf.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        method: { type: "string", description: "HTTP method (default GET)." },
+        path: {
+          type: "string",
+          description: "Cloudflare v4 path, e.g. /user/tokens/verify or /accounts/{account_id}/r2/buckets.",
+        },
+        query: { type: "object", description: "Optional query parameters." },
+        body: { description: "Optional JSON body." },
+      },
+      required: ["path"],
+    },
+  },
+  {
+    name: "shenron_s3",
+    description:
+      "Execute a real SigV4-signed S3 / Cloudflare R2 / Garage object operation (list, head, get, put, delete) using the server's storage credentials via POST /api/llm/s3.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        op: {
+          type: "string",
+          enum: ["list", "head", "get", "put", "delete"],
+          description: "S3 operation (default list).",
+        },
+        bucket: { type: "string", description: "Optional bucket override (defaults to SHENRON_S3_BUCKET)." },
+        key: { type: "string", description: "Object key for head/get/put/delete." },
+        prefix: { type: "string", description: "Key prefix filter for list." },
+        maxKeys: { type: "integer", description: "Max keys returned by list (1..1000, default 100)." },
+        body: { type: "string", description: "UTF-8 body for put." },
+        contentType: { type: "string", description: "Optional Content-Type for put." },
+      },
+    },
+  },
 ] as const;
 
 async function resolveGatewayBase(): Promise<string> {
@@ -248,6 +289,14 @@ export async function dispatchTool(
       const res = await callGateway("/api/llm/api", args);
       return { text: JSON.stringify(res, null, 2) };
     }
+    if (name === "shenron_cf") {
+      const res = await callGateway("/api/llm/cf", args);
+      return { text: JSON.stringify(res, null, 2) };
+    }
+    if (name === "shenron_s3") {
+      const res = await callGateway("/api/llm/s3", args);
+      return { text: JSON.stringify(res, null, 2) };
+    }
     if (name === "shenron_ops") {
       const action = String(args.action ?? "");
       switch (action) {
@@ -317,6 +366,10 @@ export async function dispatchTool(
           return { text: JSON.stringify(await callGateway("/api/llm/status"), null, 2) };
         case "llm_schema":
           return { text: JSON.stringify(await callGateway("/api/llm/schema"), null, 2) };
+        case "llm_env":
+          return { text: JSON.stringify(await callGateway("/api/llm/env"), null, 2) };
+        case "llm_providers":
+          return { text: JSON.stringify(await callGateway("/api/llm/providers?probe=1"), null, 2) };
         default:
           return { text: `Unknown shenron_ops action: ${action}`, isError: true };
       }

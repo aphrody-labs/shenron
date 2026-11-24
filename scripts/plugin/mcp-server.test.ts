@@ -23,6 +23,8 @@ describe("Shenron local MCP server and safety guard", () => {
       "shenron_redis",
       "shenron_proxy",
       "shenron_api",
+      "shenron_cf",
+      "shenron_s3",
     ]);
   });
 

@@ -280,15 +280,11 @@ pub async fn run_llm_gateway(args: LlmGatewayArgs) -> Result<()> {
         app = app.layer(middleware::from_fn(move |req: Request, next: Next| {
             let expected = std::sync::Arc::clone(&expected);
             async move {
-                let supplied = req
-                    .headers()
-                    .get(header::AUTHORIZATION)
-                    .and_then(|v| v.to_str().ok())
-                    .and_then(|v| v.strip_prefix("Bearer "))
-                    .map(str::trim);
-                if supplied != Some(expected.as_ref()) {
+                let supplied = shenron_api::auth::extract_token(req.headers());
+                if !supplied.is_some_and(|tok| shenron_api::auth::constant_time_eq(tok, &expected)) {
                     return (
                         StatusCode::UNAUTHORIZED,
+                        [(header::WWW_AUTHENTICATE, "Bearer realm=\"shenron-llm-gateway\"")],
                         Json(serde_json::json!({ "ok": false, "error": "unauthorized" })),
                     )
                         .into_response();
