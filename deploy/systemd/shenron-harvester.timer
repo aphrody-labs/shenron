@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Run Shenron Unified ML Dragon Ball Harvester every 4 hours (crash-resuming)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=4h
+RandomizedDelaySec=120
+Persistent=true
+Unit=shenron-harvester.service
+
+[Install]
+WantedBy=timers.target

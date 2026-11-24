@@ -63,7 +63,10 @@
     "./dragon-ball/sosh-reader-manifest": "./src/dragon-ball/sosh-reader-manifest.ts",
     "./dragon-ball/assets": "./src/dragon-ball/assets.ts",
     "./dragon-ball/streams-sync": "./src/dragon-ball/streams-sync.ts",
-    "./dragon-ball/auto-indexer": "./src/dragon-ball/auto-indexer.ts"
+    "./dragon-ball/auto-indexer": "./src/dragon-ball/auto-indexer.ts",
+    "./dragon-ball/ml-classifier": "./src/dragon-ball/ml-classifier.ts",
+    "./dragon-ball/world-connectors": "./src/dragon-ball/world-connectors.ts",
+    "./dragon-ball/unified-harvester": "./src/dragon-ball/unified-harvester.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -141,7 +144,10 @@
       "./dragon-ball/sosh-reader-manifest": "pure",
       "./dragon-ball/assets": "bun",
       "./dragon-ball/streams-sync": "bun",
-      "./dragon-ball/auto-indexer": "bun"
+      "./dragon-ball/auto-indexer": "bun",
+      "./dragon-ball/ml-classifier": "pure",
+      "./dragon-ball/world-connectors": "bun",
+      "./dragon-ball/unified-harvester": "bun"
     }
   }
 }

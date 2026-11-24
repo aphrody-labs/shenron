@@ -249,3 +249,13 @@ release-preflight tag="":
     just cf-check
     DRAGON_PIXEL_WASM_STRICT=1 bun test apps/site/tests/dragon-pixel-wasm.test.ts
     bun test packages/pipeline/src/re-wasm.test.ts packages/koharu/test/canvas-wasm.test.ts
+
+# ── Unified ML Dragon Ball Harvester ──────────────────────────────────────────
+
+[group('ops')]
+harvest *args="--max-pages 60 --workers 12":
+    bun scripts/ops/dragon-ball-harvester.ts run {{ args }}
+
+[group('ops')]
+harvest-status *args="":
+    bun scripts/ops/dragon-ball-harvester.ts status {{ args }}

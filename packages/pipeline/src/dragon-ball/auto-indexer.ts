@@ -18,11 +18,7 @@ import { ensureDatabaseSchema } from "@aphrody/shenron-db/migrate";
 import { createResilientRedis } from "@aphrody/shenron-db/redis";
 import { createSql } from "@aphrody/shenron-db/sql";
 import { executeCommand, type CommandRunner } from "../execution";
-import {
-  runDragonBallGamesAssets,
-  runDragonBallStreamsSync,
-  runDragonBallWebCrawl,
-} from "./streams-sync";
+import { runDragonBallGamesAssets, runDragonBallStreamsSync } from "./streams-sync";
 
 const REPO_ROOT = resolve(import.meta.dir, "../../../..");
 
@@ -308,18 +304,24 @@ export async function runAutoIndexerCycle(
         result = { ...gamesRes, sandboxProbe: kiriCmd };
         indexed = gamesRes.steps.length;
       } else if (stage === "web") {
-        const webRes = await runDragonBallWebCrawl({
-          discover: ["Dragon Ball Super Beerus", "Dragon Ball manga chapters"],
-          maxPages: Math.min(500, options.limit ?? 200),
-          publish: apply && !dryRun,
+        const { runUnifiedDragonBallHarvester } = await import("./unified-harvester");
+        const harvestRes = await runUnifiedDragonBallHarvester({
+          maxPages: Math.min(500, options.limit ?? 150),
+          maxDepth: 2,
+          workers: 12,
+          perHost: 3,
+          apply: apply && !dryRun,
           dryRun,
           databaseUrl: dryRun ? "" : databaseUrl,
           redisUrl: dryRun ? "" : redisUrl,
+          runFluxDownBackfill: apply && !dryRun,
           env,
           runner: options.runner,
+          log: options.log,
         });
-        result = webRes;
-        indexed = webRes.steps.length;
+        result = harvestRes;
+        indexed = harvestRes.crawl.fetchedOk + harvestRes.crawl.preIndexed;
+        published = harvestRes.sinks.postgresUpserted + harvestRes.sinks.ragExported;
       } else if (stage === "cache") {
         const cacheActions: string[] = [];
         if (!dryRun && databaseUrl) {

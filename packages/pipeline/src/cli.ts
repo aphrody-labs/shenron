@@ -421,6 +421,61 @@ async function main() {
       });
       console.log(JSON.stringify(report, null, 2));
       if (report.status === "failed") process.exitCode = 1;
+    } else if (args[0] === "harvest") {
+      const { values } = parseArgs({
+        args: args.slice(1),
+        strict: true,
+        options: {
+          home: { type: "string" },
+          connectors: { type: "string" },
+          query: { type: "string", multiple: true },
+          seed: { type: "string", multiple: true },
+          rss: { type: "string", multiple: true },
+          sitemap: { type: "string", multiple: true },
+          workers: { type: "string", default: "12" },
+          "per-host": { type: "string", default: "3" },
+          "max-pages": { type: "string", default: "120" },
+          "max-depth": { type: "string", default: "2" },
+          "min-relevance": { type: "string", default: "18" },
+          apply: { type: "boolean", default: false },
+          "dry-run": { type: "boolean", default: false },
+          "fluxdown-backfill": { type: "boolean", default: false },
+          "streams-sync": { type: "boolean", default: false },
+          "games-assets": { type: "boolean", default: false },
+        },
+      });
+      const { CONNECTOR_NAMES } = await import("./dragon-ball/world-connectors");
+      const { runUnifiedDragonBallHarvester } = await import("./dragon-ball/unified-harvester");
+      const connectors = values.connectors
+        ? values.connectors
+            .split(",")
+            .map((s) => s.trim())
+            .filter((s): s is (typeof CONNECTOR_NAMES)[number] =>
+              (CONNECTOR_NAMES as readonly string[]).includes(s),
+            )
+        : undefined;
+      const report = await runUnifiedDragonBallHarvester({
+        home: values.home,
+        connectors,
+        queries: values.query,
+        seeds: values.seed,
+        rssFeeds: values.rss,
+        sitemaps: values.sitemap,
+        workers: Number(values.workers),
+        perHost: Number(values["per-host"]),
+        maxPages: Number(values["max-pages"]),
+        maxDepth: Number(values["max-depth"]),
+        minRelevance: Number(values["min-relevance"]),
+        apply: values.apply,
+        dryRun: values["dry-run"],
+        runFluxDownBackfill: values["fluxdown-backfill"],
+        runStreamsSync: values["streams-sync"],
+        runGamesAssets: values["games-assets"],
+        env: process.env,
+        log: (line) => console.error(line),
+      });
+      console.log(JSON.stringify(report, null, 2));
+      if (report.errors.length > 0) process.exitCode = 1;
     } else if (args[0] === "auto-index") {
       const { values } = parseArgs({
         args: args.slice(1),

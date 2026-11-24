@@ -69,3 +69,56 @@ export type {
   TechniqueImageDocument,
   TechniqueImageCandidate,
 } from "./technique-images";
+export {
+  canonicalizeUrl,
+  classifyDragonBallDocument,
+  computeSimHash64,
+  cosineSimilarity,
+  createOptionalMlEmbedder,
+  detectLanguage,
+  DRAGON_BALL_SEMANTIC_PROTOTYPES,
+  hammingDistance64,
+  inferCountry,
+  isAllowedWorldwideUrl,
+} from "./ml-classifier";
+export type {
+  ClassificationInput,
+  ClassificationResult,
+  DenseEmbedder,
+  HarvestCategory,
+} from "./ml-classifier";
+export {
+  CONNECTOR_NAMES,
+  DEFAULT_WIKI_LANGS,
+  DEFAULT_WORLD_QUERIES,
+  parseRssOrAtomXml,
+  parseSitemapXml,
+  runWorldwideDiscovery,
+} from "./world-connectors";
+export type {
+  ConnectorName,
+  ConnectorReport,
+  DiscoveredCandidate,
+  DiscoveryOptions,
+} from "./world-connectors";
+export {
+  claimFrontierBatch,
+  classifyMediaKind,
+  enqueueCandidates,
+  exportRagCorpusJsonl,
+  extractHtmlSignals,
+  FETCH_TIERS,
+  getHarvesterStats,
+  isChallengePage,
+  openHarvesterDb,
+  recoverStaleLeases,
+  runUnifiedDragonBallHarvester,
+  syncDocumentsToPostgres,
+} from "./unified-harvester";
+export type {
+  FetchTier,
+  FrontierJob,
+  HarvesterOptions,
+  HarvesterReport,
+  HarvesterStats,
+} from "./unified-harvester";

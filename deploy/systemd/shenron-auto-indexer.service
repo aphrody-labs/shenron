@@ -2,7 +2,7 @@
 # Automated recursive all-media indexer daemon with persistent checkpoints and auto-restart.
 [Unit]
 Description=Shenron Automated Recursive Content, Stream, Manga & R2 CDN Indexer
-After=network-online.target shenron-server.service shenron-python-media.service
+After=network-online.target shenron.service fluxdown.service
 Wants=network-online.target
 
 [Service]

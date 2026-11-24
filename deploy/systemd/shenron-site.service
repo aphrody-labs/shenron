@@ -20,6 +20,7 @@ Environment=PORT=3001
 Environment=SHENRON_API_URL=http://127.0.0.1:3000
 Environment=SHENRON_HOST_URL=http://127.0.0.1:3000
 Environment=NEXT_TELEMETRY_DISABLED=1
+EnvironmentFile=-/etc/shenron/server.env
 EnvironmentFile=-/etc/shenron/site.env
 ExecStart=/usr/local/bin/bun /opt/shenron/current/site/apps/site/server.js
 Restart=on-failure
