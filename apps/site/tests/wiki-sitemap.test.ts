@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { canonicalCharacterSitemapRows, slugSitemapPaths } from "../src/lib/wiki-sitemap";
+import {
+  canonicalCharacterSitemapRows,
+  canonicalTransformationSitemapRows,
+  slugSitemapPaths,
+} from "../src/lib/wiki-sitemap";
 
 test("character sitemap keeps canonical rows and excludes duplicate redirect IDs", () => {
   const rows = canonicalCharacterSitemapRows([
@@ -19,6 +23,23 @@ test("character sitemap emits a duplicate slug only once", () => {
   ]);
 
   expect(rows.map(({ id }) => id)).toEqual([5000]);
+});
+
+test("transformation sitemap excludes redirected aliases and duplicate IDs", () => {
+  const rows = canonicalTransformationSitemapRows([
+    { id: 1, name: "Super Saiyan" },
+    { id: 8, name: "Fusion Potara" },
+    { id: 15, name: "Forme finale" },
+    { id: 89, name: "Forme finale" },
+    { id: 101, name: "Son Gohan absorbé" },
+    { id: 901, name: "Forme 100% Full Power" },
+    { id: 902, name: "Forme régressive" },
+    { id: 903, name: "Fusion Metamol" },
+    { id: 904, name: "Forme Inédite" },
+    { id: 905, name: "Forme Inédite" },
+  ]);
+
+  expect(rows.map(({ id }) => id)).toEqual([1, 8, 15, 904]);
 });
 
 test("slugSitemapPaths drops empty and non-string slugs", () => {

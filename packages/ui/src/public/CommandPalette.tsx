@@ -330,7 +330,7 @@ export function CommandPalette({
                 value={query}
                 onValueChange={setQuery}
                 placeholder={palette.placeholder}
-                className="h-14 w-full bg-transparent text-white placeholder:text-white/50 font-display text-base outline-none"
+                className="h-14 w-full bg-transparent text-white placeholder:text-white/50 font-display text-base outline-hidden"
               />
               {loading && (
                 <span className="shrink-0">
@@ -351,7 +351,7 @@ export function CommandPalette({
 
             <Command.List
               aria-busy={loading}
-              className="max-h-[60vh] overflow-y-auto overscroll-contain p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.18em] [&_[cmdk-group-heading]]:text-white/50"
+              className="max-h-[60vh] overflow-y-auto overscroll-contain p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.18em] [&_[cmdk-group-heading]]:text-white/50"
             >
               {failed && (
                 <div role="alert" className="px-3 py-6 text-center text-sm text-white/70">
@@ -888,7 +888,7 @@ function Item({
         )}
       </span>
       <span
-        className={`shrink-0 font-display text-[9px] font-bold uppercase tracking-[0.2em] text-white/25 transition-colors ${ACCENT[accent]}`}
+        className={`shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.2em] text-white/25 transition-colors ${ACCENT[accent]}`}
       >
         {kind}
       </span>

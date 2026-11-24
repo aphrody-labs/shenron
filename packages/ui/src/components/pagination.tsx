@@ -118,7 +118,7 @@ export function Pagination({
 
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
-      <p className="font-scouter text-[11px] tabular-nums text-white/45">
+      <p className="font-scouter text-xs tabular-nums text-white/70">
         {formatRange(l.range, {
           start: nf.format(debut),
           end: nf.format(fin),

@@ -19,7 +19,7 @@ main#contenu:has(.shenron-video[data-theater="true"]) {
 
 html {
   caret-color: var(--color-dbz-orange, #e78220);
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 25%, transparent) transparent;
   text-underline-offset: 0.22em;
 }
 

@@ -220,7 +220,7 @@ export function DragonRadarSearch({
 
         {/* Suggestions de recherche */}
         <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-xs">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-400/60 mr-1">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-400/60 mr-1">
             {t("quickTargets")}
           </span>
           {suggestions.map((sug) => (
@@ -228,7 +228,7 @@ export function DragonRadarSearch({
               key={sug}
               type="button"
               onClick={() => selectQuery(sug)}
-              className="rounded-full min-h-11 border border-emerald-500/20 bg-emerald-950/40 px-2.5 py-0.5 font-mono text-[10px] text-emerald-300/80 hover:border-emerald-400 hover:text-emerald-200 transition-colors"
+              className="rounded-full min-h-11 border border-emerald-500/20 bg-emerald-950/40 px-2.5 py-0.5 font-mono text-[11px] text-emerald-300/80 hover:border-emerald-400 hover:text-emerald-200 transition-colors"
             >
               {sug}
             </button>
@@ -351,7 +351,7 @@ export function DragonRadarSearch({
                       className="flex items-center justify-between p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-orange-500 hover:bg-orange-950/20 transition-all group"
                     >
                       <div>
-                        <span className="text-[10px] font-mono text-orange-400 uppercase font-bold">
+                        <span className="text-[11px] font-mono text-orange-400 uppercase font-bold">
                           {ch.series ?? messages.shortSeriesFallback} ·{" "}
                           {t("chapter", { number: ch.chapter_number ?? "—" })}
                         </span>
@@ -376,7 +376,7 @@ export function DragonRadarSearch({
                         />
                       )}
                       <div>
-                        <span className="text-[10px] font-mono text-amber-400 uppercase font-bold">
+                        <span className="text-[11px] font-mono text-amber-400 uppercase font-bold">
                           {vol.series} · {t("volume", { number: vol.volume_number ?? "—" })}
                         </span>
                         <div className="text-xs font-bold text-white group-hover:text-orange-300 line-clamp-1">
@@ -407,7 +407,7 @@ export function DragonRadarSearch({
                       href={`/wiki/episodes/${ep.id}`}
                       className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-sky-500 hover:bg-sky-950/20 transition-all group block"
                     >
-                      <span className="text-[10px] font-mono text-sky-400 uppercase font-bold">
+                      <span className="text-[11px] font-mono text-sky-400 uppercase font-bold">
                         {ep.series ?? messages.seriesFallback} ·{" "}
                         {t("episode", { number: ep.episode_number })}
                       </span>
@@ -422,7 +422,7 @@ export function DragonRadarSearch({
                       href={`/wiki/movies/${m.id}`}
                       className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-sky-500 hover:bg-sky-950/20 transition-all group block"
                     >
-                      <span className="text-[10px] font-mono text-sky-400 uppercase font-bold">
+                      <span className="text-[11px] font-mono text-sky-400 uppercase font-bold">
                         {t("movie")} {m.release_year ? `(${m.release_year})` : ""}
                       </span>
                       <div className="text-xs font-bold text-white group-hover:text-sky-300 line-clamp-1">
@@ -477,7 +477,7 @@ export function DragonRadarSearch({
                           {c.name}
                         </div>
                         {c.description && (
-                          <div className="text-[10px] text-white/50 truncate">{c.description}</div>
+                          <div className="text-[11px] text-white/50 truncate">{c.description}</div>
                         )}
                       </div>
                     </GatedLink>
@@ -488,7 +488,7 @@ export function DragonRadarSearch({
                       href={`/wiki/techniques/${technique.slug}`}
                       className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-yellow-500 hover:bg-yellow-950/20 transition-all group block"
                     >
-                      <span className="text-[10px] font-mono text-yellow-400 uppercase font-bold">
+                      <span className="text-[11px] font-mono text-yellow-400 uppercase font-bold">
                         {messages.technique} · {technique.type ?? messages.ki}
                       </span>
                       <div className="text-xs font-bold text-white group-hover:text-yellow-300 truncate">
@@ -538,7 +538,7 @@ export function DragonRadarSearch({
                         href={row.href}
                         className="block rounded-xl border border-white/10 bg-white/[0.03] p-3 transition-all hover:border-yellow-500 hover:bg-yellow-950/20"
                       >
-                        <span className="font-mono text-[10px] font-bold uppercase text-yellow-400">
+                        <span className="font-mono text-[11px] font-bold uppercase text-yellow-400">
                           {messages[group.kind]}
                         </span>
                         <div className="truncate text-xs font-bold text-white">{row.name}</div>

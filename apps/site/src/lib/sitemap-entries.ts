@@ -2,10 +2,20 @@
  * Pure helpers for `app/sitemap.ts`.
  *
  * `NON_INDEXABLE_PATHS` lists registry destinations that are real routes but
- * must never be announced to crawlers: `/wiki/search` is `noindex,follow` and
- * `/wiki/random` answers a 302 to a random document.
+ * must never be announced to crawlers: `/wiki/search` is `noindex,follow`,
+ * `/wiki/random` answers a 302 to a random document, `/profile` is auth-gated,
+ * and retired `/games/*` and Toriyama archive alias routes redirect.
  */
-export const NON_INDEXABLE_PATHS: ReadonlySet<string> = new Set(["/wiki/search", "/wiki/random"]);
+export const NON_INDEXABLE_PATHS: ReadonlySet<string> = new Set([
+  "/wiki/search",
+  "/wiki/random",
+  "/profile",
+  "/games/bingo",
+  "/games/rock-paper-scissors",
+  "/games/tic-tac-toe",
+  "/wiki/akira-toriyama-tankobon-introductions",
+  "/wiki/doctrine-artistique-akira-toriyama",
+]);
 
 export function isIndexablePath(path: string): boolean {
   return !NON_INDEXABLE_PATHS.has(path);

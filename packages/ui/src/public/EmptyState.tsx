@@ -74,12 +74,12 @@ export function EmptyState({
                 href={a.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="toriyama-btn-secondary !text-[0.75rem]"
+                className="toriyama-btn-secondary text-[0.75rem]!"
               >
                 {a.label}
               </a>
             ) : (
-              <Link key={a.href} href={a.href} className="toriyama-btn-secondary !text-[0.75rem]">
+              <Link key={a.href} href={a.href} className="toriyama-btn-secondary text-[0.75rem]!">
                 {a.label}
               </Link>
             ),

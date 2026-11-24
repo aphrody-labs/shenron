@@ -173,7 +173,7 @@ function FeedLine({ entry }: { entry: FeedEntry }) {
         {entry.href ? (
           <Link
             href={entry.href}
-            className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-dbz-orange"
+            className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-hidden focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-dbz-orange"
           >
             {entry.title}
           </Link>

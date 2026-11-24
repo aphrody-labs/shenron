@@ -39,7 +39,7 @@ export function TierlistView({
                     className="h-full w-full object-cover object-top"
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center px-0.5 text-center text-[8px] font-semibold leading-tight text-white/70">
+                  <span className="flex h-full w-full items-center justify-center px-0.5 text-center text-[11px] font-semibold leading-tight text-white/70">
                     {it.label}
                   </span>
                 )}

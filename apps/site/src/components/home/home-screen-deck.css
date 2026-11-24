@@ -93,6 +93,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
+  min-width: 0;
   max-width: var(--shell-max, 80rem);
   margin-inline: auto;
   padding: clamp(1.75rem, 4.2vw, 4rem) clamp(1.25rem, 3.5vw, 3.5rem);

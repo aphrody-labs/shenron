@@ -111,7 +111,7 @@ export async function SiteFooter() {
                       <Link
                         href={l.href}
                         {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                        className="text-[14px] text-os/75 hover:text-os transition-colors"
+                        className="inline-flex min-h-9 items-center py-0.5 text-[14px] text-os/80 transition-colors hover:text-os"
                       >
                         {l.labelKey ? (
                           <T k={l.labelKey} />
@@ -130,7 +130,7 @@ export async function SiteFooter() {
 
       <div className="border-t border-os/15">
         <div className="shenron-footer-copyright page-shell flex flex-wrap items-center justify-between gap-3 text-[12px] text-os/65">
-          <p className="leading-relaxed max-w-3xl">
+          <p className="leading-relaxed max-w-[65ch]">
             <T k="footer.copyright" values={{ year: nowDate().getFullYear() }} />{" "}
             <Link
               href="/credits"

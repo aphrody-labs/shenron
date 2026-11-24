@@ -124,7 +124,7 @@ export function ShellTabBar({
       <Drawer.Portal>
         <Drawer.Backdrop className="fixed inset-0 z-[70] min-h-dvh bg-black/70 opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0 motion-reduce:transition-none lg:hidden" />
         <Drawer.Viewport className="fixed inset-0 z-[71] flex items-end justify-center lg:hidden">
-          <Drawer.Popup className="flex max-h-[85dvh] w-full max-w-[42rem] flex-col overflow-hidden rounded-t-2xl border-t border-os/15 bg-dbz-card text-os outline-none [transform:translateY(var(--drawer-swipe-movement-y,0px))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:select-none motion-reduce:transition-none">
+          <Drawer.Popup className="flex max-h-[85dvh] w-full max-w-[42rem] flex-col overflow-hidden rounded-t-2xl border-t border-os/15 bg-dbz-card text-os outline-hidden [transform:translateY(var(--drawer-swipe-movement-y,0px))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:select-none motion-reduce:transition-none">
             <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-3 pb-1">
               <span
                 aria-hidden
@@ -135,17 +135,17 @@ export function ShellTabBar({
               </Drawer.Title>
               <Drawer.Close
                 aria-label={labels.close}
-                className={`mt-1 grid h-11 w-11 place-items-center rounded-full text-os/70 transition-colors hover:bg-os/10 hover:text-os ${FOCUS}`}
+                className={`mt-1 grid h-11 w-11 place-items-center rounded-full text-os/75 transition-colors hover:bg-os/10 hover:text-os ${FOCUS}`}
               >
                 <Croix size={20} />
               </Drawer.Close>
             </div>
-            <Drawer.Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <Drawer.Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[max(1rem,env(safe-area-inset-bottom))] [scrollbar-width:thin]">
               {contextNav && (
                 <Link
                   href={contextNav.backHref}
                   onClick={closeOnNavigation}
-                  className={`mb-2 flex min-h-12 items-center rounded-xl px-4 font-display text-[0.875rem] font-semibold text-os/70 hover:bg-os/[0.06] ${FOCUS}`}
+                  className={`mb-2 flex min-h-12 items-center rounded-xl px-4 font-display text-[0.875rem] font-semibold text-os/80 hover:bg-os/[0.06] ${FOCUS}`}
                 >
                   {contextNav.backLabel}
                 </Link>
@@ -154,12 +154,12 @@ export function ShellTabBar({
                 {sections.map((section) =>
                   section.items.length === 0 ? null : (
                     <section key={section.id} className="mb-3">
-                      <h2 className="flex items-center gap-2 px-4 pt-2 pb-1 font-display text-[0.75rem] font-semibold text-os/45">
+                      <p className="flex items-center gap-2 px-4 pt-2 pb-1 font-display text-[0.75rem] font-semibold text-os/75">
                         <span aria-hidden className="grid h-4 w-4 place-items-center">
                           {section.icon}
                         </span>
                         {section.label}
-                      </h2>
+                      </p>
                       <ul className="flex flex-col">
                         {section.items.map((item) => {
                           const on = item.href === activeHref;

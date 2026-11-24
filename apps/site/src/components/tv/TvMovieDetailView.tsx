@@ -93,7 +93,7 @@ export function TvMovieDetailView({
                 style={{ backgroundColor: activeTheme.surface, borderColor: activeTheme.border }}
                 className="rounded-xl border p-5 text-sm leading-relaxed text-[#E4E4E7]"
               >
-                <p className="max-w-[68ch]">{synopsis}</p>
+                <p className="max-w-[54ch]">{synopsis}</p>
               </div>
             )}
           </section>

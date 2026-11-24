@@ -107,7 +107,7 @@ export function MangaCard({
 
       <div className="flex min-w-0 flex-1 flex-col p-5">
         {badge && (
-          <span className="mb-2.5 self-start rounded border border-white/15 px-2 py-[2px] font-display text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-white/60">
+          <span className="mb-2.5 self-start rounded border border-white/15 px-2 py-[2px] font-display text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-white/60">
             {badge}
           </span>
         )}
@@ -127,7 +127,7 @@ export function MangaCard({
         )}
 
         {meta && (
-          <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-white/45">
+          <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-white/65">
             {meta}
           </p>
         )}
@@ -181,7 +181,7 @@ export function SocialCounts({
 }) {
   if (likes === 0 && comments === 0) {
     return emptyLabel ? (
-      <span className={`text-[0.75rem] text-white/35 ${className}`}>{emptyLabel}</span>
+      <span className={`text-[0.75rem] text-white/65 ${className}`}>{emptyLabel}</span>
     ) : null;
   }
   return (

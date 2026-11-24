@@ -215,7 +215,7 @@ export function SagaBestOf({
               </h3>
               <p className="font-display text-base font-semibold text-dbz-orange">{saga.tagline}</p>
               {saga.description && (
-                <p className="line-clamp-4 text-sm leading-relaxed text-white/70 lg:line-clamp-6">
+                <p className="line-clamp-4 max-w-[58ch] text-sm leading-relaxed text-white/70 lg:line-clamp-6">
                   {saga.description}
                 </p>
               )}

@@ -21,7 +21,7 @@ export function SectionScene({
       className={`home-section-scene relative min-w-0 rounded-xl border border-border bg-card ${className}`}
     >
       <div aria-hidden="true" className="home-section-backdrop" />
-      <div className="home-section-inner p-4 sm:p-6">{children}</div>
+      <div className="home-section-inner min-w-0 p-4 sm:p-6">{children}</div>
     </div>
   );
 }

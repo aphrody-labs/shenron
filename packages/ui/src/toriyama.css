@@ -228,14 +228,7 @@
   }
 
   .super-saiyan-flare {
-    background: linear-gradient(
-      135deg,
-      var(--color-dbz-yellow) 0%,
-      var(--color-dbz-orange) 60%,
-      var(--color-dbz-red) 100%
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--color-dbz-yellow);
   }
 
   /* --- 8. Toriyama Manga Speech Bubble --- */

@@ -70,12 +70,12 @@ export default async function TierlistsPage() {
                 <div className="min-w-0">
                   <div className="mb-1 flex flex-wrap items-center gap-1.5">
                     {tl.official && (
-                      <span className="rounded bg-dbz-yellow/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-yellow border border-dbz-yellow/40">
+                      <span className="rounded bg-dbz-yellow/20 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-yellow border border-dbz-yellow/40">
                         Officiel
                       </span>
                     )}
                     {tl.featured && (
-                      <span className="rounded bg-dbz-orange/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-orange border border-dbz-orange/40">
+                      <span className="rounded bg-dbz-orange/20 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-orange border border-dbz-orange/40">
                         ★ En avant
                       </span>
                     )}

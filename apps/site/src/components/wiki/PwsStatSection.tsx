@@ -30,7 +30,7 @@ export function PwsStatSection({
     trimmed.split("\n").filter(Boolean).length <= 2;
 
   return (
-    <section className="dbz-panel relative overflow-hidden border-l-4 border-l-dbz-orange/80 p-6 sm:p-8">
+    <section className="dbz-panel relative overflow-hidden border border-dbz-orange/35 p-6 sm:p-8">
       {/* Trame scouter */}
       <div className="pointer-events-none absolute inset-0 opacity-[0.07]">
         <div className="halftone absolute inset-0" />

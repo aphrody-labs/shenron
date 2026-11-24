@@ -51,7 +51,7 @@ export function ClientGatedWrap({ access, href, children, className = "", style,
       aria-disabled="true"
     >
       {children}
-      <span className="pointer-events-none absolute right-1.5 top-1.5 z-40 rounded-full border border-white/20 bg-black/75 px-1.5 py-px text-[9px] font-semibold uppercase tracking-[0.12em] text-white/70 backdrop-blur-sm">
+      <span className="pointer-events-none absolute right-1.5 top-1.5 z-40 rounded-full border border-white/20 bg-black/75 px-1.5 py-px text-[11px] font-semibold uppercase tracking-[0.12em] text-white/70 backdrop-blur-sm">
         fermée
       </span>
     </div>

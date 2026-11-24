@@ -25,7 +25,11 @@ import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-
 import { sitemapDestinations } from "@/lib/site-map";
 import { isDatabookIndexable } from "@/lib/databooks-rules";
 import { formatCharacterSlug, formatTransformationSlug } from "@/lib/wiki-slugs";
-import { canonicalCharacterSitemapRows, slugSitemapPaths } from "@/lib/wiki-sitemap";
+import {
+  canonicalCharacterSitemapRows,
+  canonicalTransformationSitemapRows,
+  slugSitemapPaths,
+} from "@/lib/wiki-sitemap";
 import { contentDate, contentDateFromSeconds, isIndexablePath } from "@/lib/sitemap-entries";
 import { getPublishedCardCount } from "@/lib/card-catalog";
 
@@ -219,7 +223,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             sql`length(trim(coalesce(${botTransformations.article}, ''))) > 50`,
           ),
         );
-      return rows.map(
+      return canonicalTransformationSitemapRows(rows).map(
         (r) => [`/wiki/transformations/${formatTransformationSlug(r)}`, 0.5, undefined] as const,
       );
     }),

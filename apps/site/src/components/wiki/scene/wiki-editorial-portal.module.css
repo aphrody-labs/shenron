@@ -50,6 +50,21 @@
   position: absolute;
   inset: 0;
 }
+.cinema::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 50%, var(--background) 100%),
+    linear-gradient(
+      90deg,
+      rgba(10, 10, 10, 0.92) 0%,
+      rgba(10, 10, 10, 0.72) 55%,
+      rgba(10, 10, 10, 0.35) 100%
+    );
+}
 .cinema > div {
   /* Release the frames wrapper's z0 context: the image stack stays below z1 text, while its z4 controls remain clickable above it. */
   z-index: auto;

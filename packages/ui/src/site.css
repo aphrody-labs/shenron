@@ -469,7 +469,7 @@ main:focus {
     /* `min-h-11` = 44 px : le bouton de base fait 48 px, mais plusieurs points
 		   d'appel le resserrent (`!py-2.5`, `!py-2`) et retombaient à 34-40 px.
 		   Un plancher ici les rattrape tous, sans toucher aux surcharges. */
-    @apply font-sans font-bold uppercase tracking-widest text-white px-6 py-3 min-h-11 inline-flex items-center justify-center transition-all relative overflow-hidden;
+    @apply font-sans font-bold uppercase tracking-widest text-[var(--md-sys-color-on-primary,#0a0a0a)] px-6 py-3 min-h-11 inline-flex items-center justify-center transition-all relative overflow-hidden;
     background: var(--gradient-galactic);
     background-size: 200% 200%;
     background-position: 0% 50%;
@@ -2279,7 +2279,7 @@ main:focus {
   position: absolute;
   right: calc(100% + 0.6rem);
   pointer-events: none;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.22em;
   opacity: 0;
@@ -3481,7 +3481,7 @@ main:focus {
     font-size: clamp(1.5rem, 8vw, 2.3rem);
   }
   .home-power__label {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
   }
 }
 @media (max-width: 460px) {
@@ -4027,7 +4027,7 @@ main:focus {
 }
 .bestof-card__series {
   display: block;
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--accent);
@@ -4279,7 +4279,7 @@ main:focus {
   top: 0.5rem;
   left: 0.5rem;
   z-index: 2;
-  font-size: 0.52rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #fff;
@@ -4447,7 +4447,7 @@ main:focus {
   box-shadow: 0 0 10px color-mix(in oklab, var(--accent) 35%, transparent);
 }
 .bestof-category-badge {
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   padding: 0.2rem 0.6rem;
@@ -4808,10 +4808,7 @@ html[data-consent-open] body {
   }
 }
 
-/* The home hero carries the full wordmark; the header mark would repeat it. */
-html:has(#hero) [data-shell-brand] {
-  display: none !important;
-}
+/* Keep the brand anchor always visible in the sticky header across home, desktop, tablet, and mobile. */
 
 [data-shell-variant="site"] [data-shell-sidebar-brand],
 [data-shell-variant="site"] [data-shell-sidebar-footer] {
@@ -4891,11 +4888,11 @@ html:has(#hero) [data-shell-brand] {
 [data-shell-variant="site"] [data-shell-navigation="horizontal"] > nav > ul > li > button {
   position: relative;
   width: auto;
-  min-height: 2.625rem;
+  min-height: 2.75rem;
   gap: 0.45rem;
-  padding: 0 0.625rem;
-  border-radius: 0.25rem;
-  color: color-mix(in srgb, var(--color-os) 72%, transparent);
+  padding: 0 0.75rem;
+  border-radius: 0.375rem;
+  color: color-mix(in srgb, var(--color-os) 84%, transparent);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.045em;
@@ -4964,10 +4961,10 @@ html:has(#hero) [data-shell-brand] {
 }
 
 [data-shell-variant="site"] [data-shell-navigation="horizontal"] > nav > ul > li > ul > li > a {
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0.625rem 0.75rem;
-  border-radius: 0.2rem;
-  color: color-mix(in srgb, var(--color-os) 78%, transparent);
+  border-radius: 0.375rem;
+  color: color-mix(in srgb, var(--color-os) 84%, transparent);
 }
 
 [data-shell-variant="site"]

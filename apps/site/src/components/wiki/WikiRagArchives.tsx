@@ -54,7 +54,7 @@ export default async function WikiRagArchives({
         {ragData.results.map((r, i) => (
           <div
             key={i}
-            className="dbz-panel p-6 border-l-4 border-l-emerald-500/40 bg-emerald-950/5 relative overflow-hidden group"
+            className="dbz-panel p-6 border border-emerald-500/35 bg-emerald-950/5 relative overflow-hidden group"
           >
             <div className="absolute top-0 right-0 w-2 h-2 border-t border-r border-emerald-500/30 group-hover:border-emerald-400 transition-colors" />
             <div className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-emerald-500/30 group-hover:border-emerald-400 transition-colors" />

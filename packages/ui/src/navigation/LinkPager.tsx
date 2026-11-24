@@ -63,7 +63,7 @@ export function LinkPager({
           {previousLabel}
         </Link>
       ) : (
-        <span className={`${arrow} border-os/10 text-os/30`} aria-hidden>
+        <span className={`${arrow} border-os/10 text-os/55`} aria-hidden>
           <ChevronGauche size={16} />
           {previousLabel}
         </span>
@@ -108,7 +108,7 @@ export function LinkPager({
           <ChevronDroite size={16} />
         </Link>
       ) : (
-        <span className={`${arrow} border-os/10 text-os/30`} aria-hidden>
+        <span className={`${arrow} border-os/10 text-os/55`} aria-hidden>
           {nextLabel}
           <ChevronDroite size={16} />
         </span>

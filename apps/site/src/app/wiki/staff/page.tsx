@@ -90,9 +90,6 @@ export default async function StaffHubPage({
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 h-full w-1/2 object-cover object-top opacity-20 [mask-image:linear-gradient(to_right,transparent,black_42%)]"
         />
-        {/* Motifs d'arrière-plan */}
-        <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-orange-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -left-20 -bottom-20 h-80 w-80 rounded-full bg-amber-500/10 blur-3xl" />
 
         <div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
           {/* En-tête du Spotlight */}
@@ -120,23 +117,19 @@ export default async function StaffHubPage({
             {/* Repères capitaux */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 pt-2">
               <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                <div className="text-[10px] uppercase font-bold text-white/40">Manga Original</div>
+                <div className="text-xs uppercase font-bold text-white/60">Manga Original</div>
                 <div className="mt-0.5 font-bold text-sm text-white">42 Tomes · 519 Ch.</div>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                <div className="text-[10px] uppercase font-bold text-white/40">
-                  Studio Personnel
-                </div>
+                <div className="text-xs uppercase font-bold text-white/60">Studio Personnel</div>
                 <div className="mt-0.5 font-bold text-sm text-orange-300">Bird Studio (1983)</div>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                <div className="text-[10px] uppercase font-bold text-white/40">
-                  Éditeur Découvreur
-                </div>
+                <div className="text-xs uppercase font-bold text-white/60">Éditeur Découvreur</div>
                 <div className="mt-0.5 font-bold text-sm text-white">Kazuhiko Torishima</div>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                <div className="text-[10px] uppercase font-bold text-white/40">Distinction</div>
+                <div className="text-xs uppercase font-bold text-white/60">Distinction</div>
                 <div className="mt-0.5 font-bold text-xs text-amber-300 flex items-center gap-1">
                   <Award className="h-3.5 w-3.5 shrink-0" /> Arts et Lettres (2019)
                 </div>

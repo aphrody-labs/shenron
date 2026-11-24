@@ -104,6 +104,27 @@ function apiBase(): string {
   return override ? override.replace(/\/+$/, "") : API_URL;
 }
 
+/**
+ * PostgreSQL `date` columns can arrive as `Date` instances at runtime even when
+ * declared as `text` in Drizzle; normalize them to `YYYY-MM-DD` strings here.
+ */
+function normalizeDateColumn(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) {
+    if (value >= 1000 && value <= 9999 && Number.isInteger(value)) return String(value);
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+  }
+  return null;
+}
+
 export type Saga = WithArticle & {
   id: number;
   slug: string;
@@ -2995,7 +3016,7 @@ export const dbUniverse = {
           name: r.name,
           name_ja: r.nameJa,
           nationality: r.nationality,
-          birth_date: r.birthDate,
+          birth_date: normalizeDateColumn(r.birthDate),
           roles: r.roles,
           biography: r.biography,
           image: r.image,
@@ -3022,7 +3043,7 @@ export const dbUniverse = {
         name: r.name,
         name_ja: r.nameJa,
         nationality: r.nationality,
-        birth_date: r.birthDate,
+        birth_date: normalizeDateColumn(r.birthDate),
         roles: r.roles,
         biography: r.biography,
         image,
@@ -3110,8 +3131,8 @@ export const dbUniverse = {
           name_ja: r.nameJa,
           name_romaji: r.nameRomaji,
           category: r.category,
-          birth_date: r.birthDate,
-          death_date: r.deathDate,
+          birth_date: normalizeDateColumn(r.birthDate),
+          death_date: normalizeDateColumn(r.deathDate),
           biography_fr: r.biographyFr,
           image: r.image,
           spotlight_rank: r.spotlightRank,
@@ -3148,8 +3169,8 @@ export const dbUniverse = {
         name_ja: r.nameJa,
         name_romaji: r.nameRomaji,
         category: r.category,
-        birth_date: r.birthDate,
-        death_date: r.deathDate,
+        birth_date: normalizeDateColumn(r.birthDate),
+        death_date: normalizeDateColumn(r.deathDate),
         biography_fr: r.biographyFr,
         image,
         spotlight_rank: r.spotlightRank,

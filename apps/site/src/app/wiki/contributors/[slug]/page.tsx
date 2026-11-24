@@ -15,7 +15,7 @@ import {
   CheckCircle2,
   Quote,
 } from "lucide-react";
-import { ANECDOTES_MAP } from "@/lib/unified-staff-catalog";
+import { ANECDOTES_MAP, dateStringOf, yearOf } from "@/lib/unified-staff-catalog";
 
 export const revalidate = 3600;
 
@@ -149,6 +149,10 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
   };
 
   const catMeta = categoryLabels[contributor.category] || categoryLabels.other!;
+  const birthDateStr = dateStringOf(contributor.birth_date);
+  const deathDateStr = dateStringOf(contributor.death_date);
+  const birthYear = yearOf(contributor.birth_date);
+  const deathYear = yearOf(contributor.death_date);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -157,8 +161,8 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
     alternateName: [contributor.name_ja, contributor.name_romaji].filter(Boolean),
     jobTitle: catMeta.label,
     description: contributor.biography_fr,
-    birthDate: contributor.birth_date,
-    deathDate: contributor.death_date,
+    birthDate: birthDateStr,
+    deathDate: deathDateStr,
   };
 
   return (
@@ -193,12 +197,11 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
             </>
           }
         >
-          {(contributor.birth_date || contributor.death_date) && (
+          {(birthYear || deathYear) && (
             <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-white/60">
               <span className="inline-flex items-center gap-1 font-mono text-white/50">
                 <Calendar aria-hidden="true" className="h-3.5 w-3.5" />
-                {contributor.birth_date?.slice(0, 4) ?? "???"} —{" "}
-                {contributor.death_date?.slice(0, 4) ?? "Présent"}
+                {birthYear ?? "???"} — {deathYear ?? "Présent"}
               </span>
             </div>
           )}
@@ -235,16 +238,16 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
               <div className="text-xs text-white/65">Catégorie Métier</div>
               <div className="text-sm font-semibold text-white">{catMeta.label}</div>
             </div>
-            {contributor.birth_date && (
+            {birthDateStr && (
               <div>
                 <div className="text-xs text-white/65">Date de Naissance</div>
-                <div className="text-sm font-mono text-white/80">{contributor.birth_date}</div>
+                <div className="text-sm font-mono text-white/80">{birthDateStr}</div>
               </div>
             )}
-            {contributor.death_date && (
+            {deathDateStr && (
               <div>
                 <div className="text-xs text-white/65">Date de Décès</div>
-                <div className="text-sm font-mono text-white/80">{contributor.death_date}</div>
+                <div className="text-sm font-mono text-white/80">{deathDateStr}</div>
               </div>
             )}
             <div>

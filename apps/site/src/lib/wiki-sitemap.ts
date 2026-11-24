@@ -1,10 +1,22 @@
-import { CHARACTER_DUPLICATE_REDIRECTS, formatCharacterSlug } from "@/lib/wiki-slugs";
+import {
+  CHARACTER_DUPLICATE_REDIRECTS,
+  TRANSFORMATION_DUPLICATE_REDIRECTS,
+  TRANSFORMATION_SLUG_ALIASES,
+  formatCharacterSlug,
+  formatTransformationSlug,
+  resolveTransformationParam,
+} from "@/lib/wiki-slugs";
 
 type CharacterIdentity = {
   id: number;
   name: string;
   nameRomaji?: string | null;
   nameJa?: string | null;
+};
+
+type TransformationIdentity = {
+  id: number;
+  name: string;
 };
 
 /** Sitemap URLs must use canonical character records, never redirected duplicate IDs. */
@@ -15,6 +27,26 @@ export function canonicalCharacterSitemapRows<T extends CharacterIdentity>(
   return rows.filter((row) => {
     if (CHARACTER_DUPLICATE_REDIRECTS[row.id]) return false;
     const slug = formatCharacterSlug(row);
+    if (slugs.has(slug)) return false;
+    slugs.add(slug);
+    return true;
+  });
+}
+
+/**
+ * Sitemap URLs must use canonical transformation records, never redirected
+ * duplicate IDs or aliased slugs from `TRANSFORMATION_SLUG_ALIASES`.
+ */
+export function canonicalTransformationSitemapRows<T extends TransformationIdentity>(
+  rows: readonly T[],
+): T[] {
+  const slugs = new Set<string>();
+  return rows.filter((row) => {
+    if (TRANSFORMATION_DUPLICATE_REDIRECTS[row.id]) return false;
+    const slug = formatTransformationSlug(row);
+    const aliasTarget = TRANSFORMATION_SLUG_ALIASES[slug];
+    if (aliasTarget && aliasTarget !== slug) return false;
+    if (resolveTransformationParam(slug).isAlias) return false;
     if (slugs.has(slug)) return false;
     slugs.add(slug);
     return true;

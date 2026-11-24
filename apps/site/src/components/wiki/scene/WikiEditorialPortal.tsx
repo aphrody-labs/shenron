@@ -72,7 +72,6 @@ export function WikiEditorialPortal({
         </div>
         <div className={styles.intro}>
           <div className={styles.heading}>
-            <p className={styles.eyebrow}>{t("editorialEyebrow")}</p>
             <h1>{t("editorialTitle")}</h1>
             <p className={styles.lede}>{t("editorialSubtitle")}</p>
             <Link className={styles.search} href="/wiki/search" aria-label={t("searchLabel")}>

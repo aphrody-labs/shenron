@@ -49,14 +49,14 @@ export function ContributeRail({
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Link href={contributeHref} className="toriyama-btn !text-[0.75rem]">
+          <Link href={contributeHref} className="toriyama-btn text-[0.75rem]!">
             {t("kit.contribute.cta")}
           </Link>
           <a
             href={DISCORD_INVITE}
             target="_blank"
             rel="noopener noreferrer"
-            className="toriyama-btn-secondary !text-[0.75rem]"
+            className="toriyama-btn-secondary text-[0.75rem]!"
           >
             Discord
           </a>

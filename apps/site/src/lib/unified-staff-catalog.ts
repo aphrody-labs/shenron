@@ -6,6 +6,54 @@ import type {
   UnifiedStaffMember,
 } from "@/components/wiki/UnifiedStaffExplorer";
 
+/**
+ * Normalizes a database date column (which PostgreSQL/Drizzle drivers may
+ * return as a `Date`, ISO string, or number) into a printable date string.
+ */
+export function dateStringOf(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
+  }
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return null;
+    if (value >= 1000 && value <= 9999 && Number.isInteger(value)) return String(value);
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  return null;
+}
+
+/**
+ * Safely extracts a 4-digit year string from a database date column (`Date`,
+ * ISO string, numeric year/timestamp, or null/undefined).
+ */
+export function yearOf(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : String(value.getUTCFullYear());
+  }
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return null;
+    if (value >= 1000 && value <= 9999 && Number.isInteger(value)) return String(value);
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : String(parsed.getUTCFullYear());
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const match = trimmed.match(/^(\d{4})/);
+    if (match) return match[1]!;
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime()) ? null : String(parsed.getUTCFullYear());
+  }
+  return null;
+}
+
 export const ANECDOTES_MAP: Record<string, string> = {
   // --- Créateurs & Éditeurs ---
   "kazuhiko-torishima":
@@ -684,6 +732,9 @@ export function buildUnifiedStaffCatalog(
     if (c.slug === "chikashi-kubota") eras = ["dbs"];
     if (c.slug === "akio-iyoku") eras = ["dbs", "daima"];
 
+    const birthYear = yearOf(c.birth_date);
+    const deathYear = yearOf(c.death_date);
+
     results.push({
       id: c.slug,
       slug: c.slug,
@@ -693,9 +744,11 @@ export function buildUnifiedStaffCatalog(
       tier,
       tierLabel,
       subRole: c.biography_fr ? c.biography_fr.slice(0, 75) + "..." : "Membre de l'équipe",
-      period: c.birth_date
-        ? `${c.birth_date.slice(0, 4)} — ${c.death_date ? c.death_date.slice(0, 4) : "Présent"}`
-        : "Ère Dragon Ball",
+      period: birthYear
+        ? `${birthYear} — ${deathYear ?? "Présent"}`
+        : deathYear
+          ? `??? — ${deathYear}`
+          : "Ère Dragon Ball",
       eras,
       studio,
       studioLabel,
@@ -756,6 +809,8 @@ export function buildUnifiedStaffCatalog(
     if (rolesText.includes("gt")) eras.push("gt");
     if (rolesText.includes("db,") || rolesText.includes("dragon ball,")) eras.push("db");
 
+    const vaBirthYear = yearOf(va.birth_date);
+
     results.push({
       id: va.slug,
       slug: va.slug,
@@ -765,7 +820,7 @@ export function buildUnifiedStaffCatalog(
       tierLabel,
       subRole:
         parsedRoles.length > 0 ? `Voix de ${parsedRoles[0].characterName}` : "Comédien de doublage",
-      period: va.birth_date ? `${va.birth_date.slice(0, 4)} — Présent` : "Ère Dragon Ball",
+      period: vaBirthYear ? `${vaBirthYear} — Présent` : "Ère Dragon Ball",
       eras,
       studio: "audio_dub",
       studioLabel,

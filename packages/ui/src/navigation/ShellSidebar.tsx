@@ -7,7 +7,7 @@
  * elle. L'état replié vit dans `html[data-shell-sidebar=collapsed]`, posé avant la première
  * peinture (`SHELL_BOOT_SCRIPT`) : la largeur ne saute jamais à l'hydratation.
  */
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronBas, ChevronGauche } from "../icones";
 import type {
   ShellBrand,
@@ -51,8 +51,9 @@ export function ShellSidebar({
   linkComponent: ShellLinkComponent;
 }) {
   const activeSection = useMemo(() => sectionOf(sections, activeHref), [sections, activeHref]);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(
-    () => new Set(activeSection ? [activeSection] : []),
+    () => new Set(siteStyle ? [] : activeSection ? [activeSection] : []),
   );
 
   // La section de la page courante s'ouvre d'elle-même ; les autres gardent leur état.
@@ -67,7 +68,35 @@ export function ShellSidebar({
     );
   }, [activeSection, siteStyle]);
 
+  // In horizontal site nav mode, dismiss open dropdowns on Escape or outside click.
+  useEffect(() => {
+    if (!siteStyle || open.size === 0) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(new Set());
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        containerRef.current &&
+        target instanceof Node &&
+        !containerRef.current.contains(target)
+      ) {
+        setOpen(new Set());
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [siteStyle, open.size]);
+
   const toggle = (id: string) => {
+    if (siteStyle) {
+      setOpen((current) => (current.has(id) ? new Set() : new Set([id])));
+      return;
+    }
     if (collapsed) {
       onExpand();
       setOpen((current) => new Set(current).add(id));
@@ -81,11 +110,58 @@ export function ShellSidebar({
     });
   };
 
+  const navContent = (
+    <nav
+      aria-label={contextNav?.label ?? labels.sidebar}
+      className="flex-1 overflow-y-auto overscroll-contain px-2 pb-4 [scrollbar-width:thin]"
+    >
+      {contextNav && (
+        <Link
+          href={contextNav.backHref}
+          title={contextNav.backLabel}
+          className={`mb-2 flex min-h-10 items-center gap-3 rounded-lg px-2.5 text-[0.8125rem] font-semibold text-os/60 transition-colors hover:bg-os/[0.05] hover:text-os ${FOCUS}`}
+        >
+          <ChevronGauche size={18} className="shrink-0" />
+          <span className="truncate [html[data-shell-sidebar=collapsed]_&]:hidden">
+            {contextNav.backLabel}
+          </span>
+        </Link>
+      )}
+      <ul className="flex flex-col gap-0.5">
+        {sections.map((section) => (
+          <SidebarSection
+            key={section.id}
+            section={section}
+            open={open.has(section.id)}
+            current={section.id === activeSection}
+            activeHref={activeHref}
+            onToggle={() => toggle(section.id)}
+            onNavigate={siteStyle ? () => setOpen(new Set()) : undefined}
+            linkComponent={Link}
+          />
+        ))}
+      </ul>
+    </nav>
+  );
+
+  // Horizontal site navigation lives inside <header>, where nested <aside> is invalid HTML5/ARIA.
+  if (siteStyle) {
+    return (
+      <div
+        ref={containerRef}
+        className="hidden shrink-0 items-center lg:flex"
+        data-shell-navigation="horizontal"
+      >
+        {navContent}
+      </div>
+    );
+  }
+
   return (
     <aside
       aria-label={labels.sidebar}
       className="sticky top-0 z-40 hidden h-dvh w-[17rem] shrink-0 flex-col self-start border-r border-os/12 bg-dbz-bg pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex [html[data-shell-sidebar=collapsed]_&]:w-[4.5rem]"
-      data-shell-navigation={siteStyle ? "horizontal" : "sidebar"}
+      data-shell-navigation="sidebar"
     >
       <div
         data-tauri-drag-region
@@ -111,36 +187,7 @@ export function ShellSidebar({
         </Link>
       </div>
 
-      <nav
-        aria-label={contextNav?.label ?? labels.sidebar}
-        className="flex-1 overflow-y-auto overscroll-contain px-2 pb-4 [scrollbar-width:thin]"
-      >
-        {contextNav && (
-          <Link
-            href={contextNav.backHref}
-            title={contextNav.backLabel}
-            className={`mb-2 flex min-h-10 items-center gap-3 rounded-lg px-2.5 text-[0.8125rem] font-semibold text-os/60 transition-colors hover:bg-os/[0.05] hover:text-os ${FOCUS}`}
-          >
-            <ChevronGauche size={18} className="shrink-0" />
-            <span className="truncate [html[data-shell-sidebar=collapsed]_&]:hidden">
-              {contextNav.backLabel}
-            </span>
-          </Link>
-        )}
-        <ul className="flex flex-col gap-0.5">
-          {sections.map((section) => (
-            <SidebarSection
-              key={section.id}
-              section={section}
-              open={open.has(section.id)}
-              current={section.id === activeSection}
-              activeHref={activeHref}
-              onToggle={() => toggle(section.id)}
-              linkComponent={Link}
-            />
-          ))}
-        </ul>
-      </nav>
+      {navContent}
 
       <div
         data-shell-sidebar-footer
@@ -178,6 +225,7 @@ function SidebarSection({
   current,
   activeHref,
   onToggle,
+  onNavigate,
   linkComponent: Link,
 }: {
   section: ShellNavSection;
@@ -185,6 +233,7 @@ function SidebarSection({
   current: boolean;
   activeHref: string | null;
   onToggle: () => void;
+  onNavigate?: () => void;
   linkComponent: ShellLinkComponent;
 }) {
   const listId = useId();
@@ -232,10 +281,11 @@ function SidebarSection({
                 href={item.href}
                 title={item.description}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-9 items-center gap-2.5 rounded-lg py-1.5 pr-2.5 pl-10 text-[0.875rem] leading-tight transition-colors ${FOCUS} ${
+                onClick={onNavigate}
+                className={`relative flex min-h-11 items-center gap-2.5 rounded-lg py-1.5 pr-2.5 pl-10 text-[0.875rem] leading-tight transition-colors ${FOCUS} ${
                   active
-                    ? "bg-os/[0.06] font-semibold text-os before:absolute before:top-1.5 before:bottom-1.5 before:left-[1.1rem] before:w-[3px] before:rounded-full before:bg-dbz-green"
-                    : "text-os/65 hover:bg-os/[0.04] hover:text-os"
+                    ? "bg-os/[0.08] font-semibold text-os"
+                    : "text-os/75 hover:bg-os/[0.05] hover:text-os"
                 }`}
               >
                 <span className="min-w-0 truncate">{item.label}</span>

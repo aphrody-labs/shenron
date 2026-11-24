@@ -28,7 +28,7 @@ export function DomainBarView({
     <div
       className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-2 border-dbz-orange/50 bg-dbz-orange/[0.07] px-4 py-2.5 ${className}`}
     >
-      <span className="font-display text-[0.625rem] font-bold uppercase tracking-[0.16em] text-dbz-orange">
+      <span className="font-display text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-dbz-orange">
         {staffLabel} · {domainLabel}
       </span>
       {adminHref && (

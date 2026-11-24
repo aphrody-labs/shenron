@@ -117,24 +117,24 @@ export function QuickLook({
                 <span key={i}>{m}</span>
               ))}
               {hasVf && (
-                <span className="rounded bg-namek/85 px-1.5 py-0.5 text-[10px] text-black">
+                <span className="rounded bg-namek/85 px-1.5 py-0.5 text-[11px] text-black">
                   {t("vf")}
                 </span>
               )}
               {hasVostfr && (
-                <span className="rounded bg-dbz-blue-light/85 px-1.5 py-0.5 text-[10px] text-black">
+                <span className="rounded bg-dbz-blue-light/85 px-1.5 py-0.5 text-[11px] text-black">
                   {t("vostfr")}
                 </span>
               )}
               {hasVost && (
-                <span className="rounded bg-dbz-blue-light/85 px-1.5 py-0.5 text-[10px] text-black">
+                <span className="rounded bg-dbz-blue-light/85 px-1.5 py-0.5 text-[11px] text-black">
                   {t("vost")}
                 </span>
               )}
               {resources?.map((resource) => (
                 <span
                   key={resource}
-                  className="rounded bg-white/10 px-2 py-1 text-[10px] text-white/65"
+                  className="rounded bg-white/10 px-2 py-1 text-[11px] text-white/65"
                 >
                   {resource}
                 </span>

@@ -22,7 +22,7 @@ export default function GlobalError({
 
   return (
     <div className="container mx-auto px-4 py-24 max-w-2xl text-center">
-      <div className="dbz-panel p-12 border-l-4 border-fuchsia-500">
+      <div className="dbz-panel p-12 border border-red-500/40">
         <h1 className="title-jagged text-3xl md:text-5xl leading-tight mb-6">
           {t("common.error")}
         </h1>
@@ -33,10 +33,10 @@ export default function GlobalError({
           </p>
         )}
         <div className="flex items-center justify-center gap-3 mt-6">
-          <button type="button" onClick={() => reset()} className="dbz-button !text-xs">
+          <button type="button" onClick={() => reset()} className="dbz-button text-xs!">
             {t("error.retry")}
           </button>
-          <Link href="/" className="dbz-button-ghost !text-xs">
+          <Link href="/" className="dbz-button-ghost text-xs!">
             {t("shell.home")}
           </Link>
         </div>

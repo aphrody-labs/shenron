@@ -40,7 +40,7 @@ export function StatTiles({
       {items.map((item, index) => {
         const body = (
           <>
-            <dt className="font-display text-[0.625rem] font-bold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
+            <dt className="font-display text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
               {item.label}
             </dt>
             <dd className="mt-1.5 font-display text-[clamp(1.375rem,1.1rem+1.2vw,1.875rem)] font-bold leading-none tabular-nums text-card-foreground">

@@ -413,14 +413,6 @@ export function TvPlayer({
 
   return (
     <div className="relative w-full flex flex-col gap-3">
-      {/* Subtle Ambient Glow (direct playback only) */}
-      {ambientMode && currentSource?.type === "direct" && (
-        <div
-          aria-hidden="true"
-          className="absolute -inset-3 bg-gradient-to-r from-[#FF0033]/15 via-[#FF2791]/10 to-transparent blur-3xl rounded-3xl opacity-45 transition-opacity duration-700 motion-reduce:transition-none pointer-events-none -z-10"
-        />
-      )}
-
       <div
         ref={containerRef}
         onMouseMove={handleMouseMove}
@@ -429,10 +421,13 @@ export function TvPlayer({
         className={`relative bg-black select-none overflow-hidden transition-all duration-300 motion-reduce:transition-none font-sans group ${
           isTheater
             ? "w-full max-h-[82vh] aspect-video rounded-none"
-            : "w-full aspect-video rounded-xl ring-1 ring-white/10"
+            : `w-full aspect-video rounded-xl ring-1 ${
+                ambientMode && currentSource?.type === "direct" ? "ring-white/20" : "ring-white/10"
+              }`
         }`}
       >
         {currentSource?.type === "direct" ? (
+          // oxlint-disable-next-line jsx-a11y/media-has-caption -- tracks render only when a valid subtitle src exists
           <video
             ref={videoRef}
             src={isHlsSource(currentSource.url) ? undefined : currentSource.url}
@@ -475,22 +470,18 @@ export function TvPlayer({
             }}
             playsInline
           >
-            {subtitles.filter((sub) => sub.src).length > 0 ? (
-              subtitles
-                .filter((sub) => sub.src)
-                .map((sub) => (
-                  <track
-                    key={sub.srcLang}
-                    kind="subtitles"
-                    label={sub.label}
-                    srcLang={sub.srcLang}
-                    src={sub.src}
-                    default={sub.default}
-                  />
-                ))
-            ) : (
-              <track kind="captions" label="Français" srcLang="fr" />
-            )}
+            {subtitles
+              .filter((sub) => sub.src)
+              .map((sub) => (
+                <track
+                  key={sub.srcLang}
+                  kind="subtitles"
+                  label={sub.label}
+                  srcLang={sub.srcLang}
+                  src={sub.src}
+                  default={sub.default}
+                />
+              ))}
           </video>
         ) : currentSource ? (
           <iframe
@@ -809,7 +800,7 @@ export function TvPlayer({
                 </div>
 
                 {/* Timestamp Display */}
-                <div className="text-xs text-[#F8FAFC]/85 font-mono tracking-tight pl-1">
+                <div className="shrink-0 whitespace-nowrap pl-1 font-mono text-xs tracking-tight text-[#F8FAFC]/85 tabular-nums">
                   {formatTime(currentTime)} / {formatTime(duration)}
                 </div>
               </div>

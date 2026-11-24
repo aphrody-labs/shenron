@@ -63,10 +63,10 @@ const TIER_TABS: Array<{ id: StaffTier; label: string; badge: string; icon: any 
     badge: "Toei Animation",
     icon: Clapperboard,
   },
-  { id: "voice_ja", label: "3. Seiyū Japonais (VO)", badge: "Japon 🇯🇵", icon: Mic },
-  { id: "voice_fr", label: "4. Voix Françaises (VF)", badge: "France 🇫🇷", icon: Mic },
-  { id: "voice_en", label: "5. Voix Anglaises (VA)", badge: "USA 🇺🇸", icon: Mic },
-  { id: "voice_intl", label: "6. Doublages Internationaux", badge: "Monde 🌎", icon: Globe },
+  { id: "voice_ja", label: "3. Seiyū Japonais (VO)", badge: "Japon", icon: Mic },
+  { id: "voice_fr", label: "4. Voix Françaises (VF)", badge: "France", icon: Mic },
+  { id: "voice_en", label: "5. Voix Anglaises (VA)", badge: "USA", icon: Mic },
+  { id: "voice_intl", label: "6. Doublages Internationaux", badge: "Monde", icon: Globe },
 ];
 
 const ERA_FILTERS: Array<{ id: StaffEra; label: string }> = [

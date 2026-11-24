@@ -6,12 +6,32 @@ import {
   isIndexablePath,
 } from "../src/lib/sitemap-entries";
 
-test("search and random are excluded from the sitemap", () => {
-  expect([...NON_INDEXABLE_PATHS].sort()).toEqual(["/wiki/random", "/wiki/search"]);
-  expect(isIndexablePath("/wiki/search")).toBe(false);
-  expect(isIndexablePath("/wiki/random")).toBe(false);
+test("non-indexable, auth-gated, and redirecting paths are excluded from the sitemap", () => {
+  expect([...NON_INDEXABLE_PATHS].toSorted()).toEqual([
+    "/games/bingo",
+    "/games/rock-paper-scissors",
+    "/games/tic-tac-toe",
+    "/profile",
+    "/wiki/akira-toriyama-tankobon-introductions",
+    "/wiki/doctrine-artistique-akira-toriyama",
+    "/wiki/random",
+    "/wiki/search",
+  ]);
+  for (const excluded of [
+    "/wiki/search",
+    "/wiki/random",
+    "/profile",
+    "/games/bingo",
+    "/games/rock-paper-scissors",
+    "/games/tic-tac-toe",
+    "/wiki/akira-toriyama-tankobon-introductions",
+    "/wiki/doctrine-artistique-akira-toriyama",
+  ]) {
+    expect(isIndexablePath(excluded)).toBe(false);
+  }
   expect(isIndexablePath("/wiki/episodes")).toBe(true);
   expect(isIndexablePath("/wiki/search/extra")).toBe(true);
+  expect(isIndexablePath("/games")).toBe(true);
 });
 
 test("contentDate omits lastmod when the source has no real date", () => {

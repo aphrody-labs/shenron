@@ -256,7 +256,7 @@ export function TvWatchView({
     <div
       data-shenron-theme={themeMode}
       style={{ backgroundColor: activeTheme.bg, backgroundImage: activeTheme.aura }}
-      className="min-h-screen text-[#F8F9FC] pb-20 transition-colors duration-300 selection:bg-[#7833CE] selection:text-white"
+      className="min-h-screen text-[#F8F9FC] pb-20 transition-colors duration-300"
     >
       {/* Autoplay Next Episode Toast */}
       {autoplayCountdown !== null && nextEp && (
@@ -516,7 +516,7 @@ function EpisodeDetailsSection({
       {/* YouTube-style Calm Description Box */}
       {synopsis && (
         <div className="bg-[#181818] rounded-xl p-4 md:p-5 text-sm leading-relaxed text-[#E4E4E7]">
-          <p className="max-w-[68ch] font-normal">{synopsis}</p>
+          <p className="max-w-[54ch] font-normal">{synopsis}</p>
         </div>
       )}
 
@@ -872,7 +872,7 @@ function EpisodePlaylistSection({
                   </span>
                 )}
                 {ep.active && (
-                  <span className="absolute top-1 left-1 bg-[#FF0033] text-white text-[11px] font-semibold px-1.5 py-0.5 rounded">
+                  <span className="absolute top-1 left-1 bg-[#CC0029] text-white text-[11px] font-semibold px-1.5 py-0.5 rounded">
                     En cours
                   </span>
                 )}

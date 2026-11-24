@@ -91,7 +91,7 @@ export function DiscordInviteFAB({ inline = false }: { inline?: boolean }) {
           aria-label={t("shell.close")}
           // La cible fait 44 px (bouton réel, pas un pseudo-élément) ; seul le disque dessiné
           // reste à 24 px pour ne pas manger la pastille.
-          className="group/close absolute -top-4 -right-4 z-10 flex size-11 items-center justify-center text-xs leading-none text-white/70 hover:text-white focus-visible:outline-none"
+          className="group/close absolute -top-4 -right-4 z-10 flex size-11 items-center justify-center text-xs leading-none text-white/70 hover:text-white focus-visible:outline-hidden"
         >
           <span
             aria-hidden
@@ -105,8 +105,8 @@ export function DiscordInviteFAB({ inline = false }: { inline?: boolean }) {
           target="_blank"
           rel="noopener noreferrer"
           title={folded && !inFlow ? t("footer.joinDiscord") : undefined}
-          className={`dbz-button inline-flex items-center gap-2.5 !text-xs md:!text-sm ${
-            folded && !inFlow ? "!p-2.5" : "!py-2.5 !px-4"
+          className={`dbz-button inline-flex items-center gap-2.5 text-xs! md:text-sm! ${
+            folded && !inFlow ? "p-2.5!" : "py-2.5! px-4!"
           }`}
         >
           <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden>

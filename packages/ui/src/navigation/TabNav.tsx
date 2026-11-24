@@ -66,7 +66,7 @@ export function TabNav({
               >
                 {item.label}
                 {typeof item.count === "number" && (
-                  <span className={current ? "tabular-nums text-os/70" : "tabular-nums text-os/45"}>
+                  <span className={current ? "tabular-nums text-os/70" : "tabular-nums text-os/65"}>
                     {nf.format(item.count)}
                   </span>
                 )}

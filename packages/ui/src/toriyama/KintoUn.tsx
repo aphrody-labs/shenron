@@ -6,7 +6,6 @@
  *  - `illustration` (défaut) : 1200 × 648, queue fuselée — header, décor, loaders ;
  *  - `icone` : carré 512 sur pastille sombre — quand il faut un repère carré.
  */
-import { useId } from "react";
 import {
   KINTO_UN_ICONE,
   KINTO_UN_ILLUSTRATION,
@@ -14,12 +13,22 @@ import {
   corpsNuage,
 } from "../toriyama-svg/kinto-un";
 
+function hashPrefix(seed: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
 export function KintoUn({
   variante = "illustration",
   hauteur = 32,
   className,
   title,
   decorative = false,
+  idPrefix,
 }: {
   variante?: "illustration" | "icone";
   /** Hauteur rendue en px ; la largeur suit le ratio du dessin. */
@@ -27,12 +36,15 @@ export function KintoUn({
   className?: string;
   title?: string;
   decorative?: boolean;
+  /** Optional explicit SVG ID prefix when identical instances share a page. */
+  idPrefix?: string;
 }) {
-  const rawId = useId();
-  const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
   const n = variante === "icone" ? KINTO_UN_ICONE : KINTO_UN_ILLUSTRATION;
   const largeur = Math.round((hauteur * n.largeur) / n.hauteur);
-  // Unique SVG clipPath/gradient IDs per instance to keep the document W3C-valid.
+  const uid =
+    idPrefix ??
+    hashPrefix(`${variante}:${hauteur}:${className ?? ""}:${title ?? ""}:${decorative}`);
+  // Deterministic SVG clipPath/gradient IDs per variant/slot (SSR-safe, pure, zero React hooks).
   const corps =
     variante === "icone" ? corpsIcone({ prefix: `kti-${uid}` }) : corpsNuage(n, `kt-${uid}`);
   const a11y = decorative

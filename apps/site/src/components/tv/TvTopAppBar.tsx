@@ -262,10 +262,8 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
             <ActiveThemeIcon size={18} strokeWidth={2} aria-hidden="true" />
           </button>
 
-          <fieldset
-            aria-label="Thème visuel"
-            className="hidden items-center gap-0.5 rounded-2xl border-0 bg-white/[0.05] p-1 ring-1 ring-white/[0.09] sm:inline-flex"
-          >
+          <fieldset className="hidden items-center gap-0.5 rounded-2xl border-0 bg-white/[0.05] p-1 ring-1 ring-white/[0.09] sm:inline-flex">
+            <legend className="sr-only">Thème visuel</legend>
             {THEME_OPTIONS.map(({ mode, label, Icon }) => {
               const selected = themeMode === mode;
               const cfg = TV_THEME_CONFIG[mode];
@@ -287,7 +285,7 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
                         }
                       : undefined
                   }
-                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#B2BBC5] transition-colors hover:bg-white/[0.08] hover:text-[#F8F9FC] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 md:after:pointer-events-none md:after:absolute md:after:left-1/2 md:after:top-[calc(100%+10px)] md:after:z-50 md:after:-translate-x-1/2 md:after:whitespace-nowrap md:after:rounded-lg md:after:border md:after:border-white/15 md:after:bg-[#121317]/95 md:after:px-2.5 md:after:py-1 md:after:text-[11px] md:after:font-medium md:after:text-[#F8F9FC] md:after:opacity-0 md:after:shadow-lg md:after:transition-opacity md:after:content-[attr(data-tip)] md:hover:after:opacity-100 md:focus-visible:after:opacity-100"
+                  className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#B2BBC5] transition-colors hover:bg-white/[0.08] hover:text-[#F8F9FC] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 md:after:pointer-events-none md:after:absolute md:after:left-1/2 md:after:top-[calc(100%+10px)] md:after:z-50 md:after:-translate-x-1/2 md:after:whitespace-nowrap md:after:rounded-lg md:after:border md:after:border-white/15 md:after:bg-[#121317]/95 md:after:px-2.5 md:after:py-1 md:after:text-[11px] md:after:font-medium md:after:text-[#F8F9FC] md:after:opacity-0 md:after:shadow-lg md:after:transition-opacity md:after:content-[attr(data-tip)] md:hover:after:opacity-100 md:focus-visible:after:opacity-100"
                 >
                   <Icon size={17} strokeWidth={2} aria-hidden="true" />
                 </button>

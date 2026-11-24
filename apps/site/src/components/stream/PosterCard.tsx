@@ -69,7 +69,7 @@ export function PosterCard({
 
         {/* Pastille d'angle */}
         {badge && (
-          <span className="absolute left-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-orange backdrop-blur">
+          <span className="absolute left-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-orange backdrop-blur">
             {badge}
           </span>
         )}
@@ -78,17 +78,17 @@ export function PosterCard({
         {(hasVf || hasVostfr || hasVost) && (
           <div className="absolute right-1.5 top-1.5 flex gap-1">
             {hasVf && (
-              <span className="rounded bg-namek/85 px-1 py-0.5 text-[10px] font-bold uppercase text-black">
+              <span className="rounded bg-namek/85 px-1 py-0.5 text-[11px] font-bold uppercase text-black">
                 {t("vf")}
               </span>
             )}
             {hasVostfr && (
-              <span className="rounded bg-dbz-blue-light/85 px-1 py-0.5 text-[10px] font-bold uppercase text-black">
+              <span className="rounded bg-dbz-blue-light/85 px-1 py-0.5 text-[11px] font-bold uppercase text-black">
                 {t("vostfr")}
               </span>
             )}
             {hasVost && (
-              <span className="rounded bg-dbz-blue-light/85 px-1 py-0.5 text-[10px] font-bold uppercase text-black">
+              <span className="rounded bg-dbz-blue-light/85 px-1 py-0.5 text-[11px] font-bold uppercase text-black">
                 {t("vost")}
               </span>
             )}
