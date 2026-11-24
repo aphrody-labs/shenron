@@ -55,8 +55,8 @@ fn rag_chunk_json(py: Python<'_>, markdown: &str, max_chars: usize, overlap_pct:
             .into_iter()
             .map(|c| {
                 serde_json::json!({
-                    "content": c.content,
-                    "section": c.symbol,
+                    "content": c.text,
+                    "section": c.symbol.unwrap_or_default(),
                     "startLine": c.start_line,
                     "endLine": c.end_line,
                 })
