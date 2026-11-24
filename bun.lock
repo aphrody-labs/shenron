@@ -41,7 +41,7 @@
     },
     "apps/bot": {
       "name": "@aphrody/shenron-bot",
-      "version": "1.4.5",
+      "version": "1.4.6",
       "dependencies": {
         "@aphrody/shenron-api": "workspace:*",
         "@aphrody/shenron-auth": "workspace:*",
@@ -64,28 +64,9 @@
         "@aphrody/shenron-ui": "workspace:*",
       },
     },
-    "apps/server": {
-      "name": "@aphrody/shenron-server",
-      "version": "1.4.5",
-      "bin": {
-        "shenron-server": "./src/cli.ts",
-      },
-      "dependencies": {
-        "@aphrody/shenron-api": "workspace:*",
-        "@aphrody/shenron-config": "workspace:*",
-        "@aphrody/shenron-db": "workspace:*",
-        "@aphrody/shenron-koharu": "workspace:*",
-        "@aphrody/shenron-native": "workspace:*",
-        "@aphrody/shenron-pipeline": "workspace:*",
-        "@aphrody/shenron-ui": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-      },
-    },
     "apps/site": {
       "name": "@aphrody/shenron-site",
-      "version": "1.4.5",
+      "version": "1.4.6",
       "dependencies": {
         "@aphrody/shenron-api": "workspace:*",
         "@aphrody/shenron-auth": "workspace:*",
@@ -215,16 +196,13 @@
         "@types/react": "catalog:",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
-        "next": "catalog:",
         "react": "catalog:",
       },
       "peerDependencies": {
         "better-auth": "catalog:",
-        "next": "catalog:",
         "react": "catalog:",
       },
       "optionalPeers": [
-        "next",
         "react",
       ],
     },
@@ -299,9 +277,9 @@
       "name": "@aphrody/shenron-media",
       "version": "1.4.7",
       "bin": {
+        "compression-cli": "./src/compression/cli.ts",
         "crunchyroll-cli": "./src/crunchyroll/cli.ts",
         "crunchyroll-mcp": "./src/crunchyroll/mcp.ts",
-        "compression-cli": "./src/compression/cli.ts",
       },
       "dependencies": {
         "@aphrody/shenron-config": "workspace:*",
@@ -433,7 +411,6 @@
     "@next/third-parties": "16.5.0-canary.5",
     "axios": "^1.20.0",
     "happy-dom": "^21.0.4",
-    "next": "16.5.0-canary.5",
     "qs": "^6.16.0",
     "undici": "^7.30.1",
   },
@@ -599,8 +576,6 @@
     "@aphrody/shenron-parity": ["@aphrody/shenron-parity@workspace:scripts/parity"],
 
     "@aphrody/shenron-pipeline": ["@aphrody/shenron-pipeline@workspace:packages/pipeline"],
-
-    "@aphrody/shenron-server": ["@aphrody/shenron-server@workspace:apps/server"],
 
     "@aphrody/shenron-site": ["@aphrody/shenron-site@workspace:apps/site"],
 
