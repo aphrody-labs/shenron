@@ -232,7 +232,10 @@ export async function JournalIndex({
         {rows.length === 0 ? (
           <VieEmpty kind="news" />
         ) : (
-          <section aria-label="Articles" className="min-w-0">
+          <section aria-labelledby="articles-recents" className="min-w-0">
+            <h2 id="articles-recents" className="sr-only">
+              Articles récents
+            </h2>
             {lead && (
               <LeadArticle
                 post={lead}

@@ -23,6 +23,7 @@ export function ChronologieTabs({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div
           role="tablist"
+          tabIndex={0}
           aria-label="Mode d’affichage de la chronologie"
           onKeyDown={onTablistKeyDown}
           className="flex rounded-xl bg-white/5 p-1 border border-white/10 max-w-fit"
@@ -31,6 +32,7 @@ export function ChronologieTabs({
             type="button"
             role="tab"
             aria-selected={activeTab === "media"}
+            tabIndex={activeTab === "media" ? 0 : -1}
             onClick={() => setActiveTab("media")}
             className={`min-h-[40px] rounded-lg px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
               activeTab === "media" ? "bg-dbz-orange text-black" : "text-white/75 hover:text-white"
@@ -42,6 +44,7 @@ export function ChronologieTabs({
             type="button"
             role="tab"
             aria-selected={activeTab === "ages"}
+            tabIndex={activeTab === "ages" ? 0 : -1}
             onClick={() => setActiveTab("ages")}
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
               activeTab === "ages" ? "bg-dbz-orange text-black" : "text-white/75 hover:text-white"

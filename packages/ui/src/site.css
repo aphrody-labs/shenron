@@ -2035,19 +2035,19 @@ main:focus {
 
   /* Badge de statut "actif" (vert namek) */
   .badge-actif {
-    @apply inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest;
+    @apply inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest;
     @apply border-namek/50 bg-namek/15 text-namek;
   }
 
   /* Badge de statut "inactif" / "hors ligne" */
   .badge-inactif {
-    @apply inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest;
+    @apply inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest;
     @apply border-zinc-500/40 bg-zinc-500/10 text-zinc-400;
   }
 
   /* Badge "en attente" (jaune doré) */
   .badge-attente {
-    @apply inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest;
+    @apply inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest;
     @apply border-dbz-yellow/50 bg-dbz-yellow/15 text-dbz-yellow;
   }
 

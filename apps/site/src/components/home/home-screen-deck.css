@@ -37,7 +37,7 @@
   max-width: none;
 }
 
-/* Immersive atmospheric section scenes (pure CSS, zero background video or extra network fetches) */
+/* Clean architectural surface separation without decorative radial spotlight haze */
 .home-screen .home-section-scene {
   --scene-tone: var(--scene-accent, var(--primary));
   min-height: 22rem;
@@ -48,43 +48,21 @@
   align-items: center;
   overflow: hidden;
   isolation: isolate;
-  background:
-    radial-gradient(
-      ellipse 58% 68% at 88% 18%,
-      color-mix(in oklab, var(--scene-tone) 14%, transparent) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 50% 60% at 12% 85%,
-      color-mix(in oklab, var(--scene-tone) 9%, transparent) 0%,
-      transparent 68%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--card) 55%, var(--background)) 0%,
-      var(--background) 50%,
-      color-mix(in oklab, var(--card) 45%, var(--background)) 100%
-    );
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--card) 55%, var(--background)) 0%,
+    var(--background) 50%,
+    color-mix(in oklab, var(--card) 45%, var(--background)) 100%
+  );
 }
 
 .home-screen:nth-child(even) .home-section-scene {
-  background:
-    radial-gradient(
-      ellipse 58% 68% at 14% 22%,
-      color-mix(in oklab, var(--scene-tone) 15%, transparent) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 52% 62% at 86% 82%,
-      color-mix(in oklab, var(--scene-tone) 10%, transparent) 0%,
-      transparent 68%
-    ),
-    linear-gradient(
-      180deg,
-      var(--background) 0%,
-      color-mix(in oklab, var(--card) 68%, var(--background)) 50%,
-      var(--background) 100%
-    );
+  background: linear-gradient(
+    180deg,
+    var(--background) 0%,
+    color-mix(in oklab, var(--card) 68%, var(--background)) 50%,
+    var(--background) 100%
+  );
 }
 
 .home-section-backdrop {
@@ -175,21 +153,21 @@
 }
 
 .home-screen-controls {
+  display: none;
   position: sticky;
   width: max-content;
   margin: 0.75rem var(--shell-pad, 1rem) 0.75rem auto;
-  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  bottom: 1.25rem;
   z-index: 10;
-  display: flex;
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem 0.35rem;
   border: 1px solid color-mix(in oklab, var(--primary) 32%, var(--border));
   border-radius: 999px;
-  background: color-mix(in oklab, var(--background) 90%, transparent);
+  background: color-mix(in oklab, var(--background) 92%, transparent);
   backdrop-filter: blur(10px);
   color: var(--foreground);
-  box-shadow: 0 2px 0 var(--color-encre, #000);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
 }
 
 .home-screen-controls button {
@@ -251,8 +229,9 @@
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .home-screen-controls {
+    display: flex;
     bottom: 1.25rem;
   }
 }

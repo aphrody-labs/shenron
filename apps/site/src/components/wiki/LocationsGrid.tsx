@@ -111,6 +111,7 @@ export function LocationsGrid({ locations }: { locations: Location[] }) {
         </h2>
         <div
           role="tablist"
+          tabIndex={0}
           aria-label={tr("wiki.locationsHub.catalogueHeading")}
           onKeyDown={onTablistKeyDown}
           className="flex flex-wrap gap-2"

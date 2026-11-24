@@ -250,6 +250,8 @@ export interface OptionsIcone {
   echelle?: number;
   /** Volutes d'encre : à couper sous 64 px, elles deviennent du bruit. */
   volutes?: boolean;
+  /** Prefixe d'IDs SVG interne (evite les doublons W3C dans le DOM). */
+  prefix?: string;
 }
 
 /** Corps de l'icône carrée (pastille + nuage), sans balise racine. */
@@ -258,6 +260,7 @@ export function corpsIcone({
   coins = 0.22,
   echelle = 1,
   volutes: avecVolutes = true,
+  prefix = "kti",
 }: OptionsIcone = {}): string {
   const n = KINTO_UN_ICONE;
   const c = n.largeur / 2;
@@ -269,7 +272,7 @@ export function corpsIcone({
     echelle === 1
       ? ""
       : ` transform="translate(${c} ${c}) scale(${echelle}) translate(${-c} ${-c})"`;
-  return `${fond}<g${transform}>\n${corpsNuage(n, "kti", avecVolutes)}\n</g>`;
+  return `${fond}<g${transform}>\n${corpsNuage(n, prefix, avecVolutes)}\n</g>`;
 }
 
 /** SVG complet de l'icône carrée (`public/dbz/kinto-un-icone.svg`, favicons). */

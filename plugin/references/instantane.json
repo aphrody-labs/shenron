@@ -67,7 +67,7 @@
         "packages/config/src/shenron-corpus.ts": "24063bf4cf4d53f8940c6f638ed138c8d963bf3ef84beba339e54de34d55af6f",
         "scripts/plugin/faits.ts": "c5df6edcba2d772cad769084f20c86f00ab50d21bf71def1617992c7cf995afb",
         "scripts/plugin/src/canon-engine.ts": "d611bfc31d4762d0409c898062b13170b76bbc5eee518ac8fa7a30dfd63647f9",
-        "scripts/plugin/src/faits-sources.ts": "e3ecf0bf9bb45020706c014eb9f242cd67e8ce9dc035d638de95745bb19e8e55"
+        "scripts/plugin/src/faits-sources.ts": "2a33f0d5c3cfb253a38f219ad5e2fd04483124bf798406236baa28ac26ecdc2e"
       },
       "sha256": "0c8b30e62f7e47788b4d447997a34b4de49d272e6344f52708682f640e351464"
     },
@@ -127,7 +127,7 @@
       "sha256": "808401eef60340c493e23af9380bd806e3f46528f5b0b492ec33a98ffb6969df"
     },
     "plugin/skills/toriyama-svg/scripts/toriyama.js": {
-      "revision": "4981b124",
+      "revision": "4981b124+modifications",
       "date": "2026-10-23",
       "sources": {
         "packages/ui/src/toriyama-svg/couverture.ts": "36bb1c785adc37ba09c7d516d8ec8845ffb97de4f1f940cb3db530a6b78978c6",
@@ -135,7 +135,7 @@
         "packages/ui/src/toriyama-svg/geometry.ts": "3a5a477a9be910a58650ad7f2ce947d5f49db0fd55a98a7dc77774ff5c1df92b",
         "packages/ui/src/toriyama-svg/gohan-ultime.ts": "6b280c625c5bf2fba2e8c58a8f8a1cf53cbc1d80e9988d84096af26d400bf13a",
         "packages/ui/src/toriyama-svg/index.ts": "979fe5b62cfc50dcc08d6e62475c763220211cac2b6af5a7792813686296acd8",
-        "packages/ui/src/toriyama-svg/kinto-un.ts": "0087873f1f8c867321038c1edb6f57496c883454dba7ba179104ae2bb9a61305",
+        "packages/ui/src/toriyama-svg/kinto-un.ts": "6b311cc99bdb314203d3581de916352c80c456297de443ebedd659865cf4efb9",
         "packages/ui/src/toriyama-svg/model3d.ts": "90ae7b1f6d121f3302a582dc7e3ebe60a3638f5db5f482613d9ac179909fa179",
         "packages/ui/src/toriyama-svg/palette.ts": "7a29876231c964e37b77a55c6ebac456fe3e8153b740c27dcb92ca1dbd8ad0cb",
         "packages/ui/src/toriyama-svg/potara.ts": "e0d2f40c58b92850437b00a5380cc42ca1a40987e2f0ae0ac235769ff3636863",
@@ -143,7 +143,7 @@
         "packages/ui/src/toriyama-svg/sphere.ts": "7feed0aba0942253273204814be68bcfad44cbd1f64897f1d45eadf18959b8df",
         "scripts/plugin/src/toriyama.ts": "6ced9b484051c16b7deffefec12c44f4b870781e1a82a7bbd4917a5ab92054dd"
       },
-      "sha256": "db830d9a508d2c6d20e0287816986f736ae40eaad2189a1fbd6a57b4a7025f3f",
+      "sha256": "ab3fe8f8a04e1216529f3514d45221e83dce86b90690bcbca6eb18b1d5411765",
       "paquet": true
     }
   }

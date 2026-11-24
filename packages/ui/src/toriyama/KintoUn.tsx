@@ -6,6 +6,7 @@
  *  - `illustration` (défaut) : 1200 × 648, queue fuselée — header, décor, loaders ;
  *  - `icone` : carré 512 sur pastille sombre — quand il faut un repère carré.
  */
+import { useId } from "react";
 import {
   KINTO_UN_ICONE,
   KINTO_UN_ILLUSTRATION,
@@ -27,11 +28,13 @@ export function KintoUn({
   title?: string;
   decorative?: boolean;
 }) {
+  const rawId = useId();
+  const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
   const n = variante === "icone" ? KINTO_UN_ICONE : KINTO_UN_ILLUSTRATION;
   const largeur = Math.round((hauteur * n.largeur) / n.hauteur);
-  // Les ids de dégradés diffèrent par variante (`kt-*` / `kti-*`) : deux nuages
-  // sur la même page ne se volent pas leur `clipPath`, global au document.
-  const corps = variante === "icone" ? corpsIcone() : corpsNuage(n, "kt");
+  // Unique SVG clipPath/gradient IDs per instance to keep the document W3C-valid.
+  const corps =
+    variante === "icone" ? corpsIcone({ prefix: `kti-${uid}` }) : corpsNuage(n, `kt-${uid}`);
   const a11y = decorative
     ? { "aria-hidden": true as const }
     : { role: "img" as const, "aria-label": title ?? "Kinto-Un, le nuage magique" };

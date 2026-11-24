@@ -41,12 +41,12 @@ function when(iso: string): string {
   return dateFormat.format(d);
 }
 
-/** Couleur du liseré gauche par nature — le repère qu'on attrape en défilant. */
-const KIND_ACCENT: Record<FeedKind, string> = {
-  article: "border-l-dbz-orange",
-  wiki: "border-l-[color:var(--color-toriyama-capsule,#00bcd4)]",
-  contribution: "border-l-[color:var(--color-toriyama-shenron,#1b7340)]",
-  discussion: "border-l-white/30",
+/** Badge tone by feed kind — clean semantic pill without one-sided card stripes. */
+const KIND_BADGE: Record<FeedKind, string> = {
+  article: "bg-dbz-orange/15 text-dbz-orange",
+  wiki: "bg-cyan-500/15 text-cyan-300",
+  contribution: "bg-emerald-500/15 text-emerald-300",
+  discussion: "bg-white/10 text-white/80",
 };
 
 export function FeedStream({
@@ -69,14 +69,14 @@ export function FeedStream({
 /** En-tête commun : nature, acteur, date, temps de lecture. */
 function FeedMeta({ entry }: { entry: FeedEntry }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-display text-[0.625rem] font-bold uppercase tracking-[0.12em]">
-      <span className="text-dbz-orange">{entry.badge}</span>
-      {entry.actor && <span className="text-white/50">{entry.actor}</span>}
-      <time dateTime={entry.at} className="text-white/45">
+    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-display text-xs font-bold uppercase tracking-[0.08em]">
+      <span className={`rounded px-1.5 py-0.5 ${KIND_BADGE[entry.kind]}`}>{entry.badge}</span>
+      {entry.actor && <span className="text-white/65">{entry.actor}</span>}
+      <time dateTime={entry.at} className="text-white/60">
         {when(entry.at)}
       </time>
       {entry.readingMinutes !== null && (
-        <span className="text-white/45">{entry.readingMinutes} min</span>
+        <span className="text-white/60">{entry.readingMinutes} min</span>
       )}
     </p>
   );
@@ -93,9 +93,7 @@ function FeedRow({ entry }: { entry: FeedEntry }) {
   );
 
   return (
-    <article
-      className={`flex gap-4 rounded-xl border border-white/[0.08] border-l-[3px] bg-dbz-card/80 p-4 transition-colors hover:border-dbz-gold/50 sm:gap-5 sm:p-5 ${KIND_ACCENT[entry.kind]}`}
-    >
+    <article className="flex gap-4 rounded-xl border border-white/[0.08] bg-dbz-card/80 p-4 transition-colors hover:border-dbz-gold/50 sm:gap-5 sm:p-5">
       {/* La vignette n'apparaît que pour l'éditorial : une révision de fiche n'a
 			    pas d'image propre, et en inventer une serait décoratif. */}
       {isArticle && entry.image && (
@@ -169,9 +167,7 @@ function FeedRow({ entry }: { entry: FeedEntry }) {
  */
 function FeedLine({ entry }: { entry: FeedEntry }) {
   return (
-    <article
-      className={`relative min-h-14 rounded-xl border border-white/[0.08] border-l-[3px] bg-dbz-card/80 px-3.5 py-2.5 transition-colors focus-within:border-dbz-gold hover:border-dbz-gold/60 ${KIND_ACCENT[entry.kind]}`}
-    >
+    <article className="relative min-h-14 rounded-xl border border-white/[0.08] bg-dbz-card/80 px-3.5 py-2.5 transition-colors focus-within:border-dbz-gold hover:border-dbz-gold/60">
       <FeedMeta entry={entry} />
       <h3 className="mt-1 line-clamp-2 font-display text-[0.9375rem] font-bold leading-snug text-white">
         {entry.href ? (

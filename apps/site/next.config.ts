@@ -259,6 +259,11 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
+        hostname: "dragonball-super.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
         hostname: "s4.anilist.co",
         pathname: "/**",
       },

@@ -24,7 +24,7 @@ afterEach(async () => {
 describe("Shenron Studio UI/UX & A11y Standards", () => {
   it("verifies ToolBar accessibility rules, touch targets, and ARIA roles", () => {
     const toolbarMarkup = renderToStaticMarkup(
-      <aside role="toolbar" aria-label="Barre d'outils Koharu Studio" className="p-1">
+      <div role="toolbar" aria-label="Barre d'outils Koharu Studio" className="p-1">
         <button type="button" aria-label="Sélectionner" className="min-h-11 min-w-11">
           Select
         </button>
@@ -37,7 +37,7 @@ describe("Shenron Studio UI/UX & A11y Standards", () => {
         <button type="button" aria-label="Gomme" className="min-h-11 min-w-11">
           Eraser
         </button>
-      </aside>,
+      </div>,
     );
 
     expect(toolbarMarkup).toContain('role="toolbar"');

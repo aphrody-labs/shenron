@@ -16,11 +16,18 @@ const FOLD_AT = 160;
 export function DiscordInviteFAB({ inline = false }: { inline?: boolean }) {
   const t = useT();
   const pathname = usePathname();
-  const wikiPage = pathname === "/wiki" || pathname.startsWith("/wiki/");
-  const mediaPage = /^\/wiki\/(?:episodes\/(?:\d+|series\/[^/]+\/\d+)|movies\/[^/]+)\/?$/.test(
-    pathname,
-  );
-  const inFlow = inline || wikiPage || mediaPage;
+  const editorialOrMediaPage =
+    pathname === "/wiki" ||
+    pathname.startsWith("/wiki/") ||
+    pathname === "/tv" ||
+    pathname.startsWith("/tv/") ||
+    pathname === "/news" ||
+    pathname.startsWith("/news/") ||
+    pathname === "/games" ||
+    pathname.startsWith("/games/") ||
+    pathname === "/tierlists" ||
+    pathname.startsWith("/tierlists/");
+  const inFlow = inline || editorialOrMediaPage;
   const [isVisible, setIsVisible] = useState(false);
   const [folded, setFolded] = useState(false);
 
@@ -52,7 +59,7 @@ export function DiscordInviteFAB({ inline = false }: { inline?: boolean }) {
     !isVisible ||
     pathname === "/" ||
     (pathname === "/desktop" && !inline) ||
-    (wikiPage && !inline)
+    (editorialOrMediaPage && !inline)
   )
     return null;
 

@@ -152,7 +152,6 @@
     "@next/third-parties": "16.5.0-canary.5",
     "axios": "^1.20.0",
     "happy-dom": "^21.0.4",
-    "next": "16.5.0-canary.5",
     "qs": "^6.16.0",
     "undici": "^7.30.1"
   },

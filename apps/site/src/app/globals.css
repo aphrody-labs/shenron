@@ -45,10 +45,12 @@ time,
     scroll-behavior: auto;
   }
 
-  [data-motion="decorative"],
-  .animate-pulse,
-  .animate-spin {
-    animation-iteration-count: 1;
-    animation-duration: 0.15s;
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

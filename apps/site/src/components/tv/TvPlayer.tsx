@@ -44,19 +44,19 @@ interface KeyTarget {
   getAttribute?: (name: string) => string | null;
 }
 
-const TEXT_ENTRY_TAGS = ["INPUT", "TEXTAREA", "SELECT"];
-const ACTIVATION_TAGS = ["BUTTON", "A", "SUMMARY"];
+const TEXT_ENTRY_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+const ACTIVATION_TAGS = new Set(["BUTTON", "A", "SUMMARY"]);
 
 /** True when the key event is a player shortcut and the player may consume it. */
 export function isPlayerShortcut(event: PlayerKeyEvent): boolean {
   if (event.ctrlKey || event.metaKey || event.altKey) return false;
   const target = event.target as KeyTarget | null;
   const tag = target?.tagName?.toUpperCase() ?? "";
-  if (TEXT_ENTRY_TAGS.includes(tag) || target?.isContentEditable) return false;
+  if (TEXT_ENTRY_TAGS.has(tag) || target?.isContentEditable) return false;
   const activation = event.key === " " || event.key === "Enter";
   if (activation) {
     const role = target?.getAttribute?.("role");
-    if (ACTIVATION_TAGS.includes(tag) || role === "slider") return false;
+    if (ACTIVATION_TAGS.has(tag) || role === "slider") return false;
   }
   return true;
 }
@@ -475,18 +475,22 @@ export function TvPlayer({
             }}
             playsInline
           >
-            {subtitles
-              .filter((sub) => sub.src)
-              .map((sub) => (
-                <track
-                  key={sub.srcLang}
-                  kind="subtitles"
-                  label={sub.label}
-                  srcLang={sub.srcLang}
-                  src={sub.src}
-                  default={sub.default}
-                />
-              ))}
+            {subtitles.filter((sub) => sub.src).length > 0 ? (
+              subtitles
+                .filter((sub) => sub.src)
+                .map((sub) => (
+                  <track
+                    key={sub.srcLang}
+                    kind="subtitles"
+                    label={sub.label}
+                    srcLang={sub.srcLang}
+                    src={sub.src}
+                    default={sub.default}
+                  />
+                ))
+            ) : (
+              <track kind="captions" label="Français" srcLang="fr" />
+            )}
           </video>
         ) : currentSource ? (
           <iframe
@@ -830,7 +834,7 @@ export function TvPlayer({
                     >
                       <span className="text-[11px] font-mono font-bold tracking-wider">CC</span>
                       {activeSubtitleLang && (
-                        <span className="text-[10px] font-mono uppercase text-[#F8FAFC]">
+                        <span className="text-[11px] font-mono uppercase text-[#F8FAFC]">
                           {activeSubtitleLang}
                         </span>
                       )}
@@ -854,7 +858,7 @@ export function TvPlayer({
                           }`}
                         >
                           <span>Désactivés</span>
-                          <span className="text-[10px] font-mono uppercase">Off</span>
+                          <span className="text-[11px] font-mono uppercase">Off</span>
                         </button>
                         {subtitles.map((sub) => {
                           const isSelected = activeSubtitleLang === sub.srcLang;
@@ -872,7 +876,7 @@ export function TvPlayer({
                               }`}
                             >
                               <span className="truncate">{sub.label}</span>
-                              <span className="text-[10px] font-mono uppercase text-[#FF2791]">
+                              <span className="text-[11px] font-mono uppercase text-[#FF2791]">
                                 {sub.srcLang}
                               </span>
                             </button>
@@ -995,12 +999,11 @@ export function TvPlayer({
 
       {/* Dedicated Source Selector Bar Below Stage (Never Overlays Video or Iframes) */}
       {sources.length > 0 && (
-        <div
-          role="group"
-          aria-label="Sources de lecture"
-          className="flex flex-wrap items-center gap-2 rounded-xl bg-[#181818] px-3 py-2 ring-1 ring-white/[0.07]"
-        >
-          <span className="text-xs font-medium text-[#A1A1AA] mr-1">Sources</span>
+        <fieldset className="m-0 flex flex-wrap items-center gap-2 rounded-xl border-0 bg-[#181818] px-3 py-2 ring-1 ring-white/[0.07]">
+          <legend className="sr-only">Sources de lecture</legend>
+          <span aria-hidden="true" className="text-xs font-medium text-[#A1A1AA] mr-1">
+            Sources
+          </span>
           {sources.map((src, idx) => (
             <button
               key={src.id}
@@ -1017,7 +1020,7 @@ export function TvPlayer({
               {src.name}
             </button>
           ))}
-        </div>
+        </fieldset>
       )}
     </div>
   );

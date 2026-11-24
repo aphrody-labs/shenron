@@ -440,7 +440,7 @@
     @apply appearance-none;
   }
   .badge {
-    @apply inline-flex items-center gap-1 rounded-md border-2 border-black/80 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest;
+    @apply inline-flex items-center gap-1 rounded-md border-2 border-black/80 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-widest;
   }
   .badge-success {
     @apply border-green-600 bg-green-500/20 text-green-300;

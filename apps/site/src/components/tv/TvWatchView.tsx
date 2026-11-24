@@ -13,6 +13,8 @@ import {
 } from "@/lib/tv-theme";
 
 const AUTOPLAY_STORAGE_KEY = "shenron:tv:autoplay";
+const EMPTY_FRAMES: TvEpisodeMediaFrame[] = [];
+const EMPTY_GIFS: TvEpisodeGifItem[] = [];
 
 function normalizeFilterText(value: string): string {
   return value
@@ -431,8 +433,8 @@ function EpisodeDetailsSection({
   qualityLabel,
   sourceCount,
   synopsis,
-  frames = [],
-  gifs = [],
+  frames = EMPTY_FRAMES,
+  gifs = EMPTY_GIFS,
   enrichmentSource,
   handleShare,
   copied,
@@ -550,7 +552,7 @@ function EpisodeDetailsSection({
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform motion-reduce:transition-none group-hover:scale-[1.03]"
                 />
-                <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-mono text-white tabular-nums">
+                <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-mono text-white tabular-nums">
                   GIF · {Math.round(gif.startSeconds)}s
                 </span>
               </a>
@@ -570,7 +572,7 @@ function EpisodeDetailsSection({
                   className="h-full w-full object-cover transition-transform motion-reduce:transition-none group-hover:scale-[1.03]"
                 />
                 {typeof frame.timecodeSec === "number" && (
-                  <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-mono text-[#F1F1F1] tabular-nums">
+                  <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-mono text-[#F1F1F1] tabular-nums">
                     {Math.floor(frame.timecodeSec / 60)}:
                     {String(Math.floor(frame.timecodeSec % 60)).padStart(2, "0")}
                   </span>
@@ -650,7 +652,7 @@ function EpisodePlaylistSection({
     if (audioFilter !== "all") {
       list = list.filter((ep) => !ep.languages?.length || ep.languages.includes(audioFilter));
     }
-    return sortOrder === "desc" ? [...list].reverse() : list;
+    return sortOrder === "desc" ? list.toReversed() : list;
   }, [audioFilter, episodesList, filterQuery, showFilter, sortOrder]);
   const hasActiveFilter = (showFilter && filterQuery.trim().length > 0) || audioFilter !== "all";
 
@@ -695,11 +697,8 @@ function EpisodePlaylistSection({
       {episodesList.length > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-white/[0.08]">
           {hasAudioMeta && (
-            <div
-              className="flex flex-wrap items-center gap-2"
-              role="group"
-              aria-label="Filtre piste audio"
-            >
+            <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
+              <legend className="sr-only">Filtre piste audio</legend>
               {(
                 [
                   { id: "all", label: "Tous" },
@@ -721,7 +720,7 @@ function EpisodePlaylistSection({
                   {option.label}
                 </button>
               ))}
-            </div>
+            </fieldset>
           )}
           <div className="flex flex-wrap items-center gap-2 ml-auto">
             {firstEpisodeHref && (
@@ -873,7 +872,7 @@ function EpisodePlaylistSection({
                   </span>
                 )}
                 {ep.active && (
-                  <span className="absolute top-1 left-1 bg-[#FF0033] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">
+                  <span className="absolute top-1 left-1 bg-[#FF0033] text-white text-[11px] font-semibold px-1.5 py-0.5 rounded">
                     En cours
                   </span>
                 )}

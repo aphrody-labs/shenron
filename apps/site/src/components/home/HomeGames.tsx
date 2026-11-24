@@ -21,7 +21,7 @@ export const HOME_GAMES = [
     href: "/games/dragon-pixel",
     badge: "WASM",
     description:
-      "Moteur Bevy WebAssembly et scène 3D WebGPU pour explorer les combattants et arènes Dragon Ball.",
+      "Arène 2D/3D WebAssembly et WebGPU pour explorer les combattants et arènes Dragon Ball.",
     action: "Ouvrir",
   },
   {

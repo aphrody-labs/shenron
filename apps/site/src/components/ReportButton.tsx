@@ -155,10 +155,10 @@ export function ReportButton({ inline = false }: { inline?: boolean }) {
         // replié tombait à 46×42 — le doigt le rate une fois sur trois au coin de
         // l'écran, là où la prise est la moins sûre.
         data-inline={inFlow || undefined}
-        className={`group fab-secondary inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-white/12 bg-[rgba(10,10,10,0.8)] p-2.5 text-white/55 shadow-lg backdrop-blur-md transition-all hover:border-dbz-orange/50 hover:text-dbz-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange/60 ${
+        className={`group fab-secondary min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-white/12 bg-[rgba(10,10,10,0.85)] p-2.5 text-white/65 shadow-lg backdrop-blur-md transition-all hover:border-dbz-orange/50 hover:text-dbz-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange/60 ${
           inFlow
-            ? "relative mx-auto my-3 w-fit"
-            : "fixed bottom-4 left-4 z-40 md:bottom-6 md:left-6"
+            ? "relative mx-auto my-3 inline-flex w-fit"
+            : "hidden lg:inline-flex lg:fixed lg:bottom-5 lg:left-5 lg:z-40"
         }`}
         title={t("reportDialog.title")}
       >

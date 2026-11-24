@@ -39,6 +39,7 @@ mock.module("@/lib/config", () => ({
   API_URL: "http://bot.test",
   botApiBaseUrl: () => "http://bot.test",
   SITE_URL: "https://dragonballfr.com",
+  TV_URL: "https://tv.dragonballfr.com",
   GAME_URL: DEFAULT_GAME_ORIGINS.play,
 }));
 mock.module("@/lib/env", () => ({ env: { SHENRON_ADMIN_TOKEN: "test-admin-token" } }));
