@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
-import { publicVfsProblems } from "../../apps/server/src/payload";
+import { publicVfsProblems } from "./payload";
 
 /** Fail before compiling a production server whose public knowledge groups would be disabled. */
 export function requireProductionVfs(path: string, disabled: boolean): void {

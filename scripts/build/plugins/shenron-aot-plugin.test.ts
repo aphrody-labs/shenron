@@ -13,7 +13,6 @@ import {
   shenronAotPlugin,
   type ShenronBuildTarget,
 } from "./shenron-aot-plugin";
-import { createServerAotPlugin, createServerBuildConfig } from "../server";
 import { createBotAotPlugin, createBotBuildConfig } from "../bot";
 
 async function bundleSnippet(
@@ -233,28 +232,7 @@ describe("shenronAotPlugin Bun.build boundary guards", () => {
   });
 });
 
-describe("server and bot build config wiring", () => {
-  test("createServerBuildConfig wires shenron-aot-plugin for bytecode and bundle modes", () => {
-    expect(createServerAotPlugin({ mode: "aot" }).name).toBe(SHENRON_AOT_PLUGIN_NAME);
-    const cfg = createServerBuildConfig({
-      entrypoint: "apps/server/.build/entry.ts",
-      outfile: "dist/server/linux-x64/shenron-server",
-      target: "linux-x64",
-      mode: "bytecode",
-      version: "1.4.5",
-      sha: "deadbeef",
-      bytecodeOrder: ["/tmp/server.order"],
-    });
-    expect(cfg.bytecode).toBe(true);
-    expect(cfg.format).toBe("esm");
-    expect(cfg.plugins?.map((p) => p.name)).toEqual([SHENRON_AOT_PLUGIN_NAME]);
-    expect(cfg.compile).toEqual({
-      target: "bun-linux-x64",
-      outfile: "dist/server/linux-x64/shenron-server",
-      bytecodeOrder: ["/tmp/server.order"],
-    });
-  });
-
+describe("bot build config wiring", () => {
   test("createBotBuildConfig wires shenron-aot-plugin and canvas externals", () => {
     expect(createBotAotPlugin({ mode: "aot" }).name).toBe(SHENRON_AOT_PLUGIN_NAME);
     const cfg = createBotBuildConfig({

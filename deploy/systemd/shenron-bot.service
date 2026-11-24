@@ -5,8 +5,8 @@
 [Unit]
 Description=Shenron Discord Gateway bot
 Documentation=https://github.com/aphrody-labs/shenron/blob/main/docs/decisions/0010-backend-unique-dioxus-ssr-purge-docker-next.md
-After=network-online.target shenron-server.service
-Wants=network-online.target shenron-server.service
+After=network-online.target shenron.service
+Wants=network-online.target shenron.service
 
 [Service]
 Type=simple

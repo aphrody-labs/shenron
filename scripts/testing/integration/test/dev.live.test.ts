@@ -3,8 +3,7 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { chromium, type BunBrowser, type BunBrowserPage } from "../../bun-browser";
 import { createShenronApiClient } from "@aphrody/shenron-api/client";
-import { freePort } from "../../../../apps/server/src/front";
-import { createFixture } from "../fixture";
+import { createFixture, freePort } from "../fixture";
 
 const INSTANT_COOKIE = "__instant_token";
 

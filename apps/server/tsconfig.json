@@ -1,9 +1,0 @@
-{
-  "extends": "../../packages/config/tsconfig/bun.json",
-  "compilerOptions": {
-    "module": "Preserve",
-    "allowImportingTsExtensions": true,
-    "lib": ["ESNext"]
-  },
-  "include": ["src/**/*.ts", "test/**/*.ts"]
-}

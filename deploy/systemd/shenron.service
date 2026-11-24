@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-# Unified self-hostable Shenron native binary (HTTP API + Streamable HTTP MCP + optional Pingora edge).
-# Installed as /etc/systemd/system/shenron.service for single-binary self-hosting.
+# Unified self-hostable Shenron native Rust backend (HTTP API + Streamable HTTP MCP + subdomain router + media proxy).
+# Replaces the retired Bun `apps/server` backend completely; proxies pure UI HTML routes to `shenron-site.service` (127.0.0.1:3001).
+# Installed as /etc/systemd/system/shenron.service on prd.
 [Unit]
-Description=Shenron unified self-hosted binary (API + MCP + Edge)
+Description=Shenron unified Rust backend (API + MCP + Media Proxy + Subdomain Router)
 Documentation=https://github.com/aphrody-labs/shenron
 After=network-online.target postgresql.service
 Wants=network-online.target postgresql.service
@@ -14,9 +15,12 @@ Group=shenron
 DynamicUser=no
 WorkingDirectory=/var/lib/shenron
 Environment=SHENRON_HOME=/var/lib/shenron
-Environment=SHENRON_LISTEN=127.0.0.1:5013
+Environment=SHENRON_LISTEN=127.0.0.1:3000
+Environment=SHENRON_SITE_UPSTREAM=http://127.0.0.1:3001
+Environment=SHENRON_GAMES_CDN_URL=http://10.200.77.1:8800
 EnvironmentFile=-/etc/shenron/shenron.env
-ExecStart=/opt/shenron/current/shenron serve --listen ${SHENRON_LISTEN} --public
+EnvironmentFile=-/etc/shenron/server.env
+ExecStart=/opt/shenron/current/shenron serve --listen ${SHENRON_LISTEN} --site-upstream ${SHENRON_SITE_UPSTREAM} --public
 Restart=on-failure
 RestartSec=3
 KillSignal=SIGTERM
@@ -27,7 +31,7 @@ MemoryMax=2G
 CPUQuota=200%
 LimitNOFILE=65536
 
-# Kernel & filesystem hardening
+# Kernel & filesystem hardening (native Rust binary: W^X enforced)
 ProtectSystem=strict
 ReadWritePaths=/var/lib/shenron /var/log/shenron
 ProtectHome=yes

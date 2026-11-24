@@ -21,8 +21,8 @@ describe("BackendClient (pure HTTP Gateway client)", () => {
         return Response.json({
           ok: true,
           status: "ok",
-          service: "shenron-server",
-          version: "1.4.7",
+          service: "shenron-api",
+          version: "1.4.5",
           database: { configured: true, connected: true, latencyMs: 1 },
           timestamp: "2026-11-23T00:00:00.000Z",
         });
@@ -47,7 +47,7 @@ describe("BackendClient (pure HTTP Gateway client)", () => {
 
     const health = await client.health();
     expect(health.ok).toBe(true);
-    expect(health.service).toBe("shenron-server");
+    expect(health.service).toBe("shenron-api");
 
     const ep = await client.episodes.get("42-goku");
     expect(ep.id).toBe(42);

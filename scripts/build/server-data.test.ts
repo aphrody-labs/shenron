@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { pack } from "../../apps/server/src/payload";
+import { pack } from "./payload";
 import { LEXIQUE_FILE, lexiqueProblems, privateFiles, stagePublicData } from "./server-data";
 
 const ROOT = resolve(import.meta.dir, "../..");

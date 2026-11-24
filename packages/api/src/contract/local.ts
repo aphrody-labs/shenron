@@ -59,7 +59,7 @@ export type LocalHealthGroups = z.infer<typeof LocalHealthGroups>;
 export const LocalHealthResponse = z.object({
   /** The front app (Next) answers; the API groups may answer before it. */
   ok: z.boolean(),
-  service: z.literal("shenron-server"),
+  service: z.enum(["shenron-api", "shenron-server"]),
   version: z.string(),
   /** Short (8 hex) id of the running release, from `SHENRON_RELEASE`/`SHENRON_REVISION`; absent otherwise. */
   release: z.string().optional(),

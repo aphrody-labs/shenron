@@ -8,7 +8,7 @@ const root = JSON.parse(await readFile("package.json", "utf8")) as { version?: s
 const workspaceVersion = root.version;
 if (!workspaceVersion) throw new Error("package.json has no version");
 
-const manifests = ["apps/site/package.json", "apps/bot/package.json", "apps/server/package.json"];
+const manifests = ["apps/site/package.json", "apps/bot/package.json"];
 const versions = await Promise.all(
   manifests.map(async (path) => {
     const manifest = JSON.parse(await readFile(path, "utf8")) as { version?: string };

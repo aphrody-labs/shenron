@@ -5,7 +5,7 @@ import { tsyringeDependencyRegistryEngine } from "@discordx/di";
 
 DIService.engine = tsyringeDependencyRegistryEngine.setInjector(container);
 
-import { Partials } from "discord.js";
+import { Events, Partials } from "discord.js";
 import {
   createProductionCacheOptions,
   initApplicationCommandsSafe,
@@ -78,7 +78,7 @@ const clients = new Map<PersonaId, Client>(PERSONA_IDS.map((id) => [id, client])
 container.registerInstance(Client, client);
 container.register("ClientMap", { useValue: clients });
 
-client.once("clientReady", async () => {
+client.once(Events.ClientReady, async () => {
   for (const [gid, guild] of client.guilds.cache) {
     if (admittedGuilds.has(gid)) continue;
     logger.warn(
@@ -101,7 +101,7 @@ client.once("clientReady", async () => {
   await runBootAudit(client).catch((err) => logger.error({ err }, "boot-audit failed"));
 });
 
-client.on("guildCreate", async (guild) => {
+client.on(Events.GuildCreate, async (guild) => {
   if (admittedGuilds.has(guild.id)) {
     logger.info({ gid: guild.id, name: guild.name }, "Admitted guild joined; registering commands");
     await initApplicationCommandsSafe(client, {
@@ -116,7 +116,7 @@ client.on("guildCreate", async (guild) => {
   await guild.leave().catch((err) => logger.error({ err, gid: guild.id }, "guild.leave failed"));
 });
 
-client.on("interactionCreate", async (interaction) => {
+client.on(Events.InteractionCreate, async (interaction) => {
   await executeInteractionSafely(client, interaction, { logger });
 });
 

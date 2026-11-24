@@ -6,7 +6,7 @@
   "Modules": [
     { "Name": "ShenronCore", "Type": "Runtime", "Path": "packages/engine" },
     { "Name": "ShenronGame", "Type": "Runtime", "Path": "Source/ShenronGame" },
-    { "Name": "ShenronServer", "Type": "Server", "Path": "apps/server" },
+    { "Name": "ShenronBackend", "Type": "Server", "Path": "crates/shenron-api" },
     { "Name": "ShenronDiscord", "Type": "Client", "Path": "apps/bot" },
     { "Name": "ShenronUI", "Type": "Client", "Path": "packages/ui" },
     { "Name": "ShenronBevy", "Type": "Runtime", "Path": "wiki/crates/shenron-game" }

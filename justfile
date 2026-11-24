@@ -148,11 +148,15 @@ db-games *args="help":
 bun-canary *args="":
     bun scripts/ops/bun-canary-watch.ts {{ args }}
 
-# Dev server of the site
-# Local Bun Backend API + SSR server of the site
+# Local pure Bun UI dev server (calls Rust backend on SHENRON_API_URL=http://127.0.0.1:3000)
 [group('bun')]
 dev-site:
-    bun --filter @aphrody/shenron-server dev
+    bun --filter @aphrody/shenron-site dev
+
+# Local native Rust unified backend API + MCP + subdomain router + media proxy
+[group('rust')]
+dev-backend listen="127.0.0.1:3000" site_upstream="http://127.0.0.1:3001":
+    cargo run -p shenron-cli --features selfhost -- serve --listen "{{ listen }}" --site-upstream "{{ site_upstream }}" --public
 
 # Remote dev on the build VPS: up | gates | dev | stop | sync | doctor | clean-wsl | backup
 [group('bun')]
@@ -168,10 +172,10 @@ env *args="pull":
 dev-bot:
     bun --filter @aphrody/shenron-bot dev
 
-# shenron-server binary (--target linux-x64|windows-x64, --flavor desktop|production, --skip-site)
+# Pure Bun UI standalone build (`apps/site` only; backend is native Rust `just build-shenron`)
 [group('bun')]
-build-server *args:
-    bun scripts/build/server.ts {{ args }}
+build-site-ui *args:
+    bun scripts/build/site.ts {{ args }}
 
 # shenron-bot binary
 [group('bun')]
@@ -188,10 +192,11 @@ entries:
 dragon-pixel-wasm-check:
     DRAGON_PIXEL_WASM_STRICT=1 bun test apps/site/tests/dragon-pixel-wasm.test.ts
 
-# Systemd native release: compile Linux x64 server and bot binaries (no Docker)
+# Systemd native release: compile Rust backend binary + Bun site UI + Bun Discord bot (no Docker)
 [group('systemd')]
 systemd-build *args="":
-    bun scripts/build/server.ts --target linux-x64 --flavor production {{args}}
+    cargo build --release -p shenron-cli --features selfhost
+    bun scripts/build/site.ts --flavor production {{args}}
     bun scripts/build/bot.ts --target linux-x64 {{args}}
 
 # Systemd native cutover on prd (Full Rust `shenron deploy ship`, --dry-run by default)
@@ -332,19 +337,19 @@ typecheck-scripts:
 test-integration:
     bun scripts/testing/integration/run.ts
 
-# Production Bun 1.4.5 server of the site
+# Production pure Bun UI server (`apps/site` on 127.0.0.1:3001 behind Rust `shenron serve`)
 [group('bun')]
 start-site:
-    bun --filter @aphrody/shenron-server start
+    bun --filter @aphrody/shenron-site start
 
-# Build the server and the bot binaries
+# Build the Rust backend, Bun UI, and Bun Discord bot
 [group('bun')]
-build: build-server build-bot
+build: build-shenron build-site-ui build-bot
 
 # Sync static public assets for the site (zero Next.js build)
 [group('bun')]
 build-site:
-    bun scripts/build/server.ts --site-only
+    bun scripts/build/site.ts --skip-next
 
 # Release: Full-Rust deploy ship (`--apply` to activate on prd)
 [group('deploy')]

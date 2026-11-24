@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 [package]
 name = "shenron-api"
-description = "The Shenron HTTP contract (packages/api/openapi/public.json) served by Axum, route group by route group."
+description = "Complete native Rust backend, API and server for Shenron (Axum 0.8 + PostgreSQL + Redis + RAG + OCR + Manga + Bot RPC + Stream Proxy + Subdomain Redirects)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -23,10 +23,27 @@ workspace = true
 
 [dependencies]
 axum = { workspace = true }
+base64 = { workspace = true }
+chrono = { workspace = true, features = ["serde"] }
+deadpool-postgres = { workspace = true }
+futures-util = { workspace = true }
+redis = { workspace = true }
+reqwest = { workspace = true }
+rustls = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
+shenron-home = { workspace = true }
 shenron-lexicon = { workspace = true }
+shenron-memory = { workspace = true }
+shenron-ocr-core = { workspace = true, features = ["sqlite"] }
+shenron-rag = { workspace = true }
 tokio = { workspace = true }
+tokio-postgres = { workspace = true }
+tower-http = { workspace = true }
+tracing = { workspace = true }
+url = { workspace = true }
+uuid = { workspace = true }
 
 [dev-dependencies]
 tower = { workspace = true }

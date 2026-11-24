@@ -1,29 +1,34 @@
 # SPDX-License-Identifier: Apache-2.0
-# Shenron unified backend API + Next.js standalone server.
-# Installed as /etc/systemd/system/shenron-server.service on prd.
+# Shenron pure Bun web UI (apps/site standalone frontend).
+# Serves ONLY UI HTML/assets on 127.0.0.1:3001 behind the native Rust `shenron.service` backend (127.0.0.1:3000).
+# Installed as /etc/systemd/system/shenron-site.service on prd.
 [Unit]
-Description=Shenron unified server (API + Next.js standalone UI)
+Description=Shenron Bun Web UI frontend (apps/site)
 Documentation=https://github.com/aphrody-labs/shenron
-After=network-online.target postgresql.service
-Wants=network-online.target postgresql.service
+After=network-online.target shenron.service
+Wants=shenron.service
 
 [Service]
 Type=simple
 User=shenron
 Group=shenron
 DynamicUser=no
-WorkingDirectory=/var/lib/shenron
-Environment=SHENRON_HOME=/var/lib/shenron
-Environment=SHENRON_GAMES_CDN_URL=http://10.200.77.1:8800
-EnvironmentFile=/etc/shenron/server.env
-ExecStart=/opt/shenron/current/shenron-server serve --host 127.0.0.1 --port 3000
+WorkingDirectory=/opt/shenron/current/site
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=PORT=3001
+Environment=SHENRON_API_URL=http://127.0.0.1:3000
+Environment=SHENRON_HOST_URL=http://127.0.0.1:3000
+Environment=NEXT_TELEMETRY_DISABLED=1
+EnvironmentFile=-/etc/shenron/site.env
+ExecStart=/usr/local/bin/bun /opt/shenron/current/site/apps/site/server.js
 Restart=on-failure
 RestartSec=5
 KillSignal=SIGTERM
-TimeoutStopSec=30
+TimeoutStopSec=25
 
 # Resource bounds
-MemoryMax=3G
+MemoryMax=2G
 CPUQuota=200%
 LimitNOFILE=65536
 

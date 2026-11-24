@@ -11,9 +11,6 @@
       "path": "apps/bot/tsconfig.scripts.json"
     },
     {
-      "path": "apps/server/tsconfig.json"
-    },
-    {
       "path": "apps/site/tsconfig.json"
     },
     {

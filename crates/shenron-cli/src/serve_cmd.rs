@@ -32,6 +32,10 @@ pub struct ServeArgs {
     /// Optional Pingora edge proxy TOML config to run in-process alongside the HTTP server (Unix).
     #[arg(long, env = "SHENRON_EDGE_CONFIG")]
     pub edge_config: Option<PathBuf>,
+
+    /// Optional pure-UI Bun site upstream (e.g. `http://127.0.0.1:3001`) for HTML/UI and Better Auth fallback.
+    #[arg(long, env = "SHENRON_SITE_UPSTREAM")]
+    pub site_upstream: Option<String>,
 }
 
 #[derive(Debug, Args)]
@@ -73,9 +77,22 @@ fn init_tracing() {
     let _ = tracing_subscriber::fmt().with_writer(std::io::stderr).with_env_filter(filter).try_init();
 }
 
-/// Build the unified self-hosted Axum router combining `shenron-api` and optional `shenron-mcp`.
+/// Build the unified self-hosted Axum router combining full Rust `shenron-api` and optional `shenron-mcp`.
 pub fn build_unified_router(public_mcp: bool, enable_mcp: bool) -> axum::Router {
-    let api = shenron_api::router(shenron_api::Ports::default());
+    build_unified_router_with_site(public_mcp, enable_mcp, None)
+}
+
+/// Build the unified self-hosted Axum router with an optional pure-UI `apps/site` upstream proxy.
+pub fn build_unified_router_with_site(
+    public_mcp: bool,
+    enable_mcp: bool,
+    site_upstream: Option<String>,
+) -> axum::Router {
+    let mut state = shenron_api::AppState::from_env();
+    if let Some(up) = site_upstream.filter(|s| !s.trim().is_empty()) {
+        state.site_upstream = Some(std::sync::Arc::from(up.trim()));
+    }
+    let api = shenron_api::router_with_state(shenron_api::Ports::default(), state);
     if !enable_mcp {
         return api;
     }
@@ -106,15 +123,16 @@ pub async fn run_serve(args: ServeArgs) -> Result<()> {
         spawn_edge_thread(edge_path)?;
     }
 
-    let app = build_unified_router(args.public, !args.no_mcp);
+    let app = build_unified_router_with_site(args.public, !args.no_mcp, args.site_upstream.clone());
     let listener = tokio::net::TcpListener::bind(args.listen)
         .await
         .map_err(|err| miette!("bind {}: {err}", args.listen))?;
     let local_addr = listener.local_addr().map_err(|err| miette!("local_addr: {err}"))?;
     eprintln!(
-        "shenron serve: listening on http://{local_addr} (api=on, mcp={}, public={})",
+        "shenron serve: listening on http://{local_addr} (api=rust, mcp={}, public={}, site_upstream={})",
         if args.no_mcp { "off" } else { "on" },
-        args.public
+        args.public,
+        args.site_upstream.as_deref().unwrap_or("none")
     );
     axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
         .with_graceful_shutdown(shutdown_signal())

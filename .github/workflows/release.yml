@@ -63,12 +63,12 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      # Les modules WASM sont suivis par Git (packages/*/src/wasm/ et apps/site/public/wasm/,
-      # produits par le dépôt wiki) : aucun outillage Rust ici.
-      - name: shenron-server
-        run: bun scripts/build/server.ts --target ${{ matrix.target }} --flavor desktop
+      # Site UI standalone (Bun) + Discord bot (Bun); le backend API/serveur est le binaire Rust `shenron`.
+      - name: shenron-site (UI)
+        if: matrix.target == 'linux-x64'
+        run: bun scripts/build/site.ts --flavor desktop
 
-      # Bot Discord + API publique ; les migrations SQL voyagent à côté du binaire.
+      # Bot Discord pur (discord.js v14) appelant SHENRON_API_URL (backend Rust `shenron`).
       - name: shenron-bot
         run: bun scripts/build/bot.ts --target ${{ matrix.target }}
 
@@ -79,7 +79,9 @@ jobs:
       - name: Package binaries
         run: |
           mkdir -p release
-          cp "dist/server/${{ matrix.target }}/shenron-server${{ matrix.ext }}" "release/shenron-server-${{ matrix.target }}${{ matrix.ext }}"
+          if [ "${{ matrix.target }}" = "linux-x64" ] && [ -d dist/site ]; then
+            tar -C dist/site -czf release/shenron-site-ui-linux-x64.tar.gz .
+          fi
           if [ "${{ matrix.target }}" = "windows-x64" ]; then
             (cd dist/bot/windows-x64 && zip -qr "$GITHUB_WORKSPACE/release/shenron-bot-windows-x64.zip" .)
           else

@@ -1,31 +1,173 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The Shenron HTTP contract served by Rust (Axum), one route group at a time.
+//! Complete native Rust HTTP backend, API, and front-routing server for Shenron (`dragonballfr.com`,
+//! `tv.dragonballfr.com`, and `apps/bot`).
 //!
-//! The contract is the zod catalogue of `packages/api/src/contract` exported as
-//! `packages/api/openapi/public.json` (shenron repository). Each group ported here answers byte-for-byte the same JSON as
-//! the TypeScript host (`createShenronApi`): both replay the golden HTTP cases of
-//! `data/api/fixtures/*.json` of shenron (`SHENRON_DATA_DIR`, `tests/parity.rs`, `packages/api/test/rust-parity.test.ts`), and every
-//! operation listed in [`OPERATIONS`] must exist in the OpenAPI document (`tests/contract.rs`).
+//! Preserves 100% golden-case parity on [`OPERATIONS`] (`tests/contract.rs`, `tests/parity.rs`)
+//! while serving the entire consolidated backend API (`/api/v1/*`, `/api/public/*`,
+//! `/api/internal/bot/*`, `/api/local/*`, `/api/studio/*`, `/v1/*`, signed stream/media/CDN
+//! proxies, subdomain 308 consolidation, and optional pure-UI reverse proxy to `apps/site`).
 
+pub mod bot_rpc;
+pub mod db;
+pub mod front;
 mod http;
 mod lexicon;
+pub mod media_proxy;
+pub mod slugs;
+pub mod v1;
+
+use std::sync::{Arc, RwLock};
 
 use axum::{
     Json, Router,
     http::header::CACHE_CONTROL,
+    middleware,
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
 };
 use serde_json::json;
 use shenron_lexicon::Lexicon;
+use tower_http::cors::{Any, CorsLayer};
 
-/// Operations of the contract this crate serves, as `(method, OpenAPI path)`.
+use crate::{
+    bot_rpc::{BotMemoryFallback, SharedBotFallback},
+    db::BackendStore,
+};
+
+/// Golden-tested OpenAPI operations checked against `packages/api/openapi/public.json` and
+/// `data/api/fixtures/*.json` (`tests/contract.rs` and `tests/parity.rs`).
 pub const OPERATIONS: &[(&str, &str)] = &[
     ("get", "/health"),
     ("get", "/api/health"),
     ("get", "/api/public/lexicon"),
     ("get", "/api/public/lexicon/{idOrForm}"),
 ];
+
+/// Complete inventory of native Rust backend HTTP endpoints exported by `/api/openapi.json`.
+pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
+    ("get", "/health"),
+    ("get", "/api/health"),
+    ("get", "/api/v1/health"),
+    ("get", "/api/openapi.json"),
+    ("get", "/api/public/openapi.json"),
+    ("get", "/api/v1/csrf"),
+    ("get", "/api/v1/theme"),
+    ("post", "/api/v1/theme"),
+    ("get", "/api/v1/series"),
+    ("get", "/api/v1/series/{slugOrCode}"),
+    ("get", "/api/v1/episodes"),
+    ("get", "/api/v1/episodes/{slugOrId}"),
+    ("get", "/api/v1/episodes/{slugOrId}/neighbors"),
+    ("get", "/api/v1/movies"),
+    ("get", "/api/v1/movies/{slugOrId}"),
+    ("get", "/api/v1/sagas"),
+    ("get", "/api/v1/sagas/{slugOrId}"),
+    ("get", "/api/v1/games"),
+    ("get", "/api/v1/games/preload"),
+    ("get", "/api/v1/games/cdn/manifest"),
+    ("get", "/api/v1/games/cdn/{slug}/{*rel}"),
+    ("get", "/api/v1/games/steam/{appId}"),
+    ("get", "/api/v1/games/{slugOrId}"),
+    ("get", "/api/v1/characters"),
+    ("get", "/api/v1/characters/{slugOrId}"),
+    ("get", "/api/v1/timeline"),
+    ("get", "/api/v1/wiki/timeline"),
+    ("get", "/api/v1/wiki/timeline/events"),
+    ("get", "/api/v1/wiki/timeline/atlas"),
+    ("get", "/api/v1/manga/volumes"),
+    ("get", "/api/v1/manga/chapters"),
+    ("get", "/api/v1/manga/pages"),
+    ("get", "/api/v1/databooks"),
+    ("get", "/api/v1/frames/live"),
+    ("get", "/api/v1/sources"),
+    ("get", "/api/v1/search"),
+    ("get", "/api/v1/corpus/search"),
+    ("get", "/api/public/rag/search"),
+    ("get", "/api/public/rag/context"),
+    ("get", "/api/public/wiki/categories"),
+    ("get", "/api/public/wiki/{category}"),
+    ("get", "/api/public/wiki/{category}/{idOrSlug}"),
+    ("get", "/api/public/lexicon"),
+    ("get", "/api/public/lexicon/{idOrForm}"),
+    ("get", "/api/v1/stream/episode/{slugOrId}"),
+    ("get", "/api/v1/stream/movie/{slugOrId}"),
+    ("get", "/api/v1/stream/proxy"),
+    ("get", "/api/v1/stream/resolve"),
+    ("get", "/api/v1/media/proxy"),
+    ("get", "/api/v1/media/card"),
+    ("get", "/api/v1/ratings/{targetType}/{targetId}"),
+    ("post", "/api/v1/ratings/{targetType}/{targetId}"),
+    ("get", "/api/v1/comments/{targetKind}/{targetId}"),
+    ("post", "/api/v1/comments/{targetKind}/{targetId}"),
+    ("post", "/api/v1/comments/{commentId}/react"),
+    ("get", "/api/v1/site/{section}"),
+    ("get", "/api/v1/indexer/status"),
+    ("get", "/api/v1/admin/status"),
+    ("get", "/api/v1/tv/enrichment/{slugOrId}"),
+    ("post", "/api/v1/crawl/enrich"),
+    ("get", "/api/v1/crawl/stream"),
+    ("get", "/api/v1/models"),
+    ("get", "/v1/models"),
+    ("post", "/api/v1/chat"),
+    ("post", "/v1/chat/completions"),
+    ("get", "/api/v1/memory"),
+    ("post", "/api/v1/memory/{id}/delete"),
+    ("get", "/api/local/health"),
+    ("get", "/api/local/rag/search"),
+    ("get", "/api/studio/status"),
+    ("get", "/api/internal/bot/health"),
+    ("get", "/api/internal/bot/stats"),
+    ("get", "/api/internal/bot/episodes"),
+    ("get", "/api/internal/bot/search"),
+    ("get", "/api/internal/bot/settings/{guildId}"),
+    ("post", "/api/internal/bot/settings/{guildId}"),
+    ("post", "/api/internal/bot/rpc"),
+    ("get", "/vendor/hls.min.js"),
+];
+
+/// Shared runtime state of the Rust backend server.
+#[derive(Clone)]
+pub struct AppState {
+    pub store: BackendStore,
+    pub http: reqwest::Client,
+    pub bot_fallback: SharedBotFallback,
+    pub site_upstream: Option<Arc<str>>,
+}
+
+impl AppState {
+    /// Construct runtime state from environment (`DATABASE_URL`, `REDIS_URL`, `SHENRON_SITE_UPSTREAM`).
+    #[must_use]
+    pub fn from_env() -> Self {
+        let site_upstream = std::env::var("SHENRON_SITE_UPSTREAM")
+            .ok()
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty())
+            .map(Arc::from);
+        Self::new(BackendStore::from_env(), site_upstream)
+    }
+
+    /// Construct offline state for deterministic tests without PostgreSQL/Redis.
+    #[must_use]
+    pub fn offline() -> Self {
+        Self::new(BackendStore::offline(), None)
+    }
+
+    /// Construct explicit state with an optional pure-UI `apps/site` upstream URL.
+    #[must_use]
+    pub fn new(store: BackendStore, site_upstream: Option<Arc<str>>) -> Self {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let http = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
+        Self {
+            store,
+            http,
+            bot_fallback: Arc::new(RwLock::new(BotMemoryFallback::default())),
+            site_upstream,
+        }
+    }
+}
 
 /// Capabilities behind the routes; a group whose capability is absent is not mounted.
 #[derive(Clone, Copy)]
@@ -40,19 +182,207 @@ impl Default for Ports {
     }
 }
 
-/// The router of every ported group.
+/// Default full native Rust backend router (reads `DATABASE_URL`, `REDIS_URL`, `SHENRON_SITE_UPSTREAM`).
 pub fn router(ports: Ports) -> Router {
-    // `/health` is cached briefly by the edge; `/api/health` never is.
+    router_with_state(ports, AppState::from_env())
+}
+
+/// Build the complete native Rust backend router with explicit [`AppState`].
+pub fn router_with_state(ports: Ports, state: AppState) -> Router {
     let health = |policy: String| move || std::future::ready(ok(&policy));
-    let mut app = Router::new()
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods(Any)
+        .allow_headers(Any);
+
+    let mut api = Router::new()
         .route("/health", get(health(http::public_cache(5))))
-        .route("/api/health", get(health("no-store".into())));
+        .route("/api/health", get(health("no-store".into())))
+        .route("/api/v1/health", get(v1::handle_v1_health))
+        .route("/api/openapi.json", get(v1::handle_openapi))
+        .route("/api/public/openapi.json", get(v1::handle_openapi))
+        .route("/api/v1/csrf", get(v1::handle_csrf))
+        .route("/api/v1/theme", get(v1::handle_get_theme).post(v1::handle_post_theme))
+        .route("/api/v1/series", get(v1::handle_series_list))
+        .route("/api/v1/series/{slugOrCode}", get(v1::handle_series_detail))
+        .route("/api/v1/episodes", get(v1::handle_episodes_list))
+        .route("/api/v1/episodes/{slugOrId}/neighbors", get(v1::handle_episode_neighbors))
+        .route("/api/v1/episodes/{slugOrId}", get(v1::handle_episode_detail))
+        .route("/api/v1/movies", get(v1::handle_movies_list))
+        .route("/api/v1/movies/{slugOrId}", get(v1::handle_movie_detail))
+        .route("/api/v1/sagas", get(v1::handle_sagas_list))
+        .route("/api/v1/sagas/{slugOrId}", get(v1::handle_saga_detail))
+        .route("/api/v1/games", get(v1::handle_games_list))
+        .route("/api/v1/games/preload", get(v1::handle_games_preload))
+        .route("/api/v1/games/cdn/manifest", get(media_proxy::handle_games_cdn_manifest))
+        .route("/api/v1/games/cdn/{slug}/{*rel}", get(media_proxy::handle_games_cdn_asset))
+        .route("/api/v1/games/steam/{appId}", get(media_proxy::handle_games_steam))
+        .route("/api/v1/games/{slugOrId}", get(v1::handle_game_detail))
+        .route("/api/v1/characters", get(v1::handle_characters_list))
+        .route("/api/v1/characters/{slugOrId}", get(v1::handle_character_detail))
+        .route("/api/v1/timeline", get(v1::handle_timeline))
+        .route("/api/v1/wiki/timeline", get(v1::handle_timeline))
+        .route("/api/v1/wiki/timeline/events", get(v1::handle_timeline))
+        .route("/api/v1/wiki/timeline/atlas", get(v1::handle_timeline))
+        .route("/api/v1/manga/volumes", get(v1::handle_manga_volumes))
+        .route("/api/v1/manga/chapters", get(v1::handle_manga_chapters))
+        .route("/api/v1/manga/pages", get(v1::handle_manga_pages))
+        .route("/api/v1/databooks", get(v1::handle_databooks))
+        .route("/api/v1/frames/live", get(v1::handle_live_frames))
+        .route("/api/v1/sources", get(v1::handle_sources))
+        .route("/api/v1/search", get(v1::handle_search))
+        .route("/api/v1/corpus/search", get(v1::handle_rag_search))
+        .route("/api/public/rag/search", get(v1::handle_rag_search))
+        .route("/api/public/rag/context", get(v1::handle_rag_context))
+        .route("/api/public/wiki/categories", get(v1::handle_wiki_categories))
+        .route("/api/public/wiki/{category}", get(v1::handle_wiki_category_list))
+        .route("/api/public/wiki/{category}/{idOrSlug}", get(v1::handle_wiki_category_item))
+        .route("/api/v1/stream/episode/{slugOrId}", get(v1::handle_stream_episode))
+        .route("/api/v1/stream/movie/{slugOrId}", get(v1::handle_stream_movie))
+        .route("/api/v1/stream/proxy", get(media_proxy::handle_stream_proxy))
+        .route("/api/v1/stream/resolve", get(media_proxy::handle_stream_resolve_url))
+        .route("/api/v1/media/proxy", get(media_proxy::handle_media_proxy))
+        .route("/api/v1/media/card", get(v1::handle_media_card))
+        .route(
+            "/api/v1/ratings/{targetType}/{targetId}",
+            get(v1::handle_get_ratings).post(v1::handle_post_ratings),
+        )
+        .route(
+            "/api/v1/comments/{targetKind}/{targetId}",
+            get(v1::handle_get_comments).post(v1::handle_post_comments),
+        )
+        .route("/api/v1/comments/{commentId}/react", post(v1::handle_react_comment))
+        .route("/api/v1/site/{section}", get(v1::handle_site_config_get))
+        .route("/api/v1/indexer/status", get(v1::handle_indexer_status))
+        .route("/api/v1/admin/status", get(v1::handle_admin_status))
+        .route("/api/v1/tv/enrichment/{slugOrId}", get(v1::handle_tv_enrichment))
+        .route("/api/v1/crawl/enrich", post(v1::handle_crawl_enrich))
+        .route("/api/v1/crawl/stream", get(v1::handle_crawl_stream))
+        .route("/api/v1/models", get(v1::handle_models))
+        .route("/v1/models", get(v1::handle_models))
+        .route("/api/v1/chat", post(v1::handle_chat_completions))
+        .route("/v1/chat/completions", post(v1::handle_chat_completions))
+        .route("/api/v1/memory", get(v1::handle_memory_list))
+        .route("/api/v1/memory/{id}/delete", post(v1::handle_memory_delete))
+        .route("/api/local/health", get(v1::handle_local_health))
+        .route("/api/local/rag/search", get(v1::handle_rag_search))
+        .route("/api/studio/status", get(v1::handle_local_health))
+        .route("/api/internal/bot/health", get(bot_rpc::handle_bot_health))
+        .route("/api/internal/bot/stats", get(bot_rpc::handle_bot_stats))
+        .route("/api/internal/bot/episodes", get(bot_rpc::handle_bot_episodes))
+        .route("/api/internal/bot/search", get(bot_rpc::handle_bot_search))
+        .route(
+            "/api/internal/bot/settings/{guildId}",
+            get(bot_rpc::handle_bot_get_settings)
+                .put(bot_rpc::handle_bot_update_settings)
+                .patch(bot_rpc::handle_bot_update_settings)
+                .post(bot_rpc::handle_bot_update_settings),
+        )
+        .route("/api/internal/bot/rpc", post(bot_rpc::handle_bot_rpc))
+        .route("/vendor/hls.min.js", get(v1::handle_vendor_hls))
+        .with_state(state.clone());
+
     if let Some(lexicon) = ports.lexicon {
-        app = app.merge(lexicon::routes(lexicon));
+        api = api.merge(lexicon::routes(lexicon));
     }
-    app
+
+    if let Some(upstream) = state.site_upstream {
+        let http = state.http;
+        api = api.fallback(move |req| {
+            let http = http.clone();
+            let upstream = Arc::clone(&upstream);
+            async move { front::proxy_to_site_upstream(&http, &upstream, req).await }
+        });
+    }
+
+    api.layer(cors)
+        .layer(middleware::from_fn(front::subdomain_redirect_middleware))
 }
 
 fn ok(policy: &str) -> Response {
     ([(CACHE_CONTROL, policy.to_owned())], Json(json!({ "status": "ok" }))).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{
+        body::{Body, to_bytes},
+        http::{Request, StatusCode},
+    };
+    use tower::ServiceExt;
+
+    #[tokio::test]
+    async fn full_rust_backend_serves_v1_health_openapi_rag_and_bot_auth() {
+        let app = router_with_state(Ports::default(), AppState::offline());
+
+        // 1. /api/v1/health reports rust runtime
+        let res = app
+            .clone()
+            .oneshot(Request::builder().uri("/api/v1/health").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body: serde_json::Value =
+            serde_json::from_slice(&to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+        assert_eq!(body["runtime"], "rust");
+        assert_eq!(body["ok"], true);
+
+        // 2. /api/openapi.json exposes full backend route catalogue
+        let res = app
+            .clone()
+            .oneshot(Request::builder().uri("/api/openapi.json").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let spec: serde_json::Value =
+            serde_json::from_slice(&to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+        assert!(spec["paths"]["/api/v1/episodes"].is_object());
+        assert!(spec["paths"]["/api/internal/bot/rpc"].is_object());
+
+        // 3. /api/public/rag/search executes live Rust BM25 search
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/public/rag/search?q=Goku+Super+Saiyan")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let rag: serde_json::Value =
+            serde_json::from_slice(&to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+        assert!(rag["total"].as_u64().unwrap_or(0) > 0);
+
+        // 4. /api/v1/series returns all 9 canonical Dragon Ball series
+        let res = app
+            .clone()
+            .oneshot(Request::builder().uri("/api/v1/series").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let series: serde_json::Value =
+            serde_json::from_slice(&to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+        assert_eq!(series["total"], 9);
+
+        // 5. Subdomain redirect middleware routes wiki.dragonballfr.com/movies -> tv.dragonballfr.com/movies
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/movies")
+                    .header("host", "wiki.dragonballfr.com")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::PERMANENT_REDIRECT);
+        assert_eq!(
+            res.headers().get("location").and_then(|v| v.to_str().ok()),
+            Some("https://tv.dragonballfr.com/movies")
+        );
+    }
 }

@@ -5,11 +5,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLocalApi } from "@aphrody/shenron-api/host";
 import { ShenronVfs, writeWikiRows } from "@aphrody/shenron-db/vfs";
-import { serveFront } from "../../../apps/server/src/front";
-import { localApi } from "../../../apps/server/src/local-api";
-import { resolvePaths } from "../../../apps/server/src/config";
 
-/** A real host and server, backed exclusively by temporary synthetic data. */
+/** Reserve an ephemeral TCP port on loopback. */
+export function freePort(): number {
+  const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
+  const port = probe.port!;
+  probe.stop(true);
+  return port;
+}
+
+/** A real synthetic test harness for `@aphrody/shenron-api/host` contract validation. */
 export function createFixture(nextPort = 0) {
   const root = mkdtempSync(join(tmpdir(), "shenron-qualification-"));
   const db = new Database(":memory:");
@@ -42,17 +47,28 @@ export function createFixture(nextPort = 0) {
     },
     { vfsDatabase: db, betterAuth: null },
   );
-  const front = serveFront({
+  const front = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    layout: { publicDir: join(root, "public") },
-    local: localApi(
-      resolvePaths({ SHENRON_HOME: root }),
-      () => ({ site: nextPort > 0, groups: host.groups }),
-      { NODE_ENV: "test" },
-    ),
-    host,
-    ready: () => nextPort > 0,
+    async fetch(req, server) {
+      const url = new URL(req.url);
+      const handled = await host.fetch(req, server as never);
+      if (handled) return handled;
+      if (url.pathname.startsWith("/api/")) {
+        return Response.json(
+          { error: "not_found", detail: `No handler for ${url.pathname}` },
+          { status: 404 },
+        );
+      }
+      if (nextPort > 0) {
+        return fetch(`http://127.0.0.1:${nextPort}${url.pathname}${url.search}`, {
+          method: req.method,
+          headers: req.headers,
+          body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
+        });
+      }
+      return new Response("Not Found", { status: 404 });
+    },
   });
   return {
     host,

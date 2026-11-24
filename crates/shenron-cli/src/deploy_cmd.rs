@@ -38,6 +38,8 @@ const RETIRED_DOCKER_PATHS: &[&str] = &[
 ];
 
 const RETIRED_SCRIPT_PATHS: &[&str] = &[
+    "apps/server",
+    "deploy/systemd/shenron-server.service",
     "scripts/deploy/release.sh",
     "scripts/deploy/environment.ts",
     "scripts/deploy/lanes.ts",
@@ -56,7 +58,18 @@ const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
             "User=shenron",
             "DynamicUser=no",
             "ProtectSystem=strict",
+            "MemoryDenyWriteExecute=yes",
             "ExecStart=/opt/shenron/current/shenron serve",
+        ],
+    ),
+    (
+        "deploy/systemd/shenron-site.service",
+        &[
+            "User=shenron",
+            "DynamicUser=no",
+            "ProtectSystem=strict",
+            "PORT=3001",
+            "apps/site/server.js",
         ],
     ),
     (
@@ -79,15 +92,6 @@ const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
             "DynamicUser=no",
             "ProtectSystem=strict",
             "ExecStart=/opt/shenron/current/shenron api",
-        ],
-    ),
-    (
-        "deploy/systemd/shenron-server.service",
-        &[
-            "User=shenron",
-            "DynamicUser=no",
-            "ProtectSystem=strict",
-            "ExecStart=/opt/shenron/current/shenron-server",
         ],
     ),
     (
@@ -730,6 +734,9 @@ fn run_ship(args: ShipArgs) -> Result<()> {
     };
     let units = [
         "shenron.service",
+        "shenron-site.service",
+        "shenron-bot.service",
+        "shenron-control.service",
         "shenron-edge.service",
         "shenron-api.service",
         "shenron-postgres-backup.service",
@@ -767,11 +774,12 @@ fn run_ship(args: ShipArgs) -> Result<()> {
          test -d {release_dir} && \
          ln -sfn {release_dir} {current_link}.next && \
          mv -Tf {current_link}.next {current_link} && \
-         for u in shenron.service shenron-edge.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do \
+         for u in shenron.service shenron-site.service shenron-bot.service shenron-control.service shenron-edge.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do \
            test -f {current_link}/deploy/systemd/$u && install -m 0644 {current_link}/deploy/systemd/$u /etc/systemd/system/$u; \
          done && \
          systemctl daemon-reload && \
-         systemctl restart shenron.service && \
+         systemctl disable --now shenron-server.service >/dev/null 2>&1 || true && \
+         systemctl restart shenron.service shenron-site.service shenron-bot.service && \
          systemctl enable --now shenron-postgres-backup.timer'"
     );
     run_host_command(&args.host, args.local, &activate_cmd)?;
@@ -793,7 +801,7 @@ fn run_rollback(args: RollbackArgs) -> Result<()> {
          test -n \"$prev\" && \
          ln -sfn \"$prev\" {root}/current.next && \
          mv -Tf {root}/current.next {root}/current && \
-         systemctl restart shenron.service'"
+         systemctl restart shenron.service shenron-site.service shenron-bot.service'"
     );
     run_host_command(&args.host, args.local, &cmd)?;
     println!("shenron deploy rollback: completed on {}", if args.local { "local" } else { &args.host });
@@ -802,7 +810,7 @@ fn run_rollback(args: RollbackArgs) -> Result<()> {
 
 fn run_status(args: StatusArgs) -> Result<()> {
     assert_never_touches_rosegriffon(&args.host)?;
-    let cmd = "systemctl status --no-pager shenron.service shenron-edge.service shenron-server.service shenron-bot.service shenron-postgres-backup.timer || true";
+    let cmd = "systemctl status --no-pager shenron.service shenron-site.service shenron-bot.service shenron-control.service shenron-edge.service shenron-postgres-backup.timer || true";
     run_host_command(&args.host, args.local, cmd)
 }
 

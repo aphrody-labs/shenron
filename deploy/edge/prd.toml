@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # shenron-edge sur prd, en double de nginx (ADR 0012, étape 1). Ecoute sur la boucle locale :
-# nginx reste l'entrée réelle. Tout trafic public HTML/308/API passe par shenron-server (127.0.0.1:3000).
+# nginx reste l'entrée réelle. Tout trafic public API/MCP/308/HTML passe par le backend Rust `shenron` (127.0.0.1:3000),
+# qui relaie uniquement les pages UI vers `shenron-site` (127.0.0.1:3001).
 
 [server]
 http_listen = ["127.0.0.1:18180"]
@@ -67,7 +68,7 @@ prefix = "/"
 pool = "server"
 max_body = "64MiB"
 
-# Dedicated TV streaming subdomain + consolidated subdomains & API -> shenron-server (200 HTML for tv., 308 for legacy hosts, 200 JSON for api.).
+# Dedicated TV streaming subdomain + consolidated subdomains & API -> native Rust `shenron` (200 HTML for tv., 308 for legacy hosts, 200 JSON for api.).
 [[vhost]]
 names = [
   "api.dragonballfr.com",

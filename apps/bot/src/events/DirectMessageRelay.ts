@@ -182,7 +182,7 @@ export class DirectMessageRelay {
     let servicesStatus = "inconnu";
     try {
       const proc = Bun.spawn(
-        ["systemctl", "is-active", "shenron-server", "shenron-dev-server", "shenron-bot", "shenron-python-media"],
+        ["systemctl", "is-active", "shenron", "shenron-site", "shenron-bot", "shenron-control"],
         {
           stdout: "pipe",
           stderr: "ignore",
@@ -190,7 +190,7 @@ export class DirectMessageRelay {
       );
       const out = await new Response(proc.stdout).text();
       const lines = out.trim().split("\n");
-      servicesStatus = `server: ${lines[0] ?? "?"} | dev: ${lines[1] ?? "?"} | bot: ${lines[2] ?? "?"} | media: ${lines[3] ?? "?"}`;
+      servicesStatus = `rust-backend: ${lines[0] ?? "?"} | site-ui: ${lines[1] ?? "?"} | bot: ${lines[2] ?? "?"} | control: ${lines[3] ?? "?"}`;
     } catch {
       servicesStatus = "erreur inspection systemd";
     }

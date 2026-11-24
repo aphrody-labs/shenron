@@ -52,9 +52,9 @@ export type BackendEpisode = BotEpisodeDetail;
 export type BackendSearchResponse = BotSearchResponse;
 
 /**
- * Pure HTTP client for `apps/server` (`/api/internal/bot/*` and `/api/v1/*`).
+ * Pure HTTP client for the native Rust backend `shenron-api` (`/api/internal/bot/*` and `/api/v1/*`).
  *
- * `apps/bot` is a pure Discord Gateway client (ADR 0010): it never opens a
+ * `apps/bot` is a pure Discord.js v14 Gateway client (ADR 0010): it never opens a
  * database connection, never embeds an HTTP server, and never imports SQL or
  * Redis drivers. All persistent state and wiki/media queries flow through this
  * client using Bearer authentication (`SHENRON_BOT_API_TOKEN`).

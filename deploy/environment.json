@@ -77,35 +77,55 @@
       "/usr/local/lib/libshenron_ffi.so",
       "/usr/local/bin/shenron-mcp",
       "/usr/local/bin/shenron-bot",
-      "/usr/local/bin/shenron-server"
+      "/usr/local/bin/shenron"
     ]
   },
   "services": {
+    "backend": {
+      "unit": "shenron.service",
+      "health": "http://127.0.0.1:3000/api/v1/health",
+      "waitSeconds": 60
+    },
     "site": {
-      "container": "shenron-site",
-      "health": "http://127.0.0.1:5011/api/local/health",
-      "waitSeconds": 150,
+      "unit": "shenron-site.service",
+      "health": "http://127.0.0.1:3001/",
+      "waitSeconds": 90,
       "static": true
     },
     "bot": {
-      "container": "shenron-bot",
-      "health": "http://127.0.0.1:5006/health",
-      "waitSeconds": 150
+      "unit": "shenron-bot.service",
+      "health": "http://127.0.0.1:3000/api/internal/bot/health",
+      "waitSeconds": 90
     },
     "gateway": {
-      "container": "shenron-gateway",
-      "health": "https://127.0.0.1/api/health",
+      "unit": "shenron-edge.service",
+      "health": "https://127.0.0.1/api/v1/health",
       "healthHost": "dragonballfr.com",
       "waitSeconds": 90
     }
   },
   "activation": {
-    "order": ["site", "bot"],
+    "order": ["backend", "site", "bot"],
     "neverTouched": ["postgres", "redis", "embed", "compute", "chat", "cloudflared"],
     "keepImages": 4,
     "keepReleases": 6
   },
   "lanes": {
+    "rust": {
+      "toolchain": "rust",
+      "workspace": "crates",
+      "inputs": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "crates",
+        "templates",
+        "plugin",
+        "data/lexique-db-canonique.json"
+      ],
+      "outputs": ["target/x86_64-unknown-linux-gnu/release/shenron", "dist/native"],
+      "services": ["backend"]
+    },
     "site": {
       "toolchain": "bun",
       "workspace": "apps/site",
@@ -125,7 +145,8 @@
       "outputs": [
         "apps/site/.next-standalone/standalone",
         "apps/site/.next-standalone/static",
-        "apps/site/public"
+        "apps/site/public",
+        "dist/cdn"
       ],
       "services": ["site"],
       "extras": ["bun"]
@@ -149,28 +170,6 @@
       "outputs": ["dist/bot/linux-x64"],
       "services": ["bot"],
       "extras": ["bun"]
-    },
-    "server": {
-      "toolchain": "bun",
-      "workspace": "apps/server",
-      "after": ["site"],
-      "extras": ["bun", "vfs", "native"],
-      "inputs": [
-        "package.json",
-        "bun.lock",
-        "bunfig.toml",
-        "tsconfig.json",
-        "patches",
-        "vendor?",
-        "scripts/build",
-        "packages/dbxv2/src/guard.ts",
-        "packages/ui/scripts",
-        "templates",
-        "plugin",
-        "data/lexique-db-canonique.json"
-      ],
-      "outputs": ["dist/server/linux-x64", "dist/mcp/linux-x64", "dist/cdn"],
-      "services": ["site"]
     }
   },
   "classification": {
@@ -193,7 +192,9 @@
       ".gitattributes",
       ".github",
       ".gitignore",
+      ".gitmodules",
       ".graphifyignore",
+      ".impeccable.md",
       ".oxfmtrc.json",
       ".oxlintrc.json",
       ".rgignore",
@@ -226,12 +227,14 @@
       "llms.txt",
       "naming.toml",
       "paths.allow",
+      "replica",
       "robots.txt",
       "rust-toolchain.toml",
       "rustfmt.toml",
       "scripts",
       "themes",
-      "turbo.json"
+      "turbo.json",
+      "wiki"
     ],
     "ignoreInKeys": [
       "**/test/**",
