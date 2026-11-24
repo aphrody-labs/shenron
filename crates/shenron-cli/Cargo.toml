@@ -21,15 +21,17 @@ path = "src/main.rs"
 workspace = true
 
 [features]
-default = ["ocr", "serve"]
-# Databooks OCR bridge and the Dragon Ball FR databooks API (local OCR store).
-ocr = ["dep:shenron-ocr-core"]
+default = ["ocr", "serve", "ml"]
+# Databooks OCR bridge, native oar-ocr 0.11 (PP-OCRv6 / PP-StructureV3) and SQLite OCR store.
+ocr = ["dep:shenron-ocr-core", "shenron-ocr-core/native-ocr"]
+# Local ONNX embeddings + Cross-Encoder reranking via fastembed 7.8 (`ort 2.0.0-rc.15`).
+ml = ["shenron-rag/local-ml"]
 # Embedded HTTP API (`shenron-api`) + MCP server (`shenron-mcp`) for `shenron serve|api|mcp`.
 serve = ["dep:axum", "dep:rmcp", "dep:shenron-api", "dep:shenron-mcp", "dep:tracing-subscriber"]
 # Embedded Pingora reverse proxy (`shenron-edge`) on Unix for `shenron edge` and `shenron serve --edge-config`.
 edge = ["dep:shenron-edge"]
-# Full all-in-one Linux self-hostable binary (API + MCP + Edge + OCR + CLI).
-selfhost = ["ocr", "serve", "edge"]
+# Full all-in-one Linux self-hostable binary (API + MCP + Edge + OCR + Local ML + CLI).
+selfhost = ["ocr", "ml", "serve", "edge"]
 # Koharu model choices and persisted preferences (pulls the Koharu engine).
 koharu = ["shenron-manga/koharu"]
 

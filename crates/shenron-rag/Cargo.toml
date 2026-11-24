@@ -13,12 +13,18 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = []
+local-ml = ["dep:fastembed"]
+
 [dependencies]
 shenron-jev = { workspace = true, features = ["client"] }
 shenron-rag-core = { workspace = true }
 async-trait = { workspace = true }
 blake3 = { workspace = true }
+bm25 = { workspace = true }
 dirs = { workspace = true }
+fastembed = { workspace = true, optional = true }
 reqwest = { workspace = true }
 rusqlite = { workspace = true }
 serde = { workspace = true }

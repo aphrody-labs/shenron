@@ -411,7 +411,8 @@ impl LocalCorpus {
         self.docs.is_empty()
     }
 
-    /// Score every document against the query terms and return the best hits.
+    /// Score every document against the query using Okapi BM25 (`bm25` 2.3) plus
+    /// title/entity field boosts, returning the best hits.
     #[must_use]
     pub fn search(&self, query: &str, opts: &LocalSearchOptions) -> Vec<LocalHit> {
         let limit = opts.limit.unwrap_or(8).max(1);
@@ -431,7 +432,7 @@ impl LocalCorpus {
         let kind = opts.kind.as_deref().map(str::to_lowercase);
         let entity = opts.entity.as_deref().map(str::to_lowercase);
 
-        let mut scored: Vec<(&IndexedDoc, u32)> = self
+        let filtered: Vec<&IndexedDoc> = self
             .docs
             .iter()
             .filter(|d| match (&lang, &d.doc.lang) {
@@ -446,30 +447,69 @@ impl LocalCorpus {
                 (Some(want), Some(_)) => d.entity_lc.contains(want.as_str()),
                 _ => true,
             })
-            .filter_map(|d| {
-                let score: u32 = terms
-                    .iter()
-                    .map(|term| {
-                        let mut s = 0u32;
-                        if d.title_lc.contains(term.as_str()) {
-                            s += 5;
-                        }
-                        if d.entity_lc.contains(term.as_str()) {
-                            s += 4;
-                        }
-                        s + u32::try_from(d.content_lc.matches(term.as_str()).count().min(10))
-                            .unwrap_or(10)
-                    })
-                    .sum();
-                (score > 0).then_some((d, score))
+            .collect();
+
+        if filtered.is_empty() {
+            return Vec::new();
+        }
+
+        // Real Okapi BM25 ranking over the filtered corpus (`bm25` 2.3).
+        let bm25_docs: Vec<bm25::Document<u32>> = filtered
+            .iter()
+            .enumerate()
+            .map(|(idx, d)| {
+                bm25::Document::new(
+                    idx as u32,
+                    format!("{} {} {}", d.title_lc, d.entity_lc, d.content_lc),
+                )
             })
             .collect();
-        scored.sort_by_key(|item| std::cmp::Reverse(item.1));
+        let engine =
+            bm25::SearchEngineBuilder::<u32>::with_documents(bm25::Language::French, bm25_docs)
+                .build();
+        let mut bm25_scores = vec![0.0_f64; filtered.len()];
+        for result in engine.search(query, filtered.len()) {
+            let idx = result.document.id as usize;
+            if idx < bm25_scores.len() {
+                bm25_scores[idx] = f64::from(result.score);
+            }
+        }
+
+        let mut scored: Vec<(&IndexedDoc, f64)> = filtered
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, &d)| {
+                let mut field_boost = 0.0_f64;
+                let mut substring_hits = 0_u32;
+                for term in &terms {
+                    if d.title_lc.contains(term.as_str()) {
+                        field_boost += 3.0;
+                        substring_hits += 1;
+                    }
+                    if d.entity_lc.contains(term.as_str()) {
+                        field_boost += 2.5;
+                        substring_hits += 1;
+                    }
+                    if d.content_lc.contains(term.as_str()) {
+                        substring_hits += 1;
+                    }
+                }
+                let combined = bm25_scores[idx] + field_boost;
+                (combined > 0.0 || substring_hits > 0).then_some((d, combined.max(f64::from(substring_hits) * 0.25)))
+            })
+            .collect();
+
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let max_score = scored.first().map_or(1.0, |(_, s)| s.max(1.0));
         scored
             .into_iter()
             .take(limit)
             .enumerate()
-            .map(|(idx, (d, score))| hit(d, idx, score, &terms))
+            .map(|(idx, (d, score))| {
+                let mut item = hit(d, idx, 20, &terms);
+                item.score = (score / max_score).clamp(0.0, 1.0);
+                item
+            })
             .collect()
     }
 

@@ -385,7 +385,121 @@ async fn api_mcp_tools(State(state): State<ControlState>, headers: HeaderMap) ->
     Json(serde_json::json!({ "count": tools.len(), "tools": tools })).into_response()
 }
 
-/// Build the complete isolated Control Plane router (Web UI + HTTP API + Skills + Queue + MCP).
+#[derive(Debug, Deserialize)]
+struct RagSearchRequest {
+    query: String,
+    #[serde(default = "default_rag_limit")]
+    limit: usize,
+    kind: Option<String>,
+}
+
+fn default_rag_limit() -> usize {
+    8
+}
+
+async fn api_ml_status(State(state): State<ControlState>, headers: HeaderMap) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
+    let ai_provider = shenron_rag::AiConfig::resolve_with(&shenron_rag::dragonball::process_env);
+    let rag_db_path = shenron_rag::dragonball::rag_store_with(&shenron_rag::dragonball::process_env);
+    let rag_stats = if rag_db_path.is_file() {
+        if let Ok(store) = shenron_rag::RagStore::open(&rag_db_path) {
+            store.stats().await.ok()
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    #[cfg(feature = "ocr")]
+    let ocr_stats = shenron_home::paths::ocr_dir()
+        .ok()
+        .map(|d| d.join("results.db"))
+        .filter(|p| p.is_file())
+        .and_then(|p| shenron_ocr_core::OcrStore::open(&p).ok())
+        .and_then(|s| s.stats().ok());
+    #[cfg(not(feature = "ocr"))]
+    let ocr_stats: Option<serde_json::Value> = None;
+
+    Json(serde_json::json!({
+        "engines": {
+            "ocr": if cfg!(feature = "ocr") { "oar-ocr 0.11.0 (PP-OCRv6 / PP-StructureV3 on ort 2.0.0-rc.15)" } else { "disabled" },
+            "embeddings": if cfg!(feature = "ml") { "fastembed 7.8.0 (MultilingualE5 / BGE-M3 on ort 2.0.0-rc.15)" } else { "remote-only" },
+            "reranker": if cfg!(feature = "ml") { "fastembed 7.8.0 (BGE-Reranker-V2-M3) + bm25 2.3.2" } else { "bm25 2.3.2" },
+            "manga": if cfg!(feature = "koharu") { "koharu-library + shenron-panels" } else { "shenron-oar-panels (oar-ocr 0.11 + shenron-panels)" },
+            "chunker": "text-splitter 0.33.6 + line-addressed AST/Markdown chunkers",
+        },
+        "local_corpus_docs": corpus.len(),
+        "rag_store_path": rag_db_path.display().to_string(),
+        "rag_store_stats": rag_stats,
+        "ocr_store_stats": ocr_stats,
+        "ai_provider": ai_provider,
+    }))
+    .into_response()
+}
+
+async fn api_rag_search(
+    State(state): State<ControlState>,
+    headers: HeaderMap,
+    Json(req): Json<RagSearchRequest>,
+) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    let query = req.query.trim();
+    if query.len() < 2 || query.len() > 512 {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": "query must be 2..=512 chars" })),
+        )
+            .into_response();
+    }
+    let limit = req.limit.clamp(1, 25);
+    let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
+    let bm25_hits = corpus.search(
+        query,
+        &shenron_rag::LocalSearchOptions {
+            limit: Some(limit),
+            kind: req.kind.clone(),
+            ..Default::default()
+        },
+    );
+
+    let rag_db_path = shenron_rag::dragonball::rag_store_with(&shenron_rag::dragonball::process_env);
+    let hybrid = if rag_db_path.is_file() {
+        if let Ok(store) = shenron_rag::RagStore::open(&rag_db_path) {
+            let retriever = shenron_rag::HybridRetriever::new(
+                store,
+                None,
+                Some(std::sync::Arc::new(shenron_rag::Bm25Reranker)),
+            );
+            retriever
+                .search(
+                    query,
+                    &shenron_rag::HybridSearchConfig { top_k: limit, ..Default::default() },
+                )
+                .await
+                .ok()
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    Json(serde_json::json!({
+        "query": query,
+        "engine": "bm25-2.3 + sqlite-fts5-hybrid-rrf",
+        "local_corpus_docs": corpus.len(),
+        "bm25_hits": bm25_hits,
+        "hybrid_store": hybrid,
+    }))
+    .into_response()
+}
+
+/// Build the complete isolated Control Plane router (Web UI + HTTP API + Skills + Queue + ML/RAG + MCP).
 pub fn build_dashboard_router(
     root: PathBuf,
     queue: JobQueue,
@@ -414,6 +528,8 @@ pub fn build_dashboard_router(
         .route("/api/control/skills", get(api_skills_list))
         .route("/api/control/skills/{name}", get(api_skill_detail))
         .route("/api/control/mcp/tools", get(api_mcp_tools))
+        .route("/api/control/ml/status", get(api_ml_status))
+        .route("/api/control/rag/search", post(api_rag_search))
         .with_state(state)
         .merge(mcp_router)
 }
@@ -490,6 +606,7 @@ pre{background:#0d0e11;border:1px solid var(--border);border-radius:12px;padding
   <nav class="tabs" aria-label="Control Plane Sections">
     <button class="active" data-tab="overview">Overview &amp; Deploy</button>
     <button data-tab="queue">Parallel Queue</button>
+    <button data-tab="studio">ML / RAG / OCR Studio</button>
     <button data-tab="mcp">MCP Tools</button>
     <button data-tab="skills">Skills Registry</button>
   </nav>
@@ -516,6 +633,17 @@ pre{background:#0d0e11;border:1px solid var(--border);border-radius:12px;padding
     <div class="card">
       <div class="row"><strong>Persistent SQLite Parallel Queue</strong><button onclick="loadQueue()">Refresh</button></div>
       <table><thead><tr><th>ID</th><th>Kind</th><th>Lane</th><th>Status</th><th>Duration</th><th>Output</th></tr></thead><tbody id="queue-body"></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-studio" class="hidden">
+    <div class="card">
+      <div class="row"><strong>2026 Rust ML / AI / RAG / OCR / Manga Stack</strong><button onclick="loadMlStatus()">Refresh</button></div>
+      <pre id="ml-status-out">Loading…</pre>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="row"><strong>Live BM25 &amp; Hybrid RAG Search</strong><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="rag-q" type="search" value="Son Goku Super Saiyan Namek" placeholder="Requête Dragon Ball RAG…" /><button class="primary" onclick="runRagSearch()">Search RAG</button></div></div>
+      <pre id="rag-out">Run a query to inspect live BM25 + SQLite FTS5 Hybrid RRF hits.</pre>
     </div>
   </section>
 
@@ -585,8 +713,17 @@ async function openSkill(name){
   const v=document.getElementById('skill-viewer');
   v.classList.remove('hidden'); v.textContent=d.content||d.error||'';
 }
+async function loadMlStatus(){
+  const d=await api('/api/control/ml/status');
+  document.getElementById('ml-status-out').textContent=JSON.stringify(d,null,2);
+}
+async function runRagSearch(){
+  const q=(document.getElementById('rag-q').value||'').trim();
+  const d=await api('/api/control/rag/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:q,limit:6})});
+  document.getElementById('rag-out').textContent=JSON.stringify(d,null,2);
+}
 (async()=>{
-  await Promise.all([loadOverview(),loadQueue(),api('/api/control/mcp/tools').then(d=>{MCP_TOOLS=d.tools||[];renderMcp();}),api('/api/control/skills').then(d=>{SKILLS=d.skills||[];renderSkills();})]);
+  await Promise.all([loadOverview(),loadQueue(),loadMlStatus(),api('/api/control/mcp/tools').then(d=>{MCP_TOOLS=d.tools||[];renderMcp();}),api('/api/control/skills').then(d=>{SKILLS=d.skills||[];renderSkills();})]);
   setInterval(()=>{loadOverview();loadQueue();},5000);
 })();
 </script>

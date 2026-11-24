@@ -16,10 +16,17 @@ workspace = true
 [features]
 default = []
 sqlite = ["dep:rusqlite", "dep:chrono"]
+native-ocr = ["dep:oar-ocr", "dep:image", "dep:sha2"]
+ocrs-fallback = ["dep:ocrs", "dep:rten", "dep:image", "dep:sha2"]
 
 [dependencies]
 chrono = { workspace = true, features = ["serde"], optional = true }
+image = { workspace = true, features = ["jpeg", "png", "webp"], optional = true }
+oar-ocr = { workspace = true, optional = true }
+ocrs = { workspace = true, optional = true }
+rten = { workspace = true, optional = true }
 rusqlite = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true, optional = true }
 tracing = { workspace = true }

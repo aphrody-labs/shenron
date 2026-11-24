@@ -10,9 +10,16 @@ repository.workspace = true
 
 [dependencies]
 gpui-kit = { workspace = true }
+image = { workspace = true, features = ["jpeg", "png", "webp"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+shenron-ocr-core = { workspace = true, features = ["sqlite"] }
+shenron-panels = { workspace = true }
+shenron-rag = { workspace = true }
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
+tempfile = { workspace = true }
 
 [lints]
 workspace = true

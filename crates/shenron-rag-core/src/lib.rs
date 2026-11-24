@@ -40,6 +40,7 @@ mod chunk;
 mod markdown_chunker;
 mod prose_chunker;
 mod rust_chunker;
+pub mod semantic_chunker;
 mod structural_chunker;
 pub mod text;
 pub mod vectors_f32;
@@ -55,4 +56,5 @@ pub use chunk::{
 pub use markdown_chunker::MarkdownChunker;
 pub use prose_chunker::ProseChunker;
 pub use rust_chunker::RustChunker;
+pub use semantic_chunker::SemanticChunker;
 pub use structural_chunker::StructuralChunker;

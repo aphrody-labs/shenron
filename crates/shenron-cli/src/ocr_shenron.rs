@@ -33,8 +33,63 @@ use crate::ocr_dbfr::plate_number;
 /// Actions for `shenron ocr`.
 #[derive(clap::Subcommand, Debug, Clone)]
 pub(crate) enum ShenronAction {
-    /// Report whether the sibling `shenron` checkout and its databooks
-    /// tooling were found.
+    /// Run native 2026 Rust OCR (`oar-ocr` 0.11 `PP-OCRv6` or `PP-StructureV3`) on one image.
+    ///
+    /// Example: shenron ocr recognize scan.jpg --size small --deposit --json
+    Recognize {
+        /// Path to the scan image (PNG, JPEG, WebP).
+        image: PathBuf,
+        /// PP-OCRv6 model size (`tiny`, `small`, `medium`).
+        #[arg(long, default_value = "small")]
+        size: String,
+        /// Run full PP-StructureV3 document layout + Markdown analysis instead of line OCR.
+        #[arg(long)]
+        structure: bool,
+        /// Optional canonical page ID (defaults to file stem).
+        #[arg(long)]
+        page_id: Option<String>,
+        /// Persist the resulting OCR v2 record into the local SQLite corpus (`results.db`).
+        #[arg(long)]
+        deposit: bool,
+        /// Corpus database. Defaults to `<state>/ocr/results.db`.
+        #[arg(long)]
+        db: Option<PathBuf>,
+        /// Emit full `shenron.ocr.result/v2` JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Batch-recognize every PNG/JPEG/WebP scan in a directory with native Rust `oar-ocr` 0.11.
+    ///
+    /// Example: shenron ocr batch ./lots/312 --size small --deposit
+    Batch {
+        /// Directory containing scan images.
+        dir: PathBuf,
+        /// PP-OCRv6 model size (`tiny`, `small`, `medium`).
+        #[arg(long, default_value = "small")]
+        size: String,
+        /// Run full PP-StructureV3 layout analysis.
+        #[arg(long)]
+        structure: bool,
+        /// Persist every OCR v2 result into the local SQLite corpus.
+        #[arg(long)]
+        deposit: bool,
+        /// Corpus database. Defaults to `<state>/ocr/results.db`.
+        #[arg(long)]
+        db: Option<PathBuf>,
+        /// Emit summary as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show statistics from the local SQLite OCR corpus (`results.db`).
+    Stats {
+        /// Corpus database. Defaults to `<state>/ocr/results.db`.
+        #[arg(long)]
+        db: Option<PathBuf>,
+        /// Emit JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Report native Rust OCR (`oar-ocr` 0.11), SQLite corpus and optional bridge readiness.
     ///
     /// Example: shenron ocr doctor
     Doctor,
@@ -195,6 +250,34 @@ fn run_bun(shenron_root: &Path, script: &str, args: &[&str]) -> miette::Result<(
 /// Run an `ocr shenron` action.
 pub(crate) fn run(action: ShenronAction) -> miette::Result<()> {
     match action {
+        ShenronAction::Recognize { image, size, structure, page_id, deposit, db, json } => {
+            recognize_one(&image, &size, structure, page_id.as_deref(), deposit, db.as_deref(), json)
+        },
+        ShenronAction::Batch { dir, size, structure, deposit, db, json } => {
+            recognize_batch(&dir, &size, structure, deposit, db.as_deref(), json)
+        },
+        ShenronAction::Stats { db, json } => {
+            let store = open_store(db.as_deref())?;
+            let stats = store.stats().map_err(|e| miette::miette!("ocr stats: {e}"))?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&stats)
+                        .map_err(|e| miette::miette!("serialize stats: {e}"))?
+                );
+            } else {
+                println!(
+                    "OCR SQLite store: total={} text={} no_text={} unreadable={} needs_review={} error={}",
+                    stats.total(),
+                    stats.text,
+                    stats.no_text,
+                    stats.unreadable,
+                    stats.needs_review,
+                    stats.processing_error
+                );
+            }
+            Ok(())
+        },
         ShenronAction::Doctor => doctor(),
         ShenronAction::Emit { id, out, db } => {
             let store = open_store(db.as_deref())?;
@@ -250,29 +333,162 @@ pub(crate) fn run(action: ShenronAction) -> miette::Result<()> {
     }
 }
 
+fn parse_ocr_mode(size: &str, structure: bool) -> miette::Result<shenron_ocr_core::OcrPipelineMode> {
+    if structure {
+        return Ok(shenron_ocr_core::OcrPipelineMode::Structure);
+    }
+    let parsed = shenron_ocr_core::OarModelSize::parse_alias(size).ok_or_else(|| {
+        miette::miette!("unknown PP-OCRv6 size '{size}' (expected: tiny, small, medium)")
+    })?;
+    Ok(shenron_ocr_core::OcrPipelineMode::Text(parsed))
+}
+
+fn recognize_one(
+    image: &Path,
+    size: &str,
+    structure: bool,
+    page_id: Option<&str>,
+    deposit: bool,
+    db: Option<&Path>,
+    json: bool,
+) -> miette::Result<()> {
+    let mode = parse_ocr_mode(size, structure)?;
+    let engine = shenron_ocr_core::NativeOcrEngine::initialize(mode)
+        .map_err(|e| miette::miette!("initialize native oar-ocr 0.11: {e}"))?;
+    let result = engine
+        .recognize_file(image, page_id)
+        .map_err(|e| miette::miette!("OCR failed on {}: {e}", image.display()))?;
+    if deposit {
+        let mut store = open_store(db)?;
+        store
+            .deposit(&result, Some("oar-ocr-0.11"))
+            .map_err(|e| miette::miette!("deposit OCR result: {e}"))?;
+    }
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&result)
+                .map_err(|e| miette::miette!("serialize OCR result: {e}"))?
+        );
+    } else {
+        println!(
+            "Page: {} | status={:?} | blocks={} | mean_conf={}",
+            result.page_id,
+            result.status,
+            result.blocks.len(),
+            result
+                .quality
+                .mean_confidence
+                .map_or_else(|| "-".to_owned(), |c| format!("{c:.3}"))
+        );
+        if let Some(md) = &result.markdown {
+            println!("{md}");
+        }
+    }
+    Ok(())
+}
+
+fn recognize_batch(
+    dir: &Path,
+    size: &str,
+    structure: bool,
+    deposit: bool,
+    db: Option<&Path>,
+    json: bool,
+) -> miette::Result<()> {
+    let mode = parse_ocr_mode(size, structure)?;
+    let engine = shenron_ocr_core::NativeOcrEngine::initialize(mode)
+        .map_err(|e| miette::miette!("initialize native oar-ocr 0.11: {e}"))?;
+    let mut store = if deposit { Some(open_store(db)?) } else { None };
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map_err(|e| miette::miette!("read {}: {e}", dir.display()))?
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.is_file()
+                && path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|ext| matches!(ext.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp"))
+        })
+        .collect();
+    files.sort();
+    let mut ok = 0_usize;
+    let mut failed = 0_usize;
+    let mut results = Vec::new();
+    for file in &files {
+        match engine.recognize_file(file, None) {
+            Ok(res) => {
+                if let Some(ref mut s) = store {
+                    s.deposit(&res, Some("oar-ocr-0.11"))
+                        .map_err(|e| miette::miette!("deposit {}: {e}", file.display()))?;
+                }
+                ok += 1;
+                if json {
+                    results.push(res);
+                } else {
+                    println!(
+                        "  [OK] {} -> {:?} ({} blocks)",
+                        file.display(),
+                        res.status,
+                        res.blocks.len()
+                    );
+                }
+            },
+            Err(err) => {
+                failed += 1;
+                eprintln!("  [ERR] {}: {err}", file.display());
+            },
+        }
+    }
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "dir": dir.display().to_string(),
+                "total": files.len(),
+                "ok": ok,
+                "failed": failed,
+                "deposited": deposit,
+                "results": results,
+            }))
+            .map_err(|e| miette::miette!("serialize batch: {e}"))?
+        );
+    } else {
+        println!("OCR batch finished: {ok}/{} succeeded ({failed} failed)", files.len());
+    }
+    Ok(())
+}
+
 fn doctor() -> miette::Result<()> {
+    println!("native Rust OCR engine: oar-ocr 0.11 (PP-OCRv6 / PP-StructureV3 on ort 2.0)");
+    match open_store(None) {
+        Ok(store) => {
+            if let Ok(stats) = store.stats() {
+                println!(
+                    "SQLite OCR corpus: ready (total={}, text={}, needs_review={})",
+                    stats.total(), stats.text, stats.needs_review
+                );
+            }
+        },
+        Err(err) => println!("SQLite OCR corpus: unavailable ({err})"),
+    }
     match locate() {
         Ok(root) => {
             println!("shenron checkout: {}", root.display());
             let has_bun = crate::host::bun_command(["--version"])
                 .output()
                 .is_ok_and(|output| output.status.success());
-            println!("bun on PATH: {}", if has_bun { "yes" } else { "no" });
+            println!("bun bridge (legacy deposit): {}", if has_bun { "yes" } else { "no" });
             let depositor = scripts_dir(&root).join("depose-transcriptions.ts");
             println!(
                 "depose-transcriptions.ts: {}",
-                if depositor.is_file() { "found" } else { "MISSING" }
+                if depositor.is_file() { "found" } else { "not present" }
             );
-            if !has_bun {
-                return Err(miette::miette!(
-                    "bun is not on PATH — install it, `shenron ocr` needs it to run \
-                     shenron's own scripts"
-                ));
-            }
-            Ok(())
         },
-        Err(e) => Err(e),
+        Err(_) => println!("shenron legacy bun bridge: not present (native Rust OCR active)"),
     }
+    Ok(())
 }
 
 /// Open the corpus, creating it on first use.

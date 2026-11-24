@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 use crate::bubble::SpeechBubble;
-#[cfg(feature = "koharu")]
+#[cfg(any(feature = "koharu", feature = "native-ocr"))]
 use crate::bubble::{BoundingBox, BubbleKind, Point, sort_manga_reading_order};
 
 pub const PAGE_RESULT_SCHEMA: &str = "shenron.manga.page-result/v1";
@@ -225,7 +225,7 @@ impl MangaPipeline {
         ))
     }
 
-    #[cfg(feature = "koharu")]
+    #[cfg(any(feature = "koharu", feature = "native-ocr"))]
     fn mime_of(bytes: &[u8]) -> Result<&'static str, MangaPipelineError> {
         Ok(match image::guess_format(bytes)? {
             ImageFormat::Png => "image/png",
@@ -335,7 +335,217 @@ impl MangaPipeline {
         Err(MangaPipelineError::Unavailable)
     }
 
-    #[cfg(not(feature = "koharu"))]
+    #[cfg(all(not(feature = "koharu"), feature = "native-ocr"))]
+    async fn run_image_bytes(
+        bytes: &[u8],
+        options: &MangaPipelineOptions,
+        full: bool,
+    ) -> Result<MangaPageOutput, MangaPipelineError> {
+        let mime = Self::mime_of(bytes)?;
+        let bytes_owned = bytes.to_vec();
+        let target_language = options.target_language.clone();
+
+        tokio::task::spawn_blocking(move || {
+            let started = std::time::Instant::now();
+            let decoded = image::load_from_memory(&bytes_owned)?;
+            let rgba = decoded.to_rgba8();
+            let (width, height) = rgba.dimensions();
+            let digest = sha256_hex(&bytes_owned);
+
+            // 1. Segment manga panels (koma) in Japanese RTL reading order via `shenron-panels`.
+            let panels = shenron_panels::segment_panels(
+                rgba.as_raw(),
+                width as usize,
+                height as usize,
+                &shenron_panels::SegmentOptions::default(),
+            );
+
+            let mut regions = Vec::new();
+            let mut bubbles = Vec::new();
+
+            for (idx, panel) in panels.iter().enumerate() {
+                let x = f64::from(panel.x);
+                let y = f64::from(panel.y);
+                let w = f64::from(panel.w);
+                let h = f64::from(panel.h);
+                regions.push(MangaRegion {
+                    id: format!("p{:04}", idx + 1),
+                    kind: "dev.shenron.region.panel".to_owned(),
+                    label: Some(format!("panel-{}", idx + 1)),
+                    bounds: MangaBounds { x, y, width: w, height: h },
+                    polygon: vec![
+                        MangaPoint { x, y },
+                        MangaPoint { x: x + w, y },
+                        MangaPoint { x: x + w, y: y + h },
+                        MangaPoint { x, y: y + h },
+                    ],
+                    reading_order: Some(idx + 1),
+                    detection_labels: vec![MangaDetectionLabel {
+                        kind: "panel".to_owned(),
+                        confidence: 1.0,
+                    }],
+                    detection_confidence: Some(1.0),
+                    source_text: None,
+                    source_language: None,
+                    ocr_confidence: None,
+                    translated_text: None,
+                    target_language: None,
+                    provenance: MangaRegionProvenance {
+                        detection: Some(MangaGeneration {
+                            producer: "shenron-panels".to_owned(),
+                            model: Some("gutter-projection-v1".to_owned()),
+                            confidence: Some(1.0),
+                        }),
+                        ocr: None,
+                        translation: None,
+                    },
+                    texts: Vec::new(),
+                });
+            }
+
+            // 2. Run native 2026 `oar-ocr` 0.11 (`PP-OCRv6`) text detection + recognition.
+            let ocr_model_id = shenron_ocr_core::OarModelSize::Small.model_id().to_owned();
+            if full {
+                let engine = shenron_ocr_core::NativeOcrEngine::initialize(
+                    shenron_ocr_core::OcrPipelineMode::Text(shenron_ocr_core::OarModelSize::Small),
+                )
+                .map_err(|err| MangaPipelineError::Koharu(err.to_string()))?;
+                let ocr_res = engine
+                    .recognize_bytes(
+                        &bytes_owned,
+                        std::path::PathBuf::from("page.png"),
+                        "manga:page",
+                    )
+                    .map_err(|err| MangaPipelineError::Koharu(err.to_string()))?;
+
+                for (idx, block) in ocr_res.blocks.into_iter().enumerate() {
+                    let (x, y, w, h, polygon) = if let Some(poly) = block.polygon {
+                        let min_x = poly.iter().map(|p| p[0]).fold(f32::INFINITY, f32::min);
+                        let min_y = poly.iter().map(|p| p[1]).fold(f32::INFINITY, f32::min);
+                        let max_x = poly.iter().map(|p| p[0]).fold(f32::NEG_INFINITY, f32::max);
+                        let max_y = poly.iter().map(|p| p[1]).fold(f32::NEG_INFINITY, f32::max);
+                        let pts = poly
+                            .iter()
+                            .map(|p| MangaPoint { x: f64::from(p[0]), y: f64::from(p[1]) })
+                            .collect();
+                        (
+                            f64::from(min_x.max(0.0)),
+                            f64::from(min_y.max(0.0)),
+                            f64::from((max_x - min_x).max(1.0)),
+                            f64::from((max_y - min_y).max(1.0)),
+                            pts,
+                        )
+                    } else {
+                        (0.0, 0.0, f64::from(width), f64::from(height), Vec::new())
+                    };
+                    let mut bubble = SpeechBubble::new(
+                        idx + 1,
+                        BoundingBox::new(x as f32, y as f32, w as f32, h as f32),
+                        BubbleKind::Dialogue,
+                        block.confidence.unwrap_or(0.0),
+                    );
+                    bubble.contour = polygon
+                        .iter()
+                        .map(|p| Point::new(p.x as f32, p.y as f32))
+                        .collect();
+                    bubble.source_text = Some(block.text.clone());
+                    bubbles.push(bubble);
+
+                    let rid = format!("r{:04}", idx + 1);
+                    let ocr_gen = MangaGeneration {
+                        producer: "oar-ocr-0.11".to_owned(),
+                        model: Some(ocr_model_id.clone()),
+                        confidence: block.confidence,
+                    };
+                    let text_item = MangaText {
+                        id: format!("{rid}-t0001"),
+                        reading_order: Some(idx + 1),
+                        source_text: Some(block.text.clone()),
+                        source_language: None,
+                        ocr_confidence: block.confidence,
+                        ocr_provenance: Some(ocr_gen.clone()),
+                        translated_text: None,
+                        target_language: Some(target_language.clone()),
+                        translation_provenance: None,
+                    };
+                    regions.push(MangaRegion {
+                        id: rid,
+                        kind: "dev.koharu.region.bubble".to_owned(),
+                        label: block.role,
+                        bounds: MangaBounds { x, y, width: w, height: h },
+                        polygon,
+                        reading_order: Some(idx + 1),
+                        detection_labels: vec![MangaDetectionLabel {
+                            kind: "text".to_owned(),
+                            confidence: block.confidence.unwrap_or(0.0),
+                        }],
+                        detection_confidence: block.confidence,
+                        source_text: Some(block.text),
+                        source_language: None,
+                        ocr_confidence: block.confidence,
+                        translated_text: None,
+                        target_language: Some(target_language.clone()),
+                        provenance: MangaRegionProvenance {
+                            detection: Some(ocr_gen.clone()),
+                            ocr: Some(ocr_gen),
+                            translation: None,
+                        },
+                        texts: vec![text_item],
+                    });
+                }
+                sort_manga_reading_order(&mut bubbles);
+            }
+
+            let png_bytes = if full {
+                let mut cursor = std::io::Cursor::new(Vec::new());
+                DynamicImage::ImageRgba8(rgba).write_to(&mut cursor, ImageFormat::Png)?;
+                Some(cursor.into_inner())
+            } else {
+                None
+            };
+
+            let pipeline_elapsed_ms = started.elapsed().as_millis();
+            let result = MangaPageResult {
+                schema: PAGE_RESULT_SCHEMA.to_owned(),
+                source: MangaSource {
+                    kind: "image".to_owned(),
+                    page_id: None,
+                    source_sha256: digest.clone(),
+                    image_sha256: digest,
+                    mime: mime.to_owned(),
+                    width,
+                    height,
+                    entity_id: None,
+                    plate_number: None,
+                    url: None,
+                },
+                width,
+                height,
+                regions,
+                bubbles,
+                artifacts: MangaArtifacts { cleanup_overlay_sha256: None },
+                cleanup_provenance: None,
+                pipeline: MangaPipelineProvenance {
+                    name: "shenron-oar-panels".to_owned(),
+                    version: env!("CARGO_PKG_VERSION").to_owned(),
+                },
+                target_language,
+            };
+
+            Ok(MangaPageOutput {
+                result,
+                psd_bytes: None,
+                png_bytes,
+                cleanup_overlay_png: None,
+                ocr_model_id,
+                pipeline_elapsed_ms,
+            })
+        })
+        .await
+        .map_err(|err| MangaPipelineError::Koharu(format!("manga worker join failed: {err}")))?
+    }
+
+    #[cfg(all(not(feature = "koharu"), not(feature = "native-ocr")))]
     async fn run_image_bytes(
         _bytes: &[u8],
         _options: &MangaPipelineOptions,

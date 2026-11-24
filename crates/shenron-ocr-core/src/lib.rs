@@ -17,6 +17,9 @@
 pub mod audit;
 /// `DocTags` parsing and deterministic cleanup for document VLM output.
 pub mod doctags;
+/// Native 2026 Rust OCR engine (`oar-ocr` 0.11 `PP-OCRv6`/`PP-StructureV3` + optional `ocrs` 0.14).
+#[cfg(any(feature = "native-ocr", feature = "ocrs-fallback"))]
+pub mod engine;
 /// Versioned OCR result and JSONL compatibility types.
 pub mod result;
 /// Durable `SQLite` deposit of results, behind the `sqlite` feature.
@@ -24,6 +27,10 @@ pub mod result;
 pub mod store;
 
 pub use doctags::{Block, Document};
+#[cfg(feature = "native-ocr")]
+pub use engine::NativeOcrEngine;
+#[cfg(any(feature = "native-ocr", feature = "ocrs-fallback"))]
+pub use engine::{OarModelSize, OcrEngineError, OcrPipelineMode};
 pub use result::{
     Attempt, AttemptStatus, ImageIdentity, OcrBlock, OcrResult, OcrStatus, Polygon, Quality,
     RESULT_SCHEMA_V2, RunProvenance,

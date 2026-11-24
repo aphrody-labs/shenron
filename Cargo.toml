@@ -28,6 +28,17 @@ alphanumeric-sort = "1.5.8"
 deadpool-postgres = "0.14.2"
 eventsource-stream = "0.2.3"
 fast_image_resize = { version = "6.1.0", features = ["image", "rayon"] }
+bm25 = "2.3.2"
+fastembed = { version = "7.8.0", default-features = false, features = [
+  "onnx",
+  "ort-download-binaries-rustls-tls",
+  "hf-hub-rustls-tls",
+  "onig",
+] }
+oar-ocr = { version = "0.11.0", features = ["auto-download"] }
+ocrs = "0.14.0"
+rten = "0.28.0"
+text-splitter = { version = "0.33.6", features = ["markdown"] }
 fontique = "0.11.1"
 futures-channel = "0.3.34"
 harfrust = "0.13.3"

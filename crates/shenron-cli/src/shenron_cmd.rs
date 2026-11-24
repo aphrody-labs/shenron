@@ -129,6 +129,59 @@ pub(crate) enum ShenronRagAction {
         /// Reproduce the historical corpus chunk boundaries
         #[arg(long)]
         legacy_chunks: bool,
+        /// Use local ONNX `fastembed` 7.8 embeddings (`e5-small`, `e5-base`, `bge-m3`, `minilm`)
+        #[arg(long)]
+        local_embed: Option<String>,
+    },
+    /// 2026 Hybrid RAG search (SQLite FTS5 BM25 + local/remote Dense Vectors + RRF + Reranker)
+    Hybrid {
+        /// Query string to search
+        query: String,
+        /// SQLite RAG store path (defaults to SHENRON_DRAGONBALL_RAG_DB)
+        #[arg(long)]
+        db: Option<PathBuf>,
+        /// Maximum final results
+        #[arg(short, long, default_value_t = 8)]
+        limit: usize,
+        /// Optional local ONNX embedding preset (`e5-small`, `e5-base`, `bge-small`, `bge-m3`, `minilm`)
+        #[arg(long)]
+        local_embed: Option<String>,
+        /// Reranker mode (`bm25`, `bge-v2-m3`, `bge-base`, `jina-v2`, `none`)
+        #[arg(long, default_value = "bm25")]
+        rerank: String,
+        /// Emit full JSON with per-stage latencies
+        #[arg(long)]
+        json: bool,
+    },
+    /// Generate local ONNX dense embeddings via `fastembed` 7.8 (`ort` 2.0)
+    #[cfg(feature = "ml")]
+    Embed {
+        /// Texts to embed
+        #[arg(required = true, num_args = 1..)]
+        texts: Vec<String>,
+        /// Preset alias (`e5-small`, `e5-base`, `e5-large`, `bge-small`, `bge-m3`, `minilm`)
+        #[arg(long, default_value = "e5-small")]
+        model: String,
+        /// Format inputs as queries instead of passages
+        #[arg(long)]
+        query: bool,
+        /// Emit vectors as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Rerank candidate passages against a query using local ONNX Cross-Encoder or pure-Rust BM25
+    Rerank {
+        /// Query string
+        query: String,
+        /// Candidate documents to score
+        #[arg(required = true, num_args = 1..)]
+        docs: Vec<String>,
+        /// Reranker backend (`bm25`, `bge-v2-m3`, `bge-base`, `jina-v2`)
+        #[arg(long, default_value = "bm25")]
+        model: String,
+        /// Emit JSON
+        #[arg(long)]
+        json: bool,
     },
     /// Show statistics from Shenron's selected RAG engine
     Stats {
@@ -715,6 +768,7 @@ async fn handle_rag(action: ShenronRagAction) -> miette::Result<()> {
             embed_dim,
             preserve_url,
             legacy_chunks,
+            local_embed,
         } => {
             let db = db.unwrap_or_else(|| {
                 shenron_rag::dragonball::rag_store_with(&shenron_rag::dragonball::process_env)
@@ -727,23 +781,45 @@ async fn handle_rag(action: ShenronRagAction) -> miette::Result<()> {
             for path in paths {
                 docs.extend(shenron_rag::load_shenron_corpus(path).into_diagnostic()?);
             }
-            let embed_url = embed_url
-                .or_else(|| shenron_rag::dragonball::process_env("SHENRON_AI_EMBED_BASE_URL"));
             let embedder: Option<std::sync::Arc<dyn shenron_rag::Embedder>> =
-                embed_url.map(|base| {
-                    let base = base.trim_end_matches('/');
-                    let endpoint = if base.ends_with("/embeddings") {
-                        base.to_owned()
-                    } else {
-                        format!("{base}/embeddings")
-                    };
-                    std::sync::Arc::new(shenron_rag::OpenAiCompatEmbedder::new(
-                        endpoint,
-                        embed_model,
-                        embed_dim,
-                        None,
-                    )) as std::sync::Arc<dyn shenron_rag::Embedder>
-                });
+                if let Some(local_alias) = local_embed {
+                    #[cfg(feature = "ml")]
+                    {
+                        let preset = shenron_rag::LocalEmbeddingPreset::parse_alias(&local_alias)
+                            .ok_or_else(|| {
+                                miette::miette!(
+                                    "unknown local embedding preset '{local_alias}' (expected: e5-small, e5-base, e5-large, bge-small, bge-m3, minilm)"
+                                )
+                            })?;
+                        let fast = shenron_rag::FastEmbedder::try_new(preset, None, None)
+                            .into_diagnostic()?;
+                        Some(std::sync::Arc::new(fast) as std::sync::Arc<dyn shenron_rag::Embedder>)
+                    }
+                    #[cfg(not(feature = "ml"))]
+                    {
+                        let _ = local_alias;
+                        return Err(miette::miette!(
+                            "local ONNX embeddings require building shenron-cli with --features ml"
+                        ));
+                    }
+                } else {
+                    let embed_url = embed_url
+                        .or_else(|| shenron_rag::dragonball::process_env("SHENRON_AI_EMBED_BASE_URL"));
+                    embed_url.map(|base| {
+                        let base = base.trim_end_matches('/');
+                        let endpoint = if base.ends_with("/embeddings") {
+                            base.to_owned()
+                        } else {
+                            format!("{base}/embeddings")
+                        };
+                        std::sync::Arc::new(shenron_rag::OpenAiCompatEmbedder::new(
+                            endpoint,
+                            embed_model,
+                            embed_dim,
+                            None,
+                        )) as std::sync::Arc<dyn shenron_rag::Embedder>
+                    })
+                };
             let options = shenron_rag::ShenronIngestOptions {
                 max_docs,
                 preserve_urls: preserve_url,
@@ -760,6 +836,161 @@ async fn handle_rag(action: ShenronRagAction) -> miette::Result<()> {
                     "ingestion incomplete: {} error(s)",
                     stats.errors.len()
                 ));
+            }
+        },
+        ShenronRagAction::Hybrid { query, db, limit, local_embed, rerank, json } => {
+            let db_path = db.unwrap_or_else(|| {
+                shenron_rag::dragonball::rag_store_with(&shenron_rag::dragonball::process_env)
+            });
+            let store = shenron_rag::RagStore::open(&db_path).into_diagnostic()?;
+            let embedder: Option<std::sync::Arc<dyn shenron_rag::Embedder>> =
+                if let Some(alias) = local_embed {
+                    #[cfg(feature = "ml")]
+                    {
+                        let preset = shenron_rag::LocalEmbeddingPreset::parse_alias(&alias)
+                            .ok_or_else(|| miette::miette!("unknown embedding preset '{alias}'"))?;
+                        Some(std::sync::Arc::new(
+                            shenron_rag::FastEmbedder::try_new(preset, None, None)
+                                .into_diagnostic()?,
+                        ) as std::sync::Arc<dyn shenron_rag::Embedder>)
+                    }
+                    #[cfg(not(feature = "ml"))]
+                    {
+                        let _ = alias;
+                        return Err(miette::miette!("--local-embed requires --features ml"));
+                    }
+                } else {
+                    None
+                };
+            let reranker: Option<std::sync::Arc<dyn shenron_rag::Reranker>> =
+                match rerank.trim().to_ascii_lowercase().as_str() {
+                    "none" | "off" => None,
+                    "bm25" => Some(std::sync::Arc::new(shenron_rag::Bm25Reranker)),
+                    other => {
+                        #[cfg(feature = "ml")]
+                        {
+                            let preset = shenron_rag::LocalRerankerPreset::parse_alias(other)
+                                .ok_or_else(|| {
+                                    miette::miette!(
+                                        "unknown reranker '{other}' (expected: bm25, bge-v2-m3, bge-base, jina-v2, none)"
+                                    )
+                                })?;
+                            Some(std::sync::Arc::new(
+                                shenron_rag::FastReranker::try_new(preset, None)
+                                    .into_diagnostic()?,
+                            ) as std::sync::Arc<dyn shenron_rag::Reranker>)
+                        }
+                        #[cfg(not(feature = "ml"))]
+                        {
+                            return Err(miette::miette!(
+                                "ONNX reranker '{other}' requires --features ml"
+                            ));
+                        }
+                    },
+                };
+            let retriever = shenron_rag::HybridRetriever::new(store, embedder, reranker);
+            let cfg = shenron_rag::HybridSearchConfig { top_k: limit.max(1), ..Default::default() };
+            let resp = retriever.search(&query, &cfg).await.into_diagnostic()?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&resp).into_diagnostic()?);
+            } else {
+                println!(
+                    "Hybrid RAG ({}) — {} hit(s) in {} ms (lex={}, vec={}, rerank={})",
+                    resp.mode,
+                    resp.results.len(),
+                    resp.timings.total_ms,
+                    resp.lexical_hits,
+                    resp.vector_hits,
+                    resp.reranker_model.as_deref().unwrap_or("none")
+                );
+                for (i, item) in resp.results.iter().enumerate() {
+                    println!(
+                        "{}. [{:.4} | {}] {}",
+                        i + 1,
+                        item.score,
+                        item.channel,
+                        item.chunk.path
+                    );
+                    println!("   {}", item.chunk.content.replace('\n', " ").chars().take(180).collect::<String>());
+                }
+            }
+        },
+        #[cfg(feature = "ml")]
+        ShenronRagAction::Embed { texts, model, query, json } => {
+            use shenron_rag::Embedder as _;
+            let preset = shenron_rag::LocalEmbeddingPreset::parse_alias(&model)
+                .ok_or_else(|| miette::miette!("unknown local embedding preset '{model}'"))?;
+            let embedder = shenron_rag::FastEmbedder::try_new(preset, None, None)
+                .into_diagnostic()?;
+            let vectors = embedder.embed(&texts, query).await.into_diagnostic()?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&json!({
+                        "model": embedder.model_id(),
+                        "dimension": embedder.dimension(),
+                        "count": vectors.len(),
+                        "vectors": vectors,
+                    }))
+                    .into_diagnostic()?
+                );
+            } else {
+                println!(
+                    "Embedded {} text(s) with {} ({} dims)",
+                    vectors.len(),
+                    embedder.model_id(),
+                    embedder.dimension()
+                );
+            }
+        },
+        ShenronRagAction::Rerank { query, docs, model, json } => {
+            let candidates: Vec<shenron_rag::RerankCandidate> = docs
+                .iter()
+                .enumerate()
+                .map(|(i, text)| shenron_rag::RerankCandidate {
+                    id: i.to_string(),
+                    text: text.clone(),
+                })
+                .collect();
+            let reranker: std::sync::Arc<dyn shenron_rag::Reranker> =
+                if model.eq_ignore_ascii_case("bm25") {
+                    std::sync::Arc::new(shenron_rag::Bm25Reranker)
+                } else {
+                    #[cfg(feature = "ml")]
+                    {
+                        let preset = shenron_rag::LocalRerankerPreset::parse_alias(&model)
+                            .ok_or_else(|| miette::miette!("unknown reranker '{model}'"))?;
+                        std::sync::Arc::new(
+                            shenron_rag::FastReranker::try_new(preset, None).into_diagnostic()?,
+                        )
+                    }
+                    #[cfg(not(feature = "ml"))]
+                    {
+                        return Err(miette::miette!("ONNX reranker '{model}' requires --features ml"));
+                    }
+                };
+            let ranked = reranker.rerank(&query, &candidates, docs.len()).await.into_diagnostic()?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&json!({
+                        "model": reranker.model_id(),
+                        "query": query,
+                        "results": ranked,
+                    }))
+                    .into_diagnostic()?
+                );
+            } else {
+                println!("Reranked {} doc(s) via {}", ranked.len(), reranker.model_id());
+                for (i, item) in ranked.iter().enumerate() {
+                    println!(
+                        "{}. [idx={} score={:.4}] {}",
+                        i + 1,
+                        item.original_index,
+                        item.score,
+                        docs.get(item.original_index).map_or("", String::as_str)
+                    );
+                }
             }
         },
         ShenronRagAction::Stats { json } => {

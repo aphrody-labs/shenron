@@ -3,10 +3,14 @@
 
 //! Text embedding abstraction and concrete backends.
 
+#[cfg(feature = "local-ml")]
+pub mod local;
 pub mod openai;
 pub mod stub;
 
 use async_trait::async_trait;
+#[cfg(feature = "local-ml")]
+pub use local::{FastEmbedder, LocalEmbeddingPreset, default_fastembed_cache_dir};
 pub use openai::OpenAiCompatEmbedder;
 pub use stub::StubEmbedder;
 

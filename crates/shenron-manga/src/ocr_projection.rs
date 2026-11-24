@@ -36,7 +36,7 @@ impl MangaPageOutput {
         page_id: impl Into<String>,
         image_path: PathBuf,
     ) -> Result<OcrResult, OcrProjectionError> {
-        if self.psd_bytes.is_none() {
+        if self.psd_bytes.is_none() && self.png_bytes.is_none() {
             return Err(OcrProjectionError::DetectionOnly);
         }
         let page_id = page_id.into();
