@@ -269,3 +269,11 @@ system1-status:
 [group('ops')]
 system1-decide *args="":
     bun scripts/ops/shenron-system1.ts {{ args }}
+
+[group('ops')]
+runtime-probe:
+    bun scripts/ops/shenron-runtime.ts probe
+
+[group('ops')]
+runtime-switch *args="--mode auto":
+    bun scripts/ops/shenron-runtime.ts switch {{ args }}
