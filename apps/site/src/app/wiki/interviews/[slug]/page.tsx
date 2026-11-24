@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: Apache-2.0
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
+import { InterviewDetailView } from "@/components/wiki/InterviewDetailView";
+import { getAllInterviews, getInterviewBySlug } from "@/lib/interviews-catalog";
+import { ogMeta } from "@/lib/og";
+
+export const revalidate = 3600;
+
+interface InterviewDetailPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateStaticParams() {
+  if (process.env.SHENRON_BUILD_LOW_MEMORY === "1") return [];
+  return getAllInterviews().map((it) => ({ slug: it.slug }));
+}
+
+export async function generateMetadata({ params }: InterviewDetailPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const interview = getInterviewBySlug(slug);
+  if (!interview) return {};
+  const title = interview.titleFr || interview.titleEn;
+  const description =
+    interview.summaryFr ||
+    interview.summaryEn ||
+    `${title} — Interview Dragon Ball (${interview.publication})`;
+  return {
+    title: `${title} — Interview Dragon Ball`,
+    description,
+    ...ogMeta({
+      title: `${title} — Archive Interviews DBFR`,
+      description,
+      canonical: `/wiki/interviews/${slug}`,
+      type: "article",
+    }),
+  };
+}
+
+export default async function InterviewDetailPage({ params }: InterviewDetailPageProps) {
+  const { slug } = await params;
+  const interview = getInterviewBySlug(slug);
+  if (!interview) notFound();
+
+  const all = getAllInterviews();
+  const related = all
+    .filter(
+      (other) =>
+        other.slug !== interview.slug &&
+        (other.primaryRole === interview.primaryRole || other.decade === interview.decade),
+    )
+    .slice(0, 4);
+
+  const displayTitle = interview.titleFr || interview.titleEn;
+
+  return (
+    <WikiDetailPage
+      entity={displayTitle}
+      source="interviews_catalog"
+      crumbs={[{ label: "Interviews", href: "/wiki/interviews" }, { label: displayTitle }]}
+      header={
+        <WikiEntityHeader
+          name={displayTitle}
+          nameJa={interview.titleJa}
+          nameRomaji={interview.titleEn !== displayTitle ? interview.titleEn : null}
+          chips={
+            <span className="font-saiyan text-xs tracking-[0.2em] uppercase text-dbz-orange">
+              {`Interview • ${interview.publication}${interview.year ? ` (${interview.year})` : ""}`}
+            </span>
+          }
+        />
+      }
+      aside={
+        <div className="space-y-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-white/50">
+            Fiche Technique
+          </h3>
+
+          <div>
+            <div className="text-xs text-white/60">Publication</div>
+            <div className="text-sm font-semibold text-white">{interview.publication}</div>
+          </div>
+
+          {interview.date && (
+            <div>
+              <div className="text-xs text-white/60">Date</div>
+              <div className="text-sm text-white/90">{interview.date}</div>
+            </div>
+          )}
+
+          <div>
+            <div className="text-xs text-white/60">Format</div>
+            <div className="text-sm text-orange-300">{interview.publicationType}</div>
+          </div>
+
+          {interview.participants.length > 0 && (
+            <div>
+              <div className="text-xs text-white/60 mb-1">Intervenants</div>
+              <div className="flex flex-wrap gap-1.5">
+                {interview.participants.map((p) => (
+                  <span
+                    key={p.name}
+                    className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-white/90"
+                  >
+                    {p.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {interview.topics.length > 0 && (
+            <div>
+              <div className="text-xs text-white/60 mb-1">Thèmes</div>
+              <div className="flex flex-wrap gap-1">
+                {interview.topics.map((t) => (
+                  <span
+                    key={t}
+                    className="rounded bg-white/[0.04] px-2 py-0.5 text-[11px] text-white/70"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <div className="text-xs text-white/60 mb-1">Langues disponibles</div>
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+              {interview.hasJa && (
+                <span className="rounded bg-amber-500/20 px-2 py-0.5 text-amber-300 border border-amber-500/30">
+                  🇯🇵 VO Japonaise
+                </span>
+              )}
+              {interview.hasEn && (
+                <span className="rounded bg-sky-500/20 px-2 py-0.5 text-sky-300 border border-sky-500/30">
+                  🇬🇧 Anglais
+                </span>
+              )}
+              {interview.hasFr && (
+                <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-300 border border-emerald-500/30">
+                  🇫🇷 Français
+                </span>
+              )}
+            </div>
+          </div>
+
+          {interview.sources.length > 0 && (
+            <div className="border-t border-white/10 pt-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-white/60 mb-2">
+                Sources originales
+              </div>
+              <ul className="space-y-2 text-xs">
+                {interview.sources.map((src) => (
+                  <li key={`${src.kind}-${src.label}-${src.url ?? ""}`} className="leading-snug">
+                    {src.url ? (
+                      src.url.startsWith("/") ? (
+                        <Link
+                          href={src.url}
+                          className="text-orange-400 hover:text-orange-300 underline underline-offset-2 break-all"
+                        >
+                          {src.label}
+                        </Link>
+                      ) : (
+                        <a
+                          href={src.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-orange-400 hover:text-orange-300 underline underline-offset-2 break-all"
+                        >
+                          {src.label} ↗
+                        </a>
+                      )
+                    ) : (
+                      <span className="text-white/75">{src.label}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      }
+    >
+      <InterviewDetailView interview={interview} />
+
+      {related.length > 0 && (
+        <div className="space-y-4 pt-4 border-t border-white/10">
+          <h2 className="text-base font-bold uppercase tracking-wider text-orange-400">
+            Entretiens associés
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {related.map((peer) => (
+              <Link
+                key={peer.slug}
+                href={`/wiki/interviews/${peer.slug}`}
+                className="group min-h-11 min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-orange-500/40 hover:bg-white/[0.06]"
+              >
+                <div className="text-xs font-bold text-white group-hover:text-orange-400 transition-colors line-clamp-1">
+                  {peer.titleFr || peer.titleEn}
+                </div>
+                <div className="mt-1 text-[11px] text-white/50">
+                  {peer.publication}
+                  {peer.year ? ` (${peer.year})` : ""}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </WikiDetailPage>
+  );
+}
