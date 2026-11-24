@@ -6,7 +6,7 @@ L’interface s’inscrit dans l’univers éditorial d’**Akira Toriyama** (to
 
 ## Palette & 3 thèmes WCAG AAA
 
-Source canonique : [styles.ts](file:///C:/src/shenron/apps/server/src/ssr/styles.ts) et [css.rs](file:///C:/src/wiki/crates/shenron-theme/src/css.rs).
+Source canonique : `apps/site/src/app/globals.css` et `crates/shenron-theme/src/css.rs`.
 
 | Rôle | `neutral` (défaut) | `goku` (clair parchemin) | `beerus` (nuit divine) |
 | --- | --- | --- | --- |

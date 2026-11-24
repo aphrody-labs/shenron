@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-// SessionStart hook: hands the session the open work (GOAL.md, TODO.md, .claude/goal.json), the Git state and
+// SessionStart hook: hands the session the open work (docs/reference/root/GOAL.md, TODO.md, .claude/goal.json), the Git state and
 // the full-yolo rule, so a cloud or local session resumes the plan and goals without being told.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
-const openWorkPaths = ["GOAL.md", "TODO.md", ".claude/goal.json"];
+const openWorkPaths = [
+  "docs/reference/root/GOAL.md",
+  "docs/reference/root/TODO.md",
+  ".claude/goal.json",
+];
 const memoryPath = join(root, "data/home/MEMORY.md");
 const openWork = (
   await Promise.all(

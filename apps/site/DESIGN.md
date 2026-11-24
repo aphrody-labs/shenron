@@ -1,6 +1,6 @@
 # Shenron (`apps/site`) — Design System (`DESIGN.md`)
 
-This document defines the visual tokens, component boundaries, accessibility floor, and typography rules for `apps/site`. It complements `design-system/shenron/MASTER.md` and `apps/site/src/app/globals.css`.
+This document defines the visual tokens, component boundaries, accessibility floor, and typography rules for `apps/site`. It complements `docs/design/design-system/shenron/MASTER.md` and `apps/site/src/app/globals.css`.
 
 ## 1. Visual Worlds and Color Tokens
 

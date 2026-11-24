@@ -4,7 +4,7 @@
 
 Le code, les manifestes et les reçus datés déterminent la qualification. Les invariants
 éditoriaux ci-dessous restent inchangés. La demande courante et les 11 lots vivent dans
-[GOAL](../../../GOAL.md), les étapes bornées dans [TODO](../../../TODO.md), les preuves
+[GOAL](GOAL.md), les étapes bornées dans [TODO](TODO.md), les preuves
 et incidents dans `REPRISE.md` (retiré de l'arbre). Une capture privée n'accorde pas droits RAG,
 entraînement ni réhébergement public ; les notices publiées sont des synthèses originales.
 Les catalogues passent par leurs writers transactionnels, avec backup, validation JSON,

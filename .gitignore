@@ -2,9 +2,9 @@
 
 # Dependencies and build outputs
 node_modules/
+target/
 dist/
 pkg/
-/apps/server/.build/
 packages/crunchyroll/bin/
 nohup.out
 .next/
@@ -17,8 +17,6 @@ nohup.out
 out/
 /coverage/
 /apps/*/coverage/
-.turbo/
-.turbo-cache/
 .vercel/
 .wrangler/
 **/wrangler-dry-*/
@@ -45,8 +43,6 @@ test-results/
 *.key
 *.p12
 *.pfx
-/deploy/docker/env/
-/deploy/docker/tls/
 /deploy/connectors/local/
 /data/home/
 /data/source-acquisition/

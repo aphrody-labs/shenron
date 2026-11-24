@@ -1,51 +1,39 @@
 # Shenron
 
-Platform behind `dragonballfr.com`: Bun 1.4.5 HTTP API & SSR server, Discord bot, manga translation studio, and Akira Toriyama databook pipeline. The Rust workspace (`shenron-site` Dioxus 0.8 SSR, `shenron-edge`, `shenron-mcp`, Koharu studio, FFI) lives in [aphrody-labs/wiki](https://github.com/aphrody-labs/wiki).
+Plateforme unifiée Rust + Bun derrière `dragonballfr.com` : backend HTTP/API/MCP/Edge/OCR/RAG/Studio natif en Rust (`crates/*`), interface web pure Bun (`apps/site`, `apps/activity`), bot Discord.js v14 pur (`apps/bot`), et schéma/migrations Drizzle (`packages/db`).
 
 [![license](https://img.shields.io/github/license/aphrody-labs/shenron)](LICENSE)
 
-## Why
+## Architecture racine
 
-Maintaining community wikis, bilingual manga chapter scans, search indexes, and Discord bots across disconnected scripts creates drift between canonical lore data and production apps. `shenron` brings the web portal, API, Discord bot, and pipeline tools into a single Bun workspace (`@aphrody/shenron-*` packages). The Rust workspace (engine, Koharu studio, `shenron-mcp`, FFI, deployd, edge, desktop) lives in [aphrody-labs/wiki](https://github.com/aphrody-labs/wiki).
+| Chemin | Rôle |
+| --- | --- |
+| `crates/` | Backend natif Rust complet (`shenron-api`, `shenron-cli`, `shenron-edge`, `shenron-mcp`, `shenron-ocr-core`, `shenron-rag`, `shenron-manga`, `shenron-studio`) |
+| `apps/` | Surfaces Bun uniquement : `apps/site` (UI web derrière Rust `shenron serve`), `apps/bot` (bot Discord.js v14), `apps/activity` (Discord Activity) |
+| `packages/` | Bibliothèques TypeScript `@aphrody/shenron-*` (dont `packages/db` Drizzle et `packages/engine/unreal`) |
+| `data/` | Contenu canonique Dragon Ball (`SHENRON_DATA_DIR`) |
+| `deploy/` | Unités systemd durcies, configuration Pingora (`deploy/edge/`), Garage S3 et manifeste déclaratif (`deploy/environment.json`) |
+| `config/` | Configuration IA, nommage (`naming.toml`) et règles i18n (`i18n.toml`) |
+| `docs/` | ADR (`docs/decisions/`), runbooks (`docs/runbooks/`), design (`docs/design/`) et suivi (`docs/reference/root/`) |
+| `scripts/` | Outils de build UI/bot, audits, tests d'intégration et recettes spécialisées (`scripts/ops.just`) |
+| `services/` | Services auxiliaires (`services/python-media`) |
+| `plugin/` & `templates/` | Artefacts plugin et gabarit `agent-home` |
 
-## Layout
-
-| Path | Role |
-|---|---|
-| `crates/*` | Full native Rust backend (`shenron-api`, `shenron-cli`, `shenron-edge`, `shenron-mcp`, `shenron-ocr-core`, `shenron-rag`, `shenron-manga`, `shenron-studio`) |
-| `apps/site` | Pure Bun web UI (`127.0.0.1:3001`, fronted by Rust `shenron serve`) |
-| `apps/bot` | Pure Discord.js v14 Gateway bot (`discordx`) calling Rust `SHENRON_API_URL` |
-| `apps/activity` | Discord Embedded Activity UI |
-| `packages/*` | Shared TypeScript packages (`@aphrody/shenron-*`, including `packages/db` Drizzle schema/migrations) |
-| `services/python-media` | Python media crawler and yt-dlp backend |
-| `data/` | Canonical Dragon Ball content; the wiki repository reads it through `../shenron/data` (`SHENRON_DATA_DIR`) |
-| `deploy/` | Kiri + Alpine 3.21 musl images (`deploy/kiri/`), edge & Garage config, SQL migrations, Cloudflare Access |
-| `scripts/` | Build, audit, translation, and ship automation |
-
-## Install & Development
+## Commandes essentielles
 
 ```sh
-bun install
-just check
-just lint
-just test
+just install        # Installe les dépendances Bun (canal canary officiel)
+just ci             # Drift, typecheck, lint, tests packages et scripts
+just dev-backend    # Lance le backend Rust sur 127.0.0.1:3000 (proxy UI -> :3001)
+just dev-site       # Lance l'UI Bun apps/site sur 127.0.0.1:3001
+just dev-bot        # Lance le bot Discord.js v14 en mode watch
+just dashboard      # Ouvre le Control Plane isolé (127.0.0.1:5090)
+just deploy-check   # Vérification complète Rust de l'infra et des unités systemd
+just bump           # Vérification / synchronisation SemVer package.json + Cargo.toml
 ```
 
-## Self-hosting
+Les builds Rust lourds (`just build-shenron`, `just cargo-test`, `just cargo-lint`) s'exécutent sur `fr1`. Le contrat d'exploitation complet est défini dans [AGENTS.md](AGENTS.md).
 
-Production moves to a Rust stack on our own hosts, without a PaaS, Docker, SSH or nginx: [ADR 0009](docs/decisions/0009-auto-hebergement-rust-integral.md). Status per step lives in `.claude/goal.json`; dated dependency versions in [`docs/research/rust-stack-2026-11-19.md`](docs/research/rust-stack-2026-11-19.md). The Rust pieces are built in [aphrody-labs/wiki](https://github.com/aphrody-labs/wiki); this repository consumes their output through `packages/config/src/wiki-artifacts.ts` ([`docs/development/rust.md`](docs/development/rust.md)).
+## Licence
 
-| Piece | Location | Replaces |
-|---|---|---|
-| Release agent, signed manifests, atomic swap and rollback | `shenron-deployd` (wiki) | SSH and `git pull` deploys |
-| Reverse proxy, TLS, ACME, disk cache | `shenron-edge` (wiki), `deploy/edge` | nginx, certbot |
-| Object storage and CDN origin | `deploy/garage` | Cloudflare R2 and the CDN Worker |
-| MCP server, public and admin tiers | `shenron-mcp` (wiki) | ad-hoc SQL consoles |
-
-Bun is pinned once: `package.json#packageManager` and `deploy/environment.json` (checked by `bun scripts/deploy/environment.ts --check`). Deploys follow `docs/runbooks/` and `just deploy-check`; a prd change takes the deploy lock first.
-
-Contributions follow the [organization guide](https://github.com/aphrody-labs/.github/blob/main/CONTRIBUTING.md). Report vulnerabilities as described in the [security policy](https://github.com/aphrody-labs/.github/blob/main/SECURITY.md).
-
-## License
-
-Apache-2.0, see [LICENSE](LICENSE).
+Apache-2.0, voir [LICENSE](LICENSE).
