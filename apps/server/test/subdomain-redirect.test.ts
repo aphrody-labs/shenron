@@ -10,9 +10,10 @@ function check(host: string, path: string, xForwardedHost?: string): Response | 
 }
 
 describe("subdomain 308 consolidation", () => {
-  test("passes through canonical apex, dev, localhost, cdn, and bot hosts", () => {
+  test("passes through canonical apex, tv subdomain, dev, localhost, cdn, and bot hosts", () => {
     for (const host of [
       "dragonballfr.com",
+      "tv.dragonballfr.com",
       "dev.dragonballfr.com",
       "pr-42.dev.dragonballfr.com",
       "localhost:3000",
@@ -34,25 +35,15 @@ describe("subdomain 308 consolidation", () => {
     expect(res?.headers.get("location")).toBe("https://dragonballfr.com/wiki/episodes?series=DBS");
   });
 
-  test("redirects tv.dragonballfr.com paths cleanly", () => {
-    expect(check("tv.dragonballfr.com", "/")?.headers.get("location")).toBe(
-      "https://dragonballfr.com/tv",
-    );
-    expect(check("tv.dragonballfr.com", "/fr/watch/dragon-ball-super-beerus-ep-1?v=vf")?.headers.get("location")).toBe(
-      "https://dragonballfr.com/tv/watch/dragon-ball-super-beerus-ep-1?v=vf",
-    );
-    expect(check("tv.dragonballfr.com", "/series/dragon-ball-super-beerus")?.headers.get("location")).toBe(
-      "https://dragonballfr.com/tv/series/dragon-ball-super-beerus",
-    );
-    expect(check("tv.dragonballfr.com", "/episode/875")?.headers.get("location")).toBe(
-      "https://dragonballfr.com/tv/watch/875",
-    );
-    expect(check("tv.dragonballfr.com", "/films")?.headers.get("location")).toBe(
-      "https://dragonballfr.com/tv?tab=movies",
-    );
+  test("serves tv.dragonballfr.com directly without redirecting away", () => {
+    expect(check("tv.dragonballfr.com", "/")).toBeNull();
+    expect(check("tv.dragonballfr.com", "/watch/dragon-ball-super-beerus-ep-1?v=vf")).toBeNull();
+    expect(check("tv.dragonballfr.com", "/series/dragon-ball-super-beerus")).toBeNull();
+    expect(check("tv.dragonballfr.com", "/movies")).toBeNull();
+    expect(check("tv.dragonballfr.com", "/timeline")).toBeNull();
   });
 
-  test("redirects wiki.dragonballfr.com paths including French legacy aliases and series slugs", () => {
+  test("redirects wiki.dragonballfr.com paths including TV subdomain destinations", () => {
     expect(check("wiki.dragonballfr.com", "/")?.headers.get("location")).toBe(
       "https://dragonballfr.com/wiki",
     );
@@ -60,13 +51,16 @@ describe("subdomain 308 consolidation", () => {
       "https://dragonballfr.com/wiki/characters",
     );
     expect(check("wiki.dragonballfr.com", "/chronologie")?.headers.get("location")).toBe(
-      "https://dragonballfr.com/wiki/timeline",
+      "https://tv.dragonballfr.com/timeline",
     );
     expect(
       check("wiki.dragonballfr.com", "/series/dragon-ball-super-beerus")?.headers.get("location"),
-    ).toBe("https://dragonballfr.com/wiki/episodes/series/DBS_BEERUS");
+    ).toBe("https://tv.dragonballfr.com/series/dragon-ball-super-beerus");
     expect(check("wiki.dragonballfr.com", "/episodes")?.headers.get("location")).toBe(
-      "https://dragonballfr.com/wiki/episodes",
+      "https://tv.dragonballfr.com/",
+    );
+    expect(check("wiki.dragonballfr.com", "/films")?.headers.get("location")).toBe(
+      "https://tv.dragonballfr.com/movies",
     );
     expect(check("wiki.dragonballfr.com", "/fr/sources")?.headers.get("location")).toBe(
       "https://dragonballfr.com/sources",

@@ -14,8 +14,6 @@ const EXPECTED_DESTINATIONS = [
   "/wiki/characters",
   "/wiki/techniques",
   "/wiki/events",
-  "/wiki/movies",
-  "/wiki/episodes",
   "/wiki/games",
   "/wiki/races",
   "/wiki/transformations",
@@ -34,7 +32,6 @@ const EXPECTED_DESTINATIONS = [
   "/wiki/interviews",
   "/wiki/toriyama",
   "/wiki/staff",
-  "/wiki/timeline",
   "/wiki/canon",
 ];
 const withLocale = (child: ReactNode) => (
@@ -60,15 +57,18 @@ const hrefs = (element: Element) =>
   [...element.querySelectorAll("a[href]")].map((link) => link.getAttribute("href"));
 const directory = (container: HTMLElement) => sectionByHeading(container, messages.index);
 
-test("server HTML exposes 25 real destinations in an open directory without an extra search form", () => {
+test("server HTML exposes 22 encyclopedia destinations without episodes, movies, or timeline", () => {
   const container = serverRender();
   const index = directory(container);
   const links = [...index.querySelectorAll<HTMLAnchorElement>("a[href]")];
   expect(hrefs(index).toSorted()).toEqual(EXPECTED_DESTINATIONS.toSorted());
-  expect(new Set(hrefs(index)).size).toBe(25);
+  expect(new Set(hrefs(index)).size).toBe(22);
+  expect(hrefs(index)).not.toContain("/wiki/episodes");
+  expect(hrefs(index)).not.toContain("/wiki/movies");
+  expect(hrefs(index)).not.toContain("/wiki/timeline");
   expect(
     [...index.querySelectorAll("nav")].map((group) => group.querySelectorAll("a[href]").length),
-  ).toEqual([7, 5, 6, 7]);
+  ).toEqual([7, 4, 4, 7]);
   expect(links.every((link) => !link.hidden && !link.closest("details,[hidden]"))).toBe(true);
   expect(container.querySelectorAll("h1").length).toBe(1);
   expect(container.querySelectorAll('a[href="/wiki/search"]').length).toBe(1);
@@ -83,18 +83,18 @@ test("server HTML exposes 25 real destinations in an open directory without an e
 
 test("collection size does not reorder equally reachable destinations", () => {
   const first = serverRender({
-    counts: { characters: 100000, episodes: 1, mangaVolumes: 42, cardCatalogCards: 0 },
+    counts: { characters: 100000, games: 1, mangaVolumes: 42, cardCatalogCards: 0 },
   });
   const second = serverRender({
-    counts: { characters: 0, episodes: 100000, mangaVolumes: 1, cardCatalogCards: 500000 },
+    counts: { characters: 0, games: 100000, mangaVolumes: 1, cardCatalogCards: 500000 },
   });
   expect(hrefs(directory(first))).toEqual(hrefs(directory(second)));
 });
 
 test("publication visibility filters the directory without linking to excluded collections", () => {
-  const container = serverRender({ enabledSections: ["episodes", "gifs", "arcs"] });
+  const container = serverRender({ enabledSections: ["games", "gifs", "arcs"] });
   expect(hrefs(directory(container)).toSorted()).toEqual(
-    ["/wiki/episodes", "/wiki/gifs", "/wiki/arcs"].toSorted(),
+    ["/wiki/games", "/wiki/gifs", "/wiki/arcs"].toSorted(),
   );
   expect(container.querySelector('a[href="/wiki/characters"],a[href="/wiki/canon"]') === null).toBe(
     true,
@@ -136,20 +136,20 @@ test("work publication dates and corpus remain readable outside collapsed panels
 test("release links obey the same publication visibility as the directory", () => {
   const date = Date.UTC(2015, 5, 20);
   const container = serverRender({
-    enabledSections: ["episodes"],
+    enabledSections: ["manga"],
     publications: [
-      { id: "allowed", title: "Published episode", href: "/wiki/episodes/875", date },
+      { id: "allowed", title: "Published volume", href: "/wiki/manga/volume/82", date },
       { id: "excluded", title: "Excluded collection release", href: "/wiki/characters/1", date },
       {
         id: "foreign",
         title: "Foreign release",
-        href: "https://foreign.invalid/wiki/episodes/875",
+        href: "https://foreign.invalid/wiki/manga/volume/82",
         date,
       },
     ],
   });
   const releases = sectionByHeading(container, messages.editorialReleases);
-  expect(hrefs(releases)).toEqual(["/wiki/episodes/875"]);
+  expect(hrefs(releases)).toEqual(["/wiki/manga/volume/82"]);
   expect(container.textContent).not.toContain("Excluded collection release");
   expect(container.textContent).not.toContain("Foreign release");
 });
@@ -220,26 +220,26 @@ test("excluded bookmarks stay hidden, while allowed reading resumes after the di
       },
       { href: "/admin/wiki", titre: "Admin bookmark", rubrique: "admin", vuLe: Date.now() },
       {
-        href: "/wiki/episodeship/875",
+        href: "/wiki/mangaship/82",
         titre: "Wrong prefix bookmark",
-        rubrique: "episode",
+        rubrique: "manga",
         vuLe: Date.now(),
       },
       {
-        href: "/wiki/episodes/875",
-        titre: "Published episode",
-        rubrique: "episode",
+        href: "/wiki/manga/volume/82",
+        titre: "Published manga volume",
+        rubrique: "manga",
         vuLe: Date.now() - 1,
       },
     ]),
   );
   try {
-    await mountPortal({ enabledSections: ["episodes", "gifs"] }, true, async (container) => {
+    await mountPortal({ enabledSections: ["manga", "gifs"] }, true, async (container) => {
       expect(container.textContent).not.toContain("Private bookmark");
       expect(container.textContent).not.toContain("Admin bookmark");
       expect(container.textContent).not.toContain("Wrong prefix bookmark");
       const history = sectionByHeading(container, messages.resumeReading);
-      expect(history.querySelector('a[href="/wiki/episodes/875"]') !== null).toBe(true);
+      expect(history.querySelector('a[href="/wiki/manga/volume/82"]') !== null).toBe(true);
       expect(
         directory(container).compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).not.toBe(0);

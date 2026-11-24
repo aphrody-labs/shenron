@@ -424,7 +424,9 @@ export interface BackendDataStore {
   readCache?(key: string): Promise<string | null>;
   writeCache?(key: string, value: string, ttlSeconds?: number): Promise<void>;
   runSql?<T = unknown>(fn: (sql: SQL) => Promise<T>): Promise<T | null>;
-  subscribeUpdates?(listener: (event: { table: string; op: string; at: number }) => void): () => void;
+  subscribeUpdates?(
+    listener: (event: { table: string; op: string; at: number }) => void,
+  ): () => void;
   close(): Promise<void>;
 }
 
@@ -464,7 +466,10 @@ export interface IndexerStatusResponse {
 const CDN_BASE: string = DEFAULT_PUBLIC_ORIGINS.cdn;
 
 /** Resolve any DB asset path, legacy worker URL, or broken external story still onto `https://cdn.dragonballfr.com`. */
-export function resolveCdnUrl(raw: string | null | undefined, cdnBase: string = CDN_BASE): string | null {
+export function resolveCdnUrl(
+  raw: string | null | undefined,
+  cdnBase: string = CDN_BASE,
+): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -633,7 +638,9 @@ function buildFallbackDataset(cdnBase: string = CDN_BASE): FallbackDataset {
         {
           id: "dbz-1-0",
           url: cdn("assets/ext/db_episodes_frames/DBZ/ep001/frame-00001.webp"),
-          mirrorUrl: assetMirrorUrl(cdn("assets/ext/db_episodes_frames/DBZ/ep001/frame-00001.webp")),
+          mirrorUrl: assetMirrorUrl(
+            cdn("assets/ext/db_episodes_frames/DBZ/ep001/frame-00001.webp"),
+          ),
           timecodeSec: 210,
           width: 1440,
           height: 1080,
@@ -643,7 +650,9 @@ function buildFallbackDataset(cdnBase: string = CDN_BASE): FallbackDataset {
         {
           id: "dbz-1-1",
           url: cdn("assets/ext/db_episodes_frames/DBZ/ep001/frame-00002.webp"),
-          mirrorUrl: assetMirrorUrl(cdn("assets/ext/db_episodes_frames/DBZ/ep001/frame-00002.webp")),
+          mirrorUrl: assetMirrorUrl(
+            cdn("assets/ext/db_episodes_frames/DBZ/ep001/frame-00002.webp"),
+          ),
           timecodeSec: 940,
           width: 1440,
           height: 1080,
@@ -688,7 +697,9 @@ function buildFallbackDataset(cdnBase: string = CDN_BASE): FallbackDataset {
         {
           id: "dbz-95-0",
           url: cdn("assets/ext/db_episodes_frames/DBZ/ep095/frame-00001.webp"),
-          mirrorUrl: assetMirrorUrl(cdn("assets/ext/db_episodes_frames/DBZ/ep095/frame-00001.webp")),
+          mirrorUrl: assetMirrorUrl(
+            cdn("assets/ext/db_episodes_frames/DBZ/ep095/frame-00001.webp"),
+          ),
           timecodeSec: 780,
           width: 1440,
           height: 1080,
@@ -907,8 +918,7 @@ function buildFallbackDataset(cdnBase: string = CDN_BASE): FallbackDataset {
       affiliation: "Univers 7",
       ki: "Divin",
       maxKi: "Hakai",
-      description:
-        "Dieu de la Destruction de l’Univers 7, accompagné de son maître et ange Whis.",
+      description: "Dieu de la Destruction de l’Univers 7, accompagné de son maître et ange Whis.",
       image: cdn("assets/wiki/characters/c208.png"),
     },
     {
@@ -964,7 +974,8 @@ function buildFallbackDataset(cdnBase: string = CDN_BASE): FallbackDataset {
       era: "Dragon Ball Z",
       title: "Bataille de Namek et éveil du Super Saiyan",
       titleJa: "ナメック星決戦・超サイヤ人覚醒",
-      description: "Son Goku terrasse Freezer sur la planète Namek au terme d’un combat légendaire.",
+      description:
+        "Son Goku terrasse Freezer sur la planète Namek au terme d’un combat légendaire.",
       charactersInvolved: ["Son Goku", "Freezer", "Krilin", "Piccolo"],
       sourceRef: "Tome 27, Chapitre 317",
       canon: true,
@@ -1060,7 +1071,17 @@ function buildFallbackDataset(cdnBase: string = CDN_BASE): FallbackDataset {
     },
   ];
 
-  return { episodes, movies, sagas, games, characters, timeline, mangaVolumes, mangaChapters, databooks };
+  return {
+    episodes,
+    movies,
+    sagas,
+    games,
+    characters,
+    timeline,
+    mangaVolumes,
+    mangaChapters,
+    databooks,
+  };
 }
 
 interface StreamEntry {
@@ -1084,7 +1105,11 @@ function parseJsonObject<T>(value: unknown): T | null {
   return null;
 }
 
-function cleanSourceLabel(rawName: string | undefined, provider: string | undefined, lang: string): string {
+function cleanSourceLabel(
+  rawName: string | undefined,
+  provider: string | undefined,
+  lang: string,
+): string {
   const base = (rawName || provider || "Lecteur").trim();
   const stripped = base.replace(/^(vostfr|vf|vo)\s*[-·:|]?\s*/i, "").trim() || base;
   const langTag = lang.toUpperCase();
@@ -1103,7 +1128,8 @@ function extractYouTubeEmbedUrl(rawUrl: string): string | null {
       vid = parsed.pathname.replace(/^\/+/, "").split("/")[0] ?? "";
     } else if (host.endsWith("youtube.com") || host.endsWith("youtube-nocookie.com")) {
       if (parsed.pathname.startsWith("/embed/")) vid = parsed.pathname.slice(7).split("/")[0] ?? "";
-      else if (parsed.pathname.startsWith("/shorts/")) vid = parsed.pathname.slice(8).split("/")[0] ?? "";
+      else if (parsed.pathname.startsWith("/shorts/"))
+        vid = parsed.pathname.slice(8).split("/")[0] ?? "";
       else vid = parsed.searchParams.get("v") ?? "";
     }
     if (!/^[A-Za-z0-9_-]{6,20}$/.test(vid)) return null;
@@ -1193,7 +1219,7 @@ function buildMediaSources(
       const playUrl =
         hasHeaders || isHls || isDynamicExpiringStreamHost(entry.url)
           ? `/api/v1/stream/${proxyKind}/${encodeURIComponent(slugToken)}?lang=${encodeURIComponent(langKey)}`
-          : resolveCdnUrl(entry.url) ?? entry.url;
+          : (resolveCdnUrl(entry.url) ?? entry.url);
       push({
         id: `stream-${langKey}`,
         label: `Flux ${langKey.toUpperCase()} (${entry.provider ?? (isHls ? "HLS" : "HD")})`,
@@ -1212,7 +1238,7 @@ function buildMediaSources(
     const playUrl =
       hasHeaders || isHls || isDynamicExpiringStreamHost(row.stream_url)
         ? `/api/v1/stream/${proxyKind}/${encodeURIComponent(slugToken)}`
-        : resolveCdnUrl(row.stream_url) ?? row.stream_url;
+        : (resolveCdnUrl(row.stream_url) ?? row.stream_url);
     push({
       id: "stream-resolved",
       label: `Flux ${row.stream_provider ?? "HLS"} (VOSTFR)`,
@@ -1331,7 +1357,10 @@ export function createBackendDataStore(
   const databaseUrl = env.DATABASE_URL?.trim() || "";
   const redisUrl = env.REDIS_URL?.trim() || "";
   const fallback = buildFallbackDataset(cdnBase);
-  const memoryGuildSettings = new Map<string, { settings: Record<string, string>; updatedAt: number }>();
+  const memoryGuildSettings = new Map<
+    string,
+    { settings: Record<string, string>; updatedAt: number }
+  >();
   const memoryRatings = new Map<string, Map<string, { score: number; comment: string | null }>>();
   const memoryComments = new Map<string, CommentItem[]>();
   const memoryReactions = new Map<string, Set<string>>();
@@ -1435,7 +1464,10 @@ export function createBackendDataStore(
   const FRAME_CACHE_TTL_MS = 30_000;
   const FRAME_CACHE_MAX = 32;
 
-  async function tryQuery<T>(fn: (sql: SQL) => Promise<T>, onFallback: () => T | Promise<T>): Promise<T> {
+  async function tryQuery<T>(
+    fn: (sql: SQL) => Promise<T>,
+    onFallback: () => T | Promise<T>,
+  ): Promise<T> {
     const sql = getSql();
     if (!sql) return onFallback();
     try {
@@ -1445,7 +1477,8 @@ export function createBackendDataStore(
     }
   }
 
-  let handleBotRpc: ((action: string, params: Record<string, unknown>) => Promise<unknown>) | null = null;
+  let handleBotRpc: ((action: string, params: Record<string, unknown>) => Promise<unknown>) | null =
+    null;
 
   const store: BackendDataStore = {
     async checkDb(): Promise<DbHealthStatus> {
@@ -1547,7 +1580,7 @@ export function createBackendDataStore(
                     width: w,
                     height: h,
                     aspectRatio: aspectLabel(w, h),
-                    href: `/wiki/episodes/${slug}`,
+                    href: `https://tv.dragonballfr.com/watch/${slug}`,
                     isNotable: frame.isNotable,
                     source: "postgres:bot.db_episodes.frames",
                   });
@@ -1569,7 +1602,7 @@ export function createBackendDataStore(
                     width: 1920,
                     height: 1080,
                     aspectRatio: "16:9",
-                    href: `/wiki/episodes/${slug}`,
+                    href: `https://tv.dragonballfr.com/watch/${slug}`,
                     isNotable: true,
                     source: "postgres:bot.db_episodes.image",
                   });
@@ -1579,12 +1612,13 @@ export function createBackendDataStore(
           }
 
           if (wantAll || kindFilter === "movie") {
+            const movieLimit = kindFilter === "movie" ? limit : Math.min(8, limit);
             const movieRows = await sql`
               SELECT id, slug, title, series, poster
               FROM bot.db_movies
               WHERE visible = true AND poster IS NOT NULL
               ORDER BY release_date DESC NULLS LAST, id DESC
-              LIMIT ${Math.min(8, limit)}
+              LIMIT ${movieLimit}
             `;
             for (const row of movieRows as Record<string, unknown>[]) {
               const url = resolveCdnUrl(row.poster as string | null, cdnBase);
@@ -1606,7 +1640,7 @@ export function createBackendDataStore(
                 width: 1000,
                 height: 1500,
                 aspectRatio: "2:3",
-                href: `/wiki/movies#${row.slug}`,
+                href: `https://tv.dragonballfr.com/movies/${row.slug}`,
                 isNotable: true,
                 source: "postgres:bot.db_movies.poster",
               });
@@ -1614,12 +1648,13 @@ export function createBackendDataStore(
           }
 
           if ((wantAll && !seriesFilter) || kindFilter === "manga") {
+            const mangaLimit = kindFilter === "manga" ? limit : Math.min(6, limit);
             const mangaRows = await sql`
               SELECT id, series, volume_number, title, cover
               FROM bot.db_manga_volumes
               WHERE visible = true AND cover IS NOT NULL
               ORDER BY id ASC
-              LIMIT ${Math.min(6, limit)}
+              LIMIT ${mangaLimit}
             `;
             for (const row of mangaRows as Record<string, unknown>[]) {
               const url = resolveCdnUrl(row.cover as string | null, cdnBase);
@@ -1641,7 +1676,7 @@ export function createBackendDataStore(
                 width: 1000,
                 height: 1500,
                 aspectRatio: "2:3",
-                href: `/wiki/manga`,
+                href: `/wiki/manga/volume/${row.id}`,
                 isNotable: true,
                 source: "postgres:bot.db_manga_volumes.cover",
               });
@@ -1649,12 +1684,13 @@ export function createBackendDataStore(
           }
 
           if ((wantAll && (!seriesFilter || seriesFilter === "GAMES")) || kindFilter === "game") {
+            const gameLimit = kindFilter === "game" ? limit : Math.min(6, limit);
             const gameRows = await sql`
               SELECT id, slug, title, platforms, cover
               FROM bot.db_games
               WHERE visible = true AND cover IS NOT NULL
               ORDER BY release_date DESC NULLS LAST, id DESC
-              LIMIT ${Math.min(6, limit)}
+              LIMIT ${gameLimit}
             `;
             for (const row of gameRows as Record<string, unknown>[]) {
               const url = resolveCdnUrl(row.cover as string | null, cdnBase);
@@ -2130,8 +2166,8 @@ export function createBackendDataStore(
       const idx = seriesList.items.findIndex((e) => e.id === episode.id);
       if (idx < 0) return { prev: null, next: null };
       return {
-        prev: idx > 0 ? seriesList.items[idx - 1] ?? null : null,
-        next: idx + 1 < seriesList.items.length ? seriesList.items[idx + 1] ?? null : null,
+        prev: idx > 0 ? (seriesList.items[idx - 1] ?? null) : null,
+        next: idx + 1 < seriesList.items.length ? (seriesList.items[idx + 1] ?? null) : null,
       };
     },
 
@@ -2166,7 +2202,8 @@ export function createBackendDataStore(
                   ORDER BY release_date ASC NULLS LAST, id ASC
                   LIMIT ${limit} OFFSET ${offset}
                 `;
-          const totalRows = await sql`SELECT count(*)::int AS total FROM bot.db_movies WHERE visible = true`;
+          const totalRows =
+            await sql`SELECT count(*)::int AS total FROM bot.db_movies WHERE visible = true`;
           const items: MovieItem[] = (rows as Record<string, unknown>[]).map((r) => {
             const slug = String(r.slug);
             const sources = buildMediaSources(r, "movie", slug);
@@ -2193,7 +2230,8 @@ export function createBackendDataStore(
         },
         () => {
           let list = fallback.movies;
-          if (series) list = list.filter((m) => (m.series ?? "").toUpperCase() === series.toUpperCase());
+          if (series)
+            list = list.filter((m) => (m.series ?? "").toUpperCase() === series.toUpperCase());
           if (q) {
             const needle = q.toLowerCase();
             list = list.filter((m) => m.title.toLowerCase().includes(needle));
@@ -2262,7 +2300,13 @@ export function createBackendDataStore(
             (m) => m.slug === token || (numericId !== null && m.id === numericId),
           );
           if (!found) return null;
-          return { ...found, playable: Boolean(found.playable), titleRomaji: null, sources: [], subtitles: [] };
+          return {
+            ...found,
+            playable: Boolean(found.playable),
+            titleRomaji: null,
+            sources: [],
+            subtitles: [],
+          };
         },
       );
     },
@@ -2291,7 +2335,8 @@ export function createBackendDataStore(
                 ORDER BY order_idx ASC NULLS LAST, id ASC
                 LIMIT ${limit} OFFSET ${offset}
               `;
-          const totalRows = await sql`SELECT count(*)::int AS total FROM bot.db_sagas WHERE visible = true`;
+          const totalRows =
+            await sql`SELECT count(*)::int AS total FROM bot.db_sagas WHERE visible = true`;
           const items: SagaItem[] = (rows as Record<string, unknown>[]).map((r) => ({
             id: Number(r.id),
             slug: String(r.slug),
@@ -2316,7 +2361,8 @@ export function createBackendDataStore(
         },
         () => {
           let list = fallback.sagas;
-          if (series) list = list.filter((s) => (s.series ?? "").toUpperCase() === series.toUpperCase());
+          if (series)
+            list = list.filter((s) => (s.series ?? "").toUpperCase() === series.toUpperCase());
           if (q) list = list.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
           return { items: list.slice(offset, offset + limit), total: list.length, limit, offset };
         },
@@ -2345,7 +2391,8 @@ export function createBackendDataStore(
                 ORDER BY release_date DESC NULLS LAST, id ASC
                 LIMIT ${limit} OFFSET ${offset}
               `;
-          const totalRows = await sql`SELECT count(*)::int AS total FROM bot.db_games WHERE visible = true`;
+          const totalRows =
+            await sql`SELECT count(*)::int AS total FROM bot.db_games WHERE visible = true`;
           const items: GameItem[] = (rows as Record<string, unknown>[]).map((r) => ({
             id: Number(r.id),
             slug: String(r.slug),
@@ -2406,7 +2453,8 @@ export function createBackendDataStore(
                   ORDER BY id ASC
                   LIMIT ${limit} OFFSET ${offset}
                 `;
-          const totalRows = await sql`SELECT count(*)::int AS total FROM bot.db_characters WHERE visible = true`;
+          const totalRows =
+            await sql`SELECT count(*)::int AS total FROM bot.db_characters WHERE visible = true`;
           const items: CharacterItem[] = (rows as Record<string, unknown>[]).map((r) => {
             const id = Number(r.id);
             const name = String(r.name);
@@ -2421,8 +2469,10 @@ export function createBackendDataStore(
               ki: (r.ki as string | null) ?? null,
               maxKi: (r.max_ki as string | null) ?? null,
               description: (r.description as string | null) ?? null,
-              image:
-                resolveCdnUrl((r.portrait_xv2 as string | null) ?? (r.image as string | null), cdnBase),
+              image: resolveCdnUrl(
+                (r.portrait_xv2 as string | null) ?? (r.image as string | null),
+                cdnBase,
+              ),
             };
           });
           return {
@@ -2490,8 +2540,10 @@ export function createBackendDataStore(
       if (saga.episodeSeries) {
         const eps = await this.listEpisodes({ series: saga.episodeSeries, limit: 200 });
         saga.episodes = eps.items.filter((e) => {
-          if (saga.episodeStart != null && (e.numberInSeries ?? 0) < saga.episodeStart) return false;
-          if (saga.episodeEnd != null && (e.numberInSeries ?? 999999) > saga.episodeEnd) return false;
+          if (saga.episodeStart != null && (e.numberInSeries ?? 0) < saga.episodeStart)
+            return false;
+          if (saga.episodeEnd != null && (e.numberInSeries ?? 999999) > saga.episodeEnd)
+            return false;
           return true;
         });
       }
@@ -2578,8 +2630,10 @@ export function createBackendDataStore(
             article: (r.article as string | null) ?? null,
             debutEpisodeId: r.debut_episode_id != null ? Number(r.debut_episode_id) : null,
             stats: parseJsonArray<{ label: string; value: string; accent?: string }>(r.stats),
-            image:
-              resolveCdnUrl((r.portrait_xv2 as string | null) ?? (r.image as string | null), cdnBase),
+            image: resolveCdnUrl(
+              (r.portrait_xv2 as string | null) ?? (r.image as string | null),
+              cdnBase,
+            ),
           };
         },
         () => {
@@ -2709,10 +2763,7 @@ export function createBackendDataStore(
             (playerUrls.length > 0 || candidates.some((c) => isDynamicExpiringStreamHost(c.url)))
           ) {
             try {
-              const resolveInputs = [
-                ...playerUrls,
-                ...candidates.map((c) => c.url),
-              ].slice(0, 6);
+              const resolveInputs = [...playerUrls, ...candidates.map((c) => c.url)].slice(0, 6);
               const pyRes = await fetch(`${pythonUrl.replace(/\/+$/, "")}/api/resolve`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -2733,7 +2784,11 @@ export function createBackendDataStore(
                   headers?: Record<string, string>;
                   provider?: string;
                 };
-                if (resolved.ok && resolved.url && (resolved.stream_type === "hls" || resolved.stream_type === "mp4")) {
+                if (
+                  resolved.ok &&
+                  resolved.url &&
+                  (resolved.stream_type === "hls" || resolved.stream_type === "mp4")
+                ) {
                   candidates.unshift({
                     url: resolved.url,
                     headers: resolved.headers ?? {},
@@ -2806,9 +2861,15 @@ export function createBackendDataStore(
               `,
               sql`SELECT count(*)::int AS c FROM bot.db_movies WHERE visible = true`,
               sql`SELECT count(*)::int AS c FROM bot.db_assets`.catch(() => [{ c: 0 }]),
-              sql`SELECT count(*)::int AS c FROM public.external_source_records`.catch(() => [{ c: 0 }]),
-              sql`SELECT count(*)::int AS c FROM public.canon_references WHERE visible = true`.catch(() => [{ c: 0 }]),
-              sql`SELECT count(*)::int AS c FROM bot.db_databooks WHERE visible = true`.catch(() => [{ c: 0 }]),
+              sql`SELECT count(*)::int AS c FROM public.external_source_records`.catch(() => [
+                { c: 0 },
+              ]),
+              sql`SELECT count(*)::int AS c FROM public.canon_references WHERE visible = true`.catch(
+                () => [{ c: 0 }],
+              ),
+              sql`SELECT count(*)::int AS c FROM bot.db_databooks WHERE visible = true`.catch(
+                () => [{ c: 0 }],
+              ),
             ]);
           const items: SourceItem[] = (sourcesRows as Record<string, unknown>[]).map((r) => ({
             id: String(r.id),
@@ -3324,7 +3385,8 @@ export function createBackendDataStore(
                       ORDER BY age_year ASC, order_idx ASC, id ASC
                       LIMIT ${limit} OFFSET ${offset}
                     `;
-          const totalRows = await sql`SELECT count(*)::int AS total FROM bot.db_timeline_events WHERE visible = true`;
+          const totalRows =
+            await sql`SELECT count(*)::int AS total FROM bot.db_timeline_events WHERE visible = true`;
           const items: TimelineItem[] = (rows as Record<string, unknown>[]).map((r) => ({
             id: Number(r.id),
             ageYear: Number(r.age_year),
@@ -3422,7 +3484,8 @@ export function createBackendDataStore(
 
     async listMangaChapters(opts = {}) {
       const series = opts.series?.trim() || null;
-      const volumeId = opts.volumeId != null && Number.isFinite(opts.volumeId) ? Math.trunc(opts.volumeId) : null;
+      const volumeId =
+        opts.volumeId != null && Number.isFinite(opts.volumeId) ? Math.trunc(opts.volumeId) : null;
       const limit = clamp(opts.limit, 100, 1, 500);
       const offset = clamp(opts.offset, 0, 0, 10_000);
       const cacheKey = `shenron:manga:chapters:${series?.toLowerCase() ?? "*"}:${volumeId ?? "*"}:${limit}:${offset}`;
@@ -3441,8 +3504,9 @@ export function createBackendDataStore(
       }
       const result = await tryQuery(
         async (sql) => {
-          const rows = volumeId !== null
-            ? await sql`
+          const rows =
+            volumeId !== null
+              ? await sql`
                 SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, reader_extent,
                        CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
                 FROM bot.db_manga_chapters
@@ -3450,8 +3514,8 @@ export function createBackendDataStore(
                 ORDER BY chapter_number ASC NULLS LAST, id ASC
                 LIMIT ${limit} OFFSET ${offset}
               `
-            : series
-              ? await sql`
+              : series
+                ? await sql`
                   SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, reader_extent,
                          CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
                   FROM bot.db_manga_chapters
@@ -3459,7 +3523,7 @@ export function createBackendDataStore(
                   ORDER BY chapter_number ASC NULLS LAST, id ASC
                   LIMIT ${limit} OFFSET ${offset}
                 `
-              : await sql`
+                : await sql`
                   SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, reader_extent,
                          CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
                   FROM bot.db_manga_chapters
@@ -3467,11 +3531,12 @@ export function createBackendDataStore(
                   ORDER BY series ASC, chapter_number ASC NULLS LAST, id ASC
                   LIMIT ${limit} OFFSET ${offset}
                 `;
-          const totalRows = volumeId !== null
-            ? await sql`SELECT count(*)::int AS total FROM bot.db_manga_chapters WHERE visible = true AND volume_id = ${volumeId}`
-            : series
-              ? await sql`SELECT count(*)::int AS total FROM bot.db_manga_chapters WHERE visible = true AND lower(series) = ${series.toLowerCase()}`
-              : await sql`SELECT count(*)::int AS total FROM bot.db_manga_chapters WHERE visible = true`;
+          const totalRows =
+            volumeId !== null
+              ? await sql`SELECT count(*)::int AS total FROM bot.db_manga_chapters WHERE visible = true AND volume_id = ${volumeId}`
+              : series
+                ? await sql`SELECT count(*)::int AS total FROM bot.db_manga_chapters WHERE visible = true AND lower(series) = ${series.toLowerCase()}`
+                : await sql`SELECT count(*)::int AS total FROM bot.db_manga_chapters WHERE visible = true`;
           const items: MangaChapterItem[] = (rows as Record<string, unknown>[]).map((r) => ({
             id: Number(r.id),
             series: String(r.series),
@@ -3507,8 +3572,12 @@ export function createBackendDataStore(
 
     async listMangaPages(opts = {}) {
       const series = opts.series?.trim() || null;
-      const volumeId = opts.volumeId != null && Number.isFinite(opts.volumeId) ? Math.trunc(opts.volumeId) : null;
-      const chapterId = opts.chapterId != null && Number.isFinite(opts.chapterId) ? Math.trunc(opts.chapterId) : null;
+      const volumeId =
+        opts.volumeId != null && Number.isFinite(opts.volumeId) ? Math.trunc(opts.volumeId) : null;
+      const chapterId =
+        opts.chapterId != null && Number.isFinite(opts.chapterId)
+          ? Math.trunc(opts.chapterId)
+          : null;
       const includeOcr = Boolean(opts.includeOcr);
       const limit = clamp(opts.limit, 250, 1, 1000);
       const offset = clamp(opts.offset, 0, 0, 50_000);
@@ -3523,29 +3592,30 @@ export function createBackendDataStore(
       }
       const result = await tryQuery<MangaPagesResponse>(
         async (sql) => {
-          const rows = chapterId !== null
-            ? await sql`
+          const rows =
+            chapterId !== null
+              ? await sql`
                 SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, pages, reader_extent
                 FROM bot.db_manga_chapters
                 WHERE visible = true AND id = ${chapterId}
                 ORDER BY id ASC
               `
-            : volumeId !== null
-              ? await sql`
+              : volumeId !== null
+                ? await sql`
                   SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, pages, reader_extent
                   FROM bot.db_manga_chapters
                   WHERE visible = true AND volume_id = ${volumeId}
                   ORDER BY chapter_number ASC NULLS LAST, id ASC
                 `
-              : series
-                ? await sql`
+                : series
+                  ? await sql`
                     SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, pages, reader_extent
                     FROM bot.db_manga_chapters
                     WHERE visible = true AND lower(series) = ${series.toLowerCase()}
                     ORDER BY chapter_number ASC NULLS LAST, id ASC
                     LIMIT 25
                   `
-                : await sql`
+                  : await sql`
                     SELECT id, series, chapter_number, title, title_ja, volume_id, published_at, cover, pages, reader_extent
                     FROM bot.db_manga_chapters
                     WHERE visible = true AND pages IS NOT NULL AND jsonb_typeof(pages) = 'array' AND jsonb_array_length(pages) > 0
@@ -3567,7 +3637,8 @@ export function createBackendDataStore(
 
             const resolvedUrls: string[] = [];
             for (const entry of rawPages) {
-              const rawUrl = typeof entry === "string" ? entry : (entry?.url ?? entry?.image ?? null);
+              const rawUrl =
+                typeof entry === "string" ? entry : (entry?.url ?? entry?.image ?? null);
               const url = resolveCdnUrl(rawUrl, cdnBase);
               if (url) resolvedUrls.push(url);
             }
@@ -3649,7 +3720,8 @@ export function createBackendDataStore(
           let list = fallback.mangaChapters;
           if (chapterId !== null) list = list.filter((c) => c.id === chapterId);
           else if (volumeId !== null) list = list.filter((c) => c.volumeId === volumeId);
-          else if (series) list = list.filter((c) => c.series.toLowerCase() === series.toLowerCase());
+          else if (series)
+            list = list.filter((c) => c.series.toLowerCase() === series.toLowerCase());
           const chapters: MangaChapterItem[] = list.map(({ pageUrls: _u, ...rest }) => rest);
           const allPages: MangaPageItem[] = [];
           let n = 0;
@@ -3708,8 +3780,9 @@ export function createBackendDataStore(
       const result = await tryQuery(
         async (sql) => {
           const pattern = q ? `%${q}%` : null;
-          const rows = id !== null
-            ? await sql`
+          const rows =
+            id !== null
+              ? await sql`
                 SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
                        pages,
                        CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
@@ -3717,8 +3790,8 @@ export function createBackendDataStore(
                 WHERE visible = true AND id = ${id}
                 LIMIT 1
               `
-            : pattern
-              ? await sql`
+              : pattern
+                ? await sql`
                   SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
                          ${includePages ? sql`pages` : sql`NULL::jsonb AS pages`},
                          CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
@@ -3728,8 +3801,8 @@ export function createBackendDataStore(
                   ORDER BY published_at DESC NULLS LAST, id ASC
                   LIMIT ${limit} OFFSET ${offset}
                 `
-              : category
-                ? await sql`
+                : category
+                  ? await sql`
                     SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
                            ${includePages ? sql`pages` : sql`NULL::jsonb AS pages`},
                            CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
@@ -3738,8 +3811,8 @@ export function createBackendDataStore(
                     ORDER BY published_at DESC NULLS LAST, id ASC
                     LIMIT ${limit} OFFSET ${offset}
                   `
-                : kind
-                  ? await sql`
+                  : kind
+                    ? await sql`
                       SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
                              ${includePages ? sql`pages` : sql`NULL::jsonb AS pages`},
                              CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
@@ -3748,7 +3821,7 @@ export function createBackendDataStore(
                       ORDER BY published_at DESC NULLS LAST, id ASC
                       LIMIT ${limit} OFFSET ${offset}
                     `
-                  : await sql`
+                    : await sql`
                       SELECT id, kind, category, title, title_ja, author, published_at, cover, description, isbn, source_url,
                              ${includePages ? sql`pages` : sql`NULL::jsonb AS pages`},
                              CASE WHEN jsonb_typeof(pages) = 'array' THEN jsonb_array_length(pages) ELSE 0 END AS page_count
@@ -3758,15 +3831,16 @@ export function createBackendDataStore(
                       LIMIT ${limit} OFFSET ${offset}
                     `;
 
-          const totalRows = id !== null
-            ? [{ total: (rows as unknown[]).length }]
-            : pattern
-              ? await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true AND (title ILIKE ${pattern} OR COALESCE(title_ja, '') ILIKE ${pattern} OR COALESCE(description, '') ILIKE ${pattern})`
-              : category
-                ? await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true AND lower(COALESCE(category, '')) = ${category.toLowerCase()}`
-                : kind
-                  ? await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true AND lower(kind) = ${kind.toLowerCase()}`
-                  : await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true`;
+          const totalRows =
+            id !== null
+              ? [{ total: (rows as unknown[]).length }]
+              : pattern
+                ? await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true AND (title ILIKE ${pattern} OR COALESCE(title_ja, '') ILIKE ${pattern} OR COALESCE(description, '') ILIKE ${pattern})`
+                : category
+                  ? await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true AND lower(COALESCE(category, '')) = ${category.toLowerCase()}`
+                  : kind
+                    ? await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true AND lower(kind) = ${kind.toLowerCase()}`
+                    : await sql`SELECT count(*)::int AS total FROM bot.db_databooks WHERE visible = true`;
 
           const items: DatabookItem[] = (rows as Record<string, unknown>[]).map((r) => {
             const base: DatabookItem = {
@@ -3784,7 +3858,12 @@ export function createBackendDataStore(
               pageCount: Number(r.page_count ?? 0),
             };
             if (includePages && r.pages) {
-              const rawPages = parseJsonArray<{ number?: number; image?: string; url?: string; text?: string }>(r.pages);
+              const rawPages = parseJsonArray<{
+                number?: number;
+                image?: string;
+                url?: string;
+                text?: string;
+              }>(r.pages);
               base.pages = rawPages.map((p, idx) => ({
                 number: p.number != null ? Number(p.number) : idx + 1,
                 image: resolveCdnUrl(p.image ?? p.url ?? null, cdnBase),
@@ -3805,7 +3884,8 @@ export function createBackendDataStore(
           let list = fallback.databooks;
           if (id !== null) list = list.filter((d) => d.id === id);
           if (kind) list = list.filter((d) => d.kind.toLowerCase() === kind.toLowerCase());
-          if (category) list = list.filter((d) => (d.category ?? "").toLowerCase() === category.toLowerCase());
+          if (category)
+            list = list.filter((d) => (d.category ?? "").toLowerCase() === category.toLowerCase());
           if (q) {
             const lq = q.toLowerCase();
             list = list.filter(
@@ -3938,13 +4018,23 @@ export function createBackendDataStore(
             sql`SELECT count(*)::int AS c FROM bot.db_characters WHERE visible = true`,
             sql`SELECT count(*)::int AS c FROM bot.db_timeline_events WHERE visible = true`,
             sql`SELECT count(*)::int AS c FROM bot.db_manga_volumes WHERE visible = true`,
-            sql`SELECT count(*)::int AS c FROM bot.db_techniques WHERE visible = true`.catch(() => [{ c: 0 }]),
-            sql`SELECT count(*)::int AS c FROM bot.db_transformations WHERE visible = true`.catch(() => [{ c: 0 }]),
+            sql`SELECT count(*)::int AS c FROM bot.db_techniques WHERE visible = true`.catch(() => [
+              { c: 0 },
+            ]),
+            sql`SELECT count(*)::int AS c FROM bot.db_transformations WHERE visible = true`.catch(
+              () => [{ c: 0 }],
+            ),
             sql`SELECT count(*)::int AS c FROM public.wiki_revisions`.catch(() => [{ c: 0 }]),
-            sql`SELECT count(*)::int AS c FROM bot.db_databooks WHERE visible = true`.catch(() => [{ c: 0 }]),
+            sql`SELECT count(*)::int AS c FROM bot.db_databooks WHERE visible = true`.catch(() => [
+              { c: 0 },
+            ]),
             sql`SELECT count(*)::int AS c FROM bot.users`.catch(() => [{ c: 0 }]),
-            sql`SELECT count(*)::int AS c FROM bot.tickets WHERE closed = 0`.catch(() => [{ c: 0 }]),
-            sql`SELECT count(*)::int AS c FROM bot.giveaways WHERE ended = 0`.catch(() => [{ c: 0 }]),
+            sql`SELECT count(*)::int AS c FROM bot.tickets WHERE closed = 0`.catch(() => [
+              { c: 0 },
+            ]),
+            sql`SELECT count(*)::int AS c FROM bot.giveaways WHERE ended = 0`.catch(() => [
+              { c: 0 },
+            ]),
           ]);
           const n = (rows: unknown) => Number((rows as { c?: number }[])[0]?.c ?? 0);
           return {
@@ -4007,7 +4097,11 @@ export function createBackendDataStore(
           `;
           const settings: Record<string, string> = {};
           let updatedAt: number | null = null;
-          for (const row of rows as { key: string; value: string | null; updated_at: number | null }[]) {
+          for (const row of rows as {
+            key: string;
+            value: string | null;
+            updated_at: number | null;
+          }[]) {
             const shortKey = row.key.slice(prefix.length);
             if (row.value !== null) settings[shortKey] = row.value;
             if (row.updated_at && (!updatedAt || Number(row.updated_at) > updatedAt)) {
@@ -4216,7 +4310,9 @@ export function createBackendDataStore(
       }
     },
 
-    subscribeUpdates(listener: (event: { table: string; op: string; at: number }) => void): () => void {
+    subscribeUpdates(
+      listener: (event: { table: string; op: string; at: number }) => void,
+    ): () => void {
       updateListeners.add(listener);
       return () => {
         updateListeners.delete(listener);

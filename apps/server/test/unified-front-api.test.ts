@@ -75,15 +75,17 @@ describe("unified front server + API routes + subdomain 308", () => {
     }
   });
 
-  test("redirects all legacy content subdomains with 308 to https://dragonballfr.com", async () => {
+  test("redirects all legacy content subdomains with 308 and passes tv.dragonballfr.com directly", async () => {
+    const tvRes = await fetch(`${base}/series/dragon-ball-super-beerus?sort=asc`, {
+      headers: { "x-forwarded-host": "tv.dragonballfr.com" },
+      redirect: "manual",
+    });
+    expect(tvRes.status).toBe(200);
+
     const cases: Array<[string, string, string]> = [
       ["www.dragonballfr.com", "/tv", "https://dragonballfr.com/tv"],
-      [
-        "tv.dragonballfr.com",
-        "/series/dragon-ball-super-beerus?sort=asc",
-        "https://dragonballfr.com/tv/series/dragon-ball-super-beerus?sort=asc",
-      ],
       ["wiki.dragonballfr.com", "/personnages", "https://dragonballfr.com/wiki/characters"],
+      ["wiki.dragonballfr.com", "/episodes", "https://tv.dragonballfr.com/"],
       ["manga.dragonballfr.com", "/", "https://dragonballfr.com/wiki/manga"],
       ["studio.dragonballfr.com", "/", "https://dragonballfr.com/studio"],
       ["koharu.dragonballfr.com", "/work", "https://dragonballfr.com/studio/work"],

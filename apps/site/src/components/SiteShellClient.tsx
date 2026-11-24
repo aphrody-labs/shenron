@@ -44,6 +44,7 @@ import type { ShellJourney } from "@/lib/shell-nav";
 import { useMe } from "@/lib/use-me";
 import { EpisodeThemeSwitcher } from "@/components/episodes/EpisodeThemeSwitcher";
 import { PwaControls } from "@/components/PwaProvider";
+import { TvTopAppBar } from "@/components/tv/TvTopAppBar";
 
 export type { ShellJourney };
 
@@ -61,6 +62,8 @@ const TAB_ICONS: Record<string, { icon: ReactNode; activeIcon?: ReactNode }> = {
   "/": { icon: <Maison size={22} />, activeIcon: <MaisonPleine size={22} /> },
   "/desktop": { icon: <Scouter size={22} /> },
   "/wiki": { icon: <DragonRadar size={22} /> },
+  "https://tv.dragonballfr.com": { icon: <Tv size={22} /> },
+  "/wiki/manga": { icon: <PlancheManga size={22} /> },
   "/wiki/episodes": { icon: <Tv size={22} /> },
   "/wiki/movies": { icon: <Film size={22} /> },
 };
@@ -72,9 +75,17 @@ const TAB_ICONS: Record<string, { icon: ReactNode; activeIcon?: ReactNode }> = {
  */
 function NavLink({ href, children, ...rest }: ShellLinkProps) {
   const router = useRouter();
+  const isExternal = href.startsWith("http://") || href.startsWith("https://");
   const prefetch = useCallback(() => {
     if (href.startsWith("/")) router.prefetch(href);
   }, [router, href]);
+  if (isExternal) {
+    return (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    );
+  }
   return (
     <Link
       href={href}
@@ -104,8 +115,24 @@ export function SiteShellClient({
   const rubrique = useRubrique();
   const [desktop, setDesktop] = useState(false);
   const [armed, setArmed] = useState(false);
+  const [tvCommandOpen, setTvCommandOpen] = useState(false);
+  const isTvSurface = pathname === "/tv" || pathname.startsWith("/tv/");
 
   useEffect(() => setDesktop(isTauri()), []);
+
+  useEffect(() => {
+    if (!isTvSurface) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
+        if (event.target instanceof HTMLElement && event.target.isContentEditable) return;
+        event.preventDefault();
+        setArmed(true);
+        setTvCommandOpen((prev) => !prev);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isTvSurface]);
 
   const labels = useMemo<ShellLabels>(
     () => ({
@@ -169,6 +196,25 @@ export function SiteShellClient({
       }),
     [desktop, dico, rubrique],
   );
+
+  if (isTvSurface) {
+    return (
+      <div className="relative flex min-h-dvh w-full flex-1 flex-col">
+        <TvTopAppBar
+          pathname={pathname}
+          onOpenSearch={() => {
+            setArmed(true);
+            setTvCommandOpen(true);
+          }}
+          onSearchIntent={() => setArmed(true)}
+        />
+        <main id="contenu" tabIndex={-1} className="relative z-10 flex w-full flex-1 flex-col">
+          {children}
+        </main>
+        <CommandMenu open={tvCommandOpen} onOpenChange={setTvCommandOpen} armed={armed} />
+      </div>
+    );
+  }
 
   return (
     <AppShell

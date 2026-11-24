@@ -92,9 +92,33 @@ describe("2048 — rendu", () => {
   });
 });
 
-// The page reads the launch configuration server-side; the static render uses the defaults.
+// The page reads the launch configuration and games catalogue server-side; the static render mocks server-only modules.
+mock.module("server-only", () => ({}));
 mock.module("@/lib/wiki-launch-config", () => ({
   getLaunchConfig: async () => structuredClone(DEFAULT_LAUNCH_CONFIG),
+}));
+mock.module("@/lib/db-universe", () => ({
+  dbUniverse: {
+    games: async () => ({
+      games: [
+        {
+          id: 1,
+          slug: "sparking-zero",
+          title: "Dragon Ball: Sparking! ZERO",
+          title_ja: null,
+          platforms: "PC,PS5,Xbox Series X",
+          release_date: 1728604800,
+          publisher: "Bandai Namco Entertainment",
+          developer: "Spike Chunsoft",
+          description: "Combat 3D Budokai Tenkaichi.",
+          cover: "/assets/ext/db_games/17.jpg",
+        },
+      ],
+    }),
+  },
+}));
+mock.module("@/lib/ratings", () => ({
+  getRatingSummaries: async () => new Map([["1", { average: 4.9, count: 42 }]]),
 }));
 const { default: JeuxPage } = await import("../src/app/games/page");
 const jeuxHtml = renderToStaticMarkup(await JeuxPage());

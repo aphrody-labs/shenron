@@ -21,8 +21,8 @@ import { destinationsOf, type Journey } from "@/lib/site-map";
 export const MOBILE_PRIMARY_DESTINATIONS = [
   { href: "/", label: "Accueil" },
   { href: "/wiki", label: "Wiki" },
-  { href: "/wiki/episodes", label: "Épisodes" },
-  { href: "/wiki/movies", label: "Films" },
+  { href: "https://tv.dragonballfr.com", label: "TV" },
+  { href: "/wiki/manga", label: "Manga" },
 ] as const;
 
 /** Parcours présentés dans la feuille « Plus », dans l'ordre de la barre latérale (`SIDEBAR_JOURNEYS`). */

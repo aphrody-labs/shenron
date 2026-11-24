@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Canonical subdomain consolidation redirects (308 Permanent Redirect) to `https://dragonballfr.com`.
+ * Canonical subdomain routing & consolidation redirects (308 Permanent Redirect).
  *
- * Legacy content subdomains (`www.`, `tv.`, `wiki.`, `manga.`, `studio.`, `koharu.`, `games.`,
- * `admin.`, `mcp.`) redirect cleanly to their unified route under the apex origin while preserving
- * query strings and normalizing legacy French slugs. `dragonballfr.com`, `dev.dragonballfr.com`,
- * loopback development hosts, and API/MCP endpoints on `api.dragonballfr.com` pass through.
+ * - `dragonballfr.com` is the canonical origin for the portal, encyclopedia (`/wiki`), manga, and games.
+ * - `tv.dragonballfr.com` is the dedicated first-class TV streaming origin for episodes, movies, and chronology.
+ * - Legacy content subdomains (`www.`, `wiki.`, `manga.`, `studio.`, `koharu.`, `games.`,
+ *   `admin.`, `mcp.`) redirect cleanly to their canonical origin (`dragonballfr.com` or `tv.dragonballfr.com`)
+ *   while preserving query strings and normalizing legacy French slugs.
  */
 import { resolveSeriesMeta } from "./api/slugs";
 
 export const CANONICAL_ORIGIN = "https://dragonballfr.com";
+export const TV_ORIGIN = "https://tv.dragonballfr.com";
 
 const PASSTHROUGH_HOSTS = new Set([
   "dragonballfr.com",
+  "tv.dragonballfr.com",
   "dev.dragonballfr.com",
   "localhost",
   "127.0.0.1",
@@ -81,63 +84,59 @@ function startsWithSection(pathname: string, section: string): boolean {
   return pathname === section || pathname.startsWith(`${section}/`);
 }
 
-function mapTvPath(path: string, search: string): { pathname: string; search: string } {
-  if (path === "/" || path === "/tv" || path.startsWith("/tv/")) {
-    return { pathname: path === "/" ? "/tv" : path, search };
+function mapWikiDestination(path: string, search: string): string {
+  if (path === "/chronologie" || path === "/timeline" || path === "/wiki/timeline") {
+    return `${TV_ORIGIN}/timeline${search}`;
   }
-  if (path.startsWith("/watch/")) {
-    return { pathname: `/tv${path}`, search };
-  }
-  if (path.startsWith("/series/")) {
-    return { pathname: `/tv${path}`, search };
-  }
-  const epMatch = /^\/episodes?\/(.+)$/.exec(path);
-  if (epMatch) {
-    return { pathname: `/tv/watch/${epMatch[1]}`, search };
-  }
-  if (path.startsWith("/player/")) {
-    return { pathname: `/tv/watch/${path.slice("/player/".length)}`, search };
-  }
-  if (path === "/films" || path === "/movies") {
-    const params = new URLSearchParams(search);
-    if (!params.has("tab")) params.set("tab", "movies");
-    const serialized = params.toString();
-    return { pathname: "/tv", search: serialized ? `?${serialized}` : "" };
+  if (path === "/films" || path === "/movies" || path === "/wiki/movies") {
+    return `${TV_ORIGIN}/movies${search}`;
   }
   if (path.startsWith("/films/")) {
-    return { pathname: `/wiki/movies/${path.slice("/films/".length)}`, search };
+    return `${TV_ORIGIN}/movies/${path.slice("/films/".length)}${search}`;
   }
   if (path.startsWith("/movies/")) {
-    return { pathname: `/wiki${path}`, search };
+    return `${TV_ORIGIN}/movies/${path.slice("/movies/".length)}${search}`;
   }
-  return { pathname: `/tv${path}`, search };
-}
-
-function mapWikiPath(path: string): string {
-  if (path === "/" || path === "/wiki" || path.startsWith("/wiki/")) {
-    return path === "/" ? "/wiki" : path;
+  if (path.startsWith("/wiki/movies/")) {
+    return `${TV_ORIGIN}/movies/${path.slice("/wiki/movies/".length)}${search}`;
   }
-  if (path === "/personnages") return "/wiki/characters";
-  if (path.startsWith("/personnages/")) {
-    return `/wiki/characters/${path.slice("/personnages/".length)}`;
+  if (path === "/episodes" || path === "/wiki/episodes") {
+    return `${TV_ORIGIN}/${search}`;
   }
-  if (path === "/chronologie") return "/wiki/timeline";
-  if (path === "/films") return "/wiki/movies";
-  if (path.startsWith("/films/")) return `/wiki/movies/${path.slice("/films/".length)}`;
-  if (path === "/sources") return "/sources";
+  if (path.startsWith("/episodes/series/")) {
+    return `${TV_ORIGIN}/series/${path.slice("/episodes/series/".length)}${search}`;
+  }
+  if (path.startsWith("/episodes/")) {
+    return `${TV_ORIGIN}/watch/${path.slice("/episodes/".length)}${search}`;
+  }
+  if (path.startsWith("/wiki/episodes/series/")) {
+    return `${TV_ORIGIN}/series/${path.slice("/wiki/episodes/series/".length)}${search}`;
+  }
+  if (path.startsWith("/wiki/episodes/")) {
+    return `${TV_ORIGIN}/watch/${path.slice("/wiki/episodes/".length)}${search}`;
+  }
   if (path.startsWith("/series/")) {
     const rawSeries = path.slice("/series/".length);
     const [head, ...rest] = rawSeries.split("/");
     const meta = resolveSeriesMeta(head);
-    const resolved = meta ? meta.code : head;
+    const resolved = meta ? meta.slug : head;
     return rest.length > 0
-      ? `/wiki/episodes/series/${resolved}/${rest.join("/")}`
-      : `/wiki/episodes/series/${resolved}`;
+      ? `${TV_ORIGIN}/series/${resolved}/${rest.join("/")}${search}`
+      : `${TV_ORIGIN}/series/${resolved}${search}`;
   }
+
+  if (path === "/" || path === "/wiki" || path.startsWith("/wiki/")) {
+    return `${CANONICAL_ORIGIN}${path === "/" ? "/wiki" : path}${search}`;
+  }
+  if (path === "/personnages") return `${CANONICAL_ORIGIN}/wiki/characters${search}`;
+  if (path.startsWith("/personnages/")) {
+    return `${CANONICAL_ORIGIN}/wiki/characters/${path.slice("/personnages/".length)}${search}`;
+  }
+  if (path === "/sources") return `${CANONICAL_ORIGIN}/sources${search}`;
   if (WIKI_SECTIONS.some((section) => startsWithSection(path, section))) {
-    return `/wiki${path}`;
+    return `${CANONICAL_ORIGIN}/wiki${path}${search}`;
   }
-  return `/wiki${path}`;
+  return `${CANONICAL_ORIGIN}/wiki${path}${search}`;
 }
 
 function mapPrefixedSubdomain(path: string, prefix: string): string {
@@ -167,7 +166,6 @@ export function resolveSubdomainRedirect(request: Request, url: URL): Response |
 
   const isKnownContentHost =
     host === "www.dragonballfr.com" ||
-    host === "tv.dragonballfr.com" ||
     host === "wiki.dragonballfr.com" ||
     host === "manga.dragonballfr.com" ||
     host === "studio.dragonballfr.com" ||
@@ -185,13 +183,8 @@ export function resolveSubdomainRedirect(request: Request, url: URL): Response |
     return redirectResponse(`${CANONICAL_ORIGIN}${pathname}${search}`);
   }
 
-  if (host === "tv.dragonballfr.com") {
-    const mapped = mapTvPath(cleanPath, search);
-    return redirectResponse(`${CANONICAL_ORIGIN}${mapped.pathname}${mapped.search}`);
-  }
-
   if (host === "wiki.dragonballfr.com") {
-    return redirectResponse(`${CANONICAL_ORIGIN}${mapWikiPath(cleanPath)}${search}`);
+    return redirectResponse(mapWikiDestination(cleanPath, search));
   }
 
   if (host === "manga.dragonballfr.com") {
@@ -206,15 +199,21 @@ export function resolveSubdomainRedirect(request: Request, url: URL): Response |
   }
 
   if (host === "studio.dragonballfr.com" || host === "koharu.dragonballfr.com") {
-    return redirectResponse(`${CANONICAL_ORIGIN}${mapPrefixedSubdomain(cleanPath, "/studio")}${search}`);
+    return redirectResponse(
+      `${CANONICAL_ORIGIN}${mapPrefixedSubdomain(cleanPath, "/studio")}${search}`,
+    );
   }
 
   if (host === "games.dragonballfr.com") {
-    return redirectResponse(`${CANONICAL_ORIGIN}${mapPrefixedSubdomain(cleanPath, "/games")}${search}`);
+    return redirectResponse(
+      `${CANONICAL_ORIGIN}${mapPrefixedSubdomain(cleanPath, "/games")}${search}`,
+    );
   }
 
   if (host === "admin.dragonballfr.com") {
-    return redirectResponse(`${CANONICAL_ORIGIN}${mapPrefixedSubdomain(cleanPath, "/admin")}${search}`);
+    return redirectResponse(
+      `${CANONICAL_ORIGIN}${mapPrefixedSubdomain(cleanPath, "/admin")}${search}`,
+    );
   }
 
   if (host === "mcp.dragonballfr.com") {

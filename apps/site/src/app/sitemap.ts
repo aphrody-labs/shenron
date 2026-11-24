@@ -60,6 +60,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] = "weekly",
     lastModified?: Date,
   ) => {
+    if (path.startsWith("http://") || path.startsWith("https://")) {
+      entries.push({ url: path, lastModified, changeFrequency, priority });
+      return;
+    }
     if (!isIndexablePath(path) || !isPublic(path)) return;
     entries.push({ url: `${SITE_URL}${path}`, lastModified, changeFrequency, priority });
   };

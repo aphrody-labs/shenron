@@ -1,55 +1,18 @@
 "use client";
 
-import React, { useState, useEffect, useId, useMemo } from "react";
+import React, { useState, useEffect, useId, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Clapperboard, History, Share2, Check } from "lucide-react";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
+import {
+  TV_THEME_CONFIG,
+  readStoredTvTheme,
+  serverTvTheme,
+  subscribeTvTheme,
+} from "@/lib/tv-theme";
 
 const AUTOPLAY_STORAGE_KEY = "shenron:tv:autoplay";
-const THEME_STORAGE_KEY = "shenron:tv:theme";
-
-type TvThemeMode = "neutral" | "goku" | "beerus";
-
-const TV_THEME_CONFIG: Record<
-  TvThemeMode,
-  {
-    label: string;
-    bg: string;
-    surface: string;
-    accent: string;
-    secondary: string;
-    aura: string;
-    dot: string;
-  }
-> = {
-  neutral: {
-    label: "Neutre",
-    bg: "#121317",
-    surface: "#18191D",
-    accent: "#EDC760",
-    secondary: "#7DB3F0",
-    aura: "radial-gradient(60% 40% at 50% 0%, rgba(237, 199, 96, 0.08), transparent 70%)",
-    dot: "#F8F9FC",
-  },
-  goku: {
-    label: "Goku SSG",
-    bg: "#120906",
-    surface: "#1C100B",
-    accent: "#FF7A1A",
-    secondary: "#FFD147",
-    aura: "radial-gradient(65% 45% at 50% 0%, rgba(255, 122, 26, 0.24), rgba(255, 46, 77, 0.1) 45%, transparent 75%)",
-    dot: "#FF7A1A",
-  },
-  beerus: {
-    label: "Beerus",
-    bg: "#0B0714",
-    surface: "#130D22",
-    accent: "#C84BFF",
-    secondary: "#38C6FF",
-    aura: "radial-gradient(65% 45% at 50% 0%, rgba(200, 75, 255, 0.24), rgba(56, 198, 255, 0.1) 45%, transparent 75%)",
-    dot: "#C84BFF",
-  },
-};
 
 function normalizeFilterText(value: string): string {
   return value
@@ -147,7 +110,7 @@ export function TvWatchView({
   const [autoplayEnabled, setAutoplayEnabled] = useState(true);
   const [autoplayCountdown, setAutoplayCountdown] = useState<number | null>(null);
   const [episodeFilter, setEpisodeFilter] = useState("");
-  const [themeMode, setThemeMode] = useState<TvThemeMode>("neutral");
+  const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
   const [liveFrames, setLiveFrames] = useState<TvEpisodeMediaFrame[]>(() => initialFrames ?? []);
   const [liveGifs, setLiveGifs] = useState<TvEpisodeGifItem[]>([]);
   const [liveSynopsis, setLiveSynopsis] = useState<string | undefined>(synopsis);
@@ -227,23 +190,10 @@ export function TvWatchView({
       if (saved === "false") {
         setAutoplayEnabled(false);
       }
-      const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-      if (savedTheme === "neutral" || savedTheme === "goku" || savedTheme === "beerus") {
-        setThemeMode(savedTheme);
-      }
     } catch {
       // Ignore storage access errors in restricted browsing contexts.
     }
   }, []);
-
-  const selectTheme = (mode: TvThemeMode) => {
-    setThemeMode(mode);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, mode);
-    } catch {
-      // Ignore storage write errors.
-    }
-  };
 
   const activeTheme = TV_THEME_CONFIG[themeMode];
 
@@ -341,48 +291,13 @@ export function TvWatchView({
       )}
 
       {/* Main Watch Canvas (AAA 3-Theme Cinema Layout) */}
-      <main className="max-w-[1680px] mx-auto px-4 lg:px-6 pt-4 flex flex-col gap-5">
-        {/* Top Strip: Horizontal Series Chips + 3-Theme Switcher (Neutre · Goku SSG · Beerus) */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {seriesTabs && seriesTabs.length > 0 ? (
-            <div className="min-w-0 flex-1">
-              <SeriesSwitcherTabs seriesTabs={seriesTabs} />
-            </div>
-          ) : (
-            <div />
-          )}
-
-          <div
-            role="group"
-            aria-label="Thème visuel"
-            className="inline-flex items-center gap-1.5 self-start md:self-auto rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10 shrink-0"
-          >
-            {(["neutral", "goku", "beerus"] as const).map((mode) => {
-              const cfg = TV_THEME_CONFIG[mode];
-              const isSelected = themeMode === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => selectTheme(mode)}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
-                    isSelected
-                      ? "bg-[#F8F9FC] text-[#121317]"
-                      : "text-[#B2BBC5] hover:text-[#F8F9FC]"
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full shrink-0"
-                    style={{ backgroundColor: cfg.dot }}
-                  />
-                  <span>{cfg.label}</span>
-                </button>
-              );
-            })}
+      <div className="max-w-[1680px] mx-auto px-4 lg:px-6 pt-5 flex flex-col gap-5">
+        {/* Series Strip */}
+        {seriesTabs && seriesTabs.length > 0 && (
+          <div className="min-w-0">
+            <SeriesSwitcherTabs seriesTabs={seriesTabs} accent={activeTheme.accent} />
           </div>
-        </div>
+        )}
 
         {isTheater ? (
           <div className="flex flex-col gap-6">
@@ -485,7 +400,7 @@ export function TvWatchView({
             </aside>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }
@@ -509,7 +424,6 @@ interface EpisodeDetailsSectionProps {
 
 function EpisodeDetailsSection({
   seriesTitle,
-  episodeId,
   episodeNumber,
   episodeTitle,
   titleJa,
@@ -562,41 +476,36 @@ function EpisodeDetailsSection({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {episodeId !== undefined && (
-              <Link
-                href={`/wiki/episodes/${episodeId}`}
-                className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.14] text-[#F1F1F1] text-xs font-medium px-4 rounded-full inline-flex items-center transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-              >
-                Fiche Wiki
-              </Link>
-            )}
             <Link
-              href="/wiki/episodes"
-              className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.14] text-[#F1F1F1] text-xs font-medium px-4 rounded-full inline-flex items-center transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+              href="/tv/movies"
+              aria-label="Films et OAV"
+              title="Films et OAV"
+              className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.15] text-[#F1F1F1] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
             >
-              Catalogue
+              <Clapperboard size={15} aria-hidden="true" />
+              <span>Films</span>
+            </Link>
+            <Link
+              href="/tv/timeline"
+              aria-label="Chronologie"
+              title="Chronologie"
+              className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.15] text-[#F1F1F1] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+            >
+              <History size={15} aria-hidden="true" />
+              <span>Chronologie</span>
             </Link>
             <button
               type="button"
               onClick={handleShare}
-              className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.14] text-[#F1F1F1] text-xs font-medium px-4 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+              className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.15] text-[#F1F1F1] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
               aria-label="Partager l’épisode"
             >
-              <svg
-                aria-hidden="true"
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-                />
-              </svg>
-              {copied ? "Lien copié" : "Partager"}
+              {copied ? (
+                <Check size={15} aria-hidden="true" />
+              ) : (
+                <Share2 size={15} aria-hidden="true" />
+              )}
+              <span>{copied ? "Lien copié" : "Partager"}</span>
             </button>
           </div>
         </div>
@@ -675,7 +584,7 @@ function EpisodeDetailsSection({
   );
 }
 
-function SeriesSwitcherTabs({ seriesTabs }: { seriesTabs: TvSeriesTab[] }) {
+function SeriesSwitcherTabs({ seriesTabs, accent }: { seriesTabs: TvSeriesTab[]; accent: string }) {
   return (
     <nav
       aria-label="Séries Dragon Ball"
@@ -686,13 +595,23 @@ function SeriesSwitcherTabs({ seriesTabs }: { seriesTabs: TvSeriesTab[] }) {
           key={tab.code}
           href={tab.href}
           aria-current={tab.active ? "page" : undefined}
-          className={`shrink-0 min-h-[44px] px-4 inline-flex items-center rounded-lg text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+          style={tab.active ? { backgroundColor: accent, color: "#121317" } : undefined}
+          className={`shrink-0 min-h-[44px] px-4 inline-flex items-center gap-2 rounded-full text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
             tab.active
-              ? "bg-[#F1F1F1] text-[#0F0F0F] font-semibold"
-              : "bg-white/[0.08] text-[#E4E4E7] hover:bg-white/[0.15]"
+              ? "font-semibold"
+              : "bg-white/[0.06] text-[#E4E4E7] ring-1 ring-white/[0.08] hover:bg-white/[0.12]"
           }`}
         >
-          {tab.label}
+          <span>{tab.label}</span>
+          {typeof tab.count === "number" && tab.count > 0 && (
+            <span
+              className={`tabular-nums text-[11px] ${
+                tab.active ? "text-[#121317]/75" : "text-[#A1A1AA]"
+              }`}
+            >
+              {tab.count}
+            </span>
+          )}
         </Link>
       ))}
     </nav>
@@ -776,7 +695,11 @@ function EpisodePlaylistSection({
       {episodesList.length > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-white/[0.08]">
           {hasAudioMeta && (
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtre piste audio">
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label="Filtre piste audio"
+            >
               {(
                 [
                   { id: "all", label: "Tous" },
@@ -933,9 +856,7 @@ function EpisodePlaylistSection({
               href={ep.href}
               aria-current={ep.active ? "page" : undefined}
               className={`flex gap-3 p-2 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
-                ep.active
-                  ? "bg-white/[0.11]"
-                  : "hover:bg-white/[0.06]"
+                ep.active ? "bg-white/[0.11]" : "hover:bg-white/[0.06]"
               }`}
             >
               {/* Thumbnail */}
@@ -960,9 +881,7 @@ function EpisodePlaylistSection({
 
               {/* Episode Meta */}
               <div className="flex flex-col justify-center min-w-0 pr-1 gap-0.5">
-                <span className="text-xs text-[#A1A1AA] tabular-nums">
-                  Épisode {ep.number}
-                </span>
+                <span className="text-xs text-[#A1A1AA] tabular-nums">Épisode {ep.number}</span>
                 <h3 className="text-sm font-medium text-[#F1F1F1] line-clamp-2 leading-snug">
                   {ep.title}
                 </h3>

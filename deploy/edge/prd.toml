@@ -67,7 +67,7 @@ prefix = "/"
 pool = "server"
 max_body = "64MiB"
 
-# Consolidated subdomains & API -> shenron-server (308 redirects for content hosts, 200 JSON for api.).
+# Dedicated TV streaming subdomain + consolidated subdomains & API -> shenron-server (200 HTML for tv., 308 for legacy hosts, 200 JSON for api.).
 [[vhost]]
 names = [
   "api.dragonballfr.com",

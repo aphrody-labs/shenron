@@ -125,7 +125,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         tags: ["health"],
         summary: "Service and PostgreSQL health status (zero secrets)",
         responses: {
-          200: { description: "OK", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "OK",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -133,14 +136,23 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "v1ListMangaVolumes",
         tags: ["manga"],
-        summary: "List Dragon Ball manga volumes (all 329 Tankobon, Kanzenban, DBS, Soshuhen, SD, Arale, SDBH)",
+        summary:
+          "List Dragon Ball manga volumes (all 329 Tankobon, Kanzenban, DBS, Soshuhen, SD, Arale, SDBH)",
         parameters: [
           { name: "series", in: "query", required: false, schema: { type: "string" } },
-          { name: "limit", in: "query", required: false, schema: { type: "integer", default: 50, maximum: 500 } },
+          {
+            name: "limit",
+            in: "query",
+            required: false,
+            schema: { type: "integer", default: 50, maximum: 500 },
+          },
           { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
         ],
         responses: {
-          200: { description: "Manga volume catalog", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Manga volume catalog",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -152,11 +164,19 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         parameters: [
           { name: "series", in: "query", required: false, schema: { type: "string" } },
           { name: "volumeId", in: "query", required: false, schema: { type: "integer" } },
-          { name: "limit", in: "query", required: false, schema: { type: "integer", default: 100, maximum: 500 } },
+          {
+            name: "limit",
+            in: "query",
+            required: false,
+            schema: { type: "integer", default: 100, maximum: 500 },
+          },
           { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
         ],
         responses: {
-          200: { description: "Manga chapter catalog", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Manga chapter catalog",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -164,17 +184,31 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "v1ListMangaPages",
         tags: ["manga"],
-        summary: "Fetch page-by-page CDN image URLs (and optional OCR text) for a manga volume, chapter, or series",
+        summary:
+          "Fetch page-by-page CDN image URLs (and optional OCR text) for a manga volume, chapter, or series",
         parameters: [
           { name: "volumeId", in: "query", required: false, schema: { type: "integer" } },
           { name: "chapterId", in: "query", required: false, schema: { type: "integer" } },
           { name: "series", in: "query", required: false, schema: { type: "string" } },
-          { name: "includeOcr", in: "query", required: false, schema: { type: "boolean", default: false } },
-          { name: "limit", in: "query", required: false, schema: { type: "integer", default: 250, maximum: 1000 } },
+          {
+            name: "includeOcr",
+            in: "query",
+            required: false,
+            schema: { type: "boolean", default: false },
+          },
+          {
+            name: "limit",
+            in: "query",
+            required: false,
+            schema: { type: "integer", default: 250, maximum: 1000 },
+          },
           { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
         ],
         responses: {
-          200: { description: "Page-by-page manga spread payload", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Page-by-page manga spread payload",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -182,18 +216,32 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "v1ListDatabooks",
         tags: ["databooks"],
-        summary: "List Dragon Ball databooks, guidebooks, artbooks, and interviews with optional page-by-page assets",
+        summary:
+          "List Dragon Ball databooks, guidebooks, artbooks, and interviews with optional page-by-page assets",
         parameters: [
           { name: "id", in: "query", required: false, schema: { type: "integer" } },
           { name: "kind", in: "query", required: false, schema: { type: "string" } },
           { name: "category", in: "query", required: false, schema: { type: "string" } },
           { name: "q", in: "query", required: false, schema: { type: "string" } },
-          { name: "includePages", in: "query", required: false, schema: { type: "boolean", default: false } },
-          { name: "limit", in: "query", required: false, schema: { type: "integer", default: 50, maximum: 500 } },
+          {
+            name: "includePages",
+            in: "query",
+            required: false,
+            schema: { type: "boolean", default: false },
+          },
+          {
+            name: "limit",
+            in: "query",
+            required: false,
+            schema: { type: "integer", default: 50, maximum: 500 },
+          },
           { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
         ],
         responses: {
-          200: { description: "Databooks catalog", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Databooks catalog",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -201,11 +249,22 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "v1MediaCard",
         tags: ["media"],
-        summary: "On-the-fly SVG or JSON frame/poster/cover media manifest for any episode, movie, game or manga volume",
+        summary:
+          "On-the-fly SVG or JSON frame/poster/cover media manifest for any episode, movie, game or manga volume",
         parameters: [
-          { name: "kind", in: "query", required: true, schema: { type: "string", enum: ["episode", "movie", "game", "manga"] } },
+          {
+            name: "kind",
+            in: "query",
+            required: true,
+            schema: { type: "string", enum: ["episode", "movie", "game", "manga"] },
+          },
           { name: "id", in: "query", required: true, schema: { type: "string" } },
-          { name: "format", in: "query", required: false, schema: { type: "string", enum: ["svg", "json"], default: "svg" } },
+          {
+            name: "format",
+            in: "query",
+            required: false,
+            schema: { type: "string", enum: ["svg", "json"], default: "svg" },
+          },
         ],
         responses: {
           200: { description: "On-the-fly SVG card or JSON frame manifest" },
@@ -221,7 +280,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         summary: "Authenticated admin telemetry (DB, Redis, indexer counts, runtime version)",
         security: [{ bearerAuth: [] }],
         responses: {
-          200: { description: "Admin telemetry", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Admin telemetry",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           401: { description: "Unauthorized", content: problemRef },
         },
       },
@@ -230,9 +292,13 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "openapiSpec",
         tags: ["meta"],
-        summary: "Live OpenAPI 3.1 specification for all v1, live frames, and bot-internal endpoints",
+        summary:
+          "Live OpenAPI 3.1 specification for all v1, live frames, and bot-internal endpoints",
         responses: {
-          200: { description: "OpenAPI 3.1 document", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "OpenAPI 3.1 document",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -242,7 +308,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         tags: ["security"],
         summary: "Generate a signed CSRF token via native Bun.CSRF",
         responses: {
-          200: { description: "CSRF token", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "CSRF token",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -252,7 +321,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         tags: ["ui"],
         summary: "Read current shenron_theme cookie (neutral | goku | beerus)",
         responses: {
-          200: { description: "Active theme", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Active theme",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
       post: {
@@ -260,7 +332,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         tags: ["ui"],
         summary: "Persist shenron_theme cookie (neutral | goku | beerus) via Bun.CookieMap",
         responses: {
-          200: { description: "Theme updated", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Theme updated",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           400: { description: "Invalid theme value", content: problemRef },
         },
       },
@@ -272,11 +347,24 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         summary: "Real-time CDN frame reel extractor with normalized Bun.color aura metadata",
         parameters: [
           { name: "series", in: "query", required: false, schema: { type: "string" } },
-          { name: "kind", in: "query", required: false, schema: { type: "string", enum: ["all", "episode", "movie", "manga", "game"] } },
-          { name: "limit", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 60, default: 24 } },
+          {
+            name: "kind",
+            in: "query",
+            required: false,
+            schema: { type: "string", enum: ["all", "episode", "movie", "manga", "game"] },
+          },
+          {
+            name: "limit",
+            in: "query",
+            required: false,
+            schema: { type: "integer", minimum: 1, maximum: 60, default: 24 },
+          },
         ],
         responses: {
-          200: { description: "Live verified CDN frames", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Live verified CDN frames",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -284,7 +372,8 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "v1TvEnrichment",
         tags: ["tv", "crawler"],
-        summary: "Real-time Redis -> PostgreSQL -> Web-Crawled episode enrichment (frames, GIFs, JA titles, synopsis)",
+        summary:
+          "Real-time Redis -> PostgreSQL -> Web-Crawled episode enrichment (frames, GIFs, JA titles, synopsis)",
         parameters: [
           { name: "slugOrId", in: "path", required: true, schema: { type: "string" } },
           { name: "force", in: "query", required: false, schema: { type: "boolean" } },
@@ -300,9 +389,7 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "v1GamesPreload",
         tags: ["games", "vfs", "crawler"],
         summary: "Real-time VFS, CDN & WebAssembly preload manifest + live Steam player counts",
-        parameters: [
-          { name: "slug", in: "query", required: false, schema: { type: "string" } },
-        ],
+        parameters: [{ name: "slug", in: "query", required: false, schema: { type: "string" } }],
         responses: {
           200: { description: "Preloadable WASM, VFS and CDN game manifest" },
         },
@@ -324,7 +411,8 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "v1CrawlStream",
         tags: ["crawler"],
-        summary: "Real-time Server-Sent Events stream of live enrichments and PostgreSQL NOTIFY invalidations",
+        summary:
+          "Real-time Server-Sent Events stream of live enrichments and PostgreSQL NOTIFY invalidations",
         responses: {
           200: { description: "text/event-stream live updates" },
         },
@@ -342,7 +430,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
           { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
         ],
         responses: {
-          200: { description: "Episode list", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Episode list",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -350,12 +441,14 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "getEpisode",
         tags: ["episodes"],
-        summary: "Episode detail by canonical <id>-<slug>, numeric ID, or slug, with stills, failover sources, and timeline frames",
-        parameters: [
-          { name: "slugOrId", in: "path", required: true, schema: { type: "string" } },
-        ],
+        summary:
+          "Episode detail by canonical <id>-<slug>, numeric ID, or slug, with stills, failover sources, and timeline frames",
+        parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
         responses: {
-          200: { description: "Episode detail", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Episode detail",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           404: { description: "Episode not found", content: problemRef },
         },
       },
@@ -364,8 +457,14 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "listSeries",
         tags: ["series"],
-        summary: "Canonical Dragon Ball anime series catalog with slugs, episode counts, and playable counts",
-        responses: { 200: { description: "Series list", content: { "application/json": { schema: { type: "object" } } } } },
+        summary:
+          "Canonical Dragon Ball anime series catalog with slugs, episode counts, and playable counts",
+        responses: {
+          200: {
+            description: "Series list",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
+        },
       },
     },
     "/api/v1/series/{slugOrCode}": {
@@ -373,9 +472,14 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "getSeries",
         tags: ["series"],
         summary: "Series metadata and paginated episodes by canonical slug or code",
-        parameters: [{ name: "slugOrCode", in: "path", required: true, schema: { type: "string" } }],
+        parameters: [
+          { name: "slugOrCode", in: "path", required: true, schema: { type: "string" } },
+        ],
         responses: {
-          200: { description: "Series detail", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Series detail",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           404: { description: "Series not found", content: problemRef },
         },
       },
@@ -387,7 +491,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         summary: "Previous and next episodes in the same series",
         parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
         responses: {
-          200: { description: "Episode neighbors", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Episode neighbors",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           404: { description: "Episode not found", content: problemRef },
         },
       },
@@ -397,7 +504,12 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "listMovies",
         tags: ["catalog"],
         summary: "Dragon Ball movies catalog",
-        responses: { 200: { description: "Movies list", content: { "application/json": { schema: { type: "object" } } } } },
+        responses: {
+          200: {
+            description: "Movies list",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
+        },
       },
     },
     "/api/v1/movies/{slugOrId}": {
@@ -407,7 +519,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         summary: "Movie detail with playable sources, subtitles, and trailer",
         parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
         responses: {
-          200: { description: "Movie detail", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Movie detail",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           404: { description: "Movie not found", content: problemRef },
         },
       },
@@ -417,7 +532,12 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "listSagas",
         tags: ["catalog"],
         summary: "Dragon Ball sagas catalog",
-        responses: { 200: { description: "Sagas list", content: { "application/json": { schema: { type: "object" } } } } },
+        responses: {
+          200: {
+            description: "Sagas list",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
+        },
       },
     },
     "/api/v1/sagas/{slugOrId}": {
@@ -427,7 +547,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         summary: "Saga detail with episode range and episodes list",
         parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
         responses: {
-          200: { description: "Saga detail", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Saga detail",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           404: { description: "Saga not found", content: problemRef },
         },
       },
@@ -437,7 +560,12 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "listGames",
         tags: ["catalog"],
         summary: "Dragon Ball video games catalog",
-        responses: { 200: { description: "Games list", content: { "application/json": { schema: { type: "object" } } } } },
+        responses: {
+          200: {
+            description: "Games list",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
+        },
       },
     },
     "/api/v1/games/{slugOrId}": {
@@ -447,7 +575,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         summary: "Video game detail by slug or ID",
         parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
         responses: {
-          200: { description: "Game detail", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Game detail",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           404: { description: "Game not found", content: problemRef },
         },
       },
@@ -457,7 +588,12 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "listCharacters",
         tags: ["catalog"],
         summary: "Dragon Ball characters catalog",
-        responses: { 200: { description: "Characters list", content: { "application/json": { schema: { type: "object" } } } } },
+        responses: {
+          200: {
+            description: "Characters list",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
+        },
       },
     },
     "/api/v1/characters/{slugOrId}": {
@@ -467,7 +603,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         summary: "Character detail by slug or ID",
         parameters: [{ name: "slugOrId", in: "path", required: true, schema: { type: "string" } }],
         responses: {
-          200: { description: "Character detail", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Character detail",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           404: { description: "Character not found", content: problemRef },
         },
       },
@@ -507,21 +646,30 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "listTimeline",
         tags: ["catalog"],
         summary: "Dragon Ball diegetic Age chronology",
-        responses: { 200: { description: "Timeline events", content: { "application/json": { schema: { type: "object" } } } } },
+        responses: {
+          200: {
+            description: "Timeline events",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
+        },
       },
     },
     "/api/v1/search": {
       get: {
         operationId: "v1Search",
         tags: ["search"],
-        summary: "Cross-entity search across episodes, movies, sagas, games, characters, and timeline",
+        summary:
+          "Cross-entity search across episodes, movies, sagas, games, characters, and timeline",
         parameters: [
           { name: "q", in: "query", required: true, schema: { type: "string" } },
           { name: "category", in: "query", required: false, schema: { type: "string" } },
           { name: "limit", in: "query", required: false, schema: { type: "integer", default: 20 } },
         ],
         responses: {
-          200: { description: "Search results", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Search results",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           400: { description: "Missing query parameter q", content: problemRef },
         },
       },
@@ -530,9 +678,13 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "v1Sources",
         tags: ["sources"],
-        summary: "Canonical Dragon Ball source registry (bot.db_sources) and live CDN/stream/frame coverage",
+        summary:
+          "Canonical Dragon Ball source registry (bot.db_sources) and live CDN/stream/frame coverage",
         responses: {
-          200: { description: "Sources and coverage", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Sources and coverage",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
         },
       },
     },
@@ -540,14 +692,18 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
       get: {
         operationId: "v1CorpusSearch",
         tags: ["search"],
-        summary: "RAG & canon corpus search across canon_references, external_source_records, databooks, and wiki",
+        summary:
+          "RAG & canon corpus search across canon_references, external_source_records, databooks, and wiki",
         parameters: [
           { name: "q", in: "query", required: true, schema: { type: "string" } },
           { name: "kind", in: "query", required: false, schema: { type: "string" } },
           { name: "limit", in: "query", required: false, schema: { type: "integer", default: 12 } },
         ],
         responses: {
-          200: { description: "Corpus search hits", content: { "application/json": { schema: { type: "object" } } } },
+          200: {
+            description: "Corpus search hits",
+            content: { "application/json": { schema: { type: "object" } } },
+          },
           400: { description: "Missing query parameter q", content: problemRef },
         },
       },
@@ -558,7 +714,12 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         tags: ["social"],
         summary: "Community rating summary (site_ratings) for an episode, movie, game, or arc",
         parameters: [
-          { name: "targetType", in: "path", required: true, schema: { type: "string", enum: ["episode", "movie", "game", "arc"] } },
+          {
+            name: "targetType",
+            in: "path",
+            required: true,
+            schema: { type: "string", enum: ["episode", "movie", "game", "arc"] },
+          },
           { name: "targetId", in: "path", required: true, schema: { type: "string" } },
         ],
         responses: { 200: { description: "Rating summary" } },
@@ -568,10 +729,18 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         tags: ["social"],
         summary: "Create or update a 1..5 star rating in site_ratings",
         parameters: [
-          { name: "targetType", in: "path", required: true, schema: { type: "string", enum: ["episode", "movie", "game", "arc"] } },
+          {
+            name: "targetType",
+            in: "path",
+            required: true,
+            schema: { type: "string", enum: ["episode", "movie", "game", "arc"] },
+          },
           { name: "targetId", in: "path", required: true, schema: { type: "string" } },
         ],
-        responses: { 200: { description: "Updated rating summary" }, 400: { description: "Invalid score", content: problemRef } },
+        responses: {
+          200: { description: "Updated rating summary" },
+          400: { description: "Invalid score", content: problemRef },
+        },
       },
     },
     "/api/v1/comments/{targetKind}/{targetId}": {
@@ -580,7 +749,12 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         tags: ["social"],
         summary: "Community discussion thread (ContentComment + ContentReaction)",
         parameters: [
-          { name: "targetKind", in: "path", required: true, schema: { type: "string", enum: ["post", "wiki", "databook", "tierlist", "comment"] } },
+          {
+            name: "targetKind",
+            in: "path",
+            required: true,
+            schema: { type: "string", enum: ["post", "wiki", "databook", "tierlist", "comment"] },
+          },
           { name: "targetId", in: "path", required: true, schema: { type: "string" } },
         ],
         responses: { 200: { description: "Comments list" } },
@@ -590,10 +764,18 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         tags: ["social"],
         summary: "Post a comment in ContentComment",
         parameters: [
-          { name: "targetKind", in: "path", required: true, schema: { type: "string", enum: ["post", "wiki", "databook", "tierlist", "comment"] } },
+          {
+            name: "targetKind",
+            in: "path",
+            required: true,
+            schema: { type: "string", enum: ["post", "wiki", "databook", "tierlist", "comment"] },
+          },
           { name: "targetId", in: "path", required: true, schema: { type: "string" } },
         ],
-        responses: { 201: { description: "Created comment" }, 400: { description: "Invalid body", content: problemRef } },
+        responses: {
+          201: { description: "Created comment" },
+          400: { description: "Invalid body", content: problemRef },
+        },
       },
     },
     "/api/internal/bot/health": {
@@ -612,7 +794,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "botInternalEpisodes",
         tags: ["bot-internal"],
         security: [{ bearer: [] }],
-        responses: { 200: { description: "Episodes for bot commands" }, 401: { description: "Unauthorized", content: problemRef } },
+        responses: {
+          200: { description: "Episodes for bot commands" },
+          401: { description: "Unauthorized", content: problemRef },
+        },
       },
     },
     "/api/internal/bot/stats": {
@@ -620,7 +805,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "botInternalStats",
         tags: ["bot-internal"],
         security: [{ bearer: [] }],
-        responses: { 200: { description: "Aggregate catalog and bot statistics" }, 401: { description: "Unauthorized", content: problemRef } },
+        responses: {
+          200: { description: "Aggregate catalog and bot statistics" },
+          401: { description: "Unauthorized", content: problemRef },
+        },
       },
     },
     "/api/internal/bot/settings/{guildId}": {
@@ -629,14 +817,20 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         tags: ["bot-internal"],
         security: [{ bearer: [] }],
         parameters: [{ name: "guildId", in: "path", required: true, schema: { type: "string" } }],
-        responses: { 200: { description: "Guild settings" }, 401: { description: "Unauthorized", content: problemRef } },
+        responses: {
+          200: { description: "Guild settings" },
+          401: { description: "Unauthorized", content: problemRef },
+        },
       },
       put: {
         operationId: "botInternalPutSettings",
         tags: ["bot-internal"],
         security: [{ bearer: [] }],
         parameters: [{ name: "guildId", in: "path", required: true, schema: { type: "string" } }],
-        responses: { 200: { description: "Updated guild settings" }, 401: { description: "Unauthorized", content: problemRef } },
+        responses: {
+          200: { description: "Updated guild settings" },
+          401: { description: "Unauthorized", content: problemRef },
+        },
       },
     },
     "/api/internal/bot/search": {
@@ -644,7 +838,10 @@ export function buildConsolidatedOpenApiDocument(): Record<string, unknown> {
         operationId: "botInternalSearch",
         tags: ["bot-internal"],
         security: [{ bearer: [] }],
-        responses: { 200: { description: "Search results for Discord bot" }, 401: { description: "Unauthorized", content: problemRef } },
+        responses: {
+          200: { description: "Search results for Discord bot" },
+          401: { description: "Unauthorized", content: problemRef },
+        },
       },
     },
     "/api/internal/bot/rpc": {
@@ -761,7 +958,22 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
   const handleLiveFrames = async (req: Request): Promise<Response> => {
     const url = new URL(req.url);
     const series = url.searchParams.get("series")?.trim() || undefined;
-    const kind = url.searchParams.get("kind")?.trim() || undefined;
+    const rawKind =
+      url.searchParams.get("kind")?.trim() || url.searchParams.get("pillar")?.trim() || undefined;
+    const kindAliases: Record<string, string> = {
+      anime: "episode",
+      episodes: "episode",
+      tv: "episode",
+      films: "movie",
+      movies: "movie",
+      games: "game",
+      jeux: "game",
+      manga: "manga",
+      wiki: "all",
+    };
+    const kind = rawKind
+      ? (kindAliases[rawKind.toLowerCase()] ?? rawKind.toLowerCase())
+      : undefined;
     const limit = intParam(url, "limit");
     const rawFrames = await store.liveFrames({ series, kind, limit });
     const frames = rawFrames.map((frame) => {
@@ -804,7 +1016,9 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
     return jsonCompressed(req, result, { "Cache-Control": SWR_PUBLIC_CACHE });
   };
 
-  const handleEpisodeDetail = async (req: BunRequest<"/api/v1/episodes/:slugOrId">): Promise<Response> => {
+  const handleEpisodeDetail = async (
+    req: BunRequest<"/api/v1/episodes/:slugOrId">,
+  ): Promise<Response> => {
     const url = new URL(req.url);
     let slugOrId: string;
     try {
@@ -900,7 +1114,9 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
       category: url.searchParams.get("category") ?? undefined,
       limit: intParam(url, "limit"),
     });
-    return jsonCompressed(req, data, { "Cache-Control": "public, max-age=15, stale-while-revalidate=60" });
+    return jsonCompressed(req, data, {
+      "Cache-Control": "public, max-age=15, stale-while-revalidate=60",
+    });
   };
 
   const handleCsrf = (req: Request): Response => {
@@ -922,10 +1138,16 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
 
   const handleSeriesList = async (req: Request): Promise<Response> => {
     const items = await store.listSeries();
-    return jsonCompressed(req, { items, total: items.length }, { "Cache-Control": SWR_PUBLIC_CACHE });
+    return jsonCompressed(
+      req,
+      { items, total: items.length },
+      { "Cache-Control": SWR_PUBLIC_CACHE },
+    );
   };
 
-  const handleSeriesDetail = async (req: BunRequest<"/api/v1/series/:slugOrCode">): Promise<Response> => {
+  const handleSeriesDetail = async (
+    req: BunRequest<"/api/v1/series/:slugOrCode">,
+  ): Promise<Response> => {
     const url = new URL(req.url);
     const raw = decodeURIComponent(req.params.slugOrCode);
     const meta = resolveSeriesMeta(raw);
@@ -953,7 +1175,11 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
       heroImage: episodes.items[0]?.image ?? null,
       firstEpisodeSlug: episodes.items[0]?.canonicalSlug ?? null,
     };
-    return jsonCompressed(req, { series: summary, episodes }, { "Cache-Control": SWR_PUBLIC_CACHE });
+    return jsonCompressed(
+      req,
+      { series: summary, episodes },
+      { "Cache-Control": SWR_PUBLIC_CACHE },
+    );
   };
 
   const handleEpisodeNeighbors = async (
@@ -973,7 +1199,9 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
     return jsonCompressed(req, neighbors, { "Cache-Control": SWR_PUBLIC_CACHE });
   };
 
-  const handleMovieDetail = async (req: BunRequest<"/api/v1/movies/:slugOrId">): Promise<Response> => {
+  const handleMovieDetail = async (
+    req: BunRequest<"/api/v1/movies/:slugOrId">,
+  ): Promise<Response> => {
     const url = new URL(req.url);
     const movie = await store.getMovie(decodeURIComponent(req.params.slugOrId));
     if (!movie) {
@@ -986,7 +1214,9 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
     return jsonCompressed(req, movie, { "Cache-Control": SWR_PUBLIC_CACHE });
   };
 
-  const handleSagaDetail = async (req: BunRequest<"/api/v1/sagas/:slugOrId">): Promise<Response> => {
+  const handleSagaDetail = async (
+    req: BunRequest<"/api/v1/sagas/:slugOrId">,
+  ): Promise<Response> => {
     const url = new URL(req.url);
     const saga = await store.getSaga(decodeURIComponent(req.params.slugOrId));
     if (!saga) {
@@ -999,7 +1229,9 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
     return jsonCompressed(req, saga, { "Cache-Control": SWR_PUBLIC_CACHE });
   };
 
-  const handleGameDetail = async (req: BunRequest<"/api/v1/games/:slugOrId">): Promise<Response> => {
+  const handleGameDetail = async (
+    req: BunRequest<"/api/v1/games/:slugOrId">,
+  ): Promise<Response> => {
     const url = new URL(req.url);
     const game = await store.getGame(decodeURIComponent(req.params.slugOrId));
     if (!game) {
@@ -1161,9 +1393,7 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
       });
     }
     const userId =
-      typeof rec.userId === "string" && rec.userId.trim()
-        ? rec.userId.trim()
-        : viewerActorId(req);
+      typeof rec.userId === "string" && rec.userId.trim() ? rec.userId.trim() : viewerActorId(req);
     const comment = typeof rec.comment === "string" ? rec.comment : null;
     const summary = await store.upsertRating({
       targetType: targetType as "episode" | "movie" | "game" | "arc",
@@ -1497,7 +1727,8 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
             instance: url.pathname,
           });
         }
-        const force = url.searchParams.get("force") === "1" || url.searchParams.get("force") === "true";
+        const force =
+          url.searchParams.get("force") === "1" || url.searchParams.get("force") === "true";
         const enriched = await crawler.enrichEpisode(slugOrId, { force });
         if (!enriched) {
           return problemWithId(404, "Episode not found", {
@@ -1556,7 +1787,10 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
           });
         }
         if (kind === "game") {
-          const result = await crawler.getGamesPreload({ slug: id || undefined, includeSteam: true });
+          const result = await crawler.getGamesPreload({
+            slug: id || undefined,
+            includeSteam: true,
+          });
           return jsonCompressed(req, result, {
             "Cache-Control": "no-store",
             "X-Shenron-Source": result.source,
@@ -1582,7 +1816,9 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
           start(controller) {
             const sendEvent = (event: CrawlEvent) => {
               try {
-                controller.enqueue(encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`));
+                controller.enqueue(
+                  encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`),
+                );
               } catch {
                 cleanup?.();
               }
@@ -1966,10 +2202,19 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
         const series = url.searchParams.get("series")?.trim() || undefined;
         const volumeId = intParam(url, "volumeId");
         const chapterId = intParam(url, "chapterId");
-        const includeOcr = url.searchParams.get("includeOcr") === "true" || url.searchParams.get("includeOcr") === "1";
+        const includeOcr =
+          url.searchParams.get("includeOcr") === "true" ||
+          url.searchParams.get("includeOcr") === "1";
         const limit = intParam(url, "limit");
         const offset = intParam(url, "offset");
-        const data = await store.listMangaPages({ series, volumeId, chapterId, includeOcr, limit, offset });
+        const data = await store.listMangaPages({
+          series,
+          volumeId,
+          chapterId,
+          includeOcr,
+          limit,
+          offset,
+        });
         return jsonCompressed(req, data, { "Cache-Control": SWR_PUBLIC_CACHE });
       },
     },
@@ -1981,10 +2226,20 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
         const kind = url.searchParams.get("kind")?.trim() || undefined;
         const category = url.searchParams.get("category")?.trim() || undefined;
         const q = url.searchParams.get("q")?.trim() || undefined;
-        const includePages = url.searchParams.get("includePages") === "true" || url.searchParams.get("includePages") === "1";
+        const includePages =
+          url.searchParams.get("includePages") === "true" ||
+          url.searchParams.get("includePages") === "1";
         const limit = intParam(url, "limit");
         const offset = intParam(url, "offset");
-        const data = await store.listDatabooks({ id, kind, category, q, includePages, limit, offset });
+        const data = await store.listDatabooks({
+          id,
+          kind,
+          category,
+          q,
+          includePages,
+          limit,
+          offset,
+        });
         return jsonCompressed(req, data, { "Cache-Control": SWR_PUBLIC_CACHE });
       },
     },
@@ -2008,30 +2263,50 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
         let frames: Array<{ url: string; caption?: string | null }> = [];
         if (kind === "episode") {
           const ep = await store.getEpisode(id);
-          if (!ep) return problemWithId(404, "Episode not found", { code: "not_found", instance: url.pathname });
+          if (!ep)
+            return problemWithId(404, "Episode not found", {
+              code: "not_found",
+              instance: url.pathname,
+            });
           title = ep.title ?? `${ep.series} #${ep.numberInSeries ?? ep.id}`;
           subtitle = `${ep.series} · EP ${String(ep.numberInSeries ?? ep.id).padStart(2, "0")}`;
           imageUrl = ep.image ?? ep.frames[0]?.url ?? "";
           frames = ep.frames.map((f) => ({ url: f.url, caption: f.caption ?? null }));
         } else if (kind === "movie") {
           const mv = await store.getMovie(id);
-          if (!mv) return problemWithId(404, "Movie not found", { code: "not_found", instance: url.pathname });
+          if (!mv)
+            return problemWithId(404, "Movie not found", {
+              code: "not_found",
+              instance: url.pathname,
+            });
           title = mv.title;
-          const mvYear = mv.releaseDate ? new Date(mv.releaseDate * 1000).getUTCFullYear() : "Dragon Ball";
+          const mvYear = mv.releaseDate
+            ? new Date(mv.releaseDate * 1000).getUTCFullYear()
+            : "Dragon Ball";
           subtitle = `FILM · ${mvYear}`;
           imageUrl = mv.poster ?? "";
           if (mv.poster) frames = [{ url: mv.poster }];
         } else if (kind === "game") {
           const gm = await store.getGame(id);
-          if (!gm) return problemWithId(404, "Game not found", { code: "not_found", instance: url.pathname });
+          if (!gm)
+            return problemWithId(404, "Game not found", {
+              code: "not_found",
+              instance: url.pathname,
+            });
           title = gm.title;
           subtitle = [gm.developer, gm.platforms].filter(Boolean).join(" · ") || "Dragon Ball Game";
           imageUrl = gm.cover ?? "";
           if (gm.cover) frames = [{ url: gm.cover }];
         } else {
           const vols = await store.listMangaVolumes({ limit: 500 });
-          const mv = vols.items.find((v) => String(v.id) === id || `${v.series}-${v.volumeNumber}` === id);
-          if (!mv) return problemWithId(404, "Manga volume not found", { code: "not_found", instance: url.pathname });
+          const mv = vols.items.find(
+            (v) => String(v.id) === id || `${v.series}-${v.volumeNumber}` === id,
+          );
+          if (!mv)
+            return problemWithId(404, "Manga volume not found", {
+              code: "not_found",
+              instance: url.pathname,
+            });
           title = mv.title ?? `${mv.series} #${mv.volumeNumber ?? mv.id}`;
           subtitle = `${mv.series} · Tome ${mv.volumeNumber ?? mv.id}`;
           imageUrl = mv.cover ?? "";
@@ -2055,7 +2330,11 @@ export function createBackendRouteTable(options: BackendRoutesOptions) {
           );
         }
         const esc = (s: string) =>
-          s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+          s
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
         const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="${esc(title)}">
   <defs>
@@ -2203,7 +2482,9 @@ export function createBackendRoutes(options: BackendRoutesOptions): BackendRoute
     if (pathname.startsWith("/api/v1/comments/")) {
       const parts = pathname.slice("/api/v1/comments/".length).split("/");
       if (parts.length === 2 && parts[1] === "react") {
-        return invokeEntry(table["/api/v1/comments/:commentId/react"], { commentId: parts[0] ?? "" });
+        return invokeEntry(table["/api/v1/comments/:commentId/react"], {
+          commentId: parts[0] ?? "",
+        });
       }
       return invokeEntry(table["/api/v1/comments/:targetKind/:targetId"], {
         targetKind: parts[0] ?? "",

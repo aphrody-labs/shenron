@@ -56,7 +56,9 @@ test("section shortcuts resolve to unique labelled sections", () => {
   const ids = Array.from(html.matchAll(/\bid="([^"]+)"/g), (match) => match[1]);
   expect(new Set(ids).size).toBe(ids.length);
   const anchors = Array.from(html.matchAll(/href="#([^"]+)"/g), (match) => match[1]);
-  expect(new Set(anchors)).toEqual(new Set(["browser-games", "explorers", "discord-games"]));
+  expect(new Set(anchors)).toEqual(
+    new Set(["official-catalogue", "browser-games", "explorers", "discord-games"]),
+  );
   for (const anchor of anchors) expect(ids).toContain(anchor);
   for (const match of html.matchAll(/aria-labelledby="([^"]+)"/g)) expect(ids).toContain(match[1]);
   expect(html.match(/<h1\b/g)).toHaveLength(1);

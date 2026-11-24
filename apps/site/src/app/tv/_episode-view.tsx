@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { excerpt } from "@/app/wiki/episodes/_text";
 import { JsonLd } from "@/components/JsonLd";
 import type { SubtitleTrack } from "@/components/tv/TvPlayer";
@@ -169,8 +169,6 @@ export async function renderTvPage(options: {
   }
 
   const sources = tvSourcesForEpisode(ep, { includeApiFailover: true });
-  if (sources.length === 0) redirect(`/wiki/episodes/${ep.id}`);
-
   const nav = await dbUniverse.episodeNav(ep.series, ep.number_in_series);
   const seriesLabel = EPISODE_SERIES_LABELS[ep.series] ?? ep.series;
   const episodeSchema = buildEpisodeSchema(ep, { seriesLabel });
@@ -192,14 +190,6 @@ export async function renderTvPage(options: {
   const episodesList: TvEpisodeItem[] = aroundEpisodes.map((item) => {
     const isCurrent = item.id === ep.id;
     const itemPlayers = "players" in item ? item.players : null;
-    const hasCdnSource =
-      isCurrent ||
-      tvSourcesForEpisode({
-        id: item.id,
-        video_url: item.video_url ?? null,
-        stream_url: item.stream_url ?? null,
-        players: itemPlayers,
-      }).length > 0;
     const durationSec = item.duration_sec ?? (isCurrent ? ep.duration_sec : null);
     const langs = videoLanguages(itemPlayers ?? (isCurrent ? ep.players : null)).map((l) =>
       l === "vf" ? "vf" : "vostfr",
@@ -213,7 +203,7 @@ export async function renderTvPage(options: {
         ? assetUrl(item.image)
         : `/api/v1/media/card?kind=episode&id=${encodeURIComponent(String(item.id))}&format=svg`,
       duration: formatDuration(durationSec),
-      href: hasCdnSource ? `/tv/watch/${episodeSlug(item)}` : `/wiki/episodes/${item.id}`,
+      href: `/tv/watch/${episodeSlug(item)}`,
       active: isCurrent,
       languages: [...new Set(langs)],
     };

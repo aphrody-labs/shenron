@@ -1,8 +1,10 @@
 "use client";
 
 import { ExternalLink } from "@aphrody/shenron-ui/external";
+import { assetMirrorUrl, DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 import Link from "next/link";
 import Image from "next/image";
+import { API_ORIGIN, ASSET_ORIGIN } from "@/lib/config";
 import { mangaLibraryImageUrl } from "@/lib/manga-library-image";
 import { CadreCase, PastilleTome } from "@aphrody/shenron-ui/toriyama/MotifsCouverture";
 import { useMangaUIText } from "@/lib/manga-ui-text";
@@ -50,8 +52,15 @@ export function VignetteTome({
   compact?: boolean;
 }) {
   const t = useMangaUIText();
+  const [mirrorCover, setMirrorCover] = useState<string | null>(null);
   const [brokenCover, setBrokenCover] = useState<string | null>(null);
   const titre = volume.title ?? t("volume", { number: volume.volumeNumber });
+  const cdnOrigin = ASSET_ORIGIN === API_ORIGIN ? DEFAULT_PUBLIC_ORIGINS.cdn : ASSET_ORIGIN;
+  const primaryCoverSrc = volume.cover ? mangaLibraryImageUrl(volume.cover) : null;
+  const resolvedCoverSrc =
+    volume.cover && mirrorCover === volume.cover && primaryCoverSrc
+      ? (assetMirrorUrl(primaryCoverSrc, cdnOrigin, API_ORIGIN) ?? primaryCoverSrc)
+      : primaryCoverSrc;
   return (
     <div
       data-volume-id={volume.id}
@@ -69,15 +78,25 @@ export function VignetteTome({
             {!compact && (
               <div className="halftone pointer-events-none absolute inset-0 z-10 opacity-10" />
             )}
-            {volume.cover && volume.cover !== brokenCover ? (
+            {volume.cover && resolvedCoverSrc && volume.cover !== brokenCover ? (
               <Image
-                src={mangaLibraryImageUrl(volume.cover)}
+                src={resolvedCoverSrc}
                 alt={titre}
                 fill
                 sizes={compact ? "(max-width: 640px) 33vw, 16vw" : "(max-width: 768px) 50vw, 16vw"}
                 className="object-contain transition-opacity duration-300"
                 priority={priority}
-                onError={() => setBrokenCover(volume.cover)}
+                onError={() => {
+                  if (
+                    mirrorCover !== volume.cover &&
+                    primaryCoverSrc &&
+                    assetMirrorUrl(primaryCoverSrc, cdnOrigin, API_ORIGIN)
+                  ) {
+                    setMirrorCover(volume.cover);
+                  } else {
+                    setBrokenCover(volume.cover);
+                  }
+                }}
               />
             ) : (
               <div className="grid h-full w-full place-items-center bg-card">

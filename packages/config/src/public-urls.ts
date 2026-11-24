@@ -32,6 +32,7 @@ export type PublicUrlEnv = Readonly<Record<string, string | undefined>>;
 
 export const PUBLIC_URL_ENV = {
   site: ["NEXT_PUBLIC_SITE_URL", "SHENRON_PUBLIC_SITE_URL", "SITE_PUBLIC_URL", "BETTER_AUTH_URL"],
+  tv: ["NEXT_PUBLIC_TV_URL", "SHENRON_PUBLIC_TV_URL", "SHENRON_TV_URL"],
   api: [
     "NEXT_PUBLIC_SHENRON_API_URL",
     "SHENRON_PUBLIC_API_URL",
@@ -46,6 +47,7 @@ export const PUBLIC_URL_ENV = {
 /** Fallback origins used only when no variable is set. */
 export const DEFAULT_PUBLIC_ORIGINS = {
   site: "https://dragonballfr.com",
+  tv: "https://tv.dragonballfr.com",
   api: "https://bot.dragonballfr.com",
   /** Dedicated object-storage CDN for heavy assets (manga pages, wiki art). */
   cdn: "https://cdn.dragonballfr.com",
@@ -91,6 +93,11 @@ function firstSet(env: PublicUrlEnv, names: readonly string[]): string | undefin
 /** Public site origin, without trailing slash. */
 export function resolveSiteUrl(env: PublicUrlEnv): string {
   return firstSet(env, PUBLIC_URL_ENV.site) ?? DEFAULT_PUBLIC_ORIGINS.site;
+}
+
+/** Public TV subdomain origin, without trailing slash. */
+export function resolveTvUrl(env: PublicUrlEnv): string {
+  return firstSet(env, PUBLIC_URL_ENV.tv) ?? DEFAULT_PUBLIC_ORIGINS.tv;
 }
 
 /** Origin of the Bun host when one is configured (opt-in: absent, no consumer switches to it). */

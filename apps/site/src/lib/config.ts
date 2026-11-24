@@ -27,6 +27,7 @@ import {
   resolveApiUrl,
   resolveAssetsUrl,
   resolveSiteUrl,
+  resolveTvUrl,
 } from "@aphrody/shenron-config/public-urls";
 import { resolveBotApiServerUrl } from "@aphrody/shenron-config/services";
 import { resolveGameUrl, resolveGameApiUrl } from "@aphrody/shenron-config/game";
@@ -46,12 +47,15 @@ export const GAME_API_URL = resolveGameApiUrl(GAME_ENV);
  */
 const PUBLIC_ENV = {
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  NEXT_PUBLIC_TV_URL: process.env.NEXT_PUBLIC_TV_URL,
   NEXT_PUBLIC_SHENRON_API_URL: process.env.NEXT_PUBLIC_SHENRON_API_URL,
   NEXT_PUBLIC_SHENRON_ASSETS_URL: process.env.NEXT_PUBLIC_SHENRON_ASSETS_URL,
   SHENRON_PUBLIC_SITE_URL: process.env.SHENRON_PUBLIC_SITE_URL,
+  SHENRON_PUBLIC_TV_URL: process.env.SHENRON_PUBLIC_TV_URL,
   SHENRON_PUBLIC_API_URL: process.env.SHENRON_PUBLIC_API_URL,
   SHENRON_PUBLIC_ASSETS_URL: process.env.SHENRON_PUBLIC_ASSETS_URL,
   SHENRON_API_URL: process.env.SHENRON_API_URL,
+  SHENRON_TV_URL: process.env.SHENRON_TV_URL,
   BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
 };
 
@@ -95,6 +99,9 @@ export const CDN_ORIGIN: string = DEFAULT_PUBLIC_ORIGINS.cdn;
 
 /** URL publique du site (OG, liens absolus, metadataBase). Sans slash final. */
 export const SITE_URL = resolveSiteUrl(PUBLIC_ENV);
+
+/** URL publique du sous-domaine TV (`https://tv.dragonballfr.com`). Sans slash final. */
+export const TV_URL = resolveTvUrl(PUBLIC_ENV);
 
 /** Invitation Discord du serveur DBFR. */
 export const DISCORD_INVITE = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL ?? DEFAULT_DISCORD_INVITE;

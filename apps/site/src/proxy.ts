@@ -7,67 +7,178 @@ import { isAdminIp } from "@/lib/admin-ip";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { findEntry, resolveAccess } from "@aphrody/shenron-config/wiki-launch";
 import { getMemberRoleIds } from "@/lib/member-roles";
-import { SITE_URL, GAME_URL } from "@/lib/config";
+import { SITE_URL, GAME_URL, TV_URL } from "@/lib/config";
 import { env } from "@/lib/env";
 import { gameHostRoute } from "@/lib/game-host";
 import { isWorkshopStaffPath } from "@/lib/library";
 import { publicLegacyRedirect, staffLegacyRedirect } from "@/lib/legacy-routes";
 
-import { resolveEpisodeSeriesCode } from "@/lib/episode-series-links";
+import { episodeSeriesSlug, resolveEpisodeSeriesCode } from "@/lib/episode-series-links";
 
 /** Hôte canonique dérivé de {@link SITE_URL} (source unique des URL publiques). */
 const CANONICAL_URL = new URL(SITE_URL);
 const CANONICAL_HOST = CANONICAL_URL.host;
 const CANONICAL_HOSTNAME = CANONICAL_URL.hostname.toLowerCase();
+const TV_CANONICAL_URL = new URL(TV_URL);
+const TV_HOSTNAME = TV_CANONICAL_URL.hostname.toLowerCase();
 
-function subdomainConsolidatedPath(normalizedHost: string, rawPath: string): string | null {
-  const path = rawPath.replace(/^\/(?:fr|en|ja)(?=\/|$)/, "") || "/";
-  if (normalizedHost === `www.${CANONICAL_HOSTNAME}`) return rawPath;
-  if (normalizedHost === `tv.${CANONICAL_HOSTNAME}`) {
-    if (path === "/" || path === "/tv" || path.startsWith("/tv/")) return path === "/" ? "/tv" : path;
-    if (path.startsWith("/watch/") || path.startsWith("/series/")) return `/tv${path}`;
-    const epMatch = /^\/episodes?\/(.+)$/.exec(path);
-    if (epMatch) return `/tv/watch/${epMatch[1]}`;
-    if (path.startsWith("/player/")) return `/tv/watch/${path.slice("/player/".length)}`;
-    if (path === "/films" || path === "/movies") return "/tv?tab=movies";
-    if (path.startsWith("/films/")) return `/wiki/movies/${path.slice("/films/".length)}`;
-    if (path.startsWith("/movies/")) return `/wiki${path}`;
-    return `/tv${path}`;
+/** Map a wiki/apex TV path (`/tv*`, `/wiki/episodes*`, `/wiki/movies*`, `/wiki/timeline*`) to `tv.dragonballfr.com`. */
+function apexToTvSubdomainPath(pathname: string): string | null {
+  if (pathname === "/tv" || pathname === "/tv/") return "/";
+  if (pathname.startsWith("/tv/")) return pathname.slice("/tv".length);
+  if (pathname === "/wiki/episodes" || pathname === "/wiki/episodes/") return "/";
+  if (pathname.startsWith("/wiki/episodes/series/")) {
+    const rest = pathname.slice("/wiki/episodes/series/".length);
+    const [head, ...tail] = rest.split("/");
+    const code = resolveEpisodeSeriesCode(head);
+    const slug = code ? episodeSeriesSlug(code) : head;
+    return tail.length ? `/series/${slug}/${tail.join("/")}` : `/series/${slug}`;
   }
+  const epWatchMatch = /^\/wiki\/episodes\/([^/]+)(?:\/watch)?\/?$/.exec(pathname);
+  if (epWatchMatch) return `/watch/${epWatchMatch[1]}`;
+  if (pathname === "/wiki/movies" || pathname === "/wiki/movies/") return "/movies";
+  if (pathname.startsWith("/wiki/movies/")) {
+    return `/movies/${pathname.slice("/wiki/movies/".length)}`;
+  }
+  if (pathname === "/wiki/timeline" || pathname === "/wiki/timeline/") return "/timeline";
+  return null;
+}
+
+/** Route incoming requests on `tv.dragonballfr.com` directly onto internal `/tv*` App Router pages. */
+function handleTvSubdomain(request: NextRequest): NextResponse {
+  const rawPath = request.nextUrl.pathname;
+  const path = rawPath.replace(/^\/(?:fr|en|ja)(?=\/|$)/, "") || "/";
+
+  // Static files with extensions pass through untouched.
+  if (/\.[a-z0-9]{2,5}$/i.test(path)) return NextResponse.next();
+
+  // Canonicalize redundant `/tv` or legacy French aliases on the TV subdomain.
+  const redirectTv = (destPath: string) => {
+    const dest = new URL(destPath, TV_CANONICAL_URL);
+    for (const [k, v] of request.nextUrl.searchParams) {
+      if (!dest.searchParams.has(k)) dest.searchParams.append(k, v);
+    }
+    return NextResponse.redirect(dest, 308);
+  };
+
+  if (path === "/tv" || path === "/tv/" || path === "/episodes" || path === "/episodes/") {
+    return redirectTv("/");
+  }
+  if (path.startsWith("/tv/")) return redirectTv(path.slice("/tv".length));
+  if (path === "/films" || path === "/films/") return redirectTv("/movies");
+  if (path.startsWith("/films/")) return redirectTv(`/movies/${path.slice("/films/".length)}`);
+  if (path === "/chronologie" || path === "/chronologie/") return redirectTv("/timeline");
+  const epMatch = /^\/episodes?\/(.+)$/.exec(path);
+  if (epMatch) return redirectTv(`/watch/${epMatch[1]}`);
+  if (path.startsWith("/player/")) return redirectTv(`/watch/${path.slice("/player/".length)}`);
+
+  // Rewrite clean TV subdomain routes to `/tv/*` internally.
+  const rewriteTo = (internalPath: string) => {
+    const url = request.nextUrl.clone();
+    url.pathname = internalPath;
+    const response = NextResponse.rewrite(url);
+    response.headers.set("x-shenron-surface", "tv");
+    return response;
+  };
+
+  if (path === "/") return rewriteTo("/tv");
+  if (path.startsWith("/watch/") || path.startsWith("/series/")) return rewriteTo(`/tv${path}`);
+  if (path === "/movies" || path.startsWith("/movies/")) return rewriteTo(`/tv${path}`);
+  if (path === "/timeline" || path.startsWith("/timeline/")) return rewriteTo(`/tv${path}`);
+
+  // Non-TV routes (e.g. `/wiki/characters`, `/games`) bounce cleanly to the apex site.
+  const apex = new URL(path, CANONICAL_URL);
+  apex.search = request.nextUrl.search;
+  return NextResponse.redirect(apex, 308);
+}
+
+function subdomainConsolidatedPath(
+  normalizedHost: string,
+  rawPath: string,
+): { origin: URL; path: string } | null {
+  const path = rawPath.replace(/^\/(?:fr|en|ja)(?=\/|$)/, "") || "/";
+  if (normalizedHost === `www.${CANONICAL_HOSTNAME}`)
+    return { origin: CANONICAL_URL, path: rawPath };
   if (normalizedHost === `wiki.${CANONICAL_HOSTNAME}`) {
-    if (path === "/" || path === "/wiki" || path.startsWith("/wiki/"))
-      return path === "/" ? "/wiki" : path;
-    if (path === "/personnages") return "/wiki/characters";
-    if (path.startsWith("/personnages/")) return `/wiki/characters/${path.slice("/personnages/".length)}`;
-    if (path === "/chronologie") return "/wiki/timeline";
-    if (path === "/films") return "/wiki/movies";
-    if (path.startsWith("/films/")) return `/wiki/movies/${path.slice("/films/".length)}`;
-    if (path === "/sources") return "/sources";
+    if (path === "/chronologie" || path === "/timeline")
+      return { origin: TV_CANONICAL_URL, path: "/timeline" };
+    if (path === "/films" || path === "/movies")
+      return { origin: TV_CANONICAL_URL, path: "/movies" };
+    if (path.startsWith("/films/"))
+      return { origin: TV_CANONICAL_URL, path: `/movies/${path.slice("/films/".length)}` };
+    if (path.startsWith("/movies/")) return { origin: TV_CANONICAL_URL, path };
+    if (path === "/episodes") return { origin: TV_CANONICAL_URL, path: "/" };
+    if (path.startsWith("/episodes/"))
+      return { origin: TV_CANONICAL_URL, path: `/watch/${path.slice("/episodes/".length)}` };
     if (path.startsWith("/series/")) {
       const rest = path.slice("/series/".length);
       const [head, ...tail] = rest.split("/");
-      const code = resolveEpisodeSeriesCode(head) ?? head;
-      return tail.length ? `/wiki/episodes/series/${code}/${tail.join("/")}` : `/wiki/episodes/series/${code}`;
+      const code = resolveEpisodeSeriesCode(head);
+      const slug = code ? episodeSeriesSlug(code) : head;
+      return {
+        origin: TV_CANONICAL_URL,
+        path: tail.length ? `/series/${slug}/${tail.join("/")}` : `/series/${slug}`,
+      };
     }
-    return `/wiki${path}`;
+    if (path === "/" || path === "/wiki" || path.startsWith("/wiki/")) {
+      return { origin: CANONICAL_URL, path: path === "/" ? "/wiki" : path };
+    }
+    if (path === "/personnages") return { origin: CANONICAL_URL, path: "/wiki/characters" };
+    if (path.startsWith("/personnages/")) {
+      return {
+        origin: CANONICAL_URL,
+        path: `/wiki/characters/${path.slice("/personnages/".length)}`,
+      };
+    }
+    if (path === "/sources") return { origin: CANONICAL_URL, path: "/sources" };
+    return { origin: CANONICAL_URL, path: `/wiki${path}` };
   }
   if (normalizedHost === `manga.${CANONICAL_HOSTNAME}`) {
-    if (path === "/") return "/wiki/manga";
-    if (path === "/wiki/manga" || path.startsWith("/wiki/manga/")) return path;
-    if (path === "/manga" || path.startsWith("/manga/")) return `/wiki${path}`;
-    return `/wiki/manga${path}`;
+    if (path === "/") return { origin: CANONICAL_URL, path: "/wiki/manga" };
+    if (path === "/wiki/manga" || path.startsWith("/wiki/manga/"))
+      return { origin: CANONICAL_URL, path };
+    if (path === "/manga" || path.startsWith("/manga/"))
+      return { origin: CANONICAL_URL, path: `/wiki${path}` };
+    return { origin: CANONICAL_URL, path: `/wiki/manga${path}` };
   }
-  if (normalizedHost === `studio.${CANONICAL_HOSTNAME}` || normalizedHost === `koharu.${CANONICAL_HOSTNAME}`) {
-    return path === "/" || path === "/studio" || path.startsWith("/studio/") ? (path === "/" ? "/studio" : path) : `/studio${path}`;
+  if (
+    normalizedHost === `studio.${CANONICAL_HOSTNAME}` ||
+    normalizedHost === `koharu.${CANONICAL_HOSTNAME}`
+  ) {
+    return {
+      origin: CANONICAL_URL,
+      path:
+        path === "/" || path === "/studio" || path.startsWith("/studio/")
+          ? path === "/"
+            ? "/studio"
+            : path
+          : `/studio${path}`,
+    };
   }
   if (normalizedHost === `games.${CANONICAL_HOSTNAME}`) {
-    return path === "/" || path === "/games" || path.startsWith("/games/") ? (path === "/" ? "/games" : path) : `/games${path}`;
+    return {
+      origin: CANONICAL_URL,
+      path:
+        path === "/" || path === "/games" || path.startsWith("/games/")
+          ? path === "/"
+            ? "/games"
+            : path
+          : `/games${path}`,
+    };
   }
   if (normalizedHost === `admin.${CANONICAL_HOSTNAME}`) {
-    return path === "/" || path === "/admin" || path.startsWith("/admin/") ? (path === "/" ? "/admin" : path) : `/admin${path}`;
+    return {
+      origin: CANONICAL_URL,
+      path:
+        path === "/" || path === "/admin" || path.startsWith("/admin/")
+          ? path === "/"
+            ? "/admin"
+            : path
+          : `/admin${path}`,
+    };
   }
   if (normalizedHost === `mcp.${CANONICAL_HOSTNAME}`) {
-    return path === "/" ? "/agents" : path;
+    return { origin: CANONICAL_URL, path: path === "/" ? "/agents" : path };
   }
   return null;
 }
@@ -221,10 +332,16 @@ export async function proxy(request: NextRequest) {
     normalizedHost === `dev.${CANONICAL_HOSTNAME}` ||
     normalizedHost.endsWith(`.dev.${CANONICAL_HOSTNAME}`);
   const isLoopback = normalizedHost === "localhost" || normalizedHost === "127.0.0.1";
+  const isTvHost =
+    normalizedHost === TV_HOSTNAME || normalizedHost === `tv.dev.${CANONICAL_HOSTNAME}`;
+
+  if (isTvHost) {
+    return handleTvSubdomain(request);
+  }
 
   const subdomainTarget = subdomainConsolidatedPath(normalizedHost, request.nextUrl.pathname);
   if (subdomainTarget) {
-    const dest = new URL(subdomainTarget, CANONICAL_URL);
+    const dest = new URL(subdomainTarget.path, subdomainTarget.origin);
     for (const [k, v] of request.nextUrl.searchParams) {
       if (!dest.searchParams.has(k)) dest.searchParams.append(k, v);
     }
@@ -241,6 +358,18 @@ export async function proxy(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl;
+
+  // Episodes, movies, chronology and `/tv*` live on the dedicated `tv.dragonballfr.com` subdomain.
+  if (normalizedHost === CANONICAL_HOSTNAME) {
+    const tvDestPath = apexToTvSubdomainPath(pathname);
+    if (tvDestPath) {
+      const dest = new URL(tvDestPath, TV_CANONICAL_URL);
+      for (const [k, v] of request.nextUrl.searchParams) {
+        if (!dest.searchParams.has(k)) dest.searchParams.append(k, v);
+      }
+      return NextResponse.redirect(dest, 308);
+    }
+  }
 
   // Anciennes rubriques dont la page n'est plus qu'un `permanentRedirect()` de
   // composant. Sous le layout `/wiki` (streaming), ce redirect dégrade en

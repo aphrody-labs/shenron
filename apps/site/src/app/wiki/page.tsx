@@ -20,7 +20,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "L'univers Dragon Ball",
   description:
-    "Explorez l’univers Dragon Ball : personnages, sagas, mondes, techniques, films, épisodes, manga et databooks.",
+    "Explorez l’univers Dragon Ball : personnages, sagas, mondes, techniques, jeux, manga et databooks.",
   alternates: { canonical: "/wiki" },
 };
 
