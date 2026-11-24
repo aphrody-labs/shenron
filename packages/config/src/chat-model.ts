@@ -165,7 +165,85 @@ export function resolveChatModelConfig(env: EnvSource, profile: string): ChatMod
     loraPath: lora && lora !== "off" && lora !== "auto" ? lora : null,
     loraUrl: loraUrl ?? CHAT_ADAPTER.url,
     loraSha256: loraUrl ? null : CHAT_ADAPTER.sha256,
-    llamaBin: envString(env, "SHENRON_LLAMA_BIN") ?? envString(env, "SHENRON_LLAMA_BIN") ?? null,
+    llamaBin: envString(env, "SHENRON_LLAMA_BIN") ?? null,
     ctx: Number.isInteger(ctx) && ctx >= 512 ? ctx : DEFAULT_CHAT_CTX,
   };
+}
+
+/** Hardware-targeted open-source System 1 decision model modes (2026). */
+export type System1HardwareMode = "rtx4070" | "cpu" | "wasm";
+
+export interface System1CatalogEntry {
+  readonly mode: System1HardwareMode;
+  readonly id: string;
+  readonly label: string;
+  readonly runtime: "llama-server-gpu" | "llama-server-cpu" | "transformers-onnx-wasm";
+  readonly hfRepo: string;
+  readonly artifact: string;
+  readonly quantization: string;
+  readonly estimatedMemoryMb: number;
+  readonly gpuLayers: number;
+  readonly ctx: number;
+  readonly noThinkPrefix: string;
+}
+
+/**
+ * Three hardware-adapted open-source System 1 decision modes:
+ *  - `rtx4070`: Qwen3-8B Q4_K_M GGUF (100% VRAM offload on RTX 4070 12 GB, `/no_think`, 100+ tok/s)
+ *  - `cpu`:     SmolLM3-3B Q4_K_M GGUF (native `/no_think` System 1 mode, ~1.9 GB RAM, zero GPU)
+ *  - `wasm`:    Qwen3-0.6B ONNX q4/q4f16 (browser/edge WebAssembly + WebGPU via `@huggingface/transformers`)
+ */
+export const SYSTEM1_MODEL_CATALOG: Readonly<Record<System1HardwareMode, System1CatalogEntry>> =
+  Object.freeze({
+    rtx4070: {
+      mode: "rtx4070",
+      id: "system1-qwen3-8b-rtx4070",
+      label: "Qwen3-8B Instruct (RTX 4070 12 GB)",
+      runtime: "llama-server-gpu",
+      hfRepo: "unsloth/Qwen3-8B-GGUF",
+      artifact: "Qwen3-8B-Q4_K_M.gguf",
+      quantization: "Q4_K_M",
+      estimatedMemoryMb: 5120,
+      gpuLayers: -1,
+      ctx: 8192,
+      noThinkPrefix: "/no_think",
+    },
+    cpu: {
+      mode: "cpu",
+      id: "system1-smollm3-3b-cpu",
+      label: "SmolLM3-3B (CPU-only)",
+      runtime: "llama-server-cpu",
+      hfRepo: "HuggingFaceTB/SmolLM3-3B-GGUF",
+      artifact: "SmolLM3-3B-Q4_K_M.gguf",
+      quantization: "Q4_K_M",
+      estimatedMemoryMb: 1950,
+      gpuLayers: 0,
+      ctx: 4096,
+      noThinkPrefix: "/no_think",
+    },
+    wasm: {
+      mode: "wasm",
+      id: "system1-qwen3-0.6b-wasm",
+      label: "Qwen3-0.6B ONNX (WebAssembly / WebGPU)",
+      runtime: "transformers-onnx-wasm",
+      hfRepo: "onnx-community/Qwen3-0.6B-ONNX",
+      artifact: "onnx/model_q4.onnx",
+      quantization: "q4",
+      estimatedMemoryMb: 380,
+      gpuLayers: 0,
+      ctx: 4096,
+      noThinkPrefix: "/no_think",
+    },
+  });
+
+/** Resolve the active System 1 hardware mode from `SHENRON_SYSTEM1_MODE` (default: `cpu`). */
+export function resolveSystem1ModelConfig(env: EnvSource): System1CatalogEntry {
+  const raw = envString(env, "SHENRON_SYSTEM1_MODE")?.toLowerCase();
+  if (raw === "rtx4070" || raw === "gpu" || raw === "cuda" || raw === "vulkan") {
+    return SYSTEM1_MODEL_CATALOG.rtx4070;
+  }
+  if (raw === "wasm" || raw === "webgpu" || raw === "browser") {
+    return SYSTEM1_MODEL_CATALOG.wasm;
+  }
+  return SYSTEM1_MODEL_CATALOG.cpu;
 }

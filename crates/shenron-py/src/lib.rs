@@ -6,6 +6,8 @@
 //!
 //! All blocking Rust/Tokio work releases the Python GIL via `py.detach(...)`.
 
+#![forbid(unsafe_code)]
+
 use std::sync::OnceLock;
 
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
