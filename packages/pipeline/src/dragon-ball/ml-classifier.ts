@@ -53,6 +53,8 @@ export interface DenseEmbedder {
 }
 
 const FORBIDDEN_HOST_RE = /(?:^|\.)fandom\.com$/i;
+const FANDOM_URL_PATTERN =
+  typeof URLPattern === "function" ? new URLPattern({ hostname: "{*.}?fandom.com" }) : null;
 
 /** Allows any HTTP/HTTPS Dragon Ball URL worldwide, excluding private schemes, credentials, and Fandom. */
 export function isAllowedWorldwideUrl(raw: string): boolean {
@@ -71,6 +73,7 @@ export function isAllowedWorldwideUrl(raw: string): boolean {
     }
     if (
       FORBIDDEN_HOST_RE.test(parsed.hostname) ||
+      Boolean(FANDOM_URL_PATTERN?.test(parsed.href)) ||
       /(?:^|[/.])fandom\.com(?:[/:?#]|$)/i.test(decoded)
     ) {
       return false;
@@ -394,7 +397,10 @@ export function inferCountry(url: string, lang: string): string {
   return langCountry[lang] ?? "GLOBAL";
 }
 
-function fnv1a64(input: string): bigint {
+function hash64Feature(input: string): bigint {
+  if (typeof Bun.hash?.xxHash64 === "function") {
+    return Bun.hash.xxHash64(input);
+  }
   let hash = 0xcbf29ce484222325n;
   const prime = 0x100000001b3n;
   const mask = 0xffffffffffffffffn;
@@ -405,7 +411,7 @@ function fnv1a64(input: string): bigint {
   return hash;
 }
 
-/** Compute deterministic 64-bit SimHash (hex) over normalized word + CJK bi-gram shingles. */
+/** Compute deterministic 64-bit SimHash (hex) using native SIMD `Bun.hash.xxHash64` over normalized shingles. */
 export function computeSimHash64(text: string): string {
   const normalized = text
     .normalize("NFKC")
@@ -426,7 +432,7 @@ export function computeSimHash64(text: string): string {
 
   const weights = new Int32Array(64);
   for (const feat of features.slice(0, 1200)) {
-    const h = fnv1a64(feat);
+    const h = hash64Feature(feat);
     for (let bit = 0; bit < 64; bit++) {
       if (((h >> BigInt(bit)) & 1n) === 1n) weights[bit]! += 1;
       else weights[bit]! -= 1;

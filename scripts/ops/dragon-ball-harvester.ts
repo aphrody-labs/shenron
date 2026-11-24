@@ -17,7 +17,9 @@ import {
   CONNECTOR_NAMES,
   type ConnectorName,
 } from "../../packages/pipeline/src/dragon-ball/world-connectors";
+import { startHarvesterApiServer } from "../../packages/pipeline/src/dragon-ball/bun-web-runtime";
 import {
+  enqueueCandidates,
   FETCH_TIERS,
   getHarvesterStats,
   openHarvesterDb,
@@ -56,6 +58,36 @@ if (import.meta.main) {
   const home = resolve(
     parsed.one("home", process.env.SHENRON_HARVESTER_HOME ?? join(homedir(), ".shenron-harvester")),
   );
+
+  if (parsed.command === "serve") {
+    const db = openHarvesterDb(home);
+    const port = parsed.num("port", 17900);
+    const hostname = parsed.one("host", "127.0.0.1");
+    const { server } = startHarvesterApiServer({
+      db,
+      hostname,
+      port,
+      getStats: getHarvesterStats,
+      enqueueUrl: (database, url) =>
+        enqueueCandidates(database, [{ url, connector: "custom", priority: 100, depth: 0 }]),
+    });
+    console.log(
+      JSON.stringify({
+        listening: true,
+        url: server.url.href,
+        home,
+        endpoints: ["/health", "/stats", "/search?q=...", "/enqueue", "/events", "/ws"],
+      }),
+    );
+    const shutdown = () => {
+      server.stop(true);
+      db.close();
+      process.exit(0);
+    };
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
+    await new Promise(() => {});
+  }
 
   if (parsed.command === "status") {
     const db = openHarvesterDb(home);

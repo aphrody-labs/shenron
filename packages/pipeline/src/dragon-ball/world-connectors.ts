@@ -8,6 +8,7 @@
  * SearXNG, PostgreSQL live seeds, and arbitrary custom endpoints in parallel.
  */
 import { createSql } from "@aphrody/shenron-db/sql";
+import { decompressBytesNative, parseStructuredPayload, prewarmOrigins } from "./bun-web-runtime";
 import { canonicalizeUrl, isAllowedWorldwideUrl, type HarvestCategory } from "./ml-classifier";
 
 const UA =
@@ -171,9 +172,24 @@ export function parseRssOrAtomXml(
   return out;
 }
 
-/** Extract <loc> entries from XML sitemaps and sitemapindex documents. */
+/** Extract <loc> entries from XML sitemaps and sitemapindex documents via native `Bun.XML.parse` (with regex fallback). */
 export function parseSitemapXml(xml: string): { isIndex: boolean; locs: string[] } {
   const isIndex = /<sitemapindex\b/i.test(xml);
+  const parsed = parseStructuredPayload(xml, "application/xml");
+  if (parsed.format === "xml" && parsed.data && typeof parsed.data === "object") {
+    const root = parsed.data as Record<string, unknown>;
+    const container = (root.sitemapindex ?? root.urlset) as Record<string, unknown> | undefined;
+    const rawItems = container?.sitemap ?? container?.url;
+    const list = Array.isArray(rawItems) ? rawItems : rawItems ? [rawItems] : [];
+    const locs = list
+      .map((entry) => {
+        if (!entry || typeof entry !== "object") return "";
+        const loc = (entry as Record<string, unknown>).loc;
+        return typeof loc === "string" ? loc.trim() : "";
+      })
+      .filter((u) => Boolean(u && isAllowedWorldwideUrl(u)));
+    if (locs.length > 0) return { isIndex, locs };
+  }
   const locs = [...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)]
     .map((m) => m[1]!.trim().replaceAll("&amp;", "&"))
     .filter((u) => isAllowedWorldwideUrl(u));
@@ -716,11 +732,17 @@ async function discoverSitemaps(
     seenSitemaps.add(smUrl);
     try {
       const res = await fetcher(smUrl, {
-        headers: { "user-agent": UA, accept: "application/xml, text/xml" },
+        headers: { "user-agent": UA, accept: "application/xml, text/xml, application/gzip" },
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) continue;
-      const xml = await res.text();
+      let xml: string;
+      if (/\.gz(\?|$)/i.test(smUrl) || (res.headers.get("content-type") ?? "").includes("gzip")) {
+        const gzBytes = new Uint8Array(await res.arrayBuffer());
+        xml = new TextDecoder().decode(decompressBytesNative(gzBytes, "gzip"));
+      } else {
+        xml = await res.text();
+      }
       const { isIndex, locs } = parseSitemapXml(xml);
       if (isIndex) {
         for (const loc of locs.slice(0, 10)) {
@@ -802,6 +824,23 @@ export async function runWorldwideDiscovery(
   const env = options.env ?? process.env;
   const databaseUrl = options.databaseUrl ?? env.DATABASE_URL ?? "";
   const maxPer = Math.max(10, options.maxPerConnector ?? 60);
+
+  // Pre-warm DNS + TCP/TLS connections to global API origins via Bun.dns.prefetch & fetch.preconnect
+  prewarmOrigins([
+    "https://fr.wikipedia.org",
+    "https://en.wikipedia.org",
+    "https://ja.wikipedia.org",
+    "https://www.wikidata.org",
+    "https://graphql.anilist.co",
+    "https://api.jikan.moe",
+    "https://kitsu.io",
+    "https://musicbrainz.org",
+    "https://store.steampowered.com",
+    "https://archive.org",
+    "https://www.kanzenshuu.com",
+    ...(options.seeds ?? []),
+    ...(options.rssFeeds ?? []),
+  ]);
 
   const runners: Array<{ name: ConnectorName; run: () => Promise<DiscoveredCandidate[]> }> = [
     { name: "db-seeds", run: () => discoverDbSeeds(databaseUrl, maxPer * 3) },

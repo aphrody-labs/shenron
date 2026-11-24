@@ -70,6 +70,27 @@ export type {
   TechniqueImageCandidate,
 } from "./technique-images";
 export {
+  BunWebSessionPool,
+  classifyMediaUrlNative,
+  compressSnapshotZstd,
+  decompressBytesNative,
+  decompressSnapshotZstd,
+  detectBunWebCapabilities,
+  extractHtmlWithRewriter,
+  fetchWithBunWebView,
+  inspectImageNative,
+  isFandomByUrlPattern,
+  parseStructuredPayload,
+  prewarmOrigins,
+  startHarvesterApiServer,
+} from "./bun-web-runtime";
+export type {
+  BunSessionResponse,
+  BunWebCapabilities,
+  HarvesterServerOptions,
+  RewrittenHtmlSignals,
+} from "./bun-web-runtime";
+export {
   canonicalizeUrl,
   classifyDragonBallDocument,
   computeSimHash64,

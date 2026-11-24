@@ -15,6 +15,16 @@ import { createResilientRedis } from "@aphrody/shenron-db/redis";
 import { createSql } from "@aphrody/shenron-db/sql";
 import { executeCommand, type CommandRunner } from "../execution";
 import {
+  BunWebSessionPool,
+  compressSnapshotZstd,
+  detectBunWebCapabilities,
+  extractHtmlWithRewriter,
+  fetchWithBunWebView,
+  parseStructuredPayload,
+  prewarmOrigins,
+  type BunWebCapabilities,
+} from "./bun-web-runtime";
+import {
   canonicalizeUrl,
   classifyDragonBallDocument,
   createOptionalMlEmbedder,
@@ -38,7 +48,14 @@ const REPO_ROOT = resolve(import.meta.dir, "../../../..");
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) ShenronHarvester/1.4 (+https://dragonballfr.com)";
 
-export const FETCH_TIERS = ["fetch", "xh", "lightpanda", "obscura"] as const;
+export const FETCH_TIERS = [
+  "fetch-session",
+  "fetch",
+  "xh",
+  "lightpanda",
+  "obscura",
+  "webview",
+] as const;
 export type FetchTier = (typeof FETCH_TIERS)[number];
 
 export interface HarvesterOptions {
@@ -90,6 +107,7 @@ export interface HarvesterReport {
   apply: boolean;
   dryRun: boolean;
   mlMode: "hybrid-onnx" | "lexical-bm25";
+  bunWeb: BunWebCapabilities;
   recoveredLeases: number;
   connectors: ConnectorReport[];
   crawl: {
@@ -244,6 +262,12 @@ export function openHarvesterDb(home: string): Database {
     );
     CREATE INDEX IF NOT EXISTS idx_media_state ON media_queue(state, kind);
   `);
+  // Non-destructive column migration for Zstandard-compressed raw HTML snapshots
+  try {
+    db.exec("ALTER TABLE documents ADD COLUMN html_zstd BLOB");
+  } catch {
+    // column already exists
+  }
   return db;
 }
 
@@ -498,6 +522,8 @@ async function fetchWithLadder(
   url: string,
   tiers: readonly FetchTier[],
   fetcher: typeof fetch,
+  sessionPool: BunWebSessionPool | null,
+  signal?: AbortSignal,
   timeoutMs = 20_000,
 ): Promise<{
   tier?: FetchTier;
@@ -513,7 +539,45 @@ async function fetchWithLadder(
 
   for (const tier of tiers) {
     try {
-      if (tier === "fetch") {
+      if (tier === "fetch-session" && sessionPool) {
+        const got = await sessionPool.fetchText(url, { timeoutMs, signal, useSession: true });
+        lastStatus = got.status;
+        if (got.status === 429 || got.status >= 500) {
+          retryable = true;
+          notes.push(`fetch-session:${got.status}`);
+          continue;
+        }
+        if (got.status === 404 || got.status === 410) {
+          return {
+            tier,
+            status: got.status,
+            body: "",
+            contentType: got.contentType,
+            notes: [...notes, `fetch-session:${got.status}`],
+            retryable: false,
+          };
+        }
+        if (got.body && isChallengePage(got.status, got.body)) {
+          notes.push("fetch-session:challenge");
+          continue;
+        }
+        if (got.status >= 200 && got.status < 400 && got.body.length > 0) {
+          return {
+            tier,
+            status: got.status,
+            body: got.body,
+            contentType: got.contentType,
+            notes,
+            retryable: false,
+          };
+        }
+        notes.push(`fetch-session:${got.status}`);
+      } else if (tier === "fetch") {
+        const timeoutSig = AbortSignal.timeout(timeoutMs);
+        const combinedSignal =
+          signal && typeof AbortSignal.any === "function"
+            ? AbortSignal.any([signal, timeoutSig])
+            : timeoutSig;
         const res = await fetcher(url, {
           headers: {
             "user-agent": UA,
@@ -521,7 +585,7 @@ async function fetchWithLadder(
               "text/html,application/xhtml+xml,application/xml,application/json;q=0.9,*/*;q=0.8",
           },
           redirect: "follow",
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: combinedSignal,
         });
         lastStatus = res.status;
         const ct = res.headers.get("content-type") ?? "";
@@ -540,7 +604,7 @@ async function fetchWithLadder(
             retryable: false,
           };
         }
-        if (ct && !/html|xml|json|text/i.test(ct)) {
+        if (ct && !/html|xml|json|yaml|toml|text/i.test(ct)) {
           return {
             tier,
             status: res.status,
@@ -589,6 +653,12 @@ async function fetchWithLadder(
           return { tier, status: 200, body, contentType: "text/html", notes, retryable: false };
         }
         notes.push("obscura:challenge-or-empty");
+      } else if (tier === "webview") {
+        const body = await fetchWithBunWebView(url, timeoutMs);
+        if (body && !isChallengePage(200, body)) {
+          return { tier, status: 200, body, contentType: "text/html", notes, retryable: false };
+        }
+        notes.push("webview:challenge-or-empty");
       }
     } catch (err) {
       retryable = true;
@@ -959,7 +1029,7 @@ export async function runUnifiedDragonBallHarvester(
   options: HarvesterOptions = {},
 ): Promise<HarvesterReport> {
   const startMs = Date.now();
-  const runId = crypto.randomUUID();
+  const runId = typeof Bun.randomUUIDv7 === "function" ? Bun.randomUUIDv7() : crypto.randomUUID();
   const env = options.env ?? process.env;
   const home = resolve(
     options.home ?? env.SHENRON_HARVESTER_HOME ?? join(homedir(), ".shenron-harvester"),
@@ -977,7 +1047,13 @@ export async function runUnifiedDragonBallHarvester(
   const databaseUrl = (options.databaseUrl ?? env.DATABASE_URL ?? "").trim();
   const redisUrl = (options.redisUrl ?? env.REDIS_URL ?? "").trim();
   const fetcher = options.fetcher ?? fetch;
-  const tiers: readonly FetchTier[] = options.tiers?.length ? options.tiers : FETCH_TIERS;
+  const sessionPool = options.fetcher ? null : new BunWebSessionPool(fetcher);
+  const tiers: readonly FetchTier[] = options.tiers?.length
+    ? options.tiers
+    : options.fetcher
+      ? ["fetch"]
+      : ["fetch-session", "fetch", "xh", "lightpanda", "obscura"];
+  const bunWeb = detectBunWebCapabilities();
   const log = options.log ?? (() => {});
   const embedder =
     options.embedder !== undefined ? options.embedder : createOptionalMlEmbedder(env, fetcher);
@@ -1134,9 +1210,14 @@ export async function runUnifiedDragonBallHarvester(
     await persistStageCheckpoint(db, "crawl", "running", enqueued, 0, null, ckptOpts);
 
     if (!dryRun && maxPages > 0) {
+      prewarmOrigins(
+        discovery.candidates.map((c) => c.url),
+        24,
+      );
       const markDone = db.prepare(
         "UPDATE frontier SET state=?2, tier=?3, http_status=?4, note=?5, attempts=attempts+1, next_retry_at=?6, claimed_at=NULL WHERE url=?1",
       );
+      const saveZstd = db.prepare("UPDATE documents SET html_zstd = ?2 WHERE url = ?1");
       const insMedia = db.prepare(
         "INSERT OR IGNORE INTO media_queue(url, page_url, kind, state) VALUES (?1, ?2, ?3, 'pending')",
       );
@@ -1157,7 +1238,13 @@ export async function runUnifiedDragonBallHarvester(
           }
           processedInRun++;
           try {
-            const fetched = await fetchWithLadder(job.url, tiers, fetcher);
+            const fetched = await fetchWithLadder(
+              job.url,
+              tiers,
+              fetcher,
+              sessionPool,
+              options.signal,
+            );
             if (!fetched.body) {
               const nextAttempts = job.attempts + 1;
               if (fetched.retryable && nextAttempts < job.max_attempts) {
@@ -1203,7 +1290,34 @@ export async function runUnifiedDragonBallHarvester(
               continue;
             }
 
-            const sig = extractHtmlSignals(fetched.body, job.url);
+            // Parse structured non-HTML API endpoints (JSON, JSONL, YAML, TOML, JSON5) natively
+            const isHtml =
+              /html/i.test(fetched.contentType) ||
+              /<!doctype\s+html|<html\b|<head\b|<body\b/i.test(fetched.body.slice(0, 800));
+            const sig = isHtml
+              ? await extractHtmlWithRewriter(fetched.body, job.url, canonicalizeUrl)
+              : (() => {
+                  const structured = parseStructuredPayload(
+                    fetched.body,
+                    fetched.contentType,
+                    job.url,
+                  );
+                  const text =
+                    structured.format === "text"
+                      ? fetched.body.slice(0, 200_000)
+                      : JSON.stringify(structured.data).slice(0, 200_000);
+                  return {
+                    title: job.title_hint || job.url,
+                    canonicalUrl: null,
+                    metaDesc: job.excerpt_hint || text.slice(0, 600),
+                    langAttr: null,
+                    text,
+                    jsonLd: structured.format === "json" ? text.slice(0, 64_000) : "",
+                    links: [] as string[],
+                    rssFeeds: [] as string[],
+                    media: [] as Array<[string, "image" | "video" | "subtitle" | "model3d"]>,
+                  };
+                })();
             const title = sig.title || job.title_hint || job.url;
             const excerpt = (sig.metaDesc || job.excerpt_hint || sig.text.slice(0, 600)).trim();
             const cls: ClassificationResult = await classifyDragonBallDocument(
@@ -1214,7 +1328,7 @@ export async function runUnifiedDragonBallHarvester(
                 jsonLd: sig.jsonLd,
                 connector: job.connector,
                 categoryHint: (job.category_hint as HarvestCategory | null) ?? undefined,
-                langHint: job.lang_hint ?? undefined,
+                langHint: sig.langAttr ?? job.lang_hint ?? undefined,
               },
               { embedder, minRelevance },
             );
@@ -1270,6 +1384,9 @@ export async function runUnifiedDragonBallHarvester(
               );
               delFts.run(job.url);
               insFts.run(job.url, title, sig.text.slice(0, 32_000), cls.entities.join(" "));
+              if (bunWeb.zstd && fetched.body.length > 0 && fetched.body.length <= 512_000) {
+                saveZstd.run(job.url, compressSnapshotZstd(fetched.body));
+              }
               for (const [mUrl, mKind] of sig.media.slice(0, 20)) {
                 const mRes = insMedia.run(mUrl, job.url, mKind);
                 if (Number(mRes.changes) > 0) mediaQueued++;
@@ -1458,6 +1575,7 @@ export async function runUnifiedDragonBallHarvester(
       apply,
       dryRun,
       mlMode: observedMlMode,
+      bunWeb,
       recoveredLeases,
       connectors: discovery.reports,
       crawl: {
@@ -1486,6 +1604,7 @@ export async function runUnifiedDragonBallHarvester(
 
     return report;
   } finally {
+    sessionPool?.close();
     db.close();
   }
 }
