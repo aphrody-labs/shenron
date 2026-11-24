@@ -1,4 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
 import { describe, expect, mock, test } from "bun:test";
+import { staticBearerStrategy } from "@aphrody/shenron-auth/guards";
 
 let incoming = new Headers();
 
@@ -6,8 +8,7 @@ mock.module("next/headers", () => ({
   headers: async () => incoming,
 }));
 
-const { authorizeNext, currentRequest, requestHeaders } = await import("../src/next");
-const { staticBearerStrategy } = await import("../src/guards");
+const { authorizeNext, currentRequest, requestHeaders } = await import("../src/lib/next-request");
 
 const TOKEN = "next-admin-token-0123456789";
 const strategies = [
@@ -19,7 +20,7 @@ const strategies = [
   }),
 ];
 
-describe("next adapter", () => {
+describe("site next-request adapter", () => {
   test("requestHeaders copies the scope headers", async () => {
     incoming = new Headers({ "x-test": "1" });
     const h = await requestHeaders();
@@ -39,7 +40,7 @@ describe("next adapter", () => {
     expect((await currentRequest()).url).toBe("http://localhost/");
   });
 
-  test("authorizeNext", async () => {
+  test("authorizeNext delegates to framework-agnostic @aphrody/shenron-auth/guards", async () => {
     incoming = new Headers({ host: "localhost:5011", authorization: `Bearer ${TOKEN}` });
     expect(await authorizeNext(strategies)).toEqual({
       ok: true,

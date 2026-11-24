@@ -26,7 +26,7 @@ let discordSession: { user: { id: string; name: string; image: null } } | null =
 const revisions: Array<{ action: string; actor: unknown }> = [];
 
 mock.module("server-only", () => ({}));
-mock.module("@aphrody/shenron-auth/next", () => ({ requestHeaders: async () => headers }));
+mock.module("@/lib/next-request", () => ({ requestHeaders: async () => headers }));
 const previousHost = process.env.SHENRON_HOST_URL;
 const authHost = Bun.serve({
   hostname: "127.0.0.1",

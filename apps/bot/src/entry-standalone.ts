@@ -13,9 +13,10 @@ if (process.argv.includes("--help") || process.argv.includes("-h")) {
 
 if (process.argv.includes("--version") || process.argv.includes("-v")) {
   const { getBotRuntimeInfo } = await import("@aphrody/shenron-discord-kit");
+  const { version } = await import("../package.json");
   const info = getBotRuntimeInfo();
   console.log(
-    `@aphrody/shenron-bot v1.4.5 (Bun ${info.bunVersion}, ${info.platform}-${info.arch}, ${info.isCompiled ? "compiled" : "source"})`,
+    `@aphrody/shenron-bot v${version} (Bun ${info.bunVersion}, ${info.platform}-${info.arch}, ${info.isCompiled ? "compiled" : "source"})`,
   );
   process.exit(0);
 }

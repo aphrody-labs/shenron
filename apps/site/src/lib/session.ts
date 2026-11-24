@@ -4,7 +4,7 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { staffPolicyFromEnv, type StaffPolicy } from "@aphrody/shenron-auth/staff";
-import { requestHeaders } from "@aphrody/shenron-auth/next";
+import { requestHeaders } from "@/lib/next-request";
 import { readCookie } from "@aphrody/shenron-auth/guards";
 import { parseBearer } from "@aphrody/shenron-auth/crypto";
 import { createDiscordAccountLookup } from "@aphrody/shenron-db/repos/accounts";

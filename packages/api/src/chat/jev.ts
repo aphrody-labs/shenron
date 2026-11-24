@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { EnvSource } from "@aphrody/shenron-config/env";
+import { resolveJev } from "@aphrody/shenron-config/jev";
 /** Public retrieval judgments through the native Jev owner; this module has no transport. */
 export type JevSourceKind = "manga" | "toriyama" | "databook" | "official" | "wiki" | "other";
 /** Three judgments per passage fit the native owner's maximum of 64 typed questions. */
@@ -104,6 +106,15 @@ export function createChatJevPort(
       }
     },
   };
+}
+
+/** Unified env-gated JEV port factory shared by site, bot, CLI, and server hosts. */
+export function resolveEnvChatJevPort(
+  env: EnvSource,
+  native: (request: ChatJevRequest, options: { signal: AbortSignal }) => Promise<ChatJevResult>,
+): ChatJevPort | null {
+  if (!resolveJev(env).enabled) return null;
+  return createChatJevPort(native);
 }
 
 /** Non-public candidates remain local and retain their original text and evidence identities. */

@@ -17,8 +17,8 @@ import {
   createMemoryRateLimiter,
   createPublicCache,
   noopInvalidation,
+  type FetchableApi,
 } from "@aphrody/shenron-api/http";
-import type { FetchableApi } from "@aphrody/shenron-api/next";
 import { createShenronApi, type ShenronApi, type WikiReadPort } from "@aphrody/shenron-api/server";
 import { SITE_HOST, SITE_URL } from "@/lib/config";
 import { sitePluginPort } from "@/lib/plugin";

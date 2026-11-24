@@ -175,8 +175,8 @@ export function staffLegacyRedirect(pathname: string): string | null {
   return renameLegacyPath(pathname, STAFF_ROUTE_RENAMES);
 }
 
-/** `next.config.ts` `redirects()` entries of a rename table. */
-export function nextRedirectsOf(table: readonly RouteRename[]) {
+/** Generic permanent redirect rules derived from a rename table (Edge, API, Workers, or web router). */
+export function routeRedirectsOf(table: readonly RouteRename[]) {
   return table.flatMap((rule) => [
     { source: rule.from, destination: rule.to, permanent: true },
     ...(rule.exact
@@ -191,8 +191,8 @@ export function nextRedirectsOf(table: readonly RouteRename[]) {
   ]);
 }
 
-/** `next.config.ts` `beforeFiles` rewrites serving the API aliases. */
-export function nextApiRewrites() {
+/** Generic rewrite rules serving the legacy API aliases. */
+export function apiRouteRewrites() {
   return API_ROUTE_ALIASES.flatMap((alias) => [
     { source: alias.from, destination: alias.to },
     { source: `${alias.from}/:rest+`, destination: `${alias.to}/:rest+` },

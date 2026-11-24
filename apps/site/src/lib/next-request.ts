@@ -1,9 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
- * Next.js adapter (runtime class `next`). `next/headers` is imported lazily
- * inside each function so that importing this module never requires a Next
- * request scope (tests, scripts, route modules evaluated at build time).
+ * Next.js App Router request adapter (lives exclusively inside `apps/site`, keeping
+ * `@aphrody/shenron-auth` 100% framework-agnostic over standard Web `Request`/`Headers`).
  */
-import { authorize, type AuthDecision, type Strategy } from "./guards";
+import { authorize, type AuthDecision, type Strategy } from "@aphrody/shenron-auth/guards";
 
 /** Request headers of the current Next request scope (copied, mutable). */
 export async function requestHeaders(): Promise<Headers> {

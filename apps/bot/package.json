@@ -3,10 +3,6 @@
   "version": "1.4.6",
   "private": true,
   "type": "module",
-  "exports": {
-    "./lib/rag": "./src/lib/rag.ts",
-    "./data/manga-spin-offs-manifest.json": "./data/manga-spin-offs-manifest.json"
-  },
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",

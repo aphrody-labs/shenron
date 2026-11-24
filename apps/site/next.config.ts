@@ -13,8 +13,8 @@ import { cspRouteSources } from "./src/lib/csp-wasm-routes";
 import {
   AUTH_ROUTE_ALIASES,
   PUBLIC_ROUTE_RENAMES,
-  nextApiRewrites,
-  nextRedirectsOf,
+  apiRouteRewrites,
+  routeRedirectsOf,
 } from "./src/lib/legacy-routes";
 
 const cdnUrl = process.env.NEXT_PUBLIC_CDN_URL?.trim().replace(/\/+$/, "");
@@ -309,10 +309,10 @@ const nextConfig: NextConfig = {
       // `/wiki-bientot`…) répond un 308 vers son équivalent, sous-chemins et requête
       // conservés ; les rubriques retirées (combats, tournois, voix, romans, dragons,
       // cosmologie) convergent vers leur hub. Table unique : `src/lib/legacy-routes.ts`.
-      ...nextRedirectsOf(PUBLIC_ROUTE_RENAMES),
+      ...routeRedirectsOf(PUBLIC_ROUTE_RENAMES),
       // Adresses de compte usuelles (`/login`, `/register`, `/account`…) vers la page
       // de connexion unique ou l'espace compte ; correspondance exacte, requête gardée.
-      ...nextRedirectsOf(AUTH_ROUTE_ALIASES),
+      ...routeRedirectsOf(AUTH_ROUTE_ALIASES),
       // Ancienne vue série épisodes par query (`?series=X`) → route dédiée
       // STATIQUE `/wiki/episodes/series/X` (la landing est passée statique pour
       // débloquer l'interception @modal + le cache CDN). Capture la valeur du
@@ -416,7 +416,7 @@ const nextConfig: NextConfig = {
       // un POST redirigé deviendrait un GET chez certains clients).
       beforeFiles: [
         { source: "/.well-known/mcp.json", destination: "/api/mcp/card" },
-        ...nextApiRewrites(),
+        ...apiRouteRewrites(),
       ],
       fallback: [
         {

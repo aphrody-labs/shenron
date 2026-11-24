@@ -24,7 +24,6 @@ const RUNTIME: Record<string, string> = {
   "./bot-client": "pure",
   "./http": "pure",
   "./server": "server",
-  "./next": "server",
   "./chat": "bun",
   "./host": "bun",
   "./desktop-link": "server",
@@ -116,8 +115,8 @@ describe("@aphrody/shenron-api manifest", () => {
     });
   }
 
-  test("./server and ./next never import next, server-only, DI containers, discord.js or bun at runtime", () => {
-    for (const key of ["./server", "./next"]) {
+  test("./server never imports next, server-only, DI containers, discord.js or bun at runtime", () => {
+    for (const key of ["./server"]) {
       const offending = bareImports(key).filter(
         ({ specifier, typeOnly }) =>
           /^(?:next(?:\/|$)|server-only$|tsyringe$|@aphrody\/shenron-di$|discord\.js$)/.test(
@@ -137,14 +136,7 @@ describe("@aphrody/shenron-api manifest", () => {
   test(
     "portable exports reach only pure Web contracts; chat and host add doctrine subpaths",
     () => {
-      for (const key of [
-        "./contract",
-        "./client",
-        "./bot-client",
-        "./http",
-        "./server",
-        "./next",
-      ]) {
+      for (const key of ["./contract", "./client", "./bot-client", "./http", "./server"]) {
         expect(
           bareImports(key).filter(({ specifier }) =>
             specifier.startsWith("@aphrody/shenron-pipeline"),

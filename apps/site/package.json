@@ -2,11 +2,6 @@
   "name": "@aphrody/shenron-site",
   "version": "1.4.6",
   "private": true,
-  "exports": {
-    "./lib/wiki-slugs": "./src/lib/wiki-slugs.ts",
-    "./lib/databooks-defauts": "./src/lib/databooks-defauts.ts",
-    "./scripts/shenron-corpus": "./scripts/_shenron-corpus.ts"
-  },
   "scripts": {
     "predev": "bun ../../scripts/dev/check-node-modules.ts && bun ../../packages/ui/scripts/sync-assets.ts --to public",
     "dev": "NEXT_DIST_DIR=.next-dev next-bun dev",

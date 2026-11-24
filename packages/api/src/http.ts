@@ -201,3 +201,38 @@ export function problemJson(
   if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-store");
   return new Response(JSON.stringify(body), { status: safeStatus, headers });
 }
+
+/** Framework-agnostic Fetch API handler shape (Bun, Workers, Deno, Dioxus, Next, Tauri). */
+export interface FetchRouteHandlers {
+  GET(request: Request): Promise<Response>;
+  HEAD(request: Request): Promise<Response>;
+  OPTIONS(request: Request): Promise<Response>;
+}
+
+/** Structural subset of `ShenronApi` needed by fetch adapters without coupling to a router. */
+export interface FetchableApi {
+  fetch(request: Request): Promise<Response>;
+}
+
+/** Bind a `FetchableApi` to standard HTTP verb handlers (`GET`, `HEAD`, `OPTIONS`). */
+export function toFetchHandlers(api: FetchableApi): FetchRouteHandlers {
+  const handle = (request: Request) => api.fetch(request);
+  return { GET: handle, HEAD: handle, OPTIONS: handle };
+}
+
+export interface CacheInvalidationFunctions {
+  revalidatePath(path: string): void;
+  revalidateTag(tag: string): void;
+}
+
+/** Build an `InvalidationPort` over host-injected path/tag invalidators. */
+export function createInvalidationPort(fns: CacheInvalidationFunctions): InvalidationPort {
+  return {
+    async paths(paths) {
+      for (const path of paths) fns.revalidatePath(path);
+    },
+    async tags(tags) {
+      for (const tag of tags) fns.revalidateTag(tag);
+    },
+  };
+}
