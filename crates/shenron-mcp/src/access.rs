@@ -20,11 +20,14 @@
 use std::net::{IpAddr, SocketAddr};
 
 use axum::http::{HeaderMap, header};
+use shenron_home::crypto::{
+    STATIC_BEARER_MIN_LENGTH, constant_time_eq_bytes as constant_time_eq, parse_bearer_scheme,
+};
 
 use crate::admin::Caller;
 
 /// Shortest bearer token accepted from `SHENRON_MCP_TOKENS` (shorter ones are ignored).
-pub const MIN_TOKEN_LEN: usize = 16;
+pub const MIN_TOKEN_LEN: usize = STATIC_BEARER_MIN_LENGTH;
 
 /// An IP address or CIDR block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,17 +117,6 @@ fn cidrs(name: &str, raw: &str) -> Vec<Cidr> {
         .collect()
 }
 
-/// Constant-time equality (the length difference is folded into the result, never short-circuits).
-fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
-    let mut diff = left.len() ^ right.len();
-    for index in 0..left.len().max(right.len()) {
-        let a = left.get(index).copied().unwrap_or(0);
-        let b = right.get(index).copied().unwrap_or(0);
-        diff |= usize::from(a ^ b);
-    }
-    diff == 0
-}
-
 fn parse_forwarded(entry: &str) -> Option<IpAddr> {
     let entry = entry.trim();
     entry
@@ -147,15 +139,9 @@ fn bearer(headers: &HeaderMap) -> Bearer<'_> {
     let Ok(value) = value.to_str() else {
         return Bearer::Malformed;
     };
-    let value = value.trim();
-    match value.split_once(char::is_whitespace) {
-        Some((scheme, token)) if scheme.eq_ignore_ascii_case("bearer") => {
-            Bearer::Token(token.trim())
-        },
-        // `Bearer` with nothing after it is a (void) token, not an absent credential.
-        None if value.eq_ignore_ascii_case("bearer") => Bearer::Token(""),
-        // Another scheme (Basic, ...) is not ours: treat it as no credential.
-        _ => Bearer::Absent,
+    match parse_bearer_scheme(value) {
+        Some(token) => Bearer::Token(token),
+        None => Bearer::Absent,
     }
 }
 

@@ -400,7 +400,7 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
 name = "aphrody-re"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "aes 0.9.4",
  "hex",
@@ -4352,7 +4352,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "dragon-pixel"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "axum",
  "bevy",
@@ -7805,7 +7805,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "koharu-agent"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -7826,7 +7826,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-app"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "gpui-kit",
  "koharu-library",
@@ -7848,7 +7848,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-canvas"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "futures-channel",
  "js-sys",
@@ -7877,7 +7877,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-desktop"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "koharu-rasterizer",
@@ -7915,7 +7915,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-library"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "alphanumeric-sort",
  "anyhow",
@@ -7991,7 +7991,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-ml"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -8023,7 +8023,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-pipeline"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -8050,7 +8050,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-psd"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "image",
  "koharu-rasterizer",
@@ -8063,7 +8063,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-rasterizer"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "blake3",
@@ -8079,7 +8079,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-renderer"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -8145,7 +8145,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-scene"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "blake3",
  "bytes",
@@ -8167,7 +8167,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-secrets"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "keyring",
@@ -8179,7 +8179,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-storage"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "blake3",
@@ -8227,7 +8227,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-translator"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -8255,7 +8255,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-web"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "axum",
@@ -13356,7 +13356,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-admin"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "axum",
@@ -13364,6 +13364,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "shenron-home",
  "tokio",
  "tower",
  "tower-http 0.7.1",
@@ -13373,7 +13374,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-admin-ui"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "gpui-kit",
  "reqwest 0.13.5",
@@ -13383,7 +13384,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-api"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -13395,7 +13396,6 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
- "sha2 0.11.1",
  "shenron-home",
  "shenron-lexicon",
  "shenron-memory",
@@ -13412,7 +13412,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-cli"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "assert_cmd",
  "axum",
@@ -13443,7 +13443,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-desktop"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "gpui-kit",
  "koharu-app",
@@ -13454,7 +13454,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-edge"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -13483,7 +13483,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-engine"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "aphrody-re",
  "bytemuck",
@@ -13510,7 +13510,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-ffi"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "aphrody-re",
  "axum",
@@ -13534,7 +13534,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-gallery"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "clap",
@@ -13549,7 +13549,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-gpu"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "log",
  "pollster 1.0.1",
@@ -13562,7 +13562,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-home"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "blake3",
  "dirs 7.0.0",
@@ -13579,7 +13579,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-jev"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "axum",
  "futures",
@@ -13595,7 +13595,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-lexicon"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "serde",
  "serde_json",
@@ -13604,7 +13604,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-manga"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "image",
  "koharu-library",
@@ -13612,7 +13612,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
- "sha2 0.11.1",
+ "shenron-home",
  "shenron-ocr-core",
  "shenron-panels",
  "thiserror 2.0.21",
@@ -13622,7 +13622,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-mcp"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "axum",
  "blake3",
@@ -13636,6 +13636,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "shenron-home",
  "shenron-lexicon",
  "shenron-manga",
  "shenron-memory",
@@ -13651,7 +13652,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-memory"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "rusqlite",
  "serde",
@@ -13663,7 +13664,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-ocr-core"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "chrono",
  "image",
@@ -13673,13 +13674,13 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
- "sha2 0.11.1",
+ "shenron-home",
  "tracing",
 ]
 
 [[package]]
 name = "shenron-panels"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "base64 0.23.1",
  "image",
@@ -13689,7 +13690,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-rag"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "async-trait",
  "axum",
@@ -13712,7 +13713,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-rag-core"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "blake3",
  "ndarray",
@@ -13727,7 +13728,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-studio"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "gpui-kit",
  "image",
@@ -13741,7 +13742,7 @@ dependencies = [
 
 [[package]]
 name = "shenron-theme"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "gpui-kit",
  "serde",
@@ -17638,7 +17639,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "anyhow",
  "clap",

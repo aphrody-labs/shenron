@@ -42,9 +42,10 @@ impl Config {
                 .filter(|s| !s.is_empty())
                 .collect()
         };
+        let api_default = var("SHENRON_API_URL").unwrap_or_else(|| "http://127.0.0.1:3000".into());
         Self {
-            site_url: var("SHENRON_SITE_URL").unwrap_or_else(|| "http://127.0.0.1:5011".into()),
-            bot_url: var("SHENRON_BOT_URL").unwrap_or_else(|| "http://127.0.0.1:5006".into()),
+            site_url: var("SHENRON_SITE_URL").unwrap_or_else(|| api_default.clone()),
+            bot_url: var("SHENRON_BOT_URL").unwrap_or(api_default),
             auth_url: var("SHENRON_AUTH_URL"),
             admin_token: var("SHENRON_ADMIN_TOKEN"),
             admin_roles: list("SHENRON_ADMIN_ROLES", "admin"),

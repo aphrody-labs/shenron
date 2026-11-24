@@ -192,15 +192,6 @@ pub fn validate_local_pg_target(database_url: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-fn hex_lower(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for b in bytes {
-        let _ = write!(&mut out, "{b:02x}");
-    }
-    out
-}
-
 /// Compute lowercase hex SHA-256 digest of a file using streaming reads.
 pub fn sha256_file(path: &Path) -> Result<String> {
     let mut file =
@@ -214,13 +205,11 @@ pub fn sha256_file(path: &Path) -> Result<String> {
         }
         hasher.update(&buf[..n]);
     }
-    Ok(hex_lower(&hasher.finalize()))
+    Ok(shenron_home::crypto::hex_lower(&hasher.finalize()))
 }
 
 fn sha256_bytes(bytes: &[u8]) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(bytes);
-    hex_lower(&hasher.finalize())
+    shenron_home::crypto::sha256_hex(bytes)
 }
 
 fn write_sha256_manifest(artifact: &Path, digest: &str) -> Result<PathBuf> {

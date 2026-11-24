@@ -3,13 +3,12 @@
 
 //! Native Rust subdomain 308 consolidation middleware + UI reverse-proxy fallback.
 //!
-//! Replaces `apps/server/src/subdomain-redirect.ts` and `apps/server/src/front.ts`:
 //! - `dragonballfr.com` is canonical for portal, encyclopedia (`/wiki`), manga, and games.
 //! - `tv.dragonballfr.com` is the dedicated first-class TV streaming origin (episodes, movies, timeline).
 //! - Legacy subdomains (`www.`, `wiki.`, `manga.`, `studio.`, `koharu.`, `games.`, `admin.`, `mcp.`,
 //!   and non-API paths on `api.`) issue deterministic 308 Permanent Redirects.
-//! - Any non-API HTML/UI request (`/` , `/wiki/*`, `/movies`, `/_next/*`, `/api/auth/*`) is proxied
-//!   cleanly to `--site-upstream` (pure Bun UI `apps/site`) when configured.
+//! - Non-API HTML/UI requests (`/`, `/wiki/*`, `/movies`, static UI assets, `/api/auth/*`) are proxied
+//!   cleanly to `--site-upstream` (`apps/site`) when configured.
 
 use axum::{
     body::{Body, to_bytes},

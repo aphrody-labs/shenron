@@ -39,6 +39,7 @@ rustls = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+shenron-home = { workspace = true }
 shenron-lexicon = { workspace = true }
 shenron-manga = { workspace = true }
 shenron-memory = { workspace = true }

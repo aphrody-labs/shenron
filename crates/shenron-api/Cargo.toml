@@ -32,7 +32,6 @@ reqwest = { workspace = true }
 rustls = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-sha2 = { workspace = true }
 shenron-home = { workspace = true }
 shenron-lexicon = { workspace = true }
 shenron-memory = { workspace = true }

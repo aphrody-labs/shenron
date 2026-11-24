@@ -96,7 +96,11 @@ impl MangaCdnClient {
 
         #[cfg(not(target_arch = "wasm32"))]
         let client = reqwest::Client::builder()
-            .user_agent("shenron-manga/1.4.5 (Shenron Scanlation Engine)")
+            .user_agent(concat!(
+                "shenron-manga/",
+                env!("CARGO_PKG_VERSION"),
+                " (Shenron Scanlation Engine)"
+            ))
             .timeout(std::time::Duration::from_secs(30))
             .build()
             .unwrap_or_default();

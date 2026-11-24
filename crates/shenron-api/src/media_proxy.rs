@@ -3,8 +3,6 @@
 
 //! Native Rust signed HLS/MP4 media stream proxy, Games CDN Range proxy, Steam proxy,
 //! and on-the-fly SVG/JSON media card generator.
-//!
-//! Replaces `apps/server/src/api/stream-proxy.ts` and `apps/server/src/api/games-cdn-routes.ts`.
 
 use std::{
     collections::HashMap,

@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Shenron contributors
 
-//! Native Rust `/api/internal/bot/*` endpoints and `POST /api/internal/bot/rpc` dispatcher.
-//!
-//! Replaces `apps/server/src/api/bot-rpc.ts` and the `/api/internal/bot/*` block of
-//! `apps/server/src/api/backend-routes.ts`. Authenticated via constant-time Bearer
-//! `SHENRON_BOT_API_TOKEN`.
+//! Native Rust `/api/internal/bot/*` endpoints and `POST /api/internal/bot/rpc` dispatcher,
+//! authenticated via constant-time Bearer `SHENRON_BOT_API_TOKEN`.
 
 use std::{
     collections::HashMap,

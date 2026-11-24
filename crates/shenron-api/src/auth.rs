@@ -20,12 +20,13 @@ use axum::{
 };
 use serde::Serialize;
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
+pub use shenron_home::crypto::{
+    STATIC_BEARER_MIN_LENGTH, constant_time_eq, constant_time_eq_bytes, hex_lower,
+    hmac_sha256_bytes, hmac_sha256_hex, parse_bearer_token, sha256_hex,
+};
 
 use crate::env::ServerEnv;
 
-/// Minimum static Bearer token length (parity with `packages/auth/src/tokens.ts`).
-pub const STATIC_BEARER_MIN_LENGTH: usize = 16;
 /// Minimum HMAC secret length for `dbfr_admin` cookie codec.
 pub const ADMIN_COOKIE_MIN_SECRET_LENGTH: usize = 32;
 /// Cookie name set by `/api/admin-access`.
@@ -34,76 +35,6 @@ pub const ADMIN_COOKIE_NAME: &str = "dbfr_admin";
 pub const ADMIN_COOKIE_TTL_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 /// Accepted clock skew for `x-acting-*` HMAC signatures (±5 minutes in ms).
 pub const ACTING_USER_SKEW_MS: i64 = 5 * 60 * 1000;
-
-/// Lowercase SHA-256 hex digest.
-#[must_use]
-pub fn sha256_hex(input: &[u8]) -> String {
-    let digest = Sha256::digest(input);
-    hex_lower(&digest)
-}
-
-/// Pure-Rust RFC 2104 HMAC-SHA256 raw 32-byte digest.
-#[must_use]
-pub fn hmac_sha256_bytes(key: &[u8], payload: &[u8]) -> [u8; 32] {
-    const BLOCK_SIZE: usize = 64;
-    let mut k = [0_u8; BLOCK_SIZE];
-    if key.len() > BLOCK_SIZE {
-        let hashed = Sha256::digest(key);
-        k[..hashed.len()].copy_from_slice(&hashed);
-    } else {
-        k[..key.len()].copy_from_slice(key);
-    }
-    let mut ipad = [0x36_u8; BLOCK_SIZE];
-    let mut opad = [0x5c_u8; BLOCK_SIZE];
-    for i in 0..BLOCK_SIZE {
-        ipad[i] ^= k[i];
-        opad[i] ^= k[i];
-    }
-    let mut inner = Sha256::new();
-    inner.update(ipad);
-    inner.update(payload);
-    let inner_digest = inner.finalize();
-
-    let mut outer = Sha256::new();
-    outer.update(opad);
-    outer.update(inner_digest);
-    let digest = outer.finalize();
-    let mut out = [0_u8; 32];
-    out.copy_from_slice(&digest);
-    out
-}
-
-/// Pure-Rust RFC 2104 HMAC-SHA256 lowercase hex digest.
-#[must_use]
-pub fn hmac_sha256_hex(secret: &str, payload: &str) -> String {
-    hex_lower(&hmac_sha256_bytes(secret.as_bytes(), payload.as_bytes()))
-}
-
-/// Encode bytes as lowercase hex.
-#[must_use]
-pub fn hex_lower(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for b in bytes {
-        use std::fmt::Write as _;
-        let _ = write!(out, "{b:02x}");
-    }
-    out
-}
-
-/// Constant-time equality comparison for secrets, HMAC signatures, and Bearer tokens.
-#[must_use]
-pub fn constant_time_eq(a: &str, b: &str) -> bool {
-    let ab = a.as_bytes();
-    let bb = b.as_bytes();
-    if ab.len() != bb.len() {
-        return false;
-    }
-    let mut diff = 0_u8;
-    for (&x, &y) in ab.iter().zip(bb.iter()) {
-        diff |= x ^ y;
-    }
-    diff == 0
-}
 
 /// Current UNIX epoch timestamp in milliseconds.
 #[must_use]
@@ -117,14 +48,12 @@ pub fn now_ms() -> u64 {
 /// Extract a token from `Authorization: Bearer <token>` (case-insensitive scheme) or `X-API-Key`.
 #[must_use]
 pub fn extract_token(headers: &HeaderMap) -> Option<&str> {
-    if let Some(raw) = headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()) {
-        let trimmed = raw.trim();
-        if trimmed.len() > 7 && trimmed[..7].eq_ignore_ascii_case("bearer ") {
-            let tok = trimmed[7..].trim();
-            if !tok.is_empty() {
-                return Some(tok);
-            }
-        }
+    if let Some(tok) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(parse_bearer_token)
+    {
+        return Some(tok);
     }
     headers
         .get("x-api-key")

@@ -65,6 +65,7 @@ pub mod assemble;
 pub mod boot;
 pub mod budget;
 pub mod cache;
+pub mod crypto;
 pub mod error;
 pub mod filenames;
 pub mod frontmatter;

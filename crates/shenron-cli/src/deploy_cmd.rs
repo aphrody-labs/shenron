@@ -23,7 +23,6 @@ use std::process::Command;
 use clap::{Args, Subcommand};
 use miette::{Result, miette};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 const DEPLOY_LOCK_PATH: &str = "/run/lock/shenron-deploy.lock";
 
@@ -849,9 +848,7 @@ async fn run_install_garage(args: InstallGarageArgs) -> Result<()> {
         .await
         .map_err(|err| miette!("read Garage binary bytes: {err}"))?;
 
-    let mut hasher = Sha256::new();
-    hasher.update(&bytes);
-    let actual: String = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    let actual = shenron_home::crypto::sha256_hex(&bytes);
     if actual != args.sha256.to_ascii_lowercase() {
         return Err(miette!(
             "Garage SHA-256 mismatch: expected {}, got {actual}",

@@ -6,13 +6,13 @@
 [package]
 name = "shenron-video"
 description = "Shenron video library, pure Rust, no ffmpeg: MPEG-1/2 decode, H.264 encode, fragmented MP4 mux, probe, stills."
-version = "1.4.5"
+version = "1.4.6"
 edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"
 authors = ["shenron-dev <contact@shenron.com>"]
 homepage = "https://dragonballfr.com"
-repository = "https://github.com/aphrody-labs/wiki"
+repository = "https://github.com/aphrody-labs/shenron"
 publish = false
 
 [lib]

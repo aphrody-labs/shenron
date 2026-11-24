@@ -3,7 +3,7 @@
 //!
 //! Home: `SHENRON_HOME`, else the platform data directory (`%LOCALAPPDATA%\Shenron`,
 //! `~/Library/Application Support/Shenron`, `$XDG_DATA_HOME/shenron` or
-//! `~/.local/share/shenron`), the convention of `shenron-server` (`apps/server/src/config.ts`).
+//! `~/.local/share/shenron`).
 //!
 //! ```text
 //! <home>/data/koharu/projects    projects (`<name>.khrproj`)

@@ -4,10 +4,11 @@
 [package]
 name = "shenron-tv"
 description = "tv.: video library, yt-dlp ingest, FFmpeg HLS ladder and web player over a stable HTTP API."
-version = "1.4.5"
+version = "1.4.6"
 edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"
+repository = "https://github.com/aphrody-labs/shenron"
 publish = false
 
 [[bin]]

@@ -83,3 +83,84 @@ describe("monorepo shared package boundaries (zero Next.js / Discord lock-in)", 
     }
   });
 });
+
+describe("Rust workspace shared boundaries (version parity, single crypto/auth source, zero legacy drift)", () => {
+  const rootPkg = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as {
+    version: string;
+  };
+
+  test("all crates/*/Cargo.toml inherit workspace version or match root package.json#version", () => {
+    const manifests = gitFiles("crates").filter((f) => /^crates\/[^/]+\/Cargo\.toml$/.test(f));
+    const offenders: string[] = [];
+    for (const rel of manifests) {
+      const content = readFileSync(resolve(ROOT, rel), "utf8");
+      if (/^version\.workspace\s*=\s*true/m.test(content)) continue;
+      const match = content.match(/^version\s*=\s*"([^"]+)"/m);
+      if (!match || match[1] !== rootPkg.version) {
+        offenders.push(`${rel}: version=${match?.[1] ?? "missing"} (expected ${rootPkg.version})`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  test("no crate manifest points to the retired aphrody-labs/wiki repository", () => {
+    const manifests = gitFiles("crates").filter((f) => /^crates\/[^/]+\/Cargo\.toml$/.test(f));
+    const offenders: string[] = [];
+    for (const rel of manifests) {
+      const content = readFileSync(resolve(ROOT, rel), "utf8");
+      if (content.includes("github.com/aphrody-labs/wiki")) {
+        offenders.push(rel);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  test("generated FFI symbols.ts stays synced between crates/shenron-ffi and packages/native at root version", () => {
+    const rustGen = readFileSync(
+      resolve(ROOT, "crates/shenron-ffi/generated/symbols.ts"),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
+    const tsGen = readFileSync(
+      resolve(ROOT, "packages/native/src/generated/symbols.ts"),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
+    expect(tsGen).toBe(rustGen);
+    expect(rustGen).toContain(`export const SHENRON_FFI_VERSION = "${rootPkg.version}";`);
+  });
+
+  test("workspace Rust crates centralise sha256_hex, hex_lower, and constant_time_eq in shenron-home", () => {
+    const sources = gitFiles("crates").filter(
+      (f) =>
+        /^crates\/[^/]+\/src\/.*\.rs$/.test(f) &&
+        !f.startsWith("crates/shenron-home/") &&
+        !f.startsWith("crates/shenron-deployd/"),
+    );
+    const offenders: string[] = [];
+    const dupFn =
+      /^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(sha256_hex|hex_lower|constant_time_eq|constant_time_eq_bytes)\s*\(/m;
+    for (const rel of sources) {
+      const content = readFileSync(resolve(ROOT, rel), "utf8");
+      const m = content.match(dupFn);
+      if (m) offenders.push(`${rel}: defines duplicate fn ${m[1]}`);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  test("shenron-admin defaults to unified ADR 0010 backend URL, not retired localhost ports 5011/5006", () => {
+    const adminLib = readFileSync(resolve(ROOT, "crates/shenron-admin/src/lib.rs"), "utf8");
+    expect(adminLib).not.toContain("127.0.0.1:5011");
+    expect(adminLib).not.toContain("127.0.0.1:5006");
+  });
+
+  test("no Rust crate hardcodes a stale package version in HTTP User-Agent", () => {
+    const sources = gitFiles("crates").filter((f) => /^crates\/[^/]+\/src\/.*\.rs$/.test(f));
+    const offenders: string[] = [];
+    for (const rel of sources) {
+      const content = readFileSync(resolve(ROOT, rel), "utf8");
+      if (/user_agent\s*\(\s*"[^"]*\/\d+\.\d+\.\d+/.test(content)) {
+        offenders.push(rel);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

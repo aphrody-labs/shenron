@@ -13,7 +13,7 @@ use std::{
 };
 
 use image::ImageFormat;
-use sha2::{Digest as _, Sha256};
+pub use shenron_home::crypto::sha256_hex;
 
 use crate::result::{
     Attempt, AttemptStatus, ImageIdentity, OcrBlock, OcrResult, OcrStatus, Polygon, Quality,
@@ -123,18 +123,6 @@ impl From<std::io::Error> for OcrEngineError {
     fn from(err: std::io::Error) -> Self {
         Self::Io(err)
     }
-}
-
-/// Compute lowercase hex SHA-256 of raw image bytes.
-#[must_use]
-pub fn sha256_hex(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    let mut out = String::with_capacity(digest.len() * 2);
-    for byte in digest {
-        use std::fmt::Write as _;
-        let _ = write!(out, "{byte:02x}");
-    }
-    out
 }
 
 /// Detect canonical MIME type from encoded image bytes.

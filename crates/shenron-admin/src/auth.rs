@@ -4,6 +4,7 @@
 //! 2. the operator break-glass token `SHENRON_ADMIN_TOKEN`, compared in constant time.
 use axum::http::{HeaderMap, header};
 use serde::Serialize;
+use shenron_home::crypto::{STATIC_BEARER_MIN_LENGTH, constant_time_eq_bytes, parse_bearer_token};
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "via", rename_all = "kebab-case")]
@@ -14,22 +15,17 @@ pub enum Principal {
 
 /// Constant-time equality for secrets of equal or different length.
 pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
-    let mut diff = a.len() ^ b.len();
-    for i in 0..a.len().max(b.len()) {
-        diff |= usize::from(a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0));
-    }
-    diff == 0
+    constant_time_eq_bytes(a, b)
 }
 
 pub fn bearer(headers: &HeaderMap) -> Option<&str> {
     let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
-    let (scheme, token) = value.split_once(' ')?;
-    scheme.eq_ignore_ascii_case("bearer").then_some(token.trim())
+    parse_bearer_token(value)
 }
 
 pub fn static_token_ok(configured: Option<&str>, headers: &HeaderMap) -> bool {
     match (configured, bearer(headers)) {
-        (Some(expected), Some(given)) if expected.len() >= 16 => {
+        (Some(expected), Some(given)) if expected.len() >= STATIC_BEARER_MIN_LENGTH => {
             ct_eq(expected.as_bytes(), given.as_bytes())
         },
         _ => false,

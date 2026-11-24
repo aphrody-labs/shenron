@@ -1,5 +1,5 @@
-//! Panels: one entry of the admin navigation, fed from a site or bot API path. Built-in panels cover
-//! what the Next.js admin showed; plugin panels (Rose Griffon, others) are JSON manifests in a directory.
+//! Panels: one entry of the admin navigation, fed from the unified Shenron API or an allow-listed
+//! plugin upstream. Plugin panels (Rose Griffon, others) are JSON manifests in a directory.
 use std::collections::HashSet;
 use std::path::Path;
 

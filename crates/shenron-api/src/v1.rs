@@ -4,9 +4,6 @@
 //! Complete native Rust `/api/v1/*`, `/api/public/*`, `/api/local/*`, `/api/studio/*`, and `/v1/*`
 //! HTTP routes backed by PostgreSQL (`deadpool-postgres`), Redis 8 + MemoryCache, `shenron-rag`,
 //! `shenron-memory`, and `shenron-ocr-core`.
-//!
-//! Replaces `apps/server/src/api/backend-routes.ts`, `data-store.ts`, `local-api.ts`,
-//! `studio.ts`, `memory.ts`, and `openai.ts`.
 
 use std::{collections::HashMap, convert::Infallible, time::Duration};
 

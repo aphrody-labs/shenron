@@ -5,7 +5,7 @@
 
 use image::{DynamicImage, ImageFormat, RgbaImage};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+pub use shenron_home::crypto::sha256_hex;
 use thiserror::Error;
 
 use crate::bubble::SpeechBubble;
@@ -669,11 +669,6 @@ fn install_shenron_glossary(target: &koharu_library::Language) {
     };
     tracing::info!(%origin, terms = glossary.len(), %target, "Shenron glossary installed");
     set_default_glossary(Some(std::sync::Arc::new(glossary)));
-}
-
-#[must_use]
-pub fn sha256_hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect::<String>()
 }
 
 #[cfg(feature = "koharu")]
