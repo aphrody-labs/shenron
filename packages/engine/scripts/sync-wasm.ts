@@ -1,17 +1,16 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Copies the WebGPU/wasm surface of `shenron-engine` (built in aphrody-labs/wiki) into
- * `src/wasm/`, which Git tracks so a clean tree has the module without Rust.
+ * Copies the WebGPU/wasm surface of `shenron-engine` (`crates/shenron-engine`) into
+ * `src/wasm/`, which Git tracks so Bun builds and deploys never block on Rust compilation.
  *
  *   bun packages/engine/scripts/sync-wasm.ts [<wasm-bindgen output dir>]
  *
- * The source is the argument, else `SHENRON_ENGINE_WASM_DIR`, else `<wiki>/target/wasm/engine`
- * (`SHENRON_WIKI_DIR`, default `../wiki`). Nothing is compiled here.
+ * The source is the argument, else `SHENRON_ENGINE_WASM_DIR`, else `target/wasm/engine`.
  */
 import { copyFile, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { wikiDir } from "@aphrody/shenron-config/wiki-artifacts";
+import { rustDir } from "@aphrody/shenron-config/rust-artifacts";
 
 const outDir = join(import.meta.dir, "..", "src", "wasm");
 const FILES = [
@@ -22,7 +21,7 @@ const FILES = [
 ] as const;
 
 try {
-  const source = Bun.argv[2] ?? wikiDir("SHENRON_ENGINE_WASM_DIR", "target/wasm/engine");
+  const source = Bun.argv[2] ?? rustDir("SHENRON_ENGINE_WASM_DIR", "target/wasm/engine");
   const missing = FILES.filter((file) => !Bun.file(join(source, file)).size);
   if (missing.length) throw new Error(`${source} lacks ${missing.join(", ")}`);
   await rm(outDir, { recursive: true, force: true });

@@ -3,26 +3,24 @@
 /**
  * Copies `src/generated/symbols.ts` (the `bun:ffi` table, from `abi::SYMBOLS`) and
  * `src/generated/types.ts` (the JSON payloads, from `shenron-ffi` through specta). Rust is the one
- * source of both and the `typescript` test of the crate, run in aphrody-labs/wiki, writes them.
+ * source of both and `UPDATE=1 cargo test -p shenron-ffi --test typescript` regenerates them.
  *
  *   bun packages/native/scripts/generate.ts [<dir>]           copy the files
  *   bun packages/native/scripts/generate.ts [<dir>] --check   fail when a committed file is stale
  *
  * The directory is the argument, else `SHENRON_NATIVE_GENERATED_DIR`, else
- * `<wiki>/crates/shenron-ffi/generated` (`SHENRON_WIKI_DIR`, default `../wiki`).
+ * `crates/shenron-ffi/generated` in this unified monorepo.
  */
 import { copyFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { wikiDir } from "@aphrody/shenron-config/wiki-artifacts";
+import { ffiGeneratedDir } from "@aphrody/shenron-config/rust-artifacts";
 
 const outDir = join(import.meta.dir, "..", "src", "generated");
 const FILES = ["symbols.ts", "types.ts"] as const;
 const check = Bun.argv.includes("--check");
 
 try {
-  const source =
-    Bun.argv.slice(2).find((arg) => !arg.startsWith("--")) ??
-    wikiDir("SHENRON_NATIVE_GENERATED_DIR", "crates/shenron-ffi/generated");
+  const source = Bun.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? ffiGeneratedDir();
   const missing = FILES.filter((file) => !Bun.file(join(source, file)).size);
   if (missing.length) throw new Error(`${source} lacks ${missing.join(", ")}`);
   if (check) {

@@ -163,4 +163,31 @@ describe("Rust workspace shared boundaries (version parity, single crypto/auth s
     }
     expect(offenders).toEqual([]);
   });
+
+  test("no Bun package or app hardcodes a legacy ../wiki sibling checkout path", () => {
+    const files = [...gitFiles("packages"), ...gitFiles("apps")].filter(
+      (f) => /\.(ts|tsx)$/.test(f) && f !== "packages/config/src/wiki-artifacts.ts",
+    );
+    const offenders: string[] = [];
+    for (const rel of files) {
+      const content = readFileSync(resolve(ROOT, rel), "utf8");
+      if (/["'`][^"'`\n]*\.\.\/\.\.\/(?:\.\.\/)?wiki["'`]/.test(content)) {
+        offenders.push(rel);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  test("CI and production deploy decouple Bun and Rust into independent non-blocking jobs", () => {
+    const ci = readFileSync(resolve(ROOT, ".github/workflows/ci.yml"), "utf8");
+    const bunJob = ci.slice(ci.indexOf("  check:"), ci.indexOf("  rust:"));
+    expect(bunJob).not.toContain("cargo run");
+    expect(ci).toContain("  rust:");
+
+    const deploy = readFileSync(resolve(ROOT, ".github/workflows/deploy-prd.yml"), "utf8");
+    expect(deploy).toContain("  plan:");
+    expect(deploy).toContain("  deploy-rust:");
+    expect(deploy).toContain("  deploy-site:");
+    expect(deploy).toContain("  deploy-bot:");
+  });
 });

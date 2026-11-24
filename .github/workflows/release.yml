@@ -30,9 +30,10 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
-      - name: Verify Rust deploy preflight and release version
+      - name: Verify deploy environment, FFI parity, and release version (zero-Cargo)
         run: |
-          cargo run -p shenron-cli -- deploy check
+          bun scripts/audit/check-deploy-env.ts --check
+          bun packages/native/scripts/generate.ts --check
           bun scripts/release/check-version.ts "$SHENRON_RELEASE_TAG"
 
   build:
@@ -477,8 +478,9 @@ jobs:
 
             | Artefact | Linux x64 | Windows x64 |
             |---|---|---|
-            | `shenron-server` : application frontale + API locales | `shenron-server-linux-x64` | `shenron-server-windows-x64.exe` |
-            | `shenron-bot` : bot Discord + API publique (migrations incluses) | `shenron-bot-linux-x64.tar.gz` | `shenron-bot-windows-x64.zip` |
+            | `shenron` (Rust) : backend unifié API, MCP, proxy média et CLI | `shenron` (déployé sur `prd`) | — |
+            | `shenron-site` (Bun) : interface web standalone | `shenron-site-ui-linux-x64.tar.gz` | — |
+            | `shenron-bot` (Bun) : bot Discord Gateway | `shenron-bot-linux-x64.tar.gz` | `shenron-bot-windows-x64.zip` |
 
             ## Bundles WebAssembly & CDN
 
@@ -486,8 +488,8 @@ jobs:
             - Manifeste SHA-256 WASM : `shenron-wasm-${{ steps.changelog.outputs.tag }}-manifest.json`
             - Paquets publiés sur GitHub Packages (`https://npm.pkg.github.com/`) et Worker `shenron-cdn` / R2 `shenron-cdn` synchronisés.
 
-            `shenron-server doctor` affiche le profil et la présence des secrets ; `shenron-bot --smoke`
-            vérifie le binaire sans Discord ni base. Intégrité : `SHA256SUMS`.
+            `shenron ops verify --json` vérifie la santé du backend Rust ; `shenron-bot --smoke`
+            vérifie le binaire bot sans Discord ni base. Intégrité : `SHA256SUMS`.
 
             ## Depuis les sources
 

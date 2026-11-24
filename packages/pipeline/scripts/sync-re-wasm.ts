@@ -1,20 +1,18 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Stages the reverse-engineering WebAssembly module (`shenron-re`, built in aphrody-labs/wiki)
+ * Stages the reverse-engineering WebAssembly module (`crates/shenron-re`)
  * into `src/wasm/` (tracked by Git) and the content-hashed copy under `apps/site/public/wasm/`,
  * then rewrites `src/wasm/re-wasm-asset.ts`.
  *
  *   bun packages/pipeline/scripts/sync-re-wasm.ts [<wasm-bindgen output dir>]
  *
- * The source is the argument, else `SHENRON_RE_WASM_DIR`, else `<wiki>/crates/shenron-re/pkg`
- * (`SHENRON_WIKI_DIR`, default `../wiki`); it holds the `wasm-bindgen --target web` output.
- * Nothing is compiled here.
+ * The source is the argument, else `SHENRON_RE_WASM_DIR`, else `crates/shenron-re/pkg`.
  */
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { wikiDir } from "@aphrody/shenron-config/wiki-artifacts";
+import { rustDir } from "@aphrody/shenron-config/rust-artifacts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const OUT_DIR = join(ROOT, "packages", "pipeline", "src", "wasm");
@@ -27,7 +25,7 @@ const FILES = [
 ] as const;
 
 try {
-  const source = Bun.argv[2] ?? wikiDir("SHENRON_RE_WASM_DIR", "crates/shenron-re/pkg");
+  const source = Bun.argv[2] ?? rustDir("SHENRON_RE_WASM_DIR", "crates/shenron-re/pkg");
   const missing = FILES.filter((file) => !Bun.file(join(source, file)).size);
   if (missing.length) throw new Error(`${source} lacks ${missing.join(", ")}`);
 

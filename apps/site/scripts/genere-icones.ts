@@ -152,14 +152,9 @@ for (const dossier of [marque]) {
  * claire comme sombre. L’ICO Windows porte 16 → 256 px (explorateur, raccourcis,
  * installeur NSIS) ; les PNG servent Linux et l’icône de fenêtre.
  */
-// L'app de bureau (Rust, Tauri) vit dans aphrody-labs/wiki : SHENRON_DESKTOP_DIR désigne son dossier
-// `crates/shenron-desktop` (défaut : dépôt wiki voisin, SHENRON_WIKI_DIR, `../wiki`).
-const desktopDir =
-  process.env.SHENRON_DESKTOP_DIR ??
-  join(
-    process.env.SHENRON_WIKI_DIR ?? join(import.meta.dir, "../../../../wiki"),
-    "crates/shenron-desktop",
-  );
+// L'app de bureau (Rust) vit dans le monorepo unifié (`crates/shenron-desktop`), surchargeable via `SHENRON_DESKTOP_DIR`.
+const { rustRoot } = await import("@aphrody/shenron-config/rust-artifacts");
+const desktopDir = process.env.SHENRON_DESKTOP_DIR ?? join(rustRoot(), "crates/shenron-desktop");
 const bureau = join(desktopDir, "icons") + "/";
 const splash = join(desktopDir, "splash") + "/";
 const appIcone = Buffer.from(svgIcone({ coins: 0.22 }));

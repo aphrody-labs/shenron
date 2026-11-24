@@ -9,12 +9,12 @@
  * anime frames: see plugin/skills/toriyama-svg/references/mesures). Output: `palette.generated.css`
  * (tonal scales as hex custom properties plus their OKLCH twins) and `docs/design/contrast-report.md`
  * (WCAG 2.x ratio and APCA Lc of every token as text on the page and card backgrounds), and
- * `shenron.json` in `crates/shenron-theme/themes` of aphrody-labs/wiki (`$SHENRON_THEME_DIR`, else the
- * sibling wiki checkout; skipped without one), the same palette as a gpui-kit theme set (dark
+ * `shenron.json` in `crates/shenron-theme/themes` (`$SHENRON_THEME_DIR`, else unified monorepo
+ * `crates/shenron-theme/themes`), the same palette as a gpui-kit theme set (dark
  * "Shenron Nuit", light "Shenron Jour") for the native GPUI and NSH surfaces.
  */
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { themeDir } from "@aphrody/shenron-config/rust-artifacts";
 import { tokens } from "../src/tokens";
 import {
   SCALE_STEPS,
@@ -27,14 +27,6 @@ import {
 const PACKAGE = join(import.meta.dir, "..");
 export const PALETTE_PATH = join(PACKAGE, "src", "design-system", "palette.generated.css");
 export const REPORT_PATH = join(PACKAGE, "..", "..", "docs", "design", "contrast-report.md");
-/** `$SHENRON_THEME_DIR`, else the sibling wiki checkout (`$SHENRON_WIKI_DIR`, default `../wiki`); none: no GPUI output. */
-function themeDir(): string | undefined {
-  if (process.env.SHENRON_THEME_DIR) return resolve(process.env.SHENRON_THEME_DIR);
-  const wiki = resolve(process.env.SHENRON_WIKI_DIR ?? join(PACKAGE, "..", "..", "..", "wiki"));
-  return existsSync(join(wiki, "crates", "shenron-theme"))
-    ? join(wiki, "crates", "shenron-theme", "themes")
-    : undefined;
-}
 const THEME_DIR = themeDir();
 export const GPUI_THEME_PATH = THEME_DIR && join(THEME_DIR, "shenron.json");
 

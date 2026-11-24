@@ -56,12 +56,15 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
 
-      # Full-Rust deploy & infra gate (deploy/environment.json, systemd units, zero Bash/PS1/Docker).
-      - name: Deploy environment and change detection (Rust)
-        run: cargo run -p shenron-cli -- deploy check
+      # Zero-Cargo deploy & infra gate (same deploy/environment.json contract as Rust `shenron deploy check`).
+      - name: Deploy environment and lane classification (Bun, non-blocking)
+        run: bun scripts/audit/check-deploy-env.ts --check
 
       - name: Install
         run: bun ci
+
+      - name: Native FFI generated TypeScript parity (zero-Cargo)
+        run: bun packages/native/scripts/generate.ts --check
 
       - name: Generate entries barrel
         run: |
@@ -114,3 +117,23 @@ jobs:
 
       - name: Tests des scripts racine
         run: just test-scripts
+
+  rust:
+    name: Check (Rust)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, shenron-factory]
+    timeout-minutes: 30
+    env:
+      RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Clippy (-D warnings, selfhost)
+        run: cargo clippy -p shenron-home -p shenron-api -p shenron-admin -p shenron-mcp -p shenron-cli -p shenron-manga -p shenron-ocr-core --features shenron-cli/selfhost --lib --bins -- -D warnings
+      - name: Rust tests + FFI TypeScript parity
+        run: |
+          cargo test -p shenron-home -p shenron-api -p shenron-admin -p shenron-mcp -p shenron-cli -p shenron-manga -p shenron-ocr-core
+          cargo test -p shenron-ffi --test typescript
+      - name: Native Rust deploy environment check
+        run: cargo run -p shenron-cli -- deploy check

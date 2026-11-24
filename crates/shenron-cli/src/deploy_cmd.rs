@@ -20,7 +20,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use clap::{Args, Subcommand};
+use clap::{Args, Subcommand, ValueEnum};
 use miette::{Result, miette};
 use serde::{Deserialize, Serialize};
 
@@ -196,6 +196,37 @@ pub struct StageNativeArgs {
     pub out_dir: PathBuf,
 }
 
+/// Independent deployment lane so Rust backend and Bun site/bot ship without blocking each other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum DeployLane {
+    All,
+    Rust,
+    Site,
+    Bot,
+}
+
+impl DeployLane {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Rust => "rust",
+            Self::Site => "site",
+            Self::Bot => "bot",
+        }
+    }
+
+    #[must_use]
+    pub const fn restart_units(self) -> &'static [&'static str] {
+        match self {
+            Self::All => &["shenron.service", "shenron-site.service", "shenron-bot.service"],
+            Self::Rust => &["shenron.service"],
+            Self::Site => &["shenron-site.service"],
+            Self::Bot => &["shenron-bot.service"],
+        }
+    }
+}
+
 #[derive(Debug, Args)]
 pub struct ShipArgs {
     /// Target SSH host alias (default: `prd`).
@@ -205,6 +236,10 @@ pub struct ShipArgs {
     /// Remote release root directory.
     #[arg(long, env = "SHENRON_RELEASE_ROOT", default_value = "/opt/shenron")]
     pub release_root: String,
+
+    /// Independent lane to activate (`all`, `rust`, `site`, or `bot`).
+    #[arg(long, value_enum, default_value_t = DeployLane::All)]
+    pub lane: DeployLane,
 
     /// Git SHA to activate (defaults to `HEAD`).
     #[arg(long)]
@@ -232,6 +267,10 @@ pub struct RollbackArgs {
     /// Remote release root directory.
     #[arg(long, env = "SHENRON_RELEASE_ROOT", default_value = "/opt/shenron")]
     pub release_root: String,
+
+    /// Independent lane to roll back (`all`, `rust`, `site`, or `bot`).
+    #[arg(long, value_enum, default_value_t = DeployLane::All)]
+    pub lane: DeployLane,
 
     /// Run locally on the host instead of over SSH.
     #[arg(long, default_value_t = false)]
@@ -313,6 +352,8 @@ struct EnvLane {
 #[serde(rename_all = "camelCase")]
 struct EnvClassification {
     no_deploy: Vec<String>,
+    #[serde(default)]
+    ignore_in_keys: Vec<String>,
     #[serde(default)]
     holds: BTreeMap<String, serde_json::Value>,
     #[serde(default)]
@@ -545,6 +586,21 @@ fn run_check(args: CheckArgs) -> Result<()> {
     }
 }
 
+fn is_ignored_path(path: &str, patterns: &[String]) -> bool {
+    for pattern in patterns {
+        match pattern.as_str() {
+            "**/test/**" if path.starts_with("test/") || path.contains("/test/") => return true,
+            "**/tests/**" if path.starts_with("tests/") || path.contains("/tests/") => return true,
+            "**/__tests__/**" if path.starts_with("__tests__/") || path.contains("/__tests__/") => {
+                return true;
+            },
+            p if p.starts_with("**/*.") && path.ends_with(&p[3..]) => return true,
+            _ => {},
+        }
+    }
+    false
+}
+
 /// Pure function classifying a list of changed repository-relative paths against the manifest.
 fn classify_changed_paths(
     manifest: &EnvManifest,
@@ -564,12 +620,28 @@ fn classify_changed_paths(
         if !known.contains(top) {
             unclassified.push(path.clone());
         }
-        if path.starts_with("crates/") || path == "Cargo.toml" || path == "Cargo.lock" {
+        if is_ignored_path(path, &manifest.classification.ignore_in_keys) {
+            continue;
+        }
+        if path == "deploy/systemd/shenron-site.service" {
+            lanes.insert("site".to_owned());
+            services.insert("site".to_owned());
+        } else if path == "deploy/systemd/shenron-bot.service" {
+            lanes.insert("bot".to_owned());
+            services.insert("bot".to_owned());
+        } else if path.starts_with("deploy/systemd/")
+            || path.starts_with("crates/")
+            || path == "Cargo.toml"
+            || path == "Cargo.lock"
+        {
             lanes.insert("rust".to_owned());
-            services.insert("shenron".to_owned());
+            services.insert("backend".to_owned());
         }
         for (lane_name, lane) in &manifest.lanes {
-            let matches_ws = lane.workspace.as_deref().is_some_and(|ws| path.starts_with(ws));
+            let matches_ws = lane
+                .workspace
+                .as_deref()
+                .is_some_and(|ws| path == ws || path.starts_with(&format!("{ws}/")));
             let matches_input = lane.inputs.iter().any(|inp| {
                 let clean = inp.trim_end_matches('?');
                 path == clean || path.starts_with(&format!("{clean}/"))
@@ -731,27 +803,27 @@ fn run_ship(args: ShipArgs) -> Result<()> {
             .next()
             .ok_or_else(|| miette!("unable to resolve HEAD SHA"))?,
     };
-    let units = [
-        "shenron.service",
-        "shenron-site.service",
-        "shenron-bot.service",
-        "shenron-control.service",
-        "shenron-edge.service",
-        "shenron-api.service",
-        "shenron-postgres-backup.service",
-        "shenron-postgres-backup.timer",
-    ];
-    let release_dir = format!("{}/releases/{sha}", args.release_root.trim_end_matches('/'));
-    let current_link = format!("{}/current", args.release_root.trim_end_matches('/'));
+    let restart_units = args.lane.restart_units();
+    let restart_list = restart_units.join(" ");
+    let root_trimmed = args.release_root.trim_end_matches('/');
+    let release_dir = match args.lane {
+        DeployLane::All => format!("{root_trimmed}/releases/{sha}"),
+        lane => format!("{root_trimmed}/lanes/{}/{sha}", lane.as_str()),
+    };
+    let current_link = match args.lane {
+        DeployLane::All => format!("{root_trimmed}/current"),
+        lane => format!("{root_trimmed}/lanes/{}/current", lane.as_str()),
+    };
 
     if !args.apply {
         let payload = serde_json::json!({
             "mode": "dry-run",
+            "lane": args.lane.as_str(),
             "host": if args.local { "local" } else { &args.host },
             "lock": DEPLOY_LOCK_PATH,
             "release_dir": release_dir,
             "current_link": current_link,
-            "units": units,
+            "units": restart_units,
         });
         if args.json {
             println!(
@@ -760,9 +832,13 @@ fn run_ship(args: ShipArgs) -> Result<()> {
                     .map_err(|err| miette!("serialize json: {err}"))?
             );
         } else {
-            println!("shenron deploy ship (dry-run): {sha} -> {} ({current_link})", args.host);
+            println!(
+                "shenron deploy ship (dry-run, lane={}): {sha} -> {} ({current_link})",
+                args.lane.as_str(),
+                args.host
+            );
             println!("  lock: {DEPLOY_LOCK_PATH}");
-            println!("  units: {}", units.join(", "));
+            println!("  units: {}", restart_units.join(", "));
             println!("  re-run with --apply to execute");
         }
         return Ok(());
@@ -774,15 +850,19 @@ fn run_ship(args: ShipArgs) -> Result<()> {
          ln -sfn {release_dir} {current_link}.next && \
          mv -Tf {current_link}.next {current_link} && \
          for u in shenron.service shenron-site.service shenron-bot.service shenron-control.service shenron-edge.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do \
-           test -f {current_link}/deploy/systemd/$u && install -m 0644 {current_link}/deploy/systemd/$u /etc/systemd/system/$u; \
+           test -f {root_trimmed}/current/deploy/systemd/$u && install -m 0644 {root_trimmed}/current/deploy/systemd/$u /etc/systemd/system/$u; \
          done && \
          systemctl daemon-reload && \
          systemctl disable --now shenron-server.service >/dev/null 2>&1 || true && \
-         systemctl restart shenron.service shenron-site.service shenron-bot.service && \
+         systemctl restart {restart_list} && \
          systemctl enable --now shenron-postgres-backup.timer'"
     );
     run_host_command(&args.host, args.local, &activate_cmd)?;
-    println!("shenron deploy ship: activated {sha} on {}", if args.local { "local" } else { &args.host });
+    println!(
+        "shenron deploy ship (lane={}): activated {sha} on {}",
+        args.lane.as_str(),
+        if args.local { "local" } else { &args.host }
+    );
     Ok(())
 }
 
@@ -790,20 +870,36 @@ fn run_rollback(args: RollbackArgs) -> Result<()> {
     assert_never_touches_rosegriffon(&args.host)?;
     assert_never_touches_rosegriffon(&args.release_root)?;
     let root = args.release_root.trim_end_matches('/');
+    let restart_list = args.lane.restart_units().join(" ");
+    let (releases_glob, target_link) = match args.lane {
+        DeployLane::All => (format!("{root}/releases/*"), format!("{root}/current")),
+        lane => (
+            format!("{root}/lanes/{}/[0-9a-f]*", lane.as_str()),
+            format!("{root}/lanes/{}/current", lane.as_str()),
+        ),
+    };
     if !args.apply {
-        println!("shenron deploy rollback (dry-run): restore previous release under {root}/releases on {}", args.host);
+        println!(
+            "shenron deploy rollback (dry-run, lane={}): restore previous release under {releases_glob} on {}",
+            args.lane.as_str(),
+            args.host
+        );
         return Ok(());
     }
     let cmd = format!(
         "flock -w 120 {DEPLOY_LOCK_PATH} sh -eu -c '\
-         prev=$(ls -1dt {root}/releases/* | sed -n 2p) && \
+         prev=$(ls -1dt {releases_glob} | sed -n 2p) && \
          test -n \"$prev\" && \
-         ln -sfn \"$prev\" {root}/current.next && \
-         mv -Tf {root}/current.next {root}/current && \
-         systemctl restart shenron.service shenron-site.service shenron-bot.service'"
+         ln -sfn \"$prev\" {target_link}.next && \
+         mv -Tf {target_link}.next {target_link} && \
+         systemctl restart {restart_list}'"
     );
     run_host_command(&args.host, args.local, &cmd)?;
-    println!("shenron deploy rollback: completed on {}", if args.local { "local" } else { &args.host });
+    println!(
+        "shenron deploy rollback (lane={}): completed on {}",
+        args.lane.as_str(),
+        if args.local { "local" } else { &args.host }
+    );
     Ok(())
 }
 
@@ -926,5 +1022,42 @@ mod tests {
         assert!(plan.holds.contains_key("migrations"));
         assert_eq!(plan.infra_notices, vec!["deploy/systemd".to_owned()]);
         assert!(plan.unclassified.is_empty());
+    }
+
+    #[test]
+    fn isolates_bun_and_rust_lanes_and_ignores_test_only_edits() {
+        let manifest: EnvManifest = serde_json::from_str(
+            r#"{
+                "primary": "native",
+                "toolchain": { "bunChannel": "canary", "bunSource": "oven-sh/bun" },
+                "lanes": {
+                    "rust": { "workspace": "crates", "inputs": ["Cargo.toml", "Cargo.lock", "crates"], "services": ["backend"] },
+                    "site": { "workspace": "apps/site", "inputs": ["packages"], "services": ["site"] },
+                    "bot": { "workspace": "apps/bot", "inputs": ["packages"], "services": ["bot"] }
+                },
+                "classification": {
+                    "noDeploy": ["deploy", "docs"],
+                    "ignoreInKeys": ["**/test/**", "**/tests/**", "**/*.test.ts"]
+                }
+            }"#,
+        )
+        .expect("parse fixture manifest");
+
+        let rust_only = classify_changed_paths(&manifest, "a", "b", &["crates/shenron-api/src/v1.rs".to_owned()]);
+        assert_eq!(rust_only.lanes, vec!["rust".to_owned()]);
+        assert_eq!(rust_only.services, vec!["backend".to_owned()]);
+
+        let site_only = classify_changed_paths(&manifest, "a", "b", &["apps/site/src/app/page.tsx".to_owned()]);
+        assert_eq!(site_only.lanes, vec!["site".to_owned()]);
+        assert_eq!(site_only.services, vec!["site".to_owned()]);
+
+        let tests_only = classify_changed_paths(
+            &manifest,
+            "a",
+            "b",
+            &["apps/site/tests/page.test.ts".to_owned(), "packages/ui/test/model3d.test.ts".to_owned()],
+        );
+        assert!(tests_only.lanes.is_empty());
+        assert!(tests_only.services.is_empty());
     }
 }

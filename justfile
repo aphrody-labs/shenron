@@ -45,13 +45,32 @@ bun-format-check:
 fmt:
     bun scripts/testing/native-quality.ts fmt
 
-# Verify generated files (OpenAPI, API fixtures, UI tokens, AI contracts)
+# Verify generated files (OpenAPI, API fixtures, UI tokens, AI contracts, Rust FFI bindings)
 [group('ci')]
 drift:
     bun packages/api/scripts/openapi.ts --check
     bun packages/api/scripts/api-fixtures.ts --check
     bun packages/ui/scripts/generate-tokens.ts --check
     bun packages/pipeline/scripts/ai/check-contracts.ts
+    bun packages/native/scripts/generate.ts --check
+
+# Sync TypeScript FFI table from crates/shenron-ffi/generated into packages/native
+[group('ci')]
+sync-native:
+    bun packages/native/scripts/generate.ts
+
+# Fast zero-Cargo deploy environment & lane checks (mirrors `shenron deploy check|plan`)
+[group('ci')]
+deploy-check-fast:
+    bun scripts/audit/check-deploy-env.ts --check
+
+[group('ci')]
+deploy-plan-fast base="HEAD~1" head="HEAD":
+    bun scripts/audit/check-deploy-env.ts --plan --base "{{ base }}" --head "{{ head }}"
+
+# Full Rust CI gate (run on fr1, independent of Bun CI)
+[group('rust')]
+ci-rust: cargo-lint cargo-test deploy-check
 
 # Run all Bun tests (packages + root scripts)
 [group('ci')]
@@ -214,7 +233,8 @@ cf-deploy *args="--dry-run": cf-check
 
 [group('deploy')]
 release-preflight tag="":
-    cargo run -p shenron-cli -- deploy check
+    bun scripts/audit/check-deploy-env.ts --check
+    bun packages/native/scripts/generate.ts --check
     bun -e 'const pkg = await Bun.file("package.json").json(); const tag = process.argv[1] || `v${pkg.version}`; const p = Bun.spawnSync(["bun", "scripts/release/check-version.ts", tag], { stdout: "inherit", stderr: "inherit" }); process.exit(p.exitCode);' -- {{ tag }}
     just cf-check
     DRAGON_PIXEL_WASM_STRICT=1 bun test apps/site/tests/dragon-pixel-wasm.test.ts

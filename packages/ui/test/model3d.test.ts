@@ -2,6 +2,7 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { rustRoot } from "@aphrody/shenron-config/rust-artifacts";
 import {
   DRAGON_BALL_PARAM_LEN,
   KINTO_UN_PARAM_LEN,
@@ -10,9 +11,7 @@ import {
 } from "../src/toriyama-svg/model3d";
 import { lobesIcone } from "../src/toriyama-svg/kinto-un";
 
-// The Rust uniforms live in aphrody-labs/wiki (SHENRON_WIKI_DIR, default ../wiki, next to this repository).
-const wikiDir = process.env.SHENRON_WIKI_DIR ?? join(import.meta.dir, "../../../../wiki");
-const renderDir = join(wikiDir, "crates/shenron-engine/src/render");
+const renderDir = join(rustRoot(), "crates/shenron-engine/src/render");
 const rust = (path: string) => Bun.file(join(renderDir, path)).text();
 const constant = (source: string, name: string) => {
   const m = new RegExp(`pub const ${name}: usize = ([^;]+);`).exec(source);

@@ -390,16 +390,23 @@ async fn dispatch_job_command(job: &QueueJob) -> Result<String> {
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or("prd")
                 .to_owned();
+            let lane = match payload.get("lane").and_then(serde_json::Value::as_str) {
+                Some("rust") => crate::deploy_cmd::DeployLane::Rust,
+                Some("site") => crate::deploy_cmd::DeployLane::Site,
+                Some("bot") => crate::deploy_cmd::DeployLane::Bot,
+                _ => crate::deploy_cmd::DeployLane::All,
+            };
             crate::deploy_cmd::run(crate::deploy_cmd::DeployAction::Ship(crate::deploy_cmd::ShipArgs {
                 host: host.clone(),
                 release_root: "/opt/shenron".to_owned(),
+                lane,
                 sha: None,
                 local,
                 apply,
                 json: true,
             }))
             .await?;
-            Ok(format!("deploy ship completed (host={host}, apply={apply})"))
+            Ok(format!("deploy ship completed (host={host}, lane={}, apply={apply})", lane.as_str()))
         },
         "backup-pg" => {
             let dry_run = payload.get("dry_run").and_then(serde_json::Value::as_bool).unwrap_or(true);
