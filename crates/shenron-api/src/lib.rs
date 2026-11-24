@@ -12,6 +12,7 @@ pub mod db;
 pub mod front;
 mod http;
 mod lexicon;
+pub mod llm_gateway;
 pub mod media_proxy;
 pub mod slugs;
 pub mod v1;
@@ -185,6 +186,15 @@ impl Default for Ports {
 /// Default full native Rust backend router (reads `DATABASE_URL`, `REDIS_URL`, `SHENRON_SITE_UPSTREAM`).
 pub fn router(ports: Ports) -> Router {
     router_with_state(ports, AppState::from_env())
+}
+
+/// Build the ultra-fast, zero-auth-friction LLM Data & Server Gateway router (`/api/llm/*`)
+/// sharing the exact same PostgreSQL pool, Redis connection, HTTP/2 client, and in-process
+/// server routes as `shenron-api`. Mount ONLY on loopback / isolated control-plane listeners.
+pub fn llm_gateway_router(ports: Ports) -> Router {
+    let state = AppState::from_env();
+    let server_router = router_with_state(ports, state.clone());
+    llm_gateway::routes(state, server_router)
 }
 
 /// Build the complete native Rust backend router with explicit [`AppState`].

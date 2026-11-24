@@ -71,6 +71,17 @@ pub struct EdgeArgs {
     pub check: bool,
 }
 
+#[derive(Debug, Args)]
+pub struct LlmGatewayArgs {
+    /// Dedicated loopback bind address for zero-friction LLM access (PG + Redis + Proxy + Full-Scope Server API + MCP).
+    #[arg(long, env = "SHENRON_LLM_GATEWAY_LISTEN", default_value = "127.0.0.1:5091")]
+    pub listen: SocketAddr,
+
+    /// Optional Bearer token (`SHENRON_LLM_GATEWAY_TOKEN`). Not needed on loopback; mandatory if binding non-loopback.
+    #[arg(long, env = "SHENRON_LLM_GATEWAY_TOKEN")]
+    pub token: Option<String>,
+}
+
 fn init_tracing() {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
@@ -230,6 +241,75 @@ fn spawn_edge_thread(_path: PathBuf) -> Result<()> {
     Err(miette!(
         "--edge-config requires a Unix build compiled with `--features selfhost` (or `--features edge`)"
     ))
+}
+
+/// Run the dedicated ultra-fast LLM Data & Server Gateway (`shenron llm-gateway`).
+///
+/// Zero auth friction on loopback (`127.0.0.1` / `::1`) with exact server scope
+/// (`DATABASE_URL`, `REDIS_URL`, HTTP/2 proxy, zero-hop `/api/llm/api`, `/api/llm/server/*`, and `/mcp`).
+pub async fn run_llm_gateway(args: LlmGatewayArgs) -> Result<()> {
+    use axum::{
+        Json,
+        extract::Request,
+        http::{StatusCode, header},
+        middleware::{self, Next},
+        response::IntoResponse,
+    };
+
+    init_tracing();
+    if !args.listen.ip().is_loopback() && args.token.as_deref().unwrap_or("").trim().is_empty() {
+        return Err(miette!(
+            "binding shenron llm-gateway on non-loopback {} requires --token or SHENRON_LLM_GATEWAY_TOKEN",
+            args.listen
+        ));
+    }
+
+    shenron_mcp::admin::start_background();
+    let mcp_router = shenron_mcp::http::mcp_routes(
+        shenron_mcp::ShenronMcp::full(),
+        shenron_mcp::access::Access::from_env(),
+    );
+    let mut app = shenron_api::llm_gateway_router(shenron_api::Ports::default()).merge(mcp_router);
+
+    if let Some(expected) = args
+        .token
+        .map(|t| t.trim().to_owned())
+        .filter(|t| !t.is_empty())
+    {
+        let expected = std::sync::Arc::<str>::from(expected);
+        app = app.layer(middleware::from_fn(move |req: Request, next: Next| {
+            let expected = std::sync::Arc::clone(&expected);
+            async move {
+                let supplied = req
+                    .headers()
+                    .get(header::AUTHORIZATION)
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|v| v.strip_prefix("Bearer "))
+                    .map(str::trim);
+                if supplied != Some(expected.as_ref()) {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(serde_json::json!({ "ok": false, "error": "unauthorized" })),
+                    )
+                        .into_response();
+                }
+                next.run(req).await
+            }
+        }));
+    }
+
+    let listener = tokio::net::TcpListener::bind(args.listen)
+        .await
+        .map_err(|err| miette!("failed to bind llm-gateway on {}: {err}", args.listen))?;
+    let local = listener.local_addr().map_err(|err| miette!("local_addr: {err}"))?;
+    eprintln!(
+        "shenron llm-gateway: http://{local} (zero-friction PG + Redis + Proxy + Full-Scope Server API + MCP)"
+    );
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .map_err(|err| miette!("shenron llm-gateway failed: {err}"))?;
+    Ok(())
 }
 
 async fn shutdown_signal() {

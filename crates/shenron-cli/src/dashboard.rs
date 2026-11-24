@@ -516,6 +516,7 @@ pub fn build_dashboard_router(
         shenron_mcp::ShenronMcp::full(),
         shenron_mcp::access::Access::from_env(),
     );
+    let llm_router = shenron_api::llm_gateway_router(shenron_api::Ports::default());
 
     Router::new()
         .route("/", get(ui_index))
@@ -531,6 +532,7 @@ pub fn build_dashboard_router(
         .route("/api/control/ml/status", get(api_ml_status))
         .route("/api/control/rag/search", post(api_rag_search))
         .with_state(state)
+        .merge(llm_router)
         .merge(mcp_router)
 }
 
@@ -609,6 +611,7 @@ pre{background:#0d0e11;border:1px solid var(--border);border-radius:12px;padding
   <div class="brand"><span class="dot" aria-hidden="true"></span><span>Shenron Control Plane</span><span id="hdr-rev" class="pill queued">…</span></div>
   <nav class="tabs" role="tablist" aria-label="Control Plane Sections">
     <button role="tab" aria-selected="true" class="active" data-tab="overview">Overview &amp; Deploy</button>
+    <button role="tab" aria-selected="false" data-tab="llm">LLM Gateway</button>
     <button role="tab" aria-selected="false" data-tab="queue">Parallel Queue</button>
     <button role="tab" aria-selected="false" data-tab="studio">ML / RAG / OCR Studio</button>
     <button role="tab" aria-selected="false" data-tab="mcp">MCP Tools</button>
@@ -630,6 +633,22 @@ pre{background:#0d0e11;border:1px solid var(--border);border-radius:12px;padding
         <button onclick="triggerBump('patch',true)">Apply Synced Patch Bump</button>
       </div>
       <pre id="action-out" style="margin-top:14px">Ready.</pre>
+    </div>
+  </section>
+
+  <section id="tab-llm" class="hidden">
+    <div class="card">
+      <div class="row"><strong>Zero-Friction LLM Gateway (PostgreSQL · Redis · HTTP Proxy · Full-Scope API)</strong><button onclick="loadLlmStatus()">Refresh Status</button></div>
+      <div class="actions">
+        <button class="primary" onclick="runLlmSample('status')">GET /api/llm/status</button>
+        <button onclick="runLlmSample('schema')">GET /api/llm/schema</button>
+        <button onclick="runLlmSample('redis')">POST /api/llm/redis (PING)</button>
+        <button onclick="runLlmSample('api')">POST /api/llm/api (Batch)</button>
+      </div>
+      <div style="display:grid;gap:10px;margin-top:14px">
+        <div class="row" style="margin-bottom:0"><input id="llm-sql" type="search" style="width:100%" value="SELECT 1 AS ok, now() AS server_time" placeholder="SQL PostgreSQL…" /><button class="primary" onclick="runLlmSql()">Run SQL (POST /api/llm/pg)</button></div>
+        <pre id="llm-out">Zero auth ceremony on loopback — exact same PostgreSQL, Redis, Proxy &amp; Server API scope.</pre>
+      </div>
     </div>
   </section>
 
@@ -722,6 +741,23 @@ async function openSkill(name){
 async function loadMlStatus(){
   const d=await api('/api/control/ml/status');
   document.getElementById('ml-status-out').textContent=JSON.stringify(d,null,2);
+}
+async function loadLlmStatus(){
+  const d=await api('/api/llm/status');
+  document.getElementById('llm-out').textContent=JSON.stringify(d,null,2);
+}
+async function runLlmSample(kind){
+  let d;
+  if(kind==='status') d=await api('/api/llm/status');
+  else if(kind==='schema') d=await api('/api/llm/schema');
+  else if(kind==='redis') d=await api('/api/llm/redis',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cmd:'PING'})});
+  else d=await api('/api/llm/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requests:[{method:'GET',path:'/api/v1/health'},{method:'GET',path:'/api/v1/series'}]})});
+  document.getElementById('llm-out').textContent=JSON.stringify(d,null,2);
+}
+async function runLlmSql(){
+  const sql=(document.getElementById('llm-sql').value||'').trim();
+  const d=await api('/api/llm/pg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sql,readOnly:true})});
+  document.getElementById('llm-out').textContent=JSON.stringify(d,null,2);
 }
 async function runRagSearch(){
   const q=(document.getElementById('rag-q').value||'').trim();

@@ -149,7 +149,8 @@ impl BackendStore {
         }
     }
 
-    async fn redis_conn(&self) -> Option<redis::aio::ConnectionManager> {
+    /// Acquire the cached auto-reconnecting Redis `ConnectionManager` if `REDIS_URL` is configured.
+    pub async fn redis_conn(&self) -> Option<redis::aio::ConnectionManager> {
         if let Some(existing) = self.redis.read().await.clone() {
             return Some(existing);
         }
@@ -159,6 +160,38 @@ impl BackendStore {
         let mut guard = self.redis.write().await;
         *guard = Some(mgr.clone());
         Some(mgr)
+    }
+
+    /// Delete a key from the in-process `MemoryCache` fallback; returns true if removed.
+    #[must_use]
+    pub fn delete_memory_cache(&self, key: &str) -> bool {
+        self.memory_cache.write().ok().and_then(|mut m| m.remove(key)).is_some()
+    }
+
+    /// List non-expired keys in the in-process `MemoryCache` matching a simple `*` glob pattern.
+    #[must_use]
+    pub fn list_memory_cache_keys(&self, pattern: &str) -> Vec<String> {
+        let now = Instant::now();
+        let Ok(guard) = self.memory_cache.read() else {
+            return Vec::new();
+        };
+        let mut keys: Vec<String> = guard
+            .iter()
+            .filter(|(k, v)| v.expires_at > now && glob_match(pattern, k))
+            .map(|(k, _)| k.clone())
+            .collect();
+        keys.sort();
+        keys
+    }
+
+    /// Count active entries in the in-process `MemoryCache`.
+    #[must_use]
+    pub fn memory_cache_len(&self) -> usize {
+        let now = Instant::now();
+        self.memory_cache
+            .read()
+            .map(|m| m.values().filter(|v| v.expires_at > now).count())
+            .unwrap_or(0)
     }
 
     /// Check Redis / MemoryCache status.
@@ -298,6 +331,36 @@ impl BackendStore {
             "timeline": timeline,
         })
     }
+}
+
+fn glob_match(pattern: &str, text: &str) -> bool {
+    if pattern == "*" {
+        return true;
+    }
+    let parts: Vec<&str> = pattern.split('*').collect();
+    if parts.len() == 1 {
+        return pattern == text;
+    }
+    let mut rest = text;
+    for (idx, part) in parts.iter().enumerate() {
+        if part.is_empty() {
+            continue;
+        }
+        if idx == 0 {
+            let Some(after) = rest.strip_prefix(part) else {
+                return false;
+            };
+            rest = after;
+        } else if idx == parts.len() - 1 {
+            return rest.ends_with(part);
+        } else {
+            let Some(pos) = rest.find(part) else {
+                return false;
+            };
+            rest = &rest[pos + part.len()..];
+        }
+    }
+    true
 }
 
 #[cfg(test)]

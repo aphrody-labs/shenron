@@ -82,6 +82,9 @@ enum Command {
     /// Isolated Control Plane Dashboard (Web UI + HTTP API + Parallel Queue + Skills Registry + MCP).
     #[cfg(feature = "serve")]
     Dashboard(dashboard::DashboardArgs),
+    /// Ultra-fast zero-friction LLM Data & Server Gateway (PostgreSQL + Redis + Proxy + Full-Scope API + MCP).
+    #[cfg(feature = "serve")]
+    LlmGateway(serve_cmd::LlmGatewayArgs),
     /// Typed decisions and public source reranking through Bun Jev.
     Jev {
         #[command(subcommand)]
@@ -148,6 +151,8 @@ where
         Command::Queue { action } => queue_cmd::run(action).await,
         #[cfg(feature = "serve")]
         Command::Dashboard(args) => dashboard::run(args).await,
+        #[cfg(feature = "serve")]
+        Command::LlmGateway(args) => serve_cmd::run_llm_gateway(args).await,
         Command::Jev { action } => jev::run(action).await,
         Command::Chat(args) => chat::run(args).await,
         Command::Models(connection) => connection.report("/api/v1/models", &[]).await,

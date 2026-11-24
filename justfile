@@ -97,10 +97,15 @@ cargo-lint *args="":
 dev-backend listen="127.0.0.1:3000" site_upstream="http://127.0.0.1:3001":
     cargo run -p shenron-cli --features selfhost -- serve --listen "{{ listen }}" --site-upstream "{{ site_upstream }}" --public
 
-# Launch isolated Control Plane Dashboard (Web UI + HTTP API + Queue + Skills + MCP on 127.0.0.1:5090)
+# Launch isolated Control Plane Dashboard (Web UI + HTTP API + LLM Gateway + Queue + Skills + MCP on 127.0.0.1:5090)
 [group('rust')]
 dashboard listen="127.0.0.1:5090":
     cargo run --release -p shenron-cli -- dashboard --listen "{{ listen }}"
+
+# Launch standalone zero-friction LLM Data & Server Gateway (PG + Redis + Proxy + Full-Scope API + MCP on 127.0.0.1:5091)
+[group('rust')]
+llm-gateway listen="127.0.0.1:5091":
+    cargo run --release -p shenron-cli -- llm-gateway --listen "{{ listen }}"
 
 # Launch Zellij workspace (Rust backend + MCP + Pingora edge + xh probes)
 [group('rust')]
