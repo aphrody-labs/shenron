@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+# FluxDown headless Rust download engine + built-in MCP server (loopback only: 127.0.0.1:17800).
+# Used by automated Shenron CDN/media backfill workers and MCP agents.
+# Installed as /etc/systemd/system/fluxdown.service on prd and fr1.
+[Unit]
+Description=FluxDown headless Rust download engine and MCP server (loopback)
+Documentation=https://github.com/zerx-lab/FluxDown
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/var/lib/fluxdown
+Environment=HOME=/var/lib/fluxdown
+Environment=FLUXDOWN_BIND=127.0.0.1:17800
+EnvironmentFile=-/etc/shenron/fluxdown.env
+ExecStart=/usr/local/bin/fluxdown-agent --server
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+# Resource bounds
+MemoryMax=1G
+CPUQuota=200%
+LimitNOFILE=65536
+
+# Kernel & filesystem hardening
+ProtectSystem=strict
+ReadWritePaths=/var/lib/fluxdown /tmp
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

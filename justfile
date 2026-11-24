@@ -138,6 +138,16 @@ probe base="http://127.0.0.1:3000":
     xh --check-status GET "{{ base }}/api/local/health"
     xh --check-status GET "{{ base }}/.well-known/mcp.json"
 
+# Run chained HTTP/JSON production contract assertions with Hurl
+[group('deploy')]
+hurl-check:
+    hurl --test deploy/hurl/shenron-health.hurl
+
+# Automated FluxDown CDN + PostgreSQL gap backfill (--dry-run by default)
+[group('deploy')]
+fluxdown-backfill *args="--dry-run --limit 50":
+    bun scripts/ops/fluxdown-backfill.ts {{ args }}
+
 # ── Bun UI, Bot & DB ──────────────────────────────────────────────────────────
 
 [group('bun')]

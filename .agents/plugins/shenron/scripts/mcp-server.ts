@@ -13,7 +13,7 @@ import * as readline from "node:readline";
 import { resolve } from "node:path";
 
 const PROTOCOL_VERSION = "2026-07-28";
-const SERVER_VERSION = "1.4.5";
+const SERVER_VERSION = "1.4.6";
 const WORKSPACE_ROOT = resolve(
   process.env.SHENRON_WORKSPACE && process.env.SHENRON_WORKSPACE !== "."
     ? process.env.SHENRON_WORKSPACE
@@ -116,12 +116,15 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        cmd: { type: "string", description: "Single Redis command name (e.g. GET, SET, KEYS, INFO)." },
+        cmd: {
+          type: "string",
+          description: "Single Redis command name (e.g. GET, SET, KEYS, INFO).",
+        },
         args: { type: "array", items: {}, description: "Arguments for `cmd`." },
         pipeline: {
           type: "array",
           items: { type: "array", items: {} },
-          description: "Batch pipeline commands, e.g. [[\"GET\",\"k1\"],[\"DBSIZE\"]].",
+          description: 'Batch pipeline commands, e.g. [["GET","k1"],["DBSIZE"]].',
         },
       },
     },
@@ -157,7 +160,8 @@ export const MCP_TOOLS = [
         requests: {
           type: "array",
           items: { type: "object" },
-          description: "Optional concurrent batch of {method, path, query?, headers?, body?} calls.",
+          description:
+            "Optional concurrent batch of {method, path, query?, headers?, body?} calls.",
         },
       },
     },
@@ -172,7 +176,8 @@ export const MCP_TOOLS = [
         method: { type: "string", description: "HTTP method (default GET)." },
         path: {
           type: "string",
-          description: "Cloudflare v4 path, e.g. /user/tokens/verify or /accounts/{account_id}/r2/buckets.",
+          description:
+            "Cloudflare v4 path, e.g. /user/tokens/verify or /accounts/{account_id}/r2/buckets.",
         },
         query: { type: "object", description: "Optional query parameters." },
         body: { description: "Optional JSON body." },
@@ -192,10 +197,16 @@ export const MCP_TOOLS = [
           enum: ["list", "head", "get", "put", "delete"],
           description: "S3 operation (default list).",
         },
-        bucket: { type: "string", description: "Optional bucket override (defaults to SHENRON_S3_BUCKET)." },
+        bucket: {
+          type: "string",
+          description: "Optional bucket override (defaults to SHENRON_S3_BUCKET).",
+        },
         key: { type: "string", description: "Object key for head/get/put/delete." },
         prefix: { type: "string", description: "Key prefix filter for list." },
-        maxKeys: { type: "integer", description: "Max keys returned by list (1..1000, default 100)." },
+        maxKeys: {
+          type: "integer",
+          description: "Max keys returned by list (1..1000, default 100).",
+        },
         body: { type: "string", description: "UTF-8 body for put." },
         contentType: { type: "string", description: "Optional Content-Type for put." },
       },
@@ -332,11 +343,7 @@ export async function dispatchTool(
           };
         case "git_status":
           return {
-            text: JSON.stringify(
-              await runCmd(["git", "status", "--short", "--branch"]),
-              null,
-              2,
-            ),
+            text: JSON.stringify(await runCmd(["git", "status", "--short", "--branch"]), null, 2),
           };
         case "api_health": {
           const res = await fetch(`${DEFAULT_PUBLIC_API}/api/v1/health`, {
@@ -344,7 +351,11 @@ export async function dispatchTool(
           });
           return {
             text: JSON.stringify(
-              { status: res.status, url: `${DEFAULT_PUBLIC_API}/api/v1/health`, data: await res.json() },
+              {
+                status: res.status,
+                url: `${DEFAULT_PUBLIC_API}/api/v1/health`,
+                data: await res.json(),
+              },
               null,
               2,
             ),
@@ -356,7 +367,11 @@ export async function dispatchTool(
           });
           return {
             text: JSON.stringify(
-              { status: res.status, url: `${DEFAULT_PUBLIC_API}/api/v1/sources`, data: await res.json() },
+              {
+                status: res.status,
+                url: `${DEFAULT_PUBLIC_API}/api/v1/sources`,
+                data: await res.json(),
+              },
               null,
               2,
             ),

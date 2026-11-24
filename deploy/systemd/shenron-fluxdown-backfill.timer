@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Run Shenron FluxDown CDN and DB backfill every 6 hours
+
+[Timer]
+OnCalendar=*-*-* 00/6:15:00
+RandomizedDelaySec=120
+Persistent=true
+Unit=shenron-fluxdown-backfill.service
+
+[Install]
+WantedBy=timers.target

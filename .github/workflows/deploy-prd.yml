@@ -117,6 +117,7 @@ jobs:
           done
           cp -a deploy/systemd/. "$stage/deploy/systemd/"
           printf '%s\n' "$sha" > "$stage/.revision"
+          chmod 0755 "$stage"
           tar -C "$stage" -czf "$archive" .
           sha256sum "$archive" > "${archive}.sha256"
 
@@ -136,6 +137,7 @@ jobs:
           lane_dir="${root}/lanes/rust/${sha}"
           mkdir -p "$lane_dir"
           tar -xzf "$archive" -C "$lane_dir"
+          chmod 0755 "$lane_dir"
 
           # Migrate legacy monolithic /opt/shenron/current symlink into a composite directory preserving untouched lanes.
           if [ -L "${root}/current" ]; then
@@ -219,6 +221,7 @@ jobs:
           cp -a dist/site/. "$stage/"
           cp -a deploy/systemd/shenron-site.service "$stage/deploy/systemd/"
           printf '%s\n' "$sha" > "$stage/.revision"
+          chmod 0755 "$stage"
           tar -C "$stage" -czf "$archive" .
           sha256sum "$archive" > "${archive}.sha256"
 
@@ -238,6 +241,7 @@ jobs:
           lane_dir="${root}/lanes/site/${sha}"
           mkdir -p "$lane_dir"
           tar -xzf "$archive" -C "$lane_dir"
+          chmod 0755 "$lane_dir"
 
           if [ -L "${root}/current" ]; then
             legacy="$(readlink -f "${root}/current")"
@@ -306,6 +310,7 @@ jobs:
           cp -a dist/bot/linux-x64/. "$stage/"
           cp -a deploy/systemd/shenron-bot.service "$stage/deploy/systemd/"
           printf '%s\n' "$sha" > "$stage/.revision"
+          chmod 0755 "$stage"
           tar -C "$stage" -czf "$archive" .
           sha256sum "$archive" > "${archive}.sha256"
 
@@ -325,6 +330,7 @@ jobs:
           lane_dir="${root}/lanes/bot/${sha}"
           mkdir -p "$lane_dir"
           tar -xzf "$archive" -C "$lane_dir"
+          chmod 0755 "$lane_dir"
 
           if [ -L "${root}/current" ]; then
             legacy="$(readlink -f "${root}/current")"

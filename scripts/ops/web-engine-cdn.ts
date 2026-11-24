@@ -121,11 +121,54 @@ interface Credentials {
   endpoint: string;
   accessKeyId: string;
   secretAccessKey: string;
-  sessionToken: string;
+  sessionToken?: string;
 }
 const signing = new WeakMap<Bun.S3Client, Credentials>();
 const hmac = (key: Buffer | string, data: string) =>
   createHmac("sha256", key).update(data).digest();
+
+/**
+ * Create an S3 client backed by direct static R2 credentials (from environment variables
+ * `R2_ENDPOINT` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` or an rclone config `[r2]` section).
+ */
+export function createStaticR2Client(creds: {
+  endpoint: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+}): Bun.S3Client {
+  const normalized: Credentials = {
+    endpoint: creds.endpoint.replace(/\/+$/, ""),
+    accessKeyId: creds.accessKeyId,
+    secretAccessKey: creds.secretAccessKey,
+  };
+  const client = new Bun.S3Client({ ...normalized, region: "auto", bucket: BUCKET });
+  signing.set(client, normalized);
+  return client;
+}
+
+/** Parse static R2 credentials from an rclone INI file (`[r2]` section). */
+export function parseRcloneR2Section(iniText: string, section = "r2"): Credentials | null {
+  let inSection = false;
+  const values: Record<string, string> = {};
+  for (const rawLine of iniText.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#") || line.startsWith(";")) continue;
+    if (line.startsWith("[") && line.endsWith("]")) {
+      inSection = line.slice(1, -1).trim() === section;
+      continue;
+    }
+    if (!inSection) continue;
+    const eq = line.indexOf("=");
+    if (eq <= 0) continue;
+    values[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
+  }
+  if (!values.endpoint || !values.access_key_id || !values.secret_access_key) return null;
+  return {
+    endpoint: values.endpoint.replace(/\/+$/, ""),
+    accessKeyId: values.access_key_id,
+    secretAccessKey: values.secret_access_key,
+  };
+}
 
 /**
  * PUT with user metadata. Bun.S3Client.write does not send x-amz-meta-* headers, and the Worker and the origin
@@ -138,7 +181,7 @@ export async function putObject(
   headers: Record<string, string>,
 ) {
   const creds = signing.get(s3);
-  if (!creds) throw new Error("client was not minted by mintClient");
+  if (!creds) throw new Error("client was not created by mintClient or createStaticR2Client");
   const body = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
   const url = new URL(
     `${creds.endpoint}/${BUCKET}/${key.split("/").map(encodeURIComponent).join("/")}`,
@@ -151,7 +194,7 @@ export async function putObject(
     host: url.host,
     "x-amz-content-sha256": payload,
     "x-amz-date": now,
-    "x-amz-security-token": creds.sessionToken,
+    ...(creds.sessionToken ? { "x-amz-security-token": creds.sessionToken } : {}),
   };
   const names = Object.keys(all).toSorted();
   const canonical = [
