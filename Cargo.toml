@@ -10,6 +10,7 @@ exclude = [
   "crates/shenron-tv",
   "crates/shenron-deployd",
   "crates/shenron-site",
+  "crates/shenron-py",
 ]
 
 [workspace.package]

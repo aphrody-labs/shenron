@@ -25,6 +25,7 @@ from .crawlers import (
     fix_manga_and_articles,
     notify_content_updated,
 )
+from .native_bridge import get_native_bridge
 from .ytdlp_backend import extract_playable_stream, search_ytdlp
 from .voiranime_sync import rollback_run, sync_voiranime
 
@@ -50,12 +51,30 @@ class ScrapeRequest(BaseModel):
     url: str
 
 
+class JevDecideBody(BaseModel):
+    request: dict[str, Any]
+    public: bool = True
+    minimum_confidence: float | None = 0.8
+
+
+class JevRerankBody(BaseModel):
+    query: str
+    passages: list[dict[str, Any]]
+    limit: int | None = 8
+
+
+class RagChunkBody(BaseModel):
+    markdown: str
+    max_chars: int = 1200
+    overlap_pct: float = 0.15
+
+
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Shenron Python Media & Crawler Backend", version="1.4.5", lifespan=_lifespan)
+app = FastAPI(title="Shenron Python Media & Crawler Backend", version="1.4.6", lifespan=_lifespan)
 
 
 @app.get("/health")
@@ -188,6 +207,49 @@ def api_seeds(limit: int = 100, voiranime: bool = True) -> dict[str, Any]:
 @app.get("/api/search")
 def api_search(q: str, limit: int = 5) -> dict[str, Any]:
     return {"ok": True, "query": q, "items": search_ytdlp(q, limit=limit)}
+
+
+@app.get("/api/native/status")
+def api_native_status() -> dict[str, Any]:
+    return get_native_bridge().status()
+
+
+@app.post("/api/decision/decide")
+def api_decision_decide(body: JevDecideBody) -> dict[str, Any]:
+    bridge = get_native_bridge()
+    if not bridge.available:
+        raise HTTPException(status_code=503, detail="Shenron native Rust bridge unavailable")
+    try:
+        return bridge.jev_decide(body.request, public=body.public, minimum_confidence=body.minimum_confidence)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/decision/rerank")
+def api_decision_rerank(body: JevRerankBody) -> dict[str, Any]:
+    bridge = get_native_bridge()
+    if not bridge.available:
+        raise HTTPException(status_code=503, detail="Shenron native Rust bridge unavailable")
+    try:
+        return bridge.jev_rerank(body.query, body.passages, limit=body.limit)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/rag/chunk")
+def api_rag_chunk(body: RagChunkBody) -> dict[str, Any]:
+    bridge = get_native_bridge()
+    if not bridge.available:
+        raise HTTPException(status_code=503, detail="Shenron native Rust bridge unavailable")
+    return {"chunks": bridge.rag_chunk(body.markdown, body.max_chars, body.overlap_pct)}
+
+
+@app.get("/api/rag/local-search")
+def api_rag_local_search(q: str, limit: int = 8, kind: str | None = None) -> dict[str, Any]:
+    bridge = get_native_bridge()
+    if not bridge.available:
+        raise HTTPException(status_code=503, detail="Shenron native Rust bridge unavailable")
+    return bridge.local_search(q, limit=limit, kind=kind)
 
 
 def cli(argv: list[str] | None = None) -> int:

@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "shenron-py"
+version = "1.4.6"
+edition = "2024"
+rust-version = "1.97"
+license = "Apache-2.0"
+description = "PyO3 native Python extension exposing Shenron Rust RAG, chunking, and System 1 Jev decision engine"
+publish = false
+
+[lib]
+name = "shenron_py"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.28", features = ["extension-module", "abi3-py311"] }
+serde_json = "1"
+shenron-jev = { path = "../shenron-jev", features = ["client"] }
+shenron-rag = { path = "../shenron-rag" }
+shenron-rag-core = { path = "../shenron-rag-core" }
+tokio = { version = "1", features = ["rt-multi-thread"] }

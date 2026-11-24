@@ -1,6 +1,6 @@
 [project]
 name = "shenron-media-backend"
-version = "1.4.5"
+version = "1.4.6"
 description = "Python yt-dlp, TLS-impersonating crawler, manga & anime stream indexer backend for Shenron"
 requires-python = ">=3.11"
 dependencies = [

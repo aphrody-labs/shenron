@@ -259,3 +259,13 @@ harvest *args="--max-pages 60 --workers 12":
 [group('ops')]
 harvest-status *args="":
     bun scripts/ops/dragon-ball-harvester.ts status {{ args }}
+
+# ── Shenron System 1 Decision Engine (Bun FFI + Rust Jev + Python PyO3) ───────
+
+[group('ops')]
+system1-status:
+    bun scripts/ops/shenron-system1.ts status
+
+[group('ops')]
+system1-decide *args="":
+    bun scripts/ops/shenron-system1.ts {{ args }}

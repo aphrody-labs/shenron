@@ -154,6 +154,7 @@ if (import.meta.main) {
       runStreamsSync: parsed.flags.has("streams-sync"),
       runGamesAssets: parsed.flags.has("games-assets"),
       exportRagCorpus: !parsed.flags.has("no-rag-export"),
+      enableSystem1: parsed.flags.has("system1"),
       signal: controller.signal,
       log: (line) => console.error(line),
     });

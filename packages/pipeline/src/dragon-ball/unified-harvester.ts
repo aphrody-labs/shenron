@@ -14,6 +14,7 @@ import { join, resolve } from "node:path";
 import { createResilientRedis } from "@aphrody/shenron-db/redis";
 import { createSql } from "@aphrody/shenron-db/sql";
 import { executeCommand, type CommandRunner } from "../execution";
+import { createSystem1DecisionEngine } from "../ai/system1-decisions";
 import {
   BunWebSessionPool,
   compressSnapshotZstd,
@@ -86,6 +87,7 @@ export interface HarvesterOptions {
   runStreamsSync?: boolean;
   runGamesAssets?: boolean;
   exportRagCorpus?: boolean;
+  enableSystem1?: boolean;
   databaseUrl?: string;
   redisUrl?: string;
   env?: Readonly<Record<string, string | undefined>>;
@@ -1057,6 +1059,7 @@ export async function runUnifiedDragonBallHarvester(
   const log = options.log ?? (() => {});
   const embedder =
     options.embedder !== undefined ? options.embedder : createOptionalMlEmbedder(env, fetcher);
+  const system1 = options.enableSystem1 ? createSystem1DecisionEngine({ env, fetcher }) : null;
   const errors: string[] = [];
 
   const db = openHarvesterDb(home);
@@ -1359,6 +1362,44 @@ export async function runUnifiedDragonBallHarvester(
               continue;
             }
 
+            let mergedProvenance = job.provenance_json;
+            if (system1) {
+              const s1 = await system1.decideCrawl(
+                {
+                  url: job.url,
+                  title,
+                  excerpt,
+                  lang: cls.lang,
+                  country: cls.country,
+                  connector: job.connector,
+                },
+                options.signal,
+              );
+              if (s1.status === "decided") {
+                const prev = job.provenance_json ? JSON.parse(job.provenance_json) : {};
+                mergedProvenance = JSON.stringify({
+                  ...prev,
+                  system1: {
+                    rubric: s1.rubric,
+                    transport: s1.transport,
+                    selections: s1.selections,
+                    confidences: s1.confidences,
+                  },
+                });
+                if (s1.selections.action === "skip" || s1.selections.relevance === "off_topic") {
+                  markDone.run(
+                    job.url,
+                    "done",
+                    fetched.tier ?? "fetch",
+                    fetched.status,
+                    `system1-skip:${s1.selections.relevance}`,
+                    0,
+                  );
+                  continue;
+                }
+              }
+            }
+
             txImmediate(db, () => {
               upsertDoc.run(
                 job.url,
@@ -1380,7 +1421,7 @@ export async function runUnifiedDragonBallHarvester(
                 cls.contentHash,
                 fetched.status,
                 Date.now(),
-                job.provenance_json,
+                mergedProvenance,
               );
               delFts.run(job.url);
               insFts.run(job.url, title, sig.text.slice(0, 32_000), cls.entities.join(" "));

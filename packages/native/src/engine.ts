@@ -73,6 +73,12 @@ export function resolveNativeLibraryPath(): string | undefined {
   const candidates = [
     join(packageRoot, "native", `${process.platform}-${process.arch}`, file),
     join(packageRoot, "native", file),
+    ...(process.platform === "linux"
+      ? [
+          join("/opt/shenron/current/native", file),
+          join("/opt/shenron/lanes/rust/current/native", file),
+        ]
+      : []),
   ];
   if (process.env.SHENRON_FFI_DEV === "1") {
     const repoRoot = join(packageRoot, "..", "..");
