@@ -13,7 +13,26 @@ layout {
         }
     }
 
-    tab name="shenron-serve" focus=true {
+    tab name="control-plane" focus=true {
+        pane split_direction="vertical" {
+            pane name="dashboard (Web + HTTP + Skills + MCP :5090)" {
+                command "cargo"
+                args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "dashboard" "--listen" "127.0.0.1:5090" "--concurrency" "4"
+            }
+            pane split_direction="horizontal" {
+                pane name="parallel queue worker" {
+                    command "cargo"
+                    args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "queue" "run" "--concurrency" "4"
+                }
+                pane name="xh probes" {
+                    command "bash"
+                    args "-lc" "echo 'Control Plane: http://127.0.0.1:5090 | xh GET http://127.0.0.1:5090/api/control/overview'; exec $SHELL"
+                }
+            }
+        }
+    }
+
+    tab name="shenron-serve" {
         pane split_direction="vertical" {
             pane name="shenron (API + MCP)" {
                 command "cargo"

@@ -7,10 +7,7 @@ Scripts Bun et shell du dépôt. Le projet suit en continu le canal `canary` off
 - `audit/` : gardes statiques (`check-paths.ts`, `check-workspace-*.ts`, `workspace-policy.ts`, `source-readiness.ts`) et audits UI/UX.
 - `build/` : compilation et empaquetage (`server.ts`, `bot.ts`, `container.ts`, `local.ts`, `video-assets.ts`, `wiki-objects.ts`).
 - `data/` : bases et catalogues dérivés (`build-vfs.ts`, `build-dbxv2-*.ts`, `export-catalogues.ts`, `lexicon.ts`, `crawl-beerus-site.ts`).
-- `deploy/` : build et livraison d'une révision.
-  - `release.sh` : enchaîne `build-image.sh` puis `ship-image.sh` (`--build-only`, `--ship-only`, `--auto`, `--plan`). Runbook : `docs/operations/AUTO-DEPLOY.md`.
-  - `lanes.ts` : détection des couloirs changés par une révision (`keys`, `plan`, `history`, `--check`).
-  - `environment.ts` : épingles de toolchain (`--check`), `active-release.ts`, `artifacts.ts`, `native-artifacts.ts`.
+- Déploiement et infrastructure : **100 % Rust** dans le binaire unique `shenron` (`crates/shenron-cli/src/deploy_cmd.rs` & `ops_cmd.rs` : `shenron deploy check|plan|build|stage-native|ship|rollback|status|install-garage`, `shenron ops backup-pg|backup-sqlite|migrate|verify`). Plus aucun script Bash, PowerShell ou JS/TS dans `scripts/deploy/` ni `deploy/garage/`.
 - `design/` : polices, lettrage, wordmark, catalogue Toriyama, mascottes du wiki.
 - `dev/` : environnement de développement (`env-pull.ts`, `remote-dev.ts`, `session-start.ts`, `cloud-*.sh`).
 - `editorial/`, `i18n/` : audit des sources de databooks et contrat de complétude des catalogues `fr|en|ja` (`i18n/complete-contract.ts`).
@@ -22,7 +19,7 @@ Scripts Bun et shell du dépôt. Le projet suit en continu le canal `canary` off
 - `testing/` : tests d'intégration, navigateur et portes de qualité native.
 - `tools/unified-pipeline/` : orchestrateur de reconnaissance, rendu et audit.
 - `video/` : plan et rendu vidéo (`plan.ts`, `render.ts`).
-- Racine : `backup-shenron-pg.sh`, `backup-shenron-sqlite.sh`, `shenron-guild-sync.sh`, `workflow.ts`, `workflow-actions.ts`.
+- Racine : `workflow.ts`, `workflow-actions.ts`. Les anciens scripts shell/Python isolés (`backup-shenron-pg.sh`, `backup-shenron-sqlite.sh`, `shenron-guild-sync.sh`, `apply-migrations.py`, `deploy-subdomains-prd.sh`, `assemble-shenron.py`, `cloud-*.sh`, `install-media-vpn-proxy.sh`) sont remplacés par les fonctionnalités natives testées et automatisées du binaire unique `shenron ops` (`backup-pg`, `backup-sqlite`, `migrate`, `verify`), `deploy/systemd/shenron-postgres-backup.timer` et `.github/workflows/ops-verify.yml`.
 
 ## Commandes
 

@@ -42,6 +42,34 @@ probe base="http://127.0.0.1:5013":
     xh --check-status GET "{{ base }}/api/health"
     xh --check-status GET "{{ base }}/.well-known/mcp.json"
 
+# Reproducible automated ops (native `shenron ops` replacing isolated shell/Python scripts)
+[group('ops')]
+ops-backup-pg *args="--dry-run --json":
+    cargo run --release -p shenron-cli -- ops backup-pg {{ args }}
+
+[group('ops')]
+ops-migrate dir="apps/site/src/db/migrations" *args="":
+    cargo run --release -p shenron-cli -- ops migrate --dir "{{ dir }}" {{ args }}
+
+[group('ops')]
+ops-verify *args="--json":
+    cargo run --release -p shenron-cli -- ops verify {{ args }}
+
+# Automatic SemVer bump & sync across package.json + Cargo.toml (`--auto --apply` to write)
+[group('ops')]
+bump *args="--check --json":
+    cargo run --release -p shenron-cli -- bump {{ args }}
+
+# Persistent SQLite parallel job queue (enqueue | list | run | cancel | stats)
+[group('ops')]
+queue *args="stats --json":
+    cargo run --release -p shenron-cli -- queue {{ args }}
+
+# Launch isolated Control Plane Dashboard (Web UI + HTTP API + Queue + Skills + MCP on 127.0.0.1:5090)
+[group('ops')]
+dashboard listen="127.0.0.1:5090":
+    cargo run --release -p shenron-cli -- dashboard --listen "{{ listen }}"
+
 # Type-check everything: native bun check (packages and scripts)
 [group('all')]
 check: typecheck
@@ -166,20 +194,20 @@ systemd-build *args="":
     bun scripts/build/server.ts --target linux-x64 --flavor production {{args}}
     bun scripts/build/bot.ts --target linux-x64 {{args}}
 
-# Systemd native cutover on prd (--dry-run by default; pass --apply to execute)
+# Systemd native cutover on prd (Full Rust `shenron deploy ship`, --dry-run by default)
 [group('systemd')]
-systemd-cutover *args="--dry-run":
-    bun scripts/ops/cutover-systemd-prd.ts {{args}}
+systemd-cutover *args="":
+    cargo run --release -p shenron-cli -- deploy ship {{args}}
 
-# Systemd service status on prd (read-only)
+# Systemd service status on prd (Full Rust `shenron deploy status`)
 [group('systemd')]
 systemd-status host="prd":
-    timeout 20 ssh {{host}} "systemctl status --no-pager shenron-server.service shenron-bot.service shenron-api.service shenron-postgres-backup.timer"
+    cargo run --release -p shenron-cli -- deploy status --host "{{host}}"
 
-# Systemd rollback on prd under /run/lock/shenron-deploy.lock
+# Systemd rollback on prd under /run/lock/shenron-deploy.lock (Full Rust)
 [group('systemd')]
 systemd-rollback *args="":
-    bun scripts/ops/cutover-systemd-prd.ts --rollback {{args}}
+    cargo run --release -p shenron-cli -- deploy rollback {{args}}
 
 # Connectors: generate ready-to-use configs for Codex, AGY and Claude Code
 [group('connectors')]
@@ -202,27 +230,15 @@ build-local component="all" *args="":
 build-local-guard *args="--static --context":
     bun scripts/build/local-guard.ts {{ args }}
 
-# Native Windows steps (doctor, smoke, signing on the host): pwsh scripts/build/local-windows.ps1
-[group('build-local')]
-build-local-windows *args="":
-    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build/local-windows.ps1 {{ args }}
-
-# Deploy plan of a revision against what production runs (read-only; docs/operations/AUTO-DEPLOY.md)
+# Deploy plan of a revision against HEAD~1 (Full Rust `shenron deploy plan`)
 [group('deploy')]
-deploy-plan revision="origin/main":
-    bash scripts/deploy/release.sh --plan {{ revision }}
+deploy-plan base="HEAD~1" head="HEAD":
+    cargo run --release -p shenron-cli -- deploy plan --base "{{ base }}" --head "{{ head }}"
 
-# Change detection dry run over recent commits (what each one would rebuild and restart)
-[group('deploy')]
-deploy-history count="30":
-    bun scripts/deploy/lanes.ts history --count {{ count }}
-
-# Deploy definition gates: pins, classification, tests of scripts/deploy, and real-browser video playback proof
+# Deploy definition gates: Full Rust check (pins, systemd, zero Docker/Bash/PS1, git classification) + playback proof
 [group('deploy')]
 deploy-check:
-    bun scripts/deploy/environment.ts --check
-    bun scripts/deploy/lanes.ts --check
-    bun test scripts/deploy
+    cargo run --release -p shenron-cli -- deploy check
     bun scripts/ops/verify-player-deployment-gate.ts --episode 875
     bun scripts/ops/verify-player-deployment-gate.ts --episode 1
 
@@ -330,10 +346,10 @@ build: build-server build-bot
 build-site:
     bun scripts/build/server.ts --site-only
 
-# Release: build, publish and deploy through scripts/deploy/release.sh
+# Release: Full-Rust deploy ship (`--apply` to activate on prd)
 [group('deploy')]
-ship *args:
-    bash scripts/deploy/release.sh {{ args }}
+ship *args="":
+    cargo run --release -p shenron-cli -- deploy ship {{ args }}
 
 # Every i18n catalogue is complete
 [group('bun')]
@@ -523,7 +539,7 @@ package-publication *args:
 # Verify release readiness: toolchain pins, manifest versions, Cloudflare config, and staged WASM bundles
 [group('release')]
 release-preflight tag="":
-    bun scripts/deploy/environment.ts --check
+    cargo run -p shenron-cli -- deploy check
     bun -e 'const pkg = await Bun.file("package.json").json(); const tag = process.argv[1] || `v${pkg.version}`; const p = Bun.spawnSync(["bun", "scripts/release/check-version.ts", tag], { stdout: "inherit", stderr: "inherit" }); process.exit(p.exitCode);' -- {{ tag }}
     just cf-check
     DRAGON_PIXEL_WASM_STRICT=1 bun test apps/site/tests/dragon-pixel-wasm.test.ts

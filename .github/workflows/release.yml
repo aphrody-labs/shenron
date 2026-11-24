@@ -30,9 +30,9 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
-      - name: Verify toolchain pin and release version
+      - name: Verify Rust deploy preflight and release version
         run: |
-          bun scripts/deploy/environment.ts --check
+          cargo run -p shenron-cli -- deploy check
           bun scripts/release/check-version.ts "$SHENRON_RELEASE_TAG"
 
   build:

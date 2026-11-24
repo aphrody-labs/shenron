@@ -11,7 +11,15 @@
  * Usage:
  *   bun scripts/ops/bun-canary-watch.ts [--limit 25] [--json] [--markdown] [--upgrade]
  */
-import { bunBuildOf } from "../deploy/environment.ts";
+/** Channel and commit of `bun --revision`: `1.4.6-canary.1+6bd9289db` is canary. */
+export function bunBuildOf(revision: string): { channel: string; commit: string } {
+  const text = revision.trim();
+  if (!text) return { channel: "", commit: "" };
+  return {
+    channel: text.includes("-canary") ? "canary" : "stable",
+    commit: text.split("+")[1]?.trim() ?? "",
+  };
+}
 
 export type CanarySubsystem =
   | "aot-compiler"

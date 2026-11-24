@@ -16,8 +16,12 @@ use std::ffi::OsString;
 
 use clap::{Parser, Subcommand};
 
+pub mod bump_cmd;
 mod chat;
 pub mod config;
+#[cfg(feature = "serve")]
+pub mod dashboard;
+pub mod deploy_cmd;
 mod host;
 mod jev;
 mod manga_cmd;
@@ -27,8 +31,10 @@ mod manga_settings_cmd;
 mod ocr_dbfr;
 #[cfg(feature = "ocr")]
 mod ocr_shenron;
+pub mod ops_cmd;
 mod output;
 mod panels_cmd;
+pub mod queue_cmd;
 mod render;
 #[cfg(feature = "serve")]
 pub mod serve_cmd;
@@ -56,6 +62,26 @@ enum Command {
     /// Run or validate the embedded Pingora reverse proxy (`shenron-edge`).
     #[cfg(feature = "serve")]
     Edge(serve_cmd::EdgeArgs),
+    /// Reproducible, automated operations: PostgreSQL/SQLite backups, Drizzle migrations, live verification.
+    Ops {
+        #[command(subcommand)]
+        action: ops_cmd::OpsAction,
+    },
+    /// Full-Rust infrastructure and deployment engine (check, plan, build, ship, rollback, status, install-garage).
+    Deploy {
+        #[command(subcommand)]
+        action: deploy_cmd::DeployAction,
+    },
+    /// Automatic SemVer bump & synchronization across `package.json`, `Cargo.toml`, and `crates/shenron-site`.
+    Bump(bump_cmd::BumpArgs),
+    /// Persistent SQLite parallel job queue & worker pool (auto-deploy, builds, bumps, ops).
+    Queue {
+        #[command(subcommand)]
+        action: queue_cmd::QueueAction,
+    },
+    /// Isolated Control Plane Dashboard (Web UI + HTTP API + Parallel Queue + Skills Registry + MCP).
+    #[cfg(feature = "serve")]
+    Dashboard(dashboard::DashboardArgs),
     /// Typed decisions and public source reranking through Bun Jev.
     Jev {
         #[command(subcommand)]
@@ -116,6 +142,12 @@ where
         Command::Mcp(args) => serve_cmd::run_mcp(args).await,
         #[cfg(feature = "serve")]
         Command::Edge(args) => serve_cmd::run_edge(args),
+        Command::Ops { action } => ops_cmd::run(action).await,
+        Command::Deploy { action } => deploy_cmd::run(action).await,
+        Command::Bump(args) => bump_cmd::run(args),
+        Command::Queue { action } => queue_cmd::run(action).await,
+        #[cfg(feature = "serve")]
+        Command::Dashboard(args) => dashboard::run(args).await,
         Command::Jev { action } => jev::run(action).await,
         Command::Chat(args) => chat::run(args).await,
         Command::Models(connection) => connection.report("/api/v1/models", &[]).await,

@@ -16,7 +16,7 @@ Environment=BACKUP_DIR=/var/backups/shenron
 Environment=PGDATABASE=shenron_site
 Environment=RETENTION_DAYS=14
 EnvironmentFile=-/etc/shenron/backup.env
-ExecStart=/bin/sh -eu -c 'ts=$(date -u +%%Y%%m%%dT%%H%%M%%SZ); out="${BACKUP_DIR}/${PGDATABASE}-${ts}.dump"; pg_dump --format=custom --compress=zstd --no-owner --file="${out}.tmp" "${PGDATABASE}"; mv -f "${out}.tmp" "${out}"; sha256sum "${out}" > "${out}.sha256"; find "${BACKUP_DIR}" -maxdepth 1 -type f \( -name "${PGDATABASE}-*.dump" -o -name "${PGDATABASE}-*.dump.sha256" \) -mtime "+${RETENTION_DAYS}" -delete'
+ExecStart=/opt/shenron/current/shenron ops backup-pg --database ${PGDATABASE} --dest-dir ${BACKUP_DIR} --retention-days ${RETENTION_DAYS} --analyze --json
 
 # Resource bounds
 MemoryMax=1G

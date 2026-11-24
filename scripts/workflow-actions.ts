@@ -99,7 +99,7 @@ async function backupPostgres(): Promise<void> {
     [
       "ssh",
       sshHost(),
-      `cd ${shellQuote(`${remoteHome()}/shenron`)} && bash scripts/backup-shenron-pg.sh`,
+      `/opt/shenron/current/shenron ops backup-pg --analyze --json`,
     ],
     { log: logPath },
   );

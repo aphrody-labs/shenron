@@ -17,7 +17,7 @@ Toute l'infrastructure Shenron est dédupliquée autour de binaires natifs (Rust
 - `sql/`: migrations SQL versionnées et leurs scripts de retour arrière.
 - `nginx/`: vhosts de transition pendant la bascule complète vers `shenron edge` (Pingora).
 - `privoxy/`: proxy média local.
-- `environment.json`: manifeste déclaratif unique de la triade (`fr1`/`vps`, `fr2`/`cdn`, `prd`), vérifié par `bun scripts/deploy/environment.ts --check` et `bun scripts/deploy/lanes.ts --check`.
+- `environment.json`: manifeste déclaratif unique de la triade (`fr1`/`vps`, `fr2`/`cdn`, `prd`), vérifié en **full Rust** par `shenron deploy check` et `shenron deploy plan` (`crates/shenron-cli/src/deploy_cmd.rs`). Zéro script Bash, PowerShell ou JS/TS pour l'infrastructure et le déploiement.
 
 ## Hôtes
 

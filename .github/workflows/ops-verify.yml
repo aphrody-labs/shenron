@@ -1,0 +1,26 @@
+name: Automated Live Verification (Full Rust shenron ops verify)
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-verify
+  cancel-in-progress: true
+
+jobs:
+  verify-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run full-Rust deploy preflight and live contract verification
+        run: |
+          cargo run --release -p shenron-cli -- deploy check --json
+          cargo run --release -p shenron-cli -- ops verify --json

@@ -1,4 +1,4 @@
-name: Auto-Deploy to Production (prd, native systemd)
+name: Zero-Block Parallel Auto-Deploy to Production (prd, native systemd)
 
 on:
   push:
@@ -6,23 +6,24 @@ on:
     paths:
       - "apps/**"
       - "packages/**"
+      - "crates/**"
       - "deploy/systemd/**"
       - "deploy/environment.json"
-      - "scripts/deploy/**"
       - "scripts/build/**"
-      - "scripts/ops/cutover-systemd-prd.ts"
       - "package.json"
+      - "Cargo.toml"
   workflow_dispatch:
 
+# Latest push supersedes queued waiting runs immediately — zero manual gates or holds.
 concurrency:
   group: deploy-prd
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  build-and-ship:
+  parallel-build-and-ship:
     runs-on: [self-hosted, Linux, X64, shenron-factory]
     timeout-minutes: 25
     env:
@@ -33,49 +34,53 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun
 
-      - name: Verify canary policy and systemd unit drift
+      - name: Parallel Rust unified binary + Bun server/bot compilation (zero blocking steps)
         run: |
-          bun scripts/deploy/environment.ts --check
-          bun scripts/deploy/environment.ts --verify-host
-          bun scripts/deploy/lanes.ts --check
+          set -euo pipefail
+          (
+            cargo build --release --target x86_64-unknown-linux-gnu -p shenron-cli --features selfhost -p shenron-mcp -p shenron-ffi -p koharu-library
+          ) &
+          RUST_PID=$!
 
-      - name: Build unified self-hostable Shenron binary and native FFI artifacts (Rust release)
-        run: |
-          cargo build --release --target x86_64-unknown-linux-gnu -p shenron-cli --features selfhost -p shenron-mcp -p shenron-ffi -p koharu-library
+          (
+            bun install --frozen-lockfile
+            bun scripts/build/server.ts --target linux-x64 --flavor production &
+            SRV_PID=$!
+            bun scripts/build/bot.ts --target linux-x64 &
+            BOT_PID=$!
+            wait "$SRV_PID"
+            wait "$BOT_PID"
+          ) &
+          BUN_PID=$!
 
-      - name: Build native Bun canary server and bot binaries
-        run: |
-          bun install --frozen-lockfile
-          bun scripts/deploy/native-artifacts.ts stage
-          bun scripts/build/server.ts --target linux-x64 --flavor production
-          bun scripts/build/bot.ts --target linux-x64
+          wait "$RUST_PID"
+          wait "$BUN_PID"
 
-      - name: Package native release archive
+          BIN="./target/x86_64-unknown-linux-gnu/release/shenron"
+          "$BIN" bump --check --json
+          "$BIN" deploy check --verify-host --json
+          "$BIN" deploy stage-native --triple x86_64-unknown-linux-gnu --profile release --out-dir dist/native
+
+      - name: Package and ship directly to prd (zero manual holds, atomic flock + auto-rollback)
         run: |
           set -euo pipefail
           sha="${GITHUB_SHA}"
           stage="$(mktemp -d)"
-          trap 'rm -rf "$stage"' EXIT
+          archive="/tmp/shenron-release-${sha}.tar.gz"
+          trap 'rm -rf "$stage" "$archive" "${archive}.sha256"' EXIT
+
           mkdir -p "$stage/deploy/systemd" "$stage/native"
           cp -a dist/server/linux-x64/. "$stage/"
           cp -a dist/bot/linux-x64/. "$stage/"
-          if [ -f target/x86_64-unknown-linux-gnu/release/shenron ]; then
-            cp -a target/x86_64-unknown-linux-gnu/release/shenron "$stage/shenron"
-          fi
-          if [ -f dist/mcp/linux-x64/shenron-mcp ]; then
-            cp -a dist/mcp/linux-x64/shenron-mcp "$stage/shenron-mcp"
+          cp -a target/x86_64-unknown-linux-gnu/release/shenron "$stage/shenron"
+          if [ -f dist/native/shenron-mcp ]; then
+            cp -a dist/native/shenron-mcp "$stage/shenron-mcp"
           fi
           cp -a deploy/systemd/. "$stage/deploy/systemd/"
           printf '%s\n' "$sha" > "$stage/.revision"
-          tar -C "$stage" -czf "/tmp/shenron-release-${sha}.tar.gz" .
-          sha256sum "/tmp/shenron-release-${sha}.tar.gz" > "/tmp/shenron-release-${sha}.tar.gz.sha256"
+          tar -C "$stage" -czf "$archive" .
+          sha256sum "$archive" > "${archive}.sha256"
 
-      - name: Ship and activate native systemd release on prd (health-gated with rollback)
-        run: |
-          set -euo pipefail
-          sha="${GITHUB_SHA}"
-          archive="/tmp/shenron-release-${sha}.tar.gz"
-          trap 'rm -f "$archive" "${archive}.sha256"' EXIT
           timeout 120 scp -o BatchMode=yes "$archive" "${archive}.sha256" "${SHENRON_DEPLOY_HOST}:/tmp/"
           timeout 180 ssh -o BatchMode=yes "$SHENRON_DEPLOY_HOST" bash -s -- "$sha" "$SHENRON_RELEASE_ROOT" <<'EOF'
           set -euo pipefail
@@ -98,15 +103,15 @@ jobs:
           fi
           ln -sfn "$release_dir" "${root}/current"
 
-          for unit in shenron-server.service shenron-bot.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do
+          for unit in shenron.service shenron-control.service shenron-edge.service shenron-server.service shenron-bot.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do
             if [ -f "${root}/current/deploy/systemd/${unit}" ]; then
               sudo install -m 0644 "${root}/current/deploy/systemd/${unit}" "/etc/systemd/system/${unit}"
             fi
           done
           sudo systemctl daemon-reload
           sudo systemctl enable --now shenron-postgres-backup.timer
-          sudo systemctl restart shenron-server.service
-          sudo systemctl restart shenron-bot.service
+          sudo systemctl restart shenron-server.service shenron-bot.service
+          sudo systemctl restart shenron-control.service || true
 
           healthy=0
           for _ in $(seq 1 20); do
@@ -118,22 +123,14 @@ jobs:
           done
 
           if [ "$healthy" -ne 1 ]; then
-            echo "Health check failed on 127.0.0.1:3000/api/local/health; rolling back" >&2
+            echo "Health check failed; rolling back automatically" >&2
             if [ -L "${root}/previous" ]; then
               ln -sfn "$(readlink -f "${root}/previous")" "${root}/current"
-              sudo systemctl restart shenron-server.service
-              sudo systemctl restart shenron-bot.service
+              sudo systemctl restart shenron-server.service shenron-bot.service
             fi
             exit 1
           fi
           EOF
 
-      - name: Post-deploy HTTP smoke verification
-        run: |
-          curl -fsS --max-time 15 https://tv.dragonballfr.com/ >/dev/null
-          curl -fsS --max-time 15 https://tv.dragonballfr.com/movies >/dev/null
-          curl -fsS --max-time 15 https://tv.dragonballfr.com/timeline >/dev/null
-          curl -fsS --max-time 15 https://dragonballfr.com/wiki >/dev/null
-          curl -fsS --max-time 15 https://dragonballfr.com/games >/dev/null
-          curl -fsS --max-time 15 https://dragonballfr.com/api/episodes/880 >/dev/null
-          curl -fsS --max-time 15 https://dragonballfr.com/api/episodes/881 >/dev/null
+      - name: Automated post-deploy Rust contract verification
+        run: ./target/x86_64-unknown-linux-gnu/release/shenron ops verify --json

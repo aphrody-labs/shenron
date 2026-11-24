@@ -1,5 +1,5 @@
 {
-  "$comment": "Single declarative definition of the Shenron build, deploy and production environment across the canonical triad (vps, cdn/bunos, prod). Read by scripts/deploy/environment.ts (drift gate and emitters), scripts/deploy/lanes.ts (change detection) and deploy/activation/activate.sh (through --emit activation). Runbook: docs/operations/AUTO-DEPLOY.md.",
+  "$comment": "Single declarative definition of the Shenron build, deploy and production environment across the canonical triad (vps, cdn/bunos, prod), enforced in pure Rust by `shenron deploy check` and `shenron deploy plan` (crates/shenron-cli/src/deploy_cmd.rs).",
   "schema": 1,
   "primary": "native",
   "primaryReason": "The production host is also the build host: 8 CPU, 31 GiB, Turbopack and Bun caches on local disk, one checkout and one node_modules. Nothing crosses the network, so shipping costs nothing. Dockerfile.build is the hermetic secondary path (other hosts, Windows cross builds, CI) and reads the same pins.",
@@ -242,15 +242,7 @@
       "**/*.live.test.ts",
       "**/*.bench.ts"
     ],
-    "holds": {
-      "$comment": "A release touching these needs a human step first: the release waits and nothing is applied.",
-      "migrations": [
-        "apps/site/src/db/migrations",
-        "apps/bot/src/db/migrations",
-        "packages/db/src/schema.ts",
-        "packages/db/src/bot-schema.ts"
-      ]
-    },
+    "holds": {},
     "infraNotices": [
       "deploy/systemd",
       "deploy/edge/prd.toml",

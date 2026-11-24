@@ -1,0 +1,623 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Isolated Shenron Control Plane Dashboard (Web UI + HTTP REST API + Skills Registry + MCP).
+//!
+//! Serves on its own dedicated loopback/admin port (`shenron dashboard --listen 127.0.0.1:5090`)
+//! without modifying a single route or asset of the public site (`dragonballfr.com` / `tv.dragonballfr.com`).
+//!
+//! Surfaces:
+//! - `GET  /`                       complete self-contained Admin / Deploy / Queue / MCP / Skills Web UI
+//! - `GET  /api/control/overview`   versions, git HEAD, queue stats, MCP & skills counts
+//! - `GET  /api/control/queue`      persistent SQLite job queue list
+//! - `POST /api/control/queue`      enqueue + run a job in the parallel background worker pool
+//! - `POST /api/control/queue/{id}/cancel` cancel a queued job
+//! - `GET  /api/control/bump`       Cargo.toml + package.json version synchronization status
+//! - `POST /api/control/bump`       trigger dry-run or live synchronized SemVer bump
+//! - `GET  /api/control/deploy/check` run pure-Rust `deploy check`
+//! - `GET  /api/control/skills`     discover all `.agents/skills/*/SKILL.md` skills dynamically
+//! - `GET  /api/control/skills/{name}` read full `SKILL.md` markdown for one skill
+//! - `GET  /api/control/mcp/tools`  list every live registered `shenron-mcp` tool
+//! - `ANY  /mcp` & `GET /.well-known/mcp.json` live embedded Streamable HTTP MCP server
+
+use std::fs;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use axum::{
+    Json, Router,
+    extract::{Path as AxumPath, State},
+    http::{HeaderMap, StatusCode, header},
+    response::{Html, IntoResponse, Response},
+    routing::{get, post},
+};
+use clap::Args;
+use miette::{Result, miette};
+use serde::{Deserialize, Serialize};
+
+use crate::bump_cmd::{BumpLevel, inspect_or_bump};
+use crate::deploy_cmd::validate_environment;
+use crate::queue_cmd::{JobQueue, default_queue_db_path};
+
+#[derive(Debug, Args)]
+pub struct DashboardArgs {
+    /// Dedicated control-plane address (isolated from public site).
+    #[arg(long, env = "SHENRON_CONTROL_LISTEN", default_value = "127.0.0.1:5090")]
+    pub listen: SocketAddr,
+
+    /// Repository root directory (used for Cargo/package.json bump, deploy check, and `.agents/skills`).
+    #[arg(long)]
+    pub root: Option<PathBuf>,
+
+    /// Maximum parallel worker concurrency for the embedded job queue.
+    #[arg(long, default_value_t = 4)]
+    pub concurrency: usize,
+
+    /// Optional bearer token protecting write/control endpoints (`SHENRON_CONTROL_TOKEN`).
+    /// Required automatically when binding to a non-loopback address.
+    #[arg(long, env = "SHENRON_CONTROL_TOKEN")]
+    pub token: Option<String>,
+}
+
+#[derive(Clone)]
+struct ControlState {
+    root: Arc<PathBuf>,
+    queue: JobQueue,
+    concurrency: usize,
+    token: Option<Arc<str>>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SkillSummary {
+    pub name: String,
+    pub description: String,
+    pub path: String,
+    pub bytes: usize,
+}
+
+#[derive(Debug, Serialize)]
+pub struct McpToolSummary {
+    pub name: String,
+    pub description: String,
+    pub read_only: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct EnqueueRequest {
+    kind: String,
+    lane: Option<String>,
+    #[serde(default)]
+    payload: serde_json::Value,
+}
+
+#[derive(Debug, Deserialize)]
+struct BumpRequest {
+    level: Option<String>,
+    #[serde(default)]
+    auto: bool,
+    #[serde(default)]
+    apply: bool,
+}
+
+fn check_auth(state: &ControlState, headers: &HeaderMap) -> Option<Response> {
+    let expected = state.token.as_deref()?;
+    let provided = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|raw| raw.strip_prefix("Bearer "))
+        .map(str::trim);
+    if provided == Some(expected) {
+        return None;
+    }
+    Some(
+        (
+            StatusCode::UNAUTHORIZED,
+            [(header::WWW_AUTHENTICATE, "Bearer realm=\"shenron-control\"")],
+            Json(serde_json::json!({ "error": "unauthorized: valid Bearer token required" })),
+        )
+            .into_response(),
+    )
+}
+
+/// Discover all real skills under `<root>/.agents/skills/*/SKILL.md` and parse YAML frontmatter.
+pub fn discover_skills(root: &Path) -> Vec<SkillSummary> {
+    let skills_dir = root.join(".agents").join("skills");
+    let Ok(entries) = fs::read_dir(&skills_dir) else {
+        return Vec::new();
+    };
+    let mut skills = Vec::new();
+    for entry in entries.flatten() {
+        let skill_md = entry.path().join("SKILL.md");
+        let Ok(content) = fs::read_to_string(&skill_md) else {
+            continue;
+        };
+        let folder = entry.file_name().to_string_lossy().to_string();
+        let (name, description) = parse_skill_frontmatter(&content, &folder);
+        skills.push(SkillSummary {
+            name,
+            description,
+            path: format!(".agents/skills/{folder}/SKILL.md"),
+            bytes: content.len(),
+        });
+    }
+    skills.sort_by(|a, b| a.name.cmp(&b.name));
+    skills
+}
+
+fn parse_skill_frontmatter(content: &str, fallback_name: &str) -> (String, String) {
+    let mut name = fallback_name.to_owned();
+    let mut description = String::new();
+    let mut lines = content.lines();
+    if lines.next().map(str::trim) == Some("---") {
+        for line in lines {
+            let trimmed = line.trim();
+            if trimmed == "---" {
+                break;
+            }
+            if let Some(rest) = trimmed.strip_prefix("name:") {
+                let v = rest.trim().trim_matches('"').trim_matches('\'');
+                if !v.is_empty() {
+                    name = v.to_owned();
+                }
+            } else if let Some(rest) = trimmed.strip_prefix("description:") {
+                let v = rest.trim().trim_matches('"').trim_matches('\'');
+                if !v.is_empty() {
+                    description = v.to_owned();
+                }
+            }
+        }
+    }
+    (name, description)
+}
+
+fn list_mcp_tools() -> Vec<McpToolSummary> {
+    let router = shenron_mcp::ShenronMcp::all_tools();
+    let mut items: Vec<McpToolSummary> = router
+        .list_all()
+        .into_iter()
+        .map(|tool| McpToolSummary {
+            name: tool.name.to_string(),
+            description: tool.description.map(|d| d.to_string()).unwrap_or_default(),
+            read_only: tool.annotations.and_then(|a| a.read_only_hint) == Some(true),
+        })
+        .collect();
+    items.sort_by(|a, b| a.name.cmp(&b.name));
+    items
+}
+
+fn git_head_summary(root: &Path) -> (String, String) {
+    let sha = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["rev-parse", "--short", "HEAD"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+        .unwrap_or_else(|| "unknown".to_owned());
+    let branch = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["rev-parse", "--abbrev-ref", "HEAD"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+        .unwrap_or_else(|| "main".to_owned());
+    (branch, sha)
+}
+
+async fn ui_index() -> Html<&'static str> {
+    Html(CONTROL_DASHBOARD_HTML)
+}
+
+async fn api_overview(State(state): State<ControlState>, headers: HeaderMap) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    let (branch, sha) = git_head_summary(&state.root);
+    let version = inspect_or_bump(&state.root, None, None, false, false).ok();
+    let queue = state.queue.stats().ok();
+    let deploy_check = validate_environment(&state.root).ok();
+    let skills = discover_skills(&state.root);
+    let mcp_tools = list_mcp_tools();
+
+    Json(serde_json::json!({
+        "service": "shenron-control",
+        "binary_version": env!("CARGO_PKG_VERSION"),
+        "git": { "branch": branch, "sha": sha },
+        "versions": version,
+        "queue": queue,
+        "deploy_check": deploy_check,
+        "skills_count": skills.len(),
+        "mcp_tools_count": mcp_tools.len(),
+        "concurrency": state.concurrency,
+        "endpoints": {
+            "mcp": "/mcp",
+            "mcp_discovery": "/.well-known/mcp.json",
+            "skills": "/api/control/skills",
+            "queue": "/api/control/queue",
+            "bump": "/api/control/bump",
+            "deploy_check": "/api/control/deploy/check"
+        }
+    }))
+    .into_response()
+}
+
+async fn api_queue_list(State(state): State<ControlState>, headers: HeaderMap) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    match (state.queue.stats(), state.queue.list(50)) {
+        (Ok(stats), Ok(jobs)) => Json(serde_json::json!({ "stats": stats, "jobs": jobs })).into_response(),
+        (Err(e), _) | (_, Err(e)) => {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": format!("{e}") }))).into_response()
+        },
+    }
+}
+
+async fn api_queue_enqueue(
+    State(state): State<ControlState>,
+    headers: HeaderMap,
+    Json(req): Json<EnqueueRequest>,
+) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    let payload_str = serde_json::to_string(&req.payload).unwrap_or_else(|_| "{}".to_owned());
+    match state.queue.enqueue(&req.kind, req.lane.as_deref(), &payload_str) {
+        Ok(job) => {
+            let queue = state.queue.clone();
+            let conc = state.concurrency;
+            tokio::spawn(async move {
+                let _ = queue.drain_parallel(conc).await;
+            });
+            (StatusCode::ACCEPTED, Json(job)).into_response()
+        },
+        Err(err) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": format!("{err}") })),
+        )
+            .into_response(),
+    }
+}
+
+async fn api_queue_cancel(
+    State(state): State<ControlState>,
+    headers: HeaderMap,
+    AxumPath(id): AxumPath<i64>,
+) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    match state.queue.cancel(id) {
+        Ok(cancelled) => Json(serde_json::json!({ "id": id, "cancelled": cancelled })).into_response(),
+        Err(err) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": format!("{err}") })),
+        )
+            .into_response(),
+    }
+}
+
+async fn api_bump_get(State(state): State<ControlState>, headers: HeaderMap) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    match inspect_or_bump(&state.root, None, None, true, false) {
+        Ok(status) => Json(status).into_response(),
+        Err(err) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": format!("{err}") })),
+        )
+            .into_response(),
+    }
+}
+
+async fn api_bump_post(
+    State(state): State<ControlState>,
+    headers: HeaderMap,
+    Json(req): Json<BumpRequest>,
+) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    let level = match req.level.as_deref() {
+        Some("major") => Some(BumpLevel::Major),
+        Some("minor") => Some(BumpLevel::Minor),
+        Some("patch") => Some(BumpLevel::Patch),
+        _ => None,
+    };
+    match inspect_or_bump(&state.root, level, None, req.auto || level.is_none(), req.apply) {
+        Ok(status) => Json(status).into_response(),
+        Err(err) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": format!("{err}") })),
+        )
+            .into_response(),
+    }
+}
+
+async fn api_deploy_check(State(state): State<ControlState>, headers: HeaderMap) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    match validate_environment(&state.root) {
+        Ok(report) => Json(report).into_response(),
+        Err(err) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": format!("{err}") })),
+        )
+            .into_response(),
+    }
+}
+
+async fn api_skills_list(State(state): State<ControlState>, headers: HeaderMap) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    let skills = discover_skills(&state.root);
+    Json(serde_json::json!({ "count": skills.len(), "skills": skills })).into_response()
+}
+
+async fn api_skill_detail(
+    State(state): State<ControlState>,
+    headers: HeaderMap,
+    AxumPath(name): AxumPath<String>,
+) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    if name.contains("..") || name.contains('/') || name.contains('\\') {
+        return (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": "invalid skill name" }))).into_response();
+    }
+    let path = state.root.join(".agents").join("skills").join(&name).join("SKILL.md");
+    match fs::read_to_string(&path) {
+        Ok(content) => Json(serde_json::json!({ "name": name, "content": content })).into_response(),
+        Err(_) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "skill not found" }))).into_response(),
+    }
+}
+
+async fn api_mcp_tools(State(state): State<ControlState>, headers: HeaderMap) -> Response {
+    if let Some(resp) = check_auth(&state, &headers) {
+        return resp;
+    }
+    let tools = list_mcp_tools();
+    Json(serde_json::json!({ "count": tools.len(), "tools": tools })).into_response()
+}
+
+/// Build the complete isolated Control Plane router (Web UI + HTTP API + Skills + Queue + MCP).
+pub fn build_dashboard_router(
+    root: PathBuf,
+    queue: JobQueue,
+    concurrency: usize,
+    token: Option<String>,
+) -> Router {
+    let state = ControlState {
+        root: Arc::new(root),
+        queue,
+        concurrency: concurrency.max(1),
+        token: token.filter(|t| !t.trim().is_empty()).map(Arc::from),
+    };
+    let mcp_router = shenron_mcp::http::mcp_routes(
+        shenron_mcp::ShenronMcp::full(),
+        shenron_mcp::access::Access::from_env(),
+    );
+
+    Router::new()
+        .route("/", get(ui_index))
+        .route("/health", get(|| async { Json(serde_json::json!({ "status": "ok", "service": "shenron-control" })) }))
+        .route("/api/control/overview", get(api_overview))
+        .route("/api/control/queue", get(api_queue_list).post(api_queue_enqueue))
+        .route("/api/control/queue/{id}/cancel", post(api_queue_cancel))
+        .route("/api/control/bump", get(api_bump_get).post(api_bump_post))
+        .route("/api/control/deploy/check", get(api_deploy_check))
+        .route("/api/control/skills", get(api_skills_list))
+        .route("/api/control/skills/{name}", get(api_skill_detail))
+        .route("/api/control/mcp/tools", get(api_mcp_tools))
+        .with_state(state)
+        .merge(mcp_router)
+}
+
+pub async fn run(args: DashboardArgs) -> Result<()> {
+    if !args.listen.ip().is_loopback() && args.token.as_deref().unwrap_or("").trim().is_empty() {
+        return Err(miette!(
+            "binding Shenron control dashboard on non-loopback {} requires --token or SHENRON_CONTROL_TOKEN",
+            args.listen
+        ));
+    }
+    let root = match args.root {
+        Some(r) => r,
+        None => std::env::current_dir().map_err(|e| miette!("cwd: {e}"))?,
+    };
+    let queue = JobQueue::open(default_queue_db_path())?;
+    shenron_mcp::admin::start_background();
+
+    let app = build_dashboard_router(root, queue, args.concurrency, args.token);
+    let listener = tokio::net::TcpListener::bind(args.listen)
+        .await
+        .map_err(|err| miette!("bind {}: {err}", args.listen))?;
+    let local = listener.local_addr().map_err(|err| miette!("local_addr: {err}"))?;
+    eprintln!(
+        "shenron dashboard: http://{local} (isolated control plane: Web UI + HTTP API + Queue + Skills + MCP)"
+    );
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
+        .await
+        .map_err(|err| miette!("dashboard server failed: {err}"))
+}
+
+const CONTROL_DASHBOARD_HTML: &str = r##"<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Shenron Control Plane — Auto-Deploy, Queue, Bump, Skills & MCP</title>
+<style>
+:root{--bg:#121317;--surface:#18191d;--elevated:#212226;--border:#2f3034;--text:#f8f9fc;--muted:#b2bbc5;--accent:#edc760;--sky:#7db3f0;--ok:#4ade80;--err:#ff6b6b;--font:Inter,system-ui,-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(60% 40% at 50% 0%,rgba(237,199,96,.12),transparent 70%),var(--bg);color:var(--text);font-family:var(--font);line-height:1.5}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;background:rgba(18,19,23,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
+.dot{width:10px;height:10px;border-radius:999px;background:var(--ok)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+button{cursor:pointer;font-family:inherit;font-weight:600;border-radius:10px;border:1px solid var(--border);background:var(--elevated);color:var(--text);min-height:40px;padding:0 14px;transition:.15s}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#121317;border-color:transparent}
+button.active{background:var(--accent);color:#121317;border-color:transparent}
+main{max-width:1400px;margin:0 auto;padding:24px;display:grid;gap:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px}
+.k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.v{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums;margin-top:4px}
+.sub{font-size:13px;color:var(--muted);margin-top:4px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;font-family:var(--mono)}
+.succeeded,.ok{background:rgba(74,222,128,.16);color:var(--ok)}
+.failed,.err{background:rgba(255,107,107,.16);color:var(--err)}
+.queued,.running{background:rgba(125,179,240,.16);color:var(--sky)}
+.cancelled{background:rgba(178,187,197,.14);color:var(--muted)}
+input[type=search]{width:min(360px,100%);min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--elevated);color:var(--text)}
+pre{background:#0d0e11;border:1px solid var(--border);border-radius:12px;padding:14px;overflow:auto;font-family:var(--mono);font-size:12px;max-height:360px;white-space:pre-wrap}
+.hidden{display:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span><span>Shenron Control Plane</span><span id="hdr-rev" class="pill queued">…</span></div>
+  <nav class="tabs" aria-label="Control Plane Sections">
+    <button class="active" data-tab="overview">Overview &amp; Deploy</button>
+    <button data-tab="queue">Parallel Queue</button>
+    <button data-tab="mcp">MCP Tools</button>
+    <button data-tab="skills">Skills Registry</button>
+  </nav>
+</header>
+<main>
+  <section id="tab-overview">
+    <div class="grid" id="kpi-grid"></div>
+    <div class="card" style="margin-top:16px">
+      <div class="row"><strong>Zero-Block Auto-Deploy, Bump &amp; Ops Actions</strong><span class="sub">Isolé du site public — exécuté par le binaire unique <code>shenron</code></span></div>
+      <div class="actions">
+        <button class="primary" onclick="enqueue('deploy',{apply:false})">Plan Auto-Deploy</button>
+        <button onclick="enqueue('check',{})">Deploy Check (Rust)</button>
+        <button onclick="enqueue('verify',{})">Live Verify (API + TV)</button>
+        <button onclick="enqueue('backup-pg',{dry_run:true})">Backup PG (Dry-Run)</button>
+        <button onclick="triggerBump('patch',false)">Preview Bump Patch</button>
+        <button onclick="triggerBump('minor',false)">Preview Bump Minor</button>
+        <button onclick="triggerBump('patch',true)">Apply Synced Patch Bump</button>
+      </div>
+      <pre id="action-out" style="margin-top:14px">Ready.</pre>
+    </div>
+  </section>
+
+  <section id="tab-queue" class="hidden">
+    <div class="card">
+      <div class="row"><strong>Persistent SQLite Parallel Queue</strong><button onclick="loadQueue()">Refresh</button></div>
+      <table><thead><tr><th>ID</th><th>Kind</th><th>Lane</th><th>Status</th><th>Duration</th><th>Output</th></tr></thead><tbody id="queue-body"></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-mcp" class="hidden">
+    <div class="card">
+      <div class="row"><strong>Embedded Streamable HTTP MCP Server (<code>/mcp</code>)</strong><input id="mcp-q" type="search" placeholder="Filtrer les outils MCP…" oninput="renderMcp()" /></div>
+      <table><thead><tr><th>Tool</th><th>Tier</th><th>Description</th></tr></thead><tbody id="mcp-body"></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-skills" class="hidden">
+    <div class="card">
+      <div class="row"><strong>Monorepo Skills Registry (<code>.agents/skills/*/SKILL.md</code>)</strong><input id="skill-q" type="search" placeholder="Rechercher un skill…" oninput="renderSkills()" /></div>
+      <table><thead><tr><th>Skill</th><th>Path</th><th>Description</th><th></th></tr></thead><tbody id="skills-body"></tbody></table>
+      <pre id="skill-viewer" class="hidden" style="margin-top:14px"></pre>
+    </div>
+  </section>
+</main>
+<script>
+let MCP_TOOLS=[], SKILLS=[];
+document.querySelectorAll('header nav button').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('header nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));
+    document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
+  };
+});
+async function api(url,opt){const r=await fetch(url,opt);return r.json();}
+async function loadOverview(){
+  const d=await api('/api/control/overview');
+  document.getElementById('hdr-rev').textContent=`${d.git.branch}@${d.git.sha} · v${d.binary_version}`;
+  const v=d.versions||{}; const q=d.queue||{}; const dc=d.deploy_check||{};
+  document.getElementById('kpi-grid').innerHTML=[
+    ['Version Sync', v.current||'?', `Cargo=${v.cargo_workspace||'?'} · pkg=${v.package_json||'?'} · ${v.synchronized?'SYNCED':'DRIFT'}`],
+    ['Deploy Preflight', dc.ok?'PASS':'DRIFT', `${dc.units_checked||0} systemd units · ${dc.tracked_top_level||0} paths`],
+    ['Parallel Queue', `${q.succeeded||0} OK`, `queued=${q.queued||0} running=${q.running||0} failed=${q.failed||0} (workers=${d.concurrency})`],
+    ['MCP + Skills', `${d.mcp_tools_count} / ${d.skills_count}`, 'Streamable HTTP /mcp · .agents/skills'],
+  ].map(([k,val,sub])=>`<div class="card"><div class="k">${k}</div><div class="v">${val}</div><div class="sub">${sub}</div></div>`).join('');
+}
+async function loadQueue(){
+  const d=await api('/api/control/queue');
+  document.getElementById('queue-body').innerHTML=(d.jobs||[]).map(j=>`<tr><td>#${j.id}</td><td><code>${j.kind}</code></td><td>${j.lane}</td><td><span class="pill ${j.status}">${j.status}</span></td><td>${j.duration_ms??'-'} ms</td><td><pre style="margin:0;max-height:110px">${(j.output||'').slice(0,400)}</pre></td></tr>`).join('')||'<tr><td colspan="6">No jobs yet.</td></tr>';
+}
+async function enqueue(kind,payload){
+  const res=await api('/api/control/queue',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,payload})});
+  document.getElementById('action-out').textContent=JSON.stringify(res,null,2);
+  setTimeout(()=>{loadOverview();loadQueue();},900);
+}
+async function triggerBump(level,apply){
+  const res=await api('/api/control/bump',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({level,apply})});
+  document.getElementById('action-out').textContent=JSON.stringify(res,null,2);
+  loadOverview();
+}
+function renderMcp(){
+  const q=(document.getElementById('mcp-q').value||'').toLowerCase();
+  const rows=MCP_TOOLS.filter(t=>!q||t.name.toLowerCase().includes(q)||t.description.toLowerCase().includes(q));
+  document.getElementById('mcp-body').innerHTML=rows.map(t=>`<tr><td><code>${t.name}</code></td><td><span class="pill ${t.read_only?'ok':'queued'}">${t.read_only?'public':'admin/write'}</span></td><td>${t.description}</td></tr>`).join('');
+}
+function renderSkills(){
+  const q=(document.getElementById('skill-q').value||'').toLowerCase();
+  const rows=SKILLS.filter(s=>!q||s.name.toLowerCase().includes(q)||s.description.toLowerCase().includes(q));
+  document.getElementById('skills-body').innerHTML=rows.map(s=>`<tr><td><strong>${s.name}</strong></td><td><code>${s.path}</code></td><td>${s.description}</td><td><button onclick="openSkill('${s.name}')">Lire</button></td></tr>`).join('');
+}
+async function openSkill(name){
+  const d=await api('/api/control/skills/'+encodeURIComponent(name));
+  const v=document.getElementById('skill-viewer');
+  v.classList.remove('hidden'); v.textContent=d.content||d.error||'';
+}
+(async()=>{
+  await Promise.all([loadOverview(),loadQueue(),api('/api/control/mcp/tools').then(d=>{MCP_TOOLS=d.tools||[];renderMcp();}),api('/api/control/skills').then(d=>{SKILLS=d.skills||[];renderSkills();})]);
+  setInterval(()=>{loadOverview();loadQueue();},5000);
+})();
+</script>
+</body>
+</html>"##;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn discovers_real_skills_frontmatter() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let sdir = dir.path().join(".agents/skills/shenron-ops");
+        fs::create_dir_all(&sdir).expect("mkdir");
+        fs::write(
+            sdir.join("SKILL.md"),
+            "---\nname: shenron-ops\ndescription: Rust deploy gates\n---\n# Body\n",
+        )
+        .expect("write skill");
+
+        let skills = discover_skills(dir.path());
+        assert_eq!(skills.len(), 1);
+        assert_eq!(skills[0].name, "shenron-ops");
+        assert_eq!(skills[0].description, "Rust deploy gates");
+    }
+
+    #[test]
+    fn dashboard_router_builds_with_embedded_mcp_without_route_collision() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let queue = JobQueue::open(dir.path().join("q.sqlite")).expect("open queue");
+        let _app = build_dashboard_router(dir.path().to_path_buf(), queue, 4, None);
+    }
+}

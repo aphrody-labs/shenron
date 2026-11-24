@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: Apache-2.0
+# Isolated Shenron Control Plane (Web Dashboard + HTTP REST API + Parallel Queue + Skills + MCP).
+# Runs strictly on loopback (127.0.0.1:5090) without touching any public dragonballfr.com route.
+[Unit]
+Description=Shenron Control Plane Dashboard (Auto-Deploy, Queue, Bump, Skills, MCP)
+Documentation=https://github.com/aphrody-labs/shenron
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=shenron
+Group=shenron
+DynamicUser=no
+WorkingDirectory=/opt/shenron/current
+Environment=SHENRON_HOME=/var/lib/shenron
+Environment=SHENRON_CONTROL_LISTEN=127.0.0.1:5090
+EnvironmentFile=-/etc/shenron/control.env
+ExecStart=/opt/shenron/current/shenron dashboard --listen ${SHENRON_CONTROL_LISTEN} --concurrency 4
+Restart=on-failure
+RestartSec=2
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+# Hardening
+ProtectSystem=strict
+ReadWritePaths=/var/lib/shenron /var/log/shenron /opt/shenron
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
