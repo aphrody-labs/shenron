@@ -127,7 +127,6 @@ jobs:
   cloudflare:
     name: 3. Deploy Cloudflare Worker & R2
     needs: [verify]
-    if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -140,7 +139,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: bun deploy/cloudflare/cli/deploy-worker.ts --apply
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN not configured; running dry-run check only."
+            bun deploy/cloudflare/cli/cf-deploy.ts --check
+            exit 0
+          fi
+          bun deploy/cloudflare/cli/deploy-worker.ts --apply
 
   release:
     name: 4. Reproducible Tag & GitHub Release
@@ -212,7 +217,7 @@ jobs:
   cluster-sync:
     name: 5. Zero-Downtime Cluster Sync (prd) & Live Hurl Proof
     needs: [release, cloudflare]
-    if: ${{ !always() || (needs.release.result == 'success' && (needs.cloudflare.result == 'success' || needs.cloudflare.result == 'skipped') && inputs.skip_deploy != true) }}
+    if: ${{ always() && needs.release.result == 'success' && (needs.cloudflare.result == 'success' || needs.cloudflare.result == 'skipped') && inputs.skip_deploy != true }}
     runs-on: [self-hosted, Linux, X64, shenron-factory]
     timeout-minutes: 15
     steps:
