@@ -264,9 +264,9 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .route("/api/v1/characters", get(v1::handle_characters_list))
         .route("/api/v1/characters/{slugOrId}", get(v1::handle_character_detail))
         .route("/api/v1/timeline", get(v1::handle_timeline))
-        .route("/api/v1/wiki/timeline", get(v1::handle_timeline))
+        .route("/api/v1/wiki/timeline", get(v1::handle_wiki_timeline_items))
         .route("/api/v1/wiki/timeline/events", get(v1::handle_timeline))
-        .route("/api/v1/wiki/timeline/atlas", get(v1::handle_timeline))
+        .route("/api/v1/wiki/timeline/atlas", get(v1::handle_wiki_timeline_atlas))
         .route("/api/v1/manga/volumes", get(v1::handle_manga_volumes))
         .route("/api/v1/manga/chapters", get(v1::handle_manga_chapters))
         .route("/api/v1/manga/pages", get(v1::handle_manga_pages))
@@ -277,6 +277,18 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .route("/api/v1/corpus/search", get(v1::handle_rag_search))
         .route("/api/public/rag/search", get(v1::handle_rag_search))
         .route("/api/public/rag/context", get(v1::handle_rag_context))
+        .route("/api/public/vfs/info", get(v1::handle_vfs_info))
+        .route("/api/public/stats", get(v1::handle_public_stats))
+        .route("/api/public/personas", get(v1::handle_public_personas))
+        .route("/api/public/leaderboard", get(v1::handle_public_leaderboard))
+        .route("/api/public/presence", get(v1::handle_public_presence))
+        .route("/api/a2a/events", get(v1::handle_crawl_stream))
+        .route("/api/bots", get(v1::handle_admin_bots))
+        .route("/api/health/monitoring", get(v1::handle_health_monitoring))
+        .route("/api/stats/totals", get(v1::handle_stats_totals))
+        .route("/api/admin/pipeline", get(v1::handle_admin_pipeline))
+        .route("/api/economy/stats", get(v1::handle_economy_stats))
+        .route("/api/moderation/stats", get(v1::handle_moderation_stats))
         .route("/api/public/wiki/categories", get(v1::handle_wiki_categories))
         .route("/api/public/wiki/{category}", get(v1::handle_wiki_category_list))
         .route("/api/public/wiki/{category}/{idOrSlug}", get(v1::handle_wiki_category_item))
@@ -295,7 +307,10 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
             get(v1::handle_get_comments).post(v1::handle_post_comments),
         )
         .route("/api/v1/comments/{commentId}/react", post(v1::handle_react_comment))
-        .route("/api/v1/site/{section}", get(v1::handle_site_config_get))
+        .route(
+            "/api/v1/site/{section}",
+            get(v1::handle_site_config_get).post(v1::handle_site_config_post),
+        )
         .route("/api/v1/indexer/status", get(v1::handle_indexer_status))
         .route("/api/v1/admin/status", get(v1::handle_admin_status))
         .route("/api/v1/tv/enrichment/{slugOrId}", get(v1::handle_tv_enrichment))
@@ -322,6 +337,7 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
                 .post(bot_rpc::handle_bot_update_settings),
         )
         .route("/api/internal/bot/rpc", post(bot_rpc::handle_bot_rpc))
+        .route("/assets/wiki/{category}/{filename}", get(v1::handle_wiki_upload_asset))
         .route("/vendor/hls.min.js", get(v1::handle_vendor_hls))
         .with_state(state.clone());
 
@@ -330,9 +346,13 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
     }
 
     if let Some(upstream) = state.site_upstream {
-        let http = state.http;
+        let proxy_http = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(30))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap_or_else(|_| state.http.clone());
         api = api.fallback(move |req| {
-            let http = http.clone();
+            let http = proxy_http.clone();
             let upstream = Arc::clone(&upstream);
             async move { front::proxy_to_site_upstream(&http, &upstream, req).await }
         });

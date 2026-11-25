@@ -10,7 +10,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use deadpool_postgres::{Config as PgConfig, ManagerConfig, Pool, RecyclingMethod, Runtime};
+use deadpool_postgres::{
+    Config as PgConfig, ManagerConfig, Pool, PoolConfig, RecyclingMethod, Runtime,
+};
 use redis::AsyncCommands;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -82,9 +84,15 @@ impl BackendStore {
     #[must_use]
     pub fn new(database_url: Option<&str>, redis_url: Option<&str>) -> Self {
         let pg = database_url.and_then(|url| {
+            let max_size = std::env::var("DATABASE_POOL_MAX")
+                .ok()
+                .and_then(|v| v.trim().parse::<usize>().ok())
+                .map(|n| n.clamp(1, 20))
+                .unwrap_or(10);
             let mut cfg = PgConfig::new();
             cfg.url = Some(url.to_owned());
             cfg.manager = Some(ManagerConfig { recycling_method: RecyclingMethod::Fast });
+            cfg.pool = Some(PoolConfig::new(max_size));
             match cfg.create_pool(Some(Runtime::Tokio1), NoTls) {
                 Ok(pool) => Some(pool),
                 Err(err) => {

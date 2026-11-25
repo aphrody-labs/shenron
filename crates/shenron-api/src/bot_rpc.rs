@@ -158,7 +158,7 @@ async fn load_guild_settings(state: &AppState, guild_id: &str) -> HashMap<String
     if let Ok(client) = state.store.pg_client().await
         && let Ok(rows) = client
             .query(
-                "SELECT key, value FROM bot.settings WHERE key LIKE $1",
+                "SELECT key, value FROM bot.guild_settings WHERE key LIKE $1",
                 &[&format!("{prefix}%")],
             )
             .await
@@ -190,7 +190,7 @@ async fn save_guild_settings(
         for (k, v) in patch {
             let full_key = format!("{prefix}{k}");
             if v.is_null() {
-                let _ = client.execute("DELETE FROM bot.settings WHERE key = $1", &[&full_key]).await;
+                let _ = client.execute("DELETE FROM bot.guild_settings WHERE key = $1", &[&full_key]).await;
             } else {
                 let val_str = match v {
                     Value::String(s) => s.clone(),
@@ -198,8 +198,8 @@ async fn save_guild_settings(
                 };
                 let _ = client
                     .execute(
-                        "INSERT INTO bot.settings (key, value) VALUES ($1, $2) \
-                         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+                        "INSERT INTO bot.guild_settings (key, value, updated_at) VALUES ($1, $2, now()) \
+                         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()",
                         &[&full_key, &val_str],
                     )
                     .await;
@@ -383,7 +383,7 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
                      RETURNING json_build_object('id', id, 'xp', xp, 'zeni', zeni)"
                 } else {
                     "INSERT INTO bot.users (id, xp) VALUES ($1, GREATEST(0, $2)) \
-                     ON CONFLICT (id) DO UPDATE SET xp = GREATEST(0, bot.users.xp + $2) \
+                     ON CONFLICT (id) DO UPDATE SET xp = GREATEST(0, COALESCE(bot.users.xp, 0) + $2) \
                      RETURNING json_build_object('id', id, 'xp', xp, 'zeni', zeni)"
                 };
                 if let Ok(row) = client.query_one(sql, &[&user_id, &amount]).await
@@ -430,12 +430,12 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
                     },
                     "economy.creditZeni" => {
                         "INSERT INTO bot.users (id, zeni) VALUES ($1, GREATEST(0, $2)) \
-                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0, bot.users.zeni + $2) \
+                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0, COALESCE(bot.users.zeni, 0) + $2) \
                          RETURNING json_build_object('id', id, 'xp', xp, 'zeni', zeni)"
                     },
                     _ => {
                         "INSERT INTO bot.users (id, zeni) VALUES ($1, 0) \
-                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0, bot.users.zeni - GREATEST(0, $2)) \
+                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0, COALESCE(bot.users.zeni, 0) - GREATEST(0, $2)) \
                          RETURNING json_build_object('id', id, 'xp', xp, 'zeni', zeni)"
                     },
                 };
@@ -557,7 +557,11 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "xp.getThresholds" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(t) FROM bot.level_thresholds t ORDER BY level ASC", &[])
+                .query_json_rows(
+                    "SELECT json_build_object('level', level, 'xp_threshold', xp_threshold, 'role_id', role_id) \
+                     FROM bot.level_rewards ORDER BY level ASC",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -605,7 +609,7 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "giveaways.listDue" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(g) FROM bot.giveaways g WHERE ended = false ORDER BY ends_at ASC", &[])
+                .query_json_rows("SELECT row_to_json(g) FROM bot.giveaways g WHERE ended = 0 ORDER BY ends_at ASC", &[])
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -643,9 +647,8 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
             Ok(json!(rows))
         },
         "training.stats" => {
-            let evals = state.store.query_count("SELECT count(*)::bigint FROM bot.rag_eval_runs", &[]).await;
-            let feedback = state.store.query_count("SELECT count(*)::bigint FROM bot.rag_feedback", &[]).await;
-            Ok(json!({ "evalRuns": evals, "feedback": feedback }))
+            let evals = state.store.query_count("SELECT count(*)::bigint FROM bot.rag_eval_history", &[]).await;
+            Ok(json!({ "evalRuns": evals, "feedback": 0 }))
         },
         // Generic persistent fallback for remaining write/stateful RPC mutations when running with PG or in-memory.
         other => {

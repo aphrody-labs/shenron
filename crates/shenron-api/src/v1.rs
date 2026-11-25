@@ -212,23 +212,34 @@ pub struct CatalogQuery {
 
 /// `GET /api/v1/series`
 pub async fn handle_series_list(State(state): State<AppState>) -> Response {
+    const CACHE_KEY: &str = "v1:series:list";
+    if let Some(cached) = state.store.read_cache(CACHE_KEY).await
+        && let Ok(val) = serde_json::from_str::<Value>(&cached)
+    {
+        return cached_json(val, SWR_PUBLIC_CACHE);
+    }
+    let mut counts: HashMap<String, (i64, i64)> = HashMap::new();
+    if let Ok(client) = state.store.pg_client().await
+        && let Ok(rows) = client
+            .query(
+                "SELECT upper(series), count(*)::bigint, \
+                        count(*) FILTER (WHERE video_url IS NOT NULL OR stream_url IS NOT NULL OR streams IS NOT NULL)::bigint \
+                 FROM bot.db_episodes WHERE visible = true GROUP BY upper(series)",
+                &[],
+            )
+            .await
+    {
+        for row in rows {
+            if let Ok(code) = row.try_get::<_, String>(0) {
+                let ep: i64 = row.try_get(1).unwrap_or(0);
+                let playable: i64 = row.try_get(2).unwrap_or(0);
+                counts.insert(code, (ep, playable));
+            }
+        }
+    }
     let mut items = Vec::with_capacity(SERIES_REGISTRY.len());
     for meta in SERIES_REGISTRY {
-        let ep_count = state
-            .store
-            .query_count(
-                "SELECT count(*)::bigint FROM bot.db_episodes WHERE visible = true AND upper(series) = $1",
-                &[&meta.code],
-            )
-            .await;
-        let playable_count = state
-            .store
-            .query_count(
-                "SELECT count(*)::bigint FROM bot.db_episodes WHERE visible = true AND upper(series) = $1 \
-                 AND (video_url IS NOT NULL OR stream_url IS NOT NULL OR streams IS NOT NULL)",
-                &[&meta.code],
-            )
-            .await;
+        let (ep_count, playable_count) = counts.get(meta.code).copied().unwrap_or((0, 0));
         let mut obj = serde_json::to_value(meta).unwrap_or_else(|_| json!({}));
         if let Some(m) = obj.as_object_mut() {
             m.insert("episodeCount".into(), json!(ep_count));
@@ -239,7 +250,11 @@ pub async fn handle_series_list(State(state): State<AppState>) -> Response {
         }
         items.push(obj);
     }
-    cached_json(json!({ "items": items, "total": items.len() }), SWR_PUBLIC_CACHE)
+    let payload = json!({ "items": items, "total": items.len() });
+    if let Ok(serialized) = serde_json::to_string(&payload) {
+        state.store.write_cache(CACHE_KEY, &serialized, 60).await;
+    }
+    cached_json(payload, SWR_PUBLIC_CACHE)
 }
 
 /// `GET /api/v1/series/{slugOrCode}`
@@ -648,24 +663,210 @@ pub async fn handle_character_detail(
     }
 }
 
-/// `GET /api/v1/timeline`, `/api/v1/wiki/timeline`, `/api/v1/wiki/timeline/events`, `/api/v1/wiki/timeline/atlas`
+fn timeline_era_of(series: Option<&str>) -> &'static str {
+    let s = series.unwrap_or("").trim().to_ascii_uppercase();
+    match s.as_str() {
+        "DB" | "DRAGON BALL" => "DB",
+        "DBZ" | "DBK" | "DBZ KAI" | "DRAGON BALL Z" | "DRAGON BALL Z KAI" => "DBZ",
+        "DBGT" | "GT" | "DRAGON BALL GT" => "GT",
+        "DBS" | "SUPER" | "DRAGON BALL SUPER" | "DBS-BEERUS" | "DBS_BEERUS" => "Super",
+        "DBD" | "DAIMA" | "DRAGON BALL DAIMA" => "Daima",
+        "MANGA" => "Manga",
+        _ => "Autre",
+    }
+}
+
+/// `GET /api/v1/timeline` & `/api/v1/wiki/timeline/events`
 pub async fn handle_timeline(
     State(state): State<AppState>,
     Query(q): Query<CatalogQuery>,
 ) -> Response {
     let limit = q.limit.unwrap_or(200).clamp(1, 1000);
     let offset = q.offset.unwrap_or(0).max(0);
-    let items = state
-        .store
-        .query_json_rows(
-            "SELECT row_to_json(t) FROM bot.db_timeline_events t WHERE visible = true \
+    let params: [&(dyn tokio_postgres::types::ToSql + Sync); 2] = [&limit, &offset];
+    let (items_res, total) = tokio::join!(
+        state.store.query_json_rows(
+            "SELECT json_build_object(\
+                'id', t.id, 'age_year', t.age_year, 'age_month', t.age_month, 'age_day', t.age_day, \
+                'era', t.era, 'title', t.title, 'title_ja', t.title_ja, 'description', coalesce(t.description, ''), \
+                'characters_involved', t.characters_involved, 'source_ref', t.source_ref, \
+                'canon', (t.canon::text IN ('true', 't', '1')), 'order_idx', coalesce(t.order_idx, 0)\
+             ) FROM bot.db_timeline_events t WHERE visible = true \
              ORDER BY age_year ASC, age_month ASC NULLS LAST, age_day ASC NULLS LAST, id ASC LIMIT $1 OFFSET $2",
-            &[&limit, &offset],
-        )
-        .await
-        .unwrap_or_default();
-    let total = state.store.query_count("SELECT count(*)::bigint FROM bot.db_timeline_events WHERE visible = true", &[]).await;
+            &params,
+        ),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.db_timeline_events WHERE visible = true", &[]),
+    );
+    let items = items_res.unwrap_or_default();
     cached_json(json!({ "items": items, "events": items, "total": total, "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+}
+
+/// `GET /api/v1/wiki/timeline` — unified chronology items (episodes + movies + canonical manga volumes).
+pub async fn handle_wiki_timeline_items(State(state): State<AppState>) -> Response {
+    const CACHE_KEY: &str = "v1:wiki:timeline:items";
+    if let Some(cached) = state.store.read_cache(CACHE_KEY).await
+        && let Ok(val) = serde_json::from_str::<Value>(&cached)
+    {
+        return cached_json(val, SWR_PUBLIC_CACHE);
+    }
+    let (eps_res, movs_res, vols_res) = tokio::join!(
+        state.store.query_json_rows(
+            "SELECT json_build_object(\
+                'id', id, 'series', coalesce(series, ''), 'number', number_in_series, \
+                'title', coalesce(title, ''), 'titleJa', title_ja, 'date', air_date, \
+                'image', image, 'players', players\
+             ) FROM bot.db_episodes WHERE visible = true ORDER BY id ASC",
+            &[],
+        ),
+        state.store.query_json_rows(
+            "SELECT json_build_object(\
+                'id', id, 'slug', slug, 'series', coalesce(series, ''), \
+                'title', coalesce(title, ''), 'titleJa', title_ja, 'date', release_date, \
+                'poster', poster, 'players', players\
+             ) FROM bot.db_movies WHERE visible = true ORDER BY id ASC",
+            &[],
+        ),
+        state.store.query_json_rows(
+            "SELECT json_build_object(\
+                'id', id, 'series', coalesce(series, ''), 'number', volume_number, \
+                'title', title, 'titleJa', title_ja, 'date', published_at, 'cover', cover\
+             ) FROM bot.db_manga_volumes WHERE visible = true AND series IN ('DB', 'DBS') ORDER BY id ASC",
+            &[],
+        ),
+    );
+
+    let parse_langs = |v: &Value| -> (bool, bool) {
+        let Some(arr) = v.get("players").and_then(Value::as_array) else {
+            return (false, false);
+        };
+        let mut vf = false;
+        let mut vostfr = false;
+        for p in arr {
+            match p.get("lang").and_then(Value::as_str) {
+                Some("vf") => vf = true,
+                Some("vostfr") => vostfr = true,
+                _ => {},
+            }
+        }
+        (vf, vostfr)
+    };
+
+    let eps = eps_res.unwrap_or_default();
+    let movs = movs_res.unwrap_or_default();
+    let vols = vols_res.unwrap_or_default();
+    let mut items = Vec::with_capacity(eps.len() + movs.len() + vols.len());
+
+    for e in eps {
+        let id = e.get("id").and_then(Value::as_i64).unwrap_or(0);
+        let series = e.get("series").and_then(Value::as_str).unwrap_or("");
+        let (has_vf, has_vostfr) = parse_langs(&e);
+        items.push(json!({
+            "kind": "episode",
+            "id": id,
+            "href": format!("/wiki/episodes/{id}"),
+            "title": e.get("title").and_then(Value::as_str).unwrap_or(""),
+            "titleJa": e.get("titleJa").cloned().unwrap_or(Value::Null),
+            "series": series,
+            "era": timeline_era_of(Some(series)),
+            "number": e.get("number").cloned().unwrap_or(Value::Null),
+            "date": e.get("date").cloned().unwrap_or(Value::Null),
+            "image": e.get("image").cloned().unwrap_or(Value::Null),
+            "hasVf": has_vf,
+            "hasVostfr": has_vostfr,
+        }));
+    }
+    for m in movs {
+        let id = m.get("id").and_then(Value::as_i64).unwrap_or(0);
+        let series = m.get("series").and_then(Value::as_str).unwrap_or("");
+        let slug = m.get("slug").and_then(Value::as_str).map(str::to_owned).unwrap_or_else(|| id.to_string());
+        let (has_vf, has_vostfr) = parse_langs(&m);
+        items.push(json!({
+            "kind": "movie",
+            "id": id,
+            "href": format!("/wiki/movies/{slug}"),
+            "title": m.get("title").and_then(Value::as_str).unwrap_or(""),
+            "titleJa": m.get("titleJa").cloned().unwrap_or(Value::Null),
+            "series": series,
+            "era": timeline_era_of(Some(series)),
+            "number": Value::Null,
+            "date": m.get("date").cloned().unwrap_or(Value::Null),
+            "image": m.get("poster").cloned().unwrap_or(Value::Null),
+            "hasVf": has_vf,
+            "hasVostfr": has_vostfr,
+        }));
+    }
+    for v in vols {
+        let id = v.get("id").and_then(Value::as_i64).unwrap_or(0);
+        let series = v.get("series").and_then(Value::as_str).unwrap_or("");
+        let number = v.get("number").and_then(Value::as_i64);
+        let title = v
+            .get("title")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("Tome {}", number.map(|n| n.to_string()).unwrap_or_else(|| "?".to_owned())));
+        items.push(json!({
+            "kind": "manga",
+            "id": id,
+            "href": format!("/wiki/manga/volume/{id}"),
+            "title": title,
+            "titleJa": v.get("titleJa").cloned().unwrap_or(Value::Null),
+            "series": series,
+            "era": "Manga",
+            "number": number,
+            "date": v.get("date").cloned().unwrap_or(Value::Null),
+            "image": v.get("cover").cloned().unwrap_or(Value::Null),
+            "hasVf": false,
+            "hasVostfr": false,
+        }));
+    }
+
+    let payload = json!({ "items": items });
+    if let Ok(serialized) = serde_json::to_string(&payload) {
+        state.store.write_cache(CACHE_KEY, &serialized, 120).await;
+    }
+    cached_json(payload, SWR_PUBLIC_CACHE)
+}
+
+/// `GET /api/v1/wiki/timeline/atlas` — sagas, arcs, and databooks for chronology atlas.
+pub async fn handle_wiki_timeline_atlas(State(state): State<AppState>) -> Response {
+    const CACHE_KEY: &str = "v1:wiki:timeline:atlas";
+    if let Some(cached) = state.store.read_cache(CACHE_KEY).await
+        && let Ok(val) = serde_json::from_str::<Value>(&cached)
+    {
+        return cached_json(val, SWR_PUBLIC_CACHE);
+    }
+    let (sagas_res, arcs_res, databooks_res) = tokio::join!(
+        state.store.query_json_rows(
+            "SELECT json_build_object(\
+                'id', id, 'slug', slug, 'name', name, 'series', coalesce(series, ''), \
+                'description', description, 'image', image\
+             ) FROM bot.db_sagas WHERE visible = true ORDER BY order_idx ASC NULLS LAST, id ASC",
+            &[],
+        ),
+        state.store.query_json_rows(
+            "SELECT json_build_object(\
+                'id', a.id, 'saga_id', s.id, 'slug', a.slug, 'name', a.name\
+             ) FROM bot.db_arcs a INNER JOIN bot.db_sagas s ON a.saga_id = s.id \
+             WHERE a.visible = true AND s.visible = true \
+             ORDER BY s.order_idx ASC NULLS LAST, a.order_idx ASC NULLS LAST, a.id ASC",
+            &[],
+        ),
+        state.store.query_json_rows(
+            "SELECT json_build_object(\
+                'id', id, 'title', title, 'cover', cover, 'category', category, 'kind', coalesce(kind, '')\
+             ) FROM bot.db_databooks WHERE visible = true ORDER BY published_at ASC NULLS LAST, id ASC",
+            &[],
+        ),
+    );
+    let payload = json!({
+        "sagas": sagas_res.unwrap_or_default(),
+        "arcs": arcs_res.unwrap_or_default(),
+        "databooks": databooks_res.unwrap_or_default(),
+    });
+    if let Ok(serialized) = serde_json::to_string(&payload) {
+        state.store.write_cache(CACHE_KEY, &serialized, 120).await;
+    }
+    cached_json(payload, SWR_PUBLIC_CACHE)
 }
 
 /// `GET /api/v1/manga/volumes`
@@ -758,21 +959,25 @@ pub async fn handle_manga_pages(
 ) -> Response {
     let limit = q.limit.unwrap_or(250).clamp(1, 1000);
     let offset = q.offset.unwrap_or(0).max(0);
-    let items = if let Some(cid) = q.chapter_id {
+    let items = if let Some(vid) = q.volume_id {
         state
             .store
             .query_json_rows(
-                "SELECT row_to_json(p) FROM bot.db_manga_pages p WHERE chapter_id = $1 ORDER BY page_number ASC LIMIT $2 OFFSET $3",
-                &[&cid, &limit, &offset],
+                "SELECT row_to_json(p) FROM bot.db_manga_pages p \
+                 INNER JOIN bot.db_manga_volumes v ON lower(v.series) = lower(p.series) AND v.volume_number = p.tome \
+                 WHERE v.id = $1 ORDER BY p.planche ASC, p.id ASC LIMIT $2 OFFSET $3",
+                &[&vid, &limit, &offset],
             )
             .await
             .unwrap_or_default()
-    } else if let Some(vid) = q.volume_id {
+    } else if let Some(series) = q.series.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let lower = series.to_lowercase();
         state
             .store
             .query_json_rows(
-                "SELECT row_to_json(p) FROM bot.db_manga_pages p WHERE volume_id = $1 ORDER BY page_number ASC LIMIT $2 OFFSET $3",
-                &[&vid, &limit, &offset],
+                "SELECT row_to_json(p) FROM bot.db_manga_pages p WHERE lower(p.series) = $1 \
+                 ORDER BY p.tome ASC, p.planche ASC, p.id ASC LIMIT $2 OFFSET $3",
+                &[&lower, &limit, &offset],
             )
             .await
             .unwrap_or_default()
@@ -780,7 +985,7 @@ pub async fn handle_manga_pages(
         state
             .store
             .query_json_rows(
-                "SELECT row_to_json(p) FROM bot.db_manga_pages p ORDER BY id ASC LIMIT $1 OFFSET $2",
+                "SELECT row_to_json(p) FROM bot.db_manga_pages p ORDER BY p.series ASC, p.tome ASC, p.planche ASC, p.id ASC LIMIT $1 OFFSET $2",
                 &[&limit, &offset],
             )
             .await
@@ -979,6 +1184,66 @@ pub async fn handle_wiki_categories(State(state): State<AppState>) -> Response {
     )
 }
 
+async fn query_generic_wiki_table(
+    state: &AppState,
+    category: &str,
+    table: &str,
+    search_col: &str,
+    q: CatalogQuery,
+) -> Response {
+    let limit = q.limit.unwrap_or(100).clamp(1, 500);
+    let offset = q.offset.unwrap_or(0).max(0);
+    let count_sql = format!("SELECT count(*)::bigint FROM {table} WHERE visible = true");
+    let (items_res, total) = if let Some(pat) = q
+        .q
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| format!("%{}%", s.to_lowercase()))
+    {
+        let list_sql = format!(
+            "SELECT row_to_json(t) FROM {table} t WHERE visible = true AND lower(coalesce({search_col}, '')) LIKE $1 \
+             ORDER BY id ASC LIMIT $2 OFFSET $3"
+        );
+        let params: [&(dyn tokio_postgres::types::ToSql + Sync); 3] = [&pat, &limit, &offset];
+        tokio::join!(
+            state.store.query_json_rows(&list_sql, &params),
+            state.store.query_count(&count_sql, &[]),
+        )
+    } else {
+        let list_sql = format!(
+            "SELECT row_to_json(t) FROM {table} t WHERE visible = true ORDER BY id ASC LIMIT $1 OFFSET $2"
+        );
+        let params: [&(dyn tokio_postgres::types::ToSql + Sync); 2] = [&limit, &offset];
+        tokio::join!(
+            state.store.query_json_rows(&list_sql, &params),
+            state.store.query_count(&count_sql, &[]),
+        )
+    };
+    let items = items_res.unwrap_or_default();
+    cached_json(
+        json!({ "category": category, "items": items, "total": total, "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
+}
+
+async fn query_generic_wiki_item(state: &AppState, table: &str, id_or_slug: &str, code: &str) -> Response {
+    let sql = format!(
+        "SELECT row_to_json(t) FROM {table} t WHERE visible = true AND (slug = $1 OR id::text = $1) LIMIT 1"
+    );
+    let item = state
+        .store
+        .query_json_rows(&sql, &[&id_or_slug])
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .next();
+    match item {
+        Some(v) => cached_json(v, SWR_PUBLIC_CACHE),
+        None => not_found_json("Wiki entry not found", code),
+    }
+}
+
 /// `GET /api/public/wiki/{category}`
 pub async fn handle_wiki_category_list(
     State(state): State<AppState>,
@@ -991,6 +1256,16 @@ pub async fn handle_wiki_category_list(
         "games" | "jeux" => handle_games_list(State(state), Query(q)).await,
         "manga" => handle_manga_volumes(State(state), Query(q)).await,
         "databooks" => handle_databooks(State(state), Query(q)).await,
+        "episodes" => handle_episodes_list(State(state), Query(q)).await,
+        "movies" | "films" => handle_movies_list(State(state), Query(q)).await,
+        "sources" => handle_sources(State(state)).await,
+        "techniques" => query_generic_wiki_table(&state, "techniques", "bot.db_techniques", "name", q).await,
+        "transformations" => query_generic_wiki_table(&state, "transformations", "bot.db_transformations", "name", q).await,
+        "races" => query_generic_wiki_table(&state, "races", "bot.db_races", "name", q).await,
+        "items" | "objets" => query_generic_wiki_table(&state, "items", "bot.db_items", "name", q).await,
+        "locations" | "lieux" | "planets" => query_generic_wiki_table(&state, "locations", "bot.db_planets", "name", q).await,
+        "arcs" => query_generic_wiki_table(&state, "arcs", "bot.db_arcs", "name", q).await,
+        "events" | "timeline" => handle_timeline(State(state), Query(q)).await,
         _ => not_found_json("Wiki category not found", "wiki_category_not_found"),
     }
 }
@@ -1004,6 +1279,46 @@ pub async fn handle_wiki_category_item(
         "characters" | "personnages" => handle_character_detail(State(state), AxumPath(id_or_slug)).await,
         "sagas" => handle_saga_detail(State(state), AxumPath(id_or_slug)).await,
         "games" | "jeux" => handle_game_detail(State(state), AxumPath(id_or_slug)).await,
+        "episodes" => handle_episode_detail(State(state), AxumPath(id_or_slug)).await,
+        "movies" | "films" => handle_movie_detail(State(state), AxumPath(id_or_slug)).await,
+        "databooks" => {
+            let item = state
+                .store
+                .query_json_rows(
+                    "SELECT row_to_json(d) FROM bot.db_databooks d WHERE visible = true AND id::text = $1 LIMIT 1",
+                    &[&id_or_slug],
+                )
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .next();
+            match item {
+                Some(v) => cached_json(v, SWR_PUBLIC_CACHE),
+                None => not_found_json("Databook not found", "databook_not_found"),
+            }
+        },
+        "manga" => {
+            let item = state
+                .store
+                .query_json_rows(
+                    "SELECT row_to_json(v) FROM bot.db_manga_volumes v WHERE visible = true AND id::text = $1 LIMIT 1",
+                    &[&id_or_slug],
+                )
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .next();
+            match item {
+                Some(v) => cached_json(v, SWR_PUBLIC_CACHE),
+                None => not_found_json("Manga volume not found", "manga_not_found"),
+            }
+        },
+        "techniques" => query_generic_wiki_item(&state, "bot.db_techniques", &id_or_slug, "technique_not_found").await,
+        "transformations" => query_generic_wiki_item(&state, "bot.db_transformations", &id_or_slug, "transformation_not_found").await,
+        "races" => query_generic_wiki_item(&state, "bot.db_races", &id_or_slug, "race_not_found").await,
+        "items" | "objets" => query_generic_wiki_item(&state, "bot.db_items", &id_or_slug, "item_not_found").await,
+        "locations" | "lieux" | "planets" => query_generic_wiki_item(&state, "bot.db_planets", &id_or_slug, "location_not_found").await,
+        "arcs" => query_generic_wiki_item(&state, "bot.db_arcs", &id_or_slug, "arc_not_found").await,
         _ => not_found_json("Wiki entry not found", "wiki_entry_not_found"),
     }
 }
@@ -1150,7 +1465,7 @@ pub async fn handle_get_ratings(
         && let Ok(row) = client
             .query_one(
                 "SELECT count(*)::bigint, coalesce(avg(score)::float8, 0.0) \
-                 FROM bot.user_ratings WHERE target_type = $1 AND target_id = $2",
+                 FROM public.site_ratings WHERE \"targetType\" = $1 AND \"targetId\" = $2",
                 &[&target_type, &target_id],
             )
             .await
@@ -1192,12 +1507,14 @@ pub async fn handle_post_ratings(
     let comment = body.get("comment").and_then(Value::as_str);
     let score_i32 = score as i32;
     if let Ok(client) = state.store.pg_client().await {
+        let id = uuid::Uuid::now_v7().to_string();
         let _ = client
             .execute(
-                "INSERT INTO bot.user_ratings (target_type, target_id, user_id, score, comment) \
-                 VALUES ($1, $2, $3, $4, $5) \
-                 ON CONFLICT (target_type, target_id, user_id) DO UPDATE SET score = EXCLUDED.score, comment = EXCLUDED.comment",
-                &[&target_type, &target_id, &user_id, &score_i32, &comment],
+                "INSERT INTO public.site_ratings (id, \"targetType\", \"targetId\", \"userId\", score, comment, \"createdAt\", \"updatedAt\") \
+                 VALUES ($1, $2, $3, $4, $5, $6, now(), now()) \
+                 ON CONFLICT (\"targetType\", \"targetId\", \"userId\") \
+                 DO UPDATE SET score = EXCLUDED.score, comment = EXCLUDED.comment, \"updatedAt\" = now()",
+                &[&id, &target_type, &target_id, &user_id, &score_i32, &comment],
             )
             .await;
     }
@@ -1215,7 +1532,8 @@ pub async fn handle_get_comments(
     let items = state
         .store
         .query_json_rows(
-            "SELECT row_to_json(c) FROM public.\"Comment\" c WHERE target_kind = $1 AND target_id = $2 ORDER BY created_at DESC LIMIT 100",
+            "SELECT row_to_json(c) FROM public.\"ContentComment\" c \
+             WHERE \"targetKind\" = $1 AND \"targetId\" = $2 ORDER BY \"createdAt\" DESC LIMIT 100",
             &[&target_kind, &target_id],
         )
         .await
@@ -1246,7 +1564,8 @@ pub async fn handle_post_comments(
     if let Ok(client) = state.store.pg_client().await {
         let _ = client
             .execute(
-                "INSERT INTO public.\"Comment\" (id, target_kind, target_id, author_name, body) VALUES ($1, $2, $3, $4, $5)",
+                "INSERT INTO public.\"ContentComment\" (id, \"targetKind\", \"targetId\", \"authorName\", body, \"createdAt\") \
+                 VALUES ($1, $2, $3, $4, $5, now())",
                 &[&id, &target_kind, &target_id, &author_name, &text],
             )
             .await;
@@ -1367,13 +1686,19 @@ pub async fn handle_canon_config(State(state): State<AppState>) -> Response {
 /// `GET /api/v1/favorites`
 pub async fn handle_favorites_list(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let actor = viewer_actor_id(&headers, &state);
-    let items = state
+    let pref_key = format!("u:{actor}");
+    let items: Vec<Value> = state
         .store
         .query_json_rows(
-            "SELECT row_to_json(f) FROM public.\"UserFavorite\" f WHERE user_id = $1 ORDER BY created_at DESC LIMIT 200",
-            &[&actor],
+            "SELECT coalesce(prefs->'favorites', '[]'::jsonb) FROM public.user_preferences \
+             WHERE identity = $1 OR identity = $2 LIMIT 1",
+            &[&pref_key, &actor],
         )
         .await
+        .unwrap_or_default()
+        .into_iter()
+        .next()
+        .and_then(|v| v.as_array().cloned())
         .unwrap_or_default();
     cached_json(json!({ "ok": true, "actor": actor, "items": items, "total": items.len() }), "no-store")
 }
@@ -1549,23 +1874,381 @@ pub async fn handle_local_health(State(state): State<AppState>) -> Response {
     )
 }
 
+fn site_config_table(section: &str) -> Option<&'static str> {
+    match section {
+        "launch" => Some("public.\"WikiLaunch\""),
+        "chronology" => Some("public.\"ChronologyConfig\""),
+        "banners" => Some("public.\"PageBanners\""),
+        "home" => Some("public.\"HomeConfig\""),
+        "theme" => Some("public.\"SiteTheme\""),
+        "canon" => Some("public.\"CanonConfig\""),
+        _ => None,
+    }
+}
+
 /// `GET /api/v1/site/{section}` (`launch`, `chronology`, `banners`, `home`, `theme`, `canon`)
 pub async fn handle_site_config_get(
     State(state): State<AppState>,
     AxumPath(section): AxumPath<String>,
 ) -> Response {
-    let table = match section.as_str() {
-        "launch" => "public.\"WikiLaunch\"",
-        "chronology" => "public.\"ChronologyConfig\"",
-        "banners" => "public.\"PageBanners\"",
-        "home" => "public.\"HomeConfig\"",
-        "theme" => "public.\"SiteTheme\"",
-        "canon" => "public.\"CanonConfig\"",
-        _ => return not_found_json("Site config section not found", "site_config_not_found"),
+    let Some(table) = site_config_table(&section) else {
+        return not_found_json("Site config section not found", "site_config_not_found");
     };
-    let sql = format!("SELECT row_to_json(t) FROM {table} t LIMIT 1");
-    let row = state.store.query_json_rows(&sql, &[]).await.unwrap_or_default().into_iter().next();
-    cached_json(json!({ "section": section, "config": row.unwrap_or_else(|| json!({})) }), "no-store")
+    let cache_key = format!("v1:site:{section}");
+    if let Some(cached) = state.store.read_cache(&cache_key).await
+        && let Ok(val) = serde_json::from_str::<Value>(&cached)
+    {
+        return cached_json(val, "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
+    }
+    let sql = format!("SELECT data FROM {table} WHERE id = 'default' LIMIT 1");
+    let config = state
+        .store
+        .query_json_rows(&sql, &[])
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| json!({}));
+    let payload = json!({ "section": section, "config": config });
+    if let Ok(serialized) = serde_json::to_string(&payload) {
+        state.store.write_cache(&cache_key, &serialized, 60).await;
+    }
+    cached_json(payload, "public, max-age=30, s-maxage=60, stale-while-revalidate=300")
+}
+
+/// `POST /api/v1/site/{section}` — persist singleton site config (`launch`, `chronology`, `banners`, `home`, `theme`, `canon`).
+pub async fn handle_site_config_post(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(section): AxumPath<String>,
+    Json(body): Json<Value>,
+) -> Response {
+    let Some(table) = site_config_table(&section) else {
+        return not_found_json("Site config section not found", "site_config_not_found");
+    };
+    if (state.env.admin_token.is_some() || state.env.bot_api_token.is_some())
+        && let Err(denied) = auth::require_bot(&headers, &state.env)
+    {
+        return *denied;
+    }
+    let config_val = body.get("config").cloned().unwrap_or(body);
+    let Ok(serialized_cfg) = serde_json::to_string(&config_val) else {
+        return bad_request_json("Invalid JSON payload", "invalid_json", "Config payload could not be serialized.");
+    };
+    let updated_by = headers
+        .get("x-admin-actor")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("admin");
+    if let Ok(client) = state.store.pg_client().await {
+        let sql = format!(
+            "INSERT INTO {table} (id, data, \"updatedBy\", \"updatedAt\") \
+             VALUES ('default', $1::text::jsonb, $2, now()) \
+             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, \"updatedBy\" = EXCLUDED.\"updatedBy\", \"updatedAt\" = now()"
+        );
+        if let Err(err) = client.execute(&sql, &[&serialized_cfg, &updated_by]).await {
+            tracing::warn!(%err, %section, "failed to persist site config");
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "site_config_save_failed", "detail": err.to_string() })),
+            )
+                .into_response();
+        }
+    }
+    let payload = json!({ "ok": true, "section": section, "config": config_val });
+    if let Ok(cached_val) = serde_json::to_string(&json!({ "section": section, "config": config_val })) {
+        state.store.write_cache(&format!("v1:site:{section}"), &cached_val, 60).await;
+    }
+    cached_json(payload, "no-store")
+}
+
+/// `GET /api/public/vfs/info`
+pub async fn handle_vfs_info(State(state): State<AppState>) -> Response {
+    let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
+    let counts = state.store.catalog_counts().await;
+    cached_json(
+        json!({
+            "ok": true,
+            "available": true,
+            "rag": { "chunks": corpus.len(), "documents": corpus.len() },
+            "catalog": counts,
+        }),
+        SWR_PUBLIC_CACHE,
+    )
+}
+
+/// `GET /api/bots`
+pub async fn handle_admin_bots(State(state): State<AppState>) -> Response {
+    let (db, users) = tokio::join!(
+        state.store.check_db(),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]),
+    );
+    cached_json(
+        json!({
+            "bots": [{
+                "id": "shenron-bot",
+                "name": "Shenron",
+                "status": if db.connected { "online" } else { "degraded" },
+                "runtime": "bun-gateway-rust-api",
+                "users": users,
+            }],
+            "total": 1,
+        }),
+        "no-store",
+    )
+}
+
+/// `GET /api/health/monitoring`
+pub async fn handle_health_monitoring(State(state): State<AppState>) -> Response {
+    let (db, cache, counts) = tokio::join!(
+        state.store.check_db(),
+        state.store.check_cache(),
+        state.store.catalog_counts(),
+    );
+    cached_json(
+        json!({
+            "ok": db.connected,
+            "status": if db.connected { "healthy" } else { "degraded" },
+            "runtime": "rust",
+            "version": env!("CARGO_PKG_VERSION"),
+            "database": db,
+            "cache": cache,
+            "catalog": counts,
+        }),
+        "no-store",
+    )
+}
+
+/// `GET /api/stats/totals`
+pub async fn handle_stats_totals(State(state): State<AppState>) -> Response {
+    let (counts, users, shop_items, tickets) = tokio::join!(
+        state.store.catalog_counts(),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.shop_items", &[]),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.tickets", &[]),
+    );
+    cached_json(
+        json!({
+            "users": users,
+            "shopItems": shop_items,
+            "tickets": tickets,
+            "catalog": counts,
+        }),
+        "no-store",
+    )
+}
+
+/// `GET /api/admin/pipeline`
+pub async fn handle_admin_pipeline(State(state): State<AppState>) -> Response {
+    let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
+    let (counts, manga_pages) = tokio::join!(
+        state.store.catalog_counts(),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.db_manga_pages", &[]),
+    );
+    cached_json(
+        json!({
+            "ok": true,
+            "runtime": "rust",
+            "ragChunks": corpus.len(),
+            "mangaPages": manga_pages,
+            "catalog": counts,
+        }),
+        "no-store",
+    )
+}
+
+/// `GET /api/economy/stats`
+pub async fn handle_economy_stats(State(state): State<AppState>) -> Response {
+    let (users, shop_items) = tokio::join!(
+        state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.shop_items", &[]),
+    );
+    let mut total_zeni: i64 = 0;
+    if let Ok(client) = state.store.pg_client().await
+        && let Ok(row) = client
+            .query_one("SELECT coalesce(sum(coalesce(zeni, 0))::bigint, 0) FROM bot.users", &[])
+            .await
+    {
+        total_zeni = row.try_get(0).unwrap_or(0);
+    }
+    cached_json(
+        json!({
+            "totalUsers": users,
+            "totalZeni": total_zeni,
+            "shopItems": shop_items,
+        }),
+        "no-store",
+    )
+}
+
+/// `GET /api/moderation/stats`
+pub async fn handle_moderation_stats(State(state): State<AppState>) -> Response {
+    let (open_tickets, total_tickets) = tokio::join!(
+        state.store.query_count("SELECT count(*)::bigint FROM bot.tickets WHERE closed_at IS NULL", &[]),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.tickets", &[]),
+    );
+    cached_json(
+        json!({
+            "openTickets": open_tickets,
+            "totalTickets": total_tickets,
+        }),
+        "no-store",
+    )
+}
+
+/// `GET /api/public/stats`
+pub async fn handle_public_stats(State(state): State<AppState>) -> Response {
+    const CACHE_KEY: &str = "v1:public:stats";
+    if let Some(cached) = state.store.read_cache(CACHE_KEY).await
+        && let Ok(val) = serde_json::from_str::<Value>(&cached)
+    {
+        return cached_json(val, SWR_PUBLIC_CACHE);
+    }
+    let (users, shop_items, achievements) = tokio::join!(
+        state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.shop_items", &[]),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.user_achievements", &[]),
+    );
+    let (mut total_xp, mut total_zeni) = (0_i64, 0_i64);
+    if let Ok(client) = state.store.pg_client().await
+        && let Ok(row) = client
+            .query_one(
+                "SELECT coalesce(sum(coalesce(xp, 0))::bigint, 0), \
+                        coalesce(sum(coalesce(zeni, 0))::bigint, 0) FROM bot.users",
+                &[],
+            )
+            .await
+    {
+        total_xp = row.try_get(0).unwrap_or(0);
+        total_zeni = row.try_get(1).unwrap_or(0);
+    }
+    let payload = json!({
+        "users": users,
+        "totalXp": total_xp,
+        "totalZeni": total_zeni,
+        "achievementsUnlocked": achievements,
+        "shopItems": shop_items,
+        "inventoryItems": 0,
+    });
+    if let Ok(serialized) = serde_json::to_string(&payload) {
+        state.store.write_cache(CACHE_KEY, &serialized, 60).await;
+    }
+    cached_json(payload, SWR_PUBLIC_CACHE)
+}
+
+/// `GET /api/public/personas`
+pub async fn handle_public_personas() -> Response {
+    cached_json(
+        json!({
+            "personas": [
+                { "id": "shenron", "name": "Shenron", "avatar": null, "online": true }
+            ]
+        }),
+        SWR_PUBLIC_CACHE,
+    )
+}
+
+/// `GET /api/public/leaderboard`
+pub async fn handle_public_leaderboard(
+    State(state): State<AppState>,
+    Query(q): Query<CatalogQuery>,
+) -> Response {
+    let limit = q.limit.unwrap_or(12).clamp(1, 100);
+    let cache_key = format!("v1:public:leaderboard:{limit}");
+    if let Some(cached) = state.store.read_cache(&cache_key).await
+        && let Ok(val) = serde_json::from_str::<Value>(&cached)
+    {
+        return cached_json(val, SWR_PUBLIC_CACHE);
+    }
+    let rows = state
+        .store
+        .query_json_rows(
+            "SELECT json_build_object(\
+                'rank', row_number() OVER (ORDER BY coalesce(xp, 0) DESC, id ASC), \
+                'discordId', id, \
+                'username', coalesce(username, id), \
+                'avatarUrl', avatar_url, \
+                'xp', coalesce(xp, 0), \
+                'level', coalesce(level, 1)\
+             ) FROM bot.users ORDER BY coalesce(xp, 0) DESC, id ASC LIMIT $1",
+            &[&limit],
+        )
+        .await
+        .unwrap_or_default();
+    let payload = json!({ "leaderboard": rows });
+    if let Ok(serialized) = serde_json::to_string(&payload) {
+        state.store.write_cache(&cache_key, &serialized, 60).await;
+    }
+    cached_json(payload, SWR_PUBLIC_CACHE)
+}
+
+/// `GET /api/public/presence`
+pub async fn handle_public_presence(State(state): State<AppState>) -> Response {
+    let total = state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]).await;
+    cached_json(
+        json!({
+            "total": total,
+            "online": 0,
+            "members": [],
+        }),
+        "public, max-age=15, stale-while-revalidate=60",
+    )
+}
+
+/// `GET /assets/wiki/{category}/{filename}` — serve uploaded wiki artwork (cards, databooks, characters, games, etc.).
+pub async fn handle_wiki_upload_asset(
+    AxumPath((category, filename)): AxumPath<(String, String)>,
+) -> Response {
+    let valid_cat = !category.is_empty()
+        && category.len() <= 32
+        && category
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_');
+    let valid_file = !filename.is_empty()
+        && filename.len() <= 128
+        && !filename.contains("..")
+        && filename
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+    if !valid_cat || !valid_file {
+        return not_found_json("Asset not found", "asset_not_found");
+    }
+    let root = std::env::var("SHENRON_WIKI_UPLOADS_DIR")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "/srv/shenron/data/bot/data/wiki-uploads".to_owned());
+    let path = std::path::PathBuf::from(root).join(&category).join(&filename);
+    let Ok(bytes) = tokio::fs::read(&path).await else {
+        return not_found_json("Asset not found", "asset_not_found");
+    };
+    let lower = filename.to_ascii_lowercase();
+    let content_type = if lower.ends_with(".webp") {
+        "image/webp"
+    } else if lower.ends_with(".png") {
+        "image/png"
+    } else if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
+        "image/jpeg"
+    } else if lower.ends_with(".gif") {
+        "image/gif"
+    } else if lower.ends_with(".svg") {
+        "image/svg+xml"
+    } else if lower.ends_with(".avif") {
+        "image/avif"
+    } else {
+        "application/octet-stream"
+    };
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, HeaderValue::from_static(content_type)),
+            (
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("public, max-age=31536000, immutable"),
+            ),
+            (header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*")),
+        ],
+        bytes,
+    )
+        .into_response()
 }
 
 /// `GET /vendor/hls.min.js`

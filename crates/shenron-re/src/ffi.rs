@@ -361,6 +361,111 @@ pub unsafe extern "C" fn nie_dbxv2_re_unified_state_json(
     to_c_string(&state)
 }
 
+// Canonical `shenron_re_*` C ABI aliases matching `packages/native/src/re.ts`.
+#[unsafe(no_mangle)]
+pub extern "C" fn shenron_re_abi_version() -> u32 {
+    nie_dbxv2_re_abi_version()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn shenron_re_version() -> *const c_char {
+    nie_dbxv2_re_version()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_free_string(ptr: *mut c_char) {
+    unsafe { nie_dbxv2_re_free_string(ptr) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_free_bytes(ptr: *mut u8, len: usize) {
+    unsafe { nie_dbxv2_re_free_bytes(ptr, len) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_triage_json(data: *const u8, len: usize) -> *mut c_char {
+    unsafe { nie_dbxv2_re_triage_json(data, len) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_cpk_list_json(data: *const u8, len: usize) -> *mut c_char {
+    unsafe { nie_dbxv2_re_cpk_list_json(data, len) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_cpk_extract(
+    archive_ptr: *const u8,
+    archive_len: usize,
+    filename_ptr: *const c_char,
+    out_len: *mut usize,
+) -> *mut u8 {
+    unsafe { nie_dbxv2_re_cpk_extract(archive_ptr, archive_len, filename_ptr, out_len) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_bac_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    unsafe { nie_dbxv2_re_bac_parse_json(data, len) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_bdm_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    unsafe { nie_dbxv2_re_bdm_parse_json(data, len) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_cus_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    unsafe { nie_dbxv2_re_cus_parse_json(data, len) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_pup_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    unsafe { nie_dbxv2_re_pup_parse_json(data, len) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_msg_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    unsafe { nie_dbxv2_re_msg_parse_json(data, len) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_sav_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    unsafe { nie_dbxv2_re_sav_parse_json(data, len) }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn shenron_re_catalog_json() -> *mut c_char {
+    nie_dbxv2_re_catalog_json()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_live_process_find(process_name_ptr: *const c_char) -> *mut c_char {
+    unsafe { nie_dbxv2_re_live_process_find(process_name_ptr) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_live_battle_read(pid: u32, address: u64) -> *mut c_char {
+    unsafe { nie_dbxv2_re_live_battle_read(pid, address) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn shenron_re_unified_state_json(
+    save_ptr: *const u8,
+    save_len: usize,
+    cus_ptr: *const u8,
+    cus_len: usize,
+    bac_ptr: *const u8,
+    bac_len: usize,
+    bdm_ptr: *const u8,
+    bdm_len: usize,
+    pid: u32,
+) -> *mut c_char {
+    unsafe {
+        nie_dbxv2_re_unified_state_json(
+            save_ptr, save_len, cus_ptr, cus_len, bac_ptr, bac_len, bdm_ptr, bdm_len, pid,
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

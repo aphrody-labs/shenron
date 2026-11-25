@@ -480,6 +480,14 @@ fn run_psql(target: &str, sql: &str, single_tx: bool) -> Result<String> {
 fn run_migrate(args: MigrateArgs) -> Result<()> {
     validate_local_pg_target(args.database_url.as_deref())?;
     let target = pg_target_arg(args.database_url.as_deref(), &args.database);
+    run_psql(
+        &target,
+        "CREATE SCHEMA IF NOT EXISTS drizzle; \
+         CREATE TABLE IF NOT EXISTS drizzle.__drizzle_migrations (\
+           id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint\
+         );",
+        false,
+    )?;
     let last_raw =
         run_psql(&target, "SELECT COALESCE(MAX(created_at), 0) FROM drizzle.__drizzle_migrations;", false)?;
     let last: i64 = last_raw
@@ -527,8 +535,9 @@ fn run_migrate(args: MigrateArgs) -> Result<()> {
         let sql_path = args.dir.join(format!("{}.sql", entry.tag));
         let sql = fs::read_to_string(&sql_path)
             .map_err(|err| miette!("read migration {}: {err}", sql_path.display()))?;
-        let digest = sha256_bytes(sql.as_bytes());
-        let cleaned = sql.replace("--> statement-breakpoint", "");
+        let normalized = sql.replace("\r\n", "\n");
+        let digest = sha256_bytes(normalized.as_bytes());
+        let cleaned = normalized.replace("--> statement-breakpoint", "");
         let tx_sql = format!(
             "{cleaned}\nINSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('{digest}', {});\n",
             entry.when

@@ -151,6 +151,7 @@ pub struct LiveFramesResponse {
 /// Paginated wiki list returned by `GET /api/public/wiki/{category}`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WikiListPage<T> {
+    #[serde(default)]
     pub category: String,
     #[serde(default)]
     pub items: Vec<T>,

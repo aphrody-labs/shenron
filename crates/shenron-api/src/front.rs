@@ -173,6 +173,19 @@ fn map_prefixed_subdomain(path: &str, prefix: &str) -> String {
     }
 }
 
+fn is_tv_route(clean: &str) -> bool {
+    clean == "/"
+        || starts_with_section(clean, "/tv")
+        || starts_with_section(clean, "/watch")
+        || starts_with_section(clean, "/series")
+        || starts_with_section(clean, "/movies")
+        || starts_with_section(clean, "/films")
+        || starts_with_section(clean, "/episodes")
+        || starts_with_section(clean, "/timeline")
+        || starts_with_section(clean, "/chronologie")
+        || starts_with_section(clean, "/player")
+}
+
 /// Resolve a 308 Permanent Redirect target URL if `headers` + `uri` hit a consolidated subdomain.
 #[must_use]
 pub fn resolve_subdomain_redirect_location(headers: &HeaderMap, uri: &Uri) -> Option<String> {
@@ -181,15 +194,31 @@ pub fn resolve_subdomain_redirect_location(headers: &HeaderMap, uri: &Uri) -> Op
         .or_else(|| headers.get(header::HOST))
         .and_then(|v| v.to_str().ok());
     let host = normalize_request_host(raw_host);
-    if host.is_empty()
-        || PASSTHROUGH_HOSTS.contains(&host.as_str())
-        || host.ends_with(".dev.dragonballfr.com")
-    {
+    if host.is_empty() || host.ends_with(".dev.dragonballfr.com") {
         return None;
     }
 
     let pathname = uri.path();
     let search = uri.query().map_or(String::new(), |q| format!("?{q}"));
+
+    if host == "tv.dragonballfr.com" {
+        if is_shared_endpoint(pathname)
+            || pathname.starts_with("/wasm/")
+            || pathname.starts_with("/fonts/")
+            || pathname.starts_with("/brand/")
+        {
+            return None;
+        }
+        let clean = strip_locale(pathname);
+        if is_tv_route(clean) {
+            return None;
+        }
+        return Some(format!("{CANONICAL_ORIGIN}{clean}{search}"));
+    }
+
+    if PASSTHROUGH_HOSTS.contains(&host.as_str()) {
+        return None;
+    }
 
     if host == "api.dragonballfr.com" {
         if is_api_host_endpoint(pathname) {
@@ -241,7 +270,7 @@ pub fn resolve_subdomain_redirect_location(headers: &HeaderMap, uri: &Uri) -> Op
             map_prefixed_subdomain(clean, "/admin")
         )),
         "mcp.dragonballfr.com" => {
-            let dest = if clean == "/" { "/agents" } else { clean };
+            let dest = if clean == "/" { "/mcp" } else { clean };
             Some(format!("{CANONICAL_ORIGIN}{dest}{search}"))
         },
         _ => None,
@@ -283,13 +312,33 @@ pub async fn proxy_to_site_upstream(
     upstream_base: &str,
     req: Request,
 ) -> Response {
-    let path_and_query = req
-        .uri()
-        .path_and_query()
-        .map_or("/", |pq| pq.as_str());
-    let target = format!("{}{}", upstream_base.trim_end_matches('/'), path_and_query);
-    let method = req.method().clone();
     let in_headers = req.headers().clone();
+    let incoming_host = normalize_request_host(
+        in_headers
+            .get("x-forwarded-host")
+            .or_else(|| in_headers.get(header::HOST))
+            .and_then(|v| v.to_str().ok()),
+    );
+    let raw_path = req.uri().path();
+    let query_suffix = req.uri().query().map_or(String::new(), |q| format!("?{q}"));
+    let rewritten_path = if incoming_host == "tv.dragonballfr.com" {
+        let clean = strip_locale(raw_path);
+        if clean == "/" {
+            "/tv".to_owned()
+        } else if starts_with_section(clean, "/timeline")
+            || starts_with_section(clean, "/movies")
+            || starts_with_section(clean, "/series")
+            || starts_with_section(clean, "/watch")
+        {
+            format!("/tv{clean}")
+        } else {
+            raw_path.to_owned()
+        }
+    } else {
+        raw_path.to_owned()
+    };
+    let target = format!("{}{}{}", upstream_base.trim_end_matches('/'), rewritten_path, query_suffix);
+    let method = req.method().clone();
 
     let body_bytes = match to_bytes(req.into_body(), 32 * 1024 * 1024).await {
         Ok(b) => b,
