@@ -102,38 +102,45 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
         </div>
       )}
 
-      {/* Lecteur YouTube si interview vidéo */}
-      {interview.youtubeUrl && (
+      {/* Lecteur vidéo intégré sur le site (auto-hébergé en priorité, sinon embed) */}
+      {(interview.localVideoUrl || interview.youtubeUrl) && (
         <div className="rounded-xl border border-rose-500/30 bg-rose-950/15 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
-                ▶ Entretien Vidéo (YouTube)
+                {interview.localVideoUrl
+                  ? "▶ Vidéo hébergée sur Dragon Ball FR"
+                  : "▶ Entretien Vidéo (Lecteur intégré)"}
               </span>
               <h2 className="text-base font-bold text-white mt-0.5">
                 {interview.titleFr || interview.titleEn}
               </h2>
             </div>
-            <a
-              href={interview.youtubeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-500 transition-colors"
-            >
-              Ouvrir sur YouTube ↗
-            </a>
           </div>
-          {ytId && (
+          {interview.localVideoUrl ? (
             <div className="aspect-video w-full overflow-hidden rounded-lg border border-white/10 bg-black">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${ytId}`}
-                title={interview.titleFr || interview.titleEn}
-                sandbox="allow-scripts allow-presentation allow-popups"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full"
+              <video
+                controls
+                playsInline
+                preload="metadata"
+                poster={interview.image ?? undefined}
+                src={interview.localVideoUrl}
+                className="h-full w-full bg-black object-contain"
               />
             </div>
+          ) : (
+            ytId && (
+              <div className="aspect-video w-full overflow-hidden rounded-lg border border-white/10 bg-black">
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${ytId}`}
+                  title={interview.titleFr || interview.titleEn}
+                  sandbox="allow-scripts allow-presentation allow-popups"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full"
+                />
+              </div>
+            )
           )}
         </div>
       )}
