@@ -60,7 +60,7 @@ test("the color badge counts volumes rather than chapters", () => {
   expect(badge).not.toContain('tabular-nums">15</span>');
 });
 
-test("the complete catalogue renders at most twelve covers across all collections", () => {
+test("the complete catalogue renders at most seventy covers across all collections", () => {
   const volumes = Array.from({ length: 42 }, (_, index) => ({
     id: index + 1,
     series: "DB",
@@ -74,9 +74,9 @@ test("the complete catalogue renders at most twelve covers across all collection
     dbsVolumes: volumes.map((volume) => ({ ...volume, id: volume.id + 100, series: "DBS" })),
     readableChapters: [],
   });
-  expect((html.match(/href="\/wiki\/manga\/volume\//g) ?? []).length).toBe(12);
+  expect((html.match(/href="\/wiki\/manga\/volume\//g) ?? []).length).toBe(70);
   expect(html).toContain("84");
-  expect(html).toContain("Page 1 sur 7");
+  expect(html).toContain("Page 1 sur 2");
 });
 
 test("the compact catalogue controls use the active French, English and Japanese locale", () => {
@@ -129,7 +129,7 @@ test("the server-rendered SOSH deep link respects its collection and page", () =
     initialSearch: "collection=SOSH&page=2",
     dbVolumes: [{ id: 1, series: "DB", volumeNumber: 1, title: null, cover: null }],
     dbsVolumes: [],
-    soshuhenVolumes: Array.from({ length: 18 }, (_, index) => ({
+    soshuhenVolumes: Array.from({ length: 75 }, (_, index) => ({
       id: 701 + index,
       series: "SOSH",
       volumeNumber: index + 1,
@@ -140,8 +140,8 @@ test("the server-rendered SOSH deep link respects its collection and page", () =
   });
   expect(html).toContain('data-collection="SOSH" aria-pressed="true"');
   expect(html).toContain("Page 2 sur 2");
-  expect(html).toContain('href="/wiki/manga/volume/713"');
-  expect(html).toContain('href="/wiki/manga/volume/718"');
+  expect(html).toContain('href="/wiki/manga/volume/771"');
+  expect(html).toContain('href="/wiki/manga/volume/775"');
   expect(html).not.toContain('href="/wiki/manga/volume/701"');
   expect(html).not.toContain('href="/wiki/manga/volume/1"');
 });

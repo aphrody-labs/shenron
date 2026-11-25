@@ -98,6 +98,8 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
         volume_number: number;
         title: string | null;
         cover: string | null;
+        published_at?: number | null;
+        isbn?: string | null;
         source_url?: string | null;
         source_label?: string | null;
       }>;
@@ -111,6 +113,8 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
         volumeNumber: v.volume_number,
         title: v.title,
         cover: v.cover,
+        publishedAt: v.published_at ?? null,
+        isbn: v.isbn ?? null,
         sourceUrl: v.source_url ?? null,
         sourceLabel: v.source_label ?? null,
       }));

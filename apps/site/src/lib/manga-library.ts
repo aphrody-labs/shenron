@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { MangaChapter } from "@/lib/db-universe";
-export const MANGA_LIBRARY_PAGE_SIZE = 12;
+export const MANGA_LIBRARY_PAGE_SIZE = 70;
 
 export interface LibraryVolume {
   id: number;
@@ -8,6 +8,8 @@ export interface LibraryVolume {
   volumeNumber: number;
   title: string | null;
   cover: string | null;
+  publishedAt?: number | null;
+  isbn?: string | null;
   sourceUrl?: string | null;
   sourceLabel?: string | null;
 }
