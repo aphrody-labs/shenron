@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { GatedLink } from "@/components/GatedLink";
+import Link from "next/link";
 import { PARALLEL_TIMELINES, type ParallelTimelineBranch } from "@/lib/timeline-chronology-data";
 import { useT } from "@/components/T";
 
@@ -231,13 +231,13 @@ export function ParallelTimelinesDiagram({
               <span className="text-white/45 italic">📖 {activeBranch.sourceRef}</span>
               <div className="flex flex-wrap gap-2">
                 {activeBranch.sagaSlugs.slice(0, 2).map((slug) => (
-                  <GatedLink
+                  <Link
                     key={slug}
                     href={`/wiki/sagas/${slug}`}
                     className="font-semibold text-cyan-400 hover:text-white"
                   >
                     {t("wikiTimeline.openSaga")} ({slug}) →
-                  </GatedLink>
+                  </Link>
                 ))}
               </div>
             </div>
