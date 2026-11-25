@@ -58,6 +58,7 @@ import {
   History,
   Flag,
   CircleDollarSign,
+  HelpCircle,
 } from "lucide-react";
 
 // Types internes
@@ -405,6 +406,13 @@ const ADMIN_LINKS: AdminLink[] = [
   },
 
   // COMMUNAUTÉ & SOCIAL
+  {
+    href: "/admin/faq",
+    label: "FAQ publique",
+    description: "Questions reçues, réponses éditoriales et modération",
+    icon: <HelpCircle className="h-4 w-4" />,
+    section: "communaute",
+  },
   {
     href: "/admin/discord",
     label: "Serveurs Discord",

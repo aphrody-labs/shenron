@@ -29,11 +29,13 @@ import { db } from "@/lib/db";
 import {
   contentComments,
   contentReactions,
+  faqPosts,
   posts,
   tierlists,
   users,
   type CommentStatus,
 } from "@/db/schema";
+import { and as andOp, isNotNull, lte } from "drizzle-orm";
 import { publicPostFilter } from "@/lib/posts";
 import { getWikiRow, isWikiTable } from "@/lib/wiki-admin";
 import { getDatabook } from "@/lib/databooks";
@@ -90,6 +92,18 @@ async function resolveTarget(target: SocialTarget): Promise<ResolvedTarget | nul
         columns: { id: true, title: true, slug: true },
       });
       return row ? { kind: "post", id: row.id, label: row.title, href: `/news/${row.slug}` } : null;
+    }
+    case "faq": {
+      const row = await db.query.faqPosts.findFirst({
+        where: andOp(
+          eq(faqPosts.id, target.id),
+          eq(faqPosts.published, true),
+          isNotNull(faqPosts.publishedAt),
+          lte(faqPosts.publishedAt, new Date()),
+        ),
+        columns: { id: true, title: true, slug: true },
+      });
+      return row ? { kind: "faq", id: row.id, label: row.title, href: `/faq/${row.slug}` } : null;
     }
     case "wiki": {
       const parsed = parseWikiTargetId(target.id);

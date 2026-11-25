@@ -8,6 +8,7 @@
  * l'affichage. Stocker une URL absolue figerait le domaine du CDN dans le texte.
  */
 import { useCallback, useRef, useState } from "react";
+import { compressImageForUpload } from "@/lib/image-compress";
 
 export type UploadResult = { path: string };
 
@@ -27,8 +28,9 @@ export function useUploader(subdir: string, endpoint = "/api/admin/upload") {
       setUploading(true);
       setError(null);
       try {
+        const prepared = await compressImageForUpload(file);
         const body = new FormData();
-        body.append("file", file, file.name);
+        body.append("file", prepared, prepared.name);
         body.append("subdir", subdir);
         const res = await fetch(endpoint, { method: "POST", body, credentials: "same-origin" });
         const data = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
