@@ -312,9 +312,9 @@ export function AgeTimeline({
           {t("wikiTimeline.empty")}
         </div>
       ) : (
-        <div className="relative rounded-2xl border border-white/10 bg-[#0b0d12]/90 p-3 sm:p-4">
-          <div ref={trackRef} className="relative overflow-x-auto pb-3 scroll-smooth">
-            <div className="relative inline-flex min-w-full items-center gap-2.5 py-4">
+        <div className="relative rounded-2xl border border-white/10 bg-[#0b0d12]/90 p-2.5 sm:p-3">
+          <div ref={trackRef} className="relative overflow-x-auto pb-2 scroll-smooth">
+            <div className="relative inline-flex min-w-full items-center gap-0 py-3 pl-2 pr-6">
               {/* Continuous central horizontal timeline spine */}
               <div
                 aria-hidden
@@ -442,10 +442,12 @@ export function AgeTimeline({
                   <div
                     key={col.key}
                     data-era={isNewEra ? col.era : undefined}
-                    className="relative flex w-[225px] sm:w-[240px] shrink-0 flex-col items-stretch"
+                    className={`relative flex w-[172px] sm:w-[186px] shrink-0 flex-col items-stretch ${
+                      idx > 0 ? "-ml-4 sm:-ml-5" : ""
+                    }`}
                   >
                     {/* TOP HALF */}
-                    <div className="flex min-h-[175px] flex-col justify-end pb-2">
+                    <div className="flex min-h-[140px] flex-col justify-end pb-1.5">
                       {isNewEra && (
                         <div className="mb-auto self-start max-w-full truncate rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-saiyan text-[11px] uppercase tracking-wider text-orange-300">
                           {t(`wikiTimeline.eras.${col.era}`)}
@@ -487,7 +489,7 @@ export function AgeTimeline({
                     </div>
 
                     {/* BOTTOM HALF */}
-                    <div className="flex min-h-[175px] flex-col justify-start pt-2">
+                    <div className="flex min-h-[140px] flex-col justify-start pt-1.5">
                       {!isTop && (
                         <>
                           <div
