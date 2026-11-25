@@ -9,7 +9,6 @@ import {
 } from "@/lib/chronology-config";
 import { ogMeta } from "@/lib/og";
 import { JsonLd } from "@/components/JsonLd";
-import { ChronologyAtlas } from "@/components/wiki/ChronologyAtlas";
 import { ChronologieTabs } from "@/components/wiki/ChronologieTabs";
 import { TvTimelineView } from "@/components/tv/TvTimelineView";
 import type { ItemList, WithContext } from "schema-dts";
@@ -85,16 +84,14 @@ export default async function TvTimelinePage() {
         episodesCount={episodes}
         moviesCount={movies}
         ageEventsCount={ageEvents.length}
-        atlasSlot={
-          <ChronologyAtlas
-            episodes={episodes}
-            movies={movies}
+        tabsSlot={
+          <ChronologieTabs
+            mediaItems={items}
+            ageEvents={ageEvents}
             sagas={atlas.sagas}
             arcs={atlas.arcs}
-            databooks={atlas.databooks}
           />
         }
-        tabsSlot={<ChronologieTabs mediaItems={items} ageEvents={ageEvents} />}
       />
     </>
   );
