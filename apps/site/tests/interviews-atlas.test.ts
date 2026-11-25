@@ -22,7 +22,13 @@ const searchRouteContent = readFileSync(
 );
 
 describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
-  test("InterviewsAtlas expose la recherche, les filtres par rôle, décennie, VO JA et YouTube", () => {
+  test("InterviewsAtlas expose la double recherche (titre + contenu), filtres précis (année, mois, staff, type) et décennie", () => {
+    expect(atlasContent).toContain("titleQuery");
+    expect(atlasContent).toContain("contentQuery");
+    expect(atlasContent).toContain("yearFilter");
+    expect(atlasContent).toContain("monthFilter");
+    expect(atlasContent).toContain("staffFilter");
+    expect(atlasContent).toContain("sourceCatFilter");
     expect(atlasContent).toContain("roleFilter");
     expect(atlasContent).toContain("decadeFilter");
     expect(atlasContent).toContain("onlyJa");
