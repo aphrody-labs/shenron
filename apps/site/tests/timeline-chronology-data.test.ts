@@ -151,6 +151,24 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     expect(ids.has("sdbh")).toBe(true);
   });
 
+  test("fusionne les événements identiques à la même date", () => {
+    const dupes: TimelineEvent[] = [
+      ...SAMPLE_DB_EVENTS,
+      {
+        ...SAMPLE_DB_EVENTS[0]!,
+        id: 9999,
+        description: "Complément sur la rencontre.",
+      },
+    ];
+    const result = buildEnrichedTimeline(dupes, SAMPLE_MEDIA, SAMPLE_SAGAS, SAMPLE_ARCS);
+    const gokuBulmaCount = result.filter(
+      (e) => e.age_year === 749 && e.age_month === 9 && e.age_day === 1,
+    ).length;
+    expect(gokuBulmaCount).toBe(1);
+    const merged = result.find((e) => e.id === 10)!;
+    expect(merged.description).toContain("Complément sur la rencontre.");
+  });
+
   test("formate correctement l'année et le mois en FR, EN et JA", () => {
     expect(formatAgeDate(761, 10, 12, "fr", "Âge")).toBe("Âge 761 · 12 octobre");
     expect(formatAgeDate(761, 10, 12, "en", "Age")).toBe("Age 761 · October 12");

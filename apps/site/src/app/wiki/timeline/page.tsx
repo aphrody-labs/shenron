@@ -2,7 +2,6 @@ import { DomainBar, PageShell } from "@/components/kit";
 import { WikiPageShell } from "@/components/wiki/WikiPageShell";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageHero } from "@/lib/banner-config";
 import {
   getChronologyConfig,
   getTimelineItems,
@@ -10,9 +9,7 @@ import {
   getTimelineAtlas,
 } from "@/lib/chronology-config";
 import { applyChronology } from "@aphrody/shenron-config/chronology";
-import { Billboard } from "@/components/stream/Billboard";
 import { ChronologieTabs } from "@/components/wiki/ChronologieTabs";
-import { ChronologyAtlas } from "@/components/wiki/ChronologyAtlas";
 import { ogMeta } from "@/lib/og";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/config";
@@ -59,7 +56,6 @@ export default async function ChronologiePage() {
 
   const episodes = items.filter((i) => i.kind === "episode").length;
   const movies = items.filter((i) => i.kind === "movie").length;
-  const manga = items.length - episodes - movies;
 
   // Balisage `ItemList` de la frise : sans lui, la chronologie n'était pour un
   // moteur (ou un agent) qu'une longue page de liens sans ordre déclaré — alors
@@ -83,32 +79,12 @@ export default async function ChronologiePage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <Billboard
-        backdrop={await pageHero("chronologie")}
-        eyebrow="Frise universelle"
-        title="Chronologie complète"
-        meta={[
-          `${items.length} entrées`,
-          `${episodes} épisodes`,
-          `${movies} films`,
-          manga > 0 ? `${manga} tomes` : null,
-          `${ageEvents?.length ?? 0} repères d'âges`,
-        ]}
-        synopsis="Tous les épisodes, tous les films et les tomes du manga — de Dragon Ball à Daima — réunis sur une seule frise officielle, complétée par la chronologie diégétique officielle des Âges (Daizenshuu 7)."
-        primaryHref={items[0]!.href}
-        primaryLabel="Commencer la frise"
-        secondaryHref="/wiki/episodes"
-        secondaryLabel="Les épisodes"
-      />
-      <ChronologyAtlas
-        episodes={episodes}
-        movies={movies}
-        sagas={atlas.sagas}
-        arcs={atlas.arcs}
-        databooks={atlas.databooks}
-      />
       <div id="frise" className="scroll-mt-24">
-        <WikiPageShell crumbs={[{ label: "Chronologie" }]}>
+        <WikiPageShell
+          title="Chronologie Dragon Ball"
+          lead={`Frise horizontale condensée (Chōzenshū 4 & Daizenshuu 7) · ${episodes} épisodes · ${movies} films · ${atlas.sagas.length} sagas · ${atlas.arcs.length} arcs`}
+          crumbs={[{ label: "Chronologie" }]}
+        >
           <DomainBar domain="timeline" />
           <ChronologieTabs
             mediaItems={items}

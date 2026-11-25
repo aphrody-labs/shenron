@@ -1038,8 +1038,49 @@ export function buildEnrichedTimeline(
     }
   }
 
+  // Deduplicate / merge events that share the exact same (age_year, age_month, age_day)
+  // AND similar title or same era+year+month when one is a subset of the other.
+  const merged: EnrichedTimelineEvent[] = [];
+  for (const ev of enriched) {
+    const existing = merged.find((m) => {
+      if (m.age_year !== ev.age_year) return false;
+      const sameExactDate =
+        m.age_month != null &&
+        ev.age_month != null &&
+        m.age_month === ev.age_month &&
+        m.age_day === ev.age_day;
+      const sameTitlePrefix =
+        m.title.toLowerCase().slice(0, 18) === ev.title.toLowerCase().slice(0, 18);
+      return (
+        sameTitlePrefix || (sameExactDate && m.seriesKey === ev.seriesKey && m.title === ev.title)
+      );
+    });
+    if (existing) {
+      // Merge sagas, arcs, media, characters, and branchIds into the existing event
+      const sagaIds = new Set(existing.resolvedSagas.map((s) => s.id));
+      for (const s of ev.resolvedSagas) {
+        if (!sagaIds.has(s.id)) existing.resolvedSagas.push(s);
+      }
+      const arcIds = new Set(existing.resolvedArcs.map((a) => a.id));
+      for (const a of ev.resolvedArcs) {
+        if (!arcIds.has(a.id)) existing.resolvedArcs.push(a);
+      }
+      const mediaKeys = new Set(existing.resolvedMedia.map((m) => `${m.kind}:${m.id}`));
+      for (const m of ev.resolvedMedia) {
+        if (!mediaKeys.has(`${m.kind}:${m.id}`)) existing.resolvedMedia.push(m);
+      }
+      const branchSet = new Set([...existing.branchIds, ...ev.branchIds]);
+      existing.branchIds = [...branchSet];
+      if (!existing.description.includes(ev.description) && ev.description.length > 10) {
+        existing.description = `${existing.description}\n\n${ev.description}`;
+      }
+    } else {
+      merged.push(ev);
+    }
+  }
+
   // Strict chronological sort: Year -> Month (known months first, null at end of year) -> Day -> order_idx
-  enriched.sort((a, b) => {
+  merged.sort((a, b) => {
     if (a.age_year !== b.age_year) return a.age_year - b.age_year;
     const ma = a.age_month ?? 99;
     const mb = b.age_month ?? 99;
@@ -1050,7 +1091,7 @@ export function buildEnrichedTimeline(
     return a.order_idx - b.order_idx;
   });
 
-  return enriched;
+  return merged;
 }
 
 const MONTH_NAMES_FR = [
