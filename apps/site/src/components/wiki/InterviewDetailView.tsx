@@ -134,10 +134,9 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${ytId}`}
                   title={interview.titleFr || interview.titleEn}
-                  sandbox="allow-scripts allow-presentation allow-popups"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
-                  className="h-full w-full"
+                  className="h-full w-full border-0"
                 />
               </div>
             )
