@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# Shenron Discord Gateway bot (ADR 0010): pure Gateway client calling SHENRON_API_URL.
-# No direct database access and no embedded HTTP server.
+# Shenron Discord Gateway bot: full TypeScript Discord.js v14 client with native Bun.SQL on PostgreSQL.
 # Installed as /etc/systemd/system/shenron-bot.service on prd.
 [Unit]
 Description=Shenron Discord Gateway bot
 Documentation=https://github.com/aphrody-labs/shenron/blob/main/docs/decisions/0010-backend-unique-dioxus-ssr-purge-docker-next.md
-After=network-online.target shenron.service
-Wants=network-online.target shenron.service
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
 
 [Service]
 Type=simple
@@ -22,8 +21,9 @@ RestartSec=5
 KillSignal=SIGTERM
 TimeoutStopSec=25
 
-# Resource bounds
-MemoryMax=512M
+# Resource bounds (167 MB AOT binary + Skia + 6k+ guild member cache)
+MemoryHigh=768M
+MemoryMax=1G
 CPUQuota=100%
 LimitNOFILE=16384
 

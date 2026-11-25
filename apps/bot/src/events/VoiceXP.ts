@@ -329,6 +329,8 @@ export class VoiceXPEvent {
 
   @On({ event: "voiceStateUpdate" })
   async onVoice([oldState, newState]: ArgsOf<"voiceStateUpdate">) {
+    const guildId = newState.guild?.id ?? oldState.guild?.id;
+    if (guildId && guildId !== env.GUILD_ID) return;
     const userId = newState.id;
     const oldCh = oldState.channel;
     const newCh = newState.channel;

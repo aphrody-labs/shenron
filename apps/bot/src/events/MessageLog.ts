@@ -3,6 +3,7 @@ import { AttachmentBuilder } from "discord.js";
 import { NotBot } from "@aphrody/shenron-discord-kit";
 import { Bot, Discord, Guard, On, type ArgsOf } from "discordx";
 import { LogService } from "~/services/LogService";
+import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 
 // Limite de ré-upload Discord (serveur non boosté = 10 Mio). On garde une marge.
@@ -18,7 +19,7 @@ export class MessageLogEvent {
   @On({ event: "messageDelete" })
   @Guard(NotBot)
   async onDelete([message]: ArgsOf<"messageDelete">) {
-    if (!message.guild) return;
+    if (!message.guild || message.guild.id !== env.GUILD_ID) return;
     const embed = this.logs.makeEmbed("Message supprimé", 0xef4444).addFields(
       {
         name: "Auteur",
@@ -65,7 +66,7 @@ export class MessageLogEvent {
 
   @On({ event: "messageUpdate" })
   async onUpdate([oldM, newM]: ArgsOf<"messageUpdate">) {
-    if (!newM.guild || newM.author?.bot || oldM.content === newM.content) return;
+    if (!newM.guild || newM.guild.id !== env.GUILD_ID || newM.author?.bot || oldM.content === newM.content) return;
     // Embed unfurl of an uncached message: no text change to report.
     if (oldM.partial && !newM.content) return;
     const embed = this.logs.makeEmbed("Message modifié", 0xfbbf24).addFields(

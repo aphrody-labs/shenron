@@ -29,24 +29,29 @@ export class JoinLeaveEvent {
 
   @Once({ event: "clientReady" })
   async init([client]: [Client]) {
-    for (const g of client.guilds.cache.values()) {
-      await this.invites.sync(g);
-      await this.backfillAutoRole(g);
-    }
+    const g = client.guilds.cache.get(env.GUILD_ID);
+    if (!g) return;
+    await this.invites.sync(g);
+    await this.backfillAutoRole(g);
   }
 
   @On({ event: "inviteCreate" })
   async onInviteCreate([invite]: ArgsOf<"inviteCreate">) {
-    if (invite.guild) await this.invites.sync(invite.guild as import("discord.js").Guild);
+    if (invite.guild && invite.guild.id === env.GUILD_ID) {
+      await this.invites.sync(invite.guild as import("discord.js").Guild);
+    }
   }
 
   @On({ event: "inviteDelete" })
   async onInviteDelete([invite]: ArgsOf<"inviteDelete">) {
-    if (invite.guild) await this.invites.sync(invite.guild as import("discord.js").Guild);
+    if (invite.guild && invite.guild.id === env.GUILD_ID) {
+      await this.invites.sync(invite.guild as import("discord.js").Guild);
+    }
   }
 
   @On({ event: "guildMemberAdd" })
   async onJoin([member]: ArgsOf<"guildMemberAdd">) {
+    if (member.guild?.id && member.guild.id !== env.GUILD_ID) return;
     await this.backend.economy.ensureUser(member.id).catch(() => null);
 
     const activeJail = await this.mod.getActiveJail(member.id);
@@ -218,6 +223,7 @@ export class JoinLeaveEvent {
 
   @On({ event: "guildMemberRemove" })
   async onLeave([member]: ArgsOf<"guildMemberRemove">) {
+    if (member.guild?.id && member.guild.id !== env.GUILD_ID) return;
     const embed = this.logs
       .makeEmbed("Départ", 0xef4444)
       .setThumbnail(member.user.displayAvatarURL())

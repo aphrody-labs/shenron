@@ -110,6 +110,9 @@ client.on(Events.GuildCreate, async (guild) => {
         error: (msg, ...args) => logger.error({ args }, msg),
       },
     });
+    if (guild.id === env.GUILD_ID) {
+      await runBootAudit(client).catch((err) => logger.error({ err }, "boot-audit failed"));
+    }
     return;
   }
   logger.warn({ gid: guild.id, name: guild.name }, "Unapproved guild invitation; leaving");

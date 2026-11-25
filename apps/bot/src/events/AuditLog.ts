@@ -32,6 +32,7 @@ export class AuditLogEventHandler {
   // ── Bans (hors bot) ────────────────────────────────────────────────
   @On({ event: "guildBanAdd" })
   async onBanAdd([ban]: ArgsOf<"guildBanAdd">) {
+    if (ban.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(ban.guild, AuditLogEvent.MemberBanAdd, ban.user.id);
     const isBot = exec?.id === ban.client.user?.id;
     if (!isBot) {
@@ -51,6 +52,7 @@ export class AuditLogEventHandler {
 
   @On({ event: "guildBanRemove" })
   async onBanRemove([ban]: ArgsOf<"guildBanRemove">) {
+    if (ban.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(ban.guild, AuditLogEvent.MemberBanRemove, ban.user.id);
     const isBot = exec?.id === ban.client.user?.id;
     if (!isBot) {
@@ -69,6 +71,7 @@ export class AuditLogEventHandler {
   // ── Diff de rôles, nick, timeout ───────────────────────────────────
   @On({ event: "guildMemberUpdate" })
   async onMemberUpdate([oldM, newM]: ArgsOf<"guildMemberUpdate">) {
+    if (newM.guild.id !== env.GUILD_ID) return;
     // Uncached old member: its empty role list would read as "every role added"
     // and could record a jail nobody applied.
     if (oldM.partial) return;
@@ -144,7 +147,7 @@ export class AuditLogEventHandler {
   // ── Salons ─────────────────────────────────────────────────────────
   @On({ event: "channelCreate" })
   async onChannelCreate([channel]: ArgsOf<"channelCreate">) {
-    if (!("guild" in channel) || !channel.guild) return;
+    if (!("guild" in channel) || !channel.guild || channel.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(channel.guild, AuditLogEvent.ChannelCreate, channel.id);
     const embed = this.logs
       .makeEmbed("➕ Salon créé", 0x22c55e)
@@ -158,7 +161,7 @@ export class AuditLogEventHandler {
 
   @On({ event: "channelDelete" })
   async onChannelDelete([channel]: ArgsOf<"channelDelete">) {
-    if (!("guild" in channel) || !channel.guild) return;
+    if (!("guild" in channel) || !channel.guild || channel.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(channel.guild, AuditLogEvent.ChannelDelete, channel.id);
     const embed = this.logs.makeEmbed("➖ Salon supprimé", 0xef4444).addFields(
       {
@@ -174,7 +177,7 @@ export class AuditLogEventHandler {
 
   @On({ event: "channelUpdate" })
   async onChannelUpdate([oldC, newC]: ArgsOf<"channelUpdate">) {
-    if (!("guild" in newC) || !newC.guild) return;
+    if (!("guild" in newC) || !newC.guild || newC.guild.id !== env.GUILD_ID) return;
     const fields: { name: string; value: string; inline?: boolean }[] = [];
     if ("name" in oldC && "name" in newC && oldC.name !== newC.name) {
       fields.push({ name: "Nom", value: `\`${oldC.name}\` → \`${newC.name}\`` });
@@ -203,6 +206,7 @@ export class AuditLogEventHandler {
   // ── Rôles ──────────────────────────────────────────────────────────
   @On({ event: "roleCreate" })
   async onRoleCreate([role]: ArgsOf<"roleCreate">) {
+    if (role.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(role.guild, AuditLogEvent.RoleCreate, role.id);
     const embed = this.logs
       .makeEmbed("➕ Rôle créé", 0x22c55e)
@@ -215,6 +219,7 @@ export class AuditLogEventHandler {
 
   @On({ event: "roleDelete" })
   async onRoleDelete([role]: ArgsOf<"roleDelete">) {
+    if (role.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(role.guild, AuditLogEvent.RoleDelete, role.id);
     const embed = this.logs
       .makeEmbed("➖ Rôle supprimé", 0xef4444)
@@ -227,6 +232,7 @@ export class AuditLogEventHandler {
 
   @On({ event: "roleUpdate" })
   async onRoleUpdate([oldR, newR]: ArgsOf<"roleUpdate">) {
+    if (newR.guild.id !== env.GUILD_ID) return;
     const fields: { name: string; value: string; inline?: boolean }[] = [];
     if (oldR.name !== newR.name)
       fields.push({ name: "Nom", value: `\`${oldR.name}\` → \`${newR.name}\`` });
@@ -265,6 +271,7 @@ export class AuditLogEventHandler {
   // ── Emojis ─────────────────────────────────────────────────────────
   @On({ event: "emojiCreate" })
   async onEmojiCreate([emoji]: ArgsOf<"emojiCreate">) {
+    if (emoji.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(emoji.guild, AuditLogEvent.EmojiCreate, emoji.id);
     const embed = this.logs
       .makeEmbed("➕ Emoji ajouté", 0x22c55e)
@@ -278,6 +285,7 @@ export class AuditLogEventHandler {
 
   @On({ event: "emojiDelete" })
   async onEmojiDelete([emoji]: ArgsOf<"emojiDelete">) {
+    if (emoji.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(emoji.guild, AuditLogEvent.EmojiDelete, emoji.id);
     const embed = this.logs
       .makeEmbed("➖ Emoji supprimé", 0xef4444)
@@ -291,6 +299,7 @@ export class AuditLogEventHandler {
   // ── Voice : kick / move par un mod ─────────────────────────────────
   @On({ event: "voiceStateUpdate" })
   async onVoiceStateUpdate([oldState, newState]: ArgsOf<"voiceStateUpdate">) {
+    if (newState.guild.id !== env.GUILD_ID) return;
     const oldCh = oldState.channelId;
     const newCh = newState.channelId;
     if (oldCh === newCh) return; // mute/deaf/stream toggle, on ignore

@@ -44,6 +44,7 @@ export class MessageXPEvent {
   async onMessage([message]: ArgsOf<"messageCreate">) {
     // System messages (join, boost, pin...): their author wrote nothing.
     if (!message.inGuild() || message.system) return;
+    if (message.guildId && message.guildId !== env.GUILD_ID) return;
     const userId = message.author.id;
 
     // Anti-lien Discord externe — configurable via anti_invite.* (enabled / action / whitelist_url).
