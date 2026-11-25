@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { BookOpen, Clock, Flame, History, Layers, Search, Swords, Trophy, X } from "lucide-react";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
-import { assetUrl, type Battle, type Saga } from "@/lib/db-universe";
+import { assetUrl } from "@/lib/assets";
+import type { Battle, Saga } from "@/lib/db-universe";
 import { markdownToPlainText } from "@/lib/markdown-plain";
 import {
   NarrativeEventsExplorer,

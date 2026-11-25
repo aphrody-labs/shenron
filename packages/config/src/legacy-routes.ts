@@ -38,6 +38,8 @@ export const PUBLIC_ROUTE_RENAMES: readonly RouteRename[] = [
   { from: "/wiki/evenements", to: "/wiki/sagas", keepRest: false },
   { from: "/wiki/events", to: "/wiki/sagas", keepRest: false },
   { from: "/wiki/musiques", to: "/wiki/music" },
+  { from: "/wiki/musics", to: "/wiki/music" },
+  { from: "/wiki/games/dragon-ball-xenoverse-2", to: "/wiki/games/xenoverse-2" },
   { from: "/wiki/puissances", to: "/wiki/power-levels" },
   { from: "/wiki/chronologie", to: "/wiki/timeline" },
   { from: "/wiki/jeux", to: "/wiki/games" },
@@ -48,7 +50,9 @@ export const PUBLIC_ROUTE_RENAMES: readonly RouteRename[] = [
   { from: "/wiki/films", to: "/wiki/movies" },
   { from: "/wiki/hasard", to: "/wiki/random" },
   { from: "/wiki/episodes/serie", to: "/wiki/episodes/series" },
+  { from: "/wiki/series", to: "/wiki/episodes/series" },
   { from: "/wiki/manga/revue", to: "/wiki/manga/review" },
+  { from: "/manga", to: "/wiki/manga" },
   // Retired sections, merged into their hub (former and English names alike).
   { from: "/wiki/combats", to: "/wiki/sagas", keepRest: false },
   { from: "/wiki/battles", to: "/wiki/sagas", keepRest: false },
@@ -62,9 +66,16 @@ export const PUBLIC_ROUTE_RENAMES: readonly RouteRename[] = [
   { from: "/wiki/cosmologie", to: "/wiki/locations", keepRest: false },
   { from: "/wiki/planetes", to: "/wiki/locations", keepRest: false },
   { from: "/wiki/autour-de-dragon-ball", to: "/wiki/staff", keepRest: false },
-  // Site sections.
-  { from: "/jeux/morpion", to: "/games/tic-tac-toe" },
-  { from: "/jeux/pfc", to: "/games/rock-paper-scissors" },
+  // Retired unwired mini-game routes redirect cleanly to the official games hub.
+  { from: "/jeux/morpion", to: "/games", keepRest: false },
+  { from: "/jeux/pfc", to: "/games", keepRest: false },
+  { from: "/jeux/2048", to: "/games", keepRest: false },
+  { from: "/jeux/bingo", to: "/games", keepRest: false },
+  { from: "/games/2048", to: "/games", keepRest: false },
+  { from: "/games/bingo", to: "/games", keepRest: false },
+  { from: "/games/tic-tac-toe", to: "/games", keepRest: false },
+  { from: "/games/rock-paper-scissors", to: "/games", keepRest: false },
+  { from: "/games/canon", to: "/games", keepRest: false },
   { from: "/jeux", to: "/games" },
   { from: "/classements", to: "/rankings" },
   { from: "/confidentialite", to: "/privacy" },
@@ -105,7 +116,7 @@ export const STAFF_ROUTE_RENAMES: readonly RouteRename[] = [
   { from: "/admin/transcriptions", to: "/workshop/transcription", keepRest: false },
   { from: "/admin/databooks", to: "/workshop/translation", restTo: "/workshop/databooks" },
   { from: "/admin/activite", to: "/admin/activity" },
-  { from: "/admin/campagnes-bxc", to: "/admin/bxc-campaigns" },
+  { from: "/admin/campagnes-bxc", to: "/admin/contests" },
   { from: "/admin/chronologie", to: "/admin/timeline" },
   { from: "/admin/concours", to: "/admin/contests" },
   { from: "/admin/ia", to: "/admin/ai" },
@@ -165,8 +176,8 @@ export function staffLegacyRedirect(pathname: string): string | null {
   return renameLegacyPath(pathname, STAFF_ROUTE_RENAMES);
 }
 
-/** `next.config.ts` `redirects()` entries of a rename table. */
-export function nextRedirectsOf(table: readonly RouteRename[]) {
+/** Generic permanent redirect rules derived from a rename table (Edge, API, Workers, or web router). */
+export function routeRedirectsOf(table: readonly RouteRename[]) {
   return table.flatMap((rule) => [
     { source: rule.from, destination: rule.to, permanent: true },
     ...(rule.exact
@@ -181,8 +192,8 @@ export function nextRedirectsOf(table: readonly RouteRename[]) {
   ]);
 }
 
-/** `next.config.ts` `beforeFiles` rewrites serving the API aliases. */
-export function nextApiRewrites() {
+/** Generic rewrite rules serving the legacy API aliases. */
+export function apiRouteRewrites() {
   return API_ROUTE_ALIASES.flatMap((alias) => [
     { source: alias.from, destination: alias.to },
     { source: `${alias.from}/:rest+`, destination: `${alias.to}/:rest+` },

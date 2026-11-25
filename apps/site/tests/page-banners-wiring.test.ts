@@ -45,8 +45,15 @@ describe("bannières configurées dans l'administration", () => {
         expect(source).not.toContain("<PageHero");
         continue;
       }
+      if (["races", "objets", "lieux", "dragons", "transformations"].includes(key)) {
+        // These catalogues now illustrate their own records rather than a generic frame.
+        const record = /image=\{(\w+)\?\.image \?\? undefined\}/.exec(source)?.[1];
+        expect(record).toBeDefined();
+        expect(source).toContain(`imageAlt={${record}?.name}`);
+        continue;
+      }
       expect(source).toContain('from "@/lib/banner-config"');
-      expect(source).toContain(`pageHero("${key}")`);
+      expect(source).toContain(`pageHero("${key === "combats" ? "sagas" : key}")`);
     }
   });
 
