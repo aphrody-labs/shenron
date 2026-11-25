@@ -117,6 +117,7 @@ function MangaChapterCard({ chapter }: { chapter: LibraryChapter }) {
       <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-background">
         {image ? (
           <Image
+            unoptimized
             src={mangaLibraryImageUrl(image)}
             alt={title}
             fill
@@ -194,6 +195,7 @@ export function MangaVolumeGrid({
   const page = Number(params.get("page")) || 1;
   const [colorFilter, setColorFilter] = useState<"all" | "color" | "nb">("all");
   const [langFilter, setLangFilter] = useState<"all" | "fr" | "ja">("all");
+  const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
 
   const savedProgress = useSyncExternalStore(
     subscribeReadProgress,
@@ -622,8 +624,10 @@ export function MangaVolumeGrid({
                       className="group flex min-w-0 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl"
                     >
                       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-white/15 bg-card transition duration-200 group-hover:-translate-y-1 group-hover:border-dbz-orange/80 group-hover:shadow-[0_12px_30px_-8px_rgba(255,107,0,0.35)]">
-                        {coverSrc ? (
+                        {coverSrc && !brokenCovers[series] ? (
                           <Image
+                            unoptimized
+                            onError={() => setBrokenCovers((prev) => ({ ...prev, [series]: true }))}
                             src={coverSrc}
                             alt={`${label} — Tome 1`}
                             fill

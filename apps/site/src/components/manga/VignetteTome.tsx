@@ -86,6 +86,7 @@ export function VignetteTome({
             )}
             {volume.cover && volume.cover !== brokenCover ? (
               <Image
+                unoptimized
                 src={assetUrl(volume.cover)}
                 alt={titre}
                 fill
