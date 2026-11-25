@@ -8,6 +8,14 @@
  * falling back cleanly to in-memory state when `DATABASE_URL` is absent (tests).
  */
 import { SQL } from "bun";
+import {
+  BOT_REDIS_KEYS,
+  BOT_REDIS_TTL,
+  closeBotRedis,
+  redisDel,
+  redisHashGetAll,
+  redisHashSet,
+} from "./redis";
 import type {
   AchievementRow,
   AchievementTrigger,
@@ -417,6 +425,7 @@ export class BotPgRpcStore {
     const conn = this.sql;
     this.sql = null;
     this.sqlInitAttempted = false;
+    closeBotRedis();
     if (conn) {
       await conn.close().catch(() => undefined);
     }
@@ -574,8 +583,13 @@ export class BotPgRpcStore {
 
   async getGuildSettings(guildId: string): Promise<BotGuildSettingsResponse> {
     const prefix = `${guildId}:`;
+    const cacheKey = BOT_REDIS_KEYS.guildSettings(guildId);
     return this.tryQuery(
       async (sql) => {
+        const cached = await redisHashGetAll(cacheKey);
+        if (cached) {
+          return { guildId, settings: cached, updatedAt: Date.now() };
+        }
         const rows = (await sql`
           SELECT key, value, updated_at
           FROM bot.guild_settings
@@ -600,6 +614,7 @@ export class BotPgRpcStore {
             updatedAt = Number(row.updated_at);
           }
         }
+        await redisHashSet(cacheKey, settings, BOT_REDIS_TTL.settingsSec);
         return { guildId, settings, updatedAt };
       },
       () => {
@@ -634,6 +649,7 @@ export class BotPgRpcStore {
             await sql`DELETE FROM bot.guild_settings WHERE key = ${prefixedKey}`;
           }
         }
+        await redisDel(BOT_REDIS_KEYS.guildSettings(guildId));
         return this.getGuildSettings(guildId);
       },
       () => {
@@ -891,6 +907,7 @@ export class BotPgRpcStore {
       case "guild.settings.get": {
         const guildId = str(params.guildId);
         if (!guildId) throw new Error("guildId is required");
+        await redisDel(BOT_REDIS_KEYS.guildSettings(guildId));
         return this.getGuildSettings(guildId);
       }
       case "guild.settings.set": {

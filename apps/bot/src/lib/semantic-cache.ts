@@ -1,9 +1,11 @@
 /**
- * semantic-cache.ts — Bounded in-process semantic cache (zero Redis, zero DB).
+ * semantic-cache.ts — Redis 8 semantic cache (`REDIS_URL` via Bun.RedisClient)
+ * with transparent bounded in-memory fallback when Redis is unset or offline.
  */
 import { createHash } from "node:crypto";
 import { ShenronComputeClient } from "@aphrody/shenron-pipeline/shenron";
 import { embedQueryVector } from "./rag";
+import { BOT_REDIS_KEYS, getBotRedis } from "./redis";
 
 export interface SemanticCacheStore {
   get(key: string): Promise<string | null>;
@@ -75,9 +77,81 @@ export function createMemorySemanticCacheStore(): SemanticCacheStore {
   };
 }
 
-let defaultStore: SemanticCacheStore | undefined;
+let defaultMemoryStore: SemanticCacheStore | undefined;
 function memoryStore(): SemanticCacheStore {
-  defaultStore ??= createMemorySemanticCacheStore();
+  defaultMemoryStore ??= createMemorySemanticCacheStore();
+  return defaultMemoryStore;
+}
+
+/** Redis-backed SemanticCacheStore with transparent fallback to in-memory store. */
+function createResilientSemanticCacheStore(): SemanticCacheStore {
+  const mem = memoryStore();
+  const withRedis = async <T>(
+    op: (redis: NonNullable<Awaited<ReturnType<typeof getBotRedis>>>) => Promise<T>,
+    fallback: () => Promise<T>,
+  ): Promise<T> => {
+    const redis = await getBotRedis();
+    if (!redis) return fallback();
+    try {
+      return await op(redis);
+    } catch {
+      return fallback();
+    }
+  };
+
+  return {
+    get: (key) => withRedis((r) => r.get(key), () => mem.get(key)),
+    set: (key, value, mode, seconds) =>
+      withRedis(
+        (r) => r.send("SET", [key, value, mode, String(seconds)]),
+        () => mem.set(key, value, mode, seconds),
+      ),
+    zadd: (key, score, member) =>
+      withRedis(
+        async (r) => {
+          await r.send("ZADD", [key, String(score), member]);
+          await r.expire(key, CACHE_TTL_SECONDS);
+        },
+        () => mem.zadd(key, score, member),
+      ),
+    zrange: (key, start, stop) =>
+      withRedis(
+        async (r) => {
+          const res = await r.send("ZRANGE", [key, String(start), String(stop)]);
+          return Array.isArray(res) ? res.map(String) : [];
+        },
+        () => mem.zrange(key, start, stop),
+      ),
+    zcard: (key) =>
+      withRedis(
+        async (r) => Number(await r.send("ZCARD", [key])) || 0,
+        () => mem.zcard(key),
+      ),
+    zrem: (key, member) =>
+      withRedis(
+        (r) => r.send("ZREM", [key, member]),
+        () => mem.zrem(key, member),
+      ),
+    del: (key) =>
+      withRedis(
+        (r) => r.send("DEL", [key]),
+        () => mem.del(key),
+      ),
+    hincrby: (key, field, increment) =>
+      withRedis(
+        async (r) => {
+          const v = await r.send("HINCRBY", [key, field, String(increment)]);
+          await r.expire(key, CACHE_TTL_SECONDS);
+          return v;
+        },
+        () => mem.hincrby(key, field, increment),
+      ),
+  };
+}
+
+let defaultStore: SemanticCacheStore | undefined;
+function defaultSemanticStore(): SemanticCacheStore {
+  defaultStore ??= createResilientSemanticCacheStore();
   return defaultStore;
 }
 
@@ -106,11 +180,10 @@ function cosineSimilarity(a: Float32Array | number[], b: Float32Array | number[]
 }
 
 function cachePrefix(persona: string): string {
-  const backendPrefix =
-    process.env.RAG_BACKEND === "shenron"
-      ? `dbz:scache:shenron:${persona}`
-      : `dbz:scache:${persona}`;
-  return `${backendPrefix}:v4`;
+  const normalized = persona.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  return process.env.RAG_BACKEND === "shenron"
+    ? `shenron:bot:scache:shenron:${normalized}:v4`
+    : `shenron:bot:scache:${normalized}:v4`;
 }
 
 async function embedText(text: string): Promise<number[] | null> {
@@ -151,16 +224,19 @@ export async function getSemanticCache(
   scope = "",
   deps: SemanticCacheDependencies = {},
 ): Promise<SemanticCacheHit | null> {
-  const store = deps.store ?? memoryStore();
+  const store = deps.store ?? defaultSemanticStore();
   const embed = deps.embed ?? embedText;
   const prefix = cachePrefix(persona);
-  const exactKey = `${prefix}:entry:${md5(`${scope}\0${query}`)}`;
+  const digest = md5(`${scope}\0${query}`);
+  const exactKey = `${prefix}:entry:${digest}`;
+  const statsKey = BOT_REDIS_KEYS.scacheStats(persona.toLowerCase());
 
   const exactRaw = await store.get(exactKey);
   if (exactRaw) {
     try {
       const parsed = JSON.parse(exactRaw) as CacheEntry;
       if (parsed.scope === scope) {
+        await store.hincrby(statsKey, "hits_exact", 1).catch(() => {});
         return { answer: parsed.answer, similarity: 1, cachedQuery: parsed.query };
       }
     } catch {
@@ -201,7 +277,7 @@ export async function setSemanticCache(
   scope = "",
   deps: SemanticCacheDependencies = {},
 ): Promise<void> {
-  const store = deps.store ?? memoryStore();
+  const store = deps.store ?? defaultSemanticStore();
   const embed = deps.embed ?? embedText;
   const vector = await embed(query);
   if (!vector || vector.length === 0) return;
