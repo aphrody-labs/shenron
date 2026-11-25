@@ -2163,13 +2163,17 @@ pub async fn handle_public_leaderboard(
         .store
         .query_json_rows(
             "SELECT json_build_object(\
-                'rank', row_number() OVER (ORDER BY coalesce(xp, 0) DESC, id ASC), \
-                'discordId', id, \
-                'username', coalesce(username, id), \
-                'avatarUrl', avatar_url, \
-                'xp', coalesce(xp, 0), \
-                'level', coalesce(level, 1)\
-             ) FROM bot.users ORDER BY coalesce(xp, 0) DESC, id ASC LIMIT $1",
+                'rank', row_number() OVER (ORDER BY coalesce(u.xp, 0) DESC, u.id ASC), \
+                'discordId', u.id, \
+                'username', coalesce(nullif(dm.nickname, ''), nullif(dm.global_name, ''), nullif(dm.username, ''), u.id), \
+                'avatarUrl', CASE WHEN dm.avatar_hash IS NOT NULL AND dm.avatar_hash <> '' \
+                    THEN 'https://cdn.discordapp.com/avatars/' || u.id || '/' || dm.avatar_hash || '.webp?size=128' \
+                    ELSE NULL END, \
+                'xp', coalesce(u.xp, 0), \
+                'level', coalesce(u.last_level_reached, 1)\
+             ) FROM bot.users u \
+             LEFT JOIN bot.discord_members dm ON dm.user_id = u.id \
+             ORDER BY coalesce(u.xp, 0) DESC, u.id ASC LIMIT $1",
             &[&limit],
         )
         .await
