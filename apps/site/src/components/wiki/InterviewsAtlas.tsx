@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { InterviewDecade, InterviewIndexEntry, InterviewRole } from "@/lib/interview-types";
 import { assetUrl } from "@/lib/assets";
@@ -48,6 +48,53 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
   const [onlyJa, setOnlyJa] = useState(false);
   const [onlyVideo, setOnlyVideo] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("date-desc");
+  const [fullTextHits, setFullTextHits] = useState<
+    Record<string, { score: number; hitCount: number; snippet: string | null }>
+  >({});
+  const [isSearchingText, setIsSearchingText] = useState(false);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setFullTextHits({});
+      setIsSearchingText(false);
+      return;
+    }
+
+    const ctrl = new AbortController();
+    setIsSearchingText(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/interviews/search?q=${encodeURIComponent(trimmed)}`, {
+          signal: ctrl.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          matches?: Array<{
+            slug: string;
+            score: number;
+            hitCount: number;
+            snippet: string | null;
+          }>;
+        };
+        if (ctrl.signal.aborted) return;
+        const map: Record<string, { score: number; hitCount: number; snippet: string | null }> = {};
+        for (const m of data.matches ?? []) {
+          map[m.slug] = { score: m.score, hitCount: m.hitCount, snippet: m.snippet };
+        }
+        setFullTextHits(map);
+      } catch {
+        // Ignore abort / network errors
+      } finally {
+        if (!ctrl.signal.aborted) setIsSearchingText(false);
+      }
+    }, 200);
+
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query]);
 
   const stats = useMemo(() => {
     let ja = 0;
@@ -72,7 +119,8 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
         if (onlyJa && !item.hasJa) return null;
         if (onlyVideo && !item.youtubeUrl) return null;
 
-        if (tokens.length === 0) return { item, score: 0 };
+        if (tokens.length === 0)
+          return { item, score: 0, snippet: null as string | null, hitCount: 0 };
 
         const titleHay = norm(`${item.titleFr} ${item.titleEn} ${item.titleJa ?? ""}`);
         const peopleHay = norm(item.participants.map((p) => p.name).join(" "));
@@ -81,17 +129,36 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
         );
         const fullHay = `${titleHay} ${peopleHay} ${metaHay}`;
 
-        if (!tokens.every((t) => fullHay.includes(t))) return null;
+        const metaMatched = tokens.every((t) => fullHay.includes(t));
+        const textHit = fullTextHits[item.slug];
 
-        let score = 0;
-        for (const t of tokens) {
-          if (titleHay.includes(t)) score += 10;
-          if (peopleHay.includes(t)) score += 8;
-          if (metaHay.includes(t)) score += 3;
+        if (!metaMatched && !textHit) return null;
+
+        let score = textHit?.score ?? 0;
+        if (metaMatched) {
+          for (const t of tokens) {
+            if (titleHay.includes(t)) score += 10;
+            if (peopleHay.includes(t)) score += 8;
+            if (metaHay.includes(t)) score += 3;
+          }
         }
-        return { item, score };
+        return {
+          item,
+          score,
+          snippet: textHit?.snippet ?? null,
+          hitCount: textHit?.hitCount ?? 0,
+        };
       })
-      .filter((x): x is { item: InterviewIndexEntry; score: number } => x !== null);
+      .filter(
+        (
+          x,
+        ): x is {
+          item: InterviewIndexEntry;
+          score: number;
+          snippet: string | null;
+          hitCount: number;
+        } => x !== null,
+      );
 
     matches.sort((a, b) => {
       if (tokens.length > 0 && b.score !== a.score) return b.score - a.score;
@@ -108,8 +175,8 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
       return (b.item.year ?? 0) - (a.item.year ?? 0);
     });
 
-    return matches.map((m) => m.item);
-  }, [interviews, query, roleFilter, decadeFilter, onlyJa, onlyVideo, sortMode]);
+    return matches;
+  }, [interviews, query, roleFilter, decadeFilter, onlyJa, onlyVideo, sortMode, fullTextHits]);
 
   return (
     <div className="space-y-6">
@@ -149,7 +216,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
               aria-label="Rechercher une interview"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Recherche multi-mots : Toriyama, Toyotarō, Takao Koyama, Nozawa, Broly, 1995..."
+              placeholder="Rechercher un mot dans le texte ou un nom : dimension, Janemba, Toriyama, Toyotarō, Takao Koyama, 1995..."
               className="min-h-11 w-full rounded-lg border border-dbz-border bg-dbz-bg px-3.5 py-2 text-sm text-white placeholder-white/45 focus:border-dbz-orange focus:outline-none"
             />
             {query && (
@@ -242,6 +309,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
             className="text-[11px] tabular-nums uppercase tracking-wider text-dbz-orange/85"
           >
             {filtered.length} / {interviews.length} fiches
+            {isSearchingText ? " · recherche texte intégral…" : ""}
           </p>
         </div>
       </div>
@@ -255,7 +323,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
         </p>
       ) : (
         <div className="reveal-grid grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
-          {filtered.map((item) => (
+          {filtered.map(({ item, snippet, hitCount }) => (
             <Link
               key={item.slug}
               href={`/wiki/interviews/${item.slug}`}
@@ -313,6 +381,14 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
                   {item.date ?? (item.year ? String(item.year) : "Date à préciser")} ·{" "}
                   {item.publication}
                 </p>
+                {snippet && (
+                  <p className="mt-1 line-clamp-2 rounded border border-dbz-orange/25 bg-dbz-orange/[0.06] px-2 py-1 text-[11px] leading-snug text-white/80">
+                    {hitCount > 0 && (
+                      <span className="mr-1 font-bold text-dbz-orange">{hitCount}×</span>
+                    )}
+                    {snippet}
+                  </p>
+                )}
               </div>
             </Link>
           ))}
