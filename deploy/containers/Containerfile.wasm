@@ -4,7 +4,7 @@ FROM rustlang/rust:nightly-bookworm-slim AS builder
 WORKDIR /src
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    pkg-config libssl-dev cmake clang lld git ca-certificates \
+    build-essential pkg-config libssl-dev cmake clang lld git ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
