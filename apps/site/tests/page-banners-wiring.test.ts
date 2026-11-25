@@ -18,7 +18,7 @@ const routes: Record<(typeof PAGE_HERO_KEYS)[number], string> = {
   jeux: "../src/app/wiki/games/(index)/page.tsx",
   manga: "../src/app/wiki/manga/page.tsx",
   databooks: "../src/app/wiki/databooks/(index)/page.tsx",
-  combats: "../src/app/wiki/events/page.tsx",
+  combats: "../src/app/wiki/sagas/(index)/page.tsx",
   dragons: "../src/app/wiki/dragons/page.tsx",
   lieux: "../src/app/wiki/locations/page.tsx",
   musiques: "../src/app/wiki/music/page.tsx",
@@ -45,15 +45,8 @@ describe("bannières configurées dans l'administration", () => {
         expect(source).not.toContain("<PageHero");
         continue;
       }
-      if (["races", "objets", "lieux", "dragons", "transformations"].includes(key)) {
-        // These catalogues now illustrate their own records rather than a generic frame.
-        const record = /image=\{(\w+)\?\.image \?\? undefined\}/.exec(source)?.[1];
-        expect(record).toBeDefined();
-        expect(source).toContain(`imageAlt={${record}?.name}`);
-        continue;
-      }
       expect(source).toContain('from "@/lib/banner-config"');
-      expect(source).toContain(`pageHero("${key === "combats" ? "sagas" : key}")`);
+      expect(source).toContain(`pageHero("${key}")`);
     }
   });
 
