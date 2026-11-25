@@ -608,7 +608,9 @@ export function MangaVolumeGrid({
                   const hasExtraColor = series === "DB" && colorIds.has(firstVolume.id);
                   const lang = edition?.langue === "ja" ? "JP" : "FR";
                   const releaseDate = formatVolumeReleaseDate(firstVolume.publishedAt);
-                  const coverSrc = firstVolume.cover?.trim() ? assetUrl(firstVolume.cover) : null;
+                  const coverSrc = firstVolume.cover?.trim()
+                    ? mangaLibraryImageUrl(firstVolume.cover)
+                    : null;
 
                   return (
                     <button
