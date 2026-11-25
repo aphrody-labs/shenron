@@ -9,6 +9,8 @@ export interface InterviewParticipant {
   role: InterviewRole;
 }
 
+export type InterviewSourceCategory = "databook" | "magazine" | "web" | "video" | "manga" | "other";
+
 export interface InterviewSource {
   label: string;
   url?: string;
@@ -22,8 +24,10 @@ export interface InterviewIndexEntry {
   titleJa: string | null;
   publication: string;
   publicationType: string;
+  sourceCategory?: InterviewSourceCategory;
   date: string | null;
   year: number | null;
+  month?: number | null;
   decade: InterviewDecade;
   participants: InterviewParticipant[];
   primaryRole: InterviewRole;
