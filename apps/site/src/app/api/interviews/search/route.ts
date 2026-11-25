@@ -62,20 +62,26 @@ export async function GET(req: NextRequest) {
   }> = [];
 
   for (const item of all) {
+    const rec = item as typeof item & {
+      textFr?: string | null;
+      textEn?: string | null;
+      textJa?: string | null;
+    };
+    const participantNames = item.participants.map((p) => p.name).join(" ");
     const meta = norm(
       [
         item.titleFr,
         item.titleJa ?? "",
         item.titleEn,
         item.publication,
-        item.participants.join(" "),
+        participantNames,
         item.topics.join(" "),
         item.summaryFr,
       ].join(" "),
     );
-    const fr = norm(item.textFr ?? "");
-    const en = norm(item.textEn ?? "");
-    const ja = (item.textJa ?? "").toLowerCase();
+    const fr = norm(rec.textFr ?? "");
+    const en = norm(rec.textEn ?? "");
+    const ja = (rec.textJa ?? "").toLowerCase();
 
     const fullHay = `${meta} ${fr} ${en} ${ja}`;
     if (!tokens.every((t) => fullHay.includes(t))) continue;
@@ -83,16 +89,16 @@ export async function GET(req: NextRequest) {
     let score = 0;
     for (const t of tokens) {
       if (norm(item.titleFr).includes(t) || norm(item.titleEn).includes(t)) score += 12;
-      if (norm(item.participants.join(" ")).includes(t)) score += 9;
+      if (norm(participantNames).includes(t)) score += 9;
       if (norm(item.publication).includes(t)) score += 6;
       if (fr.includes(t)) score += 4;
       if (en.includes(t)) score += 3;
       if (ja.includes(t)) score += 3;
     }
 
-    const frHit = buildSnippet(item.textFr ?? "", tokens);
-    const enHit = frHit.hits > 0 ? frHit : buildSnippet(item.textEn ?? "", tokens);
-    const jaHit = enHit.hits > 0 ? enHit : buildSnippet(item.textJa ?? "", tokens);
+    const frHit = buildSnippet(rec.textFr ?? "", tokens);
+    const enHit = frHit.hits > 0 ? frHit : buildSnippet(rec.textEn ?? "", tokens);
+    const jaHit = enHit.hits > 0 ? enHit : buildSnippet(rec.textJa ?? "", tokens);
     const totalHits =
       frHit.hits +
       (frHit.hits === 0 ? enHit.hits : 0) +
