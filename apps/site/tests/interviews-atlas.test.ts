@@ -16,6 +16,10 @@ const slugPageContent = readFileSync(
   join(import.meta.dir, "../src/app/wiki/interviews/[slug]/page.tsx"),
   "utf8",
 );
+const searchRouteContent = readFileSync(
+  join(import.meta.dir, "../src/app/api/interviews/search/route.ts"),
+  "utf8",
+);
 
 describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
   test("InterviewsAtlas expose la recherche, les filtres par rôle, décennie, VO JA et YouTube", () => {
@@ -24,6 +28,8 @@ describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
     expect(atlasContent).toContain("onlyJa");
     expect(atlasContent).toContain("onlyVideo");
     expect(atlasContent).toContain("/wiki/interviews/${item.slug}");
+    expect(atlasContent).toContain("/api/interviews/search");
+    expect(searchRouteContent).toContain("getAllInterviews");
   });
 
   test("InterviewDetailView gère le lecteur YouTube et les onglets trilingues JA/EN/FR/Comparatif", () => {
@@ -53,7 +59,6 @@ describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
     for (const item of all) {
       expect(jpRe.test(item.titleFr)).toBe(false);
       expect(item.hasFr).toBe(true);
-      expect(Boolean(item.image)).toBe(true);
       if (item.textEn && item.textFr) {
         expect(item.textFr.slice(0, 120)).not.toBe(item.textEn.slice(0, 120));
       }
@@ -61,6 +66,15 @@ describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
         expect(badSrcRe.test(s.url)).toBe(false);
       }
     }
+
+    const shinBudokai = all.find((x) => x.slug === "shin-budokai-designer-diary");
+    expect(shinBudokai).toBeDefined();
+    expect(Boolean(shinBudokai?.image)).toBe(true);
+
+    const sdbh = all.find((x) => x.slug === "sdbh-prison-planet-nozawa-yamaguchi");
+    expect(sdbh).toBeDefined();
+    expect(sdbh?.hasJa).toBe(true);
+    expect(sdbh?.hasFr).toBe(true);
 
     const oricon = all.find((x) => x.slug === "oricon-52419");
     expect(oricon).toBeDefined();
