@@ -48,8 +48,21 @@ function siteStaffPolicy(): StaffPolicy {
   );
 }
 
-function resolveRoleAdmin(discordId: string): boolean {
-  return siteStaffPolicy().isStaff(discordId);
+function resolveRoleAdmin(discordId: string, email?: string | null): boolean {
+  if (siteStaffPolicy().isStaff(discordId)) return true;
+  return isAdminEmail(email);
+}
+
+function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const raw = process.env.SHENRON_ADMIN_EMAILS?.trim();
+  if (!raw) return false;
+  const target = email.trim().toLowerCase();
+  return raw
+    .split(",")
+    .map((v) => v.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(target);
 }
 
 /** `sessionUserId` d'une requête authentifiée par jeton plutôt que par Discord. */
@@ -214,7 +227,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     }
   }
 
-  const host = hostAuthUrl();
+  const host = process.env.SHENRON_AUTH_LOCAL === "1" ? null : hostAuthUrl();
   if (host) {
     const reader = await hostCurrentUser(host, reqHeaders);
     if (reader) return reader;
@@ -236,9 +249,12 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   // Compte Discord lié → fournit le Discord ID (= clé du user métier).
   const discordId = await discordAccounts.discordIdForUser(session.user.id);
 
-  // Session valide mais compte pas encore lié (race au tout premier login) :
-  // on renvoie la session sans user métier ; ça se résout au call suivant.
+  // Session valide mais compte pas encore lié à Discord :
+  // si l'adresse e-mail figure dans SHENRON_ADMIN_EMAILS, élévation admin automatique.
   if (!discordId) {
+    if (isAdminEmail(session.user.email)) {
+      return resolveTokenAdmin();
+    }
     return { sessionUserId: session.user.id, discordId: "", user: null };
   }
 
@@ -248,7 +264,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     .where(eq(users.discordId, discordId))
     .limit(1);
 
-  const shouldBeAdmin = resolveRoleAdmin(discordId);
+  const shouldBeAdmin = resolveRoleAdmin(discordId, session.user.email);
   const wantUsername = session.user.name ?? "Saiyan";
   const wantAvatar = session.user.image ?? null;
 

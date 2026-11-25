@@ -5,7 +5,8 @@
 // la pulsation temps réel. Tout est défensif (try/catch, fallback sur l'état SSR
 // initial) : la home reflète l'état réel mais ne casse jamais si l'API hoquette.
 import { useEffect, useRef, useState } from "react";
-import { API_URL as API_BASE } from "@/lib/config";
+
+const API_BASE = "";
 
 export interface BotStats {
   users: number;

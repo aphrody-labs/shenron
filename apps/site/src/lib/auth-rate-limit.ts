@@ -112,12 +112,16 @@ function siteRateLimitRedis(): Promise<RateLimitRedis | null> {
         maxRetries: 20,
         enableOfflineQueue: false,
         connectionTimeout: 1000,
-      });
+      }) as RateLimitRedis & {
+        connect?: () => Promise<void>;
+        onclose: ((err: Error) => void) | null;
+      };
       // oxlint-disable-next-line unicorn/prefer-add-event-listener -- single handler assignment is intended
       c.onclose = () => {
         if (client === c) client = null;
         loading = null;
       };
+      if (typeof c.connect === "function") await c.connect();
       client = c;
       return c;
     } catch {

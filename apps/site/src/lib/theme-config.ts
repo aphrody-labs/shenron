@@ -22,7 +22,12 @@ function hostThemeClient(host: string, requestHeaders?: Headers, adminToken?: st
         const value = requestHeaders?.get(name);
         if (value) headers.set(name, value);
       }
-      return fetch(input, { ...init, headers, cache: "no-store" });
+      const isPrivate = Boolean(requestHeaders || adminToken);
+      return fetch(input, {
+        ...init,
+        headers,
+        ...(isPrivate ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
+      });
     },
     { preconnect: fetch.preconnect },
   );

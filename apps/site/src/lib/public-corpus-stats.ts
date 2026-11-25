@@ -74,7 +74,7 @@ export const getPublicCorpusStats = cache(async (): Promise<PublicCorpusStats> =
       if (!host) return;
       try {
         const response = await fetch(new URL(endpoints.vfsInfo.path, host), {
-          cache: "no-store",
+          next: { revalidate: 300 },
           signal: AbortSignal.timeout(2000),
         });
         if (!response.ok) return;

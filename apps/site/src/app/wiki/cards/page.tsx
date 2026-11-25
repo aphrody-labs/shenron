@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
+import { assetUrl } from "@/lib/assets";
 import { getPublicCardCatalog, getPublishedCardCount } from "@/lib/card-catalog";
 
 export const revalidate = 3600;
@@ -252,7 +253,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
                         }}
                       >
                         <img
-                          src={card.frontImageUrl}
+                          src={assetUrl(card.frontImageUrl)}
                           alt={`${displayName} — ${t("front")}`}
                           width={card.frontImageWidth ?? undefined}
                           height={card.frontImageHeight ?? undefined}

@@ -6,7 +6,7 @@
     "predev": "bun ../../scripts/dev/check-node-modules.ts && bun ../../packages/ui/scripts/sync-assets.ts --to public",
     "dev": "NEXT_DIST_DIR=.next-dev next-bun dev",
     "prebuild": "bun ../../scripts/dev/check-node-modules.ts && bun ../../packages/ui/scripts/sync-assets.ts --to public",
-    "build": "next build",
+    "build": "next-bun build",
     "build:standalone": "NEXT_DIST_DIR=.next-build next-bun build",
     "start": "next-bun start",
     "lint": "oxlint -c ../../.oxlintrc.json src",

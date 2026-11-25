@@ -7,7 +7,6 @@ import {
   Cpu,
   Gamepad2,
   HardDrive,
-  MonitorPlay,
   ScanLine,
   Search,
   Star,
@@ -33,12 +32,11 @@ import styles from "./games-hub.module.css";
 
 const dictionaries = { fr, en, ja };
 
-/** Wired Rust/WASM/WebGPU engines and reverse-engineering explorers only (no unwired mini-games). */
+/** Wired Rust/WASM/WebGPU engines and reverse-engineering explorers with verified live WASM assets. */
 const nativeEngines = [
   { id: "arena", href: "/games/dragon-pixel/arena", icon: Zap, isExplorer: false },
   { id: "pixel", href: "/games/dragon-pixel", icon: Gamepad2, isExplorer: true },
   { id: "xenoverse", href: "/games/xenoverse-2", icon: ScanLine, isExplorer: true },
-  { id: "bt3", href: "/games/budokai-tenkaichi-3", icon: MonitorPlay, isExplorer: true },
 ] as const;
 
 interface WasmModuleEntry {
@@ -147,7 +145,7 @@ export function GamesHub({
 
     fetch("/api/v1/games/preload?steam=1", { signal: ctrl.signal })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { wasmModules?: WasmModuleEntry[]; games?: CdnGameEntry[] } | null) => {
+      .then((data: { wasmModules?: WasmModuleEntry[]; cdnGames?: CdnGameEntry[] } | null) => {
         if (!active || !data) return undefined;
         if (Array.isArray(data.wasmModules)) {
           setWasmModules(data.wasmModules);
@@ -156,8 +154,11 @@ export function GamesHub({
             if (mod.wasmUrl) warmUrl(mod.wasmUrl, "fetch");
           }
         }
-        if (Array.isArray(data.games)) {
-          setCdnGames(data.games);
+        if (Array.isArray(data.cdnGames)) {
+          const realArchives = data.cdnGames.filter(
+            (pkg) => pkg.installed || (typeof pkg.files === "number" && pkg.files > 0),
+          );
+          setCdnGames(realArchives);
         }
         return undefined;
       })

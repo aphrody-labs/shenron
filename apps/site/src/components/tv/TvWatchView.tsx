@@ -557,7 +557,10 @@ function EpisodeDetailsSection({
                 </span>
               </a>
             ))}
-            {frames.slice(0, 8).map((frame, index) => (
+            {frames
+              .filter((frame) => Boolean(frame.url))
+              .slice(0, 8)
+              .map((frame, index) => (
               <a
                 key={frame.id ?? `${frame.url}-${index}`}
                 href={frame.url}
@@ -746,7 +749,11 @@ function EpisodePlaylistSection({
               aria-pressed={sortOrder === "desc"}
               onClick={() => setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))}
               className="min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-xs text-[#E4E4E7] tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-              aria-label="Inverser l’ordre des épisodes"
+              aria-label={
+                sortOrder === "asc"
+                  ? "1–N — Inverser l’ordre des épisodes"
+                  : "N–1 — Inverser l’ordre des épisodes"
+              }
             >
               <svg
                 aria-hidden="true"

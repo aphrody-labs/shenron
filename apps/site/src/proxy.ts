@@ -178,7 +178,7 @@ function subdomainConsolidatedPath(
     };
   }
   if (normalizedHost === `mcp.${CANONICAL_HOSTNAME}`) {
-    return { origin: CANONICAL_URL, path: path === "/" ? "/agents" : path };
+    return { origin: CANONICAL_URL, path: path === "/" ? "/mcp" : path };
   }
   return null;
 }

@@ -26,9 +26,13 @@ export async function proxyAuthToHost(
   host: string,
   timeoutMs = 15_000,
 ): Promise<Response> {
+  const url = new URL(request.url);
+  if (process.env.SHENRON_AUTH_LOCAL === "1" && url.pathname.startsWith("/api/auth/")) {
+    const { auth } = await import("./auth");
+    return auth.handler(request);
+  }
   // A misconfigured front must not relay the same OAuth request back to itself.
   if (request.headers.has(AUTH_RELAY_HEADER)) return authUnavailable();
-  const url = new URL(request.url);
   const target = new URL(`${url.pathname}${url.search}`, host);
   const headers = forwardHeaders(request.headers);
   for (const name of ["content-type", "origin", "referer"]) {
@@ -49,7 +53,7 @@ export async function proxyAuthToHost(
 }
 
 export interface HostSessionBody {
-  user: { id: string; name: string | null; image: string | null };
+  user: { id: string; name: string | null; email?: string | null; image: string | null };
 }
 
 /** Session Better Auth lue chez l'hôte ; `null` si absente, expirée ou hôte injoignable. */
@@ -57,6 +61,23 @@ export async function hostGetSession(
   host: string,
   headers: Headers,
 ): Promise<HostSessionBody | null> {
+  if (process.env.SHENRON_AUTH_LOCAL === "1") {
+    try {
+      const { auth } = await import("./auth");
+      const session = await auth.api.getSession({ headers });
+      const user = session?.user;
+      if (!user || typeof user.id !== "string") return null;
+      return {
+        user: {
+          id: user.id,
+          name: typeof user.name === "string" ? user.name : null,
+          image: typeof user.image === "string" ? user.image : null,
+        },
+      };
+    } catch {
+      return null;
+    }
+  }
   try {
     const target = new URL("/api/auth/get-session", host);
     // Read the live auth user rather than an older signed cookie snapshot.
@@ -94,9 +115,13 @@ export function authUnavailable(): Response {
   );
 }
 
-/** Compatibility surface for server components; all authentication runs on Bun. */
+/** Compatibility surface for server components; supports local Better Auth when SHENRON_AUTH_LOCAL=1. */
 export const sessionAuth = {
   handler: async (request: Request) => {
+    if (process.env.SHENRON_AUTH_LOCAL === "1") {
+      const { auth } = await import("./auth");
+      return auth.handler(request);
+    }
     const host = hostAuthUrl();
     if (!host) return authUnavailable();
     try {
@@ -107,6 +132,20 @@ export const sessionAuth = {
   },
   api: {
     getSession: async ({ headers }: { headers: Headers }) => {
+      if (process.env.SHENRON_AUTH_LOCAL === "1") {
+        const { auth } = await import("./auth");
+        const session = await auth.api.getSession({ headers });
+        const user = session?.user;
+        if (!user || typeof user.id !== "string") return null;
+        return {
+          user: {
+            id: user.id,
+            name: typeof user.name === "string" ? user.name : null,
+            email: typeof user.email === "string" ? user.email : null,
+            image: typeof user.image === "string" ? user.image : null,
+          },
+        };
+      }
       const host = hostAuthUrl();
       return host ? hostGetSession(host, headers) : null;
     },

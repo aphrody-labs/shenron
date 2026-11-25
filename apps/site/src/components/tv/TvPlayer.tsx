@@ -818,7 +818,7 @@ export function TvPlayer({
                           ? "text-[#FF2791] bg-[#1A1A24]/90 border border-[#FF0033]/50"
                           : "text-[#A1A1B3] hover:text-[#F8FAFC]"
                       }`}
-                      aria-label="Sous-titres (c)"
+                      aria-label="CC — Sous-titres (c)"
                       aria-haspopup="menu"
                       aria-expanded={showSubtitleMenu}
                       title="Sous-titres (c)"

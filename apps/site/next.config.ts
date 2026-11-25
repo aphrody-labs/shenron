@@ -483,14 +483,17 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/wiki/(.*)",
+        missing: [
+          { type: "cookie", key: "dbfr_admin" },
+          { type: "cookie", key: "better-auth.session_token" },
+          { type: "cookie", key: "__Secure-better-auth.session_token" },
+          { type: "header", key: "authorization" },
+          { type: "header", key: "x-admin-token" },
+        ],
         headers: [
           {
             key: "Cache-Control",
-            // Les routes wiki sont rendues avec ISR, mais leurs réglages
-            // éditoriaux (bannières, chronologie…) doivent être visibles dès
-            // `revalidatePath`. Le navigateur/CDN peut donc stocker mais doit
-            // revalider avant chaque réemploi.
-            value: "public, max-age=0, must-revalidate",
+            value: "public, max-age=0, s-maxage=60, stale-while-revalidate=600",
           },
         ],
       },
@@ -566,7 +569,7 @@ const nextConfig: NextConfig = {
           {
             key: "Permissions-Policy",
             value:
-              "camera=(), microphone=(), geolocation=(), browsing-topics=(), interest-cohort=(), payment=(), usb=()",
+              "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
           },
           // L'auth Discord passe par une fenêtre OAuth → `allow-popups`, pas
           // `same-origin` strict (qui casserait le retour de callback).

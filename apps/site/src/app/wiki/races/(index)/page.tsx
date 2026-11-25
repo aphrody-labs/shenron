@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+// Keep the index loader scoped to the catalogue, not streamed detail routes.
 import { getShenronRaces, getShenronCharacterCards } from "@/lib/shenron";
 import { slugDeRace } from "@aphrody/shenron-config/races-alias";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
-import { WikiImg } from "@/components/wiki/WikiImg";
-import { WikiCatalogueText } from "@/components/wiki/WikiCatalogueText";
-import { T } from "@/components/T";
+import { pageHero } from "@/lib/banner-config";
 import { assetUrl } from "@/lib/assets";
-import messages from "../../../../../messages/wiki-catalogue/fr.json";
-import styles from "@/components/wiki/wiki-editorial.module.css";
 import type { Metadata } from "next";
 
 export const revalidate = 3600;
@@ -21,81 +17,227 @@ export const metadata: Metadata = {
   alternates: { canonical: "/wiki/races" },
 };
 
+const defaultTheme = {
+  glow: "hover:shadow-[0_0_30px_rgba(245,158,11,0.1)]",
+  border: "border-amber-500/20",
+  hoverBorder: "group-hover:border-amber-400/80",
+  text: "text-amber-400",
+  bgGrad: "from-amber-500/5 to-transparent",
+  badge: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+};
+
+const colorThemes: Record<string, typeof defaultTheme> = {
+  saiyan: {
+    glow: "hover:shadow-[0_0_30px_rgba(255,178,0,0.15)]",
+    border: "border-dbz-orange/30",
+    hoverBorder: "group-hover:border-dbz-orange/80",
+    text: "text-dbz-orange",
+    bgGrad: "from-dbz-orange/5 to-transparent",
+    badge: "bg-dbz-orange/10 text-dbz-orange border-dbz-orange/20",
+  },
+  human: {
+    glow: "hover:shadow-[0_0_30px_rgba(250,250,250,0.1)]",
+    border: "border-zinc-500/20",
+    hoverBorder: "group-hover:border-zinc-400/80",
+    text: "text-zinc-300",
+    bgGrad: "from-zinc-500/5 to-transparent",
+    badge: "bg-zinc-500/10 text-zinc-300 border-zinc-500/20",
+  },
+  namekian: {
+    glow: "hover:shadow-[0_0_30px_rgba(16,185,129,0.15)]",
+    border: "border-emerald-500/30",
+    hoverBorder: "group-hover:border-emerald-400/80",
+    text: "text-emerald-400",
+    bgGrad: "from-emerald-500/5 to-transparent",
+    badge: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+  },
+  "frieza-race": {
+    glow: "hover:shadow-[0_0_30px_rgba(168,85,247,0.15)]",
+    border: "border-purple-500/30",
+    hoverBorder: "group-hover:border-purple-400/80",
+    text: "text-purple-400",
+    bgGrad: "from-purple-500/5 to-transparent",
+    badge: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+  },
+  android: {
+    glow: "hover:shadow-[0_0_30px_rgba(6,182,212,0.15)]",
+    border: "border-cyan-500/30",
+    hoverBorder: "group-hover:border-cyan-400/80",
+    text: "text-cyan-400",
+    bgGrad: "from-cyan-500/5 to-transparent",
+    badge: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
+  },
+  majin: {
+    glow: "hover:shadow-[0_0_30px_rgba(244,63,94,0.15)]",
+    border: "border-pink-500/30",
+    hoverBorder: "group-hover:border-pink-400/80",
+    text: "text-pink-400",
+    bgGrad: "from-pink-500/5 to-transparent",
+    badge: "bg-pink-500/10 text-pink-400 border-pink-500/20",
+  },
+  "god-of-destruction": {
+    glow: "hover:shadow-[0_0_30px_rgba(139,92,246,0.15)]",
+    border: "border-violet-600/30",
+    hoverBorder: "group-hover:border-violet-500/80",
+    text: "text-violet-400",
+    bgGrad: "from-violet-600/5 to-transparent",
+    badge: "bg-violet-600/10 text-violet-400 border-violet-600/20",
+  },
+  angel: {
+    glow: "hover:shadow-[0_0_30px_rgba(125,211,252,0.15)]",
+    border: "border-sky-300/30",
+    hoverBorder: "group-hover:border-sky-200/80",
+    text: "text-sky-300",
+    bgGrad: "from-sky-300/5 to-transparent",
+    badge: "bg-sky-300/10 text-sky-300 border-sky-300/20",
+  },
+  kaioshin: {
+    glow: "hover:shadow-[0_0_30px_rgba(129,140,248,0.15)]",
+    border: "border-indigo-400/30",
+    hoverBorder: "group-hover:border-indigo-300/80",
+    text: "text-indigo-300",
+    bgGrad: "from-indigo-400/5 to-transparent",
+    badge: "bg-indigo-400/10 text-indigo-300 border-indigo-400/20",
+  },
+  demon: {
+    glow: "hover:shadow-[0_0_30px_rgba(239,68,68,0.15)]",
+    border: "border-red-600/30",
+    hoverBorder: "group-hover:border-red-500/80",
+    text: "text-red-500",
+    bgGrad: "from-red-600/5 to-transparent",
+    badge: "bg-red-600/10 text-red-500 border-red-600/20",
+  },
+};
+
 export default async function RacesPage() {
-  const [races, characters] = await Promise.all([getShenronRaces(), getShenronCharacterCards()]);
-  const artwork = characters.find((character) => character.image);
-  const byRace = new Map<string, typeof characters>();
-  for (const character of characters) {
-    const slug = slugDeRace(character.race, character.name);
+  const [races, characters, heroImage] = await Promise.all([
+    getShenronRaces(),
+    getShenronCharacterCards(),
+    pageHero("races"),
+  ]);
+
+  const parRace = new Map<string, typeof characters>();
+  for (const c of characters) {
+    const slug = slugDeRace(c.race, c.name);
     if (!slug) continue;
-    const members = byRace.get(slug);
-    if (members) members.push(character);
-    else byRace.set(slug, [character]);
+    const liste = parRace.get(slug);
+    if (liste) liste.push(c);
+    else parRace.set(slug, [c]);
   }
+
   return (
     <WikiIndexPage
-      eyebrow={<T k="wikiExplorer.home" />}
-      title={<WikiCatalogueText name="racesTitle" />}
-      lead={<WikiCatalogueText name="racesLead" values={{ count: races.length }} />}
-      image={artwork?.image ?? undefined}
-      imageAlt={artwork?.name}
-      crumbs={[{ label: messages.racesTitle, display: <WikiCatalogueText name="racesTitle" /> }]}
+      eyebrow="Encyclopédie"
+      title="Races & Peuples"
+      lead={`${races.length} races répertoriées dans l'univers Dragon Ball. Découvrez leurs planètes d'origine, leurs particularités et leurs principaux représentants.`}
+      image={heroImage}
+      imageAlt="Races Dragon Ball"
+      crumbs={[{ label: "Races & peuples" }]}
       category="races"
       contributeKey="kit.contribute.what.race"
     >
-      <div className={styles.topicGrid}>
-        {races.map((race) => {
-          const members = byRace.get(race.slug) ?? [];
-          const portraits = members.filter((member) => member.image).slice(0, 4);
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {races.map((race, idx) => {
+          const theme = colorThemes[race.slug] || defaultTheme;
+          const raceChars = parRace.get(race.slug) ?? [];
+          const charAvatars = raceChars.filter((c) => !!c.image).slice(0, 4);
+
           return (
             <Link
               key={race.id}
-              href={"/wiki/races/" + race.slug}
-              className={styles.topicCard}
-              style={{ "--wiki-accent": "var(--wiki-namek)" } as React.CSSProperties}
+              href={`/wiki/races/${race.slug}`}
+              className={`group relative flex min-h-[20rem] h-full flex-col justify-between overflow-hidden rounded-xl border bg-zinc-950/40 p-6 sm:p-8 transition-all duration-500 hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-dbz-orange motion-reduce:transition-none motion-reduce:hover:scale-100 ${theme.border} ${theme.hoverBorder} ${theme.glow} reveal-up`}
+              style={{ animationDelay: `${0.1 + idx * 0.05}s` }}
             >
-              <article className={styles.discoveryArticle}>
-                {portraits[0] && (
-                  <div className={styles.topicMedia}>
-                    <WikiImg
-                      src={assetUrl(portraits[0].image)}
-                      alt={portraits[0].name}
-                      className={styles.raceImage}
-                      sizes="(min-width:1024px) 420px, (min-width:640px) 50vw, 100vw"
-                    />
-                  </div>
-                )}
-                <div className={styles.topicContent}>
-                  <h2 className={styles.topicHeading}>
-                    {race.name}
-                    <ArrowUpRight aria-hidden="true" size={18} />
-                  </h2>
-                  {race.nameJa && (
-                    <p className={styles.discoverySubtitle} lang="ja">
-                      {race.nameJa}
-                    </p>
-                  )}
-                  <p className={styles.discoveryMeta}>
-                    <WikiCatalogueText name="memberCount" values={{ count: members.length }} />
-                  </p>
-                  {race.description && (
-                    <p className={styles.discoveryDescription}>{race.description}</p>
-                  )}
-                  <div className={styles.raceMembers}>
-                    {portraits.map((member) => (
-                      <span key={member.id} className={styles.raceAvatar} title={member.name}>
-                        <WikiImg
-                          src={assetUrl(member.image)}
-                          alt={member.name}
-                          className={styles.raceImage}
-                          sizes="32px"
-                        />
-                      </span>
-                    ))}
-                    <WikiCatalogueText name={members.length ? "members" : "noMembers"} />
-                  </div>
+              {heroImage && (
+                <div className="pointer-events-none absolute inset-0 opacity-10">
+                  <img
+                    src={heroImage}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                 </div>
-              </article>
+              )}
+              <div
+                className={`absolute inset-0 bg-gradient-to-br ${theme.bgGrad} opacity-40 transition-opacity group-hover:opacity-60 pointer-events-none`}
+              />
+
+              {race.nameJa && (
+                <div className="absolute right-[-20px] bottom-[-20px] font-jp text-[130px] font-bold text-white/[0.02] group-hover:text-white/[0.04] transition-colors duration-500 select-none pointer-events-none z-0">
+                  {race.nameJa}
+                </div>
+              )}
+
+              <div className="relative z-10 space-y-4">
+                <header className="flex justify-between items-start gap-3">
+                  <div className="min-w-0">
+                    <h2
+                      className={`break-words text-2xl sm:text-3xl font-saiyan tracking-wider leading-tight ${theme.text} mb-2`}
+                    >
+                      {race.name}
+                    </h2>
+                    {race.nameJa && (
+                      <p className="font-jp text-xs text-white/50 tracking-wider">{race.nameJa}</p>
+                    )}
+                  </div>
+                  <span
+                    className={`inline-flex shrink-0 min-h-8 items-center rounded border px-2.5 py-1 text-xs font-bold uppercase tracking-wider ${theme.badge}`}
+                  >
+                    {raceChars.length} Guerrier{raceChars.length > 1 ? "s" : ""}
+                  </span>
+                </header>
+
+                {race.description && (
+                  <p className="text-gray-300 line-clamp-4 font-sans leading-relaxed text-sm">
+                    {race.description}
+                  </p>
+                )}
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between mt-auto pt-6 border-t border-white/5">
+                {charAvatars.length > 0 ? (
+                  <div className="flex items-center gap-3">
+                    <div className="flex -space-x-3">
+                      {charAvatars.map((c) => (
+                        <div
+                          key={c.id}
+                          className="relative w-8 h-8 rounded-full border border-zinc-900 overflow-hidden bg-zinc-800"
+                          title={c.name}
+                        >
+                          <img
+                            src={assetUrl(c.image)}
+                            alt={c.name}
+                            width={32}
+                            height={32}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover object-top"
+                          />
+                        </div>
+                      ))}
+                      {raceChars.length > 4 && (
+                        <div className="w-8 h-8 rounded-full border border-zinc-900 bg-zinc-900 flex items-center justify-center text-[10px] font-bold text-white">
+                          +{raceChars.length - 4}
+                        </div>
+                      )}
+                    </div>
+                    <span className="text-xs font-bold text-white/55 group-hover:text-white/70 transition-colors uppercase tracking-wider font-sans">
+                      Membres
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-xs font-bold text-white/55 uppercase tracking-wider font-sans">
+                    Aucun membre répertorié
+                  </span>
+                )}
+                <span
+                  aria-hidden="true"
+                  className={`text-xl ${theme.text} translate-x-[-5px] opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 transition-all duration-300 motion-reduce:transition-none`}
+                >
+                  →
+                </span>
+              </div>
             </Link>
           );
         })}

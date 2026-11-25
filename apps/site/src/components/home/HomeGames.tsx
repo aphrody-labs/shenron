@@ -33,15 +33,6 @@ export const HOME_GAMES = [
       "Inspecteur natif Rust/WASM des archives CPK, BAC, BDM, CUS et modèles 3D de Dragon Ball Xenoverse 2.",
     action: "Ouvrir",
   },
-  {
-    key: "bt3",
-    name: "Budokai Tenkaichi 3",
-    href: "/games/budokai-tenkaichi-3",
-    badge: "GPU",
-    description:
-      "Runtime Gecko WebAssembly & WebGPU pour lancer localement ta propre image disque Wii / GameCube.",
-    action: "Ouvrir",
-  },
 ] as const;
 
 export function HomeGames({

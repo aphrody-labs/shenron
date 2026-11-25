@@ -143,7 +143,8 @@ export async function GET(): Promise<Response> {
     lines.push(`### ${en.label}`, "", en.blurb, "");
     for (const item of items) {
       const blurb = item.blurb ? `: ${item.blurb}` : "";
-      lines.push(`- [${item.label}](${SITE_URL}${item.href})${blurb}`);
+      const href = /^https?:\/\//i.test(item.href) ? item.href : `${SITE_URL}${item.href}`;
+      lines.push(`- [${item.label}](${href})${blurb}`);
     }
     lines.push("");
   }

@@ -35,5 +35,10 @@ export function adminIpRanges(
 export function isAdminIp(headers: Headers, ranges: readonly IpRange[] = adminIpRanges()): boolean {
   if (ranges.length === 0) return false;
   const ip = clientIpFromHeaders(headers);
-  return ip !== "unknown" && ipInRanges(ip, ranges);
+  if (ip !== "unknown" && ipInRanges(ip, ranges)) return true;
+  // Behind Cloudflare proxy, nginx sets X-Real-IP to Cloudflare's edge IP while
+  // Cloudflare forwards the verified visitor IP in CF-Connecting-IP.
+  const cfIp = headers.get("cf-connecting-ip")?.trim();
+  if (cfIp && headers.has("cf-ray") && ipInRanges(cfIp, ranges)) return true;
+  return false;
 }

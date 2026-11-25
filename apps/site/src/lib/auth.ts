@@ -1,9 +1,14 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { bearer } from "better-auth/plugins/bearer";
+import { magicLink } from "better-auth/plugins/magic-link";
+import { twoFactor } from "better-auth/plugins/two-factor";
+import { nextCookies } from "better-auth/next-js";
+import { passkey } from "@aphrody/shenron-auth/options";
 import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
 import * as schema from "../db/schema";
+import { baPasskey, baTwoFactor } from "@aphrody/shenron-db/schema";
 import { env } from "./env";
 import { and, eq } from "drizzle-orm";
 import { purgeAccountData } from "./account-data";
@@ -30,6 +35,34 @@ export interface SiteAuthEnv {
   BETTER_AUTH_SECRET: string;
   DISCORD_CLIENT_ID: string;
   DISCORD_CLIENT_SECRET: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  RESEND_API_KEY?: string;
+  AUTH_EMAIL_FROM?: string;
+}
+
+async function sendTransactionalEmail(
+  authEnv: SiteAuthEnv,
+  input: { to: string; subject: string; text: string },
+): Promise<void> {
+  const apiKey = authEnv.RESEND_API_KEY?.trim() || process.env.RESEND_API_KEY?.trim();
+  const from = authEnv.AUTH_EMAIL_FROM?.trim() || process.env.AUTH_EMAIL_FROM?.trim();
+  if (!apiKey || !from) {
+    throw new APIError("SERVICE_UNAVAILABLE", {
+      message: "L’envoi d’e-mails transactionnels n’est pas configuré.",
+    });
+  }
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to: [input.to], subject: input.subject, text: input.text }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new APIError("BAD_GATEWAY", {
+      message: `L’envoi d’e-mail a échoué (${response.status}).`,
+    });
+  }
 }
 
 /** Dépendances injectées dans {@link buildAuthOptions} (base, purge, cache). */
@@ -74,6 +107,8 @@ export function authDatabaseConfig(nodeEnv: string | undefined) {
       session: schema.baSession,
       account: schema.baAccount,
       verification: schema.baVerification,
+      passkey: baPasskey,
+      twoFactor: baTwoFactor,
     },
   };
 }
@@ -116,6 +151,22 @@ export function buildAuthOptions(deps: SiteAuthDeps) {
       minPasswordLength: 12,
       maxPasswordLength: 256,
       revokeSessionsOnPasswordReset: true,
+      sendResetPassword: ({ user, url }) =>
+        sendTransactionalEmail(authEnv, {
+          to: user.email,
+          subject: "Réinitialiser votre mot de passe Dragon Ball France",
+          text: `Cliquez sur ce lien pour réinitialiser votre mot de passe :\n${url}`,
+        }),
+    },
+    emailVerification: {
+      sendOnSignIn: false,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: ({ user, url }) =>
+        sendTransactionalEmail(authEnv, {
+          to: user.email,
+          subject: "Confirmez votre adresse e-mail Dragon Ball France",
+          text: `Confirmez votre adresse e-mail avec ce lien :\n${url}`,
+        }),
     },
     // Même résolution que le bot : >= 32 caractères, fail-closed en production.
     // En phase de build Next.js (prerendering/static analysis sans secrets de prod injectés),
@@ -140,6 +191,13 @@ export function buildAuthOptions(deps: SiteAuthDeps) {
       window: 60,
       max: 100,
       customStorage: deps.rateLimitStorage ?? createMemoryRateLimitStorage(),
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 },
+        "/sign-up/email": { window: 60, max: 5 },
+        "/sign-in/magic-link": { window: 60, max: 3 },
+        "/request-password-reset": { window: 60, max: 3 },
+        "/two-factor/*": { window: 60, max: 5 },
+      },
     },
     // La suppression est immédiate pour une session fraîche. Les contenus qui
     // doivent rester publiés conservent leur auteur anonymisé ; les préférences
@@ -213,17 +271,47 @@ export function buildAuthOptions(deps: SiteAuthDeps) {
       expiresIn: 60 * 60 * 24 * 30, // 30 jours durable
       updateAge: 60 * 60 * 24, // 24 heures
     },
-    plugins: [bearer()],
-    account: { encryptOAuthTokens: true },
+    plugins: [
+      bearer(),
+      twoFactor({
+        issuer: "Dragon Ball France",
+        allowPasswordless: true,
+        backupCodeOptions: { amount: 10, length: 10, storeBackupCodes: "encrypted" },
+      }),
+      passkey({
+        rpID: new URL(siteUrl).hostname,
+        rpName: "Dragon Ball France",
+        origin: siteUrl,
+      }),
+      magicLink({
+        expiresIn: 600,
+        disableSignUp: true,
+        sendMagicLink: ({ email, url }) =>
+          sendTransactionalEmail(authEnv, {
+            to: email,
+            subject: "Votre lien de connexion à Dragon Ball France",
+            text: `Ce lien de connexion expire dans 10 minutes et ne peut être utilisé qu’une fois :\n${url}`,
+          }),
+      }),
+      nextCookies(),
+    ],
+    account: {
+      encryptOAuthTokens: true,
+      storeStateStrategy: "cookie" as const,
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["discord", "google"],
+      },
+    },
     // Journal : en `debug`, Better Auth écrit le JETON DE SESSION EN CLAIR de
     // chaque visiteur connecté (constat du 2026-08-21, journal lisible par le
     // groupe `adm`). `loggingOptions` limite la production aux avertissements ;
     // `onAPIError` ci-dessous garde les traces qui servent vraiment.
     ...loggingOptions(authEnv.NODE_ENV),
-    // Capture explicite des erreurs d'API (sinon une exception au create user
-    // ou à l'échange de code Discord est avalée → 302 vers errorURL sans trace).
+    // Capture explicite des erreurs d'API + redirection propre vers /signin.
     onAPIError: {
       throw: false,
+      errorURL: "/signin",
       onError: (error: unknown, ctx: unknown) => {
         const e = error as { message?: string; stack?: string; cause?: unknown };
         const path = (ctx as { path?: string } | undefined)?.path ?? "?";
@@ -248,6 +336,15 @@ export function buildAuthOptions(deps: SiteAuthDeps) {
         clientSecret: authEnv.DISCORD_CLIENT_SECRET,
         extraScopes: ["guilds", "guilds.members.read"],
       }),
+      ...(authEnv.GOOGLE_CLIENT_ID && authEnv.GOOGLE_CLIENT_SECRET
+        ? {
+            google: {
+              clientId: authEnv.GOOGLE_CLIENT_ID,
+              clientSecret: authEnv.GOOGLE_CLIENT_SECRET,
+              prompt: "select_account" as const,
+            },
+          }
+        : {}),
     },
     // Login ouvert à tous les membres Discord — le site est public. L'élévation
     // admin (roleAdmin) est décidée dans lib/session.ts (politique staff du site) ;
