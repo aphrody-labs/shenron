@@ -126,7 +126,21 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
                 poster={interview.image ?? undefined}
                 src={interview.localVideoUrl}
                 className="h-full w-full bg-black object-contain"
-              />
+              >
+                <track
+                  kind="subtitles"
+                  src={`/api/interviews/subtitles/${interview.slug}/fr`}
+                  srcLang="fr"
+                  label="Français"
+                  default
+                />
+                <track
+                  kind="subtitles"
+                  src={`/api/interviews/subtitles/${interview.slug}/ja`}
+                  srcLang="ja"
+                  label="日本語 (Japonais)"
+                />
+              </video>
             </div>
           ) : (
             ytId && (
