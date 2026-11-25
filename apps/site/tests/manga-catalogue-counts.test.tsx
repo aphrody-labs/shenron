@@ -40,14 +40,13 @@ function render(props: Parameters<typeof MangaVolumeGrid>[0], locale: "fr" | "en
   );
 }
 
-test("the color collection reports available volumes without inventing a catalogue on empty data", () => {
+test("the color collection is omitted on empty data without inventing a catalogue", () => {
   const html = render({ dbVolumes: [], dbsVolumes: [], readableChapters: [] });
-  const badge = html.match(/<button[^>]*data-collection="color"[\s\S]*?<\/button>/)?.[0];
-  expect(badge).toContain('tabular-nums">0</span>');
-  expect(badge).not.toContain("520 tomes");
+  const card = html.match(/<button[^>]*data-collection="color"[\s\S]*?<\/button>/)?.[0];
+  expect(card).toBeUndefined();
 });
 
-test("the color badge counts volumes rather than chapters", () => {
+test("the color Tome 1 card counts volumes rather than chapters", () => {
   const html = render({
     dbVolumes: [{ id: 82, series: "DB", volumeNumber: 1, title: "Volume", cover: null }],
     dbsVolumes: [],
@@ -55,12 +54,12 @@ test("the color badge counts volumes rather than chapters", () => {
     colorVolumeIds: [82],
     colorChapterCount: 15,
   });
-  const badge = html.match(/<button[^>]*data-collection="color"[\s\S]*?<\/button>/)?.[0];
-  expect(badge).toContain('tabular-nums">1</span>');
-  expect(badge).not.toContain('tabular-nums">15</span>');
+  const card = html.match(/<button[^>]*data-collection="color"[\s\S]*?<\/button>/)?.[0];
+  expect(card).toContain("1 tome");
+  expect(card).not.toContain("15 tomes");
 });
 
-test("the complete catalogue renders at most seventy covers across all collections", () => {
+test("the shelf shows Tome 1 per edition and search/filter view caps at seventy covers per page", () => {
   const volumes = Array.from({ length: 42 }, (_, index) => ({
     id: index + 1,
     series: "DB",
@@ -68,15 +67,26 @@ test("the complete catalogue renders at most seventy covers across all collectio
     title: `Volume ${index + 1}`,
     cover: null,
   }));
-  const html = render({
+  const shelfHtml = render({
     dbVolumes: volumes,
     // oxlint-disable-next-line oxc/no-map-spread -- immutable copy intended
     dbsVolumes: volumes.map((volume) => ({ ...volume, id: volume.id + 100, series: "DBS" })),
     readableChapters: [],
   });
-  expect((html.match(/href="\/wiki\/manga\/volume\//g) ?? []).length).toBe(70);
-  expect(html).toContain("84");
-  expect(html).toContain("Page 1 sur 2");
+  expect(shelfHtml).toContain("data-manga-shelf");
+  expect(shelfHtml).toContain('data-collection="DB"');
+  expect(shelfHtml).toContain('data-collection="DBS"');
+
+  const searchHtml = render({
+    initialSearch: "q=Volume",
+    dbVolumes: volumes,
+    // oxlint-disable-next-line oxc/no-map-spread -- immutable copy intended
+    dbsVolumes: volumes.map((volume) => ({ ...volume, id: volume.id + 100, series: "DBS" })),
+    readableChapters: [],
+  });
+  expect((searchHtml.match(/href="\/wiki\/manga\/volume\//g) ?? []).length).toBe(70);
+  expect(searchHtml).toContain("84");
+  expect(searchHtml).toContain("Page 1 sur 2");
 });
 
 test("the compact catalogue controls use the active French, English and Japanese locale", () => {
@@ -89,13 +99,10 @@ test("the compact catalogue controls use the active French, English and Japanese
         ja: "タイトルや番号で検索",
       }[locale],
     );
-    expect(html).toContain(
-      { fr: "Toutes les collections", en: "All collections", ja: "すべてのコレクション" }[locale],
-    );
   }
 });
 
-test("every populated manga collection is visible before opening a menu, including recent editions", () => {
+test("every populated edition shows a Tome 1 card grouped in order without a button wall", () => {
   const volume = (id: number, series: string) => ({
     id,
     series,
@@ -112,19 +119,18 @@ test("every populated manga collection is visible before opening a menu, includi
     otherVolumes: [volume(6, "DB_LIGHT_NOVELS")],
     readableChapters: [],
   });
-  for (const series of ["all", "DB", "DBS", "DBKZ", "DBJP", "ARALE", "DB_LIGHT_NOVELS", "color"]) {
-    const button = html.match(
+  for (const series of ["DB", "DBS", "DBKZ", "DBJP", "ARALE", "DB_LIGHT_NOVELS"]) {
+    const card = html.match(
       new RegExp(`<button[^>]*data-collection="${series}"[\\s\\S]*?<\\/button>`),
     )?.[0];
-    expect(button).toBeDefined();
-    expect(button).toContain("aria-pressed=");
-    expect(button).toContain("min-h-11");
+    expect(card).toBeDefined();
+    expect(card).toContain("aria-pressed=");
   }
-  expect(html).not.toContain('<option value="DB">');
-  expect(html).toContain('data-collection="all" aria-pressed="true"');
+  expect(html).not.toContain('data-collection="all"');
+  expect(html.indexOf('data-collection="DB"')).toBeLessThan(html.indexOf('data-collection="DBS"'));
 });
 
-test("the server-rendered SOSH deep link respects its collection and page", () => {
+test("the server-rendered SOSH deep link opens its modal and respects its page", () => {
   const html = render({
     initialSearch: "collection=SOSH&page=2",
     dbVolumes: [{ id: 1, series: "DB", volumeNumber: 1, title: null, cover: null }],
@@ -139,6 +145,7 @@ test("the server-rendered SOSH deep link respects its collection and page", () =
     readableChapters: [],
   });
   expect(html).toContain('data-collection="SOSH" aria-pressed="true"');
+  expect(html).toContain('data-collection-modal="SOSH"');
   expect(html).toContain("Page 2 sur 2");
   expect(html).toContain('href="/wiki/manga/volume/771"');
   expect(html).toContain('href="/wiki/manga/volume/775"');
