@@ -949,9 +949,9 @@
       "toriyamaAfter": "— インタビューは書籍カタログと作者ページから分けて掲載しています。"
     },
     "sagas": {
-      "eyebrow": "宇宙 ドラゴンボール",
-      "title": "サーガとアーク",
-      "lead": "ドラゴンボールの探求からダイマの魔界まで、{sagas} の物語と {arcs} のストーリー アークが 1 つのインデックスにまとめられています。",
+      "eyebrow": "百科事典・ストーリーガイド",
+      "title": "サーガ・アーク・出来事",
+      "lead": "ドラゴンボールの探求からダイマの魔界まで、{sagas} の物語、{arcs} のアーク、{events} 件の戦闘・大会・年表を 1 つのインデックスに統合。",
       "countOne": "{count} サーガ",
       "countMany": "{count} 物語"
     },
@@ -1337,8 +1337,12 @@
     "branchesAll": "すべて",
     "branchesCyborgs": "人造人間・セル編",
     "branchesDbsFuture": "DBS未来編",
-    "branchesSpinOff": "ドラゴンボールSD",
-    "branchesGames": "ゼノバース & SDBH",
+    "branchesMoviesD6": "劇場版（大全集6）",
+    "branchesShinBudokai": "真武道会",
+    "branchesXenoverse": "ゼノバース 1 & 2",
+    "branchesSdbh": "SDBH",
+    "branchesSpinOff": "DBO & DB SD",
+    "branchChronology": "このタイムラインの年表",
     "mainTrunkTitle": "メインタイムライン（歴史1）",
     "mainTrunkSub": "基準となる時間軸 — 起源・DB・DBZ・ダイマ・超・原作完結・GT",
     "branchKeyEvents": "この分岐の主な出来事",

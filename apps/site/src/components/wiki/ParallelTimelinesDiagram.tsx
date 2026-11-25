@@ -28,8 +28,11 @@ export function ParallelTimelinesDiagram({
     { key: "all", label: t("wikiTimeline.branchesAll") },
     { key: "cyborgs", label: t("wikiTimeline.branchesCyborgs") },
     { key: "dbs_future", label: t("wikiTimeline.branchesDbsFuture") },
+    { key: "movies_d6", label: t("wikiTimeline.branchesMoviesD6") },
+    { key: "shin_budokai", label: t("wikiTimeline.branchesShinBudokai") },
+    { key: "xenoverse", label: t("wikiTimeline.branchesXenoverse") },
+    { key: "sdbh", label: t("wikiTimeline.branchesSdbh") },
     { key: "spin_off", label: t("wikiTimeline.branchesSpinOff") },
-    { key: "games", label: t("wikiTimeline.branchesGames") },
   ];
 
   return (
@@ -116,7 +119,13 @@ export function ParallelTimelinesDiagram({
                       stroke={branch.color}
                       strokeWidth={isSelected ? 2.8 : 1.8}
                       strokeDasharray={
-                        branch.group === "games" || branch.group === "spin_off" ? "4 3" : undefined
+                        branch.group === "xenoverse" ||
+                        branch.group === "sdbh" ||
+                        branch.group === "shin_budokai" ||
+                        branch.group === "movies_d6" ||
+                        branch.group === "spin_off"
+                          ? "4 3"
+                          : undefined
                       }
                       opacity={isSelected ? 1 : 0.65}
                     />
@@ -201,6 +210,33 @@ export function ParallelTimelinesDiagram({
             </div>
 
             <p className="text-sm leading-relaxed text-white/80">{activeBranch.summary}</p>
+
+            {activeBranch.chronologicalEvents && activeBranch.chronologicalEvents.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-white/10">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                  {t("wikiTimeline.branchChronology")}
+                </p>
+                <div className="relative pl-4 space-y-2 border-l border-white/15">
+                  {activeBranch.chronologicalEvents.map((ce) => (
+                    <div key={`${ce.date}:${ce.title}`} className="relative">
+                      <span
+                        aria-hidden
+                        className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border border-black"
+                        style={{ backgroundColor: activeBranch.color }}
+                      />
+                      <p
+                        className="font-mono text-[10px] font-bold"
+                        style={{ color: activeBranch.color }}
+                      >
+                        {ce.date}
+                      </p>
+                      <p className="text-xs font-semibold text-white">{ce.title}</p>
+                      <p className="text-[11px] text-white/70 leading-snug">{ce.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-white/50">

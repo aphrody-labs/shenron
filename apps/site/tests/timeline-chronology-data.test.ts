@@ -147,9 +147,14 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     expect(ids.has("cyborgs-cell-timeline")).toBe(true);
     expect(ids.has("cyborgs-unseen")).toBe(true);
     expect(ids.has("dbs-future-zamasu")).toBe(true);
+    expect(ids.has("daizenshuu6-movies")).toBe(true);
+    expect(ids.has("shin-budokai-another-road")).toBe(true);
+    expect(ids.has("xenoverse-1")).toBe(true);
+    expect(ids.has("xenoverse-2")).toBe(true);
+    expect(ids.has("sdbh-prison-universe")).toBe(true);
+    expect(ids.has("sdbh-bigbang-ultragod")).toBe(true);
+    expect(ids.has("dragon-ball-online")).toBe(true);
     expect(ids.has("dragon-ball-sd")).toBe(true);
-    expect(ids.has("xenoverse")).toBe(true);
-    expect(ids.has("sdbh")).toBe(true);
   });
 
   test("fusionne les événements identiques à la même date", () => {
@@ -199,17 +204,18 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     expect(links.some((l) => l.href === "/wiki/manga")).toBe(true);
   });
 
-  test("marque GT, Garlic et Cooler (Chōzenshū 4) comme canon et les films hors-frise comme autre dimension", () => {
-    const result = buildEnrichedTimeline(
-      SAMPLE_DB_EVENTS,
-      SAMPLE_MEDIA,
-      SAMPLE_SAGAS,
-      SAMPLE_ARCS,
-    );
-    expect(result.find((e) => e.id === 9012)!.canon).toBe(true); // DBGT
-    expect(result.find((e) => e.id === 9022)!.canon).toBe(true); // Garlic Jr.
-    expect(result.find((e) => e.id === 9025)!.canon).toBe(true); // Cooler
-    expect(result.find((e) => e.id === 9023)!.canon).toBe(false); // Dr. Willow / Thalès / Slug
-    expect(result.find((e) => e.id === 9028)!.canon).toBe(false); // Janemba / Hildegarn
+  test("exclut Cooler et les films autre dimension de la frise principale et les place dans daizenshuu6-movies", () => {
+    const result = buildEnrichedTimeline(SAMPLE_DB_EVENTS, SAMPLE_MEDIA, SAMPLE_SAGAS, SAMPLE_ARCS);
+    expect(result.find((e) => e.id === 9012)).toBeDefined(); // DBGT
+    expect(result.find((e) => e.id === 9022)).toBeDefined(); // Garlic Jr.
+    expect(result.find((e) => e.id === 9024)).toBeDefined(); // Makyo Star
+    expect(result.find((e) => e.id === 9027)).toBeDefined(); // Paikuhan
+    expect(result.find((e) => e.id === 9025)).toBeUndefined(); // Cooler hors frise principale
+    expect(result.find((e) => e.id === 9023)).toBeUndefined(); // Dr. Willow / Thalès / Slug
+    expect(result.find((e) => e.id === 9028)).toBeUndefined(); // Janemba / Hildegarn
+
+    const d6Branch = PARALLEL_TIMELINES.find((b) => b.id === "daizenshuu6-movies");
+    expect(d6Branch).toBeDefined();
+    expect(d6Branch!.chronologicalEvents?.some((e) => e.title.includes("Cooler"))).toBe(true);
   });
 });

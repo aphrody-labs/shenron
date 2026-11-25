@@ -116,9 +116,22 @@ export interface EnrichedTimelineEvent extends TimelineEvent {
   resolvedMedia: TimelineItem[];
 }
 
+export interface ParallelTimelineEvent {
+  date: string;
+  title: string;
+  detail: string;
+}
+
 export interface ParallelTimelineBranch {
   id: string;
-  group: "cyborgs" | "dbs_future" | "spin_off" | "games";
+  group:
+    | "cyborgs"
+    | "dbs_future"
+    | "movies_d6"
+    | "shin_budokai"
+    | "xenoverse"
+    | "sdbh"
+    | "spin_off";
   title: string;
   subtitle: string;
   divergenceAge: number;
@@ -127,6 +140,7 @@ export interface ParallelTimelineBranch {
   canonStatus: string;
   summary: string;
   keyEvents: string[];
+  chronologicalEvents?: ParallelTimelineEvent[];
   characters: string[];
   sagaSlugs: string[];
   sourceRef: string;
@@ -141,7 +155,7 @@ export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
     divergenceAge: 764,
     divergenceLabel: "Divergence à l'Âge 764 (arrivée de Trunks)",
     color: "#38bdf8",
-    canonStatus: "Canon Absolu (Manga Tomes 28–35)",
+    canonStatus: "Manga Tomes 28–35",
     summary:
       "Dans cette ligne temporelle, Goku succombe à un virus cardiaque en Âge 766 avant l'apparition des Cyborgs. C-17 et C-18 éliminent les Z-Warriors en Âge 767. Trunks survit, voyage dans le passé (Âge 764 puis 767), acquiert la puissance nécessaire dans la Salle de l'Esprit et du Temps, puis revient en Âge 785 pour détruire C-17, C-18 et Cell.",
     keyEvents: [
@@ -163,7 +177,7 @@ export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
     divergenceAge: 763,
     divergenceLabel: "Cell remonte de l'Âge 788 jusqu'en Âge 763",
     color: "#84cc16",
-    canonStatus: "Canon Absolu (Manga Tomes 30–35)",
+    canonStatus: "Manga Tomes 30–35",
     summary:
       "Une ligne temporelle parallèle à celle du Futur de Trunks : Trunks y parvient à désactiver C-17 et C-18 (grâce aux plans obtenus dans la Timeline 4). En Âge 788, alors qu'il s'apprête à repartir dans le passé, Cell l'assassine par surprise, vole sa machine à voyager dans le temps réglée sur l'Âge 763, et s'enfouit sous terre pendant 4 ans dans notre timeline.",
     keyEvents: [
@@ -183,7 +197,7 @@ export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
     divergenceAge: 767,
     divergenceLabel: "Branche parallèle aux Cell Games (Âge 767)",
     color: "#a3e635",
-    canonStatus: "Canon Absolu (implicite dans le Manga)",
+    canonStatus: "Manga (implicite)",
     summary:
       "Puisque le Trunks de la Timeline de Cell possédait la télécommande d'arrêt des Cyborgs sans que Cell soit présent lors des événements de l'Âge 767, cette 4e timeline correspond à un passé visité par ce Trunks où les Cyborgs ont été désactivés.",
     keyEvents: [
@@ -192,7 +206,7 @@ export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
     ],
     characters: ["Trunks alternatif", "Bulma", "Krilin"],
     sagaSlugs: ["androids", "cell"],
-    sourceRef: "Chōzenshū 4 & Daizenshuu 7 (Tableau des mondes parallèles)",
+    sourceRef: "Chōzenshū 4 & Daizenshuu 7",
   },
   {
     id: "dbs-future-zamasu",
@@ -202,11 +216,11 @@ export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
     divergenceAge: 779,
     divergenceLabel: "Divergence à l'Âge 779–780 (Anneaux du Temps)",
     color: "#22d3ee",
-    canonStatus: "Canon Supervisé (DBS Manga Tomes 2–4 & Anime)",
+    canonStatus: "DBS Manga Tomes 2–4 & Anime",
     summary:
       "Un nouvel Anneau du Temps vert naît lorsque Beerus élimine le Zamasu du présent, tandis qu'un autre Zamasu d'une branche non altérée vole le corps de Goku (Goku Black) avec les Super Dragon Balls. Il rejoint le Futur de Trunks, fusionne en Zamasu Fusionné, et pousse Goku à appeler Zeno du Futur qui efface cet univers. Whis crée alors une nouvelle branche temporelle où Trunks et Mai coexistent avec leurs doubles.",
     keyEvents: [
-      "Âge 779/780 (Présent) : Beerus détruit Zamasu, créant une scission temporelle.",
+      "Âge 779/780 (Présent) : Beerus détruit Zamasu, créant une scission temporelle (Anneau Vert).",
       "Timeline de Goku Black : Zamasu tue Gowasu, vole le corps de Goku et assassine Goku et sa famille.",
       "Futur de Trunks (Âge 796 env.) : Infiltration de Goku Black & Zamasu ; invocation de Vegetto Blue.",
       "Effacement total de la timeline par Zeno du Futur ; Whis envoie Trunks et Mai vers une nouvelle branche.",
@@ -224,6 +238,339 @@ export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
     sourceRef: "Dragon Ball Super Tomes 2–4 & Épisodes 47–67",
   },
   {
+    id: "daizenshuu6-movies",
+    group: "movies_d6",
+    title: "Films DBZ — L'Autre Dimension (Daizenshuu 6)",
+    subtitle: "La Revanche de Cooler, Dr. Willow, Thalès, Broly, Janemba, Hildegarn…",
+    divergenceAge: 764,
+    divergenceLabel: "Dimension parallèle des films Toei (Daizenshuu 6)",
+    color: "#f97316",
+    canonStatus: "Autre dimension (Daizenshuu 6)",
+    summary:
+      "Comme l'explique Akira Toriyama dans le Daizenshuu 6, les longs-métrages Toei qui ne figurent pas dans la frise principale du Chōzenshū 4 (dont La Revanche de Cooler, Metal Cooler, Dr. Willow, Thalès, Lord Slug, C-13, Broly, Bojack, Fusions/Janemba et L'Attaque du dragon) se déroulent dans une « autre dimension » parallèle à l'histoire principale.",
+    keyEvents: [
+      "Le Robot des glaces (Dr. Willow), Le Combat fratricide (Thalès) & La Menace de Namek (Lord Slug).",
+      "La Revanche de Cooler & Cent mille guerriers de métal (Metal Cooler sur Nouvelle Namek).",
+      "L'Offensive des cyborgs (C-13/14/15), Broly le Super Guerrier & Les Mercenaires de l'espace (Bojack).",
+      "Rivaux dangereux (Retour de Broly), Bio-Broly, Fusions (Janemba / Gogeta) & L'Attaque du dragon (Tapion / Hildegarn).",
+    ],
+    chronologicalEvents: [
+      {
+        date: "Équiv. Âge 762",
+        title: "Dr. Willow, Thalès & Lord Slug",
+        detail:
+          "Menaces sur Terre avant le départ ou le retour de Namek (Goku utilise le Kaiōken et un « faux » Super Saiyan contre Slug).",
+      },
+      {
+        date: "Équiv. Âge 764",
+        title: "La Revanche de Cooler & Metal Cooler",
+        detail:
+          "Cooler attaque la Terre pour venger Freeza, puis revient fusionné avec le Big Gete Star sur Nouvelle Namek.",
+      },
+      {
+        date: "Équiv. Âge 767",
+        title: "C-13, Broly & Bojack",
+        detail:
+          "C-13/14/15 affrontent les Saiyans ; Broly déchaîne sa fureur sur Nouvelle Vegeta ; Bojack se libère après la mort de Kaiō.",
+      },
+      {
+        date: "Équiv. Âge 774",
+        title: "Retour de Broly, Bio-Broly, Janemba & Hildegarn",
+        detail:
+          "Kaméhaméha Familial contre Broly ; naissance de Gogeta face à Janemba ; Ryūken de Goku contre Hildegarn.",
+      },
+    ],
+    characters: [
+      "Cooler",
+      "Metal Cooler",
+      "Broly",
+      "Bojack",
+      "Janemba",
+      "Gogeta",
+      "Tapion",
+      "Thalès",
+    ],
+    sagaSlugs: [],
+    sourceRef: "Daizenshuu 6 — Movies & TV Specials",
+  },
+  {
+    id: "shin-budokai-another-road",
+    group: "shin_budokai",
+    title: "DBZ : Shin Budokai 1 & 2 (Another Road)",
+    subtitle: "Janemba dans le présent & Saga Majin Buu dans le Futur de Trunks",
+    divergenceAge: 785,
+    divergenceLabel: "Divergence dans le Futur de Trunks (Another Road)",
+    color: "#fb923c",
+    canonStatus: "Timeline alternative (Jeux PSP)",
+    summary:
+      "Dans Shin Budokai 1, Janemba réapparaît en brisant les barrières dimensionnelles et ressuscite les anciens ennemis. Dans Shin Budokai 2 : Another Road, Babidi et Dabra envahissent la timeline du Futur de Trunks pour réveiller Majin Buu ! Trunks du Futur ramène Goku, Vegeta et Gohan du présent pour défendre son monde, tandis que Cooler, Broly, Janemba et Pikkon interviennent.",
+    keyEvents: [
+      "Shin Budokai 1 : Résurrection de Janemba ; alliance temporaire et défaite grâce à Gogeta et Pikkon.",
+      "Another Road (Chap. 1–3) : Babidi et Dabra attaquent le Futur de Trunks ; Trunks recrute Goku, Vegeta et Gohan.",
+      "Another Road (Chap. 4–7) : Intervention de Cooler, Broly et Janemba ; Gohan du Futur retrouve son père ; défaite de Majin Buu (Pur).",
+    ],
+    chronologicalEvents: [
+      {
+        date: "Shin Budokai 1",
+        title: "Crise dimensionnelle de Janemba",
+        detail:
+          "Les morts s'échappent de l'Enfer ; Goku et Vegeta fusionnent en Gogeta pour purifier Janemba.",
+      },
+      {
+        date: "Another Road · Acte 1",
+        title: "Babidi envahit le Futur de Trunks",
+        detail:
+          "Après la défaite des Cyborgs, Babidi manipule Dabra, Vegeta (Majin) et tente d'éveiller Buu dans le Futur.",
+      },
+      {
+        date: "Another Road · Acte 2",
+        title: "Renforts temporels & Gohan du Futur",
+        detail:
+          "Trunks utilise la machine à voyager dans le temps ; Gohan du Futur combat aux côtés de Gohan du présent et Goku.",
+      },
+      {
+        date: "Another Road · Final",
+        title: "Destruction de Majin Buu du Futur",
+        detail:
+          "La Z-Team unie de deux époques élimine Kid Buu et scelle le retour à la paix du Futur.",
+      },
+    ],
+    characters: [
+      "Trunks du Futur",
+      "Gohan du Futur",
+      "Babidi",
+      "Dabra",
+      "Majin Buu",
+      "Janemba",
+      "Cooler",
+      "Pikkon",
+    ],
+    sagaSlugs: [],
+    sourceRef: "Dragon Ball Z: Shin Budokai & Shin Budokai: Another Road",
+  },
+  {
+    id: "xenoverse-1",
+    group: "xenoverse",
+    title: "Dragon Ball Xenoverse 1 (Âge 850)",
+    subtitle: "Toki Toki City — Les premières distorsions de Towa, Mira & Demigra",
+    divergenceAge: 850,
+    divergenceLabel: "Âge 850 — Fondation de Toki Toki City",
+    color: "#c084fc",
+    canonStatus: "Patrouille du Temps (Xenoverse 1)",
+    summary:
+      "En Âge 850, à Toki Toki City, la Kaïōshin du Temps (Chronoa) et Trunks Xeno invoquent le Héros de Toki Toki via Shenron pour réparer les Rouleaux de l'Éternité altérés par Towa, Mira et le Dieu Démon Demigra.",
+    keyEvents: [
+      "Âge 761 (Altéré) : Raditz esquive le Makankōsappō ; Goku est blessé et enlevé.",
+      "Âge 762 (Altéré) : Vegeta Oozaru et le Commando Ginyu reçoivent l'énergie sombre de Towa.",
+      "Âge 767 & 774 (Altérés) : Cell et Majin Buu deviennent super-vilains ; intervention contre Beerus.",
+      "Âge 850 (Final) : Demigra s'empare de la Voûte du Temps ; le Patrouilleur du Temps et Goku SSJ3/God le détruisent.",
+    ],
+    chronologicalEvents: [
+      {
+        date: "Âge 850 (Intro)",
+        title: "Invocation du Patrouilleur de Toki Toki",
+        detail:
+          "Trunks fait le vœu devant Shenron de trouver un allié assez fort pour aider Chronoa.",
+      },
+      {
+        date: "Âge 761–762 (Corrigé)",
+        title: "Sagas Saiyan & Namek altérées",
+        detail: "Correction de l'esquive de Raditz, de Nappa/Vegeta possédés et du Commando Ginyu.",
+      },
+      {
+        date: "Âge 767–774 (Corrigé)",
+        title: "Cell Games & Crise Buu",
+        detail: "Neutralisation de Cell et Kid Buu renforcés par la magie noire de Demigra.",
+      },
+      {
+        date: "Âge 778 & 850 (Final)",
+        title: "Chute de Demigra",
+        detail:
+          "Demigra absorbe Tokitoki et attaque la Voûte du Temps ; défaite face au Patrouilleur et Goku.",
+      },
+    ],
+    characters: [
+      "Chronoa",
+      "Trunks Xeno",
+      "Héros de Toki Toki",
+      "Demigra",
+      "Towa",
+      "Mira",
+      "Tokitoki",
+    ],
+    sagaSlugs: ["time-kaioshin"],
+    sourceRef: "Dragon Ball Xenoverse (2015 — Dimps / Bandai Namco)",
+  },
+  {
+    id: "xenoverse-2",
+    group: "xenoverse",
+    title: "Dragon Ball Xenoverse 2 (Âge 852)",
+    subtitle: "Conton City — Briseurs de Masques, Fu & Future Saga",
+    divergenceAge: 852,
+    divergenceLabel: "Âge 852 — Conton City & Failles infinies",
+    color: "#a855f7",
+    canonStatus: "Patrouille du Temps (Xenoverse 2)",
+    summary:
+      "Deux ans après Xenoverse 1 (Âge 852), la Patrouille du Temps opère depuis Conton City. Towa et Mira (accompagnés du Saiyan Masqué / Bardock, Thalès, Slug et Cooler) créent des paradoxes massifs. Plus tard, Fu manipule l'histoire (Infinite History) puis déclenche la Future Saga avec l'énergie Ultra Supervillain.",
+    keyEvents: [
+      "Âge 852 : Towa et Mira recrutent Thalès, Slug, Cooler et contrôlent Bardock (Saiyan Masqué).",
+      "Final XV2 : Mira absorbe Towa et l'œuf de Tokitoki ; Goku SSJ Blue et le Patrouilleur l'abattent.",
+      "Infinite History : Fu expérimente sur les lignes temporelles (Tapion, Dabra, Jiren, Goku Black, Broly).",
+      "Future Saga (Ch. 1–4) : Fu libère les formes Ultra Supervillain (Goku Black, Vegeta, Broly, Chronoa).",
+    ],
+    chronologicalEvents: [
+      {
+        date: "Âge 852 (Acte 1)",
+        title: "Invasion de Conton City & Briseurs de Masques",
+        detail:
+          "Apparition de Thalès et Slug sur Namek, Cooler aux côtés de Freeza, et Bardock Masqué.",
+      },
+      {
+        date: "Âge 852 (Final)",
+        title: "Mira Final Form vs Goku Blue",
+        detail:
+          "Bardock brise son masque (SSJ3) contre Mira ; Mira absorbe Towa avant d'être vaincu.",
+      },
+      {
+        date: "Post-XV2 (Infinite History)",
+        title: "Expériences temporelles de Fu",
+        detail:
+          "Fu crée des cristaux de faille en aidant ou détournant les antagonistes de chaque ère.",
+      },
+      {
+        date: "Future Saga (Ch. 1–4)",
+        title: "Crise Ultra Supervillain",
+        detail: "Goku Black, Vegeta, Broly et Chronoa subissent l'énergie sombre de Fu.",
+      },
+    ],
+    characters: [
+      "Chronoa",
+      "Trunks Xeno",
+      "Bardock (Masqué)",
+      "Towa",
+      "Mira",
+      "Fu",
+      "Thalès",
+      "Cooler",
+    ],
+    sagaSlugs: ["time-kaioshin"],
+    sourceRef: "Dragon Ball Xenoverse 2 & DLC (2016–2026)",
+  },
+  {
+    id: "sdbh-prison-universe",
+    group: "sdbh",
+    title: "SDBH — Planète Prison & Conflit Universel",
+    subtitle: "Rencontre de Goku/Vegeta Blue avec la Patrouille du Temps Xeno",
+    divergenceAge: 780,
+    divergenceLabel: "Croisement Timeline Principale × Monde Xeno",
+    color: "#f43f5e",
+    canonStatus: "Super Dragon Ball Heroes",
+    summary:
+      "Première grande ère de Super Dragon Ball Heroes : Fu capture Trunks du Futur et attire Goku et Vegeta sur la Planète Prison, où ils rencontrent Goku Xeno (SSJ4) et affrontent Cumber. L'évasion mène au Conflit Universel mené par Hearts, Zamasu et Kamioren.",
+    keyEvents: [
+      "Planète Prison : Goku & Vegeta rencontrent Goku Xeno ; affrontements contre Cumber et Cooler Doré.",
+      "Éveil de Goku Ultra Instinct face à Cumber ; destruction de la Planète Prison.",
+      "Conflit Universel : Hearts attaque les Univers 11, 6 et 7 avec la Graine de l'Univers.",
+      "Final Conflit : Gogeta Super Saiyan Blue détruit Super Hearts.",
+    ],
+    chronologicalEvents: [
+      {
+        date: "Arc 1 · Planète Prison",
+        title: "Enlèvement de Trunks & Goku Xeno",
+        detail:
+          "Fu rassemble des guerriers d'époques différentes sur la Planète Prison ; Cooler Doré et Cumber entrent en scène.",
+      },
+      {
+        date: "Arc 2 · Conflit Universel",
+        title: "Invasion de Hearts & Zamasu",
+        detail:
+          "La Core Area attaque Jiren (U11), Hit (U6) et la Terre ; Vegeta s'éveille face à Kamioren.",
+      },
+      {
+        date: "Arc 2 · Final",
+        title: "Gogeta Blue vs Super Hearts",
+        detail: "Goku et Vegeta fusionnent en Gogeta Blue et anéantissent la Graine de l'Univers.",
+      },
+    ],
+    characters: ["Goku Xeno", "Vegeta Xeno", "Fu", "Cumber", "Cooler Doré", "Hearts", "Zamasu"],
+    sagaSlugs: ["super-dragon-ball-heroes", "prison-planet", "universe-creation"],
+    sourceRef: "Super Dragon Ball Heroes (Sagas 1–2)",
+  },
+  {
+    id: "sdbh-bigbang-ultragod",
+    group: "sdbh",
+    title: "SDBH — Big Bang Mission, Ultra God & Meteor",
+    subtitle: "Arbre de l'Univers, Faux Univers, Aeos & Tournoi du Temps",
+    divergenceAge: 781,
+    divergenceLabel: "Suites spatio-temporelles SDBH (Sagas 3–6)",
+    color: "#e11d48",
+    canonStatus: "Super Dragon Ball Heroes",
+    summary:
+      "Suite de la chronologie SDBH : Fu plante l'Arbre de l'Univers pour devenir le Roi Sombre et crée un Faux Univers (Nouvelle Guerre Spatio-Temporelle avec Goku Black Rosé 3). Ensuite, Aeos (l'ancienne Kaïōshin du Temps) organise le Super Tournoi Espace-Temps pour éliminer les timelines excédentaires, avant l'ultime crise de Majin Ozotto.",
+    keyEvents: [
+      "Création de l'Univers : Arbre de l'Univers, Trunks SSJ God, Vegetto SSJ4 LB & Vegeta Blue Évolué Contrôlé.",
+      "Nouvelle Guerre Spatio-Temporelle : Faux Univers, alliance Goku & Hearts, Goku Black Masqué Crimson (SSJ Rosé 3).",
+      "Ultra God Mission : Tournoi d'Aeos, Guerriers en Noir (Bardock, Gohan du Futur), Goku UI + Goku Xeno SSJ4 LB.",
+      "Meteor Mission : Invasion de Majin Ozotto et tournoi final multiversel.",
+    ],
+    chronologicalEvents: [
+      {
+        date: "Big Bang Mission · Partie 1",
+        title: "L'Arbre de l'Univers & Fu Roi Sombre",
+        detail: "Janemba modifié et Broly SSJ4 Limit Breaker affrontent les deux Vegetto.",
+      },
+      {
+        date: "Big Bang Mission · Partie 2",
+        title: "Nouvelle Guerre Spatio-Temporelle",
+        detail: "Dans le Faux Univers de Fu, Goku Black Rosé 3 affronte Goku, Vegeta et Hearts.",
+      },
+      {
+        date: "Ultra God Mission",
+        title: "Super Tournoi Espace-Temps d'Aeos",
+        detail:
+          "Aeos veut purger les timelines parallèles ; Bardock et Gohan du Futur en Guerriers en Noir ; Demigra intervient.",
+      },
+      {
+        date: "Meteor Mission",
+        title: "Crise de Majin Ozotto",
+        detail:
+          "Ozotto absorbe les guerriers de l'espace-temps avant l'ultime victoire des deux Goku.",
+      },
+    ],
+    characters: [
+      "Fu",
+      "Aeos",
+      "Goku Black (Crimson)",
+      "Bardock (Noir)",
+      "Gohan du Futur (Noir)",
+      "Goku Xeno",
+      "Demigra",
+    ],
+    sagaSlugs: ["big-bang-mission", "new-space-time-war"],
+    sourceRef: "Super Dragon Ball Heroes (Big Bang / Ultra God / Meteor Mission)",
+  },
+  {
+    id: "dragon-ball-online",
+    group: "spin_off",
+    title: "Dragon Ball Online (Âges 804–1000)",
+    subtitle: "Le socle officiel Toriyama à l'origine de Xenoverse",
+    divergenceAge: 804,
+    divergenceLabel: "Âges 804 à 1000 (Base de Xenoverse)",
+    color: "#14b8a6",
+    canonStatus: "Lore Toriyama (MMORPG)",
+    summary:
+      "Supervisé pendant 5 ans par Akira Toriyama, Dragon Ball Online pose l'histoire future de la Terre entre l'Âge 801 et l'Âge 1000 : livre de Gohan sur le Ki, disparition de Goku et Vegeta dans une supernova (Âge 801), naissance de la Patrouille du Temps (Âge 850) et invasion des Time Breakers de Mira et Towa en Âge 1000.",
+    keyEvents: [
+      "Âge 801 : Goku et Vegeta partent livrer un dernier combat dans l'espace, provoquant une supernova.",
+      "Âge 804 : Gohan publie « Groundbreaking Science », popularisant le contrôle du Ki sur Terre.",
+      "Âge 820 : Mr. Satan prend sa retraite ; les héritiers fondent de nouvelles écoles d'arts martiaux.",
+      "Âge 850–1000 : Fondation de la Patrouille du Temps par Trunks & Chronoa face aux Time Breakers (Mira & Towa).",
+    ],
+    characters: ["Son Gohan", "Trunks", "Chronoa", "Mira", "Towa", "Dende"],
+    sagaSlugs: [],
+    sourceRef: "Dragon Ball Online (Akira Toriyama / NTL)",
+  },
+  {
     id: "dragon-ball-sd",
     group: "spin_off",
     title: "Dragon Ball SD",
@@ -233,7 +580,7 @@ export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
     color: "#fbbf24",
     canonStatus: "Spin-off Officiel (Saikyō Jump)",
     summary:
-      "Manga dérivé dessiné par Naho Ōishi depuis 2010 dans Saikyō Jump. Les personnages sont en version Super Deformed (SD) et l'histoire reprend les grands arcs de Dragon Ball et Dragon Ball Z avec de nombreux gags, des raccourcis humoristiques et des anachronismes assumés (ex. référence à Beerus ou aux transformations avancées).",
+      "Manga dérivé dessiné par Naho Ōishi depuis 2010 dans Saikyō Jump. Les personnages sont en version Super Deformed (SD) et l'histoire reprend les grands arcs de Dragon Ball et Dragon Ball Z avec de nombreux gags, des raccourcis humoristiques et des anachronismes assumés.",
     keyEvents: [
       "Quête des Dragon Ball et affrontements contre Pilaf, l'Armée du Red Ribbon et Piccolo Daimaō en version comique.",
       "Arcs Saiyan, Namek, Cyborgs et Majin Buu revisités avec bris du 4e mur.",
@@ -241,52 +588,6 @@ export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
     characters: ["Goku (SD)", "Bulma", "Vegeta", "Freeza", "Cell"],
     sagaSlugs: ["pilaf", "saiyan", "namek", "cell", "buu"],
     sourceRef: "Dragon Ball SD (Naho Ōishi, Shueisha / Saikyō Jump)",
-  },
-  {
-    id: "xenoverse",
-    group: "games",
-    title: "Dragon Ball Xenoverse (1 & 2)",
-    subtitle: "Conton City & la Patrouille du Temps (Âge 850+)",
-    divergenceAge: 761,
-    divergenceLabel: "Altérations historiques sur toute la frise (Âge 850+)",
-    color: "#c084fc",
-    canonStatus: "Non-canon Dérivé (Jeux vidéo)",
-    summary:
-      "À Toki Toki City puis Conton City (Âge 850+), la Kaïōshin du Temps (Chronoa) et Trunks Xeno recrutent des Patrouilleurs du Temps pour corriger les distorsions historiques créées par Towa, Mira, Demigra et Fu. Chaque faille forme un rouleau temporel divergent (ex. Raditz esquivant le Makankōsappō, Majin Vegeta ou Broly surgissant hors de leur époque).",
-    keyEvents: [
-      "Âge 850 : Fondation de la Patrouille du Temps à Toki Toki City (Xenoverse 1).",
-      "Âge 852 : Expansion à Conton City ; affrontements contre Towa, Mira et les Briseurs de Masques (Xenoverse 2).",
-      "Interventions sur les âges 761, 762, 767, 774 et sur l'époque de Bardock / Future Gohan.",
-    ],
-    characters: ["Chronoa (Kaïōshin du Temps)", "Trunks Xeno", "Towa", "Mira", "Demigra", "Fu"],
-    sagaSlugs: ["time-kaioshin"],
-    sourceRef: "Dragon Ball Xenoverse 1 & 2 (Dimps / Bandai Namco)",
-  },
-  {
-    id: "sdbh",
-    group: "games",
-    title: "Super Dragon Ball Heroes (SDBH)",
-    subtitle: "Planète Prison, Big Bang Mission & Guerre Spatio-Temporelle",
-    divergenceAge: 780,
-    divergenceLabel: "Croisement de la Timeline Principale & du monde Xeno",
-    color: "#f43f5e",
-    canonStatus: "Non-canon Dérivé (Anime promotionnel & Arcade)",
-    summary:
-      "Univers promotionnel où les héros de la continuité principale (Goku, Vegeta en Super Saiyan Blue) rencontrent leurs homologues de la Patrouille du Temps issus d'une chronologie parallèle (Goku Xeno, Vegeta Xeno maîtrisant le Super Saiyan 4). Fu orchestre des expériences inter-dimensionnelles sur la Planète Prison, l'Arbre de l'Univers et le Faux Univers.",
-    keyEvents: [
-      "Saga Planète Prison : Enlèvement de Trunks du Futur ; affrontement contre Cumber et Cooler doré.",
-      "Saga Conflit Universel : Attaque de Hearts et Zamasu sur les univers.",
-      "Mission Big Bang & Guerre Spatio-Temporelle : Arbre de l'Univers, Goku Noir Masqué et Aeos.",
-    ],
-    characters: ["Goku Xeno", "Vegeta Xeno", "Fu", "Cumber", "Hearts", "Aeos"],
-    sagaSlugs: [
-      "super-dragon-ball-heroes",
-      "prison-planet",
-      "universe-creation",
-      "new-space-time-war",
-      "big-bang-mission",
-    ],
-    sourceRef: "Super Dragon Ball Heroes (Anime promotionnel & Arcade)",
   },
 ];
 
@@ -432,6 +733,7 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["pilaf-quest"],
     episodeRanges: [{ series: "DB", from: 1, to: 13 }],
     mangaRef: "Manga Tomes 1–2",
+    branchIds: ["dragon-ball-sd"],
     characterAges: [
       { name: "Son Goku", age: "12 ans" },
       { name: "Bulma", age: "16 ans" },
@@ -530,6 +832,7 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["raditz-arc"],
     episodeRanges: [{ series: "DBZ", from: 1, to: 8 }],
     mangaRef: "Manga Tome 17",
+    branchIds: ["xenoverse-1", "xenoverse-2"],
     characterAges: [
       { name: "Son Goku", age: "24 ans" },
       { name: "Son Gohan", age: "4 ans" },
@@ -594,7 +897,7 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["androids-arrival"],
     episodeRanges: [{ series: "DBZ", from: 118, to: 125 }],
     mangaRef: "Manga Tome 28",
-    branchIds: ["cyborgs-future-trunks"],
+    branchIds: ["cyborgs-future-trunks", "daizenshuu6-movies"],
     characterAges: [
       { name: "Trunks du Futur", age: "17 ans" },
       { name: "Son Goku", age: "27 ans" },
@@ -627,7 +930,12 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["androids-arrival", "imperfect-cell", "cell-games"],
     episodeRanges: [{ series: "DBZ", from: 126, to: 194 }],
     mangaRef: "Manga Tomes 29–35",
-    branchIds: ["cyborgs-future-trunks", "cyborgs-cell-timeline", "cyborgs-unseen"],
+    branchIds: [
+      "cyborgs-future-trunks",
+      "cyborgs-cell-timeline",
+      "cyborgs-unseen",
+      "shin-budokai-another-road",
+    ],
     characterAges: [
       { name: "Son Gohan", age: "10 ans (11 ans physiques)" },
       { name: "Son Goku", age: "30 ans (31 ans physiques)" },
@@ -697,6 +1005,7 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["top-recruitment"],
     episodeRanges: [{ series: "DBS", from: 77, to: 131 }],
     mangaRef: "DBS Tomes 7–9",
+    branchIds: ["sdbh-prison-universe", "sdbh-bigbang-ultragod"],
     characterAges: [
       { name: "Son Goku", age: "43 ans" },
       { name: "Bra", age: "Nouveau-née" },
@@ -721,6 +1030,7 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     sagaSlugs: ["buu"],
     episodeRanges: [{ series: "DBZ", from: 289, to: 291 }],
     mangaRef: "Manga Tome 42 (Ch. 518–519)",
+    branchIds: ["dragon-ball-online"],
     characterAges: [
       { name: "Son Goku", age: "47 ans" },
       { name: "Pan", age: "4 ans" },
@@ -1340,36 +1650,6 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     ],
   },
   {
-    id: 9023,
-    age_year: 762,
-    age_month: 6,
-    age_day: null,
-    era: "saiyan-namek",
-    title: "Films DBZ : Dr. Willow, Thalès & Lord Slug",
-    title_ja: "この世で一番強いヤツ・地球まるごと超決戦・超サイヤ人だ孫悟空",
-    description:
-      "Dans les dimensions parallèles des films Toei : le Dr. Willow menace le monde depuis sa forteresse des glaces, Thalès plante l'Arbre Sacré (Shinseiju) sur Terre, et le Super Namek Lord Slug envahit la planète.",
-    characters_involved: ["Son Goku", "Dr. Willow", "Thalès", "Lord Slug", "Piccolo"],
-    source_ref: "Daizenshuu 6 & Catalogue des Œuvres",
-    canon: false,
-    order_idx: 14,
-    seriesKey: "DBZ",
-    canonTier: "non_canon",
-    dateNote: "Dimension parallèle (période Saiyan / pré-Namek)",
-    sagaSlugs: [],
-    arcSlugs: [],
-    episodeRanges: [],
-    movieSlugs: ["worlds-strongest", "tree-of-might", "lord-slug"],
-    branchIds: [],
-    quotes: [
-      {
-        text: "Je considère les films de cinéma comme des histoires se déroulant dans une « autre dimension » par rapport à la bande dessinée originale.",
-        speaker: "Akira Toriyama",
-        source: "Daizenshuu 6 — Movies & TV Specials",
-      },
-    ],
-  },
-  {
     id: 9024,
     age_year: 763,
     age_month: 9,
@@ -1394,85 +1674,17 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     characterAges: [{ name: "Son Gohan", age: "6 ans" }],
   },
   {
-    id: 9025,
-    age_year: 764,
-    age_month: 9,
-    age_day: null,
-    era: "cyborgs-cell",
-    title: "La Revanche de Cooler & Cent mille guerriers de métal",
-    title_ja: "クウラが地球に襲来し、悟空と闘う",
-    description:
-      "Cooler, le frère aîné de Freeza, attaque la Terre pour venger son clan et pousse Goku à déployer sa transformation en Super Saiyan. Reconstitué par le Big Gete Star, Metal Cooler assiège ensuite la Nouvelle Namek.",
-    characters_involved: ["Cooler", "Metal Cooler", "Son Goku", "Vegeta", "Son Gohan"],
-    source_ref: "Chōzenshū 4, p. 21 & Daizenshuu 6",
-    canon: true,
-    order_idx: 16,
-    seriesKey: "DBZ",
-    canonTier: "extension",
-    dateNote: "Âge 764 (Chōzenshū 4, p. 21)",
-    sagaSlugs: [],
-    arcSlugs: [],
-    episodeRanges: [],
-    movieSlugs: ["coolers-revenge", "return-of-cooler"],
-    branchIds: [],
-    characterAges: [
-      { name: "Son Goku", age: "27 ans" },
-      { name: "Son Gohan", age: "7 ans" },
-    ],
-    quotes: [
-      {
-        text: "Cooler envahit la Terre et affronte Son Goku.",
-        source: "Chōzenshū 4, p. 21",
-      },
-    ],
-  },
-  {
-    id: 9026,
-    age_year: 767,
-    age_month: 5,
-    age_day: 17,
-    era: "cyborgs-cell",
-    title: "Films DBZ : L'Offensive des cyborgs (C-13), Broly & Hatchiyack",
-    title_ja: "極限バトル!!三大超サイヤ人・燃えつきろ!!熱戦・烈戦・超激戦",
-    description:
-      "Avant le Cell Game : C-13, C-14 et C-15 affrontent les trois Super Saiyans ; Broly, le Super Saiyan Légendaire, déchaîne sa fureur sur la Nouvelle Planète Vegeta ; et le Dr. Raichi lance Hatchiyack (Chōzenshū 4, p. 11).",
-    characters_involved: ["C-13", "Broly", "Hatchiyack", "Son Goku", "Vegeta", "Trunks"],
-    source_ref: "Daizenshuu 6, Chōzenshū 4 p. 11 & Catalogue des Œuvres",
-    canon: false,
-    order_idx: 17,
-    seriesKey: "DBZ",
-    canonTier: "non_canon",
-    dateNote: "Avant les Cell Games (mai 767)",
-    sagaSlugs: [],
-    arcSlugs: [],
-    episodeRanges: [],
-    movieSlugs: [
-      "super-android-13",
-      "broly-legendary-ssj",
-      "plan-to-eradicate-saiyans",
-      "plan-to-eradicate-super-saiyans",
-    ],
-    branchIds: [],
-    quotes: [
-      {
-        text: "Ces films (C-13, Broly) ne figurent pas dans la frise chronologique du Chōzenshū 4 et se situent dans une autre dimension par rapport à l'histoire principale.",
-        speaker: "Akira Toriyama (Daizenshuu 6)",
-        source: "Daizenshuu 6 — Movies & TV Specials",
-      },
-    ],
-  },
-  {
     id: 9027,
     age_year: 767,
     age_month: 6,
     age_day: null,
     era: "cyborgs-cell",
-    title: "Les Mercenaires de l'espace (Bojack) & Tournoi de l'Au-delà",
-    title_ja: "銀河ギリギリ!!ぶっちぎりの凄い奴・あの世一武道会",
+    title: "Tournoi de l'Au-delà (Goku vs Paikuhan)",
+    title_ja: "北の界王死んじゃった記念・あの世一武道会",
     description:
-      "Après la défaite de Cell, le sceau retenant Bojack et ses mercenaires se brise à la mort de Maître Kaiō : Gohan SSJ2 défend la Terre. Dans l'Au-delà, Goku rencontre le Grand Kaiō et affronte Paikuhan en finale du tournoi.",
-    characters_involved: ["Bojack", "Son Gohan", "Paikuhan", "Son Goku", "Grand Kaiō"],
-    source_ref: "Chōzenshū 4, p. 23, Daizenshuu 6 & DBZ Ép. 195–199",
+      "Après la défaite de Cell et le sacrifice de Goku, le Grand Kaiō organise le tournoi de l'Au-delà en mémoire de Maître Kaiō du Nord. Goku y rencontre Paikuhan et l'affronte en finale.",
+    characters_involved: ["Son Goku", "Paikuhan", "Grand Kaiō", "Maître Kaiō"],
+    source_ref: "Chōzenshū 4, p. 23 & DBZ Ép. 195–199",
     canon: true,
     order_idx: 17,
     seriesKey: "DBZ",
@@ -1481,39 +1693,9 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     sagaSlugs: ["cell"],
     arcSlugs: [],
     episodeRanges: [{ series: "DBZ", from: 195, to: 199 }],
-    movieSlugs: ["bojack-unbound"],
+    movieSlugs: [],
     branchIds: [],
     characterAges: [{ name: "Son Gohan", age: "10 ans" }],
-  },
-  {
-    id: 9028,
-    age_year: 774,
-    age_month: 4,
-    age_day: 20,
-    era: "majin-buu",
-    title: "Films DBZ : Retour de Broly, Bio-Broly, Janemba & Hildegarn",
-    title_ja: "危険なふたり!超戦士はねむれない・復活のフュージョン!!・龍拳爆発!!",
-    description:
-      "Période Majin Buu : Broly ressurgit sur Terre (Kaméhaméha Familial), Bio-Broly est créé sur l'île de Jaguar, Janemba menace l'Au-delà (naissance de Gogeta), et Tapion scelle le monstre Hildegarn grâce au Ryūken de Goku.",
-    characters_involved: ["Broly", "Janemba", "Gogeta", "Tapion", "Hildegarn", "Son Gohan"],
-    source_ref: "Daizenshuu 6 & Catalogue des Œuvres",
-    canon: false,
-    order_idx: 18,
-    seriesKey: "DBZ",
-    canonTier: "non_canon",
-    dateNote: "Ère Majin Buu (Âge 774)",
-    sagaSlugs: ["buu"],
-    arcSlugs: [],
-    episodeRanges: [],
-    movieSlugs: ["broly-second-coming", "bio-broly", "fusion-reborn", "wrath-of-dragon"],
-    branchIds: [],
-    quotes: [
-      {
-        text: "Les films de l'ère Majin Buu (Retour de Broly, Bio-Broly, Fusions, L'Attaque du dragon) appartiennent à une dimension parallèle selon Akira Toriyama.",
-        speaker: "Akira Toriyama (Daizenshuu 6)",
-        source: "Daizenshuu 6 — Movies & TV Specials",
-      },
-    ],
   },
   {
     id: 9029,
