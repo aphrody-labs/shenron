@@ -141,10 +141,7 @@
         "data",
         "docs/reference"
       ],
-      "outputs": [
-        "dist/site",
-        "dist/cdn"
-      ],
+      "outputs": ["dist/site", "dist/cdn"],
       "services": ["site"],
       "extras": ["bun"]
     },
@@ -183,6 +180,7 @@
       ".fdignore",
       ".gitattributes",
       ".github",
+      ".githooks",
       ".gitignore",
       ".oxfmtrc.json",
       ".oxlintrc.json",
@@ -216,10 +214,6 @@
       "**/*.bench.ts"
     ],
     "holds": {},
-    "infraNotices": [
-      "deploy/systemd",
-      "deploy/edge/prd.toml",
-      "deploy/prod"
-    ]
+    "infraNotices": ["deploy/systemd", "deploy/edge/prd.toml", "deploy/prod"]
   }
 }

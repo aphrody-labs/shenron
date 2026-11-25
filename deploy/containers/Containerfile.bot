@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+# Container 2/3: shenron-bot (Pure Bun canary Discord.js v14 Gateway bot)
+FROM oven/bun:canary-slim AS builder
+WORKDIR /src
+
+COPY package.json bun.lock ./
+COPY apps/bot/package.json apps/bot/package.json
+COPY packages ./packages
+COPY scripts ./scripts
+COPY apps/bot ./apps/bot
+
+RUN bun install --frozen-lockfile
+RUN bun scripts/build/bot.ts --target linux-x64
+RUN dist/bot/linux-x64/shenron-bot --smoke
+
+FROM debian:bookworm-slim AS runtime
+LABEL org.opencontainers.image.source="https://github.com/aphrody-labs/shenron"
+LABEL org.opencontainers.image.title="shenron-bot"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && useradd --system --uid 10002 --create-home shenron \
+  && mkdir -p /app /var/lib/shenron \
+  && chown -R shenron:shenron /app /var/lib/shenron
+
+WORKDIR /var/lib/shenron
+COPY --from=builder --chown=shenron:shenron /src/dist/bot/linux-x64/ /app/
+
+USER shenron
+ENV NODE_ENV=production
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD /app/shenron-bot --smoke || exit 1
+
+CMD ["/app/shenron-bot"]
