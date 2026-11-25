@@ -31,6 +31,7 @@ export interface InterviewIndexEntry {
   summaryFr: string;
   summaryEn: string;
   youtubeUrl: string | null;
+  image: string | null;
   hasJa: boolean;
   hasEn: boolean;
   hasFr: boolean;

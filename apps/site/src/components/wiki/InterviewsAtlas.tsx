@@ -3,9 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { InterviewDecade, InterviewIndexEntry, InterviewRole } from "@/lib/interview-types";
+import { assetUrl } from "@/lib/assets";
+
+type SortMode = "date-desc" | "date-asc" | "title-asc" | "ja-first";
 
 const ROLE_LABELS: Record<"all" | InterviewRole, string> = {
-  all: "Tous les intervenants",
+  all: "Tout",
   auteur: "Auteur & Mangaka",
   seiyu: "Doubleurs (Seiyū)",
   animateur: "Animateurs & Réalisateurs",
@@ -15,23 +18,28 @@ const ROLE_LABELS: Record<"all" | InterviewRole, string> = {
 };
 
 const DECADE_LABELS: Record<"all" | InterviewDecade, string> = {
-  all: "Toutes les époques",
-  "1980s": "Années 1980",
-  "1990s": "Années 1990",
+  all: "Toutes époques",
+  "1980s": "Années 80",
+  "1990s": "Années 90",
   "2000s": "Années 2000",
   "2010s": "Années 2010",
   "2020s": "Années 2020",
-  unknown: "Date inconnue",
+  unknown: "Date à préciser",
 };
 
-const ROLE_BADGE_COLORS: Record<InterviewRole, string> = {
-  auteur: "border-orange-500/40 bg-orange-500/15 text-orange-300",
-  seiyu: "border-sky-500/40 bg-sky-500/15 text-sky-300",
-  animateur: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
-  editeur: "border-purple-500/40 bg-purple-500/15 text-purple-300",
-  musique: "border-pink-500/40 bg-pink-500/15 text-pink-300",
-  autre: "border-white/15 bg-white/5 text-white/75",
-};
+const tabBtn =
+  "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors";
+const tabActive = "border-dbz-orange bg-dbz-orange/15 text-white";
+const tabIdle =
+  "border-white/10 bg-white/[0.03] text-white/65 hover:border-dbz-orange/40 hover:text-white";
+
+function norm(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
 
 export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntry[] }) {
   const [query, setQuery] = useState("");
@@ -39,6 +47,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
   const [decadeFilter, setDecadeFilter] = useState<"all" | InterviewDecade>("all");
   const [onlyJa, setOnlyJa] = useState(false);
   const [onlyVideo, setOnlyVideo] = useState(false);
+  const [sortMode, setSortMode] = useState<SortMode>("date-desc");
 
   const stats = useMemo(() => {
     let ja = 0;
@@ -55,125 +64,151 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
   }, [interviews]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return interviews.filter((item) => {
-      if (roleFilter !== "all" && item.primaryRole !== roleFilter) return false;
-      if (decadeFilter !== "all" && item.decade !== decadeFilter) return false;
-      if (onlyJa && !item.hasJa) return false;
-      if (onlyVideo && !item.youtubeUrl) return false;
-      if (!q) return true;
-      const haystack = [
-        item.titleFr,
-        item.titleEn,
-        item.titleJa ?? "",
-        item.publication,
-        item.summaryFr,
-        item.summaryEn,
-        ...item.participants.map((p) => p.name),
-        ...item.topics,
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(q);
+    const tokens = norm(query).split(/\s+/).filter(Boolean);
+    const matches = interviews
+      .map((item) => {
+        if (roleFilter !== "all" && item.primaryRole !== roleFilter) return null;
+        if (decadeFilter !== "all" && item.decade !== decadeFilter) return null;
+        if (onlyJa && !item.hasJa) return null;
+        if (onlyVideo && !item.youtubeUrl) return null;
+
+        if (tokens.length === 0) return { item, score: 0 };
+
+        const titleHay = norm(`${item.titleFr} ${item.titleEn} ${item.titleJa ?? ""}`);
+        const peopleHay = norm(item.participants.map((p) => p.name).join(" "));
+        const metaHay = norm(
+          `${item.publication} ${item.date ?? ""} ${item.topics.join(" ")} ${item.summaryFr}`,
+        );
+        const fullHay = `${titleHay} ${peopleHay} ${metaHay}`;
+
+        if (!tokens.every((t) => fullHay.includes(t))) return null;
+
+        let score = 0;
+        for (const t of tokens) {
+          if (titleHay.includes(t)) score += 10;
+          if (peopleHay.includes(t)) score += 8;
+          if (metaHay.includes(t)) score += 3;
+        }
+        return { item, score };
+      })
+      .filter((x): x is { item: InterviewIndexEntry; score: number } => x !== null);
+
+    matches.sort((a, b) => {
+      if (tokens.length > 0 && b.score !== a.score) return b.score - a.score;
+      if (sortMode === "date-asc") return (a.item.year ?? 9999) - (b.item.year ?? 9999);
+      if (sortMode === "title-asc")
+        return (a.item.titleFr || a.item.titleEn).localeCompare(
+          b.item.titleFr || b.item.titleEn,
+          "fr",
+        );
+      if (sortMode === "ja-first") {
+        const d = (b.item.hasJa ? 1 : 0) - (a.item.hasJa ? 1 : 0);
+        if (d !== 0) return d;
+      }
+      return (b.item.year ?? 0) - (a.item.year ?? 0);
     });
-  }, [interviews, query, roleFilter, decadeFilter, onlyJa, onlyVideo]);
+
+    return matches.map((m) => m.item);
+  }, [interviews, query, roleFilter, decadeFilter, onlyJa, onlyVideo, sortMode]);
 
   return (
     <div className="space-y-6">
-      {/* Statistiques globales */}
+      {/* Statistiques compactes */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-white/50">Total fiches</div>
-          <div className="mt-1 text-2xl font-black text-white">{stats.total}</div>
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+          <div className="text-[10px] uppercase tracking-wider text-white/50">Fiches</div>
+          <div className="mt-0.5 text-xl font-black text-white">{stats.total}</div>
         </div>
-        <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-amber-300/80">VO Japonaise</div>
-          <div className="mt-1 text-2xl font-black text-amber-300">{stats.ja}</div>
+        <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3">
+          <div className="text-[10px] uppercase tracking-wider text-amber-300/80">VO Japonaise</div>
+          <div className="mt-0.5 text-xl font-black text-amber-300">{stats.ja}</div>
         </div>
-        <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-sky-300/80">
-            Version Anglaise
-          </div>
-          <div className="mt-1 text-2xl font-black text-sky-300">{stats.en}</div>
+        <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-3">
+          <div className="text-[10px] uppercase tracking-wider text-sky-300/80">Anglais</div>
+          <div className="mt-0.5 text-xl font-black text-sky-300">{stats.en}</div>
         </div>
-        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-emerald-300/80">
-            Traduction FR
-          </div>
-          <div className="mt-1 text-2xl font-black text-emerald-300">{stats.fr}</div>
+        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
+          <div className="text-[10px] uppercase tracking-wider text-emerald-300/80">Français</div>
+          <div className="mt-0.5 text-xl font-black text-emerald-300">{stats.fr}</div>
         </div>
-        <div className="col-span-2 sm:col-span-1 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-rose-300/80">
+        <div className="col-span-2 sm:col-span-1 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-3">
+          <div className="text-[10px] uppercase tracking-wider text-rose-300/80">
             Vidéos YouTube
           </div>
-          <div className="mt-1 text-2xl font-black text-rose-300">{stats.yt}</div>
+          <div className="mt-0.5 text-xl font-black text-rose-300">{stats.yt}</div>
         </div>
       </div>
 
-      {/* Barre de recherche et filtres */}
-      <div className="space-y-4 rounded-2xl border border-white/10 bg-black/40 p-4 backdrop-blur-md">
+      {/* Barre de filtres et recherche multi-critères inspirée du catalogue databooks */}
+      <div className="space-y-3 rounded-2xl border border-white/10 bg-black/40 p-4 backdrop-blur-md">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <input
               type="search"
+              enterKeyHint="search"
               aria-label="Rechercher une interview"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher par titre, intervenant (Toriyama, Nozawa, Nakatsuru, Torishima...), média, année..."
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/40 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              placeholder="Recherche multi-mots : Toriyama, Toyotarō, Takao Koyama, Nozawa, Broly, 1995..."
+              className="min-h-11 w-full rounded-lg border border-dbz-border bg-dbz-bg px-3.5 py-2 text-sm text-white placeholder-white/45 focus:border-dbz-orange focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                className="absolute right-3 top-2.5 text-xs text-white/50 hover:text-white"
+                className="absolute right-3 top-3 text-xs text-white/50 hover:text-white"
               >
                 Effacer
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Trier les interviews"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as SortMode)}
+              className="min-h-11 rounded-lg border border-white/10 bg-dbz-bg px-3 py-1.5 text-xs font-semibold text-white focus:border-dbz-orange focus:outline-none"
+            >
+              <option value="date-desc">Plus récents</option>
+              <option value="date-asc">Plus anciens</option>
+              <option value="ja-first">VO Japonaise d'abord</option>
+              <option value="title-asc">Titre (A–Z)</option>
+            </select>
+
             <button
               type="button"
               onClick={() => setOnlyJa((v) => !v)}
               aria-pressed={onlyJa}
-              className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                onlyJa
-                  ? "border-amber-400 bg-amber-500/20 text-amber-200"
-                  : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
-              }`}
+              className={`${tabBtn} ${onlyJa ? "border-amber-400 bg-amber-500/20 text-amber-200" : tabIdle}`}
             >
-              🇯🇵 Avec VO Japonaise ({stats.ja})
+              🇯🇵 VO ({stats.ja})
             </button>
             <button
               type="button"
               onClick={() => setOnlyVideo((v) => !v)}
               aria-pressed={onlyVideo}
-              className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                onlyVideo
-                  ? "border-rose-400 bg-rose-500/20 text-rose-200"
-                  : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
-              }`}
+              className={`${tabBtn} ${onlyVideo ? "border-rose-400 bg-rose-500/20 text-rose-200" : tabIdle}`}
             >
-              ▶ Vidéo / YouTube ({stats.yt})
+              ▶ YouTube ({stats.yt})
             </button>
           </div>
         </div>
 
-        {/* Filtres par rôle */}
-        <div className="flex flex-wrap gap-1.5">
+        {/* Rôles */}
+        <div
+          className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          role="group"
+          aria-label="Filtrer par intervenant"
+        >
           {(Object.entries(ROLE_LABELS) as Array<["all" | InterviewRole, string]>).map(
             ([role, label]) => (
               <button
                 key={role}
                 type="button"
                 onClick={() => setRoleFilter(role)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  roleFilter === role
-                    ? "bg-orange-600 text-white shadow-md shadow-orange-950/40"
-                    : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
-                }`}
+                aria-pressed={roleFilter === role}
+                className={`${tabBtn} ${roleFilter === role ? tabActive : tabIdle}`}
               >
                 {label}
               </button>
@@ -181,126 +216,103 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
           )}
         </div>
 
-        {/* Filtres par époque */}
-        <div className="flex flex-wrap gap-1.5 border-t border-white/10 pt-3">
-          {(Object.entries(DECADE_LABELS) as Array<["all" | InterviewDecade, string]>).map(
-            ([dec, label]) => (
-              <button
-                key={dec}
-                type="button"
-                onClick={() => setDecadeFilter(dec)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                  decadeFilter === dec
-                    ? "bg-white/20 text-white"
-                    : "bg-white/[0.03] text-white/60 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                {label}
-              </button>
-            ),
-          )}
-        </div>
-      </div>
-
-      {/* Compteur */}
-      <div className="flex items-center justify-between text-xs text-white/60">
-        <span>
-          {filtered.length}{" "}
-          {filtered.length > 1 ? "fiches d'interviews affichées" : "fiche d'interview affichée"}
-        </span>
-        {(roleFilter !== "all" || decadeFilter !== "all" || onlyJa || onlyVideo || query) && (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setRoleFilter("all");
-              setDecadeFilter("all");
-              setOnlyJa(false);
-              setOnlyVideo(false);
-            }}
-            className="text-orange-400 hover:text-orange-300 font-semibold"
+        {/* Époques + compteur */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.entries(DECADE_LABELS) as Array<["all" | InterviewDecade, string]>).map(
+              ([dec, label]) => (
+                <button
+                  key={dec}
+                  type="button"
+                  onClick={() => setDecadeFilter(dec)}
+                  aria-pressed={decadeFilter === dec}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    decadeFilter === dec
+                      ? "bg-white/20 text-white"
+                      : "bg-white/[0.03] text-white/55 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {label}
+                </button>
+              ),
+            )}
+          </div>
+          <p
+            aria-live="polite"
+            className="text-[11px] tabular-nums uppercase tracking-wider text-dbz-orange/85"
           >
-            Réinitialiser les filtres
-          </button>
-        )}
+            {filtered.length} / {interviews.length} fiches
+          </p>
+        </div>
       </div>
 
-      {/* Grille des fiches */}
+      {/* Grille inspirée des couvertures Databooks (sans copier-coller : vignette source + légende structurée dessous) */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-12 text-center text-white/50">
-          Aucune interview ne correspond à ces critères.
-        </div>
+        <p className="py-12 text-center text-sm italic text-white/50">
+          {query.trim()
+            ? `Aucune interview trouvée pour « ${query.trim()} ».`
+            : "Aucune interview ne correspond à ces filtres."}
+        </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="reveal-grid grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map((item) => (
             <Link
               key={item.slug}
               href={`/wiki/interviews/${item.slug}`}
-              className="group relative flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-500/40 hover:bg-white/[0.06] hover:shadow-xl hover:shadow-orange-950/20"
+              className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg"
             >
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${ROLE_BADGE_COLORS[item.primaryRole]}`}
-                  >
-                    {ROLE_LABELS[item.primaryRole]}
-                  </span>
-                  <div className="flex items-center gap-1 text-[10px] font-bold">
-                    {item.hasJa && (
-                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-300 border border-amber-500/30">
-                        JA
-                      </span>
-                    )}
-                    {item.hasEn && (
-                      <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-sky-300 border border-sky-500/30">
-                        EN
-                      </span>
-                    )}
-                    {item.hasFr && (
-                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300 border border-emerald-500/30">
-                        FR
-                      </span>
-                    )}
-                    {item.youtubeUrl && (
-                      <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-300 border border-rose-500/30">
-                        ▶ YT
-                      </span>
+              <div className="ki-card relative aspect-[3/4] overflow-hidden rounded-lg bg-dbz-card shadow-lg ring-1 ring-white/[0.08] transition-all duration-300 group-hover:ring-dbz-orange/60 group-hover:shadow-dbz-orange/20">
+                {item.image ? (
+                  <img
+                    src={item.image.startsWith("http") ? item.image : assetUrl(item.image)}
+                    alt={item.titleFr || item.titleEn}
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-orange-950/40 via-dbz-card to-black p-3 text-center">
+                    <span className="text-xs font-bold uppercase tracking-wider text-dbz-orange/80">
+                      {item.publication}
+                    </span>
+                    {item.year && (
+                      <span className="text-lg font-black text-white/30">{item.year}</span>
                     )}
                   </div>
-                </div>
+                )}
 
-                <div>
-                  <h3 className="text-base font-bold text-white leading-snug group-hover:text-orange-400 transition-colors line-clamp-2">
-                    {item.titleFr || item.titleEn}
-                  </h3>
-                  {item.titleJa && (
-                    <p className="mt-1 text-xs font-mono text-white/45 line-clamp-1">
-                      {item.titleJa}
-                    </p>
+                <span className="absolute left-1.5 top-1.5 z-20 max-w-[85%] truncate rounded bg-black/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-orange backdrop-blur">
+                  {ROLE_LABELS[item.primaryRole]}
+                </span>
+
+                <div className="absolute bottom-1.5 left-1.5 z-20 flex flex-wrap gap-1 text-[9px] font-bold uppercase">
+                  {item.hasJa && (
+                    <span className="rounded bg-amber-400/90 px-1.5 py-0.5 text-black">JA</span>
+                  )}
+                  {item.hasEn && (
+                    <span className="rounded bg-sky-400/90 px-1.5 py-0.5 text-black">EN</span>
+                  )}
+                  {item.hasFr && (
+                    <span className="rounded bg-emerald-400/90 px-1.5 py-0.5 text-black">FR</span>
+                  )}
+                  {item.youtubeUrl && (
+                    <span className="rounded bg-rose-500/95 px-1.5 py-0.5 text-white">▶ YT</span>
                   )}
                 </div>
-
-                {item.participants.length > 0 && (
-                  <p className="text-xs text-orange-200/80 line-clamp-1">
-                    👤 {item.participants.map((p) => p.name).join(", ")}
-                  </p>
-                )}
-
-                {item.summaryFr && (
-                  <p className="text-xs leading-relaxed text-white/70 line-clamp-3">
-                    {item.summaryFr}
-                  </p>
-                )}
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/5 pt-3 text-[11px] text-white/45">
-                <span className="truncate max-w-[190px]">
-                  📰 {item.publication}
-                  {item.year ? ` (${item.year})` : ""}
-                </span>
-                <span className="shrink-0 font-bold text-orange-400 transition-transform group-hover:translate-x-0.5">
-                  Lire la fiche →
-                </span>
+              <div className="mt-2 px-0.5">
+                <p className="line-clamp-2 font-display text-[13px] font-semibold leading-snug text-white/95 transition-colors group-hover:text-dbz-orange">
+                  {item.titleFr || item.titleEn}
+                </p>
+                {item.titleJa && (
+                  <p lang="ja" className="mt-0.5 truncate font-jp text-[11px] text-dbz-yellow/75">
+                    {item.titleJa}
+                  </p>
+                )}
+                <p className="mt-0.5 truncate text-[11px] text-white/55">
+                  {item.date ?? (item.year ? String(item.year) : "Date à préciser")} ·{" "}
+                  {item.publication}
+                </p>
               </div>
             </Link>
           ))}
