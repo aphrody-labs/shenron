@@ -44,13 +44,13 @@ test("title search ignores accents while a chapter or volume number remains exac
 });
 test("every page is globally bounded and invalid page values clamp without losing items", () => {
   const all = Array.from({ length: 1000 }, (_, id) => id);
-  expect(mangaLibraryPage(all, 1).items).toHaveLength(12);
-  expect(mangaLibraryPage(all, 2).items[0]).toBe(12);
+  expect(mangaLibraryPage(all, 1).items).toHaveLength(70);
+  expect(mangaLibraryPage(all, 2).items[0]).toBe(70);
   expect(mangaLibraryPage(all, 999).end).toBe(1000);
   expect(mangaLibraryPage(all, NaN).page).toBe(1);
   expect(mangaLibraryPage(all, -10).page).toBe(1);
   expect(mangaLibraryPage([], 3)).toMatchObject({ items: [], page: 1, total: 0, start: 0, end: 0 });
   expect(
-    Array.from({ length: 84 }, (_, page) => mangaLibraryPage(all, page + 1).items).flat(),
+    Array.from({ length: 15 }, (_, page) => mangaLibraryPage(all, page + 1).items).flat(),
   ).toEqual(all);
 });
