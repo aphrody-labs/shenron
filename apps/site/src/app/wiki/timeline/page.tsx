@@ -110,7 +110,12 @@ export default async function ChronologiePage() {
       <div id="frise" className="scroll-mt-24">
         <WikiPageShell crumbs={[{ label: "Chronologie" }]}>
           <DomainBar domain="timeline" />
-          <ChronologieTabs mediaItems={items} ageEvents={ageEvents ?? []} />
+          <ChronologieTabs
+            mediaItems={items}
+            ageEvents={ageEvents ?? []}
+            sagas={atlas.sagas}
+            arcs={atlas.arcs}
+          />
         </WikiPageShell>
       </div>
     </>
