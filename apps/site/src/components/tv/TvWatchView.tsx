@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Clapperboard, History, Share2, Check } from "lucide-react";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
+import { TvSubNav, resolveTvHref, useTvHost } from "./TvSubNav";
 import {
   TV_THEME_CONFIG,
   readStoredTvTheme,
@@ -292,8 +293,9 @@ export function TvWatchView({
         </output>
       )}
 
-      {/* Main Watch Canvas (AAA 3-Theme Cinema Layout) */}
+      {/* Main Watch Canvas */}
       <div className="max-w-[1680px] mx-auto px-4 lg:px-6 pt-5 flex flex-col gap-5">
+        <TvSubNav active="episodes" />
         {/* Series Strip */}
         {seriesTabs && seriesTabs.length > 0 && (
           <div className="min-w-0">
@@ -439,6 +441,7 @@ function EpisodeDetailsSection({
   handleShare,
   copied,
 }: EpisodeDetailsSectionProps) {
+  const isTvHost = useTvHost();
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
@@ -479,7 +482,7 @@ function EpisodeDetailsSection({
 
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href="/tv/movies"
+              href={resolveTvHref(isTvHost, "/movies")}
               aria-label="Films et OAV"
               title="Films et OAV"
               className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.15] text-[#F1F1F1] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
@@ -488,7 +491,7 @@ function EpisodeDetailsSection({
               <span>Films</span>
             </Link>
             <Link
-              href="/tv/timeline"
+              href={resolveTvHref(isTvHost, "/timeline")}
               aria-label="Chronologie"
               title="Chronologie"
               className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.15] text-[#F1F1F1] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"

@@ -3,14 +3,8 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, Clock, History } from "lucide-react";
-import {
-  TV_THEME_CONFIG,
-  readStoredTvTheme,
-  serverTvTheme,
-  subscribeTvTheme,
-} from "@/lib/tv-theme";
+import { TvSubNav, resolveTvHref, useTvHost } from "./TvSubNav";
 
 export interface TvMovieDetailViewProps {
   title: string;
@@ -35,49 +29,46 @@ export function TvMovieDetailView({
   prev,
   next,
 }: TvMovieDetailViewProps) {
-  const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
-  const activeTheme = TV_THEME_CONFIG[themeMode];
+  const isTvHost = useTvHost();
 
   return (
-    <div
-      data-shenron-theme={themeMode}
-      style={{ backgroundColor: activeTheme.bg, backgroundImage: activeTheme.aura }}
-      className="min-h-screen text-[#F8F9FC] pb-20 transition-colors duration-300"
-    >
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 pt-5 lg:px-6">
+    <div className="min-h-screen bg-dbz-bg pb-20 text-foreground transition-colors duration-200">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 pt-5 lg:px-8">
+        <TvSubNav active="movies" />
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
-            href="/tv/movies"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white/[0.08] px-4 text-xs font-medium text-[#F8F9FC] transition-colors hover:bg-white/[0.15] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+            href={resolveTvHref(isTvHost, "/movies")}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-dbz-border bg-dbz-card px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ArrowLeft size={15} aria-hidden="true" />
             <span>Tous les films</span>
           </Link>
           <Link
-            href="/tv/timeline"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white/[0.08] px-4 text-xs font-medium text-[#F8F9FC] transition-colors hover:bg-white/[0.15] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+            href={resolveTvHref(isTvHost, "/timeline")}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-dbz-border bg-dbz-card px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <History size={15} aria-hidden="true" />
             <span>Chronologie</span>
           </Link>
         </div>
 
-        <div className="overflow-hidden rounded-2xl bg-black ring-1 ring-white/[0.10]">
+        <div className="overflow-hidden rounded-2xl border border-dbz-border bg-black shadow-md">
           {player}
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <section className="flex flex-col gap-3">
-            <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#F8F9FC] md:text-3xl">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground md:text-3xl">
               {title}
             </h1>
             {titleJa && (
-              <p className="text-sm text-[#A1A1AA]" lang="ja">
+              <p className="text-sm text-muted-foreground" lang="ja">
                 {titleJa}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#B2BBC5] tabular-nums">
-              <span className="rounded-full bg-white/[0.08] px-3 py-1 font-medium text-[#F8F9FC]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
+              <span className="rounded-full border border-dbz-border bg-muted px-3 py-1 font-medium text-foreground">
                 {seriesLabel}
               </span>
               {year && <span>{year}</span>}
@@ -89,42 +80,36 @@ export function TvMovieDetailView({
               )}
             </div>
             {synopsis && (
-              <div
-                style={{ backgroundColor: activeTheme.surface, borderColor: activeTheme.border }}
-                className="rounded-xl border p-5 text-sm leading-relaxed text-[#E4E4E7]"
-              >
-                <p className="max-w-[54ch]">{synopsis}</p>
-              </div>
+              <p className="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+                {synopsis}
+              </p>
             )}
           </section>
 
-          <aside className="flex flex-col gap-3">
-            {prev && (
-              <Link
-                href={`/tv/movies/${prev.slug}`}
-                style={{ backgroundColor: activeTheme.surface, borderColor: activeTheme.border }}
-                className="flex min-h-[44px] items-center gap-3 rounded-xl border p-3 transition-colors hover:bg-white/[0.08] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
-              >
-                <ArrowLeft size={16} className="shrink-0 text-[#A1A1AA]" aria-hidden="true" />
-                <div className="min-w-0">
-                  <p className="text-[11px] text-[#A1A1AA]">Précédent</p>
-                  <p className="truncate text-sm font-medium text-[#F8F9FC]">{prev.title}</p>
-                </div>
-              </Link>
-            )}
-            {next && (
-              <Link
-                href={`/tv/movies/${next.slug}`}
-                style={{ backgroundColor: activeTheme.surface, borderColor: activeTheme.border }}
-                className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl border p-3 transition-colors hover:bg-white/[0.08] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
-              >
-                <div className="min-w-0">
-                  <p className="text-[11px] text-[#A1A1AA]">Suivant</p>
-                  <p className="truncate text-sm font-medium text-[#F8F9FC]">{next.title}</p>
-                </div>
-                <ArrowRight size={16} className="shrink-0 text-[#A1A1AA]" aria-hidden="true" />
-              </Link>
-            )}
+          <aside className="flex flex-col gap-3 rounded-2xl border border-dbz-border bg-dbz-card p-4">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Navigation films
+            </h2>
+            <div className="flex flex-col gap-2">
+              {prev && (
+                <Link
+                  href={resolveTvHref(isTvHost, `/movies/${prev.slug}`)}
+                  className="flex min-h-11 items-center gap-2.5 rounded-xl border border-dbz-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ArrowLeft size={15} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="line-clamp-2">{prev.title}</span>
+                </Link>
+              )}
+              {next && (
+                <Link
+                  href={resolveTvHref(isTvHost, `/movies/${next.slug}`)}
+                  className="flex min-h-11 items-center justify-between gap-2.5 rounded-xl border border-dbz-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="line-clamp-2">{next.title}</span>
+                  <ArrowRight size={15} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
           </aside>
         </div>
       </div>

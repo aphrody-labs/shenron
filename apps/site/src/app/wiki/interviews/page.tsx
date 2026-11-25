@@ -17,7 +17,7 @@ import interviewMessages from "../../../../messages/interview-ui/fr.json";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: `${interviewMessages.pageTitle} — DBFR`,
+  title: interviewMessages.pageTitle,
   description: interviewMessages.pageLead,
   ...ogMeta({
     title: `${interviewMessages.pageTitle} — DBFR`,

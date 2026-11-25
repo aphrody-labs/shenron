@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 /** Route identity is shared by the visual frame and server-rendered catalogue cards. */
 export const WIKI_VISUAL_TOPICS = {
+  characters: "adventure",
+  techniques: "energy",
   races: "namek",
   transformations: "energy",
   sagas: "adventure",
@@ -36,7 +38,6 @@ export type WikiVisualTopic = (typeof WIKI_VISUAL_TOPICS)[keyof typeof WIKI_VISU
 export function wikiVisualSection(pathname: string | null): string | null {
   if (!pathname || !/^\/wiki(?:\/|$)/.test(pathname)) return null;
   const section = pathname.split("/")[2] ?? "";
-  if (section === "characters" || section === "techniques") return null;
   return section || "portal";
 }
 

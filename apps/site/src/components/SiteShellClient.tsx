@@ -12,7 +12,7 @@
  */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   AppShell,
   type ShellLabels,
@@ -37,6 +37,7 @@ import { isTauri } from "@aphrody/shenron-ui/studio/tauri-bridge";
 import { CommandMenu } from "@/components/CommandMenu";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { NavAuth } from "@/components/NavAuth";
+import { SITE_URL } from "@/lib/config";
 import { useLangue, useRubrique } from "@/lib/i18n/client";
 import { MOBILE_PRIMARY_DESTINATIONS } from "@/lib/site-menu";
 import type { Journey } from "@/lib/site-map";
@@ -44,7 +45,13 @@ import type { ShellJourney } from "@/lib/shell-nav";
 import { useMe } from "@/lib/use-me";
 import { EpisodeThemeSwitcher } from "@/components/episodes/EpisodeThemeSwitcher";
 import { PwaControls } from "@/components/PwaProvider";
-import { TvTopAppBar } from "@/components/tv/TvTopAppBar";
+
+const subscribeHost = () => () => {};
+const readIsTvHost = () =>
+  typeof window !== "undefined" &&
+  (window.location.hostname === "tv.dragonballfr.com" ||
+    window.location.hostname.startsWith("tv."));
+const serverFalse = () => false;
 
 export type { ShellJourney };
 
@@ -75,20 +82,38 @@ const TAB_ICONS: Record<string, { icon: ReactNode; activeIcon?: ReactNode }> = {
  */
 function NavLink({ href, children, ...rest }: ShellLinkProps) {
   const router = useRouter();
-  const isExternal = href.startsWith("http://") || href.startsWith("https://");
+  const isTvHost = useSyncExternalStore(subscribeHost, readIsTvHost, serverFalse);
+  const resolvedHref = useMemo(() => {
+    if (!isTvHost) return href;
+    if (href.startsWith("http://") || href.startsWith("https://")) {
+      if (href === "https://tv.dragonballfr.com" || href === "https://tv.dragonballfr.com/") {
+        return "/";
+      }
+      if (href.startsWith("https://tv.dragonballfr.com/")) {
+        return href.slice("https://tv.dragonballfr.com".length) || "/";
+      }
+      return href;
+    }
+    if (href === "/tv" || href === "/tv/") return "/";
+    if (href.startsWith("/tv/")) return href.slice("/tv".length);
+    if (href.startsWith("/")) return `${SITE_URL}${href}`;
+    return href;
+  }, [href, isTvHost]);
+
+  const isExternal = resolvedHref.startsWith("http://") || resolvedHref.startsWith("https://");
   const prefetch = useCallback(() => {
-    if (href.startsWith("/")) router.prefetch(href);
-  }, [router, href]);
+    if (resolvedHref.startsWith("/")) router.prefetch(resolvedHref);
+  }, [router, resolvedHref]);
   if (isExternal) {
     return (
-      <a href={href} {...rest}>
+      <a href={resolvedHref} {...rest}>
         {children}
       </a>
     );
   }
   return (
     <Link
-      href={href}
+      href={resolvedHref}
       prefetch={false}
       onPointerEnter={prefetch}
       onFocus={prefetch}
@@ -115,24 +140,9 @@ export function SiteShellClient({
   const rubrique = useRubrique();
   const [desktop, setDesktop] = useState(false);
   const [armed, setArmed] = useState(false);
-  const [tvCommandOpen, setTvCommandOpen] = useState(false);
-  const isTvSurface = pathname === "/tv" || pathname.startsWith("/tv/");
+  const isTvHost = useSyncExternalStore(subscribeHost, readIsTvHost, serverFalse);
 
   useEffect(() => setDesktop(isTauri()), []);
-
-  useEffect(() => {
-    if (!isTvSurface) return;
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
-        if (event.target instanceof HTMLElement && event.target.isContentEditable) return;
-        event.preventDefault();
-        setArmed(true);
-        setTvCommandOpen((prev) => !prev);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [isTvSurface]);
 
   const labels = useMemo<ShellLabels>(
     () => ({
@@ -197,31 +207,18 @@ export function SiteShellClient({
     [desktop, dico, rubrique],
   );
 
-  if (isTvSurface) {
-    return (
-      <div className="relative flex min-h-dvh w-full flex-1 flex-col">
-        <TvTopAppBar
-          pathname={pathname}
-          onOpenSearch={() => {
-            setArmed(true);
-            setTvCommandOpen(true);
-          }}
-          onSearchIntent={() => setArmed(true)}
-        />
-        <main id="contenu" tabIndex={-1} className="relative z-10 flex w-full flex-1 flex-col">
-          {children}
-        </main>
-        <CommandMenu open={tvCommandOpen} onOpenChange={setTvCommandOpen} armed={armed} />
-      </div>
-    );
-  }
+  const effectivePathname = isTvHost
+    ? pathname === "/"
+      ? "https://tv.dragonballfr.com"
+      : pathname
+    : pathname;
 
   return (
     <AppShell
-      pathname={pathname}
+      pathname={effectivePathname}
       siteStyle
       brand={{
-        href: desktop ? "/desktop" : "/",
+        href: desktop ? "/desktop" : isTvHost ? SITE_URL : "/",
         label: dico.shell.brandLabel,
         mark: <KintoUn hauteur={22} decorative />,
         // DRAGONBALL.FR logo (`packages/ui/assets/brand`); the link carries the accessible name.

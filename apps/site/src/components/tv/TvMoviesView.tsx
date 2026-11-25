@@ -2,14 +2,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { Clapperboard, Clock, Play, Search, X } from "lucide-react";
-import {
-  TV_THEME_CONFIG,
-  readStoredTvTheme,
-  serverTvTheme,
-  subscribeTvTheme,
-} from "@/lib/tv-theme";
+import { TvSubNav, resolveTvHref, useTvHost } from "./TvSubNav";
 
 export interface TvMovieCard {
   id: number;
@@ -33,11 +28,9 @@ export interface TvMoviesViewProps {
 }
 
 export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
-  const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
+  const isTvHost = useTvHost();
   const [selectedSeries, setSelectedSeries] = useState<string>("all");
   const [query, setQuery] = useState("");
-
-  const activeTheme = TV_THEME_CONFIG[themeMode];
 
   const categories = useMemo(() => {
     const seen = new Map<string, { code: string; label: string; count: number }>();
@@ -64,33 +57,33 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
   }, [movies, query, selectedSeries]);
 
   return (
-    <div
-      data-shenron-theme={themeMode}
-      style={{ backgroundColor: activeTheme.bg, backgroundImage: activeTheme.aura }}
-      className="min-h-screen text-[#F8F9FC] pb-20 transition-colors duration-300"
-    >
-      <div className="mx-auto flex max-w-[1680px] flex-col gap-8 px-4 pt-6 lg:px-6">
+    <div className="min-h-screen bg-dbz-bg pb-20 text-foreground transition-colors duration-200">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 pt-6 lg:px-8">
+        <TvSubNav active="movies" />
+
         {/* Featured Movie Spotlight */}
         {featured && (
           <section
             aria-labelledby="tv-movies-hero-title"
-            style={{ backgroundColor: activeTheme.surface, borderColor: activeTheme.border }}
-            className="grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border p-5 md:grid-cols-[minmax(0,1fr)_240px] md:p-8"
+            className="grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border border-dbz-border bg-dbz-card p-5 shadow-xs md:grid-cols-[minmax(0,1fr)_220px] md:p-8"
           >
             <div className="flex flex-col gap-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+                À l’affiche · {featured.kindLabel}
+              </p>
               <h1
                 id="tv-movies-hero-title"
-                className="text-2xl font-bold tracking-[-0.02em] text-[#F8F9FC] md:text-4xl"
+                className="text-2xl font-bold tracking-[-0.02em] text-foreground md:text-4xl"
               >
                 {featured.title}
               </h1>
               {featured.titleJa && (
-                <p className="text-sm text-[#B2BBC5]" lang="ja">
+                <p className="text-sm text-muted-foreground" lang="ja">
                   {featured.titleJa}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#B2BBC5] tabular-nums">
-                <span className="rounded-full bg-white/[0.08] px-3 py-1 font-medium text-[#F8F9FC]">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                <span className="rounded-full border border-dbz-border bg-muted px-3 py-1 font-medium text-foreground">
                   {featured.seriesLabel}
                 </span>
                 {featured.year && <span>{featured.year}</span>}
@@ -101,33 +94,32 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                   </span>
                 )}
                 {featured.hasVf && (
-                  <span className="rounded bg-white/[0.10] px-2 py-0.5 font-mono text-[11px] text-[#F8F9FC]">
+                  <span className="rounded bg-primary/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary">
                     VF
                   </span>
                 )}
                 {featured.hasVostfr && (
-                  <span className="rounded bg-white/[0.10] px-2 py-0.5 font-mono text-[11px] text-[#F8F9FC]">
+                  <span className="rounded bg-muted px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
                     VOSTFR
                   </span>
                 )}
               </div>
               {featured.synopsis && (
-                <p className="max-w-[66ch] text-sm leading-relaxed text-[#D4D8E0]">
+                <p className="max-w-[66ch] text-sm leading-relaxed text-muted-foreground">
                   {featured.synopsis}
                 </p>
               )}
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <Link
-                  href={`/tv/movies/${featured.slug}`}
-                  style={{ backgroundColor: activeTheme.accent, color: "#121317" }}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-semibold transition-transform hover:scale-[1.02] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+                  href={resolveTvHref(isTvHost, `/movies/${featured.slug}`)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.02] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Play size={16} fill="currentColor" aria-hidden="true" />
                   <span>Regarder</span>
                 </Link>
                 <Link
-                  href="/tv/timeline"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white/[0.08] px-4 text-sm font-medium text-[#F8F9FC] transition-colors hover:bg-white/[0.15] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+                  href={resolveTvHref(isTvHost, "/timeline")}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-dbz-border bg-muted/70 px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span>Voir dans la chronologie</span>
                 </Link>
@@ -136,8 +128,8 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
 
             {featured.poster && (
               <Link
-                href={`/tv/movies/${featured.slug}`}
-                className="relative aspect-[2/3] w-full max-w-[240px] justify-self-center overflow-hidden rounded-xl bg-black ring-1 ring-white/10"
+                href={resolveTvHref(isTvHost, `/movies/${featured.slug}`)}
+                className="relative aspect-[2/3] w-full max-w-[220px] justify-self-center overflow-hidden rounded-xl border border-dbz-border bg-black shadow-md"
               >
                 <img
                   src={featured.poster}
@@ -164,18 +156,17 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setSelectedSeries(cat.code)}
-                    style={
-                      active ? { backgroundColor: activeTheme.accent, color: "#121317" } : undefined
-                    }
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 ${
+                    className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                       active
-                        ? "font-semibold"
-                        : "bg-white/[0.06] text-[#E4E4E7] ring-1 ring-white/[0.08] hover:bg-white/[0.12]"
+                        ? "bg-primary font-semibold text-primary-foreground"
+                        : "border border-dbz-border bg-dbz-card text-foreground/85 hover:bg-muted"
                     }`}
                   >
                     <span>{cat.label}</span>
                     <span
-                      className={`tabular-nums ${active ? "text-[#121317]/75" : "text-[#A1A1AA]"}`}
+                      className={`tabular-nums ${
+                        active ? "text-primary-foreground/80" : "text-muted-foreground"
+                      }`}
                     >
                       {cat.count}
                     </span>
@@ -188,7 +179,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
               <Search
                 size={16}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3.5 text-[#A1A1AA]"
+                className="pointer-events-none absolute left-3.5 text-muted-foreground"
               />
               <input
                 type="search"
@@ -196,14 +187,14 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Rechercher un film, une année…"
                 aria-label="Rechercher un film"
-                className="min-h-[44px] w-full rounded-full bg-white/[0.06] pl-10 pr-10 text-sm text-[#F8F9FC] placeholder:text-[#A1A1AA] ring-1 ring-white/[0.10] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 [&::-webkit-search-cancel-button]:hidden"
+                className="min-h-10 w-full rounded-full border border-dbz-border bg-dbz-card pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Effacer la recherche"
-                  className="absolute right-1 inline-flex h-10 w-10 items-center justify-center rounded-full text-[#A1A1AA] hover:text-white"
+                  className="absolute right-1 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
                 >
                   <X size={15} aria-hidden="true" />
                 </button>
@@ -214,17 +205,18 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
 
         {/* Poster Grid */}
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-8 text-center">
-            <p className="text-sm text-[#B2BBC5]">Aucun film ne correspond à cette recherche.</p>
+          <div className="rounded-2xl border border-dbz-border bg-dbz-card p-8 text-center">
+            <p className="text-sm text-muted-foreground">
+              Aucun film ne correspond à cette recherche.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {filtered.map((movie) => (
               <Link
                 key={movie.id}
-                href={`/tv/movies/${movie.slug}`}
-                style={{ backgroundColor: activeTheme.surface, borderColor: activeTheme.border }}
-                className="group flex flex-col overflow-hidden rounded-xl border transition-transform duration-150 hover:-translate-y-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+                href={resolveTvHref(isTvHost, `/movies/${movie.slug}`)}
+                className="group flex flex-col overflow-hidden rounded-xl border border-dbz-border bg-dbz-card transition-all duration-150 hover:-translate-y-1 hover:border-primary/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="relative aspect-[2/3] w-full overflow-hidden bg-black">
                   {movie.poster ? (
@@ -235,11 +227,11 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                     />
                   ) : (
-                    <div className="grid h-full w-full place-items-center text-[#A1A1AA]">
+                    <div className="grid h-full w-full place-items-center text-muted-foreground">
                       <Clapperboard size={32} aria-hidden="true" />
                     </div>
                   )}
-                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2.5 pb-2 pt-8 text-[11px] font-medium tabular-nums">
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2.5 pb-2 pt-8 text-[11px] font-medium text-white tabular-nums">
                     <span>{movie.year ?? movie.kindLabel}</span>
                     <span className="flex items-center gap-1">
                       {movie.hasVf && <span className="rounded bg-black/75 px-1.5 py-0.5">VF</span>}
@@ -250,10 +242,10 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                   </div>
                 </div>
                 <div className="flex flex-1 flex-col gap-1 p-3">
-                  <h2 className="line-clamp-2 text-sm font-semibold text-[#F8F9FC] leading-snug">
+                  <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
                     {movie.title}
                   </h2>
-                  <p className="mt-auto text-xs text-[#A1A1AA] tabular-nums">
+                  <p className="mt-auto text-xs text-muted-foreground tabular-nums">
                     {movie.seriesLabel}
                     {movie.durationMin ? ` · ${movie.durationMin} min` : ""}
                   </p>

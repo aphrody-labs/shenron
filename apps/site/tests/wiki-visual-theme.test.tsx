@@ -21,21 +21,17 @@ afterEach(() => {
 });
 
 describe("wiki visual scope", () => {
-  test("characters and techniques remain excluded at every depth", () => {
-    for (const route of [
-      "/wiki/characters",
-      "/wiki/characters/goku",
-      "/wiki/techniques",
-      "/wiki/techniques/kamehameha",
-    ]) {
-      expect(wikiVisualSection(route)).toBeNull();
-    }
+  test("all wiki sections resolve to a consistent visual section", () => {
+    expect(wikiVisualSection("/wiki/characters")).toBe("characters");
+    expect(wikiVisualSection("/wiki/characters/goku")).toBe("characters");
+    expect(wikiVisualSection("/wiki/techniques")).toBe("techniques");
+    expect(wikiVisualSection("/wiki/techniques/kamehameha")).toBe("techniques");
     expect(wikiVisualSection("/wiki/characters-other")).toBe("characters-other");
     expect(wikiVisualSection("/wikimedia")).toBeNull();
     expect(wikiVisualSection(null)).toBeNull();
   });
 
-  test("SSR emits the route's theme and keeps excluded markup unchanged", () => {
+  test("SSR emits the route's theme consistently across wiki sections", () => {
     pathname = "/wiki/locations/kame-house";
     let html = renderToStaticMarkup(
       <WikiVisualFrame>
@@ -50,7 +46,8 @@ describe("wiki visual scope", () => {
         <p>Content</p>
       </WikiVisualFrame>,
     );
-    expect(html).toBe('<div data-wiki-surface="true"><p>Content</p></div>');
+    expect(html).toContain('data-wiki-section="characters"');
+    expect(html).toContain('data-wiki-topic="adventure"');
   });
 
   test("navigation between redesigned and excluded routes does not retain a theme", () => {
