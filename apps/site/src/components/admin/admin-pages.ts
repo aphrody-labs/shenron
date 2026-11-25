@@ -82,6 +82,9 @@ export const ADMIN_PAGES = {
   tierlists: { family: "communaute", route: "/admin/tierlists" },
   tierlistNew: { family: "communaute", route: "/admin/tierlists/new" },
   tierlistEdit: { family: "communaute", route: "/admin/tierlists/[id]" },
+  faq: { family: "communaute", route: "/admin/faq" },
+  faqNew: { family: "communaute", route: "/admin/faq/new" },
+  faqEdit: { family: "communaute", route: "/admin/faq/[id]" },
   messages: { family: "communaute", route: "/admin/messages" },
 
   economy: { family: "economie", route: "/admin/economy" },

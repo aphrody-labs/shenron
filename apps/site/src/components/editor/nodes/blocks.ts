@@ -458,9 +458,9 @@ export const Embed = Node.create({
       src: {
         default: "",
         parseHTML: (el: HTMLElement) =>
-          el.tagName === "IFRAME"
+          el.tagName === "IFRAME" || el.tagName === "VIDEO"
             ? (el.getAttribute("src") ?? "")
-            : (el.querySelector("iframe")?.getAttribute("src") ?? ""),
+            : (el.querySelector("iframe, video")?.getAttribute("src") ?? ""),
       },
       title: passthroughAttr("title", "Vidéo"),
     };
@@ -470,17 +470,36 @@ export const Embed = Node.create({
     return [
       { tag: "div.wiki-embed", priority: 65 },
       { tag: "iframe", priority: 55 },
+      { tag: "video", priority: 55 },
     ];
   },
 
   renderHTML({ node }) {
+    const src = String(node.attrs.src ?? "");
+    const isDirectVideo = /\.(mp4|webm|mov|m4v|ogg)(?:[?#].*)?$/i.test(src);
+    if (isDirectVideo) {
+      return [
+        "div",
+        { class: "wiki-embed" },
+        [
+          "video",
+          {
+            src,
+            controls: "true",
+            preload: "metadata",
+            playsinline: "true",
+            title: node.attrs.title ?? "Vidéo",
+          },
+        ],
+      ];
+    }
     return [
       "div",
       { class: "wiki-embed" },
       [
         "iframe",
         {
-          src: node.attrs.src,
+          src,
           title: node.attrs.title ?? "Vidéo",
           loading: "lazy",
           allow:

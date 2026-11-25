@@ -401,6 +401,16 @@ export const SITE_SECTIONS: LaunchCategory[] = [
     blurb: "L'actualité de la licence et les sorties du moment",
   },
   {
+    key: "faq",
+    label: "FAQ & Questions",
+    href: "/faq",
+    prefixes: ["/faq"],
+    scope: "site",
+    defaultMode: "public",
+    group: "communaute",
+    blurb: "Questions de la communauté et réponses sourcées sur l'œuvre",
+  },
+  {
     key: "vip",
     label: "Club VIP & Abonnement",
     href: "/vip",

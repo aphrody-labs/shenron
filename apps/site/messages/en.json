@@ -2049,6 +2049,18 @@
       "access": {
         "title": "Administrator access",
         "description": "Sign in with a token, without Discord."
+      },
+      "faq": {
+        "title": "Public FAQ",
+        "description": "Moderate submitted questions, write answers, and publish dossiers."
+      },
+      "faqNew": {
+        "title": "New FAQ Post",
+        "description": "Write a public answer or standalone lore dossier."
+      },
+      "faqEdit": {
+        "title": "Edit FAQ Post",
+        "description": "Rich editing, asker anonymity, publishing, and SEO."
       }
     }
   },
@@ -3522,5 +3534,44 @@
       "empty": "Your watchlist is empty. Add an episode or a film from its page.",
       "resumeAt": "Resume at {time}"
     }
+  },
+  "faq": {
+    "eyebrow": "Community · Public FAQ",
+    "title": "Questions & Answers on Dragon Ball",
+    "subtitle": "Submit your questions about Dragon Ball: answers are published as detailed, sourced posts available anytime.",
+    "askCta": "Ask a question",
+    "searchPlaceholder": "Search a topic, question, or keyword…",
+    "allTags": "All topics",
+    "sortRecent": "Most recent",
+    "sortPopular": "Most liked",
+    "sortDiscussed": "Most discussed",
+    "pinnedBadge": "Pinned",
+    "questionBadge": "Community Q&A",
+    "dossierBadge": "Standalone post",
+    "askedBy": "Asked by {name}",
+    "askedAnonymously": "Asked anonymously",
+    "readMore": "Read answer",
+    "emptyTitle": "No answers found",
+    "emptyBody": "No FAQ posts match your search yet. Try another keyword or ask your own question!",
+    "formTitle": "Ask a question",
+    "formSubtitle": "Your question will be reviewed. If it becomes a public post, you can choose to stay anonymous.",
+    "fieldSubject": "Question subject",
+    "fieldSubjectPlaceholder": "e.g. Why is Kid Buu described as pure evil?",
+    "fieldCategory": "Topic",
+    "fieldDetails": "Details & context",
+    "fieldDetailsPlaceholder": "Share context, chapters, episodes, or databooks you are wondering about…",
+    "fieldName": "Your display name (optional)",
+    "fieldNamePlaceholder": "e.g. SonGokuFR",
+    "fieldAnonymous": "Keep me anonymous if my question is published",
+    "fieldAnonymousHint": "Your name will never be shown publicly on the answer page.",
+    "submitQuestion": "Submit question",
+    "submitting": "Submitting…",
+    "submitSuccess": "Question submitted! It has been received for review.",
+    "submitError": "Unable to submit your question.",
+    "cancel": "Close",
+    "backToFaq": "All FAQ posts",
+    "communityQuestionLabel": "Community question",
+    "likesAndComments": "Likes & comments",
+    "resultCount": "{count} post(s)"
   }
 }

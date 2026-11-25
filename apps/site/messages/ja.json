@@ -2049,6 +2049,18 @@
       "access": {
         "title": "管理者アクセス",
         "description": "Discord を使わず、トークンでログインする。"
+      },
+      "faq": {
+        "title": "公開FAQ管理",
+        "description": "投稿された質問の管理・回答記事の作成・公開設定。"
+      },
+      "faqNew": {
+        "title": "新規FAQ投稿",
+        "description": "作品に関する公開回答や解説記事を作成します。"
+      },
+      "faqEdit": {
+        "title": "FAQ投稿を編集",
+        "description": "記事編集、質問者の匿名設定、公開・SEO設定。"
       }
     }
   },
@@ -3522,5 +3534,44 @@
       "empty": "ウォッチリストは空です。エピソードや映画のページから追加してください。",
       "resumeAt": "{time}から再開"
     }
+  },
+  "faq": {
+    "eyebrow": "コミュニティ · 公開FAQ",
+    "title": "ドラゴンボール Q&A・解説",
+    "subtitle": "作品についての質問を送ると、出典付きの解説記事としていつでも読める形で公開されます。",
+    "askCta": "質問を送る",
+    "searchPlaceholder": "トピックやキーワードで検索…",
+    "allTags": "すべて",
+    "sortRecent": "新着順",
+    "sortPopular": "いいね順",
+    "sortDiscussed": "コメント順",
+    "pinnedBadge": "注目",
+    "questionBadge": "質問への回答",
+    "dossierBadge": "解説記事",
+    "askedBy": "質問者: {name}",
+    "askedAnonymously": "匿名の質問",
+    "readMore": "回答を読む",
+    "emptyTitle": "該当する記事がありません",
+    "emptyBody": "検索条件に一致するFAQ記事はまだありません。別のキーワードを試すか質問を送ってください。",
+    "formTitle": "質問を送る",
+    "formSubtitle": "質問は確認後に回答記事として公開される場合があります。匿名での掲載も選べます。",
+    "fieldSubject": "質問のタイトル",
+    "fieldSubjectPlaceholder": "例：純粋ブウはなぜ「悪そのもの」と呼ばれるのか？",
+    "fieldCategory": "テーマ",
+    "fieldDetails": "詳しい内容",
+    "fieldDetailsPlaceholder": "背景や該当する巻・話数・データブックなどを記入してください…",
+    "fieldName": "お名前・ハンドルネーム（任意）",
+    "fieldNamePlaceholder": "例：SonGokuFR",
+    "fieldAnonymous": "公開時に匿名を希望する",
+    "fieldAnonymousHint": "回答ページにあなたのお名前は表示されません。",
+    "submitQuestion": "質問を送信",
+    "submitting": "送信中…",
+    "submitSuccess": "質問を送信しました！確認をお待ちください。",
+    "submitError": "質問を送信できませんでした。",
+    "cancel": "閉じる",
+    "backToFaq": "FAQ一覧へ",
+    "communityQuestionLabel": "コミュニティからの質問",
+    "likesAndComments": "いいね・コメント",
+    "resultCount": "{count}件"
   }
 }

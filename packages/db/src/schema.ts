@@ -1484,7 +1484,7 @@ export const canonIngestRuns = pgTable("canon_ingest_runs", {
 // vérifiée **au moment de l'écriture** par `lib/social.ts` (résolveur par
 // `kind`), jamais déléguée à une contrainte. C'est le seul moyen d'avoir un
 // socle unique sans dupliquer quatre tables quasi identiques.
-export const SOCIAL_TARGET_KINDS = ["post", "wiki", "databook", "tierlist", "comment"] as const;
+export const SOCIAL_TARGET_KINDS = ["post", "faq", "wiki", "databook", "tierlist", "comment"] as const;
 export type SocialTargetKind = (typeof SOCIAL_TARGET_KINDS)[number];
 
 /** Visibilité d'un commentaire. `deleted` conserve la ligne (fil de réponses). */
@@ -1658,3 +1658,103 @@ export const siteWatchProgress = pgTable(
   ],
 );
 export type SiteWatchProgress = typeof siteWatchProgress.$inferSelect;
+
+// --- FAQ communautaire (questions publiques + réponses éditoriales) ----------
+
+export const FAQ_QUESTION_STATUSES = ["pending", "answered", "archived"] as const;
+export type FaqQuestionStatus = (typeof FAQ_QUESTION_STATUSES)[number];
+
+export const faqQuestions = pgTable(
+  "FaqQuestion",
+  {
+    id: cuid(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    category: text("category"),
+    /** Auteur connecté (NULL si visiteur non connecté). */
+    authorId: text("authorId").references(() => users.id, { onDelete: "set null" }),
+    /** Pseudo affiché si non anonyme (fourni par le formulaire ou repris du compte). */
+    authorName: text("authorName"),
+    /** L'auteur demande à rester anonyme si sa question est publiée avec la réponse. */
+    isAnonymous: boolean("isAnonymous").notNull().default(false),
+    status: text("status").$type<FaqQuestionStatus>().notNull().default("pending"),
+    moderationNote: text("moderationNote"),
+    moderatedBy: text("moderatedBy"),
+    moderatedAt: timestamp("moderatedAt", { precision: 3, mode: "date" }),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [
+    index("FaqQuestion_status_createdAt_idx").on(t.status, t.createdAt),
+    index("FaqQuestion_authorId_idx").on(t.authorId, t.createdAt),
+  ],
+);
+
+export type FaqQuestion = typeof faqQuestions.$inferSelect;
+export type FaqQuestionInsert = typeof faqQuestions.$inferInsert;
+
+export const faqPosts = pgTable(
+  "FaqPost",
+  {
+    id: cuid(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    cover: text("cover"),
+    coverAlt: text("coverAlt"),
+    coverCaption: text("coverCaption"),
+    excerpt: text("excerpt").notNull(),
+    /** Texte brut extrait du document (recherche, temps de lecture, repli). */
+    body: text("body").notNull(),
+    /** Document Tiptap — source de vérité pour l'ÉDITION. */
+    contentJson: jsonb("contentJson").$type<PostContentDoc>(),
+    /** HTML rendu depuis `contentJson` — source de vérité pour l'AFFICHAGE public. */
+    contentHtml: text("contentHtml"),
+    tags: jsonb("tags").$type<string[]>().notNull().default([]),
+    published: boolean("published").notNull().default(false),
+    status: text("status").$type<PostStatus>().notNull().default("draft"),
+    publishedAt: timestamp("publishedAt", { precision: 3, mode: "date" }),
+    featured: boolean("featured").notNull().default(false),
+    pinned: boolean("pinned").notNull().default(false),
+    /** Question communautaire d'origine (NULL pour un post créé directement). */
+    questionId: text("questionId").references(() => faqQuestions.id, { onDelete: "set null" }),
+    /** Masquer l'identité du demandeur publiquement (initialisé depuis `question.isAnonymous`). */
+    showAskerAnonymous: boolean("showAskerAnonymous").notNull().default(false),
+    seoTitle: text("seoTitle"),
+    seoDescription: text("seoDescription"),
+    ogImage: text("ogImage"),
+    noindex: boolean("noindex").notNull().default(false),
+    readingMinutes: integer("readingMinutes").notNull().default(1),
+    wordCount: integer("wordCount").notNull().default(0),
+    authorId: text("authorId")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [
+    index("FaqPost_published_publishedAt_idx").on(t.published, t.publishedAt),
+    index("FaqPost_status_idx").on(t.status),
+    index("FaqPost_questionId_idx").on(t.questionId),
+  ],
+);
+
+export type FaqPost = typeof faqPosts.$inferSelect;
+export type FaqPostInsert = typeof faqPosts.$inferInsert;
+
+export const faqQuestionsRelations = relations(faqQuestions, ({ one, many }) => ({
+  author: one(users, { fields: [faqQuestions.authorId], references: [users.id] }),
+  posts: many(faqPosts),
+}));
+
+export const faqPostsRelations = relations(faqPosts, ({ one }) => ({
+  author: one(users, { fields: [faqPosts.authorId], references: [users.id] }),
+  question: one(faqQuestions, { fields: [faqPosts.questionId], references: [faqQuestions.id] }),
+}));
