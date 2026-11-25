@@ -949,9 +949,9 @@
       "toriyamaAfter": "— les entretiens sont séparés du catalogue des ouvrages et de la page auteur."
     },
     "sagas": {
-      "eyebrow": "Univers Dragon Ball",
-      "title": "Sagas & arcs",
-      "lead": "De la quête des Dragon Balls jusqu'au Monde des Démons de Daima — {sagas} sagas et {arcs} arcs narratifs, en un seul index.",
+      "eyebrow": "Encyclopédie · Story Guide",
+      "title": "Sagas, arcs & événements",
+      "lead": "De la quête des Dragon Balls jusqu'au Monde des Démons de Daima — {sagas} sagas, {arcs} arcs narratifs et {events} combats, tournois et repères réunis en un seul index.",
       "countOne": "{count} saga",
       "countMany": "{count} sagas"
     },
@@ -1337,8 +1337,12 @@
     "branchesAll": "Toutes",
     "branchesCyborgs": "Arc Cyborgs & Cell",
     "branchesDbsFuture": "Arc Futur DBS",
-    "branchesSpinOff": "Dragon Ball SD",
-    "branchesGames": "Xenoverse & SDBH",
+    "branchesMoviesD6": "Films (Daizenshuu 6)",
+    "branchesShinBudokai": "Shin Budokai",
+    "branchesXenoverse": "Xenoverse 1 & 2",
+    "branchesSdbh": "SDBH",
+    "branchesSpinOff": "DB Online & SD",
+    "branchChronology": "Chronologie de cette timeline",
     "mainTrunkTitle": "Timeline Principale (Histoire 1)",
     "mainTrunkSub": "Continuité de référence — Origines, DB, DBZ, Daima, Super, Fin du Manga & GT",
     "branchKeyEvents": "Repères clés de cette branche",

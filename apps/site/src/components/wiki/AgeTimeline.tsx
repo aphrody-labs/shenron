@@ -61,7 +61,6 @@ export function AgeTimeline({
 
   const [query, setQuery] = useState("");
   const [selectedSeries, setSelectedSeries] = useState<Set<SeriesKey>>(() => new Set(SERIES_ORDER));
-  const [canonFilter, setCanonFilter] = useState<"all" | "canon" | "non_canon">("all");
   const [selectedEvent, setSelectedEvent] = useState<EnrichedTimelineEvent | null>(null);
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
 
@@ -82,8 +81,6 @@ export function AgeTimeline({
     const q = query.toLowerCase().trim();
     return enriched.filter((ev) => {
       if (!selectedSeries.has(ev.seriesKey)) return false;
-      if (canonFilter === "canon" && !ev.canon) return false;
-      if (canonFilter === "non_canon" && ev.canon) return false;
       if (!q) return true;
 
       const inTitle =
@@ -96,7 +93,7 @@ export function AgeTimeline({
 
       return inTitle || inDesc || inYear || inChars || inSagas || inSource;
     });
-  }, [enriched, selectedSeries, canonFilter, query]);
+  }, [enriched, selectedSeries, query]);
 
   // Group events sharing the exact same (era, age_year, age_month, age_day) into a single horizontal column
   const columns = useMemo<DateColumn[]>(() => {
@@ -242,22 +239,6 @@ export function AgeTimeline({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {(["all", "canon", "non_canon"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={canonFilter === mode}
-                onClick={() => setCanonFilter(mode)}
-                className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
-                  canonFilter === mode
-                    ? "bg-orange-600 text-white"
-                    : "bg-white/5 text-white/65 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                {t(`wikiTimeline.canonFilter.${mode}`)}
-              </button>
-            ))}
-
             <a
               href="#timelines-paralleles"
               className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition-colors"
@@ -357,15 +338,6 @@ export function AgeTimeline({
                               className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${style.badgeClass}`}
                             >
                               {t(`wikiTimeline.series.${ev.seriesKey}`)}
-                            </span>
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
-                                ev.canon
-                                  ? "bg-amber-500/15 text-amber-300"
-                                  : "bg-pink-500/15 text-pink-300"
-                              }`}
-                            >
-                              {ev.canon ? t("wikiTimeline.canon") : t("wikiTimeline.nonCanon")}
                             </span>
                           </div>
 
@@ -635,13 +607,6 @@ function EventDetailModal({
                 className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${style.badgeClass}`}
               >
                 {t(`wikiTimeline.series.${event.seriesKey}`)}
-              </span>
-              <span
-                className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
-                  event.canon ? "bg-amber-500/20 text-amber-300" : "bg-pink-500/20 text-pink-300"
-                }`}
-              >
-                {event.canon ? t("wikiTimeline.canon") : t("wikiTimeline.nonCanon")}
               </span>
             </div>
             <h3 id="timeline-modal-title" className="text-xl font-bold text-white">
