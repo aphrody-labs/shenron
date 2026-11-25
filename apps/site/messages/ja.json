@@ -1306,7 +1306,7 @@
     "allEras": "すべての時代",
     "age": "エイジ",
     "canon": "正史",
-    "nonCanon": "派生・番外",
+    "nonCanon": "別次元（大全集6）",
     "characters": "登場人物",
     "empty": "条件に一致する年表の出来事はありません。",
     "tabInteractive": "インタラクティブ年表（超全集4・大全集7）",
@@ -1345,7 +1345,7 @@
     "canonFilter": {
       "all": "すべて表示",
       "canon": "正史のみ",
-      "non_canon": "派生・番外"
+      "non_canon": "別次元（大全集6）"
     },
     "series": {
       "origins": "起源・太古",

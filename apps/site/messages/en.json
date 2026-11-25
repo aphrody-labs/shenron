@@ -1306,7 +1306,7 @@
     "allEras": "All eras",
     "age": "Age",
     "canon": "Canon",
-    "nonCanon": "Derived / Non-canon",
+    "nonCanon": "Alternate dimension (Daizenshuu 6)",
     "characters": "Characters",
     "empty": "No chronology event matches your filter.",
     "tabInteractive": "Interactive Chronology (Chōzenshū 4 & Daizenshuu 7)",
@@ -1345,7 +1345,7 @@
     "canonFilter": {
       "all": "Show all",
       "canon": "Canon only",
-      "non_canon": "Derived / Non-canon"
+      "non_canon": "Alternate dimension (Daizenshuu 6)"
     },
     "series": {
       "origins": "Origins",
