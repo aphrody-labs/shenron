@@ -1,0 +1,177 @@
+import { describe, expect, test } from "bun:test";
+import {
+  buildEnrichedTimeline,
+  formatAgeDate,
+  PARALLEL_TIMELINES,
+  SERIES_ORDER,
+  SERIES_STYLES,
+} from "../src/lib/timeline-chronology-data";
+import type { TimelineEvent, TimelineAtlas } from "@aphrody/shenron-api/contract";
+import type { TimelineItem } from "@aphrody/shenron-config/chronology";
+
+const SAMPLE_DB_EVENTS: TimelineEvent[] = [
+  {
+    id: 10,
+    age_year: 749,
+    age_month: null,
+    age_day: null,
+    era: "jeunesse-goku",
+    title: "Rencontre de Goku et Bulma : Départ de la quête",
+    title_ja: "悟空とブルマ出会う",
+    description: "Bulma rencontre Goku.",
+    characters_involved: ["Son Goku", "Bulma"],
+    source_ref: "Daizenshuu 7",
+    canon: true,
+    order_idx: 10,
+  },
+  {
+    id: 14,
+    age_year: 761,
+    age_month: null,
+    age_day: null,
+    era: "saiyan-namek",
+    title: "Arrivée de Raditz et sacrifice héroïque de Goku",
+    title_ja: "ラディッツ襲来",
+    description: "Raditz arrive sur Terre.",
+    characters_involved: ["Son Goku", "Raditz", "Piccolo"],
+    source_ref: "Daizenshuu 7",
+    canon: true,
+    order_idx: 14,
+  },
+  {
+    id: 17,
+    age_year: 767,
+    age_month: null,
+    age_day: null,
+    era: "cyborgs-cell",
+    title: "Cell Games et réveil du Super Saiyan 2 de Gohan",
+    title_ja: "セルゲーム",
+    description: "Gohan vainc Cell.",
+    characters_involved: ["Son Gohan", "Cell"],
+    source_ref: "Daizenshuu 7",
+    canon: true,
+    order_idx: 17,
+  },
+];
+
+const SAMPLE_SAGAS: TimelineAtlas["sagas"] = [
+  { id: 1, slug: "pilaf", name: "Saga de Pilaf", series: "DB", description: null, image: null },
+  { id: 8, slug: "saiyan", name: "Saga Saiyan", series: "DBZ", description: null, image: null },
+  { id: 12, slug: "cell", name: "Saga Cell", series: "DBZ", description: null, image: null },
+];
+
+const SAMPLE_ARCS: TimelineAtlas["arcs"] = [
+  { id: 1, saga_id: 1, slug: "pilaf-quest", name: "Quête des Dragon Balls" },
+  { id: 5, saga_id: 8, slug: "raditz-arc", name: "Arc Arrivée de Raditz" },
+  { id: 12, saga_id: 12, slug: "cell-games", name: "Cell Games" },
+];
+
+const SAMPLE_MEDIA: TimelineItem[] = [
+  {
+    kind: "episode",
+    id: 1,
+    href: "/wiki/episodes/1",
+    title: "Le secret du Dragon Ball",
+    titleJa: null,
+    series: "DB",
+    era: "DB",
+    number: 1,
+    date: null,
+    image: null,
+    hasVf: true,
+    hasVostfr: true,
+  },
+  {
+    kind: "episode",
+    id: 201,
+    href: "/wiki/episodes/201",
+    title: "Un guerrier venu de l'espace",
+    titleJa: null,
+    series: "DBZ",
+    era: "DBZ",
+    number: 1,
+    date: null,
+    image: null,
+    hasVf: true,
+    hasVostfr: true,
+  },
+];
+
+describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
+  test("enrichit les mois/jours et trie strictement par année puis mois", () => {
+    const result = buildEnrichedTimeline(SAMPLE_DB_EVENTS, SAMPLE_MEDIA, SAMPLE_SAGAS, SAMPLE_ARCS);
+
+    expect(result.length).toBeGreaterThan(SAMPLE_DB_EVENTS.length);
+
+    // Check strict chronological order
+    for (let i = 1; i < result.length; i++) {
+      const prev = result[i - 1]!;
+      const curr = result[i]!;
+      expect(curr.age_year).toBeGreaterThanOrEqual(prev.age_year);
+      if (curr.age_year === prev.age_year) {
+        expect(curr.age_month ?? 99).toBeGreaterThanOrEqual(prev.age_month ?? 99);
+      }
+    }
+
+    // Age 749: April discovery comes before September Goku/Bulma meeting
+    const age749 = result.filter((e) => e.age_year === 749);
+    expect(age749.length).toBe(2);
+    expect(age749[0]!.age_month).toBe(4);
+    expect(age749[1]!.age_month).toBe(9);
+    expect(age749[1]!.age_day).toBe(1);
+  });
+
+  test("résout les sagas, arcs et épisodes associés", () => {
+    const result = buildEnrichedTimeline(SAMPLE_DB_EVENTS, SAMPLE_MEDIA, SAMPLE_SAGAS, SAMPLE_ARCS);
+
+    const gokuBulma = result.find((e) => e.id === 10)!;
+    expect(gokuBulma.resolvedSagas.map((s) => s.slug)).toContain("pilaf");
+    expect(gokuBulma.resolvedArcs.map((a) => a.slug)).toContain("pilaf-quest");
+    expect(gokuBulma.resolvedMedia.some((m) => m.series === "DB" && m.number === 1)).toBe(true);
+
+    const raditz = result.find((e) => e.id === 14)!;
+    expect(raditz.age_month).toBe(10);
+    expect(raditz.age_day).toBe(12);
+    expect(raditz.resolvedMedia.some((m) => m.series === "DBZ" && m.number === 1)).toBe(true);
+  });
+
+  test("couvre toutes les séries avec des couleurs distinctes", () => {
+    const colors = new Set(SERIES_ORDER.map((k) => SERIES_STYLES[k].color));
+    expect(colors.size).toBe(SERIES_ORDER.length);
+  });
+
+  test("inclut toutes les timelines parallèles demandées", () => {
+    const ids = new Set(PARALLEL_TIMELINES.map((b) => b.id));
+    expect(ids.has("cyborgs-future-trunks")).toBe(true);
+    expect(ids.has("cyborgs-cell-timeline")).toBe(true);
+    expect(ids.has("cyborgs-unseen")).toBe(true);
+    expect(ids.has("dbs-future-zamasu")).toBe(true);
+    expect(ids.has("dragon-ball-sd")).toBe(true);
+    expect(ids.has("xenoverse")).toBe(true);
+    expect(ids.has("sdbh")).toBe(true);
+  });
+
+  test("fusionne les événements identiques à la même date", () => {
+    const dupes: TimelineEvent[] = [
+      ...SAMPLE_DB_EVENTS,
+      {
+        ...SAMPLE_DB_EVENTS[0]!,
+        id: 9999,
+        description: "Complément sur la rencontre.",
+      },
+    ];
+    const result = buildEnrichedTimeline(dupes, SAMPLE_MEDIA, SAMPLE_SAGAS, SAMPLE_ARCS);
+    const gokuBulmaCount = result.filter(
+      (e) => e.age_year === 749 && e.age_month === 9 && e.age_day === 1,
+    ).length;
+    expect(gokuBulmaCount).toBe(1);
+    const merged = result.find((e) => e.id === 10)!;
+    expect(merged.description).toContain("Complément sur la rencontre.");
+  });
+
+  test("formate correctement l'année et le mois en FR, EN et JA", () => {
+    expect(formatAgeDate(761, 10, 12, "fr", "Âge")).toBe("Âge 761 · 12 octobre");
+    expect(formatAgeDate(761, 10, 12, "en", "Age")).toBe("Age 761 · October 12");
+    expect(formatAgeDate(761, 10, 12, "ja", "エイジ")).toBe("エイジ 761 · 10月12日");
+  });
+});

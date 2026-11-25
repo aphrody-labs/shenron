@@ -39,9 +39,6 @@
     "pagination": "Pagination du catalogue de cartes",
     "nextPage": "Afficher la suite",
     "filteredNotice": "Les résultats filtrés ne sont pas indexés séparément.",
-    "pagePrevious": "Page précédente",
-    "pageNext": "Page suivante",
-    "pageStatus": "Page {page} sur {count}",
     "front": "Recto",
     "back": "Verso",
     "estimateHistory": "Historique des observations de valeur",
@@ -193,12 +190,10 @@
     "playerChoice": "Choisir un lecteur",
     "playerNumber": "Lecteur {number}",
     "playerTitle": "Lecteur {number} — {name}",
-    "loadPlayer": "Charger le lecteur {number}",
-    "loadPlayerNotice": "Le lecteur est hébergé par un service tiers qui peut déposer des cookies. Rien n’est chargé avant votre clic.",
     "voUnavailable": "Ce flux est indisponible pour le moment. Les autres lecteurs restent accessibles ci-dessus.",
     "playersUnavailable": "Aucun des {count} lecteurs ne répond pour le moment.",
     "retry": "Réessayer automatiquement",
-    "voTracks": "Pistes : {tracks}. À choisir dans le menu du lecteur.",
+    "voTracks": "Pistes : {tracks} — à choisir dans le menu du lecteur.",
     "probing": "{version}Vérification du lecteur « {name} »…",
     "selected": "{version}Lecteur externe « {name} » sélectionné.",
     "watchLegally": "Regarder légalement",
@@ -340,7 +335,7 @@
     "settings": "Paramètres"
   },
   "footer": {
-    "tagline": "Le plus grand serveur Dragon Ball francophone : épisodes, films, manga, actualités et une communauté Discord active. Site fan, non affilié aux ayants droit.",
+    "tagline": "Le plus grand serveur Dragon Ball francophone — épisodes, films, manga, actualités et une communauté Discord active. Site fan, non affilié aux ayants droit.",
     "columns": {
       "explore": "Explorer",
       "community": "Communauté",
@@ -425,7 +420,7 @@
       "index": {
         "kicker": "Dragon Ball France",
         "title": "Actualités",
-        "standfirst": "Sorties anime, chapitres du manga, films, événements et analyses, suivis et racontés par la communauté francophone.",
+        "standfirst": "Sorties anime, chapitres du manga, films, événements et analyses — suivis et racontés par la communauté francophone.",
         "viewFeed": "Voir tout le fil",
         "rss": "Flux RSS"
       }
@@ -473,7 +468,7 @@
         "all": "Tous les tomes"
       },
       "databooks": {
-        "title": "Guides, databooks et archives",
+        "title": "Guides, Databooks & Archives",
         "badge": "Daizenshuu & Secrets",
         "all": "Tous les databooks"
       }
@@ -747,7 +742,7 @@
     "communityMissingMessage": "Votre compte est connecté. Aucun profil communautaire Shenron n’est encore associé à ce compte Discord. Votre bibliothèque personnelle reste disponible.",
     "accountLink": "Ouvrir mon espace",
     "unavailableTitle": "Profil temporairement indisponible",
-    "unavailableMessage": "Le service des profils ne répond pas. Réessaie dans un instant. Rien n'est perdu.",
+    "unavailableMessage": "Le service des profils ne répond pas. Réessaie dans un instant — rien n'est perdu.",
     "leaderboardLink": "Le classement",
     "homeLink": "Accueil",
     "eyebrow": "Fiche de guerrier",
@@ -810,7 +805,7 @@
     "statZeni": "Zénis",
     "statAchievements": "Succès",
     "statItems": "Objets",
-    "fusionWith": "Fusion avec {name}"
+    "fusionWith": "✦ Fusion avec {name}"
   },
   "settings": {
     "eyebrow": "Compte membre",
@@ -863,31 +858,9 @@
     "steamTitle": "Compte Steam"
   },
   "error": {
-    "lead": "L'affichage a échoué. C'est souvent passager, et réessayer suffit en général.",
+    "lead": "L'affichage a échoué. C'est souvent passager — réessayer suffit en général.",
     "retry": "Réessayer",
-    "digest": "digest : {digest}",
-    "anomaly": "Anomalie",
-    "section": {
-      "adminAi": "Le cockpit IA n'a pas pu s'afficher",
-      "leaderboard": "Le classement n'a pas pu s'afficher",
-      "news": "Le Journal n'a pas pu s'afficher",
-      "profile": "Le profil n'a pas pu s'afficher",
-      "rankings": "Les classements n'ont pas pu s'afficher",
-      "shop": "La boutique n'a pas pu s'afficher",
-      "canon": "La vérification de canonicité n'a pas pu s'afficher",
-      "episodes": "Les épisodes n'ont pas pu s'afficher",
-      "games": "Les jeux n'ont pas pu s'afficher",
-      "manga": "Le manga n'a pas pu s'afficher",
-      "movies": "Les films n'ont pas pu s'afficher",
-      "sagas": "Les sagas n'ont pas pu s'afficher"
-    },
-    "back": {
-      "admin": "Tableau de bord admin",
-      "leaderboard": "Le classement",
-      "canon": "Reposer une question",
-      "episodes": "Retour aux épisodes",
-      "movies": "Retour aux films"
-    }
+    "digest": "digest : {digest}"
   },
   "history": {
     "resume": "Reprendre",
@@ -947,109 +920,6 @@
       "autoBoth": "Relevé automatique : le nom est cité dans ces planches et résumés ; cela ne suffit pas à établir son rôle dans la saga. Forme, puissance et faits marquants restent à documenter."
     },
     "breadcrumb": "Wiki",
-    "techniqueDetail": {
-      "crumbTechniques": "Techniques",
-      "creatorOrUser": "Créateur / référent :",
-      "infoboxHeader": "FICHE TECHNIQUE",
-      "fieldName": "Nom",
-      "fieldJapaneseName": "Nom japonais",
-      "fieldType": "Type",
-      "fieldCreator": "Créateur / référent",
-      "fieldPractitioners": "Utilisateurs",
-      "fieldFirstAppearance": "Première apparition",
-      "chapterNumber": "Chapitre {number}",
-      "episodeNumber": "Épisode {number}",
-      "fieldIdentifier": "Identifiant",
-      "gameCanonNoteHeading": "Note canon / jeu vidéo",
-      "decisiveBattlesHeading": "Combats décisifs ({count})",
-      "decisiveBattlesLead": "Affrontements majeurs où {name} a été employé comme technique décisive :"
-    },
-    "presentationEmbedded": {
-      "chroniclesHeading": "Événements & jalons canoniques ({count})",
-      "battlesHeading": "Affrontements décisifs ({count})",
-      "battlesLead": "Affrontements majeurs où {name} a joué un rôle décisif :",
-      "locationBattlesHeading": "Affrontements majeurs sur ce lieu ({count})",
-      "locationBattlesLead": "Combats majeurs attestés dans le périmètre de {name} :",
-      "winnerBadge": "Issue : {winner}",
-      "battleLocation": "Lieu : {location}"
-    },
-    "canonicalFooter": {
-      "kicker": "VÉRIFICATION INTERNE DRAGON BALL FR //",
-      "heading": "Repères canoniques & Sources vérifiables",
-      "sourcesCount": "{count} sources sur DBFR",
-      "openOnDbfr": "Consulter sur Dragon Ball FR",
-      "bibliographyHeading": "Sources primaires hébergées sur Dragon Ball FR",
-      "verifiedInternalNote": "Accès direct aux planches et chapitres du site",
-      "kindDatabook": "Databook / Guide",
-      "kindManga": "Manga",
-      "kindEpisode": "Épisode",
-      "kindMovie": "Film",
-      "kindInternal": "Archive DBFR"
-    },
-    "locationsHub": {
-      "eyebrow": "Cosmologie & Géographie",
-      "title": "Cosmologie, Mondes & Sanctuaires",
-      "lead": "Du Macrocosme scellé de l'Univers 7 jusqu'aux douze régions terrestres supervisées par Akira Toriyama dans le Daizenshuu 4 (World Guide) : explorez l'architecture complète de l'Au-delà, du Kaiōshinkai, du Royaume des Démons, des planètes et des sanctuaires sacrés.",
-      "crumb": "Cosmologie & Lieux",
-      "cosmologyBadge": "Priorité Cosmologie · Daizenshuu 4 & Chōzenshū",
-      "cosmologyHeading": "Architecture Cosmologique du Multivers & de l'Univers 7",
-      "cosmologyLead": "Établie par le croquis autographe d'Akira Toriyama (Daizenshuu 4, p. 10 et 71-72) puis étendue par le Chōzenshū 1 (p. 18), Dragon Ball Super et Dragon Ball Daima, la cosmologie s'organise en sphères concentriques et plans souverains régis par des lois physiques et temporelles distinctes.",
-      "strata": {
-        "multiverseKicker": "Sommet Multiversel",
-        "multiverseTitle": "Palais du Roi Zeno, Douze Univers Jumeaux & Monde du Vide",
-        "multiverseSummary": "Douze macrocosmes appariés par paires complémentaires dont la somme vaut 13 (Univers 6 et 7, 1 et 12...), placés sous l'autorité absolue de Zenō et séparés par l'espace inter-universel et le Monde du Vide sans temps ni matière.",
-        "sovereignKicker": "Sphères Souveraines",
-        "sovereignTitle": "Kaiōshinkai (Création) & Planète de Beerus (Destruction)",
-        "sovereignSummary": "En orbite externe autour de la sphère de l'Univers 7 (environ un dixième de son volume), le Kaiōshinkai abrite les Kaiōshin nés des fruits d'or de l'Arbre Kaiju sur Kaishin, dont la vie est liée à celle du Dieu de la Destruction Beerus afin de préserver l'équilibre stellaire.",
-        "otherWorldKicker": "Hémisphère Supérieur",
-        "otherWorldTitle": "Autre Monde (Ano Yo) : Paradis, Enma, Route du Serpent, Kaiō & Enfer",
-        "otherWorldSummary": "Moitié supérieure du Macrocosme d'étendue infinie (le Paradis et l'Enfer égalant la taille de l'Univers infini) et dépourvue du concept mortel du temps : placée au-dessus d'une hiérarchie infinie de dimensions, elle abrite Enma, le Paradis, l'Enfer, la Route du Serpent et les planètes Kaiō.",
-        "livingWorldKicker": "Hémisphère Inférieur",
-        "livingWorldTitle": "Monde des Vivants : L'Univers Mortel et ses Quatre Galaxies",
-        "livingWorldSummary": "Univers scellé de taille infinie peuplé d'une infinité de galaxies, subdivisé administrativement en quatre quadrants cardinaux (Nord, Sud, Est, Ouest) par les quatre Kaiō, abritant la Terre (planète 4032-877 de la Galaxie du Nord), Namek, Nouvelle Namek, Vegeta, Yardrat et Vampa.",
-        "demonKicker": "Revers & Dimensions Closes",
-        "demonTitle": "Royaume des Démons (Makai / Trois Mondes) & Salle de l'Esprit et du Temps",
-        "demonSummary": "À la pointe inférieure et à l'envers du Macrocosme s'étend le Makai, soustrait au regard des Kaiō, régi par la magie et structuré en trois mondes démoniaques d'où proviennent jadis les Glind et les Nameks ; sur Terre, des poches dimensionnelles closes comme la Salle du Temps obéissent à une temporalité propre (1 jour = 1 an)."
-      },
-      "lawsHeading": "Lois spatiales, temporelles & spirituelles attestées",
-      "laws": {
-        "timeTitle": "Dilatation & écoulement du temps",
-        "timeBody": "Dans l'Autre Monde, les défunts ne vieillissent plus et l'endurance spirituelle ménage des formes extrêmes comme le Super Saiyan 3 ; dans la Salle de l'Esprit et du Temps, une journée terrestre vaut une année entière sous 10 G.",
-        "soulsTitle": "Âmes, corps physique & réincarnation",
-        "soulsBody": "Les âmes ordinaires deviennent de petits nuages spirituels jugés par Enma : les justes gagnent le Paradis, les âmes maléfiques sont purifiées en Enfer avant réincarnation (comme Kid Buu en Oob), et seuls les héros d'exception conservent leur corps.",
-        "travelTitle": "Traversées & déplacements divins",
-        "travelBody": "Uranai Baba dispose du privilège officiel de ramener un mort une journée sur Terre ; la Téléportation de Goku exige de percevoir un ki précis, tandis que le Kai-Kai de Kibito franchit instantanément les plans sans verrouillage de ki.",
-        "balanceTitle": "Lien vital Création / Destruction",
-        "balanceBody": "Les Kaiōshin donnent l'impulsion de naissance des mondes tandis que le Dieu de la Destruction élimine les astres stagnants ; leurs vies étant couplées, la mort de tous les Kaiōshin d'un univers entraîne celle de son Hakaishin.",
-        "infinityTitle": "Infinité de l'Univers, du Paradis & de l'Enfer",
-        "infinityBody": "L'Univers s'étend à l'infini et renferme une infinité de galaxies que les quatre Galaxies Cardinales ne découpent qu'à titre administratif (Daizenshuu 7, p. 42) ; le Paradis et l'Enfer ayant une étendue égale à l'Univers (DBZ ép. 269), l'Au-delà est lui aussi infini.",
-        "dimensionsTitle": "Hiérarchie dimensionnelle infinie & terme « 4D »",
-        "dimensionsBody": "Entre le Monde des Vivants et l'Au-delà s'échelonne une infinité de dimensions que l'Autre Monde surplombe hors du temps (Daizenshuu 4, p. 17 ; SEG, p. 59) ; l'appellation « 4D » employée par Takao Koyama est purement nominale, à l'image des quatre Galaxies."
-      },
-      "cosmologyCardsKicker": "Dossiers encyclopédiques prioritaires",
-      "cosmologyCardsHeading": "Plans Cosmologiques, Au-delà & Dimensions ({count})",
-      "readCosmologyFile": "Lire le dossier",
-      "catalogueHeading": "Catalogue complet des Lieux, Planètes & Sanctuaires",
-      "scopeAll": "Tous les lieux",
-      "scopeCosmology": "Cosmologie & Dimensions",
-      "scopePlanets": "Planètes & Mondes",
-      "scopeEarth": "Terre (Secteurs A-1 à C-4)",
-      "factPrimaryGuideLabel": "Ouvrage directeur",
-      "factMacrocosmLabel": "Architecture cosmologique",
-      "factEarthGridLabel": "Cartographie terrestre"
-    },
-    "locationDetail": {
-      "infoboxHeader": "FICHE COSMOLOGIQUE & LIEU",
-      "fieldName": "Nom",
-      "fieldJapaneseName": "Nom japonais",
-      "fieldRealm": "Strate / Domaine",
-      "fieldSectorOrPlanet": "Rattachement / Secteur",
-      "fieldDebutManga": "Première apparition Manga",
-      "fieldDebutAnime": "Première apparition Anime",
-      "fieldSourcesJump": "Sources",
-      "jumpToBottomSources": "Voir les sources en bas de page",
-      "sameRealmHeading": "Dans la même strate cosmique"
-    },
     "index": {
       "exploreSanctuary": "Explorer le sanctuaire",
       "properties": "Fiche & Propriétés"
@@ -1065,7 +935,7 @@
     "databooks": {
       "eyebrow": "Databooks",
       "title": "Guides & ouvrages de référence",
-      "leadCount": "{count} ouvrages catalogués (databooks, artbooks, daizenshuu et guides), classés par date.",
+      "leadCount": "{count} ouvrages catalogués — databooks, artbooks, daizenshuu et guides, classés par date.",
       "lead": "Databooks, artbooks, daizenshuu et guides, classés par date.",
       "breadcrumb": "Databooks",
       "statWorks": "Ouvrages",
@@ -1081,7 +951,7 @@
     "sagas": {
       "eyebrow": "Univers Dragon Ball",
       "title": "Sagas & arcs",
-      "lead": "De la quête des Dragon Balls jusqu'au Monde des Démons de Daima : {sagas} sagas et {arcs} arcs narratifs, en un seul index.",
+      "lead": "De la quête des Dragon Balls jusqu'au Monde des Démons de Daima — {sagas} sagas et {arcs} arcs narratifs, en un seul index.",
       "countOne": "{count} saga",
       "countMany": "{count} sagas"
     },
@@ -1092,7 +962,7 @@
       "metaEpisodes": "{count} épisodes",
       "metaSeries": "{count} séries",
       "metaLangs": "VF · VOSTFR",
-      "synopsis": "De Dragon Ball à Dragon Ball Daima : l'intégrale de l'anime, épisode par épisode, en VF et VOSTFR. Choisis ta série et lance la lecture.",
+      "synopsis": "De Dragon Ball à Dragon Ball Daima — l'intégrale de l'anime, épisode par épisode, en VF et VOSTFR. Choisis ta série et lance la lecture.",
       "start": "Commencer l'aventure",
       "empty": "Aucun épisode à afficher."
     },
@@ -1261,7 +1131,7 @@
       "provenance": {
         "manga": "Manga original",
         "databooks": "Databook officiel",
-        "shenron": "Interview d'auteur",
+        "aphrody": "Interview d'auteur",
         "manuel": "Note éditoriale"
       },
       "category": {
@@ -1283,7 +1153,7 @@
       "eyebrow": "Contribuer",
       "titleBefore": "Écrire le wiki",
       "titleAccent": "à plusieurs",
-      "subtitle": "Ce wiki est écrit sur deux sources tenues en propre : les {tomes} tomes du manga et les planches transcrites des databooks. Il est loin d'être fini, et il n'a aucune raison de l'être par une seule personne.",
+      "subtitle": "Ce wiki est écrit sur deux sources tenues en propre : les {tomes} tomes du manga et les planches transcrites des databooks. Il est loin d'être fini — et il n'a aucune raison de l'être par une seule personne.",
       "howTitle": "Comment ça marche",
       "step": "Étape {number}",
       "steps": {
@@ -1291,7 +1161,7 @@
         "editText": "Le bouton est sous le titre de chaque fiche, et sous chaque section. Le texte actuel s'ouvre dans une zone d'édition : tu modifies ce qui cloche, rien d'autre.",
         "sourceTitle": "Indique d'où vient l'information",
         "sourceText": "Un tome et une planche, un databook et une page. Une correction sourcée est relue en quelques minutes ; sans source, il faut la vérifier avant, ce qui prend des jours.",
-        "reviewTitle": "Un relecteur publie sous ton nom",
+        "reviewTitle": "Un relecteur publie — sous ton nom",
         "reviewText": "Rien n'est modifié tant qu'une proposition n'est pas acceptée. Une fois publiée, la modification apparaît dans l'historique du wiki avec ton pseudo, et reste annulable."
       },
       "sourcesTitle": "Ce qui fait une bonne source",
@@ -1314,7 +1184,7 @@
       "gapsCount": "{count} fiches visibles n'ont ni article ni description. Compté à l'instant, directement en base.",
       "gapsToWrite": "à écrire sur",
       "contributorsTitle": "Celles et ceux qui écrivent",
-      "contributorsNone": "Personne n'a encore de contribution publiée. La première correction acceptée apparaîtra ici, et dans l'historique de la fiche concernée.",
+      "contributorsNone": "Personne n'a encore de contribution publiée. La première correction acceptée apparaîtra ici — et dans l'historique de la fiche concernée.",
       "contributionOne": "{count} contribution",
       "contributionMany": "{count} contributions",
       "participateTitle": "Comment participer",
@@ -1329,170 +1199,6 @@
     "reader": {
       "all": "Tout",
       "toc": "Sommaire"
-    },
-    "kiEncyclopedia": {
-      "badge": "Fondements Martiaux & Énergétiques · Manga, Anime & Databooks",
-      "heading": "Le Ki : Nature, Composition Spirituelle & Formes d'Énergie",
-      "lead": "Avant toute mesure par Scouter, les niveaux de puissance de Dragon Ball reposent sur le Ki (気) : l'énergie vitale et spirituelle latente présente en chaque être vivant, planète et étoile. Parce que la force purement musculaire atteint rapidement une barrière biologique, seul l'accroissement, la concentration et la maîtrise mentale du Ki permettent aux guerriers d'atteindre des échelles planétaires, galactiques et divines.",
-      "quotesHeading": "Attestations textuelles d'Akira Toriyama, des databooks & de l'anime",
-      "quotes": {
-        "toriyamaTriadText": "« Au combat, le plus important est la taille de votre Ki et le contrôle que vous exercez sur lui. Le concept de Ki inclut évidemment des forces spirituelles telles que l'énergie vitale (Genki), le courage (Yūki) et la lucidité d'esprit (Shōki). Quel que soit votre entraînement, la force physique a des limites, et l'unique moyen de les franchir passe par le Ki. »",
-        "toriyamaTriadSource": "Akira Toriyama — Super Exciting Guide : Story Volume, pl. 92",
-        "chozenshuLimitsText": "« Comme la force du corps lui-même possède des limites physiques, pour franchir cette barrière il est nécessaire d'accroître son Ki. Normalement, plus on augmente son Ki, plus il devient difficile à maîtriser ; le contrôle du Ki est donc tout aussi essentiel. »",
-        "chozenshuLimitsSource": "Chōzenshū 1 : Story & World Guide, pl. 31",
-        "mutaitoOriginText": "« C'est la force du Ki : l'énergie primordiale présente en l'être humain… Le plus important est la concentration. Rassemble toute ta concentration dans ton poing et libère l'énergie d'un seul coup, sans la moindre pensée parasite. »",
-        "mutaitoOriginSource": "Maître Mutaito — Dragon Ball ép. 129 (00:13:49 & 00:14:47)",
-        "vegetaMeditationText": "« Ce Jiren si écrasant n'avait en réalité pas une force brute si différente de la nôtre : hormis à l'instant exact où il frappe, il garde son corps et son esprit totalement relâchés… Voilà pourquoi je m'entraîne d'abord dans ma tête. »",
-        "vegetaMeditationSource": "Vegeta — Film Dragon Ball Super : Super Hero (00:29:47)"
-      },
-      "componentsHeading": "La Triade Spirituelle du Ki & l'Alignement Corps-Esprit",
-      "components": {
-        "genkiTitle": "Genki (Énergie vitale & vigueur primordiale)",
-        "genkiBody": "Part fondamentale de la vitalité présente en tout organisme vivant, dans les océans, les planètes et les étoiles. Comme l'explique Toriyama (SEG, pl. 92 note 11), on peut recevoir du Genki par les encouragements d'autrui ou le réunir volontairement dans le Genkidama — y compris auprès d'humains cybernétisés comme C-17 (ch. 515). En donner presque la totalité vide un guerrier jusqu'au seuil de l'épuisement (ch. 514), et cette réserve diffère de l'endurance divine de soin ou de téléportation (Dende et Kibitoshin, ch. 514-516).",
-        "yukiTitle": "Yūki (Courage & fermeté d'âme)",
-        "yukiBody": "Puissance morale qui maintient la cohésion du Ki face au danger mortel. À potentiel comparable, ceux qui serrent les dents et font front (comme face à Piccolo Daimaō) déploient toute leur force, tandis que ceux que la terreur fait trembler voient leur Ki s'effondrer instantanément avant même le premier échange.",
-        "shokiTitle": "Shōki (Lucidité, sang-froid & entraînement mental)",
-        "shokiBody": "Clarté mentale gouvernant la circulation du Ki du sommet du crâne jusqu'aux orteils (SEG Character, pl. 74). Perdre son sang-froid disperse l'aura et ruine l'endurance ; inversement, l'entraînement mental par visualisation de combats (Image Training, SEG Story, pl. 58) pratiqué par Goku, Gohan, Krilin, Piccolo ou Freezer en Enfer élève directement le plafond maximal du Ki (Kiryoku).",
-        "spiritTitle": "Spirit Control (Harmonie Corps-Esprit de Yardrat)",
-        "spiritBody": "Sur la Planète Yardrat (DBS ch. 52), Pybara révèle que le Ki n'est autre que ce que les Yardrats appellent l'Esprit (Spirit). Affiner l'équilibre entre le corps et l'esprit stabilise et amplifie radicalement la puissance émise, tout en ouvrant la Téléportation, le clonage, le gigantisme, la guérison et la Fission Forcée de l'Esprit (séparation des fusions et des énergies assimilées)."
-      },
-      "links": {
-        "genkidama": "Fiche Genkidama",
-        "chapter515": "Manga ch. 515",
-        "seg92": "SEG Story, pl. 92",
-        "segChar74": "SEG Character, pl. 74",
-        "seg58": "Image Training (SEG pl. 58)",
-        "yardrat": "Planète Yardrat",
-        "teleportation": "Téléportation",
-        "dbs52": "DBS ch. 52"
-      },
-      "lawsHeading": "Lois martiales, seuils énergétiques & interactions physiques",
-      "laws": {
-        "amplificationTitle": "Amplification focale & dissimulation",
-        "amplificationBody": "Concentrer tout son Ki en un point unique (paumes ou bout des doigts) multiplie momentanément la puissance d'impact bien au-delà du Battle Power au repos (Goku passant de 416 à 924 avec le Kamehameha, Piccolo à 1 330 face à Raditz), tandis que l'école terrestre enseigne à effacer totalement son Ki au repos (DB ép. 130).",
-        "amplificationSource": "SEG Character, pl. 74 · DB #130",
-        "barrierTitle": "Loi de la Barrière (seuil du double de Ki)",
-        "barrierBody": "Selon le Daizenshuu 7 (pl. 151) et le Chōzenshū 4 (pl. 165-166), neutraliser intégralement les attaques physiques et énergétiques adverses au moyen d'une Barrière sphérique impose d'émettre au moins deux fois le Ki de l'adversaire — d'où sa maîtrise par C-17, Cell forme parfaite et Vegetto contre l'absorption de Boo.",
-        "barrierSource": "Barrière · Chōzenshū 4, pl. 166",
-        "blutzTitle": "Ondes Blutz, Power Ball & surmenage du Ki",
-        "blutzBody": "Au-delà de dix-sept millions de Zenos d'ondes Blutz, un Saiyan à queue devient Ōzaru (x10) ; créer une Power Ball mêle son propre Ki à l'oxygène planétaire au prix d'une baisse immédiate des réserves de l'utilisateur (ch. 232). Un forçage extrême comme le SSB Kaiōken x10 provoque un dérèglement retardé du Ki (DBS ép. 43).",
-        "blutzSource": "Power Ball · DBS #43",
-        "transcendenceTitle": "Bris dimensionnel & plafond des Dragon Balls",
-        "transcendenceBody": "À haute intensité, le Ki perfore les parois entre dimensions (Super Boo, Gotenks SS3, Buuhan dans DBZ ép. 270, Gogeta vs Broly), surmonte la transmutation ou le saut temporel, et rend un guerrier insensible aux souhaits coercitifs d'un Dragon Sacré dont le créateur possède un pouvoir inférieur.",
-        "transcendenceSource": "DBZ #270 · DBS : Broly"
-      },
-      "formsKicker": "À travers le Manga, l'Anime, les Films, GT, Daima & Super",
-      "formsHeading": "Typologie complète des formes et natures d'énergie",
-      "formsLead": "Du Ki latent enseigné aux arts martiaux terrestres jusqu'aux sphères divines, démoniaques et cybernétiques, l'œuvre distingue huit grandes familles d'énergie aux propriétés propres.",
-      "forms": {
-        "mortalEra": "Manga & DBZ",
-        "mortalTitle": "Ki mortel & Potentiel latent libéré",
-        "mortalBody": "Énergie interne canalisée pour voler (Bukūjutsu, cours de Gohan à Videl dans DBZ ép. 207), frapper, encaisser et projeter des Kikōha. Son plafond caché peut être éveillé par l'Eau Divine, le Grand Doyen Namek ou le rituel du Doyen Kaiōshin (état Ultimate de Gohan sans dépense superflue de transformation).",
-        "mortalSource": "DBZ ép. 207 (00:03:48)",
-        "cosmicGenkiEra": "DBZ & DBGT",
-        "cosmicGenkiTitle": "Genki universel (Sphères spirituelles)",
-        "cosmicGenkiBody": "Fraction pure d'énergie vitale prélevée sur la nature, les astres ou offerte bras levés par les peuples du Monde des Vivants et de l'Au-delà (Super Genkidama contre Kid Buu, Hyper-Ultra Genkidama à l'échelle de l'Univers dans DBGT ép. 63). Un cœur pur peut même la réfléchir sans dommage.",
-        "cosmicGenkiSource": "DBZ ép. 20 · Manga ch. 515",
-        "cyberBioEra": "Arc Cyborgs & Cell",
-        "cyberBioTitle": "Réacteur perpétuel & Bio-énergie",
-        "cyberBioBody": "Les cyborgs C-17 et C-18 fonctionnent grâce à un générateur d'énergie infinie dépourvu de signature de Ki détectable (tout en restant humains de base, donc aptes à progresser par l'entraînement selon Toriyama et à donner leur Genki) ; C-19/C-20 absorbent les Kikōha et Cell aspire le Seitaigaku Ekisu (extrait bio-énergétique).",
-        "cyberBioSource": "Daizenshuu 7, pl. 74",
-        "jakiKiliEra": "DB, DBZ & Film 12",
-        "jakiKiliTitle": "Jaki (Ki maléfique) & Unité Kili",
-        "jakiKiliBody": "Émanation viciée propre au clan démoniaque de Piccolo Daimaō et aux âmes criminelles : dans le film Fusions, l'accumulation du Jaki des damnés fait exploser le purificateur d'Enma et engendre Janemba ; dans l'arc Boo, Babidi jauge l'énergie lumineuse ou destructrice en Kili (Goku SS1 = 3 000 Kili).",
-        "jakiKiliSource": "Film DBZ : Fusions · Manga ch. 451",
-        "plusMinusEra": "Dragon Ball GT",
-        "plusMinusTitle": "Énergie Plus & Énergie Moins",
-        "plusMinusBody": "Loi karmique des Dragon Balls révélée dans DBGT ép. 48 (00:09:21) : exaucer un vœu bienveillant libère de l'Énergie Plus mais génère en contrepartie une quantité égale d'Énergie Moins qui met normalement un siècle à se dissiper. Sa surcharge fissure les sphères et donne naissance aux sept Dragons Maléfiques.",
-        "plusMinusSource": "DBGT ép. 48 (00:09:21)",
-        "magicEra": "Boo, Moro & Daima",
-        "magicTitle": "Magie (Maryoku) : Blanche & Noire",
-        "magicBody": "Pouvoir surnaturel distinct du Ki martial : sorcellerie mentale et spatiale de Babidi, lois physiques magiques du Dai Makai distinguant la magie blanche des Dragon Balls Nameks de la magie noire démoniaque (DB Daima ép. 1, 00:13:49), et magie millénaire de Moro dévorant l'énergie vitale de planètes entières (DBS ch. 45).",
-        "magicSource": "DB Daima ép. 1 · DBS ch. 45",
-        "godKiEra": "Battle of Gods & Super",
-        "godKiTitle": "Ki Divin (Kami no Ki)",
-        "godKiBody": "Qualité supérieure d'énergie propre aux Kaiōshin, Dieux de la Destruction et Anges (Chōzenshū 4, pl. 49) : indétectable aux capteurs et aux mortels ordinaires qui n'en ressentent qu'une pression écrasante, elle s'acquiert chez les Saiyans par le rituel du Super Saiyan God ou en scellant hermétiquement son Ki sans fuite d'aura (Whis, DBS ép. 18 -> Super Saiyan Blue).",
-        "godKiSource": "Chōzenshū 4, pl. 49 · DBS #18",
-        "hakaiUiEra": "Sommet Divin (Super)",
-        "hakaiUiTitle": "Pouvoir de Destruction & Ultra Instinct",
-        "hakaiUiBody": "Au sommet divin divergent deux doctrines : l'énergie de Destruction (Hakai / Ultra Ego de Vegeta, DBS ch. 69 & 74) qui efface matière et âmes de l'existence pour convertir cette annihilation en déflagration, et l'Ultra Instinct angélique (Migatte no Gokui, DBS ép. 110 & 129) où le Ki opère dans le calme absolu d'un corps affranchi de la pensée consciente.",
-        "hakaiUiSource": "DBS ép. 110 & ch. 69"
-      },
-      "facts": {
-        "triadLabel": "Composition spirituelle",
-        "triadValue": "Genki · Yūki · Shōki (+ Spirit)",
-        "scouterLabel": "Relevés chiffrés attestés",
-        "divineLabel": "Voies divines supérieures",
-        "divineValue": "Ki Divin · Hakai · Ultra Instinct"
-      },
-      "page": {
-        "metaTitle": "Le Ki & Niveaux de Puissance Officiels (Battle Power) · Dragon Ball FR",
-        "metaDescription": "Encyclopédie complète du Ki (Genki, Yūki, Shōki, Spirit, Ondes Blutz, Magie, Énergie Moins, Ki Divin, Hakai, Ultra Instinct) et relevés officiels des Battle Powers du manga et du Daizenshuu 7.",
-        "ogTitle": "Encyclopédie du Ki & Niveaux de Puissance — DBFR",
-        "ogDescription": "Nature et composition du Ki à travers le manga, l'anime, les films, GT, Daima et Super, suivies des chiffres officiels Scouter et Daizenshuu 7.",
-        "eyebrow": "Encyclopédie du Ki & Archives Scouter",
-        "title": "Le Ki & Niveaux de Puissance (Battle Power)",
-        "lead": "Découvrez d'abord la nature, la composition spirituelle (Genki, Yūki, Shōki, Spirit) et toutes les manifestations du Ki à travers le manga, l'anime, les films, GT, Daima et Super, puis consultez les {count} mesures chiffrées officielles issues du manga et du Daizenshuu 7.",
-        "imageAlt": "Son Goku Super Saiyan face à Freezer sur la planète Namek",
-        "crumb": "Ki & Puissances",
-        "scouterCount": "{count} mesures officielles (Manga & Daizenshuu 7)",
-        "doctrineTitle": "Doctrine de Shenron sur les Battle Powers chiffrés :",
-        "doctrineBody": "Seuls les chiffres explicitement énoncés dans le manga d'Akira Toriyama ou arrêtés dans les guides officiels Daizenshuu 7 et Chōzenshū figurent dans le tableau ci-dessous. Au-delà de la saga Namek (hormis la mesure en Kili chez Babidi), la hiérarchie repose sur la maîtrise et la nature du Ki exposées ci-dessus, sans aucune estimation inventée."
-      }
-    },
-    "itemsHub": {
-      "eyebrow": "Encyclopédie & Ingénierie du Dragon World",
-      "title": "Objets, Véhicules & Technologies",
-      "lead": "Répertoire intégral des reliques sacrées, capsules Hoi-Poi, radars, machines temporelles, armes martiales, remèdes et vaisseaux spatiaux attestés dans le Daizenshuu 7, le Chōzenshū 4 et le Daizenshuu 4 — variantes regroupées, citations japonaises décryptées et échelle VSBW unifiée.",
-      "crumb": "Objets, Véhicules & Technologies",
-      "atlasBadge": "Atlas Encyclopédique · Super-Science & Reliques",
-      "atlasHeading": "Super-Science, Artefacts Divins & Flottes du Dragon World",
-      "atlasLead": "Le Dragon World se distingue par la coexistence d'une ingénierie terrestre d'avant-garde dominée par la Capsule Corporation, de technologies stellaires impériales et d'artefacts mystiques issus des sanctuaires célestes, des Nameks, des Kaiōshin et du Royaume des Démons.",
-      "pillars": {
-        "relicsKicker": "Sacré & Cosmique",
-        "relicsTitle": "Reliques Sacrées, Dragon Balls & Artefacts Divins",
-        "relicsSummary": "Des Dragon Balls terrestres, Nameks, Ultimes, démoniaques et Super Dragon Balls jusqu'aux Potalas, Anneaux du Temps, Bâton des Anges, Bouton du Roi Zeno, Nyoi-Bō, Kintōun, urnes du Mafūba et Troisième Œil Démoniaque.",
-        "scienceKicker": "Super-Science",
-        "scienceTitle": "Capsules Hoi-Poi, Radars, Scouters & Machine Temporelle",
-        "scienceSummary": "La conversion particulaire du Dr Brief, le Dragon Radar et le Super Dragon Radar de Bulma, les générations de Scouters, la cybernétique du Dr Gero, les générateurs d'ondes Blutz et la Machine Temporelle HOPE franchissant les lignes temporelles.",
-        "vehiclesKicker": "Mobilité & Espace",
-        "vehiclesTitle": "Vaisseaux Spatiaux, Aviation Capsule, Air Cars & Méchas",
-        "vehiclesSummary": "Vaisseaux à gravité centuple, pods sphériques Saiyans, astronef Namek de Dieu, flotte impériale de Freezer, avions et motos numérotés de Capsule Corp, Air Cars antigravitationnels, sous-marins du Ruban Rouge et robots combinables.",
-        "weaponsKicker": "Armement & Lest",
-        "weaponsTitle": "Épées Légendaires, Armures Saiyennes & Équipement Martial",
-        "weaponsSummary": "L'Épée Z du Kaiōshinkai, la lame du futur de Trunks et l'épée de Tapion, les vestes de combat extensibles en caoutchouc spécial, les carapaces et tuniques lestées, le katana de Yajirobé et l'arsenal militaire ou ninja.",
-        "medicalKicker": "Soin & Biotech",
-        "medicalTitle": "Haricots Senzu, Eaux Sacrées & Cuves de Régénération",
-        "medicalSummary": "Les haricots Senzu et insectes médicinaux du Dai Makai, le poison d'éveil latent de l'Eau Ultra Divine, les cuves médicales régénératrices de l'armée de Freezer et l'antidote viral apporté du futur."
-      },
-      "lawsHeading": "Six principes physiques, technologiques et mystiques",
-      "laws": {
-        "capsulesTitle": "Conversion particulaire Hoi-Poi",
-        "capsulesBody": "Inventée par le Dr Brief, la capsule convertit véhicules, maisons ou réfrigérateurs en particules stockées dans un étui de quelques centimètres avant d'en recomposer instantanément la structure moléculaire.",
-        "antigravityTitle": "Antigravité & Chambres d'hyper-gravité",
-        "antigravityBody": "Les moteurs antigravitationnels équipent Air Cars, avions sans piste et croiseurs de Freezer ; inversé par le Dr Brief, le même principe soumet Goku et Vegeta à cent puis trois cents fois la pesanteur terrestre.",
-        "chronotechTitle": "Voyage hypertemporel & Anneaux divins",
-        "chronotechBody": "Tandis que les Anneaux du Temps des Kaiōshin observent l'avenir sans ramifier l'histoire, la Machine Temporelle de Bulma franchit l'axe hypertemporel entre des mondes parallèles complets englobant tous les macrocosmes.",
-        "detectionTitle": "Ondes électromagnétiques contre lecture du Ki",
-        "detectionBody": "Le Dragon Radar capte la faible impulsion électromagnétique des sphères sacrées — masquée uniquement à l'intérieur d'un organisme vivant —, alors que les Scouters chiffrent le Ki mais explosent au-delà de leur seuil.",
-        "sacredTitle": "Magie blanche, Fusion Potala & Scellements",
-        "sacredBody": "Les Dragon Balls Nameks relèvent de la magie blanche créatrice, les Potalas unissent éternellement les Kaiōshin mais durant une heure seulement les mortels, et tout récipient muni d'un talisman intact scelle le Mafūba.",
-        "biomedTitle": "Régénération traumatique contre virologie",
-        "biomedBody": "Un seul Senzu guérit instantanément fractures et perforations mortelles tout en rassasiant son porteur pendant dix jours, mais demeure impuissant face aux infections virales comme la myocardite de Goku."
-      },
-      "factDictionariesLabel": "Dictionnaires de référence",
-      "factMachinesLabel": "Plans & Commentaires",
-      "factScopeLabel": "Architecture éditoriale"
-    },
-    "itemDetail": {
-      "sameCategoryHeading": "Dans la même catégorie",
-      "categories": {
-        "relique_magique": "Relique sacrée & Artefact",
-        "technologie": "Super-science & Technologie",
-        "vehicule": "Véhicule, Mécha & Vaisseau",
-        "armement": "Armement & Équipement martial",
-        "medical": "Remède & Biotechnologie"
-      }
     }
   },
   "kit": {
@@ -1592,16 +1298,71 @@
     }
   },
   "wikiTimeline": {
-    "title": "Chronologie diégétique en « Âges » (Daizenshuu 7)",
-    "intro": "Dans l'univers officiel de Dragon Ball, le calendrier universel compte les années en Âges (エイジ, Eiji). Bulma rencontre Goku à l'Âge 749, Raditz arrive à l'Âge 761 et le manga s'achève au 28e tournoi, à l'Âge 784.",
+    "title": "Chronologie officielle en « Âges » (Chōzenshū 4 & Daizenshuu 7)",
+    "intro": "Dans l'univers officiel de Dragon Ball, le calendrier universel compte les années en Âges (エイジ, Eiji) avec le mois et le jour attestés dans le Chōzenshū 4 et le Daizenshuu 7. Survolez un événement pour son résumé ou cliquez pour accéder aux épisodes, sagas, arcs et divergences temporelles.",
     "search": "Rechercher un événement dans la chronologie des Âges",
-    "placeholder": "Rechercher une année, un événement, un héros (ex. 749, Goku, Beerus, Kaïōshin)…",
+    "placeholder": "Rechercher une année, un événement, une saga, un héros (ex. 749, Goku, Beerus, Daima)…",
     "clear": "Effacer",
     "allEras": "Toutes les ères",
     "age": "Âge",
     "canon": "Canon",
+    "nonCanon": "Dérivé / Hors-canon",
     "characters": "Personnages",
-    "empty": "Aucun événement chronologique ne correspond à votre filtre."
+    "empty": "Aucun événement chronologique ne correspond à votre filtre.",
+    "tabInteractive": "Chronologie Interactive (Chōzenshū 4 & Daizenshuu 7)",
+    "tabMedia": "Catalogue des Œuvres ({count} médias)",
+    "tabInteractiveSub": "Frise officielle par Âge & Mois — survolez pour un aperçu, cliquez pour les épisodes & arcs.",
+    "tabMediaSub": "Ordre de visionnage et de lecture complet.",
+    "jumpToBranches": "Voir les timelines parallèles",
+    "seriesLegend": "Séries :",
+    "checkAll": "Tout cocher",
+    "uncheckAll": "Tout décocher",
+    "jumpEra": "Aller à :",
+    "moreDetails": "Détails & épisodes",
+    "episodesLinked": "épisodes/films",
+    "clickHint": "Cliquer pour les épisodes, arcs & détails →",
+    "close": "Fermer",
+    "exactDate": "Précision calendaire",
+    "databookSource": "Source Databook",
+    "mangaRef": "Référence Manga",
+    "sagasAndArcs": "Sagas & Arcs associés",
+    "episodesAndFilms": "Épisodes & Films liés",
+    "linkedBranches": "Timelines parallèles liées",
+    "openSaga": "Ouvrir la saga",
+    "branchesKicker": "Embranchements & Multivers",
+    "branchesTitle": "Timelines parallèles & Divergences",
+    "branchesLead": "Flèches de bifurcation reliant la Timeline Principale aux lignes temporelles de l'Arc Cyborgs (Trunks & Cell), de l'Arc Futur DBS (Anneaux du Temps), de Dragon Ball SD, de Xenoverse et de Super Dragon Ball Heroes.",
+    "branchesAll": "Toutes",
+    "branchesCyborgs": "Arc Cyborgs & Cell",
+    "branchesDbsFuture": "Arc Futur DBS",
+    "branchesSpinOff": "Dragon Ball SD",
+    "branchesGames": "Xenoverse & SDBH",
+    "mainTrunkTitle": "Timeline Principale (Histoire 1)",
+    "mainTrunkSub": "Continuité de référence — Origines, DB, DBZ, Daima, Super, Fin du Manga & GT",
+    "branchKeyEvents": "Repères clés de cette branche",
+    "canonFilter": {
+      "all": "Tout afficher",
+      "canon": "Canon uniquement",
+      "non_canon": "Dérivé / Non-canon"
+    },
+    "series": {
+      "origins": "Origines",
+      "DB": "Dragon Ball",
+      "DBZ": "Dragon Ball Z",
+      "Daima": "Daima",
+      "DBS": "Dragon Ball Super",
+      "EndOfZ": "Épilogue Manga",
+      "GT": "Dragon Ball GT"
+    },
+    "eras": {
+      "pre-history": "Ère Antique & Origines (Âge -75M à 736)",
+      "jeunesse-goku": "Jeunesse de Son Goku (Âge 737 à 757)",
+      "saiyan-namek": "Guerriers de l'Espace & Namek (Âge 761 à 763)",
+      "cyborgs-cell": "Cyborgs & Cell Games (Âge 764 à 767)",
+      "majin-buu": "Ère Majin Buu & Daima (Âge 774 à 775)",
+      "super-dieux": "Ère des Dieux — Dragon Ball Super (Âge 778 à 783)",
+      "fin-manga": "Épilogue du Manga & Dragon Ball GT (Âge 784 à 889)"
+    }
   },
   "wikiChronology": {
     "kicker": "Atlas de continuité",
@@ -2143,6 +1904,10 @@
         "title": "Databooks et interviews",
         "description": "Guides officiels, artbooks et interviews, triables par date."
       },
+      "bxcCampaigns": {
+        "title": "Campagnes BXC",
+        "description": "Réception, provenance et revue des collectes BXC."
+      },
       "timeline": {
         "title": "Chronologie",
         "description": "Ordre officiel de la frise universelle : épisodes et films."
@@ -2392,7 +2157,8 @@
           "title": "Traduction et campagnes",
           "description": "Catalogue des ouvrages officiels, campagnes de traduction française et qualité OCR."
         },
-        "catalogue": "Catalogue (métadonnées)"
+        "catalogue": "Catalogue (métadonnées)",
+        "bxc": "Campagnes BXC"
       }
     },
     "studio": {
@@ -2528,8 +2294,8 @@
     "models": {
       "title": "Modèles",
       "description": "Les modèles de discussion de cet ordinateur. Un modèle en ligne envoie vos questions hors de cette machine.",
-      "catalogTitle": "Catalogue Shenron AI",
-      "catalogDescription": "Catalogue réel Shenron AI et agents installés sur cet ordinateur.",
+      "catalogTitle": "Catalogue Aphrody AI",
+      "catalogDescription": "Catalogue réel Aphrody AI et agents installés sur cet ordinateur.",
       "agentsLabel": "Agents installés sur l’hôte",
       "installed": "installé",
       "missing": "absent",
@@ -3706,7 +3472,7 @@
     "renewalSubject": "Paiement reçu pour votre abonnement DBFR VIP",
     "renewalBody": "Bonjour {name}, nous confirmons le paiement de {amount} pour le renouvellement de votre abonnement DBFR VIP. Gérer votre abonnement : {billingUrl}. Référence : {reference}. Ce message confirme le paiement ; ce n’est ni une facture ni un reçu fiscal.",
     "paymentFailedSubject": "Action requise pour votre abonnement DBFR VIP",
-    "paymentFailedBody": "Le dernier paiement de votre abonnement DBFR VIP n’a pas abouti. Vérifiez votre moyen de paiement auprès du prestataire : {billingUrl}. Référence : {reference}."
+    "paymentFailedBody": "Bonjour {name}, le dernier paiement de votre abonnement DBFR VIP n’a pas abouti. Vérifiez votre moyen de paiement auprès du prestataire : {billingUrl}. Référence : {reference}."
   },
   "vie": {
     "empty": {

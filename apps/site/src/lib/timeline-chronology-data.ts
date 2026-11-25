@@ -1,0 +1,1152 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * Enriched chronological data & parallel timeline branches based on
+ * Dragon Ball Chōzenshū 4 (pp. 7-27, 32) and Daizenshuu 7 (pp. 16-33).
+ */
+import type { TimelineEvent, TimelineAtlas } from "@aphrody/shenron-api/contract";
+import type { TimelineItem } from "@aphrody/shenron-config/chronology";
+
+export type SeriesKey = "origins" | "DB" | "DBZ" | "Daima" | "DBS" | "EndOfZ" | "GT";
+
+export type CanonTier = "canon_absolu" | "canon_supervise" | "extension" | "non_canon";
+
+export interface SeriesStyle {
+  key: SeriesKey;
+  color: string;
+  badgeClass: string;
+  borderClass: string;
+  dotClass: string;
+  glowColor: string;
+}
+
+export const SERIES_ORDER: SeriesKey[] = ["origins", "DB", "DBZ", "Daima", "DBS", "EndOfZ", "GT"];
+
+export const SERIES_STYLES: Record<SeriesKey, SeriesStyle> = {
+  origins: {
+    key: "origins",
+    color: "#a855f7",
+    badgeClass: "bg-purple-500/20 text-purple-300 border-purple-500/40",
+    borderClass: "border-purple-500/35 hover:border-purple-400/70",
+    dotClass: "bg-purple-500 border-purple-300",
+    glowColor: "rgba(168,85,247,0.65)",
+  },
+  DB: {
+    key: "DB",
+    color: "#f59e0b",
+    badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+    borderClass: "border-amber-500/35 hover:border-amber-400/70",
+    dotClass: "bg-amber-500 border-amber-200",
+    glowColor: "rgba(245,158,11,0.65)",
+  },
+  DBZ: {
+    key: "DBZ",
+    color: "#f97316",
+    badgeClass: "bg-orange-500/20 text-orange-300 border-orange-500/40",
+    borderClass: "border-orange-500/35 hover:border-orange-400/70",
+    dotClass: "bg-orange-500 border-orange-200",
+    glowColor: "rgba(249,115,22,0.7)",
+  },
+  Daima: {
+    key: "Daima",
+    color: "#10b981",
+    badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+    borderClass: "border-emerald-500/35 hover:border-emerald-400/70",
+    dotClass: "bg-emerald-500 border-emerald-200",
+    glowColor: "rgba(16,185,129,0.65)",
+  },
+  DBS: {
+    key: "DBS",
+    color: "#06b6d4",
+    badgeClass: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40",
+    borderClass: "border-cyan-500/35 hover:border-cyan-400/70",
+    dotClass: "bg-cyan-500 border-cyan-200",
+    glowColor: "rgba(6,182,212,0.65)",
+  },
+  EndOfZ: {
+    key: "EndOfZ",
+    color: "#eab308",
+    badgeClass: "bg-yellow-500/20 text-yellow-200 border-yellow-500/40",
+    borderClass: "border-yellow-500/35 hover:border-yellow-400/70",
+    dotClass: "bg-yellow-400 border-yellow-100",
+    glowColor: "rgba(234,179,8,0.65)",
+  },
+  GT: {
+    key: "GT",
+    color: "#ec4899",
+    badgeClass: "bg-pink-500/20 text-pink-300 border-pink-500/40",
+    borderClass: "border-pink-500/35 hover:border-pink-400/70",
+    dotClass: "bg-pink-500 border-pink-200",
+    glowColor: "rgba(236,72,153,0.65)",
+  },
+};
+
+export interface EpisodeHint {
+  series: string;
+  from: number;
+  to: number;
+}
+
+export interface EnrichedTimelineEvent extends TimelineEvent {
+  seriesKey: SeriesKey;
+  canonTier: CanonTier;
+  /** Official month precision note when Chōzenshū 4 / Daizenshuu 7 indicates approximate or range. */
+  dateNote?: string;
+  sagaSlugs: string[];
+  arcSlugs: string[];
+  episodeRanges: EpisodeHint[];
+  movieSlugs: string[];
+  mangaRef?: string;
+  branchIds: string[];
+  /** Resolved dynamically from atlas & mediaItems */
+  resolvedSagas: TimelineAtlas["sagas"];
+  resolvedArcs: TimelineAtlas["arcs"];
+  resolvedMedia: TimelineItem[];
+}
+
+export interface ParallelTimelineBranch {
+  id: string;
+  group: "cyborgs" | "dbs_future" | "spin_off" | "games";
+  title: string;
+  subtitle: string;
+  divergenceAge: number;
+  divergenceLabel: string;
+  color: string;
+  canonStatus: string;
+  summary: string;
+  keyEvents: string[];
+  characters: string[];
+  sagaSlugs: string[];
+  sourceRef: string;
+}
+
+export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
+  {
+    id: "cyborgs-future-trunks",
+    group: "cyborgs",
+    title: "Futur de Trunks (Histoire 2)",
+    subtitle: "Arc Cyborgs & Cell — Ligne temporelle d'origine de Trunks",
+    divergenceAge: 764,
+    divergenceLabel: "Divergence à l'Âge 764 (arrivée de Trunks)",
+    color: "#38bdf8",
+    canonStatus: "Canon Absolu (Manga Tomes 28–35)",
+    summary:
+      "Dans cette ligne temporelle, Goku succombe à un virus cardiaque en Âge 766 avant l'apparition des Cyborgs. C-17 et C-18 éliminent les Z-Warriors en Âge 767. Trunks survit, voyage dans le passé (Âge 764 puis 767), acquiert la puissance nécessaire dans la Salle de l'Esprit et du Temps, puis revient en Âge 785 pour détruire C-17, C-18 et Cell.",
+    keyEvents: [
+      "Âge 764 : Goku utilise le Déplacement Instantané pour vaincre Mecha Freeza et King Cold.",
+      "Âge 766 : Mort de Goku des suites d'une maladie cardiaque.",
+      "Âge 767 (12 mai) : Apparition de C-17 et C-18 ; mort de Vegeta, Piccolo, Krilin, Yamcha et Tenshinhan.",
+      "Âge 780 : Mort de Gohan du Futur ; éveil de Trunks au Super Saiyan.",
+      "Âge 784–785 : Retour de Trunks après les Cell Games ; destruction de C-17, C-18 et Cell.",
+    ],
+    characters: ["Trunks du Futur", "Gohan du Futur", "Bulma du Futur", "C-17", "C-18", "Cell"],
+    sagaSlugs: ["androids", "cell"],
+    sourceRef: "Manga Tomes 28–35 & Chōzenshū 4, pp. 22–23",
+  },
+  {
+    id: "cyborgs-cell-timeline",
+    group: "cyborgs",
+    title: "Timeline de Cell (Histoire 3)",
+    subtitle: "Origine du Cell parfait qui envahit la timeline principale",
+    divergenceAge: 763,
+    divergenceLabel: "Cell remonte de l'Âge 788 jusqu'en Âge 763",
+    color: "#84cc16",
+    canonStatus: "Canon Absolu (Manga Tomes 30–35)",
+    summary:
+      "Une ligne temporelle parallèle à celle du Futur de Trunks : Trunks y parvient à désactiver C-17 et C-18 (grâce aux plans obtenus dans la Timeline 4). En Âge 788, alors qu'il s'apprête à repartir dans le passé, Cell l'assassine par surprise, vole sa machine à voyager dans le temps réglée sur l'Âge 763, et s'enfouit sous terre pendant 4 ans dans notre timeline.",
+    keyEvents: [
+      "Âge 766–767 : Mort de Goku et massacre des Z-Warriors par C-17 et C-18.",
+      "Âge 784–785 : Trunks désactive C-17 et C-18 à l'aide du dispositif de Bulma.",
+      "Âge 788 : Cell tue Trunks, régresse à l'état d'œuf et vole la machine temporelle vers l'Âge 763.",
+    ],
+    characters: ["Cell", "Trunks (tué)", "Bulma"],
+    sagaSlugs: ["cell"],
+    sourceRef: "Manga Tome 31, Ch. 363 & Chōzenshū 4, p. 21",
+  },
+  {
+    id: "cyborgs-unseen",
+    group: "cyborgs",
+    title: "Timeline Inconnue (Histoire 4)",
+    subtitle: "La 4e ligne temporelle déduite de l'arc Cell",
+    divergenceAge: 767,
+    divergenceLabel: "Branche parallèle aux Cell Games (Âge 767)",
+    color: "#a3e635",
+    canonStatus: "Canon Absolu (implicite dans le Manga)",
+    summary:
+      "Puisque le Trunks de la Timeline de Cell possédait la télécommande d'arrêt des Cyborgs sans que Cell soit présent lors des événements de l'Âge 767, cette 4e timeline correspond à un passé visité par ce Trunks où les Cyborgs ont été désactivés.",
+    keyEvents: [
+      "Âge 764–767 : Visite d'un Trunks alternatif qui repart avec les plans de désactivation.",
+      "Absence de l'intrusion de Cell venu de l'Âge 788.",
+    ],
+    characters: ["Trunks alternatif", "Bulma", "Krilin"],
+    sagaSlugs: ["androids", "cell"],
+    sourceRef: "Chōzenshū 4 & Daizenshuu 7 (Tableau des mondes parallèles)",
+  },
+  {
+    id: "dbs-future-zamasu",
+    group: "dbs_future",
+    title: "Arc Futur DBS & Anneaux du Temps",
+    subtitle: "Goku Black, Zamasu & nouvelle branche de Whis",
+    divergenceAge: 779,
+    divergenceLabel: "Divergence à l'Âge 779–780 (Anneaux du Temps)",
+    color: "#22d3ee",
+    canonStatus: "Canon Supervisé (DBS Manga Tomes 2–4 & Anime)",
+    summary:
+      "Un nouvel Anneau du Temps vert naît lorsque Beerus élimine le Zamasu du présent, tandis qu'un autre Zamasu d'une branche non altérée vole le corps de Goku (Goku Black) avec les Super Dragon Balls. Il rejoint le Futur de Trunks, fusionne en Zamasu Fusionné, et pousse Goku à appeler Zeno du Futur qui efface cet univers. Whis crée alors une nouvelle branche temporelle où Trunks et Mai coexistent avec leurs doubles.",
+    keyEvents: [
+      "Âge 779/780 (Présent) : Beerus détruit Zamasu, créant une scission temporelle.",
+      "Timeline de Goku Black : Zamasu tue Gowasu, vole le corps de Goku et assassine Goku et sa famille.",
+      "Futur de Trunks (Âge 796 env.) : Infiltration de Goku Black & Zamasu ; invocation de Vegetto Blue.",
+      "Effacement total de la timeline par Zeno du Futur ; Whis envoie Trunks et Mai vers une nouvelle branche.",
+    ],
+    characters: [
+      "Trunks du Futur",
+      "Mai",
+      "Goku Black",
+      "Zamasu",
+      "Vegetto",
+      "Zeno du Futur",
+      "Whis",
+    ],
+    sagaSlugs: ["future-trunks"],
+    sourceRef: "Dragon Ball Super Tomes 2–4 & Épisodes 47–67",
+  },
+  {
+    id: "dragon-ball-sd",
+    group: "spin_off",
+    title: "Dragon Ball SD",
+    subtitle: "Réinterprétation parodique et condensée (Naho Ōishi)",
+    divergenceAge: 749,
+    divergenceLabel: "Réécriture parallèle dès l'Âge 749",
+    color: "#fbbf24",
+    canonStatus: "Spin-off Officiel (Saikyō Jump)",
+    summary:
+      "Manga dérivé dessiné par Naho Ōishi depuis 2010 dans Saikyō Jump. Les personnages sont en version Super Deformed (SD) et l'histoire reprend les grands arcs de Dragon Ball et Dragon Ball Z avec de nombreux gags, des raccourcis humoristiques et des anachronismes assumés (ex. référence à Beerus ou aux transformations avancées).",
+    keyEvents: [
+      "Quête des Dragon Ball et affrontements contre Pilaf, l'Armée du Red Ribbon et Piccolo Daimaō en version comique.",
+      "Arcs Saiyan, Namek, Cyborgs et Majin Buu revisités avec bris du 4e mur.",
+    ],
+    characters: ["Goku (SD)", "Bulma", "Vegeta", "Freeza", "Cell"],
+    sagaSlugs: ["pilaf", "saiyan", "namek", "cell", "buu"],
+    sourceRef: "Dragon Ball SD (Naho Ōishi, Shueisha / Saikyō Jump)",
+  },
+  {
+    id: "xenoverse",
+    group: "games",
+    title: "Dragon Ball Xenoverse (1 & 2)",
+    subtitle: "Conton City & la Patrouille du Temps (Âge 850+)",
+    divergenceAge: 761,
+    divergenceLabel: "Altérations historiques sur toute la frise (Âge 850+)",
+    color: "#c084fc",
+    canonStatus: "Non-canon Dérivé (Jeux vidéo)",
+    summary:
+      "À Toki Toki City puis Conton City (Âge 850+), la Kaïōshin du Temps (Chronoa) et Trunks Xeno recrutent des Patrouilleurs du Temps pour corriger les distorsions historiques créées par Towa, Mira, Demigra et Fu. Chaque faille forme un rouleau temporel divergent (ex. Raditz esquivant le Makankōsappō, Majin Vegeta ou Broly surgissant hors de leur époque).",
+    keyEvents: [
+      "Âge 850 : Fondation de la Patrouille du Temps à Toki Toki City (Xenoverse 1).",
+      "Âge 852 : Expansion à Conton City ; affrontements contre Towa, Mira et les Briseurs de Masques (Xenoverse 2).",
+      "Interventions sur les âges 761, 762, 767, 774 et sur l'époque de Bardock / Future Gohan.",
+    ],
+    characters: ["Chronoa (Kaïōshin du Temps)", "Trunks Xeno", "Towa", "Mira", "Demigra", "Fu"],
+    sagaSlugs: ["time-kaioshin"],
+    sourceRef: "Dragon Ball Xenoverse 1 & 2 (Dimps / Bandai Namco)",
+  },
+  {
+    id: "sdbh",
+    group: "games",
+    title: "Super Dragon Ball Heroes (SDBH)",
+    subtitle: "Planète Prison, Big Bang Mission & Guerre Spatio-Temporelle",
+    divergenceAge: 780,
+    divergenceLabel: "Croisement de la Timeline Principale & du monde Xeno",
+    color: "#f43f5e",
+    canonStatus: "Non-canon Dérivé (Anime promotionnel & Arcade)",
+    summary:
+      "Univers promotionnel où les héros de la continuité principale (Goku, Vegeta en Super Saiyan Blue) rencontrent leurs homologues de la Patrouille du Temps issus d'une chronologie parallèle (Goku Xeno, Vegeta Xeno maîtrisant le Super Saiyan 4). Fu orchestre des expériences inter-dimensionnelles sur la Planète Prison, l'Arbre de l'Univers et le Faux Univers.",
+    keyEvents: [
+      "Saga Planète Prison : Enlèvement de Trunks du Futur ; affrontement contre Cumber et Cooler doré.",
+      "Saga Conflit Universel : Attaque de Hearts et Zamasu sur les univers.",
+      "Mission Big Bang & Guerre Spatio-Temporelle : Arbre de l'Univers, Goku Noir Masqué et Aeos.",
+    ],
+    characters: ["Goku Xeno", "Vegeta Xeno", "Fu", "Cumber", "Hearts", "Aeos"],
+    sagaSlugs: [
+      "super-dragon-ball-heroes",
+      "prison-planet",
+      "universe-creation",
+      "new-space-time-war",
+      "big-bang-mission",
+    ],
+    sourceRef: "Super Dragon Ball Heroes (Anime promotionnel & Arcade)",
+  },
+];
+
+interface EventOverrideMeta {
+  age_month?: number | null;
+  age_day?: number | null;
+  dateNote?: string;
+  seriesKey: SeriesKey;
+  canonTier: CanonTier;
+  source_ref?: string;
+  sagaSlugs?: string[];
+  arcSlugs?: string[];
+  episodeRanges?: EpisodeHint[];
+  movieSlugs?: string[];
+  mangaRef?: string;
+  branchIds?: string[];
+}
+
+/**
+ * Enrichment keyed by existing `db_timeline_events.id` (from PostgreSQL)
+ * using exact Chōzenshū 4 / Daizenshuu 7 month & day data.
+ */
+const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
+  2: {
+    seriesKey: "origins",
+    canonTier: "canon_absolu",
+    dateNote: "Env. 5 000 000 av. J.-C. (Chōzenshū 4, p. 9)",
+    source_ref: "Chōzenshū 4, p. 9 & Daizenshuu 7, p. 16",
+    sagaSlugs: ["buu"],
+    arcSlugs: ["kid-buu"],
+    episodeRanges: [{ series: "DBZ", from: 277, to: 278 }],
+    mangaRef: "Manga Tome 42",
+  },
+  1: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    dateNote: "Âge -4237 (Chōzenshū 4, p. 9 : scission/scellement de Bibidi)",
+    source_ref: "Chōzenshū 4, p. 9 & Daizenshuu 7, p. 16",
+  },
+  3: {
+    seriesKey: "origins",
+    canonTier: "canon_absolu",
+    dateNote: "Env. Âge -238 (Chōzenshū 4, p. 9)",
+    source_ref: "Chōzenshū 4, p. 9 & Daizenshuu 7, p. 16",
+  },
+  4: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    dateNote: "Env. Âge 250 / 261 (Chōzenshū 4, p. 10)",
+    source_ref: "Chōzenshū 4, p. 10 & Daizenshuu 7, p. 17",
+  },
+  22: {
+    seriesKey: "origins",
+    canonTier: "canon_absolu",
+    source_ref: "Chōzenshū 4, p. 10 & Daizenshuu 7, p. 17",
+    sagaSlugs: ["namek"],
+    mangaRef: "Manga Tome 22",
+  },
+  5: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    source_ref: "Chōzenshū 4, p. 10 & Daizenshuu 7, p. 17",
+  },
+  23: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    source_ref: "Chōzenshū 4, p. 10 & Daizenshuu 7, p. 17",
+  },
+  24: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    source_ref: "Chōzenshū 4, p. 10 & Daizenshuu 7, p. 17",
+  },
+  6: {
+    seriesKey: "origins",
+    canonTier: "canon_absolu",
+    source_ref: "Chōzenshū 4, p. 10 & Daizenshuu 7, p. 17",
+    sagaSlugs: ["piccolo-daimao"],
+    episodeRanges: [{ series: "DB", from: 102, to: 105 }],
+    mangaRef: "Manga Tome 12",
+  },
+  7: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    dateNote: "Env. Âge 550 (Chōzenshū 4, p. 10)",
+    source_ref: "Chōzenshū 4, p. 10 & Daizenshuu 7, p. 18",
+  },
+  25: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    dateNote: "Env. Âge 650 (Chōzenshū 4, p. 10)",
+    source_ref: "Chōzenshū 4, p. 10 & Daizenshuu 7, p. 18",
+  },
+  8: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    dateNote: "Âge 720–730 (Chōzenshū 4, p. 11)",
+    source_ref: "Chōzenshū 4, p. 11 & Daizenshuu 7, p. 18",
+  },
+  26: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    source_ref: "Chōzenshū 4, p. 12 & Daizenshuu 7, p. 19",
+  },
+  27: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    age_month: 5,
+    age_day: 8,
+    dateNote: "Âge 733 (8 mai : couronnement du Roi de la Terre)",
+    source_ref: "Chōzenshū 4, p. 12 & Daizenshuu 7, p. 19",
+  },
+  28: {
+    seriesKey: "origins",
+    canonTier: "extension",
+    source_ref: "Chōzenshū 4, p. 12 & Daizenshuu 7, p. 19",
+  },
+  9: {
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    age_month: 6,
+    dateNote: "Juin–Août (Chōzenshū 4, p. 12)",
+    source_ref: "Chōzenshū 4, p. 12 & Dragon Ball Minus",
+    sagaSlugs: ["saga_bardock"],
+    mangaRef: "Dragon Ball Minus (Jaco)",
+  },
+  29: {
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    source_ref: "Chōzenshū 4, p. 12 & Daizenshuu 7, p. 19",
+    mangaRef: "Manga Tome 1",
+  },
+  10: {
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    age_month: 9,
+    age_day: 1,
+    dateNote: "1er–14 sept. (Chōzenshū 4, p. 14 : début de la quête)",
+    source_ref: "Chōzenshū 4, p. 14 & Manga Tome 1",
+    sagaSlugs: ["pilaf"],
+    arcSlugs: ["pilaf-quest"],
+    episodeRanges: [{ series: "DB", from: 1, to: 13 }],
+    mangaRef: "Manga Tomes 1–2",
+  },
+  11: {
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    age_month: 5,
+    age_day: 7,
+    dateNote: "7 mai (21e Tournoi) à Juillet (Tour Karin) — Chōzenshū 4, p. 16",
+    source_ref: "Chōzenshū 4, p. 16 & Daizenshuu 7, p. 21",
+    sagaSlugs: ["tournament-21", "red-ribbon", "uranai-baba"],
+    arcSlugs: ["muscle-tower", "tour-karin"],
+    episodeRanges: [{ series: "DB", from: 14, to: 83 }],
+    mangaRef: "Manga Tomes 3–9",
+  },
+  12: {
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    age_month: 5,
+    age_day: 7,
+    dateNote: "5–9 mai (Chōzenshū 4, p. 17)",
+    source_ref: "Chōzenshū 4, p. 17 & Daizenshuu 7, p. 22",
+    sagaSlugs: ["tournament-22b", "piccolo-daimao"],
+    episodeRanges: [{ series: "DB", from: 84, to: 132 }],
+    mangaRef: "Manga Tomes 10–14",
+  },
+  13: {
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    age_month: 5,
+    age_day: 7,
+    dateNote: "7–8 mai (Chōzenshū 4, p. 17)",
+    source_ref: "Chōzenshū 4, p. 17 & Daizenshuu 7, p. 23",
+    sagaSlugs: ["tournament-23"],
+    episodeRanges: [{ series: "DB", from: 133, to: 153 }],
+    mangaRef: "Manga Tomes 14–16",
+  },
+  14: {
+    seriesKey: "DBZ",
+    canonTier: "canon_absolu",
+    age_month: 10,
+    age_day: 12,
+    dateNote: "12 octobre (Chōzenshū 4, p. 19)",
+    source_ref: "Chōzenshū 4, p. 19 & Daizenshuu 7, p. 24",
+    sagaSlugs: ["saiyan"],
+    arcSlugs: ["raditz-arc"],
+    episodeRanges: [{ series: "DBZ", from: 1, to: 8 }],
+    mangaRef: "Manga Tome 17",
+  },
+  15: {
+    seriesKey: "DBZ",
+    canonTier: "canon_absolu",
+    age_month: 11,
+    age_day: 3,
+    dateNote: "3 nov. (Saiyans sur Terre) → 18–24 déc. (Namek) — Chōzenshū 4, pp. 19–21",
+    source_ref: "Chōzenshū 4, pp. 19–21 & Daizenshuu 7, pp. 25–27",
+    sagaSlugs: ["saiyan", "namek", "saga_freezer"],
+    arcSlugs: ["vegeta-nappa", "namek-arrival", "ginyu-force", "frieza-final"],
+    episodeRanges: [{ series: "DBZ", from: 9, to: 107 }],
+    mangaRef: "Manga Tomes 18–28",
+  },
+  30: {
+    seriesKey: "DBZ",
+    canonTier: "extension",
+    age_month: 5,
+    age_day: 3,
+    dateNote: "3 mai & 10 sept. (Chōzenshū 4, p. 21)",
+    source_ref: "Chōzenshū 4, p. 21 & Daizenshuu 7, p. 27",
+    sagaSlugs: ["retour_sur_terre"],
+    episodeRanges: [{ series: "DBZ", from: 108, to: 118 }],
+    branchIds: ["cyborgs-cell-timeline"],
+  },
+  16: {
+    seriesKey: "DBZ",
+    canonTier: "canon_absolu",
+    age_month: 8,
+    dateNote: "Août (Chōzenshū 4, pp. 21–22)",
+    source_ref: "Chōzenshū 4, pp. 21–22 & Manga Tome 28",
+    sagaSlugs: ["androids"],
+    arcSlugs: ["androids-arrival"],
+    episodeRanges: [{ series: "DBZ", from: 118, to: 125 }],
+    mangaRef: "Manga Tome 28",
+    branchIds: ["cyborgs-future-trunks"],
+  },
+  31: {
+    seriesKey: "DBZ",
+    canonTier: "canon_absolu",
+    source_ref: "Chōzenshū 4, p. 22 & Daizenshuu 7, p. 28",
+    sagaSlugs: ["androids"],
+    episodeRanges: [{ series: "DBZ", from: 126, to: 126 }],
+    mangaRef: "Manga Tome 28",
+  },
+  17: {
+    seriesKey: "DBZ",
+    canonTier: "canon_absolu",
+    age_month: 5,
+    age_day: 26,
+    dateNote: "12–26 mai (Chōzenshū 4, pp. 22–23 : Cell Games le 26 mai)",
+    source_ref: "Chōzenshū 4, pp. 22–23 & Daizenshuu 7, pp. 29–30",
+    sagaSlugs: ["androids", "cell"],
+    arcSlugs: ["androids-arrival", "imperfect-cell", "cell-games"],
+    episodeRanges: [{ series: "DBZ", from: 126, to: 194 }],
+    mangaRef: "Manga Tomes 29–35",
+    branchIds: ["cyborgs-future-trunks", "cyborgs-cell-timeline", "cyborgs-unseen"],
+  },
+  18: {
+    seriesKey: "DBZ",
+    canonTier: "canon_absolu",
+    age_month: 5,
+    age_day: 7,
+    dateNote: "7–8 mai (Chōzenshū 4, pp. 24–25)",
+    source_ref: "Chōzenshū 4, pp. 24–25 & Daizenshuu 7, pp. 31–32",
+    sagaSlugs: ["great-saiyaman", "buu"],
+    arcSlugs: ["majin-buu-awakening", "fusion-arc", "kid-buu"],
+    episodeRanges: [{ series: "DBZ", from: 200, to: 288 }],
+    mangaRef: "Manga Tomes 36–42",
+  },
+  19: {
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    age_month: 8,
+    dateNote: "Août / Âge 778 (Chōzenshū 4, p. 25 : 5 mai / anniversaire de Bulma)",
+    source_ref: "Chōzenshū 4, p. 25 & Dragon Ball Super Tome 1",
+    sagaSlugs: ["god"],
+    arcSlugs: ["beerus-arc"],
+    episodeRanges: [{ series: "DBS", from: 1, to: 14 }],
+    mangaRef: "DBS Tome 1",
+  },
+  20: {
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    source_ref: "Dragon Ball Super Tomes 7–9",
+    sagaSlugs: ["tournament-of-power"],
+    arcSlugs: ["top-recruitment"],
+    episodeRanges: [{ series: "DBS", from: 77, to: 131 }],
+    mangaRef: "DBS Tomes 7–9",
+  },
+  32: {
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    source_ref: "Dragon Ball Super Tome 6 & Manga Tome 42",
+    sagaSlugs: ["tournament-of-power"],
+    episodeRanges: [{ series: "DBS", from: 83, to: 83 }],
+    mangaRef: "DBS Tome 6",
+  },
+  21: {
+    seriesKey: "EndOfZ",
+    canonTier: "canon_absolu",
+    age_month: 5,
+    age_day: 7,
+    dateNote: "7 mai (Chōzenshū 4, p. 25)",
+    source_ref: "Chōzenshū 4, p. 25 & Daizenshuu 7, p. 33",
+    sagaSlugs: ["buu"],
+    episodeRanges: [{ series: "DBZ", from: 289, to: 291 }],
+    mangaRef: "Manga Tome 42 (Ch. 518–519)",
+  },
+};
+
+/**
+ * Additional verified Chōzenshū 4 / Daizenshuu 7 / Super / Daima / GT milestones
+ * to ensure complete chronological coverage with exact year & month precision.
+ */
+const SUPPLEMENTAL_EVENTS: Omit<
+  EnrichedTimelineEvent,
+  "resolvedSagas" | "resolvedArcs" | "resolvedMedia"
+>[] = [
+  {
+    id: 9001,
+    age_year: -75000000,
+    age_month: null,
+    age_day: null,
+    era: "pre-history",
+    title: "Scellement du Vieux Kaïōshin dans la Z-Sword",
+    title_ja: "老界王神がゼットソードに封じ込められる",
+    description:
+      "Le Kaïōshin d'il y a 15 générations (Vieux Kaïōshin) est scellé dans la légendaire Z-Sword sur la planète des Kaïōshins par Beerus, le Dieu de la Destruction.",
+    characters_involved: ["Vieux Kaïōshin", "Beerus"],
+    source_ref: "Chōzenshū 4, p. 9 & Manga Tome 40",
+    canon: true,
+    order_idx: 1,
+    seriesKey: "origins",
+    canonTier: "canon_absolu",
+    dateNote: "Env. 75 000 000 av. J.-C. (Chōzenshū 4, p. 9)",
+    sagaSlugs: ["buu"],
+    arcSlugs: ["majin-buu-awakening"],
+    episodeRanges: [{ series: "DBZ", from: 249, to: 250 }],
+    movieSlugs: [],
+    mangaRef: "Manga Tome 40",
+    branchIds: [],
+  },
+  {
+    id: 9002,
+    age_year: 749,
+    age_month: 4,
+    age_day: null,
+    era: "jeunesse-goku",
+    title: "Découverte des premières Dragon Balls par Bulma",
+    title_ja: "ブルマ、二星球と五星球を発見",
+    description:
+      "Début avril, Bulma entre au lycée de la Capitale de l'Ouest et découvre la Dragon Ball à 2 étoiles dans le grenier familial, puis celle à 5 étoiles dans une vallée au nord, avant de partir en quête durant les vacances d'été.",
+    characters_involved: ["Bulma"],
+    source_ref: "Chōzenshū 4, p. 14 & Manga Tome 1",
+    canon: true,
+    order_idx: 10,
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    dateNote: "Début avril (Chōzenshū 4, p. 14)",
+    sagaSlugs: ["pilaf"],
+    arcSlugs: ["pilaf-quest"],
+    episodeRanges: [{ series: "DB", from: 1, to: 1 }],
+    movieSlugs: [],
+    mangaRef: "Manga Tome 1",
+    branchIds: [],
+  },
+  {
+    id: 9003,
+    age_year: 757,
+    age_month: 5,
+    age_day: null,
+    era: "jeunesse-goku",
+    title: "Naissance de Son Gohan",
+    title_ja: "孫悟飯が生まれる",
+    description:
+      "En mai de l'Âge 757, un an après le mariage de Goku et Chichi au Mont Frypan, naît leur premier fils, Son Gohan, nommé en hommage au grand-père adoptif de Goku.",
+    characters_involved: ["Son Gohan", "Son Goku", "Chichi"],
+    source_ref: "Chōzenshū 4, p. 17 & Daizenshuu 7, p. 23",
+    canon: true,
+    order_idx: 13,
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    dateNote: "Mai (Chōzenshū 4, p. 17)",
+    sagaSlugs: ["saiyan"],
+    arcSlugs: ["raditz-arc"],
+    episodeRanges: [{ series: "DBZ", from: 1, to: 1 }],
+    movieSlugs: [],
+    mangaRef: "Manga Tome 17",
+    branchIds: [],
+  },
+  {
+    id: 9004,
+    age_year: 763,
+    age_month: 5,
+    age_day: null,
+    era: "saiyan-namek",
+    title: "Arrivée de Cell (forme larvaire) depuis l'Âge 788",
+    title_ja: "セルがタイムマシンでこの時代に到着",
+    description:
+      "Après avoir tué le Trunks de sa propre chronologie en Âge 788, Cell remonte le temps jusqu'à l'Âge 763 dans la machine temporelle et s'enfouit sous terre pendant 4 ans pour achever sa métamorphose.",
+    characters_involved: ["Cell"],
+    source_ref: "Chōzenshū 4, p. 21 & Manga Tome 31",
+    canon: true,
+    order_idx: 15,
+    seriesKey: "DBZ",
+    canonTier: "canon_absolu",
+    dateNote: "Âge 763 (Chōzenshū 4, p. 21)",
+    sagaSlugs: ["cell"],
+    arcSlugs: ["imperfect-cell"],
+    episodeRanges: [{ series: "DBZ", from: 141, to: 144 }],
+    movieSlugs: [],
+    mangaRef: "Manga Tome 31",
+    branchIds: ["cyborgs-cell-timeline"],
+  },
+  {
+    id: 9005,
+    age_year: 774,
+    age_month: 4,
+    age_day: 7,
+    era: "majin-buu",
+    title: "Rentrée de Gohan à Orange Star High School & Great Saiyaman",
+    title_ja: "悟飯がオレンジスター・ハイスクールに編入",
+    description:
+      "Le 7 avril, Gohan intègre le lycée d'Orange Star à Satan City et rencontre Videl. Le même jour, Bulma lui fabrique la montre-costume du Great Saiyaman, un mois avant le 25e Tenkaichi Budokai (7 mai).",
+    characters_involved: ["Son Gohan", "Videl", "Bulma", "Goten"],
+    source_ref: "Chōzenshū 4, p. 24 & Manga Tome 36",
+    canon: true,
+    order_idx: 18,
+    seriesKey: "DBZ",
+    canonTier: "canon_absolu",
+    dateNote: "7–20 avril (Chōzenshū 4, p. 24)",
+    sagaSlugs: ["great-saiyaman"],
+    arcSlugs: [],
+    episodeRanges: [{ series: "DBZ", from: 200, to: 209 }],
+    movieSlugs: [],
+    mangaRef: "Manga Tome 36",
+    branchIds: [],
+  },
+  {
+    id: 9006,
+    age_year: 775,
+    age_month: null,
+    age_day: null,
+    era: "majin-buu",
+    title: "Dragon Ball Daima — L'aventure dans le Royaume des Démons",
+    title_ja: "ドラゴンボールDAIMA（大魔界の冒険）",
+    description:
+      "Environ un an après la défaite de Majin Buu, Gomah devient le nouveau Roi du Royaume des Démons et utilise les Dragon Balls de la Terre pour rajeunir Goku, Vegeta et leurs alliés. Goku part pour le Royaume des Démons avec Shin, Glorio et Panzy, où il éveille le Super Saiyan 4.",
+    characters_involved: ["Son Goku", "Vegeta", "Kaïōshin (Shin)", "Glorio", "Panzy", "Gomah"],
+    source_ref: "Dragon Ball Daima (Akira Toriyama)",
+    canon: true,
+    order_idx: 19,
+    seriesKey: "Daima",
+    canonTier: "canon_supervise",
+    dateNote: "Env. Âge 775 (~1 an après Majin Buu)",
+    sagaSlugs: ["daima"],
+    arcSlugs: [],
+    episodeRanges: [{ series: "DAIMA", from: 1, to: 20 }],
+    movieSlugs: [],
+    branchIds: [],
+  },
+  {
+    id: 9007,
+    age_year: 779,
+    age_month: null,
+    age_day: null,
+    era: "super-dieux",
+    title: "La Résurrection de 'F' & Tournoi Univers 6 vs Univers 7",
+    title_ja: "フリーザ復活と第6宇宙vs第7宇宙破壊神選抜格闘試合",
+    description:
+      "Golden Freeza attaque la Terre mais est vaincu par Goku et Vegeta en Super Saiyan Blue. Peu après, Champa organise le tournoi entre les Univers 6 et 7 sur la Planète Sans Nom, révélant Hit et les Super Dragon Balls.",
+    characters_involved: ["Son Goku", "Vegeta", "Freeza", "Beerus", "Champa", "Hit"],
+    source_ref: "Dragon Ball Super Tomes 1–2",
+    canon: true,
+    order_idx: 20,
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    sagaSlugs: ["golden-frieza", "champa"],
+    arcSlugs: ["u6-tournament"],
+    episodeRanges: [{ series: "DBS", from: 15, to: 46 }],
+    movieSlugs: [],
+    mangaRef: "DBS Tomes 1–2",
+    branchIds: [],
+  },
+  {
+    id: 9008,
+    age_year: 779,
+    age_month: 9,
+    age_day: null,
+    era: "super-dieux",
+    title: "Crise de Goku Black & Zamasu — Divergence des Anneaux du Temps",
+    title_ja: "未来トランクス編（ゴクウブラック＆ザマス）",
+    description:
+      "Trunks du Futur revient demander de l'aide face à Goku Black. L'enquête de Beerus et Whis mène à la destruction de Zamasu dans le présent, générant un nouvel Anneau du Temps. Dans le futur, Zamasu Fusionné est finalement effacé par Zeno du Futur.",
+    characters_involved: [
+      "Trunks du Futur",
+      "Son Goku",
+      "Vegeta",
+      "Goku Black",
+      "Zamasu",
+      "Vegetto",
+    ],
+    source_ref: "Dragon Ball Super Tomes 2–4",
+    canon: true,
+    order_idx: 21,
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    dateNote: "Fin Âge 779 / Début Âge 780",
+    sagaSlugs: ["future-trunks"],
+    arcSlugs: ["goku-black"],
+    episodeRanges: [{ series: "DBS", from: 47, to: 67 }],
+    movieSlugs: [],
+    mangaRef: "DBS Tomes 2–4",
+    branchIds: ["dbs-future-zamasu"],
+  },
+  {
+    id: 9009,
+    age_year: 780,
+    age_month: 12,
+    age_day: null,
+    era: "super-dieux",
+    title: "Dragon Ball Super : Broly",
+    title_ja: "ドラゴンボール超 ブロリー",
+    description:
+      "Après le Tournoi du Pouvoir, Freeza retrouve Broly et son père Paragus sur la planète Vampa et les amène sur Terre. Face à la puissance démesurée de Broly, Goku et Vegeta fusionnent en Gogeta Super Saiyan Blue.",
+    characters_involved: ["Son Goku", "Vegeta", "Broly", "Gogeta", "Freeza"],
+    source_ref: "Dragon Ball Super : Broly (Script Akira Toriyama)",
+    canon: true,
+    order_idx: 23,
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    dateNote: "Post-Tournoi du Pouvoir (Âge 780)",
+    sagaSlugs: ["broly"],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: [],
+    branchIds: [],
+  },
+  {
+    id: 9010,
+    age_year: 781,
+    age_month: null,
+    age_day: null,
+    era: "super-dieux",
+    title: "Sagas Moro (Patrouille Galactique) & Granolah le Survivant",
+    title_ja: "銀河パトロール囚人編・生残者グラノラ編",
+    description:
+      "Goku et Vegeta rejoignent la Patrouille Galactique pour arrêter Moro, le dévoreur de planètes. Peu après, sur la planète Céréale, Granolah et les Heeters poussent Goku à maîtriser l'Ultra Instinct véritable et Vegeta à éveiller l'Ultra Ego, avant l'apparition de Black Freeza.",
+    characters_involved: ["Son Goku", "Vegeta", "Moro", "Merus", "Granolah", "Gas", "Freeza"],
+    source_ref: "Dragon Ball Super Tomes 9–20",
+    canon: true,
+    order_idx: 24,
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    sagaSlugs: ["moro", "granolah", "black-frieza", "galactic-patrol"],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: [],
+    mangaRef: "DBS Tomes 9–20",
+    branchIds: [],
+  },
+  {
+    id: 9011,
+    age_year: 783,
+    age_month: null,
+    age_day: null,
+    era: "super-dieux",
+    title: "Dragon Ball Super : Super Hero (Gohan Beast & Orange Piccolo)",
+    title_ja: "ドラゴンボール超 スーパーヒーロー",
+    description:
+      "L'Armée du Red Ribbon ressuscitée (Magenta et le Dr Hedo) crée Gamma 1, Gamma 2 et Cell Max. Pendant que Goku et Vegeta s'entraînent chez Beerus, Piccolo éveille sa forme Orange Piccolo et Gohan atteint Gohan Beast pour vaincre Cell Max.",
+    characters_involved: ["Son Gohan", "Piccolo", "Pan", "Gamma 1", "Gamma 2", "Cell Max"],
+    source_ref: "Dragon Ball Super : Super Hero & DBS Tomes 21–23",
+    canon: true,
+    order_idx: 25,
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    dateNote: "Âge 783 (Pan a 3 ans, 1 an avant le 28e Tenkaichi Budokai)",
+    sagaSlugs: ["super-hero"],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: [],
+    mangaRef: "DBS Tomes 21–23",
+    branchIds: [],
+  },
+  {
+    id: 9012,
+    age_year: 789,
+    age_month: null,
+    age_day: null,
+    era: "fin-manga",
+    title: "Dragon Ball GT — Quête des Black Star Dragon Balls & Saga Baby",
+    title_ja: "ドラゴンボールGT（究極DB・ベビー編）",
+    description:
+      "Pilaf utilise par erreur les Dragon Balls aux étoiles noires et transforme Goku en enfant. Goku, Trunks et Pan parcourent l'espace, puis affrontent Baby, parasite Tsuful qui possède Vegeta. Goku atteint le Super Saiyan 4.",
+    characters_involved: ["Son Goku", "Pan", "Trunks", "Baby", "Vegeta", "Uub"],
+    source_ref: "Chōzenshū 4, pp. 26–27 & Dragon Ball GT",
+    canon: false,
+    order_idx: 26,
+    seriesKey: "GT",
+    canonTier: "non_canon",
+    dateNote: "Env. Âge 789 (Chōzenshū 4, pp. 26–27)",
+    sagaSlugs: ["gt-black-star", "gt-baby"],
+    arcSlugs: [],
+    episodeRanges: [{ series: "DBGT", from: 1, to: 40 }],
+    movieSlugs: [],
+    branchIds: [],
+  },
+  {
+    id: 9013,
+    age_year: 790,
+    age_month: null,
+    age_day: null,
+    era: "fin-manga",
+    title: "Dragon Ball GT — Super C-17 & Les Dragons Maléfiques",
+    title_ja: "ドラゴンボールGT（超17号・邪悪龍編）",
+    description:
+      "Le Dr Myuu et le Dr Gero ouvrent un portail entre l'Enfer et la Terre, créant Super C-17. Plus tard, l'énergie négative accumulée fissure les Dragon Balls et libère les 7 Dragons Maléfiques. Goku et Vegeta (SSJ4) fusionnent en Gogeta SSJ4 avant le Genkidama universel contre Li Shenron.",
+    characters_involved: ["Son Goku", "Vegeta", "Gogeta SSJ4", "Super C-17", "Li Shenron"],
+    source_ref: "Chōzenshū 4, p. 27 & Dragon Ball GT",
+    canon: false,
+    order_idx: 27,
+    seriesKey: "GT",
+    canonTier: "non_canon",
+    dateNote: "Env. Âge 789–790 (Chōzenshū 4, p. 27)",
+    sagaSlugs: ["gt-super-17", "gt-shadow-dragons"],
+    arcSlugs: [],
+    episodeRanges: [{ series: "DBGT", from: 41, to: 64 }],
+    movieSlugs: [],
+    branchIds: [],
+  },
+  {
+    id: 9014,
+    age_year: 889,
+    age_month: 5,
+    age_day: 7,
+    era: "fin-manga",
+    title: "64e Tenkaichi Budokai — Goku Jr. contre Vegeta Jr.",
+    title_ja: "天下一武道会（孫悟空の子孫とベジータの子孫が闘う）",
+    description:
+      "Cent ans après le départ de Goku avec Shenron, la descendante âgée de Pan assiste au tournoi où s'affrontent Goku Jr. et Vegeta Jr., tous deux capables de devenir Super Saiyan.",
+    characters_involved: ["Goku Jr.", "Vegeta Jr.", "Pan"],
+    source_ref: "Chōzenshū 4, p. 27 & Dragon Ball GT Ép. 64",
+    canon: false,
+    order_idx: 28,
+    seriesKey: "GT",
+    canonTier: "non_canon",
+    dateNote: "Env. Âge 889, 7 mai (Chōzenshū 4, p. 27)",
+    sagaSlugs: ["gt-shadow-dragons"],
+    arcSlugs: [],
+    episodeRanges: [{ series: "DBGT", from: 64, to: 64 }],
+    movieSlugs: [],
+    branchIds: [],
+  },
+];
+
+function inferSeriesFromEvent(ev: TimelineEvent): SeriesKey {
+  if (ev.age_year <= 736) return "origins";
+  if (ev.age_year <= 757) return "DB";
+  if (ev.age_year <= 774) return "DBZ";
+  if (ev.age_year === 775) return "Daima";
+  if (ev.age_year >= 778 && ev.age_year <= 783) return "DBS";
+  if (ev.age_year === 784) return "EndOfZ";
+  return "GT";
+}
+
+function matchMediaForEvent(
+  mediaItems: TimelineItem[],
+  episodeRanges: EpisodeHint[],
+  movieSlugs: string[],
+): TimelineItem[] {
+  if (episodeRanges.length === 0 && movieSlugs.length === 0) return [];
+  const matches: TimelineItem[] = [];
+  const seen = new Set<string>();
+  for (const item of mediaItems) {
+    if (item.kind === "episode" && item.number != null) {
+      const s = item.series.toUpperCase();
+      const hit = episodeRanges.some(
+        (r) =>
+          (s === r.series.toUpperCase() || (r.series === "DAIMA" && s.includes("DAIMA"))) &&
+          item.number! >= r.from &&
+          item.number! <= r.to,
+      );
+      if (hit) {
+        const key = `${item.kind}:${item.id}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          matches.push(item);
+        }
+      }
+    } else if (item.kind === "movie" && movieSlugs.some((slug) => item.href.includes(slug))) {
+      const key = `${item.kind}:${item.id}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        matches.push(item);
+      }
+    }
+  }
+  return matches;
+}
+
+/**
+ * Merges live DB timeline events with Chōzenshū 4 / Daizenshuu 7 metadata,
+ * supplemental milestones, sagas, arcs, and episodes/movies, sorted strictly
+ * by (age_year, age_month, age_day, order_idx).
+ */
+export function buildEnrichedTimeline(
+  dbEvents: TimelineEvent[],
+  mediaItems: TimelineItem[],
+  sagas: TimelineAtlas["sagas"],
+  arcs: TimelineAtlas["arcs"],
+): EnrichedTimelineEvent[] {
+  const sagaBySlug = new Map(sagas.map((s) => [s.slug, s]));
+  const arcBySlug = new Map(arcs.map((a) => [a.slug, a]));
+
+  const resolveRefs = (
+    sagaSlugs: string[],
+    arcSlugs: string[],
+    episodeRanges: EpisodeHint[],
+    movieSlugs: string[],
+  ) => ({
+    resolvedSagas: sagaSlugs
+      .map((slug) => sagaBySlug.get(slug))
+      .filter((s): s is TimelineAtlas["sagas"][number] => Boolean(s)),
+    resolvedArcs: arcSlugs
+      .map((slug) => arcBySlug.get(slug))
+      .filter((a): a is TimelineAtlas["arcs"][number] => Boolean(a)),
+    resolvedMedia: matchMediaForEvent(mediaItems, episodeRanges, movieSlugs),
+  });
+
+  const enriched: EnrichedTimelineEvent[] = dbEvents.map((ev) => {
+    const meta = DB_EVENT_OVERRIDES[ev.id];
+    const ageMonth = ev.age_month ?? meta?.age_month ?? null;
+    const ageDay = ev.age_day ?? meta?.age_day ?? null;
+    const sagaSlugs = meta?.sagaSlugs ?? [];
+    const arcSlugs = meta?.arcSlugs ?? [];
+    const episodeRanges = meta?.episodeRanges ?? [];
+    const movieSlugs = meta?.movieSlugs ?? [];
+    const seriesKey = meta?.seriesKey ?? inferSeriesFromEvent(ev);
+    const canonTier: CanonTier = meta?.canonTier ?? (ev.canon ? "canon_absolu" : "non_canon");
+
+    return {
+      ...ev,
+      age_month: ageMonth,
+      age_day: ageDay,
+      source_ref: meta?.source_ref ?? ev.source_ref,
+      seriesKey,
+      canonTier,
+      dateNote: meta?.dateNote,
+      sagaSlugs,
+      arcSlugs,
+      episodeRanges,
+      movieSlugs,
+      mangaRef: meta?.mangaRef,
+      branchIds: meta?.branchIds ?? [],
+      ...resolveRefs(sagaSlugs, arcSlugs, episodeRanges, movieSlugs),
+    };
+  });
+
+  // Add supplemental milestones if not already present (check by year + approximate title)
+  for (const sup of SUPPLEMENTAL_EVENTS) {
+    const exists = enriched.some(
+      (e) =>
+        e.age_year === sup.age_year &&
+        (e.id === sup.id ||
+          e.title.toLowerCase().slice(0, 14) === sup.title.toLowerCase().slice(0, 14)),
+    );
+    if (!exists) {
+      enriched.push({
+        ...sup,
+        ...resolveRefs(sup.sagaSlugs, sup.arcSlugs, sup.episodeRanges, sup.movieSlugs),
+      });
+    }
+  }
+
+  // Deduplicate / merge events that share the exact same (age_year, age_month, age_day)
+  // AND similar title or same era+year+month when one is a subset of the other.
+  const merged: EnrichedTimelineEvent[] = [];
+  for (const ev of enriched) {
+    const existing = merged.find((m) => {
+      if (m.age_year !== ev.age_year) return false;
+      const sameExactDate =
+        m.age_month != null &&
+        ev.age_month != null &&
+        m.age_month === ev.age_month &&
+        m.age_day === ev.age_day;
+      const sameTitlePrefix =
+        m.title.toLowerCase().slice(0, 18) === ev.title.toLowerCase().slice(0, 18);
+      return (
+        sameTitlePrefix || (sameExactDate && m.seriesKey === ev.seriesKey && m.title === ev.title)
+      );
+    });
+    if (existing) {
+      // Merge sagas, arcs, media, characters, and branchIds into the existing event
+      const sagaIds = new Set(existing.resolvedSagas.map((s) => s.id));
+      for (const s of ev.resolvedSagas) {
+        if (!sagaIds.has(s.id)) existing.resolvedSagas.push(s);
+      }
+      const arcIds = new Set(existing.resolvedArcs.map((a) => a.id));
+      for (const a of ev.resolvedArcs) {
+        if (!arcIds.has(a.id)) existing.resolvedArcs.push(a);
+      }
+      const mediaKeys = new Set(existing.resolvedMedia.map((m) => `${m.kind}:${m.id}`));
+      for (const m of ev.resolvedMedia) {
+        if (!mediaKeys.has(`${m.kind}:${m.id}`)) existing.resolvedMedia.push(m);
+      }
+      const branchSet = new Set([...existing.branchIds, ...ev.branchIds]);
+      existing.branchIds = [...branchSet];
+      if (!existing.description.includes(ev.description) && ev.description.length > 10) {
+        existing.description = `${existing.description}\n\n${ev.description}`;
+      }
+    } else {
+      merged.push(ev);
+    }
+  }
+
+  // Strict chronological sort: Year -> Month (known months first, null at end of year) -> Day -> order_idx
+  merged.sort((a, b) => {
+    if (a.age_year !== b.age_year) return a.age_year - b.age_year;
+    const ma = a.age_month ?? 99;
+    const mb = b.age_month ?? 99;
+    if (ma !== mb) return ma - mb;
+    const da = a.age_day ?? 99;
+    const db = b.age_day ?? 99;
+    if (da !== db) return da - db;
+    return a.order_idx - b.order_idx;
+  });
+
+  return merged;
+}
+
+const MONTH_NAMES_FR = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
+
+const MONTH_NAMES_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+export function formatAgeDate(
+  year: number,
+  month: number | null | undefined,
+  day: number | null | undefined,
+  locale: string,
+  ageLabel: string,
+): string {
+  const yearStr =
+    year <= -1000000
+      ? `${ageLabel} -${Math.abs(Math.round(year / 1000000))}M`
+      : year < 0
+        ? `${ageLabel} -${Math.abs(year)}`
+        : `${ageLabel} ${year}`;
+
+  if (!month || month < 1 || month > 12) return yearStr;
+
+  if (locale === "ja") {
+    return day ? `${yearStr} · ${month}月${day}日` : `${yearStr} · ${month}月`;
+  }
+  if (locale === "en") {
+    const mName = MONTH_NAMES_EN[month - 1];
+    return day ? `${yearStr} · ${mName} ${day}` : `${yearStr} · ${mName}`;
+  }
+  const mName = MONTH_NAMES_FR[month - 1];
+  return day ? `${yearStr} · ${day} ${mName}` : `${yearStr} · ${mName}`;
+}

@@ -1,9 +1,7 @@
-import { T } from "@/components/T";
 import { DomainBar, PageShell } from "@/components/kit";
 import { WikiPageShell } from "@/components/wiki/WikiPageShell";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageHero } from "@/lib/banner-config";
 import {
   getChronologyConfig,
   getTimelineItems,
@@ -11,12 +9,9 @@ import {
   getTimelineAtlas,
 } from "@/lib/chronology-config";
 import { applyChronology } from "@aphrody/shenron-config/chronology";
-import { Billboard } from "@/components/stream/Billboard";
 import { ChronologieTabs } from "@/components/wiki/ChronologieTabs";
-import { ChronologyAtlas } from "@/components/wiki/ChronologyAtlas";
 import { ogMeta } from "@/lib/og";
 import { JsonLd } from "@/components/JsonLd";
-import { WikiResearchText } from "@/components/wiki/WikiResearchText";
 import { SITE_URL } from "@/lib/config";
 import type { ItemList, WithContext } from "schema-dts";
 
@@ -61,7 +56,6 @@ export default async function ChronologiePage() {
 
   const episodes = items.filter((i) => i.kind === "episode").length;
   const movies = items.filter((i) => i.kind === "movie").length;
-  const manga = items.length - episodes - movies;
 
   // Balisage `ItemList` de la frise : sans lui, la chronologie n'était pour un
   // moteur (ou un agent) qu'une longue page de liens sans ordre déclaré — alors
@@ -85,39 +79,19 @@ export default async function ChronologiePage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <Billboard
-        backdrop={await pageHero("chronologie")}
-        title={<WikiResearchText name="timelineTitle" />}
-        meta={[
-          null,
-          <WikiResearchText key="episodes" name="episodesCount" values={{ count: episodes }} />,
-          <WikiResearchText key="movies" name="moviesCount" values={{ count: movies }} />,
-          manga > 0 ? (
-            <WikiResearchText key="manga" name="mangaCount" values={{ count: manga }} />
-          ) : null,
-          <WikiResearchText
-            key="ages"
-            name="agesCount"
-            values={{ count: ageEvents?.length ?? 0 }}
-          />,
-        ]}
-        synopsis={<WikiResearchText name="timelineLead" />}
-        primaryHref={items[0]!.href}
-        primaryLabel={<WikiResearchText name="timelineStart" />}
-        secondaryHref="/wiki/episodes"
-        secondaryLabel={<T k="wikiExplorer.categories.episodes" />}
-      />
-      <ChronologyAtlas
-        episodes={episodes}
-        movies={movies}
-        sagas={atlas.sagas}
-        arcs={atlas.arcs}
-        databooks={atlas.databooks}
-      />
       <div id="frise" className="scroll-mt-24">
-        <WikiPageShell crumbs={[{ label: "Chronologie" }]}>
+        <WikiPageShell
+          title="Chronologie Dragon Ball"
+          lead={`Frise horizontale condensée (Chōzenshū 4 & Daizenshuu 7) · ${episodes} épisodes · ${movies} films · ${atlas.sagas.length} sagas · ${atlas.arcs.length} arcs`}
+          crumbs={[{ label: "Chronologie" }]}
+        >
           <DomainBar domain="timeline" />
-          <ChronologieTabs mediaItems={items} ageEvents={ageEvents ?? []} />
+          <ChronologieTabs
+            mediaItems={items}
+            ageEvents={ageEvents ?? []}
+            sagas={atlas.sagas}
+            arcs={atlas.arcs}
+          />
         </WikiPageShell>
       </div>
     </>
@@ -137,18 +111,16 @@ function ChronologieUnavailable() {
   return (
     <PageShell width="prose" rhythm="loose" className="text-center">
       <meta name="robots" content="noindex, follow" />
-      <h1 className="font-display text-3xl font-bold text-white">
-        <WikiResearchText name="timelineTitle" />
-      </h1>
-      <p className="mt-4 text-white/75">
-        <WikiResearchText name="timelineUnavailable" />
+      <h1 className="font-display text-3xl font-bold text-white">Chronologie universelle</h1>
+      <p className="mt-4 text-white/60">
+        La frise est momentanément indisponible. Elle revient d'elle-même d'ici quelques minutes.
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/wiki/episodes" className="dbz-button text-xs!">
-          <T k="wikiExplorer.categories.episodes" />
+        <Link href="/wiki/episodes" className="dbz-button !text-xs">
+          Les épisodes
         </Link>
-        <Link href="/wiki/movies" className="dbz-button-ghost text-xs!">
-          <T k="wikiExplorer.categories.movies" />
+        <Link href="/wiki/movies" className="dbz-button-ghost !text-xs">
+          Les films
         </Link>
       </div>
     </PageShell>
