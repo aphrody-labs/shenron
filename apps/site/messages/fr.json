@@ -190,8 +190,6 @@
     "playerChoice": "Choisir un lecteur",
     "playerNumber": "Lecteur {number}",
     "playerTitle": "Lecteur {number} — {name}",
-    "loadPlayer": "Charger le lecteur {number}",
-    "loadPlayerNotice": "Lecteur externe chargé à la demande pour préserver la rapidité de la page et éviter les scripts tiers automatiques.",
     "voUnavailable": "Ce flux est indisponible pour le moment. Les autres lecteurs restent accessibles ci-dessus.",
     "playersUnavailable": "Aucun des {count} lecteurs ne répond pour le moment.",
     "retry": "Réessayer automatiquement",
@@ -1308,7 +1306,7 @@
     "allEras": "Toutes les ères",
     "age": "Âge",
     "canon": "Canon",
-    "nonCanon": "Dérivé / Hors-canon",
+    "nonCanon": "Autre dimension (Daizenshuu 6)",
     "characters": "Personnages",
     "empty": "Aucun événement chronologique ne correspond à votre filtre.",
     "tabInteractive": "Chronologie Interactive (Chōzenshū 4 & Daizenshuu 7)",
@@ -1347,7 +1345,7 @@
     "canonFilter": {
       "all": "Tout afficher",
       "canon": "Canon uniquement",
-      "non_canon": "Dérivé / Non-canon"
+      "non_canon": "Autre dimension (Daizenshuu 6)"
     },
     "series": {
       "origins": "Origines",
@@ -2051,18 +2049,6 @@
       "access": {
         "title": "Accès administrateur",
         "description": "Connexion par jeton, sans passer par Discord."
-      },
-      "faq": {
-        "title": "FAQ publique",
-        "description": "Modérer les questions reçues, rédiger les réponses et publier des dossiers."
-      },
-      "faqNew": {
-        "title": "Nouveau post FAQ",
-        "description": "Rédiger une réponse publique ou un dossier autour de l’œuvre."
-      },
-      "faqEdit": {
-        "title": "Modifier le post FAQ",
-        "description": "Édition, anonymat du demandeur, publication et référencement."
       }
     }
   },
@@ -3536,44 +3522,5 @@
       "empty": "Ta watchlist est vide. Ajoute un épisode ou un film depuis sa fiche.",
       "resumeAt": "Reprendre à {time}"
     }
-  },
-  "faq": {
-    "eyebrow": "Communauté · FAQ publique",
-    "title": "Questions & Réponses sur l'œuvre",
-    "subtitle": "Posez vos questions sur Dragon Ball : les réponses sont publiées en dossiers complets, sourcés et accessibles à tout moment.",
-    "askCta": "Poser une question",
-    "searchPlaceholder": "Rechercher un sujet, une question, un mot-clé…",
-    "allTags": "Tous les sujets",
-    "sortRecent": "Plus récents",
-    "sortPopular": "Les plus aimés",
-    "sortDiscussed": "Les plus commentés",
-    "pinnedBadge": "À la une",
-    "questionBadge": "Réponse à une question",
-    "dossierBadge": "Dossier libre",
-    "askedBy": "Question posée par {name}",
-    "askedAnonymously": "Question d'un membre anonyme",
-    "readMore": "Lire la réponse",
-    "emptyTitle": "Aucune réponse trouvée",
-    "emptyBody": "Aucun post ne correspond à cette recherche pour l'instant. Essayez un autre mot-clé ou posez votre question !",
-    "formTitle": "Poser une question",
-    "formSubtitle": "Votre question sera examinée avant publication. Si elle donne lieu à un post, vous pouvez choisir de rester anonyme.",
-    "fieldSubject": "Sujet de la question",
-    "fieldSubjectPlaceholder": "Ex. : Pourquoi Kid Buu est-il présenté comme le mal pur ?",
-    "fieldCategory": "Thème",
-    "fieldDetails": "Détails & contexte",
-    "fieldDetailsPlaceholder": "Précisez votre question, les passages ou œuvres concernés…",
-    "fieldName": "Votre pseudo (optionnel)",
-    "fieldNamePlaceholder": "Ex. : SonGokuFR",
-    "fieldAnonymous": "Rester anonyme si ma question est publiée",
-    "fieldAnonymousHint": "Votre pseudo ne sera jamais affiché publiquement avec la réponse.",
-    "submitQuestion": "Envoyer la question",
-    "submitting": "Envoi en cours…",
-    "submitSuccess": "Question envoyée ! Elle a bien été transmise pour examen.",
-    "submitError": "Impossible d'envoyer la question.",
-    "cancel": "Fermer",
-    "backToFaq": "Toutes les FAQ",
-    "communityQuestionLabel": "Question de la communauté",
-    "likesAndComments": "Réactions & commentaires",
-    "resultCount": "{count} réponse(s)"
   }
 }

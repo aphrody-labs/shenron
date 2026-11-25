@@ -198,4 +198,18 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     expect(links.some((l) => l.href === "/wiki/databooks/4")).toBe(true);
     expect(links.some((l) => l.href === "/wiki/manga")).toBe(true);
   });
+
+  test("marque GT, Garlic et Cooler (Chōzenshū 4) comme canon et les films hors-frise comme autre dimension", () => {
+    const result = buildEnrichedTimeline(
+      SAMPLE_DB_EVENTS,
+      SAMPLE_MEDIA,
+      SAMPLE_SAGAS,
+      SAMPLE_ARCS,
+    );
+    expect(result.find((e) => e.id === 9012)!.canon).toBe(true); // DBGT
+    expect(result.find((e) => e.id === 9022)!.canon).toBe(true); // Garlic Jr.
+    expect(result.find((e) => e.id === 9025)!.canon).toBe(true); // Cooler
+    expect(result.find((e) => e.id === 9023)!.canon).toBe(false); // Dr. Willow / Thalès / Slug
+    expect(result.find((e) => e.id === 9028)!.canon).toBe(false); // Janemba / Hildegarn
+  });
 });
