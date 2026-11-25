@@ -38,6 +38,7 @@ describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
     expect(detailContent).toContain('aria-selected={activeTab === "ja"}');
     expect(detailContent).toContain('aria-selected={activeTab === "en"}');
     expect(detailContent).toContain('aria-selected={activeTab === "compare"}');
+    expect(detailContent).toContain("<figure");
   });
 
   test("La page fiche affiche les sources originales et utilise WikiDetailPage", () => {

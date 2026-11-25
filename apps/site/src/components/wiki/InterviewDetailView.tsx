@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { InterviewRecord } from "@/lib/interview-types";
+import { assetUrl } from "@/lib/assets";
 
 type LangTab = "fr" | "ja" | "en" | "compare";
 
@@ -30,6 +31,30 @@ function FormattedInterviewText({ text, lang }: { text: string; lang: "fr" | "en
             >
               {heading}
             </h3>
+          );
+        }
+        const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+        if (imgMatch) {
+          const alt = imgMatch[1]?.trim() || "Illustration de l'entretien";
+          const rawUrl = imgMatch[2].trim();
+          const src = rawUrl.startsWith("http") ? rawUrl : assetUrl(rawUrl);
+          return (
+            <figure
+              key={blockKey}
+              className="my-4 overflow-hidden rounded-xl border border-white/10 bg-black/40 p-2"
+            >
+              <img
+                src={src}
+                alt={alt}
+                loading="lazy"
+                className="mx-auto max-h-[520px] w-auto rounded-lg object-contain"
+              />
+              {imgMatch[1]?.trim() && (
+                <figcaption className="mt-2 text-center text-xs italic text-white/60">
+                  {imgMatch[1].trim()}
+                </figcaption>
+              )}
+            </figure>
           );
         }
         if (trimmed.startsWith("> ")) {
