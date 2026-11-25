@@ -49,8 +49,10 @@ export class SqliteConversationReplica implements ConversationReplica {
 
   constructor(source: string | Database = ":memory:") {
     this.db = typeof source === "string" ? new Database(source, { create: true }) : source;
-    if (typeof source === "string" && source !== ":memory:")
+    if (typeof source === "string" && source !== ":memory:") {
       this.db.exec("PRAGMA journal_mode = WAL;");
+      this.db.exec("PRAGMA busy_timeout = 5000;");
+    }
     this.db.exec(DDL);
     const row = this.db
       .query(

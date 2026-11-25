@@ -367,7 +367,7 @@ export async function initShenronRe(
   }
 
   // Load WASM from local package directory when running under Bun
-  const wasmFile = Bun.file(new URL("./wasm/shenron_re_bg.wasm", import.meta.url).pathname);
+  const wasmFile = Bun.file(new URL("./wasm/shenron_re_bg.wasm", import.meta.url));
   if (await wasmFile.exists()) {
     const bytes = await wasmFile.bytes();
     await initWasm({ module_or_path: bytes });

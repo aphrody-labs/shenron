@@ -19,6 +19,7 @@ Environment=HOSTNAME=127.0.0.1
 Environment=PORT=3001
 Environment=SHENRON_API_URL=http://127.0.0.1:3000
 Environment=SHENRON_HOST_URL=http://127.0.0.1:3000
+Environment=SHENRON_AUTH_LOCAL=1
 Environment=NEXT_TELEMETRY_DISABLED=1
 EnvironmentFile=-/etc/shenron/server.env
 EnvironmentFile=-/etc/shenron/site.env
@@ -35,7 +36,7 @@ LimitNOFILE=65536
 
 # Filesystem and kernel hardening (MemoryDenyWriteExecute stays off for Bun JSC JIT)
 ProtectSystem=strict
-ReadWritePaths=/var/lib/shenron /var/log/shenron
+ReadWritePaths=/var/lib/shenron /var/log/shenron /var/cache/shenron-site
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

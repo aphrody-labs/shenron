@@ -145,15 +145,20 @@ export function resolveShenronReLibraryPath(): string | undefined {
     return process.env.SHENRON_RE_LIB;
   }
 
-  const libName = `${process.platform === "win32" ? "" : "lib"}shenron_re.${suffix}`;
+  const prefix = process.platform === "win32" ? "" : "lib";
+  const libNames = [`${prefix}shenron_re.${suffix}`, `${prefix}aphrody_re.${suffix}`];
   const repoRoot = resolve(import.meta.dir, "../../..");
-  const candidates = [
-    join(repoRoot, "target/production", libName),
-    join(repoRoot, "target/release", libName),
-    join(repoRoot, "target/debug", libName),
-    join(import.meta.dir, "../native", libName),
-    join("/usr/local/lib", libName),
-  ];
+  const candidates: string[] = [];
+  for (const libName of libNames) {
+    candidates.push(
+      join(repoRoot, "target/production", libName),
+      join(repoRoot, "target/release", libName),
+      join(repoRoot, "target/debug", libName),
+      join(import.meta.dir, "../native", libName),
+      join("/opt/shenron/current/native", libName),
+      join("/usr/local/lib", libName),
+    );
+  }
 
   for (const candidate of candidates) {
     if (existsSync(candidate)) {

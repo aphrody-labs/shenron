@@ -393,8 +393,10 @@ export function createSystem1DecisionEngine(options: System1EngineOptions = {}) 
         const { resolveNativeLibraryPath } = await import("@aphrody/shenron-native/engine");
         const libPath = options.ffiPath ?? resolveNativeLibraryPath();
         if (libPath && (env.TYPESAFE_API_KEY?.trim() || env.SHENRON_LLAMA_URL?.trim())) {
-          const { ShenronWorkerPool } = await import("@aphrody/shenron-native/worker");
-          const pool = new ShenronWorkerPool({ path: libPath, size: 1 });
+          const { ShenronWorkerPool, shenronWorkerPool } =
+            await import("@aphrody/shenron-native/worker");
+          const ownedPool = options.ffiPath ? new ShenronWorkerPool({ path: libPath, size: 1 }) : null;
+          const pool = ownedPool ?? shenronWorkerPool();
           try {
             const dec: JevDecision = await pool.jevDecide(
               {
@@ -419,7 +421,7 @@ export function createSystem1DecisionEngine(options: System1EngineOptions = {}) 
               confidences,
             };
           } finally {
-            await pool.close();
+            if (ownedPool) await ownedPool.close();
           }
         }
       } catch {

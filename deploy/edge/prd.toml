@@ -95,12 +95,12 @@ names = ["dev.dragonballfr.com"]
 prefix = "/"
 pool = "dev"
 
-# Discord Bot Gateway / webhook surface.
+# Discord Bot API surface -> unified native Rust backend (127.0.0.1:3000).
 [[vhost]]
 names = ["bot.dragonballfr.com"]
 [[vhost.route]]
 prefix = "/"
-pool = "bot"
+pool = "server"
 max_body = "64MiB"
 
 # CDN origin for the Cloudflare Worker.

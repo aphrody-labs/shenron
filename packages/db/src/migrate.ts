@@ -241,6 +241,7 @@ export async function runAutoMigrations(
         const message = error instanceof Error ? error.message : String(error);
         failed.push({ id: migration.id, error: message });
         options.log?.(`Failed SQL migration ${migration.id}: ${message}`);
+        break;
       }
     }
   } finally {

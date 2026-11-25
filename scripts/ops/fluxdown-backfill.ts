@@ -358,6 +358,38 @@ async function resolveR2Client(): Promise<{ s3: Bun.S3Client; manifestPrefix: st
       manifestPrefix: process.env.SHENRON_CDN_MANIFEST_PREFIX ?? readWranglerManifestPrefix(),
     };
   }
+  const s3JsonPaths = [
+    process.env.SHENRON_S3_CREDENTIALS_FILE,
+    "/srv/shenron/data/bot/data/source-pipeline/credentials/s3.json",
+  ].filter((p): p is string => Boolean(p));
+  for (const s3Path of s3JsonPaths) {
+    if (!existsSync(s3Path)) continue;
+    try {
+      const parsed = JSON.parse(readFileSync(s3Path, "utf8")) as {
+        endpoint?: string;
+        accessKeyId?: string;
+        secretAccessKey?: string;
+        sessionToken?: string;
+        bucket?: string;
+        region?: string;
+      };
+      if (parsed.endpoint && parsed.accessKeyId && parsed.secretAccessKey) {
+        return {
+          s3: new Bun.S3Client({
+            endpoint: parsed.endpoint,
+            accessKeyId: parsed.accessKeyId,
+            secretAccessKey: parsed.secretAccessKey,
+            ...(parsed.sessionToken ? { sessionToken: parsed.sessionToken } : {}),
+            bucket: parsed.bucket ?? "shenron-cdn",
+            region: parsed.region ?? "auto",
+          }),
+          manifestPrefix: process.env.SHENRON_CDN_MANIFEST_PREFIX ?? readWranglerManifestPrefix(),
+        };
+      }
+    } catch {
+      // skip unreadable s3.json
+    }
+  }
   const rclonePaths = [
     process.env.RCLONE_CONFIG,
     join(homedir(), ".config/rclone/rclone.conf"),

@@ -13,6 +13,8 @@ import type { DiscordOptions } from "better-auth/social-providers";
 import type { GenericOAuthConfig } from "better-auth/plugins/generic-oauth";
 import { mapDiscordProfileEmail } from "./index";
 
+export { passkey } from "@better-auth/passkey";
+
 /** Registered provider credentials only; no consumer cookie or password becomes an OAuth application. */
 export function crunchyrollOAuthConfig(input: {
   clientId?: string;

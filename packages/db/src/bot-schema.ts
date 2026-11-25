@@ -133,6 +133,7 @@ export type CharacterStat = {
 
 export const botCharacters = bot.table("db_characters", {
   id: int("id").primaryKey(),
+  slug: text("slug"),
   name: text("name").notNull(),
   image: text("image"),
   portraitXv2: text("portrait_xv2"), // portrait HQ extrait de Xenoverse 2

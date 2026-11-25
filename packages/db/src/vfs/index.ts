@@ -39,7 +39,10 @@ export function openShenronVfs(
     typeof source === "string"
       ? new Database(source, options.readOnly ? { readonly: true } : { create: true })
       : source;
-  if (typeof source === "string" && !options.readOnly) db.exec("PRAGMA journal_mode = WAL;");
+  if (typeof source === "string" && !options.readOnly) {
+    db.exec("PRAGMA journal_mode = WAL;");
+    db.exec("PRAGMA busy_timeout = 5000;");
+  }
   const vfs = new ShenronVfs(db, options);
   return { vfs, rag: new VfsRag(db), wiki: createVfsWikiReadPort(db) };
 }
