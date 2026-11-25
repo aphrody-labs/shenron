@@ -3,6 +3,7 @@ import {
   buildEnrichedTimeline,
   formatAgeDate,
   PARALLEL_TIMELINES,
+  resolveSourceLinks,
   SERIES_ORDER,
   SERIES_STYLES,
 } from "../src/lib/timeline-chronology-data";
@@ -189,5 +190,12 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     expect(formatAgeDate(761, 10, 12, "fr", "Âge")).toBe("Âge 761 · 12 octobre");
     expect(formatAgeDate(761, 10, 12, "en", "Age")).toBe("Age 761 · October 12");
     expect(formatAgeDate(761, 10, 12, "ja", "エイジ")).toBe("エイジ 761 · 10月12日");
+  });
+
+  test("résout les liens cliquables vers les databooks et le manga", () => {
+    const links = resolveSourceLinks("Chōzenshū 4, p. 14 & Daizenshuu 7, p. 18 & Manga Tome 1");
+    expect(links.some((l) => l.href === "/wiki/databooks/19")).toBe(true);
+    expect(links.some((l) => l.href === "/wiki/databooks/4")).toBe(true);
+    expect(links.some((l) => l.href === "/wiki/manga")).toBe(true);
   });
 });

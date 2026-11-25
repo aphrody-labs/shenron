@@ -13,6 +13,7 @@ import {
   buildEnrichedTimeline,
   formatAgeDate,
   PARALLEL_TIMELINES,
+  resolveSourceLinks,
   SERIES_ORDER,
   SERIES_STYLES,
   type EnrichedTimelineEvent,
@@ -442,12 +443,12 @@ export function AgeTimeline({
                   <div
                     key={col.key}
                     data-era={isNewEra ? col.era : undefined}
-                    className={`relative flex w-[172px] sm:w-[186px] shrink-0 flex-col items-stretch ${
-                      idx > 0 ? "-ml-4 sm:-ml-5" : ""
+                    className={`relative flex w-[154px] sm:w-[168px] shrink-0 flex-col items-stretch ${
+                      idx > 0 ? "-ml-5 sm:-ml-6" : ""
                     }`}
                   >
                     {/* TOP HALF */}
-                    <div className="flex min-h-[140px] flex-col justify-end pb-1.5">
+                    <div className="flex min-h-[124px] flex-col justify-end pb-1">
                       {isNewEra && (
                         <div className="mb-auto self-start max-w-full truncate rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-saiyan text-[11px] uppercase tracking-wider text-orange-300">
                           {t(`wikiTimeline.eras.${col.era}`)}
@@ -489,7 +490,7 @@ export function AgeTimeline({
                     </div>
 
                     {/* BOTTOM HALF */}
-                    <div className="flex min-h-[140px] flex-col justify-start pt-1.5">
+                    <div className="flex min-h-[124px] flex-col justify-start pt-1">
                       {!isTop && (
                         <>
                           <div
@@ -588,6 +589,16 @@ function EventDetailModal({
   const branches = event.branchIds
     .map((bid) => PARALLEL_TIMELINES.find((b) => b.id === bid))
     .filter((b): b is NonNullable<typeof b> => Boolean(b));
+  const sourceLinks = resolveSourceLinks(event.source_ref);
+  const displayQuotes =
+    event.quotes.length > 0
+      ? event.quotes
+      : [
+          {
+            text: `${event.dateNote ? `${event.dateNote} — ` : ""}${event.description.split(".")[0]}.`,
+            source: event.source_ref ?? dateText,
+          },
+        ];
 
   return (
     <dialog
@@ -659,10 +670,21 @@ function EventDetailModal({
               </p>
             )}
             {event.source_ref && (
-              <p>
-                <strong className="text-white">{t("wikiTimeline.databookSource")} :</strong> 📖{" "}
-                {event.source_ref}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  <strong className="text-white">{t("wikiTimeline.databookSource")} :</strong> 📖{" "}
+                  {event.source_ref}
+                </span>
+                {sourceLinks.map((sl) => (
+                  <Link
+                    key={sl.href}
+                    href={sl.href}
+                    className="rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 text-[11px] font-semibold text-orange-300 hover:bg-orange-500/25"
+                  >
+                    {sl.label} →
+                  </Link>
+                ))}
+              </div>
             )}
             {event.mangaRef && (
               <p>
@@ -697,28 +719,37 @@ function EventDetailModal({
           </div>
         )}
 
-        {/* Official Databook & Manga Quotes */}
-        {event.quotes.length > 0 && (
+        {/* Official Databook & Manga Quotes (always shown as chronological proof) */}
+        <div className="space-y-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+            {t("wikiTimeline.officialQuotes")}
+          </h4>
           <div className="space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-300">
-              {t("wikiTimeline.officialQuotes")}
-            </h4>
-            <div className="space-y-2">
-              {event.quotes.map((q) => (
-                <blockquote
-                  key={q.text}
-                  className="rounded-xl border-l-2 border-cyan-400 bg-white/[0.03] px-3.5 py-2.5 text-xs italic text-white/85 space-y-1"
-                >
-                  <p>« {q.text} »</p>
-                  <footer className="not-italic text-[11px] text-white/50">
+            {displayQuotes.map((q) => (
+              <blockquote
+                key={q.text}
+                className="rounded-xl border-l-2 border-cyan-400 bg-white/[0.03] px-3.5 py-2.5 text-xs italic text-white/85 space-y-1"
+              >
+                <p>« {q.text} »</p>
+                <footer className="not-italic text-[11px] text-white/50 flex flex-wrap items-center gap-2">
+                  <span>
                     {q.speaker ? `${q.speaker} — ` : ""}
                     {q.source}
-                  </footer>
-                </blockquote>
-              ))}
-            </div>
+                  </span>
+                  {resolveSourceLinks(q.source).map((sl) => (
+                    <Link
+                      key={sl.href}
+                      href={sl.href}
+                      className="text-cyan-300 underline hover:text-white"
+                    >
+                      {sl.label}
+                    </Link>
+                  ))}
+                </footer>
+              </blockquote>
+            ))}
           </div>
-        )}
+        </div>
 
         {/* Sagas & Arcs */}
         {(event.resolvedSagas.length > 0 || event.resolvedArcs.length > 0) && (
