@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { assetUrl } from "@/lib/assets";
@@ -18,7 +18,11 @@ import { useT } from "@/components/T";
 import { useMangaUIText } from "@/lib/manga-ui-text";
 import { VignetteTome } from "@/components/manga/VignetteTome";
 import { MangaPreviewBadge } from "@/components/manga/MangaPreviewNotice";
-import { SERIES_RELEASE_DATES } from "@/lib/manga-release-dates";
+import {
+  MANGA_SHELF_GROUPS,
+  SERIES_RELEASE_DATES,
+  formatVolumeReleaseDate,
+} from "@/lib/manga-release-dates";
 import { Etoile } from "@aphrody/shenron-ui/toriyama/MotifsCouverture";
 import {
   canonicalMangaCollection,
@@ -156,7 +160,7 @@ function MangaChapterCard({ chapter }: { chapter: LibraryChapter }) {
   );
 }
 
-/** One catalogue projection serves every collection, reading filter and 70-item page (rows of 7). */
+/** Tome 1 shelf grouped by ordered editions + modal listing all volumes of the selected edition. */
 export function MangaVolumeGrid({
   initialSearch = "",
   dbVolumes,
@@ -249,12 +253,15 @@ export function MangaVolumeGrid({
       otherVolumes,
     ],
   );
-  const collections = [
-    ...new Set([
-      ...volumes.map((volume) => canonicalMangaCollection(volume.series)),
-      ...readableChapters.map((chapter) => canonicalMangaCollection(chapter.series)),
-    ]),
-  ];
+  const collections = useMemo(
+    () => [
+      ...new Set([
+        ...volumes.map((volume) => canonicalMangaCollection(volume.series)),
+        ...readableChapters.map((chapter) => canonicalMangaCollection(chapter.series)),
+      ]),
+    ],
+    [volumes, readableChapters],
+  );
   const colorIds = useMemo(() => new Set(colorVolumeIds), [colorVolumeIds]);
   const readableIds = useMemo(
     () => new Set(readableChapters.map((chapter) => chapter.volume_id)),
@@ -281,8 +288,12 @@ export function MangaVolumeGrid({
     return counts;
   }, [readableChapters]);
   const previewPagesFor = (volume: Volume) => previewPagesByVolume.get(volume.id);
-  const colorVolumes = volumes.filter(
-    (volume) => volume.series === "DBFC" || (volume.series === "DB" && colorIds.has(volume.id)),
+  const colorVolumes = useMemo(
+    () =>
+      volumes.filter(
+        (volume) => volume.series === "DBFC" || (volume.series === "DB" && colorIds.has(volume.id)),
+      ),
+    [volumes, colorIds],
   );
 
   const selected =
@@ -291,30 +302,88 @@ export function MangaVolumeGrid({
       : collection === "all" || collection === COLOR_COLLECTION || collections.includes(collection)
         ? collection
         : "all";
-  const collectionLabel = (series: string) => {
-    const key = `collections.${series}` as "collections.DB";
-    return ui.has(key) ? ui(key) : libelleSerie(series);
-  };
-  const collectionChoices = [
-    { id: "all", label: ui("allCollections"), count: volumes.length },
-    ...collections
-      .filter((series) => series !== "DBFC")
-      .map((series) => ({
-        id: series,
-        label: collectionLabel(series),
-        count: volumes.filter((volume) => canonicalMangaCollection(volume.series) === series)
-          .length,
-      })),
-    { id: COLOR_COLLECTION, label: ui("colorCollection"), count: colorVolumes.length },
-  ];
 
-  const volumeHasColor = (volume: Volume) =>
+  const collectionLabel = (series: string) => {
+    if (series === COLOR_COLLECTION) return ui("colorCollection");
+    const key = `collections.${series}` as "collections.DB";
+    return ui.has(key) ? ui(key) : (SERIES_RELEASE_DATES[series]?.label ?? libelleSerie(series));
+  };
+
+  const volumeHasColor = (volume: Volume, forceColor = false) =>
+    forceColor ||
     selected === COLOR_COLLECTION ||
     EDITION_PAR_SERIE[volume.series]?.colorisation === "couleur" ||
     (volume.series === "DB" && colorIds.has(volume.id));
 
   const volumeLang = (volume: Volume): "fr" | "ja" =>
     EDITION_PAR_SERIE[volume.series]?.langue === "ja" ? "ja" : "fr";
+
+  const getSeriesVolumes = (seriesId: string): Volume[] => {
+    if (seriesId === COLOR_COLLECTION) return colorVolumes;
+    return volumes.filter((v) => canonicalMangaCollection(v.series) === seriesId);
+  };
+
+  const shelfSections = useMemo(() => {
+    const assigned = new Set<string>();
+    const sections: Array<{
+      id: string;
+      title: string;
+      subtitle: string;
+      cards: Array<{ series: string; label: string; firstVolume: Volume; count: number }>;
+    }> = [];
+
+    for (const group of MANGA_SHELF_GROUPS) {
+      const cards: Array<{ series: string; label: string; firstVolume: Volume; count: number }> =
+        [];
+      for (const seriesId of group.series) {
+        assigned.add(seriesId);
+        const list = getSeriesVolumes(seriesId);
+        if (list.length === 0) continue;
+        const firstVolume = list.find((v) => v.volumeNumber === 1) ?? list[0]!;
+        cards.push({
+          series: seriesId,
+          label: collectionLabel(seriesId),
+          firstVolume,
+          count: list.length,
+        });
+      }
+      if (cards.length > 0) {
+        sections.push({ id: group.id, title: group.title, subtitle: group.subtitle, cards });
+      }
+    }
+
+    const extraCards: Array<{ series: string; label: string; firstVolume: Volume; count: number }> =
+      [];
+    for (const seriesId of collections) {
+      if (seriesId === "DBFC" || assigned.has(seriesId)) continue;
+      const list = getSeriesVolumes(seriesId);
+      if (list.length === 0) continue;
+      const firstVolume = list.find((v) => v.volumeNumber === 1) ?? list[0]!;
+      extraCards.push({
+        series: seriesId,
+        label: collectionLabel(seriesId),
+        firstVolume,
+        count: list.length,
+      });
+    }
+    if (extraCards.length > 0) {
+      sections.push({
+        id: "others",
+        title: "Autres éditions",
+        subtitle: "Séries complémentaires du catalogue",
+        cards: extraCards,
+      });
+    }
+    return sections;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volumes, colorVolumes, collections]);
+
+  const isShelfMode =
+    view === "volumes" &&
+    !query.trim() &&
+    colorFilter === "all" &&
+    langFilter === "all" &&
+    availability === "all";
 
   const filteredVolumes = volumes.filter((volume) => {
     if (selected === COLOR_COLLECTION && !colorVolumes.some((entry) => entry.id === volume.id))
@@ -355,8 +424,14 @@ export function MangaVolumeGrid({
     return filteredChapters.slice(0, 8);
   }, [query, view, filteredChapters]);
 
-  const releaseInfo =
-    selected !== "all" ? (SERIES_RELEASE_DATES[selected] ?? null) : SERIES_RELEASE_DATES.DB;
+  const modalVolumes = useMemo(() => {
+    if (selected === "all") return [];
+    return getSeriesVolumes(selected);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, volumes, colorVolumes]);
+
+  const modalPage = mangaLibraryPage(modalVolumes, page);
+  const modalReleaseInfo = selected !== "all" ? (SERIES_RELEASE_DATES[selected] ?? null) : null;
 
   const volumePage = mangaLibraryPage(filteredVolumes, page);
   const chapterPage = mangaLibraryPage(filteredChapters, page);
@@ -388,6 +463,16 @@ export function MangaVolumeGrid({
     else window.history.pushState(null, "", destination);
     window.dispatchEvent(new Event(LIBRARY_HISTORY_CHANGE));
   };
+
+  useEffect(() => {
+    if (selected === "all" || !isShelfMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") update({ collection: "all" });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, isShelfMode]);
 
   const pagination = (
     <nav aria-label={ui("pagination")} className="flex flex-wrap items-center gap-2">
@@ -425,39 +510,10 @@ export function MangaVolumeGrid({
 
   return (
     <section
-      className="shenron-manga-library @container min-w-0 space-y-4"
+      className="shenron-manga-library @container min-w-0 space-y-6"
       aria-label={ui("title")}
     >
-      {/* Collections */}
-      <fieldset className="min-w-0 rounded-2xl border border-white/10 bg-card/70 p-3.5 backdrop-blur-md">
-        <legend className="px-1.5 text-xs font-bold uppercase tracking-wider text-dbz-orange">
-          {ui("collection")}
-        </legend>
-        <div
-          data-collection-navigation
-          className="flex gap-1.5 overflow-x-auto pb-1.5 lg:flex-wrap lg:overflow-visible"
-        >
-          {collectionChoices.map((choice) => (
-            <button
-              key={choice.id}
-              type="button"
-              data-collection={choice.id}
-              aria-pressed={selected === choice.id}
-              onClick={() => update({ collection: choice.id })}
-              className={`inline-flex min-h-11 max-w-64 shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-normal text-start ${
-                selected === choice.id
-                  ? "border-dbz-orange bg-dbz-orange/15 text-white"
-                  : "border-white/10 bg-white/[0.03] text-white/70 hover:border-dbz-orange/40 hover:text-white"
-              }`}
-            >
-              <span className="line-clamp-1">{choice.label}</span>
-              <span className="tabular-nums">{choice.count}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      {/* Barre de recherche & filtres (Couleur, Langue, Disponibilité) */}
+      {/* Barre simple : recherche + colorisation + langue + bascule Tomes/Chapitres */}
       <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md md:grid-cols-12">
         <label className="min-w-0 md:col-span-6">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-white/60">
@@ -505,172 +561,367 @@ export function MangaVolumeGrid({
           </select>
         </label>
 
-        <label className="min-w-0 md:col-span-2">
+        <div className="min-w-0 md:col-span-2">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-white/60">
-            {ui("availability")}
+            Affichage
           </span>
-          <select
-            value={availability}
-            onChange={(event) => update({ availability: event.target.value as AvailabilityFilter })}
-            className={`${CONTROL} w-full`}
-          >
-            <option value="all">{ui("all")}</option>
-            <option value="available">{ui("available")}</option>
-            <option value="incomplete">{ui("incomplete")}</option>
-          </select>
-        </label>
-      </div>
-
-      {/* Dates officielles des scans & éditions (repliable pour ne rien encombrer) */}
-      {releaseInfo && (
-        <details className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-2.5 text-xs text-white/75">
-          <summary className="cursor-pointer select-none font-semibold text-dbz-orange hover:text-white">
-            Dates officielles de sortie (scans &amp; éditions) — {releaseInfo.label}
-          </summary>
-          <div className="mt-2.5 grid grid-cols-1 gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-3">
-            <div>
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-white/50">
-                Prépublication / Scans officiels
-              </span>
-              <span className="mt-0.5 block text-white/90">{releaseInfo.magazineScanDates}</span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-white/50">
-                Sortie des volumes ({releaseInfo.publisher})
-              </span>
-              <span className="mt-0.5 block text-white/90">{releaseInfo.volumeEditionDates}</span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-white/50">
-                Format &amp; Colorisation
-              </span>
-              <span className="mt-0.5 block text-white/90">{releaseInfo.colorSummary}</span>
-            </div>
-          </div>
-        </details>
-      )}
-
-      {/* Accès rapide aux chapitres lors d'une recherche en vue Tomes */}
-      {quickChapters.length > 0 && (
-        <div className="rounded-xl border border-dbz-orange/30 bg-dbz-orange/[0.05] p-3">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-dbz-orange">
-              Chapitres correspondants ({filteredChapters.length})
-            </span>
-            {filteredChapters.length > quickChapters.length && (
+          <div className="grid grid-cols-2 gap-1">
+            {(["volumes", "chapters"] as const).map((value) => (
               <button
+                key={value}
                 type="button"
-                onClick={() => update({ view: "chapters" })}
-                className="text-xs font-semibold text-dbz-orange hover:underline"
+                aria-pressed={view === value}
+                onClick={() => update({ view: value })}
+                className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${
+                  view === value
+                    ? "border-dbz-orange bg-dbz-orange/20 text-white"
+                    : "border-border bg-card text-white/75 hover:border-white/30"
+                }`}
               >
-                Voir tous les chapitres →
+                {ui(value)}
               </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {quickChapters.map((ch) => (
-              <Link
-                key={ch.id}
-                href={`/wiki/manga/${ch.id}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white hover:border-dbz-orange hover:text-dbz-orange"
-              >
-                <span className="font-bold text-dbz-orange">Ch.{ch.chapter_number}</span>
-                <span className="max-w-44 truncate">{ch.title ?? libelleSerie(ch.series)}</span>
-                {estChapitreCouleur(ch) && (
-                  <span className="rounded bg-fuchsia-500/90 px-1 text-[9px] font-black text-white">
-                    C
-                  </span>
-                )}
-              </Link>
             ))}
           </div>
         </div>
-      )}
-
-      {/* Barre Tomes / Chapitres + compteur + pagination */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <fieldset aria-label={ui("title")} className="flex flex-wrap gap-2">
-          {(["volumes", "chapters"] as const).map((value) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={view === value}
-              onClick={() => update({ view: value })}
-              className={`${CONTROL} font-semibold ${
-                view === value
-                  ? "border-dbz-orange bg-dbz-orange/20 text-white"
-                  : "hover:border-white/30"
-              }`}
-            >
-              {ui(value)}
-            </button>
-          ))}
-          <span
-            className="self-center text-xs sm:text-sm tabular-nums text-[var(--muted-foreground)]"
-            aria-live="polite"
-          >
-            {ui("results", { start: current.start, end: current.end, total: current.total })}
-          </span>
-        </fieldset>
-        {pagination}
       </div>
 
-      {selected === COLOR_COLLECTION && (
-        <p className="rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/[0.06] p-3 text-sm text-white/80">
-          {t("mangaCatalog.colorPanelDescription")}{" "}
-          {colorChapterCount > 0 ? ui("chapters") + ` · ${colorChapterCount}` : ""}
-        </p>
-      )}
+      {/* Vue étagère : Tome 1 de chaque série/édition classée par famille */}
+      {isShelfMode ? (
+        <div className="space-y-8" data-manga-shelf>
+          {shelfSections.map((section) => (
+            <section key={section.id} className="space-y-3">
+              <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 pb-2">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-white sm:text-xl">
+                    {section.title}
+                  </h2>
+                  <p className="text-xs text-white/60">{section.subtitle}</p>
+                </div>
+              </header>
 
-      {/* Grille : 7 volumes par rangée sur desktop, 70 par page */}
-      {current.total === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-6 text-center">
-          <p>{ui("empty")}</p>
-          <button
-            type="button"
-            className={`${CONTROL} mt-3`}
-            onClick={() => {
-              setColorFilter("all");
-              setLangFilter("all");
-              update({ collection: "all", query: "", availability: "all" });
-            }}
-          >
-            {ui("reset")}
-          </button>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
+                {section.cards.map(({ series, label, firstVolume, count }, idx) => {
+                  const edition = EDITION_PAR_SERIE[firstVolume.series];
+                  const isColorSeries =
+                    series === COLOR_COLLECTION || edition?.colorisation === "couleur";
+                  const isMixed = edition?.colorisation === "mixte";
+                  const hasExtraColor = series === "DB" && colorIds.has(firstVolume.id);
+                  const lang = edition?.langue === "ja" ? "JP" : "FR";
+                  const releaseDate = formatVolumeReleaseDate(firstVolume.publishedAt);
+                  const coverSrc = firstVolume.cover?.trim() ? assetUrl(firstVolume.cover) : null;
+
+                  return (
+                    <button
+                      key={series}
+                      type="button"
+                      data-collection={series}
+                      aria-pressed={selected === series}
+                      onClick={() => update({ collection: series })}
+                      className="group flex min-w-0 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl"
+                    >
+                      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-white/15 bg-card transition duration-200 group-hover:-translate-y-1 group-hover:border-dbz-orange/80 group-hover:shadow-[0_12px_30px_-8px_rgba(255,107,0,0.35)]">
+                        {coverSrc ? (
+                          <Image
+                            src={coverSrc}
+                            alt={`${label} — Tome 1`}
+                            fill
+                            sizes="(max-width: 640px) 45vw, 14vw"
+                            priority={idx < 7}
+                            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <div className="grid h-full place-items-center p-3 text-center text-xs font-bold text-white/60">
+                            {label}
+                          </div>
+                        )}
+
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+
+                        <div className="absolute top-1.5 left-1.5 flex flex-wrap gap-1">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                              isColorSeries
+                                ? "bg-fuchsia-500/95 text-white"
+                                : isMixed
+                                  ? "bg-amber-400/95 text-black"
+                                  : "border border-white/20 bg-zinc-900/90 text-white/95"
+                            }`}
+                          >
+                            {isColorSeries ? "Couleur" : isMixed ? "Mixte" : "N&B"}
+                          </span>
+                          {hasExtraColor && (
+                            <span className="rounded bg-fuchsia-500/90 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
+                              + Couleur
+                            </span>
+                          )}
+                        </div>
+
+                        <span
+                          className={`absolute top-1.5 right-1.5 rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                            lang === "JP" ? "bg-red-600/95 text-white" : "bg-sky-500/95 text-white"
+                          }`}
+                        >
+                          {lang}
+                        </span>
+
+                        <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1">
+                          <span className="rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-dbz-orange backdrop-blur-sm">
+                            Tome 1
+                          </span>
+                          <span className="rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white/90 backdrop-blur-sm">
+                            {count} {count > 1 ? "tomes" : "tome"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="mt-2 line-clamp-2 text-xs font-bold leading-snug text-foreground group-hover:text-dbz-orange">
+                        {label}
+                      </p>
+                      {releaseDate && (
+                        <p className="mt-0.5 text-[11px] text-white/55">{releaseDate}</p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
-        <div
-          ref={results}
-          className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7"
-        >
-          {view === "volumes"
-            ? volumePage.items.map((volume, index) => (
-                <VignetteTome
-                  key={volume.id}
-                  volume={volume}
-                  href={`/wiki/manga/volume/${volume.id}${selected === COLOR_COLLECTION ? "?edition=couleur" : ""}`}
-                  idx={index}
-                  compact
-                  couleur={selected === COLOR_COLLECTION}
-                  hasColorVariant={volume.series === "DB" && colorIds.has(volume.id)}
-                  status={
-                    previewPagesFor(volume) !== undefined
-                      ? "preview"
-                      : isReadable(volume)
-                        ? "available"
-                        : "to-complete"
-                  }
-                  previewPages={previewPagesFor(volume)}
-                  priority={index < 7}
-                />
-              ))
-            : chapterPage.items.map((chapter) => (
-                <MangaChapterCard key={chapter.id} chapter={chapter} />
-              ))}
-        </div>
+        <>
+          {/* Accès rapide aux chapitres lors d'une recherche en vue Tomes */}
+          {quickChapters.length > 0 && (
+            <div className="rounded-xl border border-dbz-orange/30 bg-dbz-orange/[0.05] p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-dbz-orange">
+                  Chapitres correspondants ({filteredChapters.length})
+                </span>
+                {filteredChapters.length > quickChapters.length && (
+                  <button
+                    type="button"
+                    onClick={() => update({ view: "chapters" })}
+                    className="text-xs font-semibold text-dbz-orange hover:underline"
+                  >
+                    Voir tous les chapitres →
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {quickChapters.map((ch) => (
+                  <Link
+                    key={ch.id}
+                    href={`/wiki/manga/${ch.id}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white hover:border-dbz-orange hover:text-dbz-orange"
+                  >
+                    <span className="font-bold text-dbz-orange">Ch.{ch.chapter_number}</span>
+                    <span className="max-w-44 truncate">{ch.title ?? libelleSerie(ch.series)}</span>
+                    {estChapitreCouleur(ch) && (
+                      <span className="rounded bg-fuchsia-500/90 px-1 text-[9px] font-black text-white">
+                        C
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Barre résultats + pagination + bouton retour aux éditions */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span
+                className="text-xs sm:text-sm tabular-nums text-[var(--muted-foreground)]"
+                aria-live="polite"
+              >
+                {ui("results", { start: current.start, end: current.end, total: current.total })}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setColorFilter("all");
+                  setLangFilter("all");
+                  update({ collection: "all", query: "", availability: "all", view: "volumes" });
+                }}
+                className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white/80 hover:border-dbz-orange hover:text-white"
+              >
+                ← Retour aux éditions
+              </button>
+            </div>
+            {pagination}
+          </div>
+
+          {selected === COLOR_COLLECTION && (
+            <p className="rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/[0.06] p-3 text-sm text-white/80">
+              {t("mangaCatalog.colorPanelDescription")}{" "}
+              {colorChapterCount > 0 ? ui("chapters") + ` · ${colorChapterCount}` : ""}
+            </p>
+          )}
+
+          {current.total === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-6 text-center">
+              <p>{ui("empty")}</p>
+              <button
+                type="button"
+                className={`${CONTROL} mt-3`}
+                onClick={() => {
+                  setColorFilter("all");
+                  setLangFilter("all");
+                  update({ collection: "all", query: "", availability: "all", view: "volumes" });
+                }}
+              >
+                {ui("reset")}
+              </button>
+            </div>
+          ) : (
+            <div
+              ref={results}
+              className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7"
+            >
+              {view === "volumes"
+                ? volumePage.items.map((volume, index) => (
+                    <VignetteTome
+                      key={volume.id}
+                      volume={volume}
+                      href={`/wiki/manga/volume/${volume.id}${selected === COLOR_COLLECTION ? "?edition=couleur" : ""}`}
+                      idx={index}
+                      compact
+                      couleur={selected === COLOR_COLLECTION}
+                      hasColorVariant={volume.series === "DB" && colorIds.has(volume.id)}
+                      status={
+                        previewPagesFor(volume) !== undefined
+                          ? "preview"
+                          : isReadable(volume)
+                            ? "available"
+                            : "to-complete"
+                      }
+                      previewPages={previewPagesFor(volume)}
+                      priority={index < 7}
+                    />
+                  ))
+                : chapterPage.items.map((chapter) => (
+                    <MangaChapterCard key={chapter.id} chapter={chapter} />
+                  ))}
+            </div>
+          )}
+
+          {current.pages > 1 && <div className="flex justify-end pt-2">{pagination}</div>}
+        </>
       )}
 
-      {current.pages > 1 && <div className="flex justify-end pt-2">{pagination}</div>}
+      {/* Fenêtre modale des tomes d'une édition (lorsqu'on clique sur un Tome 1) */}
+      {isShelfMode && selected !== "all" && modalVolumes.length > 0 && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={collectionLabel(selected)}
+          data-collection-modal={selected}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) update({ collection: "all" });
+          }}
+        >
+          <div className="relative flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950 shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-white/10 bg-zinc-900/80 px-5 py-4">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white sm:text-xl">
+                  {collectionLabel(selected)}
+                </h2>
+                <p className="mt-0.5 text-xs text-white/65">
+                  {modalVolumes.length} {modalVolumes.length > 1 ? "tomes disponibles" : "tome"}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Fermer la fenêtre"
+                onClick={() => update({ collection: "all" })}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-base font-bold text-white/80 hover:border-dbz-orange hover:text-white"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-5 space-y-5">
+              {modalReleaseInfo && (
+                <div className="grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3.5 text-xs sm:grid-cols-3">
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-white/50">
+                      Prépublication / Scans officiels
+                    </span>
+                    <span className="mt-0.5 block text-white/90">
+                      {modalReleaseInfo.magazineScanDates}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-white/50">
+                      Sortie des volumes ({modalReleaseInfo.publisher})
+                    </span>
+                    <span className="mt-0.5 block text-white/90">
+                      {modalReleaseInfo.volumeEditionDates}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-white/50">
+                      Format &amp; Colorisation
+                    </span>
+                    <span className="mt-0.5 block text-white/90">
+                      {modalReleaseInfo.colorSummary}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {modalPage.pages > 1 && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs tabular-nums text-white/65">
+                    {ui("page", { page: modalPage.page, pages: modalPage.pages })}
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className={`${CONTROL} disabled:opacity-40`}
+                      disabled={modalPage.page <= 1}
+                      onClick={() => update({ page: modalPage.page - 1 })}
+                    >
+                      {ui("previous")}
+                    </button>
+                    <button
+                      type="button"
+                      className={`${CONTROL} disabled:opacity-40`}
+                      disabled={modalPage.page >= modalPage.pages}
+                      onClick={() => update({ page: modalPage.page + 1 })}
+                    >
+                      {ui("next")}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
+                {modalPage.items.map((volume, index) => (
+                  <VignetteTome
+                    key={volume.id}
+                    volume={volume}
+                    href={`/wiki/manga/volume/${volume.id}${selected === COLOR_COLLECTION ? "?edition=couleur" : ""}`}
+                    idx={index}
+                    compact
+                    couleur={selected === COLOR_COLLECTION}
+                    hasColorVariant={volume.series === "DB" && colorIds.has(volume.id)}
+                    status={
+                      previewPagesFor(volume) !== undefined
+                        ? "preview"
+                        : isReadable(volume)
+                          ? "available"
+                          : "to-complete"
+                    }
+                    previewPages={previewPagesFor(volume)}
+                    priority={index < 14}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <details className="rounded-xl border border-border bg-card p-3">
         <summary className="min-h-11 cursor-pointer py-2 font-semibold text-foreground">

@@ -89,52 +89,27 @@ test.skipIf(typeof document === "undefined")(
     );
     const button = (series: string) =>
       container!.querySelector<HTMLButtonElement>(`button[data-collection="${series}"]`)!;
-    for (const series of ["all", "DB", "DBS", "color"]) {
-      expect(button(series)).not.toBeNull();
-      expect(button(series).closest("[hidden]")).toBeNull();
-    }
-    await act(async () => button("DBS").click());
-    expect(button("DBS").getAttribute("aria-pressed")).toBe("true");
-    const params = new URLSearchParams(window.location.search);
-    expect(params.get("collection")).toBe("DBS");
-    expect(params.get("q")).toBe("Goku");
-    expect(params.get("state")).toBe("available");
-    expect(params.get("view")).toBe("chapters");
-    expect(params.has("page")).toBe(false);
-    expect(window.location.hash).toBe("#catalogue");
-    expect(container.querySelector('a[href="/wiki/manga/20"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/wiki/manga/10"]')).toBeNull();
-
-    await act(async () => button("color").click());
-    expect(button("color").getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelector('a[href="/wiki/manga/30"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/wiki/manga/20"]')).toBeNull();
-
-    await act(async () => {
-      window.history.replaceState(null, "", "/wiki/manga?collection=DBS&view=chapters");
-      window.dispatchEvent(new Event("popstate"));
-    });
-    expect(button("DBS").getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelector('a[href="/wiki/manga/20"]')).not.toBeNull();
-
-    await act(async () => {
-      window.history.replaceState(null, "", "/wiki/manga?collection=DB_SOSH&view=chapters");
-      window.dispatchEvent(new Event("popstate"));
-    });
-    expect(button("SOSH").getAttribute("aria-pressed")).toBe("true");
-    expect(button("SOSH").textContent).toContain("2");
-    expect(button("DB_SOSH")).toBeNull();
-    expect(container.querySelector('a[href="/wiki/manga/40"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/wiki/manga/20"]')).toBeNull();
-
     await act(async () => {
       window.history.replaceState(null, "", "/wiki/manga?collection=SOSH");
       window.dispatchEvent(new Event("popstate"));
     });
+    expect(button("SOSH").getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector('[data-collection-modal="SOSH"]')).not.toBeNull();
     expect(
       [...container.querySelectorAll('a[href^="/wiki/manga/volume/"]')].map((link) =>
         link.getAttribute("href"),
       ),
     ).toEqual(["/wiki/manga/volume/3", "/wiki/manga/volume/4"]);
+
+    await act(async () => {
+      window.history.replaceState(
+        null,
+        "",
+        "/wiki/manga?q=Goku&state=available&view=chapters&page=2#catalogue",
+      );
+      window.dispatchEvent(new Event("popstate"));
+    });
+    expect(container.querySelector('a[href="/wiki/manga/10"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/wiki/manga/20"]')).not.toBeNull();
   },
 );

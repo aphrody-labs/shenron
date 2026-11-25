@@ -117,7 +117,94 @@ export const SERIES_RELEASE_DATES: Record<string, SeriesReleaseInfo> = {
     publisher: "Shūeisha / Glénat",
     colorSummary: "Noir & Blanc",
   },
+  DBZ_ANIME_COMICS: {
+    code: "DBZ_ANIME_COMICS",
+    label: "Dragon Ball Z — Anime Comics",
+    magazineScanDates: "Adaptation en captures couleur de la série animée TV (1989–1996)",
+    volumeEditionDates: "Jump Comics JP : 2005 – 2010 · FR Glénat : 2006 – 2012",
+    publisher: "Shūeisha / Glénat",
+    colorSummary: "Couleur intégrale",
+  },
+  DB_MOVIES: {
+    code: "DB_MOVIES",
+    label: "Films Dragon Ball / DBZ — Anime Comics",
+    magazineScanDates: "Adaptations des films et TV Specials (1986–1996)",
+    volumeEditionDates: "Jump Comics JP : 1990 – 1996 · FR Glénat : 1997 – 2010",
+    publisher: "Shūeisha / Glénat",
+    colorSummary: "Couleur intégrale",
+  },
+  DBGT_ANIME_COMICS: {
+    code: "DBGT_ANIME_COMICS",
+    label: "Dragon Ball GT — Anime Comics",
+    magazineScanDates: "Adaptation de la série animée TV Dragon Ball GT (1996–1997)",
+    volumeEditionDates: "Jump Comics JP : déc. 2013 – juin 2014 · FR Glénat",
+    publisher: "Shūeisha / Glénat",
+    colorSummary: "Couleur intégrale",
+  },
+  DBS_ANIME_COMICS: {
+    code: "DBS_ANIME_COMICS",
+    label: "Dragon Ball Super — Anime Comics",
+    magazineScanDates: "Adaptations des films Dragon Ball Super (Broly, Super Hero)",
+    volumeEditionDates: "Jump Comics JP : 2019 – 2023 · FR Glénat",
+    publisher: "Shūeisha / Glénat",
+    colorSummary: "Couleur intégrale",
+  },
+  DB_LIGHT_NOVELS: {
+    code: "DB_LIGHT_NOVELS",
+    label: "Romans & Light Novels",
+    magazineScanDates: "Romans officiels dérivés des films",
+    volumeEditionDates: "Jump j Books / Shūeisha",
+    publisher: "Shūeisha",
+    colorSummary: "Texte & illustrations N&B",
+  },
 };
+
+export interface MangaShelfGroup {
+  id: string;
+  title: string;
+  subtitle: string;
+  series: readonly string[];
+}
+
+export const MANGA_SHELF_GROUPS: readonly MangaShelfGroup[] = [
+  {
+    id: "dragon-ball",
+    title: "Dragon Ball — Éditions du manga",
+    subtitle: "Tankōbon FR & JP, Kanzenban (Perfect Edition), Sōshūhen et Full Color",
+    series: ["DB", "DBJP", "DBKZ", "SOSH", "color"],
+  },
+  {
+    id: "dbz-anime-comics",
+    title: "Dragon Ball Z & Anime Comics",
+    subtitle: "Séries TV et films adaptés en albums couleur",
+    series: ["DBZ_ANIME_COMICS", "DB_MOVIES", "DBGT_ANIME_COMICS", "DBS_ANIME_COMICS"],
+  },
+  {
+    id: "dragon-ball-super",
+    title: "Dragon Ball Super",
+    subtitle: "Éditions française et japonaise",
+    series: ["DBS", "DBSJP"],
+  },
+  {
+    id: "spinoffs",
+    title: "Spin-offs & Œuvres associées",
+    subtitle: "Dragon Ball SD, Jaco, Nekomajin, Gaiden Yamcha, Dr. Slump et romans",
+    series: ["DB_SD", "JACO", "NEKOMAJIN", "DB_GAIDEN_YAMCHA", "ARALE", "DB_LIGHT_NOVELS"],
+  },
+  {
+    id: "sdbh",
+    title: "Super Dragon Ball Heroes",
+    subtitle: "Arcs du manga promotionnel",
+    series: [
+      "SDBH_DARK_DEMON_REALM",
+      "SDBH_UNIVERSE",
+      "SDBH_BIG_BANG",
+      "SDBH_ULTRA_GOD",
+      "SDBH_METEOR",
+      "SDBH_AVATARS",
+    ],
+  },
+];
 
 export function formatVolumeReleaseDate(publishedAt: number | null | undefined): string | null {
   if (!publishedAt || !Number.isFinite(publishedAt) || publishedAt <= 0) return null;
