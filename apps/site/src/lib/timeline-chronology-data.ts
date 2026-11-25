@@ -1702,6 +1702,45 @@ export function buildEnrichedTimeline(
   return merged;
 }
 
+export interface SourceLink {
+  label: string;
+  href: string;
+}
+
+/**
+ * Resolves clickable databook / manga links from a `source_ref` string.
+ */
+export function resolveSourceLinks(sourceRef?: string | null): SourceLink[] {
+  if (!sourceRef) return [];
+  const links: SourceLink[] = [];
+  const seen = new Set<string>();
+  const add = (label: string, href: string) => {
+    if (!seen.has(href)) {
+      seen.add(href);
+      links.push({ label, href });
+    }
+  };
+  if (/Chōzenshū 4|Chozenshuu? 4/i.test(sourceRef)) {
+    add("Chōzenshū 4", "/wiki/databooks/19");
+  }
+  if (/Daizenshuu 7/i.test(sourceRef)) {
+    add("Daizenshuu 7", "/wiki/databooks/4");
+  }
+  if (/Daizenshuu 6/i.test(sourceRef)) {
+    add("Daizenshuu 6", "/wiki/databooks/12");
+  }
+  if (/GT Perfect File Vol\.?\s*1/i.test(sourceRef)) {
+    add("GT Perfect File Vol. 1", "/wiki/databooks/20");
+  }
+  if (/GT Perfect File Vol\.?\s*2/i.test(sourceRef)) {
+    add("GT Perfect File Vol. 2", "/wiki/databooks/21");
+  }
+  if (/Manga|Dragon Ball Minus|Jaco/i.test(sourceRef)) {
+    add("Manga", "/wiki/manga");
+  }
+  return links;
+}
+
 const MONTH_NAMES_FR = [
   "janvier",
   "février",
