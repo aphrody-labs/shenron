@@ -169,6 +169,22 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     expect(merged.description).toContain("Complément sur la rencontre.");
   });
 
+  test("inclut Jaco (Âge 739), les âges des personnages et les citations", () => {
+    const result = buildEnrichedTimeline(SAMPLE_DB_EVENTS, SAMPLE_MEDIA, SAMPLE_SAGAS, SAMPLE_ARCS);
+    const jaco = result.find((e) => e.age_year === 739 && e.title.includes("Jaco"));
+    expect(jaco).toBeDefined();
+    expect(jaco!.characterAges.some((a) => a.name === "Bulma" && a.age === "6 ans")).toBe(true);
+
+    const gokuBulma = result.find((e) => e.id === 10)!;
+    expect(gokuBulma.characterAges.some((a) => a.name === "Son Goku" && a.age === "12 ans")).toBe(
+      true,
+    );
+    expect(gokuBulma.characterAges.some((a) => a.name === "Bulma" && a.age === "16 ans")).toBe(
+      true,
+    );
+    expect(gokuBulma.quotes.length).toBeGreaterThanOrEqual(1);
+  });
+
   test("formate correctement l'année et le mois en FR, EN et JA", () => {
     expect(formatAgeDate(761, 10, 12, "fr", "Âge")).toBe("Âge 761 · 12 octobre");
     expect(formatAgeDate(761, 10, 12, "en", "Age")).toBe("Age 761 · October 12");

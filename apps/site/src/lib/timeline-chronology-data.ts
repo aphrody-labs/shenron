@@ -86,6 +86,17 @@ export interface EpisodeHint {
   to: number;
 }
 
+export interface CharacterAgeEntry {
+  name: string;
+  age: string;
+}
+
+export interface TimelineQuote {
+  text: string;
+  speaker?: string;
+  source: string;
+}
+
 export interface EnrichedTimelineEvent extends TimelineEvent {
   seriesKey: SeriesKey;
   canonTier: CanonTier;
@@ -97,6 +108,8 @@ export interface EnrichedTimelineEvent extends TimelineEvent {
   movieSlugs: string[];
   mangaRef?: string;
   branchIds: string[];
+  characterAges: CharacterAgeEntry[];
+  quotes: TimelineQuote[];
   /** Resolved dynamically from atlas & mediaItems */
   resolvedSagas: TimelineAtlas["sagas"];
   resolvedArcs: TimelineAtlas["arcs"];
@@ -290,6 +303,8 @@ interface EventOverrideMeta {
   movieSlugs?: string[];
   mangaRef?: string;
   branchIds?: string[];
+  characterAges?: CharacterAgeEntry[];
+  quotes?: TimelineQuote[];
 }
 
 /**
@@ -417,6 +432,24 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["pilaf-quest"],
     episodeRanges: [{ series: "DB", from: 1, to: 13 }],
     mangaRef: "Manga Tomes 1–2",
+    characterAges: [
+      { name: "Son Goku", age: "12 ans" },
+      { name: "Bulma", age: "16 ans" },
+      { name: "Yamcha", age: "16 ans" },
+      { name: "Oolong", age: "9 ans" },
+      { name: "Krilin", age: "13 ans" },
+    ],
+    quotes: [
+      {
+        text: "Le 1er septembre de l'Âge 749, Bulma, en vacances d'été, rencontre Son Goku dans les montagnes. Son souvenir de grand-père s'avère être la Dragon Ball à 4 étoiles.",
+        source: "Chōzenshū 4, p. 14 & Daizenshuu 7, p. 18",
+      },
+      {
+        text: "Sors d'ici, Dragon Sacré ! Et exauce mon souhait !",
+        speaker: "Oolong (empêchant Pilaf)",
+        source: "Manga Tome 2, Ch. 20",
+      },
+    ],
   },
   11: {
     seriesKey: "DB",
@@ -429,6 +462,18 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["muscle-tower", "tour-karin"],
     episodeRanges: [{ series: "DB", from: 14, to: 83 }],
     mangaRef: "Manga Tomes 3–9",
+    characterAges: [
+      { name: "Son Goku", age: "13 ans" },
+      { name: "Krilin", age: "14 ans" },
+      { name: "Bulma", age: "17 ans" },
+      { name: "Kame Sennin", age: "320 ans" },
+    ],
+    quotes: [
+      {
+        text: "Au 21e Tenkaichi Budokai le 7 mai, Jackie Chun remporte le titre face à Goku. Au 3e jour d'entraînement, Goku s'empare de l'Eau Sacrée auprès de Maître Karin.",
+        source: "Chōzenshū 4, p. 16",
+      },
+    ],
   },
   12: {
     seriesKey: "DB",
@@ -440,6 +485,17 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     sagaSlugs: ["tournament-22b", "piccolo-daimao"],
     episodeRanges: [{ series: "DB", from: 84, to: 132 }],
     mangaRef: "Manga Tomes 10–14",
+    characterAges: [
+      { name: "Son Goku", age: "16 ans" },
+      { name: "Tenshinhan", age: "20 ans" },
+      { name: "Krilin", age: "17 ans" },
+    ],
+    quotes: [
+      {
+        text: "Le 9 mai de l'Âge 753, Goku terrasse Piccolo Daimaō. Ma Junior naît d'un œuf, et Goku entame 3 ans d'entraînement au Sanctuaire de Dieu.",
+        source: "Chōzenshū 4, p. 17",
+      },
+    ],
   },
   13: {
     seriesKey: "DB",
@@ -451,6 +507,17 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     sagaSlugs: ["tournament-23"],
     episodeRanges: [{ series: "DB", from: 133, to: 153 }],
     mangaRef: "Manga Tomes 14–16",
+    characterAges: [
+      { name: "Son Goku", age: "18–19 ans" },
+      { name: "Chichi", age: "19 ans" },
+      { name: "Piccolo (Ma Junior)", age: "3 ans" },
+    ],
+    quotes: [
+      {
+        text: "Le 7 mai de l'Âge 756, Goku (18 ans) se fiance à Chichi en plein match et remporte pour la première fois le Tenkaichi Budokai face à Ma Junior.",
+        source: "Chōzenshū 4, p. 17",
+      },
+    ],
   },
   14: {
     seriesKey: "DBZ",
@@ -463,6 +530,19 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["raditz-arc"],
     episodeRanges: [{ series: "DBZ", from: 1, to: 8 }],
     mangaRef: "Manga Tome 17",
+    characterAges: [
+      { name: "Son Goku", age: "24 ans" },
+      { name: "Son Gohan", age: "4 ans" },
+      { name: "Piccolo", age: "8 ans" },
+      { name: "Bulma", age: "28 ans" },
+    ],
+    quotes: [
+      {
+        text: "Tu es un Saiyan, Kakarot ! Tu as été envoyé sur cette planète pour en exterminer les habitants !",
+        speaker: "Raditz",
+        source: "Manga Tome 17, Ch. 197",
+      },
+    ],
   },
   15: {
     seriesKey: "DBZ",
@@ -475,6 +555,23 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["vegeta-nappa", "namek-arrival", "ginyu-force", "frieza-final"],
     episodeRanges: [{ series: "DBZ", from: 9, to: 107 }],
     mangaRef: "Manga Tomes 18–28",
+    characterAges: [
+      { name: "Son Goku", age: "25 ans" },
+      { name: "Son Gohan", age: "5 ans" },
+      { name: "Vegeta", age: "30 ans" },
+      { name: "Krilin", age: "26 ans" },
+    ],
+    quotes: [
+      {
+        text: "Je suis le Saiyan venu de la Terre pour t'abattre... Le guerrier calme au cœur pur, éveillé par la colère... Son Goku, le Super Saiyan !",
+        speaker: "Son Goku",
+        source: "Manga Tome 27, Ch. 318",
+      },
+      {
+        text: "Ce n'est plus seulement Son Goku... c'est le guerrier légendaire, le Super Saiyan !",
+        source: "Chōzenshū 4, p. 4 & p. 21",
+      },
+    ],
   },
   30: {
     seriesKey: "DBZ",
@@ -498,6 +595,18 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     episodeRanges: [{ series: "DBZ", from: 118, to: 125 }],
     mangaRef: "Manga Tome 28",
     branchIds: ["cyborgs-future-trunks"],
+    characterAges: [
+      { name: "Trunks du Futur", age: "17 ans" },
+      { name: "Son Goku", age: "27 ans" },
+      { name: "Vegeta", age: "32 ans" },
+    ],
+    quotes: [
+      {
+        text: "Dans trois ans, le 12 mai à 10 heures du matin, sur une île à 9 km au sud-ouest de la Capitale du Sud, deux êtres terrifiants apparaîtront.",
+        speaker: "Trunks du Futur",
+        source: "Manga Tome 28, Ch. 334",
+      },
+    ],
   },
   31: {
     seriesKey: "DBZ",
@@ -519,6 +628,18 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     episodeRanges: [{ series: "DBZ", from: 126, to: 194 }],
     mangaRef: "Manga Tomes 29–35",
     branchIds: ["cyborgs-future-trunks", "cyborgs-cell-timeline", "cyborgs-unseen"],
+    characterAges: [
+      { name: "Son Gohan", age: "10 ans (11 ans physiques)" },
+      { name: "Son Goku", age: "30 ans (31 ans physiques)" },
+      { name: "Vegeta", age: "35 ans (37 ans physiques)" },
+      { name: "Trunks du Futur", age: "20 ans (22 ans physiques)" },
+    ],
+    quotes: [
+      {
+        text: "Le 26 mai à midi, le Cell Game débute. Gohan terrasse Cell, puis Trunks retourne dans son futur.",
+        source: "Chōzenshū 4, p. 23",
+      },
+    ],
   },
   18: {
     seriesKey: "DBZ",
@@ -531,6 +652,19 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["majin-buu-awakening", "fusion-arc", "kid-buu"],
     episodeRanges: [{ series: "DBZ", from: 200, to: 288 }],
     mangaRef: "Manga Tomes 36–42",
+    characterAges: [
+      { name: "Son Gohan", age: "16–17 ans" },
+      { name: "Son Goten", age: "7 ans" },
+      { name: "Trunks", age: "8 ans" },
+      { name: "Videl", age: "17 ans" },
+    ],
+    quotes: [
+      {
+        text: "Tu es un type formidable ! Tu as tout donné... J'espère que tu renaîtras en quelqu'un de bien la prochaine fois !",
+        speaker: "Son Goku (avant le Super Genkidama)",
+        source: "Manga Tome 42, Ch. 516",
+      },
+    ],
   },
   19: {
     seriesKey: "DBS",
@@ -542,6 +676,17 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["beerus-arc"],
     episodeRanges: [{ series: "DBS", from: 1, to: 14 }],
     mangaRef: "DBS Tome 1",
+    characterAges: [
+      { name: "Bulma", age: "45 ans" },
+      { name: "Son Goku", age: "41 ans" },
+      { name: "Vegeta", age: "46 ans" },
+    ],
+    quotes: [
+      {
+        text: "Le Dieu de la Destruction Beerus s'éveille. Six Saiyans au cœur pur unissent leurs forces et Goku devient le Super Saiyan God.",
+        source: "Chōzenshū 4, pp. 25 & 32",
+      },
+    ],
   },
   20: {
     seriesKey: "DBS",
@@ -551,6 +696,11 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     arcSlugs: ["top-recruitment"],
     episodeRanges: [{ series: "DBS", from: 77, to: 131 }],
     mangaRef: "DBS Tomes 7–9",
+    characterAges: [
+      { name: "Son Goku", age: "43 ans" },
+      { name: "Bra", age: "Nouveau-née" },
+      { name: "Pan", age: "1 an" },
+    ],
   },
   32: {
     seriesKey: "DBS",
@@ -570,6 +720,19 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     sagaSlugs: ["buu"],
     episodeRanges: [{ series: "DBZ", from: 289, to: 291 }],
     mangaRef: "Manga Tome 42 (Ch. 518–519)",
+    characterAges: [
+      { name: "Son Goku", age: "47 ans" },
+      { name: "Pan", age: "4 ans" },
+      { name: "Uub", age: "10 ans" },
+      { name: "Bulma", age: "51 ans" },
+      { name: "Vegeta", age: "52 ans" },
+    ],
+    quotes: [
+      {
+        text: "Le 7 mai de l'Âge 784, au 28e Tenkaichi Budokai, Goku s'envole avec Uub pour l'entraîner.",
+        source: "Chōzenshū 4, p. 25",
+      },
+    ],
   },
 };
 
@@ -577,10 +740,13 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
  * Additional verified Chōzenshū 4 / Daizenshuu 7 / Super / Daima / GT milestones
  * to ensure complete chronological coverage with exact year & month precision.
  */
-const SUPPLEMENTAL_EVENTS: Omit<
+const SUPPLEMENTAL_EVENTS: (Omit<
   EnrichedTimelineEvent,
-  "resolvedSagas" | "resolvedArcs" | "resolvedMedia"
->[] = [
+  "resolvedSagas" | "resolvedArcs" | "resolvedMedia" | "characterAges" | "quotes"
+> & {
+  characterAges?: CharacterAgeEntry[];
+  quotes?: TimelineQuote[];
+})[] = [
   {
     id: 9001,
     age_year: -75000000,
@@ -847,6 +1013,12 @@ const SUPPLEMENTAL_EVENTS: Omit<
     movieSlugs: [],
     mangaRef: "DBS Tomes 21–23",
     branchIds: [],
+    characterAges: [
+      { name: "Pan", age: "3 ans" },
+      { name: "Son Gohan", age: "26 ans" },
+      { name: "Son Goten", age: "16 ans" },
+      { name: "Trunks", age: "17 ans" },
+    ],
   },
   {
     id: 9012,
@@ -859,7 +1031,7 @@ const SUPPLEMENTAL_EVENTS: Omit<
     description:
       "Pilaf utilise par erreur les Dragon Balls aux étoiles noires et transforme Goku en enfant. Goku, Trunks et Pan parcourent l'espace, puis affrontent Baby, parasite Tsuful qui possède Vegeta. Goku atteint le Super Saiyan 4.",
     characters_involved: ["Son Goku", "Pan", "Trunks", "Baby", "Vegeta", "Uub"],
-    source_ref: "Chōzenshū 4, pp. 26–27 & Dragon Ball GT",
+    source_ref: "Chōzenshū 4, pp. 26–27 & GT Perfect File Vol. 2, p. 45",
     canon: false,
     order_idx: 26,
     seriesKey: "GT",
@@ -870,6 +1042,18 @@ const SUPPLEMENTAL_EVENTS: Omit<
     episodeRanges: [{ series: "DBGT", from: 1, to: 40 }],
     movieSlugs: [],
     branchIds: [],
+    characterAges: [
+      { name: "Son Goku", age: "52 ans (rajeuni à ~12 ans)" },
+      { name: "Vegeta", age: "57 ans (~60 ans physiques)" },
+      { name: "Pan", age: "9–10 ans" },
+      { name: "Trunks", age: "23 ans" },
+    ],
+    quotes: [
+      {
+        text: "Dans GT, l'âge de Goku est de 52 ans par calcul simple, et Vegeta né en Âge 732 a 57 ans (environ 60 ans physiquement avec la Salle de l'Esprit et du Temps).",
+        source: "Dragon Ball GT Perfect File Vol. 2, p. 45",
+      },
+    ],
   },
   {
     id: 9013,
@@ -882,7 +1066,7 @@ const SUPPLEMENTAL_EVENTS: Omit<
     description:
       "Le Dr Myuu et le Dr Gero ouvrent un portail entre l'Enfer et la Terre, créant Super C-17. Plus tard, l'énergie négative accumulée fissure les Dragon Balls et libère les 7 Dragons Maléfiques. Goku et Vegeta (SSJ4) fusionnent en Gogeta SSJ4 avant le Genkidama universel contre Li Shenron.",
     characters_involved: ["Son Goku", "Vegeta", "Gogeta SSJ4", "Super C-17", "Li Shenron"],
-    source_ref: "Chōzenshū 4, p. 27 & Dragon Ball GT",
+    source_ref: "Chōzenshū 4, p. 27 & GT Perfect File Vol. 2",
     canon: false,
     order_idx: 27,
     seriesKey: "GT",
@@ -893,6 +1077,10 @@ const SUPPLEMENTAL_EVENTS: Omit<
     episodeRanges: [{ series: "DBGT", from: 41, to: 64 }],
     movieSlugs: [],
     branchIds: [],
+    characterAges: [
+      { name: "Son Goku", age: "53 ans" },
+      { name: "Pan", age: "10 ans" },
+    ],
   },
   {
     id: 9014,
@@ -916,6 +1104,177 @@ const SUPPLEMENTAL_EVENTS: Omit<
     episodeRanges: [{ series: "DBGT", from: 64, to: 64 }],
     movieSlugs: [],
     branchIds: [],
+    characterAges: [
+      { name: "Pan", age: "Env. 109–110 ans" },
+      { name: "Goku Jr.", age: "Env. 9–10 ans" },
+    ],
+    quotes: [
+      {
+        text: "Le 7 mai de l'Âge 889, lors du Tenkaichi Budokai, le descendant de Son Goku et le descendant de Vegeta s'affrontent en finale.",
+        source: "Chōzenshū 4, p. 27 & GT Perfect File Vol. 2",
+      },
+    ],
+  },
+  {
+    id: 9015,
+    age_year: -739,
+    age_month: null,
+    age_day: null,
+    era: "pre-history",
+    title: "Annin prend la garde du Four Octogonal (Hakkero)",
+    title_ja: "アンニン、八卦炉の管理を始める",
+    description:
+      "Annin (Taijō Rōkun) prend en charge le Four Octogonal (Hakkero) situé au Mont Gogyō, à la frontière entre l'Au-delà et le monde des vivants.",
+    characters_involved: ["Annin"],
+    source_ref: "Chōzenshū 4, p. 9",
+    canon: false,
+    order_idx: 3,
+    seriesKey: "origins",
+    canonTier: "extension",
+    dateNote: "Âge -739 (Chōzenshū 4, p. 9)",
+    sagaSlugs: ["tournament-23"],
+    arcSlugs: [],
+    episodeRanges: [{ series: "DB", from: 149, to: 153 }],
+    movieSlugs: [],
+    branchIds: [],
+  },
+  {
+    id: 9016,
+    age_year: 650,
+    age_month: 5,
+    age_day: 7,
+    era: "pre-history",
+    title: "1er Tenkaichi Budokai",
+    title_ja: "第1回天下一武道会開催",
+    description:
+      "Le tout premier Tenkaichi Budokai est organisé le 7 mai de l'Âge 650. Vers la même époque, Kame Sennin trouve la Dragon Ball à 3 étoiles au fond des océans.",
+    characters_involved: ["Kame Sennin"],
+    source_ref: "Chōzenshū 4, p. 10 & Daizenshuu 7, p. 18",
+    canon: true,
+    order_idx: 7,
+    seriesKey: "origins",
+    canonTier: "extension",
+    dateNote: "7 mai (Chōzenshū 4, p. 10)",
+    sagaSlugs: [],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: [],
+    branchIds: [],
+    characterAges: [{ name: "Kame Sennin", age: "220 ans" }],
+  },
+  {
+    id: 9017,
+    age_year: 739,
+    age_month: null,
+    age_day: null,
+    era: "jeunesse-goku",
+    title: "Arrivée de Jaco le Patrouilleur Galactique sur Terre",
+    title_ja: "銀河パトロール隊員ジャコ、地球に不時着",
+    description:
+      "Dix ans avant la rencontre de Bulma et Goku, Jaco Teirimentenpibosshi est envoyé par la Patrouille Galactique pour stopper un bébé Saiyan dangereux (Kakarot). Il manque l'arrivée de la capsule de Goku, s'écrase sur l'île d'Ōmori et se lie d'amitié avec le professeur Ōmori et Tights, la sœur aînée de Bulma.",
+    characters_involved: ["Jaco", "Tights", "Professeur Ōmori", "Bulma (enfant)"],
+    source_ref: "Jaco the Galactic Patrolman (Ch. 1–11) & Dragon Ball Minus",
+    canon: true,
+    order_idx: 9,
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    dateNote: "Âge 739 (10 ans avant Âge 749 — Jaco Ch. 11)",
+    sagaSlugs: ["golden-frieza", "moro"],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: [],
+    mangaRef: "Jaco the Galactic Patrolman (Tome unique)",
+    branchIds: [],
+    characterAges: [
+      { name: "Bulma", age: "6 ans" },
+      { name: "Son Goku", age: "2 ans" },
+      { name: "Tights", age: "17 ans" },
+    ],
+    quotes: [
+      {
+        text: "Je suis Jaco, de la Patrouille Galactique ! Un super-élite chargé de protéger la paix de la galaxie !",
+        speaker: "Jaco",
+        source: "Jaco the Galactic Patrolman, Ch. 1",
+      },
+    ],
+  },
+  {
+    id: 9018,
+    age_year: 748,
+    age_month: null,
+    age_day: null,
+    era: "jeunesse-goku",
+    title: "Mort du phénix de Kame Sennin & égarement de la Tortue de mer",
+    title_ja: "亀仙人の不死鳥が死に、海ガメが迷子になる",
+    description:
+      "Le phénix immortel élevé par Kame Sennin meurt d'une intoxication alimentaire. La même année, la Tortue de mer partie cueillir des champignons matsutake se perd dans les montagnes (ce qui mènera à sa rencontre avec Goku en 749).",
+    characters_involved: ["Kame Sennin", "Umigame (Tortue de mer)"],
+    source_ref: "Chōzenshū 4, p. 13 & Daizenshuu 7, p. 17",
+    canon: true,
+    order_idx: 10,
+    seriesKey: "DB",
+    canonTier: "extension",
+    dateNote: "Âge 748 (Chōzenshū 4, p. 13)",
+    sagaSlugs: ["pilaf"],
+    arcSlugs: [],
+    episodeRanges: [{ series: "DB", from: 2, to: 3 }],
+    movieSlugs: [],
+    branchIds: [],
+    characterAges: [{ name: "Kame Sennin", age: "318 ans" }],
+  },
+  {
+    id: 9019,
+    age_year: 770,
+    age_month: null,
+    age_day: null,
+    era: "majin-buu",
+    title: "Mariage de Krilin & C-18 et naissance de Marron (771)",
+    title_ja: "クリリンと18号が結婚・マーロン誕生",
+    description:
+      "En Âge 770, Krilin épouse C-18 et s'installe à Kame House. L'année suivante (Âge 771), leur fille Marron voit le jour.",
+    characters_involved: ["Krilin", "C-18", "Marron"],
+    source_ref: "Chōzenshū 4, p. 24",
+    canon: true,
+    order_idx: 17,
+    seriesKey: "DBZ",
+    canonTier: "canon_absolu",
+    dateNote: "Âge 770 (mariage) & Âge 771 (naissance de Marron) — Chōzenshū 4, p. 24",
+    sagaSlugs: ["great-saiyaman"],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: [],
+    branchIds: [],
+    characterAges: [
+      { name: "Krilin", age: "34–35 ans" },
+      { name: "Marron", age: "Nouveau-née (771)" },
+    ],
+  },
+  {
+    id: 9020,
+    age_year: 776,
+    age_month: null,
+    age_day: null,
+    era: "super-dieux",
+    title: "Hôtel de Mr. Satan, arrivée de Tarble & défaite d'Abo et Kado",
+    title_ja: "ターブル来襲・アボ＆カド撃破",
+    description:
+      "Deux ans après la crise Majin Buu, Mr. Satan inaugure son grand hôtel. Tarble, le jeune frère de Vegeta, arrive sur Terre pour demander de l'aide face aux survivants de l'armée de Freeza, Abo et Kado.",
+    characters_involved: ["Tarble", "Vegeta", "Son Goku", "Son Goten", "Trunks", "Abo", "Kado"],
+    source_ref: "Chōzenshū 4, p. 25 & OAV 2008 (Akira Toriyama)",
+    canon: true,
+    order_idx: 19,
+    seriesKey: "DBZ",
+    canonTier: "canon_supervise",
+    dateNote: "Env. Âge 776 (Chōzenshū 4, p. 25)",
+    sagaSlugs: ["oav2008"],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: [],
+    branchIds: [],
+    characterAges: [
+      { name: "Son Goten", age: "10 ans" },
+      { name: "Trunks", age: "10 ans" },
+    ],
   },
 ];
 
@@ -1018,6 +1377,8 @@ export function buildEnrichedTimeline(
       movieSlugs,
       mangaRef: meta?.mangaRef,
       branchIds: meta?.branchIds ?? [],
+      characterAges: meta?.characterAges ?? [],
+      quotes: meta?.quotes ?? [],
       ...resolveRefs(sagaSlugs, arcSlugs, episodeRanges, movieSlugs),
     };
   });
@@ -1032,6 +1393,8 @@ export function buildEnrichedTimeline(
     );
     if (!exists) {
       enriched.push({
+        characterAges: [],
+        quotes: [],
         ...sup,
         ...resolveRefs(sup.sagaSlugs, sup.arcSlugs, sup.episodeRanges, sup.movieSlugs),
       });
