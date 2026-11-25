@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { InterviewDetailView } from "@/components/wiki/InterviewDetailView";
 import { getAllInterviews, getInterviewBySlug } from "@/lib/interviews-catalog";
+import { assetUrl } from "@/lib/assets";
 import { ogMeta } from "@/lib/og";
 
 export const revalidate = 3600;
@@ -74,6 +75,18 @@ export default async function InterviewDetailPage({ params }: InterviewDetailPag
       }
       aside={
         <div className="space-y-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+          {interview.image && (
+            <div className="overflow-hidden rounded-lg border border-white/10 bg-black/30">
+              <img
+                src={
+                  interview.image.startsWith("http") ? interview.image : assetUrl(interview.image)
+                }
+                alt={displayTitle}
+                className="aspect-[3/4] w-full object-cover"
+              />
+            </div>
+          )}
+
           <h3 className="text-xs font-bold uppercase tracking-wider text-white/50">
             Fiche Technique
           </h3>
