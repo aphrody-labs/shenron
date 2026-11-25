@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import type { TimelineEvent, TimelineAtlas } from "@aphrody/shenron-api/contract";
 import type { TimelineItem } from "@aphrody/shenron-config/chronology";
-import { GatedLink } from "@/components/GatedLink";
 import { useT } from "@/components/T";
 import { useLangue } from "@/lib/i18n/client";
 import { assetUrl } from "@/lib/assets";
@@ -418,22 +417,22 @@ export function AgeTimeline({
                             {/* Condensed Sagas, Arcs & Episode Count */}
                             <div className="mt-2 flex flex-wrap items-center gap-1 text-[10px]">
                               {ev.resolvedSagas.slice(0, 2).map((s) => (
-                                <GatedLink
+                                <Link
                                   key={s.id}
                                   href={`/wiki/sagas/${s.slug}`}
                                   className="rounded bg-white/[0.08] px-1.5 py-0.5 text-white/80 hover:bg-orange-500/25 hover:text-orange-200"
                                 >
                                   {s.name}
-                                </GatedLink>
+                                </Link>
                               ))}
                               {ev.resolvedArcs.slice(0, 1).map((a) => (
-                                <GatedLink
+                                <Link
                                   key={a.id}
                                   href={`/wiki/arcs/${a.slug}`}
                                   className="rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-white/65 hover:border-orange-400/50 hover:text-white"
                                 >
                                   {a.name}
-                                </GatedLink>
+                                </Link>
                               ))}
                               {ev.resolvedMedia.length > 0 && (
                                 <button
@@ -651,22 +650,22 @@ function EventDetailModal({
             </h4>
             <div className="flex flex-wrap gap-2">
               {event.resolvedSagas.map((s) => (
-                <GatedLink
+                <Link
                   key={s.id}
                   href={`/wiki/sagas/${s.slug}`}
                   className="rounded-lg border border-orange-500/35 bg-orange-500/15 px-3 py-1.5 text-xs font-semibold text-orange-300 hover:bg-orange-500/25"
                 >
                   {s.name} ({s.series}) →
-                </GatedLink>
+                </Link>
               ))}
               {event.resolvedArcs.map((a) => (
-                <GatedLink
+                <Link
                   key={a.id}
                   href={`/wiki/arcs/${a.slug}`}
                   className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/80 hover:border-orange-400/50 hover:text-white"
                 >
                   {a.name} →
-                </GatedLink>
+                </Link>
               ))}
             </div>
           </div>
