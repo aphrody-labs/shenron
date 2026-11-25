@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: Apache-2.0
+# Daily & on-demand production + codebase audit that opens/updates a deduplicated GitHub Issue on regression.
+name: Automated Audit & Issue Reporter
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun canary
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Install Hurl
+        run: |
+          curl -fsSL https://github.com/Orange-OpenSource/hurl/releases/latest/download/hurl-amd64.deb -o /tmp/hurl.deb || true
+          if [ -s /tmp/hurl.deb ]; then sudo dpkg -i /tmp/hurl.deb; fi
+
+      - name: Run audit gates
+        id: gates
+        continue-on-error: true
+        run: |
+          set +e
+          FAILED=0
+          LOG="/tmp/audit-report.md"
+          echo "## Automated Audit Report ($(date -u '+%Y-%m-%d %H:%M UTC'))" > "$LOG"
+          echo "" >> "$LOG"
+
+          run_gate() {
+            NAME="$1"
+            shift
+            OUT="$("$@" 2>&1)"
+            RC=$?
+            if [ "$RC" -ne 0 ]; then
+              FAILED=1
+              echo "### FAILED: $NAME (exit $RC)" >> "$LOG"
+              echo '```text' >> "$LOG"
+              printf '%s\n' "$OUT" | tail -n 40 >> "$LOG"
+              echo '```' >> "$LOG"
+              echo "" >> "$LOG"
+            else
+              echo "- OK: $NAME" >> "$LOG"
+            fi
+          }
+
+          run_gate "i18n parity (fr/en/ja)" bun scripts/audit/check-i18n-parity.ts
+          run_gate "deploy environment manifest" bun scripts/audit/check-deploy-env.ts --check
+          if command -v hurl >/dev/null 2>&1; then
+            run_gate "production HTTP/JSON contracts (hurl)" hurl --test deploy/hurl/shenron-health.hurl
+          fi
+
+          echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
+          cat "$LOG"
+          exit "$FAILED"
+
+      - name: Open or update deduplicated audit issue
+        if: steps.gates.outputs.failed == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TITLE="[auto-audit] Production & repository audit failure"
+          EXISTING="$(gh issue list --state open --label auto-audit --json number --jq '.[0].number')"
+          if [ -n "$EXISTING" ] && [ "$EXISTING" != "null" ]; then
+            gh issue comment "$EXISTING" --body-file /tmp/audit-report.md
+          else
+            gh label create auto-audit --color d93f0b --description "Automated audit findings" --force || true
+            gh issue create --title "$TITLE" --label auto-audit --body-file /tmp/audit-report.md
+          fi

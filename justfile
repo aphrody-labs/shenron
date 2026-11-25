@@ -143,6 +143,20 @@ probe base="http://127.0.0.1:3000":
 hurl-check:
     hurl --test deploy/hurl/shenron-health.hurl
 
+# Install repo-managed git hooks (.githooks: gitleaks + bun fmt --staged + i18n/env gates)
+[group('ci')]
+hooks-install:
+    git config core.hooksPath .githooks
+
+# Verify fr/en/ja i18n catalogue key parity
+[group('ci')]
+audit-i18n:
+    bun scripts/audit/check-i18n-parity.ts
+
+# Run fast production + repo audit suite (Hurl contracts + i18n + deploy manifest)
+[group('deploy')]
+prod-audit: audit-i18n deploy-check-fast hurl-check
+
 # Automated FluxDown CDN + PostgreSQL gap backfill (--dry-run by default)
 [group('deploy')]
 fluxdown-backfill *args="--dry-run --limit 50":

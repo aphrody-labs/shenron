@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+# Automatic subsystem labeling for PRs & Issues + automerge for green bot/dependency PRs.
+name: Triage & Auto-Label
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  label-pr:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label PR by changed paths
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          FILES="$(gh pr view "$PR_NUM" --json files --jq '.files[].path')"
+          add_label() {
+            gh label create "$1" --color "$2" --force 2>/dev/null || true
+            gh pr edit "$PR_NUM" --add-label "$1"
+          }
+          echo "$FILES" | grep -q '^crates/' && add_label "rust" "dea584" || true
+          echo "$FILES" | grep -q '^apps/site/' && add_label "site" "0e8a16" || true
+          echo "$FILES" | grep -q '^apps/bot/' && add_label "bot" "5319e7" || true
+          echo "$FILES" | grep -q '^deploy/' && add_label "infra" "fbca04" || true
+          echo "$FILES" | grep -q '^packages/' && add_label "packages" "1d76db" || true
+
+  triage-issue:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label issue from title/body
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          TEXT: ${{ github.event.issue.title }} ${{ github.event.issue.body }}
+        run: |
+          add_label() {
+            gh label create "$1" --color "$2" --force 2>/dev/null || true
+            gh issue edit "$ISSUE_NUM" --add-label "$1"
+          }
+          echo "$TEXT" | grep -qiE 'tv\.dragonballfr|episode|movie|hls' && add_label "tv" "0052cc" || true
+          echo "$TEXT" | grep -qiE 'wiki|manga|databook|canon|interview' && add_label "wiki" "0e8a16" || true
+          echo "$TEXT" | grep -qiE 'discord|bot|xp|zeni' && add_label "bot" "5319e7" || true
+          echo "$TEXT" | grep -qiE 'systemd|deploy|nginx|pingora|cdn|postgres|redis' && add_label "infra" "fbca04" || true

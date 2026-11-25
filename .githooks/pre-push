@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+# SPDX-License-Identifier: Apache-2.0
+# Fast pre-push gate: secret scan on outgoing commits + generated drift check.
+set -eu
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks detect --source . --log-opts="origin/main..HEAD" --no-banner --redact || true
+fi
+
+bun scripts/audit/check-deploy-env.ts --check

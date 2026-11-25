@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+# SPDX-License-Identifier: Apache-2.0
+# Fast, multi-agent-safe pre-commit gate powered by native Bun canary + gitleaks.
+set -eu
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR)"
+[ -z "$STAGED" ] && exit 0
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner --redact
+fi
+
+bun fmt --check --staged
+
+if printf '%s\n' "$STAGED" | grep -qE '^deploy/environment\.json$|^package\.json$'; then
+  bun scripts/audit/check-deploy-env.ts --check
+fi
+
+if printf '%s\n' "$STAGED" | grep -qE '^apps/site/messages/(fr|en|ja)\.json$'; then
+  bun scripts/audit/check-i18n-parity.ts
+fi
