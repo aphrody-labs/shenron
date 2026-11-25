@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { singleton } from "tsyringe";
+import { BotPgRpcStore } from "./bot-pg-rpc";
 import type {
   BotEpisodeDetail,
   BotEpisodesResponse,
@@ -52,12 +53,12 @@ export type BackendEpisode = BotEpisodeDetail;
 export type BackendSearchResponse = BotSearchResponse;
 
 /**
- * Pure HTTP client for the native Rust backend `shenron-api` (`/api/internal/bot/*` and `/api/v1/*`).
+ * Full-TypeScript data & RPC client for `apps/bot`.
  *
- * `apps/bot` is a pure Discord.js v14 Gateway client (ADR 0010): it never opens a
- * database connection, never embeds an HTTP server, and never imports SQL or
- * Redis drivers. All persistent state and wiki/media queries flow through this
- * client using Bearer authentication (`SHENRON_BOT_API_TOKEN`).
+ * Uses native `Bun.SQL` directly against PostgreSQL (`DATABASE_URL`, `bot.*` schema)
+ * via {@link BotPgRpcStore} with an automatic in-memory fallback when `DATABASE_URL`
+ * is unset (unit tests, dry runs). An HTTP transport mode is retained when
+ * `SHENRON_BOT_TRANSPORT=http` or a custom `fetchImpl` is injected.
  */
 
 export const DEFAULT_SHENRON_API_URL = "http://127.0.0.1:3000";
@@ -82,6 +83,8 @@ export interface BackendClientOptions {
   token?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
+  databaseUrl?: string;
+  transport?: "direct" | "http";
 }
 
 function normalizeBaseUrl(raw?: string): string {
@@ -97,20 +100,55 @@ function resolveToken(explicit?: string): string {
 export class BackendClient {
   private explicitBaseUrl?: string;
   private explicitToken?: string;
+  private explicitDatabaseUrl?: string;
+  private explicitTransport?: "direct" | "http";
   private timeoutMs = DEFAULT_TIMEOUT_MS;
   private fetchImpl: typeof fetch = globalThis.fetch;
+  private hasCustomFetch = false;
+  private store?: BotPgRpcStore;
 
   static withOptions(options: BackendClientOptions = {}): BackendClient {
     const client = new BackendClient();
     client.explicitBaseUrl = options.baseUrl;
     client.explicitToken = options.token;
+    client.explicitDatabaseUrl = options.databaseUrl;
+    client.explicitTransport = options.transport;
     client.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    client.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    if (options.fetchImpl) {
+      client.fetchImpl = options.fetchImpl;
+      client.hasCustomFetch = true;
+    }
     return client;
+  }
+
+  private get useHttpTransport(): boolean {
+    if (this.explicitTransport === "http") return true;
+    if (this.explicitTransport === "direct") return false;
+    if (this.hasCustomFetch) return true;
+    return process.env.SHENRON_BOT_TRANSPORT === "http";
+  }
+
+  private getStore(): BotPgRpcStore {
+    this.store ??= new BotPgRpcStore({ databaseUrl: this.explicitDatabaseUrl });
+    return this.store;
+  }
+
+  get transportMode(): "postgres" | "memory" | "http" {
+    if (this.useHttpTransport) return "http";
+    return (this.explicitDatabaseUrl ?? process.env.DATABASE_URL ?? "").trim()
+      ? "postgres"
+      : "memory";
   }
 
   get baseUrl(): string {
     return normalizeBaseUrl(this.explicitBaseUrl);
+  }
+
+  async close(): Promise<void> {
+    if (this.store) {
+      await this.store.close();
+      this.store = undefined;
+    }
   }
 
   private headers(extra?: Record<string, string>): Record<string, string> {
@@ -180,13 +218,16 @@ export class BackendClient {
     return parsed as T;
   }
 
-  /** Generic typed RPC against `POST /api/internal/bot/rpc`. */
+  /** Generic typed RPC (direct `BotPgRpcStore` by default, or HTTP `/api/internal/bot/rpc`). */
   rpc<M extends BotRpcAction>(method: M, params?: BotRpcParams<M>): Promise<BotRpcResult<M>>;
   rpc<TResult = unknown>(method: string, params?: Record<string, unknown>): Promise<TResult>;
   async rpc<TResult = unknown>(
     method: string,
     params: Record<string, unknown> = {},
   ): Promise<TResult> {
+    if (!this.useHttpTransport) {
+      return (await this.getStore().rpc(method, params)) as TResult;
+    }
     const res = await this.request<{ ok?: boolean; result?: TResult; data?: TResult } | TResult>(
       "/api/internal/bot/rpc",
       {
@@ -202,7 +243,7 @@ export class BackendClient {
     return res as TResult;
   }
 
-  /** Safe RPC helper returning a fallback value when the backend is unreachable. */
+  /** Safe RPC helper returning a fallback value on error or shape mismatch. */
   async rpcOr<TResult>(
     method: string,
     params: Record<string, unknown>,
@@ -210,7 +251,9 @@ export class BackendClient {
   ): Promise<TResult> {
     try {
       const value = await this.rpc<TResult | null | undefined>(method, params);
-      return value ?? fallback;
+      if (value === null || value === undefined) return fallback;
+      if (Array.isArray(fallback) && !Array.isArray(value)) return fallback;
+      return value;
     } catch {
       return fallback;
     }
@@ -219,10 +262,12 @@ export class BackendClient {
   // ── Health & Stats ──────────────────────────────────────────────────────
 
   health(): Promise<BotHealthResponse> {
+    if (!this.useHttpTransport) return this.getStore().health();
     return this.request<BotHealthResponse>("/api/internal/bot/health");
   }
 
   stats(): Promise<BotStatsResponse> {
+    if (!this.useHttpTransport) return this.getStore().stats();
     return this.request<BotStatsResponse>("/api/internal/bot/stats");
   }
 
@@ -230,16 +275,34 @@ export class BackendClient {
 
   readonly episodes = {
     list: (params?: { series?: string; limit?: number; offset?: number; q?: string }) =>
-      this.request<BotEpisodesResponse>("/api/internal/bot/episodes", { query: params }),
-    get: (slugOrId: string | number) =>
-      this.request<BotEpisodeDetail>(`/api/v1/episodes/${encodeURIComponent(String(slugOrId))}`),
+      !this.useHttpTransport
+        ? this.getStore().listEpisodes(params)
+        : this.request<BotEpisodesResponse>("/api/internal/bot/episodes", { query: params }),
+    get: async (slugOrId: string | number) => {
+      if (!this.useHttpTransport) {
+        const ep = await this.getStore().getEpisode(slugOrId);
+        if (!ep) {
+          throw new BackendApiError(
+            `Episode not found: ${slugOrId}`,
+            404,
+            `/api/v1/episodes/${slugOrId}`,
+          );
+        }
+        return ep;
+      }
+      return this.request<BotEpisodeDetail>(
+        `/api/v1/episodes/${encodeURIComponent(String(slugOrId))}`,
+      );
+    },
   };
 
   readonly wiki = {
     botSearch: (q: string, params?: { limit?: number; type?: string; lang?: string }) =>
-      this.request<BotSearchResponse>("/api/internal/bot/search", {
-        query: { q, ...params },
-      }),
+      !this.useHttpTransport
+        ? this.getStore().searchCatalog(q, params)
+        : this.request<BotSearchResponse>("/api/internal/bot/search", {
+            query: { q, ...params },
+          }),
     ragSearch: (query: string, opts?: Record<string, unknown>) =>
       this.rpc<CorpusSearchResult>("rag.search", { query, ...opts }),
   };
@@ -247,20 +310,28 @@ export class BackendClient {
   // ── Guild Settings ──────────────────────────────────────────────────────
 
   readonly settings = {
-    list: (guildId: string) =>
-      this.request<{ settings?: Record<string, string>; entries?: GuildSettingEntry[] }>(
-        `/api/internal/bot/settings/${encodeURIComponent(guildId)}`,
-      ),
+    list: async (
+      guildId: string,
+    ): Promise<{ settings?: Record<string, string>; entries?: GuildSettingEntry[] }> =>
+      !this.useHttpTransport
+        ? this.getStore().getGuildSettings(guildId)
+        : this.request<{ settings?: Record<string, string>; entries?: GuildSettingEntry[] }>(
+            `/api/internal/bot/settings/${encodeURIComponent(guildId)}`,
+          ),
     set: (guildId: string, key: string, value: string) =>
-      this.request<{ ok: boolean }>(`/api/internal/bot/settings/${encodeURIComponent(guildId)}`, {
-        method: "PUT",
-        body: { key, value },
-      }),
+      !this.useHttpTransport
+        ? this.getStore().updateGuildSettings(guildId, { [key]: value })
+        : this.request<{ ok: boolean }>(`/api/internal/bot/settings/${encodeURIComponent(guildId)}`, {
+            method: "PUT",
+            body: { key, value },
+          }),
     remove: (guildId: string, key: string) =>
-      this.request<{ ok: boolean }>(`/api/internal/bot/settings/${encodeURIComponent(guildId)}`, {
-        method: "DELETE",
-        query: { key },
-      }),
+      !this.useHttpTransport
+        ? this.getStore().deleteGuildSetting(guildId, key)
+        : this.request<{ ok: boolean }>(`/api/internal/bot/settings/${encodeURIComponent(guildId)}`, {
+            method: "DELETE",
+            query: { key },
+          }),
   };
 
   // ── XP & Levels ─────────────────────────────────────────────────────────

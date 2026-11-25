@@ -16,7 +16,32 @@ export class CommandPermissionsService {
   private async refresh(): Promise<void> {
     const rows = await this.backend.rpcOr<PermissionRule[]>("commandPermissions.list", {}, []);
     this.cache.clear();
-    for (const r of rows) this.cache.set(r.name, r);
+    if (!Array.isArray(rows)) {
+      this.cacheTs = Date.now();
+      return;
+    }
+    const asStringList = (v: unknown): string[] => {
+      if (Array.isArray(v)) return v.map(String);
+      if (typeof v === "string") {
+        try {
+          const parsed = JSON.parse(v);
+          return Array.isArray(parsed) ? parsed.map(String) : [];
+        } catch {
+          return [];
+        }
+      }
+      return [];
+    };
+    for (const r of rows) {
+      if (!r || typeof r.name !== "string" || !r.name) continue;
+      this.cache.set(r.name, {
+        name: r.name,
+        enabled: r.enabled !== false,
+        allowedRoles: asStringList(r.allowedRoles),
+        deniedRoles: asStringList(r.deniedRoles),
+        deniedUsers: asStringList(r.deniedUsers),
+      });
+    }
     this.cacheTs = Date.now();
   }
 

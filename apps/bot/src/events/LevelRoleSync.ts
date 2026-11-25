@@ -50,8 +50,7 @@ export class LevelRoleSyncEvent {
   private async reconcileAll(client: Client) {
     if (!(await this.settings.getBool("features.level_role_sync", true))) return;
 
-    // La guilde configurée d'abord : `first()` seul pouvait viser un autre serveur.
-    const guild = client.guilds.cache.get(env.GUILD_ID) ?? client.guilds.cache.first();
+    const guild = client.guilds.cache.get(env.GUILD_ID);
     if (!guild) return;
 
     await guild.members.fetch().catch(() => null);

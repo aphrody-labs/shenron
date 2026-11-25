@@ -95,8 +95,8 @@ client.once(Events.ClientReady, async () => {
     },
   });
   logger.info(
-    { apiUrl: backend.baseUrl },
-    `✓ Shenron connected as ${client.user?.username} (pure Discord Gateway client)`,
+    { transport: backend.transportMode, apiUrl: backend.baseUrl },
+    `✓ Shenron connected as ${client.user?.username} (full TypeScript Gateway client)`,
   );
   await runBootAudit(client).catch((err) => logger.error({ err }, "boot-audit failed"));
 });
@@ -139,6 +139,7 @@ registerGracefulShutdown({
       },
     },
     { name: "Discord Gateway", action: () => client.destroy() },
+    { name: "PostgreSQL pool", action: () => backend.close() },
     {
       name: "native inference",
       action: async () =>

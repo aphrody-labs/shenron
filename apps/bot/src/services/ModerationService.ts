@@ -226,9 +226,14 @@ export class ModerationService {
     moderatorId: string,
     reason?: string,
   ): Promise<boolean> {
+    if (!userId || typeof userId !== "string") return false;
     const active = await this.getActiveJail(userId);
     const open = active ? [active] : [];
-    const member = await guild.members.fetch(userId).catch(() => null);
+    const fetched = await guild.members.fetch(userId).catch(() => null);
+    const member =
+      fetched && typeof fetched === "object" && "roles" in fetched && fetched.roles?.cache
+        ? fetched
+        : null;
     const roleId = env.JAIL_ROLE_ID;
     const isJailedOnDiscord = !!roleId && !!member?.roles.cache.has(roleId);
     if (open.length === 0 && !isJailedOnDiscord) return false;

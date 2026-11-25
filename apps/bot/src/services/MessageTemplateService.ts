@@ -1,5 +1,5 @@
 import { singleton, inject, container } from "tsyringe";
-import type { Client, SendableChannels } from "discord.js";
+import { PermissionFlagsBits, type Client, type SendableChannels } from "discord.js";
 import { Client as DiscordxClient } from "discordx";
 import type { MessageTemplate } from "@aphrody/shenron-api/bot-client";
 import { BackendClient } from "~/lib/backend-client";
@@ -71,10 +71,24 @@ export class MessageTemplateService {
     const id = (await this.settings.getRaw(channelKey)) ?? this.envFallback(channelKey);
     if (!id) return null;
     const guild = client.guilds.cache.get(env.GUILD_ID);
+    const hasSendPerms = (ch: unknown): ch is SendableChannels => {
+      if (!ch || typeof ch !== "object" || !("send" in ch)) return false;
+      if ("guild" in ch && ch.guild && "permissionsFor" in ch && typeof ch.permissionsFor === "function") {
+        const me = (ch.guild as { members?: { me?: unknown } }).members?.me;
+        if (me) {
+          const perms = (ch.permissionsFor as (m: unknown) => { has: (p: bigint) => boolean } | null)(me);
+          if (perms && (!perms.has(PermissionFlagsBits.ViewChannel) || !perms.has(PermissionFlagsBits.SendMessages))) {
+            return false;
+          }
+        }
+      }
+      return true;
+    };
     const cached = guild?.channels.cache.get(id);
-    if (cached && "send" in cached) return cached as SendableChannels;
+    if (hasSendPerms(cached)) return cached;
+    if (!guild && client.guilds.cache.size > 0) return null;
     const fetched = await client.channels.fetch(id).catch(() => null);
-    if (fetched && "send" in fetched) return fetched as SendableChannels;
+    if (hasSendPerms(fetched)) return fetched;
     return null;
   }
 
@@ -174,7 +188,7 @@ export class MessageTemplateService {
       }
       return await channel.send({ content: truncate(content, EMBED_LIMITS.content) });
     } catch (err) {
-      logger.warn({ err, event }, "publish: send failed");
+      logger.warn({ err, event, channelId: channel.id }, "publish: send failed");
       return null;
     }
   }

@@ -36,9 +36,10 @@ export class JailExpiryEvent {
     const guild = client.guilds.cache.get(env.GUILD_ID);
     if (!guild) return;
     const expired = await this.backend.moderation.listExpiredJails(Date.now()).catch(() => []);
+    if (!Array.isArray(expired)) return;
     const seen = new Set<string>();
     for (const j of expired) {
-      if (seen.has(j.userId)) continue;
+      if (!j?.userId || typeof j.userId !== "string" || seen.has(j.userId)) continue;
       seen.add(j.userId);
       let released = false;
       try {

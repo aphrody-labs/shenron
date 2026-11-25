@@ -1,5 +1,5 @@
 import type { Client } from "discord.js";
-import { ChannelType } from "discord.js";
+import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { container } from "tsyringe";
 import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
@@ -65,6 +65,20 @@ export async function runBootAudit(client: Client) {
       problems.push(
         `${key}=${id} (${ch.name}) — type ${ChannelType[ch.type]}, attendu ${expectedType.map((t) => ChannelType[t]).join("|")}`,
       );
+    }
+    if (
+      (ch.type === ChannelType.GuildText || ch.type === ChannelType.GuildAnnouncement) &&
+      typeof ch.permissionsFor === "function"
+    ) {
+      const perms = ch.permissionsFor(me);
+      if (
+        perms &&
+        (!perms.has(PermissionFlagsBits.ViewChannel) || !perms.has(PermissionFlagsBits.SendMessages))
+      ) {
+        problems.push(
+          `${key}=${id} (${ch.name}) — permissions manquantes (ViewChannel/SendMessages)`,
+        );
+      }
     }
   }
 

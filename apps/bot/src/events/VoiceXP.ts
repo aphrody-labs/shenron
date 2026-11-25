@@ -81,7 +81,7 @@ export class VoiceXPEvent {
   private async tickXP(client: Client) {
     // Toggle features.voice_xp — fallback true (DB vide = activé par défaut).
     if (!(await this.settings.getBool("features.voice_xp", true))) return;
-    const guild = client.guilds.cache.get(env.GUILD_ID) ?? client.guilds.cache.first();
+    const guild = client.guilds.cache.get(env.GUILD_ID);
     if (!guild) return;
     const now = Date.now();
     // Snapshot des boosts une fois par tick (cache 30s côté SettingsService)

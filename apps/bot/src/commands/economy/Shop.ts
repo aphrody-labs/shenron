@@ -190,7 +190,10 @@ export class ShopPanelCommands {
       title: [],
       banner: [],
     };
-    for (const item of inv) grouped[item.itemType as ShopType].push(item.itemKey);
+    for (const item of inv) {
+      const bucket = grouped[item.itemType as ShopType];
+      if (bucket) bucket.push(item.itemKey);
+    }
     const embed = new EmbedBuilder()
       .setAuthor({
         name: `Sac d'Aventurier · ${interaction.user.displayName ?? interaction.user.username}`,
@@ -249,11 +252,14 @@ export class ShopPanelCommands {
     }
 
     // Prix du jour (inflation) : celui que le bouton facturera réellement.
-    const prices = new Map<string, number>();
-    for (const i of items) prices.set(i.key, await this.eco.priceOf(i.price));
+    const [pricedEntries, inv] = await Promise.all([
+      Promise.all(items.map(async (i) => [i.key, await this.eco.priceOf(i.price)] as const)),
+      this.eco.listInventory(interaction.user.id),
+    ]);
+    const prices = new Map<string, number>(pricedEntries);
 
     const ownedSet = new Set(
-      (await this.eco.listInventory(interaction.user.id))
+      (Array.isArray(inv) ? inv : [])
         .filter((i) => i.itemType === type)
         .map((i) => i.itemKey),
     );

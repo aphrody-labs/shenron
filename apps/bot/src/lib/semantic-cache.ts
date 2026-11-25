@@ -48,7 +48,7 @@ export function createMemorySemanticCacheStore(): SemanticCacheStore {
     zrange: async (key, start, stop) => {
       const set = zsets.get(key);
       if (!set) return [];
-      const ordered = [...set.entries()].sort((a, b) => a[1] - b[1]).map(([m]) => m);
+      const ordered = [...set.entries()].toSorted((a, b) => a[1] - b[1]).map(([m]) => m);
       const len = ordered.length;
       const s = start < 0 ? Math.max(0, len + start) : start;
       const e = stop < 0 ? len + stop : stop;

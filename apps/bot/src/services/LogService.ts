@@ -2,6 +2,7 @@ import { container, singleton } from "tsyringe";
 import {
   Client,
   EmbedBuilder,
+  PermissionFlagsBits,
   type AttachmentBuilder,
   type TextChannel,
   type ColorResolvable,
@@ -84,13 +85,32 @@ export class LogService {
     const channelId = await this.resolveChannelId(category);
     if (!channelId) return;
     try {
-      const ch = await client.channels.fetch(channelId);
-      if (ch?.isSendable()) {
-        await (ch as TextChannel).send({
-          embeds: [embed],
-          ...(files?.length ? { files } : {}),
-        });
+      const guild = client.guilds.cache.get(env.GUILD_ID);
+      if (!guild && client.guilds.cache.size > 0) return;
+      const ch = guild?.channels.cache.get(channelId) ?? (await client.channels.fetch(channelId));
+      if (!ch?.isSendable()) return;
+      if ("guild" in ch && ch.guild && "permissionsFor" in ch && typeof ch.permissionsFor === "function") {
+        const me = ch.guild.members?.me;
+        if (me) {
+          const perms = ch.permissionsFor(me);
+          if (
+            perms &&
+            (!perms.has(PermissionFlagsBits.ViewChannel) ||
+              !perms.has(PermissionFlagsBits.SendMessages) ||
+              !perms.has(PermissionFlagsBits.EmbedLinks))
+          ) {
+            logger.warn(
+              { category, channelId },
+              "Skipping log send: missing ViewChannel/SendMessages/EmbedLinks permission",
+            );
+            return;
+          }
+        }
       }
+      await (ch as TextChannel).send({
+        embeds: [embed],
+        ...(files?.length ? { files } : {}),
+      });
     } catch (err) {
       logger.warn({ err, category, channelId }, "Failed to send log");
     }
