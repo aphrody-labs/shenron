@@ -9,8 +9,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY crates ./crates
+COPY data ./data
 COPY apps/site/public/wasm ./wasm
 
+ENV SHENRON_DATA_DIR=/src/data
 RUN cargo build --release -p shenron-cli --features selfhost
 
 FROM debian:bookworm-slim AS runtime

@@ -10,6 +10,8 @@ COPY apps/bot/package.json apps/bot/package.json
 COPY apps/activity/package.json apps/activity/package.json
 COPY packages ./packages
 COPY scripts ./scripts
+COPY data ./data
+COPY apps/bot/data ./apps/bot/data
 COPY apps/site ./apps/site
 
 RUN bun install --frozen-lockfile
