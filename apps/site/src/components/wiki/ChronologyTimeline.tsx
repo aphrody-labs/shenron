@@ -55,6 +55,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortMode>("era");
   const [copied, setCopied] = useState(false);
+  const [openEras, setOpenEras] = useState<Set<Era>>(() => new Set());
 
   // Comptes par ère (dataset complet, pour les puces de filtre).
   const eraCounts = useMemo(() => {
@@ -177,25 +178,35 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
     return () => io.disconnect();
   }, [hasMore]);
 
-  // Rendu : groupé par ère (tri officiel) ou plat (date/titre).
-  const rows: React.ReactNode[] = [];
-  let lastEra: Era | null = null;
-  for (const it of visible) {
-    if (sort === "era" && it.era !== lastEra) {
-      lastEra = it.era;
-      const c = filteredEraStats.get(it.era) ?? { total: 0, episodes: 0, movies: 0 };
-      rows.push(
-        <EraHeader
-          key={`h:${it.era}`}
-          era={it.era}
-          episodes={c.episodes}
-          movies={c.movies}
-          manga={c.total - c.episodes - c.movies}
-        />,
-      );
+  // Regroupement par ère pour affichage en accordéons compacts (évite le scroll kilométrique).
+  const itemsByEra = useMemo(() => {
+    const map = new Map<Era, ResolvedTimelineItem[]>();
+    for (const it of filtered) {
+      const list = map.get(it.era) ?? [];
+      list.push(it);
+      map.set(it.era, list);
     }
-    rows.push(<Row key={timelineKey(it)} it={it} grouped={sort === "era"} />);
-  }
+    return map;
+  }, [filtered]);
+
+  const toggleEraPanel = (era: Era) => {
+    setOpenEras((prev) => {
+      const next = new Set(prev);
+      if (next.has(era)) next.delete(era);
+      else next.add(era);
+      return next;
+    });
+  };
+
+  const activeErasInFiltered = useMemo(
+    () => ERA_ORDER.filter((e) => (itemsByEra.get(e)?.length ?? 0) > 0),
+    [itemsByEra],
+  );
+  const allOpen =
+    activeErasInFiltered.length > 0 && activeErasInFiltered.every((e) => openEras.has(e));
+  const toggleAllEraPanels = () => {
+    setOpenEras(allOpen ? new Set() : new Set(activeErasInFiltered));
+  };
 
   return (
     <div className="space-y-6">
@@ -266,23 +277,23 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
           </div>
 
           <div className="relative flex-1 min-w-[180px]">
-            <Recherche className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/70" />
+            <Recherche className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50" />
             <input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               aria-label="Rechercher un titre dans la chronologie"
               placeholder="Rechercher un titre…"
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-dbz-bg/70 border border-dbz-border focus:border-dbz-orange outline-hidden focus-visible:ring-2 focus-visible:ring-dbz-orange/60 text-[13px] text-white placeholder:text-white/65"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-dbz-bg/70 border border-dbz-border focus:border-dbz-orange outline-none text-[13px] text-white placeholder:text-white/50"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-[12px] text-white/70">
+          <label className="flex items-center gap-2 text-[12px] text-white/50">
             Vue
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortMode)}
-              className="h-9 rounded-lg bg-dbz-bg/70 border border-dbz-border px-2 text-[13px] text-white outline-hidden focus:border-dbz-orange focus-visible:ring-2 focus-visible:ring-dbz-orange/60"
+              className="h-9 rounded-lg bg-dbz-bg/70 border border-dbz-border px-2 text-[13px] text-white outline-none focus:border-dbz-orange"
             >
               {SORTS.map((s) => (
                 <option key={s} value={s} className="bg-dbz-card">
@@ -317,18 +328,70 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
         <p className="dbz-panel py-12 text-center text-white/50">
           Aucune entrée ne correspond aux filtres.
         </p>
+      ) : sort === "era" && !q.trim() ? (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-[11px] text-white/55 px-1">
+            <span>Cliquez sur une ère pour afficher ses épisodes, films et tomes.</span>
+            <button
+              type="button"
+              onClick={toggleAllEraPanels}
+              className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/75 hover:text-white transition-colors"
+            >
+              {allOpen ? "Tout replier" : "Tout déplier"}
+            </button>
+          </div>
+          {activeErasInFiltered.map((era) => {
+            const list = itemsByEra.get(era) ?? [];
+            const c = filteredEraStats.get(era) ?? { total: 0, episodes: 0, movies: 0 };
+            const isOpen = openEras.has(era);
+            return (
+              <div
+                key={era}
+                className="rounded-xl border border-white/10 bg-black/40 overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleEraPanel(era)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
+                >
+                  <EraHeader
+                    era={era}
+                    episodes={c.episodes}
+                    movies={c.movies}
+                    manga={c.total - c.episodes - c.movies}
+                  />
+                  <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-mono text-white/70">
+                    {isOpen ? "▾ Masquer" : `▸ Voir (${list.length})`}
+                  </span>
+                </button>
+                {isOpen && (
+                  <div className="border-t border-white/10 p-2.5 max-h-[440px] overflow-y-auto grid grid-cols-1 gap-1.5 md:grid-cols-2 xl:grid-cols-3">
+                    {list.map((it) => (
+                      <Row key={timelineKey(it)} it={it} grouped />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       ) : (
         <>
-          <div className="space-y-1.5">{rows}</div>
+          <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2 xl:grid-cols-3 max-h-[540px] overflow-y-auto pr-1">
+            {visible.map((it) => (
+              <Row key={timelineKey(it)} it={it} grouped={sort === "era"} />
+            ))}
+          </div>
           {hasMore && (
-            <div ref={sentinelRef} className="pt-6 text-center">
+            <div ref={sentinelRef} className="pt-4 text-center">
               <button
                 type="button"
                 onClick={() => setLimit((n) => n + CHUNK)}
-                className="dbz-button-ghost text-xs!"
+                className="dbz-button-ghost !text-xs"
               >
                 Afficher {Math.min(CHUNK, filtered.length - visible.length)} entrées de plus
-                <span className="ml-2 text-white/70">
+                <span className="ml-2 text-white/50">
                   {visible.length} / {filtered.length}
                 </span>
               </button>
@@ -337,7 +400,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
         </>
       )}
 
-      <p className="text-[11px] text-white/70 text-center pt-2">
+      <p className="text-[11px] text-white/50 text-center pt-2">
         Chronologie officielle Dragon Ball France — {items.length} entrées, ordre validé par
         l'équipe.
       </p>
@@ -411,16 +474,18 @@ function EraHeader({
   if (movies) parts.push(`${movies} film${movies > 1 ? "s" : ""}`);
   if (manga) parts.push(`${manga} tome${manga > 1 ? "s" : ""}`);
   return (
-    <div className="flex items-center gap-3 pt-6 pb-1">
-      <span className="h-4 w-1.5 rounded-full" style={{ backgroundColor: ERA_ACCENT[era] }} />
+    <div className="flex flex-1 items-center gap-2.5 min-w-0">
+      <span
+        className="h-4 w-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: ERA_ACCENT[era] }}
+      />
       <h2
-        className="font-saiyan text-2xl uppercase tracking-wide"
+        className="truncate font-saiyan text-lg sm:text-xl uppercase tracking-wide"
         style={{ color: ERA_ACCENT[era] }}
       >
         {ERA_LABELS[era]}
       </h2>
-      <span className="text-[11px] text-white/50 font-mono">{parts.join(" · ")}</span>
-      <span className="flex-1 h-px" style={{ backgroundColor: `${ERA_ACCENT[era]}33` }} />
+      <span className="shrink-0 text-[11px] text-white/50 font-mono">{parts.join(" · ")}</span>
     </div>
   );
 }
@@ -452,7 +517,7 @@ function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
         {it.image ? (
           <div
             className={`relative h-14 overflow-hidden rounded ${
-              isMovie || isManga ? "aspect-[2/3]" : "aspect-video"
+              isMovie || isManga ? "w-10" : "w-[104px]"
             }`}
           >
             <Image
@@ -513,7 +578,7 @@ function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
             {it.title || "(sans titre)"}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-white/70">
+        <div className="flex items-center gap-2 text-[11px] text-white/50">
           {!grouped && (
             <span
               className="inline-flex items-center gap-1"
@@ -529,7 +594,7 @@ function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
           {it.hasVostfr && <span className="text-dbz-blue-light">VOSTFR</span>}
         </div>
         {it.note && (
-          <p className="mt-1 text-[11px] leading-snug text-white/75 italic border-l-2 border-dbz-yellow/40 pl-2">
+          <p className="mt-1 text-[11px] leading-snug text-white/55 italic border-l-2 border-dbz-yellow/40 pl-2">
             {it.note}
           </p>
         )}
