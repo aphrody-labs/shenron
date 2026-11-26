@@ -22,8 +22,7 @@ const OAUTH_ERROR_COPY: Record<string, string> = {
     "L’autorisation Discord a été annulée. Cliquez ci-dessous pour réessayer ou utilisez votre adresse e-mail.",
   state_mismatch:
     "La session de connexion a expiré avant le retour de Discord. Relancez la connexion en un clic.",
-  invalid_code:
-    "Le code d’autorisation Discord n’est plus valide. Relancez la connexion.",
+  invalid_code: "Le code d’autorisation Discord n’est plus valide. Relancez la connexion.",
   server_error:
     "Le serveur d’authentification a rencontré une erreur temporaire. Réessayez dans un instant.",
 };
@@ -394,12 +393,7 @@ export default function SignInForm({ googleEnabled, emailSendingEnabled }: Props
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            aria-busy={loading}
-            className={SECONDARY_BTN}
-          >
+          <button type="submit" disabled={loading} aria-busy={loading} className={SECONDARY_BTN}>
             {loading
               ? t("auth.signin.working")
               : signup

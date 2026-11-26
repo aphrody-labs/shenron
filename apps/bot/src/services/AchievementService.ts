@@ -25,13 +25,15 @@ export class AchievementService {
   ) {}
 
   async refresh() {
-    const raw = await this.backend.rpcOr<AchievementTrigger[]>(
-      "achievements.listEnabled",
-      {},
-      [],
-    );
+    const raw = await this.backend.rpcOr<AchievementTrigger[]>("achievements.listEnabled", {}, []);
     const triggers = Array.isArray(raw)
-      ? raw.filter((t) => t && typeof t.code === "string" && typeof t.pattern === "string" && t.pattern.length > 0)
+      ? raw.filter(
+          (t) =>
+            t &&
+            typeof t.code === "string" &&
+            typeof t.pattern === "string" &&
+            t.pattern.length > 0,
+        )
       : [];
     const compiled = new Map<string, RegExp>();
     for (const t of triggers) {

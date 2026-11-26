@@ -89,7 +89,12 @@ export class LogService {
       if (!guild && client.guilds.cache.size > 0) return;
       const ch = guild?.channels.cache.get(channelId) ?? (await client.channels.fetch(channelId));
       if (!ch?.isSendable()) return;
-      if ("guild" in ch && ch.guild && "permissionsFor" in ch && typeof ch.permissionsFor === "function") {
+      if (
+        "guild" in ch &&
+        ch.guild &&
+        "permissionsFor" in ch &&
+        typeof ch.permissionsFor === "function"
+      ) {
         const me = ch.guild.members?.me;
         if (me) {
           const perms = ch.permissionsFor(me);

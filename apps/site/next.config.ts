@@ -568,8 +568,7 @@ const nextConfig: NextConfig = {
           // qu'un script tiers (régie pub) puisse les demander en notre nom.
           {
             key: "Permissions-Policy",
-            value:
-              "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
           },
           // L'auth Discord passe par une fenêtre OAuth → `allow-popups`, pas
           // `same-origin` strict (qui casserait le retour de callback).

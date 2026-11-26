@@ -96,7 +96,11 @@ export function TvMovieDetailView({
                   href={resolveTvHref(isTvHost, `/movies/${prev.slug}`)}
                   className="flex min-h-11 items-center gap-2.5 rounded-xl border border-dbz-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <ArrowLeft size={15} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <ArrowLeft
+                    size={15}
+                    className="shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                   <span className="line-clamp-2">{prev.title}</span>
                 </Link>
               )}
@@ -106,7 +110,11 @@ export function TvMovieDetailView({
                   className="flex min-h-11 items-center justify-between gap-2.5 rounded-xl border border-dbz-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="line-clamp-2">{next.title}</span>
-                  <ArrowRight size={15} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <ArrowRight
+                    size={15}
+                    className="shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </Link>
               )}
             </div>

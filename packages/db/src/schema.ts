@@ -1484,7 +1484,14 @@ export const canonIngestRuns = pgTable("canon_ingest_runs", {
 // vérifiée **au moment de l'écriture** par `lib/social.ts` (résolveur par
 // `kind`), jamais déléguée à une contrainte. C'est le seul moyen d'avoir un
 // socle unique sans dupliquer quatre tables quasi identiques.
-export const SOCIAL_TARGET_KINDS = ["post", "faq", "wiki", "databook", "tierlist", "comment"] as const;
+export const SOCIAL_TARGET_KINDS = [
+  "post",
+  "faq",
+  "wiki",
+  "databook",
+  "tierlist",
+  "comment",
+] as const;
 export type SocialTargetKind = (typeof SOCIAL_TARGET_KINDS)[number];
 
 /** Visibilité d'un commentaire. `deleted` conserve la ligne (fil de réponses). */

@@ -1,1 +1,41 @@
-{"slug":"site-post-74266-podcast-episode-0506","titleFr":"Épisode de podcast #0506 — Heath","titleEn":"Podcast Episode #0506 — Heath","titleJa":null,"publication":"Daizenshuu EX / Kanzenshuu podcast","publicationType":"Podcast audio","sourceCategory":"video","date":"9 octobre 2023","year":2023,"month":10,"decade":"2020s","participants":[{"name":"Heath","role":"seiyu"}],"primaryRole":"seiyu","topics":["Kanzenshuu history and collaboration"],"summaryFr":"Épisode 0506 ! Nous poursuivons une toute nouvelle série d'entretiens avec les membres du personnel de Kanzenshuu lui-même ! Heath est le prochain, donc strap in pour un voyage de retour aux premiers jours des fansites, en lançant un nouvea…","summaryEn":"La série d’entretiens avec l’équipe Kanzenshuu se poursuit avec Heath, qui revient sur les premiers sites de fans, le lancement d’un nouveau site en 2005, la fusion de sites en 2012 et le travail collaboratif de l’équipe. Le billet donne ce synopsis, sans transcrire l’audio.","youtubeUrl":"https://www.youtube.com/watch?v=7TVJjP3RR2o","localVideoUrl":null,"image":"https://img.youtube.com/vi/7TVJjP3RR2o/hqdefault.jpg","hasJa":false,"hasEn":true,"hasFr":true,"sources":[{"label":"Kanzenshuu — Daizenshuu EX / Kanzenshuu podcast","url":"https://www.kanzenshuu.com/2023/10/09/podcast-episode-0506/","kind":"english_translation"},{"label":"fonts.googleapis.com","url":"https://fonts.googleapis.com","kind":"archive"},{"label":"fonts.gstatic.com","url":"https://fonts.gstatic.com","kind":"archive"},{"label":"fonts.googleapis.com","url":"https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;700;900&family=Noto+Sans+TC:wght@400;500&family=Noto+Sans+JP:wght@300;400;500;700;900&family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,300;1,400;1,500;1,700;1,900&family=Roboto+Slab:wght@400;600;700;900&display=swap","kind":"archive"}],"textJa":null,"textEn":"### Show Description\n\nEpisode #0506! We continue a brand new interview series talking with the staff members of Kanzenshuu itself! Heath is up next, so strap in for a trip back to the early days of fansites, launching a new one in 2005, combining sites in 2012, how we collaboratively work on everything together, and much more!\n\n### How to Listen\n\nOur podcast is available via Apple Podcasts and/or Google Podcasts , or you can pop the direct RSS feed into the program of your choice. You can also listen to this episode by directly downloading the MP3 or by streaming it on Spotify , or YouTube . We invite you to discuss this episode on our forum .\n\n### Referenced Sites:\n\nTWITCH: Mike\n\nTWITTER: Mike\n\nTWITTER: Heath\n\nPATREON: Kanzenshuu\n\n### Write a Reply or Comment Cancel reply\n\nYou must be logged in to post a comment.","textFr":"Afficher la description\n\nÉpisode 0506 ! Nous poursuivons une toute nouvelle série d'entretiens avec les membres du personnel de Kanzenshuu lui-même ! Heath est le prochain, donc strap in pour un voyage de retour aux premiers jours des fansites, en lançant un nouveau en 2005, combinant des sites en 2012, comment nous travaillons ensemble sur tout, et bien plus encore!\n\nComment écouter\n\nNotre podcast est disponible via Apple Podcasts et/ou Google Podcasts , ou vous pouvez pop le flux RSS direct dans le programme de votre choix. Vous pouvez également écouter cet épisode en téléchargeant directement le MP3 ou en le diffusant sur Spotify ou YouTube. Nous vous invitons à discuter de cet épisode sur notre forum.\n\nSites référencés :\n\nC'est Mike.\n\nC'est Mike.\n\nTWITTER: Heath\n\nLE PATRE: Kanzenshuu\n\n### Écrire un commentaire ou un commentaire Annuler la réponse\n\nVous devez être connecté pour publier un commentaire."}
+{
+  "slug": "site-post-74266-podcast-episode-0506",
+  "titleFr": "Épisode de podcast #0506 — Heath",
+  "titleEn": "Podcast Episode #0506 — Heath",
+  "titleJa": null,
+  "publication": "Daizenshuu EX / Kanzenshuu podcast",
+  "publicationType": "Podcast audio",
+  "sourceCategory": "video",
+  "date": "9 octobre 2023",
+  "year": 2023,
+  "month": 10,
+  "decade": "2020s",
+  "participants": [{ "name": "Heath", "role": "seiyu" }],
+  "primaryRole": "seiyu",
+  "topics": ["Kanzenshuu history and collaboration"],
+  "summaryFr": "Épisode 0506 ! Nous poursuivons une toute nouvelle série d'entretiens avec les membres du personnel de Kanzenshuu lui-même ! Heath est le prochain, donc strap in pour un voyage de retour aux premiers jours des fansites, en lançant un nouvea…",
+  "summaryEn": "La série d’entretiens avec l’équipe Kanzenshuu se poursuit avec Heath, qui revient sur les premiers sites de fans, le lancement d’un nouveau site en 2005, la fusion de sites en 2012 et le travail collaboratif de l’équipe. Le billet donne ce synopsis, sans transcrire l’audio.",
+  "youtubeUrl": "https://www.youtube.com/watch?v=7TVJjP3RR2o",
+  "localVideoUrl": null,
+  "image": "https://img.youtube.com/vi/7TVJjP3RR2o/hqdefault.jpg",
+  "hasJa": false,
+  "hasEn": true,
+  "hasFr": true,
+  "sources": [
+    {
+      "label": "Kanzenshuu — Daizenshuu EX / Kanzenshuu podcast",
+      "url": "https://www.kanzenshuu.com/2023/10/09/podcast-episode-0506/",
+      "kind": "english_translation"
+    },
+    { "label": "fonts.googleapis.com", "url": "https://fonts.googleapis.com", "kind": "archive" },
+    { "label": "fonts.gstatic.com", "url": "https://fonts.gstatic.com", "kind": "archive" },
+    {
+      "label": "fonts.googleapis.com",
+      "url": "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;700;900&family=Noto+Sans+TC:wght@400;500&family=Noto+Sans+JP:wght@300;400;500;700;900&family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,300;1,400;1,500;1,700;1,900&family=Roboto+Slab:wght@400;600;700;900&display=swap",
+      "kind": "archive"
+    }
+  ],
+  "textJa": null,
+  "textEn": "### Show Description\n\nEpisode #0506! We continue a brand new interview series talking with the staff members of Kanzenshuu itself! Heath is up next, so strap in for a trip back to the early days of fansites, launching a new one in 2005, combining sites in 2012, how we collaboratively work on everything together, and much more!\n\n### How to Listen\n\nOur podcast is available via Apple Podcasts and/or Google Podcasts , or you can pop the direct RSS feed into the program of your choice. You can also listen to this episode by directly downloading the MP3 or by streaming it on Spotify , or YouTube . We invite you to discuss this episode on our forum .\n\n### Referenced Sites:\n\nTWITCH: Mike\n\nTWITTER: Mike\n\nTWITTER: Heath\n\nPATREON: Kanzenshuu\n\n### Write a Reply or Comment Cancel reply\n\nYou must be logged in to post a comment.",
+  "textFr": "Afficher la description\n\nÉpisode 0506 ! Nous poursuivons une toute nouvelle série d'entretiens avec les membres du personnel de Kanzenshuu lui-même ! Heath est le prochain, donc strap in pour un voyage de retour aux premiers jours des fansites, en lançant un nouveau en 2005, combinant des sites en 2012, comment nous travaillons ensemble sur tout, et bien plus encore!\n\nComment écouter\n\nNotre podcast est disponible via Apple Podcasts et/ou Google Podcasts , ou vous pouvez pop le flux RSS direct dans le programme de votre choix. Vous pouvez également écouter cet épisode en téléchargeant directement le MP3 ou en le diffusant sur Spotify ou YouTube. Nous vous invitons à discuter de cet épisode sur notre forum.\n\nSites référencés :\n\nC'est Mike.\n\nC'est Mike.\n\nTWITTER: Heath\n\nLE PATRE: Kanzenshuu\n\n### Écrire un commentaire ou un commentaire Annuler la réponse\n\nVous devez être connecté pour publier un commentaire."
+}

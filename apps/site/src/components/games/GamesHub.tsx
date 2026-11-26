@@ -2,17 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Cpu,
-  Gamepad2,
-  HardDrive,
-  ScanLine,
-  Search,
-  Star,
-  X,
-  Zap,
-} from "lucide-react";
+import { ArrowRight, Cpu, Gamepad2, HardDrive, ScanLine, Search, Star, X, Zap } from "lucide-react";
 import {
   assetMirrorUrl,
   DEFAULT_PUBLIC_ORIGINS,

@@ -220,9 +220,7 @@ function Doctrine({ config }: { config: CanonConfig }) {
                   {rang.score} / 100
                 </span>
               </dt>
-              <dd className="mt-1.5 text-sm leading-relaxed text-white/75">
-                {rang.definition}
-              </dd>
+              <dd className="mt-1.5 text-sm leading-relaxed text-white/75">{rang.definition}</dd>
               {rang.inclut.length > 0 && (
                 <dd className="mt-2.5 flex flex-wrap gap-1.5">
                   {rang.inclut.map((oeuvre) => (
@@ -439,9 +437,7 @@ async function Resultat({ question }: { question: string }) {
             {verdict.tierLabel}
             {note ? ` · ${verdict.score} / 100` : ""}
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-white/75">
-            {verdict.explanation}
-          </p>
+          <p className="mt-3 text-sm leading-relaxed text-white/75">{verdict.explanation}</p>
 
           {/* Ruled topics next to the question */}
           {suggestions.length > 0 && (

@@ -45,9 +45,7 @@ export function TransformationTreesView() {
         {activeTree.nodes.map((node, index) => (
           <li key={node.name} className={styles.eventCard}>
             <div className={styles.topicContent}>
-              <p className={styles.discoveryMeta}>
-                {t("stage", { count: index + 1 })}
-              </p>
+              <p className={styles.discoveryMeta}>{t("stage", { count: index + 1 })}</p>
               <h4 className={styles.topicHeading} lang="fr">
                 {node.name}
               </h4>

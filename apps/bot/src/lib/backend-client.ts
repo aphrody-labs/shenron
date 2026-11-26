@@ -321,17 +321,23 @@ export class BackendClient {
     set: (guildId: string, key: string, value: string) =>
       !this.useHttpTransport
         ? this.getStore().updateGuildSettings(guildId, { [key]: value })
-        : this.request<{ ok: boolean }>(`/api/internal/bot/settings/${encodeURIComponent(guildId)}`, {
-            method: "PUT",
-            body: { key, value },
-          }),
+        : this.request<{ ok: boolean }>(
+            `/api/internal/bot/settings/${encodeURIComponent(guildId)}`,
+            {
+              method: "PUT",
+              body: { key, value },
+            },
+          ),
     remove: (guildId: string, key: string) =>
       !this.useHttpTransport
         ? this.getStore().deleteGuildSetting(guildId, key)
-        : this.request<{ ok: boolean }>(`/api/internal/bot/settings/${encodeURIComponent(guildId)}`, {
-            method: "DELETE",
-            query: { key },
-          }),
+        : this.request<{ ok: boolean }>(
+            `/api/internal/bot/settings/${encodeURIComponent(guildId)}`,
+            {
+              method: "DELETE",
+              query: { key },
+            },
+          ),
   };
 
   // ── XP & Levels ─────────────────────────────────────────────────────────

@@ -162,8 +162,21 @@ export function inferTransformationAccent(rawName: string): string {
   if (key.includes("rose")) return "pink";
   if (key.includes("blue")) return "cyan";
   if (key.includes("ultra instinct")) return "blue";
-  if (key.includes("ultra ego") || key.includes("black freezer") || key.includes("absorption") || key.includes("villain") || key.includes("malefique")) return "purple";
-  if (key.includes("god") || key.includes("super saiyan 4") || key.includes("yeux rouge") || key.includes("beast")) return "red";
+  if (
+    key.includes("ultra ego") ||
+    key.includes("black freezer") ||
+    key.includes("absorption") ||
+    key.includes("villain") ||
+    key.includes("malefique")
+  )
+    return "purple";
+  if (
+    key.includes("god") ||
+    key.includes("super saiyan 4") ||
+    key.includes("yeux rouge") ||
+    key.includes("beast")
+  )
+    return "red";
   if (key.includes("piccolo") || key.includes("geante")) return "green";
   if (key.includes("super saiyan") || key.includes("golden") || key.includes("100%")) return "gold";
   return "orange";

@@ -100,7 +100,11 @@ function createResilientSemanticCacheStore(): SemanticCacheStore {
   };
 
   return {
-    get: (key) => withRedis((r) => r.get(key), () => mem.get(key)),
+    get: (key) =>
+      withRedis(
+        (r) => r.get(key),
+        () => mem.get(key),
+      ),
     set: (key, value, mode, seconds) =>
       withRedis(
         (r) => r.send("SET", [key, value, mode, String(seconds)]),

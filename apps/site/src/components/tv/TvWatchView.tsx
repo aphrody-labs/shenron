@@ -564,27 +564,27 @@ function EpisodeDetailsSection({
               .filter((frame) => Boolean(frame.url))
               .slice(0, 8)
               .map((frame, index) => (
-              <a
-                key={frame.id ?? `${frame.url}-${index}`}
-                href={frame.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group relative aspect-video overflow-hidden rounded-lg bg-black ring-1 ring-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-              >
-                <img
-                  src={frame.url}
-                  alt={frame.caption ?? `Photogramme ${index + 1}`}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform motion-reduce:transition-none group-hover:scale-[1.03]"
-                />
-                {typeof frame.timecodeSec === "number" && (
-                  <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-mono text-[#F1F1F1] tabular-nums">
-                    {Math.floor(frame.timecodeSec / 60)}:
-                    {String(Math.floor(frame.timecodeSec % 60)).padStart(2, "0")}
-                  </span>
-                )}
-              </a>
-            ))}
+                <a
+                  key={frame.id ?? `${frame.url}-${index}`}
+                  href={frame.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group relative aspect-video overflow-hidden rounded-lg bg-black ring-1 ring-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+                >
+                  <img
+                    src={frame.url}
+                    alt={frame.caption ?? `Photogramme ${index + 1}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform motion-reduce:transition-none group-hover:scale-[1.03]"
+                  />
+                  {typeof frame.timecodeSec === "number" && (
+                    <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-mono text-[#F1F1F1] tabular-nums">
+                      {Math.floor(frame.timecodeSec / 60)}:
+                      {String(Math.floor(frame.timecodeSec % 60)).padStart(2, "0")}
+                    </span>
+                  )}
+                </a>
+              ))}
           </div>
         </section>
       )}

@@ -73,7 +73,8 @@ export async function runBootAudit(client: Client) {
       const perms = ch.permissionsFor(me);
       if (
         perms &&
-        (!perms.has(PermissionFlagsBits.ViewChannel) || !perms.has(PermissionFlagsBits.SendMessages))
+        (!perms.has(PermissionFlagsBits.ViewChannel) ||
+          !perms.has(PermissionFlagsBits.SendMessages))
       ) {
         problems.push(
           `${key}=${id} (${ch.name}) — permissions manquantes (ViewChannel/SendMessages)`,

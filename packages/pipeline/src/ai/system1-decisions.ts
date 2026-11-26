@@ -395,7 +395,9 @@ export function createSystem1DecisionEngine(options: System1EngineOptions = {}) 
         if (libPath && (env.TYPESAFE_API_KEY?.trim() || env.SHENRON_LLAMA_URL?.trim())) {
           const { ShenronWorkerPool, shenronWorkerPool } =
             await import("@aphrody/shenron-native/worker");
-          const ownedPool = options.ffiPath ? new ShenronWorkerPool({ path: libPath, size: 1 }) : null;
+          const ownedPool = options.ffiPath
+            ? new ShenronWorkerPool({ path: libPath, size: 1 })
+            : null;
           const pool = ownedPool ?? shenronWorkerPool();
           try {
             const dec: JevDecision = await pool.jevDecide(

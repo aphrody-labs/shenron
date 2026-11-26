@@ -66,7 +66,13 @@ export class MessageLogEvent {
 
   @On({ event: "messageUpdate" })
   async onUpdate([oldM, newM]: ArgsOf<"messageUpdate">) {
-    if (!newM.guild || newM.guild.id !== env.GUILD_ID || newM.author?.bot || oldM.content === newM.content) return;
+    if (
+      !newM.guild ||
+      newM.guild.id !== env.GUILD_ID ||
+      newM.author?.bot ||
+      oldM.content === newM.content
+    )
+      return;
     // Embed unfurl of an uncached message: no text change to report.
     if (oldM.partial && !newM.content) return;
     const embed = this.logs.makeEmbed("Message modifié", 0xfbbf24).addFields(

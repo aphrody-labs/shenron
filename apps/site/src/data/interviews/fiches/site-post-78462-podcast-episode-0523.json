@@ -1,1 +1,43 @@
-{"slug":"site-post-78462-podcast-episode-0523","titleFr":"Podcast Kanzenshuu #0523 — Senpai","titleEn":"Podcast Kanzenshuu #0523 — Zénpai","titleJa":null,"publication":"Daizenshuu EX / Kanzenshuu podcast","publicationType":"Podcast episode","sourceCategory":"video","date":"1 juin 2025","year":2025,"month":6,"decade":"2020s","participants":[{"name":"Zénpai","role":"seiyu"}],"primaryRole":"seiyu","topics":["Directe : expérience de traduction et de publication d’un manga Dragon Ball au Portugal."],"summaryFr":"Épisode 0523 ! Mike rattrape Zénpai, qui est maintenant le traducteur officiel pour une toute nouvelle sortie de Dragon Ball manga au Portugal ! Comment tout cela s'est-il produit, comment se passe la libération, quels ont été les retours d…","summaryEn":"Mike retrouve Zénpai, présenté comme le traducteur officiel d’une nouvelle publication manga Dragon Ball en portugais. Le synopsis annonce une discussion sur la genèse du projet, son avancement, les réactions du public et l’intérêt d’une édition portugaise pour la communauté internationale. Le billet ne transcrit pas l’échange et l’audio n’est pas acquis localement.","youtubeUrl":"https://www.youtube.com/watch?v=WjWs6KjJz9w","localVideoUrl":null,"image":"https://img.youtube.com/vi/WjWs6KjJz9w/hqdefault.jpg","hasJa":false,"hasEn":true,"hasFr":true,"sources":[{"label":"Kanzenshuu — Daizenshuu EX / Kanzenshuu podcast","url":"https://www.kanzenshuu.com/2025/06/01/podcast-episode-0523/","kind":"english_translation"},{"label":"fonts.googleapis.com","url":"https://fonts.googleapis.com","kind":"archive"},{"label":"fonts.gstatic.com","url":"https://fonts.gstatic.com","kind":"archive"},{"label":"fonts.googleapis.com","url":"https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;700;900&family=Noto+Sans+TC:wght@400;500&family=Noto+Sans+JP:wght@300;400;500;700;900&family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,300;1,400;1,500;1,700;1,900&family=Roboto+Slab:wght@400;600;700;900&display=swap","kind":"archive"}],"textJa":null,"textEn":"### Show Description\n\nEpisode #0523! Mike catches up with Zénpai, who is now the official translator for an all-new Dragon Ball manga release in Portugal! How did this all come about, how is the release going, what has the feedback been, and what all benefits do we as a broader international community get out of it?!\n\n### How to Listen\n\nOur podcast is available via Apple Podcasts , or you can pop the direct RSS feed into the program of your choice. You can also listen to this episode by directly downloading the MP3 or by streaming it on Spotify or YouTube . We invite you discuss this episode on our forum .\n\n### Referenced Sites:\n\nPUBLISHER PAGE: Devir – Dragon Ball\n\nBLUESKY: Kanzenshuu\n\nBLUESKY: Mike\n\nBLUESKY: Zénpai\n\nTWITCH: Mike\n\nPATREON: Kanzenshuu\n\n### Write a Reply or Comment Cancel reply\n\nYou must be logged in to post a comment.","textFr":"Afficher la description\n\nÉpisode #0523 ! Mike rattrape Zénpai, qui est maintenant le traducteur officiel pour une toute nouvelle sortie de Dragon Ball manga au Portugal ! Comment tout cela s'est-il produit, comment se passe la libération, quels ont été les retours d'information et quels en sont les avantages en tant que communauté internationale élargie?!\n\nComment écouter\n\nNotre podcast est disponible via Apple Podcasts , ou vous pouvez pop le flux RSS direct dans le programme de votre choix. Vous pouvez également écouter cet épisode en téléchargeant directement le MP3 ou en le diffusant sur Spotify ou YouTube. Nous vous invitons à discuter de cet épisode sur notre forum .\n\nSites référencés :\n\nPAGE PUBLIÉ: Devir – Dragon Ball\n\nBLUESKY: Kanzenshuu\n\nC'est Mike.\n\nBLUESKY: Zénpai\n\nC'est Mike.\n\nLE PATRE: Kanzenshuu\n\n### Écrire un commentaire ou un commentaire Annuler la réponse\n\nVous devez être connecté pour publier un commentaire."}
+{
+  "slug": "site-post-78462-podcast-episode-0523",
+  "titleFr": "Podcast Kanzenshuu #0523 — Senpai",
+  "titleEn": "Podcast Kanzenshuu #0523 — Zénpai",
+  "titleJa": null,
+  "publication": "Daizenshuu EX / Kanzenshuu podcast",
+  "publicationType": "Podcast episode",
+  "sourceCategory": "video",
+  "date": "1 juin 2025",
+  "year": 2025,
+  "month": 6,
+  "decade": "2020s",
+  "participants": [{ "name": "Zénpai", "role": "seiyu" }],
+  "primaryRole": "seiyu",
+  "topics": [
+    "Directe : expérience de traduction et de publication d’un manga Dragon Ball au Portugal."
+  ],
+  "summaryFr": "Épisode 0523 ! Mike rattrape Zénpai, qui est maintenant le traducteur officiel pour une toute nouvelle sortie de Dragon Ball manga au Portugal ! Comment tout cela s'est-il produit, comment se passe la libération, quels ont été les retours d…",
+  "summaryEn": "Mike retrouve Zénpai, présenté comme le traducteur officiel d’une nouvelle publication manga Dragon Ball en portugais. Le synopsis annonce une discussion sur la genèse du projet, son avancement, les réactions du public et l’intérêt d’une édition portugaise pour la communauté internationale. Le billet ne transcrit pas l’échange et l’audio n’est pas acquis localement.",
+  "youtubeUrl": "https://www.youtube.com/watch?v=WjWs6KjJz9w",
+  "localVideoUrl": null,
+  "image": "https://img.youtube.com/vi/WjWs6KjJz9w/hqdefault.jpg",
+  "hasJa": false,
+  "hasEn": true,
+  "hasFr": true,
+  "sources": [
+    {
+      "label": "Kanzenshuu — Daizenshuu EX / Kanzenshuu podcast",
+      "url": "https://www.kanzenshuu.com/2025/06/01/podcast-episode-0523/",
+      "kind": "english_translation"
+    },
+    { "label": "fonts.googleapis.com", "url": "https://fonts.googleapis.com", "kind": "archive" },
+    { "label": "fonts.gstatic.com", "url": "https://fonts.gstatic.com", "kind": "archive" },
+    {
+      "label": "fonts.googleapis.com",
+      "url": "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;700;900&family=Noto+Sans+TC:wght@400;500&family=Noto+Sans+JP:wght@300;400;500;700;900&family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,300;1,400;1,500;1,700;1,900&family=Roboto+Slab:wght@400;600;700;900&display=swap",
+      "kind": "archive"
+    }
+  ],
+  "textJa": null,
+  "textEn": "### Show Description\n\nEpisode #0523! Mike catches up with Zénpai, who is now the official translator for an all-new Dragon Ball manga release in Portugal! How did this all come about, how is the release going, what has the feedback been, and what all benefits do we as a broader international community get out of it?!\n\n### How to Listen\n\nOur podcast is available via Apple Podcasts , or you can pop the direct RSS feed into the program of your choice. You can also listen to this episode by directly downloading the MP3 or by streaming it on Spotify or YouTube . We invite you discuss this episode on our forum .\n\n### Referenced Sites:\n\nPUBLISHER PAGE: Devir – Dragon Ball\n\nBLUESKY: Kanzenshuu\n\nBLUESKY: Mike\n\nBLUESKY: Zénpai\n\nTWITCH: Mike\n\nPATREON: Kanzenshuu\n\n### Write a Reply or Comment Cancel reply\n\nYou must be logged in to post a comment.",
+  "textFr": "Afficher la description\n\nÉpisode #0523 ! Mike rattrape Zénpai, qui est maintenant le traducteur officiel pour une toute nouvelle sortie de Dragon Ball manga au Portugal ! Comment tout cela s'est-il produit, comment se passe la libération, quels ont été les retours d'information et quels en sont les avantages en tant que communauté internationale élargie?!\n\nComment écouter\n\nNotre podcast est disponible via Apple Podcasts , ou vous pouvez pop le flux RSS direct dans le programme de votre choix. Vous pouvez également écouter cet épisode en téléchargeant directement le MP3 ou en le diffusant sur Spotify ou YouTube. Nous vous invitons à discuter de cet épisode sur notre forum .\n\nSites référencés :\n\nPAGE PUBLIÉ: Devir – Dragon Ball\n\nBLUESKY: Kanzenshuu\n\nC'est Mike.\n\nBLUESKY: Zénpai\n\nC'est Mike.\n\nLE PATRE: Kanzenshuu\n\n### Écrire un commentaire ou un commentaire Annuler la réponse\n\nVous devez être connecté pour publier un commentaire."
+}

@@ -929,10 +929,11 @@ export class BotPgRpcStore {
         const thresholds = await this.loadThresholds();
         return this.tryQuery(
           async (sql) => {
-            const [row] = (await sql`SELECT * FROM bot.users WHERE id = ${userId} LIMIT 1`) as Record<
-              string,
-              unknown
-            >[];
+            const [row] =
+              (await sql`SELECT * FROM bot.users WHERE id = ${userId} LIMIT 1`) as Record<
+                string,
+                unknown
+              >[];
             if (!row) return null;
             const mapped = mapUserRow(row);
             const [zenkaiRow] = (await sql`
@@ -1032,8 +1033,9 @@ export class BotPgRpcStore {
         const thresholds = await this.loadThresholds();
         return this.tryQuery(
           async (sql) => {
-            const rows = (sortBy === "zeni"
-              ? await sql`
+            const rows = (
+              sortBy === "zeni"
+                ? await sql`
                   SELECT u.id, COALESCE(p.username, m.username) AS username, u.xp, u.zeni
                   FROM bot.users u
                   LEFT JOIN bot.discord_user_profiles p ON p.user_id = u.id
@@ -1041,14 +1043,15 @@ export class BotPgRpcStore {
                   ORDER BY u.zeni DESC NULLS LAST
                   LIMIT ${limit}
                 `
-              : await sql`
+                : await sql`
                   SELECT u.id, COALESCE(p.username, m.username) AS username, u.xp, u.zeni
                   FROM bot.users u
                   LEFT JOIN bot.discord_user_profiles p ON p.user_id = u.id
                   LEFT JOIN bot.discord_members m ON m.user_id = u.id
                   ORDER BY u.xp DESC NULLS LAST
                   LIMIT ${limit}
-                `) as Array<Record<string, unknown>>;
+                `
+            ) as Array<Record<string, unknown>>;
             const items: BotLeaderboardRow[] = rows.map((r) => {
               const xpVal = num(r.xp, 0);
               return {
@@ -1084,12 +1087,11 @@ export class BotPgRpcStore {
         const byZeni = action === "economy.topRich";
         return this.tryQuery(
           async (sql) => {
-            const rows = (byZeni
-              ? await sql`SELECT * FROM bot.users ORDER BY zeni DESC NULLS LAST LIMIT ${limit} OFFSET ${offset}`
-              : await sql`SELECT * FROM bot.users ORDER BY xp DESC NULLS LAST LIMIT ${limit} OFFSET ${offset}`) as Record<
-              string,
-              unknown
-            >[];
+            const rows = (
+              byZeni
+                ? await sql`SELECT * FROM bot.users ORDER BY zeni DESC NULLS LAST LIMIT ${limit} OFFSET ${offset}`
+                : await sql`SELECT * FROM bot.users ORDER BY xp DESC NULLS LAST LIMIT ${limit} OFFSET ${offset}`
+            ) as Record<string, unknown>[];
             return rows.map(mapUserRow);
           },
           () =>
@@ -1299,14 +1301,12 @@ export class BotPgRpcStore {
               SELECT level, role_id, COALESCE(xp_threshold, 0) AS xp_threshold, COALESCE(zeni_bonus, 0) AS zeni_bonus
               FROM bot.level_rewards ORDER BY level ASC
             `) as Array<Record<string, unknown>>;
-            return rows.map(
-              (r): LevelRewardRow => ({
-                level: int(r.level),
-                roleId: str(r.role_id),
-                xpThreshold: int(r.xp_threshold),
-                zeniBonus: int(r.zeni_bonus),
-              }),
-            );
+            return rows.map((r): LevelRewardRow => ({
+              level: int(r.level),
+              roleId: str(r.role_id),
+              xpThreshold: int(r.xp_threshold),
+              zeniBonus: int(r.zeni_bonus),
+            }));
           },
           () => [...mem.levelRewards.values()].toSorted((a, b) => a.level - b.level),
         );
@@ -1341,9 +1341,10 @@ export class BotPgRpcStore {
         const level = int(params.level);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`DELETE FROM bot.level_rewards WHERE level = ${level} RETURNING level`) as Array<{
-              level: number;
-            }>;
+            const rows =
+              (await sql`DELETE FROM bot.level_rewards WHERE level = ${level} RETURNING level`) as Array<{
+                level: number;
+              }>;
             return { ok: rows.length > 0 };
           },
           () => ({ ok: mem.levelRewards.delete(level) }),
@@ -1363,16 +1364,15 @@ export class BotPgRpcStore {
       case "xp.getRaceLevelRoles":
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`SELECT race, level, role_id FROM bot.race_level_roles ORDER BY race, level`) as Array<
-              Record<string, unknown>
-            >;
-            return rows.map(
-              (r): RaceLevelRoleRow => ({
-                race: str(r.race),
-                level: int(r.level),
-                roleId: str(r.role_id),
-              }),
-            );
+            const rows =
+              (await sql`SELECT race, level, role_id FROM bot.race_level_roles ORDER BY race, level`) as Array<
+                Record<string, unknown>
+              >;
+            return rows.map((r): RaceLevelRoleRow => ({
+              race: str(r.race),
+              level: int(r.level),
+              roleId: str(r.role_id),
+            }));
           },
           () => [...mem.raceLevelRoles],
         );
@@ -1385,9 +1385,10 @@ export class BotPgRpcStore {
             await sql`DELETE FROM bot.inventory WHERE user_id = ${userId}`;
             await sql`DELETE FROM bot.achievements WHERE user_id = ${userId}`;
             await sql`DELETE FROM bot.fusions WHERE user_a = ${userId} OR user_b = ${userId}`;
-            const rows = (await sql`DELETE FROM bot.users WHERE id = ${userId} RETURNING id`) as Array<{
-              id: string;
-            }>;
+            const rows =
+              (await sql`DELETE FROM bot.users WHERE id = ${userId} RETURNING id`) as Array<{
+                id: string;
+              }>;
             return rows.length > 0;
           },
           () => mem.users.delete(userId),
@@ -1419,9 +1420,10 @@ export class BotPgRpcStore {
         if (!userId) return 0;
         return this.tryQuery(
           async (sql) => {
-            const [row] = (await sql`SELECT zeni FROM bot.users WHERE id = ${userId} LIMIT 1`) as Array<{
-              zeni?: unknown;
-            }>;
+            const [row] =
+              (await sql`SELECT zeni FROM bot.users WHERE id = ${userId} LIMIT 1`) as Array<{
+                zeni?: unknown;
+              }>;
             return num(row?.zeni, 0);
           },
           () => mem.users.get(userId)?.zeni ?? 0,
@@ -1505,9 +1507,10 @@ export class BotPgRpcStore {
               RETURNING zeni
             `) as Array<{ zeni?: unknown }>;
             if (updated) return { ok: true, balance: num(updated.zeni, 0) };
-            const [cur] = (await sql`SELECT zeni FROM bot.users WHERE id = ${userId} LIMIT 1`) as Array<{
-              zeni?: unknown;
-            }>;
+            const [cur] =
+              (await sql`SELECT zeni FROM bot.users WHERE id = ${userId} LIMIT 1`) as Array<{
+                zeni?: unknown;
+              }>;
             return { ok: false, balance: num(cur?.zeni, 0) };
           },
           () => {
@@ -1527,9 +1530,10 @@ export class BotPgRpcStore {
         return this.tryQuery(
           async (sql) => {
             await ensurePgUser(sql, userId);
-            const [row] = (await sql`SELECT COALESCE(zeni, 0) AS zeni FROM bot.users WHERE id = ${userId} LIMIT 1`) as Array<{
-              zeni?: unknown;
-            }>;
+            const [row] =
+              (await sql`SELECT COALESCE(zeni, 0) AS zeni FROM bot.users WHERE id = ${userId} LIMIT 1`) as Array<{
+                zeni?: unknown;
+              }>;
             const taken = Math.min(num(row?.zeni, 0), amount);
             if (taken > 0) {
               await sql`UPDATE bot.users SET zeni = GREATEST(0, zeni - ${taken}), updated_at = ${now} WHERE id = ${userId}`;
@@ -1568,24 +1572,21 @@ export class BotPgRpcStore {
         const typeFilter = optStr(params.type);
         return this.tryQuery(
           async (sql) => {
-            const rows = (typeFilter
-              ? await sql`SELECT * FROM bot.shop_items WHERE enabled = 1 AND type = ${typeFilter} ORDER BY price ASC, key ASC`
-              : await sql`SELECT * FROM bot.shop_items WHERE enabled = 1 ORDER BY price ASC, key ASC`) as Record<
-              string,
-              unknown
-            >[];
-            return rows.map(
-              (r): ShopItemRow => ({
-                key: str(r.key),
-                type: str(r.type) as CosmeticType,
-                name: str(r.name),
-                description: optStr(r.description),
-                price: num(r.price, 0),
-                roleId: optStr(r.role_id),
-                meta: optStr(r.meta),
-                enabled: Number(r.enabled ?? 1) !== 0,
-              }),
-            );
+            const rows = (
+              typeFilter
+                ? await sql`SELECT * FROM bot.shop_items WHERE enabled = 1 AND type = ${typeFilter} ORDER BY price ASC, key ASC`
+                : await sql`SELECT * FROM bot.shop_items WHERE enabled = 1 ORDER BY price ASC, key ASC`
+            ) as Record<string, unknown>[];
+            return rows.map((r): ShopItemRow => ({
+              key: str(r.key),
+              type: str(r.type) as CosmeticType,
+              name: str(r.name),
+              description: optStr(r.description),
+              price: num(r.price, 0),
+              roleId: optStr(r.role_id),
+              meta: optStr(r.meta),
+              enabled: Number(r.enabled ?? 1) !== 0,
+            }));
           },
           () =>
             [...mem.shopItems.values()].filter(
@@ -1599,10 +1600,11 @@ export class BotPgRpcStore {
         if (!key) return null;
         return this.tryQuery<ShopItemRow | null>(
           async (sql) => {
-            const [r] = (await sql`SELECT * FROM bot.shop_items WHERE key = ${key} LIMIT 1`) as Record<
-              string,
-              unknown
-            >[];
+            const [r] =
+              (await sql`SELECT * FROM bot.shop_items WHERE key = ${key} LIMIT 1`) as Record<
+                string,
+                unknown
+              >[];
             if (!r) return null;
             return {
               key: str(r.key),
@@ -1624,9 +1626,10 @@ export class BotPgRpcStore {
         const roleId = optStr(params.roleId);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`UPDATE bot.shop_items SET role_id = ${roleId} WHERE key = ${key} RETURNING key`) as Array<{
-              key: string;
-            }>;
+            const rows =
+              (await sql`UPDATE bot.shop_items SET role_id = ${roleId} WHERE key = ${key} RETURNING key`) as Array<{
+                key: string;
+              }>;
             return rows.length > 0;
           },
           () => {
@@ -1745,10 +1748,11 @@ export class BotPgRpcStore {
         const price = Math.max(0, int(params.price, 0));
         return this.tryQuery(
           async (sql) => {
-            const [item] = (await sql`SELECT * FROM bot.shop_items WHERE key = ${itemKey} AND enabled = 1 LIMIT 1`) as Record<
-              string,
-              unknown
-            >[];
+            const [item] =
+              (await sql`SELECT * FROM bot.shop_items WHERE key = ${itemKey} AND enabled = 1 LIMIT 1`) as Record<
+                string,
+                unknown
+              >[];
             if (!item) return { ok: false, reason: "Objet introuvable" };
             const itemType = str(item.type) as CosmeticType;
             const existing = (await sql`
@@ -1812,15 +1816,13 @@ export class BotPgRpcStore {
             const rows = (await sql`
               SELECT id, user_id, item_type, item_key, acquired_at FROM bot.inventory WHERE user_id = ${userId} ORDER BY id DESC
             `) as Record<string, unknown>[];
-            return rows.map(
-              (r): InventoryRow => ({
-                id: int(r.id),
-                userId: str(r.user_id),
-                itemType: str(r.item_type) as CosmeticType,
-                itemKey: str(r.item_key),
-                acquiredAt: r.acquired_at != null ? num(r.acquired_at) : null,
-              }),
-            );
+            return rows.map((r): InventoryRow => ({
+              id: int(r.id),
+              userId: str(r.user_id),
+              itemType: str(r.item_type) as CosmeticType,
+              itemKey: str(r.item_key),
+              acquiredAt: r.acquired_at != null ? num(r.acquired_at) : null,
+            }));
           },
           () => mem.inventory.filter((i) => i.userId === userId),
         );
@@ -1868,7 +1870,8 @@ export class BotPgRpcStore {
         const now = Date.now();
         return this.tryQuery(
           async (sql) => {
-            const existing = (await sql`SELECT 1 FROM bot.achievements WHERE user_id = ${userId} AND code = ${code} LIMIT 1`) as unknown[];
+            const existing =
+              (await sql`SELECT 1 FROM bot.achievements WHERE user_id = ${userId} AND code = ${code} LIMIT 1`) as unknown[];
             if (existing.length > 0) return false;
             await sql`
               INSERT INTO bot.achievements (id, user_id, code, unlocked_at)
@@ -1889,7 +1892,8 @@ export class BotPgRpcStore {
         const code = str(params.code);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`DELETE FROM bot.achievements WHERE user_id = ${userId} AND code = ${code} RETURNING id`) as unknown[];
+            const rows =
+              (await sql`DELETE FROM bot.achievements WHERE user_id = ${userId} AND code = ${code} RETURNING id`) as unknown[];
             return rows.length > 0;
           },
           () => {
@@ -1906,18 +1910,17 @@ export class BotPgRpcStore {
         const userId = str(params.userId);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`SELECT id, user_id, code, unlocked_at FROM bot.achievements WHERE user_id = ${userId} ORDER BY id DESC`) as Record<
-              string,
-              unknown
-            >[];
-            return rows.map(
-              (r): AchievementRow => ({
-                id: int(r.id),
-                userId: str(r.user_id),
-                code: str(r.code),
-                unlockedAt: r.unlocked_at != null ? num(r.unlocked_at) : null,
-              }),
-            );
+            const rows =
+              (await sql`SELECT id, user_id, code, unlocked_at FROM bot.achievements WHERE user_id = ${userId} ORDER BY id DESC`) as Record<
+                string,
+                unknown
+              >[];
+            return rows.map((r): AchievementRow => ({
+              id: int(r.id),
+              userId: str(r.user_id),
+              code: str(r.code),
+              unlockedAt: r.unlocked_at != null ? num(r.unlocked_at) : null,
+            }));
           },
           () => mem.achievements.filter((a) => a.userId === userId),
         );
@@ -1988,7 +1991,8 @@ export class BotPgRpcStore {
         const userId = str(params.userId);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`DELETE FROM bot.fusions WHERE user_a = ${userId} OR user_b = ${userId} RETURNING id`) as unknown[];
+            const rows =
+              (await sql`DELETE FROM bot.fusions WHERE user_a = ${userId} OR user_b = ${userId} RETURNING id`) as unknown[];
             return rows.length > 0;
           },
           () => {
@@ -2002,18 +2006,17 @@ export class BotPgRpcStore {
       case "fusions.listAll":
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`SELECT id, user_a, user_b, created_at FROM bot.fusions ORDER BY id DESC`) as Record<
-              string,
-              unknown
-            >[];
-            return rows.map(
-              (r): FusionRow => ({
-                id: int(r.id),
-                userA: str(r.user_a),
-                userB: str(r.user_b),
-                createdAt: r.created_at != null ? num(r.created_at) : null,
-              }),
-            );
+            const rows =
+              (await sql`SELECT id, user_a, user_b, created_at FROM bot.fusions ORDER BY id DESC`) as Record<
+                string,
+                unknown
+              >[];
+            return rows.map((r): FusionRow => ({
+              id: int(r.id),
+              userA: str(r.user_a),
+              userB: str(r.user_b),
+              createdAt: r.created_at != null ? num(r.created_at) : null,
+            }));
           },
           () => [...mem.fusions],
         );
@@ -2023,21 +2026,18 @@ export class BotPgRpcStore {
         const onlyEnabled = action === "achievements.listEnabled";
         return this.tryQuery(
           async (sql) => {
-            const rows = (onlyEnabled
-              ? await sql`SELECT code, description, pattern, flags, enabled FROM bot.achievement_triggers WHERE enabled = 1 ORDER BY code ASC`
-              : await sql`SELECT code, description, pattern, flags, enabled FROM bot.achievement_triggers ORDER BY code ASC`) as Record<
-              string,
-              unknown
-            >[];
-            return rows.map(
-              (r): AchievementTrigger => ({
-                code: str(r.code),
-                description: optStr(r.description),
-                pattern: str(r.pattern),
-                flags: optStr(r.flags),
-                enabled: Number(r.enabled ?? 1) !== 0,
-              }),
-            );
+            const rows = (
+              onlyEnabled
+                ? await sql`SELECT code, description, pattern, flags, enabled FROM bot.achievement_triggers WHERE enabled = 1 ORDER BY code ASC`
+                : await sql`SELECT code, description, pattern, flags, enabled FROM bot.achievement_triggers ORDER BY code ASC`
+            ) as Record<string, unknown>[];
+            return rows.map((r): AchievementTrigger => ({
+              code: str(r.code),
+              description: optStr(r.description),
+              pattern: str(r.pattern),
+              flags: optStr(r.flags),
+              enabled: Number(r.enabled ?? 1) !== 0,
+            }));
           },
           () => [...mem.triggers.values()].filter((t) => !onlyEnabled || t.enabled),
         );
@@ -2047,10 +2047,11 @@ export class BotPgRpcStore {
         const code = str(params.code);
         return this.tryQuery<AchievementTrigger | null>(
           async (sql) => {
-            const [r] = (await sql`SELECT code, description, pattern, flags, enabled FROM bot.achievement_triggers WHERE code = ${code} LIMIT 1`) as Record<
-              string,
-              unknown
-            >[];
+            const [r] =
+              (await sql`SELECT code, description, pattern, flags, enabled FROM bot.achievement_triggers WHERE code = ${code} LIMIT 1`) as Record<
+                string,
+                unknown
+              >[];
             if (!r) return null;
             return {
               code: str(r.code),
@@ -2094,7 +2095,8 @@ export class BotPgRpcStore {
         const code = str(params.code);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`DELETE FROM bot.achievement_triggers WHERE code = ${code} RETURNING code`) as unknown[];
+            const rows =
+              (await sql`DELETE FROM bot.achievement_triggers WHERE code = ${code} RETURNING code`) as unknown[];
             return rows.length > 0;
           },
           () => mem.triggers.delete(code),
@@ -2106,7 +2108,8 @@ export class BotPgRpcStore {
         const enabled = Boolean(params.enabled);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`UPDATE bot.achievement_triggers SET enabled = ${enabled ? 1 : 0} WHERE code = ${code} RETURNING code`) as unknown[];
+            const rows =
+              (await sql`UPDATE bot.achievement_triggers SET enabled = ${enabled ? 1 : 0} WHERE code = ${code} RETURNING code`) as unknown[];
             return rows.length > 0;
           },
           () => {
@@ -2125,23 +2128,21 @@ export class BotPgRpcStore {
               string,
               unknown
             >[];
-            return rows.map(
-              (r): CardThemeRow => ({
-                id: str(r.id),
-                enabled: Number(r.enabled ?? 1) !== 0,
-                name: str(r.name),
-                accent: str(r.accent),
-                aura: str(r.aura),
-                bgGrad1: str(r.bg_grad_1),
-                bgGrad2: str(r.bg_grad_2),
-                bgGrad3: str(r.bg_grad_3),
-                bgFile: optStr(r.bg_file),
-                textShadow: str(r.text_shadow),
-                overlayOpacity: r.overlay_opacity != null ? num(r.overlay_opacity) : undefined,
-                tintStrength: r.tint_strength != null ? num(r.tint_strength) : undefined,
-                gradientAngle: r.gradient_angle != null ? num(r.gradient_angle) : undefined,
-              }),
-            );
+            return rows.map((r): CardThemeRow => ({
+              id: str(r.id),
+              enabled: Number(r.enabled ?? 1) !== 0,
+              name: str(r.name),
+              accent: str(r.accent),
+              aura: str(r.aura),
+              bgGrad1: str(r.bg_grad_1),
+              bgGrad2: str(r.bg_grad_2),
+              bgGrad3: str(r.bg_grad_3),
+              bgFile: optStr(r.bg_file),
+              textShadow: str(r.text_shadow),
+              overlayOpacity: r.overlay_opacity != null ? num(r.overlay_opacity) : undefined,
+              tintStrength: r.tint_strength != null ? num(r.tint_strength) : undefined,
+              gradientAngle: r.gradient_angle != null ? num(r.gradient_angle) : undefined,
+            }));
           },
           () => [...mem.cardThemes],
         );
@@ -2220,9 +2221,10 @@ export class BotPgRpcStore {
       case "inflation.moneySupply":
         return this.tryQuery(
           async (sql) => {
-            const [row] = (await sql`SELECT COALESCE(SUM(zeni), 0)::bigint AS supply FROM bot.users`) as Array<{
-              supply?: unknown;
-            }>;
+            const [row] =
+              (await sql`SELECT COALESCE(SUM(zeni), 0)::bigint AS supply FROM bot.users`) as Array<{
+                supply?: unknown;
+              }>;
             return num(row?.supply, 0);
           },
           () => [...mem.users.values()].reduce((acc, u) => acc + u.zeni, 0),
@@ -2238,13 +2240,11 @@ export class BotPgRpcStore {
                 SELECT day, supply, index_value FROM bot.economy_index ORDER BY day DESC LIMIT ${limit}
               ) recent ORDER BY day ASC
             `) as Array<Record<string, unknown>>;
-            return rows.map(
-              (r): IndexPoint => ({
-                day: str(r.day),
-                supply: num(r.supply, 0),
-                index: num(r.index_value, 1),
-              }),
-            );
+            return rows.map((r): IndexPoint => ({
+              day: str(r.day),
+              supply: num(r.supply, 0),
+              index: num(r.index_value, 1),
+            }));
           },
           () => mem.inflation.slice(-limit),
         );
@@ -2287,22 +2287,20 @@ export class BotPgRpcStore {
                 AND (${userId}::text IS NULL OR user_id = ${userId})
               ORDER BY created_at DESC LIMIT ${limit}
             `) as Record<string, unknown>[];
-            return rows.map(
-              (r): UrsafNotice => ({
-                id: int(r.id),
-                reference: `URSAF-${new Date(num(r.created_at, Date.now())).getUTCFullYear()}-${String(int(r.id)).padStart(6, "0")}`,
-                userId: str(r.user_id),
-                flagIds: parseJsonArray<number>(r.flag_ids),
-                taxable: num(r.taxable, 0),
-                rate: num(r.rate, 0),
-                amount: num(r.amount, 0),
-                collected: num(r.collected, 0),
-                severity: str(r.severity, "low") as AntiCheatSeverity,
-                status: str(r.status, "pending") as UrsafNotice["status"],
-                createdAt: num(r.created_at, Date.now()),
-                note: optStr(r.note),
-              }),
-            );
+            return rows.map((r): UrsafNotice => ({
+              id: int(r.id),
+              reference: `URSAF-${new Date(num(r.created_at, Date.now())).getUTCFullYear()}-${String(int(r.id)).padStart(6, "0")}`,
+              userId: str(r.user_id),
+              flagIds: parseJsonArray<number>(r.flag_ids),
+              taxable: num(r.taxable, 0),
+              rate: num(r.rate, 0),
+              amount: num(r.amount, 0),
+              collected: num(r.collected, 0),
+              severity: str(r.severity, "low") as AntiCheatSeverity,
+              status: str(r.status, "pending") as UrsafNotice["status"],
+              createdAt: num(r.created_at, Date.now()),
+              note: optStr(r.note),
+            }));
           },
           () =>
             mem.ursafNotices
@@ -2417,17 +2415,17 @@ export class BotPgRpcStore {
         const byMessage = action === "giveaways.getByMessage";
         return this.tryQuery<GiveawayRecord | null>(
           async (sql) => {
-            const rows = (byMessage
-              ? await sql`SELECT * FROM bot.giveaways WHERE message_id = ${str(params.messageId)} LIMIT 1`
-              : await sql`SELECT * FROM bot.giveaways WHERE id = ${int(params.id)} LIMIT 1`) as Record<
-              string,
-              unknown
-            >[];
+            const rows = (
+              byMessage
+                ? await sql`SELECT * FROM bot.giveaways WHERE message_id = ${str(params.messageId)} LIMIT 1`
+                : await sql`SELECT * FROM bot.giveaways WHERE id = ${int(params.id)} LIMIT 1`
+            ) as Record<string, unknown>[];
             const row = rows[0];
             if (!row) return null;
-            const [cnt] = (await sql`SELECT count(*)::int AS c FROM bot.giveaway_entries WHERE giveaway_id = ${int(row.id)}`) as Array<{
-              c?: number;
-            }>;
+            const [cnt] =
+              (await sql`SELECT count(*)::int AS c FROM bot.giveaway_entries WHERE giveaway_id = ${int(row.id)}`) as Array<{
+                c?: number;
+              }>;
             return mapGiveawayRow(row, num(cnt?.c, 0));
           },
           () => {
@@ -2470,9 +2468,10 @@ export class BotPgRpcStore {
               `;
               entered = true;
             }
-            const [cnt] = (await sql`SELECT count(*)::int AS c FROM bot.giveaway_entries WHERE giveaway_id = ${giveawayId}`) as Array<{
-              c?: number;
-            }>;
+            const [cnt] =
+              (await sql`SELECT count(*)::int AS c FROM bot.giveaway_entries WHERE giveaway_id = ${giveawayId}`) as Array<{
+                c?: number;
+              }>;
             return { entered, count: num(cnt?.c, 0) };
           },
           () => {
@@ -2493,9 +2492,10 @@ export class BotPgRpcStore {
         const giveawayId = int(params.giveawayId);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`SELECT user_id FROM bot.giveaway_entries WHERE giveaway_id = ${giveawayId}`) as Array<{
-              user_id: string;
-            }>;
+            const rows =
+              (await sql`SELECT user_id FROM bot.giveaway_entries WHERE giveaway_id = ${giveawayId}`) as Array<{
+                user_id: string;
+              }>;
             return rows.map((r) => str(r.user_id));
           },
           () => [...(mem.giveaways.get(giveawayId)?.entries ?? [])],
@@ -2650,11 +2650,7 @@ export class BotPgRpcStore {
         const moderatorId = optStr(params.targetId ?? params.moderatorId);
         const details = params.details;
         const meta =
-          typeof details === "string"
-            ? details
-            : details != null
-              ? JSON.stringify(details)
-              : null;
+          typeof details === "string" ? details : details != null ? JSON.stringify(details) : null;
         const now = Date.now();
         return this.tryQuery(
           async (sql) => {
@@ -2741,9 +2737,10 @@ export class BotPgRpcStore {
         const userId = str(params.userId);
         return this.tryQuery(
           async (sql) => {
-            const [row] = (await sql`SELECT count(*)::int AS c FROM bot.warns WHERE user_id = ${userId} AND active = 1`) as Array<{
-              c?: number;
-            }>;
+            const [row] =
+              (await sql`SELECT count(*)::int AS c FROM bot.warns WHERE user_id = ${userId} AND active = 1`) as Array<{
+                c?: number;
+              }>;
             return num(row?.c, 0);
           },
           () => mem.warns.filter((w) => w.userId === userId && w.active).length,
@@ -2754,10 +2751,11 @@ export class BotPgRpcStore {
         const userId = str(params.userId);
         return this.tryQuery<WarnRow[]>(
           async (sql) => {
-            const rows = (await sql`SELECT * FROM bot.warns WHERE user_id = ${userId} AND active = 1 ORDER BY created_at DESC`) as Record<
-              string,
-              unknown
-            >[];
+            const rows =
+              (await sql`SELECT * FROM bot.warns WHERE user_id = ${userId} AND active = 1 ORDER BY created_at DESC`) as Record<
+                string,
+                unknown
+              >[];
             return rows.map((r) => ({
               id: int(r.id),
               userId: str(r.user_id),
@@ -2775,7 +2773,8 @@ export class BotPgRpcStore {
         const userId = str(params.userId);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`UPDATE bot.warns SET active = 0 WHERE user_id = ${userId} AND active = 1 RETURNING id`) as unknown[];
+            const rows =
+              (await sql`UPDATE bot.warns SET active = 0 WHERE user_id = ${userId} AND active = 1 RETURNING id`) as unknown[];
             return rows.length;
           },
           () => {
@@ -2835,7 +2834,8 @@ export class BotPgRpcStore {
         const now = Date.now();
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`UPDATE bot.bans SET active = 0, updated_at = ${now} WHERE user_id = ${userId} AND active = 1 RETURNING id`) as unknown[];
+            const rows =
+              (await sql`UPDATE bot.bans SET active = 0, updated_at = ${now} WHERE user_id = ${userId} AND active = 1 RETURNING id`) as unknown[];
             return rows.length > 0;
           },
           () => {
@@ -2855,10 +2855,11 @@ export class BotPgRpcStore {
         const userId = str(params.userId);
         return this.tryQuery<BanRow | null>(
           async (sql) => {
-            const [r] = (await sql`SELECT * FROM bot.bans WHERE user_id = ${userId} AND active = 1 ORDER BY created_at DESC LIMIT 1`) as Record<
-              string,
-              unknown
-            >[];
+            const [r] =
+              (await sql`SELECT * FROM bot.bans WHERE user_id = ${userId} AND active = 1 ORDER BY created_at DESC LIMIT 1`) as Record<
+                string,
+                unknown
+              >[];
             if (!r) return null;
             return {
               id: int(r.id),
@@ -2942,10 +2943,11 @@ export class BotPgRpcStore {
         const channelId = str(params.channelId);
         return this.tryQuery<TicketRecord | null>(
           async (sql) => {
-            const [row] = (await sql`SELECT * FROM bot.tickets WHERE channel_id = ${channelId} LIMIT 1`) as Record<
-              string,
-              unknown
-            >[];
+            const [row] =
+              (await sql`SELECT * FROM bot.tickets WHERE channel_id = ${channelId} LIMIT 1`) as Record<
+                string,
+                unknown
+              >[];
             return row ? mapTicketRecord(row) : null;
           },
           () => mem.tickets.get(channelId) ?? null,
@@ -2956,12 +2958,11 @@ export class BotPgRpcStore {
         const userId = optStr(params.userId);
         return this.tryQuery<TicketRecord[]>(
           async (sql) => {
-            const rows = (userId
-              ? await sql`SELECT * FROM bot.tickets WHERE closed = 0 AND owner_id = ${userId} ORDER BY created_at DESC`
-              : await sql`SELECT * FROM bot.tickets WHERE closed = 0 ORDER BY created_at DESC`) as Record<
-              string,
-              unknown
-            >[];
+            const rows = (
+              userId
+                ? await sql`SELECT * FROM bot.tickets WHERE closed = 0 AND owner_id = ${userId} ORDER BY created_at DESC`
+                : await sql`SELECT * FROM bot.tickets WHERE closed = 0 ORDER BY created_at DESC`
+            ) as Record<string, unknown>[];
             return rows.map(mapTicketRecord);
           },
           () =>
@@ -3023,9 +3024,10 @@ export class BotPgRpcStore {
         const channelId = str(params.channelId);
         return this.tryQuery<string | null>(
           async (sql) => {
-            const [row] = (await sql`SELECT owner_id FROM bot.vocal_tempo WHERE channel_id = ${channelId} LIMIT 1`) as Array<{
-              owner_id?: string;
-            }>;
+            const [row] =
+              (await sql`SELECT owner_id FROM bot.vocal_tempo WHERE channel_id = ${channelId} LIMIT 1`) as Array<{
+                owner_id?: string;
+              }>;
             return optStr(row?.owner_id);
           },
           () => mem.vocalTempo.get(channelId) ?? null,
@@ -3080,10 +3082,11 @@ export class BotPgRpcStore {
       case "commandPermissions.list":
         return this.tryQuery<PermissionRule[]>(
           async (sql) => {
-            const rows = (await sql`SELECT * FROM bot.command_permissions ORDER BY name ASC`) as Record<
-              string,
-              unknown
-            >[];
+            const rows =
+              (await sql`SELECT * FROM bot.command_permissions ORDER BY name ASC`) as Record<
+                string,
+                unknown
+              >[];
             return rows.map((r) => ({
               name: str(r.name),
               enabled: Number(r.enabled ?? 1) !== 0,
@@ -3125,7 +3128,8 @@ export class BotPgRpcStore {
         const name = str(params.name);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`DELETE FROM bot.command_permissions WHERE name = ${name} RETURNING name`) as unknown[];
+            const rows =
+              (await sql`DELETE FROM bot.command_permissions WHERE name = ${name} RETURNING name`) as unknown[];
             return rows.length > 0;
           },
           () => mem.permissions.delete(name),
@@ -3135,10 +3139,11 @@ export class BotPgRpcStore {
       case "messageTemplates.list":
         return this.tryQuery<MessageTemplate[]>(
           async (sql) => {
-            const rows = (await sql`SELECT * FROM bot.message_templates ORDER BY event ASC`) as Record<
-              string,
-              unknown
-            >[];
+            const rows =
+              (await sql`SELECT * FROM bot.message_templates ORDER BY event ASC`) as Record<
+                string,
+                unknown
+              >[];
             return rows.map((r) => ({
               event: str(r.event),
               template: optStr(r.template),
@@ -3179,7 +3184,8 @@ export class BotPgRpcStore {
         const event = str(params.event);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`DELETE FROM bot.message_templates WHERE event = ${event} RETURNING event`) as unknown[];
+            const rows =
+              (await sql`DELETE FROM bot.message_templates WHERE event = ${event} RETURNING event`) as unknown[];
             return rows.length > 0;
           },
           () => mem.templates.delete(event),
@@ -3252,12 +3258,11 @@ export class BotPgRpcStore {
         const status = optStr(params.status);
         return this.tryQuery<AdminReportRow[]>(
           async (sql) => {
-            const rows = (status
-              ? await sql`SELECT * FROM bot.admin_reports WHERE status = ${status} ORDER BY created_at DESC LIMIT 100`
-              : await sql`SELECT * FROM bot.admin_reports ORDER BY created_at DESC LIMIT 100`) as Record<
-              string,
-              unknown
-            >[];
+            const rows = (
+              status
+                ? await sql`SELECT * FROM bot.admin_reports WHERE status = ${status} ORDER BY created_at DESC LIMIT 100`
+                : await sql`SELECT * FROM bot.admin_reports ORDER BY created_at DESC LIMIT 100`
+            ) as Record<string, unknown>[];
             return rows.map(mapReportRow);
           },
           () => mem.reports.filter((r) => !status || r.status === status),
@@ -3331,12 +3336,11 @@ export class BotPgRpcStore {
         const status = optStr(params.status);
         return this.tryQuery<AdminGoalRow[]>(
           async (sql) => {
-            const rows = (status
-              ? await sql`SELECT * FROM bot.admin_goals WHERE status = ${status} ORDER BY created_at DESC LIMIT 100`
-              : await sql`SELECT * FROM bot.admin_goals ORDER BY created_at DESC LIMIT 100`) as Record<
-              string,
-              unknown
-            >[];
+            const rows = (
+              status
+                ? await sql`SELECT * FROM bot.admin_goals WHERE status = ${status} ORDER BY created_at DESC LIMIT 100`
+                : await sql`SELECT * FROM bot.admin_goals ORDER BY created_at DESC LIMIT 100`
+            ) as Record<string, unknown>[];
             return rows.map(mapGoalRow);
           },
           () => mem.goals.filter((g) => !status || g.status === status),
@@ -3570,9 +3574,10 @@ export class BotPgRpcStore {
                   allowed = GREATEST(bot.dm_contacts.allowed, EXCLUDED.allowed),
                   last_seen_at = EXCLUDED.last_seen_at
             `;
-            const [row] = (await sql`SELECT allowed FROM bot.dm_contacts WHERE user_id = ${userId} LIMIT 1`) as Array<{
-              allowed?: unknown;
-            }>;
+            const [row] =
+              (await sql`SELECT allowed FROM bot.dm_contacts WHERE user_id = ${userId} LIMIT 1`) as Array<{
+                allowed?: unknown;
+              }>;
             return { allowed: Number(row?.allowed ?? 0) !== 0 };
           },
           () => {
@@ -3597,7 +3602,9 @@ export class BotPgRpcStore {
         const content = str(params.content);
         const persona = optStr(params.persona);
         const messageId = optStr(params.messageId);
-        const readAt = params.readAt ? num(Date.parse(String(params.readAt)) || params.readAt) : null;
+        const readAt = params.readAt
+          ? num(Date.parse(String(params.readAt)) || params.readAt)
+          : null;
         const now = Date.now();
         return this.tryQuery(
           async (sql) => {
@@ -3645,9 +3652,10 @@ export class BotPgRpcStore {
         const userId = str(params.userId);
         return this.tryQuery(
           async (sql) => {
-            const [row] = (await sql`SELECT count(*)::int AS c FROM bot.dm_messages WHERE user_id = ${userId} AND direction = 'out'`) as Array<{
-              c?: number;
-            }>;
+            const [row] =
+              (await sql`SELECT count(*)::int AS c FROM bot.dm_messages WHERE user_id = ${userId} AND direction = 'out'`) as Array<{
+                c?: number;
+              }>;
             return num(row?.c, 0);
           },
           () => mem.dmMessages.filter((m) => m.userId === userId && m.direction === "out").length,
@@ -3658,10 +3666,11 @@ export class BotPgRpcStore {
         const userId = str(params.userId);
         return this.tryQuery<DiscordProfileRow | null>(
           async (sql) => {
-            const [r] = (await sql`SELECT user_id, username, avatar_hash, updated_at FROM bot.discord_user_profiles WHERE user_id = ${userId} LIMIT 1`) as Record<
-              string,
-              unknown
-            >[];
+            const [r] =
+              (await sql`SELECT user_id, username, avatar_hash, updated_at FROM bot.discord_user_profiles WHERE user_id = ${userId} LIMIT 1`) as Record<
+                string,
+                unknown
+              >[];
             if (!r) return null;
             return {
               user_id: str(r.user_id),
@@ -3705,9 +3714,10 @@ export class BotPgRpcStore {
         const avatarUrl = optStr(params.avatarUrl);
         return this.tryQuery<AgentHomeSnapshot | null>(
           async (sql) => {
-            const rows = (await sql`SELECT id, files FROM chat.agent_homes WHERE id = ${agentId} LIMIT 1`.catch(
-              () => [],
-            )) as Array<{ id?: string; files?: Record<string, string> }>;
+            const rows =
+              (await sql`SELECT id, files FROM chat.agent_homes WHERE id = ${agentId} LIMIT 1`.catch(
+                () => [],
+              )) as Array<{ id?: string; files?: Record<string, string> }>;
             const existing = rows[0];
             if (existing?.id) {
               return {
@@ -3750,9 +3760,10 @@ export class BotPgRpcStore {
         const image = optStr(params.image);
         return this.tryQuery(
           async (sql) => {
-            const existing = (await sql`SELECT id FROM bot.db_news WHERE source_url = ${sourceUrl} LIMIT 1`) as Array<{
-              id?: number;
-            }>;
+            const existing =
+              (await sql`SELECT id FROM bot.db_news WHERE source_url = ${sourceUrl} LIMIT 1`) as Array<{
+                id?: number;
+              }>;
             if (existing[0]?.id != null) {
               await sql`
                 UPDATE bot.db_news SET title = ${title}, title_ja = ${titleJa}, excerpt = ${excerpt}, category = ${category}, fetched_at = ${fetchedAt}, image = ${image}
@@ -3813,7 +3824,8 @@ export class BotPgRpcStore {
         const sourceUrl = str(params.url ?? params.sourceUrl);
         return this.tryQuery(
           async (sql) => {
-            const rows = (await sql`DELETE FROM bot.db_news WHERE source_url = ${sourceUrl} RETURNING id`) as unknown[];
+            const rows =
+              (await sql`DELETE FROM bot.db_news WHERE source_url = ${sourceUrl} RETURNING id`) as unknown[];
             return rows.length > 0;
           },
           () => {

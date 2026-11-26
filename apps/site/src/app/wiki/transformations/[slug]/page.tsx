@@ -136,7 +136,9 @@ export default async function TransformationPage({
             <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-transparent to-black/80" />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
             <div className="absolute inset-y-0 right-6 hidden sm:flex items-center">
-              <div className={`relative h-36 w-28 overflow-hidden rounded-xl border ${aura.border} ${aura.glow} bg-black/60`}>
+              <div
+                className={`relative h-36 w-28 overflow-hidden rounded-xl border ${aura.border} ${aura.glow} bg-black/60`}
+              >
                 <img
                   src={assetUrl(t.image)}
                   alt=""

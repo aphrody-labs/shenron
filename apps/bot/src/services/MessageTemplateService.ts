@@ -73,11 +73,22 @@ export class MessageTemplateService {
     const guild = client.guilds.cache.get(env.GUILD_ID);
     const hasSendPerms = (ch: unknown): ch is SendableChannels => {
       if (!ch || typeof ch !== "object" || !("send" in ch)) return false;
-      if ("guild" in ch && ch.guild && "permissionsFor" in ch && typeof ch.permissionsFor === "function") {
+      if (
+        "guild" in ch &&
+        ch.guild &&
+        "permissionsFor" in ch &&
+        typeof ch.permissionsFor === "function"
+      ) {
         const me = (ch.guild as { members?: { me?: unknown } }).members?.me;
         if (me) {
-          const perms = (ch.permissionsFor as (m: unknown) => { has: (p: bigint) => boolean } | null)(me);
-          if (perms && (!perms.has(PermissionFlagsBits.ViewChannel) || !perms.has(PermissionFlagsBits.SendMessages))) {
+          const perms = (
+            ch.permissionsFor as (m: unknown) => { has: (p: bigint) => boolean } | null
+          )(me);
+          if (
+            perms &&
+            (!perms.has(PermissionFlagsBits.ViewChannel) ||
+              !perms.has(PermissionFlagsBits.SendMessages))
+          ) {
             return false;
           }
         }

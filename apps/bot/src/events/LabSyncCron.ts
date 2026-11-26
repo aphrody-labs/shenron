@@ -32,7 +32,8 @@ export class LabSyncCronEvent {
 
     this.cron.register({
       name: "lab-guild-sync",
-      description: "Synchronisation des commandes du laboratoire IA Shenron dès qu'il rejoint le cache",
+      description:
+        "Synchronisation des commandes du laboratoire IA Shenron dès qu'il rejoint le cache",
       intervalMs: THIRTY_MINUTES_MS,
       fn: async () => {
         const labGuild = this.client.guilds.cache.get(SHENRON_DISCORD.guildId);

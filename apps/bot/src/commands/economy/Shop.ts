@@ -259,9 +259,7 @@ export class ShopPanelCommands {
     const prices = new Map<string, number>(pricedEntries);
 
     const ownedSet = new Set(
-      (Array.isArray(inv) ? inv : [])
-        .filter((i) => i.itemType === type)
-        .map((i) => i.itemKey),
+      (Array.isArray(inv) ? inv : []).filter((i) => i.itemType === type).map((i) => i.itemKey),
     );
 
     let embedColor: number = SHENRON_THEME.gold;
