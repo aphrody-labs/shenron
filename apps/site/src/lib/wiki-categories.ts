@@ -35,7 +35,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   { key: "races", label: "Races", href: "/wiki/races", countKey: "races", group: "encyclopedia" },
   {
     key: "transformations",
-    label: "Transformations",
+    label: "Transformations & Formes",
     href: "/wiki/transformations",
     countKey: "transformations",
     group: "encyclopedia",
@@ -47,7 +47,13 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     countKey: "techniques",
     group: "encyclopedia",
   },
-  { key: "sagas", label: "Sagas", href: "/wiki/sagas", countKey: "sagas", group: "encyclopedia" },
+  {
+    key: "sagas",
+    label: "Sagas & Événements",
+    href: "/wiki/sagas",
+    countKey: "sagas",
+    group: "encyclopedia",
+  },
   {
     key: "power-levels",
     label: "Puissances & Scouter",
@@ -68,13 +74,6 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     href: "/wiki/locations",
     countKey: "locations",
     group: "encyclopedia",
-  },
-  {
-    key: "events",
-    label: "Événements",
-    href: "/wiki/events",
-    countKey: "timelineEvents",
-    group: "media",
   },
   {
     key: "music",

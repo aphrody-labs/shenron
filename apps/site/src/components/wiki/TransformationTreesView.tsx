@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { Layers } from "lucide-react";
 
@@ -41,26 +42,29 @@ const EVOLUTION_TREES: EvolutionTree[] = [
         canonRank: "canon",
       },
       {
-        name: "Super Saiyan (SSJ1)",
-        stage: "Éveil de la Colère",
+        name: "Super Saiyan (Grade 1 — ×50)",
+        slug: "super-saiyan-1",
+        stage: "Éveil de la Colère (Dai-Ichi Dankai)",
         description:
-          "Le guerrier de légende aux cheveux d'or éveillé par une rage extrême. Multiplie la puissance de base par 50.",
-        users: ["Goku", "Vegeta", "Gohan", "Trunks", "Goten"],
+          "Le guerrier de légende aux cheveux d'or éveillé par une rage extrême. Multiplie la puissance de base par 50 (Daizenshuu 7, p. 83).",
+        users: ["Goku", "Vegeta", "Gohan", "Future Trunks"],
         canonRank: "canon",
       },
       {
-        name: "SSJ Dai Ni & San Dankai",
-        stage: "Stades Intermédiaires",
+        name: "SSJ Grades 2 & 3 (Dai-Ni & San Dankai)",
+        slug: "super-saiyan-1",
+        stage: "Stades Musculaires Intermédiaires",
         description:
-          "Gonflement musculaire extrême développé dans la Salle de l'Esprit et du Temps. Augmente la force brute mais pénalise la vélocité.",
-        users: ["Vegeta", "Trunks", "Goku"],
+          "Grade 2 (« Super Vegeta », Ch. 377) : force et vitesse accrues. Grade 3 (« Super Trunks », Ch. 386-387) : force brute > Cell parfait mais effondrement fatal de la vitesse.",
+        users: ["Vegeta", "Future Trunks", "Goku"],
         canonRank: "canon",
       },
       {
-        name: "Super Saiyan Pleine Puissance",
-        stage: "Maîtrise Parfaite (Grade 4)",
+        name: "Super Saiyan Pleine Puissance (Grade 4)",
+        slug: "super-saiyan-1",
+        stage: "Maîtrise Parfaite (Dai-Shi Dankai)",
         description:
-          "Élimination totale de l'agressivité et de la déperdition d'énergie. Maintien continu du Super Saiyan à l'état de repos.",
+          "Élimination totale de l'agressivité et de la fuite de Ki (Ch. 389-391). Inclut en dérivé anime la combinaison Super Kaiōken (SSJ + Kaiōken, ép. 199).",
         users: ["Goku", "Gohan"],
         canonRank: "canon",
       },
@@ -278,6 +282,48 @@ const EVOLUTION_TREES: EvolutionTree[] = [
       },
     ],
   },
+  {
+    id: "size_morph_fusion",
+    title: "8. Formes de Taille, Métamorphoses & Fusions",
+    lineage: "Manga (Tomes 16 à 42), Databooks & DBS: Super Hero",
+    color: "from-emerald-950/40 via-zinc-900/40 to-black",
+    borderColor: "border-emerald-500/40",
+    badgeColor: "border-emerald-500/30 bg-emerald-950/60 text-emerald-300",
+    nodes: [
+      {
+        name: "Forme Géante (Gigantification / Kyōdaika)",
+        stage: "Agrandissement Corporel",
+        description:
+          "Expansion colossale du corps maîtrisée par les Nameks (Piccolo au 23e Tenkaichi Budokai, Orange Piccolo vs Cell Max) et les Yardratiens. Augmente l'allonge et la masse sans multiplier le Ki total.",
+        users: ["Piccolo", "Orange Piccolo", "Yardratiens"],
+        canonRank: "canon",
+      },
+      {
+        name: "Forme Rapetissée (Corps de Majin Buu — 1/100e)",
+        stage: "Réduction Microscopique",
+        description:
+          "À l'intérieur du corps de Majin Buu (Tome 42, Ch. 506-507), Goku et Vegeta sont réduits à une taille minuscule : selon les guides officiels, même en Super Saiyan, leur puissance tombe à environ 1/100e de leur niveau normal.",
+        users: ["Goku", "Vegeta"],
+        canonRank: "canon",
+      },
+      {
+        name: "Formes de Réduction & 100 % Full Power",
+        stage: "Contention & Libération Maximale",
+        description:
+          "Enveloppes créées pour contenir une puissance naturelle excessive (Freezer 1re–3e formes), à l'opposé de la libération musculaire maximale (Freezer 100 %, Tortue Géniale Max Power).",
+        users: ["Freezer", "Tortue Géniale"],
+        canonRank: "canon",
+      },
+      {
+        name: "Fusions (Métamol & Potara)",
+        stage: "Union de Deux Guerriers",
+        description:
+          "Danse Métamol (Gogeta, Gotenks : 30 min) ou boucles d'oreilles Potara des Kaïōshin (Vegetto : 1 h pour les mortels, permanente pour un Kaïōshin).",
+        users: ["Gogeta", "Vegetto", "Gotenks", "Kefla"],
+        canonRank: "canon",
+      },
+    ],
+  },
 ];
 
 export function TransformationTreesView() {
@@ -291,12 +337,12 @@ export function TransformationTreesView() {
       <div className="rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5 backdrop-blur-xl">
         <div className="flex items-center gap-2 font-saiyan text-xl text-white">
           <Layers className="h-5 w-5 text-orange-400" />
-          <span>ARBORESCENCE &amp; FAMILLES D&apos;ÉVOLUTION DES TRANSFORMATIONS</span>
+          <span>ARBORESCENCE DES TRANSFORMATIONS &amp; FORMES</span>
         </div>
         <p className="mt-1 text-xs text-white/70 max-w-2xl">
-          Chaque stade de transformation s&apos;inscrit dans une généalogie précise : la lignée
-          dorée classique des 42 tomes, l&apos;accès au Ki Divin, les éveils hybrides et les voies
-          alternatives.
+          Chaque transformation ou forme s&apos;inscrit dans une lignée précise : grades du Super
+          Saiyan (Dankai 1 à 4), Ki Divin, éveils hybrides, formes de taille (géante et rapetissée)
+          et voies alternatives.
         </p>
       </div>
 
@@ -375,7 +421,18 @@ export function TransformationTreesView() {
                 </div>
 
                 {/* Nom du Stade */}
-                <h4 className="text-lg font-bold text-white mt-2">{node.name}</h4>
+                <h4 className="text-lg font-bold text-white mt-2">
+                  {node.slug ? (
+                    <Link
+                      href={`/wiki/transformations/${node.slug}`}
+                      className="hover:text-dbz-orange transition-colors underline-offset-4 hover:underline"
+                    >
+                      {node.name}
+                    </Link>
+                  ) : (
+                    node.name
+                  )}
+                </h4>
                 <div className="text-xs font-semibold text-orange-300/90 mt-0.5">{node.stage}</div>
 
                 {/* Description mécanique */}
