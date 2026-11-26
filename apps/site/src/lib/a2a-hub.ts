@@ -18,6 +18,7 @@
  * tasks and envelopes kept in the durable store of `A2A_COORD_DIR`.
  */
 
+import "server-only";
 import { ShenronA2AHub, type AdminNotifier } from "@aphrody/shenron-pipeline/shenron/a2a";
 import { resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
 import {
