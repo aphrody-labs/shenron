@@ -8,7 +8,14 @@ import { wikiNarrativeMessages } from "@/lib/wiki-narrative-messages";
 import { WikiCatalogueToolbar } from "./WikiCatalogueToolbar";
 import { WikiImg } from "./WikiImg";
 import { WikiCatalogueText } from "./WikiCatalogueText";
-import { formatTransformationDisplayName } from "@/lib/transformations-lore";
+import {
+  classifyTransformation,
+  FAMILY_LABELS,
+  formatTransformationDisplayName,
+  getAuraTheme,
+  inferTransformationAccent,
+  type TransformationFamily,
+} from "@/lib/transformations-lore";
 import styles from "./wiki-editorial.module.css";
 
 export type TransformationCatalogueGroup = {
@@ -20,15 +27,28 @@ export type TransformationCatalogueGroup = {
   ficheSlug: string | null;
 };
 
+const FAMILY_FILTERS: Array<{ value: "all" | TransformationFamily; label: string }> = [
+  { value: "all", label: "Toutes les familles" },
+  { value: "saiyan", label: FAMILY_LABELS.saiyan },
+  { value: "divine", label: FAMILY_LABELS.divine },
+  { value: "size_shape", label: FAMILY_LABELS.size_shape },
+  { value: "fusion_absorption", label: FAMILY_LABELS.fusion_absorption },
+  { value: "other", label: FAMILY_LABELS.other },
+];
+
 export function TransformationsCatalogue({ groups }: { groups: TransformationCatalogueGroup[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [family, setFamily] = useState<"all" | TransformationFamily>("all");
   const { locale } = useLangue();
   const t = wikiNarrativeMessages(locale);
+
   const filtered = useMemo(() => {
     const value = query.trim().toLocaleLowerCase();
     return groups.filter((group) => {
       const displayName = formatTransformationDisplayName(group.name);
+      const { family: groupFamily } = classifyTransformation(group.name);
+      if (family !== "all" && groupFamily !== family) return false;
       if (filter === "article" && !group.ficheId) return false;
       if (filter === "image" && !group.image) return false;
       if (!value) return true;
@@ -38,10 +58,34 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
         group.members.some((member) => member.name.toLocaleLowerCase().includes(value))
       );
     });
-  }, [groups, query, filter]);
+  }, [groups, query, filter, family]);
+
   return (
     <section className="space-y-6">
-      <h2 className={styles.sectionTitle}>{t("allForms")}</h2>
+      <div className="flex flex-col gap-3">
+        <h2 className={styles.sectionTitle}>{t("allForms")}</h2>
+        <div className="flex flex-wrap gap-1.5">
+          {FAMILY_FILTERS.map((f) => {
+            const active = family === f.value;
+            return (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => setFamily(f.value)}
+                aria-pressed={active}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
+                  active
+                    ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange shadow-[0_0_14px_rgba(255,140,0,0.25)]"
+                    : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white"
+                }`}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <WikiCatalogueToolbar
         query={query}
         onQueryChange={setQuery}
@@ -56,9 +100,11 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
         filterLabel={t("formsFilter")}
         count={filtered.length}
       />
-      <div className={styles.topicGrid}>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {filtered.map((group) => {
           const displayName = formatTransformationDisplayName(group.name);
+          const aura = getAuraTheme(inferTransformationAccent(group.name));
           const href = group.ficheSlug
             ? "/wiki/transformations/" + group.ficheSlug
             : group.ficheId
@@ -70,49 +116,75 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
             <Link
               key={group.name}
               href={href}
-              className={styles.topicCard}
-              style={{ "--wiki-accent": "var(--wiki-energy)" } as React.CSSProperties}
+              className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-zinc-950/60 transition-all duration-300 hover:-translate-y-1 ${aura.border} hover:${aura.glow}`}
             >
-              <article className={styles.discoveryArticle}>
-                <div className={styles.topicMedia}>
-                  <WikiImg
-                    src={group.image}
-                    alt={displayName}
-                    className={styles.raceImage}
-                    sizes="(min-width:1024px) 420px, (min-width:640px) 50vw, 100vw"
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-black">
+                <WikiImg
+                  src={group.image}
+                  alt={displayName}
+                  className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  sizes="(min-width:1024px) 420px, (min-width:640px) 50vw, 100vw"
+                />
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${aura.gradient} opacity-60`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent"
+                />
+                {group.ki && (
+                  <span className="absolute top-2.5 right-2.5 z-10 rounded-md border border-white/15 bg-black/75 px-2 py-0.5 font-scouter text-[10px] font-bold text-amber-300 backdrop-blur-sm max-w-[65%] truncate">
+                    {group.ki}
+                  </span>
+                )}
+              </div>
+
+              <div className="relative flex flex-1 flex-col gap-3 p-4">
+                <div className={`h-0.5 w-10 rounded-full ${aura.bar} opacity-80`} />
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-saiyan text-lg tracking-wide text-white group-hover:text-dbz-orange transition-colors">
+                    {displayName}
+                  </h3>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    size={18}
+                    className="shrink-0 text-white/40 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-dbz-orange"
                   />
                 </div>
-                <div className={styles.topicContent}>
-                  <h3 className={styles.topicHeading}>
-                    {displayName}
-                    <ArrowUpRight aria-hidden="true" size={18} />
-                  </h3>
-                  {group.ki && (
-                    <p className={styles.discoveryMeta}>{t("ki", { value: group.ki })}</p>
-                  )}
-                  <p className={styles.discoveryMeta}>
-                    <WikiCatalogueText
-                      name="memberCount"
-                      values={{ count: group.members.length }}
-                    />
-                  </p>
-                  <div className={styles.raceMembers}>
-                    {group.members
-                      .filter((member) => member.image)
-                      .slice(0, 4)
-                      .map((member) => (
-                        <span key={member.id} className={styles.raceAvatar} title={member.name}>
-                          <WikiImg
-                            src={member.image}
-                            alt={member.name}
-                            sizes="32px"
-                            className={styles.raceImage}
-                          />
-                        </span>
-                      ))}
+
+                <div className="mt-auto flex items-center justify-between pt-3 border-t border-white/5">
+                  <div className="flex items-center gap-2.5">
+                    {group.members.some((m) => m.image) && (
+                      <div className="flex -space-x-2.5">
+                        {group.members
+                          .filter((member) => member.image)
+                          .slice(0, 4)
+                          .map((member) => (
+                            <span
+                              key={member.id}
+                              className="relative h-7 w-7 overflow-hidden rounded-full border border-zinc-900 bg-zinc-800"
+                              title={member.name}
+                            >
+                              <WikiImg
+                                src={member.image}
+                                alt={member.name}
+                                sizes="28px"
+                                className="h-full w-full object-cover object-top"
+                              />
+                            </span>
+                          ))}
+                      </div>
+                    )}
+                    <span className="text-[11px] font-medium text-white/60">
+                      <WikiCatalogueText
+                        name="memberCount"
+                        values={{ count: group.members.length }}
+                      />
+                    </span>
                   </div>
                 </div>
-              </article>
+              </div>
             </Link>
           );
         })}

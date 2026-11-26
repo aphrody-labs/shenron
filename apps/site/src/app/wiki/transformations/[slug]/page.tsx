@@ -17,7 +17,11 @@ import { ogMeta } from "@/lib/og";
 import { buildWikiContentPanels } from "@/lib/wiki-panels";
 import { resolveTransformationParam } from "@/lib/wiki-slugs";
 import { WikiImg } from "@/components/wiki/WikiImg";
-import { formatTransformationDisplayName, getAuraTheme } from "@/lib/transformations-lore";
+import {
+  formatTransformationDisplayName,
+  getAuraTheme,
+  inferTransformationAccent,
+} from "@/lib/transformations-lore";
 
 export const revalidate = 3600;
 
@@ -91,7 +95,7 @@ export default async function TransformationPage({
   }
 
   const displayName = formatTransformationDisplayName(t.name);
-  const aura = getAuraTheme(contentPanels[0]?.accent);
+  const aura = getAuraTheme(contentPanels[0]?.accent ?? inferTransformationAccent(t.name));
 
   return (
     <WikiDetailPage
@@ -121,16 +125,17 @@ export default async function TransformationPage({
         t.image ? (
           <div
             aria-hidden="true"
-            className={`relative -mb-6 h-40 sm:h-52 w-full overflow-hidden rounded-2xl border ${aura.border} ${aura.glow}`}
+            className={`relative -mb-6 h-44 sm:h-56 w-full overflow-hidden rounded-2xl border ${aura.border} ${aura.glow}`}
           >
             <img
               src={assetUrl(t.image)}
               alt=""
-              className="h-full w-full scale-110 object-cover object-center opacity-35 blur-md"
+              className="h-full w-full scale-125 object-cover object-center opacity-40 blur-xl"
             />
             <div className={`absolute inset-0 bg-gradient-to-br ${aura.gradient}`} />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/65 to-transparent" />
-            <div className={`absolute bottom-0 left-0 right-0 h-1 ${aura.bar} opacity-75`} />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-transparent to-black/75" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-transparent" />
+            <div className={`absolute bottom-0 left-0 right-0 h-1 ${aura.bar} opacity-80`} />
           </div>
         ) : undefined
       }
@@ -213,29 +218,51 @@ export default async function TransformationPage({
           </div>
 
           {t.voisines.length > 0 && (
-            <div className="wiki-content-card space-y-4">
-              <h3 className="font-saiyan text-sm uppercase tracking-wider text-dbz-orange flex items-center gap-2">
-                <span className="w-1.5 h-3 bg-dbz-orange inline-block" />
+            <div className={`wiki-content-card space-y-4 border ${aura.border}`}>
+              <h3 className="font-saiyan text-sm uppercase tracking-wider text-white flex items-center gap-2">
+                <span className={`w-1.5 h-3.5 ${aura.bar} inline-block rounded-full`} />
                 Formes associées
               </h3>
-              <ul className="flex flex-wrap gap-2">
+              <ul className="grid grid-cols-1 gap-2">
                 {t.voisines.map((v) =>
                   v.aArticle ? (
                     <li key={v.id}>
                       <GatedWrap
                         href={`/wiki/transformations/${v.slug}`}
-                        className="inline-flex rounded-md border-2 border-black bg-black/60 px-3 py-1.5 text-xs font-medium text-white/90 shadow-[2px_2px_0px_black] transition-all hover:bg-dbz-orange hover:text-black"
+                        className="group flex items-center gap-3 rounded-xl border border-white/10 bg-black/50 p-2 text-xs font-medium text-white/90 transition-all hover:border-dbz-orange/60 hover:bg-black/80"
                       >
-                        {v.name}
+                        {v.image && (
+                          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-zinc-900">
+                            <WikiImg
+                              src={v.image}
+                              alt={v.name}
+                              sizes="36px"
+                              className="h-full w-full object-cover object-top"
+                            />
+                          </div>
+                        )}
+                        <span className="truncate group-hover:text-dbz-orange transition-colors">
+                          {formatTransformationDisplayName(v.name)}
+                        </span>
                       </GatedWrap>
                     </li>
                   ) : (
                     <li
                       key={v.id}
-                      className="inline-flex rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/40"
+                      className="flex items-center gap-3 rounded-xl border border-white/5 bg-black/25 p-2 text-xs text-white/45"
                       title="Cette forme n'a pas encore d'article"
                     >
-                      {v.name}
+                      {v.image && (
+                        <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/5 bg-zinc-900 opacity-60">
+                          <WikiImg
+                            src={v.image}
+                            alt={v.name}
+                            sizes="36px"
+                            className="h-full w-full object-cover object-top"
+                          />
+                        </div>
+                      )}
+                      <span className="truncate">{formatTransformationDisplayName(v.name)}</span>
                     </li>
                   ),
                 )}

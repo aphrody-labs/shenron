@@ -156,6 +156,19 @@ export function getAuraTheme(accent?: string | null): AuraThemeStyle {
   return (accent && AURA_THEMES[accent]) || AURA_THEMES.orange!;
 }
 
+/** Infers the natural aura accent key from a transformation name (used on catalogue cards & fallback). */
+export function inferTransformationAccent(rawName: string): string {
+  const key = norm(rawName);
+  if (key.includes("rose")) return "pink";
+  if (key.includes("blue")) return "cyan";
+  if (key.includes("ultra instinct")) return "blue";
+  if (key.includes("ultra ego") || key.includes("black freezer") || key.includes("absorption") || key.includes("villain") || key.includes("malefique")) return "purple";
+  if (key.includes("god") || key.includes("super saiyan 4") || key.includes("yeux rouge") || key.includes("beast")) return "red";
+  if (key.includes("piccolo") || key.includes("geante")) return "green";
+  if (key.includes("super saiyan") || key.includes("golden") || key.includes("100%")) return "gold";
+  return "orange";
+}
+
 export function formatTransformationDisplayName(rawName: string): string {
   const key = norm(rawName);
   return DISPLAY_OVERRIDES[key] ?? rawName.trim();
