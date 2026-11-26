@@ -7,6 +7,7 @@ import {
   SERIES_ORDER,
   SERIES_STYLES,
 } from "../src/lib/timeline-chronology-data";
+import { mergeEnrichedBattles } from "../src/lib/sagas-battles-enrichment";
 import type { TimelineEvent, TimelineAtlas } from "@aphrody/shenron-api/contract";
 import type { TimelineItem } from "@aphrody/shenron-config/chronology";
 
@@ -217,5 +218,58 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     const d6Branch = PARALLEL_TIMELINES.find((b) => b.id === "daizenshuu6-movies");
     expect(d6Branch).toBeDefined();
     expect(d6Branch!.chronologicalEvents?.some((e) => e.title.includes("Cooler"))).toBe(true);
+  });
+
+  test("inclut les origines du Royaume des Démons (Neva/Tamagami) et Marba créatrice de Majin Buu", () => {
+    const withBuu: TimelineEvent[] = [
+      ...SAMPLE_DB_EVENTS,
+      {
+        id: 2,
+        age_year: -5000000,
+        age_month: null,
+        age_day: null,
+        era: "pre-history",
+        title: "Menace de Majin Buu et massacre des Kaïōshins",
+        title_ja: null,
+        description: "Ancienne description.",
+        characters_involved: ["Bibidi", "Majin Buu"],
+        source_ref: "Daizenshuu 7",
+        canon: true,
+        order_idx: 2,
+      },
+    ];
+    const result = buildEnrichedTimeline(withBuu, SAMPLE_MEDIA, SAMPLE_SAGAS, SAMPLE_ARCS);
+    const buuEv = result.find((e) => e.id === 2)!;
+    expect(buuEv.description).toContain("Marba");
+    expect(buuEv.quotes.some((q) => q.text.includes("Marba"))).toBe(true);
+
+    const makaiOrigins = result.find((e) => e.id === 9030);
+    expect(makaiOrigins).toBeDefined();
+    expect(makaiOrigins!.description).toContain("Neva");
+    expect(makaiOrigins!.description).toContain("Tamagami");
+  });
+
+  test("mergeEnrichedBattles complète les combats manquants (Daima, GT, DBS Manga, DB) sans doublon", () => {
+    const sagas = [
+      { id: 100, slug: "daima", name: "Saga Daima", series: "DB_DAIMA", order_idx: 1 },
+      { id: 101, slug: "gt-baby", name: "Saga Baby", series: "DBGT", order_idx: 2 },
+      { id: 102, slug: "moro", name: "Saga Moro", series: "DBS_MANGA", order_idx: 3 },
+    ] as never[];
+    const arcs = [{ id: 200, slug: "troisieme-monde", name: "3e Monde", saga_slug: "daima" }];
+    const merged = mergeEnrichedBattles([], sagas, arcs);
+    expect(
+      merged.some((b) => b.slug === "goku-mini-vs-tamagami-numero-3" && b.saga_id === 100),
+    ).toBe(true);
+    expect(
+      merged.some((b) => b.slug === "goku-ssj4-vs-baby-vegeta-ozaaru-doré" && b.saga_id === 101),
+    ).toBe(true);
+    expect(merged.some((b) => b.slug === "goku-vegeta-vs-moro-absorbe" && b.saga_id === 102)).toBe(
+      true,
+    );
+
+    // No duplicate when already present
+    const existing = [merged[0]!];
+    const mergedAgain = mergeEnrichedBattles(existing, sagas, arcs);
+    expect(mergedAgain.filter((b) => b.slug === existing[0]!.slug).length).toBe(1);
   });
 });

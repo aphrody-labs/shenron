@@ -10,6 +10,10 @@ import {
 } from "@/lib/chronology-config";
 import { applyChronology } from "@aphrody/shenron-config/chronology";
 import { ChronologieTabs } from "@/components/wiki/ChronologieTabs";
+import { ChronologySagasSection } from "@/components/wiki/ChronologySagasSection";
+import { dbUniverse } from "@/lib/db-universe";
+import { mergeEnrichedBattles } from "@/lib/sagas-battles-enrichment";
+import type { ArcLite } from "@/components/wiki/SagasEventsHub";
 import { ogMeta } from "@/lib/og";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/config";
@@ -42,12 +46,21 @@ export const metadata: Metadata = {
 };
 
 export default async function ChronologiePage() {
-  const [raw, config, ageEvents, atlas] = await Promise.all([
-    getTimelineItems().catch(() => []),
-    getChronologyConfig(),
-    getTimelineEvents().catch(() => []),
-    getTimelineAtlas().catch(() => ({ sagas: [], arcs: [], databooks: [] })),
-  ]);
+  const [raw, config, ageEvents, atlas, sagasData, arcsData, rawBattles, tournaments] =
+    await Promise.all([
+      getTimelineItems().catch(() => []),
+      getChronologyConfig(),
+      getTimelineEvents().catch(() => []),
+      getTimelineAtlas().catch(() => ({ sagas: [], arcs: [], databooks: [] })),
+      dbUniverse.sagas().catch(() => null),
+      dbUniverse.arcs().catch(() => null),
+      dbUniverse.battles().catch(() => []),
+      dbUniverse.tournaments().catch(() => []),
+    ]);
+
+  const fullSagas = sagasData?.sagas ?? [];
+  const fullArcs = (arcsData?.arcs ?? []) as ArcLite[];
+  const enrichedBattles = mergeEnrichedBattles(rawBattles ?? [], fullSagas, fullArcs);
 
   // Frise FIXE : la curation admin (ordre, ère, date, masquage, notes) est
   // appliquée côté serveur → le public reçoit la chronologie officielle résolue.
@@ -92,6 +105,14 @@ export default async function ChronologiePage() {
             sagas={atlas.sagas}
             arcs={atlas.arcs}
           />
+          {fullSagas.length > 0 && (
+            <ChronologySagasSection
+              sagas={fullSagas}
+              arcs={fullArcs}
+              battles={enrichedBattles}
+              tournaments={tournaments ?? []}
+            />
+          )}
         </WikiPageShell>
       </div>
     </>
