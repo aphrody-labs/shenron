@@ -29,6 +29,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
+      # `bun check` resolves the `bun` type library from node_modules.
+      - run: bun install --frozen-lockfile
       - name: Verify CDN Worker, origin, CLI and wrangler.jsonc
         run: |
           bun test deploy/cloudflare/cdn-worker.test.ts deploy/cloudflare/cdn-origin.test.ts deploy/cloudflare/cli
