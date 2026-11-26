@@ -45,12 +45,21 @@ describe("@aphrody/shenron-pipeline/ai manifest", () => {
         "./ai/jev-provider",
         "./ai/vector-reader",
         "./ai/vector-sidecar",
+        "./ai/runtime-router",
+        "./ai/system1-decisions",
+        "./ai/transformers-runtime",
       ].toSorted(),
     );
-    expect(manifest.shenron.runtime["./ai/native"]).toBe("bun");
-    expect(manifest.shenron.runtime["./ai/jev-provider"]).toBe("bun");
-    expect(manifest.shenron.runtime["./ai/vector-reader"]).toBe("bun");
-    expect(manifest.shenron.runtime["./ai/vector-sidecar"]).toBe("bun");
+    for (const key of [
+      "./ai/native",
+      "./ai/jev-provider",
+      "./ai/vector-reader",
+      "./ai/vector-sidecar",
+      "./ai/runtime-router",
+      "./ai/system1-decisions",
+      "./ai/transformers-runtime",
+    ])
+      expect(manifest.shenron.runtime[key]).toBe("bun");
     // These three load the `ai` runtime, whose @ai-sdk/provider-utils bundle carries a
     // guarded `process.getBuiltinModule("node:module")` string that the browser-purity
     // check rejects. They are server-only targets (Next server, bot, scripts) anyway;
