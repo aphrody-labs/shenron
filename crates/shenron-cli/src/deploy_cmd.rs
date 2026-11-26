@@ -542,7 +542,7 @@ fn run_check(args: CheckArgs) -> Result<()> {
     let mut report = validate_environment(&root)?;
 
     if args.verify_host {
-        let out = Command::new("bun").arg("--version").output();
+        let out = Command::new("bun").arg("--revision").output();
         match out {
             Ok(res) if res.status.success() => {
                 let ver = String::from_utf8_lossy(&res.stdout).trim().to_owned();
