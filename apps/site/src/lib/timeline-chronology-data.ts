@@ -595,6 +595,8 @@ interface EventOverrideMeta {
   age_month?: number | null;
   age_day?: number | null;
   dateNote?: string;
+  description?: string;
+  characters_involved?: string[];
   seriesKey: SeriesKey;
   canonTier: CanonTier;
   source_ref?: string;
@@ -617,23 +619,58 @@ const DB_EVENT_OVERRIDES: Record<number, EventOverrideMeta> = {
     seriesKey: "origins",
     canonTier: "canon_absolu",
     dateNote: "Env. 5 000 000 av. J.-C. (Chōzenshū 4, p. 9)",
-    source_ref: "Chōzenshū 4, p. 9 & Daizenshuu 7, p. 16",
-    sagaSlugs: ["buu"],
+    description:
+      "Contrairement à ce que croyait Kaiōshin (qui attribuait la création de Buu à Bibidi), la sorcière Marba du Royaume des Démons (Dai-Makaï) a créé Majin Buu à la demande de Bibidi à partir d'une essence primordiale existant depuis des temps immémoriaux. Incontrôlable, Buu massacre ou absorbe les Kaïōshins (Kaiōshin du Sud, Dai Kaiōshin) avant d'être scellé sur Terre par Bibidi.",
+    characters_involved: ["Marba", "Majin Buu", "Bibidi", "Kaïōshin (Shin)", "Dai Kaiōshin"],
+    source_ref: "Chōzenshū 4, p. 9, Saikyō Jump 2014 & Dragon Ball Daima",
+    sagaSlugs: ["buu", "daima"],
     arcSlugs: ["kid-buu"],
     episodeRanges: [{ series: "DBZ", from: 277, to: 278 }],
     mangaRef: "Manga Tome 42",
+    quotes: [
+      {
+        text: "Buu n'a pas été créé par Bibidi : il existait depuis des temps immémoriaux et Bibidi connaissait seulement le moyen de le réveiller et de le sceller.",
+        speaker: "Akira Toriyama",
+        source: "Saikyō Jump (juin 2014) — Twel-Buu Mysteries",
+      },
+      {
+        text: "C'est moi, Marba, qui ai créé Majin Buu sur commande de Bibidi !",
+        speaker: "Marba",
+        source: "Dragon Ball Daima (Akira Toriyama)",
+      },
+    ],
   },
   1: {
     seriesKey: "origins",
     canonTier: "extension",
-    dateNote: "Âge -4237 (Chōzenshū 4, p. 9 : scission/scellement de Bibidi)",
-    source_ref: "Chōzenshū 4, p. 9 & Daizenshuu 7, p. 16",
+    dateNote: "Âge -4237 (Chōzenshū 4, p. 9) & Origines Glind (Daima)",
+    description:
+      "Les Kaïōshins appartiennent au peuple des Glind, nés des fruits des arbres Glind dans le Deuxième Monde du Royaume des Démons (Dai-Ni Makai). Ceux nés de fruits dorés deviennent Kaïōshins et la majorité émigre vers l'Univers extérieur pour veiller sur la création (Shin/Nahare, Zamasu), tandis que d'autres restent au Makai (Degesu, Dr Arinsu).",
+    characters_involved: ["Peuple Glind", "Kaïōshin (Shin)", "Degesu", "Dr Arinsu"],
+    source_ref: "Chōzenshū 4, p. 9, Saikyō Jump 2014 & Dragon Ball Daima",
+    sagaSlugs: ["daima"],
+    quotes: [
+      {
+        text: "Les Kaïōshins sont des Glind issus des arbres Glind du Deuxième Monde du Royaume des Démons ; autrefois, beaucoup ont quitté le Makai pour gouverner les univers extérieurs.",
+        source: "Dragon Ball Daima & Saikyō Jump 2014",
+      },
+    ],
   },
   3: {
     seriesKey: "origins",
     canonTier: "canon_absolu",
-    dateNote: "Env. Âge -238 (Chōzenshū 4, p. 9)",
-    source_ref: "Chōzenshū 4, p. 9 & Daizenshuu 7, p. 16",
+    dateNote: "Env. Âge -238 (Chōzenshū 4, p. 9) & Interview Yamoshi",
+    description:
+      "Sur la planète Sadala originelle, bien avant l'installation sur Plant, le Saiyan au cœur pur Yamoshi se révolte avec cinq camarades et devient le premier Super Saiyan de l'histoire. Vaincu par le nombre, son esprit errant devient l'origine du rituel du Super Saiyan God.",
+    characters_involved: ["Yamoshi"],
+    source_ref: "Chōzenshū 4, p. 9 & Saikyō Jump (janv. 2018 — Akira Toriyama)",
+    quotes: [
+      {
+        text: "Le premier Super Saiyan s'appelait Yamoshi : un Saiyan au cœur droit qui s'est éveillé en combat avec cinq compagnons avant de donner naissance à la légende du Super Saiyan God.",
+        speaker: "Akira Toriyama",
+        source: "Saikyō Jump (janvier 2018)",
+      },
+    ],
   },
   4: {
     seriesKey: "origins",
@@ -1059,17 +1096,52 @@ const SUPPLEMENTAL_EVENTS: (Omit<
   quotes?: TimelineQuote[];
 })[] = [
   {
+    id: 9030,
+    age_year: -10000000,
+    age_month: null,
+    age_day: null,
+    era: "pre-history",
+    title: "Origines du Royaume des Démons (Dai-Makaï), des Nameks & de Neva",
+    title_ja: "大魔界の創成・ナメック人とネバ、タマガミ誕生",
+    description:
+      "Dans le Royaume des Démons scindé en trois strates (Premier, Deuxième et Troisième Mondes), le peuple Namek voit le jour dans le Deuxième Monde avant d'émigrer vers l'Univers 7. L'ancien Namek Neva reste au Makai et crée les trois Dragon Balls du Royaume des Démons protégées par les géants Tamagami (n°1, n°2, n°3). Sous le règne du Roi Démon Abura, le légendaire Troisième Œil démoniaque est perdu dans le Troisième Monde.",
+    characters_involved: [
+      "Neva",
+      "Tamagami n°1–3",
+      "Roi Démon Abura",
+      "Peuple Namek",
+      "Peuple Glind",
+    ],
+    source_ref: "Dragon Ball Daima (Akira Toriyama)",
+    canon: true,
+    order_idx: 0,
+    seriesKey: "Daima",
+    canonTier: "canon_supervise",
+    dateNote: "Temps primordiaux (antérieur à l'Âge -5 000 000)",
+    sagaSlugs: ["daima"],
+    arcSlugs: ["deuxieme-monde", "troisieme-monde"],
+    episodeRanges: [{ series: "DAIMA", from: 1, to: 12 }],
+    movieSlugs: [],
+    branchIds: [],
+    quotes: [
+      {
+        text: "Les Nameks viennent à l'origine du Royaume des Démons. Neva est resté ici et a forgé les Dragon Balls gardées par les Tamagami.",
+        source: "Dragon Ball Daima (Akira Toriyama)",
+      },
+    ],
+  },
+  {
     id: 9001,
     age_year: -75000000,
     age_month: null,
     age_day: null,
     era: "pre-history",
-    title: "Scellement du Vieux Kaïōshin dans la Z-Sword",
-    title_ja: "老界王神がゼットソードに封じ込められる",
+    title: "Scellement du Vieux Kaïōshin dans la Z-Sword par Beerus",
+    title_ja: "老界王神がビルスによりゼットソードに封じ込められる",
     description:
-      "Le Kaïōshin d'il y a 15 générations (Vieux Kaïōshin) est scellé dans la légendaire Z-Sword sur la planète des Kaïōshins par Beerus, le Dieu de la Destruction.",
+      "Lors d'une réunion de coordination millénaire entre Dieux de la Création et Dieux de la Destruction, le Kaïōshin d'il y a 15 générations (Vieux Kaïōshin) se dispute avec Beerus. Ce dernier, trouvant trop radical de détruire le Kaiōshinkai, l'enferme dans la légendaire Z-Sword.",
     characters_involved: ["Vieux Kaïōshin", "Beerus"],
-    source_ref: "Chōzenshū 4, p. 9 & Manga Tome 40",
+    source_ref: "Chōzenshū 4, p. 9, Saikyō Jump 2014 & Manga Tome 40",
     canon: true,
     order_idx: 1,
     seriesKey: "origins",
@@ -1081,6 +1153,13 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     movieSlugs: [],
     mangaRef: "Manga Tome 40",
     branchIds: [],
+    quotes: [
+      {
+        text: "Ils se sont disputés lors d'une réunion tous les mille ans ; comme il n'aurait pas été convenable de détruire le Kaiōshinkai, Beerus l'a scellé dans la Z-Sword.",
+        speaker: "Akira Toriyama",
+        source: "Saikyō Jump (juin 2014)",
+      },
+    ],
   },
   {
     id: 9002,
@@ -1184,22 +1263,47 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     age_month: null,
     age_day: null,
     era: "majin-buu",
-    title: "Dragon Ball Daima — L'aventure dans le Royaume des Démons",
-    title_ja: "ドラゴンボールDAIMA（大魔界の冒険）",
+    title: "Dragon Ball Daima — Crise du Royaume des Démons & révélation de Marba",
+    title_ja: "ドラゴンボールDAIMA（大魔界の冒険・マーバの真実）",
     description:
-      "Environ un an après la défaite de Majin Buu, Gomah devient le nouveau Roi du Royaume des Démons et utilise les Dragon Balls de la Terre pour rajeunir Goku, Vegeta et leurs alliés. Goku part pour le Royaume des Démons avec Shin, Glorio et Panzy, où il éveille le Super Saiyan 4.",
-    characters_involved: ["Son Goku", "Vegeta", "Kaïōshin (Shin)", "Glorio", "Panzy", "Gomah"],
-    source_ref: "Dragon Ball Daima (Akira Toriyama)",
+      "Environ un an après la mort de Dabra et la défaite de Majin Buu, Gomah devient le nouveau Roi du Royaume des Démons avec Degesu et utilise les Dragon Balls terrestres pour rajeunir Goku et ses alliés. Goku, Shin, Glorio et Panzy traversent les trois mondes du Dai-Makaï, affrontent les Tamagami n°3, n°2 (où Vegeta dévoile le SSJ3) et n°1, tandis que le Dr Arinsu et la sorcière Marba (créatrice originelle de Majin Buu) créent Majin Kuu et Majin Duu. Grâce à Neva, Goku éveille le Super Saiyan 4 pour vaincre Gomah muni du Troisième Œil démoniaque.",
+    characters_involved: [
+      "Son Goku",
+      "Vegeta",
+      "Kaïōshin (Shin)",
+      "Glorio",
+      "Panzy",
+      "Neva",
+      "Gomah",
+      "Degesu",
+      "Dr Arinsu",
+      "Marba",
+      "Majin Kuu",
+      "Majin Duu",
+    ],
+    source_ref: "Dragon Ball Daima Ép. 1–20 (Akira Toriyama)",
     canon: true,
     order_idx: 19,
     seriesKey: "Daima",
     canonTier: "canon_supervise",
     dateNote: "Env. Âge 775 (~1 an après Majin Buu)",
     sagaSlugs: ["daima"],
-    arcSlugs: [],
+    arcSlugs: ["la-transformation", "troisieme-monde", "deuxieme-monde", "premier-monde", "gomah"],
     episodeRanges: [{ series: "DAIMA", from: 1, to: 20 }],
     movieSlugs: [],
     branchIds: [],
+    characterAges: [
+      { name: "Son Goku", age: "38 ans (rajeuni)" },
+      { name: "Vegeta", age: "43 ans (rajeuni)" },
+      { name: "Panzy", age: "82 ans (enfant démon)" },
+    ],
+    quotes: [
+      {
+        text: "Depuis la mort de Dabra, le trône du Royaume des Démons me revient !",
+        speaker: "Roi Gomah",
+        source: "Dragon Ball Daima, Ép. 1",
+      },
+    ],
   },
   {
     id: 9007,
@@ -1815,6 +1919,8 @@ export function buildEnrichedTimeline(
       ...ev,
       age_month: ageMonth,
       age_day: ageDay,
+      description: meta?.description ?? ev.description,
+      characters_involved: meta?.characters_involved ?? ev.characters_involved,
       source_ref: meta?.source_ref ?? ev.source_ref,
       seriesKey,
       canonTier,
