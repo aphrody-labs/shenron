@@ -167,15 +167,15 @@ const EXTRACTED_POWER_LEVELS: readonly Omit<PowerLevel, "id">[] = [
     character_name: "Nail",
     form: "Guerrier Namek",
     saga_id: null,
-    saga_name: "Saga Namek",
-    battle_power: 4200,
-    battle_power_display: "4 200 (42 000 manga)",
-    scouter_device: "Tableau V-Jump",
-    source_kind: "v_jump",
-    source_page: "V-Jump / Weekly Shōnen Jump (Namek)",
-    canon: false,
+    saga_name: "Saga de Namek",
+    battle_power: 42000,
+    battle_power_display: "42 000",
+    scouter_device: "Scouter de Freeza",
+    source_kind: "scouter_manga",
+    source_page: "V-Jump / Weekly Shōnen Jump (coquille connue : 4 200 au lieu de 42 000)",
+    canon: true,
     notes:
-      "Coquille connue de la planche V-Jump affichant 4 200 au lieu des 42 000 lus par le scouter de Freeza dans le manga.",
+      "Force réelle de 42 000 lue par le scouter de Freeza dans le manga (chap. 286) ; un numéro de V-Jump a imprimé par erreur 4 200 (zéro manquant).",
   },
   {
     character_id: null,
@@ -901,202 +901,7 @@ const EXTRACTED_POWER_LEVELS: readonly Omit<PowerLevel, "id">[] = [
     notes: "Valeur affichée dans le jeu Dragon Ball Z: Sagas (1 500 dans le manga/Daizenshuu).",
   },
 
-  // === Estimations comparatives raisonnées (lorsqu'aucun chiffre explicite n'est donné) ===
-  {
-    character_id: null,
-    character_name: "Freeza",
-    form: "3e forme",
-    saga_id: null,
-    saga_name: "Saga Namek",
-    battle_power: 2200000,
-    battle_power_display: "~2 000 000 – 2 500 000",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Comparaison Manga chap. 296–302",
-    canon: true,
-    notes:
-      "Estimation : domine totalement Piccolo fusionné avec Nail (> 1 000 000) qui faisait jeu égal avec Freeza 2e forme (> 1 000 000), tout en restant sous Vegeta Zenkai et Goku base (3 000 000 selon Daizenshuu 7).",
-  },
-  {
-    character_id: null,
-    character_name: "Vegeta",
-    form: "Zenkai après soin de Dendé",
-    saga_id: null,
-    saga_name: "Saga Namek",
-    battle_power: 2500000,
-    battle_power_display: "~2 200 000 – 2 600 000",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Comparaison Manga chap. 303–305",
-    canon: true,
-    notes:
-      "Estimation : suit à l'œil nu les rayons de Freeza forme finale que Piccolo (> 1 000 000) ne perçoit même plus, mais se fait écraser par Freeza échauffé que Goku base (3 000 000) affronte à armes égales.",
-  },
-  {
-    character_id: null,
-    character_name: "Son Goku",
-    form: "Kaiō-ken ×10 (vs Freeza)",
-    saga_id: null,
-    saga_name: "Saga Namek",
-    battle_power: 30000000,
-    battle_power_display: "~30 000 000",
-    scouter_device: "Calcul multiplicateur",
-    source_kind: "estimation",
-    source_page: "Base 3 000 000 (Daiz 7 p. 83) × 10",
-    canon: true,
-    notes:
-      "Calcul direct : Goku base (3 000 000 dans Daizenshuu 7 p. 83) multiplié par 10. Suffisant pour tenir tête à Freeza avant que ce dernier ne passe à 50% (60 000 000).",
-  },
-  {
-    character_id: null,
-    character_name: "Son Goku",
-    form: "Kaiō-ken ×20 (vs Freeza 50%)",
-    saga_id: null,
-    saga_name: "Saga Namek",
-    battle_power: 60000000,
-    battle_power_display: "~60 000 000",
-    scouter_device: "Calcul multiplicateur",
-    source_kind: "estimation",
-    source_page: "Base 3 000 000 (Daiz 7 p. 83) × 20",
-    canon: true,
-    notes:
-      "Calcul direct : 3 000 000 × 20 = 60 000 000, ce qui explique parfaitement pourquoi son Kamehameha égale brièvement Freeza à 50% (60 000 000 dans Daiz 7).",
-  },
-  {
-    character_id: null,
-    character_name: "Mecha Freeza & Roi Cold",
-    form: "Arrivée sur Terre",
-    saga_id: null,
-    saga_name: "Saga Cyborgs",
-    battle_power: 140000000,
-    battle_power_display: "~130–150M / ~100–120M",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Comparaison Manga chap. 330–332",
-    canon: true,
-    notes:
-      "Estimation : Gohan affirme que Freeza est encore plus puissant que sur Namek (120 000 000) et ressent un second Ki comparable (Roi Cold). Tous deux sont éliminés sans effort par Trunks SSJ.",
-  },
-  {
-    character_id: null,
-    character_name: "Trunks du Futur & Son Goku",
-    form: "Super Saiyan (Retour de Yardrat)",
-    saga_id: null,
-    saga_name: "Saga Cyborgs",
-    battle_power: 180000000,
-    battle_power_display: "~160 000 000 – 200 000 000",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Comparaison Manga chap. 331–334",
-    canon: true,
-    notes:
-      "Estimation : Trunks SSJ pulvérise Mecha Freeza (> 120 000 000) en quelques secondes, puis Goku SSJ bloque les coups d'épée de Trunks avec un seul doigt (supérieur aux 150 000 000 de Namek).",
-  },
-  {
-    character_id: null,
-    character_name: "C-17 & C-18",
-    form: "Énergie infinie",
-    saga_id: null,
-    saga_name: "Saga Cyborgs",
-    battle_power: 320000000,
-    battle_power_display: "~300 000 000 – 350 000 000",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Comparaison Manga chap. 353–367",
-    canon: true,
-    notes:
-      "Estimation : C-18 surclasse nettement Vegeta SSJ (pourtant plus fort que Goku sur Namek à 150M), et C-17 est légèrement supérieur à C-18.",
-  },
-  {
-    character_id: null,
-    character_name: "Piccolo (réunifié avec Kami-sama)",
-    form: "Super Namek",
-    saga_id: null,
-    saga_name: "Saga Cell",
-    battle_power: 350000000,
-    battle_power_display: "~330 000 000 – 380 000 000",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Comparaison Manga chap. 360–368",
-    canon: true,
-    notes:
-      "Estimation : Surpasse les Super Saiyans du début d'arc et combat C-17 à stricte égalité jusqu'à l'arrivée de Cell.",
-  },
-  {
-    character_id: null,
-    character_name: "Cell (Semi-Parfait / 2e forme)",
-    form: "Après absorption de C-17",
-    saga_id: null,
-    saga_name: "Saga Cell",
-    battle_power: 650000000,
-    battle_power_display: "~600 000 000 – 700 000 000",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Comparaison Manga chap. 373–379 & SBTK (Perfect = 900M)",
-    canon: true,
-    notes:
-      "Estimation : Écrase C-16 (égal à Cell 1re forme) mais se fait dominer par Super Vegeta, tout en restant sous Perfect Cell (900 000 000 dans SBTK).",
-  },
-  {
-    character_id: null,
-    character_name: "Son Gohan",
-    form: "Super Saiyan 2 (Cell Games)",
-    saga_id: null,
-    saga_name: "Saga Cell",
-    battle_power: 2000000000,
-    battle_power_display: "~1 800 000 000 – 2 200 000 000",
-    scouter_device: "Estimation comparative (×2 SSJ1)",
-    source_kind: "estimation",
-    source_page: "SEG (SSJ2 = ×2 SSJ1) & Perfect Cell 900M (SBTK)",
-    canon: true,
-    notes:
-      "Estimation : Gohan SSJ1 dépasse déjà Goku SSJ1 et résiste à Perfect Cell (900M SBTK). En doublant sa puissance en SSJ2 (×2 selon SEG), il écrase Cell et rivalise avec Super Perfect Cell.",
-  },
-  {
-    character_id: null,
-    character_name: "Dabra",
-    form: "Roi du Makai",
-    saga_id: null,
-    saga_name: "Saga Majin Buu",
-    battle_power: 950000000,
-    battle_power_display: "~900 000 000 – 1 000 000 000",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Manga Dragon Ball, chap. 450 & 455",
-    canon: true,
-    notes:
-      "Comparaison directe : Goku estime à deux reprises que Dabra a « à peu près la même force que Cell » (Perfect Cell = 900M dans SBTK).",
-  },
-  {
-    character_id: null,
-    character_name: "Son Goku",
-    form: "Super Saiyan 3 (Arc Buu)",
-    saga_id: null,
-    saga_name: "Saga Majin Buu",
-    battle_power: 4000000000,
-    battle_power_display: "×4 SSJ2 (×400 base)",
-    scouter_device: "Multiplicateur officiel + comparaison",
-    source_kind: "estimation",
-    source_page: "Super Exciting Guide & Manga chap. 474 / 510",
-    canon: true,
-    notes:
-      "Multiplicateur SEG : SSJ3 = ×4 SSJ2 (×400 de la base). Combat à égalité Gros Buu et Kid Buu, bien au-dessus de Gohan SSJ2 du Cell Games et de Majin Vegeta SSJ2.",
-  },
-  {
-    character_id: null,
-    character_name: "Majin Buu (Gros Buu)",
-    form: "Forme innocente (Dai Kaiōshin absorbé)",
-    saga_id: null,
-    saga_name: "Saga Majin Buu",
-    battle_power: 4000000000,
-    battle_power_display: "~3 500 000 000 – 4 500 000 000",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Comparaison Manga chap. 466–475",
-    canon: true,
-    notes:
-      "Estimation comparative : écrase Majin Vegeta SSJ2 et Gohan SSJ2, puis affronte Goku SSJ3 (×4 du SSJ2). À noter qu'après Namek, aucun chiffre n'est plus mesurable mathématiquement.",
-  },
+  // === Repère officiel d'Akira Toriyama (fin d'arc Majin Buu) ===
   {
     character_id: null,
     character_name: "Kid Buu (Majin Buu pur)",
@@ -1112,52 +917,77 @@ const EXTRACTED_POWER_LEVELS: readonly Omit<PowerLevel, "id">[] = [
     notes:
       "Puissance insondable et imprévisible : Akira Toriyama précise qu'après Freeza rien n'est plus mesurable numériquement, et que ni l'auteur lui-même ni Majin Buu ne connaissent sa véritable puissance.",
   },
-  {
-    character_id: null,
-    character_name: "Super Buu (Gohan absorbé) & Vegetto SSJ",
-    form: "Fin de l'arc Buu",
-    saga_id: null,
-    saga_name: "Saga Majin Buu",
-    battle_power: 10000000000,
-    battle_power_display: "> 10 000 000 000 (Potara A × B)",
-    scouter_device: "Estimation comparative",
-    source_kind: "estimation",
-    source_page: "Super Exciting Guide & Manga chap. 502–505",
-    canon: true,
-    notes:
-      "Estimation : Super Buu additionne Super Buu + Gotenks SSJ3 + Piccolo + Ultimate Gohan ; Vegetto SSJ le domine sans effort grâce à la fusion Potara (multiplication des forces selon SEG).",
-  },
 ];
 
-function dedupeKey(
-  p: Pick<PowerLevel, "character_name" | "battle_power_display" | "source_kind">,
+function normalizeNameForMerge(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\(.*?\)/g, "")
+    .replace(/\b(capitaine|du futur|enfant|adulte)\b/g, "")
+    .replace(/freeza/g, "freezer")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function consolidationKey(
+  p: Pick<PowerLevel, "character_name" | "battle_power" | "battle_power_display" | "source_kind">,
 ): string {
-  return `${p.character_name.toLowerCase().trim()}|${p.battle_power_display.toLowerCase().trim()}|${p.source_kind}`;
+  const charKey = normalizeNameForMerge(p.character_name);
+  const isKiri = p.source_kind === "kiri_babidi" || /kiri|kili/i.test(p.battle_power_display);
+  const unit = isKiri ? "kiri" : "bp";
+  const val =
+    p.battle_power != null ? String(p.battle_power) : p.battle_power_display.toLowerCase().trim();
+  return `${charKey}|${unit}|${val}`;
 }
 
 /**
- * Merges DB `db_power_levels` rows with the curated extra units and comparative
- * estimations, avoiding exact `(character, value, source_kind)` duplicates.
+ * Merges DB `db_power_levels` rows with curated extra units, consolidating
+ * identical `(character, unit, battle_power)` readings reported by multiple
+ * official sources into a single row listing all confirming sources.
  */
 export function mergePowerLevels(dbRows: readonly PowerLevel[]): PowerLevel[] {
-  const seen = new Set<string>();
-  const result: PowerLevel[] = [];
+  const byKey = new Map<string, PowerLevel & { _sources?: Set<string> }>();
+  const result: Array<PowerLevel & { _sources?: Set<string> }> = [];
+
+  const pushOrMerge = (row: PowerLevel) => {
+    const key = consolidationKey(row);
+    const existing = byKey.get(key);
+    const srcLabel = row.source_page?.trim();
+    if (!existing) {
+      const entry: PowerLevel & { _sources?: Set<string> } = {
+        ...row,
+        _sources: new Set(srcLabel ? [srcLabel] : []),
+      };
+      byKey.set(key, entry);
+      result.push(entry);
+      return;
+    }
+
+    if (srcLabel && !existing._sources!.has(srcLabel)) {
+      existing._sources!.add(srcLabel);
+      const allSources = Array.from(existing._sources!);
+      existing.source_page = allSources.join(" • ");
+      const notePrefix = `Confirmé par ${allSources.length} sources : ${allSources.join(" ; ")}.`;
+      if (!existing.notes) {
+        existing.notes = notePrefix;
+      } else if (!existing.notes.includes("Confirmé par")) {
+        existing.notes = `${notePrefix} ${existing.notes}`;
+      } else {
+        existing.notes = existing.notes.replace(/^Confirmé par \d+ sources : [^.]+\./, notePrefix);
+      }
+    }
+  };
 
   for (const row of dbRows) {
-    seen.add(dedupeKey(row));
-    result.push(row);
+    pushOrMerge(row);
   }
 
   let nextId = 10000;
   for (const extra of EXTRACTED_POWER_LEVELS) {
-    const key = dedupeKey(extra);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    result.push({
-      ...extra,
-      id: nextId++,
-    });
+    pushOrMerge({ ...extra, id: nextId++ });
   }
 
-  return result;
+  return result.map(({ _sources: _, ...rest }) => rest);
 }

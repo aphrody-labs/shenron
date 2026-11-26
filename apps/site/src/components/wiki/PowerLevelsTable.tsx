@@ -20,7 +20,7 @@ const SOURCE_LABELS: Record<string, string> = {
   game_sagas: "DBZ: Sagas",
   anime_special: "TV Special",
   kiri_babidi: "Unités Kiri (Babidi)",
-  estimation: "Estimations comparatives",
+  estimation: "Déclarations & Repères",
   databook: "Databook",
   manga: "Manga",
 };
@@ -31,6 +31,18 @@ function sortWeight(p: PowerLevelRow): number {
   if (p.battle_power != null) return p.battle_power;
   if (/insondable/i.test(p.battle_power_display)) return Number.MAX_SAFE_INTEGER;
   return 0;
+}
+
+function normalizeSearch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function isKiriEntry(p: PowerLevelRow): boolean {
+  return p.source_kind === "kiri_babidi" || /kiri|kili/i.test(p.battle_power_display);
 }
 
 /** `access` : instantané de lancement résolu par la page serveur (cf. `ClientGatedWrap`). */
@@ -47,18 +59,47 @@ export function PowerLevelsTable({
   const [sourceFilter, setSourceFilter] = useState("ALL");
   const [sortBy, setSortBy] = useState<"asc" | "desc">("desc");
 
+  const { maxLogBp, maxKiri } = useMemo(() => {
+    let maxBp = 1;
+    let maxK = 3000;
+    for (const p of powers) {
+      if (p.battle_power == null || p.battle_power <= 0) continue;
+      if (isKiriEntry(p)) {
+        if (p.battle_power > maxK) maxK = p.battle_power;
+      } else if (p.battle_power > maxBp) {
+        maxBp = p.battle_power;
+      }
+    }
+    return {
+      maxLogBp: Math.max(Math.log10(maxBp), 9.3),
+      maxKiri: maxK,
+    };
+  }, [powers]);
+
   const filtered = useMemo(() => {
-    const q = query.toLowerCase().trim();
+    const q = normalizeSearch(query);
+    const qCompact = q.replace(/\s+/g, "");
     const list = powers.filter((p) => {
       if (sourceFilter !== "ALL" && p.source_kind !== sourceFilter) return false;
       if (!q) return true;
 
-      const inChar = p.character_name.toLowerCase().includes(q);
-      const inForm = p.form?.toLowerCase().includes(q) ?? false;
-      const inSaga = p.saga_name?.toLowerCase().includes(q) ?? false;
-      const inNotes = p.notes?.toLowerCase().includes(q) ?? false;
+      const haystack = [
+        p.character_name,
+        p.form,
+        p.saga_name,
+        p.battle_power_display,
+        p.battle_power != null ? String(p.battle_power) : null,
+        p.scouter_device,
+        p.source_page,
+        p.notes,
+      ]
+        .filter((v): v is string => Boolean(v))
+        .map(normalizeSearch);
 
-      return inChar || inForm || inSaga || inNotes;
+      return haystack.some(
+        (text) =>
+          text.includes(q) || (qCompact.length > 0 && text.replace(/\s+/g, "").includes(qCompact)),
+      );
     });
 
     return list.toSorted((a, b) => {
@@ -208,34 +249,38 @@ export function PowerLevelsTable({
           <tbody className="divide-y divide-white/5">
             {filtered.map((p) => {
               const isUnfathomable = /insondable/i.test(p.battle_power_display);
+              const isKiri = isKiriEntry(p);
+              const barPct = isUnfathomable
+                ? 100
+                : p.battle_power != null && p.battle_power > 0
+                  ? isKiri
+                    ? Math.min(100, Math.max(6, (p.battle_power / maxKiri) * 100))
+                    : Math.min(100, Math.max(4, (Math.log10(p.battle_power) / maxLogBp) * 100))
+                  : 0;
+
               return (
                 <tr
                   key={p.id}
                   id={`niveau-${p.id}`}
                   className="transition-colors hover:bg-white/[0.04]"
-                  style={
-                    p.image
-                      ? {
-                          backgroundImage: `linear-gradient(90deg, rgba(11,13,19,0.92) 0%, rgba(11,13,19,0.74) 48%, rgba(11,13,19,0.9) 100%), url("${p.image}")`,
-                          backgroundSize: "cover",
-                          backgroundPosition: "center 22%",
-                        }
-                      : undefined
-                  }
                 >
-                  <td className="px-4 py-3.5">
+                  <td className="relative px-4 py-3.5">
                     <div className="flex items-center gap-3">
                       {p.image && (
-                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-black/40">
+                        <div
+                          className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-black/30"
+                          style={{
+                            WebkitMaskImage:
+                              "linear-gradient(to right, rgba(0,0,0,0.98) 55%, rgba(0,0,0,0) 100%)",
+                            maskImage:
+                              "linear-gradient(to right, rgba(0,0,0,0.98) 55%, rgba(0,0,0,0) 100%)",
+                          }}
+                        >
                           <img
                             src={p.image}
                             alt={p.form ? `${p.character_name} — ${p.form}` : p.character_name}
                             loading="lazy"
-                            className="h-full w-full object-cover object-top"
-                          />
-                          <div
-                            aria-hidden
-                            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"
+                            className="h-full w-full object-contain object-left"
                           />
                         </div>
                       )}
@@ -270,6 +315,29 @@ export function PowerLevelsTable({
                     >
                       {p.battle_power_display}
                     </div>
+                    {barPct > 0 && (
+                      <div
+                        className="ml-auto mt-1.5 h-1.5 w-32 overflow-hidden rounded-full bg-white/10"
+                        title={
+                          isUnfathomable
+                            ? "Puissance insondable (hors échelle numérique)"
+                            : isKiri
+                              ? `Échelle Kiri : ${p.battle_power} / ${maxKiri} Kiri`
+                              : `Échelle logarithmique exacte (max ${Math.pow(10, maxLogBp).toLocaleString("fr-FR")})`
+                        }
+                      >
+                        <div
+                          className={
+                            isUnfathomable
+                              ? "h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-purple-400 to-amber-300"
+                              : isKiri
+                                ? "h-full rounded-full bg-gradient-to-r from-purple-500 to-fuchsia-400"
+                                : "h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
+                          }
+                          style={{ width: `${barPct.toFixed(1)}%` }}
+                        />
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3.5 text-xs">
                     <div className="flex flex-wrap items-center gap-1.5">
