@@ -101,8 +101,8 @@ export default async function TransformationsPage() {
       category="transformations"
       contributeKey="kit.contribute.what.transformation"
     >
-      <TransformationTreesView />
       <TransformationsCatalogue groups={list} />
+      <TransformationTreesView />
     </WikiIndexPage>
   );
 }
