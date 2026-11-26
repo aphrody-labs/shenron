@@ -20,7 +20,7 @@ async function saveLocalUpload(buf: Uint8Array, subdir: string, ext: string): Pr
   await mkdir(dir, { recursive: true });
   const filename = `${crypto.randomUUID()}.${ext}`;
   await writeFile(join(dir, filename), buf);
-  return `./assets/wiki/${subdir}/${filename}`;
+  return `/api/wiki-assets/${subdir}/${filename}`;
 }
 
 export const runtime = "nodejs";
