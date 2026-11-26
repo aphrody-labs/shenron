@@ -11,6 +11,8 @@
   "formats": "Image or https link · PNG · JPG · WebP · GIF — 50 MB maximum",
   "browse": "Browse",
   "gallery": "Gallery",
+  "crop": "Crop",
+  "cropLoadFailed": "Could not load the image for cropping.",
   "clear": "Clear",
   "path": "Image address or path",
   "placeholder": "./assets/… or https://…",

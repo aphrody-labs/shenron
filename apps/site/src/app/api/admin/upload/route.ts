@@ -1,8 +1,27 @@
 // SPDX-License-Identifier: Apache-2.0
 import { verifyAdminImage } from "@/lib/admin-image-verify";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { API_URL } from "@/lib/config";
 import { isCurrentUserAdmin } from "@/lib/session";
 import { MAX_ADMIN_IMAGE_BYTES, sniffAdminImage } from "@/lib/admin-image-upload";
+
+function resolveUploadRoot(): string {
+  const explicit = process.env.SHENRON_WIKI_UPLOADS_DIR?.trim();
+  if (explicit) return explicit;
+  const home = process.env.SHENRON_HOME?.trim() || "/var/lib/shenron";
+  if (process.platform === "linux") return join(home, "data", "wiki-uploads");
+  return resolve(process.cwd(), "data", "wiki-uploads");
+}
+
+async function saveLocalUpload(buf: Uint8Array, subdir: string, ext: string): Promise<string> {
+  const root = resolveUploadRoot();
+  const dir = join(root, subdir);
+  await mkdir(dir, { recursive: true });
+  const filename = `${crypto.randomUUID()}.${ext}`;
+  await writeFile(join(dir, filename), buf);
+  return `./assets/wiki/${subdir}/${filename}`;
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,21 +77,31 @@ export async function POST(req: Request) {
       signal: AbortSignal.timeout(60_000),
     });
     const data = (await response.json().catch(() => ({}))) as { path?: unknown };
-    if (!response.ok)
+    if (response.ok) {
+      const expectedPath = new RegExp(
+        "^\\./assets/wiki/" +
+          subdir +
+          "/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\\." +
+          kind.ext +
+          "$",
+      );
+      if (typeof data.path !== "string" || !expectedPath.test(data.path))
+        return json({ error: "invalid_storage_response" }, 502);
+      return json({ path: data.path, ...dimensions, bytes: file.size, mime: kind.type }, 201);
+    }
+    if (response.status !== 400 && response.status !== 404 && response.status < 500) {
       return json(
         { error: "upload_failed" },
         response.status >= 400 && response.status < 600 ? response.status : 502,
       );
-    const expectedPath = new RegExp(
-      "^\\./assets/wiki/" +
-        subdir +
-        "/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\\." +
-        kind.ext +
-        "$",
-    );
-    if (typeof data.path !== "string" || !expectedPath.test(data.path))
-      return json({ error: "invalid_storage_response" }, 502);
-    return json({ path: data.path, ...dimensions, bytes: file.size, mime: kind.type }, 201);
+    }
+  } catch {
+    // Fallback to local writable wiki-uploads storage when the legacy bot upload endpoint is absent.
+  }
+
+  try {
+    const localPath = await saveLocalUpload(bytes, subdir, kind.ext);
+    return json({ path: localPath, ...dimensions, bytes: file.size, mime: kind.type }, 201);
   } catch {
     return json({ error: "upload_unavailable" }, 502);
   }

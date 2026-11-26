@@ -1,7 +1,7 @@
 /* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, jsx-a11y/prefer-tag-over-role -- legacy UI kept as-is (behavior-preserving lint pass) */
 "use client";
 
-import { FolderOpen, ImageOff, Loader2, Upload, X } from "lucide-react";
+import { Crop, FolderOpen, ImageOff, Loader2, Upload, X } from "lucide-react";
 import { useCallback, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { AdminMediaPicker } from "@/components/admin/AdminMediaPicker";
 import { assetUrl } from "@/lib/assets";
@@ -87,17 +87,29 @@ export function ImageField({
   );
 
   const chooseImage = useCallback(
-    async (file: File) => {
-      const invalid = await adminImageUploadError(file);
-      if (invalid) {
-        setError(t(invalid));
-        return;
-      }
-      setError(null);
-      setPendingFile(file);
+    (file: File) => {
+      void upload(file);
     },
-    [t],
+    [upload],
   );
+
+  const openOptionalCrop = useCallback(async () => {
+    if (!preview || busyRef.current) return;
+    setError(null);
+    try {
+      const res = await fetch(preview, { cache: "no-store" });
+      if (!res.ok) throw new Error(t("cropLoadFailed"));
+      const blob = await res.blob();
+      const rawName = value.split("/").pop()?.split("?")[0] || "image.webp";
+      const file = new File([blob], rawName, {
+        type: blob.type || "image/png",
+        lastModified: Date.now(),
+      });
+      setPendingFile(file);
+    } catch {
+      setError(t("cropLoadFailed"));
+    }
+  }, [preview, t, value]);
 
   const onDrop = useCallback(
     (e: DragEvent<HTMLDivElement>) => {
@@ -249,18 +261,29 @@ export function ImageField({
           {t("gallery")}
         </button>
         {value && (
-          <button
-            type="button"
-            className="btn btn-ghost h-7 px-2 text-xs text-red-400 hover:border-red-500/50 hover:bg-red-500/10"
-            onClick={() => {
-              onChange("");
-              setError(null);
-            }}
-            disabled={uploading}
-          >
-            <X className="h-3 w-3" />
-            {t("clear")}
-          </button>
+          <>
+            <button
+              type="button"
+              className="btn btn-ghost h-7 px-2 text-xs"
+              onClick={() => void openOptionalCrop()}
+              disabled={uploading}
+            >
+              <Crop className="h-3 w-3" />
+              {t("crop")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost h-7 px-2 text-xs text-red-400 hover:border-red-500/50 hover:bg-red-500/10"
+              onClick={() => {
+                onChange("");
+                setError(null);
+              }}
+              disabled={uploading}
+            >
+              <X className="h-3 w-3" />
+              {t("clear")}
+            </button>
+          </>
         )}
       </div>
 

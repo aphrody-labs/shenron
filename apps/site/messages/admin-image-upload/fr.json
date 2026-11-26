@@ -11,6 +11,8 @@
   "formats": "Image ou lien https · PNG · JPG · WebP · GIF — max 50 Mo",
   "browse": "Parcourir",
   "gallery": "Galerie",
+  "crop": "Rogner",
+  "cropLoadFailed": "Impossible de charger l’image pour le recadrage.",
   "clear": "Effacer",
   "path": "Adresse ou chemin de l’image",
   "placeholder": "./assets/… ou https://…",
