@@ -10,7 +10,7 @@ import {
 } from "@/components/wiki/WikiCanonicalFooter";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { pageHero } from "@/lib/banner-config";
-import { dbUniverse } from "@/lib/db-universe";
+import { assetUrl, dbUniverse, type PowerLevel } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
 import { mergePowerLevels } from "@/lib/power-levels-enrichment";
 import type { WikiSource } from "@/lib/shenron";
@@ -147,13 +147,120 @@ const POWER_LEVELS_SOURCES: readonly WikiSource[] = [
   },
 ];
 
+function normalizeLookup(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+const CHARACTER_IMAGE_PATHS: Record<string, string> = {
+  "son goku": "./assets/wiki/characters/068c1dc8-22cc-4ee4-9423-17dc101e0705.jpg",
+  vegeta: "./assets/dbz/characters/vegeta_normal.webp",
+  piccolo: "./assets/dbz/characters/picolo_normal.webp",
+  freezer: "./assets/dbz/characters/Freezer.webp",
+  ginyu: "./assets/dbz/characters/ginyu.webp",
+  cell: "./assets/dbz/characters/celula.webp",
+  "son gohan": "./assets/dbz/characters/gohan.webp",
+  krilin: "./assets/wiki/characters/7da87cca-3bd9-4b99-8d2f-2de1b0bc2eb4.png",
+  tenshinhan: "./assets/dbz/characters/Tenshinhan_Universo7.webp",
+  yamcha: "./assets/wiki/characters/59ddc2b9-76d1-4f8a-bc52-018dc01ad618.png",
+  trunks: "./assets/dbz/characters/Trunks_Buu_Artwork.webp",
+  "tortue geniale": "./assets/dbz/characters/roshi.webp",
+  bardock: "./assets/dbz/characters/Bardock_Artwork.webp",
+  raditz: "./assets/dbz/characters/Raditz_artwork_Dokkan.webp",
+  vegetto: "./assets/dbz/characters/Vegetto.webp",
+  broly: "./assets/dbz/characters/Broly_DBS_Base.webp",
+  nappa: "./assets/dbz/xv2-portraits/NAP.png",
+  dabra: "./assets/dbz/xv2-portraits/DBR.png",
+  "tao pai pai": "./assets/wiki/characters/2dd51cbe-c55f-4a3e-a3df-0181efecdbf3.png",
+  "super buu": "./assets/dbz/xv2-portraits/BUM.png",
+  "kid buu": "./dbz/transformations/majin-buu-pure.webp",
+};
+
+const KAIOKEN_IMAGE_URL =
+  "https://cdn.dragonballfr.com/media/techniques/kaioken/7c35a32cdc575e2f2e0d4db0b6902e50d59035f21b07d99700290b04df3c2c69.webp";
+
 export default async function PuissancesPage() {
-  const [powersData, launch, t] = await Promise.all([
+  const [powersData, transformationsData, launch, t] = await Promise.all([
     dbUniverse.powerLevels(),
+    dbUniverse.transformations().catch(() => null),
     getLaunchConfig().catch(() => null),
     getTranslations("wiki.kiEncyclopedia.page"),
   ]);
-  const powers = mergePowerLevels(powersData ?? []);
+
+  const transByName = new Map<string, string>();
+  for (const tr of transformationsData?.transformations ?? []) {
+    const img = assetUrl(tr.image);
+    if (!img) continue;
+    transByName.set(normalizeLookup(tr.name), img);
+  }
+
+  const findTransImg = (needle: string): string | null => {
+    for (const [k, v] of transByName) {
+      if (k.includes(needle)) return v;
+    }
+    return null;
+  };
+
+  const findCharImg = (name: string): string | null => {
+    const norm = normalizeLookup(name);
+    if (CHARACTER_IMAGE_PATHS[norm]) return assetUrl(CHARACTER_IMAGE_PATHS[norm]);
+    if (norm.includes("freeza") || norm.includes("freezer")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.freezer);
+    }
+    if (norm.includes("kid buu") || norm.includes("majin buu pur")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["kid buu"]);
+    }
+    if (norm.includes("super buu") || norm.includes("majin buu")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["super buu"]);
+    }
+    if (norm.includes("ginyu")) return assetUrl(CHARACTER_IMAGE_PATHS.ginyu);
+    if (norm.includes("kame sennin") || norm.includes("tortue geniale")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["tortue geniale"]);
+    }
+    if (norm.includes("vegetto")) return assetUrl(CHARACTER_IMAGE_PATHS.vegetto);
+    if (norm.includes("goku")) return assetUrl(CHARACTER_IMAGE_PATHS["son goku"]);
+    if (norm.includes("gohan")) return assetUrl(CHARACTER_IMAGE_PATHS["son gohan"]);
+    if (norm.includes("vegeta")) return assetUrl(CHARACTER_IMAGE_PATHS.vegeta);
+    if (norm.includes("trunks")) return assetUrl(CHARACTER_IMAGE_PATHS.trunks);
+    if (norm.includes("piccolo")) return assetUrl(CHARACTER_IMAGE_PATHS.piccolo);
+    if (norm.includes("cell")) return assetUrl(CHARACTER_IMAGE_PATHS.cell);
+    return null;
+  };
+
+  const resolveImage = (p: PowerLevel): string | null => {
+    const form = normalizeLookup(p.form ?? "");
+    const char = normalizeLookup(p.character_name);
+    if (form.includes("kaioken") || form.includes("kaio-ken")) {
+      return KAIOKEN_IMAGE_URL;
+    }
+    if (form.includes("ozaru") || form.includes("singe geant")) {
+      return findTransImg("ozaru") ?? findCharImg(p.character_name);
+    }
+    if (form.includes("ssj3") || form.includes("super saiyan 3")) {
+      return findTransImg("super saiyan 3") ?? findCharImg(p.character_name);
+    }
+    if (form.includes("ssj2") || form.includes("super saiyan 2")) {
+      return findTransImg("super saiyan 2") ?? findCharImg(p.character_name);
+    }
+    if ((form.includes("ssj") || form.includes("super saiyan")) && !char.includes("vegetto")) {
+      return findTransImg("super saiyan") ?? findCharImg(p.character_name);
+    }
+    if (form.includes("100 %") || form.includes("100%") || form.includes("full power")) {
+      return findTransImg("forme 100") ?? findCharImg(p.character_name);
+    }
+    if (form.includes("forme finale")) {
+      return findTransImg("forme finale") ?? findCharImg(p.character_name);
+    }
+    return findCharImg(p.character_name);
+  };
+
+  const powers = mergePowerLevels(powersData ?? []).map((p) => ({
+    ...p,
+    image: resolveImage(p),
+  }));
   const access = launch ? { openKeys: launch.openKeys, access: launch.access } : null;
 
   const canonicalFacts: CanonicalFactEntry[] = [

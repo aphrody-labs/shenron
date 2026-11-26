@@ -25,12 +25,20 @@ const SOURCE_LABELS: Record<string, string> = {
   manga: "Manga",
 };
 
+export type PowerLevelRow = PowerLevel & { image?: string | null };
+
+function sortWeight(p: PowerLevelRow): number {
+  if (p.battle_power != null) return p.battle_power;
+  if (/insondable/i.test(p.battle_power_display)) return Number.MAX_SAFE_INTEGER;
+  return 0;
+}
+
 /** `access` : instantané de lancement résolu par la page serveur (cf. `ClientGatedWrap`). */
 export function PowerLevelsTable({
   powers,
   access,
 }: {
-  powers: PowerLevel[];
+  powers: PowerLevelRow[];
   access?: AccessSnapshot | null;
 }) {
   const t = useTranslations("wikiExplorer.list");
@@ -54,8 +62,8 @@ export function PowerLevelsTable({
     });
 
     return list.toSorted((a, b) => {
-      const valA = a.battle_power ?? 0;
-      const valB = b.battle_power ?? 0;
+      const valA = sortWeight(a);
+      const valB = sortWeight(b);
       return sortBy === "desc" ? valB - valA : valA - valB;
     });
   }, [powers, query, sourceFilter, sortBy]);
@@ -198,68 +206,96 @@ export function PowerLevelsTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
-            {filtered.map((p) => (
-              <tr
-                key={p.id}
-                id={`niveau-${p.id}`}
-                className="hover:bg-white/[0.03] transition-colors"
-              >
-                <td className="px-4 py-3.5">
-                  {p.character_id &&
-                  ouvert(
-                    `/wiki/characters/${CHARACTER_CANONICAL_SLUGS[p.character_id] ?? p.character_id}`,
-                  ) ? (
-                    <Link
-                      href={`/wiki/characters/${CHARACTER_CANONICAL_SLUGS[p.character_id] ?? p.character_id}`}
-                      className="font-bold text-white hover:text-orange-400 hover:underline transition-colors"
-                    >
-                      {p.character_name}
-                    </Link>
-                  ) : (
-                    <div className="font-bold text-white">{p.character_name}</div>
-                  )}
-                  {p.form && <div className="text-xs text-orange-400/80">{p.form}</div>}
-                </td>
-                <td className="px-4 py-3.5 text-xs text-white/60">
-                  {p.saga_name ?? "Saga classique"}
-                </td>
-                <td className="px-4 py-3.5 text-right font-mono font-bold text-amber-400">
-                  <div className="text-base">{p.battle_power_display}</div>
-                  {p.battle_power && (
-                    <div className="w-full bg-white/5 h-1.5 rounded-full mt-1 overflow-hidden">
-                      <div
-                        className="bg-gradient-to-r from-orange-500 to-amber-400 h-full rounded-full"
-                        style={{
-                          width: `${Math.min(100, Math.max(2, (Math.log10(p.battle_power) / 8.2) * 100))}%`,
-                        }}
-                      />
+            {filtered.map((p) => {
+              const isUnfathomable = /insondable/i.test(p.battle_power_display);
+              return (
+                <tr
+                  key={p.id}
+                  id={`niveau-${p.id}`}
+                  className="transition-colors hover:bg-white/[0.04]"
+                  style={
+                    p.image
+                      ? {
+                          backgroundImage: `linear-gradient(90deg, rgba(11,13,19,0.92) 0%, rgba(11,13,19,0.74) 48%, rgba(11,13,19,0.9) 100%), url("${p.image}")`,
+                          backgroundSize: "cover",
+                          backgroundPosition: "center 22%",
+                        }
+                      : undefined
+                  }
+                >
+                  <td className="px-4 py-3.5">
+                    <div className="flex items-center gap-3">
+                      {p.image && (
+                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-black/40">
+                          <img
+                            src={p.image}
+                            alt={p.form ? `${p.character_name} — ${p.form}` : p.character_name}
+                            loading="lazy"
+                            className="h-full w-full object-cover object-top"
+                          />
+                          <div
+                            aria-hidden
+                            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"
+                          />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        {p.character_id &&
+                        ouvert(
+                          `/wiki/characters/${CHARACTER_CANONICAL_SLUGS[p.character_id] ?? p.character_id}`,
+                        ) ? (
+                          <Link
+                            href={`/wiki/characters/${CHARACTER_CANONICAL_SLUGS[p.character_id] ?? p.character_id}`}
+                            className="font-bold text-white hover:text-orange-400 hover:underline transition-colors"
+                          >
+                            {p.character_name}
+                          </Link>
+                        ) : (
+                          <div className="font-bold text-white">{p.character_name}</div>
+                        )}
+                        {p.form && <div className="text-xs text-orange-400/90">{p.form}</div>}
+                      </div>
                     </div>
-                  )}
-                </td>
-                <td className="px-4 py-3.5 text-xs">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-medium text-white/85">
-                      {p.scouter_device ?? "Mesure"}
-                    </span>
-                    <span
+                  </td>
+                  <td className="px-4 py-3.5 text-xs text-white/70">
+                    {p.saga_name ?? "Saga classique"}
+                  </td>
+                  <td className="px-4 py-3.5 text-right font-mono font-bold">
+                    <div
                       className={
-                        p.source_kind === "estimation"
-                          ? "rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-300"
-                          : "rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] text-white/65"
+                        isUnfathomable
+                          ? "inline-flex items-center rounded-full border border-fuchsia-400/40 bg-fuchsia-500/15 px-2.5 py-1 text-xs font-bold text-fuchsia-300"
+                          : "text-base text-amber-400"
                       }
                     >
-                      {SOURCE_LABELS[p.source_kind] ?? p.source_kind}
-                    </span>
-                  </div>
-                  {p.source_page && (
-                    <div className="mt-1 text-[11px] text-white/50">{p.source_page}</div>
-                  )}
-                </td>
-                <td className="px-4 py-3.5 text-xs text-white/60 hidden md:table-cell max-w-xs">
-                  {p.notes ?? "—"}
-                </td>
-              </tr>
-            ))}
+                      {p.battle_power_display}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-white/85">
+                        {p.scouter_device ?? "Mesure"}
+                      </span>
+                      <span
+                        className={
+                          p.source_kind === "estimation"
+                            ? "rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-300"
+                            : "rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] text-white/65"
+                        }
+                      >
+                        {SOURCE_LABELS[p.source_kind] ?? p.source_kind}
+                      </span>
+                    </div>
+                    {p.source_page && (
+                      <div className="mt-1 text-[11px] text-white/55">{p.source_page}</div>
+                    )}
+                  </td>
+                  <td className="px-4 py-3.5 text-xs text-white/70 hidden md:table-cell max-w-xs">
+                    {p.notes ?? "—"}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
 

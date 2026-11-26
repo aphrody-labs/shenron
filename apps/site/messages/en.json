@@ -1306,8 +1306,8 @@
         "imageAlt": "Dragon Ball power levels and scouter",
         "crumb": "Power Levels",
         "scouterCount": "{count} readings & estimations",
-        "doctrineTitle": "Numbers & Sources Methodology:",
-        "doctrineBody": "Each row lists the number exactly as printed in its source (manga, Daizenshuu, Super Exciting Guide, V-Jump, Carddass Pamphlets, Weekly Shōnen Jump, official games). Where no explicit number exists in the story, a comparative estimation explains the reasoning from direct comparisons and known multipliers."
+        "doctrineTitle": "Methodology & Limits Stated by Akira Toriyama:",
+        "doctrineBody": "Akira Toriyama highlights two key facts: (1) after the battle against Freeza on Namek, power levels grow so vast that nothing is mathematically or numerically measurable anymore (scouters are obsolete; post-Namek figures are promotional benchmarks or relative comparisons); (2) Kid Buu's (Pure Majin Buu) power is unfathomable — neither Akira Toriyama himself nor Majin Buu knows his true limit."
       }
     },
     "canonicalFooter": {
