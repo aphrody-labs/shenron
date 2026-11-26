@@ -1376,6 +1376,50 @@
       "factPrimaryGuideLabel": "Guide de référence",
       "factMacrocosmLabel": "Structure du Macrocosme",
       "factEarthGridLabel": "Cartographie terrestre"
+    },
+    "itemsHub": {
+      "eyebrow": "Objets & Technologies",
+      "title": "Objets, Véhicules & Technologies",
+      "lead": "Des Dragon Balls et Potalas aux Capsules Hoi-Poi, Scouters, vaisseaux spatiaux et Senzu : inventaire encyclopédique d'après le Daizenshuu 4, le Daizenshuu 7 et le Chōzenshū 4.",
+      "crumb": "Objets & Technologies",
+      "factDictionariesLabel": "Répertoires officiels",
+      "factMachinesLabel": "Plans & ingénierie",
+      "factScopeLabel": "Périmètre couvert",
+      "atlasBadge": "Atlas Technologique & Sacré",
+      "atlasHeading": "Reliques, Inventions & Arsenaux",
+      "atlasLead": "Cinq grands axes classent l'ensemble des artefacts divins, capsules Capsule Corp, flottes spatiales, armes et biotechnologies de l'univers Dragon Ball.",
+      "lawsHeading": "Principes techniques & règles d'usage",
+      "pillars": {
+        "relicsKicker": "Pilier 01 · Reliques & Divinités",
+        "relicsTitle": "Dragon Balls, Potalas, Anneaux & Artefacts Sacrés",
+        "relicsSummary": "Objets divins ou magiques régissant les vœux, les fusions permanentes, les lignes temporelles et les sceaux mystiques.",
+        "scienceKicker": "Pilier 02 · Super-Science",
+        "scienceTitle": "Capsules Hoi-Poi, Radar, Scouters & Machine Temporelle",
+        "scienceSummary": "Inventions du Dr Brief, de Bulma et des armées galactiques : compression de masse, détection de Ki et voyage inter-timelines.",
+        "vehiclesKicker": "Pilier 03 · Véhicules & Flottes",
+        "vehiclesTitle": "Vaisseaux Spatiaux, Capsules Saiyennes & Aéronefs",
+        "vehiclesSummary": "Propulsion antigravité, chambres d'entraînement 100G–300G, pods monoplaces et véhicules terrestres Capsule Corp.",
+        "weaponsKicker": "Pilier 04 · Armes & Équipements",
+        "weaponsTitle": "Épée Z, Armures Saiyennes & Tenues Lestées",
+        "weaponsSummary": "Lames légendaires, armures extensibles de l'Empire de Freezer et équipements d'entraînement à charge croissante.",
+        "medicalKicker": "Pilier 05 · Médecine & Biotech",
+        "medicalTitle": "Haricots Senzu, Eau Ultra Divine & Cuves Médicales",
+        "medicalSummary": "Soins instantanés de la Tour Karin, élixirs sacrés et régénération cellulaire en cuve liquide."
+      },
+      "laws": {
+        "capsulesTitle": "Compression spatiale Hoi-Poi",
+        "capsulesBody": "Les capsules convertissent la masse physique en micro-données transportables, libérant véhicules et bâtiments instantanément.",
+        "antigravityTitle": "Propulsion & gravité artificielle",
+        "antigravityBody": "Les vaisseaux Capsule Corp et les salles d'entraînement manipulent la gravité jusqu'à 100G–300G tout en maintenant une poussée silencieuse.",
+        "chronotechTitle": "Divergence temporelle (Machine HOPE!!)",
+        "chronotechBody": "Tout voyage vers le passé engendre une ligne temporelle parallèle distincte (Anneau du Temps vert) sans modifier son propre présent.",
+        "detectionTitle": "Détection de Ki vs Radar",
+        "detectionBody": "Le Dragon Radar capte la fréquence électromagnétique propre aux Dragon Balls ; le Scouter mesure le Ki chiffré jusqu'à son seuil de surcharge.",
+        "sacredTitle": "Règles des Potalas & Anneaux",
+        "sacredBody": "Les Potalas assurent une fusion définitive pour les Kaiōshin et limitée à une heure pour les mortels (sauf surcharge extrême).",
+        "biomedTitle": "Régénération & Zamasu/Zenkai",
+        "biomedBody": "Les Senzu et cuves médicales restaurent intégralement l'endurance et les blessures graves en quelques instants, déclenchant le gain de puissance Saiyan."
+      }
     }
   },
   "kit": {

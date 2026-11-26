@@ -1376,6 +1376,50 @@
       "factPrimaryGuideLabel": "基本資料",
       "factMacrocosmLabel": "マクロコスモス構造",
       "factEarthGridLabel": "地球地図区分"
+    },
+    "itemsHub": {
+      "eyebrow": "アイテム・技術",
+      "title": "アイテム・乗り物・テクノロジー",
+      "lead": "ドラゴンボールやポタラからホイポイカプセル、スカウター、宇宙船、仙豆まで：大全集4・大全集7・超全集4に基づく百科索引。",
+      "crumb": "アイテム・技術",
+      "factDictionariesLabel": "公式事典",
+      "factMachinesLabel": "設計・メカニズム",
+      "factScopeLabel": "収録範囲",
+      "atlasBadge": "技術・神具アトラス",
+      "atlasHeading": "神具・発明品・兵器体系",
+      "atlasLead": "ドラゴンボール世界の神具・カプセル科学・宇宙船・武具・医療技術を5つの柱で整理。",
+      "lawsHeading": "技術原理と運用ルール",
+      "pillars": {
+        "relicsKicker": "柱 01 · 神具・秘宝",
+        "relicsTitle": "ドラゴンボール・ポタラ・時の指輪・神具",
+        "relicsSummary": "願いの成就、合体、並行時間軸、封印を司る神聖・魔術的アイテム群。",
+        "scienceKicker": "柱 02 · 超科学",
+        "scienceTitle": "ホイポイカプセル・レーダー・スカウター・タイムマシン",
+        "scienceSummary": "ブリーフ博士やブルマの発明と宇宙の探知・時空航行技術。",
+        "vehiclesKicker": "柱 03 · 乗り物・宇宙船",
+        "vehiclesTitle": "宇宙船・サイヤ人のポッド・エアカー",
+        "vehiclesSummary": "反重力推進、100G〜300G重力室、一人用ポッド、カプセルコーポレーション機体。",
+        "weaponsKicker": "柱 04 · 武器・防具",
+        "weaponsTitle": "ゼットソード・戦闘服・重い道着",
+        "weaponsSummary": "伝説の剣、伸縮自在の戦闘ジャケット、修行用ウェイト装備。",
+        "medicalKicker": "柱 05 · 医療・生体技術",
+        "medicalTitle": "仙豆・超神水・メディカルマシーン",
+        "medicalSummary": "カリン塔の仙豆、潜在力を引き出す超神水、急速再生治療装置。"
+      },
+      "laws": {
+        "capsulesTitle": "ホイポイ空間圧縮",
+        "capsulesBody": "物質をカプセルサイズに圧縮し、投擲ひとつで乗り物や建物を瞬時に展開します。",
+        "antigravityTitle": "反重力推進・人工重力",
+        "antigravityBody": "反重力装置による飛行と、最大300Gに達する重力修行環境を実現します。",
+        "chronotechTitle": "時間軸の分岐（タイムマシン）",
+        "chronotechBody": "過去への干渉は元の現在を変えず、新たな並行世界（緑の時の指輪）を生み出します。",
+        "detectionTitle": "気・電磁波探知",
+        "detectionBody": "ドラゴンレーダーは特有の微弱電波を捉え、スカウターは戦闘力を数値化します。",
+        "sacredTitle": "ポタラ・時の指輪の法則",
+        "sacredBody": "ポタラの合体は界王神には永続、人間同士では1時間（高出力消費で短縮）となります。",
+        "biomedTitle": "急速回復と医療",
+        "biomedBody": "仙豆やメディカルマシーンは重傷と体力を瞬時に回復させます。"
+      }
     }
   },
   "kit": {

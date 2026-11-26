@@ -1376,6 +1376,50 @@
       "factPrimaryGuideLabel": "Reference Guide",
       "factMacrocosmLabel": "Macrocosm Structure",
       "factEarthGridLabel": "Earth Cartography"
+    },
+    "itemsHub": {
+      "eyebrow": "Items & Technology",
+      "title": "Items, Vehicles & Technologies",
+      "lead": "From Dragon Balls and Potara earrings to Hoi-Poi Capsules, Scouters, spaceships, and Senzu Beans: an encyclopedic index sourced from Daizenshuu 4, Daizenshuu 7, and Chōzenshū 4.",
+      "crumb": "Items & Technology",
+      "factDictionariesLabel": "Official Dictionaries",
+      "factMachinesLabel": "Blueprints & Engineering",
+      "factScopeLabel": "Covered Scope",
+      "atlasBadge": "Tech & Sacred Atlas",
+      "atlasHeading": "Relics, Inventions & Arsenals",
+      "atlasLead": "Five core pillars organize divine artifacts, Capsule Corp inventions, starships, martial gear, and medical biotechnology.",
+      "lawsHeading": "Technical Principles & Usage Rules",
+      "pillars": {
+        "relicsKicker": "Pillar 01 · Relics & Deities",
+        "relicsTitle": "Dragon Balls, Potara, Time Rings & Sacred Artifacts",
+        "relicsSummary": "Divine and magical relics governing wishes, Potara fusion, parallel timelines, and mystical seals.",
+        "scienceKicker": "Pillar 02 · Super-Science",
+        "scienceTitle": "Hoi-Poi Capsules, Dragon Radar, Scouters & Time Machine",
+        "scienceSummary": "Inventions by Dr. Brief, Bulma, and galactic forces: mass compression, Ki telemetry, and timeline travel.",
+        "vehiclesKicker": "Pillar 03 · Vehicles & Fleets",
+        "vehiclesTitle": "Spaceships, Saiyan Pods & Anti-Gravity Craft",
+        "vehiclesSummary": "Anti-gravity propulsion, 100G–300G gravity ships, single-occupant pods, and Capsule Corp aircraft.",
+        "weaponsKicker": "Pillar 04 · Weapons & Gear",
+        "weaponsTitle": "Z-Sword, Saiyan Battle Armor & Weighted Clothing",
+        "weaponsSummary": "Legendary blades, elastic Frieza Force battle armor, and progressive weighted training gear.",
+        "medicalKicker": "Pillar 05 · Medicine & Biotech",
+        "medicalTitle": "Senzu Beans, Ultra Divine Water & Medical Tanks",
+        "medicalSummary": "Instant recovery beans from Korin Tower, sacred elixirs, and rapid cellular regeneration tanks."
+      },
+      "laws": {
+        "capsulesTitle": "Hoi-Poi Spatial Compression",
+        "capsulesBody": "Capsules convert physical mass into pocket-sized data, deploying full vehicles or buildings on impact.",
+        "antigravityTitle": "Propulsion & Artificial Gravity",
+        "antigravityBody": "Capsule Corp ships and gravity chambers scale gravity up to 100G–300G with anti-gravity lift.",
+        "chronotechTitle": "Timeline Divergence (HOPE!! Machine)",
+        "chronotechBody": "Traveling to the past creates a parallel timeline (green Time Ring) without altering the traveler's original present.",
+        "detectionTitle": "Ki Telemetry vs Dragon Radar",
+        "detectionBody": "The Dragon Radar locks onto the unique electromagnetic signature of Dragon Balls, while Scouters quantify Ki until overload.",
+        "sacredTitle": "Potara & Time Ring Rules",
+        "sacredBody": "Potara fusion is permanent for Kaiōshin and lasts one hour for mortals (unless drained by extreme power).",
+        "biomedTitle": "Recovery & Combat Stamina",
+        "biomedBody": "Senzu Beans and regeneration tanks heal fatal wounds within moments, triggering Saiyan recovery boosts."
+      }
     }
   },
   "kit": {
