@@ -219,7 +219,9 @@ jobs:
   cluster-sync:
     name: 5. Zero-Downtime Cluster Sync (prd) & Live Hurl Proof
     needs: [release, cloudflare]
-    if: ${{ always() && needs.release.result == 'success' && (needs.cloudflare.result == 'success' || needs.cloudflare.result == 'skipped') && inputs.skip_deploy != true }}
+    # prd still runs the native systemd units of deploy-prd.yml on ports 3000/3001: the container
+    # cutover (purge_legacy) is started by hand, never by a push.
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && needs.release.result == 'success' && (needs.cloudflare.result == 'success' || needs.cloudflare.result == 'skipped') && inputs.skip_deploy != true }}
     runs-on: [self-hosted, Linux, X64, shenron-factory]
     timeout-minutes: 15
     steps:
