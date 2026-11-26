@@ -8,6 +8,11 @@ import { wikiNarrativeMessages } from "@/lib/wiki-narrative-messages";
 import { WikiCatalogueToolbar } from "./WikiCatalogueToolbar";
 import { WikiImg } from "./WikiImg";
 import { WikiCatalogueText } from "./WikiCatalogueText";
+import {
+  CANON_BADGE_META,
+  classifyTransformation,
+  formatTransformationDisplayName,
+} from "@/lib/transformations-lore";
 import styles from "./wiki-editorial.module.css";
 
 export type TransformationCatalogueGroup = {
@@ -26,14 +31,27 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
   const t = wikiNarrativeMessages(locale);
   const filtered = useMemo(() => {
     const value = query.trim().toLocaleLowerCase();
-    return groups.filter(
-      (group) =>
-        (filter !== "article" || Boolean(group.ficheId)) &&
-        (filter !== "image" || Boolean(group.image)) &&
-        (!value ||
-          group.name.toLocaleLowerCase().includes(value) ||
-          group.members.some((member) => member.name.toLocaleLowerCase().includes(value))),
-    );
+    return groups.filter((group) => {
+      const displayName = formatTransformationDisplayName(group.name);
+      const { canon } = classifyTransformation(group.name);
+      if (filter === "article" && !group.ficheId) return false;
+      if (filter === "image" && !group.image) return false;
+      if (
+        (filter === "canon" ||
+          filter === "supervised" ||
+          filter === "anime_filler" ||
+          filter === "non_canon") &&
+        canon !== filter
+      ) {
+        return false;
+      }
+      if (!value) return true;
+      return (
+        displayName.toLocaleLowerCase().includes(value) ||
+        group.name.toLocaleLowerCase().includes(value) ||
+        group.members.some((member) => member.name.toLocaleLowerCase().includes(value))
+      );
+    });
   }, [groups, query, filter]);
   return (
     <section className="space-y-6">
@@ -45,6 +63,10 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
         onValueChange={setFilter}
         options={[
           { value: "all", label: t("all") },
+          { value: "canon", label: CANON_BADGE_META.canon.label },
+          { value: "supervised", label: CANON_BADGE_META.supervised.label },
+          { value: "anime_filler", label: CANON_BADGE_META.anime_filler.label },
+          { value: "non_canon", label: CANON_BADGE_META.non_canon.label },
           { value: "article", label: t("withArticle") },
           { value: "image", label: t("withImage") },
         ]}
@@ -54,13 +76,16 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
       />
       <div className={styles.topicGrid}>
         {filtered.map((group) => {
+          const displayName = formatTransformationDisplayName(group.name);
+          const { canon } = classifyTransformation(group.name);
+          const canonBadge = CANON_BADGE_META[canon];
           const href = group.ficheSlug
             ? "/wiki/transformations/" + group.ficheSlug
             : group.ficheId
               ? "/wiki/transformations/" + group.ficheId
               : group.members[0]
                 ? "/wiki/characters/" + group.members[0].slug
-                : "/wiki/search?q=" + encodeURIComponent(group.name);
+                : "/wiki/search?q=" + encodeURIComponent(displayName);
           return (
             <Link
               key={group.name}
@@ -72,14 +97,19 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
                 <div className={styles.topicMedia}>
                   <WikiImg
                     src={group.image}
-                    alt={group.name}
+                    alt={displayName}
                     className={styles.raceImage}
                     sizes="(min-width:1024px) 420px, (min-width:640px) 50vw, 100vw"
                   />
                 </div>
                 <div className={styles.topicContent}>
+                  <span
+                    className={`inline-block self-start rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider mb-1 ${canonBadge.className}`}
+                  >
+                    {canonBadge.shortLabel}
+                  </span>
                   <h3 className={styles.topicHeading}>
-                    {group.name}
+                    {displayName}
                     <ArrowUpRight aria-hidden="true" size={18} />
                   </h3>
                   {group.ki && (

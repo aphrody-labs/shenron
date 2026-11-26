@@ -35,7 +35,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   { key: "races", label: "Races", href: "/wiki/races", countKey: "races", group: "encyclopedia" },
   {
     key: "transformations",
-    label: "Transformations",
+    label: "Transformations & Formes",
     href: "/wiki/transformations",
     countKey: "transformations",
     group: "encyclopedia",
