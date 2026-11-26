@@ -1,7 +1,7 @@
 {
   "journal": {
-    "entries": 38,
-    "files": 50,
+    "entries": 39,
+    "files": 51,
     "journaled": [
       "0000_dark_johnny_blaze",
       "0001_natural_switch",
@@ -40,7 +40,8 @@
       "0047_site_watch_progress",
       "0048_character_variant_admin_grants",
       "0049_character_variant_schema_repair",
-      "0050_battle_illustrations"
+      "0050_battle_illustrations",
+      "0051_community_faq"
     ],
     "unjournaled": [
       "0007_post_cms",
@@ -285,6 +286,12 @@
         "tag": "0050_battle_illustrations",
         "when": 1793598600000,
         "breakpoints": true
+      },
+      {
+        "idx": 38,
+        "tag": "0051_community_faq",
+        "when": 1795611420000,
+        "breakpoints": true
       }
     ]
   },
@@ -298,7 +305,7 @@
   ],
   "tablesFilter": {
     "filtered": 39,
-    "schemaTables": 62,
+    "schemaTables": 64,
     "uncovered": [
       "ba_subscription",
       "site_subscription_checkout_reservations",
@@ -322,7 +329,9 @@
       "ContentReaction",
       "AgentKey",
       "AgentAudit",
-      "site_watch_progress"
+      "site_watch_progress",
+      "FaqQuestion",
+      "FaqPost"
     ],
     "unknown": []
   },
@@ -394,6 +403,7 @@
     "0047_site_watch_progress": "1ae68dcbc9297b42b2121d3b9ab0a6c1fb7e039e4b32e0921d42f807f25d0919",
     "0048_character_variant_admin_grants": "97a10756cce6f7e3a6b682ce6c574b0429492478ecc001c14540951db09fac23",
     "0049_character_variant_schema_repair": "e1cb652a62d700f7c0c9f24b0b1a4ae45246886e7baa3dc40cdfe521fd55f882",
-    "0050_battle_illustrations": "ed2c4c97f8bf459c49460aa88a59709b3cda98d023962dcaf2e0666e178990f4"
+    "0050_battle_illustrations": "ed2c4c97f8bf459c49460aa88a59709b3cda98d023962dcaf2e0666e178990f4",
+    "0051_community_faq": "b3b03727541c069fe0a46e500ed56064eaf4e518bbfc0a12ec98430ddf3600c9"
   }
 }
