@@ -70,7 +70,7 @@ describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
         expect(item.textFr.slice(0, 120)).not.toBe(item.textEn.slice(0, 120));
       }
       for (const s of item.sources) {
-        expect(badSrcRe.test(s.url)).toBe(false);
+        expect(badSrcRe.test(s.url ?? "")).toBe(false);
       }
     }
 
