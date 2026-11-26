@@ -4,6 +4,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { useRef } from "react";
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+// Loaded up front: the hook's `import("@tauri-apps/api/window")` then resolves within `settle()`
+// instead of racing a first module load (5 Tauri tests failed in the full DOM run on a busy host).
+import "@tauri-apps/api/window";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import {
   DatabookReader,
