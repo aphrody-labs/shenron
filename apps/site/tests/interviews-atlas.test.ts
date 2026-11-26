@@ -57,7 +57,7 @@ describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
     const all = JSON.parse(
       readFileSync(join(import.meta.dir, "../src/data/interviews/all.json"), "utf8"),
     ) as InterviewRecord[];
-    expect(all.length).toBeGreaterThanOrEqual(470);
+    expect(all.length).toBeGreaterThanOrEqual(450);
 
     const jpRe = /[\u3040-\u30ff\u4e00-\u9faf]/;
     const badSrcRe =

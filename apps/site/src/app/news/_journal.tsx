@@ -36,6 +36,9 @@ import { posts as postsTable } from "@/db/schema";
 import { publicPostFilter } from "@/lib/posts";
 import { countCommentsBatch, reactionCounts } from "@/lib/social";
 import { listFeed, feedHref, FEED_FILTER_LABELS, FEED_FILTERS } from "@/lib/feed";
+import { getAllOfficialNewsItems } from "@/lib/news-catalog";
+import { classifyTextCategories, type NewsSearchItem } from "@/lib/news-types";
+import { NewsSearchExplorer } from "@/components/news/NewsSearchExplorer";
 import { VieEmpty } from "@/components/site/VieEmpty";
 import { VieStage } from "@aphrody/shenron-ui/vie/VieStage";
 import { AdUnit } from "@/components/ads/AdUnit";
@@ -128,6 +131,32 @@ export async function JournalIndex({
       : Promise.resolve(null),
   ]);
 
+  const officialItems = page === 1 ? getAllOfficialNewsItems() : [];
+  const editorialSearchItems: NewsSearchItem[] =
+    page === 1
+      ? rows.map((row) => {
+          const cats = classifyTextCategories(
+            `${row.title} ${row.excerpt} ${(row.tags ?? []).join(" ")}`,
+          );
+          return {
+            slug: row.slug,
+            title: row.title,
+            excerpt: row.excerpt,
+            image: row.cover,
+            dateLabel: row.publishedAt ? dateCourte(row.publishedAt) : null,
+            publishedIso: (row.publishedAt ?? new Date(0)).toISOString().slice(0, 10),
+            year: row.publishedAt ? row.publishedAt.getUTCFullYear() : null,
+            source: "editorial",
+            sourceLabel: "Rédaction DBFR",
+            categories: cats,
+            primaryCategory: cats[0],
+            tags: row.tags ?? [],
+            readingMinutes: row.readingMinutes,
+          };
+        })
+      : [];
+  const initialSearchItems = [...editorialSearchItems, ...officialItems];
+
   const totalPages = Math.max(1, Math.ceil(totalCount / POSTS_PER_PAGE));
 
   // Compteurs sociaux du lot affiché — deux requêtes pour douze cartes.
@@ -205,10 +234,15 @@ export async function JournalIndex({
       </VieStage>
 
       <p className="mt-4 text-sm tabular-nums text-white/55">
-        {totalCount} article{totalCount > 1 ? "s" : ""} publié{totalCount > 1 ? "s" : ""}
+        {totalCount} article{totalCount > 1 ? "s" : ""} de la rédaction
+        {officialItems.length > 0 && ` · ${officialItems.length} actualités officielles`}
       </p>
 
       {intro && <div className="mt-6">{intro}</div>}
+
+      {page === 1 && initialSearchItems.length > 0 && (
+        <NewsSearchExplorer initialItems={initialSearchItems} />
+      )}
 
       {topTags.length > 0 && (
         <ChipRow className="mt-6">
@@ -229,9 +263,9 @@ export async function JournalIndex({
       >
         {/* État vide sans onomatopée décorative : il dit ce qui manque et où
 				    aller, il ne le meuble pas. */}
-        {rows.length === 0 ? (
+        {rows.length === 0 && officialItems.length === 0 ? (
           <VieEmpty kind="news" />
-        ) : (
+        ) : rows.length === 0 ? null : (
           <section aria-labelledby="articles-recents" className="min-w-0">
             <h2 id="articles-recents" className="sr-only">
               Articles récents

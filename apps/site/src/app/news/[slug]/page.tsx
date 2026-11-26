@@ -23,6 +23,8 @@ import { CommentThread } from "@/components/social/CommentThread";
 import { LikeButton } from "@/components/social/LikeButton";
 import { DomainBar } from "@/components/kit";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
+import { OfficialNewsDetail } from "@/components/news/OfficialNewsDetail";
+import { getAllOfficialNewsRecords, getOfficialNewsBySlug } from "@/lib/news-catalog";
 import { ArticleTocDisclosure, ArticleTocRail } from "./ArticleToc";
 import { ReadingProgress } from "./ReadingProgress";
 
@@ -49,12 +51,20 @@ export const revalidate = 300;
  * `revalidate` — cf. le piège documenté dans CLAUDE.md.
  */
 export async function generateStaticParams() {
-  if (!hasEditorialDatabase()) return [];
+  const officialParams =
+    process.env.SHENRON_BUILD_LOW_MEMORY === "1"
+      ? []
+      : getAllOfficialNewsRecords().map((n) => ({ slug: n.slug }));
+  if (!hasEditorialDatabase()) return officialParams;
   const rows = await db
     .select({ slug: postsTable.slug })
     .from(postsTable)
     .where(publicPostFilter());
-  return rows.map((r) => ({ slug: r.slug }));
+  const seen = new Set(rows.map((r) => r.slug));
+  return [
+    ...rows.map((r) => ({ slug: r.slug })),
+    ...officialParams.filter((p) => !seen.has(p.slug)),
+  ];
 }
 
 /**
@@ -85,7 +95,26 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPost(slug);
-  if (!post) return { title: "Article introuvable" };
+  if (!post) {
+    const official = getOfficialNewsBySlug(slug);
+    if (!official) return { title: "Article introuvable" };
+    const title = official.titleFr || official.titleEn;
+    const description =
+      official.cleanSummaryFr ||
+      official.summaryFr ||
+      `${title} — Actualité Dragon Ball (${official.publication})`;
+    return {
+      title: `${title} — Actualités DBFR`,
+      description,
+      alternates: { canonical: `/news/${official.slug}` },
+      openGraph: {
+        type: "article",
+        title,
+        description,
+        url: `/news/${official.slug}`,
+      },
+    };
+  }
 
   // `assetUrl` d'abord : une couverture téléversée à l'admin est un chemin brut
   // (`./assets/wiki/articles/…`), servi par l'hôte d'assets et non par le site.
@@ -131,7 +160,18 @@ export async function generateMetadata({
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const post = await getPost(slug);
-  if (!post) notFound();
+  if (!post) {
+    const official = getOfficialNewsBySlug(slug);
+    if (!official) notFound();
+    const relatedOfficial = getAllOfficialNewsRecords()
+      .filter(
+        (other) =>
+          other.slug !== official.slug &&
+          other.categories.some((c) => official.categories.includes(c)),
+      )
+      .slice(0, 4);
+    return <OfficialNewsDetail item={official} related={relatedOfficial} />;
+  }
 
   const headings = post.contentHtml ? headingsFromHtml(post.contentHtml) : [];
   // Un sommaire d'une seule entrée n'aide personne : il n'apparaît qu'à partir de deux.
