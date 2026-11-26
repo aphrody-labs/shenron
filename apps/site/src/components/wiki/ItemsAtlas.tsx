@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { getLocale } from "next-intl/server";
 import { GatedLink } from "@/components/GatedLink";
 import { T } from "@/components/T";
 import type { Item } from "@/lib/db-universe";
@@ -174,7 +175,8 @@ const ITEM_LAWS = [
   },
 ] as const;
 
-export function ItemsAtlas({ items }: { items: readonly Item[] }) {
+export async function ItemsAtlas({ items }: { items: readonly Item[] }) {
+  const locale = await getLocale();
   const bySlug = new Map(items.map((it) => [it.slug, it]));
 
   return (
@@ -239,9 +241,11 @@ export function ItemsAtlas({ items }: { items: readonly Item[] }) {
                       >
                         {String(index + 1).padStart(2, "0")} · <T k={pillar.kickerKey} />
                       </span>
-                      <span lang="ja" className="font-jp text-xs text-white/50">
-                        {pillar.titleJa}
-                      </span>
+                      {locale === "ja" && (
+                        <span lang="ja" className="font-jp text-xs text-white/50">
+                          {pillar.titleJa}
+                        </span>
+                      )}
                     </div>
                     <h3 className="text-base font-extrabold text-white sm:text-lg">
                       <T k={pillar.titleKey} />
