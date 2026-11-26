@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
 import { Lecture } from "@aphrody/shenron-ui/icones";
@@ -57,6 +57,7 @@ export function EpisodeCard({
   priority?: boolean;
 }) {
   const t = useTranslations("mediaPlayback");
+  const locale = useLocale();
   const num = episodeNumberText(number, true);
   const durationMinutes =
     typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
@@ -153,7 +154,8 @@ export function EpisodeCard({
             {title}
           </p>
           <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-white/70">
-            {[year, titleJa, playerSummary].filter(Boolean).join(" · ") || " "}
+            {[year, locale === "ja" ? titleJa : null, playerSummary].filter(Boolean).join(" · ") ||
+              " "}
           </p>
         </div>
       </div>

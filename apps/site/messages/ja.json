@@ -223,6 +223,8 @@
     "automatic": "自動",
     "bitrate": "{rate} kbit/s",
     "audioTrack": "音声トラック",
+    "loadPlayer": "プレーヤー {number} を読み込む",
+    "loadPlayerNotice": "外部プレーヤーはリクエスト時にサンドボックス内で読み込まれます。",
     "audioTrackNumber": "音声トラック {number}",
     "captions": "字幕",
     "captionsOff": "オフ",

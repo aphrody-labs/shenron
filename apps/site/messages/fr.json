@@ -223,6 +223,8 @@
     "automatic": "Automatique",
     "bitrate": "{rate} kbit/s",
     "audioTrack": "Piste audio",
+    "loadPlayer": "Charger le lecteur {number}",
+    "loadPlayerNotice": "Lecteur externe tiers : le chargement s’effectue à la demande dans un cadre isolé.",
     "audioTrackNumber": "Piste audio {number}",
     "captions": "Sous-titres",
     "captionsOff": "Désactivés",

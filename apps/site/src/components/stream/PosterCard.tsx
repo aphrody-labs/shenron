@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
 import { Lecture, Livre } from "@aphrody/shenron-ui/icones";
@@ -43,6 +43,7 @@ export function PosterCard({
   action?: "play" | "read";
 }) {
   const t = useTranslations("mediaPlayback");
+  const locale = useLocale();
   return (
     <Link
       href={href}
@@ -125,8 +126,8 @@ export function PosterCard({
           ]
             .filter(Boolean)
             .join(" · ") ||
-            titleJa ||
-            " "}
+            (locale === "ja" ? titleJa : null) ||
+            " "}
         </p>
       </div>
     </Link>
