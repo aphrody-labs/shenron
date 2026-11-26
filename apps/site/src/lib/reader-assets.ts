@@ -13,7 +13,7 @@ export function readerAssetUrl(
   const value = path.trim();
   const publication = reviewedSourceMediaUrl(value);
   if (publication) return publication;
-  const localPath = (asset: string) => asset.replace(/^\/assets\/wiki\//, "/wiki/");
+  const localPath = (asset: string) => asset;
   if (/^(?:\.\/|\/)?assets\//.test(value)) {
     return localPath(`/${value.replace(/^(?:\.\/|\/)/, "")}`);
   }

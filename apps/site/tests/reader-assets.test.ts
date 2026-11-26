@@ -16,17 +16,17 @@ describe("same-origin reader scans", () => {
       "https://dragonballfr.com",
     ]) {
       expect(readerAssetUrl(`${origin}/assets/wiki/databooks/scan.jpg?v=2`)).toBe(
-        "/wiki/databooks/scan.jpg?v=2",
+        "/assets/wiki/databooks/scan.jpg?v=2",
       );
     }
     expect(readerAssetUrl("https://media.example/assets/scan.jpg", ["https://media.example"])).toBe(
       "/assets/scan.jpg",
     );
   });
-  it("uses the existing public wiki mount for relative databook scans", () => {
+  it("preserves /assets/wiki/ mount for relative databook scans so /wiki/databooks/[id] does not intercept them", () => {
     for (const prefix of ["./", "", "/"]) {
       expect(readerAssetUrl(`${prefix}assets/wiki/databooks/scan.jpg`)).toBe(
-        "/wiki/databooks/scan.jpg",
+        "/assets/wiki/databooks/scan.jpg",
       );
     }
   });

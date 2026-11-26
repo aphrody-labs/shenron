@@ -91,7 +91,7 @@ describe("optimizedSrc", () => {
   });
   test("keeps normalized local databook scans fresh after an admin replacement", () => {
     const src = readerAssetUrl(TELEVERSEE);
-    expect(src).toBe("/wiki/databooks/abc.jpg");
+    expect(src).toBe("/assets/wiki/databooks/abc.jpg");
     expect(isEditableAsset(src)).toBe(true);
     expect(optimizedSrc(src, 1080)).toBe(src);
     expect(optimizedSrcSet(src, [828, 1080])).toBe("");
