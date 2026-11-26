@@ -125,17 +125,27 @@ export default async function TransformationPage({
         t.image ? (
           <div
             aria-hidden="true"
-            className={`relative -mb-6 h-44 sm:h-56 w-full overflow-hidden rounded-2xl border ${aura.border} ${aura.glow}`}
+            className={`relative -mb-6 h-48 sm:h-60 w-full overflow-hidden rounded-2xl border ${aura.border} ${aura.glow}`}
           >
             <img
               src={assetUrl(t.image)}
               alt=""
-              className="h-full w-full scale-125 object-cover object-center opacity-40 blur-xl"
+              className="h-full w-full scale-125 object-cover object-center opacity-45 blur-xl"
             />
             <div className={`absolute inset-0 bg-gradient-to-br ${aura.gradient}`} />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-transparent to-black/75" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-transparent" />
-            <div className={`absolute bottom-0 left-0 right-0 h-1 ${aura.bar} opacity-80`} />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-transparent to-black/80" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
+            <div className="absolute inset-y-0 right-6 hidden sm:flex items-center">
+              <div className={`relative h-36 w-28 overflow-hidden rounded-xl border ${aura.border} ${aura.glow} bg-black/60`}>
+                <img
+                  src={assetUrl(t.image)}
+                  alt=""
+                  className="h-full w-full object-cover object-top opacity-90"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+              </div>
+            </div>
+            <div className={`absolute bottom-0 left-0 right-0 h-1 ${aura.bar} opacity-85`} />
           </div>
         ) : undefined
       }

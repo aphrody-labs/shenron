@@ -62,9 +62,22 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-col gap-3">
-        <h2 className={styles.sectionTitle}>{t("allForms")}</h2>
-        <div className="flex flex-wrap gap-1.5">
+      <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 via-zinc-950/80 to-cyan-500/10 p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className={styles.sectionTitle}>{t("allForms")}</h2>
+            <p className="mt-1 text-xs text-white/65">
+              {groups.length} transformations et formes documentées à partir du manga et des
+              databooks officiels — filtrez par lignée ou explorez chaque fiche détaillée.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="rounded-xl border border-amber-400/30 bg-black/50 px-3.5 py-2 font-scouter text-xs font-bold text-amber-300">
+              {filtered.length} / {groups.length} FORMES
+            </span>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-1.5">
           {FAMILY_FILTERS.map((f) => {
             const active = family === f.value;
             return (
@@ -76,7 +89,7 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
                 className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
                   active
                     ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange shadow-[0_0_14px_rgba(255,140,0,0.25)]"
-                    : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white"
+                    : "border-white/10 bg-black/40 text-white/65 hover:border-white/25 hover:text-white"
                 }`}
               >
                 {f.label}
