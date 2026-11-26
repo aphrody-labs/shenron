@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { T } from "@/components/T";
@@ -11,6 +12,7 @@ import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { pageHero } from "@/lib/banner-config";
 import { dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { mergePowerLevels } from "@/lib/power-levels-enrichment";
 import type { WikiSource } from "@/lib/shenron";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 
@@ -151,7 +153,7 @@ export default async function PuissancesPage() {
     getLaunchConfig().catch(() => null),
     getTranslations("wiki.kiEncyclopedia.page"),
   ]);
-  const powers = powersData ?? [];
+  const powers = mergePowerLevels(powersData ?? []);
   const access = launch ? { openKeys: launch.openKeys, access: launch.access } : null;
 
   const canonicalFacts: CanonicalFactEntry[] = [
