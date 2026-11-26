@@ -1,26 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { GatedLink } from "@/components/GatedLink";
 import { T } from "@/components/T";
-import { WikiImg } from "@/components/wiki/WikiImg";
-import { isCosmologyLocation } from "@/lib/cosmology-location";
 import type { Location } from "@/lib/db-universe";
-
-const COSMOLOGY_PRIORITY_ORDER: Record<string, number> = {
-  "macrocosme-univers-7": 1,
-  "palais-zeno": 2,
-  "arene-monde-du-vide": 3,
-  "domaine-kaioshin": 4,
-  "planete-beerus": 5,
-  "autre-monde": 6,
-  "paradis-et-planete-grand-kaio": 7,
-  "palais-enma": 8,
-  "chemin-du-serpent": 9,
-  "planete-kaio": 10,
-  enfer: 11,
-  "monde-des-vivants": 12,
-  "royaume-des-demons": 13,
-  "salle-esprit-temps": 14,
-};
 
 interface StratumSpec {
   id: string;
@@ -175,13 +156,6 @@ const COSMIC_LAWS = [
 
 export function CosmologyAtlas({ locations }: { locations: readonly Location[] }) {
   const bySlug = new Map(locations.map((l) => [l.slug, l]));
-  const cosmologyCards = locations
-    .filter((l) => isCosmologyLocation(l))
-    .toSorted(
-      (a, b) =>
-        (COSMOLOGY_PRIORITY_ORDER[a.slug] ?? 999) - (COSMOLOGY_PRIORITY_ORDER[b.slug] ?? 999) ||
-        a.name.localeCompare(b.name, "fr"),
-    );
 
   return (
     <section id="cosmologie" className="space-y-8">
@@ -322,76 +296,6 @@ export function CosmologyAtlas({ locations }: { locations: readonly Location[] }
           </div>
         </div>
       </div>
-
-      {/* Dossiers prioritaires de l'Espace Cosmologie */}
-      {cosmologyCards.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="space-y-1">
-              <p className="font-scouter text-[10px] uppercase tracking-[0.2em] text-dbz-orange">
-                <T k="wiki.locationsHub.cosmologyCardsKicker" />
-              </p>
-              <h2 className="font-saiyan text-2xl uppercase tracking-wider text-white sm:text-3xl">
-                <T
-                  k="wiki.locationsHub.cosmologyCardsHeading"
-                  values={{ count: cosmologyCards.length }}
-                />
-              </h2>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {cosmologyCards.map((loc) => (
-              <GatedLink
-                key={loc.slug}
-                href={`/wiki/locations/${loc.slug}`}
-                className="group dbz-panel flex flex-col overflow-hidden transition-all duration-200 hover:border-dbz-orange/60"
-              >
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-white/10 bg-black">
-                  {loc.image ? (
-                    <WikiImg
-                      src={loc.image}
-                      alt={loc.name}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      placeholderClassName="flex h-full w-full items-center justify-center bg-zinc-950"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 via-black to-zinc-950 font-jp text-2xl font-bold text-dbz-orange/35">
-                      {loc.name_ja ?? "天界"}
-                    </div>
-                  )}
-                  <span className="absolute left-3 top-3 rounded bg-black/80 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-dbz-orange backdrop-blur-sm border border-dbz-orange/35">
-                    {loc.realm_type}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col justify-between p-4 sm:p-5 space-y-3">
-                  <div className="space-y-1.5">
-                    <h3 className="text-base font-extrabold text-white group-hover:text-dbz-orange transition-colors">
-                      {loc.name}
-                    </h3>
-                    {loc.name_ja && (
-                      <p lang="ja" className="font-jp text-xs text-white/50">
-                        {loc.name_ja}
-                        {loc.name_romaji ? ` · ${loc.name_romaji}` : ""}
-                      </p>
-                    )}
-                    <p className="line-clamp-3 text-xs leading-relaxed text-white/70">
-                      {loc.description}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between border-t border-white/10 pt-3 text-[11px] font-mono text-white/50">
-                    <span className="truncate">{loc.debut_chapter ?? loc.planet ?? "DBFR"}</span>
-                    <span className="shrink-0 font-bold text-dbz-orange group-hover:translate-x-0.5 transition-transform">
-                      <T k="wiki.locationsHub.readCosmologyFile" /> →
-                    </span>
-                  </div>
-                </div>
-              </GatedLink>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 }
