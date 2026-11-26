@@ -13,7 +13,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Cosmologie, Lieux & Sanctuaires de Dragon Ball",
   description:
-    "Architecture cosmologique complète de Dragon Ball (Macrocosme, Univers 7, Autre Monde, Paradis, Enfer, Kaiōshinkai, Royaume des Démons, 12 Univers) et géographie canonique de la Terre et des planètes d'après le Daizenshuu 4.",
+    "Architecture cosmologique complète de Dragon Ball (Macrocosme, Univers 7, Autre Monde, Paradis, Enfer, Kaiōshinkai, Royaume des Démons, 12 Univers) et géographie de la Terre et des planètes d'après le Daizenshuu 4.",
   ...ogMeta({
     title: "Cosmologie, Lieux & Sanctuaires · Encyclopédie Dragon Ball",
     description:

@@ -3,6 +3,9 @@
 const SECTION_ENTITIES = [
   ["character", "db_characters"],
   ["planet", "db_planets"],
+  ["location", "db_locations"],
+  ["item", "db_items"],
+  ["transformation", "db_transformations"],
   ["saga", "db_sagas"],
   ["arc", "db_arcs"],
   ["race", "db_races"],
@@ -31,6 +34,10 @@ export function publicEntityUrl(table: string, row: Record<string, unknown>): st
       return hasId ? `/wiki/characters/${id}` : null;
     case "db_planets":
       return hasId ? "/wiki/locations" : null;
+    case "db_locations":
+      return slug ? `/wiki/locations/${slug}` : "/wiki/locations";
+    case "db_items":
+      return slug ? `/wiki/items/${slug}` : "/wiki/items";
     case "db_techniques":
       return slug ? `/wiki/techniques/${slug}` : null;
     case "db_games":

@@ -267,6 +267,8 @@ export function buildSubmitBody(
 const STUDIO_TABLES = new Set([
   "db_characters",
   "db_planets",
+  "db_locations",
+  "db_items",
   "db_transformations",
   "db_sagas",
   "db_arcs",

@@ -198,9 +198,13 @@ describe("worklist — comptes et libellés", () => {
   test("les rubriques ajoutées ont un libellé FR et une route d'édition", () => {
     for (const table of WORKLIST_EXTRA_TABLES) {
       expect(TABLE_LABELS[table]).toBeTruthy();
-      // Pas de studio pour ces tables : l'édition passe par /admin/database.
-      expect(isStudioTable(table)).toBe(false);
       expect(WIKI_TABLE_SPECS[table]).toBeDefined();
+      // db_items et db_locations ont un studio dédié ; les autres passent par /admin/database.
+      if (table !== "db_items" && table !== "db_locations") {
+        expect(isStudioTable(table)).toBe(false);
+      } else {
+        expect(isStudioTable(table)).toBe(true);
+      }
     }
   });
 });
