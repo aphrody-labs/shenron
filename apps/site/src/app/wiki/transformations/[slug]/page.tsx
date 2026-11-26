@@ -17,7 +17,7 @@ import { ogMeta } from "@/lib/og";
 import { buildWikiContentPanels } from "@/lib/wiki-panels";
 import { resolveTransformationParam } from "@/lib/wiki-slugs";
 import { WikiImg } from "@/components/wiki/WikiImg";
-import { formatTransformationDisplayName } from "@/lib/transformations-lore";
+import { formatTransformationDisplayName, getAuraTheme } from "@/lib/transformations-lore";
 
 export const revalidate = 3600;
 
@@ -91,6 +91,7 @@ export default async function TransformationPage({
   }
 
   const displayName = formatTransformationDisplayName(t.name);
+  const aura = getAuraTheme(contentPanels[0]?.accent);
 
   return (
     <WikiDetailPage
@@ -116,11 +117,30 @@ export default async function TransformationPage({
         indexHref: "/wiki/transformations",
         label: displayName,
       }}
+      lead={
+        t.image ? (
+          <div
+            aria-hidden="true"
+            className={`relative -mb-6 h-40 sm:h-52 w-full overflow-hidden rounded-2xl border ${aura.border} ${aura.glow}`}
+          >
+            <img
+              src={assetUrl(t.image)}
+              alt=""
+              className="h-full w-full scale-110 object-cover object-center opacity-35 blur-md"
+            />
+            <div className={`absolute inset-0 bg-gradient-to-br ${aura.gradient}`} />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/65 to-transparent" />
+            <div className={`absolute bottom-0 left-0 right-0 h-1 ${aura.bar} opacity-75`} />
+          </div>
+        ) : undefined
+      }
       header={
         <WikiEntityHeader
           name={displayName}
           chips={
-            <span className="font-saiyan text-xs tracking-[0.2em] uppercase text-dbz-orange">
+            <span
+              className={`inline-flex items-center rounded border px-2.5 py-1 font-saiyan text-xs tracking-[0.18em] uppercase ${aura.chip}`}
+            >
               TRANSFORMATION &amp; FORME
             </span>
           }
@@ -140,7 +160,7 @@ export default async function TransformationPage({
       }
       aside={
         <>
-          <div className="wiki-infobox">
+          <div className={`wiki-infobox border ${aura.border} ${aura.glow} overflow-hidden`}>
             <div className="wiki-infobox-header">
               <T k="wiki.techniqueDetail.infoboxHeader" />
             </div>
@@ -148,10 +168,14 @@ export default async function TransformationPage({
               <div className="relative aspect-[3/4] w-full overflow-hidden border-b-2 border-black bg-black">
                 <WikiImg
                   src={t.image}
-                  alt={t.name}
+                  alt={displayName}
                   sizes="(max-width: 1024px) 100vw, 380px"
                   className="object-cover object-top"
                   placeholderClassName="w-full h-full flex items-center justify-center bg-black"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black via-black/40 to-transparent"
                 />
               </div>
             )}

@@ -85,6 +85,77 @@ const DISPLAY_OVERRIDES: Record<string, string> = {
   "forme finale/superieur": "Forme Finale / Supérieure",
 };
 
+export interface AuraThemeStyle {
+  border: string;
+  glow: string;
+  gradient: string;
+  chip: string;
+  bar: string;
+}
+
+export const AURA_THEMES: Record<string, AuraThemeStyle> = {
+  gold: {
+    border: "border-amber-400/40",
+    glow: "shadow-[0_0_45px_rgba(251,191,36,0.18)]",
+    gradient: "from-amber-500/20 via-yellow-500/5 to-transparent",
+    chip: "border-amber-400/40 bg-amber-500/15 text-amber-300",
+    bar: "bg-amber-400",
+  },
+  orange: {
+    border: "border-dbz-orange/40",
+    glow: "shadow-[0_0_45px_rgba(255,140,0,0.18)]",
+    gradient: "from-orange-500/20 via-amber-500/5 to-transparent",
+    chip: "border-dbz-orange/40 bg-dbz-orange/15 text-dbz-orange",
+    bar: "bg-dbz-orange",
+  },
+  cyan: {
+    border: "border-cyan-400/40",
+    glow: "shadow-[0_0_45px_rgba(34,211,238,0.18)]",
+    gradient: "from-cyan-500/20 via-sky-500/5 to-transparent",
+    chip: "border-cyan-400/40 bg-cyan-500/15 text-cyan-300",
+    bar: "bg-cyan-400",
+  },
+  blue: {
+    border: "border-sky-300/40",
+    glow: "shadow-[0_0_45px_rgba(125,211,252,0.18)]",
+    gradient: "from-sky-400/20 via-blue-500/5 to-transparent",
+    chip: "border-sky-300/40 bg-sky-400/15 text-sky-200",
+    bar: "bg-sky-300",
+  },
+  red: {
+    border: "border-rose-500/40",
+    glow: "shadow-[0_0_45px_rgba(244,63,94,0.18)]",
+    gradient: "from-rose-600/20 via-red-500/5 to-transparent",
+    chip: "border-rose-400/40 bg-rose-500/15 text-rose-300",
+    bar: "bg-rose-500",
+  },
+  pink: {
+    border: "border-pink-400/40",
+    glow: "shadow-[0_0_45px_rgba(244,114,182,0.18)]",
+    gradient: "from-pink-500/20 via-fuchsia-500/5 to-transparent",
+    chip: "border-pink-400/40 bg-pink-500/15 text-pink-300",
+    bar: "bg-pink-400",
+  },
+  purple: {
+    border: "border-purple-400/40",
+    glow: "shadow-[0_0_45px_rgba(168,85,247,0.18)]",
+    gradient: "from-purple-600/20 via-violet-500/5 to-transparent",
+    chip: "border-purple-400/40 bg-purple-500/15 text-purple-300",
+    bar: "bg-purple-400",
+  },
+  green: {
+    border: "border-emerald-400/40",
+    glow: "shadow-[0_0_45px_rgba(52,211,153,0.18)]",
+    gradient: "from-emerald-500/20 via-teal-500/5 to-transparent",
+    chip: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
+    bar: "bg-emerald-400",
+  },
+};
+
+export function getAuraTheme(accent?: string | null): AuraThemeStyle {
+  return (accent && AURA_THEMES[accent]) || AURA_THEMES.orange!;
+}
+
 export function formatTransformationDisplayName(rawName: string): string {
   const key = norm(rawName);
   return DISPLAY_OVERRIDES[key] ?? rawName.trim();

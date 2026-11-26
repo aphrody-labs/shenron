@@ -1,7 +1,7 @@
 [
   {
     "id": "saiyan_golden",
-    "title": "1. Lignée Saiyan Canonique — Voie Dorée",
+    "title": "1. Lignée Saiyan — Voie Dorée",
     "lineage": "Akira Toriyama (Manga Tomes 1 à 42)",
     "nodes": [
       {
@@ -169,7 +169,7 @@
   },
   {
     "id": "gt_alternative",
-    "title": "6. Lignée Alternative GT — Voie Primordiale (Non-Canon)",
+    "title": "6. Lignée Alternative GT — Voie Primordiale",
     "lineage": "Toei Animation & Katsuyoshi Nakatsuru (DBGT)",
     "nodes": [
       {
@@ -190,7 +190,7 @@
   },
   {
     "id": "daima_canon",
-    "title": "7. Ère DAIMA — Métamorphoses Mini & Canoniques",
+    "title": "7. Ère DAIMA — Métamorphoses Mini",
     "lineage": "Akira Toriyama (Dragon Ball DAIMA, 2024)",
     "nodes": [
       {
