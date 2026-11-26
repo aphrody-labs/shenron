@@ -1,0 +1,431 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  NEWS_CATEGORIES,
+  NEWS_CATEGORY_META,
+  QUICK_NEWS_QUERIES,
+  type NewsCategory,
+  type NewsSearchItem,
+  type NewsSourceKind,
+} from "@/lib/news-types";
+import { assetUrl } from "@/lib/assets";
+
+type SortMode = "date-desc" | "date-asc" | "relevance";
+
+const PAGE_SIZE = 12;
+
+function norm(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+const pillBase =
+  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer";
+const pillActive = "border-dbz-orange bg-dbz-orange/15 text-white";
+const pillIdle =
+  "border-white/10 bg-white/[0.03] text-white/70 hover:border-dbz-orange/40 hover:text-white";
+
+export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchItem[] }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<"all" | NewsCategory>("all");
+  const [source, setSource] = useState<"all" | NewsSourceKind>("all");
+  const [year, setYear] = useState<string>("all");
+  const [sort, setSort] = useState<SortMode>("date-desc");
+  const [page, setPage] = useState(1);
+
+  const [remoteItems, setRemoteItems] = useState<NewsSearchItem[] | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+
+  const trimmedQuery = query.trim();
+
+  useEffect(() => {
+    setPage(1);
+  }, [trimmedQuery, category, source, year, sort]);
+
+  useEffect(() => {
+    if (trimmedQuery.length < 2) {
+      setRemoteItems(null);
+      setIsSearching(false);
+      return;
+    }
+
+    const ctrl = new AbortController();
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({
+          q: trimmedQuery,
+          limit: "250",
+          sort: sort === "date-asc" ? "date-asc" : "relevance",
+        });
+        const res = await fetch(`/api/news/search?${params.toString()}`, {
+          signal: ctrl.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: NewsSearchItem[] };
+        if (!ctrl.signal.aborted && Array.isArray(data.items)) {
+          setRemoteItems(data.items);
+        }
+      } catch {
+        // Ignore aborted or transient fetch errors
+      } finally {
+        if (!ctrl.signal.aborted) setIsSearching(false);
+      }
+    }, 220);
+
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [trimmedQuery, sort]);
+
+  const basePool = useMemo(() => {
+    if (trimmedQuery.length >= 2 && remoteItems !== null) {
+      return remoteItems;
+    }
+    if (trimmedQuery.length >= 2) {
+      const tokens = norm(trimmedQuery)
+        .split(/\s+/)
+        .filter((t) => t.length >= 2);
+      if (tokens.length > 0) {
+        return initialItems.filter((item) => {
+          const hay = norm(`${item.title} ${item.excerpt} ${item.tags.join(" ")}`);
+          return tokens.every((t) => hay.includes(t));
+        });
+      }
+    }
+    return initialItems;
+  }, [initialItems, remoteItems, trimmedQuery]);
+
+  const availableYears = useMemo(() => {
+    const years = new Set<number>();
+    for (const item of basePool) {
+      if (item.year) years.add(item.year);
+    }
+    return [...years].sort((a, b) => b - a);
+  }, [basePool]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<NewsCategory, number> = {
+      games: 0,
+      figures: 0,
+      manga: 0,
+      anime: 0,
+      cards: 0,
+      events: 0,
+    };
+    for (const item of basePool) {
+      if (source !== "all" && item.source !== source) continue;
+      if (year !== "all" && String(item.year ?? "") !== year) continue;
+      for (const c of item.categories) {
+        counts[c]++;
+      }
+    }
+    return counts;
+  }, [basePool, source, year]);
+
+  const filtered = useMemo(() => {
+    const list = basePool.filter((item) => {
+      if (source !== "all" && item.source !== source) return false;
+      if (year !== "all" && String(item.year ?? "") !== year) return false;
+      if (category !== "all" && !item.categories.includes(category)) return false;
+      return true;
+    });
+
+    if (sort === "relevance" && trimmedQuery.length >= 2) {
+      return [...list].sort(
+        (a, b) => (b.score ?? 0) - (a.score ?? 0) || b.publishedIso.localeCompare(a.publishedIso),
+      );
+    }
+    if (sort === "date-asc") {
+      return [...list].sort(
+        (a, b) => a.publishedIso.localeCompare(b.publishedIso) || a.slug.localeCompare(b.slug),
+      );
+    }
+    return [...list].sort(
+      (a, b) => b.publishedIso.localeCompare(a.publishedIso) || b.slug.localeCompare(a.slug),
+    );
+  }, [basePool, source, year, category, sort, trimmedQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const visible = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const hasActiveFilters =
+    trimmedQuery.length > 0 || category !== "all" || source !== "all" || year !== "all";
+
+  return (
+    <section
+      aria-labelledby="news-explorer-heading"
+      className="mt-8 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-6"
+    >
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 id="news-explorer-heading" className="text-lg font-bold text-white sm:text-xl">
+            Rechercher dans les actualités Dragon Ball
+          </h2>
+          <p className="text-sm text-white/65">
+            Filtrez par jeux vidéo, figurines, sorties manga, anime, cartes ou événements officiels.
+          </p>
+        </div>
+        <span className="text-xs font-medium tabular-nums text-white/60">
+          {isSearching
+            ? "Recherche en cours…"
+            : `${filtered.length} actualité${filtered.length > 1 ? "s" : ""}`}
+        </span>
+      </div>
+
+      {/* Search input + Year / Source / Sort controls */}
+      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+        <div className="relative">
+          <label htmlFor="news-search-input" className="sr-only">
+            Rechercher une actualité Dragon Ball
+          </label>
+          <input
+            id="news-search-input"
+            type="search"
+            value={query}
+            onChange={(e) => {
+              const v = e.target.value;
+              setQuery(v);
+              if (v.trim().length >= 2 && sort === "date-desc") {
+                setSort("relevance");
+              } else if (v.trim().length < 2 && sort === "relevance") {
+                setSort("date-desc");
+              }
+            }}
+            placeholder="Rechercher un jeu, une figurine, un tome, un anime (ex : Sparking ZERO, Figuarts, DAIMA)…"
+            className="min-h-11 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-dbz-orange focus:outline-none"
+          />
+        </div>
+
+        <select
+          aria-label="Filtrer par source"
+          value={source}
+          onChange={(e) => setSource(e.target.value as "all" | NewsSourceKind)}
+          className="min-h-11 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-white focus:border-dbz-orange focus:outline-none"
+        >
+          <option value="all">Toutes sources</option>
+          <option value="official">Bulletins officiels (WDBN)</option>
+          <option value="editorial">Rédaction DBFR</option>
+        </select>
+
+        <select
+          aria-label="Filtrer par année"
+          value={year}
+          onChange={(e) => setYear(e.target.value)}
+          className="min-h-11 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-white focus:border-dbz-orange focus:outline-none"
+        >
+          <option value="all">Toutes années</option>
+          {availableYears.map((y) => (
+            <option key={y} value={String(y)}>
+              {y}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Trier les actualités"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as SortMode)}
+          className="min-h-11 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-white focus:border-dbz-orange focus:outline-none"
+        >
+          <option value="date-desc">Plus récentes</option>
+          <option value="date-asc">Plus anciennes</option>
+          {trimmedQuery.length >= 2 && <option value="relevance">Pertinence</option>}
+        </select>
+      </div>
+
+      {/* Category tabs */}
+      <div
+        role="tablist"
+        aria-label="Catégories d'actualités"
+        className="mt-4 flex flex-wrap gap-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={category === "all"}
+          onClick={() => setCategory("all")}
+          className={`${pillBase} ${category === "all" ? pillActive : pillIdle}`}
+        >
+          <span>Tout</span>
+          <span className="rounded bg-black/30 px-1.5 py-0.5 text-[10px] tabular-nums">
+            {basePool.length}
+          </span>
+        </button>
+
+        {NEWS_CATEGORIES.map((cat) => {
+          const meta = NEWS_CATEGORY_META[cat];
+          const active = category === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setCategory(cat)}
+              title={meta.description}
+              className={`${pillBase} ${active ? pillActive : pillIdle}`}
+            >
+              <span>{meta.label}</span>
+              <span className="rounded bg-black/30 px-1.5 py-0.5 text-[10px] tabular-nums">
+                {categoryCounts[cat]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Quick topic shortcuts */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">
+          Raccourcis :
+        </span>
+        {QUICK_NEWS_QUERIES.map((qItem) => (
+          <button
+            key={qItem.label}
+            type="button"
+            onClick={() => {
+              setQuery(qItem.query);
+              if (qItem.category) setCategory(qItem.category);
+              setSort("relevance");
+            }}
+            className="cursor-pointer rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-white/75 transition-colors hover:border-dbz-orange/50 hover:text-white"
+          >
+            {qItem.label}
+          </button>
+        ))}
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setCategory("all");
+              setSource("all");
+              setYear("all");
+              setSort("date-desc");
+            }}
+            className="ml-auto cursor-pointer rounded-md border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/20"
+          >
+            Réinitialiser
+          </button>
+        )}
+      </div>
+
+      {/* Results grid */}
+      {visible.length === 0 ? (
+        <div className="mt-6 rounded-xl border border-white/10 bg-black/30 p-8 text-center">
+          <p className="text-sm font-medium text-white/80">
+            Aucune actualité ne correspond à ces critères.
+          </p>
+          <p className="mt-1 text-xs text-white/50">
+            Essayez un autre mot-clé ou réinitialisez les filtres de catégorie et d&apos;année.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visible.map((item) => {
+            const primaryMeta = NEWS_CATEGORY_META[item.primaryCategory];
+            const imgSrc = item.image
+              ? item.image.startsWith("http")
+                ? item.image
+                : assetUrl(item.image)
+              : null;
+            return (
+              <Link
+                key={`${item.source}-${item.slug}`}
+                href={`/news/${item.slug}`}
+                className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-black/35 transition-colors hover:border-dbz-orange/50 hover:bg-white/[0.04]"
+              >
+                {imgSrc ? (
+                  <div className="aspect-video w-full overflow-hidden border-b border-white/10 bg-black/50">
+                    <img
+                      src={imgSrc}
+                      alt={item.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex aspect-video w-full items-center justify-center border-b border-white/10 bg-gradient-to-br from-dbz-orange/15 via-black/40 to-black/60 px-4 text-center">
+                    <span className="text-xs font-bold uppercase tracking-widest text-white/40">
+                      {primaryMeta.label}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex flex-1 flex-col p-4">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${primaryMeta.badgeClass}`}
+                    >
+                      {primaryMeta.shortLabel}
+                    </span>
+                    {item.categories.slice(1, 3).map((extra) => (
+                      <span
+                        key={extra}
+                        className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-white/65"
+                      >
+                        {NEWS_CATEGORY_META[extra].shortLabel}
+                      </span>
+                    ))}
+                    <span className="ml-auto text-[11px] text-white/45">
+                      {item.dateLabel ?? item.publishedIso}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-2.5 line-clamp-2 text-sm font-bold leading-snug text-white group-hover:text-dbz-orange">
+                    {item.title}
+                  </h3>
+
+                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-white/65">
+                    {item.snippet ?? item.excerpt}
+                  </p>
+
+                  <div className="mt-auto flex items-center justify-between pt-3 text-[11px] text-white/45">
+                    <span className="truncate">{item.sourceLabel}</span>
+                    {item.hasVideo && (
+                      <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/80">
+                        Vidéo
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-white/70">
+          <button
+            type="button"
+            disabled={safePage <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="min-h-10 cursor-pointer rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40 hover:border-dbz-orange/50"
+          >
+            Précédent
+          </button>
+          <span className="tabular-nums">
+            Page {safePage} / {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={safePage >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className="min-h-10 cursor-pointer rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40 hover:border-dbz-orange/50"
+          >
+            Suivant
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

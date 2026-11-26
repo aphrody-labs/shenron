@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { InterviewDetailView } from "@/components/wiki/InterviewDetailView";
 import { getAllInterviews, getInterviewBySlug } from "@/lib/interviews-catalog";
 import { assetUrl } from "@/lib/assets";
 import { ogMeta } from "@/lib/og";
+import migratedInterviewSlugs from "@/data/news/migrated-interview-slugs.json";
+
+const MIGRATED_INTERVIEW_SLUGS = new Set<string>(migratedInterviewSlugs);
 
 export const revalidate = 3600;
 
@@ -42,6 +45,9 @@ export async function generateMetadata({ params }: InterviewDetailPageProps): Pr
 
 export default async function InterviewDetailPage({ params }: InterviewDetailPageProps) {
   const { slug } = await params;
+  if (MIGRATED_INTERVIEW_SLUGS.has(slug)) {
+    permanentRedirect(`/news/${slug}`);
+  }
   const interview = getInterviewBySlug(slug);
   if (!interview) notFound();
 

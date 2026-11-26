@@ -12,6 +12,9 @@ import { env } from "@/lib/env";
 import { gameHostRoute } from "@/lib/game-host";
 import { isWorkshopStaffPath } from "@/lib/library";
 import { publicLegacyRedirect, staffLegacyRedirect } from "@/lib/legacy-routes";
+import migratedInterviewSlugs from "@/data/news/migrated-interview-slugs.json";
+
+const MIGRATED_INTERVIEW_SLUGS = new Set<string>(migratedInterviewSlugs);
 
 /** Hôte canonique dérivé de {@link SITE_URL} (source unique des URL publiques). */
 const CANONICAL_HOST = new URL(SITE_URL).host;
@@ -137,6 +140,14 @@ export async function proxy(request: NextRequest) {
   const legacyTarget = LEGACY_WIKI_REDIRECTS[pathname];
   if (legacyTarget) {
     return NextResponse.redirect(new URL(legacyTarget, request.url), 308);
+  }
+
+  // Actualités et bulletins WDBN déplacés de /wiki/interviews/<slug> vers /news/<slug>.
+  if (pathname.startsWith("/wiki/interviews/")) {
+    const interviewSlug = pathname.slice("/wiki/interviews/".length).replace(/\/+$/, "");
+    if (interviewSlug && MIGRATED_INTERVIEW_SLUGS.has(interviewSlug)) {
+      return permanentTo(request, `/news/${interviewSlug}`);
+    }
   }
 
   // Anciennes adresses publiques en français (`/wiki/personnages`, `/jeux`…) : leur 308
