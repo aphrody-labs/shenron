@@ -14,7 +14,8 @@ COPY apps/activity/package.json apps/activity/package.json
 COPY packages ./packages
 COPY scripts ./scripts
 COPY apps/bot ./apps/bot
-# The canvas banners ship from the site copy (apps/bot/scripts/ship-canvas-assets.ts).
+# The canvas fonts and banners ship from the site copy (apps/bot/scripts/ship-canvas-assets.ts).
+COPY apps/site/public/fonts ./apps/site/public/fonts
 COPY apps/site/public/banners ./apps/site/public/banners
 # scripts/ops/bun-source-pipeline.ts, bundled as the bot's pipeline asset, imports the R2 transfer CLI.
 COPY deploy/cloudflare/cli ./deploy/cloudflare/cli
