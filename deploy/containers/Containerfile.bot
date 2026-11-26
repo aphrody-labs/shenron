@@ -3,7 +3,9 @@
 FROM oven/bun:canary-slim AS builder
 WORKDIR /src
 
+# fonts-noto-color-emoji and fonts-wqy-microhei: the canvas fallback families (apps/bot/src/lib/canvas-fonts.ts).
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+    fonts-noto-color-emoji fonts-wqy-microhei \
   && rm -rf /var/lib/apt/lists/*
 
 COPY package.json bun.lock ./
@@ -24,7 +26,8 @@ RUN bun install --frozen-lockfile
 # The build context has no .git: the workflow passes the commit the pipeline asset is pinned to.
 ARG SHENRON_REVISION
 RUN bun scripts/build/bot.ts --target linux-x64
-RUN dist/bot/linux-x64/shenron-bot --smoke
+# The compiled binary reads its canvas assets from share/ beside it (apps/bot/src/lib/asset-files.ts).
+RUN SHENRON_BOT_ASSETS_DIR=/src/dist/bot/linux-x64/share dist/bot/linux-x64/shenron-bot --smoke
 
 FROM debian:bookworm-slim AS runtime
 LABEL org.opencontainers.image.source="https://github.com/aphrody-labs/shenron"
@@ -32,6 +35,7 @@ LABEL org.opencontainers.image.title="shenron-bot"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    fonts-noto-color-emoji fonts-wqy-microhei \
   && rm -rf /var/lib/apt/lists/* \
   && useradd --system --uid 10002 --create-home shenron \
   && mkdir -p /app /var/lib/shenron \
@@ -41,7 +45,8 @@ WORKDIR /var/lib/shenron
 COPY --from=builder --chown=shenron:shenron /src/dist/bot/linux-x64/ /app/
 
 USER shenron
-ENV NODE_ENV=production
+ENV NODE_ENV=production \
+    SHENRON_BOT_ASSETS_DIR=/app/share
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD /app/shenron-bot --smoke || exit 1
