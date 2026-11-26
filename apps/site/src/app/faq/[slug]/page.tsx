@@ -11,6 +11,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { CommentThread } from "@/components/social/CommentThread";
 import { LikeButton } from "@/components/social/LikeButton";
 import { DomainBar } from "@/components/kit";
+import { FaqArticleContent } from "@/components/faq/FaqArticleContent";
 import { ArticleTocDisclosure, ArticleTocRail } from "@/app/news/[slug]/ArticleToc";
 import { ReadingProgress } from "@/app/news/[slug]/ReadingProgress";
 import { assetUrl } from "@/lib/assets";
@@ -261,7 +262,7 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
 
             <article className={`mt-8 ${PROSE}`}>
               {post.contentHtml ? (
-                <div dangerouslySetInnerHTML={{ __html: post.contentHtml }} />
+                <FaqArticleContent html={post.contentHtml} />
               ) : (
                 <p className="whitespace-pre-wrap">{post.body}</p>
               )}
