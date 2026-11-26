@@ -3,7 +3,7 @@ name: edge
 # The shenron Cloudflare edge (deploy/cloudflare): verifies and deploys the shenron-cdn Worker
 # on every push touching deploy/cloudflare/**. The account, its tunnels, buckets and the other
 # projects are listed in aphrody-labs/ay device/cloudflare/projects.toml.
-# --keep-vars (and keep_vars: true in wrangler.jsonc) preserves MANIFEST_SHARD_HASHES_0..3.
+# deploy-worker.ts keeps every live binding and variable (MANIFEST_SHARD_HASHES_0..3 included).
 on:
   push:
     branches: [main]
@@ -36,10 +36,9 @@ jobs:
           bun test deploy/cloudflare/cdn-worker.test.ts deploy/cloudflare/cdn-origin.test.ts deploy/cloudflare/cli
           bun check -p deploy/cloudflare
           bun deploy/cloudflare/cli/cf-deploy.ts --check
+      # Workers REST API through Bun (wrangler-action runs npm, which rejects the `catalog:` versions).
       - name: Deploy shenron-cdn Worker
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: deploy/cloudflare
-          command: deploy --config wrangler.jsonc --keep-vars
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bun deploy/cloudflare/cli/deploy-worker.ts --apply
