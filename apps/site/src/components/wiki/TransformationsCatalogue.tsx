@@ -8,11 +8,7 @@ import { wikiNarrativeMessages } from "@/lib/wiki-narrative-messages";
 import { WikiCatalogueToolbar } from "./WikiCatalogueToolbar";
 import { WikiImg } from "./WikiImg";
 import { WikiCatalogueText } from "./WikiCatalogueText";
-import {
-  CANON_BADGE_META,
-  classifyTransformation,
-  formatTransformationDisplayName,
-} from "@/lib/transformations-lore";
+import { formatTransformationDisplayName } from "@/lib/transformations-lore";
 import styles from "./wiki-editorial.module.css";
 
 export type TransformationCatalogueGroup = {
@@ -33,18 +29,8 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
     const value = query.trim().toLocaleLowerCase();
     return groups.filter((group) => {
       const displayName = formatTransformationDisplayName(group.name);
-      const { canon } = classifyTransformation(group.name);
       if (filter === "article" && !group.ficheId) return false;
       if (filter === "image" && !group.image) return false;
-      if (
-        (filter === "canon" ||
-          filter === "supervised" ||
-          filter === "anime_filler" ||
-          filter === "non_canon") &&
-        canon !== filter
-      ) {
-        return false;
-      }
       if (!value) return true;
       return (
         displayName.toLocaleLowerCase().includes(value) ||
@@ -63,10 +49,6 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
         onValueChange={setFilter}
         options={[
           { value: "all", label: t("all") },
-          { value: "canon", label: CANON_BADGE_META.canon.label },
-          { value: "supervised", label: CANON_BADGE_META.supervised.label },
-          { value: "anime_filler", label: CANON_BADGE_META.anime_filler.label },
-          { value: "non_canon", label: CANON_BADGE_META.non_canon.label },
           { value: "article", label: t("withArticle") },
           { value: "image", label: t("withImage") },
         ]}
@@ -77,8 +59,6 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
       <div className={styles.topicGrid}>
         {filtered.map((group) => {
           const displayName = formatTransformationDisplayName(group.name);
-          const { canon } = classifyTransformation(group.name);
-          const canonBadge = CANON_BADGE_META[canon];
           const href = group.ficheSlug
             ? "/wiki/transformations/" + group.ficheSlug
             : group.ficheId
@@ -103,11 +83,6 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
                   />
                 </div>
                 <div className={styles.topicContent}>
-                  <span
-                    className={`inline-block self-start rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider mb-1 ${canonBadge.className}`}
-                  >
-                    {canonBadge.shortLabel}
-                  </span>
                   <h3 className={styles.topicHeading}>
                     {displayName}
                     <ArrowUpRight aria-hidden="true" size={18} />

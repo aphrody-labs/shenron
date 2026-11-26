@@ -46,14 +46,7 @@ export function TransformationTreesView() {
           <li key={node.name} className={styles.eventCard}>
             <div className={styles.topicContent}>
               <p className={styles.discoveryMeta}>
-                {t("stage", { count: index + 1 })} ·{" "}
-                {t(
-                  node.canonRank === "canon"
-                    ? "canonManga"
-                    : node.canonRank === "supervised"
-                      ? "canonSupervised"
-                      : "canonDerived",
-                )}
+                {t("stage", { count: index + 1 })}
               </p>
               <h4 className={styles.topicHeading} lang="fr">
                 {node.name}
