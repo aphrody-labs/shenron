@@ -153,7 +153,7 @@
       "./dragon-ball/streams-sync": "bun",
       "./dragon-ball/auto-indexer": "bun",
       "./dragon-ball/bun-web-runtime": "bun",
-      "./dragon-ball/ml-classifier": "pure",
+      "./dragon-ball/ml-classifier": "bun",
       "./dragon-ball/world-connectors": "bun",
       "./dragon-ball/unified-harvester": "bun"
     }

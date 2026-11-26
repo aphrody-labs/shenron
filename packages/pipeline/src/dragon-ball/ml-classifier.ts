@@ -478,9 +478,10 @@ export function cosineSimilarity(a: readonly number[], b: readonly number[]): nu
  * or local `shenron rag embed` binary (`fastembed` 7.8). Returns `null` if neither is configured/available.
  */
 export function createOptionalMlEmbedder(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  envOverride?: Readonly<Record<string, string | undefined>>,
   fetcher: typeof fetch = fetch,
 ): DenseEmbedder | null {
+  const env = envOverride ?? process.env;
   const aiUrl = (env.SHENRON_AI_HTTP_URL ?? env.SHENRON_EMBED_URL ?? "").trim().replace(/\/+$/, "");
   const aiToken = (env.SHENRON_AI_HTTP_TOKEN ?? env.SHENRON_ADMIN_TOKEN ?? "").trim();
   if (aiUrl && aiToken) {

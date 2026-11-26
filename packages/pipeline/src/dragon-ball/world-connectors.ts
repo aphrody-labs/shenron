@@ -808,13 +808,15 @@ async function discoverSearxng(
   return [...out.values()].slice(0, maxPerConnector);
 }
 
+export type WorldwideDiscovery = { candidates: DiscoveredCandidate[]; reports: ConnectorReport[] };
+
 /**
  * Run all enabled worldwide Dragon Ball connectors asynchronously in parallel.
  * Failures in one connector are isolated and reported without blocking any other connector.
  */
 export async function runWorldwideDiscovery(
   options: DiscoveryOptions = {},
-): Promise<{ candidates: DiscoveredCandidate[]; reports: ConnectorReport[] }> {
+): Promise<WorldwideDiscovery> {
   const enabled = new Set<ConnectorName>(
     options.connectors?.length ? options.connectors : CONNECTOR_NAMES,
   );

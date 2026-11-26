@@ -98,10 +98,9 @@ export function probeNvidiaGpu(): { name: string; vramMb: number } | null {
 
 /** Dynamically detect hardware, WebGPU/WASM support, and installed engines on the current host. */
 export function detectRuntimeHardware(
-  env: Readonly<Record<string, string | undefined>> = typeof process !== "undefined"
-    ? process.env
-    : {},
+  envOverride?: Readonly<Record<string, string | undefined>>,
 ): DetectedHardware {
+  const env = envOverride ?? (typeof process !== "undefined" ? process.env : {});
   const isBrowserLike = typeof window !== "undefined" && typeof Bun === "undefined";
   const g = globalThis as Record<string, unknown>;
   const nav = g.navigator as { gpu?: unknown } | undefined;
