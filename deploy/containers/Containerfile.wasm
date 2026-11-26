@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Container 3/3: shenron-wasm (Unified Rust API + MCP + Media Proxy + WASM compute runtime)
-FROM rustlang/rust:nightly-bookworm-slim AS builder
+# Trixie (glibc 2.41, GCC 14): the prebuilt ONNX Runtime that ort-sys links needs glibc >= 2.38
+# (__isoc23_strtol) and libstdc++ from GCC >= 13; the toolchain comes from rust-toolchain.toml.
+FROM rust:slim-trixie AS builder
 WORKDIR /src
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -15,7 +17,7 @@ COPY apps/site/public/wasm ./wasm
 ENV SHENRON_DATA_DIR=/src/data
 RUN cargo build --release -p shenron-cli --features selfhost
 
-FROM debian:bookworm-slim AS runtime
+FROM debian:trixie-slim AS runtime
 LABEL org.opencontainers.image.source="https://github.com/aphrody-labs/shenron"
 LABEL org.opencontainers.image.title="shenron-wasm"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
