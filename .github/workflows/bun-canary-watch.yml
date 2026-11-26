@@ -18,6 +18,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
+      # .cargo/config.toml links x86_64 Linux with clang + mold; the hosted image has no mold.
+      - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038 # v1
       - name: Check environment canary contract (Rust)
         run: cargo run -p shenron-cli -- deploy check --verify-host
       - name: Report upstream Bun canary evolution

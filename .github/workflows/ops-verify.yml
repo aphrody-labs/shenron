@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # .cargo/config.toml links x86_64 Linux with clang + mold; the hosted image has no mold.
+      - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038 # v1
       - name: Run full-Rust deploy preflight and live contract verification
         run: |
           cargo run --release -p shenron-cli -- deploy check --json

@@ -91,6 +91,7 @@ jobs:
       RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-cargo
       - name: Compile Rust unified backend & native artifacts
         run: |
           set -euo pipefail

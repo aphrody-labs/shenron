@@ -129,6 +129,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: ./.github/actions/setup-cargo
       - name: Clippy (-D warnings, selfhost)
         run: cargo clippy -p shenron-home -p shenron-api -p shenron-admin -p shenron-mcp -p shenron-cli -p shenron-manga -p shenron-ocr-core --features shenron-cli/selfhost --lib --bins -- -D warnings
       - name: Rust tests + FFI TypeScript parity

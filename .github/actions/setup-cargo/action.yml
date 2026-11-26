@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Setup Cargo
+description: >-
+  Gives the job a CARGO_HOME of its own under the runner tool cache, so the stable toolchain of
+  rust-toolchain.toml reads only the repository's .cargo/config.toml and never the build host's
+  ~/.cargo/config.toml (nightly-only keys there fail every stable cargo command).
+runs:
+  using: composite
+  steps:
+    - name: Use the job's own CARGO_HOME
+      shell: bash
+      run: |
+        cargo_home="$RUNNER_TOOL_CACHE/cargo-home"
+        mkdir -p "$cargo_home"
+        echo "CARGO_HOME=$cargo_home" >> "$GITHUB_ENV"
+        CARGO_HOME="$cargo_home" cargo --version
