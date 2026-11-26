@@ -55,6 +55,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortMode>("era");
   const [copied, setCopied] = useState(false);
+  const [openEras, setOpenEras] = useState<Set<Era>>(() => new Set());
 
   // Comptes par ère (dataset complet, pour les puces de filtre).
   const eraCounts = useMemo(() => {
@@ -177,25 +178,35 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
     return () => io.disconnect();
   }, [hasMore]);
 
-  // Rendu : groupé par ère (tri officiel) ou plat (date/titre).
-  const rows: React.ReactNode[] = [];
-  let lastEra: Era | null = null;
-  for (const it of visible) {
-    if (sort === "era" && it.era !== lastEra) {
-      lastEra = it.era;
-      const c = filteredEraStats.get(it.era) ?? { total: 0, episodes: 0, movies: 0 };
-      rows.push(
-        <EraHeader
-          key={`h:${it.era}`}
-          era={it.era}
-          episodes={c.episodes}
-          movies={c.movies}
-          manga={c.total - c.episodes - c.movies}
-        />,
-      );
+  // Regroupement par ère pour affichage en accordéons compacts (évite le scroll kilométrique).
+  const itemsByEra = useMemo(() => {
+    const map = new Map<Era, ResolvedTimelineItem[]>();
+    for (const it of filtered) {
+      const list = map.get(it.era) ?? [];
+      list.push(it);
+      map.set(it.era, list);
     }
-    rows.push(<Row key={timelineKey(it)} it={it} grouped={sort === "era"} />);
-  }
+    return map;
+  }, [filtered]);
+
+  const toggleEraPanel = (era: Era) => {
+    setOpenEras((prev) => {
+      const next = new Set(prev);
+      if (next.has(era)) next.delete(era);
+      else next.add(era);
+      return next;
+    });
+  };
+
+  const activeErasInFiltered = useMemo(
+    () => ERA_ORDER.filter((e) => (itemsByEra.get(e)?.length ?? 0) > 0),
+    [itemsByEra],
+  );
+  const allOpen =
+    activeErasInFiltered.length > 0 && activeErasInFiltered.every((e) => openEras.has(e));
+  const toggleAllEraPanels = () => {
+    setOpenEras(allOpen ? new Set() : new Set(activeErasInFiltered));
+  };
 
   return (
     <div className="space-y-6">
@@ -317,11 +328,63 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
         <p className="dbz-panel py-12 text-center text-white/50">
           Aucune entrée ne correspond aux filtres.
         </p>
+      ) : sort === "era" && !q.trim() ? (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-[11px] text-white/55 px-1">
+            <span>Cliquez sur une ère pour afficher ses épisodes, films et tomes.</span>
+            <button
+              type="button"
+              onClick={toggleAllEraPanels}
+              className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/75 hover:text-white transition-colors"
+            >
+              {allOpen ? "Tout replier" : "Tout déplier"}
+            </button>
+          </div>
+          {activeErasInFiltered.map((era) => {
+            const list = itemsByEra.get(era) ?? [];
+            const c = filteredEraStats.get(era) ?? { total: 0, episodes: 0, movies: 0 };
+            const isOpen = openEras.has(era);
+            return (
+              <div
+                key={era}
+                className="rounded-xl border border-white/10 bg-black/40 overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleEraPanel(era)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
+                >
+                  <EraHeader
+                    era={era}
+                    episodes={c.episodes}
+                    movies={c.movies}
+                    manga={c.total - c.episodes - c.movies}
+                  />
+                  <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-mono text-white/70">
+                    {isOpen ? "▾ Masquer" : `▸ Voir (${list.length})`}
+                  </span>
+                </button>
+                {isOpen && (
+                  <div className="border-t border-white/10 p-2.5 max-h-[440px] overflow-y-auto grid grid-cols-1 gap-1.5 md:grid-cols-2 xl:grid-cols-3">
+                    {list.map((it) => (
+                      <Row key={timelineKey(it)} it={it} grouped />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       ) : (
         <>
-          <div className="space-y-1.5">{rows}</div>
+          <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2 xl:grid-cols-3 max-h-[540px] overflow-y-auto pr-1">
+            {visible.map((it) => (
+              <Row key={timelineKey(it)} it={it} grouped={sort === "era"} />
+            ))}
+          </div>
           {hasMore && (
-            <div ref={sentinelRef} className="pt-6 text-center">
+            <div ref={sentinelRef} className="pt-4 text-center">
               <button
                 type="button"
                 onClick={() => setLimit((n) => n + CHUNK)}
@@ -411,16 +474,18 @@ function EraHeader({
   if (movies) parts.push(`${movies} film${movies > 1 ? "s" : ""}`);
   if (manga) parts.push(`${manga} tome${manga > 1 ? "s" : ""}`);
   return (
-    <div className="flex items-center gap-3 pt-6 pb-1">
-      <span className="h-4 w-1.5 rounded-full" style={{ backgroundColor: ERA_ACCENT[era] }} />
+    <div className="flex flex-1 items-center gap-2.5 min-w-0">
+      <span
+        className="h-4 w-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: ERA_ACCENT[era] }}
+      />
       <h2
-        className="font-saiyan text-2xl uppercase tracking-wide"
+        className="truncate font-saiyan text-lg sm:text-xl uppercase tracking-wide"
         style={{ color: ERA_ACCENT[era] }}
       >
         {ERA_LABELS[era]}
       </h2>
-      <span className="text-[11px] text-white/50 font-mono">{parts.join(" · ")}</span>
-      <span className="flex-1 h-px" style={{ backgroundColor: `${ERA_ACCENT[era]}33` }} />
+      <span className="shrink-0 text-[11px] text-white/50 font-mono">{parts.join(" · ")}</span>
     </div>
   );
 }
