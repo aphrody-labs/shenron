@@ -212,7 +212,7 @@ export class ShenronNativeClient {
     }
   }
 
-  /** Fetch sovereign persona prompt. */
+  /** Fetch Shenron persona prompt. */
   async personaPrompt(): Promise<string | null> {
     return nativeValue(shenronPersonaPrompt);
   }

@@ -2,7 +2,7 @@
 /**
  * scripts/ops/ue-to-web-migrator.ts
  *
- * Sovereign Unreal Engine to Web Full Migrator Tool.
+ * Unreal Engine to Web Full Migrator Tool.
  *
  * Unifies:
  * 1. UE4 Modding Toolchain: FModel VFS explorer, UAssetGUI serialization, UnrealPak v4 packager, ~mods precedence.
@@ -11,7 +11,7 @@
  * 4. ML / Magika Asset Classification: Deep format triage via Google Magika & heuristic fallback.
  * 5. DirectX/Vulkan to WebGPU Pipeline: WGSL shader generation and BC7/ASTC texture mapping.
  * 6. Chromium Low-Level Gaming Features: WebGPU subgroups, WebCodecs, WebAssembly SIMD/threads, Gamepad haptics.
- * 7. Sovereign Fleet Triad: Distributed execution across VPS (12-core RE/compile), CDN (Nginx VFS slice), and Prod (Next.js 16).
+ * 7. Cluster Triad: Distributed execution across VPS (12-core RE/compile), CDN (Nginx VFS slice), and Prod (Next.js 16).
  */
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";

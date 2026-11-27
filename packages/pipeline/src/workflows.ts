@@ -21,7 +21,7 @@ export { getToriyamaPersona } from "./agent-home";
 
 /**
  * Pipeline IA — Agent Shenron / Akira Toriyama (Bird Studio x DBFR)
- * Moteur souverain d'orchestration cognitive déporté hors du VPS.
+ * Moteur local d'orchestration cognitive déporté hors du VPS.
  * Raccordé à : RAG hybride, Vision/OCR, PostgreSQL (shenron_site) & SQLite, Crawl, et Persona Toriyama.
  */
 

@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Security updates are applied continuously to the latest release deployed across the sovereign fleet.
+Security updates are applied continuously to the latest release deployed across the production cluster.
 
 | Version | Supported |
 | ------- | --------- |

@@ -49,7 +49,7 @@ pub struct AiConfig {
 
 impl AiConfig {
     /// Auto-resolve the best available provider from environment variables:
-    /// 1. `SHENRON_AI_CHAT_BASE_URL` / `SHENRON_LOCAL_MODEL_URL` (local/sovereign OpenAI-compatible)
+    /// 1. `SHENRON_AI_CHAT_BASE_URL` / `SHENRON_LOCAL_MODEL_URL` (local OpenAI-compatible)
     /// 2. `GEMINI_API_KEY` (Google Gemini)
     /// 3. `OPENAI_API_KEY` (OpenAI)
     /// 4. `ANTHROPIC_API_KEY` (Anthropic)

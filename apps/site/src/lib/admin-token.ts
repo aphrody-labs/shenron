@@ -63,7 +63,7 @@ export function buildAdminCookieValue(): string {
   return codec().sign();
 }
 
-/** Durée de validité étendue pour connexion souveraine / durable : 30 jours (secondes). */
+/** Durée de validité étendue pour connexion durable : 30 jours (secondes). */
 export const DURABLE_ADMIN_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
 /** Vérifie un cookie admin : non expiré + signature valide. */

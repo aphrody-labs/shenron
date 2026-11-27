@@ -39,7 +39,7 @@ describe("@aphrody/shenron-pipeline/shenron/native FFI bridge", () => {
     expect(typeof status?.adminCredentialsPresent).toBe("boolean");
   });
 
-  it.skipIf(!nativeAvailable)("loads sovereign persona prompt in-process", async () => {
+  it.skipIf(!nativeAvailable)("loads Shenron persona prompt in-process", async () => {
     const prompt = await shenronNative.personaPrompt();
     expect(prompt).not.toBeNull();
     const expectedPersonaPath = process.env.SHENRON_FFI_TEST_PERSONA_PATH;

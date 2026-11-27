@@ -638,7 +638,7 @@ mod native {
         CString::new(text).unwrap_or_else(|_| c"Shenron Persona".to_owned())
     }
 
-    /// Query the sovereign Akira Toriyama / Shenron persona directly (captured `persona ask`).
+    /// Query the Akira Toriyama / Shenron persona directly (captured `persona ask`).
     ///
     /// # Safety
     /// `question` must be a valid NUL-terminated C string. A non-null result

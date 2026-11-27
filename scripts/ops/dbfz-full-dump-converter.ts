@@ -3,7 +3,7 @@
 /**
  * scripts/ops/dbfz-full-dump-converter.ts
  *
- * Sovereign Dragon Ball FighterZ Full Dump, RE Triage, Asset Converter,
+ * Dragon Ball FighterZ Full Dump, RE Triage, Asset Converter,
  * Zstandard Compression, and R2 / Garage S3 CDN Deployment Engine.
  */
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";

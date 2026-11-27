@@ -1,6 +1,6 @@
 # Contribution Guidelines for Shenron
 
-Thank you for contributing to Shenron. Shenron is the sovereign technical platform behind dragonballfr.com.
+Thank you for contributing to Shenron. Shenron is the local-first technical platform behind dragonballfr.com.
 
 ## Architecture and Core Principles
 

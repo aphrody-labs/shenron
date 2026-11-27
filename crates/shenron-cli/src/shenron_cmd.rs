@@ -4,7 +4,7 @@
 //!
 //! Provides a unified, production-grade CLI and programmatic surface that exposes:
 //! - **AI**: Hybrid RAG (FTS5 + Dense E5 + Cross-Encoder Rerank), automated training (triples, embed, rerank, lora),
-//!   Toriyama/Shenron sovereign persona, and canon evaluation.
+//!   Toriyama/Shenron Shenron persona, and canon evaluation.
 //! - **Web**: reachability of the Shenron site and its public wiki API.
 //! - **Infra**: Host matrix (VPS, DBFR, WSL, Local), systemd service supervision, and deployment verification.
 //! - **Shell**: Nushell scripts, terminal tools, and batch data pipelines.
@@ -58,12 +58,12 @@ pub(crate) enum ShenronAction {
         #[command(subcommand)]
         action: ShenronInfraAction,
     },
-    /// Sovereign Persona interaction: Shenron x Akira Toriyama (Tori-bot)
+    /// Persona interaction: Shenron x Akira Toriyama (Tori-bot)
     Persona {
         #[command(subcommand)]
         action: ShenronPersonaAction,
     },
-    /// Sovereign authentication and credentials for Dragon Ball FR & Better Auth
+    /// Authentication and credentials for Dragon Ball FR & Better Auth
     Auth {
         #[command(subcommand)]
         action: ShenronAuthAction,
@@ -272,7 +272,7 @@ pub(crate) enum ShenronInfraAction {
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum ShenronPersonaAction {
-    /// Display the sovereign Shenron x Akira Toriyama persona prompt and rules
+    /// Display the Shenron x Akira Toriyama persona prompt and rules
     Prompt,
     /// Query the persona directly with canon priority
     Ask {

@@ -3,7 +3,7 @@
  * scripts/ops/sync-re-telemetry.ts
  *
  * Ingests RE audit JSON reports into the SQLite game_re_telemetry database
- * and prepares synchronization payloads for the sovereign Redis cluster.
+ * and prepares synchronization payloads for the local Redis cluster.
  */
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
