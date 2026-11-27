@@ -22,6 +22,7 @@
  * `categorie`, `numero`, `texte` on each item, `fiches` at the top level) stay as
  * deprecated duplicates until 1.4.0.
  */
+import { NextResponse } from "next/server";
 import { hasValidApiToken, isAdminOrToken } from "@/lib/admin-guard";
 import { chercherDansPlanches } from "@/lib/databooks-transcription";
 import { parseDatabookId } from "@/lib/databooks-rules";
@@ -39,14 +40,14 @@ const CORS = {
 const TERME_MAX = 200;
 
 export function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS });
+  return new NextResponse(null, { status: 204, headers: CORS });
 }
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const terme = (url.searchParams.get("q") ?? "").trim().slice(0, TERME_MAX);
   if (!terme) {
-    return Response.json({ error: "Paramètre `q` requis." }, { status: 400, headers: CORS });
+    return NextResponse.json({ error: "Paramètre `q` requis." }, { status: 400, headers: CORS });
   }
 
   // `searchParams.get("limit")` vaut `null` quand le paramètre est absent, et
@@ -58,6 +59,14 @@ export async function GET(req: Request) {
   const limitBrut = url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : NaN;
   const limit = Number.isFinite(limitBrut) && limitBrut > 0 ? limitBrut : undefined;
   const cible = url.searchParams.get("databook");
+  const parseYear = (param: string | null): number | undefined => {
+    if (!param) return undefined;
+    const n = Number(param);
+    return Number.isInteger(n) && n >= 1980 && n <= 2100 ? n : undefined;
+  };
+  const yearFrom = parseYear(url.searchParams.get("from"));
+  const yearTo = parseYear(url.searchParams.get("to"));
+  const category = url.searchParams.get("category")?.trim() || undefined;
   // Un administrateur connecté n'envoie pas d'en-tête `Authorization` : sans ce
   // second chemin, `includeHidden=1` était ignoré depuis le navigateur alors
   // que l'écran de recherche annonce inclure les fiches masquées.
@@ -71,8 +80,11 @@ export async function GET(req: Request) {
       limit,
       includeHidden: inclureMasquees,
       databookId: cible ? (parseDatabookId(cible) ?? undefined) : undefined,
+      yearFrom,
+      yearTo,
+      category,
     });
-    return Response.json(
+    return NextResponse.json(
       { q: terme, ...r },
       {
         headers: {
@@ -88,6 +100,6 @@ export async function GET(req: Request) {
     );
   } catch (e) {
     console.error("[api/databooks/search] a échoué:", e);
-    return Response.json({ error: "Recherche impossible." }, { status: 500, headers: CORS });
+    return NextResponse.json({ error: "Recherche impossible." }, { status: 500, headers: CORS });
   }
 }
