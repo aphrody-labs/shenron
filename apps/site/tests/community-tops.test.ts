@@ -10,13 +10,15 @@ import {
 } from "../src/lib/community-tops";
 
 describe("community tops catalog", () => {
-  test("9 boards (DB + DBZ + DBS + GT + Daima + Kai + arcs + jeux + films)", () => {
-    expect(COMMUNITY_TOP_BOARDS).toHaveLength(9);
+  test("11 boards (Global + DB + DBZ + DBS + DBS Beerus + DBGT + Daima + Kai + arcs + jeux + films)", () => {
+    expect(COMMUNITY_TOP_BOARDS).toHaveLength(11);
     const ids = COMMUNITY_TOP_BOARDS.map((b) => b.id);
     expect(ids).toEqual([
+      "global",
       "episodes-db",
       "episodes-dbz",
       "episodes-dbs",
+      "episodes-dbs-beerus",
       "episodes-gt",
       "episodes-daima",
       "episodes-kai",
@@ -26,7 +28,9 @@ describe("community tops catalog", () => {
     ]);
   });
 
-  test("DB classique + arcs présents", () => {
+  test("Global, DBS Beerus, DB classique et arcs présents", () => {
+    expect(boardById("global")?.kind).toBe("global");
+    expect(boardById("episodes-dbs-beerus")?.series).toEqual(["DBS_BEERUS"]);
     expect(boardById("episodes-db")?.series).toEqual(["DB"]);
     expect(boardById("arcs")?.kind).toBe("arc");
   });
@@ -36,8 +40,8 @@ describe("community tops catalog", () => {
     expect(kai?.series).toEqual(["DBZ_KAI", "DBZ_KAI_FINAL"]);
   });
 
-  test("plafond top 3", () => {
-    expect(COMMUNITY_TOP_LIMIT).toBe(3);
+  test("plafond top 10", () => {
+    expect(COMMUNITY_TOP_LIMIT).toBe(10);
   });
 });
 
@@ -84,7 +88,7 @@ describe("source features", () => {
       new URL("../../../packages/config/src/home.ts", import.meta.url),
     ).text();
     expect(scenes).toContain('"tops"');
-    expect(scenes).toContain("Les Top 3 de la communauté");
+    expect(scenes).toContain("Les Top 10 de la communauté");
   });
 });
 

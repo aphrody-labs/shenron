@@ -410,10 +410,10 @@ export const SECTION_META: Record<HomeSectionId, HomeSectionMeta> = {
     defaultEnabled: true,
   },
   tops: {
-    navLabel: "Top 3",
+    navLabel: "Top 10",
     kanji: "頂",
     eyebrow: "Les classements",
-    title: "Les Top 3 de la communauté",
+    title: "Les Top 10 de la communauté",
     subtitle: "Épisodes, arcs, films et jeux classés par vos notes.",
     defaultEnabled: true,
   },

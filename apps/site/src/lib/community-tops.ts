@@ -1,21 +1,24 @@
 /**
- * Top 3 communautaires basés sur le système de notes (1–5 ★).
+ * Top 10 communautaires basés sur le système de notes (1–5 ★).
  * Client-safe : catalogue des classements + types de view-model.
  * Les requêtes Postgres vivent dans `community-tops-data.ts` (server-only).
  */
 
-export const COMMUNITY_TOP_LIMIT = 3;
+export const COMMUNITY_TOP_LIMIT = 10;
 
 /** Confiance bayésienne : lisse les moyennes avec peu de votes. */
 const COMMUNITY_TOP_PRIOR_VOTES = 2;
 const COMMUNITY_TOP_PRIOR_MEAN = 3.5;
 
 export type CommunityTopKind = "episode" | "movie" | "game" | "arc";
+export type CommunityTopBoardKind = CommunityTopKind | "global";
 
 type CommunityTopBoardId =
+  | "global"
   | "episodes-db"
   | "episodes-dbz"
   | "episodes-dbs"
+  | "episodes-dbs-beerus"
   | "episodes-gt"
   | "episodes-daima"
   | "episodes-kai"
@@ -27,12 +30,12 @@ export type CommunityTopBoardDef = {
   id: CommunityTopBoardId;
   /** Libellé court (tabs). */
   label: string;
-  /** Titre complet (podium). */
+  /** Titre complet (podium + top 10). */
   title: string;
   /** Sous-titre d'incitation. */
   teaser: string;
-  kind: CommunityTopKind;
-  /** Codes `db_episodes.series` (vide = tous / N/A pour game-movie-arc). */
+  kind: CommunityTopBoardKind;
+  /** Codes `db_episodes.series` (vide = tous / N/A pour global-game-movie-arc). */
   series: readonly string[];
   /** Lien « voir tout / noter ». */
   browseHref: string;
@@ -44,15 +47,26 @@ export type CommunityTopBoardDef = {
 
 /**
  * Classements communautaires — ordre d'affichage fixe.
+ * Global en tête (meilleures notes de tout le site), suivi des séries, arcs, jeux et films.
  * Kai = DBZ_KAI + DBZ_KAI_FINAL (The Final Chapters).
- * DB classique en tête : la saga originelle n'était pas dans la 1ʳᵉ vague Omar.
  */
 export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   {
+    id: "global",
+    label: "Global",
+    title: "Top 10 global — Tout le site",
+    teaser: "Épisodes, films, jeux et arcs : les œuvres les mieux notées de tout Dragon Ball FR.",
+    kind: "global",
+    series: [],
+    browseHref: "/wiki",
+    accent: "oklch(0.82 0.19 85)",
+    kanji: "全",
+  },
+  {
     id: "episodes-db",
     label: "DB",
-    title: "Top 3 épisodes — Dragon Ball",
-    teaser: "Tournois, Pilaf, Piccolo… le classic qui a tout lancé.",
+    title: "Top 10 épisodes — Dragon Ball",
+    teaser: "Tournois, Pilaf, Piccolo… le classique qui a tout lancé.",
     kind: "episode",
     series: ["DB"],
     browseHref: "/wiki/episodes/series/DB",
@@ -62,7 +76,7 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   {
     id: "episodes-dbz",
     label: "DBZ",
-    title: "Top 3 épisodes — Dragon Ball Z",
+    title: "Top 10 épisodes — Dragon Ball Z",
     teaser: "Note tes combats préférés pour les propulser sur le podium.",
     kind: "episode",
     series: ["DBZ"],
@@ -73,7 +87,7 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   {
     id: "episodes-dbs",
     label: "DBS",
-    title: "Top 3 épisodes — Dragon Ball Super",
+    title: "Top 10 épisodes — Dragon Ball Super",
     teaser: "Tournoi du Pouvoir, Goku Black, Broly… qui gagne le vote ?",
     kind: "episode",
     series: ["DBS"],
@@ -82,9 +96,20 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
     kanji: "超",
   },
   {
+    id: "episodes-dbs-beerus",
+    label: "DBS Beerus",
+    title: "Top 10 épisodes — Dragon Ball Super: Beerus",
+    teaser: "La nouvelle série — vote pour tes épisodes préférés.",
+    kind: "episode",
+    series: ["DBS_BEERUS"],
+    browseHref: "/wiki/episodes/series/DBS_BEERUS",
+    accent: "oklch(0.75 0.17 300)",
+    kanji: "破壊",
+  },
+  {
     id: "episodes-gt",
-    label: "GT",
-    title: "Top 3 épisodes — Dragon Ball GT",
+    label: "DBGT",
+    title: "Top 10 épisodes — Dragon Ball GT",
     teaser: "Baby, Super 17, dragons maléfiques — le ranking de la communauté.",
     kind: "episode",
     series: ["DBGT"],
@@ -95,7 +120,7 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   {
     id: "episodes-daima",
     label: "Daima",
-    title: "Top 3 épisodes — Dragon Ball Daima",
+    title: "Top 10 épisodes — Dragon Ball Daima",
     teaser: "La nouvelle aventure — fais monter ton épisode préféré.",
     kind: "episode",
     series: ["DB_DAIMA"],
@@ -106,7 +131,7 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   {
     id: "episodes-kai",
     label: "Kai",
-    title: "Top 3 épisodes — Dragon Ball Z Kai",
+    title: "Top 10 épisodes — Dragon Ball Z Kai",
     teaser: "La version remasterisée — vote pour les arcs qui claquent.",
     kind: "episode",
     series: ["DBZ_KAI", "DBZ_KAI_FINAL"],
@@ -117,7 +142,7 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   {
     id: "arcs",
     label: "Arcs",
-    title: "Top 3 arcs narratifs",
+    title: "Top 10 arcs narratifs",
     teaser: "Namek, Cell, Boo… les arcs les mieux notés de la communauté.",
     kind: "arc",
     series: [],
@@ -128,7 +153,7 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   {
     id: "games",
     label: "Jeux",
-    title: "Top 3 jeux vidéo",
+    title: "Top 10 jeux vidéo",
     teaser: "Sparking ZERO, Kakarot, FighterZ… le podium des joueurs DBFR.",
     kind: "game",
     series: [],
@@ -139,7 +164,7 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   {
     id: "movies",
     label: "Films",
-    title: "Top 3 films",
+    title: "Top 10 films",
     teaser: "Broly, Super Hero, La Résurrection de F — note les longs-métrages.",
     kind: "movie",
     series: [],
@@ -150,7 +175,7 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
 ] as const;
 
 export type CommunityTopEntry = {
-  rank: 1 | 2 | 3;
+  rank: number;
   id: string;
   title: string;
   subtitle: string | null;

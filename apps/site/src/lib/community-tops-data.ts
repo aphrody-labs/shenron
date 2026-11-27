@@ -66,7 +66,7 @@ function rankEntries(candidates: Omit<CommunityTopEntry, "rank">[]): CommunityTo
       return a.title.localeCompare(b.title, "fr");
     })
     .slice(0, COMMUNITY_TOP_LIMIT)
-    .map((e, i) => Object.assign(e, { rank: (i + 1) as 1 | 2 | 3 }));
+    .map((e, i) => ({ ...e, rank: i + 1 }));
 }
 
 function epLabel(series: string | null, num: number | null): string {
@@ -75,16 +75,12 @@ function epLabel(series: string | null, num: number | null): string {
   return s || "Épisode";
 }
 
-async function buildEpisodeBoard(
-  def: CommunityTopBoardDef,
-  aggs: Map<string, AggRow>,
-): Promise<CommunityTopBoard> {
-  const ids = [...aggs.keys()].filter((id) => /^\d+$/.test(id));
-  if (ids.length === 0 || def.series.length === 0) {
-    return { def, entries: [], totalVotes: 0, ratedCount: 0 };
-  }
+type EpisodeCandidate = Omit<CommunityTopEntry, "rank"> & { series: string };
 
-  const numIds = ids.map(Number);
+async function loadEpisodeCandidates(aggs: Map<string, AggRow>): Promise<EpisodeCandidate[]> {
+  const ids = [...aggs.keys()].filter((id) => /^\d+$/.test(id));
+  if (ids.length === 0) return [];
+
   const rows = await db
     .select({
       id: botEpisodes.id,
@@ -94,22 +90,15 @@ async function buildEpisodeBoard(
       image: botEpisodes.image,
     })
     .from(botEpisodes)
-    .where(
-      and(
-        inArray(botEpisodes.id, numIds),
-        inArray(botEpisodes.series, [...def.series]),
-        eq(botEpisodes.visible, true),
-      ),
-    );
+    .where(and(inArray(botEpisodes.id, ids.map(Number)), eq(botEpisodes.visible, true)));
 
-  let totalVotes = 0;
-  const candidates: Omit<CommunityTopEntry, "rank">[] = [];
+  const candidates: EpisodeCandidate[] = [];
   for (const e of rows) {
     const agg = aggs.get(String(e.id));
     if (!agg) continue;
-    totalVotes += agg.count;
     candidates.push({
       id: String(e.id),
+      series: e.series ?? "",
       title: e.title?.trim() || `Épisode ${e.numberInSeries ?? e.id}`,
       subtitle: epLabel(e.series, e.numberInSeries),
       image: e.image,
@@ -119,7 +108,14 @@ async function buildEpisodeBoard(
       bayes: agg.bayes,
     });
   }
+  return candidates;
+}
 
+function buildBoardFromCandidates(
+  def: CommunityTopBoardDef,
+  candidates: Omit<CommunityTopEntry, "rank">[],
+): CommunityTopBoard {
+  const totalVotes = candidates.reduce((n, c) => n + c.count, 0);
   return {
     def,
     entries: rankEntries(candidates),
@@ -128,14 +124,11 @@ async function buildEpisodeBoard(
   };
 }
 
-async function buildMovieBoard(
-  def: CommunityTopBoardDef,
+async function loadMovieCandidates(
   aggs: Map<string, AggRow>,
-): Promise<CommunityTopBoard> {
+): Promise<Omit<CommunityTopEntry, "rank">[]> {
   const ids = [...aggs.keys()].filter((id) => /^\d+$/.test(id));
-  if (ids.length === 0) {
-    return { def, entries: [], totalVotes: 0, ratedCount: 0 };
-  }
+  if (ids.length === 0) return [];
 
   const rows = await db
     .select({
@@ -148,12 +141,10 @@ async function buildMovieBoard(
     .from(botMovies)
     .where(and(inArray(botMovies.id, ids.map(Number)), eq(botMovies.visible, true)));
 
-  let totalVotes = 0;
   const candidates: Omit<CommunityTopEntry, "rank">[] = [];
   for (const m of rows) {
     const agg = aggs.get(String(m.id));
     if (!agg) continue;
-    totalVotes += agg.count;
     candidates.push({
       id: String(m.id),
       title: m.title,
@@ -165,23 +156,14 @@ async function buildMovieBoard(
       bayes: agg.bayes,
     });
   }
-
-  return {
-    def,
-    entries: rankEntries(candidates),
-    totalVotes,
-    ratedCount: candidates.length,
-  };
+  return candidates;
 }
 
-async function buildGameBoard(
-  def: CommunityTopBoardDef,
+async function loadGameCandidates(
   aggs: Map<string, AggRow>,
-): Promise<CommunityTopBoard> {
+): Promise<Omit<CommunityTopEntry, "rank">[]> {
   const ids = [...aggs.keys()].filter((id) => /^\d+$/.test(id));
-  if (ids.length === 0) {
-    return { def, entries: [], totalVotes: 0, ratedCount: 0 };
-  }
+  if (ids.length === 0) return [];
 
   const rows = await db
     .select({
@@ -194,12 +176,10 @@ async function buildGameBoard(
     .from(botGames)
     .where(and(inArray(botGames.id, ids.map(Number)), eq(botGames.visible, true)));
 
-  let totalVotes = 0;
   const candidates: Omit<CommunityTopEntry, "rank">[] = [];
   for (const g of rows) {
     const agg = aggs.get(String(g.id));
     if (!agg) continue;
-    totalVotes += agg.count;
     candidates.push({
       id: String(g.id),
       title: g.title,
@@ -211,23 +191,14 @@ async function buildGameBoard(
       bayes: agg.bayes,
     });
   }
-
-  return {
-    def,
-    entries: rankEntries(candidates),
-    totalVotes,
-    ratedCount: candidates.length,
-  };
+  return candidates;
 }
 
-async function buildArcBoard(
-  def: CommunityTopBoardDef,
+async function loadArcCandidates(
   aggs: Map<string, AggRow>,
-): Promise<CommunityTopBoard> {
+): Promise<Omit<CommunityTopEntry, "rank">[]> {
   const ids = [...aggs.keys()].filter((id) => /^\d+$/.test(id));
-  if (ids.length === 0) {
-    return { def, entries: [], totalVotes: 0, ratedCount: 0 };
-  }
+  if (ids.length === 0) return [];
 
   const rows = await db
     .select({
@@ -240,12 +211,10 @@ async function buildArcBoard(
     .from(botArcs)
     .where(and(inArray(botArcs.id, ids.map(Number)), eq(botArcs.visible, true)));
 
-  let totalVotes = 0;
   const candidates: Omit<CommunityTopEntry, "rank">[] = [];
   for (const a of rows) {
     const agg = aggs.get(String(a.id));
     if (!agg) continue;
-    totalVotes += agg.count;
     candidates.push({
       id: String(a.id),
       title: a.name,
@@ -260,13 +229,7 @@ async function buildArcBoard(
       bayes: agg.bayes,
     });
   }
-
-  return {
-    def,
-    entries: rankEntries(candidates),
-    totalVotes,
-    ratedCount: candidates.length,
-  };
+  return candidates;
 }
 
 /** Keep only the entries with at least `min` votes (0: every rated entry). */
@@ -286,20 +249,41 @@ async function loadCommunityTops(minEntryVotes = 0): Promise<CommunityTopsPayloa
       ])
     ).map((aggs) => withMinVotes(aggs, minEntryVotes));
 
-    const boards: CommunityTopBoard[] = [];
-    for (const def of COMMUNITY_TOP_BOARDS) {
-      if (def.kind === "episode") {
-        boards.push(await buildEpisodeBoard(def, epAggs));
-      } else if (def.kind === "movie") {
-        boards.push(await buildMovieBoard(def, movieAggs));
-      } else if (def.kind === "game") {
-        boards.push(await buildGameBoard(def, gameAggs));
-      } else {
-        boards.push(await buildArcBoard(def, arcAggs));
-      }
-    }
+    const [epCandidates, movieCandidates, gameCandidates, arcCandidates] = await Promise.all([
+      loadEpisodeCandidates(epAggs!),
+      loadMovieCandidates(movieAggs!),
+      loadGameCandidates(gameAggs!),
+      loadArcCandidates(arcAggs!),
+    ]);
 
-    const globalVotes = boards.reduce((n, b) => n + b.totalVotes, 0);
+    const allGlobalCandidates: Omit<CommunityTopEntry, "rank">[] = [
+      ...epCandidates.map(({ series: _series, ...rest }) => rest),
+      ...movieCandidates,
+      ...gameCandidates,
+      ...arcCandidates,
+    ];
+
+    const boards: CommunityTopBoard[] = COMMUNITY_TOP_BOARDS.map((def) => {
+      if (def.kind === "global") {
+        return buildBoardFromCandidates(def, allGlobalCandidates);
+      }
+      if (def.kind === "episode") {
+        const seriesSet = new Set(def.series);
+        const filtered = epCandidates
+          .filter((c) => seriesSet.has(c.series))
+          .map(({ series: _series, ...rest }) => rest);
+        return buildBoardFromCandidates(def, filtered);
+      }
+      if (def.kind === "movie") {
+        return buildBoardFromCandidates(def, movieCandidates);
+      }
+      if (def.kind === "game") {
+        return buildBoardFromCandidates(def, gameCandidates);
+      }
+      return buildBoardFromCandidates(def, arcCandidates);
+    });
+
+    const globalVotes = allGlobalCandidates.reduce((n, c) => n + c.count, 0);
     return {
       boards,
       globalVotes,
@@ -321,12 +305,12 @@ async function loadCommunityTops(minEntryVotes = 0): Promise<CommunityTopsPayloa
 }
 
 /**
- * Charge tous les boards Top 3 — partagé home / classements / badges.
+ * Charge tous les boards Top 10 — partagé home / classements / badges.
  *
  * **5 minutes et non 1.** Le `revalidate` d'un `unstable_cache` remonte au
  * niveau de la ROUTE, exactement comme celui d'un `fetch` : ces 60 secondes
  * plafonnaient à elles seules la revalidation de la page d'accueil, quels que
- * soient les 900 secondes qu'elle déclare. Un top 3 communautaire bouge quand
+ * soient les 900 secondes qu'elle déclare. Un top communautaire bouge quand
  * quelqu'un vote ; à l'échelle de trafic du site, une minute de fraîcheur était
  * un réglage sans objet payé par une régénération de page toutes les minutes.
  *
@@ -337,7 +321,7 @@ async function loadCommunityTops(minEntryVotes = 0): Promise<CommunityTopsPayloa
  *
  * Ne throw jamais.
  */
-export const getCommunityTops = unstable_cache(loadCommunityTops, ["community-tops-v2"], {
+export const getCommunityTops = unstable_cache(loadCommunityTops, ["community-tops-v3"], {
   revalidate: 300,
   tags: ["community-tops"],
 });
@@ -357,9 +341,9 @@ export async function getCommunityRankFor(
   for (const board of data.boards) {
     if (board.def.kind !== kind) continue;
     const entry = board.entries.find((e) => e.id === id);
-    if (!entry) continue;
+    if (!entry || entry.rank > 3) continue;
     const info: CommunityRankInfo = {
-      rank: entry.rank,
+      rank: entry.rank as 1 | 2 | 3,
       boardId: board.def.id,
       boardLabel: board.def.label,
       boardTitle: board.def.title,
@@ -379,6 +363,6 @@ export async function getCommunityRankFor(
  */
 export const getHomeCommunityTops = unstable_cache(
   () => loadCommunityTops(HOME_TOPS_MIN_ENTRY_VOTES),
-  ["community-tops-home-v1"],
+  ["community-tops-home-v2"],
   { revalidate: 300, tags: ["community-tops"] },
 );
