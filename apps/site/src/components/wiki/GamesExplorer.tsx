@@ -36,6 +36,18 @@ const sortSet = new Set(sorts);
 const PAGE_SIZE = 24;
 type Filters = { query: string; platform: PlatformGroup; sort: SortOption; page: number };
 const initial: Filters = { query: "", platform: "all", sort: "date-desc", page: 1 };
+function platformTone(name: string): "ps" | "nintendo" | "xbox" | "pc" | "mobile" | "arcade" | "other" {
+  const s = name.toLowerCase();
+  if (/playstation|ps[1-5x]|psp|vita/.test(s)) return "ps";
+  if (/nintendo|switch|wii|snes|nes|famicom|game\s?boy|gba|gbc|ds|3ds|2ds|n64|gamecube/.test(s))
+    return "nintendo";
+  if (/xbox|xsx|xss|xbo|x360|xb1/.test(s)) return "xbox";
+  if (/pc|windows|steam/.test(s) && !/pc\s?engine/.test(s)) return "pc";
+  if (/ios|android|mobile|iphone|ipad/.test(s)) return "mobile";
+  if (/arcade/.test(s)) return "arcade";
+  return "other";
+}
+
 function readFilters(): Filters {
   const p = new URLSearchParams(window.location.search);
   const platform = p.get("platform") as PlatformGroup;
@@ -229,6 +241,7 @@ export function GamesExplorer({
               <button
                 key={group}
                 type="button"
+                data-platform={group}
                 aria-pressed={filters.platform === group}
                 onClick={() => update({ platform: group, page: 1 })}
               >
@@ -283,6 +296,24 @@ export function GamesExplorer({
                       aria-label={t("open", { title: game.title })}
                     >
                       <div className={styles.cover}>
+                        <div className={styles.coverTopBadges}>
+                          <span className={styles.yearPill}>
+                            {game.release_date !== null && Number.isFinite(game.release_date)
+                              ? new Date(game.release_date * 1000).getUTCFullYear()
+                              : t("noDate")}
+                          </span>
+                          {rating && rating.count > 0 ? (
+                            <span className={styles.ratingPill}>
+                              <Star size={11} aria-hidden="true" />
+                              {new Intl.NumberFormat(locale, {
+                                maximumFractionDigits: 1,
+                                minimumFractionDigits: 1,
+                              }).format(rating.average)}
+                            </span>
+                          ) : (
+                            <span className={styles.unratedPill}>{t("noRating")}</span>
+                          )}
+                        </div>
                         {game.cover && !failedCovers.has(game.cover) ? (
                           <Image
                             src={coverSource(game.cover)}
@@ -290,7 +321,7 @@ export function GamesExplorer({
                             alt=""
                             fill
                             loading="lazy"
-                            sizes="(max-width: 640px) 85vw, (max-width: 1024px) 45vw, 25vw"
+                            sizes="(max-width: 540px) 48vw, (max-width: 1024px) 25vw, 17vw"
                             className={styles.coverImage}
                             ref={(image) => {
                               if (image?.complete && image.currentSrc && image.naturalWidth === 0)
@@ -300,31 +331,12 @@ export function GamesExplorer({
                           />
                         ) : (
                           <div className={styles.noCover}>
-                            <ImageOff size={40} aria-hidden="true" />
+                            <ImageOff size={32} aria-hidden="true" />
                             <span>{t("noCover")}</span>
                           </div>
                         )}
                       </div>
                       <div className={styles.cardBody}>
-                        <div className={styles.meta}>
-                          <span>
-                            {game.release_date !== null && Number.isFinite(game.release_date)
-                              ? new Date(game.release_date * 1000).getUTCFullYear()
-                              : t("noDate")}
-                          </span>
-                          {rating && rating.count > 0 ? (
-                            <span>
-                              <Star size={14} aria-hidden="true" />
-                              {new Intl.NumberFormat(locale, {
-                                maximumFractionDigits: 1,
-                                minimumFractionDigits: 1,
-                              }).format(rating.average)}{" "}
-                              / 5 · {t("votes", { count: rating.count })}
-                            </span>
-                          ) : (
-                            <span>{t("noRating")}</span>
-                          )}
-                        </div>
                         <h3>{game.title}</h3>
                         {game.title_ja && (
                           <p className={styles.japanese} lang="ja">
@@ -336,28 +348,33 @@ export function GamesExplorer({
                         )}
                         {names.length > 0 && (
                           <ul className={styles.badges} aria-label={t("platform")}>
-                            {names.map((name) => (
-                              <li key={name}>{name}</li>
+                            {names.slice(0, 3).map((name) => (
+                              <li key={name} data-tone={platformTone(name)}>
+                                {name}
+                              </li>
                             ))}
+                            {names.length > 3 && <li key="more">+{names.length - 3}</li>}
                           </ul>
                         )}
-                        <dl className={styles.details}>
-                          {game.developer && (
-                            <div>
-                              <dt>{t("studio")}</dt>
-                              <dd>{game.developer}</dd>
-                            </div>
-                          )}
-                          {game.publisher && (
-                            <div>
-                              <dt>{t("publisher")}</dt>
-                              <dd>{game.publisher}</dd>
-                            </div>
-                          )}
-                        </dl>
+                        {(game.developer || game.publisher) && (
+                          <dl className={styles.details}>
+                            {game.developer && (
+                              <div>
+                                <dt>{t("studio")}</dt>
+                                <dd>{game.developer}</dd>
+                              </div>
+                            )}
+                            {game.publisher && (
+                              <div>
+                                <dt>{t("publisher")}</dt>
+                                <dd>{game.publisher}</dd>
+                              </div>
+                            )}
+                          </dl>
+                        )}
                         <span className={styles.cardAction}>
                           {t("details")}
-                          <ArrowRight size={18} aria-hidden="true" />
+                          <ArrowRight size={15} aria-hidden="true" />
                         </span>
                       </div>
                     </Link>
