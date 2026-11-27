@@ -1,0 +1,135 @@
+{
+  "title": "Dragon Crystal: Arena",
+  "subtitle": "Real-time pixel arena combat — transformations, beam clashes and 5 battle dimensions.",
+  "eyebrow": "DBFR Arena · Dragon Pixel",
+  "backToGames": "All games",
+  "playNow": "Start battle",
+  "resume": "Resume",
+  "pause": "Pause",
+  "restart": "Restart",
+  "changeSetup": "Change fighter",
+  "soundOn": "Sound on",
+  "soundOff": "Sound muted",
+  "fullscreen": "Fullscreen",
+  "exitFullscreen": "Exit fullscreen",
+  "selectFighter": "Choose your warrior",
+  "selectMode": "Game mode",
+  "selectChapter": "Story chapter",
+  "selectArena": "Battle arena",
+  "selectDimension": "Battle dimension",
+  "modes": {
+    "arcade": {
+      "label": "Arcade",
+      "description": "5 progressive waves of opponents to claim victory."
+    },
+    "story": {
+      "label": "Story",
+      "description": "Relive iconic Dragon Ball duels chapter by chapter."
+    },
+    "survival": {
+      "label": "Survival",
+      "description": "Fight endless waves and beat your high score."
+    },
+    "dojo": {
+      "label": "Dojo",
+      "description": "Practice combos, Z-vanishes and Ki waves."
+    }
+  },
+  "styles": {
+    "balanced": "Balanced",
+    "speed": "Speed",
+    "power": "Power"
+  },
+  "arenas": {
+    "paozu": "Mount Paozu",
+    "budokai": "Tenkaichi Budōkai",
+    "wasteland": "Wastelands",
+    "namek": "Planet Namek",
+    "cell_games": "Cell Games",
+    "kaiohshin": "Sacred World of the Kai"
+  },
+  "dimensions": {
+    "xenoverse": {
+      "label": "Xenoverse",
+      "hint": "Stamina & Z-Vanish"
+    },
+    "fighterz": {
+      "label": "FighterZ",
+      "hint": "Sparking Blast (+35% damage)"
+    },
+    "butoden": {
+      "label": "Butōden",
+      "hint": "Desperation boost under 30% HP"
+    },
+    "tenkaichi": {
+      "label": "Tenkaichi",
+      "hint": "Beam Clash & Max Power"
+    },
+    "legend": {
+      "label": "Legends",
+      "hint": "Power Balance tug-of-war"
+    }
+  },
+  "hud": {
+    "hp": "HP",
+    "ki": "Ki",
+    "stamina": "Stamina",
+    "score": "Score",
+    "wave": "Wave",
+    "chapter": "Chapter",
+    "combo": "Combo",
+    "scouter": "Power",
+    "form": "Form",
+    "time": "Time",
+    "bestScore": "Best",
+    "enemiesLeft": "Opponents",
+    "guarding": "Guard",
+    "clashTitle": "BEAM CLASH!",
+    "clashPrompt": "Mash [Space] or the Clash button to overpower your rival!",
+    "victoryTitle": "VICTORY!",
+    "victorySubtitle": "You dominated the arena.",
+    "defeatTitle": "DEFEAT",
+    "defeatSubtitle": "Get back up, gather your Ki and try again.",
+    "pausedTitle": "BATTLE PAUSED",
+    "pausedSubtitle": "Resume the duel when you are ready."
+  },
+  "controls": {
+    "title": "Controls",
+    "move": "Move",
+    "moveKeys": "A / D or ← / →",
+    "jump": "Jump",
+    "jumpKeys": "W or ↑",
+    "punch": "Strike",
+    "punchKeys": "J",
+    "blast": "Ki Blast (20 Ki)",
+    "blastKeys": "K",
+    "special": "Special Beam (45 Ki)",
+    "specialKeys": "L",
+    "charge": "Charge Ki",
+    "chargeKeys": "C",
+    "transform": "Transform",
+    "transformKeys": "T",
+    "guard": "Guard",
+    "guardKeys": "S or ↓",
+    "vanish": "Z-Vanish",
+    "vanishKeys": "V",
+    "dimension": "Switch dimension",
+    "dimensionKeys": "X",
+    "clash": "Beam Clash",
+    "clashKeys": "Space"
+  },
+  "touch": {
+    "left": "Left",
+    "right": "Right",
+    "jump": "Jump",
+    "guard": "Guard",
+    "punch": "Strike",
+    "blast": "Blast",
+    "special": "Special",
+    "charge": "Ki +",
+    "transform": "Form",
+    "vanish": "Vanish",
+    "dimension": "Dimension",
+    "clash": "CLASH!"
+  }
+}

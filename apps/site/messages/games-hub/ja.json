@@ -5,7 +5,7 @@
   "choose": "ゲームを選ぶ",
   "navigation": "ゲームを探す",
   "browserTitle": "ブラウザーで遊ぶ",
-  "browserIntro": "インストール不要の4つのチャレンジ。",
+  "browserIntro": "インストール不要の5つのチャレンジ。",
   "explorersTitle": "ドラゴンボールを探索",
   "explorersIntro": "ゲームの世界、コレクション、分析ツール。",
   "discordTitle": "Discordで遊ぶ",
@@ -20,6 +20,11 @@
   "rewards": "ゼニーと賭け金",
   "rewardsDescription": "獲得・損失額はゲーム、難易度、賭け金によって変わります。賭ける前にルールを確認してください。",
   "rewardDefaults": "ゼニーを使うゲームの標準設定：勝利 +100 Ƶ・敗北 −50 Ƶ。",
+  "arena": {
+    "name": "Dragon Crystal：アリーナ",
+    "category": "格闘・1人用",
+    "description": "リアルタイムのピクセルアリーナバトル：変身、気功波の撃ち合い、5つのバトル次元。"
+  },
   "merge": {
     "name": "2048：気マージ",
     "category": "パズル",

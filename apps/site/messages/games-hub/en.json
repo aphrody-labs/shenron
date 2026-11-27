@@ -5,7 +5,7 @@
   "choose": "Choose a game",
   "navigation": "Browse games",
   "browserTitle": "In your browser",
-  "browserIntro": "Four challenges. No installation.",
+  "browserIntro": "Five challenges. No installation.",
   "explorersTitle": "Explore Dragon Ball",
   "explorersIntro": "Worlds, collections and game tools.",
   "discordTitle": "On Discord",
@@ -20,6 +20,11 @@
   "rewards": "Zeni and stakes",
   "rewardsDescription": "Gains and losses depend on the game, difficulty and chosen stake. Check the rules before staking.",
   "rewardDefaults": "Default economy game rewards: win +100 Ƶ · loss −50 Ƶ.",
+  "arena": {
+    "name": "Dragon Crystal: Arena",
+    "category": "Fighting · Solo",
+    "description": "Real-time pixel arena combat: transformations, beam clashes and 5 battle dimensions."
+  },
   "merge": {
     "name": "2048: Ki Merge",
     "category": "Puzzle",

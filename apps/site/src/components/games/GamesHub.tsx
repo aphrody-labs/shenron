@@ -26,6 +26,7 @@ import ja from "../../../messages/games-hub/ja.json";
 import styles from "./games-hub.module.css";
 const dictionaries = { fr, en, ja };
 const games = [
+  { id: "arena", href: "/games/dragon-pixel/arena", icon: Swords, account: false },
   { id: "merge", href: "/games/2048", icon: Grid2X2, account: false },
   { id: "morpion", href: "/games/tic-tac-toe", icon: Swords, account: true },
   { id: "pfc", href: "/games/rock-paper-scissors", icon: Hand, account: true },
@@ -67,7 +68,7 @@ export function GamesHub({ access = null }: { access?: AccessSnapshot | null } =
       <nav className={styles.sections} aria-label={t.navigation}>
         <a href="#browser-games">
           {t.browserTitle}
-          <span>04</span>
+          <span>05</span>
         </a>
         <a href="#explorers">
           {t.explorersTitle}

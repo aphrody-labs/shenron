@@ -1,0 +1,135 @@
+{
+  "title": "Dragon Crystal : Arena",
+  "subtitle": "Combats d’arène pixel en temps réel — transformations, choc de vagues et 5 dimensions de combat.",
+  "eyebrow": "Arène DBFR · Dragon Pixel",
+  "backToGames": "Tous les jeux",
+  "playNow": "Lancer le combat",
+  "resume": "Reprendre",
+  "pause": "Pause",
+  "restart": "Recommencer",
+  "changeSetup": "Changer de guerrier",
+  "soundOn": "Son activé",
+  "soundOff": "Son coupé",
+  "fullscreen": "Plein écran",
+  "exitFullscreen": "Quitter le plein écran",
+  "selectFighter": "Choisis ton guerrier",
+  "selectMode": "Mode de jeu",
+  "selectChapter": "Chapitre de l’histoire",
+  "selectArena": "Arène de combat",
+  "selectDimension": "Dimension de combat",
+  "modes": {
+    "arcade": {
+      "label": "Arcade",
+      "description": "5 vagues progressives d’adversaires jusqu’à la victoire."
+    },
+    "story": {
+      "label": "Histoire",
+      "description": "Revivez les duels mythiques de Dragon Ball chapitre par chapitre."
+    },
+    "survival": {
+      "label": "Survie",
+      "description": "Enchaînez les vagues sans répit et battez votre record."
+    },
+    "dojo": {
+      "label": "Dojo",
+      "description": "Entraînez vos combos, esquives Z et vagues de Ki."
+    }
+  },
+  "styles": {
+    "balanced": "Équilibré",
+    "speed": "Vitesse",
+    "power": "Puissance"
+  },
+  "arenas": {
+    "paozu": "Mont Paozu",
+    "budokai": "Tenkaichi Budōkai",
+    "wasteland": "Terres dévastées",
+    "namek": "Planète Namek",
+    "cell_games": "Cell Games",
+    "kaiohshin": "Monde des Kaiōshin"
+  },
+  "dimensions": {
+    "xenoverse": {
+      "label": "Xenoverse",
+      "hint": "Endurance & Téléportation Z"
+    },
+    "fighterz": {
+      "label": "FighterZ",
+      "hint": "Éclat Sparking (+35 % dégâts)"
+    },
+    "butoden": {
+      "label": "Butōden",
+      "hint": "Fureur sous 30 % de PV"
+    },
+    "tenkaichi": {
+      "label": "Tenkaichi",
+      "hint": "Choc de vagues & Puissance max"
+    },
+    "legend": {
+      "label": "Legends",
+      "hint": "Jauge d’équilibre de puissance"
+    }
+  },
+  "hud": {
+    "hp": "PV",
+    "ki": "Ki",
+    "stamina": "Endurance",
+    "score": "Score",
+    "wave": "Vague",
+    "chapter": "Chapitre",
+    "combo": "Combo",
+    "scouter": "Puissance",
+    "form": "Forme",
+    "time": "Temps",
+    "bestScore": "Record",
+    "enemiesLeft": "Adversaires",
+    "guarding": "Garde",
+    "clashTitle": "CHOC DE VAGUES !",
+    "clashPrompt": "Martèle [Espace] ou le bouton Choc pour repousser l’adversaire !",
+    "victoryTitle": "VICTOIRE !",
+    "victorySubtitle": "Tu as dominé l’arène avec brio.",
+    "defeatTitle": "DÉFAITE",
+    "defeatSubtitle": "Relève-toi, concentre ton Ki et retente le duel.",
+    "pausedTitle": "COMBAT EN PAUSE",
+    "pausedSubtitle": "Reprends le duel quand tu es prêt."
+  },
+  "controls": {
+    "title": "Commandes",
+    "move": "Déplacement",
+    "moveKeys": "Q / D ou ← / →",
+    "jump": "Saut",
+    "jumpKeys": "Z ou ↑",
+    "punch": "Frappe",
+    "punchKeys": "J",
+    "blast": "Kikōha (20 Ki)",
+    "blastKeys": "K",
+    "special": "Attaque Spéciale (45 Ki)",
+    "specialKeys": "L",
+    "charge": "Charger le Ki",
+    "chargeKeys": "C",
+    "transform": "Transformation",
+    "transformKeys": "T",
+    "guard": "Garde",
+    "guardKeys": "S ou ↓",
+    "vanish": "Téléportation Z",
+    "vanishKeys": "V",
+    "dimension": "Changer de dimension",
+    "dimensionKeys": "X",
+    "clash": "Choc de vagues",
+    "clashKeys": "Espace"
+  },
+  "touch": {
+    "left": "Gauche",
+    "right": "Droite",
+    "jump": "Saut",
+    "guard": "Garde",
+    "punch": "Frappe",
+    "blast": "Kikōha",
+    "special": "Spéciale",
+    "charge": "Ki +",
+    "transform": "Transfo",
+    "vanish": "Téléport",
+    "dimension": "Dimension",
+    "clash": "CHOC !"
+  }
+}

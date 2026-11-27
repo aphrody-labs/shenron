@@ -1,0 +1,135 @@
+{
+  "title": "Dragon Crystal：アリーナ",
+  "subtitle": "リアルタイムのピクセルアリーナバトル — 変身、気功波の撃ち合い、5つのバトル次元。",
+  "eyebrow": "DBFRアリーナ · Dragon Pixel",
+  "backToGames": "ゲーム一覧",
+  "playNow": "バトル開始",
+  "resume": "再開",
+  "pause": "一時停止",
+  "restart": "やり直す",
+  "changeSetup": "戦士を変更",
+  "soundOn": "音声オン",
+  "soundOff": "音声オフ",
+  "fullscreen": "全画面",
+  "exitFullscreen": "全画面を終了",
+  "selectFighter": "戦士を選択",
+  "selectMode": "ゲームモード",
+  "selectChapter": "ストーリー章",
+  "selectArena": "バトルステージ",
+  "selectDimension": "バトル次元",
+  "modes": {
+    "arcade": {
+      "label": "アーケード",
+      "description": "5つのウェーブを勝ち抜いて勝利を目指せ。"
+    },
+    "story": {
+      "label": "ストーリー",
+      "description": "ドラゴンボールの名勝負を章ごとに体験。"
+    },
+    "survival": {
+      "label": "サバイバル",
+      "description": "無限のウェーブに挑み、ハイスコアを更新しよう。"
+    },
+    "dojo": {
+      "label": "道場",
+      "description": "コンボ、Zバニッシュ、気功波を練習。"
+    }
+  },
+  "styles": {
+    "balanced": "バランス",
+    "speed": "スピード",
+    "power": "パワー"
+  },
+  "arenas": {
+    "paozu": "パオズ山",
+    "budokai": "天下一武道会",
+    "wasteland": "荒野",
+    "namek": "ナメック星",
+    "cell_games": "セルゲーム",
+    "kaiohshin": "界王神界"
+  },
+  "dimensions": {
+    "xenoverse": {
+      "label": "ゼノバース",
+      "hint": "スタミナ＆Zバニッシュ"
+    },
+    "fighterz": {
+      "label": "ファイターズ",
+      "hint": "スパーキング（攻撃力+35%）"
+    },
+    "butoden": {
+      "label": "武闘伝",
+      "hint": "HP30%未満で潜在能力解放"
+    },
+    "tenkaichi": {
+      "label": "天下一",
+      "hint": "撃ち合い＆マックスパワー"
+    },
+    "legend": {
+      "label": "レジェンズ",
+      "hint": "パワーバランスゲージ"
+    }
+  },
+  "hud": {
+    "hp": "HP",
+    "ki": "気",
+    "stamina": "スタミナ",
+    "score": "スコア",
+    "wave": "ウェーブ",
+    "chapter": "章",
+    "combo": "コンボ",
+    "scouter": "戦闘力",
+    "form": "形態",
+    "time": "時間",
+    "bestScore": "最高記録",
+    "enemiesLeft": "残りの敵",
+    "guarding": "ガード",
+    "clashTitle": "気功波の撃ち合い！",
+    "clashPrompt": "[Space] またはボタンを連打して押し返せ！",
+    "victoryTitle": "勝利！",
+    "victorySubtitle": "アリーナを制覇した。",
+    "defeatTitle": "敗北",
+    "defeatSubtitle": "立ち上がり、気を高めて再挑戦しよう。",
+    "pausedTitle": "一時停止中",
+    "pausedSubtitle": "準備ができたら再開しよう。"
+  },
+  "controls": {
+    "title": "操作方法",
+    "move": "移動",
+    "moveKeys": "A / D または ← / →",
+    "jump": "ジャンプ",
+    "jumpKeys": "W または ↑",
+    "punch": "打撃",
+    "punchKeys": "J",
+    "blast": "気弾 (気20)",
+    "blastKeys": "K",
+    "special": "必殺技 (気45)",
+    "specialKeys": "L",
+    "charge": "気を溜める",
+    "chargeKeys": "C",
+    "transform": "変身",
+    "transformKeys": "T",
+    "guard": "ガード",
+    "guardKeys": "S または ↓",
+    "vanish": "Zバニッシュ",
+    "vanishKeys": "V",
+    "dimension": "次元切替",
+    "dimensionKeys": "X",
+    "clash": "撃ち合い",
+    "clashKeys": "Space"
+  },
+  "touch": {
+    "left": "左",
+    "right": "右",
+    "jump": "跳",
+    "guard": "防",
+    "punch": "打",
+    "blast": "気弾",
+    "special": "必殺",
+    "charge": "気+",
+    "transform": "変身",
+    "vanish": "瞬移",
+    "dimension": "次元",
+    "clash": "連打！"
+  }
+}
