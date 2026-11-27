@@ -561,30 +561,32 @@ function buildScaleModesForLocation(
     return [
       {
         id: "planetary-3d",
-        label: "Planétaire 3D",
-        tierTag: "5-B -> 5-A",
+        label: "Planétaire / Galactique",
+        tierTag: "5-B -> 3-C",
         colorHex: "#38bdf8",
         visualStyle: "planetary",
-        summary: `${name} dans le même espace 3D que la Terre, avec gravité et conditions locales propres.`,
-        visualCue: "Orbe planétaire ciblé et rayon gravitationnel.",
+        summary: `${name} dans l'espace 3D mortel : comparaison directe avec la Terre (1 G) et les 4 quadrants galactiques.`,
+        visualCue: "Échelle finie Terre (12 742 km) -> Galaxies.",
       },
       {
-        id: "galactic-u7",
-        label: "Galactique U7",
-        tierTag: "4-A -> 3-C",
+        id: "high-3a-infinite",
+        label: "Espace Infini (Daizenshuu)",
+        tierTag: "High 3-A (∞)",
         colorHex: "#fb923c",
         visualStyle: "macrocosm",
-        summary: "Positionnement dans les 4 Galaxies (Nord, Sud, Est, Ouest) du Monde des Vivants.",
-        visualCue: "Secteur galactique illuminé par couloir Shunkan Idō.",
+        summary:
+          "Daizenshuu 4 (pl. 19–20, 53) & Daizenshuu 7 (pl. 42) : « espace infini de lumière et de ténèbres » contenant un nombre infini de galaxies.",
+        visualCue: "Expansion infinie ∞ sans bordure physique.",
       },
       {
-        id: "universal-3a",
-        label: "Universel 3D (3-A)",
-        tierTag: "3-A · Matière 3D",
+        id: "low-2c-spacetime",
+        label: "Continuum 3D+1",
+        tierTag: "Low 2-C",
         colorHex: "#818cf8",
         visualStyle: "4d",
-        summary: "Échelle de l'hémisphère inférieur complet des vivants avant le voile 4D.",
-        visualCue: "Dôme complet du Monde des Vivants sous la barrière 4D.",
+        summary:
+          "L'Univers mortel complet = Espace infini (∞) + axe temporel propre T₁, sous la cloison de l'Autre Monde.",
+        visualCue: "Espace ∞ + Temps T₁ sous le voile de l'Au-delà.",
       },
     ];
   }
@@ -598,22 +600,57 @@ function buildScaleModesForLocation(
         colorHex: "#06b6d4",
         visualStyle: "planetary",
         summary: "Sur place, gravité et échelle humaine 3D similaires à la Terre de l'Univers 7.",
-        visualCue: "Focus local sur la sphère de Sadala (Univers 6).",
+        visualCue: "Focus local sur Sadala (Univers 6).",
       },
       {
         id: "inter-universal",
-        label: "Inter-Univers (2-C)",
-        tierTag: "2-C · Paroi U7↔U6",
+        label: "2 Macrocosmes (2-C)",
+        tierTag: "2-C · U7 ↔ U6",
         colorHex: "#f59e0b",
         visualStyle: "macrocosm",
         summary:
-          "Espace-temps jumeau isolé : traverser la paroi requiert un Cube d'Ange ou les Super Dragon Balls.",
-        visualCue: "Paroi inter-universelle dorée active entre U7 et U6.",
+          "Deux espace-temps jumeaux complets et infinis (∞) séparés par la paroi inter-universelle : seuls les Anges/Kai Kai passent.",
+        visualCue: "Deux sphères macrocosmiques séparées par paroi.",
       },
     ];
   }
 
   if (level === 3) {
+    if (slug === "royaume-des-demons") {
+      return [
+        {
+          id: "pocket-3d",
+          label: "Revers Occulte (Makai)",
+          tierTag: "3-A -> Low 2-C",
+          colorHex: "#f43f5e",
+          visualStyle: "pocket",
+          summary:
+            "Chōzenshū 4 (pl. 35) : « au revers de l'univers », dimension tripartite (3 Mondes Démoniaques) étanche aux Kaiō.",
+          visualCue: "3 strates démoniaques au revers de l'Univers.",
+        },
+        {
+          id: "rymus-daizenshuu",
+          label: "Cosmogonie Rymus (5-D/6-D)",
+          tierTag: "Low 1-C -> 1-C",
+          colorHex: "#fb923c",
+          visualStyle: "4d",
+          summary:
+            "Dragon Ball Daima (ép. 10) : le Dai Makai préexiste aux 12 Univers créés par le Seigneur Rymus (reliés par Warp-sama).",
+          visualCue: "Origine primordiale générant les 12 Macrocosmes.",
+        },
+        {
+          id: "rymus-koyama",
+          label: "Lecture Koyama (1-A)",
+          tierTag: "1-A Supérieur",
+          colorHex: "#c084fc",
+          visualStyle: "low-outer",
+          summary:
+            "Sous la grille de Takao Koyama, créer l'ensemble des 12 Macrocosmes place la cosmogonie de Rymus au-delà des hiérarchies infinies.",
+          visualCue: "Source primordiale hors hiérarchies dimensionnelles.",
+        },
+      ];
+    }
+
     return [
       {
         id: "pocket-3d",
@@ -623,7 +660,7 @@ function buildScaleModesForLocation(
         visualStyle: "pocket",
         summary:
           slug === "salle-esprit-temps"
-            ? "Poche séparée à dilatation temporelle 365× (1 jour Terre = 1 an interne) et gravité 10 G."
+            ? "Poche séparée à dilatation temporelle 365× (1 jour Terre = 1 an interne), gravité 10 G et étendue infinie."
             : `${name} constitue une enclave séparée des cartes spatiales humaines.`,
         visualCue: "Portail / faille isolant la poche du plan humain 3D.",
       },
@@ -635,7 +672,7 @@ function buildScaleModesForLocation(
         visualStyle: "4d",
         summary:
           "Briser ou détruire cette dimension (cri de Super Buu / Sugoroku) affecte un axe spatio-temporel propre.",
-        visualCue: "Membrane spatio-temporelle complète autour de la poche.",
+        visualCue: "Bulle spatio-temporelle autonome brisée par Ki.",
       },
     ];
   }
@@ -643,34 +680,34 @@ function buildScaleModesForLocation(
   if (level === 4) {
     return [
       {
-        id: "afterlife-4d",
-        label: "4D Transcendant",
-        tierTag: "4D · Daizenshuu 7",
-        colorHex: "#818cf8",
-        visualStyle: "4d",
-        summary:
-          "Transcende la dimension des vivants (kōjigen) : inaccessible en 3D sans trépas ou téléportation divine, sans vieillissement.",
-        visualCue: "Membrane de transcendance 4D dorée au-dessus du plan 3D.",
-      },
-      {
-        id: "afterlife-low2c",
-        label: "Low 2-C / 2-C",
-        tierTag: "Continuum Supérieur",
+        id: "afterlife-sobre",
+        label: "Taille Infinie (Sobre)",
+        tierTag: "High 3-A / Low 2-C",
         colorHex: "#38bdf8",
         visualStyle: "macrocosm",
         summary:
-          "Hémisphère supérieur infini formant un continuum spatio-temporel distinct au sein du Macrocosme.",
-        visualCue: "Hémisphère 4D complet illuminé avec Paradis, Serpent et Enfer.",
+          "Univers mortel = ∞. Paradis & Enfer = chacun taille de l'Univers (Daizenshuu 7 pl. 222, DBZ ép. 269) → l'Autre Monde qui les contient est nécessairement INFINI (∞).",
+        visualCue: "Comparaison directe : Univers ∞ = Paradis ∞ = Enfer ∞ ⊂ Autre Monde ∞.",
       },
       {
-        id: "afterlife-low-outer",
-        label: "Low Outer (Interprétation)",
+        id: "afterlife-daizenshuu",
+        label: "Supérieur 5-D (Daizenshuu)",
+        tierTag: "Low 1-C · 4D/5D",
+        colorHex: "#818cf8",
+        visualStyle: "4d",
+        summary:
+          "Daizenshuu 4 pl. 17 (« transcende les dimensions ») & SEG pl. 59 (« sans concept de temps ») : plan dimensionnel supérieur englobant l'espace-temps 3D+1.",
+        visualCue: "Projection R>F : l'espace infini 3D+1 devient une tranche sous le plan 5-D.",
+      },
+      {
+        id: "afterlife-koyama",
+        label: "Hiérarchie Infinie (Koyama)",
         tierTag: "1-A / Low Outer",
         colorHex: "#c084fc",
         visualStyle: "low-outer",
         summary:
-          "Lecture haute des guides (« au-delà des concepts d'espace et de temps mortels ») : plan conceptuellement détaché de la grille 3D.",
-        visualCue: "Aura transcendante hors grille de coordonnées spatiales.",
+          "Takao Koyama : une hiérarchie INFINIE de dimensions (無限の階層 : D₃ → D₄ → … → D∞) sépare les vivants de l'Au-delà ; l'Autre Monde trône AU-DESSUS de toute cette infinité.",
+        visualCue: "Échelle D₃ → D₄ → … → D∞ franchie : Autre Monde au sommet absolu.",
       },
     ];
   }
@@ -678,34 +715,34 @@ function buildScaleModesForLocation(
   if (level === 5) {
     return [
       {
-        id: "divine-5d",
-        label: "5D / Hors Macrocosme",
-        tierTag: "Low 1-C (5D)",
-        colorHex: "#f59e0b",
-        visualStyle: "macrocosm",
+        id: "macrocosm-2c",
+        label: "Continuums (Sobre)",
+        tierTag: "2-C · Multi-∞",
+        colorHex: "#38bdf8",
+        visualStyle: "planetary",
         summary:
-          "Orbite à l'extérieur d'un Macrocosme contenant déjà l'espace 3D des vivants et l'Autre Monde 4D.",
-        visualCue: "Orbe doré externe surplombant le globe Macrocosme.",
+          "Macrocosme réunissant 3 ensembles infinis/distincts : Monde Vivant (∞), Autre Monde (∞) et Orbite Kaiōshinkai (1/10e du globe).",
+        visualCue: "Globe complet : hémisphère Vivant ∞ + hémisphère Au-delà ∞ + Orbite externe.",
       },
       {
-        id: "macrocosm-2c",
-        label: "Multi-Continums (2-C)",
-        tierTag: "Low 2-C -> 2-C",
-        colorHex: "#38bdf8",
+        id: "divine-5d-6d",
+        label: "5-D / 6-D (Daizenshuu)",
+        tierTag: "Low 1-C -> 1-C",
+        colorHex: "#f59e0b",
         visualStyle: "4d",
         summary:
-          "Englobe plusieurs espace-temps (Monde Vivant + Autre Monde + Poches + Kaiōshinkai) dans une seule sphère.",
-        visualCue: "Couches emboîtées 3D + 4D + 5D illuminées simultanément.",
+          "Le Kaiōshinkai orbite à l'extérieur même du globe contenant l'Autre Monde (déjà transcendant) : un degré dimensionnel encore supérieur (5-D / 6-D).",
+        visualCue: "Strates empilées : 3D+1 → Autre Monde (5-D) → Orbite Kaiōshinkai (6-D).",
       },
       {
-        id: "divine-low-outer",
-        label: "High 1-C / Low Outer",
-        tierTag: "Transcendance Divine",
+        id: "divine-koyama",
+        label: "Lecture Koyama (1-A+)",
+        tierTag: "1-A Supérieur",
         colorHex: "#c084fc",
         visualStyle: "low-outer",
         summary:
-          "Si l'Autre Monde est lu comme transcendant l'espace-temps, le domaine divin externe se place un cran au-dessus encore.",
-        visualCue: "Halo transcendant supérieur enveloppant tout le système.",
+          "Si l'Autre Monde trône déjà au-dessus de la hiérarchie infinie (D∞), l'orbite externe du Kaiōshinkai (inaccessible même aux Kaiō) le surplombe d'un cran qualitatif de plus.",
+        visualCue: "Hiérarchie D∞ → Autre Monde (1-A) → Kaiōshinkai externe (1-A+).",
       },
     ];
   }
@@ -713,23 +750,37 @@ function buildScaleModesForLocation(
   return [
     {
       id: "multiverse-12u",
-      label: "Multivers 12 Univers",
-      tierTag: "2-C / 5D+",
-      colorHex: "#c084fc",
+      label: "12 Macrocosmes / Vide ∞",
+      tierTag: "2-C / High 3-A",
+      colorHex: "#38bdf8",
       visualStyle: "macrocosm",
       summary:
-        "Domine simultanément les 12 Macrocosmes (6 paires jumelles) et leurs lignes temporelles.",
-      visualCue: "Réseau des 12 sphères universelles reliées au sommet.",
+        slug === "palais-zeno"
+          ? "Le Palais de Zeno surplombe les 12 Macrocosmes infinis (6 paires jumelles)."
+          : "Le Monde du Vide (Mu no Kai) est une étendue infinie (∞) sans temps ni matière hors des 12 Univers.",
+      visualCue: "12 sphères macrocosmiques vs Néant infini sans horloge.",
     },
     {
-      id: "void-low-outer",
-      label: "Néant / Low Outer",
-      tierTag: "Hors Temps & Espace",
+      id: "multiverse-daizenshuu",
+      label: "6-D / 7-D (Daizenshuu)",
+      tierTag: "1-C · Sommet",
       colorHex: "#f59e0b",
+      visualStyle: "4d",
+      summary:
+        "Surplombe ou englobe 12 Macrocosmes multi-dimensionnels complets (chacun incluant 3D+1, Autre Monde 5-D et Kaiōshinkai 6-D).",
+      visualCue: "Architecture complète à 7 strates dimensionnelles.",
+    },
+    {
+      id: "void-koyama",
+      label: "Lecture Koyama (1-A+)",
+      tierTag: "1-A+ / Hors Réalité",
+      colorHex: "#c084fc",
       visualStyle: "low-outer",
       summary:
-        "Hors de tout univers, sans temps ni espace propre : référence maximale des exploits multiversels / atemporels.",
-      visualCue: "Aura pure sans grille spatio-temporelle autour de la cible.",
+        slug === "palais-zeno"
+          ? "Trône au sommet absolu au-dessus de 12 hiérarchies dimensionnelles infinies (Koyama)."
+          : "Néant ontologique sans temps ni espace, extérieur aux 12 hiérarchies infinies.",
+      visualCue: "Sommet absolu au-dessus des 12 hiérarchies D∞.",
     },
   ];
 }

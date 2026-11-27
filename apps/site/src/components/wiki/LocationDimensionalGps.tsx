@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * LocationDimensionalGps — Infographie GPS interactive & intuitive (style Dragon Ball).
+ * LocationDimensionalGps — Infographie cosmologique interactive par fiche (style Dragon Ball).
  *
- * Chaque fiche lieu affiche une carte claire centrée sur son échelle :
- *  - Schémas visuels lisibles dès le premier coup d'œil (comparaison 3D Humain vs Cible)
- *  - Boutons de scale interactifs directement sur la carte (ex. 4D Transcendant vs Low 2-C vs Low Outer)
- *    qui modifient réellement le diagramme pour illustrer chaque lecture
- *  - Caméra GPS (Zoom -, Zoom +, Vue 100%, glisser-déposer)
- *  - Diaporama explicatif + légende adaptée
+ * Chaque bouton de scale (Sobre / Daizenshuu / Takao Koyama, etc.) change
+ * intégralement le diagramme SVG pour illustrer fidèlement :
+ *  - Les étendues infinies (∞) et comparaisons de taille (Univers = Paradis = Enfer ⊂ Autre Monde)
+ *  - Les transcendances dimensionnelles (3D -> 4D/5D/6D, projection R>F)
+ *  - La hiérarchie infinie de dimensions (D₃ -> D₄ -> ... -> D∞, 無限の階層) de Takao Koyama
+ *  - Le repère constant par rapport aux humains en 3D
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -97,9 +97,8 @@ export function LocationDimensionalGps({
     });
   };
 
-  // Centrage propre autour du milieu du canvas (720×420)
   const cx = 360;
-  const cy = 210;
+  const cy = 220;
   const tx = cx * (1 - zoom) + panOffset.x;
   const ty = cy * (1 - zoom) + panOffset.y;
 
@@ -171,7 +170,7 @@ export function LocationDimensionalGps({
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
         <div className="flex flex-col overflow-hidden rounded-xl border border-dbz-orange/30 bg-[#04070d] lg:col-span-7">
           {/* Boutons des différents scales directement sur la carte */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/80 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/85 px-3.5 py-2.5">
             <span className="inline-flex items-center gap-1.5 font-scouter text-[10px] font-bold uppercase tracking-wider text-amber-300">
               <Gauge className="h-3.5 w-3.5 text-dbz-orange" />
               Scales &amp; Lectures :
@@ -191,7 +190,7 @@ export function LocationDimensionalGps({
                             borderColor: mode.colorHex,
                             backgroundColor: `${mode.colorHex}2e`,
                             color: "#ffffff",
-                            boxShadow: `0 0 12px ${mode.colorHex}35`,
+                            boxShadow: `0 0 12px ${mode.colorHex}40`,
                           }
                         : undefined
                     }
@@ -209,7 +208,7 @@ export function LocationDimensionalGps({
             </div>
           </div>
 
-          {/* Canvas SVG clair et aéré (720×420) */}
+          {/* Canvas SVG 720×440 */}
           <div className="relative">
             <div className="pointer-events-none absolute inset-x-3 top-2.5 z-10 flex items-center justify-between gap-2 text-[10px] font-mono">
               <span className="rounded border border-dbz-orange/45 bg-black/80 px-2 py-0.5 text-dbz-orange backdrop-blur">
@@ -222,10 +221,10 @@ export function LocationDimensionalGps({
             </div>
 
             <svg
-              viewBox="0 0 720 420"
+              viewBox="0 0 720 440"
               role="img"
               aria-label={`Carte cosmologique GPS situant ${current.name}`}
-              className="h-[330px] w-full cursor-grab select-none active:cursor-grabbing sm:h-[395px]"
+              className="h-[345px] w-full cursor-grab select-none active:cursor-grabbing sm:h-[415px]"
               onPointerDown={(e) => {
                 dragRef.current = {
                   x: e.clientX,
@@ -270,26 +269,25 @@ export function LocationDimensionalGps({
 
               <rect
                 width="720"
-                height="420"
+                height="440"
                 fill={activeScaleMode.visualStyle === "low-outer" ? "#070312" : "#04080f"}
               />
               {activeScaleMode.visualStyle !== "low-outer" && (
-                <rect width="720" height="420" fill="url(#db-radar-grid)" />
+                <rect width="720" height="440" fill="url(#db-radar-grid)" />
               )}
 
-              {/* Coins Scouter discrets */}
               <g opacity="0.32" stroke="#22c55e" strokeWidth="1.2" fill="none">
                 <path d="M 14 44 L 14 14 L 44 14" />
                 <path d="M 706 44 L 706 14 L 676 14" />
-                <path d="M 14 376 L 14 406 L 44 406" />
-                <path d="M 706 376 L 706 406 L 676 406" />
+                <path d="M 14 396 L 14 426 L 44 426" />
+                <path d="M 706 396 L 706 426 L 676 426" />
               </g>
 
               <g
                 transform={`translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) scale(${zoom})`}
                 style={{ transition: dragRef.current ? "none" : "transform 280ms ease-out" }}
               >
-                <IntuitiveScaleGraphic
+                <ScaleSceneRenderer
                   blueprint={blueprint}
                   activeScaleMode={activeScaleMode}
                   current={current}
@@ -384,7 +382,6 @@ export function LocationDimensionalGps({
             </div>
           </div>
 
-          {/* Étapes rapides */}
           <div className="rounded-xl border border-white/10 bg-black/50 p-3">
             <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-white/60">
               <span>Points clés ({current.name})</span>
@@ -505,7 +502,7 @@ function LegendSymbol({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Composants graphiques réutilisables (lisibles sans chevauchement)         */
+/*  Composants graphiques réutilisables                                       */
 /* -------------------------------------------------------------------------- */
 
 function LabelPill({
@@ -513,9 +510,9 @@ function LabelPill({
   y,
   text,
   color = "#ffffff",
-  bg = "rgba(6, 10, 18, 0.92)",
-  border = "rgba(255,255,255,0.22)",
-  fontSize = 10.5,
+  bg = "rgba(6, 10, 18, 0.94)",
+  border = "rgba(255,255,255,0.25)",
+  fontSize = 10,
 }: {
   x: number;
   y: number;
@@ -525,7 +522,7 @@ function LabelPill({
   border?: string;
   fontSize?: number;
 }) {
-  const w = Math.max(64, text.length * (fontSize * 0.58) + 18);
+  const w = Math.max(66, text.length * (fontSize * 0.57) + 18);
   return (
     <g>
       <rect
@@ -536,7 +533,7 @@ function LabelPill({
         rx={6}
         fill={bg}
         stroke={border}
-        strokeWidth="1"
+        strokeWidth="1.1"
       />
       <text x={x} y={y + 3.5} textAnchor="middle" fill={color} fontSize={fontSize} fontWeight="700">
         {text}
@@ -548,17 +545,17 @@ function LabelPill({
 function DragonBallMarker({ x, y, label }: { x: number; y: number; label: string }) {
   return (
     <g>
-      <circle cx={x} cy={y} r={28} fill="url(#db-ki-glow)" />
+      <circle cx={x} cy={y} r={26} fill="url(#db-ki-glow)" />
       <circle
         cx={x}
         cy={y}
-        r={18}
+        r={17}
         fill="none"
         stroke="#fb923c"
         strokeWidth="1.5"
         strokeDasharray="4 3"
       >
-        <animate attributeName="r" values="14;23;14" dur="2.5s" repeatCount="indefinite" />
+        <animate attributeName="r" values="13;21;13" dur="2.5s" repeatCount="indefinite" />
         <animate
           attributeName="opacity"
           values="0.9;0.25;0.9"
@@ -566,19 +563,19 @@ function DragonBallMarker({ x, y, label }: { x: number; y: number; label: string
           repeatCount="indefinite"
         />
       </circle>
-      <circle cx={x} cy={y} r={9} fill="url(#db-dragonball)" stroke="#fef08a" strokeWidth="1.2" />
-      <circle cx={x - 2.5} cy={y - 2} r="1.2" fill="#991b1b" />
-      <circle cx={x + 2.5} cy={y - 2} r="1.2" fill="#991b1b" />
-      <circle cx={x - 2} cy={y + 2.5} r="1.2" fill="#991b1b" />
-      <circle cx={x + 2} cy={y + 2.5} r="1.2" fill="#991b1b" />
+      <circle cx={x} cy={y} r={8.5} fill="url(#db-dragonball)" stroke="#fef08a" strokeWidth="1.2" />
+      <circle cx={x - 2.3} cy={y - 1.8} r="1.1" fill="#991b1b" />
+      <circle cx={x + 2.3} cy={y - 1.8} r="1.1" fill="#991b1b" />
+      <circle cx={x - 1.8} cy={y + 2.3} r="1.1" fill="#991b1b" />
+      <circle cx={x + 1.8} cy={y + 2.3} r="1.1" fill="#991b1b" />
       <LabelPill
         x={x}
-        y={y - 26}
+        y={y - 25}
         text={`📍 ${label}`}
         color="#ffffff"
         bg="#c2410c"
         border="#fed7aa"
-        fontSize={10}
+        fontSize={9.5}
       />
     </g>
   );
@@ -588,10 +585,10 @@ function HumanCardBox({
   x,
   y,
   w = 180,
-  h = 120,
-  title = "HUMAINS 3D (TERRE)",
-  sub1 = "Taille : ~1,7 m · Gravité : 1 G",
-  sub2 = "Espace 3D (X, Y, Z) + Temps 1×",
+  h = 100,
+  title = "HUMAINS 3D",
+  sub1 = "1,7 m · 1 G",
+  sub2 = "Temps linéaire",
 }: {
   x: number;
   y: number;
@@ -608,56 +605,174 @@ function HumanCardBox({
         y={y}
         width={w}
         height={h}
-        rx={12}
+        rx={10}
         fill="#064e3b"
-        fillOpacity="0.28"
+        fillOpacity="0.3"
         stroke="#10b981"
-        strokeWidth="1.8"
+        strokeWidth="1.6"
       />
-      {/* Silhouette humaine claire */}
-      <circle cx={x + 28} cy={y + 44} r={7} fill="#6ee7b7" />
-      <rect x={x + 22} y={y + 54} width={12} height={22} rx={4} fill="#34d399" />
+      <circle cx={x + 24} cy={y + 34} r={6} fill="#6ee7b7" />
+      <rect x={x + 19} y={y + 42} width={10} height={18} rx={3} fill="#34d399" />
       <line
-        x1={x + 24}
-        y1={y + 76}
-        x2={x + 22}
-        y2={y + 94}
+        x1={x + 21}
+        y1={y + 60}
+        x2={x + 19}
+        y2={y + 74}
         stroke="#34d399"
-        strokeWidth="4"
+        strokeWidth="3.5"
         strokeLinecap="round"
       />
       <line
-        x1={x + 32}
-        y1={y + 76}
-        x2={x + 34}
-        y2={y + 94}
+        x1={x + 27}
+        y1={y + 60}
+        x2={x + 29}
+        y2={y + 74}
         stroke="#34d399"
-        strokeWidth="4"
+        strokeWidth="3.5"
         strokeLinecap="round"
       />
 
-      <text x={x + 48} y={y + 28} fill="#6ee7b7" fontSize="10.5" fontWeight="800">
+      <text x={x + 42} y={y + 26} fill="#6ee7b7" fontSize="10" fontWeight="800">
         {title}
       </text>
-      <text x={x + 48} y={y + 52} fill="#e2e8f0" fontSize="10">
+      <text x={x + 42} y={y + 46} fill="#e2e8f0" fontSize="9.5">
         {sub1}
       </text>
-      <text x={x + 48} y={y + 72} fill="#94a3b8" fontSize="9.5">
+      <text x={x + 42} y={y + 64} fill="#94a3b8" fontSize="9">
         {sub2}
-      </text>
-      {/* Petit repère X/Y/Z */}
-      <text x={x + 48} y={y + 98} fill="#34d399" fontSize="9" fontWeight="700">
-        REPÈRE 3D · 1:1
       </text>
     </g>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Infographies intuitives par lieu et par Scale actif                       */
+/*  Diagrammes distincts par Scale (Koyama / Daizenshuu / Sobre)              */
 /* -------------------------------------------------------------------------- */
 
-function IntuitiveScaleGraphic({
+function KoyamaInfiniteHierarchyDiagram({
+  targetLabel,
+  topSublabel,
+  extraOrbitLabel,
+}: {
+  targetLabel: string;
+  topSublabel: string;
+  extraOrbitLabel?: string;
+}) {
+  const rungs = [
+    {
+      y: 374,
+      tag: "D₃ · MONDE DES VIVANTS (Espace Infini ∞ + Humains 3D)",
+      color: "#10b981",
+      bg: "#064e3b",
+    },
+    {
+      y: 332,
+      tag: "D₄ · Dimension supérieure (cloison infranchissable)",
+      color: "#38bdf8",
+      bg: "#0c4a6e",
+    },
+    { y: 290, tag: "D₅ · Dimension supérieure (相即相入)", color: "#60a5fa", bg: "#1e3a8a" },
+    { y: 248, tag: "Dₙ … Empilement infini (無限の階層)", color: "#818cf8", bg: "#312e81" },
+    {
+      y: 206,
+      tag: "D∞ · Sommet de la hiérarchie dimensionnelle infinie",
+      color: "#a78bfa",
+      bg: "#4c1d95",
+    },
+  ];
+
+  return (
+    <g>
+      <text x={360} y={32} textAnchor="middle" fill="#e9d5ff" fontSize="11" fontWeight="800">
+        MODÈLE TAKAO KOYAMA · TRANSCENDANCE DE LA HIÉRARCHIE INFINIE (1-A / LOW OUTER)
+      </text>
+
+      {/* Échelle de dimensions infinies en bas */}
+      {rungs.map((r, i) => (
+        <g key={r.tag}>
+          <rect
+            x={85 - i * 6}
+            y={r.y}
+            width={550 + i * 12}
+            height={30}
+            rx={7}
+            fill={r.bg}
+            fillOpacity="0.45"
+            stroke={r.color}
+            strokeWidth="1.5"
+          />
+          <text
+            x={360}
+            y={r.y + 19}
+            textAnchor="middle"
+            fill="#f8fafc"
+            fontSize="10"
+            fontWeight="700"
+          >
+            {r.tag}
+          </text>
+        </g>
+      ))}
+
+      {/* Mur de transcendance au-dessus de D∞ */}
+      <line
+        x1={45}
+        y1={174}
+        x2={675}
+        y2={174}
+        stroke="#f59e0b"
+        strokeWidth="3"
+        strokeDasharray="8 5"
+      />
+      <LabelPill
+        x={360}
+        y={174}
+        text="SAUT QUALITATIF · AU-DELÀ DE D∞ (無限の階層)"
+        color="#fef08a"
+        bg="#451a03"
+        border="#f59e0b"
+        fontSize={9.5}
+      />
+
+      {/* Trône au-dessus de toute la hiérarchie infinie */}
+      <ellipse
+        cx={360}
+        cy={104}
+        rx={265}
+        ry={46}
+        fill="#581c87"
+        fillOpacity="0.42"
+        stroke="#c084fc"
+        strokeWidth="2.4"
+      />
+      <text x={360} y={78} textAnchor="middle" fill="#f3e8ff" fontSize="11.5" fontWeight="800">
+        {targetLabel} (∞ INFINI · HORS HIÉRARCHIE D∞)
+      </text>
+      <text x={360} y={136} textAnchor="middle" fill="#d8b4fe" fontSize="9.5">
+        {topSublabel}
+      </text>
+
+      {extraOrbitLabel ? (
+        <g>
+          <circle
+            cx={610}
+            cy={95}
+            r={44}
+            fill="#78350f"
+            fillOpacity="0.48"
+            stroke="#fbbf24"
+            strokeWidth="2.2"
+          />
+          <DragonBallMarker x={610} y={98} label={extraOrbitLabel} />
+        </g>
+      ) : (
+        <DragonBallMarker x={360} y={108} label={targetLabel} />
+      )}
+    </g>
+  );
+}
+
+function ScaleSceneRenderer({
   blueprint,
   activeScaleMode,
   current,
@@ -667,308 +782,856 @@ function IntuitiveScaleGraphic({
   current: GpsLocationPeer;
 }) {
   const kind = blueprint.sceneKind;
+  const modeId = activeScaleMode.id;
 
-  // A) L'AUTRE MONDE (4D vs Low 2-C vs Low Outer) — schéma comparatif limpide
+  // 1) L'AUTRE MONDE & SES SOUS-ZONES (3 diagrammes radicalement différents)
   if (kind.startsWith("afterlife-")) {
-    if (activeScaleMode.visualStyle === "low-outer") {
+    if (modeId === "afterlife-koyama") {
       return (
-        <g>
-          {/* BAS : Grille d'espace-temps mortelle contenue */}
-          <rect
-            x={80}
-            y={255}
-            width={560}
-            height={128}
-            rx={14}
-            fill="#0f172a"
-            fillOpacity="0.85"
-            stroke="#38bdf8"
-            strokeWidth="1.8"
-          />
-          <line x1={110} y1={315} x2={610} y2={315} stroke="#38bdf8" strokeOpacity="0.25" />
-          <line x1={360} y1={265} x2={360} y2={375} stroke="#38bdf8" strokeOpacity="0.25" />
-          <text x={360} y={278} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="800">
-            PLAN PHYSIQUE &amp; TEMPOREL (3D + TEMPS LINÉAIRE)
-          </text>
-          <HumanCardBox
-            x={105}
-            y={292}
-            w={225}
-            h={78}
-            title="HUMAINS 3D · MONDE VIVANT"
-            sub1="Soumis aux lois physiques (X, Y, Z, t)"
-            sub2="Vieillissement & distances finies"
-          />
-          <rect x={380} y={295} width={235} height={74} rx={10} fill="#1e293b" stroke="#64748b" />
-          <text x={497} y={322} textAnchor="middle" fill="#e2e8f0" fontSize="10.5" fontWeight="700">
-            4 GALAXIES &amp; ESPACE-TEMPS MORTEL
-          </text>
-          <text x={497} y={344} textAnchor="middle" fill="#94a3b8" fontSize="9.5">
-            Empiler des dimensions 3D ne suffit pas
-          </text>
-
-          {/* BARRIÈRE CONCEPTUELLE */}
-          <line
-            x1={55}
-            y1={222}
-            x2={665}
-            y2={222}
-            stroke="#c084fc"
-            strokeWidth="3"
-            strokeDasharray="8 5"
-          />
-          <LabelPill
-            x={360}
-            y={222}
-            text="SEUIL CONCEPTUEL · AU-DELÀ DE L'ESPACE & DU TEMPS MORTELS"
-            color="#f3e8ff"
-            bg="#581c87"
-            border="#c084fc"
-            fontSize={10}
-          />
-
-          {/* HAUT : Plan hors grille (Low Outer) */}
-          <ellipse
-            cx={360}
-            cy={125}
-            rx={275}
-            ry={72}
-            fill="#4c1d95"
-            fillOpacity="0.32"
-            stroke="#c084fc"
-            strokeWidth="2.4"
-          />
-          <text x={360} y={82} textAnchor="middle" fill="#e9d5ff" fontSize="12.5" fontWeight="800">
-            L&apos;AUTRE MONDE — LECTURE TRANSCENDANTE (LOW OUTER / 1-A)
-          </text>
-          <text x={360} y={104} textAnchor="middle" fill="#d8b4fe" fontSize="10.5">
-            Hors coordonnées spatiales · Sans vieillissement ni temps mortel (Daizenshuu)
-          </text>
-          <DragonBallMarker x={360} y={148} label={current.name} />
-        </g>
+        <KoyamaInfiniteHierarchyDiagram
+          targetLabel={current.name}
+          topSublabel="Paradis (∞) + Enfer (∞) · Aucune limite dimensionnelle mortelle"
+        />
       );
     }
 
-    if (activeScaleMode.visualStyle === "macrocosm") {
+    if (modeId === "afterlife-daizenshuu") {
       return (
         <g>
-          {/* Deux bulles d'espace-temps côte à côte (Low 2-C / 2-C) */}
-          <circle
-            cx={200}
-            cy={225}
-            r={130}
+          <text x={360} y={32} textAnchor="middle" fill="#c7d2fe" fontSize="11" fontWeight="800">
+            LECTURE DAIZENSHUU · TRANSCENDANCE DIMENSIONNELLE (5-D / LOW 1-C)
+          </text>
+
+          {/* Plan 3D aplati en perspective (tranche plate) */}
+          <polygon
+            points="95,355 215,295 625,295 505,355"
             fill="#0c4a6e"
-            fillOpacity="0.32"
+            fillOpacity="0.48"
             stroke="#38bdf8"
-            strokeWidth="2.2"
+            strokeWidth="2"
           />
-          <text x={200} y={120} textAnchor="middle" fill="#7dd3fc" fontSize="11.5" fontWeight="800">
-            CONTINUUM 1 : MONDE VIVANT
+          <text x={360} y={330} textAnchor="middle" fill="#bae6fd" fontSize="10.5" fontWeight="700">
+            PLAN 3D+1 APLATI : MONDE DES VIVANTS (∞) + TEMPS LINÉAIRE T₁
           </text>
-          <text x={200} y={138} textAnchor="middle" fill="#bae6fd" fontSize="9.5">
-            Espace 3D + Temps T₁ (4 Galaxies)
-          </text>
-          <HumanCardBox
-            x={110}
-            y={160}
-            w={180}
-            h={105}
-            title="TERRE (HUMAINS 3D)"
-            sub1="1 G · Temps mortel T₁"
-            sub2="Low 2-C si détruit seul"
+          <LabelPill
+            x={175}
+            y={385}
+            text="Humains 3D (0 épaisseur en 5-D)"
+            color="#6ee7b7"
+            bg="#064e3b"
+            border="#10b981"
+            fontSize={9.5}
           />
 
-          <circle
-            cx={520}
-            cy={225}
-            r={130}
+          {/* Flèches d'élévation axe supérieur */}
+          <line
+            x1={230}
+            y1={288}
+            x2={230}
+            y2={225}
+            stroke="#fbbf24"
+            strokeWidth="2.5"
+            strokeDasharray="4 3"
+          />
+          <line
+            x1={490}
+            y1={288}
+            x2={490}
+            y2={225}
+            stroke="#fbbf24"
+            strokeWidth="2.5"
+            strokeDasharray="4 3"
+          />
+          <LabelPill
+            x={360}
+            y={258}
+            text="AXE SUPÉRIEUR (Daizenshuu 4 pl. 17 · SEG pl. 59 : sans temps)"
+            color="#fef08a"
+            bg="#451a03"
+            border="#fbbf24"
+            fontSize={9.5}
+          />
+
+          {/* Volume 5-D englobant au-dessus */}
+          <rect
+            x={95}
+            y={56}
+            width={530}
+            height={165}
+            rx={16}
             fill="#312e81"
-            fillOpacity="0.4"
+            fillOpacity="0.45"
             stroke="#818cf8"
             strokeWidth="2.4"
           />
-          <text x={520} y={120} textAnchor="middle" fill="#c7d2fe" fontSize="11.5" fontWeight="800">
-            CONTINUUM 2 : AUTRE MONDE
+          <text x={360} y={84} textAnchor="middle" fill="#e0e7ff" fontSize="11.5" fontWeight="800">
+            VOLUME SUPÉRIEUR 5-D · L&apos;AUTRE MONDE (∞ INFINI)
           </text>
-          <text x={520} y={138} textAnchor="middle" fill="#a5b4fc" fontSize="9.5">
-            Hémisphère infini + Temps T₂
+          <text x={360} y={104} textAnchor="middle" fill="#a5b4fc" fontSize="9.5">
+            Englobe l&apos;infini 3D comme une simple tranche · Sans concept de temps mortel
           </text>
-          <DragonBallMarker x={520} y={225} label={current.name} />
-
-          {/* Onde de choc traversant les 2 continuums */}
-          <path
-            d="M 275 295 Q 360 250 445 295"
-            fill="none"
-            stroke="#f97316"
-            strokeWidth="3"
-            strokeDasharray="6 4"
-          />
-          <LabelPill
-            x={360}
-            y={365}
-            text="1 CONTINUUM = LOW 2-C · LES 2 ENSEMBLE = 2-C (MULTI-UNIVERSEL)"
-            color="#fed7aa"
-            bg="#7c2d12"
-            border="#fb923c"
-            fontSize={10}
-          />
+          <DragonBallMarker x={360} y={156} label={current.name} />
         </g>
       );
     }
 
-    // Mode par défaut : 4D Transcendant (comparaison claire Bas 3D -> Voile -> Haut 4D avec sous-zones)
-    const activeTarget =
-      kind === "afterlife-enma"
-        ? { x: 200, y: 175 }
-        : kind === "afterlife-serpent"
-          ? { x: 360, y: 155 }
-          : kind === "afterlife-kaio"
-            ? { x: 525, y: 135 }
-            : kind === "afterlife-heaven"
-              ? { x: 360, y: 92 }
-              : kind === "afterlife-hell"
-                ? { x: 530, y: 205 }
-                : { x: 360, y: 135 };
-
+    // Mode Sobre : Preuve visuelle des infinités (Univers ∞ = Paradis ∞ = Enfer ∞ ⊂ Autre Monde ∞)
     return (
       <g>
-        {/* HAUT : Autre Monde 4D avec ses 5 zones bien lisibles */}
-        <rect
-          x={55}
-          y={46}
-          width={610}
-          height={196}
-          rx={16}
-          fill="#1e1b4b"
-          fillOpacity="0.45"
-          stroke="#818cf8"
-          strokeWidth="2.2"
-        />
-        <text x={360} y={68} textAnchor="middle" fill="#c7d2fe" fontSize="11.5" fontWeight="800">
-          L&apos;AUTRE MONDE (4D TRANSCENDANT · HÉMISPHÈRE SUPÉRIEUR INFINI)
+        <text x={360} y={32} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="800">
+          PREUVE DES INFINITÉS (SOBRE · HIGH 3-A / LOW 2-C)
         </text>
 
-        {/* Paradis */}
-        <LabelPill
-          x={360}
-          y={92}
-          text="Paradis & Grand Kaiō (Taille d'un Univers)"
-          color="#e0e7ff"
-          bg="#312e81"
-          border="#818cf8"
-          fontSize={9.5}
+        {/* Gauche : Monde Vivant ∞ */}
+        <rect
+          x={42}
+          y={76}
+          width={210}
+          height={240}
+          rx={14}
+          fill="#0c4a6e"
+          fillOpacity="0.35"
+          stroke="#38bdf8"
+          strokeWidth="2"
         />
-        {/* Enma -> Serpent -> Kaiō */}
-        <path
-          d="M 200 175 Q 280 135 360 155 T 525 135"
-          fill="none"
-          stroke="#fbbf24"
-          strokeWidth="4"
-          strokeLinecap="round"
-        />
-        <LabelPill
-          x={200}
-          y={182}
-          text="Palais d'Enma"
-          color="#fde68a"
-          bg="#1e1b4b"
-          border="#fbbf24"
-          fontSize={9.5}
-        />
-        <LabelPill
-          x={360}
-          y={162}
-          text="Serpent (1 000 000 km)"
-          color="#fef08a"
-          bg="#1e1b4b"
-          border="#fbbf24"
-          fontSize={9.5}
-        />
-        <LabelPill
-          x={525}
-          y={142}
-          text="Planète Kaiō (10 G)"
-          color="#bae6fd"
-          bg="#1e1b4b"
-          border="#38bdf8"
-          fontSize={9.5}
-        />
-        <LabelPill
-          x={530}
-          y={214}
-          text="Enfer (sous nuages)"
-          color="#fecaca"
-          bg="#450a0a"
-          border="#f87171"
-          fontSize={9.5}
+        <text x={147} y={104} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="800">
+          UNIVERS MORTEL = ∞
+        </text>
+        <text x={147} y={124} textAnchor="middle" fill="#bae6fd" fontSize="9.5">
+          Daizenshuu 4 pl. 19–20, 53
+        </text>
+        <text x={147} y={168} textAnchor="middle" fill="#38bdf8" fontSize="34" fontWeight="900">
+          ∞
+        </text>
+        <HumanCardBox
+          x={58}
+          y={200}
+          w={178}
+          h={96}
+          title="TERRE (1,7 M)"
+          sub1="Dans Galaxie Nord"
+          sub2="Univers infini (High 3-A)"
         />
 
-        {/* BARRIÈRE 3D -> 4D */}
-        <line x1={40} y1={262} x2={680} y2={262} stroke="#fbbf24" strokeWidth="3" />
+        {/* Pont d'équivalence */}
+        <path d="M 260 195 L 330 195" stroke="#fbbf24" strokeWidth="3" />
         <LabelPill
-          x={360}
-          y={262}
-          text="FRONTIÈRE 3D → 4D · INACCESSIBLE EN FUSÉE (MORT / KAI KAI)"
+          x={295}
+          y={168}
+          text="TAILLE ="
           color="#fef08a"
           bg="#451a03"
           border="#fbbf24"
-          fontSize={10}
+          fontSize={9.5}
         />
 
-        {/* BAS : Monde 3D des Humains */}
-        <HumanCardBox
-          x={80}
-          y={288}
-          w={270}
-          h={96}
-          title="MONDE DES VIVANTS (3D)"
-          sub1="Humains 1,7 m · Gravité 1 G"
-          sub2="Temps linéaire · Vieillissement normal"
-        />
+        {/* Droite : Autre Monde ∞ contenant Paradis ∞ + Enfer ∞ */}
         <rect
-          x={375}
-          y={288}
-          width={265}
-          height={96}
-          rx={12}
-          fill="#0f172a"
-          fillOpacity="0.8"
-          stroke="#475569"
+          x={338}
+          y={58}
+          width={342}
+          height={315}
+          rx={16}
+          fill="#312e81"
+          fillOpacity="0.4"
+          stroke="#818cf8"
+          strokeWidth="2.4"
         />
-        <text x={507} y={316} textAnchor="middle" fill="#f8fafc" fontSize="10.5" fontWeight="700">
-          POURQUOI 4D TRANSCENDANT ?
-        </text>
-        <text x={507} y={338} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
-          • Au-dessus de l&apos;espace 3D des vivants
-        </text>
-        <text x={507} y={356} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
-          • Aucun vieillissement (temps supérieur)
-        </text>
-        <text x={507} y={374} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
-          • Étendue infinie selon Daizenshuu 7
+        <text x={509} y={84} textAnchor="middle" fill="#e0e7ff" fontSize="11" fontWeight="800">
+          AUTRE MONDE = INFINI (∞) ENGLOBANT
         </text>
 
-        <DragonBallMarker x={activeTarget.x} y={activeTarget.y} label={current.name} />
+        {/* Paradis ∞ */}
+        <rect
+          x={360}
+          y={102}
+          width={145}
+          height={82}
+          rx={10}
+          fill="#4338ca"
+          fillOpacity="0.45"
+          stroke="#a5b4fc"
+        />
+        <text x={432} y={128} textAnchor="middle" fill="#e0e7ff" fontSize="10" fontWeight="800">
+          PARADIS = ∞
+        </text>
+        <text x={432} y={148} textAnchor="middle" fill="#c7d2fe" fontSize="8.8">
+          Taille de l&apos;Univers
+        </text>
+        <text x={432} y={166} textAnchor="middle" fill="#a5b4fc" fontSize="8.5">
+          (Daizenshuu 7, pl. 222)
+        </text>
+
+        {/* Enfer ∞ */}
+        <rect
+          x={520}
+          y={102}
+          width={142}
+          height={82}
+          rx={10}
+          fill="#7f1d1d"
+          fillOpacity="0.4"
+          stroke="#f87171"
+        />
+        <text x={591} y={128} textAnchor="middle" fill="#fecaca" fontSize="10" fontWeight="800">
+          ENFER = ∞
+        </text>
+        <text x={591} y={148} textAnchor="middle" fill="#fca5a5" fontSize="8.8">
+          Taille de l&apos;Univers
+        </text>
+        <text x={591} y={166} textAnchor="middle" fill="#fca5a5" fontSize="8.5">
+          (DBZ ép. 269, 00:13:30)
+        </text>
+
+        {/* Sous-zones & Balise */}
+        <LabelPill
+          x={509}
+          y={214}
+          text="Enma + Route du Serpent (1 000 000 km) + Planète Kaiō (10 G)"
+          color="#fde68a"
+          bg="#1e1b4b"
+          border="#fbbf24"
+          fontSize={9}
+        />
+        <DragonBallMarker x={509} y={295} label={current.name} />
       </g>
     );
   }
 
-  // B) TERRESTRE VERTICAL (Tour Karin / Sanctuaire de Dieu)
+  // 2) DOMAINE DIVIN & MACROCOSME (3 diagrammes radicalement différents)
+  if (kind.startsWith("divine-")) {
+    const isKaioshin = kind === "divine-kaioshin";
+    if (modeId === "divine-koyama") {
+      return (
+        <KoyamaInfiniteHierarchyDiagram
+          targetLabel="AUTRE MONDE (1-A)"
+          topSublabel="Globe Macrocosmique complet au-dessus de D∞"
+          extraOrbitLabel={isKaioshin ? "Kaiōshinkai (1-A+)" : current.name}
+        />
+      );
+    }
+
+    if (modeId === "divine-5d-6d") {
+      return (
+        <g>
+          <text x={360} y={32} textAnchor="middle" fill="#fcd34d" fontSize="11" fontWeight="800">
+            ARCHITECTURE DAIZENSHUU · STRATES DIMENSIONNELLES (5-D / 6-D)
+          </text>
+          {/* Escalier de 4 plans */}
+          <rect
+            x={70}
+            y={325}
+            width={580}
+            height={58}
+            rx={10}
+            fill="#064e3b"
+            fillOpacity="0.35"
+            stroke="#10b981"
+          />
+          <text x={360} y={358} textAnchor="middle" fill="#a7f3d0" fontSize="10.5" fontWeight="700">
+            STRATE 1 · MONDE DES VIVANTS (3D+1 INFINI ∞) + HUMAINS 3D
+          </text>
+
+          <rect
+            x={95}
+            y={242}
+            width={530}
+            height={62}
+            rx={10}
+            fill="#312e81"
+            fillOpacity="0.45"
+            stroke="#818cf8"
+          />
+          <text x={360} y={276} textAnchor="middle" fill="#e0e7ff" fontSize="10.5" fontWeight="700">
+            STRATE 2 · AUTRE MONDE (5-D · LOW 1-C · PARADIS ∞ &amp; ENFER ∞)
+          </text>
+
+          <rect
+            x={120}
+            y={156}
+            width={480}
+            height={64}
+            rx={10}
+            fill="#78350f"
+            fillOpacity="0.42"
+            stroke="#f59e0b"
+          />
+          <text x={360} y={190} textAnchor="middle" fill="#fef3c7" fontSize="10.5" fontWeight="700">
+            STRATE 3 · ENVELOPPE MACROCOSME U7 (SPATIALISATION GLOBALE)
+          </text>
+
+          <rect
+            x={160}
+            y={64}
+            width={400}
+            height={68}
+            rx={12}
+            fill="#9a3412"
+            fillOpacity="0.45"
+            stroke="#fb923c"
+            strokeWidth="2.2"
+          />
+          <text x={360} y={88} textAnchor="middle" fill="#ffedd5" fontSize="10.5" fontWeight="800">
+            STRATE 4 · KAIŌSHINKAI (6-D · 1-C · ORBITE EXTERNE)
+          </text>
+          <DragonBallMarker x={360} y={114} label={current.name} />
+        </g>
+      );
+    }
+
+    // Mode Sobre : Écorché Sphérique Daizenshuu 4 (Vivant ∞ + Au-delà ∞ + Orbite 1/10e)
+    return (
+      <g>
+        <text x={360} y={32} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="800">
+          ÉCORCHÉ MACROCOSME (DAIZENSHUU 4 PL. 71–72 · CONTINUUMS ∞)
+        </text>
+        <circle
+          cx={265}
+          cy={225}
+          r={155}
+          fill="#1e1b4b"
+          fillOpacity="0.35"
+          stroke="#818cf8"
+          strokeWidth="2.4"
+        />
+        <line
+          x1={110}
+          y1={225}
+          x2={420}
+          y2={225}
+          stroke="#fbbf24"
+          strokeWidth="2.2"
+          strokeDasharray="5 4"
+        />
+        <text x={265} y={145} textAnchor="middle" fill="#c7d2fe" fontSize="11" fontWeight="800">
+          AUTRE MONDE (∞)
+        </text>
+        <text x={265} y={165} textAnchor="middle" fill="#a5b4fc" fontSize="9.5">
+          Paradis ∞ · Enfer ∞
+        </text>
+        <text x={265} y={275} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="800">
+          MONDE VIVANT (∞)
+        </text>
+        <text x={265} y={295} textAnchor="middle" fill="#bae6fd" fontSize="9.5">
+          4 Galaxies ∞ · Terre 3D
+        </text>
+
+        <circle
+          cx={560}
+          cy={145}
+          r={62}
+          fill="#78350f"
+          fillOpacity="0.4"
+          stroke="#f59e0b"
+          strokeWidth="2.2"
+        />
+        <text x={560} y={115} textAnchor="middle" fill="#fde68a" fontSize="10" fontWeight="800">
+          KAIŌSHINKAI
+        </text>
+        <text x={560} y={133} textAnchor="middle" fill="#fcd34d" fontSize="9">
+          ~1/10e du globe
+        </text>
+        <DragonBallMarker
+          x={isKaioshin ? 560 : kind === "divine-beerus" ? 545 : 265}
+          y={isKaioshin ? 158 : kind === "divine-beerus" ? 265 : 225}
+          label={current.name}
+        />
+      </g>
+    );
+  }
+
+  // 3) MONDE DES VIVANTS & PLANÈTES U7 (3 diagrammes distincts)
+  if (kind === "living-planet" || kind === "living-galaxies") {
+    if (modeId === "high-3a-infinite") {
+      return (
+        <g>
+          <text x={360} y={32} textAnchor="middle" fill="#fb923c" fontSize="11" fontWeight="800">
+            ESPACE INFINI DU MONDE DES VIVANTS (HIGH 3-A · DAIZENSHUU 4 &amp; 7)
+          </text>
+          {[175, 130, 85].map((r, i) => (
+            <circle
+              key={r}
+              cx={360}
+              cy={225}
+              r={r}
+              fill="none"
+              stroke="#fb923c"
+              strokeOpacity={0.35 + i * 0.2}
+              strokeWidth="2"
+              strokeDasharray="8 5"
+            />
+          ))}
+          <text x={580} y={130} fill="#fdba74" fontSize="22" fontWeight="900">
+            ∞ →
+          </text>
+          <text x={115} y={345} fill="#fdba74" fontSize="22" fontWeight="900">
+            ← ∞
+          </text>
+          <LabelPill
+            x={360}
+            y={76}
+            text="Galaxies en nombre infini dans un espace infini"
+            color="#ffedd5"
+            bg="#7c2d12"
+            border="#fb923c"
+            fontSize={10}
+          />
+          <HumanCardBox
+            x={45}
+            y={100}
+            w={175}
+            h={90}
+            title="TERRE (12 742 KM)"
+            sub1="Planète finie"
+            sub2="Dans l'espace ∞"
+          />
+          <DragonBallMarker x={360} y={225} label={current.name} />
+        </g>
+      );
+    }
+
+    if (modeId === "low-2c-spacetime") {
+      return (
+        <g>
+          <text x={360} y={32} textAnchor="middle" fill="#a5b4fc" fontSize="11" fontWeight="800">
+            CONTINUUM ESPACE-TEMPS 3D+1 (LOW 2-C)
+          </text>
+          <rect
+            x={80}
+            y={80}
+            width={560}
+            height={270}
+            rx={18}
+            fill="#0c4a6e"
+            fillOpacity="0.32"
+            stroke="#818cf8"
+            strokeWidth="2.4"
+          />
+          <line x1={120} y1={285} x2={600} y2={285} stroke="#fbbf24" strokeWidth="3" />
+          <LabelPill
+            x={360}
+            y={285}
+            text="AXE TEMPOREL PROPRE (T₁) · CONTINUUM COMPLET"
+            color="#fef08a"
+            bg="#451a03"
+            border="#fbbf24"
+            fontSize={9.5}
+          />
+          <HumanCardBox
+            x={105}
+            y={120}
+            w={195}
+            h={105}
+            title="TERRE (HUMAINS 3D)"
+            sub1="1 G · Temps T₁"
+            sub2="Même continuum"
+          />
+          <DragonBallMarker x={485} y={175} label={current.name} />
+        </g>
+      );
+    }
+
+    return (
+      <g>
+        <HumanCardBox
+          x={48}
+          y={145}
+          w={200}
+          h={130}
+          title="TERRE (HUMAINS 3D)"
+          sub1="Galaxie Nord · 1 G"
+          sub2="Fusées impuissantes"
+        />
+        <path d="M 260 210 L 420 210" stroke="#38bdf8" strokeWidth="3" strokeDasharray="7 4" />
+        <LabelPill
+          x={340}
+          y={185}
+          text="ANNÉES-LUMIÈRE (3D)"
+          color="#bae6fd"
+          bg="#0c4a6e"
+          border="#38bdf8"
+          fontSize={9.5}
+        />
+        <circle
+          cx={545}
+          cy={210}
+          r={115}
+          fill="#0c4a6e"
+          fillOpacity="0.35"
+          stroke="#38bdf8"
+          strokeWidth="2.4"
+        />
+        <text x={545} y={125} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="800">
+          {blueprint.sectorCode}
+        </text>
+        <text x={545} y={145} textAnchor="middle" fill="#e2e8f0" fontSize="9.5">
+          {blueprint.gravityLabel}
+        </text>
+        <DragonBallMarker x={545} y={225} label={current.name} />
+      </g>
+    );
+  }
+
+  // 4) ROYAUME DES DÉMONS & POCHES DIMENSIONNELLES
+  if (kind === "pocket-makai") {
+    if (modeId === "rymus-koyama") {
+      return (
+        <KoyamaInfiniteHierarchyDiagram
+          targetLabel="DAI MAKAI + COSMOGONIE RYMUS (1-A+)"
+          topSublabel="Origine primordiale antérieure aux 12 Macrocosmes (Daima ép. 10)"
+        />
+      );
+    }
+    if (modeId === "rymus-daizenshuu") {
+      return (
+        <g>
+          <text x={360} y={32} textAnchor="middle" fill="#fdba74" fontSize="11" fontWeight="800">
+            COSMOGONIE DAIMA (ÉP. 10) · RYMUS ENGENDRE LES 12 MACROCOSMES
+          </text>
+          <rect
+            x={60}
+            y={85}
+            width={220}
+            height={240}
+            rx={16}
+            fill="#4c0519"
+            fillOpacity="0.45"
+            stroke="#f43f5e"
+            strokeWidth="2.4"
+          />
+          <text x={170} y={115} textAnchor="middle" fill="#fda4af" fontSize="11" fontWeight="800">
+            DAI MAKAI PRIMORDIAL
+          </text>
+          <text x={170} y={136} textAnchor="middle" fill="#fecdd3" fontSize="9.5">
+            3 Mondes Démoniaques
+          </text>
+          <DragonBallMarker x={170} y={220} label="Dai Makai" />
+
+          <path d="M 290 205 L 405 205" stroke="#fbbf24" strokeWidth="3" />
+          <LabelPill
+            x={347}
+            y={180}
+            text="WARP-SAMA / RYMUS"
+            color="#fef08a"
+            bg="#451a03"
+            border="#fbbf24"
+            fontSize={9.5}
+          />
+
+          <rect
+            x={415}
+            y={85}
+            width={250}
+            height={240}
+            rx={16}
+            fill="#312e81"
+            fillOpacity="0.38"
+            stroke="#818cf8"
+            strokeWidth="2"
+          />
+          <text x={540} y={118} textAnchor="middle" fill="#c7d2fe" fontSize="11" fontWeight="800">
+            12 MACROCOSMES (U1–U12)
+          </text>
+          <HumanCardBox
+            x={445}
+            y={155}
+            w={190}
+            h={115}
+            title="UNIVERS EXTERNES"
+            sub1="Créés après le Makai"
+            sub2="Incluant Terre 3D (U7)"
+          />
+        </g>
+      );
+    }
+  }
+
+  if (kind === "pocket-time-chamber") {
+    if (modeId === "separate-spacetime") {
+      return (
+        <g>
+          <text x={360} y={32} textAnchor="middle" fill="#fdba74" fontSize="11" fontWeight="800">
+            ESPACE-TEMPS SÉPARÉ (LOW 2-C · RUPTURE PAR CRI DIMENSIONNEL)
+          </text>
+          <HumanCardBox
+            x={50}
+            y={150}
+            w={200}
+            h={125}
+            title="TERRE / SANCTUAIRE"
+            sub1="Axe temporel T₁ (1×)"
+            sub2="1 G"
+          />
+          <circle
+            cx={500}
+            cy={220}
+            r={135}
+            fill="#ffffff"
+            fillOpacity="0.08"
+            stroke="#fb923c"
+            strokeWidth="2.5"
+            strokeDasharray="8 4"
+          />
+          <text x={500} y={120} textAnchor="middle" fill="#fed7aa" fontSize="11" fontWeight="800">
+            CONTINUUM ISOLÉ (T₂ = 365×)
+          </text>
+          <LabelPill
+            x={340}
+            y={220}
+            text="BRÈCHE KI (SUPER BUU)"
+            color="#fecaca"
+            bg="#7f1d1d"
+            border="#f87171"
+            fontSize={9.5}
+          />
+          <DragonBallMarker x={500} y={230} label="Salle Esprit & Temps" />
+        </g>
+      );
+    }
+
+    return (
+      <g>
+        <HumanCardBox
+          x={50}
+          y={145}
+          w={215}
+          h={140}
+          title="SANCTUAIRE (TERRE 3D)"
+          sub1="Horloge : 1 JOUR passe"
+          sub2="Gravité : 1 G"
+        />
+        <polygon
+          points="325,215 352,160 379,215 352,270"
+          fill="#881337"
+          stroke="#f43f5e"
+          strokeWidth="2.5"
+        />
+        <LabelPill
+          x={352}
+          y={294}
+          text="PORTE 365×"
+          color="#fda4af"
+          bg="#4c0519"
+          border="#f43f5e"
+          fontSize={10}
+        />
+        <rect
+          x={415}
+          y={95}
+          width={255}
+          height={235}
+          rx={18}
+          fill="#ffffff"
+          fillOpacity="0.09"
+          stroke="#f43f5e"
+          strokeWidth="2.4"
+          strokeDasharray="7 4"
+        />
+        <text x={542} y={128} textAnchor="middle" fill="#fda4af" fontSize="11" fontWeight="800">
+          ÉTENDUE BLANCHE INFINIE (∞)
+        </text>
+        <text x={542} y={150} textAnchor="middle" fill="#f8fafc" fontSize="10.5" fontWeight="700">
+          Horloge : 1 AN passe (365×)
+        </text>
+        <text x={542} y={170} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
+          Gravité 10 G
+        </text>
+        <DragonBallMarker x={542} y={245} label="Salle Esprit & Temps" />
+      </g>
+    );
+  }
+
+  // 5) PALAIS DE ZENO & MONDE DU VIDE
+  if (kind === "multiverse-zeno" || kind === "multiverse-void") {
+    if (modeId === "void-koyama") {
+      return (
+        <KoyamaInfiniteHierarchyDiagram
+          targetLabel={current.name}
+          topSublabel="Sommet absolu au-dessus de 12 hiérarchies dimensionnelles infinies (1-A+)"
+        />
+      );
+    }
+
+    if (kind === "multiverse-zeno") {
+      return (
+        <g>
+          <ellipse
+            cx={360}
+            cy={98}
+            rx={130}
+            ry={44}
+            fill="#7e22ce"
+            fillOpacity="0.42"
+            stroke="#e9d5ff"
+            strokeWidth="2.4"
+          />
+          <DragonBallMarker x={360} y={98} label="Palais de Zeno" />
+          <text x={360} y={185} textAnchor="middle" fill="#d8b4fe" fontSize="11" fontWeight="800">
+            12 MACROCOSMES (
+            {modeId === "multiverse-daizenshuu" ? "5-D / 6-D CHACUN" : "CHACUN INFINI ∞"})
+          </text>
+          {Array.from({ length: 12 }).map((_, i) => {
+            const row = i < 6 ? 0 : 1;
+            const col = i % 6;
+            const ux = 140 + col * 88;
+            const uy = 240 + row * 78;
+            const isU7 = i === 6;
+            return (
+              <g key={i}>
+                <circle
+                  cx={ux}
+                  cy={uy}
+                  r={isU7 ? 24 : 20}
+                  fill={isU7 ? "#065f46" : "#581c87"}
+                  fillOpacity="0.55"
+                  stroke={isU7 ? "#10b981" : "#c084fc"}
+                  strokeWidth="1.8"
+                />
+                <text
+                  x={ux}
+                  y={uy + 4}
+                  textAnchor="middle"
+                  fill="#ffffff"
+                  fontSize="10"
+                  fontWeight="800"
+                >
+                  U{i + 1}
+                </text>
+              </g>
+            );
+          })}
+          <LabelPill
+            x={140}
+            y={366}
+            text="Terre 3D (dans U7)"
+            color="#6ee7b7"
+            bg="#064e3b"
+            border="#10b981"
+            fontSize={9.5}
+          />
+        </g>
+      );
+    }
+
+    // Monde du Vide
+    return (
+      <g>
+        <rect
+          x={45}
+          y={115}
+          width={205}
+          height={195}
+          rx={14}
+          fill="#3b0764"
+          fillOpacity="0.35"
+          stroke="#c084fc"
+          strokeWidth="2"
+        />
+        <text x={147} y={145} textAnchor="middle" fill="#e9d5ff" fontSize="10.5" fontWeight="800">
+          12 UNIVERS (ESPACE + TEMPS)
+        </text>
+        <HumanCardBox
+          x={60}
+          y={168}
+          w={175}
+          h={115}
+          title="TERRE & UNIVERS"
+          sub1="Temps & Espace 3D/4D"
+          sub2="Laissés à l'extérieur"
+        />
+        <ellipse
+          cx={485}
+          cy={220}
+          rx={180}
+          ry={135}
+          fill="#581c87"
+          fillOpacity="0.25"
+          stroke={activeScaleMode.colorHex}
+          strokeWidth="2.5"
+          strokeDasharray="8 5"
+        />
+        <text x={485} y={116} textAnchor="middle" fill="#f0abfc" fontSize="11.5" fontWeight="800">
+          MONDE DU VIDE (∞ · 0 TEMPS · 0 ESPACE)
+        </text>
+        <DragonBallMarker x={485} y={225} label={current.name} />
+      </g>
+    );
+  }
+
+  // 6) AUTRE UNIVERS U6
+  if (kind === "other-universe") {
+    return (
+      <g>
+        <circle
+          cx={175}
+          cy={220}
+          r={120}
+          fill="#064e3b"
+          fillOpacity="0.2"
+          stroke="#10b981"
+          strokeWidth="2"
+        />
+        <text x={175} y={120} textAnchor="middle" fill="#6ee7b7" fontSize="12" fontWeight="800">
+          UNIVERS 7 (∞)
+        </text>
+        <HumanCardBox
+          x={85}
+          y={165}
+          w={180}
+          h={105}
+          title="TERRE (HUMAINS 3D)"
+          sub1="Espace-temps U7"
+          sub2="Vaisseaux bloqués ici"
+        />
+        <line
+          x1={360}
+          y1={55}
+          x2={360}
+          y2={385}
+          stroke="#06b6d4"
+          strokeWidth="4"
+          strokeDasharray="8 5"
+        />
+        <LabelPill
+          x={360}
+          y={220}
+          text="PAROI INTER-UNIVERS"
+          color="#cffafe"
+          bg="#083344"
+          border="#22d3ee"
+          fontSize={10}
+        />
+        <circle
+          cx={545}
+          cy={220}
+          r={120}
+          fill="#164e63"
+          fillOpacity="0.28"
+          stroke="#06b6d4"
+          strokeWidth="2.4"
+        />
+        <text x={545} y={120} textAnchor="middle" fill="#67e8f9" fontSize="12" fontWeight="800">
+          UNIVERS 6 (∞ JUMEAU)
+        </text>
+        <DragonBallMarker x={545} y={225} label={current.name} />
+      </g>
+    );
+  }
+
+  // 7) TERRESTRE VERTICAL & LOCAL (Terre 3D)
   if (kind === "terrestrial-vertical") {
     const isSanctuary = current.slug === "sanctuaire-de-dieu";
     return (
       <g>
-        {/* Coupe verticale claire avec altitudes */}
         <HumanCardBox
           x={55}
-          y={278}
+          y={288}
           w={215}
           h={105}
           title="SOL 0 M · TERRE SACRÉE"
           sub1="Humains 3D (Upa, Bora)"
           sub2="1 G · Air dense"
         />
-        {/* Axe central */}
         <rect
           x={352}
           y={120}
@@ -988,7 +1651,7 @@ function IntuitiveScaleGraphic({
           strokeWidth="1.8"
         />
         <LabelPill
-          x={495}
+          x={505}
           y={225}
           text="Tour Karin (Mi-hauteur)"
           color="#a7f3d0"
@@ -996,8 +1659,6 @@ function IntuitiveScaleGraphic({
           border="#34d399"
           fontSize={10}
         />
-
-        {/* Bâton Nyoibō */}
         <line x1={360} y1={210} x2={360} y2={112} stroke="#ef4444" strokeWidth="4" />
         <ellipse
           cx={360}
@@ -1018,511 +1679,79 @@ function IntuitiveScaleGraphic({
           border="#5eead4"
           fontSize={9.5}
         />
-
-        {/* Boîte d'explication */}
-        <rect x={445} y={278} width={225} height={105} rx={12} fill="#0f172a" stroke="#334155" />
-        <text x={557} y={306} textAnchor="middle" fill="#fef08a" fontSize="10.5" fontWeight="800">
-          TOUJOURS DANS LA 3D (LVL 0)
-        </text>
-        <text x={557} y={328} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
-          Haute altitude terrestre (1 G).
-        </text>
-        <text x={557} y={346} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
-          Abrite la porte vers la poche 365×.
-        </text>
-
         <DragonBallMarker x={360} y={isSanctuary ? 104 : 225} label={current.name} />
       </g>
     );
   }
 
-  // C) TERRESTRE LOCAL (1:1 Humain vs Destruction vs Globe)
-  if (kind.startsWith("terrestrial-")) {
-    if (activeScaleMode.visualStyle === "macrocosm") {
-      return (
-        <g>
-          <circle
-            cx={230}
-            cy={210}
-            r={140}
-            fill="#0369a1"
-            fillOpacity="0.28"
-            stroke="#38bdf8"
-            strokeWidth="2.2"
-          />
-          <text x={230} y={96} textAnchor="middle" fill="#7dd3fc" fontSize="11.5" fontWeight="800">
-            PLANÈTE TERRE (12 742 KM)
-          </text>
-          <path
-            d="M 160 175 Q 230 145 295 190 Q 275 265 190 250 Z"
-            fill="#065f46"
-            fillOpacity="0.7"
-            stroke="#34d399"
-          />
-          <DragonBallMarker x={235} y={205} label={current.name} />
-          <HumanCardBox
-            x={420}
-            y={145}
-            w={245}
-            h={130}
-            title="ANCRAGE 3D TERRESTRE"
-            sub1="Contenu sur 1 seule planète"
-            sub2="Galaxie Nord · Univers 7"
-          />
-        </g>
-      );
-    }
-
-    return (
-      <g>
-        {/* Échelle comparative Humain 1,7 m vs Terrain du lieu */}
-        <HumanCardBox
-          x={55}
-          y={135}
-          w={215}
-          h={145}
-          title="HUMAIN 3D (ÉTALON 1:1)"
-          sub1="Taille : 1,7 m · Gravité : 1 G"
-          sub2="Temps linéaire : 1 sec = 1 sec"
-        />
-
-        {/* Flèche de comparaison */}
-        <line
-          x1={282}
-          y1={208}
-          x2={365}
-          y2={208}
-          stroke={activeScaleMode.colorHex}
-          strokeWidth="3"
-        />
-        <LabelPill
-          x={324}
-          y={184}
-          text={activeScaleMode.visualStyle === "planetary" ? "SOUFFLE KI" : "ÉCHELLE 1:1"}
-          color="#ffffff"
-          bg="#1e293b"
-          border={activeScaleMode.colorHex}
-          fontSize={9.5}
-        />
-
-        {/* Cible terrain illustrée */}
-        <rect
-          x={378}
-          y={105}
-          width={285}
-          height={205}
-          rx={16}
-          fill="#064e3b"
-          fillOpacity="0.22"
-          stroke={activeScaleMode.colorHex}
-          strokeWidth="2.2"
-        />
-        <text x={520} y={132} textAnchor="middle" fill="#a7f3d0" fontSize="11.5" fontWeight="800">
-          {blueprint.terrainTag.toUpperCase()}
-        </text>
-        <text x={520} y={152} textAnchor="middle" fill="#cbd5e1" fontSize="10">
-          {blueprint.secondaryTag} · {blueprint.gravityLabel}
-        </text>
-        {activeScaleMode.visualStyle === "planetary" && (
-          <circle
-            cx={520}
-            cy={225}
-            r={74}
-            fill="#f59e0b"
-            fillOpacity="0.16"
-            stroke="#f59e0b"
-            strokeDasharray="6 4"
-            strokeWidth="2"
-          />
-        )}
-        <DragonBallMarker x={520} y={225} label={current.name} />
-      </g>
-    );
-  }
-
-  // D) SALLE DE L'ESPRIT ET DU TEMPS
-  if (kind === "pocket-time-chamber") {
-    return (
-      <g>
-        <HumanCardBox
-          x={50}
-          y={135}
-          w={215}
-          h={145}
-          title="SANCTUAIRE (TERRE 3D)"
-          sub1="Horloge : 1 JOUR passe"
-          sub2="Gravité : 1 G · Air normal"
-        />
-
-        {/* Porte dimensionnelle */}
-        <polygon
-          points="325,208 352,155 379,208 352,261"
-          fill="#881337"
-          stroke="#f43f5e"
-          strokeWidth="2.5"
-        />
-        <LabelPill
-          x={352}
-          y={285}
-          text="PORTE 365×"
-          color="#fda4af"
-          bg="#4c0519"
-          border="#f43f5e"
-          fontSize={10}
-        />
-
-        {/* Poche Blanche */}
-        <rect
-          x={415}
-          y={95}
-          width={255}
-          height={225}
-          rx={18}
-          fill="#ffffff"
-          fillOpacity="0.09"
-          stroke={activeScaleMode.colorHex}
-          strokeWidth="2.4"
-          strokeDasharray="7 4"
-        />
-        <text x={542} y={126} textAnchor="middle" fill="#fda4af" fontSize="11.5" fontWeight="800">
-          ÉTENDUE BLANCHE INFINIE
-        </text>
-        <text x={542} y={148} textAnchor="middle" fill="#f8fafc" fontSize="10.5" fontWeight="700">
-          Horloge : 1 AN passe (365×)
-        </text>
-        <text x={542} y={168} textAnchor="middle" fill="#cbd5e1" fontSize="10">
-          Gravité 10 G · Espace-temps isolé
-        </text>
-        <DragonBallMarker x={542} y={240} label={current.name} />
-      </g>
-    );
-  }
-
-  // E) AUTRE UNIVERS (U7 <-> U6)
-  if (kind === "other-universe") {
+  if (modeId === "planet-anchor") {
     return (
       <g>
         <circle
-          cx={175}
-          cy={210}
-          r={120}
-          fill="#064e3b"
-          fillOpacity="0.2"
-          stroke="#10b981"
-          strokeWidth="2"
-        />
-        <text x={175} y={115} textAnchor="middle" fill="#6ee7b7" fontSize="12" fontWeight="800">
-          UNIVERS 7
-        </text>
-        <HumanCardBox
-          x={85}
-          y={155}
-          w={180}
-          h={105}
-          title="TERRE (HUMAINS 3D)"
-          sub1="Espace-temps U7"
-          sub2="Vaisseaux bloqués ici"
-        />
-
-        <line
-          x1={360}
-          y1={55}
-          x2={360}
-          y2={365}
-          stroke="#06b6d4"
-          strokeWidth="4"
-          strokeDasharray="8 5"
-        />
-        <LabelPill
-          x={360}
-          y={210}
-          text="PAROI INTER-UNIVERS"
-          color="#cffafe"
-          bg="#083344"
-          border="#22d3ee"
-          fontSize={10}
-        />
-
-        <circle
-          cx={545}
-          cy={210}
-          r={120}
-          fill="#164e63"
+          cx={230}
+          cy={220}
+          r={140}
+          fill="#0369a1"
           fillOpacity="0.28"
-          stroke="#06b6d4"
-          strokeWidth="2.4"
-        />
-        <text x={545} y={115} textAnchor="middle" fill="#67e8f9" fontSize="12" fontWeight="800">
-          UNIVERS 6 (JUMEAU)
-        </text>
-        <DragonBallMarker x={545} y={215} label={current.name} />
-      </g>
-    );
-  }
-
-  // F) PLANÈTES U7 & MONDE DES VIVANTS
-  if (kind === "living-planet" || kind === "living-galaxies") {
-    return (
-      <g>
-        <HumanCardBox
-          x={50}
-          y={145}
-          w={200}
-          h={130}
-          title="TERRE (HUMAINS 3D)"
-          sub1="Galaxie Nord · 1 G"
-          sub2="Fusées impuissantes"
-        />
-        <path d="M 262 210 L 420 210" stroke="#38bdf8" strokeWidth="3" strokeDasharray="7 4" />
-        <LabelPill
-          x={341}
-          y={185}
-          text="ANNÉES-LUMIÈRE (3D)"
-          color="#bae6fd"
-          bg="#0c4a6e"
-          border="#38bdf8"
-          fontSize={9.5}
-        />
-
-        <circle
-          cx={545}
-          cy={210}
-          r={115}
-          fill="#0c4a6e"
-          fillOpacity="0.35"
-          stroke={activeScaleMode.colorHex}
-          strokeWidth="2.5"
-        />
-        <text x={545} y={120} textAnchor="middle" fill="#7dd3fc" fontSize="11.5" fontWeight="800">
-          {blueprint.sectorCode}
-        </text>
-        <text x={545} y={140} textAnchor="middle" fill="#e2e8f0" fontSize="10">
-          {blueprint.gravityLabel} · {blueprint.terrainTag}
-        </text>
-        <DragonBallMarker x={545} y={220} label={current.name} />
-      </g>
-    );
-  }
-
-  // G) AUTRES SOUS-DIMENSIONS (Dead Zone / Sugoroku / Makai)
-  if (kind.startsWith("pocket-")) {
-    return (
-      <g>
-        <HumanCardBox
-          x={55}
-          y={140}
-          w={215}
-          h={135}
-          title="MONDE VIVANT 3D"
-          sub1="Cartes spatiales normales"
-          sub2="Science & gravité 1 G"
-        />
-        <line
-          x1={355}
-          y1={65}
-          x2={355}
-          y2={355}
-          stroke="#f43f5e"
-          strokeWidth="3.5"
-          strokeDasharray="8 4"
-        />
-        <LabelPill
-          x={355}
-          y={210}
-          text="FAILLE / SCEAU"
-          color="#fecdd3"
-          bg="#4c0519"
-          border="#f43f5e"
-          fontSize={10}
-        />
-        <rect
-          x={410}
-          y={100}
-          width={255}
-          height={220}
-          rx={18}
-          fill="#4c0519"
-          fillOpacity="0.35"
-          stroke={activeScaleMode.colorHex}
-          strokeWidth="2.4"
-        />
-        <text x={537} y={134} textAnchor="middle" fill="#fda4af" fontSize="11.5" fontWeight="800">
-          {blueprint.terrainTag.toUpperCase()}
-        </text>
-        <DragonBallMarker x={537} y={220} label={current.name} />
-      </g>
-    );
-  }
-
-  // H) DOMAINE DIVIN & MACROCOSME U7
-  if (kind.startsWith("divine-")) {
-    const beaconPos =
-      kind === "divine-kaioshin"
-        ? { x: 545, y: 125 }
-        : kind === "divine-beerus"
-          ? { x: 545, y: 210 }
-          : { x: 255, y: 210 };
-
-    return (
-      <g>
-        {/* Globe Macrocosme */}
-        <circle
-          cx={255}
-          cy={210}
-          r={145}
-          fill="#1e1b4b"
-          fillOpacity="0.35"
-          stroke="#818cf8"
-          strokeWidth="2.4"
-        />
-        <line
-          x1={110}
-          y1={210}
-          x2={400}
-          y2={210}
-          stroke="#fbbf24"
-          strokeWidth="2"
-          strokeDasharray="5 4"
-        />
-        <text x={255} y={142} textAnchor="middle" fill="#c7d2fe" fontSize="11" fontWeight="800">
-          AUTRE MONDE (4D)
-        </text>
-        <text x={255} y={258} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="800">
-          MONDE VIVANT (3D)
-        </text>
-        <LabelPill
-          x={255}
-          y={322}
-          text="Terre 3D (Humains 1:1)"
-          color="#6ee7b7"
-          bg="#064e3b"
-          border="#10b981"
-          fontSize={9.5}
-        />
-
-        {/* Orbite Externe */}
-        <circle
-          cx={545}
-          cy={125}
-          r={55}
-          fill="#78350f"
-          fillOpacity="0.4"
-          stroke="#f59e0b"
+          stroke="#38bdf8"
           strokeWidth="2.2"
         />
-        <text x={545} y={196} textAnchor="middle" fill="#fcd34d" fontSize="10" fontWeight="700">
-          ORBITE HORS GLOBE (5D)
+        <text x={230} y={105} textAnchor="middle" fill="#7dd3fc" fontSize="11.5" fontWeight="800">
+          PLANÈTE TERRE (12 742 KM)
         </text>
-        <path d="M 390 165 L 490 135" stroke="#f59e0b" strokeWidth="2" strokeDasharray="5 4" />
-        <DragonBallMarker x={beaconPos.x} y={beaconPos.y} label={current.name} />
-      </g>
-    );
-  }
-
-  // I) PALAIS DE ZENO (12 UNIVERS)
-  if (kind === "multiverse-zeno") {
-    return (
-      <g>
-        <ellipse
-          cx={360}
-          cy={95}
-          rx={125}
-          ry={44}
-          fill="#7e22ce"
-          fillOpacity="0.42"
-          stroke="#e9d5ff"
-          strokeWidth="2.4"
-        />
-        <DragonBallMarker x={360} y={95} label="Palais de Zeno" />
-
-        <text x={360} y={182} textAnchor="middle" fill="#d8b4fe" fontSize="11" fontWeight="800">
-          LES 12 MACROCOSMES (CHAQUE SPHÈRE = 3D + 4D + KAIŌSHINKAI)
-        </text>
-        {Array.from({ length: 12 }).map((_, i) => {
-          const row = i < 6 ? 0 : 1;
-          const col = i % 6;
-          const ux = 140 + col * 88;
-          const uy = 235 + row * 78;
-          const isU7 = i === 6;
-          return (
-            <g key={i}>
-              <circle
-                cx={ux}
-                cy={uy}
-                r={isU7 ? 24 : 20}
-                fill={isU7 ? "#065f46" : "#581c87"}
-                fillOpacity="0.55"
-                stroke={isU7 ? "#10b981" : "#c084fc"}
-                strokeWidth="1.8"
-              />
-              <text
-                x={ux}
-                y={uy + 4}
-                textAnchor="middle"
-                fill="#ffffff"
-                fontSize="10"
-                fontWeight="800"
-              >
-                U{i + 1}
-              </text>
-            </g>
-          );
-        })}
-        <LabelPill
-          x={140}
-          y={362}
-          text="Terre 3D (dans U7)"
-          color="#6ee7b7"
-          bg="#064e3b"
-          border="#10b981"
-          fontSize={9.5}
+        <DragonBallMarker x={235} y={215} label={current.name} />
+        <HumanCardBox
+          x={420}
+          y={155}
+          w={245}
+          h={130}
+          title="ANCRAGE 3D TERRESTRE"
+          sub1="Contenu sur 1 seule planète"
+          sub2="Dans Univers Vivant ∞"
         />
       </g>
     );
   }
 
-  // J) MONDE DU VIDE
   return (
     <g>
-      <rect
-        x={45}
-        y={115}
-        width={205}
-        height={190}
-        rx={14}
-        fill="#3b0764"
-        fillOpacity="0.35"
-        stroke="#c084fc"
-        strokeWidth="2"
-      />
-      <text x={147} y={145} textAnchor="middle" fill="#e9d5ff" fontSize="11" fontWeight="800">
-        12 UNIVERS (ESPACE + TEMPS)
-      </text>
       <HumanCardBox
-        x={60}
-        y={165}
-        w={175}
-        h={115}
-        title="TERRE & UNIVERS"
-        sub1="Temps & Espace 3D/4D"
-        sub2="Laissés à l'extérieur"
+        x={55}
+        y={145}
+        w={215}
+        h={145}
+        title="HUMAIN 3D (ÉTALON 1:1)"
+        sub1="Taille : 1,7 m · Gravité : 1 G"
+        sub2="Temps linéaire : 1 sec = 1 sec"
       />
-
-      <ellipse
-        cx={485}
-        cy={215}
-        rx={180}
-        ry={130}
-        fill="#581c87"
-        fillOpacity="0.25"
+      <line x1={282} y1={218} x2={365} y2={218} stroke={activeScaleMode.colorHex} strokeWidth="3" />
+      <LabelPill
+        x={324}
+        y={194}
+        text={activeScaleMode.visualStyle === "planetary" ? "SOUFFLE KI" : "ÉCHELLE 1:1"}
+        color="#ffffff"
+        bg="#1e293b"
+        border={activeScaleMode.colorHex}
+        fontSize={9.5}
+      />
+      <rect
+        x={378}
+        y={115}
+        width={285}
+        height={205}
+        rx={16}
+        fill="#064e3b"
+        fillOpacity="0.22"
         stroke={activeScaleMode.colorHex}
-        strokeWidth="2.5"
-        strokeDasharray="8 5"
+        strokeWidth="2.2"
       />
-      <text x={485} y={115} textAnchor="middle" fill="#f0abfc" fontSize="12" fontWeight="800">
-        MONDE DU VIDE (0 TEMPS · 0 ESPACE)
+      <text x={520} y={142} textAnchor="middle" fill="#a7f3d0" fontSize="11.5" fontWeight="800">
+        {blueprint.terrainTag.toUpperCase()}
       </text>
-      <DragonBallMarker x={485} y={220} label={current.name} />
+      <text x={520} y={162} textAnchor="middle" fill="#cbd5e1" fontSize="10">
+        {blueprint.secondaryTag} · {blueprint.gravityLabel}
+      </text>
+      <DragonBallMarker x={520} y={235} label={current.name} />
     </g>
   );
 }

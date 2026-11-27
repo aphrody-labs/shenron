@@ -57,7 +57,8 @@ describe("location-cosmology dimensional GPS mapping", () => {
     expect(afterlife.sceneKind).toBe("afterlife-overview");
 
     expect(kame.mapTitle).not.toBe(karin.mapTitle);
-    expect(afterlife.scaleModes.some((m) => m.id === "afterlife-4d")).toBe(true);
-    expect(afterlife.scaleModes.some((m) => m.id === "afterlife-low-outer")).toBe(true);
+    expect(afterlife.scaleModes.some((m) => m.id === "afterlife-sobre")).toBe(true);
+    expect(afterlife.scaleModes.some((m) => m.id === "afterlife-daizenshuu")).toBe(true);
+    expect(afterlife.scaleModes.some((m) => m.id === "afterlife-koyama")).toBe(true);
   });
 });
