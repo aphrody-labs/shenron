@@ -26,29 +26,17 @@ import { foldKey, foldText } from "@aphrody/shenron-config/slug";
 import { getCanonReferences } from "@/lib/canon-config";
 import { listDatabooks, type DatabookRecord } from "@/lib/databooks";
 import {
+  EXCLUDED_MARKERS,
+  isToriyamaInterviewBook,
   prettyDocument,
   resolveToriyamaHref,
   type ToriyamaWord,
   type ToriyamaSourceGroup,
 } from "@/lib/toriyama-shared";
 
-export { prettyDocument, type ToriyamaWord, type ToriyamaSourceGroup };
+export { isToriyamaInterviewBook, prettyDocument, type ToriyamaWord, type ToriyamaSourceGroup };
 
 export type ToriyamaCorpusScope = "all" | "interviews" | "profile";
-
-/** Un ouvrage explicitement catalogué comme interview de Toriyama. */
-export function isToriyamaInterviewBook(
-  book: Pick<DatabookRecord, "kind" | "title" | "author" | "description">,
-): boolean {
-  const title = (book.title ?? "").toLowerCase();
-  const author = (book.author ?? "").toLowerCase();
-  const all = `${title} ${author} ${book.description ?? ""}`.toLowerCase();
-  if (EXCLUDED_MARKERS.some((m) => all.includes(m))) return false;
-  if (book.kind === "interview") return true;
-  return (
-    /toriyama|鳥山明/.test(all) && /interview|entretien|ask akira|q\s*&\s*a|wired japan/.test(all)
-  );
-}
 
 /**
  * Classement éditorial fondé sur la provenance canonique, jamais sur le seul
@@ -105,15 +93,6 @@ const AUTHOR_VOICE_MARKERS = [
   "hetappi",
   "tankobon",
   "tankōbon",
-];
-
-const EXCLUDED_MARKERS = [
-  "special anime",
-  "the world special",
-  "carddass",
-  "perfect file",
-  "shin budokai",
-  "flying postman",
 ];
 
 /** La référence est-elle une parole de l'auteur, et non du commentaire éditorial ? */
