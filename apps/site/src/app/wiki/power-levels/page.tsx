@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { T } from "@/components/T";
-import { KiEncyclopediaSection } from "@/components/wiki/KiEncyclopediaSection";
-import { PowerLevelsTable } from "@/components/wiki/PowerLevelsTable";
-import {
-  WikiCanonicalFooter,
-  type CanonicalFactEntry,
-} from "@/components/wiki/WikiCanonicalFooter";
+import { PowerLevelsHubClient } from "@/components/wiki/PowerLevelsHubClient";
+import type { CanonicalFactEntry } from "@/components/wiki/WikiCanonicalFooter";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { pageHero } from "@/lib/banner-config";
 import { assetUrl, dbUniverse, type PowerLevel } from "@/lib/db-universe";
@@ -302,6 +299,24 @@ export default async function PuissancesPage() {
     },
   ];
 
+  const sourceKindBadgeKey = (kind: string): string => {
+    switch (kind) {
+      case "databook":
+      case "databooks":
+        return "wiki.canonicalFooter.kindDatabook";
+      case "manga_chapter":
+      case "manga_volume":
+      case "manga":
+        return "wiki.canonicalFooter.kindManga";
+      case "episode":
+        return "wiki.canonicalFooter.kindEpisode";
+      case "movie":
+        return "wiki.canonicalFooter.kindMovie";
+      default:
+        return "wiki.canonicalFooter.kindInternal";
+    }
+  };
+
   return (
     <WikiIndexPage
       eyebrow={t("eyebrow")}
@@ -314,20 +329,106 @@ export default async function PuissancesPage() {
       contributeKey="kit.contribute.what.power"
     >
       <div className="space-y-10">
-        <KiEncyclopediaSection />
+        <PowerLevelsHubClient powers={powers} access={access} />
 
-        <div className="space-y-4">
-          <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-xs leading-relaxed text-amber-200/80">
-            <strong>
-              <T k="wiki.kiEncyclopedia.page.doctrineTitle" />
-            </strong>{" "}
-            <T k="wiki.kiEncyclopedia.page.doctrineBody" />
-          </div>
+        {/* Repères & Sources vérifiées (bloc dépliant compact) */}
+        <section id="sources-canoniques">
+          <details className="group dbz-panel border-t-2 border-t-dbz-blue/50">
+            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-white/[0.03] sm:px-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-scouter text-[10px] uppercase tracking-[0.22em] text-dbz-blue-light">
+                  <T k="wiki.canonicalFooter.kicker" />
+                </span>
+                <h2 className="font-sans text-base font-extrabold uppercase tracking-wider text-white sm:text-lg">
+                  <T k="wiki.canonicalFooter.heading" />
+                </h2>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-full border border-dbz-blue/35 bg-dbz-blue/10 px-3 py-1 font-mono text-xs tabular-nums text-dbz-blue-light">
+                  <T
+                    k="wiki.canonicalFooter.sourcesCount"
+                    values={{ count: POWER_LEVELS_SOURCES.length }}
+                  />
+                </span>
+                <span
+                  aria-hidden
+                  className="inline-flex size-7 items-center justify-center rounded-lg border border-white/15 bg-black/40 font-mono text-xs text-white/75 transition-transform group-open:rotate-180"
+                >
+                  ▼
+                </span>
+              </div>
+            </summary>
 
-          <PowerLevelsTable powers={powers} access={access} />
-        </div>
+            <div className="space-y-6 border-t border-white/10 p-5 sm:p-7">
+              <div className="grid gap-3 sm:grid-cols-3">
+                {canonicalFacts.map((fact) =>
+                  fact.href ? (
+                    <Link
+                      key={fact.key}
+                      href={fact.href}
+                      className="rounded-xl border border-white/10 bg-white/[0.025] p-4 transition-colors hover:border-dbz-orange/50"
+                    >
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
+                        {fact.label}
+                      </div>
+                      <div className="mt-1 text-sm font-bold text-white">{fact.value}</div>
+                    </Link>
+                  ) : (
+                    <div
+                      key={fact.key}
+                      className="rounded-xl border border-white/10 bg-white/[0.025] p-4"
+                    >
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
+                        {fact.label}
+                      </div>
+                      <div className="mt-1 text-sm font-bold text-white">{fact.value}</div>
+                    </div>
+                  ),
+                )}
+              </div>
 
-        <WikiCanonicalFooter facts={canonicalFacts} sources={POWER_LEVELS_SOURCES} />
+              <div className="space-y-3 border-t border-white/10 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-white/70">
+                    <T k="wiki.canonicalFooter.bibliographyHeading" />
+                  </h3>
+                  <span className="text-[11px] text-white/45">
+                    <T k="wiki.canonicalFooter.verifiedInternalNote" />
+                  </span>
+                </div>
+                <ol className="grid gap-2 md:grid-cols-2">
+                  {POWER_LEVELS_SOURCES.map((src) => (
+                    <li
+                      key={src.n}
+                      className="flex items-start gap-2.5 rounded-lg border border-white/5 bg-black/35 p-3 text-xs"
+                    >
+                      <span className="mt-0.5 shrink-0 font-mono text-[10px] font-bold text-dbz-orange">
+                        [{src.n}]
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <span className="inline-block rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[9px] uppercase text-white/60">
+                          <T k={sourceKindBadgeKey(src.kind)} />
+                        </span>
+                        <div>
+                          {src.url ? (
+                            <Link
+                              href={src.url}
+                              className="text-white/80 transition-colors hover:text-dbz-orange hover:underline"
+                            >
+                              {src.label}
+                            </Link>
+                          ) : (
+                            <span className="text-white/80">{src.label}</span>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </details>
+        </section>
       </div>
     </WikiIndexPage>
   );

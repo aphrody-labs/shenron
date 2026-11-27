@@ -1310,6 +1310,291 @@
         "scouterCount": "{count} mesures et estimations",
         "doctrineTitle": "Méthodologie des chiffres & limites posées par Akira Toriyama :",
         "doctrineBody": "Akira Toriyama souligne deux points essentiels : (1) après le combat contre Freeza sur Namek, les puissances deviennent si colossales que plus rien n'est mesurable mathématiquement ou numériquement (les scouters deviennent inutilisables ; les chiffres post-Namek sont des repères promotionnels ou comparatifs) ; (2) la puissance de Kid Buu (Majin Buu pur) est insondable — ni Akira Toriyama lui-même ni Majin Buu ne connaissent sa véritable limite."
+      },
+      "foundations": {
+        "kicker": "Socle doctrinal & architecture du Ki",
+        "heading": "Comprendre le Ki : Composantes, Lois, Âme & Mort",
+        "lead": "Schéma interactif des composantes du Ki, citations d'Akira Toriyama, lois énergétiques et lien entre l'âme, la mort et le Ki réunis en un seul espace.",
+        "tabDiagram": "Graphique & Composantes",
+        "tabQuotes": "Citations de référence",
+        "tabLaws": "Lois énergétiques",
+        "tabSoulDeath": "Âme, Mort & Ki"
+      },
+      "tabs": {
+        "ariaLabel": "Navigation de l'encyclopédie du Ki et des puissances",
+        "kiBadge": "Vue principale",
+        "kiLabel": "Le Ki & Formes d'Énergie",
+        "kiSub": "Graphique des composantes, lois martiales & toutes les énergies et magies sourcées",
+        "unitsBadge": "Base chiffrée",
+        "unitsLabel": "Unités de Puissance & Multiplicateurs",
+        "unitsSub": "Multiplicateurs officiels (×10 à ×400), Kiri et {count} relevés scouter"
+      },
+      "diagram": {
+        "kicker": "Architecture du Ki",
+        "heading": "Graphique des composantes du Ki",
+        "lead": "Le Ki (気) n'est pas une simple réserve physique : Akira Toriyama le définit comme l'union d'une triade spirituelle (Genki, Yūki, Shōki) canalisée par le contrôle mental. Cliquez sur chaque composante du schéma pour lire l'explication complète, la citation originale et les sources.",
+        "coreTitle": "KI (気)",
+        "coreSubtitle": "Force spirituelle & vitale dépassant la limite physique",
+        "controlRing": "Contrôle & Amplification focale",
+        "physicalWallLabel": "Limite physique du corps",
+        "physicalWallNote": "Akira Toriyama (Super Exciting Guide : Story Volume, p. 92) : « La force physique a une limite quelle que soit l'intensité de l'entraînement ; seul le Ki permet de la dépasser. »",
+        "inspectTitle": "Explication détaillée & source",
+        "sourcesLabel": "Sources vérifiées (cliquer pour consulter)",
+        "details": {
+          "genki": {
+            "explanation": "Le Genki (元気) désigne l'énergie vitale brute inhérente à tout être vivant, à la faune, à la flore et aux astres. C'est le socle quantitatif du Ki : sans Genki, le corps ne peut ni soutenir un effort prolongé ni alimenter ses techniques. Lorsqu'un combattant exécute le Genki Dama, il ne puise pas dans le Ki offensif des habitants mais collecte volontairement une fraction de leur Genki — y compris chez des cyborgs à réacteur infini comme C-17.",
+            "quoteJa": "元気や勇気、正気といった精神力も含まれています。",
+            "quoteText": "Le « Ki » englobe bien sûr aussi des forces spirituelles comme le Genki (énergie vitale), le Yūki (courage) et le Shōki (sang-froid).",
+            "quoteSource": "Super Exciting Guide : Story Volume, p. 92"
+          },
+          "yuki": {
+            "explanation": "Le Yūki (勇気, courage / résolution) est la force morale qui permet de maintenir son Ki élevé et d'en libérer le plein potentiel face à la peur, la douleur ou un adversaire supérieur. Dans Dragon Ball, la panique ou la perte de combativité fait chuter brutalement la maîtrise du Ki, tandis que la détermination permet de repousser ses limites au combat.",
+            "quoteJa": "闘いにおいてもっとも重要なのは、気の大きさと、そのコントロールです。",
+            "quoteText": "Dans un combat, le plus important est l'ampleur du Ki et son contrôle.",
+            "quoteSource": "Super Exciting Guide : Story Volume, p. 92"
+          },
+          "shoki": {
+            "explanation": "Le Shōki (正気, sang-froid / esprit juste) représente la lucidité et la stabilité mentale qui empêchent le Ki de se dissiper inutilement. Comme l'expliquent Maître Mutaito (DB ép. 129), le Chōzenshū 1 (p. 31) et Vegeta dans Super Hero, plus le Ki augmente, plus il devient difficile à maîtriser : sans Shōki ni concentration sans pensée parasite, l'énergie fuit et les techniques de précision (Kamehameha, Makankōsappō) perdent leur efficacité.",
+            "quoteJa": "すべての集中力を拳に懸け、一気にエネルギーを解き放つ。一点の邪念もあってはならない。",
+            "quoteText": "Rassembler toute sa concentration dans son poing et libérer l'énergie d'un seul coup, sans la moindre pensée parasite.",
+            "quoteSource": "Anime Dragon Ball, épisode 129 (Maître Mutaito)"
+          },
+          "spirit": {
+            "explanation": "L'Esprit (スピリット), enseigné sur la Planète Yardrat (DBS ch. 52), désigne la maîtrise fine et l'alignement du Ki. Selon l'Ancien Pybara, les Yardrats ne sont pas physiquement forts, mais en polissant leur Esprit ils empêchent toute fuite d'énergie et peuvent la modeler : Déplacement Instantané (Téléportation), Dédoublement, Gigantification, Soin et Fission Forcée de l'Esprit (séparer des énergies fusionnées ou volées).",
+            "quoteJa": "スピリットとは つまり「気」のことだ。気を自在に操ることで様々な術が可能になる。",
+            "quoteText": "L'Esprit est un autre nom pour le « Ki ». En le contrôlant librement, toutes sortes de techniques deviennent possibles.",
+            "quoteSource": "Manga Dragon Ball Super, chapitre 52 (Pybara)"
+          }
+        }
+      },
+      "energyExplorer": {
+        "kicker": "Typologie vérifiée & sourcée",
+        "heading": "Les formes d'énergie et de magie attestées",
+        "lead": "Uniquement les formes d'énergie et de magie réellement listées et attestées dans les œuvres (sans unités de mesure ni simples techniques de combat). Sélectionnez une entrée à gauche pour consulter l'explication complète, la citation de référence et ses sources cliquables.",
+        "listAria": "Sélecteur des formes d'énergie et de magie",
+        "mechanicsLabel": "Origine, nature & mécanisme attesté",
+        "quoteLabel": "Citation de référence",
+        "usersLabel": "Exemples (races & personnages)",
+        "canonCaveatLabel": "Précision & contexte",
+        "sourcesLabel": "Sources officielles & liens corpus",
+        "entries": {
+          "mortal-ki": {
+            "short": "Ki Mortel",
+            "title": "Ki Mortel & Kikō (気 / 気功)",
+            "era": "Dragon Ball / Z / Super",
+            "continuity": "Canon Absolu (Manga)",
+            "summary": "Énergie interne fondamentale présente chez tout être vivant, formée par le Genki (énergie vitale), le Yūki (courage) et le Shōki (sang-froid). La force musculaire brute atteignant un plafond fixe quel que soit l'entraînement, seul l'accroissement et le contrôle du Ki permettent de franchir les limites physiques du corps, de voler (Bukūjutsu), de dissimuler sa puissance ou de concentrer l'énergie de tout le corps en un point précis (paumes ou doigts) pour décupler la puissance d'impact.",
+            "quoteJa": "肉体的な強さにはどう鍛えても限界があり、それを超えるには「気」しかないのです。",
+            "quoteText": "La force physique a une limite quelle que soit l'intensité de l'entraînement ; seul le « Ki » permet de la dépasser.",
+            "quoteSource": "Akira Toriyama — Super Exciting Guide : Story Volume, p. 92",
+            "users": "Son Goku, Krilin, Ten Shin Han, Piccolo, Vegeta, Maître Mutaito, Tortue Géniale.",
+            "caveat": "L'amplification focale (SEG Character, p. 74) explique pourquoi le Kamehameha (924) ou le Makankōsappō (1 330) dépassent temporairement la puissance au repos mesurée au scouter.",
+            "source1": "Super Exciting Guide : Story Volume, p. 92",
+            "source2": "Super Exciting Guide : Character Volume, p. 74",
+            "source3": "Chōzenshū 1, p. 31 · DB ép. 129 · DBZ ép. 207"
+          },
+          "cosmic-genki": {
+            "short": "Genki Universel",
+            "title": "Genki Universel / Genki Dama (元気玉)",
+            "era": "Arc Saiyans → Arc Boo",
+            "continuity": "Canon Absolu (Manga)",
+            "summary": "Énergie vitale pure (Genki) collectée à l'échelle planétaire ou universelle auprès de la faune, de la flore, des océans, de l'atmosphère, des astres et des êtres conscients. Contrairement au Ki martial classique projeté par un seul individu, le Genki Dama rassemble des dons volontaires (ou une fraction d'énergie naturelle) sans tuer les donneurs dans les conditions normales.",
+            "quoteJa": "オラにみんなの元気をわけてくれ！！",
+            "quoteText": "Partagez votre Genki avec moi !",
+            "quoteSource": "Manga Dragon Ball, chapitre 515 (Son Goku)",
+            "users": "Kaiō du Nord (concepteur), Son Goku (Genki Dama contre Vegeta et Freezer, Super Genki Dama contre Kid Boo).",
+            "caveat": "Dans le chapitre 515 du manga, même C-17 (pourtant doté d'un réacteur d'énergie infinie) possède du Genki biologique utilisable pour le Genki Dama.",
+            "source1": "Manga Dragon Ball, chapitre 515",
+            "source2": "Daizenshuu 7 : Daijiten, p. 135–136",
+            "source3": "Super Exciting Guide : Character Volume, p. 80"
+          },
+          "infinite-energy": {
+            "short": "Énergie Infinie",
+            "title": "Énergie Infinie — Réacteur Perpétuel (永久エネルギー炉)",
+            "era": "Arc Cyborgs & Cell",
+            "continuity": "Canon Absolu (Manga)",
+            "summary": "Source d'énergie artificielle implantée par le Dr. Gero dans les cyborgs à énergie permanente (C-16, C-17 et C-18). Contrairement au Ki biologique qui s'épuise avec l'effort, leur réacteur génère une énergie inépuisable : leur endurance ne baisse jamais et leur signature reste totalement indétectable par la perception du Ki comme par les scouters.",
+            "quoteJa": "１７号と１８号は永久エネルギー炉を内蔵しているため、エネルギーが減ることがない。",
+            "quoteText": "C-17 et C-18 intègrent un réacteur à énergie perpétuelle : leur énergie ne diminue jamais.",
+            "quoteSource": "Daizenshuu 7 : Daijiten, p. 74",
+            "users": "C-16, C-17, C-18 (modèles perpétuels). À ne pas confondre avec les modèles à absorption d'énergie (C-19 et C-20 / Dr. Gero).",
+            "caveat": "Bien que leur réacteur ne produise pas de Ki détectable, C-17 et C-18 restent des humains modifiés conservant leur Genki naturel.",
+            "source1": "Daizenshuu 7 : Daijiten, p. 74",
+            "source2": "Chōzenshū 4 : Super Encyclopedia, p. 49",
+            "source3": "Manga Dragon Ball, ch. 349–350 & 367"
+          },
+          "bio-energy": {
+            "short": "Bio-Énergie",
+            "title": "Bio-Énergie / Bio-Extrait (生体エキス)",
+            "era": "Arc Cell",
+            "continuity": "Canon Absolu (Manga)",
+            "summary": "Essence vitale organique liquéfiée et aspirée directement dans le corps de victimes vivantes par le dard caudal de Cell (forme imparfaite). Cell l'utilise pour accroître rapidement sa propre puissance biologique avant de pouvoir absorber C-17 et C-18.",
+            "quoteJa": "人間から生体エキスを吸収し、パワーアップを図る。",
+            "quoteText": "Il absorbe le bio-extrait des humains pour accroître sa puissance.",
+            "quoteSource": "Daizenshuu 7 : Daijiten, p. 74",
+            "users": "Cell (Imparfait), notamment à Ginger Town et Nicky Town.",
+            "caveat": "Mécanisme distinct de l'absorption de Ki pur de C-19/C-20 : Cell assimile la matière organique et l'énergie vitale des êtres vivants.",
+            "source1": "Daizenshuu 7 : Daijiten, p. 74",
+            "source2": "Manga Dragon Ball, ch. 361–363",
+            "source3": "Chōzenshū 4 : Super Encyclopedia"
+          },
+          "psychic-powers": {
+            "short": "Pouvoirs Psychiques",
+            "title": "Pouvoirs Psychiques / Chōnōryoku (超能力)",
+            "era": "Dragon Ball → Arc Namek",
+            "continuity": "Canon Absolu (Manga)",
+            "summary": "Capacités psychokinétiques et mentales distinctes des vagues de Ki (Kikōha) : télékinésie, paralysie à distance (Kanashibari), lévitation, télépathie, lecture des pensées et matérialisation d'objets. Elles agissent directement par l'esprit sur la matière ou le système nerveux de l'adversaire.",
+            "quoteJa": "超能力：気功とは異なる精神的な特殊能力。",
+            "quoteText": "Pouvoirs psychiques (Chōnōryoku) : capacités mentales spéciales distinctes du Kikō.",
+            "quoteSource": "Daizenshuu 7 : Daijiten — Dictionnaire des techniques",
+            "users": "Chaozu, Guldo (Commando Ginyū), Général Blue, Dieu / Piccolo, Babidi (télépathie).",
+            "caveat": "Dans le manga (ch. 215), les pouvoirs psychiques de Chaozu restent impuissants face à un écart de puissance écrasant comme celui de Nappa.",
+            "source1": "Chōzenshū 4 : Super Encyclopedia, p. 49",
+            "source2": "Daizenshuu 7 : Dictionnaire des techniques",
+            "source3": "Manga Dragon Ball, ch. 116, 215 & 273"
+          },
+          "blutz-waves": {
+            "short": "Ondes Blutz",
+            "title": "Ondes Blutz (ブルーツ波)",
+            "era": "Arc Saiyans",
+            "continuity": "Canon Absolu (Manga)",
+            "summary": "Rayonnement lumineux spécifique produit par la réflexion de la lumière solaire sur la pleine lune (ou généré artificiellement en condensant du Ki avec l'oxygène atmosphérique via une Power Ball). Lorsque l'intensité atteint exactement 17 millions de Zenos et pénètre la rétine d'un Saiyan pourvu de sa queue, elle déclenche une réaction hormonale menant à la transformation en Ōzaru (×10).",
+            "quoteJa": "ブルーツ波の値が１７００万ゼノを超えると、尻尾に反応して大猿に変身する。",
+            "quoteText": "Lorsque les Ondes Blutz dépassent 17 millions de Zenos, elles réagissent avec la queue et déclenchent la transformation en Ōzaru.",
+            "quoteSource": "Manga Dragon Ball, ch. 232 & Daizenshuu 7, p. 151",
+            "users": "Son Goku, Son Gohan, Vegeta (création d'une Power Ball), Bardock.",
+            "caveat": "Le seuil exact de 17 millions de Zenos est explicitement énoncé par Vegeta dans le manga (ch. 232) et repris dans Daizenshuu 7 et Chōzenshū 4.",
+            "source1": "Daizenshuu 7 : Daijiten, p. 124 & 151–152",
+            "source2": "Chōzenshuu 4, p. 166 · Technique : Power Ball",
+            "source3": "Manga Dragon Ball, ch. 232–233"
+          },
+          "magic": {
+            "short": "Magie (Maryoku)",
+            "title": "Magie & Maryoku (魔術 / 魔力)",
+            "era": "Dragon Ball → Daima & Super",
+            "continuity": "Canon Absolu & Supervisé",
+            "summary": "Pouvoir surnaturel (Maryoku) fondamentalement distinct du Ki martial. Il recouvre la voyance et les enchantements (Uranai Baba), la possession maléfique et les sceaux (Bibidi, Babidi), l'absorption d'énergie planétaire (Moro), ainsi que la classification officielle du Dai Makai dans Dragon Ball Daima entre Magie Blanche (soin, création, enchantement) et Magie Noire (maléfices, invocations).",
+            "quoteJa": "魔界には白魔法と黒魔法がある。",
+            "quoteText": "Dans le Royaume des Démons, il existe la magie blanche et la magie noire.",
+            "quoteSource": "Anime Dragon Ball Daima, épisode 1 (00:04:30 & 00:13:49)",
+            "users": "Uranai Baba, Bibidi, Babidi, Majin Boo, Moro, Neva, Gomah, Glorio.",
+            "caveat": "Dragon Ball Daima (ép. 1) confirme que la magie (Maryoku) constitue un système à part entière, indépendant du Ki des arts martiaux.",
+            "source1": "Dragon Ball Daima, épisode 1 (00:04:30 & 00:13:49)",
+            "source2": "Manga Dragon Ball, ch. 446–460 (Babidi)",
+            "source3": "Manga Dragon Ball Super, ch. 45–46 (Moro)"
+          },
+          "god-ki": {
+            "short": "Ki Divin",
+            "title": "Ki Divin — Kami no Ki (神の気)",
+            "era": "Dragon Ball Super / Films",
+            "summary": "Le Chōzenshū 4 (p. 49) définit le Ki Divin comme un Ki d'une qualité pure et supérieure (« 質の高いクリーンな気 ») propre aux divinités (Kaiōshin, Dieux de la Destruction, Anges), imperceptible par les mortels ordinaires et les capteurs standards (scouters). Chez les mortels qui l'éveillent (par le rituel du Super Saiyan God puis par l'entraînement de Whis dans Résurrection 'F' / DBS ép. 18), sa maîtrise repose sur le fait de contenir intégralement son Ki à l'intérieur du corps sans le laisser fuir à l'extérieur, générant une densité et une pression écrasantes ressenties même sans pouvoir lire son niveau.",
+            "quoteJa": "『神と神』で、悟空は破壊神の気を感じ取ることができなかった。神のような質の高いクリーンな気は感じ取れないようだ。",
+            "quoteText": "Dans « Battle of Gods », Son Goku ne parvint pas à sentir le Ki du Dieu de la Destruction ; un Ki divin d'une qualité pure ne semble pas perceptible de la sorte.",
+            "quoteSource": "Chōzenshū 4 : Super Encyclopedia, p. 49",
+            "quote2Ja": "5つの正しい心を持つサイヤ人が手を携え、もう1つの正しいサイヤ人に光を注ぎ込めばそれはサイヤ人の神となる。",
+            "quote2Text": "Si cinq Saiyans au cœur pur se tiennent la main et insufflent leur lumière à un autre Saiyan au cœur pur, celui-ci deviendra le dieu des Saiyans.",
+            "quote2Source": "Chōzenshū 4, p. 50 · Super Saiyan God",
+            "users": "Race divine (Kaiōshin, Dieux de la Destruction, Anges) ; mortels l'ayant éveillé (Son Goku et Vegeta en SSG/SSB, Toppo anime, Uub par réincarnation du Grand Kaiōshin).",
+            "caveat": "Dans le manga DBS (ch. 66), Uub possède un prodigieux Ki Divin hérité du Grand Kaiōshin absorbé par Majin Boo ; l'entraînement de Whis (ép. 18 / Résurrection 'F') consiste à empêcher le Ki de fuir hors du corps.",
+            "source1": "Chōzenshū 4 : Super Encyclopedia, p. 49–50",
+            "source2": "Personnage : Beerus",
+            "source3": "Manga DBS, ch. 1–4 & 66 · Anime DBS ép. 18"
+          },
+          "hakai": {
+            "short": "Énergie Hakai",
+            "title": "Hakai — Volonté & Énergie de Destruction (破壊)",
+            "era": "Dragon Ball Super",
+            "summary": "Comme l'explique Beerus à Vegeta dans le manga Dragon Ball Super (chapitre 69), le Hakai ne consiste pas à briser la matière par simple Ki ou force combative (« 気合いで崩しているだけ »). C'est une technique de destruction fondée sur la volonté pure d'effacer une existence du monde (réduire « 1 à 0 »), sans aucune pensée parasite : lorsqu'un objet est ainsi effacé, sa disparition libère une énergie colossale. C'est cette maîtrise de la volonté destructrice que Vegeta adapte ensuite avec l'Ultra Ego.",
+            "quoteJa": "それは気合いで崩しているだけだ。オレたちが使う破壊ってのは、この世界から存在を消すってことだ。イチをゼロにするんだ。",
+            "quoteText": "Tu ne fais que le briser par la force combative. Le Hakai que nous utilisons consiste à effacer l'existence de ce monde. On réduit 1 à 0.",
+            "quoteSource": "Manga Dragon Ball Super, chapitre 69 (Beerus à Vegeta)",
+            "quote2Ja": "物体は消える時にとんでもないエネルギーを放出する。",
+            "quote2Text": "Quand un objet disparaît, il libère une énergie colossale.",
+            "quote2Source": "Manga Dragon Ball Super, chapitre 69 (Beerus)",
+            "users": "Dieux de la Destruction (Beerus, Champa), Vegeta (entraînement au Hakai / Ultra Ego), Toppo (anime).",
+            "caveat": "Le Hakai n'est pas une simple boule de Ki : il repose sur l'état d'esprit et la volonté d'annihilation, libérant de l'énergie au moment où la matière est réduite à néant.",
+            "source1": "Personnage : Beerus",
+            "source2": "Manga Dragon Ball Super, ch. 68–75 (Tome 16)",
+            "source3": "Anime Dragon Ball Super, ép. 110 & 125"
+          },
+          "jaki": {
+            "short": "Jaki (Énergie Maléfique)",
+            "title": "Jaki — Énergie Maléfique (邪気)",
+            "era": "Film DBZ : Fusions (1995)",
+            "continuity": "Film Toei (Hors manga)",
+            "summary": "Miasme d'énergie maléfique et impure extrait des âmes damnées en Enfer par la machine à laver les âmes. Lors de l'explosion de la cuve, l'accumulation colossale de Jaki possède un jeune oni et se cristallise en Janemba, déformant les lois de l'Autre Monde.",
+            "quoteJa": "地獄に溜まった邪気が結晶化し、ジャネンバへと変貌する。",
+            "quoteText": "Le Jaki accumulé en Enfer se cristallise et se transforme en Janemba.",
+            "quoteSource": "Film DBZ : Fusions (00:04:40 & 00:07:30)",
+            "users": "Janemba (cristallisation directe du Jaki accumulé).",
+            "caveat": "Concept propre au film Toei n°12 (Fusions / Fusion Reborn, 1995), hors continuité du manga d'Akira Toriyama.",
+            "source1": "Film DBZ : Fusions (00:04:40 & 00:07:30)",
+            "source2": "Daizenshuu 6 : Movies & TV Specials",
+            "source3": "Chōzenshū 4 : Super Encyclopedia"
+          },
+          "plus-minus": {
+            "short": "Énergie Positive / Négative",
+            "title": "Énergie Positive (Plus) & Énergie Négative (Moins)",
+            "era": "Dragon Ball GT (Arc Dragons Maléfiques)",
+            "summary": "Système de polarité cosmique exclusif à Dragon Ball GT reposant sur l'équilibre entre énergie positive (Énergie Plus) et énergie négative (Énergie Moins) : chaque vœu exaucé par les Dragon Balls génère de l'énergie négative qui s'accumule à l'intérieur des sphères. Normalement neutralisée et dissipée en un siècle, une utilisation trop fréquente sature l'équilibre positif/négatif, fissure les Dragon Balls et engendre les sept Dragons Maléfiques.",
+            "quoteJa": "ドラゴンボールが願いを叶えるたびにマイナスエネルギーが蓄積していく。",
+            "quoteText": "Chaque fois que les Dragon Balls exaucent un vœu, de l'Énergie Moins s'accumule en elles.",
+            "quoteSource": "Anime Dragon Ball GT, épisode 48 (00:09:21–00:10:20)",
+            "users": "Les 7 Dragons Maléfiques (Li Shenron / Omega Shenron, Suu Shenron, San Shenron, etc.).",
+            "caveat": "Mécanique exclusive à Dragon Ball GT (ép. 48), distincte du Ki ou de la magie du Dai Makai.",
+            "source1": "Dragon Ball GT, épisode 48 (00:09:21–00:10:20)",
+            "source2": "Dragon Ball GT : Perfect Files",
+            "source3": "Chōzenshū 4 : Super Encyclopedia"
+          }
+        }
+      },
+      "soulAndDeath": {
+        "kicker": "Âme, Mort & Énergie Vitale",
+        "heading": "Le lien entre l'Âme, la Mort et le Ki",
+        "lead": "Dans Dragon Ball, tout être vivant est constitué d'un corps (« 肉体 ») et d'une âme (« 魂 »). Le Ki relie ces deux dimensions en unifiant la force vitale et l'esprit — ce qui explique pourquoi épuiser son Ki peut tuer, et pourquoi le corps d'un défunt dans l'Autre Monde ne consomme pas son énergie comme un corps vivant.",
+        "items": {
+          "duality": {
+            "badge": "Corps & Âme",
+            "kanji": "肉体と魂",
+            "title": "Dualité de l'être vivant & réincarnation des âmes",
+            "body": "Selon le Chōzenshū 4 (p. 36 et p. 47), tout être vivant (Terrien ou extraterrestre) est composé d'un corps physique et d'une âme. À la mort, l'âme se sépare du corps et rejoint le palais du Grand Roi Enma — à l'exception notable des victimes des Démons du Roi Démon Piccolo, dont l'âme reste condamnée à errer dans le monde des vivants. De plus, les êtres vivants de ce monde sont des réincarnations d'âmes venues de l'Autre Monde (p. 49) : ainsi, lorsque Kid Boo est réincarné en Uub, son âme humaine conserve l'immense Ki Divin du Grand Kaiōshin absorbé jadis (DBS ch. 66).",
+            "quoteJa": "この世の全生命体は、死ぬと「魂」となり、閻魔界にある閻魔大王の館に例外なく行くことになる。この原則から、DB世界における生命体は、「肉体」と「魂」から成り立っていることがわかるだろう。",
+            "quoteText": "Tous les êtres vivants de Ce monde deviennent une « âme » à leur mort et se rendent sans exception au palais du Grand roi Enma. Ce principe montre que les êtres vivants du monde de DB sont constitués d'un « corps » et d'une « âme ».",
+            "sourceLabel": "Chōzenshū 4, p. 36 & p. 49"
+          },
+          "vitalLink": {
+            "badge": "Ki & Vie",
+            "kanji": "生命反応",
+            "title": "Ki = Signes vitaux : quand épuiser son Ki coûte la vie",
+            "body": "Le Chōzenshū 4 (p. 49–50) établit que le Ki englobe la force vitale (« 生命力 ») et que le terme « Signes vitaux » (« 生命反応 ») est directement synonyme de Ki. Lorsque la vie s'éteint, les signes vitaux disparaissent. Inversement, vider totalement son Ki détruit l'utilisateur : le Kikōhō (SEG Character, p. 76, ch. 132) consomme une part colossale de Ki et de force vitale (causant la mort de Ten Shin Han face à Nappa), le Mafuba draine l'énergie vitale du lanceur, et l'Autodestruction de Vegeta (ch. 467) libère tout son Ki d'un coup jusqu'à le réduire en cendres.",
+            "quoteJa": "すべての気を爆発させ、周囲を破壊!! 使用者自身は灰になってしまう。",
+            "quoteText": "Fait exploser tout son ki pour détruire les alentours !! L'utilisateur lui-même est réduit en cendres.",
+            "sourceLabel": "SEG Character, p. 76 · Chōzenshū 4, p. 50"
+          },
+          "afterlifeBody": {
+            "badge": "Autre Monde",
+            "kanji": "あの世の肉体",
+            "title": "La Mort, l'Auréole et le Ki dans l'Autre Monde",
+            "body": "En principe, les défunts n'existent dans l'Autre Monde que sous forme d'âme (Chōzenshū 4, p. 36 & 47). Par rare dérogation divine, un guerrier méritant comme Son Goku conserve son corps physique avec une auréole. Au Paradis où le temps ne s'écoule pas (SEG Story, p. 58), ce corps de défunt peut s'entraîner sans limites biologiques ordinaires et atteindre le Super Saiyan 3. En revanche, revenu 24 heures sur Terre, Goku découvre que maintenir le SSJ3 dans un corps vivant entraîne une dépense de Ki et une fatigue écrasantes (ch. 474–476 & 510), raccourcissant même son temps de présence sur Terre.",
+            "quoteJa": "時の流れのない天国で、のんびりトレーニング？死んでも悟空はさらなる高みを極め続ける!!",
+            "quoteText": "Un entraînement au Paradis où le temps ne s'écoule pas ? Même mort, Goku continue de viser des sommets toujours plus élevés !!",
+            "sourceLabel": "Super Exciting Guide : Story, p. 58 · Chōzenshū 4, p. 36"
+          },
+          "erasure": {
+            "badge": "Mort seconde & Effacement",
+            "kanji": "魂の消滅",
+            "title": "Mourir en étant déjà mort & effacement de l'existence",
+            "body": "La mort d'un corps vivant libère l'âme vers l'Autre Monde, mais l'inverse n'est pas vrai : si un défunt doté d'une auréole est détruit à nouveau dans l'Autre Monde (comme le rappelle Goku face à Kid Boo, ch. 508), son existence — corps et âme — disparaît définitivement sans possibilité de résurrection. De même, le Hakai des Dieux de la Destruction (DBS ch. 69) efface directement l'existence (« 1 à 0 »), y compris celle des esprits/fantômes, et l'accumulation de Jaki en Enfer montre que les résidus négatifs des âmes damnées peuvent se cristalliser en énergie maléfique (Janemba).",
+            "quoteJa": "通常、死人たちは魂の形でしか閻魔界に立ち入ることはできない。だが、悟空などのように例外もある。",
+            "quoteText": "Normalement, les défunts ne peuvent entrer dans le Monde d'Enma que sous forme d'âme, mais il existe des exceptions comme Son Goku.",
+            "sourceLabel": "Chōzenshū 4, p. 36 & p. 47 · DB ch. 508"
+          }
+        }
+      },
+      "multipliers": {
+        "kicker": "Multiplicateurs officiels",
+        "heading": "Transformations, Kaioken & Kiri",
+        "lead": "Multiplicateurs formellement attestés par Akira Toriyama, le Daizenshuu 7 et le Super Exciting Guide."
       }
     },
     "canonicalFooter": {
