@@ -153,7 +153,10 @@ reqwest = { version = "0.13.5", features = [
   "multipart",
 ], default-features = false }
 regex = "1.13.2"
-redis = { version = "1.8.2", default-features = false, features = ["tokio-comp", "connection-manager"] }
+redis = { version = "1.8.2", default-features = false, features = [
+  "tokio-comp",
+  "connection-manager",
+] }
 rmcp = { version = "3.10.0", features = [
   "server",
   "transport-io",
@@ -336,6 +339,13 @@ strip = "symbols"
 [profile.production-abort]
 inherits = "production"
 panic = "abort"
+
+[profile.compact]
+inherits = "production-abort"
+opt-level = "z"
+debug = false
+overflow-checks = false
+incremental = false
 
 # Shipped WebAssembly bundles: `cargo wasm-prod` (output in target/wasm32-unknown-unknown/wasm).
 # Optimizes aggressively for binary size with Fat LTO and no unwinding tables.

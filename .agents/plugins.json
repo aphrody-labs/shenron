@@ -1,7 +1,8 @@
 {
-  "plugins": {
-    "shenron": {
-      "path": "plugin"
+  "entries": [
+    {
+      "path": ".",
+      "include_only": ["plugin"]
     }
-  }
+  ]
 }

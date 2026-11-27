@@ -3,7 +3,7 @@ telemetry = false
 [install]
 exact = true
 linker = "isolated"
-globalStore = false
+globalStore = true
 hoist = true
 # Only react and react-dom are reachable from the store fallback: swiper (and other packages
 # importing react without declaring the peer) resolve them; everything else stays strict.
@@ -11,10 +11,14 @@ hoistPattern = ["react", "react-dom"]
 saveTextLockfile = true
 minimumReleaseAge = 259200
 # Security fixes (nodemailer, undici) track upstream in real time.
-minimumReleaseAgeExcludes = [
-  "nodemailer",
-  "undici",
-]
+minimumReleaseAgeExcludes = ["nodemailer", "undici"]
+
+[install.cache]
+disable = false
+disableManifest = false
+
+[install.scopes]
+"@aphrody" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_PACKAGES_TOKEN" }
 
 [run]
 # `bun run` exécute toujours Bun, même quand un script ou un binaire déclare un shebang `node`.

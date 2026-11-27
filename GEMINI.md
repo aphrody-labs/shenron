@@ -1,5 +1,7 @@
 # GEMINI.md
 
+@AGENTS.md
+
 Gemini and Antigravity guidance. The contract is `AGENTS.md`: read it first (hosts `fr1`, `fr2`, `prd`, rules, commit discipline).
 
 - Read exact line ranges or symbols, not whole files.

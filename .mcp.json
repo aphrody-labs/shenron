@@ -20,6 +20,11 @@
       "type": "http",
       "url": "http://127.0.0.1:3000/mcp?mode=codemode",
       "description": "Aphrody Code Mode MCP endpoint"
+    },
+    "aphrody-kb": {
+      "type": "http",
+      "url": "https://kb.aphrody.com/mcp",
+      "description": "Aphrody Labs shared versioned Cloudflare Knowledge Base MCP (R2-backed)"
     }
   }
 }
