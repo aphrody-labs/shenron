@@ -1,0 +1,116 @@
+{
+  "title": "Dragon Crystal：アリーナ",
+  "subtitle": "高速2Dバトル、自由飛行、気功波の撃ち合い、戦士ショップ＆オンラインPvPアリーナ。",
+  "eyebrow": "DBFRアリーナ · Dragon Crystal",
+  "backToGames": "ゲーム一覧",
+  "tabs": {
+    "solo": "ソロバトル",
+    "shop": "ショップ＆戦士",
+    "online": "オンラインマップ (PvP)"
+  },
+  "auth": {
+    "signInDiscord": "Discordでログイン",
+    "signOut": "ログアウト",
+    "onlineLockedTitle": "Discordログインが必要です",
+    "onlineLockedDesc": "Discordアカウントでログインすると、オンラインマップでのリアルタイムPvP対戦とクラウド保存が利用できます。"
+  },
+  "setup": {
+    "mode": "ソロモード",
+    "quickMatch": "AIクイック対戦",
+    "tournament": "トーナメント / サバイバル",
+    "difficulty": "AI難易度",
+    "easy": "やさしい",
+    "normal": "ふつう",
+    "hard": "むずかしい",
+    "arena": "ステージ",
+    "opponent": "対戦相手",
+    "equipped": "装備中の戦士",
+    "playNow": "バトル開始",
+    "resume": "再開",
+    "pause": "一時停止",
+    "restart": "やり直す",
+    "backToMenu": "メニュー"
+  },
+  "arenas": {
+    "budokai": "天下一武道会",
+    "paozu": "パオズ山",
+    "wasteland": "荒野",
+    "namek": "ナメック星",
+    "cell_games": "セルゲーム",
+    "kaiohshin": "界王神界"
+  },
+  "hud": {
+    "ki": "気",
+    "wave": "ウェーブ",
+    "score": "スコア",
+    "ping": "Ping",
+    "clashTitle": "気功波の撃ち合い！",
+    "clashPrompt": "[J] または [Space] を連打して押し返せ！",
+    "victoryTitle": "勝利！",
+    "defeatTitle": "敗北",
+    "pausedTitle": "一時停止",
+    "zeniEarned": "獲得ゼニー",
+    "nextUnlock": "次の戦士"
+  },
+  "controls": {
+    "toggleBar": "操作設定",
+    "layoutLabel": "キーボード",
+    "azerty": "AZERTY",
+    "qwerty": "QWERTY",
+    "remapHint": "キーをクリックして変更",
+    "pressKey": "入力待ち…",
+    "resetKeys": "リセット",
+    "touchToggle": "タッチ操作",
+    "opacity": "透明度",
+    "gamepadConnected": "コントローラー接続中",
+    "moveUp": "飛行 / ジャンプ",
+    "moveDown": "下降",
+    "moveLeft": "左",
+    "moveRight": "右",
+    "melee": "近接コンボ",
+    "blast": "気弾",
+    "charge": "気を溜める",
+    "guard": "ガード / Zバニッシュ",
+    "special": "必殺技",
+    "ultimate": "究極技",
+    "transform": "変身"
+  },
+  "shop": {
+    "tier": "ランク",
+    "free": "無料",
+    "buy": "購入",
+    "equip": "装備",
+    "equippedBadge": "装備中",
+    "previewAnim": "プレビュー",
+    "stats": {
+      "hp": "HP",
+      "attack": "攻撃力",
+      "kiMax": "最大気",
+      "speed": "速度"
+    },
+    "specials": "必殺技",
+    "forms": "変身"
+  },
+  "online": {
+    "connecting": "オンラインマップに接続中…",
+    "disconnected": "リアルタイムサーバーに接続できません。",
+    "playersOnline": "オンライン",
+    "quickMatch": "クイックマッチ",
+    "searching": "対戦相手を検索中…",
+    "challenge": "挑戦する",
+    "available": "待機中",
+    "inBattle": "対戦中",
+    "challengeFrom": "挑戦：",
+    "accept": "受ける",
+    "decline": "断る",
+    "moveHint": "移動キーでマップを飛び回り、プレイヤーをクリックして対戦を申し込もう！"
+  },
+  "audio": {
+    "soundOn": "音声オン",
+    "soundOff": "音声オフ",
+    "bgmOn": "BGMオン",
+    "bgmOff": "BGMオフ",
+    "fullscreen": "全画面",
+    "exitFullscreen": "全画面終了"
+  }
+}

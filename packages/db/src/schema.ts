@@ -1765,3 +1765,32 @@ export const faqPostsRelations = relations(faqPosts, ({ one }) => ({
   author: one(users, { fields: [faqPosts.authorId], references: [users.id] }),
   question: one(faqQuestions, { fields: [faqPosts.questionId], references: [faqQuestions.id] }),
 }));
+
+// --- Dragon Crystal Arena (progression, boutique, PvP Discord) ---
+
+export const dragonCrystalProfiles = pgTable(
+  "DragonCrystalProfile",
+  {
+    id: cuid(),
+    discordId: text("discordId").notNull().unique(),
+    username: text("username").notNull(),
+    avatar: text("avatar"),
+    zenis: integer("zenis").notNull().default(0),
+    unlockedIds: jsonb("unlockedIds").$type<string[]>().notNull().default(["goku_base", "krilin"]),
+    equippedId: text("equippedId").notNull().default("goku_base"),
+    pvpWins: integer("pvpWins").notNull().default(0),
+    pvpLosses: integer("pvpLosses").notNull().default(0),
+    soloWins: integer("soloWins").notNull().default(0),
+    localMerged: boolean("localMerged").notNull().default(false),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("DragonCrystalProfile_zenis_idx").on(t.zenis)],
+);
+
+export type DragonCrystalProfile = typeof dragonCrystalProfiles.$inferSelect;
+export type DragonCrystalProfileInsert = typeof dragonCrystalProfiles.$inferInsert;
