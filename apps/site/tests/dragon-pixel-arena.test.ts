@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from "bun:test";
+import { createMatch, stepMatch } from "../src/app/games/dragon-pixel/arena/combat-engine";
 import {
-  createGame,
-  FIGHTERS,
-  step,
-  STORY_CHAPTERS,
-  type FighterId,
-} from "@aphrody/shenron-engine/pixel-engine";
+  calcSoloReward,
+  nextLockedCharacter,
+  STARTER_CHARACTER_IDS,
+} from "../src/app/games/dragon-pixel/arena/economy";
+import { CHARACTERS } from "../src/app/games/dragon-pixel/arena/sprite-loader";
 import fr from "../messages/dragon-arena/fr.json";
 import en from "../messages/dragon-arena/en.json";
 import ja from "../messages/dragon-arena/ja.json";
@@ -33,46 +33,56 @@ describe("Dragon Crystal: Arena", () => {
 
     expect(enKeys).toEqual(frKeys);
     expect(jaKeys).toEqual(frKeys);
-    expect(frKeys.length).toBeGreaterThan(80);
-    for (const chap of STORY_CHAPTERS) {
-      expect(
-        (fr.storyChapters as Record<string, { title: string }>)[String(chap.id)]?.title,
-      ).toBeTruthy();
-      expect(
-        (en.storyChapters as Record<string, { title: string }>)[String(chap.id)]?.title,
-      ).toBeTruthy();
-      expect(
-        (ja.storyChapters as Record<string, { title: string }>)[String(chap.id)]?.title,
-      ).toBeTruthy();
-    }
+    expect(frKeys.length).toBeGreaterThan(50);
   });
 
-  test("engine initializes and steps through combat, Ki charge, transformation, and specials", () => {
-    const fighterIds = Object.keys(FIGHTERS) as FighterId[];
-    expect(fighterIds.length).toBe(11);
-    expect(STORY_CHAPTERS.length).toBeGreaterThan(0);
+  test("characters.json defines at least 12 fighters across 5 tiers", () => {
+    expect(CHARACTERS.length).toBeGreaterThanOrEqual(12);
+    const tiers = new Set(CHARACTERS.map((c) => c.tier));
+    expect(tiers.has(0)).toBe(true);
+    expect(tiers.has(4)).toBe(true);
+    expect(
+      STARTER_CHARACTER_IDS.every((id) => CHARACTERS.some((c) => c.id === id && c.price === 0)),
+    ).toBe(true);
+  });
 
-    const game = createGame("goku", "arcade", 1);
-    expect(game.status).toBe("playing");
-    expect(game.player.fighterId).toBe("goku");
+  test("economy calculates solo rewards and next unlockable fighter", () => {
+    const easyReward = calcSoloReward("vegeta_base", "easy", 1);
+    const hardReward = calcSoloReward("vegeta_base", "hard", 1);
+    expect(hardReward).toBeGreaterThan(easyReward);
 
-    // Step forward to spawn wave 1
-    step(game, {}, 0.016);
-    expect(game.enemies.length).toBeGreaterThan(0);
+    const next = nextLockedCharacter([...STARTER_CHARACTER_IDS]);
+    expect(next).not.toBeNull();
+    expect(next!.price).toBeGreaterThan(0);
+  });
+
+  test("combat engine supports free flight, ki charge, specials, transformations, and beam clash", () => {
+    const m = createMatch({
+      p1Id: "goku_base",
+      p2Id: "vegeta_base",
+      arena: "budokai",
+      mode: "quick",
+      difficulty: "normal",
+    });
+
+    // Free flight up
+    stepMatch(m, { up: true }, 0.05);
+    expect(m.p1.flying).toBe(true);
 
     // Charge Ki
-    const initialEnergy = game.player.energy;
-    step(game, { charge: true }, 0.05);
-    expect(game.player.energy).toBeGreaterThan(initialEnergy);
+    const kiBefore = m.p1.ki;
+    stepMatch(m, { charge: true }, 0.05);
+    expect(m.p1.ki).toBeGreaterThan(kiBefore);
 
-    // Fire special beam when enough Ki
-    game.player.energy = 100;
-    game.player.cooldown = 0;
-    let specialTriggered = false;
-    step(game, { special: true }, 0.016, (ev) => {
-      if (ev.type === "special") specialTriggered = true;
-    });
-    expect(specialTriggered).toBe(true);
-    expect(game.shots.some((s) => s.isBeam && s.source === "player")).toBe(true);
+    // Transform
+    m.p1.ki = 100;
+    stepMatch(m, { transform: true }, 0.016);
+    expect(m.p1.formLevel).toBe(1);
+
+    // Special beam
+    m.p1.ki = 100;
+    m.p1.attackCooldown = 0;
+    stepMatch(m, { special: true }, 0.016);
+    expect(m.projectiles.some((p) => p.isBeam && p.owner === "p1")).toBe(true);
   });
 });

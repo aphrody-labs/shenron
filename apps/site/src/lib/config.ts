@@ -99,6 +99,9 @@ export const SITE_URL = resolveSiteUrl(PUBLIC_ENV);
 /** Invitation Discord du serveur DBFR. */
 export const DISCORD_INVITE = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL ?? DEFAULT_DISCORD_INVITE;
 
+/** WebSocket URL for Dragon Crystal Arena online lobby & PvP. */
+export const ARENA_WS_URL = (process.env.NEXT_PUBLIC_ARENA_WS_URL ?? "").trim();
+
 /** Construit une URL absolue sur l'API bot : `apiUrl("api/public/stats")`. */
 export function apiUrl(path = ""): string {
   return joinUrl(API_URL, path);

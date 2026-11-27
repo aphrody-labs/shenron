@@ -1,205 +1,116 @@
 {
   "title": "Dragon Crystal：アリーナ",
-  "subtitle": "リアルタイムのピクセルアリーナバトル — 変身、気功波の撃ち合い、5つのバトル次元。",
-  "eyebrow": "DBFRアリーナ · Dragon Pixel",
+  "subtitle": "高速2Dバトル、自由飛行、気功波の撃ち合い、戦士ショップ＆オンラインPvPアリーナ。",
+  "eyebrow": "DBFRアリーナ · Dragon Crystal",
   "backToGames": "ゲーム一覧",
-  "playNow": "バトル開始",
-  "resume": "再開",
-  "pause": "一時停止",
-  "restart": "やり直す",
-  "changeSetup": "戦士を変更",
-  "soundOn": "音声オン",
-  "soundOff": "音声オフ",
-  "bgmOn": "BGMオン",
-  "bgmOff": "BGMオフ",
-  "gamepadConnected": "コントローラー接続中",
-  "zeniBalance": "ゼニー",
-  "matchHistory": "最近のバトル",
-  "noMatchesYet": "まだバトルの記録がありません。",
-  "victoryBadge": "勝利",
-  "defeatBadge": "敗北",
-  "fullscreen": "全画面",
-  "exitFullscreen": "全画面を終了",
-  "selectFighter": "戦士を選択",
-  "selectMode": "ゲームモード",
-  "selectChapter": "ストーリー章",
-  "selectArena": "バトルステージ",
-  "selectDimension": "バトル次元",
-  "modes": {
-    "arcade": {
-      "label": "アーケード",
-      "description": "5つのウェーブを勝ち抜いて勝利を目指せ。"
-    },
-    "story": {
-      "label": "ストーリー",
-      "description": "ドラゴンボールの名勝負を章ごとに体験。"
-    },
-    "survival": {
-      "label": "サバイバル",
-      "description": "無限のウェーブに挑み、ハイスコアを更新しよう。"
-    },
-    "dojo": {
-      "label": "道場",
-      "description": "コンボ、Zバニッシュ、気功波を練習。"
-    }
+  "tabs": {
+    "solo": "ソロバトル",
+    "shop": "ショップ＆戦士",
+    "online": "オンラインマップ (PvP)"
   },
-  "styles": {
-    "balanced": "バランス",
-    "speed": "スピード",
-    "power": "パワー"
+  "auth": {
+    "signInDiscord": "Discordでログイン",
+    "signOut": "ログアウト",
+    "onlineLockedTitle": "Discordログインが必要です",
+    "onlineLockedDesc": "Discordアカウントでログインすると、オンラインマップでのリアルタイムPvP対戦とクラウド保存が利用できます。"
+  },
+  "setup": {
+    "mode": "ソロモード",
+    "quickMatch": "AIクイック対戦",
+    "tournament": "トーナメント / サバイバル",
+    "difficulty": "AI難易度",
+    "easy": "やさしい",
+    "normal": "ふつう",
+    "hard": "むずかしい",
+    "arena": "ステージ",
+    "opponent": "対戦相手",
+    "equipped": "装備中の戦士",
+    "playNow": "バトル開始",
+    "resume": "再開",
+    "pause": "一時停止",
+    "restart": "やり直す",
+    "backToMenu": "メニュー"
   },
   "arenas": {
-    "paozu": "パオズ山",
     "budokai": "天下一武道会",
+    "paozu": "パオズ山",
     "wasteland": "荒野",
     "namek": "ナメック星",
     "cell_games": "セルゲーム",
     "kaiohshin": "界王神界"
   },
-  "dimensions": {
-    "xenoverse": {
-      "label": "ゼノバース",
-      "hint": "スタミナ＆Zバニッシュ"
-    },
-    "fighterz": {
-      "label": "ファイターズ",
-      "hint": "スパーキング（攻撃力+35%）"
-    },
-    "butoden": {
-      "label": "武闘伝",
-      "hint": "HP30%未満で潜在能力解放"
-    },
-    "tenkaichi": {
-      "label": "天下一",
-      "hint": "撃ち合い＆マックスパワー"
-    },
-    "legend": {
-      "label": "レジェンズ",
-      "hint": "パワーバランスゲージ"
-    }
-  },
   "hud": {
-    "hp": "HP",
     "ki": "気",
-    "stamina": "スタミナ",
-    "score": "スコア",
     "wave": "ウェーブ",
-    "chapter": "章",
-    "combo": "コンボ",
-    "scouter": "戦闘力",
-    "form": "形態",
-    "time": "時間",
-    "bestScore": "最高記録",
-    "enemiesLeft": "残りの敵",
-    "guarding": "ガード",
+    "score": "スコア",
+    "ping": "Ping",
     "clashTitle": "気功波の撃ち合い！",
-    "clashPrompt": "[Space] またはボタンを連打して押し返せ！",
+    "clashPrompt": "[J] または [Space] を連打して押し返せ！",
     "victoryTitle": "勝利！",
-    "victorySubtitle": "アリーナを制覇した。",
     "defeatTitle": "敗北",
-    "defeatSubtitle": "立ち上がり、気を高めて再挑戦しよう。",
-    "pausedTitle": "一時停止中",
-    "pausedSubtitle": "準備ができたら再開しよう。"
+    "pausedTitle": "一時停止",
+    "zeniEarned": "獲得ゼニー",
+    "nextUnlock": "次の戦士"
   },
   "controls": {
-    "title": "操作方法",
-    "move": "移動",
-    "moveKeys": "A / D または ← / →",
-    "jump": "ジャンプ",
-    "jumpKeys": "W または ↑",
-    "punch": "打撃",
-    "punchKeys": "J",
-    "blast": "気弾 (気20)",
-    "blastKeys": "K",
-    "special": "必殺技 (気45)",
-    "specialKeys": "L",
-    "charge": "気を溜める",
-    "chargeKeys": "C",
-    "transform": "変身",
-    "transformKeys": "T",
-    "guard": "ガード",
-    "guardKeys": "S または ↓",
-    "vanish": "Zバニッシュ",
-    "vanishKeys": "V",
-    "dimension": "次元切替",
-    "dimensionKeys": "X",
-    "clash": "撃ち合い",
-    "clashKeys": "Space"
-  },
-  "storyChapters": {
-    "1": { "title": "第1話：ブルマと孫悟空", "objective": "パオズ山の敵を倒せ。" },
-    "2": {
-      "title": "第45話：第21回天下一武道会決勝",
-      "objective": "武道会決勝を生き残り、優勝を掴み取れ。"
-    },
-    "3": { "title": "第85話：殺し屋・桃白白", "objective": "カリン塔の麓で桃白白を撃破せよ。" },
-    "4": {
-      "title": "第158話：貫け！龍拳",
-      "objective": "全エネルギーを集中し、ピッコロ大魔王を貫け。"
-    },
-    "5": {
-      "title": "第191話：頂上決戦・悟空 vs マジュニア",
-      "objective": "第23回天下一武道会でピッコロに勝利せよ。"
-    },
-    "6": { "title": "第201話：ラディッツの謎", "objective": "サイヤ人の戦士ラディッツを倒せ。" },
-    "7": {
-      "title": "第229話：運命の激突・悟空 vs ベジータ",
-      "objective": "界王拳4倍でギャリック砲を押し返せ。"
-    },
-    "8": {
-      "title": "第279話：孫悟空、ナメック星到着",
-      "objective": "ナメック星でギニュー特戦隊を撃破せよ。"
-    },
-    "9": {
-      "title": "第318話：伝説の超サイヤ人",
-      "objective": "超サイヤ人に覚醒し、フルパワーのフリーザを倒せ。"
-    },
-    "10": {
-      "title": "第331話：未来から来た謎の少年",
-      "objective": "超サイヤ人トランクスでメカフリーザを一刀両断せよ。"
-    },
-    "11": {
-      "title": "第356話：スーパーナメック星人誕生",
-      "objective": "神と融合したピッコロで荒野を守り抜け。"
-    },
-    "12": {
-      "title": "第408話：孫悟飯の覚醒",
-      "objective": "超サイヤ人2を発動し、完全体セルを圧倒せよ。"
-    },
-    "13": {
-      "title": "第416話：親子かめはめ波",
-      "objective": "親子かめはめ波でセルを完全に消滅させよ。"
-    },
-    "14": {
-      "title": "第458話：魔人ベジータの宿命",
-      "objective": "魔人ブウに全身全霊のエネルギーを叩き込め。"
-    },
-    "15": {
-      "title": "第516話：全宇宙の願い・超元気玉",
-      "objective": "超元気玉でドラゴンボールの物語を締めくくれ！"
-    },
-    "16": {
-      "title": "第517話：神と神・悟空 vs ビルス",
-      "objective": "破壊神ビルスの猛攻を耐え抜き、押し返せ。"
-    },
-    "17": {
-      "title": "第518話：身勝手の極意・極",
-      "objective": "限界を超え、身勝手の極意でジレンを撃破せよ。"
-    },
-    "18": { "title": "第519話：大魔界の冒険", "objective": "ドラゴンボールDAIMA最終章を制覇せよ！" }
-  },
-  "touch": {
-    "left": "左",
-    "right": "右",
-    "jump": "跳",
-    "guard": "防",
-    "punch": "打",
+    "toggleBar": "操作設定",
+    "layoutLabel": "キーボード",
+    "azerty": "AZERTY",
+    "qwerty": "QWERTY",
+    "remapHint": "キーをクリックして変更",
+    "pressKey": "入力待ち…",
+    "resetKeys": "リセット",
+    "touchToggle": "タッチ操作",
+    "opacity": "透明度",
+    "gamepadConnected": "コントローラー接続中",
+    "moveUp": "飛行 / ジャンプ",
+    "moveDown": "下降",
+    "moveLeft": "左",
+    "moveRight": "右",
+    "melee": "近接コンボ",
     "blast": "気弾",
-    "special": "必殺",
-    "charge": "気+",
-    "transform": "変身",
-    "vanish": "瞬移",
-    "dimension": "次元",
-    "clash": "連打！"
+    "charge": "気を溜める",
+    "guard": "ガード / Zバニッシュ",
+    "special": "必殺技",
+    "ultimate": "究極技",
+    "transform": "変身"
+  },
+  "shop": {
+    "tier": "ランク",
+    "free": "無料",
+    "buy": "購入",
+    "equip": "装備",
+    "equippedBadge": "装備中",
+    "previewAnim": "プレビュー",
+    "stats": {
+      "hp": "HP",
+      "attack": "攻撃力",
+      "kiMax": "最大気",
+      "speed": "速度"
+    },
+    "specials": "必殺技",
+    "forms": "変身"
+  },
+  "online": {
+    "connecting": "オンラインマップに接続中…",
+    "disconnected": "リアルタイムサーバーに接続できません。",
+    "playersOnline": "オンライン",
+    "quickMatch": "クイックマッチ",
+    "searching": "対戦相手を検索中…",
+    "challenge": "挑戦する",
+    "available": "待機中",
+    "inBattle": "対戦中",
+    "challengeFrom": "挑戦：",
+    "accept": "受ける",
+    "decline": "断る",
+    "moveHint": "移動キーでマップを飛び回り、プレイヤーをクリックして対戦を申し込もう！"
+  },
+  "audio": {
+    "soundOn": "音声オン",
+    "soundOff": "音声オフ",
+    "bgmOn": "BGMオン",
+    "bgmOff": "BGMオフ",
+    "fullscreen": "全画面",
+    "exitFullscreen": "全画面終了"
   }
 }

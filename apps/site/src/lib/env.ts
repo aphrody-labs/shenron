@@ -65,6 +65,7 @@ export const env = createEnv({
     // Adresses ou CIDR d'administration (`@/lib/admin-ip`) : staff sans session ni jeton.
     SHENRON_ADMIN_IPS: z.string().trim().optional(),
     SHENRON_USER_SECRET: z.string().trim().min(32).optional(),
+    ARENA_WS_SECRET: z.string().trim().min(16).optional(),
     OWNER_ID: z
       .string()
       .trim()
@@ -93,6 +94,7 @@ export const env = createEnv({
     // URL publique du site + invitation Discord — résolues dans `@/lib/config`
     // (source unique des URL). Déclarées ici pour validation/typage.
     NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
+    NEXT_PUBLIC_ARENA_WS_URL: z.string().trim().min(1).optional(),
     NEXT_PUBLIC_DISCORD_INVITE_URL: z.string().url().optional(),
     NEXT_PUBLIC_GTM_ID: z.string().optional(),
     NEXT_PUBLIC_GA_ID: z.string().optional(),
@@ -114,6 +116,7 @@ export const env = createEnv({
     NEXT_PUBLIC_SHENRON_ASSETS_URL: process.env.NEXT_PUBLIC_SHENRON_ASSETS_URL,
     NEXT_PUBLIC_SHENRON_API_URL: process.env.NEXT_PUBLIC_SHENRON_API_URL,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_ARENA_WS_URL: process.env.NEXT_PUBLIC_ARENA_WS_URL,
     NEXT_PUBLIC_DISCORD_INVITE_URL: process.env.NEXT_PUBLIC_DISCORD_INVITE_URL,
     NEXT_PUBLIC_GTM_ID: process.env.NEXT_PUBLIC_GTM_ID,
     NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,

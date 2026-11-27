@@ -1,0 +1,608 @@
+[
+  {
+    "id": "goku_base",
+    "name": "Son Goku (Base)",
+    "tier": 0,
+    "price": 0,
+    "stats": { "hp": 120, "attack": 16, "kiMax": 100, "speed": 265, "kiRegen": 4 },
+    "moves": {
+      "blastName": "Kikoha",
+      "specialName": "Kamehameha",
+      "ultimateName": "Genki Dama",
+      "beamColor": "#38bdf8",
+      "ultimateColor": "#7dd3fc"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Base",
+        "auraColor": "#f8fafc",
+        "hairColor": "#111827",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Kaioken",
+        "auraColor": "#ef4444",
+        "hairColor": "#111827",
+        "statMultiplier": 1.25
+      },
+      {
+        "level": 2,
+        "name": "Super Saiyan",
+        "auraColor": "#facc15",
+        "hairColor": "#fde047",
+        "statMultiplier": 1.45
+      }
+    ],
+    "palette": {
+      "gi": "#f97316",
+      "accent": "#1d4ed8",
+      "skin": "#f5cba7",
+      "hair": "#111827",
+      "aura": "#38bdf8"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/goku_base.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "krilin",
+    "name": "Krilin",
+    "tier": 0,
+    "price": 0,
+    "stats": { "hp": 105, "attack": 15, "kiMax": 110, "speed": 280, "kiRegen": 6 },
+    "moves": {
+      "blastName": "Double Kikoha",
+      "specialName": "Kamehameha",
+      "ultimateName": "Kienzan",
+      "beamColor": "#fbbf24",
+      "ultimateColor": "#fef08a"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Base",
+        "auraColor": "#f8fafc",
+        "hairColor": "#f5cba7",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Potentiel Éveillé",
+        "auraColor": "#fde047",
+        "hairColor": "#f5cba7",
+        "statMultiplier": 1.22
+      }
+    ],
+    "palette": {
+      "gi": "#ea580c",
+      "accent": "#1e3a8a",
+      "skin": "#f5cba7",
+      "hair": "#f5cba7",
+      "aura": "#fbbf24"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/krilin.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "piccolo",
+    "name": "Piccolo",
+    "tier": 1,
+    "price": 300,
+    "stats": { "hp": 135, "attack": 18, "kiMax": 110, "speed": 255, "kiRegen": 5 },
+    "moves": {
+      "blastName": "Gekiretsu Kodan",
+      "specialName": "Makankosappo",
+      "ultimateName": "Hellzone Grenade",
+      "beamColor": "#a855f7",
+      "ultimateColor": "#fde047"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Base",
+        "auraColor": "#e2e8f0",
+        "hairColor": "#4ade80",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Fusion Kami",
+        "auraColor": "#4ade80",
+        "hairColor": "#4ade80",
+        "statMultiplier": 1.3
+      }
+    ],
+    "palette": {
+      "gi": "#7e22ce",
+      "accent": "#dc2626",
+      "skin": "#4ade80",
+      "hair": "#4ade80",
+      "aura": "#a855f7"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/piccolo.png",
+      "chromaKey": "#00ff00",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "vegeta_base",
+    "name": "Vegeta (Base)",
+    "tier": 1,
+    "price": 300,
+    "stats": { "hp": 125, "attack": 18, "kiMax": 105, "speed": 270, "kiRegen": 4 },
+    "moves": {
+      "blastName": "Rafale Saiyan",
+      "specialName": "Canon Garric",
+      "ultimateName": "Big Bang Attack",
+      "beamColor": "#a855f7",
+      "ultimateColor": "#60a5fa"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Base",
+        "auraColor": "#f8fafc",
+        "hairColor": "#111827",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Super Saiyan",
+        "auraColor": "#facc15",
+        "hairColor": "#fde047",
+        "statMultiplier": 1.35
+      }
+    ],
+    "palette": {
+      "gi": "#1d4ed8",
+      "accent": "#f8fafc",
+      "skin": "#f5cba7",
+      "hair": "#111827",
+      "aura": "#a855f7"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/vegeta_base.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "goku_ssj",
+    "name": "Son Goku (SSJ)",
+    "tier": 2,
+    "price": 750,
+    "stats": { "hp": 140, "attack": 21, "kiMax": 120, "speed": 285, "kiRegen": 5 },
+    "moves": {
+      "blastName": "Kikoha Doré",
+      "specialName": "Super Kamehameha",
+      "ultimateName": "Téléportation Kamehameha",
+      "beamColor": "#fde047",
+      "ultimateColor": "#38bdf8"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Super Saiyan",
+        "auraColor": "#facc15",
+        "hairColor": "#fde047",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Super Saiyan 2",
+        "auraColor": "#fef08a",
+        "hairColor": "#fef08a",
+        "statMultiplier": 1.28
+      }
+    ],
+    "palette": {
+      "gi": "#f97316",
+      "accent": "#1d4ed8",
+      "skin": "#f5cba7",
+      "hair": "#fde047",
+      "aura": "#facc15"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/goku_ssj.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "trunks_futur",
+    "name": "Trunks du Futur",
+    "tier": 2,
+    "price": 750,
+    "stats": { "hp": 130, "attack": 20, "kiMax": 115, "speed": 295, "kiRegen": 5 },
+    "moves": {
+      "blastName": "Burning Attack",
+      "specialName": "Finish Buster",
+      "ultimateName": "Épée Spirituelle",
+      "beamColor": "#fbbf24",
+      "ultimateColor": "#38bdf8"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Base",
+        "auraColor": "#e2e8f0",
+        "hairColor": "#c084fc",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Super Saiyan",
+        "auraColor": "#facc15",
+        "hairColor": "#fde047",
+        "statMultiplier": 1.32
+      }
+    ],
+    "palette": {
+      "gi": "#2563eb",
+      "accent": "#f59e0b",
+      "skin": "#f5cba7",
+      "hair": "#c084fc",
+      "aura": "#fde047"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/trunks_futur.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "freezer",
+    "name": "Freezer (Forme Finale)",
+    "tier": 2,
+    "price": 750,
+    "stats": { "hp": 135, "attack": 21, "kiMax": 125, "speed": 285, "kiRegen": 6 },
+    "moves": {
+      "blastName": "Rayon de la Mort",
+      "specialName": "Death Beam",
+      "ultimateName": "Supernova",
+      "beamColor": "#c084fc",
+      "ultimateColor": "#f97316"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Forme Finale",
+        "auraColor": "#c084fc",
+        "hairColor": "#7e22ce",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "100 % Puissance",
+        "auraColor": "#a855f7",
+        "hairColor": "#7e22ce",
+        "statMultiplier": 1.28
+      },
+      {
+        "level": 2,
+        "name": "Golden Freezer",
+        "auraColor": "#facc15",
+        "hairColor": "#eab308",
+        "statMultiplier": 1.48
+      }
+    ],
+    "palette": {
+      "gi": "#f8fafc",
+      "accent": "#9333ea",
+      "skin": "#e2e8f0",
+      "hair": "#7e22ce",
+      "aura": "#c084fc"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/freezer.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "gohan_ssj2",
+    "name": "Gohan Ado (SSJ2)",
+    "tier": 3,
+    "price": 1500,
+    "stats": { "hp": 150, "attack": 24, "kiMax": 130, "speed": 300, "kiRegen": 6 },
+    "moves": {
+      "blastName": "Masenko",
+      "specialName": "Super Kamehameha",
+      "ultimateName": "Kamehameha Père-Fils",
+      "beamColor": "#fef08a",
+      "ultimateColor": "#60a5fa"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Super Saiyan",
+        "auraColor": "#facc15",
+        "hairColor": "#fde047",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Super Saiyan 2",
+        "auraColor": "#fef08a",
+        "hairColor": "#fef08a",
+        "statMultiplier": 1.35
+      }
+    ],
+    "palette": {
+      "gi": "#6d28d9",
+      "accent": "#dc2626",
+      "skin": "#f5cba7",
+      "hair": "#fef08a",
+      "aura": "#fde047"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/gohan_ssj2.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "cell_parfait",
+    "name": "Cell Parfait",
+    "tier": 3,
+    "price": 1500,
+    "stats": { "hp": 160, "attack": 23, "kiMax": 130, "speed": 280, "kiRegen": 6 },
+    "moves": {
+      "blastName": "Rayon Parfait",
+      "specialName": "Kamehameha Solaire",
+      "ultimateName": "Super Kamehameha Parfait",
+      "beamColor": "#4ade80",
+      "ultimateColor": "#fde047"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Forme Parfaite",
+        "auraColor": "#4ade80",
+        "hairColor": "#111827",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Super Parfait",
+        "auraColor": "#fde047",
+        "hairColor": "#111827",
+        "statMultiplier": 1.32
+      }
+    ],
+    "palette": {
+      "gi": "#15803d",
+      "accent": "#111827",
+      "skin": "#4ade80",
+      "hair": "#111827",
+      "aura": "#4ade80"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/cell_parfait.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "vegeta_majin",
+    "name": "Vegeta (Majin / SSJ2)",
+    "tier": 3,
+    "price": 1500,
+    "stats": { "hp": 150, "attack": 25, "kiMax": 125, "speed": 295, "kiRegen": 5 },
+    "moves": {
+      "blastName": "Anneaux d’Énergie",
+      "specialName": "Final Flash",
+      "ultimateName": "Final Explosion",
+      "beamColor": "#fde047",
+      "ultimateColor": "#facc15"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "SSJ2",
+        "auraColor": "#facc15",
+        "hairColor": "#fde047",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Majin SSJ2",
+        "auraColor": "#fef08a",
+        "hairColor": "#fef08a",
+        "statMultiplier": 1.35
+      }
+    ],
+    "palette": {
+      "gi": "#1e3a8a",
+      "accent": "#f8fafc",
+      "skin": "#f5cba7",
+      "hair": "#fde047",
+      "aura": "#facc15"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/vegeta_majin.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "goku_ssj3",
+    "name": "Son Goku (SSJ3)",
+    "tier": 4,
+    "price": 3000,
+    "stats": { "hp": 170, "attack": 28, "kiMax": 140, "speed": 310, "kiRegen": 5 },
+    "moves": {
+      "blastName": "Vague Dorée",
+      "specialName": "Super Kamehameha SSJ3",
+      "ultimateName": "Poing du Dragon",
+      "beamColor": "#fde047",
+      "ultimateColor": "#fb923c"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "SSJ3",
+        "auraColor": "#fde047",
+        "hairColor": "#fde047",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "SSJ3 Puissance Max",
+        "auraColor": "#fef08a",
+        "hairColor": "#fef08a",
+        "statMultiplier": 1.28
+      }
+    ],
+    "palette": {
+      "gi": "#f97316",
+      "accent": "#1d4ed8",
+      "skin": "#f5cba7",
+      "hair": "#fde047",
+      "aura": "#fde047"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/goku_ssj3.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "kid_buu",
+    "name": "Kid Buu",
+    "tier": 4,
+    "price": 3000,
+    "stats": { "hp": 165, "attack": 27, "kiMax": 145, "speed": 320, "kiRegen": 7 },
+    "moves": {
+      "blastName": "Pluie Rose",
+      "specialName": "Kamehameha Rose",
+      "ultimateName": "Boule de Destruction Planétaire",
+      "beamColor": "#f472b6",
+      "ultimateColor": "#fb7185"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Pur",
+        "auraColor": "#f472b6",
+        "hairColor": "#f9a8d4",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Fureur Totale",
+        "auraColor": "#ec4899",
+        "hairColor": "#f472b6",
+        "statMultiplier": 1.3
+      }
+    ],
+    "palette": {
+      "gi": "#f472b6",
+      "accent": "#facc15",
+      "skin": "#f9a8d4",
+      "hair": "#f9a8d4",
+      "aura": "#f472b6"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/kid_buu.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  },
+  {
+    "id": "vegetto",
+    "name": "Vegetto",
+    "tier": 4,
+    "price": 3000,
+    "stats": { "hp": 185, "attack": 30, "kiMax": 150, "speed": 325, "kiRegen": 7 },
+    "moves": {
+      "blastName": "Big Bang Kikoha",
+      "specialName": "Final Kamehameha",
+      "ultimateName": "Épée Spirituelle Finale",
+      "beamColor": "#38bdf8",
+      "ultimateColor": "#fde047"
+    },
+    "transformations": [
+      {
+        "level": 0,
+        "name": "Base",
+        "auraColor": "#38bdf8",
+        "hairColor": "#111827",
+        "statMultiplier": 1.0
+      },
+      {
+        "level": 1,
+        "name": "Super Vegetto",
+        "auraColor": "#facc15",
+        "hairColor": "#fde047",
+        "statMultiplier": 1.35
+      },
+      {
+        "level": 2,
+        "name": "Vegetto Blue",
+        "auraColor": "#38bdf8",
+        "hairColor": "#38bdf8",
+        "statMultiplier": 1.55
+      }
+    ],
+    "palette": {
+      "gi": "#1e3a8a",
+      "accent": "#f97316",
+      "skin": "#f5cba7",
+      "hair": "#111827",
+      "aura": "#38bdf8"
+    },
+    "sprites": {
+      "sheetUrl": "/assets/dragon-crystal/sprites/vegetto.png",
+      "chromaKey": "#ff00ff",
+      "mode": "grid",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {}
+    }
+  }
+]
