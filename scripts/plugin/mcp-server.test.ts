@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
-import { MCP_TOOLS, handleJsonRpc } from "../../.agents/plugins/shenron/scripts/mcp-server";
-import { evaluateGuard } from "../../.agents/plugins/shenron/hooks/guard";
+import { MCP_TOOLS, handleJsonRpc } from "../../plugin/scripts/mcp-server";
+import { evaluateGuard } from "../../plugin/hooks/guard";
 
 describe("Shenron local MCP server and safety guard", () => {
   test("initializes on MCP 2026-07-28 and advertises all real tools", async () => {
     const init = await handleJsonRpc({ jsonrpc: "2.0", id: 1, method: "initialize" });
     expect(init?.result).toMatchObject({
       protocolVersion: "2026-07-28",
-      serverInfo: { name: "shenron-mcp-local", version: "1.4.5" },
+      serverInfo: { name: "shenron-mcp-local", version: "1.4.6" },
     });
 
     const listed = await handleJsonRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
