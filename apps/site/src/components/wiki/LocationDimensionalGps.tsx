@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * LocationDimensionalGps — Carte GPS cosmologique focalisée par fiche (style Dragon Ball).
+ * LocationDimensionalGps — Infographie GPS interactive & intuitive (style Dragon Ball).
  *
- * Chaque fiche lieu dispose de sa propre carte SVG centrée sur son échelle exacte :
- *  - Esthétique Dragon Radar / Scouter / Auras de Ki (anneaux métriques, réticules, sphères)
+ * Chaque fiche lieu affiche une carte claire centrée sur son échelle :
+ *  - Schémas visuels lisibles dès le premier coup d'œil (comparaison 3D Humain vs Cible)
  *  - Boutons de scale interactifs directement sur la carte (ex. 4D Transcendant vs Low 2-C vs Low Outer)
- *    qui transforment visuellement le diagramme SVG pour expliquer chaque interprétation
- *  - Caméra GPS (Zoom -, Zoom +, Vue d'ensemble, Recentrer, glisser-déposer)
- *  - Diaporama par zone de la carte + comparaison directe aux humains 3D + légende sur mesure
+ *    qui modifient réellement le diagramme pour illustrer chaque lecture
+ *  - Caméra GPS (Zoom -, Zoom +, Vue 100%, glisser-déposer)
+ *  - Diaporama explicatif + légende adaptée
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -52,14 +52,14 @@ export function LocationDimensionalGps({
   const blueprint = useMemo(() => buildLocationScaleBlueprint(current), [current]);
   const [stepIndex, setStepIndex] = useState<number>(0);
   const [scaleModeId, setScaleModeId] = useState<string>(blueprint.scaleModes[0]?.id ?? "");
-  const [zoom, setZoom] = useState<number>(blueprint.focusZones[0]?.anchor.zoom ?? 1.15);
+  const [zoom, setZoom] = useState<number>(1);
   const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
 
   useEffect(() => {
     setStepIndex(0);
     setScaleModeId(blueprint.scaleModes[0]?.id ?? "");
-    setZoom(blueprint.focusZones[0]?.anchor.zoom ?? 1.15);
+    setZoom(1);
     setPanOffset({ x: 0, y: 0 });
   }, [blueprint]);
 
@@ -81,50 +81,39 @@ export function LocationDimensionalGps({
 
   const selectStep = (nextIdx: number) => {
     const bounded = Math.max(0, Math.min(blueprint.focusZones.length - 1, nextIdx));
-    const target = blueprint.focusZones[bounded];
     setStepIndex(bounded);
-    setPanOffset({ x: 0, y: 0 });
-    if (target) setZoom(target.anchor.zoom);
   };
 
-  const recenter = () => {
-    setZoom(activeZone.anchor.zoom);
+  const resetCamera = () => {
+    setZoom(1);
     setPanOffset({ x: 0, y: 0 });
   };
-  const zoomIn = () => setZoom((z) => Math.min(2.2, Number((z + 0.25).toFixed(2))));
+  const zoomIn = () => setZoom((z) => Math.min(2, Number((z + 0.25).toFixed(2))));
   const zoomOut = () => {
     setZoom((z) => {
-      const next = Math.max(0.8, Number((z - 0.25).toFixed(2)));
+      const next = Math.max(0.85, Number((z - 0.25).toFixed(2)));
       if (next <= 1) setPanOffset({ x: 0, y: 0 });
       return next;
     });
   };
 
-  // Transform centré sur l'ancre de l'étape active
-  const cx = 320;
-  const cy = 240;
-  const tx =
-    cx -
-    activeZone.anchor.x * zoom +
-    panOffset.x +
-    (zoom <= 1.05 ? (activeZone.anchor.x - cx) * 0.25 : 0);
-  const ty =
-    cy -
-    activeZone.anchor.y * zoom +
-    panOffset.y +
-    (zoom <= 1.05 ? (activeZone.anchor.y - cy) * 0.25 : 0);
+  // Centrage propre autour du milieu du canvas (720×420)
+  const cx = 360;
+  const cy = 210;
+  const tx = cx * (1 - zoom) + panOffset.x;
+  const ty = cy * (1 - zoom) + panOffset.y;
 
   return (
     <section
       aria-label="Carte GPS dimensionnelle et échelle cosmologique"
-      className="relative mt-8 overflow-hidden rounded-2xl border border-dbz-orange/40 bg-gradient-to-b from-[#0a0d14] via-[#060910] to-black p-4 shadow-2xl shadow-black/75 sm:p-6"
+      className="relative mt-8 overflow-hidden rounded-2xl border border-dbz-orange/45 bg-gradient-to-b from-[#0b0f18] via-[#060911] to-black p-4 shadow-2xl shadow-black/75 sm:p-6"
     >
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-dbz-orange to-transparent"
       />
 
-      {/* En-tête Dragon Radar / GPS */}
+      {/* En-tête Dragon Radar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -148,7 +137,7 @@ export function LocationDimensionalGps({
           <button
             type="button"
             onClick={zoomOut}
-            disabled={zoom <= 0.8}
+            disabled={zoom <= 0.85}
             aria-label="Dézoomer la carte"
             className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/80 transition-colors hover:border-dbz-orange/50 hover:text-white disabled:opacity-40"
           >
@@ -158,41 +147,31 @@ export function LocationDimensionalGps({
           <button
             type="button"
             onClick={zoomIn}
-            disabled={zoom >= 2.2}
+            disabled={zoom >= 2}
             aria-label="Zoomer sur la carte"
             className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/80 transition-colors hover:border-dbz-orange/50 hover:text-white disabled:opacity-40"
           >
             <ZoomIn className="h-3.5 w-3.5" />
             Zoomer
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setZoom(0.95);
-              setPanOffset({ x: 0, y: 0 });
-            }}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/75 transition-colors hover:border-white/35 hover:text-white"
-          >
-            Vue carte
-          </button>
-          {(zoom !== activeZone.anchor.zoom || panOffset.x !== 0 || panOffset.y !== 0) && (
+          {(zoom !== 1 || panOffset.x !== 0 || panOffset.y !== 0) && (
             <button
               type="button"
-              onClick={recenter}
+              onClick={resetCamera}
               className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-dbz-orange/55 bg-dbz-orange/15 px-2.5 py-1 text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange/25"
             >
               <Crosshair className="h-3.5 w-3.5" />
-              Recentrer
+              Vue 100%
             </button>
           )}
         </div>
       </div>
 
-      {/* Corps : Carte SVG Dragon Ball + Boutons de Scale (gauche) / Diaporama (droite) */}
+      {/* Corps : Infographie interactive (gauche) + Diaporama (droite) */}
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <div className="flex flex-col overflow-hidden rounded-xl border border-dbz-orange/25 bg-[#03060b] lg:col-span-7">
-          {/* Barre de boutons des différents scales du lieu directement sur la carte */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/70 px-3 py-2.5">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-dbz-orange/30 bg-[#04070d] lg:col-span-7">
+          {/* Boutons des différents scales directement sur la carte */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/80 px-3.5 py-2.5">
             <span className="inline-flex items-center gap-1.5 font-scouter text-[10px] font-bold uppercase tracking-wider text-amber-300">
               <Gauge className="h-3.5 w-3.5 text-dbz-orange" />
               Scales &amp; Lectures :
@@ -210,43 +189,43 @@ export function LocationDimensionalGps({
                       isSelected
                         ? {
                             borderColor: mode.colorHex,
-                            backgroundColor: `${mode.colorHex}26`,
+                            backgroundColor: `${mode.colorHex}2e`,
                             color: "#ffffff",
+                            boxShadow: `0 0 12px ${mode.colorHex}35`,
                           }
                         : undefined
                     }
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-all ${
                       isSelected
-                        ? "shadow-sm"
-                        : "border-white/15 bg-white/[0.03] text-white/70 hover:border-white/35 hover:text-white"
+                        ? ""
+                        : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
                     }`}
                   >
                     <span>{mode.label}</span>
-                    <span className="ml-1.5 font-mono text-[9px] opacity-80">{mode.tierTag}</span>
+                    <span className="ml-1.5 font-mono text-[9px] opacity-85">{mode.tierTag}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Viewport SVG */}
+          {/* Canvas SVG clair et aéré (720×420) */}
           <div className="relative">
-            {/* HUD Scouter / Dragon Radar */}
-            <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
-              <span className="rounded border border-dbz-orange/40 bg-black/75 px-2 py-0.5 text-dbz-orange backdrop-blur">
+            <div className="pointer-events-none absolute inset-x-3 top-2.5 z-10 flex items-center justify-between gap-2 text-[10px] font-mono">
+              <span className="rounded border border-dbz-orange/45 bg-black/80 px-2 py-0.5 text-dbz-orange backdrop-blur">
                 {blueprint.sectorCode} · {current.name.toUpperCase()}
               </span>
-              <span className="inline-flex items-center gap-1 rounded border border-emerald-400/35 bg-black/75 px-2 py-0.5 text-emerald-300 backdrop-blur">
+              <span className="inline-flex items-center gap-1 rounded border border-emerald-400/35 bg-black/80 px-2 py-0.5 text-emerald-300 backdrop-blur">
                 <Move className="h-3 w-3" />
-                ZOOM {Math.round(zoom * 100)}%
+                {Math.round(zoom * 100)}%
               </span>
             </div>
 
             <svg
-              viewBox="0 0 640 480"
+              viewBox="0 0 720 420"
               role="img"
               aria-label={`Carte cosmologique GPS situant ${current.name}`}
-              className="h-[340px] w-full cursor-grab select-none active:cursor-grabbing sm:h-[400px]"
+              className="h-[330px] w-full cursor-grab select-none active:cursor-grabbing sm:h-[395px]"
               onPointerDown={(e) => {
                 dragRef.current = {
                   x: e.clientX,
@@ -269,50 +248,48 @@ export function LocationDimensionalGps({
               }}
             >
               <defs>
-                <pattern id="db-radar-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                <pattern id="db-radar-grid" width="36" height="36" patternUnits="userSpaceOnUse">
                   <path
-                    d="M 32 0 L 0 0 0 32"
+                    d="M 36 0 L 0 0 0 36"
                     fill="none"
-                    stroke="rgba(34, 197, 94, 0.08)"
+                    stroke="rgba(34, 197, 94, 0.075)"
                     strokeWidth="1"
                   />
                 </pattern>
                 <radialGradient id="db-ki-glow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor={activeScaleMode.colorHex} stopOpacity="0.45" />
+                  <stop offset="0%" stopColor={activeScaleMode.colorHex} stopOpacity="0.48" />
                   <stop offset="70%" stopColor={activeScaleMode.colorHex} stopOpacity="0.12" />
                   <stop offset="100%" stopColor={activeScaleMode.colorHex} stopOpacity="0" />
                 </radialGradient>
                 <radialGradient id="db-dragonball" cx="35%" cy="35%" r="65%">
-                  <stop offset="0%" stopColor="#fde047" />
+                  <stop offset="0%" stopColor="#fef08a" />
                   <stop offset="55%" stopColor="#f97316" />
                   <stop offset="100%" stopColor="#c2410c" />
                 </radialGradient>
               </defs>
 
-              {/* Fond grille Dragon Radar */}
               <rect
-                width="640"
-                height="480"
-                fill={activeScaleMode.visualStyle === "low-outer" ? "#070312" : "#03070b"}
+                width="720"
+                height="420"
+                fill={activeScaleMode.visualStyle === "low-outer" ? "#070312" : "#04080f"}
               />
               {activeScaleMode.visualStyle !== "low-outer" && (
-                <rect width="640" height="480" fill="url(#db-radar-grid)" />
+                <rect width="720" height="420" fill="url(#db-radar-grid)" />
               )}
 
-              {/* Réticule Scouter fixe en coin */}
-              <g opacity="0.35" stroke="#22c55e" strokeWidth="1" fill="none">
-                <path d="M 18 52 L 18 22 L 48 22" />
-                <path d="M 622 52 L 622 22 L 592 22" />
-                <path d="M 18 428 L 18 458 L 48 458" />
-                <path d="M 622 428 L 622 458 L 592 458" />
+              {/* Coins Scouter discrets */}
+              <g opacity="0.32" stroke="#22c55e" strokeWidth="1.2" fill="none">
+                <path d="M 14 44 L 14 14 L 44 14" />
+                <path d="M 706 44 L 706 14 L 676 14" />
+                <path d="M 14 376 L 14 406 L 44 406" />
+                <path d="M 706 376 L 706 406 L 676 406" />
               </g>
 
-              {/* Scène géométrique focalisée (zoomable & déplaçable) */}
               <g
                 transform={`translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) scale(${zoom})`}
-                style={{ transition: dragRef.current ? "none" : "transform 340ms ease-out" }}
+                style={{ transition: dragRef.current ? "none" : "transform 280ms ease-out" }}
               >
-                <FocusedSceneSvg
+                <IntuitiveScaleGraphic
                   blueprint={blueprint}
                   activeScaleMode={activeScaleMode}
                   current={current}
@@ -320,30 +297,30 @@ export function LocationDimensionalGps({
               </g>
             </svg>
 
-            {/* Bandeau explicatif du Scale actif juste sous le SVG */}
+            {/* Résumé immédiat du Scale sélectionné */}
             <div
-              className="border-t border-white/10 bg-black/80 px-3.5 py-2.5 text-xs"
-              style={{ borderTopColor: `${activeScaleMode.colorHex}45` }}
+              className="border-t border-white/10 bg-black/85 px-4 py-3 text-xs"
+              style={{ borderTopColor: `${activeScaleMode.colorHex}55` }}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span
                   className="font-scouter text-[11px] font-bold uppercase tracking-wider"
                   style={{ color: activeScaleMode.colorHex }}
                 >
-                  Lecture active : {activeScaleMode.label} ({activeScaleMode.tierTag})
+                  {activeScaleMode.label} · {activeScaleMode.tierTag}
                 </span>
-                <span className="font-mono text-[10px] text-white/55">
+                <span className="font-mono text-[10px] text-white/60">
                   {activeScaleMode.visualCue}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-zinc-200">
+              <p className="mt-1 text-xs leading-relaxed text-zinc-200">
                 {activeScaleMode.summary}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Panneau Diaporama explicatif centré sur CE lieu (droite) */}
+        {/* Panneau Diaporama explicatif centré sur CE lieu */}
         <div className="flex flex-col justify-between gap-4 lg:col-span-5">
           <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <div className="flex items-center justify-between gap-2">
@@ -351,32 +328,29 @@ export function LocationDimensionalGps({
                 <Layers className="h-3.5 w-3.5" />
                 Étape {stepIndex + 1} / {blueprint.focusZones.length}
               </span>
-              <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-white/75">
+              <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-white/80">
                 {blueprint.gravityLabel}
               </span>
             </div>
 
             <h4 className="font-display text-base font-bold text-white">{activeZone.title}</h4>
 
-            {/* Encart Humain 3D */}
             <div className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3">
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
                 <User className="h-3.5 w-3.5" />
-                Comparaison avec les humains en 3D
+                Par rapport aux humains en 3D
               </div>
               <p className="mt-1 text-xs leading-relaxed text-zinc-100">
                 {activeZone.humanComparison}
               </p>
             </div>
 
-            {/* Détails physiques & accès */}
             <p className="text-xs leading-relaxed text-zinc-300">{activeZone.detail}</p>
 
-            {/* Métadonnées locales */}
             <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-3 text-[11px]">
               <div className="rounded-lg bg-black/45 px-2.5 py-1.5">
                 <span className="block text-[9px] uppercase tracking-wider text-white/50">
-                  Terrain / Nature
+                  Nature / Terrain
                 </span>
                 <span className="font-semibold text-zinc-100">{blueprint.terrainTag}</span>
               </div>
@@ -388,7 +362,6 @@ export function LocationDimensionalGps({
               </div>
             </div>
 
-            {/* Navigation du diaporama */}
             <div className="flex items-center justify-between gap-2 pt-1">
               <button
                 type="button"
@@ -411,10 +384,10 @@ export function LocationDimensionalGps({
             </div>
           </div>
 
-          {/* Sélecteur rapide des étapes de la carte */}
+          {/* Étapes rapides */}
           <div className="rounded-xl border border-white/10 bg-black/50 p-3">
             <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-white/60">
-              <span>Zones de la carte ({current.name})</span>
+              <span>Points clés ({current.name})</span>
               <span>{blueprint.humanRatioLabel}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -427,7 +400,7 @@ export function LocationDimensionalGps({
                     onClick={() => selectStep(idx)}
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
                       isSelected
-                        ? "border-dbz-orange bg-dbz-orange/20 text-white shadow-sm"
+                        ? "border-dbz-orange bg-dbz-orange/20 text-white"
                         : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/30 hover:text-white"
                     }`}
                   >
@@ -438,12 +411,11 @@ export function LocationDimensionalGps({
             </div>
           </div>
 
-          {/* Lieux pairs du même palier */}
           {sameStratumPeers.length > 0 && (
             <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
               <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/75">
                 <MapPin className="h-3.5 w-3.5 text-dbz-orange" />
-                Autres lieux au même palier ({blueprint.stratum.shortLabel})
+                Même palier ({blueprint.stratum.shortLabel})
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {sameStratumPeers.map((peer) => (
@@ -461,7 +433,7 @@ export function LocationDimensionalGps({
         </div>
       </div>
 
-      {/* Légende sur mesure pour CETTE carte */}
+      {/* Légende sur mesure */}
       <div className="mt-5 rounded-xl border border-white/10 bg-black/55 p-3.5">
         <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/80">
           <Sparkles className="h-3.5 w-3.5 text-dbz-orange" />
@@ -533,160 +505,159 @@ function LegendSymbol({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Rendu SVG Dragon Ball focalisé par type de scène (`sceneKind`)            */
+/*  Composants graphiques réutilisables (lisibles sans chevauchement)         */
 /* -------------------------------------------------------------------------- */
 
-function DragonBallBeacon({ x, y, label }: { x: number; y: number; label: string }) {
+function LabelPill({
+  x,
+  y,
+  text,
+  color = "#ffffff",
+  bg = "rgba(6, 10, 18, 0.92)",
+  border = "rgba(255,255,255,0.22)",
+  fontSize = 10.5,
+}: {
+  x: number;
+  y: number;
+  text: string;
+  color?: string;
+  bg?: string;
+  border?: string;
+  fontSize?: number;
+}) {
+  const w = Math.max(64, text.length * (fontSize * 0.58) + 18);
   return (
     <g>
-      <circle cx={x} cy={y} r={34} fill="url(#db-ki-glow)" />
+      <rect
+        x={x - w / 2}
+        y={y - 11}
+        width={w}
+        height={22}
+        rx={6}
+        fill={bg}
+        stroke={border}
+        strokeWidth="1"
+      />
+      <text x={x} y={y + 3.5} textAnchor="middle" fill={color} fontSize={fontSize} fontWeight="700">
+        {text}
+      </text>
+    </g>
+  );
+}
+
+function DragonBallMarker({ x, y, label }: { x: number; y: number; label: string }) {
+  return (
+    <g>
+      <circle cx={x} cy={y} r={28} fill="url(#db-ki-glow)" />
       <circle
         cx={x}
         cy={y}
-        r={22}
+        r={18}
         fill="none"
         stroke="#fb923c"
         strokeWidth="1.5"
         strokeDasharray="4 3"
       >
-        <animate attributeName="r" values="16;26;16" dur="2.6s" repeatCount="indefinite" />
+        <animate attributeName="r" values="14;23;14" dur="2.5s" repeatCount="indefinite" />
         <animate
           attributeName="opacity"
           values="0.9;0.25;0.9"
-          dur="2.6s"
+          dur="2.5s"
           repeatCount="indefinite"
         />
       </circle>
-      {/* Dragon Ball 4 étoiles miniature */}
-      <circle cx={x} cy={y} r={10} fill="url(#db-dragonball)" stroke="#fef08a" strokeWidth="1.3" />
-      <circle cx={x - 3} cy={y - 2} r="1.4" fill="#991b1b" />
-      <circle cx={x + 3} cy={y - 2} r="1.4" fill="#991b1b" />
-      <circle cx={x - 2} cy={y + 3} r="1.4" fill="#991b1b" />
-      <circle cx={x + 2} cy={y + 3} r="1.4" fill="#991b1b" />
-      <rect
-        x={x - Math.min(95, label.length * 3.8 + 18)}
-        y={y - 34}
-        width={Math.min(190, label.length * 7.6 + 36)}
-        height={18}
-        rx={5}
-        fill="#ea580c"
-        stroke="#fed7aa"
-        strokeWidth="1"
+      <circle cx={x} cy={y} r={9} fill="url(#db-dragonball)" stroke="#fef08a" strokeWidth="1.2" />
+      <circle cx={x - 2.5} cy={y - 2} r="1.2" fill="#991b1b" />
+      <circle cx={x + 2.5} cy={y - 2} r="1.2" fill="#991b1b" />
+      <circle cx={x - 2} cy={y + 2.5} r="1.2" fill="#991b1b" />
+      <circle cx={x + 2} cy={y + 2.5} r="1.2" fill="#991b1b" />
+      <LabelPill
+        x={x}
+        y={y - 26}
+        text={`📍 ${label}`}
+        color="#ffffff"
+        bg="#c2410c"
+        border="#fed7aa"
+        fontSize={10}
       />
-      <text x={x} y={y - 22} textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="800">
-        ICI · {label}
-      </text>
     </g>
   );
 }
 
-function HumanReferencePin({
+function HumanCardBox({
   x,
   y,
-  caption = "Humain 3D (1,7 m · 1 G)",
+  w = 180,
+  h = 120,
+  title = "HUMAINS 3D (TERRE)",
+  sub1 = "Taille : ~1,7 m · Gravité : 1 G",
+  sub2 = "Espace 3D (X, Y, Z) + Temps 1×",
 }: {
   x: number;
   y: number;
-  caption?: string;
+  w?: number;
+  h?: number;
+  title?: string;
+  sub1?: string;
+  sub2?: string;
 }) {
   return (
     <g>
-      <circle
-        cx={x}
-        cy={y}
-        r={8}
-        fill="#10b981"
-        fillOpacity="0.22"
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={12}
+        fill="#064e3b"
+        fillOpacity="0.28"
         stroke="#10b981"
-        strokeWidth="1.5"
+        strokeWidth="1.8"
       />
-      <circle cx={x} cy={y - 2} r={2.4} fill="#6ee7b7" />
-      <path
-        d={`M ${x - 3.5} ${y + 4.5} Q ${x} ${y} ${x + 3.5} ${y + 4.5}`}
-        stroke="#6ee7b7"
-        strokeWidth="1.6"
-        fill="none"
+      {/* Silhouette humaine claire */}
+      <circle cx={x + 28} cy={y + 44} r={7} fill="#6ee7b7" />
+      <rect x={x + 22} y={y + 54} width={12} height={22} rx={4} fill="#34d399" />
+      <line
+        x1={x + 24}
+        y1={y + 76}
+        x2={x + 22}
+        y2={y + 94}
+        stroke="#34d399"
+        strokeWidth="4"
+        strokeLinecap="round"
       />
-      <text x={x} y={y + 19} textAnchor="middle" fill="#6ee7b7" fontSize="9.5" fontWeight="700">
-        {caption}
+      <line
+        x1={x + 32}
+        y1={y + 76}
+        x2={x + 34}
+        y2={y + 94}
+        stroke="#34d399"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+
+      <text x={x + 48} y={y + 28} fill="#6ee7b7" fontSize="10.5" fontWeight="800">
+        {title}
+      </text>
+      <text x={x + 48} y={y + 52} fill="#e2e8f0" fontSize="10">
+        {sub1}
+      </text>
+      <text x={x + 48} y={y + 72} fill="#94a3b8" fontSize="9.5">
+        {sub2}
+      </text>
+      {/* Petit repère X/Y/Z */}
+      <text x={x + 48} y={y + 98} fill="#34d399" fontSize="9" fontWeight="700">
+        REPÈRE 3D · 1:1
       </text>
     </g>
   );
 }
 
-function ScaleAuraOverlay({ mode }: { mode: LocationScaleMode }) {
-  if (mode.visualStyle === "low-outer") {
-    return (
-      <g>
-        <ellipse
-          cx={320}
-          cy={240}
-          rx={278}
-          ry={200}
-          fill="none"
-          stroke={mode.colorHex}
-          strokeWidth="2.5"
-          strokeDasharray="10 5"
-        />
-        <text
-          x={320}
-          y={42}
-          textAnchor="middle"
-          fill={mode.colorHex}
-          fontSize="11"
-          fontWeight="800"
-        >
-          LECTURE TRANSCENDANTE · AU-DELÀ DES COORDONNÉES 3D (LOW OUTER / 1-A)
-        </text>
-      </g>
-    );
-  }
-  if (mode.visualStyle === "4d") {
-    return (
-      <g>
-        <rect
-          x={38}
-          y={34}
-          width={564}
-          height={412}
-          rx={24}
-          fill="none"
-          stroke={mode.colorHex}
-          strokeWidth="2"
-          strokeDasharray="6 4"
-        />
-        <text
-          x={320}
-          y={54}
-          textAnchor="middle"
-          fill={mode.colorHex}
-          fontSize="10.5"
-          fontWeight="800"
-        >
-          AXE SPATIO-TEMPOREL SUPÉRIEUR (4D / CONTINUUM DISTINCT)
-        </text>
-      </g>
-    );
-  }
-  if (mode.visualStyle === "macrocosm") {
-    return (
-      <g>
-        <circle
-          cx={320}
-          cy={240}
-          r={216}
-          fill="none"
-          stroke={mode.colorHex}
-          strokeWidth="2"
-          strokeDasharray="8 4"
-        />
-      </g>
-    );
-  }
-  return null;
-}
+/* -------------------------------------------------------------------------- */
+/*  Infographies intuitives par lieu et par Scale actif                       */
+/* -------------------------------------------------------------------------- */
 
-function FocusedSceneSvg({
+function IntuitiveScaleGraphic({
   blueprint,
   activeScaleMode,
   current,
@@ -697,694 +668,861 @@ function FocusedSceneSvg({
 }) {
   const kind = blueprint.sceneKind;
 
-  // 1) Terrestre Île / Ville / Neige / Montagne (Dragon Radar centré sur l'échelle 1:1)
-  if (
-    kind === "terrestrial-island" ||
-    kind === "terrestrial-city" ||
-    kind === "terrestrial-snow" ||
-    kind === "terrestrial-mountain"
-  ) {
-    return (
-      <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        {/* Anneaux Dragon Radar 100 m / 10 km / Globe */}
-        <circle
-          cx={320}
-          cy={240}
-          r={195}
-          fill="#064e3b"
-          fillOpacity="0.14"
-          stroke="#10b981"
-          strokeOpacity="0.4"
-          strokeWidth="1.5"
-        />
-        <circle
-          cx={320}
-          cy={240}
-          r={125}
-          fill="#059669"
-          fillOpacity="0.1"
-          stroke="#34d399"
-          strokeOpacity="0.45"
-          strokeDasharray="5 4"
-        />
-        <circle
-          cx={320}
-          cy={240}
-          r={60}
-          fill="none"
-          stroke={activeScaleMode.colorHex}
-          strokeWidth="1.5"
-          strokeOpacity="0.8"
-        />
-        <line x1={120} y1={240} x2={520} y2={240} stroke="#10b981" strokeOpacity="0.22" />
-        <line x1={320} y1={45} x2={320} y2={435} stroke="#10b981" strokeOpacity="0.22" />
-
-        {/* Forme spécifique au terrain */}
-        {kind === "terrestrial-island" && (
-          <g>
-            <path
-              d="M 245 255 Q 275 195 335 205 Q 395 215 385 268 Q 335 292 260 278 Z"
-              fill="#065f46"
-              fillOpacity="0.65"
-              stroke="#34d399"
-              strokeWidth="1.6"
-            />
-            <path
-              d="M 155 315 Q 210 302 255 315 M 390 175 Q 445 162 490 175"
-              stroke="#38bdf8"
-              strokeOpacity="0.55"
-              strokeWidth="1.6"
-              fill="none"
-            />
-          </g>
-        )}
-        {kind === "terrestrial-city" && (
-          <g stroke="#34d399" strokeOpacity="0.55" fill="#065f46" fillOpacity="0.3">
-            <rect x={225} y={175} width={65} height={50} rx={6} />
-            <rect x={305} y={165} width={85} height={58} rx={10} />
-            <circle cx={347} cy={262} r={28} />
-            <rect x={240} y={240} width={68} height={55} rx={6} />
-          </g>
-        )}
-        {kind === "terrestrial-snow" && (
-          <g>
-            <polygon
-              points="215,285 280,175 340,285"
-              fill="#e0f2fe"
-              fillOpacity="0.18"
-              stroke="#7dd3fc"
-              strokeWidth="1.5"
-            />
-            <polygon
-              points="290,285 355,155 425,285"
-              fill="#bae6fd"
-              fillOpacity="0.2"
-              stroke="#bae6fd"
-              strokeWidth="1.5"
-            />
-          </g>
-        )}
-        {kind === "terrestrial-mountain" && (
-          <g>
-            <polygon
-              points="205,295 290,165 370,295"
-              fill="#14532d"
-              fillOpacity="0.45"
-              stroke="#4ade80"
-              strokeWidth="1.5"
-            />
-            <polygon
-              points="295,295 365,180 440,295"
-              fill="#166534"
-              fillOpacity="0.45"
-              stroke="#86efac"
-              strokeWidth="1.5"
-            />
-          </g>
-        )}
-
-        <text x={320} y={64} textAnchor="middle" fill="#6ee7b7" fontSize="10" fontWeight="700">
-          HORIZON PLANÈTE TERRE · 12 742 KM (GALAXIE NORD)
-        </text>
-        <text x={320} y={132} textAnchor="middle" fill="#a7f3d0" fontSize="9.5">
-          SECTEUR LOCAL (~10 KM) · GRAVITÉ 1 G
-        </text>
-
-        <HumanReferencePin x={265} y={272} caption="Humain 3D (1:1)" />
-        <DragonBallBeacon x={335} y={232} label={current.name} />
-      </g>
-    );
-  }
-
-  // 2) Terrestre Vertical (Tour Karin -> Sanctuaire de Dieu)
-  if (kind === "terrestrial-vertical") {
-    const isSanctuary = current.slug === "sanctuaire-de-dieu";
-    return (
-      <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        {/* Sol Terre Sacrée */}
-        <path
-          d="M 70 405 Q 320 385 570 405 L 570 450 L 70 450 Z"
-          fill="#065f46"
-          fillOpacity="0.55"
-          stroke="#10b981"
-          strokeWidth="1.5"
-        />
-        {/* Pilier Tour Karin */}
-        <rect
-          x={312}
-          y={210}
-          width={16}
-          height={192}
-          fill="#047857"
-          stroke="#34d399"
-          strokeWidth="1.4"
-        />
-        <ellipse
-          cx={320}
-          cy={210}
-          rx={36}
-          ry={12}
-          fill="#10b981"
-          fillOpacity="0.4"
-          stroke="#6ee7b7"
-          strokeWidth="1.5"
-        />
-        {/* Nuages */}
-        <ellipse cx={220} cy={275} rx={110} ry={18} fill="#e2e8f0" fillOpacity="0.12" />
-        <ellipse cx={420} cy={265} rx={115} ry={18} fill="#e2e8f0" fillOpacity="0.12" />
-        {/* Bâton Nyoibō */}
-        <line x1={320} y1={198} x2={320} y2={132} stroke="#ef4444" strokeWidth="4" />
-        {/* Sanctuaire de Dieu */}
-        <ellipse
-          cx={320}
-          cy={125}
-          rx={88}
-          ry={22}
-          fill="#0f766e"
-          fillOpacity="0.5"
-          stroke="#5eead4"
-          strokeWidth="2"
-        />
-        <path d="M 295 114 L 320 96 L 345 114 Z" fill="#fef08a" fillOpacity="0.8" />
-        {/* Porte vers Salle Esprit/Temps */}
-        <rect
-          x={445}
-          y={108}
-          width={28}
-          height={36}
-          rx={4}
-          fill="#881337"
-          stroke="#f43f5e"
-          strokeWidth="1.8"
-        />
-        <text x={459} y={158} textAnchor="middle" fill="#fda4af" fontSize="9">
-          Porte 365×
-        </text>
-
-        <HumanReferencePin x={210} y={400} caption="Sol 0 m · Humains 3D" />
-        <DragonBallBeacon x={320} y={isSanctuary ? 120 : 210} label={current.name} />
-      </g>
-    );
-  }
-
-  // 3) Planète U7 (Namek / Vegeta / Yardrat / Vampa)
-  if (kind === "living-planet") {
-    const isVegeta = current.slug === "planete-vegeta";
-    const isNamek = current.slug.includes("namek");
-    return (
-      <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        {/* Quadrant Galactique */}
-        <ellipse
-          cx={320}
-          cy={240}
-          rx={250}
-          ry={165}
-          fill="none"
-          stroke="#38bdf8"
-          strokeOpacity="0.3"
-          strokeDasharray="6 4"
-        />
-        {/* Trajet Shunkan Idō / Vaisseau */}
-        <path
-          d="M 165 315 Q 290 195 430 215"
-          fill="none"
-          stroke="#38bdf8"
-          strokeWidth="2"
-          strokeDasharray="6 4"
-        />
-        <text x={290} y={240} textAnchor="middle" fill="#7dd3fc" fontSize="9.5" fontWeight="700">
-          ANNÉES-LUMIÈRE (3D) · VAISSEAU / SHUNKAN IDŌ
-        </text>
-        {/* Terre 3D */}
-        <circle cx={165} cy={315} r={22} fill="#065f46" stroke="#10b981" strokeWidth="2" />
-        <HumanReferencePin x={165} y={315} caption="Terre (Humains 3D · 1 G)" />
-        {/* Planète cible */}
-        {isNamek && (
-          <g fill="#fef08a">
-            <circle cx={485} cy={145} r={8} />
-            <circle cx={515} cy={165} r={7} />
-            <circle cx={470} cy={175} r={6} />
-          </g>
-        )}
-        <circle
-          cx={430}
-          cy={215}
-          r={isVegeta ? 54 : 46}
-          fill={isNamek ? "#059669" : isVegeta ? "#991b1b" : "#0284c7"}
-          fillOpacity="0.35"
-          stroke={isVegeta ? "#f87171" : "#38bdf8"}
-          strokeWidth="2.2"
-        />
-        {isVegeta && (
-          <circle cx={430} cy={215} r={68} fill="none" stroke="#f87171" strokeDasharray="3 3" />
-        )}
-        <DragonBallBeacon x={430} y={215} label={current.name} />
-      </g>
-    );
-  }
-
-  // 4) Monde des Vivants (4 Galaxies)
-  if (kind === "living-galaxies") {
-    return (
-      <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        <circle
-          cx={320}
-          cy={240}
-          r={195}
-          fill="#0c4a6e"
-          fillOpacity="0.22"
-          stroke="#38bdf8"
-          strokeWidth="2"
-        />
-        <line
-          x1={320}
-          y1={45}
-          x2={320}
-          y2={435}
-          stroke="#38bdf8"
-          strokeOpacity="0.35"
-          strokeDasharray="4 4"
-        />
-        <line
-          x1={125}
-          y1={240}
-          x2={515}
-          y2={240}
-          stroke="#38bdf8"
-          strokeOpacity="0.35"
-          strokeDasharray="4 4"
-        />
-        <text x={225} y={135} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="700">
-          GALAXIE NORD
-        </text>
-        <text x={415} y={135} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="700">
-          GALAXIE EST
-        </text>
-        <text x={225} y={355} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="700">
-          GALAXIE OUEST
-        </text>
-        <text x={415} y={355} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="700">
-          GALAXIE SUD
-        </text>
-        <HumanReferencePin x={235} y={185} caption="Terre (Humains 3D)" />
-        <DragonBallBeacon x={320} y={240} label="Monde des Vivants (U7)" />
-      </g>
-    );
-  }
-
-  // 5) Autre Univers (U6 - Planète Sadala)
-  if (kind === "other-universe") {
-    return (
-      <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        <circle
-          cx={160}
-          cy={240}
-          r={115}
-          fill="#064e3b"
-          fillOpacity="0.18"
-          stroke="#10b981"
-          strokeWidth="2"
-        />
-        <text x={160} y={115} textAnchor="middle" fill="#6ee7b7" fontSize="12" fontWeight="800">
-          UNIVERS 7
-        </text>
-        <HumanReferencePin x={160} y={245} caption="Terre (Humains 3D)" />
-
-        {/* Paroi Inter-Universelle */}
-        <line
-          x1={320}
-          y1={55}
-          x2={320}
-          y2={425}
-          stroke="#06b6d4"
-          strokeWidth="4"
-          strokeDasharray="8 5"
-        />
-        <rect x={252} y={228} width={136} height={24} rx={6} fill="#083344" stroke="#22d3ee" />
-        <text x={320} y={244} textAnchor="middle" fill="#67e8f9" fontSize="9.5" fontWeight="800">
-          PAROI INTER-UNIVERS
-        </text>
-
-        <circle
-          cx={485}
-          cy={240}
-          r={115}
-          fill="#164e63"
-          fillOpacity="0.24"
-          stroke="#06b6d4"
-          strokeWidth="2.2"
-        />
-        <text x={485} y={115} textAnchor="middle" fill="#67e8f9" fontSize="12" fontWeight="800">
-          UNIVERS 6 (JUMEAU)
-        </text>
-        <DragonBallBeacon x={485} y={245} label={current.name} />
-      </g>
-    );
-  }
-
-  // 6) Poches Dimensionnelles & Makai
-  if (kind === "pocket-time-chamber") {
-    return (
-      <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        <circle
-          cx={155}
-          cy={240}
-          r={95}
-          fill="#064e3b"
-          fillOpacity="0.2"
-          stroke="#10b981"
-          strokeWidth="2"
-        />
-        <text x={155} y={135} textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="800">
-          SANCTUAIRE (1×)
-        </text>
-        <HumanReferencePin x={155} y={245} caption="Temps Humain : 1 Jour" />
-
-        {/* Portail */}
-        <polygon
-          points="285,240 302,205 319,240 302,275"
-          fill="#881337"
-          stroke="#f43f5e"
-          strokeWidth="2.2"
-        />
-        <text x={302} y={295} textAnchor="middle" fill="#fda4af" fontSize="9.5" fontWeight="700">
-          Porte 365×
-        </text>
-
-        {/* Poche Blanche Infinie */}
-        <ellipse
-          cx={465}
-          cy={240}
-          rx={130}
-          ry={115}
-          fill="#ffffff"
-          fillOpacity="0.08"
-          stroke="#f43f5e"
-          strokeWidth="2.2"
-          strokeDasharray="6 3"
-        />
-        <text x={465} y={115} textAnchor="middle" fill="#fda4af" fontSize="11" fontWeight="800">
-          ÉTENDUE BLANCHE (10 G · 1 AN)
-        </text>
-        <DragonBallBeacon x={465} y={240} label="Salle Esprit & Temps" />
-      </g>
-    );
-  }
-
-  if (kind === "pocket-dead-zone" || kind === "pocket-sugoroku") {
-    return (
-      <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        <circle
-          cx={165}
-          cy={240}
-          r={85}
-          fill="#064e3b"
-          fillOpacity="0.2"
-          stroke="#10b981"
-          strokeWidth="1.8"
-        />
-        <HumanReferencePin x={165} y={240} caption="Plan 3D d'origine" />
-        <path d="M 255 240 L 325 240" stroke="#f43f5e" strokeWidth="2.5" strokeDasharray="4 3" />
-        <circle
-          cx={430}
-          cy={240}
-          r={120}
-          fill="#4c0519"
-          fillOpacity="0.32"
-          stroke="#f43f5e"
-          strokeWidth="2.2"
-        />
-        <circle cx={430} cy={240} r={78} fill="none" stroke="#fb7185" strokeDasharray="6 4" />
-        <DragonBallBeacon x={430} y={240} label={current.name} />
-      </g>
-    );
-  }
-
-  if (kind === "pocket-makai") {
-    return (
-      <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        <ellipse
-          cx={320}
-          cy={145}
-          rx={195}
-          ry={62}
-          fill="#064e3b"
-          fillOpacity="0.2"
-          stroke="#10b981"
-          strokeWidth="1.8"
-        />
-        <HumanReferencePin x={320} y={145} caption="Monde des Vivants (3D)" />
-        <line
-          x1={95}
-          y1={240}
-          x2={545}
-          y2={240}
-          stroke="#f43f5e"
-          strokeWidth="3"
-          strokeDasharray="8 5"
-        />
-        <text x={320} y={230} textAnchor="middle" fill="#fda4af" fontSize="10" fontWeight="800">
-          SCEAU OCCULTE &amp; PORTAILS DÉMONIAQUES
-        </text>
-        <ellipse
-          cx={320}
-          cy={345}
-          rx={210}
-          ry={75}
-          fill="#4c0519"
-          fillOpacity="0.38"
-          stroke="#f43f5e"
-          strokeWidth="2.2"
-        />
-        <DragonBallBeacon x={320} y={350} label="Dai Makai" />
-      </g>
-    );
-  }
-
-  // 7) L'Autre Monde 4D (Hémisphère supérieur + sous-zones détaillées)
+  // A) L'AUTRE MONDE (4D vs Low 2-C vs Low Outer) — schéma comparatif limpide
   if (kind.startsWith("afterlife-")) {
-    const beaconPos =
+    if (activeScaleMode.visualStyle === "low-outer") {
+      return (
+        <g>
+          {/* BAS : Grille d'espace-temps mortelle contenue */}
+          <rect
+            x={80}
+            y={255}
+            width={560}
+            height={128}
+            rx={14}
+            fill="#0f172a"
+            fillOpacity="0.85"
+            stroke="#38bdf8"
+            strokeWidth="1.8"
+          />
+          <line x1={110} y1={315} x2={610} y2={315} stroke="#38bdf8" strokeOpacity="0.25" />
+          <line x1={360} y1={265} x2={360} y2={375} stroke="#38bdf8" strokeOpacity="0.25" />
+          <text x={360} y={278} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="800">
+            PLAN PHYSIQUE &amp; TEMPOREL (3D + TEMPS LINÉAIRE)
+          </text>
+          <HumanCardBox
+            x={105}
+            y={292}
+            w={225}
+            h={78}
+            title="HUMAINS 3D · MONDE VIVANT"
+            sub1="Soumis aux lois physiques (X, Y, Z, t)"
+            sub2="Vieillissement & distances finies"
+          />
+          <rect x={380} y={295} width={235} height={74} rx={10} fill="#1e293b" stroke="#64748b" />
+          <text x={497} y={322} textAnchor="middle" fill="#e2e8f0" fontSize="10.5" fontWeight="700">
+            4 GALAXIES &amp; ESPACE-TEMPS MORTEL
+          </text>
+          <text x={497} y={344} textAnchor="middle" fill="#94a3b8" fontSize="9.5">
+            Empiler des dimensions 3D ne suffit pas
+          </text>
+
+          {/* BARRIÈRE CONCEPTUELLE */}
+          <line
+            x1={55}
+            y1={222}
+            x2={665}
+            y2={222}
+            stroke="#c084fc"
+            strokeWidth="3"
+            strokeDasharray="8 5"
+          />
+          <LabelPill
+            x={360}
+            y={222}
+            text="SEUIL CONCEPTUEL · AU-DELÀ DE L'ESPACE & DU TEMPS MORTELS"
+            color="#f3e8ff"
+            bg="#581c87"
+            border="#c084fc"
+            fontSize={10}
+          />
+
+          {/* HAUT : Plan hors grille (Low Outer) */}
+          <ellipse
+            cx={360}
+            cy={125}
+            rx={275}
+            ry={72}
+            fill="#4c1d95"
+            fillOpacity="0.32"
+            stroke="#c084fc"
+            strokeWidth="2.4"
+          />
+          <text x={360} y={82} textAnchor="middle" fill="#e9d5ff" fontSize="12.5" fontWeight="800">
+            L&apos;AUTRE MONDE — LECTURE TRANSCENDANTE (LOW OUTER / 1-A)
+          </text>
+          <text x={360} y={104} textAnchor="middle" fill="#d8b4fe" fontSize="10.5">
+            Hors coordonnées spatiales · Sans vieillissement ni temps mortel (Daizenshuu)
+          </text>
+          <DragonBallMarker x={360} y={148} label={current.name} />
+        </g>
+      );
+    }
+
+    if (activeScaleMode.visualStyle === "macrocosm") {
+      return (
+        <g>
+          {/* Deux bulles d'espace-temps côte à côte (Low 2-C / 2-C) */}
+          <circle
+            cx={200}
+            cy={225}
+            r={130}
+            fill="#0c4a6e"
+            fillOpacity="0.32"
+            stroke="#38bdf8"
+            strokeWidth="2.2"
+          />
+          <text x={200} y={120} textAnchor="middle" fill="#7dd3fc" fontSize="11.5" fontWeight="800">
+            CONTINUUM 1 : MONDE VIVANT
+          </text>
+          <text x={200} y={138} textAnchor="middle" fill="#bae6fd" fontSize="9.5">
+            Espace 3D + Temps T₁ (4 Galaxies)
+          </text>
+          <HumanCardBox
+            x={110}
+            y={160}
+            w={180}
+            h={105}
+            title="TERRE (HUMAINS 3D)"
+            sub1="1 G · Temps mortel T₁"
+            sub2="Low 2-C si détruit seul"
+          />
+
+          <circle
+            cx={520}
+            cy={225}
+            r={130}
+            fill="#312e81"
+            fillOpacity="0.4"
+            stroke="#818cf8"
+            strokeWidth="2.4"
+          />
+          <text x={520} y={120} textAnchor="middle" fill="#c7d2fe" fontSize="11.5" fontWeight="800">
+            CONTINUUM 2 : AUTRE MONDE
+          </text>
+          <text x={520} y={138} textAnchor="middle" fill="#a5b4fc" fontSize="9.5">
+            Hémisphère infini + Temps T₂
+          </text>
+          <DragonBallMarker x={520} y={225} label={current.name} />
+
+          {/* Onde de choc traversant les 2 continuums */}
+          <path
+            d="M 275 295 Q 360 250 445 295"
+            fill="none"
+            stroke="#f97316"
+            strokeWidth="3"
+            strokeDasharray="6 4"
+          />
+          <LabelPill
+            x={360}
+            y={365}
+            text="1 CONTINUUM = LOW 2-C · LES 2 ENSEMBLE = 2-C (MULTI-UNIVERSEL)"
+            color="#fed7aa"
+            bg="#7c2d12"
+            border="#fb923c"
+            fontSize={10}
+          />
+        </g>
+      );
+    }
+
+    // Mode par défaut : 4D Transcendant (comparaison claire Bas 3D -> Voile -> Haut 4D avec sous-zones)
+    const activeTarget =
       kind === "afterlife-enma"
-        ? { x: 205, y: 295 }
+        ? { x: 200, y: 175 }
         : kind === "afterlife-serpent"
-          ? { x: 335, y: 255 }
+          ? { x: 360, y: 155 }
           : kind === "afterlife-kaio"
-            ? { x: 455, y: 215 }
+            ? { x: 525, y: 135 }
             : kind === "afterlife-heaven"
-              ? { x: 320, y: 120 }
+              ? { x: 360, y: 92 }
               : kind === "afterlife-hell"
-                ? { x: 320, y: 345 }
-                : { x: 320, y: 215 };
+                ? { x: 530, y: 205 }
+                : { x: 360, y: 135 };
 
     return (
       <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        {/* Dôme de l'Autre Monde 4D */}
-        <path
-          d="M 85 380 A 235 280 0 1 1 555 380 Z"
-          fill="#312e81"
-          fillOpacity="0.24"
-          stroke="#818cf8"
-          strokeWidth="2.4"
-        />
-        {/* Paradis & Grand Kaiō */}
-        <ellipse
-          cx={320}
-          cy={125}
-          rx={115}
-          ry={34}
-          fill="#4338ca"
+        {/* HAUT : Autre Monde 4D avec ses 5 zones bien lisibles */}
+        <rect
+          x={55}
+          y={46}
+          width={610}
+          height={196}
+          rx={16}
+          fill="#1e1b4b"
           fillOpacity="0.45"
-          stroke="#a5b4fc"
+          stroke="#818cf8"
+          strokeWidth="2.2"
         />
-        <text x={320} y={96} textAnchor="middle" fill="#c7d2fe" fontSize="10" fontWeight="700">
-          PARADIS &amp; GRAND KAIŌ
+        <text x={360} y={68} textAnchor="middle" fill="#c7d2fe" fontSize="11.5" fontWeight="800">
+          L&apos;AUTRE MONDE (4D TRANSCENDANT · HÉMISPHÈRE SUPÉRIEUR INFINI)
         </text>
-        {/* Route du Serpent */}
+
+        {/* Paradis */}
+        <LabelPill
+          x={360}
+          y={92}
+          text="Paradis & Grand Kaiō (Taille d'un Univers)"
+          color="#e0e7ff"
+          bg="#312e81"
+          border="#818cf8"
+          fontSize={9.5}
+        />
+        {/* Enma -> Serpent -> Kaiō */}
         <path
-          d="M 205 295 Q 270 235 330 265 T 455 215"
+          d="M 200 175 Q 280 135 360 155 T 525 135"
           fill="none"
           stroke="#fbbf24"
           strokeWidth="4"
           strokeLinecap="round"
         />
-        <text x={335} y={232} textAnchor="middle" fill="#fde68a" fontSize="9" fontWeight="700">
-          ROUTE DU SERPENT (1 000 000 KM)
-        </text>
-        {/* Palais d'Enma & Planète Kaiō */}
-        <rect x={182} y={282} width={46} height={26} rx={4} fill="#4f46e5" stroke="#a5b4fc" />
-        <circle cx={455} cy={215} r={20} fill="#4f46e5" stroke="#a5b4fc" />
-        {/* Nuages jaunes & Enfer */}
-        <line
-          x1={120}
-          y1={322}
-          x2={520}
-          y2={322}
-          stroke="#f59e0b"
-          strokeOpacity="0.55"
-          strokeDasharray="10 4"
+        <LabelPill
+          x={200}
+          y={182}
+          text="Palais d'Enma"
+          color="#fde68a"
+          bg="#1e1b4b"
+          border="#fbbf24"
+          fontSize={9.5}
         />
-        <text x={320} y={362} textAnchor="middle" fill="#fca5a5" fontSize="10" fontWeight="700">
-          ENFER (SOUS LA MER DE NUAGES)
+        <LabelPill
+          x={360}
+          y={162}
+          text="Serpent (1 000 000 km)"
+          color="#fef08a"
+          bg="#1e1b4b"
+          border="#fbbf24"
+          fontSize={9.5}
+        />
+        <LabelPill
+          x={525}
+          y={142}
+          text="Planète Kaiō (10 G)"
+          color="#bae6fd"
+          bg="#1e1b4b"
+          border="#38bdf8"
+          fontSize={9.5}
+        />
+        <LabelPill
+          x={530}
+          y={214}
+          text="Enfer (sous nuages)"
+          color="#fecaca"
+          bg="#450a0a"
+          border="#f87171"
+          fontSize={9.5}
+        />
+
+        {/* BARRIÈRE 3D -> 4D */}
+        <line x1={40} y1={262} x2={680} y2={262} stroke="#fbbf24" strokeWidth="3" />
+        <LabelPill
+          x={360}
+          y={262}
+          text="FRONTIÈRE 3D → 4D · INACCESSIBLE EN FUSÉE (MORT / KAI KAI)"
+          color="#fef08a"
+          bg="#451a03"
+          border="#fbbf24"
+          fontSize={10}
+        />
+
+        {/* BAS : Monde 3D des Humains */}
+        <HumanCardBox
+          x={80}
+          y={288}
+          w={270}
+          h={96}
+          title="MONDE DES VIVANTS (3D)"
+          sub1="Humains 1,7 m · Gravité 1 G"
+          sub2="Temps linéaire · Vieillissement normal"
+        />
+        <rect
+          x={375}
+          y={288}
+          width={265}
+          height={96}
+          rx={12}
+          fill="#0f172a"
+          fillOpacity="0.8"
+          stroke="#475569"
+        />
+        <text x={507} y={316} textAnchor="middle" fill="#f8fafc" fontSize="10.5" fontWeight="700">
+          POURQUOI 4D TRANSCENDANT ?
+        </text>
+        <text x={507} y={338} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
+          • Au-dessus de l&apos;espace 3D des vivants
+        </text>
+        <text x={507} y={356} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
+          • Aucun vieillissement (temps supérieur)
+        </text>
+        <text x={507} y={374} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
+          • Étendue infinie selon Daizenshuu 7
         </text>
 
-        {/* Voile 3D / 4D + Humains 3D en dessous */}
-        <line x1={65} y1={388} x2={575} y2={388} stroke="#818cf8" strokeWidth="3" />
-        <text x={320} y={404} textAnchor="middle" fill="#a5b4fc" fontSize="9.5" fontWeight="800">
-          FRONTIÈRE TRANSCENDANTE 3D ↔ 4D (ANO YO)
-        </text>
-        <HumanReferencePin x={320} y={432} caption="Monde des Vivants (Humains 3D)" />
-
-        <DragonBallBeacon x={beaconPos.x} y={beaconPos.y} label={current.name} />
+        <DragonBallMarker x={activeTarget.x} y={activeTarget.y} label={current.name} />
       </g>
     );
   }
 
-  // 8) Domaine Divin & Macrocosme
-  if (kind === "divine-kaioshin" || kind === "divine-beerus" || kind === "divine-macrocosm") {
-    const beaconPos =
-      kind === "divine-kaioshin"
-        ? { x: 485, y: 155 }
-        : kind === "divine-beerus"
-          ? { x: 455, y: 205 }
-          : { x: 245, y: 245 };
+  // B) TERRESTRE VERTICAL (Tour Karin / Sanctuaire de Dieu)
+  if (kind === "terrestrial-vertical") {
+    const isSanctuary = current.slug === "sanctuaire-de-dieu";
+    return (
+      <g>
+        {/* Coupe verticale claire avec altitudes */}
+        <HumanCardBox
+          x={55}
+          y={278}
+          w={215}
+          h={105}
+          title="SOL 0 M · TERRE SACRÉE"
+          sub1="Humains 3D (Upa, Bora)"
+          sub2="1 G · Air dense"
+        />
+        {/* Axe central */}
+        <rect
+          x={352}
+          y={120}
+          width={16}
+          height={240}
+          fill="#047857"
+          stroke="#34d399"
+          strokeWidth="1.5"
+        />
+        <ellipse
+          cx={360}
+          cy={225}
+          rx={48}
+          ry={14}
+          fill="#065f46"
+          stroke="#34d399"
+          strokeWidth="1.8"
+        />
+        <LabelPill
+          x={495}
+          y={225}
+          text="Tour Karin (Mi-hauteur)"
+          color="#a7f3d0"
+          bg="#064e3b"
+          border="#34d399"
+          fontSize={10}
+        />
+
+        {/* Bâton Nyoibō */}
+        <line x1={360} y1={210} x2={360} y2={112} stroke="#ef4444" strokeWidth="4" />
+        <ellipse
+          cx={360}
+          cy={104}
+          rx={110}
+          ry={24}
+          fill="#0f766e"
+          fillOpacity="0.6"
+          stroke="#5eead4"
+          strokeWidth="2"
+        />
+        <LabelPill
+          x={545}
+          y={104}
+          text="Sanctuaire de Dieu (Stratosphère)"
+          color="#ccfbf1"
+          bg="#134e4a"
+          border="#5eead4"
+          fontSize={9.5}
+        />
+
+        {/* Boîte d'explication */}
+        <rect x={445} y={278} width={225} height={105} rx={12} fill="#0f172a" stroke="#334155" />
+        <text x={557} y={306} textAnchor="middle" fill="#fef08a" fontSize="10.5" fontWeight="800">
+          TOUJOURS DANS LA 3D (LVL 0)
+        </text>
+        <text x={557} y={328} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
+          Haute altitude terrestre (1 G).
+        </text>
+        <text x={557} y={346} textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
+          Abrite la porte vers la poche 365×.
+        </text>
+
+        <DragonBallMarker x={360} y={isSanctuary ? 104 : 225} label={current.name} />
+      </g>
+    );
+  }
+
+  // C) TERRESTRE LOCAL (1:1 Humain vs Destruction vs Globe)
+  if (kind.startsWith("terrestrial-")) {
+    if (activeScaleMode.visualStyle === "macrocosm") {
+      return (
+        <g>
+          <circle
+            cx={230}
+            cy={210}
+            r={140}
+            fill="#0369a1"
+            fillOpacity="0.28"
+            stroke="#38bdf8"
+            strokeWidth="2.2"
+          />
+          <text x={230} y={96} textAnchor="middle" fill="#7dd3fc" fontSize="11.5" fontWeight="800">
+            PLANÈTE TERRE (12 742 KM)
+          </text>
+          <path
+            d="M 160 175 Q 230 145 295 190 Q 275 265 190 250 Z"
+            fill="#065f46"
+            fillOpacity="0.7"
+            stroke="#34d399"
+          />
+          <DragonBallMarker x={235} y={205} label={current.name} />
+          <HumanCardBox
+            x={420}
+            y={145}
+            w={245}
+            h={130}
+            title="ANCRAGE 3D TERRESTRE"
+            sub1="Contenu sur 1 seule planète"
+            sub2="Galaxie Nord · Univers 7"
+          />
+        </g>
+      );
+    }
 
     return (
       <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        {/* Globe Macrocosme U7 */}
-        <circle
-          cx={245}
-          cy={245}
-          r={145}
-          fill="#1e1b4b"
-          fillOpacity="0.3"
-          stroke="#818cf8"
-          strokeWidth="2.2"
+        {/* Échelle comparative Humain 1,7 m vs Terrain du lieu */}
+        <HumanCardBox
+          x={55}
+          y={135}
+          w={215}
+          h={145}
+          title="HUMAIN 3D (ÉTALON 1:1)"
+          sub1="Taille : 1,7 m · Gravité : 1 G"
+          sub2="Temps linéaire : 1 sec = 1 sec"
         />
-        <line x1={100} y1={245} x2={390} y2={245} stroke="#818cf8" strokeDasharray="5 3" />
-        <text x={245} y={195} textAnchor="middle" fill="#c7d2fe" fontSize="10" fontWeight="700">
-          AUTRE MONDE (4D)
-        </text>
-        <text x={245} y={295} textAnchor="middle" fill="#7dd3fc" fontSize="10" fontWeight="700">
-          MONDE VIVANT (3D)
-        </text>
-        <HumanReferencePin x={245} y={345} caption="Terre 3D" />
 
-        {/* Orbite externe Kaiōshinkai / Beerus */}
-        <circle
-          cx={485}
-          cy={155}
-          r={42}
-          fill="#78350f"
-          fillOpacity="0.38"
-          stroke="#f59e0b"
+        {/* Flèche de comparaison */}
+        <line
+          x1={282}
+          y1={208}
+          x2={365}
+          y2={208}
+          stroke={activeScaleMode.colorHex}
+          strokeWidth="3"
+        />
+        <LabelPill
+          x={324}
+          y={184}
+          text={activeScaleMode.visualStyle === "planetary" ? "SOUFFLE KI" : "ÉCHELLE 1:1"}
+          color="#ffffff"
+          bg="#1e293b"
+          border={activeScaleMode.colorHex}
+          fontSize={9.5}
+        />
+
+        {/* Cible terrain illustrée */}
+        <rect
+          x={378}
+          y={105}
+          width={285}
+          height={205}
+          rx={16}
+          fill="#064e3b"
+          fillOpacity="0.22"
+          stroke={activeScaleMode.colorHex}
           strokeWidth="2.2"
         />
-        <path d="M 390 215 L 445 170" stroke="#f59e0b" strokeDasharray="4 4" strokeWidth="1.6" />
-        <DragonBallBeacon x={beaconPos.x} y={beaconPos.y} label={current.name} />
+        <text x={520} y={132} textAnchor="middle" fill="#a7f3d0" fontSize="11.5" fontWeight="800">
+          {blueprint.terrainTag.toUpperCase()}
+        </text>
+        <text x={520} y={152} textAnchor="middle" fill="#cbd5e1" fontSize="10">
+          {blueprint.secondaryTag} · {blueprint.gravityLabel}
+        </text>
+        {activeScaleMode.visualStyle === "planetary" && (
+          <circle
+            cx={520}
+            cy={225}
+            r={74}
+            fill="#f59e0b"
+            fillOpacity="0.16"
+            stroke="#f59e0b"
+            strokeDasharray="6 4"
+            strokeWidth="2"
+          />
+        )}
+        <DragonBallMarker x={520} y={225} label={current.name} />
       </g>
     );
   }
 
-  // 9) Palais de Zeno (12 Univers)
+  // D) SALLE DE L'ESPRIT ET DU TEMPS
+  if (kind === "pocket-time-chamber") {
+    return (
+      <g>
+        <HumanCardBox
+          x={50}
+          y={135}
+          w={215}
+          h={145}
+          title="SANCTUAIRE (TERRE 3D)"
+          sub1="Horloge : 1 JOUR passe"
+          sub2="Gravité : 1 G · Air normal"
+        />
+
+        {/* Porte dimensionnelle */}
+        <polygon
+          points="325,208 352,155 379,208 352,261"
+          fill="#881337"
+          stroke="#f43f5e"
+          strokeWidth="2.5"
+        />
+        <LabelPill
+          x={352}
+          y={285}
+          text="PORTE 365×"
+          color="#fda4af"
+          bg="#4c0519"
+          border="#f43f5e"
+          fontSize={10}
+        />
+
+        {/* Poche Blanche */}
+        <rect
+          x={415}
+          y={95}
+          width={255}
+          height={225}
+          rx={18}
+          fill="#ffffff"
+          fillOpacity="0.09"
+          stroke={activeScaleMode.colorHex}
+          strokeWidth="2.4"
+          strokeDasharray="7 4"
+        />
+        <text x={542} y={126} textAnchor="middle" fill="#fda4af" fontSize="11.5" fontWeight="800">
+          ÉTENDUE BLANCHE INFINIE
+        </text>
+        <text x={542} y={148} textAnchor="middle" fill="#f8fafc" fontSize="10.5" fontWeight="700">
+          Horloge : 1 AN passe (365×)
+        </text>
+        <text x={542} y={168} textAnchor="middle" fill="#cbd5e1" fontSize="10">
+          Gravité 10 G · Espace-temps isolé
+        </text>
+        <DragonBallMarker x={542} y={240} label={current.name} />
+      </g>
+    );
+  }
+
+  // E) AUTRE UNIVERS (U7 <-> U6)
+  if (kind === "other-universe") {
+    return (
+      <g>
+        <circle
+          cx={175}
+          cy={210}
+          r={120}
+          fill="#064e3b"
+          fillOpacity="0.2"
+          stroke="#10b981"
+          strokeWidth="2"
+        />
+        <text x={175} y={115} textAnchor="middle" fill="#6ee7b7" fontSize="12" fontWeight="800">
+          UNIVERS 7
+        </text>
+        <HumanCardBox
+          x={85}
+          y={155}
+          w={180}
+          h={105}
+          title="TERRE (HUMAINS 3D)"
+          sub1="Espace-temps U7"
+          sub2="Vaisseaux bloqués ici"
+        />
+
+        <line
+          x1={360}
+          y1={55}
+          x2={360}
+          y2={365}
+          stroke="#06b6d4"
+          strokeWidth="4"
+          strokeDasharray="8 5"
+        />
+        <LabelPill
+          x={360}
+          y={210}
+          text="PAROI INTER-UNIVERS"
+          color="#cffafe"
+          bg="#083344"
+          border="#22d3ee"
+          fontSize={10}
+        />
+
+        <circle
+          cx={545}
+          cy={210}
+          r={120}
+          fill="#164e63"
+          fillOpacity="0.28"
+          stroke="#06b6d4"
+          strokeWidth="2.4"
+        />
+        <text x={545} y={115} textAnchor="middle" fill="#67e8f9" fontSize="12" fontWeight="800">
+          UNIVERS 6 (JUMEAU)
+        </text>
+        <DragonBallMarker x={545} y={215} label={current.name} />
+      </g>
+    );
+  }
+
+  // F) PLANÈTES U7 & MONDE DES VIVANTS
+  if (kind === "living-planet" || kind === "living-galaxies") {
+    return (
+      <g>
+        <HumanCardBox
+          x={50}
+          y={145}
+          w={200}
+          h={130}
+          title="TERRE (HUMAINS 3D)"
+          sub1="Galaxie Nord · 1 G"
+          sub2="Fusées impuissantes"
+        />
+        <path d="M 262 210 L 420 210" stroke="#38bdf8" strokeWidth="3" strokeDasharray="7 4" />
+        <LabelPill
+          x={341}
+          y={185}
+          text="ANNÉES-LUMIÈRE (3D)"
+          color="#bae6fd"
+          bg="#0c4a6e"
+          border="#38bdf8"
+          fontSize={9.5}
+        />
+
+        <circle
+          cx={545}
+          cy={210}
+          r={115}
+          fill="#0c4a6e"
+          fillOpacity="0.35"
+          stroke={activeScaleMode.colorHex}
+          strokeWidth="2.5"
+        />
+        <text x={545} y={120} textAnchor="middle" fill="#7dd3fc" fontSize="11.5" fontWeight="800">
+          {blueprint.sectorCode}
+        </text>
+        <text x={545} y={140} textAnchor="middle" fill="#e2e8f0" fontSize="10">
+          {blueprint.gravityLabel} · {blueprint.terrainTag}
+        </text>
+        <DragonBallMarker x={545} y={220} label={current.name} />
+      </g>
+    );
+  }
+
+  // G) AUTRES SOUS-DIMENSIONS (Dead Zone / Sugoroku / Makai)
+  if (kind.startsWith("pocket-")) {
+    return (
+      <g>
+        <HumanCardBox
+          x={55}
+          y={140}
+          w={215}
+          h={135}
+          title="MONDE VIVANT 3D"
+          sub1="Cartes spatiales normales"
+          sub2="Science & gravité 1 G"
+        />
+        <line
+          x1={355}
+          y1={65}
+          x2={355}
+          y2={355}
+          stroke="#f43f5e"
+          strokeWidth="3.5"
+          strokeDasharray="8 4"
+        />
+        <LabelPill
+          x={355}
+          y={210}
+          text="FAILLE / SCEAU"
+          color="#fecdd3"
+          bg="#4c0519"
+          border="#f43f5e"
+          fontSize={10}
+        />
+        <rect
+          x={410}
+          y={100}
+          width={255}
+          height={220}
+          rx={18}
+          fill="#4c0519"
+          fillOpacity="0.35"
+          stroke={activeScaleMode.colorHex}
+          strokeWidth="2.4"
+        />
+        <text x={537} y={134} textAnchor="middle" fill="#fda4af" fontSize="11.5" fontWeight="800">
+          {blueprint.terrainTag.toUpperCase()}
+        </text>
+        <DragonBallMarker x={537} y={220} label={current.name} />
+      </g>
+    );
+  }
+
+  // H) DOMAINE DIVIN & MACROCOSME U7
+  if (kind.startsWith("divine-")) {
+    const beaconPos =
+      kind === "divine-kaioshin"
+        ? { x: 545, y: 125 }
+        : kind === "divine-beerus"
+          ? { x: 545, y: 210 }
+          : { x: 255, y: 210 };
+
+    return (
+      <g>
+        {/* Globe Macrocosme */}
+        <circle
+          cx={255}
+          cy={210}
+          r={145}
+          fill="#1e1b4b"
+          fillOpacity="0.35"
+          stroke="#818cf8"
+          strokeWidth="2.4"
+        />
+        <line
+          x1={110}
+          y1={210}
+          x2={400}
+          y2={210}
+          stroke="#fbbf24"
+          strokeWidth="2"
+          strokeDasharray="5 4"
+        />
+        <text x={255} y={142} textAnchor="middle" fill="#c7d2fe" fontSize="11" fontWeight="800">
+          AUTRE MONDE (4D)
+        </text>
+        <text x={255} y={258} textAnchor="middle" fill="#7dd3fc" fontSize="11" fontWeight="800">
+          MONDE VIVANT (3D)
+        </text>
+        <LabelPill
+          x={255}
+          y={322}
+          text="Terre 3D (Humains 1:1)"
+          color="#6ee7b7"
+          bg="#064e3b"
+          border="#10b981"
+          fontSize={9.5}
+        />
+
+        {/* Orbite Externe */}
+        <circle
+          cx={545}
+          cy={125}
+          r={55}
+          fill="#78350f"
+          fillOpacity="0.4"
+          stroke="#f59e0b"
+          strokeWidth="2.2"
+        />
+        <text x={545} y={196} textAnchor="middle" fill="#fcd34d" fontSize="10" fontWeight="700">
+          ORBITE HORS GLOBE (5D)
+        </text>
+        <path d="M 390 165 L 490 135" stroke="#f59e0b" strokeWidth="2" strokeDasharray="5 4" />
+        <DragonBallMarker x={beaconPos.x} y={beaconPos.y} label={current.name} />
+      </g>
+    );
+  }
+
+  // I) PALAIS DE ZENO (12 UNIVERS)
   if (kind === "multiverse-zeno") {
     return (
       <g>
-        <ScaleAuraOverlay mode={activeScaleMode} />
-        {/* 12 Univers-Orbes */}
+        <ellipse
+          cx={360}
+          cy={95}
+          rx={125}
+          ry={44}
+          fill="#7e22ce"
+          fillOpacity="0.42"
+          stroke="#e9d5ff"
+          strokeWidth="2.4"
+        />
+        <DragonBallMarker x={360} y={95} label="Palais de Zeno" />
+
+        <text x={360} y={182} textAnchor="middle" fill="#d8b4fe" fontSize="11" fontWeight="800">
+          LES 12 MACROCOSMES (CHAQUE SPHÈRE = 3D + 4D + KAIŌSHINKAI)
+        </text>
         {Array.from({ length: 12 }).map((_, i) => {
-          const angle = (i / 12) * Math.PI * 2;
-          const ox = 320 + Math.cos(angle) * 185;
-          const oy = 325 + Math.sin(angle) * 78;
+          const row = i < 6 ? 0 : 1;
+          const col = i % 6;
+          const ux = 140 + col * 88;
+          const uy = 235 + row * 78;
           const isU7 = i === 6;
           return (
             <g key={i}>
               <circle
-                cx={ox}
-                cy={oy}
-                r={isU7 ? 20 : 15}
+                cx={ux}
+                cy={uy}
+                r={isU7 ? 24 : 20}
                 fill={isU7 ? "#065f46" : "#581c87"}
-                fillOpacity="0.45"
+                fillOpacity="0.55"
                 stroke={isU7 ? "#10b981" : "#c084fc"}
-                strokeWidth="1.5"
+                strokeWidth="1.8"
               />
               <text
-                x={ox}
-                y={oy + 3}
+                x={ux}
+                y={uy + 4}
                 textAnchor="middle"
-                fill="#f3e8ff"
-                fontSize="8.5"
-                fontWeight="700"
+                fill="#ffffff"
+                fontSize="10"
+                fontWeight="800"
               >
                 U{i + 1}
               </text>
             </g>
           );
         })}
-        <HumanReferencePin x={135} y={335} caption="Terre (dans U7)" />
-        {/* Palais Méduse */}
-        <ellipse
-          cx={320}
-          cy={120}
-          rx={95}
-          ry={42}
-          fill="#7e22ce"
-          fillOpacity="0.4"
-          stroke="#e9d5ff"
-          strokeWidth="2.2"
+        <LabelPill
+          x={140}
+          y={362}
+          text="Terre 3D (dans U7)"
+          color="#6ee7b7"
+          bg="#064e3b"
+          border="#10b981"
+          fontSize={9.5}
         />
-        <DragonBallBeacon x={320} y={118} label="Palais de Zeno" />
       </g>
     );
   }
 
-  // 10) Monde du Vide
+  // J) MONDE DU VIDE
   return (
     <g>
-      <ScaleAuraOverlay mode={activeScaleMode} />
-      {/* 12 Univers laissés loin à l'extérieur */}
-      <circle
-        cx={125}
-        cy={240}
-        r={70}
-        fill="#3b0764"
-        fillOpacity="0.28"
-        stroke="#c084fc"
-        strokeDasharray="4 4"
-      />
-      <HumanReferencePin x={125} y={240} caption="12 Univers (Hors du Néant)" />
-
-      {/* Arène du Tournoi + Pilier */}
-      <ellipse
-        cx={415}
-        cy={260}
-        rx={135}
-        ry={65}
-        fill="#581c87"
-        fillOpacity="0.3"
-        stroke="#e879f9"
-        strokeWidth="2.4"
-      />
       <rect
-        x={407}
-        y={165}
-        width={16}
-        height={90}
-        rx={3}
-        fill="#c084fc"
-        stroke="#fae8ff"
-        strokeWidth="1.5"
+        x={45}
+        y={115}
+        width={205}
+        height={190}
+        rx={14}
+        fill="#3b0764"
+        fillOpacity="0.35"
+        stroke="#c084fc"
+        strokeWidth="2"
       />
-      <DragonBallBeacon x={415} y={240} label={current.name} />
+      <text x={147} y={145} textAnchor="middle" fill="#e9d5ff" fontSize="11" fontWeight="800">
+        12 UNIVERS (ESPACE + TEMPS)
+      </text>
+      <HumanCardBox
+        x={60}
+        y={165}
+        w={175}
+        h={115}
+        title="TERRE & UNIVERS"
+        sub1="Temps & Espace 3D/4D"
+        sub2="Laissés à l'extérieur"
+      />
+
+      <ellipse
+        cx={485}
+        cy={215}
+        rx={180}
+        ry={130}
+        fill="#581c87"
+        fillOpacity="0.25"
+        stroke={activeScaleMode.colorHex}
+        strokeWidth="2.5"
+        strokeDasharray="8 5"
+      />
+      <text x={485} y={115} textAnchor="middle" fill="#f0abfc" fontSize="12" fontWeight="800">
+        MONDE DU VIDE (0 TEMPS · 0 ESPACE)
+      </text>
+      <DragonBallMarker x={485} y={220} label={current.name} />
     </g>
   );
 }
