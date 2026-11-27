@@ -17,6 +17,7 @@ import { ogMeta } from "@/lib/og";
 import { buildWikiContentPanels } from "@/lib/wiki-panels";
 import { resolveTransformationParam } from "@/lib/wiki-slugs";
 import { WikiImg } from "@/components/wiki/WikiImg";
+import { TransformationTelemetry } from "@/components/wiki/TransformationTelemetry";
 import {
   CANON_BADGE_META,
   formatTransformationDisplayName,
@@ -288,6 +289,8 @@ export default async function TransformationPage({
       }
     >
       <div className="space-y-8">
+        <TransformationTelemetry name={t.name} ki={t.ki} aura={aura} />
+
         {contentPanels.length > 1 ? (
           <WikiSectionsReader panels={contentPanels} />
         ) : contentPanels.length === 1 ? (

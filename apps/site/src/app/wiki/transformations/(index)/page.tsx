@@ -48,6 +48,7 @@ type Group = {
 };
 
 import { TransformationTreesView } from "@/components/wiki/TransformationTreesView";
+import { TransformationPowerCharts } from "@/components/wiki/TransformationPowerCharts";
 import { TransformationsCatalogue } from "@/components/wiki/TransformationsCatalogue";
 import { WikiNarrativeText } from "@/components/wiki/WikiNarrativeText";
 import { T } from "@/components/T";
@@ -101,6 +102,7 @@ export default async function TransformationsPage() {
       category="transformations"
       contributeKey="kit.contribute.what.transformation"
     >
+      <TransformationPowerCharts groups={list} />
       <TransformationsCatalogue groups={list} />
       <TransformationTreesView />
     </WikiIndexPage>
