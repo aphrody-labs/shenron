@@ -104,8 +104,6 @@ export default async function TransformationPage({
     <WikiDetailPage
       entity={displayName}
       source="db_transformations"
-      image={t.image}
-      imageAlt={displayName}
       tracker={
         <TrackView
           entityType="transformation"
@@ -124,31 +122,7 @@ export default async function TransformationPage({
         indexHref: "/wiki/transformations",
         label: displayName,
       }}
-      header={
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-saiyan text-2xl sm:text-3xl tracking-wide text-white">
-              {displayName}
-            </h1>
-            <span
-              className={`inline-flex items-center rounded border px-2 py-0.5 font-saiyan text-[11px] tracking-[0.16em] uppercase ${aura.chip}`}
-            >
-              TRANSFORMATION
-            </span>
-          </div>
-          {t.character && (
-            <p className="text-xs sm:text-sm text-white/75 font-medium">
-              Forme de{" "}
-              <GatedWrap
-                href={`/wiki/characters/${t.character.slug}`}
-                className="text-dbz-orange font-semibold underline-offset-4 hover:underline hover:text-dbz-yellow transition-colors"
-              >
-                {t.character.name}
-              </GatedWrap>
-            </p>
-          )}
-        </div>
-      }
+      header={null}
       aside={
         <>
           <div className={`wiki-infobox border ${aura.border} ${aura.glow} overflow-hidden`}>
