@@ -175,6 +175,7 @@
       ".cargo",
       ".claude",
       ".claude-plugin",
+      ".cloudflare",
       ".codex",
       ".mcp.json",
       ".editorconfig",
