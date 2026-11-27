@@ -38,10 +38,13 @@ describe("power-levels Ki encyclopedia & backup", () => {
     expect([...jaKeys].filter((k) => !frKeys.has(k))).toEqual([]);
   });
 
-  test("contains all 14 attested energy/magic forms and no external fan wiki links", () => {
+  test("contains the 11 attested energy/magic forms (excluding techniques/units) and no fandom links", () => {
     const fr = JSON.parse(readFileSync(join(SITE_DIR, "messages/fr.json"), "utf8")).wiki
       .kiEncyclopedia as { energyExplorer: { entries: Record<string, unknown> } };
-    expect(Object.keys(fr.energyExplorer.entries)).toHaveLength(14);
+    const entryKeys = Object.keys(fr.energyExplorer.entries);
+    expect(entryKeys).toHaveLength(11);
+    expect(entryKeys).not.toContain("ultra-instinct");
+    expect(entryKeys).not.toContain("kiri");
 
     for (const rel of [
       "src/app/wiki/power-levels/page.tsx",

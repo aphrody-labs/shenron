@@ -40,26 +40,15 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
     ],
   },
   {
-    id: "spirit-control",
-    kanji: "スピリット",
-    accentClass: "border-l-purple-400",
-    badgeClass: "border-purple-400/40 bg-purple-500/15 text-purple-300",
-    dotClass: "bg-purple-400",
-    links: [
-      { href: "/wiki/manga/1366", labelKey: "source1" },
-      { href: "/wiki/locations/planete-yardrat", labelKey: "source2" },
-      { href: "/wiki/techniques/teleportation", labelKey: "source3" },
-    ],
-  },
-  {
     id: "infinite-energy",
     kanji: "永久エネルギー炉",
     accentClass: "border-l-emerald-400",
     badgeClass: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
     dotClass: "bg-emerald-400",
     links: [
-      { href: "/wiki/databooks/4?page=74", labelKey: "source2" },
-      { href: "/wiki/databooks/19?page=49", labelKey: "source3" },
+      { href: "/wiki/databooks/4?page=74", labelKey: "source1" },
+      { href: "/wiki/databooks/19?page=49", labelKey: "source2" },
+      { href: "/wiki/manga", labelKey: "source3" },
     ],
   },
   {
@@ -68,7 +57,11 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
     accentClass: "border-l-lime-400",
     badgeClass: "border-lime-400/40 bg-lime-500/15 text-lime-300",
     dotClass: "bg-lime-400",
-    links: [{ href: "/wiki/databooks/4?page=74", labelKey: "source2" }],
+    links: [
+      { href: "/wiki/databooks/4?page=74", labelKey: "source1" },
+      { href: "/wiki/manga", labelKey: "source2" },
+      { href: "/wiki/databooks/19", labelKey: "source3" },
+    ],
   },
   {
     id: "psychic-powers",
@@ -77,8 +70,9 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
     badgeClass: "border-indigo-400/40 bg-indigo-500/15 text-indigo-300",
     dotClass: "bg-indigo-400",
     links: [
-      { href: "/wiki/databooks/4?page=49", labelKey: "source2" },
-      { href: "/wiki/databooks/19?page=49", labelKey: "source3" },
+      { href: "/wiki/databooks/19?page=49", labelKey: "source1" },
+      { href: "/wiki/databooks/4", labelKey: "source2" },
+      { href: "/wiki/manga", labelKey: "source3" },
     ],
   },
   {
@@ -88,17 +82,10 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
     badgeClass: "border-yellow-400/40 bg-yellow-500/15 text-yellow-300",
     dotClass: "bg-yellow-400",
     links: [
-      { href: "/wiki/databooks/4?page=151", labelKey: "source2" },
-      { href: "/wiki/techniques/power-ball", labelKey: "source3" },
+      { href: "/wiki/databooks/4?page=151", labelKey: "source1" },
+      { href: "/wiki/techniques/power-ball", labelKey: "source2" },
+      { href: "/wiki/manga", labelKey: "source3" },
     ],
-  },
-  {
-    id: "kiri",
-    kanji: "キリ",
-    accentClass: "border-l-orange-400",
-    badgeClass: "border-orange-400/40 bg-orange-500/15 text-orange-300",
-    dotClass: "bg-orange-400",
-    links: [{ href: "/wiki/databooks/19?page=49", labelKey: "source2" }],
   },
   {
     id: "magic",
@@ -106,7 +93,11 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
     accentClass: "border-l-fuchsia-400",
     badgeClass: "border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-300",
     dotClass: "bg-fuchsia-400",
-    links: [{ href: "/wiki/episodes/545", labelKey: "source1" }],
+    links: [
+      { href: "/wiki/episodes/545", labelKey: "source1" },
+      { href: "/wiki/manga", labelKey: "source2" },
+      { href: "/wiki/manga", labelKey: "source3" },
+    ],
   },
   {
     id: "god-ki",
@@ -114,7 +105,11 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
     accentClass: "border-l-cyan-400",
     badgeClass: "border-cyan-400/40 bg-cyan-500/15 text-cyan-300",
     dotClass: "bg-cyan-400",
-    links: [{ href: "/wiki/databooks/19?page=49", labelKey: "source1" }],
+    links: [
+      { href: "/wiki/databooks/19?page=49", labelKey: "source1" },
+      { href: "/wiki/characters/beerus", labelKey: "source2" },
+      { href: "/wiki/manga", labelKey: "source3" },
+    ],
   },
   {
     id: "hakai",
@@ -122,15 +117,11 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
     accentClass: "border-l-violet-400",
     badgeClass: "border-violet-400/40 bg-violet-500/15 text-violet-300",
     dotClass: "bg-violet-400",
-    links: [{ href: "/wiki/episodes/631", labelKey: "source2" }],
-  },
-  {
-    id: "ultra-instinct",
-    kanji: "身勝手の極意",
-    accentClass: "border-l-slate-200",
-    badgeClass: "border-slate-300/40 bg-slate-400/15 text-slate-200",
-    dotClass: "bg-slate-200",
-    links: [{ href: "/wiki/episodes/631", labelKey: "source1" }],
+    links: [
+      { href: "/wiki/characters/beerus", labelKey: "source1" },
+      { href: "/wiki/manga", labelKey: "source2" },
+      { href: "/wiki/episodes/631", labelKey: "source3" },
+    ],
   },
   {
     id: "jaki",
@@ -138,7 +129,11 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
     accentClass: "border-l-rose-400",
     badgeClass: "border-rose-400/40 bg-rose-500/15 text-rose-300",
     dotClass: "bg-rose-400",
-    links: [{ href: "/wiki/movies/fusion-reborn", labelKey: "source1" }],
+    links: [
+      { href: "/wiki/movies/fusion-reborn", labelKey: "source1" },
+      { href: "/wiki/databooks/3", labelKey: "source2" },
+      { href: "/wiki/databooks/19", labelKey: "source3" },
+    ],
   },
   {
     id: "plus-minus",
@@ -146,7 +141,11 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
     accentClass: "border-l-red-400",
     badgeClass: "border-red-400/40 bg-red-500/15 text-red-300",
     dotClass: "bg-red-400",
-    links: [{ href: "/wiki/episodes/605", labelKey: "source1" }],
+    links: [
+      { href: "/wiki/episodes/605", labelKey: "source1" },
+      { href: "/wiki/databooks", labelKey: "source2" },
+      { href: "/wiki/databooks/19", labelKey: "source3" },
+    ],
   },
 ];
 
@@ -158,22 +157,22 @@ export function EnergyFormsExplorer() {
 
   return (
     <section id="formes-energie" className="dbz-panel space-y-6 p-6 sm:p-8">
-      <div className="space-y-1.5 border-b border-white/10 pb-4">
-        <p className="font-scouter text-[10px] uppercase tracking-[0.22em] text-dbz-orange">
+      <div className="space-y-2 border-b border-white/10 pb-5">
+        <p className="font-scouter text-xs uppercase tracking-[0.22em] text-dbz-orange">
           {t("kicker")}
         </p>
         <h3 className="font-saiyan text-2xl uppercase tracking-wider text-white sm:text-3xl">
           {t("heading")}
         </h3>
-        <p className="max-w-3xl text-xs leading-relaxed text-white/70 sm:text-sm">{t("lead")}</p>
+        <p className="max-w-3xl text-sm leading-relaxed text-white/80 sm:text-base">{t("lead")}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)]">
         {/* Sélecteur vertical des formes d'énergie et de magie */}
         <div
           role="listbox"
           aria-label={t("listAria")}
-          className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-black/40 p-2.5"
+          className="flex flex-col gap-2 rounded-xl border border-white/10 bg-black/45 p-3"
         >
           {ENERGY_TYPES.map((item) => {
             const isSelected = item.id === active.id;
@@ -184,21 +183,21 @@ export function EnergyFormsExplorer() {
                 role="option"
                 aria-selected={isSelected}
                 onClick={() => setSelectedId(item.id)}
-                className={`group flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-all ${
+                className={`group flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-left transition-all ${
                   isSelected
                     ? "border-dbz-orange bg-dbz-orange/15 text-white shadow-md shadow-orange-950/30"
-                    : "border-transparent bg-white/[0.02] text-white/70 hover:border-white/15 hover:bg-white/[0.05] hover:text-white"
+                    : "border-transparent bg-white/[0.02] text-white/75 hover:border-white/15 hover:bg-white/[0.05] hover:text-white"
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className={`size-2 shrink-0 rounded-full ${item.dotClass}`} />
-                  <span className="truncate text-xs font-bold sm:text-[13px]">
+                  <span className={`size-2.5 shrink-0 rounded-full ${item.dotClass}`} />
+                  <span className="truncate text-sm font-bold">
                     {t(`entries.${item.id}.short`)}
                   </span>
                 </span>
                 <span
                   lang="ja"
-                  className="shrink-0 font-jp text-[10px] text-white/45 group-hover:text-white/65"
+                  className="shrink-0 font-jp text-xs text-white/50 group-hover:text-white/75"
                 >
                   {item.kanji}
                 </span>
@@ -209,19 +208,19 @@ export function EnergyFormsExplorer() {
 
         {/* Fiche détaillée de l'énergie / magie sélectionnée */}
         <article
-          className={`flex flex-col justify-between space-y-5 rounded-2xl border border-white/10 border-l-4 ${active.accentClass} bg-white/[0.025] p-5 sm:p-7`}
+          className={`flex flex-col justify-between space-y-6 rounded-2xl border border-white/10 border-l-4 ${active.accentClass} bg-white/[0.03] p-6 sm:p-8`}
         >
-          <div className="space-y-5">
+          <div className="space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${active.badgeClass}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider ${active.badgeClass}`}
                   >
-                    <span className={`size-1.5 rounded-full ${active.dotClass}`} />
+                    <span className={`size-2 rounded-full ${active.dotClass}`} />
                     {t(`${baseKey}.era`)}
                   </span>
-                  <span className="rounded-full border border-white/15 bg-black/50 px-2.5 py-0.5 font-mono text-[10px] text-white/75">
+                  <span className="rounded-full border border-white/15 bg-black/55 px-3 py-1 font-mono text-xs text-white/80">
                     {t("continuityLabel")} : {t(`${baseKey}.continuity`)}
                   </span>
                 </div>
@@ -231,48 +230,68 @@ export function EnergyFormsExplorer() {
               </div>
               <span
                 lang="ja"
-                className="rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 font-jp text-sm text-white/65"
+                className="rounded-lg border border-white/10 bg-black/45 px-3.5 py-2 font-jp text-base text-white/75"
               >
                 {active.kanji}
               </span>
             </div>
 
             <div className="space-y-2">
-              <h5 className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
+              <h5 className="font-mono text-xs font-bold uppercase tracking-wider text-dbz-orange">
                 {t("mechanicsLabel")}
               </h5>
-              <p className="text-sm leading-relaxed text-white/85">{t(`${baseKey}.summary`)}</p>
+              <p className="text-sm leading-relaxed text-white/90 sm:text-base">
+                {t(`${baseKey}.summary`)}
+              </p>
             </div>
 
+            {/* Citation de référence */}
+            <blockquote className="space-y-2 rounded-xl border border-dbz-orange/25 bg-black/45 p-4 sm:p-5">
+              <div className="font-mono text-xs font-bold uppercase tracking-wider text-white/55">
+                {t("quoteLabel")}
+              </div>
+              <p lang="ja" className="font-jp text-xs leading-relaxed text-white/65 sm:text-sm">
+                {t(`${baseKey}.quoteJa`)}
+              </p>
+              <p className="text-sm font-medium leading-relaxed text-amber-100/95 sm:text-base">
+                « {t(`${baseKey}.quoteText`)} »
+              </p>
+              <footer className="font-mono text-xs text-dbz-orange">
+                — {t(`${baseKey}.quoteSource`)}
+              </footer>
+            </blockquote>
+
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-white/10 bg-black/35 p-4">
-                <h5 className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white/55">
+              <div className="rounded-xl border border-white/10 bg-black/40 p-4 sm:p-5">
+                <h5 className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-white/65">
                   {t("usersLabel")}
                 </h5>
-                <p className="text-xs leading-relaxed text-white/80">{t(`${baseKey}.users`)}</p>
+                <p className="text-sm leading-relaxed text-white/85">{t(`${baseKey}.users`)}</p>
               </div>
-              <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4">
-                <h5 className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+              <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-4 sm:p-5">
+                <h5 className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
                   {t("canonCaveatLabel")}
                 </h5>
-                <p className="text-xs leading-relaxed text-amber-100/80">
+                <p className="text-sm leading-relaxed text-amber-100/85">
                   {t(`${baseKey}.caveat`)}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="space-y-2.5 border-t border-white/10 pt-4">
-            <h5 className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/55">
+          <div className="space-y-3 border-t border-white/10 pt-5">
+            <h5 className="font-mono text-xs font-bold uppercase tracking-wider text-white/65">
               {t("sourcesLabel")}
             </h5>
-            <ul className="space-y-1.5">
+            <ul className="space-y-2">
               {[1, 2, 3].map((idx) => {
                 const label = t(`${baseKey}.source${idx}`);
                 const link = active.links.find((l) => l.labelKey === `source${idx}`);
                 return (
-                  <li key={idx} className="flex items-center gap-2 text-xs text-white/75">
-                    <span className="font-mono text-[10px] text-dbz-orange">[{idx}]</span>
+                  <li key={idx} className="flex items-start gap-2.5 text-sm text-white/85">
+                    <span className="mt-0.5 font-mono text-xs font-bold text-dbz-orange">
+                      [{idx}]
+                    </span>
                     {link ? (
                       <Link
                         href={link.href}
