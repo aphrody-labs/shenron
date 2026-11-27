@@ -6,7 +6,7 @@ import {
   WikiCanonicalFooter,
   type CanonicalFactEntry,
 } from "@/components/wiki/WikiCanonicalFooter";
-import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
+import { WikiDetailPage } from "@/components/wiki/WikiDetailPage";
 import { WikiSectionsReader } from "@/components/wiki/WikiSectionsReader";
 import { GatedWrap } from "@/components/GatedLink";
 import { T } from "@/components/T";
@@ -124,49 +124,20 @@ export default async function TransformationPage({
         indexHref: "/wiki/transformations",
         label: displayName,
       }}
-      lead={
-        t.image ? (
-          <div
-            aria-hidden="true"
-            className={`relative -mb-6 h-48 sm:h-60 w-full overflow-hidden rounded-2xl border ${aura.border} ${aura.glow}`}
-          >
-            <img
-              src={assetUrl(t.image)}
-              alt=""
-              className="h-full w-full scale-125 object-cover object-center opacity-45 blur-xl"
-            />
-            <div className={`absolute inset-0 bg-gradient-to-br ${aura.gradient}`} />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-transparent to-black/80" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
-            <div className="absolute inset-y-0 right-6 hidden sm:flex items-center">
-              <div
-                className={`relative h-36 w-28 overflow-hidden rounded-xl border ${aura.border} ${aura.glow} bg-black/60`}
-              >
-                <img
-                  src={assetUrl(t.image)}
-                  alt=""
-                  className="h-full w-full object-cover object-top opacity-90"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              </div>
-            </div>
-            <div className={`absolute bottom-0 left-0 right-0 h-1 ${aura.bar} opacity-85`} />
-          </div>
-        ) : undefined
-      }
       header={
-        <WikiEntityHeader
-          name={displayName}
-          chips={
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-saiyan text-2xl sm:text-3xl tracking-wide text-white">
+              {displayName}
+            </h1>
             <span
-              className={`inline-flex items-center rounded border px-2.5 py-1 font-saiyan text-xs tracking-[0.18em] uppercase ${aura.chip}`}
+              className={`inline-flex items-center rounded border px-2 py-0.5 font-saiyan text-[11px] tracking-[0.16em] uppercase ${aura.chip}`}
             >
-              TRANSFORMATION &amp; FORME
+              TRANSFORMATION
             </span>
-          }
-        >
+          </div>
           {t.character && (
-            <p className="text-base sm:text-lg text-white/80 font-medium">
+            <p className="text-xs sm:text-sm text-white/75 font-medium">
               Forme de{" "}
               <GatedWrap
                 href={`/wiki/characters/${t.character.slug}`}
@@ -176,7 +147,7 @@ export default async function TransformationPage({
               </GatedWrap>
             </p>
           )}
-        </WikiEntityHeader>
+        </div>
       }
       aside={
         <>
@@ -287,42 +258,32 @@ export default async function TransformationPage({
         </>
       }
     >
-      <div className="space-y-8">
+      <div className="space-y-6">
         <TransformationTelemetry name={t.name} ki={t.ki} aura={aura} />
 
-        {contentPanels.length > 1 ? (
-          <WikiSectionsReader panels={contentPanels} />
-        ) : contentPanels.length === 1 ? (
-          contentPanels[0]!.node
-        ) : (
-          <div className="wiki-content-card text-center py-12 text-sm italic text-white/50">
-            Cette transformation n&apos;a pas encore d&apos;article encyclopédique rédigé.
-          </div>
-        )}
-
-        {supplement && (
-          <section className={`wiki-content-card space-y-5 border ${aura.border}`}>
-            <div className="flex items-center gap-4">
-              <div className={`h-7 w-1.5 rounded-full ${aura.bar} shrink-0`} />
-              <div>
-                <h2 className="font-saiyan text-2xl sm:text-3xl text-white tracking-wider">
-                  {supplement.title}
-                </h2>
-                <p className="mt-1 text-xs sm:text-sm text-white/65 leading-relaxed">
-                  {supplement.subtitle}
-                </p>
+        {(() => {
+          const supplementBlock = supplement ? (
+            <div className="mt-6 border-t border-white/10 pt-6 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className={`h-6 w-1.5 rounded-full ${aura.bar} shrink-0`} />
+                <div>
+                  <h3 className="font-saiyan text-xl sm:text-2xl text-white tracking-wider">
+                    {supplement.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-white/65 leading-relaxed">
+                    {supplement.subtitle}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {supplement.items.map((item) => {
-                return (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {supplement.items.map((item) => (
                   <article
                     key={item.name}
                     className="group overflow-hidden rounded-xl border border-white/10 bg-black/50 transition-colors hover:border-dbz-orange/50 flex flex-col"
                   >
                     {item.image && (
-                      <div className="relative h-40 w-full overflow-hidden border-b border-white/10 bg-zinc-950">
+                      <div className="relative h-36 w-full overflow-hidden border-b border-white/10 bg-zinc-950">
                         <WikiImg
                           src={item.image}
                           alt={item.name}
@@ -338,18 +299,16 @@ export default async function TransformationPage({
                       </div>
                     )}
 
-                    <div className="p-4 space-y-2.5 flex-1 flex flex-col justify-between">
-                      <div className="space-y-2">
+                    <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                      <div className="space-y-1.5">
                         {!item.image && (
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="rounded bg-dbz-orange/15 border border-dbz-orange/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange">
-                              {item.tag}
-                            </span>
-                          </div>
+                          <span className="inline-block rounded bg-dbz-orange/15 border border-dbz-orange/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange">
+                            {item.tag}
+                          </span>
                         )}
 
                         <div>
-                          <h3 className="text-base font-bold text-white">{item.name}</h3>
+                          <h4 className="text-sm sm:text-base font-bold text-white">{item.name}</h4>
                           {item.nameJa && (
                             <p className="font-jp text-[11px] text-white/50">{item.nameJa}</p>
                           )}
@@ -364,7 +323,7 @@ export default async function TransformationPage({
                         <p className="text-xs leading-relaxed text-white/80">{item.summary}</p>
                       </div>
 
-                      <div className="space-y-2 pt-1">
+                      <div className="space-y-1.5 pt-1">
                         {item.users && item.users.length > 0 && (
                           <div className="flex flex-wrap gap-1">
                             {item.users.map((u) => (
@@ -384,11 +343,49 @@ export default async function TransformationPage({
                       </div>
                     </div>
                   </article>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </section>
-        )}
+          ) : null;
+
+          let attached = false;
+          const mergedPanels = contentPanels.map((panel) => {
+            const isMeca =
+              panel.key === "mecaniques" || panel.label.toLowerCase().includes("mécaniques");
+            if (isMeca && supplementBlock && !attached) {
+              attached = true;
+              return {
+                ...panel,
+                node: (
+                  <>
+                    {panel.node}
+                    {supplementBlock}
+                  </>
+                ),
+              };
+            }
+            return panel;
+          });
+
+          return (
+            <div className="[&_blockquote]:my-4 [&_blockquote]:rounded-r-xl [&_blockquote]:border-l-4 [&_blockquote]:border-dbz-orange/85 [&_blockquote]:bg-gradient-to-r [&_blockquote]:from-amber-500/[0.09] [&_blockquote]:via-white/[0.03] [&_blockquote]:to-transparent [&_blockquote]:px-5 [&_blockquote]:py-3.5 [&_blockquote]:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] [&_blockquote_p]:leading-relaxed [&_blockquote_p]:text-white/95 [&_blockquote_em]:font-jp [&_blockquote_em]:text-amber-200 [&_blockquote_em]:not-italic [&_a]:text-dbz-orange [&_a]:underline-offset-4 hover:[&_a]:underline">
+              {mergedPanels.length > 1 ? (
+                <WikiSectionsReader panels={mergedPanels} />
+              ) : mergedPanels.length === 1 ? (
+                mergedPanels[0]!.node
+              ) : (
+                <div className="wiki-content-card text-center py-12 text-sm italic text-white/50">
+                  Cette transformation n&apos;a pas encore d&apos;article encyclopédique rédigé.
+                </div>
+              )}
+              {!attached && supplementBlock && (
+                <section className={`wiki-content-card mt-6 border ${aura.border}`}>
+                  {supplementBlock}
+                </section>
+              )}
+            </div>
+          );
+        })()}
 
         <WikiCanonicalFooter
           facts={canonicalFacts}
