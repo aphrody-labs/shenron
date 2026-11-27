@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 /* oxlint-disable react/exhaustive-effect-dependencies, react/set-state-in-effect -- reviewed: legacy reader page sync */
+import "@aphrody/shenron-ui/reader-styles.css";
+import "@aphrody/shenron-ui/reader-dragon-ball.css";
 import { useCallback, useEffect, useState } from "react";
 import { StudioSourceLink } from "@/components/studio/StudioSourceLink";
 import {
