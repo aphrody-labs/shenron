@@ -37,6 +37,13 @@ import {
   type AvailabilityFilter,
 } from "@/lib/availability-query";
 
+export interface DatabookArchiveStats {
+  works: string;
+  plates: string;
+  transcribedPct: string;
+  translatedPct: string;
+}
+
 export interface DatabookItem {
   id: number;
   kind: string;
@@ -180,10 +187,13 @@ const pillIdle =
 export function DatabookGrid({
   items,
   access,
+  stats,
 }: {
   items: DatabookItem[];
   /** Instantané de la configuration de lancement, résolu côté serveur. */
   access?: AccessSnapshot | null;
+  /** Compteurs compacts du corpus fusionnés dans l'en-tête de recherche. */
+  stats?: DatabookArchiveStats | null;
 }) {
   const [filter, setFilter] = useState<string>("all");
   const [q, setQ] = useState("");
@@ -370,7 +380,41 @@ export function DatabookGrid({
           className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-dbz-orange/60 to-transparent"
         />
 
-        <div className="space-y-5">
+        <div className="space-y-4">
+          {/* En-tête compact fusionné dans le centre de recherche */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 className="font-saiyan text-2xl uppercase tracking-wide text-white sm:text-3xl">
+                Archives Databooks
+              </h1>
+              <span className="text-xs font-medium text-white/55">
+                {stats ? `${stats.works} ouvrages` : `${items.length} ouvrages`} · 1985–2026
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              {stats && (
+                <div className="flex flex-wrap items-center gap-1.5 text-white/60">
+                  <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 tabular-nums">
+                    {stats.plates} planches
+                  </span>
+                  <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 tabular-nums">
+                    {stats.transcribedPct} transcrites
+                  </span>
+                  <span className="rounded-md border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 tabular-nums text-emerald-300">
+                    {stats.translatedPct} VF
+                  </span>
+                </div>
+              )}
+              <ClientGatedWrap
+                access={access}
+                href="/wiki/interviews"
+                className="inline-flex items-center gap-1 rounded-md border border-dbz-orange/35 bg-dbz-orange/10 px-2.5 py-0.5 font-semibold text-dbz-orange transition-colors hover:bg-dbz-orange/20"
+              >
+                Interviews Toriyama →
+              </ClientGatedWrap>
+            </div>
+          </div>
+
           {/* Double barre de recherche : Catalogue vs Citation dans les planches */}
           <div className="grid gap-4 lg:grid-cols-2">
             {/* Champ 1 : Catalogue / métadonnées */}
