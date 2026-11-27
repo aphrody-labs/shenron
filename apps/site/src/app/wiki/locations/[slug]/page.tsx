@@ -12,6 +12,7 @@ import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPa
 import { WikiEmbeddedBattles } from "@/components/wiki/WikiEmbeddedBattles";
 import { WikiFicheVide } from "@/components/wiki/WikiFicheVide";
 import { WikiSectionsReader } from "@/components/wiki/WikiSectionsReader";
+import { LocationDimensionalGps } from "@/components/wiki/LocationDimensionalGps";
 import { SITE_URL } from "@/lib/config";
 import { assetUrl, dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
@@ -110,6 +111,44 @@ export default async function LocationDetailPage({
     fallbackHeading: "Présentation",
     firstPanelExtra: embeddedChroniclesAndBattles,
   });
+
+  const gpsPeers = (allLocations ?? []).map((item) => ({
+    slug: item.slug,
+    name: item.name,
+    realm_type: item.realm_type,
+    planet: item.planet ?? null,
+  }));
+  const gpsNode = (
+    <LocationDimensionalGps
+      current={{
+        slug: loc.slug,
+        name: loc.name,
+        realm_type: loc.realm_type,
+        planet: loc.planet ?? null,
+      }}
+      allLocations={gpsPeers}
+    />
+  );
+
+  const scalePanelIndex = contentPanels.findIndex((panel) =>
+    /chelle|powerscaling|vsbw/i.test(`${panel.key} ${panel.label}`),
+  );
+  const panelsWithGps =
+    scalePanelIndex >= 0
+      ? contentPanels.map((panel, idx) =>
+          idx === scalePanelIndex
+            ? {
+                ...panel,
+                node: (
+                  <div className="space-y-8">
+                    {panel.node}
+                    {gpsNode}
+                  </div>
+                ),
+              }
+            : panel,
+        )
+      : contentPanels;
 
   const peerLocations = (allLocations ?? [])
     .filter((peer) => peer.slug !== loc.slug && peer.realm_type === loc.realm_type)
@@ -288,10 +327,13 @@ export default async function LocationDetailPage({
       }
     >
       <div className="space-y-8">
-        {contentPanels.length > 1 ? (
-          <WikiSectionsReader panels={contentPanels} />
-        ) : contentPanels.length === 1 ? (
-          contentPanels[0]!.node
+        {panelsWithGps.length > 1 ? (
+          <WikiSectionsReader panels={panelsWithGps} />
+        ) : panelsWithGps.length === 1 ? (
+          <>
+            {panelsWithGps[0]!.node}
+            {scalePanelIndex < 0 && gpsNode}
+          </>
         ) : (
           <div className="wiki-content-card">
             <WikiFicheVide
@@ -302,6 +344,7 @@ export default async function LocationDetailPage({
             />
           </div>
         )}
+        {panelsWithGps.length > 1 && scalePanelIndex < 0 && gpsNode}
 
         <WikiCanonicalFooter
           facts={canonicalFacts}
