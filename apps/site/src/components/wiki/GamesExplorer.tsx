@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { assetMirrorUrl, DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
-import { ArrowRight, Check, Gamepad2, ImageOff, Search, Star, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Gamepad2, ImageOff, Search, Star, X } from "lucide-react";
 import { useLangue } from "@/lib/i18n/client";
 import { assetUrl } from "@/lib/assets";
 import { API_ORIGIN, ASSET_ORIGIN } from "@/lib/config";
@@ -33,7 +33,16 @@ const platforms: PlatformGroup[] = [
 const sorts: SortOption[] = ["date-desc", "date-asc", "rating-desc", "title-asc"];
 const platformSet = new Set(platforms);
 const sortSet = new Set(sorts);
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 28;
+const QUICK_SEARCH_CHIPS = [
+  "Sparking! ZERO",
+  "Tenkaichi",
+  "FighterZ",
+  "Xenoverse",
+  "Kakarot",
+  "Dokkan",
+  "Budokai",
+];
 type Filters = { query: string; platform: PlatformGroup; sort: SortOption; page: number };
 const initial: Filters = { query: "", platform: "all", sort: "date-desc", page: 1 };
 function platformTone(name: string): "ps" | "nintendo" | "xbox" | "pc" | "mobile" | "arcade" | "other" {
@@ -110,7 +119,9 @@ export function GamesExplorer({
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(filters.page, totalPages);
-  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const visibleCount = Math.min(filtered.length, page * PAGE_SIZE);
+  const visible = filtered.slice(0, visibleCount);
+  const remainingCount = filtered.length - visibleCount;
   const featuredGames = games.filter((game) => game.cover).slice(0, 3);
   const cdnOrigin = ASSET_ORIGIN === API_ORIGIN ? DEFAULT_PUBLIC_ORIGINS.cdn : ASSET_ORIGIN;
   const coverSource = (cover: string) => {
@@ -127,10 +138,8 @@ export function GamesExplorer({
     setFailedCovers((previous) => new Set(previous).add(cover));
   };
   const reset = () => update({ ...initial, sort: filters.sort });
-  const changePage = (next: number) => {
-    update({ page: next });
-    resultsRef.current?.focus();
-    resultsRef.current?.scrollIntoView({ block: "start" });
+  const loadMore = () => {
+    update({ page: page + 1 });
   };
   if (unavailable)
     return (
@@ -219,6 +228,18 @@ export function GamesExplorer({
                     <X size={18} aria-hidden="true" />
                   </button>
                 )}
+              </div>
+              <div className={styles.searchSuggestions}>
+                <span>{locale === "en" ? "Popular:" : locale === "ja" ? "人気:" : "Accès rapide :"}</span>
+                {QUICK_SEARCH_CHIPS.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => update({ query: chip, page: 1 })}
+                  >
+                    {chip}
+                  </button>
+                ))}
               </div>
             </div>
             <div className={styles.sort}>
@@ -384,20 +405,27 @@ export function GamesExplorer({
             })}
           </ul>
         )}
-        {totalPages > 1 && (
-          <nav className={styles.pagination} aria-label={t("pagination")}>
-            <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)}>
-              {t("previous")}
-            </button>
-            <span>{t("page", { page, total: totalPages })}</span>
+        {remainingCount > 0 && (
+          <div className={styles.loadMoreWrap}>
             <button
               type="button"
-              disabled={page === totalPages}
-              onClick={() => changePage(page + 1)}
+              className={styles.loadMoreBtn}
+              onClick={loadMore}
+              aria-label={t("next")}
             >
-              {t("next")}
+              <span>
+                {locale === "en"
+                  ? `Show more (${remainingCount} left)`
+                  : locale === "ja"
+                    ? `さらに表示（残り ${remainingCount} 件）`
+                    : `Afficher la suite (${remainingCount} restants)`}
+              </span>
+              <ChevronDown size={20} aria-hidden="true" />
             </button>
-          </nav>
+            <span className={styles.loadMoreCount}>
+              {visibleCount} / {filtered.length}
+            </span>
+          </div>
         )}
         <details className={styles.canon}>
           <summary>{t("canonTitle")}</summary>

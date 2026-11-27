@@ -83,9 +83,9 @@ async function mounted(
 
 test("SSR keeps the first page bounded and exposes truthful accessible navigation", () => {
   const html = renderToStaticMarkup(<GamesExplorer games={games} ratings={{}} />);
-  expect(html.match(/<article\b/g)).toHaveLength(24);
+  expect(html.match(/<article\b/g)).toHaveLength(28);
   expect(html).toContain('href="/wiki/games/game-49"');
-  expect(html).not.toContain('href="/wiki/games/game-25"');
+  expect(html).not.toContain('href="/wiki/games/game-21"');
   expect(html).toContain('href="/games"');
   expect(html).toContain('<output aria-live="polite" aria-atomic="true">49 jeux sur 49</output>');
   expect(html).toContain('aria-pressed="true"');
@@ -229,20 +229,15 @@ test("runtime wiki uploads load from the site origin, which already falls back t
   );
 });
 
-test("pagination renders 24 cards, writes URL state and focuses the results heading", async () => {
+test("load-more appends the remaining cards and writes URL state", async () => {
   await mounted("/wiki/games", async (container) => {
-    expect(button(container, fr.previous).disabled).toBe(true);
-    await act(async () => button(container, fr.next).click());
+    expect(container.querySelectorAll("article")).toHaveLength(28);
+    const moreBtn = container.querySelector<HTMLButtonElement>(`button[aria-label="${fr.next}"]`);
+    expect(moreBtn).not.toBeNull();
+    await act(async () => moreBtn!.click());
     expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
-    expect(container.querySelectorAll("article")).toHaveLength(24);
-    expect(container.querySelector("article a")!.getAttribute("href")).toBe("/wiki/games/game-25");
-    expect(document.activeElement).toBe(container.querySelector("h2"));
-    await act(async () => button(container, fr.next).click());
-    expect(container.querySelectorAll("article")).toHaveLength(1);
-    expect(container.querySelector("article a")!.getAttribute("href")).toBe("/wiki/games/game-1");
-    expect(button(container, fr.next).disabled).toBe(true);
-    await act(async () => button(container, fr.previous).click());
-    expect(container.querySelectorAll("article")).toHaveLength(24);
+    expect(container.querySelectorAll("article")).toHaveLength(49);
+    expect(container.querySelector(`button[aria-label="${fr.next}"]`)).toBeNull();
   });
 });
 
@@ -250,8 +245,8 @@ test("shared URLs restore filters and page, then popstate restores a different c
   await mounted("/wiki/games?platform=xbox&sort=title-asc&page=2", async (container) => {
     expect(button(container, fr.xbox).getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector<HTMLSelectElement>("#games-sort")!.value).toBe("title-asc");
-    expect(container.querySelectorAll("article")).toHaveLength(24);
-    expect(container.querySelector("article a")!.getAttribute("href")).toBe("/wiki/games/game-26");
+    expect(container.querySelectorAll("article")).toHaveLength(48);
+    expect(container.querySelector("article a")!.getAttribute("href")).toBe("/wiki/games/game-02".replace("game-02", "game-2"));
     await act(async () => {
       window.history.replaceState(null, "", "/wiki/games?q=epopee&platform=pc&sort=date-asc");
       window.dispatchEvent(new PopStateEvent("popstate"));
