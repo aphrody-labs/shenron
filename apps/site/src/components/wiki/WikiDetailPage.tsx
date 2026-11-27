@@ -100,31 +100,31 @@ export function WikiDetailPage({
         />
       )}
       {lead}
-      {editorial ? (
-        <div
-          className={`${styles.detailHeader}${image ? ` ${styles.detailHeaderIllustrated}` : ""}`}
-        >
-          <div className={styles.detailHeaderCopy}>{header}</div>
-          {image && (
-            <figure className={styles.detailFigure}>
-              <div className={styles.detailArtwork}>
-                <WikiImg
-                  src={image}
-                  alt={imageAlt ?? entity}
-                  className={styles.detailArtworkImage}
-                  loading="eager"
-                  fetchPriority="high"
-                />
-              </div>
-              {imageCaption && (
-                <figcaption className={styles.artworkCaption}>{imageCaption}</figcaption>
+      {editorial
+        ? (header || image) && (
+            <div
+              className={`${styles.detailHeader}${image ? ` ${styles.detailHeaderIllustrated}` : ""}`}
+            >
+              <div className={styles.detailHeaderCopy}>{header}</div>
+              {image && (
+                <figure className={styles.detailFigure}>
+                  <div className={styles.detailArtwork}>
+                    <WikiImg
+                      src={image}
+                      alt={imageAlt ?? entity}
+                      className={styles.detailArtworkImage}
+                      loading="eager"
+                      fetchPriority="high"
+                    />
+                  </div>
+                  {imageCaption && (
+                    <figcaption className={styles.artworkCaption}>{imageCaption}</figcaption>
+                  )}
+                </figure>
               )}
-            </figure>
-          )}
-        </div>
-      ) : (
-        header
-      )}
+            </div>
+          )
+        : header}
       {aside ? (
         <div className={asidePosition === "left" ? FICHE_GRID_ASIDE_LEFT : FICHE_GRID}>
           <aside className={asidePosition === "left" ? FICHE_ASIDE_LEFT : FICHE_ASIDE}>
