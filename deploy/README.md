@@ -13,7 +13,7 @@ Toute la production Shenron est packagée en **3 conteneurs OCI reproductibles**
 - **`deploy/containers/compose.yaml`** : définition canonique des 3 services (`read_only: true`, digests `@sha256` immuables, dépendance `service_healthy`, connexion aux services hôtes PostgreSQL `5432` et Redis 8 `6379`).
 - **`deploy/containers/cluster-sync.ts`** : script Bun natif de bascule zéro-downtime (pré-pull des 3 digests pendant que la prod sert le trafic, purge optionnelle `--purge-legacy` des anciennes unités systemd Shenron sans toucher `rosegriffon`, `compose up -d --remove-orphans`, vérification des 3 endpoints de santé, écriture de `/opt/shenron/active-release.json`).
 
-## Cloudflare R2 & Workers (`deploy/cloudflare/`)
+## Cloudflare R2 & Workers (`.cloudflare/`)
 
 - **`wrangler.jsonc`** : Worker `shenron-cdn` lié au bucket R2 `shenron-cdn` (`keep_vars: true`, appelé via service binding `SVC_SHENRON_CDN` par `ay-edge`).
 - **`cdn-worker.ts`** & **`cli/deploy-worker.ts`** : déployés automatiquement dans le job `cloudflare` de `shenron-ship.yml` après `just cf-check`.

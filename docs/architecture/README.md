@@ -9,7 +9,7 @@ Shenron sert **dragonballfr.com** (`$WORKSPACE_ROOT/shenron`) sur trois hotes re
   - **Pingora Gateway** (`yolo-cf-gateway.service`) : routage L4/L7, TLS et cache HTTP.
   - **Garage S3** (`yolo-cf-garage.service`) : stockage objet distribue compatible S3 / Cloudflare R2.
   - **RQLite** (`yolo-cf-rqlite.service`) : SQLite replique par consensus Raft (role Cloudflare D1).
-  - **Workerd** (`yolo-cf-workerd.service`) : runtime natif Cloudflare Workers executant `deploy/cloudflare`.
+  - **Workerd** (`yolo-cf-workerd.service`) : runtime natif Cloudflare Workers executant `.cloudflare`.
 - **`ssh prod` (`10.200.77.5` / `72.60.186.43`)** : Serveur de production bare-metal sous Arch Linux 7.2.11 (Btrfs, 203 Go libres) hebergeant les conteneurs actifs de `dragonballfr.com`.
 
 ---
@@ -26,7 +26,7 @@ Shenron sert **dragonballfr.com** (`$WORKSPACE_ROOT/shenron`) sur trois hotes re
   - `shenron-embed` : serveur d'embeddings vectoriels `e5-small`.
   - `shenron-compute` : serveur MCP HTTP (`shenron-mcp`).
 - **Bibliotheque Native** : `shenron-ffi` appelee en zero-copy depuis Bun via `packages/native`.
-- **CDN Media** : Worker Cloudflare (`deploy/cloudflare`) adosse au bucket R2 `shenron-cdn` et replique sur Garage S3 (`ssh cdn`).
+- **CDN Media** : Worker Cloudflare (`.cloudflare`) adosse au bucket R2 `shenron-cdn` et replique sur Garage S3 (`ssh cdn`).
 
 ### Cible
 

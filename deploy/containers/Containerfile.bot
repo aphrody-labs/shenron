@@ -20,7 +20,7 @@ COPY apps/bot ./apps/bot
 COPY apps/site/public/fonts ./apps/site/public/fonts
 COPY apps/site/public/banners ./apps/site/public/banners
 # scripts/ops/bun-source-pipeline.ts, bundled as the bot's pipeline asset, imports the R2 transfer CLI.
-COPY deploy/cloudflare/cli ./deploy/cloudflare/cli
+COPY .cloudflare/cli ./.cloudflare/cli
 
 RUN bun install --frozen-lockfile
 # The build context has no .git: the workflow passes the commit the pipeline asset is pinned to.

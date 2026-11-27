@@ -247,13 +247,13 @@ systemd-rollback *args="":
 
 [group('deploy')]
 cf-check:
-    bun test deploy/cloudflare/cdn-worker.test.ts deploy/cloudflare/cdn-origin.test.ts deploy/cloudflare/cli
-    bun check -p deploy/cloudflare
-    bun deploy/cloudflare/cli/cf-deploy.ts --check
+    bun test ./.cloudflare/cdn-worker.test.ts ./.cloudflare/cdn-origin.test.ts ./.cloudflare/cli
+    bun check -p .cloudflare
+    bun .cloudflare/cli/cf-deploy.ts --check
 
 [group('deploy')]
 cf-deploy *args="--dry-run": cf-check
-    bun deploy/cloudflare/cli/deploy-worker.ts {{ args }}
+    bun .cloudflare/cli/deploy-worker.ts {{ args }}
 
 [group('deploy')]
 release-preflight tag="":

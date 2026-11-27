@@ -15,7 +15,7 @@ import {
   type RegistryRow,
   type SourcePipelineConfig,
 } from "./bun-source-pipeline";
-import type { ObjectStore } from "../../deploy/cloudflare/cli/transfer";
+import type { ObjectStore } from "../../.cloudflare/cli/transfer";
 import type { ExternalCrawlRecord } from "@aphrody/shenron-pipeline/dragon-ball/crawl-ingest";
 const roots: string[] = [];
 afterEach(async () => {
@@ -1132,7 +1132,7 @@ test("public activation is rejected without reviewed image rights", async () => 
 
 import { SQL } from "bun";
 import { nativeDatabase } from "./bun-source-pipeline";
-import { verifyStoredObject } from "../../deploy/cloudflare/cli/transfer";
+import { verifyStoredObject } from "../../.cloudflare/cli/transfer";
 test("auto media discovery derives real hashes and immutable revision identity", async () => {
   const source = doc();
   source.payload.embedded_media = [

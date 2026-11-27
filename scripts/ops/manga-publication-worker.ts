@@ -15,7 +15,7 @@ import {
   stageMangaCdnProjection,
   overlayMangaChapter,
 } from "./manga-cdn-projection";
-import type { PublishCatalogOptions } from "../../deploy/cloudflare/cli/publish-catalog";
+import type { PublishCatalogOptions } from "../../.cloudflare/cli/publish-catalog";
 import { isMangaReaderExtent } from "../lib/manga-reader-extent";
 import {
   MANGA_REVALIDATION_CAPABILITIES,
@@ -286,7 +286,7 @@ export function mangaWorkerPorts(config: WorkerConfig, signal?: AbortSignal): Ma
     const job = join(parentJob, editorial ? "catalogue" : "assets");
     await privateDirectory(job);
     await qualifyLiveMangaExtentApi(api);
-    const owner = await import("../../deploy/cloudflare/cli/publish-catalog");
+    const owner = await import("../../.cloudflare/cli/publish-catalog");
     const optionsFile = join(job, "publish-options.json");
     let options: PublishCatalogOptions;
     if (await Bun.file(optionsFile).exists()) {

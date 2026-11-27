@@ -164,10 +164,10 @@ export async function run(args: string[]) {
   const installedCatalog = join(import.meta.dir, "public-cdn-catalog.ts");
   const modulePath = (await Bun.file(installedCatalog).exists())
     ? installedCatalog
-    : resolve(import.meta.dir, "../../../scripts/ops/public-cdn-catalog.ts");
+    : resolve(import.meta.dir, "../../scripts/ops/public-cdn-catalog.ts");
   const { projectCatalog, catalogPrefix } = (await import(
     modulePath
-  )) as typeof import("../../../scripts/ops/public-cdn-catalog");
+  )) as typeof import("../../scripts/ops/public-cdn-catalog");
   const sourceEntries = Object.fromEntries(
     Object.entries(entries).filter(
       ([path]) => path !== catalogPrefix && !path.startsWith(catalogPrefix + "/"),

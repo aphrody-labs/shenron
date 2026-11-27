@@ -16,7 +16,7 @@ exclude = [
 [workspace.package]
 version = "1.4.6"
 edition = "2024"
-rust-version = "1.97"
+rust-version = "1.100"
 license = "Apache-2.0"
 authors = ["Shenron contributors"]
 homepage = "https://dragonballfr.com"
@@ -63,10 +63,10 @@ revision = { version = "0.30.0", features = ["uuid"] }
 secrecy = { version = "0.10.3", features = ["serde"] }
 # koharu-library reads user CBZ/ZIP archives: zip >= 9.0.5 fixes GHSA-m665-v7pm-7grj (critical),
 # GHSA-9hj8-73fh-9963, GHSA-hjqx-j4rw-g7xv, GHSA-q7v9-x93c-xqv3 and GHSA-8hxf-qr8p-62x4.
-zip = { version = "9.3.0", features = ["deflate"] }
+zip = { version = "9.8.2", features = ["deflate"] }
 serde-wasm-bindgen = "0.6.5"
 slotmap = "1.1.1"
-smallvec = "1.16.0"
+smallvec = "1.16.6"
 # shenron-ffi: serde-aware generation of the @aphrody/shenron-native payload types (pinned with specta).
 specta-serde = "=0.0.13"
 tokio-rayon = "2.1.0"
@@ -76,13 +76,13 @@ vello = "0.11.0"
 wgpu = "30.0.1"
 # shenron-engine: math types and the WGSL front end of its shader tests (naga follows wgpu 30).
 glam = { version = "0.30", features = ["bytemuck", "serde"] }
-naga = { version = "30.0.1", features = ["wgsl-in"] }
+naga = { version = "30.0.2", features = ["wgsl-in"] }
 # dragon-pixel (crates/dragon-pixel): the Bevy 3D view (feature `bevy`, wasm32 + WebGPU only) and
 # the multiplayer room service (feature `server`).
 bevy = { version = "0.19.1", default-features = false, features = ["3d", "web", "webgpu"] }
 bevy_ecs = { version = "0.20.1", default-features = false }
-futures-util = "0.3"
-tokio-tungstenite = "0.30"
+futures-util = "0.3.32"
+tokio-tungstenite = "0.30.0"
 # shenron-api tests: drive the Axum router in process (`ServiceExt::oneshot`), the tower axum already pulls.
 tower = { version = "0.5.3", default-features = false, features = ["util"] }
 ab_glyph = "0.2.32"
@@ -100,9 +100,9 @@ axum = { version = "0.8", default-features = false, features = [
 base64 = "0.23.1"
 blake3 = "1.8.7"
 bytemuck = { version = "1", features = ["derive"] }
-bytes = "1.12.1"
+bytes = "1.12.2"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
-clap = { version = "4.6.6", features = ["derive", "env", "color"] }
+clap = { version = "4.6.9", features = ["derive", "env", "color"] }
 criterion = { version = "0.8.2", features = ["html_reports"] }
 dirs = "7.0.0"
 dragon-pixel = { path = "crates/dragon-pixel", version = "1.4.6" }
@@ -110,7 +110,7 @@ encoding_rs = "0.8.41"
 fs4 = "1.1.0"
 futures = "0.3.34"
 image = "0.25.10"
-js-sys = "0.3.105"
+js-sys = "0.3.107"
 koharu-agent = { path = "crates/koharu-agent", version = "1.4.6" }
 koharu-desktop = { path = "crates/koharu-desktop", version = "1.4.6" }
 koharu-library = { path = "crates/koharu-library", version = "1.4.6" }
@@ -125,7 +125,7 @@ koharu-storage = { path = "crates/koharu-storage", version = "1.4.6" }
 koharu-translator = { path = "crates/koharu-translator", version = "1.4.6" }
 llguidance = "1.8.0"
 log = "0.4.34"
-memmap2 = "0.9.11"
+memmap2 = "0.9.12"
 miette = { version = "7", features = ["fancy"] }
 minijinja = "2.24.0"
 minijinja-contrib = { version = "2.24.0", features = ["pycompat"] }
@@ -164,12 +164,12 @@ rmcp = { version = "3.10.0", features = [
   "macros",
   "schemars",
 ] }
-rusqlite = { version = "0.43", features = ["bundled"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 schemars = { version = "1.2.2", features = ["derive", "chrono04", "indexmap2", "uuid1"] }
 serde = { version = "1.0.229", features = ["derive", "std"], default-features = false }
-serde_json = "1.0.151"
-sha2 = "0.11.0"
+serde_json = "1.0.154"
+sha2 = "0.11.1"
 shenron-api = { path = "crates/shenron-api", version = "1.4.6" }
 shenron-cli = { path = "crates/shenron-cli", version = "1.4.6" }
 shenron-edge = { path = "crates/shenron-edge", version = "1.4.6" }
@@ -197,7 +197,7 @@ koharu-llama = { git = "https://github.com/koharu-rs/koharu", rev = "c38f2fd9bb0
 koharu-runtime = { git = "https://github.com/koharu-rs/koharu", rev = "c38f2fd9bb0b7dd771d2c4c76a413f1be7757de6" }
 koharu-torch = { git = "https://github.com/koharu-rs/koharu", rev = "c38f2fd9bb0b7dd771d2c4c76a413f1be7757de6" }
 tempfile = "3.27.0"
-thiserror = "2.0.20"
+thiserror = "2.0.21"
 tokenizers = { version = "0.23.2", features = ["fancy-regex", "onig"], default-features = false }
 tokio-postgres = { version = "0.7.18", features = ["with-serde_json-1"] }
 tokio = { version = "1.53.1", features = [
@@ -211,7 +211,7 @@ tokio = { version = "1.53.1", features = [
   "io-util",
   "full",
 ] }
-toml = "1.1.5"
+toml = "1.2.1"
 tower-http = { version = "0.7", features = ["cors"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.22", features = [
@@ -224,9 +224,9 @@ tracing-subscriber = { version = "0.3.22", features = [
 url = { version = "2.5.8", features = ["serde"] }
 uuid = { version = "1.26.0", features = ["v4", "v7", "serde"] }
 walkdir = "2.5.0"
-wasm-bindgen = "0.2.128"
-wasm-bindgen-futures = "0.4.78"
-web-sys = "0.3.105"
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+web-sys = "0.3.107"
 webp = { version = "0.3.1" }
 windows = { version = "0.62.2", features = [
   "Foundation",

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Garage-backed public CDN origin: the manifest gate of deploy/cloudflare/cdn-worker.ts (same handler,
+// Garage-backed public CDN origin: the manifest gate of .cloudflare/cdn-worker.ts (same handler,
 // same headers) reading manifests and `_objects/<sha256>` from Garage instead of R2. It is the
 // reference implementation of the serving path until shenron-edge serves `cdn.` natively.
 //

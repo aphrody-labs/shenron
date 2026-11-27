@@ -153,13 +153,13 @@ export function buildFluxDownCdnPath(
   return `/assets/fluxdown/${targetKey}/${sha256}.${ext}`;
 }
 
-/** Read the fallback `MANIFEST_PREFIX` declared in `deploy/cloudflare/wrangler.jsonc`. */
+/** Read the fallback `MANIFEST_PREFIX` declared in `.cloudflare/wrangler.jsonc`. */
 export function readWranglerManifestPrefix(root = ROOT): string {
-  const wranglerPath = join(root, "deploy/cloudflare/wrangler.jsonc");
+  const wranglerPath = join(root, ".cloudflare/wrangler.jsonc");
   const raw = readFileSync(wranglerPath, "utf8");
   const match = /"MANIFEST_PREFIX"\s*:\s*"([^"]+)"/.exec(raw);
   if (!match?.[1] || !/^_migration\/manifests\/[a-z0-9-]+\/$/.test(match[1])) {
-    throw new Error("MANIFEST_PREFIX not found in deploy/cloudflare/wrangler.jsonc");
+    throw new Error("MANIFEST_PREFIX not found in .cloudflare/wrangler.jsonc");
   }
   return match[1];
 }

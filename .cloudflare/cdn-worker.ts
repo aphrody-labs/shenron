@@ -598,7 +598,8 @@ export async function handleCdn(
           headers: { Accept: request.headers.get("Accept") ?? "*/*" },
         });
         if (upstream.status === 200) {
-          const defaultCache = upstream.headers.get("Cache-Control") ??
+          const defaultCache =
+            upstream.headers.get("Cache-Control") ??
             "public, max-age=3600, stale-while-revalidate=86400";
           const proxyHeaders = applyZeroTrustHeaders(
             new Headers({

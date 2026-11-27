@@ -42,7 +42,7 @@ secondaire (autre hôte, CI, Windows), avec les mêmes versions et des cache mou
 (`scripts/deploy/native-artifacts.ts digest|stage`) et l'image les reçoit par le contexte nommé
 `native` (`docker-bake.hcl`, `NATIVE_DIR`). Cloudflare n'est pas un
 chemin d'exécution : il ne peut héberger ni le serveur Next standalone, ni la FFI Rust, ni le
-bot ; il reste le CDN (`deploy/cloudflare`).
+bot ; il reste le CDN (`.cloudflare`).
 
 Contradiction ouverte (relevé du 2026-11-21) : `AGENTS.md` réserve `prd` à la production et confie les builds à `fr1`, alors que `deploy/environment.json` porte encore `"primary": "native"` (build sur l'hôte de production).
 
@@ -58,24 +58,24 @@ par Infra avant installation.
 Base, mesurée (journaux GitHub des runs réussis du 2026-11-01/02 sur le runner de build,
 journaux de Prod du 2026-11-02/03) :
 
-| Cas                               | Avant                                                                                                                                                                             |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Commit sans changement d'artefact | 90–134 s de build (paquet serveur 46–76 s, image et vérification 44–77 s) + 78–85 s de livraison (image entière de 1,94 Go, environ 55 s de transfert), soit 8,6–12,7 min par run |
-| Site seul, cache chaud            | 214 s de build + 64 s de livraison (run du 2026-11-01 22:47) ; sur Prod en local 41–183 s + 20–26 s                                                                               |
-| Site, cache Turbopack froid       | 1101 s ; 3235 s avec attente mémoire                                                                                                                                              |
-| Crate Rust (avant son déplacement dans `aphrody-labs/wiki`) | cargo 616–1093 s ; sccache n'était utilisé que si l'hôte le configurait                                                  |
-| Activation                        | `up -d --wait --remove-orphans` de toute la pile, site et bot recréés à chaque release                                                                                            |
-| Depuis le 2026-11-03              | 15 runs mis en file puis annulés : runner hors ligne après la purge du VPS                                                                                                        |
+| Cas                                                         | Avant                                                                                                                                                                             |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Commit sans changement d'artefact                           | 90–134 s de build (paquet serveur 46–76 s, image et vérification 44–77 s) + 78–85 s de livraison (image entière de 1,94 Go, environ 55 s de transfert), soit 8,6–12,7 min par run |
+| Site seul, cache chaud                                      | 214 s de build + 64 s de livraison (run du 2026-11-01 22:47) ; sur Prod en local 41–183 s + 20–26 s                                                                               |
+| Site, cache Turbopack froid                                 | 1101 s ; 3235 s avec attente mémoire                                                                                                                                              |
+| Crate Rust (avant son déplacement dans `aphrody-labs/wiki`) | cargo 616–1093 s ; sccache n'était utilisé que si l'hôte le configurait                                                                                                           |
+| Activation                                                  | `up -d --wait --remove-orphans` de toute la pile, site et bot recréés à chaque release                                                                                            |
+| Depuis le 2026-11-03                                        | 15 runs mis en file puis annulés : runner hors ligne après la purge du VPS                                                                                                        |
 
 Cibles :
 
-| Cas                             | Après                                                                                                                            | Nature                              |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Docs, tests, scripts hors build | plan en 4,3 s contre Prod, aucun build                                                                                           | mesuré                              |
-| 30 derniers commits             | 24 déploient, 6 non (docs et tests)                                                                                              | mesuré (`just deploy-history`)      |
-| Bot seul                        | lane bot 2–16 s, paquet serveur sauté, image en cache, bascule du bot seul (santé en environ 10 s) : environ 40–60 s             | estimé                              |
+| Cas                             | Après                                                                                                                                       | Nature                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Docs, tests, scripts hors build | plan en 4,3 s contre Prod, aucun build                                                                                                      | mesuré                              |
+| 30 derniers commits             | 24 déploient, 6 non (docs et tests)                                                                                                         | mesuré (`just deploy-history`)      |
+| Bot seul                        | lane bot 2–16 s, paquet serveur sauté, image en cache, bascule du bot seul (santé en environ 10 s) : environ 40–60 s                        | estimé                              |
 | Site seul                       | wasm copiés depuis `aphrody-labs/wiki`, site 12–48 s, paquet 8–12 s, image environ 13 s, gateway puis site environ 15 s : environ 1–1,5 min | estimé à partir des phases mesurées |
-| Revert, branche reconstruite    | restauration depuis le store, quelques secondes                                                                                  | estimé                              |
+| Revert, branche reconstruite    | restauration depuis le store, quelques secondes                                                                                             | estimé                              |
 
 ## Ce que le propriétaire approuve pour activer
 

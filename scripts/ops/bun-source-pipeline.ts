@@ -18,13 +18,13 @@ import {
   type CrawlRegistryPort,
   type ExternalCrawlRecord,
 } from "@aphrody/shenron-pipeline/dragon-ball/crawl-ingest";
-import { objectStore, type ObjectStore } from "../../deploy/cloudflare/cli/transfer";
-import { validateManifest } from "../../deploy/cloudflare/cli/cloudflare-ops";
+import { objectStore, type ObjectStore } from "../../.cloudflare/cli/transfer";
+import { validateManifest } from "../../.cloudflare/cli/cloudflare-ops";
 import {
   publishCatalog,
   resumeActivatedPublication,
   type PublishCatalogOptions,
-} from "../../deploy/cloudflare/cli/publish-catalog";
+} from "../../.cloudflare/cli/publish-catalog";
 import { acquire, type AcquireDependencies } from "./lib/bun-source-http";
 
 import {

@@ -54,7 +54,7 @@ jobs:
       site: ${{ steps.lanes.outputs.site }}
       bot: ${{ steps.lanes.outputs.bot }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -95,7 +95,7 @@ jobs:
     env:
       RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-cargo
       - name: Compile Rust unified backend & native artifacts
         run: |
@@ -208,7 +208,7 @@ jobs:
     runs-on: [self-hosted, Linux, X64, shenron-factory]
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-bun
       - name: Build pure Bun Web UI standalone bundle
         run: |
@@ -296,7 +296,7 @@ jobs:
     runs-on: [self-hosted, Linux, X64, shenron-factory]
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-bun
       - name: Compile and smoke-test shenron-bot binary
         run: |

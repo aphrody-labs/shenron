@@ -16,7 +16,7 @@ Never run manual builds or ad-hoc SSH deploys to `prd`. All production changes s
    - `ghcr.io/aphrody-labs/shenron-bot@sha256:...` (`deploy/containers/Containerfile.bot`, Bun canary Discord.js v14 Gateway bot)
    - `ghcr.io/aphrody-labs/shenron-wasm@sha256:...` (`deploy/containers/Containerfile.wasm`, Rust `shenron serve` API + Streamable HTTP MCP `/mcp` + WASM modules on `:3000`)
 2. **Cloudflare R2 + Workers**:
-   - `deploy/cloudflare/wrangler.jsonc` (`shenron-cdn` Worker + R2 bucket `shenron-cdn`, `keep_vars: true`).
+   - `.cloudflare/wrangler.jsonc` (`shenron-cdn` Worker + R2 bucket `shenron-cdn`, `keep_vars: true`).
    - Verified locally via `just cf-check`; deployed automatically by the `cloudflare` job in `shenron-ship.yml`.
 3. **GitHub Actions, Tags & Reproducible Releases**:
    - `.github/workflows/shenron-ship.yml`: `verify` -> `packages` (GHCR + SBOM + `actions/attest-build-provenance`) -> `cloudflare` -> `release` (`release-manifest.json` + `SHA256SUMS.txt` on `v*` tag) -> `cluster-sync` -> `hurl --test deploy/hurl/shenron-health.hurl`.

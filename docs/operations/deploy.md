@@ -27,11 +27,11 @@ just deploy-plan      # Affiche le plan de deploiement face a la revision en pro
 just deploy-history   # Simule la classification des lanes sur les 30 derniers commits
 ```
 
-## 3. CDN Edge (`deploy/cloudflare` & `ssh cdn`)
+## 3. CDN Edge (`.cloudflare` & `ssh cdn`)
 
-Le worker CDN (`deploy/cloudflare/cdn-worker.ts`) assure la distribution des assets medias depuis R2 (`shenron-cdn`) et le noeud `ssh cdn` (`10.200.77.3`, Garage S3 + Pingora + Workerd) :
+Le worker CDN (`.cloudflare/cdn-worker.ts`) assure la distribution des assets medias depuis R2 (`shenron-cdn`) et le noeud `ssh cdn` (`10.200.77.3`, Garage S3 + Pingora + Workerd) :
 
-- Verification : `bun test deploy/cloudflare/cdn-worker.test.ts` et `bun check -p deploy/cloudflare`.
+- Verification : `bun test .cloudflare/cdn-worker.test.ts` et `bun check -p .cloudflare`.
 
 ## 4. Hôtes et coordination
 

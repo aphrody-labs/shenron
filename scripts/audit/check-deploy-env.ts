@@ -33,9 +33,9 @@ export const RETIRED_SCRIPT_PATHS = [
   "scripts/ops/cutover-systemd-prd.ts",
   "scripts/build/local-windows.ps1",
   "deploy/garage/install.sh",
-  "deploy/cloudflare/cli/install-cli.sh",
-  "deploy/cloudflare/cli/s3-profile.sh",
-  "deploy/cloudflare/cli/s3-profile.ps1",
+  ".cloudflare/cli/install-cli.sh",
+  ".cloudflare/cli/s3-profile.sh",
+  ".cloudflare/cli/s3-profile.ps1",
 ] as const;
 
 export const REQUIRED_SYSTEMD_UNITS: ReadonlyArray<readonly [string, readonly string[]]> = [

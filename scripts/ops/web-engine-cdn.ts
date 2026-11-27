@@ -5,7 +5,7 @@
  * The Worker serves `/path` from `_migration/manifests/<sha256(path)[0:2]>.json` ({path: {sha256,size,contentType,
  * cacheControl}}) and the object `_objects/<sha256>` carrying `customMetadata.sha256`. This module writes new objects
  * and adds new manifest entries only: an existing path or object is never replaced. It mints a one-hour R2 temporary
- * credential from CLOUDFLARE_API_TOKEN, limited to `_objects/` and `_migration/`, as deploy/cloudflare/cli/s3-profile.ts.
+ * credential from CLOUDFLARE_API_TOKEN, limited to `_objects/` and `_migration/`, as .cloudflare/cli/s3-profile.ts.
  */
 import { createHash, createHmac } from "node:crypto";
 
