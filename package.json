@@ -60,7 +60,7 @@
       "@tiptap/static-renderer": "^3.34.0",
       "@tiptap/suggestion": "^3.34.0",
       "@typesafe-ai/sdk": "0.6.0",
-      "@types/bun": "https://github.com/aphrody-labs/aphrody-kit/releases/download/v0.3.0/aphrody-bun-types-0.3.0.tgz",
+      "@types/bun": "https://github.com/aphrody-labs/aphrody-kit/releases/download/v0.5.0/aphrody-bun-types-0.5.0.tgz",
       "@types/howler": "^2.2.13",
       "@types/node": "26.6.6",
       "@types/react": "^19.3.0",
