@@ -130,6 +130,7 @@
       "toolchain": "bun",
       "workspace": "apps/site",
       "inputs": [
+        ".bun-version",
         "package.json",
         "bun.lock",
         "bunfig.toml",
@@ -149,6 +150,7 @@
       "toolchain": "bun",
       "workspace": "apps/bot",
       "inputs": [
+        ".bun-version",
         "package.json",
         "bun.lock",
         "bunfig.toml",
@@ -182,6 +184,7 @@
       ".github",
       ".githooks",
       ".gitignore",
+      ".gitmodules",
       ".oxfmtrc.json",
       ".oxlintrc.json",
       ".rgignore",
