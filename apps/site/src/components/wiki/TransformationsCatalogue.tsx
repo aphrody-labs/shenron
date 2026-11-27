@@ -10,7 +10,6 @@ import { WikiImg } from "./WikiImg";
 import { WikiCatalogueText } from "./WikiCatalogueText";
 import {
   classifyTransformation,
-  FAMILY_LABELS,
   formatTransformationDisplayName,
   getAuraTheme,
   inferTransformationAccent,
@@ -27,19 +26,20 @@ export type TransformationCatalogueGroup = {
   ficheSlug: string | null;
 };
 
-const FAMILY_FILTERS: Array<{ value: "all" | TransformationFamily; label: string }> = [
-  { value: "all", label: "Toutes les familles" },
-  { value: "saiyan", label: FAMILY_LABELS.saiyan },
-  { value: "divine", label: FAMILY_LABELS.divine },
-  { value: "size_shape", label: FAMILY_LABELS.size_shape },
-  { value: "fusion_absorption", label: FAMILY_LABELS.fusion_absorption },
-  { value: "other", label: FAMILY_LABELS.other },
+type SummaryFilter = "all" | "saiyan" | "divine" | "fusion_size" | "other";
+
+const SUMMARY_FILTERS: Array<{ value: SummaryFilter; label: string }> = [
+  { value: "all", label: "Tout" },
+  { value: "saiyan", label: "Lignée Saiyan" },
+  { value: "divine", label: "Ki Divin & Suprême" },
+  { value: "fusion_size", label: "Fusions & Formes" },
+  { value: "other", label: "Autres & Dérivés" },
 ];
 
 export function TransformationsCatalogue({ groups }: { groups: TransformationCatalogueGroup[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
-  const [family, setFamily] = useState<"all" | TransformationFamily>("all");
+  const [family, setFamily] = useState<SummaryFilter>("all");
   const { locale } = useLangue();
   const t = wikiNarrativeMessages(locale);
 
@@ -48,7 +48,16 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
     return groups.filter((group) => {
       const displayName = formatTransformationDisplayName(group.name);
       const { family: groupFamily } = classifyTransformation(group.name);
-      if (family !== "all" && groupFamily !== family) return false;
+      if (family === "saiyan" && groupFamily !== "saiyan") return false;
+      if (family === "divine" && groupFamily !== "divine") return false;
+      if (
+        family === "fusion_size" &&
+        groupFamily !== "fusion_absorption" &&
+        groupFamily !== "size_shape"
+      ) {
+        return false;
+      }
+      if (family === "other" && groupFamily !== "other") return false;
       if (filter === "article" && !group.ficheId) return false;
       if (filter === "image" && !group.image) return false;
       if (!value) return true;
@@ -78,7 +87,7 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-1.5">
-          {FAMILY_FILTERS.map((f) => {
+          {SUMMARY_FILTERS.map((f) => {
             const active = family === f.value;
             return (
               <button
