@@ -80,7 +80,7 @@ naga = { version = "30.0.1", features = ["wgsl-in"] }
 # dragon-pixel (crates/dragon-pixel): the Bevy 3D view (feature `bevy`, wasm32 + WebGPU only) and
 # the multiplayer room service (feature `server`).
 bevy = { version = "0.19.1", default-features = false, features = ["3d", "web", "webgpu"] }
-bevy_ecs = { version = "0.19.1", default-features = false }
+bevy_ecs = { version = "0.20.1", default-features = false }
 futures-util = "0.3"
 tokio-tungstenite = "0.30"
 # shenron-api tests: drive the Axum router in process (`ServiceExt::oneshot`), the tower axum already pulls.
