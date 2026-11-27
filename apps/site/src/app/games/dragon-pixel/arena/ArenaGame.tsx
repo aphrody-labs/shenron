@@ -5,8 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Gamepad2,
   Maximize2,
   Minimize2,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -44,6 +46,8 @@ import {
 
 const dictionaries = { fr, en, ja } as const;
 const BEST_SCORE_KEY = "dragon-pixel-arena-best-score";
+const ZENI_KEY = "dragon-pixel-arena-zeni";
+const HISTORY_KEY = "dragon-pixel-arena-history";
 
 const FIGHTER_IDS = Object.keys(FIGHTERS) as FighterId[];
 const ARENA_IDS: ArenaId[] = ["budokai", "paozu", "wasteland", "namek", "cell_games", "kaiohshin"];
@@ -55,6 +59,14 @@ const DIMENSIONS: MultiverseDimension[] = [
   "tenkaichi",
   "legend",
 ];
+
+interface MatchRecord {
+  id: number;
+  fighterId: FighterId;
+  mode: GameMode;
+  score: number;
+  won: boolean;
+}
 
 interface HudSnapshot {
   hp: number;
@@ -113,6 +125,44 @@ function buildHudSnapshot(state: GameState): HudSnapshot {
   };
 }
 
+function pollGamepadInput(prevButtons: boolean[]): {
+  input: Partial<GameInput>;
+  nextButtons: boolean[];
+  pausePressed: boolean;
+} {
+  if (typeof navigator === "undefined" || !navigator.getGamepads) {
+    return { input: {}, nextButtons: [], pausePressed: false };
+  }
+  const pads = navigator.getGamepads();
+  const pad = Array.from(pads).find((g) => g && g.connected);
+  if (!pad) {
+    return { input: {}, nextButtons: [], pausePressed: false };
+  }
+  const pressed = pad.buttons.map((b) => b.pressed);
+  const rising = (idx: number) => Boolean(pressed[idx] && !prevButtons[idx]);
+  const axisX = pad.axes[0] ?? 0;
+  const axisY = pad.axes[1] ?? 0;
+
+  return {
+    input: {
+      left: axisX < -0.35 || Boolean(pressed[14]),
+      right: axisX > 0.35 || Boolean(pressed[15]),
+      jump: axisY < -0.45 || Boolean(pressed[12]),
+      guard: axisY > 0.45 || Boolean(pressed[13]),
+      punch: Boolean(pressed[2] || pressed[0]), // X / Square or A / Cross
+      blast: Boolean(pressed[1]), // B / Circle
+      special: Boolean(pressed[3]), // Y / Triangle
+      charge: Boolean(pressed[4]), // LB / L1
+      vanish: rising(5), // RB / R1
+      transform: rising(6), // LT / L2
+      dimensionSwitch: rising(7), // RT / R2
+      mash: rising(0) || rising(2),
+    },
+    nextButtons: pressed,
+    pausePressed: rising(9), // Start
+  };
+}
+
 export default function ArenaGame() {
   const { locale } = useLangue();
   const t = dictionaries[locale] ?? dictionaries.fr;
@@ -126,8 +176,12 @@ export default function ArenaGame() {
 
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [bgmMuted, setBgmMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [gamepadActive, setGamepadActive] = useState(false);
   const [bestScore, setBestScore] = useState(0);
+  const [zeni, setZeni] = useState(0);
+  const [history, setHistory] = useState<MatchRecord[]>([]);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
 
   const stageRef = useRef<HTMLDivElement>(null);
@@ -136,19 +190,74 @@ export default function ArenaGame() {
   const keysRef = useRef<Set<string>>(new Set());
   const touchInputRef = useRef<Partial<GameInput>>({});
   const oneShotRef = useRef<Partial<GameInput>>({});
+  const prevPadButtonsRef = useRef<boolean[]>([]);
   const particlesRef = useRef<Particle[]>([]);
   const floatingTextsRef = useRef<FloatingText[]>([]);
   const nextTextIdRef = useRef(1);
   const audioRef = useRef<ArenaAudio | null>(null);
+  const matchRecordedRef = useRef(false);
 
   useEffect(() => {
     audioRef.current = new ArenaAudio();
     try {
       const saved = Number(window.localStorage.getItem(BEST_SCORE_KEY) ?? "0");
       if (Number.isFinite(saved) && saved > 0) setBestScore(saved);
+      const savedZeni = Number(window.localStorage.getItem(ZENI_KEY) ?? "0");
+      if (Number.isFinite(savedZeni) && savedZeni > 0) setZeni(savedZeni);
+      const rawHist = window.localStorage.getItem(HISTORY_KEY);
+      if (rawHist) {
+        const parsed = JSON.parse(rawHist) as MatchRecord[];
+        if (Array.isArray(parsed)) setHistory(parsed.slice(0, 6));
+      }
     } catch {
       // Ignore storage errors
     }
+
+    const onPadChange = () => {
+      if (typeof navigator === "undefined" || !navigator.getGamepads) return;
+      const connected = Array.from(navigator.getGamepads()).some((g) => g && g.connected);
+      setGamepadActive(connected);
+    };
+    window.addEventListener("gamepadconnected", onPadChange);
+    window.addEventListener("gamepaddisconnected", onPadChange);
+    onPadChange();
+
+    return () => {
+      window.removeEventListener("gamepadconnected", onPadChange);
+      window.removeEventListener("gamepaddisconnected", onPadChange);
+      audioRef.current?.stopBgm();
+    };
+  }, []);
+
+  const awardMatchResult = useCallback((state: GameState, won: boolean) => {
+    if (matchRecordedRef.current) return;
+    matchRecordedRef.current = true;
+    const reward = won ? 100 : Math.max(10, Math.floor(state.score / 50));
+    setZeni((prev) => {
+      const next = prev + reward;
+      try {
+        window.localStorage.setItem(ZENI_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+    setHistory((prev) => {
+      const entry: MatchRecord = {
+        id: Date.now(),
+        fighterId: state.player.fighterId,
+        mode: state.mode,
+        score: state.score,
+        won,
+      };
+      const next = [entry, ...prev].slice(0, 6);
+      try {
+        window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
   }, []);
 
   const spawnParticles = useCallback((x: number, y: number, color: string, count: number) => {
@@ -187,6 +296,7 @@ export default function ArenaGame() {
     }
     state.multiverse.dimension = selectedDimension;
     gameRef.current = state;
+    matchRecordedRef.current = false;
     particlesRef.current = [];
     floatingTextsRef.current = [];
     keysRef.current.clear();
@@ -195,15 +305,41 @@ export default function ArenaGame() {
     setPaused(false);
     setHud(buildHudSnapshot(state));
     setScreen("battle");
+    audioRef.current?.startBgm(state.arena);
   }, [selectedFighter, selectedMode, selectedChapter, selectedArena, selectedDimension]);
+
+  const exitToSetup = useCallback(() => {
+    audioRef.current?.stopBgm();
+    setScreen("setup");
+  }, []);
 
   const toggleMute = useCallback(() => {
     setMuted((prev) => {
       const next = !prev;
-      if (audioRef.current) audioRef.current.muted = next;
+      if (audioRef.current) {
+        audioRef.current.muted = next;
+        if (next) audioRef.current.stopBgm();
+        else if (screen === "battle" && gameRef.current && !paused) {
+          audioRef.current.startBgm(gameRef.current.arena);
+        }
+      }
       return next;
     });
-  }, []);
+  }, [screen, paused]);
+
+  const toggleBgm = useCallback(() => {
+    setBgmMuted((prev) => {
+      const next = !prev;
+      if (audioRef.current) {
+        audioRef.current.bgmMuted = next;
+        if (next) audioRef.current.stopBgm();
+        else if (screen === "battle" && gameRef.current && !paused) {
+          audioRef.current.startBgm(gameRef.current.arena);
+        }
+      }
+      return next;
+    });
+  }, [screen, paused]);
 
   const toggleFullscreen = useCallback(() => {
     const el = stageRef.current;
@@ -221,7 +357,6 @@ export default function ArenaGame() {
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
 
-  // Keyboard listeners during battle
   useEffect(() => {
     if (screen !== "battle") return;
 
@@ -253,7 +388,6 @@ export default function ArenaGame() {
     };
   }, [screen]);
 
-  // Main 60fps simulation & render loop
   useEffect(() => {
     if (screen !== "battle") return;
 
@@ -265,31 +399,62 @@ export default function ArenaGame() {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
+      const pad = pollGamepadInput(prevPadButtonsRef.current);
+      prevPadButtonsRef.current = pad.nextButtons;
+      if (pad.pausePressed) {
+        setPaused((p) => !p);
+      }
+
       const state = gameRef.current;
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext("2d");
 
       if (state && ctx) {
+        let isMoving = false;
+        let isCharging = false;
+
         if (!paused && state.status === "playing") {
           const k = keysRef.current;
           const touch = touchInputRef.current;
           const one = oneShotRef.current;
 
           const input: GameInput = {
-            left: k.has("ArrowLeft") || k.has("KeyA") || k.has("KeyQ") || Boolean(touch.left),
-            right: k.has("ArrowRight") || k.has("KeyD") || Boolean(touch.right),
-            jump: k.has("ArrowUp") || k.has("KeyW") || k.has("KeyZ") || Boolean(touch.jump),
-            guard: k.has("ArrowDown") || k.has("KeyS") || Boolean(touch.guard),
-            punch: k.has("KeyJ") || Boolean(touch.punch),
-            blast: k.has("KeyK") || Boolean(touch.blast),
-            special: k.has("KeyL") || Boolean(touch.special),
-            charge: k.has("KeyC") || Boolean(touch.charge),
-            transform: Boolean(one.transform || touch.transform),
-            vanish: Boolean(one.vanish || touch.vanish),
-            dimensionSwitch: Boolean(one.dimensionSwitch || touch.dimensionSwitch),
-            mash: Boolean(one.mash || touch.mash),
+            left:
+              k.has("ArrowLeft") ||
+              k.has("KeyA") ||
+              k.has("KeyQ") ||
+              Boolean(touch.left) ||
+              Boolean(pad.input.left),
+            right:
+              k.has("ArrowRight") ||
+              k.has("KeyD") ||
+              Boolean(touch.right) ||
+              Boolean(pad.input.right),
+            jump:
+              k.has("ArrowUp") ||
+              k.has("KeyW") ||
+              k.has("KeyZ") ||
+              Boolean(touch.jump) ||
+              Boolean(pad.input.jump),
+            guard:
+              k.has("ArrowDown") ||
+              k.has("KeyS") ||
+              Boolean(touch.guard) ||
+              Boolean(pad.input.guard),
+            punch: k.has("KeyJ") || Boolean(touch.punch) || Boolean(pad.input.punch),
+            blast: k.has("KeyK") || Boolean(touch.blast) || Boolean(pad.input.blast),
+            special: k.has("KeyL") || Boolean(touch.special) || Boolean(pad.input.special),
+            charge: k.has("KeyC") || Boolean(touch.charge) || Boolean(pad.input.charge),
+            transform: Boolean(one.transform || touch.transform || pad.input.transform),
+            vanish: Boolean(one.vanish || touch.vanish || pad.input.vanish),
+            dimensionSwitch: Boolean(
+              one.dimensionSwitch || touch.dimensionSwitch || pad.input.dimensionSwitch,
+            ),
+            mash: Boolean(one.mash || touch.mash || pad.input.mash),
           };
           oneShotRef.current = {};
+          isMoving = Boolean((input.left || input.right) && !input.guard && !input.charge);
+          isCharging = Boolean(input.charge);
 
           const prevHp = state.player.hp;
           const prevForm = state.player.formLevel;
@@ -315,7 +480,6 @@ export default function ArenaGame() {
 
           const postStepStatus = readStatus(state);
 
-          // Survival mode: keep waves going endlessly
           if (state.mode === "survival" && postStepStatus === "won") {
             state.status = "playing";
             state.wave += 1;
@@ -338,13 +502,11 @@ export default function ArenaGame() {
             );
           }
 
-          // Dojo mode: auto-recover HP so training never ends
           if (state.mode === "dojo" && (postStepStatus === "lost" || state.player.hp < 25)) {
             state.status = "playing";
             state.player.hp = state.player.maxHp;
           }
 
-          // Audio & VFX feedback
           if (state.player.formLevel > prevForm) {
             audioRef.current?.play("transform");
             const formDef = FIGHTERS[state.player.fighterId].forms[state.player.formLevel];
@@ -354,8 +516,9 @@ export default function ArenaGame() {
               formDef?.auraColor ?? "#facc15",
               22,
             );
-            if (formDef)
+            if (formDef) {
               spawnText(state.player.x, state.player.y - 95, formDef.name, formDef.auraColor);
+            }
           }
           if (input.vanish && state.player.vanishCooldown > 1.2) {
             audioRef.current?.play("vanish");
@@ -382,11 +545,16 @@ export default function ArenaGame() {
           if (state.clash?.active && !prevClash) {
             audioRef.current?.play("clash");
           }
+
           const finalStatus = readStatus(state);
           if (finalStatus === "won") {
+            audioRef.current?.stopBgm();
             audioRef.current?.play("victory");
+            awardMatchResult(state, true);
           } else if (finalStatus === "lost") {
+            audioRef.current?.stopBgm();
             audioRef.current?.play("ko");
+            awardMatchResult(state, false);
           }
 
           if (state.score > prevScore) {
@@ -402,7 +570,6 @@ export default function ArenaGame() {
           }
         }
 
-        // Update particles & floating texts
         particlesRef.current = particlesRef.current
           .map((pt) => ({
             ...pt,
@@ -421,7 +588,10 @@ export default function ArenaGame() {
           }))
           .filter((ft) => ft.life > 0);
 
-        renderArenaFrame(ctx, state, particlesRef.current, floatingTextsRef.current);
+        renderArenaFrame(ctx, state, particlesRef.current, floatingTextsRef.current, {
+          isMoving,
+          isCharging,
+        });
 
         hudTimer += dt;
         if (hudTimer >= 0.05 || state.status !== "playing") {
@@ -435,7 +605,7 @@ export default function ArenaGame() {
 
     rafId = window.requestAnimationFrame(loop);
     return () => window.cancelAnimationFrame(rafId);
-  }, [screen, paused, spawnParticles, spawnText, t.hud.wave]);
+  }, [screen, paused, spawnParticles, spawnText, awardMatchResult, t.hud.wave]);
 
   const setTouchHold = useCallback((key: keyof GameInput, active: boolean) => {
     touchInputRef.current[key] = active;
@@ -450,6 +620,8 @@ export default function ArenaGame() {
     [selectedChapter],
   );
 
+  const chapterTexts = t.storyChapters as Record<string, { title: string; objective: string }>;
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -462,7 +634,16 @@ export default function ArenaGame() {
           </h1>
           <p className="mt-1 text-sm text-slate-300">{t.subtitle}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {gamepadActive ? (
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300">
+              <Gamepad2 size={15} aria-hidden="true" />
+              {t.gamepadConnected}
+            </span>
+          ) : null}
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-300">
+            {zeni.toLocaleString()} Ƶ · {t.zeniBalance}
+          </span>
           <Link
             href="/games"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-200 transition hover:border-amber-400/60 hover:text-white"
@@ -511,6 +692,7 @@ export default function ArenaGame() {
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {STORY_CHAPTERS.map((chap) => {
                   const active = selectedChapter === chap.id;
+                  const localized = chapterTexts[String(chap.id)];
                   return (
                     <button
                       key={chap.id}
@@ -525,15 +707,16 @@ export default function ArenaGame() {
                       <p className="text-xs font-semibold text-amber-400">
                         {t.hud.chapter} {chap.id}
                       </p>
-                      <p className="font-bold">{chap.title}</p>
-                      <p className="mt-1 text-xs text-slate-400">{chap.objective}</p>
+                      <p className="font-bold">{localized?.title ?? chap.title}</p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {localized?.objective ?? chap.objective}
+                      </p>
                     </button>
                   );
                 })}
               </div>
             </section>
           ) : (
-            /* Fighter & Arena selection */
             <>
               <section>
                 <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-amber-400">
@@ -562,7 +745,7 @@ export default function ArenaGame() {
                           <span className="truncate text-sm font-bold">{f.name}</span>
                         </div>
                         <p className="mt-1 text-[11px] text-slate-400">
-                          {t.styles[f.style]} · {f.forms.length} {t.hud.form}s
+                          {t.styles[f.style]} · {f.forms.length} {t.hud.form}
                         </p>
                       </button>
                     );
@@ -632,7 +815,8 @@ export default function ArenaGame() {
               </span>
               {selectedMode === "story" ? (
                 <span className="ml-3 text-xs text-slate-400">
-                  {activeChapter.title} — {t.arenas[activeChapter.arena]}
+                  {chapterTexts[String(activeChapter.id)]?.title ?? activeChapter.title} —{" "}
+                  {t.arenas[activeChapter.arena]}
                 </span>
               ) : null}
             </div>
@@ -645,6 +829,42 @@ export default function ArenaGame() {
               {t.playNow}
             </button>
           </div>
+
+          {/* Recent Battles */}
+          <section className="border-t border-slate-800 pt-4">
+            <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+              {t.matchHistory}
+            </h2>
+            {history.length === 0 ? (
+              <p className="text-xs text-slate-500">{t.noMatchesYet}</p>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {history.map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-white">{FIGHTERS[m.fighterId].name}</span>
+                      <span className="ml-2 text-slate-400">{t.modes[m.mode].label}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-amber-300">{m.score}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-bold ${
+                          m.won
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : "bg-rose-500/20 text-rose-300"
+                        }`}
+                      >
+                        {m.won ? t.victoryBadge : t.defeatBadge}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       ) : (
         <div
@@ -654,7 +874,6 @@ export default function ArenaGame() {
           {/* Top HUD */}
           {hud ? (
             <div className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/90 p-3 sm:grid-cols-3">
-              {/* HP & Ki */}
               <div className="space-y-2">
                 <div>
                   <div className="mb-0.5 flex justify-between text-xs font-bold">
@@ -688,7 +907,6 @@ export default function ArenaGame() {
                 </div>
               </div>
 
-              {/* Center Match Info */}
               <div className="flex flex-col items-center justify-center text-center">
                 <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-slate-400">
                   <span>
@@ -714,7 +932,6 @@ export default function ArenaGame() {
                 </div>
               </div>
 
-              {/* Action buttons */}
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
@@ -726,8 +943,22 @@ export default function ArenaGame() {
                 </button>
                 <button
                   type="button"
+                  onClick={toggleBgm}
+                  aria-label={bgmMuted ? t.bgmOff : t.bgmOn}
+                  title={bgmMuted ? t.bgmOff : t.bgmOn}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                    bgmMuted
+                      ? "border-slate-700 bg-slate-900 text-slate-500"
+                      : "border-amber-500/50 bg-amber-500/15 text-amber-300"
+                  }`}
+                >
+                  <Music size={14} />
+                </button>
+                <button
+                  type="button"
                   onClick={toggleMute}
                   aria-label={muted ? t.soundOff : t.soundOn}
+                  title={muted ? t.soundOff : t.soundOn}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-400"
                 >
                   {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
@@ -742,7 +973,7 @@ export default function ArenaGame() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setScreen("setup")}
+                  onClick={exitToSetup}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-400"
                 >
                   {t.changeSetup}
@@ -760,7 +991,6 @@ export default function ArenaGame() {
               className="block aspect-[2/1] w-full select-none"
             />
 
-            {/* Beam Clash Overlay */}
             {hud?.clashTension !== null && hud?.clashTension !== undefined ? (
               <div className="pointer-events-none absolute inset-x-0 top-4 mx-auto max-w-md rounded-xl border border-amber-400/70 bg-slate-950/85 px-4 py-3 text-center shadow-lg">
                 <p className="text-sm font-black tracking-wider text-amber-400">
@@ -776,7 +1006,6 @@ export default function ArenaGame() {
               </div>
             ) : null}
 
-            {/* Pause / Victory / Defeat Overlay */}
             {paused || hud?.status === "won" || hud?.status === "lost" ? (
               <div className="absolute inset-0 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
                 <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6 text-center shadow-2xl">
@@ -818,7 +1047,7 @@ export default function ArenaGame() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setScreen("setup")}
+                      onClick={exitToSetup}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:border-slate-400"
                     >
                       {t.changeSetup}

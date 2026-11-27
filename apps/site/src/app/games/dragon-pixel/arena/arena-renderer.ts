@@ -32,6 +32,11 @@ export interface Particle {
   maxLife: number;
 }
 
+export interface RenderVisualFlags {
+  isMoving: boolean;
+  isCharging: boolean;
+}
+
 interface ArenaPalette {
   skyTop: string;
   skyBottom: string;
@@ -101,9 +106,7 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, arena: ArenaId, time: numbe
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, ARENA_WIDTH, GROUND_Y);
 
-  // Celestial bodies / arena landmarks
   if (arena === "namek") {
-    // Twin Namek suns
     ctx.fillStyle = "rgba(255, 245, 190, 0.9)";
     ctx.beginPath();
     ctx.arc(180, 82, 26, 0, Math.PI * 2);
@@ -121,10 +124,8 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, arena: ArenaId, time: numbe
     ctx.fill();
   }
 
-  // Distant silhouettes / mountains / stadium
   ctx.fillStyle = pal.horizon;
   if (arena === "budokai") {
-    // Tournament wall + pillars
     ctx.fillRect(40, GROUND_Y - 72, ARENA_WIDTH - 80, 72);
     ctx.fillStyle = pal.accent;
     ctx.fillRect(40, GROUND_Y - 76, ARENA_WIDTH - 80, 6);
@@ -135,7 +136,6 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, arena: ArenaId, time: numbe
       ctx.fillRect(x - 14, GROUND_Y - 134, 28, 8);
     }
   } else if (arena === "cell_games") {
-    // Tiled Cell Games ring boundary
     ctx.fillRect(90, GROUND_Y - 26, ARENA_WIDTH - 180, 26);
     ctx.strokeStyle = "rgba(255,255,255,0.22)";
     ctx.lineWidth = 2;
@@ -157,7 +157,6 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, arena: ArenaId, time: numbe
     ctx.fill();
   }
 
-  // Subtle scrolling speed-clouds
   ctx.fillStyle = "rgba(255, 255, 255, 0.09)";
   for (let i = 0; i < 4; i++) {
     const cx = ((i * 270 - time * (12 + i * 3)) % (ARENA_WIDTH + 160)) + (i % 2 === 0 ? 40 : 0);
@@ -165,14 +164,12 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, arena: ArenaId, time: numbe
     ctx.fillRect(drawX, 55 + i * 36, 96, 14);
   }
 
-  // Ground plane
   const ground = ctx.createLinearGradient(0, GROUND_Y, 0, ARENA_HEIGHT);
   ground.addColorStop(0, pal.groundTop);
   ground.addColorStop(1, pal.groundBottom);
   ctx.fillStyle = ground;
   ctx.fillRect(0, GROUND_Y, ARENA_WIDTH, ARENA_HEIGHT - GROUND_Y);
 
-  // Arena floor highlight line
   ctx.fillStyle = pal.accent;
   ctx.fillRect(0, GROUND_Y, ARENA_WIDTH, 4);
 }
@@ -210,6 +207,61 @@ function getOutfitColors(fighterId: FighterId | undefined): {
   }
 }
 
+function drawFighterSilhouetteDetails(
+  ctx: CanvasRenderingContext2D,
+  fighterId: FighterId | undefined,
+  hairColor: string,
+  skinColor: string,
+  accentColor: string,
+): void {
+  if (fighterId === "piccolo") {
+    // Flowing cape + Namekian antennae
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(-20, -48, 8, 28);
+    ctx.fillStyle = skinColor;
+    ctx.fillRect(-6, -80, 3, 12);
+    ctx.fillRect(3, -80, 3, 12);
+  } else if (fighterId === "frieza" || fighterId === "beerus") {
+    // Tail
+    ctx.fillStyle = fighterId === "frieza" ? "#e2e8f0" : "#a855f7";
+    ctx.fillRect(-24, -20, 14, 5);
+    ctx.fillRect(-28, -28, 5, 10);
+    if (fighterId === "beerus") {
+      // Tall feline ears
+      ctx.fillStyle = skinColor;
+      ctx.fillRect(-9, -84, 5, 14);
+      ctx.fillRect(3, -84, 5, 14);
+    }
+  } else if (fighterId === "cell") {
+    // Bio-wings + head crest
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(-24, -46, 10, 26);
+    ctx.fillStyle = "#15803d";
+    ctx.fillRect(-12, -84, 6, 12);
+    ctx.fillRect(6, -84, 6, 12);
+  } else if (fighterId === "buu") {
+    // Head tentacle + cape
+    ctx.fillStyle = "#7e22ce";
+    ctx.fillRect(-20, -48, 7, 26);
+    ctx.fillStyle = skinColor;
+    ctx.fillRect(-8, -82, 6, 12);
+    ctx.fillRect(-14, -84, 8, 5);
+  } else if (fighterId === "trunks") {
+    // Sword hilt & sheath on back
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(-18, -56, 5, 32);
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(-20, -60, 9, 5);
+  } else {
+    // Spiky Saiyan hair
+    ctx.fillStyle = hairColor;
+    ctx.fillRect(-12, -76, 24, 10);
+    ctx.fillRect(-16, -72, 6, 8);
+    ctx.fillRect(-4, -84, 8, 10);
+    ctx.fillRect(8, -74, 8, 8);
+  }
+}
+
 function drawPixelFighter(
   ctx: CanvasRenderingContext2D,
   opts: {
@@ -223,80 +275,112 @@ function drawPixelFighter(
     isPlayer: boolean;
     time: number;
     isAttacking: boolean;
+    isMoving: boolean;
+    isCharging: boolean;
+    isAirborne: boolean;
     hpRatio: number;
   },
 ): void {
-  const { x, y, facing, fighterId, formLevel, guarding, auraColor, isPlayer, time, isAttacking } =
-    opts;
+  const {
+    x,
+    y,
+    facing,
+    fighterId,
+    formLevel,
+    guarding,
+    auraColor,
+    isPlayer,
+    time,
+    isAttacking,
+    isMoving,
+    isCharging,
+    isAirborne,
+  } = opts;
   const colors = getOutfitColors(fighterId);
+  const idleBob = !isAirborne && !isMoving ? Math.sin(time * 5) * 1.5 : 0;
+  const walkCycle = isMoving && !isAirborne ? Math.sin(time * 18) * 5 : 0;
+  const torsoWidth = fighterId === "broly" ? 34 : 28;
 
   ctx.save();
   ctx.translate(x, y);
 
-  // Ground shadow
+  // Ground shadow (scales slightly when airborne)
+  const shadowScale = isAirborne ? 0.65 : 1;
   ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
   ctx.beginPath();
-  ctx.ellipse(0, 2, 22, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 2, 22 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Aura flames when transformed or charging
-  if (formLevel > 0 || isPlayer) {
-    const pulse = 1 + Math.sin(time * 16) * 0.08;
+  // Aura flames when transformed, charging, or player Ki active
+  if (formLevel > 0 || isCharging || isPlayer) {
+    const pulse = 1 + Math.sin(time * (isCharging ? 28 : 16)) * 0.12;
     ctx.save();
-    ctx.globalAlpha = formLevel > 0 ? 0.45 : 0.18;
+    ctx.globalAlpha = isCharging ? 0.62 : formLevel > 0 ? 0.46 : 0.18;
     ctx.fillStyle = auraColor;
     ctx.beginPath();
-    ctx.ellipse(0, -34, 28 * pulse, 44 * pulse, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -36, 30 * pulse, 48 * pulse, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (isCharging || formLevel >= 2) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-22, -14);
+      ctx.lineTo(-14, -52);
+      ctx.moveTo(22, -14);
+      ctx.lineTo(14, -52);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
+  ctx.translate(0, idleBob);
   ctx.scale(facing, 1);
 
-  // Legs (pixel-art blocks)
+  // Legs (animated stride or airborne tuck)
   ctx.fillStyle = colors.gi;
-  ctx.fillRect(-12, -22, 10, 22);
-  ctx.fillRect(2, -22, 10, 22);
-  // Boots
-  ctx.fillStyle = colors.accent;
-  ctx.fillRect(-13, -7, 11, 7);
-  ctx.fillRect(2, -7, 11, 7);
+  if (isAirborne) {
+    ctx.fillRect(-12, -26, 10, 16);
+    ctx.fillRect(2, -22, 10, 14);
+  } else {
+    ctx.fillRect(-12 - walkCycle * 0.5, -22, 10, 22);
+    ctx.fillRect(2 + walkCycle * 0.5, -22, 10, 22);
+    ctx.fillStyle = colors.accent;
+    ctx.fillRect(-13 - walkCycle * 0.5, -7, 11, 7);
+    ctx.fillRect(2 + walkCycle * 0.5, -7, 11, 7);
+  }
 
   // Torso
   ctx.fillStyle = colors.gi;
-  ctx.fillRect(-14, -48, 28, 26);
-  // Belt / Sash
+  ctx.fillRect(-torsoWidth / 2, -48, torsoWidth, 26);
   ctx.fillStyle = colors.accent;
-  ctx.fillRect(-14, -27, 28, 5);
+  ctx.fillRect(-torsoWidth / 2, -27, torsoWidth, 5);
 
-  // Arms (punch extension when attacking)
+  // Arms (punch extension, ki charge stance, or guard)
   ctx.fillStyle = colors.skin;
   if (isAttacking) {
-    ctx.fillRect(10, -45, 22, 9);
+    ctx.fillRect(10, -45, 24, 9);
     ctx.fillStyle = colors.accent;
-    ctx.fillRect(26, -46, 8, 11);
+    ctx.fillRect(28, -46, 8, 11);
+  } else if (isCharging) {
+    ctx.fillRect(-20, -40, 8, 14);
+    ctx.fillRect(12, -40, 8, 14);
   } else if (guarding) {
     ctx.fillRect(6, -47, 10, 18);
   } else {
-    ctx.fillRect(-20, -45, 7, 16);
-    ctx.fillRect(12, -45, 8, 16);
+    ctx.fillRect(-20, -45 + walkCycle * 0.3, 7, 16);
+    ctx.fillRect(12, -45 - walkCycle * 0.3, 8, 16);
   }
 
   // Head
   ctx.fillStyle = colors.skin;
   ctx.fillRect(-10, -68, 20, 20);
 
-  // Hair / Crown (gold/cyan/pink depending on formLevel)
   let hairColor = colors.hair;
   if (formLevel >= 1 && fighterId !== "piccolo" && fighterId !== "frieza" && fighterId !== "cell") {
     hairColor = auraColor;
   }
-  ctx.fillStyle = hairColor;
-  ctx.fillRect(-12, -76, 24, 10);
-  // Spiky pixel tufts
-  ctx.fillRect(-16, -72, 6, 8);
-  ctx.fillRect(-4, -82, 8, 8);
-  ctx.fillRect(8, -74, 8, 8);
+
+  drawFighterSilhouetteDetails(ctx, fighterId, hairColor, colors.skin, colors.accent);
 
   // Eyes
   ctx.fillStyle = "#0f172a";
@@ -315,7 +399,6 @@ function drawPixelFighter(
 
   ctx.restore();
 
-  // Enemy mini health bar above head
   if (!isPlayer) {
     const barW = 46;
     const barH = 6;
@@ -331,10 +414,10 @@ export function renderArenaFrame(
   state: GameState,
   particles: Particle[],
   floatingTexts: FloatingText[],
+  flags: RenderVisualFlags = { isMoving: false, isCharging: false },
 ): void {
   ctx.save();
 
-  // Screen shake
   if (state.screenShake > 0.1) {
     const sx = (Math.random() - 0.5) * state.screenShake * 2.4;
     const sy = (Math.random() - 0.5) * state.screenShake * 2.4;
@@ -343,7 +426,6 @@ export function renderArenaFrame(
 
   drawBackdrop(ctx, state.arena, state.time);
 
-  // Draw enemies
   for (const enemy of state.enemies) {
     const maxHp = enemy.maxHp ?? Math.max(40, enemy.hp);
     const eDef = enemy.fighterId ? FIGHTERS[enemy.fighterId] : undefined;
@@ -358,11 +440,13 @@ export function renderArenaFrame(
       isPlayer: false,
       time: state.time,
       isAttacking: enemy.cooldown > 0.65,
+      isMoving: Math.abs(state.player.x - enemy.x) > 55,
+      isCharging: false,
+      isAirborne: enemy.y < GROUND_Y - 2,
       hpRatio: enemy.hp / maxHp,
     });
   }
 
-  // Draw player
   const p = state.player;
   const pDef = FIGHTERS[p.fighterId];
   const formDef = pDef.forms[p.formLevel] ?? pDef.forms[0]!;
@@ -377,10 +461,12 @@ export function renderArenaFrame(
     isPlayer: true,
     time: state.time,
     isAttacking: p.cooldown > 0.14,
+    isMoving: flags.isMoving,
+    isCharging: flags.isCharging,
+    isAirborne: p.isAirborne,
     hpRatio: p.hp / p.maxHp,
   });
 
-  // Draw shots & beams
   for (const s of state.shots) {
     const color = s.color ?? "#38bdf8";
     if (s.isBeam) {
@@ -410,18 +496,14 @@ export function renderArenaFrame(
     }
   }
 
-  // Draw Beam Clash
   if (state.clash?.active) {
     const c = state.clash;
     const clashX = Math.max(120, Math.min(ARENA_WIDTH - 120, c.x + c.tension * 2.5));
     ctx.save();
-    // Player beam
     ctx.fillStyle = formDef.auraColor;
     ctx.fillRect(p.x + 20, c.y - 14, Math.max(10, clashX - (p.x + 20)), 28);
-    // Enemy beam
     ctx.fillStyle = "#ef4444";
     ctx.fillRect(clashX, c.y - 14, Math.max(10, ARENA_WIDTH - 100 - clashX), 28);
-    // Clash core orb
     const r = 28 + Math.sin(state.time * 24) * 6;
     ctx.fillStyle = "#ffffff";
     ctx.shadowColor = "#facc15";
@@ -432,7 +514,6 @@ export function renderArenaFrame(
     ctx.restore();
   }
 
-  // Particles
   for (const pt of particles) {
     const alpha = Math.max(0, pt.life / pt.maxLife);
     ctx.save();
@@ -442,7 +523,6 @@ export function renderArenaFrame(
     ctx.restore();
   }
 
-  // Floating combat texts
   ctx.font = "bold 16px monospace";
   ctx.textAlign = "center";
   for (const ft of floatingTexts) {

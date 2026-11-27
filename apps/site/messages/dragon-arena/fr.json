@@ -10,6 +10,14 @@
   "changeSetup": "Changer de guerrier",
   "soundOn": "Son activé",
   "soundOff": "Son coupé",
+  "bgmOn": "Musique activée",
+  "bgmOff": "Musique coupée",
+  "gamepadConnected": "Manette détectée",
+  "zeniBalance": "Zénis",
+  "matchHistory": "Derniers combats",
+  "noMatchesYet": "Aucun combat enregistré pour le moment.",
+  "victoryBadge": "Victoire",
+  "defeatBadge": "Défaite",
   "fullscreen": "Plein écran",
   "exitFullscreen": "Quitter le plein écran",
   "selectFighter": "Choisis ton guerrier",
@@ -117,6 +125,80 @@
     "dimensionKeys": "X",
     "clash": "Choc de vagues",
     "clashKeys": "Espace"
+  },
+  "storyChapters": {
+    "1": {
+      "title": "Chapitre 1 : Bulma et Son Goku",
+      "objective": "Terrassez les adversaires du Mont Paozu."
+    },
+    "2": {
+      "title": "Chapitre 45 : La Finale du 21e Budokai",
+      "objective": "Survivez et gagnez la finale du championnat mondial des arts martiaux."
+    },
+    "3": {
+      "title": "Chapitre 85 : Le Tueur Professionnel Taopaipai",
+      "objective": "Vainquez Taopaipai au pied de la Tour Karine."
+    },
+    "4": {
+      "title": "Chapitre 158 : Le Coup du Poing du Dragon",
+      "objective": "Utilisez toute votre énergie pour transpercer le Démon Piccolo."
+    },
+    "5": {
+      "title": "Chapitre 191 : Le Duel Suprême — Goku vs Ma Junior",
+      "objective": "Gagnez le 23e Tenkaichi Budokai contre Piccolo."
+    },
+    "6": {
+      "title": "Chapitre 201 : Le Mystère de Raditz",
+      "objective": "Terrassez le guerrier de l'espace Raditz."
+    },
+    "7": {
+      "title": "Chapitre 229 : Le Choc Décisif — Goku vs Vegeta",
+      "objective": "Repoussez le Canon Garric avec le Kaiō-ken x4."
+    },
+    "8": {
+      "title": "Chapitre 279 : L'Arrivée de Son Goku sur Namek",
+      "objective": "Battez le Commando Ginyu sur la planète Namek."
+    },
+    "9": {
+      "title": "Chapitre 318 : Le Super Saiyan Légendaire",
+      "objective": "Éveillez le Super Saiyan et triomphez de Freezer 100%."
+    },
+    "10": {
+      "title": "Chapitre 331 : Le Garçon Mystérieux du Futur",
+      "objective": "Tranchez Méca Freezer avec Trunks Super Saiyan."
+    },
+    "11": {
+      "title": "Chapitre 356 : La Renaissance du Super Namek",
+      "objective": "Défendez les terres avec Piccolo Super Namek."
+    },
+    "12": {
+      "title": "Chapitre 408 : L'Éveil de Son Gohan",
+      "objective": "Activez le Super Saiyan 2 et dominez Cell Parfait."
+    },
+    "13": {
+      "title": "Chapitre 416 : Le Kamehameha Père-Fils",
+      "objective": "Annihilez chaque cellule de Cell avec le Kamehameha Père-Fils."
+    },
+    "14": {
+      "title": "Chapitre 458 : Le Destin Fatal de Majin Vegeta",
+      "objective": "Sacrifiez-vous dans un déluge d'énergie contre Majin Buu."
+    },
+    "15": {
+      "title": "Chapitre 516 : Le Vœu Universel — Le Chō Genki Dama",
+      "objective": "Achevez la grande saga Dragon Ball avec le Chō Genki Dama universel !"
+    },
+    "16": {
+      "title": "Chapitre 517 : Le Choc des Divinités — Goku vs Beerus",
+      "objective": "Survivez et repoussez les attaques du Dieu de la Destruction Beerus."
+    },
+    "17": {
+      "title": "Chapitre 518 : L'Ultra Instinct Maîtrisé",
+      "objective": "Franchissez vos limites et terrassez Jiren avec l'Ultra Instinct."
+    },
+    "18": {
+      "title": "Chapitre 519 : L'Aventure dans le Monde des Démons",
+      "objective": "Triomphez dans l'ultime chapitre de Dragon Ball Daima !"
+    }
   },
   "touch": {
     "left": "Gauche",

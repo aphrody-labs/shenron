@@ -33,7 +33,18 @@ describe("Dragon Crystal: Arena", () => {
 
     expect(enKeys).toEqual(frKeys);
     expect(jaKeys).toEqual(frKeys);
-    expect(frKeys.length).toBeGreaterThan(40);
+    expect(frKeys.length).toBeGreaterThan(80);
+    for (const chap of STORY_CHAPTERS) {
+      expect(
+        (fr.storyChapters as Record<string, { title: string }>)[String(chap.id)]?.title,
+      ).toBeTruthy();
+      expect(
+        (en.storyChapters as Record<string, { title: string }>)[String(chap.id)]?.title,
+      ).toBeTruthy();
+      expect(
+        (ja.storyChapters as Record<string, { title: string }>)[String(chap.id)]?.title,
+      ).toBeTruthy();
+    }
   });
 
   test("engine initializes and steps through combat, Ki charge, transformation, and specials", () => {

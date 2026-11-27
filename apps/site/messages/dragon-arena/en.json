@@ -10,6 +10,14 @@
   "changeSetup": "Change fighter",
   "soundOn": "Sound on",
   "soundOff": "Sound muted",
+  "bgmOn": "Music on",
+  "bgmOff": "Music off",
+  "gamepadConnected": "Gamepad connected",
+  "zeniBalance": "Zeni",
+  "matchHistory": "Recent battles",
+  "noMatchesYet": "No battles recorded yet.",
+  "victoryBadge": "Victory",
+  "defeatBadge": "Defeat",
   "fullscreen": "Fullscreen",
   "exitFullscreen": "Exit fullscreen",
   "selectFighter": "Choose your warrior",
@@ -117,6 +125,80 @@
     "dimensionKeys": "X",
     "clash": "Beam Clash",
     "clashKeys": "Space"
+  },
+  "storyChapters": {
+    "1": {
+      "title": "Chapter 1: Bulma and Son Goku",
+      "objective": "Defeat the opponents on Mount Paozu."
+    },
+    "2": {
+      "title": "Chapter 45: 21st Budokai Final",
+      "objective": "Survive and win the World Martial Arts Tournament final."
+    },
+    "3": {
+      "title": "Chapter 85: Mercenary Tao",
+      "objective": "Defeat Tao Pai Pai at the foot of Korin Tower."
+    },
+    "4": {
+      "title": "Chapter 158: Dragon Fist Strike",
+      "objective": "Focus all your energy to pierce Demon King Piccolo."
+    },
+    "5": {
+      "title": "Chapter 191: Ultimate Duel — Goku vs Ma Junior",
+      "objective": "Win the 23rd Tenkaichi Budokai against Piccolo."
+    },
+    "6": {
+      "title": "Chapter 201: The Mystery of Raditz",
+      "objective": "Defeat the Saiyan warrior Raditz."
+    },
+    "7": {
+      "title": "Chapter 229: Decisive Clash — Goku vs Vegeta",
+      "objective": "Push back the Galick Gun with Kaiō-ken x4."
+    },
+    "8": {
+      "title": "Chapter 279: Goku Arrives on Namek",
+      "objective": "Defeat the Ginyu Force on Planet Namek."
+    },
+    "9": {
+      "title": "Chapter 318: The Legendary Super Saiyan",
+      "objective": "Awaken Super Saiyan and defeat 100% Frieza."
+    },
+    "10": {
+      "title": "Chapter 331: The Mysterious Boy from the Future",
+      "objective": "Slice Mecha Frieza with Super Saiyan Trunks."
+    },
+    "11": {
+      "title": "Chapter 356: Rebirth of the Super Namekian",
+      "objective": "Defend the wastelands with Super Namekian Piccolo."
+    },
+    "12": {
+      "title": "Chapter 408: Son Gohan's Awakening",
+      "objective": "Activate Super Saiyan 2 and overwhelm Perfect Cell."
+    },
+    "13": {
+      "title": "Chapter 416: Father-Son Kamehameha",
+      "objective": "Annihilate every cell of Cell with the Father-Son Kamehameha."
+    },
+    "14": {
+      "title": "Chapter 458: Majin Vegeta's Final Fate",
+      "objective": "Unleash a storm of energy against Majin Buu."
+    },
+    "15": {
+      "title": "Chapter 516: Universal Wish — Super Spirit Bomb",
+      "objective": "End the Dragon Ball saga with the Universal Super Spirit Bomb!"
+    },
+    "16": {
+      "title": "Chapter 517: Clash of Gods — Goku vs Beerus",
+      "objective": "Survive and repel the God of Destruction Beerus."
+    },
+    "17": {
+      "title": "Chapter 518: Mastered Ultra Instinct",
+      "objective": "Break your limits and defeat Jiren with Ultra Instinct."
+    },
+    "18": {
+      "title": "Chapter 519: Adventure in the Demon Realm",
+      "objective": "Triumph in the final Dragon Ball Daima chapter!"
+    }
   },
   "touch": {
     "left": "Left",
