@@ -220,9 +220,6 @@ export function EnergyFormsExplorer() {
                     <span className={`size-2 rounded-full ${active.dotClass}`} />
                     {t(`${baseKey}.era`)}
                   </span>
-                  <span className="rounded-full border border-white/15 bg-black/55 px-3 py-1 font-mono text-xs text-white/80">
-                    {t("continuityLabel")} : {t(`${baseKey}.continuity`)}
-                  </span>
                 </div>
                 <h4 className="pt-1 font-saiyan text-2xl tracking-wide text-white sm:text-3xl">
                   {t(`${baseKey}.title`)}

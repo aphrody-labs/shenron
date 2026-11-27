@@ -1345,13 +1345,12 @@
       "energyExplorer": {
         "kicker": "Typologie vérifiée & sourcée",
         "heading": "Les formes d'énergie et de magie attestées",
-        "lead": "Uniquement les formes d'énergie et de magie réellement listées et attestées dans les œuvres officielles (sans unités de mesure ni simples techniques de combat). Sélectionnez une entrée à gauche pour consulter l'explication complète, la citation de référence et ses sources cliquables.",
+        "lead": "Uniquement les formes d'énergie et de magie réellement listées et attestées dans les œuvres (sans unités de mesure ni simples techniques de combat). Sélectionnez une entrée à gauche pour consulter l'explication complète, la citation de référence et ses sources cliquables.",
         "listAria": "Sélecteur des formes d'énergie et de magie",
-        "continuityLabel": "Continuité",
         "mechanicsLabel": "Origine, nature & mécanisme attesté",
         "quoteLabel": "Citation de référence",
-        "usersLabel": "Utilisateurs & manifestations notables",
-        "canonCaveatLabel": "Précision canonique",
+        "usersLabel": "Exemples (races & personnages)",
+        "canonCaveatLabel": "Précision & contexte",
         "sourcesLabel": "Sources officielles & liens corpus",
         "entries": {
           "mortal-ki": {
@@ -1518,6 +1517,49 @@
             "source1": "Dragon Ball GT, épisode 48 (00:09:21–00:10:20)",
             "source2": "Dragon Ball GT : Perfect Files",
             "source3": "Chōzenshū 4 : Super Encyclopedia"
+          }
+        }
+      },
+      "soulAndDeath": {
+        "kicker": "Âme, Mort & Énergie Vitale",
+        "heading": "Le lien entre l'Âme, la Mort et le Ki",
+        "lead": "Dans Dragon Ball, tout être vivant est constitué d'un corps (« 肉体 ») et d'une âme (« 魂 »). Le Ki relie ces deux dimensions en unifiant la force vitale et l'esprit — ce qui explique pourquoi épuiser son Ki peut tuer, et pourquoi le corps d'un défunt dans l'Autre Monde ne consomme pas son énergie comme un corps vivant.",
+        "items": {
+          "duality": {
+            "badge": "Corps & Âme",
+            "kanji": "肉体と魂",
+            "title": "Dualité de l'être vivant & réincarnation des âmes",
+            "body": "Selon le Chōzenshū 4 (p. 36 et p. 47), tout être vivant (Terrien ou extraterrestre) est composé d'un corps physique et d'une âme. À la mort, l'âme se sépare du corps et rejoint le palais du Grand Roi Enma — à l'exception notable des victimes des Démons du Roi Démon Piccolo, dont l'âme reste condamnée à errer dans le monde des vivants. De plus, les êtres vivants de ce monde sont des réincarnations d'âmes venues de l'Autre Monde (p. 49) : ainsi, lorsque Kid Boo est réincarné en Uub, son âme humaine conserve l'immense Ki Divin du Grand Kaiōshin absorbé jadis (DBS ch. 66).",
+            "quoteJa": "この世の全生命体は、死ぬと「魂」となり、閻魔界にある閻魔大王の館に例外なく行くことになる。この原則から、DB世界における生命体は、「肉体」と「魂」から成り立っていることがわかるだろう。",
+            "quoteText": "Tous les êtres vivants de Ce monde deviennent une « âme » à leur mort et se rendent sans exception au palais du Grand roi Enma. Ce principe montre que les êtres vivants du monde de DB sont constitués d'un « corps » et d'une « âme ».",
+            "sourceLabel": "Chōzenshū 4, p. 36 & p. 49"
+          },
+          "vitalLink": {
+            "badge": "Ki & Vie",
+            "kanji": "生命反応",
+            "title": "Ki = Signes vitaux : quand épuiser son Ki coûte la vie",
+            "body": "Le Chōzenshū 4 (p. 49–50) établit que le Ki englobe la force vitale (« 生命力 ») et que le terme « Signes vitaux » (« 生命反応 ») est directement synonyme de Ki. Lorsque la vie s'éteint, les signes vitaux disparaissent. Inversement, vider totalement son Ki détruit l'utilisateur : le Kikōhō (SEG Character, p. 76, ch. 132) consomme une part colossale de Ki et de force vitale (causant la mort de Ten Shin Han face à Nappa), le Mafuba draine l'énergie vitale du lanceur, et l'Autodestruction de Vegeta (ch. 467) libère tout son Ki d'un coup jusqu'à le réduire en cendres.",
+            "quoteJa": "すべての気を爆発させ、周囲を破壊!! 使用者自身は灰になってしまう。",
+            "quoteText": "Fait exploser tout son ki pour détruire les alentours !! L'utilisateur lui-même est réduit en cendres.",
+            "sourceLabel": "SEG Character, p. 76 · Chōzenshū 4, p. 50"
+          },
+          "afterlifeBody": {
+            "badge": "Autre Monde",
+            "kanji": "あの世の肉体",
+            "title": "La Mort, l'Auréole et le Ki dans l'Autre Monde",
+            "body": "En principe, les défunts n'existent dans l'Autre Monde que sous forme d'âme (Chōzenshū 4, p. 36 & 47). Par rare dérogation divine, un guerrier méritant comme Son Goku conserve son corps physique avec une auréole. Au Paradis où le temps ne s'écoule pas (SEG Story, p. 58), ce corps de défunt peut s'entraîner sans limites biologiques ordinaires et atteindre le Super Saiyan 3. En revanche, revenu 24 heures sur Terre, Goku découvre que maintenir le SSJ3 dans un corps vivant entraîne une dépense de Ki et une fatigue écrasantes (ch. 474–476 & 510), raccourcissant même son temps de présence sur Terre.",
+            "quoteJa": "時の流れのない天国で、のんびりトレーニング？死んでも悟空はさらなる高みを極め続ける!!",
+            "quoteText": "Un entraînement au Paradis où le temps ne s'écoule pas ? Même mort, Goku continue de viser des sommets toujours plus élevés !!",
+            "sourceLabel": "Super Exciting Guide : Story, p. 58 · Chōzenshū 4, p. 36"
+          },
+          "erasure": {
+            "badge": "Mort seconde & Effacement",
+            "kanji": "魂の消滅",
+            "title": "Mourir en étant déjà mort & effacement de l'existence",
+            "body": "La mort d'un corps vivant libère l'âme vers l'Autre Monde, mais l'inverse n'est pas vrai : si un défunt doté d'une auréole est détruit à nouveau dans l'Autre Monde (comme le rappelle Goku face à Kid Boo, ch. 508), son existence — corps et âme — disparaît définitivement sans possibilité de résurrection. De même, le Hakai des Dieux de la Destruction (DBS ch. 69) efface directement l'existence (« 1 à 0 »), y compris celle des esprits/fantômes, et l'accumulation de Jaki en Enfer montre que les résidus négatifs des âmes damnées peuvent se cristalliser en énergie maléfique (Janemba).",
+            "quoteJa": "通常、死人たちは魂の形でしか閻魔界に立ち入ることはできない。だが、悟空などのように例外もある。",
+            "quoteText": "Normalement, les défunts ne peuvent entrer dans le Monde d'Enma que sous forme d'âme, mais il existe des exceptions comme Son Goku.",
+            "sourceLabel": "Chōzenshū 4, p. 36 & p. 47 · DB ch. 508"
           }
         }
       },

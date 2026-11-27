@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { KiComponentDiagram } from "@/components/wiki/KiComponentDiagram";
 import { EnergyFormsExplorer } from "@/components/wiki/EnergyFormsExplorer";
+import { KiSoulDeathSection } from "@/components/wiki/KiSoulDeathSection";
 import { PowerLevelsTable } from "@/components/wiki/PowerLevelsTable";
 import type { PowerLevel } from "@/lib/db-universe";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
@@ -188,6 +189,9 @@ export function PowerLevelsHubClient({
 
           {/* Sélecteur vertical des formes d'énergie et de magie */}
           <EnergyFormsExplorer />
+
+          {/* Lien entre l'Âme, la Mort et le Ki */}
+          <KiSoulDeathSection />
 
           {/* Citations verbatim & Lois énergétiques */}
           <div className="dbz-panel space-y-6 p-6 sm:p-8">

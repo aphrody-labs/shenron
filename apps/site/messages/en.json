@@ -1345,13 +1345,12 @@
       "energyExplorer": {
         "kicker": "Verified & Sourced Typology",
         "heading": "Attested Forms of Energy & Magic",
-        "lead": "Only energy and magic types genuinely attested in official works (excluding measurement units or mere combat techniques). Select an entry on the left to read the full explanation, reference quote, and clickable sources.",
+        "lead": "Only energy and magic types genuinely attested in the works (excluding measurement units or mere combat techniques). Select an entry on the left to read the full explanation, reference quote, and clickable sources.",
         "listAria": "Energy and magic type selector",
-        "continuityLabel": "Continuity",
         "mechanicsLabel": "Origin, Nature & Attested Mechanics",
         "quoteLabel": "Reference Quote",
-        "usersLabel": "Notable Users & Manifestations",
-        "canonCaveatLabel": "Canon Precision",
+        "usersLabel": "Examples (Races & Characters)",
+        "canonCaveatLabel": "Context & Precision",
         "sourcesLabel": "Official Sources & Corpus Links",
         "entries": {
           "mortal-ki": {
@@ -1518,6 +1517,49 @@
             "source1": "Dragon Ball GT, episode 48 (00:09:21–00:10:20)",
             "source2": "Dragon Ball GT: Perfect Files",
             "source3": "Chōzenshū 4: Super Encyclopedia"
+          }
+        }
+      },
+      "soulAndDeath": {
+        "kicker": "Soul, Death & Life Energy",
+        "heading": "The Link Between Soul, Death, and Ki",
+        "lead": "In Dragon Ball, every living being consists of a physical body ('肉体') and a soul ('魂'). Ki bridges both dimensions by uniting life force and spirit — explaining why draining Ki completely can kill, and why a deceased body in the Afterlife expends Ki differently from a living body.",
+        "items": {
+          "duality": {
+            "badge": "Body & Soul",
+            "kanji": "肉体と魂",
+            "title": "Duality of Living Beings & Soul Reincarnation",
+            "body": "According to Chōzenshū 4 (pp. 36 & 47), all living beings (Earthlings and aliens alike) consist of a physical body and a soul. Upon death, the soul separates from the body and travels to King Enma's palace — with the notable exception of victims killed by King Piccolo's Demons, whose souls wander the living world endlessly. Moreover, living creatures are reincarnations of souls from the Afterlife (p. 49): when Kid Buu is reincarnated as Uub, his human soul retains the immense Divine Ki of the Grand Kaiōshin (DBS ch. 66).",
+            "quoteJa": "この世の全生命体は、死ぬと「魂」となり、閻魔界にある閻魔大王の館に例外なく行くことになる。この原則から、DB世界における生命体は、「肉体」と「魂」から成り立っていることがわかるだろう。",
+            "quoteText": "All living beings in This World become a 'soul' upon death and go to King Enma's palace without exception. This principle shows that living beings in DB are composed of a 'body' and a 'soul'.",
+            "sourceLabel": "Chōzenshū 4, pp. 36 & 49"
+          },
+          "vitalLink": {
+            "badge": "Ki & Life",
+            "kanji": "生命反応",
+            "title": "Ki = Vital Signs: When Draining Ki Costs Life",
+            "body": "Chōzenshū 4 (pp. 49–50) states that Ki encompasses vital life force ('生命力') and that 'Vital Signs' ('生命反応') is a direct synonym for Ki. Conversely, exhausting all of one's Ki destroys the user: the Kikōhō (SEG Character, p. 76, ch. 132) drains massive Ki and life force (killing Tien against Nappa), the Mafuba consumes life energy, and Vegeta's Final Explosion (ch. 467) detonates all his Ki at once, reducing him to ash.",
+            "quoteJa": "すべての気を爆発させ、周囲を破壊!! 使用者自身は灰になってしまう。",
+            "quoteText": "Detonates all his Ki to destroy his surroundings!! The user himself is reduced to ash.",
+            "sourceLabel": "SEG Character, p. 76 · Chōzenshū 4, p. 50"
+          },
+          "afterlifeBody": {
+            "badge": "Afterlife",
+            "kanji": "あの世の肉体",
+            "title": "Death, the Halo, and Ki in the Afterlife",
+            "body": "Normally, the dead exist in the Afterlife solely as souls (Chōzenshū 4, pp. 36 & 47). By rare divine exception, deserving warriors like Son Goku retain a physical body marked by a halo. In Heaven where time does not flow (SEG Story, p. 58), a dead body can train beyond ordinary biological limits and reach Super Saiyan 3. However, when returning to Earth for 24 hours, Goku discovers that sustaining SSJ3 drains Ki far more severely in a living body than in a dead one (ch. 474–476 & 510), even cutting short his allotted time on Earth.",
+            "quoteJa": "時の流れのない天国で、のんびりトレーニング？死んでも悟空はさらなる高みを極め続ける!!",
+            "quoteText": "Training in Heaven where time does not flow? Even in death, Goku keeps aiming for ever higher peaks!!",
+            "sourceLabel": "Super Exciting Guide: Story, p. 58 · Chōzenshū 4, p. 36"
+          },
+          "erasure": {
+            "badge": "Second Death & Erasure",
+            "kanji": "魂の消滅",
+            "title": "Dying While Already Dead & Erasure of Existence",
+            "body": "The death of a living body sends the soul to the Afterlife, but if a deceased person with a halo is destroyed again in the Afterlife (as Goku warns against Kid Buu, ch. 508), their entire existence — body and soul — vanishes permanently without resurrection. Likewise, the Gods of Destruction's Hakai (DBS ch. 69) erases existence directly ('1 to 0'), including ghosts/spirits, while accumulated Jaki in Hell shows negative soul residue crystallizing into evil energy (Janemba).",
+            "quoteJa": "通常、死人たちは魂の形でしか閻魔界に立ち入ることはできない。だが、悟空などのように例外もある。",
+            "quoteText": "Normally, the dead can only enter Enma's Realm as souls, though rare exceptions like Son Goku exist.",
+            "sourceLabel": "Chōzenshū 4, pp. 36 & 47 · DB ch. 508"
           }
         }
       },
