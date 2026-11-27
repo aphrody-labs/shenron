@@ -4,8 +4,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { KiComponentDiagram } from "@/components/wiki/KiComponentDiagram";
 
-type FoundationTab = "soul-death" | "laws" | "quotes";
+type FoundationTab = "diagram" | "quotes" | "laws" | "soul-death";
 
 interface KiQuoteSpec {
   id: string;
@@ -131,7 +132,7 @@ const SOUL_DEATH_ITEMS: readonly SoulDeathSpec[] = [
 
 export function KiFoundationsHub() {
   const t = useTranslations("wiki.kiEncyclopedia");
-  const [active, setActive] = useState<FoundationTab>("quotes");
+  const [active, setActive] = useState<FoundationTab>("diagram");
 
   return (
     <section
@@ -149,12 +150,25 @@ export function KiFoundationsHub() {
           <p className="max-w-3xl text-sm leading-relaxed text-white/80">{t("foundations.lead")}</p>
         </div>
 
-        {/* Sélecteur condensé des 3 volets */}
+        {/* Sélecteur condensé des 4 volets */}
         <div
           role="tablist"
           aria-label={t("foundations.heading")}
           className="flex flex-wrap gap-2 rounded-xl border border-white/10 bg-black/50 p-1.5"
         >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={active === "diagram"}
+            onClick={() => setActive("diagram")}
+            className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-bold uppercase tracking-wider transition-all sm:text-sm ${
+              active === "diagram"
+                ? "bg-gradient-to-r from-dbz-orange to-amber-400 text-black shadow-md shadow-orange-950/40"
+                : "text-white/75 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            {t("foundations.tabDiagram")}
+          </button>
           <button
             type="button"
             role="tab"
@@ -196,6 +210,12 @@ export function KiFoundationsHub() {
           </button>
         </div>
       </div>
+
+      {active === "diagram" && (
+        <div role="tabpanel">
+          <KiComponentDiagram embedded />
+        </div>
+      )}
 
       {active === "quotes" && (
         <div role="tabpanel" className="grid gap-4 md:grid-cols-2">

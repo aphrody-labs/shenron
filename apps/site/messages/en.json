@@ -1296,9 +1296,10 @@
         "divineValue": "Imperceptible to standard sensors"
       },
       "foundations": {
-        "kicker": "Doctrinal Foundation & Sources",
-        "heading": "Understanding Ki: Foundations, Laws, Soul & Death",
-        "lead": "Sourced synthesis from Akira Toriyama's statements, official databooks, and the manga, condensed into three pillars above the interactive charts.",
+        "kicker": "Doctrinal Foundation & Ki Architecture",
+        "heading": "Understanding Ki: Components, Laws, Soul & Death",
+        "lead": "Interactive Ki component diagram, Akira Toriyama's quotes, energy laws, and the link between soul, death, and Ki unified in one panel.",
+        "tabDiagram": "Diagram & Components",
         "tabQuotes": "Reference Quotes",
         "tabLaws": "Energy Laws",
         "tabSoulDeath": "Soul, Death & Ki"
@@ -1470,7 +1471,7 @@
             "short": "Divine Ki",
             "title": "Divine Ki — Kami no Ki (神の気)",
             "era": "Dragon Ball Super / Movies",
-            "summary": "Chōzenshū 4 (p. 49) defines Divine Ki as a higher-quality, clean Ki ('質の高いクリーンな気') imperceptible to ordinary mortals and standard scouters. Is it merely 'Ki as pressure'? Evidence-based verdict: no, it is not just pressure — it is fundamentally a higher, purer quality of Ki inherent to deities (Kaiōshin, Gods of Destruction, Angels). However, for mortals who awaken it (SSG ritual and Whis's training in Resurrection 'F' / DBS), mastering it requires containing Ki completely inside the body without letting it leak outward, creating overwhelming density and pressure felt even without reading its level.",
+            "summary": "Chōzenshū 4 (p. 49) defines Divine Ki as a higher-quality, clean Ki ('質の高いクリーンな気') inherent to deities (Kaiōshin, Gods of Destruction, Angels), imperceptible to ordinary mortals and standard scouters. For mortals who awaken it (via the Super Saiyan God ritual and Whis's training in Resurrection 'F' / DBS ep. 18), mastering it requires containing Ki completely inside the body without letting it leak outward, generating overwhelming density and pressure felt even without reading its level.",
             "quoteJa": "『神と神』で、悟空は破壊神の気を感じ取ることができなかった。神のような質の高いクリーンな気は感じ取れないようだ。",
             "quoteText": "In 'Battle of Gods', Son Goku could not sense the God of Destruction's Ki; a divine Ki of such pure quality does not seem perceptible in that way.",
             "quoteSource": "Chōzenshū 4: Super Encyclopedia, p. 49",
@@ -1516,11 +1517,10 @@
             "source3": "Chōzenshū 4: Super Encyclopedia"
           },
           "plus-minus": {
-            "short": "Plus / Minus Energy",
-            "title": "Plus & Minus Energy (プラス / マイナス)",
+            "short": "Positive / Negative Energy",
+            "title": "Positive (Plus) & Negative (Minus) Energy",
             "era": "Dragon Ball GT (Shadow Dragons)",
-            "continuity": "Dragon Ball GT Anime",
-            "summary": "Cosmic polarity system exclusive to Dragon Ball GT: every wish granted by the Dragon Balls generates Minus (negative) Energy inside the spheres. Normally dissipated over a century, overuse saturates and cracks them, spawning the seven Shadow Dragons.",
+            "summary": "Cosmic polarity system exclusive to Dragon Ball GT based on the balance between positive energy (Plus Energy) and negative energy (Minus Energy): every wish granted by the Dragon Balls generates negative energy inside the spheres. Normally neutralized over a century, overuse overwhelms this positive/negative balance, cracks the Dragon Balls, and spawns the seven Shadow Dragons.",
             "quoteJa": "ドラゴンボールが願いを叶えるたびにマイナスエネルギーが蓄積していく。",
             "quoteText": "Every time the Dragon Balls grant a wish, Minus Energy accumulates within them.",
             "quoteSource": "Dragon Ball GT, episode 48 (00:09:21–00:10:20)",

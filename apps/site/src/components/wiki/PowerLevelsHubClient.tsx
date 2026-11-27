@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { KiFoundationsHub } from "@/components/wiki/KiFoundationsHub";
-import { KiComponentDiagram } from "@/components/wiki/KiComponentDiagram";
 import { EnergyFormsExplorer } from "@/components/wiki/EnergyFormsExplorer";
 import { PowerLevelsTable } from "@/components/wiki/PowerLevelsTable";
 import type { PowerLevel } from "@/lib/db-universe";
@@ -109,11 +108,8 @@ export function PowerLevelsHubClient({
 
       {activeTab === "ki" ? (
         <div role="tabpanel" className="space-y-8">
-          {/* Bloc condensé en 3 volets : Citations, Lois, Âme & Mort */}
+          {/* Bloc unifié : Graphique & Composantes, Citations, Lois, Âme & Mort */}
           <KiFoundationsHub />
-
-          {/* Graphique interactif du Ki et de ses composantes */}
-          <KiComponentDiagram />
 
           {/* Sélecteur vertical des formes d'énergie et de magie */}
           <EnergyFormsExplorer />

@@ -91,33 +91,35 @@ const DIAGRAM_NODES: readonly DiagramNode[] = [
   },
 ];
 
-export function KiComponentDiagram() {
+export function KiComponentDiagram({ embedded = false }: { embedded?: boolean }) {
   const t = useTranslations("wiki.kiEncyclopedia");
   const [selectedId, setSelectedId] = useState<ComponentId>("genki");
   const active = DIAGRAM_NODES.find((n) => n.id === selectedId) ?? DIAGRAM_NODES[0];
 
-  return (
-    <div className="dbz-panel relative space-y-6 overflow-hidden border-t-4 border-t-dbz-orange p-6 sm:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
-        <div className="space-y-2">
-          <p className="font-scouter text-xs uppercase tracking-[0.22em] text-dbz-orange">
-            {t("diagram.kicker")}
-          </p>
-          <h3 className="font-saiyan text-2xl uppercase tracking-wider text-white sm:text-3xl">
-            {t("diagram.heading")}
-          </h3>
-          <p className="max-w-3xl text-sm leading-relaxed text-white/80 sm:text-base">
-            {t("diagram.lead")}
-          </p>
+  const content = (
+    <div className="space-y-6">
+      {!embedded && (
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
+          <div className="space-y-2">
+            <p className="font-scouter text-xs uppercase tracking-[0.22em] text-dbz-orange">
+              {t("diagram.kicker")}
+            </p>
+            <h3 className="font-saiyan text-2xl uppercase tracking-wider text-white sm:text-3xl">
+              {t("diagram.heading")}
+            </h3>
+            <p className="max-w-3xl text-sm leading-relaxed text-white/80 sm:text-base">
+              {t("diagram.lead")}
+            </p>
+          </div>
+          <Link
+            href="/wiki/databooks/9?page=92"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-4 py-2 font-mono text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
+          >
+            <span>Super Exciting Guide p. 92</span>
+            <span aria-hidden>-&gt;</span>
+          </Link>
         </div>
-        <Link
-          href="/wiki/databooks/9?page=92"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-4 py-2 font-mono text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
-        >
-          <span>Super Exciting Guide p. 92</span>
-          <span aria-hidden>-&gt;</span>
-        </Link>
-      </div>
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         {/* Graphique interactif style Dragon Ball */}
@@ -370,6 +372,14 @@ export function KiComponentDiagram() {
           </div>
         </div>
       </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div className="dbz-panel relative space-y-6 overflow-hidden border-t-4 border-t-dbz-orange p-6 sm:p-8">
+      {content}
     </div>
   );
 }

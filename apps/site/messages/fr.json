@@ -1296,9 +1296,10 @@
         "divineValue": "Imperceptible aux capteurs standards"
       },
       "foundations": {
-        "kicker": "Socle doctrinal & sources",
-        "heading": "Comprendre le Ki : Fondements, Lois, Âme & Mort",
-        "lead": "Synthèse sourcée des textes de référence d'Akira Toriyama, des databooks officiels et du manga, condensée en trois volets avant l'exploration interactive.",
+        "kicker": "Socle doctrinal & architecture du Ki",
+        "heading": "Comprendre le Ki : Composantes, Lois, Âme & Mort",
+        "lead": "Schéma interactif des composantes du Ki, citations d'Akira Toriyama, lois énergétiques et lien entre l'âme, la mort et le Ki réunis en un seul espace.",
+        "tabDiagram": "Graphique & Composantes",
         "tabQuotes": "Citations de référence",
         "tabLaws": "Lois énergétiques",
         "tabSoulDeath": "Âme, Mort & Ki"
@@ -1470,7 +1471,7 @@
             "short": "Ki Divin",
             "title": "Ki Divin — Kami no Ki (神の気)",
             "era": "Dragon Ball Super / Films",
-            "summary": "Le Chōzenshū 4 (p. 49) définit le Ki Divin comme un Ki d'une qualité pure et supérieure (« 質の高いクリーンな気 »), imperceptible par les mortels ordinaires et les capteurs standards (scouters). Est-ce simplement « du Ki sous forme de pression » ? Verdict étayé : non, ce n'est pas qu'une pression — c'est d'abord une nature/qualité supérieure propre aux divinités (Kaiōshin, Dieux de la Destruction, Anges). Toutefois, pour les mortels qui l'éveillent (rituel du SSG puis entraînement de Whis dans Résurrection 'F' / DBS), sa maîtrise exige de contenir intégralement son Ki à l'intérieur du corps sans le laisser fuir à l'extérieur, générant une densité et une pression écrasantes ressenties même sans pouvoir lire son niveau.",
+            "summary": "Le Chōzenshū 4 (p. 49) définit le Ki Divin comme un Ki d'une qualité pure et supérieure (« 質の高いクリーンな気 ») propre aux divinités (Kaiōshin, Dieux de la Destruction, Anges), imperceptible par les mortels ordinaires et les capteurs standards (scouters). Chez les mortels qui l'éveillent (par le rituel du Super Saiyan God puis par l'entraînement de Whis dans Résurrection 'F' / DBS ép. 18), sa maîtrise repose sur le fait de contenir intégralement son Ki à l'intérieur du corps sans le laisser fuir à l'extérieur, générant une densité et une pression écrasantes ressenties même sans pouvoir lire son niveau.",
             "quoteJa": "『神と神』で、悟空は破壊神の気を感じ取ることができなかった。神のような質の高いクリーンな気は感じ取れないようだ。",
             "quoteText": "Dans « Battle of Gods », Son Goku ne parvint pas à sentir le Ki du Dieu de la Destruction ; un Ki divin d'une qualité pure ne semble pas perceptible de la sorte.",
             "quoteSource": "Chōzenshū 4 : Super Encyclopedia, p. 49",
@@ -1516,11 +1517,10 @@
             "source3": "Chōzenshū 4 : Super Encyclopedia"
           },
           "plus-minus": {
-            "short": "Énergie Plus / Moins",
-            "title": "Énergie Plus & Énergie Moins (プラス / マイナス)",
+            "short": "Énergie Positive / Négative",
+            "title": "Énergie Positive (Plus) & Énergie Négative (Moins)",
             "era": "Dragon Ball GT (Arc Dragons Maléfiques)",
-            "continuity": "Anime Dragon Ball GT",
-            "summary": "Système de polarité cosmique exclusif à Dragon Ball GT : chaque vœu exaucé par les Dragon Balls génère de l'Énergie Moins (négative) qui s'accumule dans les sphères. Normalement dissipée en un siècle, une utilisation trop fréquente sature et fissure les Dragon Balls, libérant les sept Dragons Maléfiques.",
+            "summary": "Système de polarité cosmique exclusif à Dragon Ball GT reposant sur l'équilibre entre énergie positive (Énergie Plus) et énergie négative (Énergie Moins) : chaque vœu exaucé par les Dragon Balls génère de l'énergie négative qui s'accumule à l'intérieur des sphères. Normalement neutralisée et dissipée en un siècle, une utilisation trop fréquente sature l'équilibre positif/négatif, fissure les Dragon Balls et engendre les sept Dragons Maléfiques.",
             "quoteJa": "ドラゴンボールが願いを叶えるたびにマイナスエネルギーが蓄積していく。",
             "quoteText": "Chaque fois que les Dragon Balls exaucent un vœu, de l'Énergie Moins s'accumule en elles.",
             "quoteSource": "Anime Dragon Ball GT, épisode 48 (00:09:21–00:10:20)",
