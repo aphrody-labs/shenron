@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Link from "next/link";
 import { Activity, ShieldAlert, Sparkles, Zap } from "lucide-react";
-import {
-  CANON_BADGE_META,
-  classifyTransformation,
-  type AuraThemeStyle,
-} from "@/lib/transformations-lore";
+import type { AuraThemeStyle } from "@/lib/transformations-lore";
 
 interface RadarMetrics {
   power: number; // 0..100
@@ -261,8 +257,6 @@ export function TransformationTelemetry({
   aura: AuraThemeStyle;
 }) {
   const metrics = getTelemetryMetrics(name);
-  const { canon } = classifyTransformation(name);
-  const canonMeta = CANON_BADGE_META[canon];
   const chain = getLineageChain(name);
 
   // Compute 5-axis SVG pentagon radar coordinates (center 110,110, radius 76)
@@ -311,11 +305,6 @@ export function TransformationTelemetry({
             </p>
           </div>
         </div>
-        <span
-          className={`rounded border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${canonMeta.className}`}
-        >
-          {canonMeta.label}
-        </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">

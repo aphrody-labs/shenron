@@ -189,7 +189,7 @@ export function TransformationPowerCharts({
         </p>
       </div>
 
-      {/* Graphique 2 : Répartition par canonicité & lignée */}
+      {/* Graphique 2 : Répartition par série & lignée */}
       <div className="lg:col-span-5 relative overflow-hidden rounded-2xl border border-cyan-500/25 bg-gradient-to-br from-zinc-950/95 via-black/90 to-cyan-950/20 p-5 sm:p-6 shadow-[0_0_40px_rgba(34,211,238,0.08)] flex flex-col justify-between">
         <div>
           <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">
@@ -197,47 +197,47 @@ export function TransformationPowerCharts({
             Atlas analytique · {groups.length} fiches
           </div>
           <h2 className="mt-1 font-saiyan text-2xl sm:text-3xl text-white tracking-wide">
-            RÉPARTITION &amp; CANONICITÉ
+            RÉPARTITION &amp; ORIGINES
           </h2>
 
-          {/* Barre segmentée canonicité */}
+          {/* Barre segmentée par œuvre d'origine */}
           <div className="mt-5 space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold text-white/80">
-              <span>Statut canonique du corpus</span>
+              <span>Origine éditoriale du corpus</span>
               <span className="font-scouter text-cyan-300">{groups.length} FORMES</span>
             </div>
             <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-white/10 p-0.5 gap-0.5">
               <div
                 className="h-full rounded-l-full bg-gradient-to-r from-amber-500 to-amber-300"
                 style={{ width: `${canonPct}%` }}
-                title={`Canon Manga : ${canonCounts.canon}`}
+                title={`Manga original : ${canonCounts.canon}`}
               />
               <div
                 className="h-full bg-gradient-to-r from-cyan-500 to-sky-400"
                 style={{ width: `${supPct}%` }}
-                title={`Canon Supervisé : ${canonCounts.supervised}`}
+                title={`Dragon Ball Super & Films : ${canonCounts.supervised}`}
               />
               <div
                 className="h-full rounded-r-full bg-gradient-to-r from-purple-500 to-fuchsia-400"
                 style={{ width: `${nonCanonPct}%` }}
-                title={`Dérivés / GT & Jeux : ${canonCounts.non_canon + canonCounts.anime_filler}`}
+                title={`GT, SDBH & Jeux : ${canonCounts.non_canon + canonCounts.anime_filler}`}
               />
             </div>
             <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
               <div className="rounded-lg border border-amber-500/20 bg-amber-950/30 px-2.5 py-2">
-                <div className="text-[10px] text-amber-300/80 uppercase font-bold">Canon Manga</div>
+                <div className="text-[10px] text-amber-300/80 uppercase font-bold">Manga DB</div>
                 <div className="font-scouter text-lg font-extrabold text-amber-300">
                   {canonCounts.canon}
                 </div>
               </div>
               <div className="rounded-lg border border-cyan-500/20 bg-cyan-950/30 px-2.5 py-2">
-                <div className="text-[10px] text-cyan-300/80 uppercase font-bold">Supervisé</div>
+                <div className="text-[10px] text-cyan-300/80 uppercase font-bold">DBS &amp; Films</div>
                 <div className="font-scouter text-lg font-extrabold text-cyan-300">
                   {canonCounts.supervised}
                 </div>
               </div>
               <div className="rounded-lg border border-purple-500/20 bg-purple-950/30 px-2.5 py-2">
-                <div className="text-[10px] text-purple-300/80 uppercase font-bold">Dérivés</div>
+                <div className="text-[10px] text-purple-300/80 uppercase font-bold">GT &amp; Jeux</div>
                 <div className="font-scouter text-lg font-extrabold text-purple-300">
                   {canonCounts.non_canon + canonCounts.anime_filler}
                 </div>

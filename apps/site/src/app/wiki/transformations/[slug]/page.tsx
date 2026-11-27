@@ -19,7 +19,6 @@ import { resolveTransformationParam } from "@/lib/wiki-slugs";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { TransformationTelemetry } from "@/components/wiki/TransformationTelemetry";
 import {
-  CANON_BADGE_META,
   formatTransformationDisplayName,
   getAuraTheme,
   getTransformationSupplement,
@@ -317,7 +316,6 @@ export default async function TransformationPage({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {supplement.items.map((item) => {
-                const badge = CANON_BADGE_META[item.canon];
                 return (
                   <article
                     key={item.name}
@@ -336,11 +334,6 @@ export default async function TransformationPage({
                           <span className="rounded bg-black/75 border border-dbz-orange/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange backdrop-blur-sm">
                             {item.tag}
                           </span>
-                          <span
-                            className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase backdrop-blur-sm ${badge.className}`}
-                          >
-                            {badge.shortLabel}
-                          </span>
                         </div>
                       </div>
                     )}
@@ -351,11 +344,6 @@ export default async function TransformationPage({
                           <div className="flex items-start justify-between gap-2">
                             <span className="rounded bg-dbz-orange/15 border border-dbz-orange/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange">
                               {item.tag}
-                            </span>
-                            <span
-                              className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${badge.className}`}
-                            >
-                              {badge.shortLabel}
                             </span>
                           </div>
                         )}
