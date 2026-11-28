@@ -95,10 +95,6 @@ function parseHexColor(hex: string): [number, number, number] | null {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/**
- * Loads a spritesheet PNG into an offscreen canvas and removes the configured chroma key
- * background color (magenta/green/blue) with a small tolerance for JPEG/PNG artifacts.
- */
 export function requestSpritesheet(sheetUrl: string, chromaKey?: string): LoadedSheet {
   const key = `${sheetUrl}::${chromaKey ?? ""}`;
   const existing = sheetCache.get(key);
@@ -153,9 +149,6 @@ export function requestSpritesheet(sheetUrl: string, chromaKey?: string): Loaded
   return entry;
 }
 
-/**
- * Draws either a sliced frame from an imported PNG spritesheet OR the articulated pixel-art fallback.
- */
 export function drawCharacterSprite(
   ctx: CanvasRenderingContext2D,
   opts: {
@@ -177,30 +170,43 @@ export function drawCharacterSprite(
   const auraColor = form.auraColor;
   const hairColor = form.hairColor;
 
-  // Aura behind sprite
+  // Multi-layered anime Ki aura behind sprite
   if (formLevel > 0 || anim === "ki_charge" || anim === "transform") {
-    const pulse = 1 + Math.sin(animTime * (anim === "ki_charge" ? 28 : 16)) * 0.14;
+    const pulse = 1 + Math.sin(animTime * (anim === "ki_charge" ? 30 : 16)) * 0.14;
     ctx.save();
     ctx.translate(x, y);
-    ctx.globalAlpha = anim === "ki_charge" || anim === "transform" ? 0.65 : 0.42;
+    ctx.globalAlpha = anim === "ki_charge" || anim === "transform" ? 0.55 : 0.36;
     ctx.fillStyle = auraColor;
     ctx.beginPath();
-    ctx.ellipse(0, -34, 30 * pulse, 46 * pulse, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -38, 32 * pulse, 50 * pulse, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Inner bright flame core
+    ctx.globalAlpha = anim === "ki_charge" ? 0.45 : 0.25;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.ellipse(0, -34, 18 * pulse, 34 * pulse, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lightning sparks on SSJ2+ or Ki charge
     if (formLevel >= 2 || anim === "ki_charge") {
+      ctx.globalAlpha = 0.85;
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 2;
+      const flicker = Math.sin(animTime * 40) * 6;
       ctx.beginPath();
-      ctx.moveTo(-20, -10);
-      ctx.lineTo(-14, -56);
-      ctx.moveTo(20, -10);
-      ctx.lineTo(14, -56);
+      ctx.moveTo(-22, -12);
+      ctx.lineTo(-14 + flicker, -38);
+      ctx.lineTo(-20, -58);
+      ctx.moveTo(22, -12);
+      ctx.lineTo(14 - flicker, -38);
+      ctx.lineTo(20, -58);
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  // Try external spritesheet if animation frames are configured and PNG is loaded
+  // Try external PNG spritesheet if configured
   const frames = character.sprites.animations[anim] ?? character.sprites.animations.idle;
   if (frames && frames.length > 0 && character.sprites.sheetUrl) {
     const sheet = requestSpritesheet(character.sprites.sheetUrl, character.sprites.chromaKey);
@@ -220,8 +226,7 @@ export function drawCharacterSprite(
     }
   }
 
-  // Articulated pixel-art fallback (ready to play immediately without external PNG)
-  drawPixelFallback(ctx, {
+  drawDetailedPixelSprite(ctx, {
     character,
     x,
     y,
@@ -229,6 +234,7 @@ export function drawCharacterSprite(
     anim,
     animTime,
     hairColor,
+    auraColor,
     guarding,
   });
 }
@@ -240,13 +246,28 @@ function drawGuardBarrier(ctx: CanvasRenderingContext2D, x: number, y: number): 
   ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(0, -36, 40, 0, Math.PI * 2);
+  ctx.arc(0, -38, 42, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
 }
 
-function drawPixelFallback(
+function outlinedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  outline = "#0f172a",
+): void {
+  ctx.fillStyle = outline;
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = fill;
+  ctx.fillRect(x, y, w, h);
+}
+
+function drawDetailedPixelSprite(
   ctx: CanvasRenderingContext2D,
   opts: {
     character: CharacterDefinition;
@@ -256,127 +277,188 @@ function drawPixelFallback(
     anim: AnimState;
     animTime: number;
     hairColor: string;
+    auraColor: string;
     guarding: boolean;
   },
 ): void {
-  const { character, x, y, facing, anim, animTime, hairColor, guarding } = opts;
+  const { character, x, y, facing, anim, animTime, hairColor, auraColor, guarding } = opts;
   const pal = character.palette;
   const bob = anim === "idle" ? Math.sin(animTime * 5) * 1.5 : 0;
-  const stride = anim === "move" ? Math.sin(animTime * 18) * 5 : 0;
-  const isAttack =
-    anim === "melee_1" ||
-    anim === "melee_2" ||
-    anim === "melee_3" ||
-    anim === "ki_blast" ||
-    anim === "special";
-  const isKo = anim === "ko";
-  const isHit = anim === "hit";
+  const stride = anim === "move" ? Math.sin(animTime * 18) * 6 : 0;
+  const isSaiyanArmor = character.id === "vegeta_base" || character.id === "vegeta_majin";
 
   ctx.save();
   ctx.translate(x, y + bob);
-  if (anim === "teleport") ctx.globalAlpha = 0.45;
+  if (anim === "teleport") ctx.globalAlpha = 0.4;
   ctx.scale(facing, 1);
-  if (isKo) {
+
+  if (anim === "ko") {
     ctx.translate(0, -10);
     ctx.rotate(-Math.PI / 2);
   } else if (anim === "fly") {
-    ctx.rotate(0.18);
-  } else if (isHit) {
-    ctx.rotate(-0.14);
+    ctx.rotate(0.24);
+  } else if (anim === "hit") {
+    ctx.rotate(-0.16);
+  } else if (anim === "melee_3") {
+    ctx.rotate(0.14);
   }
 
-  // Legs
-  ctx.fillStyle = pal.gi;
-  if (anim === "fly") {
-    ctx.fillRect(-14, -24, 10, 16);
-    ctx.fillRect(0, -20, 10, 14);
-  } else {
-    ctx.fillRect(-12 - stride * 0.5, -22, 10, 22);
-    ctx.fillRect(2 + stride * 0.5, -22, 10, 22);
-    ctx.fillStyle = pal.accent;
-    ctx.fillRect(-13 - stride * 0.5, -7, 11, 7);
-    ctx.fillRect(2 + stride * 0.5, -7, 11, 7);
+  // Flowing cape behind torso (Piccolo & Kid Buu)
+  if (character.id === "piccolo" || character.id === "kid_buu") {
+    const capeWave = Math.sin(animTime * 10) * 3;
+    outlinedRect(
+      ctx,
+      -20,
+      -52,
+      10,
+      36 + capeWave * 0.4,
+      character.id === "piccolo" ? "#f8fafc" : "#7e22ce",
+    );
   }
 
-  // Torso
-  ctx.fillStyle = pal.gi;
-  ctx.fillRect(-14, -48, 28, 26);
-  ctx.fillStyle = pal.accent;
-  ctx.fillRect(-14, -27, 28, 5);
-
-  // Arms
-  ctx.fillStyle = pal.skin;
-  if (isAttack) {
-    ctx.fillRect(10, -45, 24, 9);
-    ctx.fillStyle = pal.accent;
-    ctx.fillRect(28, -46, 8, 11);
-  } else if (anim === "ki_charge" || anim === "transform") {
-    ctx.fillRect(-20, -40, 8, 14);
-    ctx.fillRect(12, -40, 8, 14);
-  } else if (guarding || anim === "block") {
-    ctx.fillRect(6, -47, 10, 18);
-  } else {
-    ctx.fillRect(-20, -45 + stride * 0.3, 7, 16);
-    ctx.fillRect(12, -45 - stride * 0.3, 8, 16);
+  // Tail (Frieza)
+  if (character.id === "freezer") {
+    const tailSwing = Math.sin(animTime * 8) * 4;
+    outlinedRect(ctx, -26, -22 + tailSwing * 0.3, 14, 5, "#e2e8f0");
+    outlinedRect(ctx, -30, -30 + tailSwing * 0.5, 5, 10, "#cbd5e1");
   }
 
-  // Head
-  ctx.fillStyle = pal.skin;
-  ctx.fillRect(-10, -68, 20, 20);
-
-  // Distinct character details
-  if (character.id === "piccolo") {
-    ctx.fillStyle = "#f8fafc";
-    ctx.fillRect(-20, -48, 8, 28);
-    ctx.fillStyle = pal.skin;
-    ctx.fillRect(-6, -80, 3, 12);
-    ctx.fillRect(3, -80, 3, 12);
-  } else if (character.id === "freezer") {
-    ctx.fillStyle = "#e2e8f0";
-    ctx.fillRect(-24, -20, 14, 5);
-    ctx.fillRect(-28, -28, 5, 10);
-  } else if (character.id === "cell_parfait") {
-    ctx.fillStyle = "#111827";
-    ctx.fillRect(-24, -46, 10, 26);
+  // Cell bio-wings
+  if (character.id === "cell_parfait") {
+    outlinedRect(ctx, -25, -50, 11, 30, "#111827");
     ctx.fillStyle = "#15803d";
-    ctx.fillRect(-12, -84, 6, 12);
-    ctx.fillRect(6, -84, 6, 12);
-  } else if (character.id === "kid_buu") {
-    ctx.fillStyle = pal.skin;
-    ctx.fillRect(-8, -82, 6, 12);
-    ctx.fillRect(-14, -84, 8, 5);
-  } else if (character.id === "trunks_futur") {
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillRect(-18, -56, 5, 32);
-    ctx.fillStyle = pal.accent;
-    ctx.fillRect(-20, -60, 9, 5);
-    ctx.fillStyle = hairColor;
-    ctx.fillRect(-12, -76, 24, 10);
-  } else if (character.id === "krilin") {
-    // Bald with 6 forehead dots
-    ctx.fillStyle = "#7c2d12";
-    ctx.fillRect(2, -66, 2, 2);
-    ctx.fillRect(5, -66, 2, 2);
-    ctx.fillRect(2, -63, 2, 2);
-    ctx.fillRect(5, -63, 2, 2);
-  } else if (character.id === "goku_ssj3") {
-    // Long flowing golden SSJ3 hair
-    ctx.fillStyle = hairColor;
-    ctx.fillRect(-14, -78, 28, 12);
-    ctx.fillRect(-20, -72, 10, 42);
-    ctx.fillRect(-4, -86, 10, 12);
-  } else {
-    // Spiky Saiyan hair
-    ctx.fillStyle = hairColor;
-    ctx.fillRect(-12, -76, 24, 10);
-    ctx.fillRect(-16, -72, 6, 8);
-    ctx.fillRect(-4, -84, 8, 10);
-    ctx.fillRect(8, -74, 8, 8);
+    ctx.fillRect(-23, -46, 5, 22);
   }
 
-  // Eyes
+  // Legs & Boots
+  if (anim === "melee_2") {
+    // High kick pose
+    outlinedRect(ctx, -11, -24, 9, 24, pal.gi);
+    outlinedRect(ctx, -12, -8, 10, 8, pal.accent);
+    outlinedRect(ctx, 4, -34, 20, 8, pal.gi);
+    outlinedRect(ctx, 20, -35, 8, 9, pal.accent);
+  } else if (anim === "fly") {
+    outlinedRect(ctx, -13, -26, 9, 18, pal.gi);
+    outlinedRect(ctx, 1, -22, 9, 16, pal.gi);
+    outlinedRect(ctx, -14, -13, 10, 6, pal.accent);
+    outlinedRect(ctx, 1, -11, 10, 6, pal.accent);
+  } else {
+    // Back leg
+    outlinedRect(ctx, -12 - stride * 0.5, -24, 9, 24, pal.gi);
+    outlinedRect(ctx, -13 - stride * 0.5, -8, 11, 8, pal.accent);
+    // Front leg
+    outlinedRect(ctx, 2 + stride * 0.5, -24, 9, 24, pal.gi);
+    outlinedRect(ctx, 2 + stride * 0.5, -8, 11, 8, pal.accent);
+  }
+
+  // Torso (with shirt/armor shading)
+  const torsoW = character.id === "krilin" ? 24 : 28;
+  outlinedRect(ctx, -torsoW / 2, -52, torsoW, 28, pal.gi);
+
+  if (isSaiyanArmor) {
+    // White Saiyan chest armor + gold straps + shoulder pads
+    outlinedRect(ctx, -torsoW / 2 + 1, -52, torsoW - 2, 22, "#f8fafc");
+    ctx.fillStyle = "#eab308";
+    ctx.fillRect(-torsoW / 2 + 2, -46, torsoW - 4, 4);
+    outlinedRect(ctx, -torsoW / 2 - 4, -55, 8, 8, "#f8fafc");
+    outlinedRect(ctx, torsoW / 2 - 4, -55, 8, 8, "#f8fafc");
+  } else {
+    // Undershirt V-neck & belt/sash
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-5, -52, 10, 8);
+    ctx.fillRect(-torsoW / 2, -29, torsoW, 5);
+    // Belt tie flutter
+    ctx.fillRect(6, -24, 4, 8);
+  }
+
+  // Arms + Wristbands + Action Poses
+  if (anim === "melee_1" || anim === "melee_3") {
+    // Punching forward with glowing fist
+    outlinedRect(ctx, 6, -48, 22, 8, pal.skin);
+    outlinedRect(ctx, 18, -48, 6, 8, pal.accent); // wristband
+    outlinedRect(ctx, 24, -49, 8, 10, pal.skin);
+    if (anim === "melee_3") {
+      // Heavy impact ring
+      ctx.strokeStyle = auraColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(34, -44, 10, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+    }
+    outlinedRect(ctx, -18, -48, 7, 16, pal.skin);
+  } else if (anim === "ki_blast" || anim === "special") {
+    // Two-handed energy thrust
+    outlinedRect(ctx, 8, -46, 18, 8, pal.skin);
+    outlinedRect(ctx, 18, -46, 5, 8, pal.accent);
+    ctx.fillStyle = auraColor;
+    ctx.beginPath();
+    ctx.arc(30, -42, anim === "special" ? 10 : 6, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (anim === "ki_charge" || anim === "transform") {
+    // Clenched power-up fists
+    outlinedRect(ctx, -21, -44, 8, 16, pal.skin);
+    outlinedRect(ctx, 13, -44, 8, 16, pal.skin);
+  } else if (guarding || anim === "block") {
+    // Crossed guard arms
+    outlinedRect(ctx, 6, -52, 9, 20, pal.skin);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(6, -40, 9, 5);
+  } else {
+    outlinedRect(ctx, -20, -48 + stride * 0.25, 7, 18, pal.skin);
+    outlinedRect(ctx, 13, -48 - stride * 0.25, 7, 18, pal.skin);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-20, -36 + stride * 0.25, 7, 4);
+    ctx.fillRect(13, -36 - stride * 0.25, 7, 4);
+  }
+
+  // Head + Jawline
+  outlinedRect(ctx, -10, -73, 20, 20, pal.skin);
+
+  // Expressive Eyes & Battle Brow
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(1, -67, 6, 4);
   ctx.fillStyle = "#0f172a";
-  ctx.fillRect(2, -62, 5, 4);
+  ctx.fillRect(4, -67, 3, 4);
+  ctx.fillRect(0, -69, 8, 2); // Determined brow
+
+  // Character-specific headgear & hair
+  if (character.id === "piccolo") {
+    // Namekian antennae
+    outlinedRect(ctx, -6, -85, 3, 12, pal.skin);
+    outlinedRect(ctx, 3, -85, 3, 12, pal.skin);
+  } else if (character.id === "krilin") {
+    ctx.fillStyle = "#7c2d12";
+    ctx.fillRect(2, -71, 2, 2);
+    ctx.fillRect(5, -71, 2, 2);
+    ctx.fillRect(2, -68, 2, 2);
+    ctx.fillRect(5, -68, 2, 2);
+  } else if (character.id === "freezer") {
+    // Purple bio-dome on top
+    outlinedRect(ctx, -9, -76, 18, 6, "#9333ea");
+  } else if (character.id === "cell_parfait") {
+    outlinedRect(ctx, -12, -88, 7, 15, "#15803d");
+    outlinedRect(ctx, 5, -88, 7, 15, "#15803d");
+  } else if (character.id === "kid_buu") {
+    outlinedRect(ctx, -6, -86, 6, 13, pal.skin);
+    outlinedRect(ctx, -13, -88, 8, 5, pal.skin);
+  } else if (character.id === "trunks_futur") {
+    // Sword sheath + hilt
+    outlinedRect(ctx, -18, -60, 5, 32, "#94a3b8");
+    outlinedRect(ctx, -20, -64, 9, 5, pal.accent);
+    // Parted hair
+    outlinedRect(ctx, -12, -81, 24, 9, hairColor);
+  } else if (character.id === "goku_ssj3") {
+    // Massive flowing SSJ3 golden hair
+    outlinedRect(ctx, -14, -84, 28, 12, hairColor);
+    outlinedRect(ctx, -21, -76, 11, 46, hairColor);
+    outlinedRect(ctx, -4, -92, 10, 12, hairColor);
+  } else {
+    // Layered spiky Saiyan hair with highlight
+    outlinedRect(ctx, -13, -81, 26, 9, hairColor);
+    outlinedRect(ctx, -17, -77, 7, 8, hairColor);
+    outlinedRect(ctx, -5, -90, 9, 11, hairColor);
+    outlinedRect(ctx, 7, -80, 9, 9, hairColor);
+  }
 
   ctx.restore();
 
