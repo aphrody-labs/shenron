@@ -19,10 +19,11 @@ use zerocopy::little_endian::U32 as LeU32;
 /// Caller must ensure `data` is valid for reads of `len` bytes for `'a` whenever `len > 0`.
 #[inline]
 unsafe fn ffi_slice<'a>(data: *const u8, len: usize) -> Option<&'a [u8]> {
-    if data.is_null() || len == 0 {
+    if data.is_null() || len == 0 || len > isize::MAX as usize {
         return None;
     }
-    // SAFETY: Caller guarantees `data` is non-null and readable for `len` bytes.
+    // SAFETY: Caller guarantees `data` is non-null and readable for `len` bytes,
+    // and we verified `0 < len <= isize::MAX as usize`.
     Some(unsafe { slice::from_raw_parts(data, len) })
 }
 
@@ -51,7 +52,7 @@ fn to_c_string<T: serde::Serialize>(val: &T) -> *mut c_char {
 }
 
 fn err_to_c_string(msg: &str) -> *mut c_char {
-    let err_json = format!(r#"{{"error":"{}"}}"#, msg.replace('"', "\\\""));
+    let err_json = serde_json::json!({ "error": msg }).to_string();
     CString::new(err_json).map(|c| c.into_raw()).unwrap_or(ptr::null_mut())
 }
 
@@ -81,10 +82,13 @@ pub unsafe extern "C" fn nie_dbxv2_re_free_string(ptr: *mut c_char) {
 /// Deallocates a byte buffer allocated by `nie-dbxv2-re`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_free_bytes(ptr: *mut u8, len: usize) {
-    if !ptr.is_null() && len > 0 {
+    if !ptr.is_null() && len > 0 && len <= isize::MAX as usize {
+        // SAFETY: `ptr` and `len` came from `Box::into_raw(vec.into_boxed_slice())` in
+        // `nie_dbxv2_re_cpk_extract`. Constructing the fat raw pointer directly avoids creating
+        // an intermediate `&mut [u8]` reference under strict provenance.
+        let raw = ptr::slice_from_raw_parts_mut(ptr, len);
         unsafe {
-            let s = slice::from_raw_parts_mut(ptr, len);
-            drop(Box::from_raw(s as *mut [u8]));
+            drop(Box::from_raw(raw));
         }
     }
 }

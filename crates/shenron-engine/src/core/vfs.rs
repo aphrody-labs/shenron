@@ -192,6 +192,8 @@ impl<'a> AssetStreamReader<'a> {
     }
 
     /// Reads a contiguous slice of typed POD structures without copying.
+    ///
+    /// Leaves the cursor unchanged if the slice fails alignment or bounds checks.
     pub fn read_slice<T: bytemuck::Pod>(
         &mut self,
         count: usize,
@@ -199,25 +201,43 @@ impl<'a> AssetStreamReader<'a> {
         let byte_len = count.checked_mul(std::mem::size_of::<T>()).ok_or_else(|| {
             std::io::Error::new(std::io::ErrorKind::InvalidInput, "Size arithmetic overflow")
         })?;
-        let bytes = self.read_bytes(byte_len)?;
-        bytemuck::try_cast_slice(bytes).map_err(|e| {
+        if self.remaining() < byte_len {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "Unexpected end of asset stream",
+            ));
+        }
+        let end = self.cursor + byte_len;
+        let typed = bytemuck::try_cast_slice(&self.data[self.cursor..end]).map_err(|e| {
             std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 format!("Alignment or size mismatch reading POD slice: {e}"),
             )
-        })
+        })?;
+        self.cursor = end;
+        Ok(typed)
     }
 
     /// Reads a single POD structure reference without copying.
+    ///
+    /// Leaves the cursor unchanged if the slice fails alignment or bounds checks.
     pub fn read_struct<T: bytemuck::Pod>(&mut self) -> Result<&'a T, std::io::Error> {
         let byte_len = std::mem::size_of::<T>();
-        let bytes = self.read_bytes(byte_len)?;
-        bytemuck::try_from_bytes(bytes).map_err(|e| {
+        if self.remaining() < byte_len {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "Unexpected end of asset stream",
+            ));
+        }
+        let end = self.cursor + byte_len;
+        let typed = bytemuck::try_from_bytes(&self.data[self.cursor..end]).map_err(|e| {
             std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 format!("Alignment or size mismatch reading POD struct: {e}"),
             )
-        })
+        })?;
+        self.cursor = end;
+        Ok(typed)
     }
 }
 
