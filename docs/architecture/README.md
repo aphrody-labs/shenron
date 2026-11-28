@@ -2,11 +2,11 @@
 
 ## 1. Vue d'ensemble
 
-Shenron est le monorepo autonome qui sert **dragonballfr.com** sur trois hôtes définis dans `infra/environment.json` :
+Shenron est le monorepo autonome qui sert **dragonballfr.com** sur les nœuds du cluster définis dans `infra/environment.json` :
 
-- **`fr1`** : usine de compilation et CI (builds Rust/Bun lourds, `sccache`, pipelines OCR et indexation RAG).
-- **`fr2`** : prévisualisations, tests d'intégration et bordure auto-hébergée (Pingora, Garage S3, Workerd).
-- **`prd`** : serveur de production bare-metal hébergeant `dragonballfr.com` (PostgreSQL, Redis 8, `shenron.service`, `shenron-site.service`, `shenron-bot.service`).
+- **`n1`** : hub de maillage et usine de compilation (12 threads, 47 Go RAM, `sccache`, builds Rust/Bun lourds, pipelines OCR et indexation RAG).
+- **`bunos`** : prévisualisations, tests d'intégration et bordure auto-hébergée (Pingora, Garage S3, Workerd).
+- **`n2`** : serveur de production bare-metal (AMD EPYC 9354P, 32 Go RAM, Arch Linux / CachyOS) hébergeant `dragonballfr.com` (PostgreSQL, Redis 8, `shenron.service`, `shenron-site.service`, `shenron-bot.service`).
 
 ---
 
