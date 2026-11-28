@@ -52,8 +52,8 @@ function handleTvSubdomain(request: NextRequest): NextResponse {
   const rawPath = request.nextUrl.pathname;
   const path = rawPath.replace(/^\/(?:fr|en|ja)(?=\/|$)/, "") || "/";
 
-  // Static files with extensions pass through untouched.
-  if (/\.[a-z0-9]{2,5}$/i.test(path)) return NextResponse.next();
+  // Static files with extensions (including `.webmanifest`) pass through untouched.
+  if (/\.[a-z0-9]{2,12}$/i.test(path)) return NextResponse.next();
 
   // Canonicalize redundant `/tv` or legacy French aliases on the TV subdomain.
   const redirectTv = (destPath: string) => {
@@ -78,6 +78,9 @@ function handleTvSubdomain(request: NextRequest): NextResponse {
   // Rewrite clean TV subdomain routes to `/tv/*` internally.
   const rewriteTo = (internalPath: string) => {
     const url = request.nextUrl.clone();
+    if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
+      url.protocol = "http:";
+    }
     url.pathname = internalPath;
     const response = NextResponse.rewrite(url);
     response.headers.set("x-shenron-surface", "tv");
