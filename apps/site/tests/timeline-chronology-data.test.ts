@@ -318,7 +318,7 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     const dedupedT = mergeEnrichedTournaments([tournaments[0]!]);
     expect(dedupedT.filter((t) => t.slug === tournaments[0]!.slug).length).toBe(1);
 
-    const events = mergeSupplementalTimelineEvents([]);
+    const events = mergeSupplementalTimelineEvents([] as TimelineEvent[]);
     expect(events.length).toBeGreaterThan(20);
     expect(events.some((e) => e.age_year === 775)).toBe(true);
     expect(events.some((e) => e.age_year === 783)).toBe(true);
