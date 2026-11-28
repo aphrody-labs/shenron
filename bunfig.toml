@@ -10,8 +10,16 @@ hoist = true
 hoistPattern = ["react", "react-dom"]
 saveTextLockfile = true
 minimumReleaseAge = 259200
-# Security fixes (nodemailer, undici) track upstream in real time.
-minimumReleaseAgeExcludes = ["nodemailer", "undici"]
+# Security fixes (nodemailer, undici) and pinned catalog updates (ai, @types/react) track upstream in real time.
+minimumReleaseAgeExcludes = [
+  "nodemailer",
+  "undici",
+  "ai",
+  "@ai-sdk/gateway",
+  "@ai-sdk/provider-utils",
+  "@ai-sdk/provider",
+  "@types/react",
+]
 
 [install.cache]
 disable = false
