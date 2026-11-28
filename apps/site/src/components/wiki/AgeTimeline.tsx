@@ -531,8 +531,8 @@ export function AgeTimeline({
                     return (
                       <div
                         key={col.key}
-                        className={`relative pointer-events-none grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 md:gap-0 ${
-                          colIdx > 0 ? "md:-mt-8" : ""
+                        className={`relative pointer-events-none grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] items-center gap-2 md:gap-0 ${
+                          colIdx > 0 ? "md:-mt-20 lg:-mt-24" : ""
                         }`}
                       >
                         {/* Mobile date header */}
@@ -672,7 +672,7 @@ export function AgeTimeline({
             onMouseLeave={() => {
               dragRef.current.active = false;
             }}
-            className="relative overflow-x-auto pb-2 scroll-smooth cursor-grab active:cursor-grabbing select-none"
+            className="relative overflow-x-auto pb-1 scroll-smooth cursor-grab active:cursor-grabbing select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
             <div className="relative inline-flex min-w-full items-stretch gap-0 py-2 pl-2 pr-6">
               {/* Continuous central horizontal timeline spine */}

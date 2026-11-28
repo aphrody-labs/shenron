@@ -1176,16 +1176,17 @@ const SUPPLEMENTAL_EVENTS: (Omit<
 })[] = [
   {
     id: 9030,
-    age_year: -10000000,
+    age_year: -100000000,
     age_month: null,
     age_day: null,
     era: "pre-history",
     title: "Origines du Royaume des Démons (Dai-Makaï), des Nameks & de Neva",
     title_ja: "大魔界の創成・ナメック人とネバ、タマガミ誕生",
     description:
-      "Dans le Royaume des Démons scindé en trois strates (Premier, Deuxième et Troisième Mondes), le peuple Namek voit le jour dans le Deuxième Monde avant d'émigrer vers l'Univers 7. L'ancien Namek Neva reste au Makai et crée les trois Dragon Balls du Royaume des Démons protégées par les géants Tamagami (n°1, n°2, n°3). Sous le règne du Roi Démon Abura, le légendaire Troisième Œil démoniaque est perdu dans le Troisième Monde.",
+      "Avant même la création des univers par Rymus, le Royaume des Démons (Dai-Makaï) existe en trois strates (Premier, Deuxième et Troisième Mondes). Le peuple Namek et le peuple Glind (futurs Kaïōshins) y voient le jour avant d'émigrer vers l'Univers 7. L'ancien Namek Neva reste au Makai et crée les trois Dragon Balls du Royaume des Démons protégées par les géants Tamagami (n°1, n°2, n°3). Sous le règne du Roi Démon Abura, le légendaire Troisième Œil démoniaque est perdu dans le Troisième Monde.",
     characters_involved: [
       "Neva",
+      "Rymus",
       "Tamagami n°1–3",
       "Roi Démon Abura",
       "Peuple Namek",
@@ -1196,16 +1197,17 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     order_idx: 0,
     seriesKey: "Daima",
     canonTier: "canon_supervise",
-    dateNote: "Temps primordiaux (antérieur à l'Âge -5 000 000)",
+    dateNote:
+      "Date exacte non chiffrée — antérieure à la création des univers (et donc antérieure à l'Âge -75 000 000) selon Dragon Ball Daima.",
     sagaSlugs: ["daima"],
     arcSlugs: ["deuxieme-monde", "troisieme-monde"],
-    episodeRanges: [{ series: "DAIMA", from: 1, to: 12 }],
+    episodeRanges: [{ series: "DAIMA", from: 1, to: 15 }],
     movieSlugs: [],
     branchIds: [],
     quotes: [
       {
-        text: "Les Nameks viennent à l'origine du Royaume des Démons. Neva est resté ici et a forgé les Dragon Balls gardées par les Tamagami.",
-        source: "Dragon Ball Daima (Akira Toriyama)",
+        text: "「大魔界は宇宙が創られる前から存在していた世界であり、ナメック人やグリンド人の故郷である。」— Le Dai-Makaï existait avant même la création des univers ; c'est le berceau des Nameks et des Glinds.",
+        source: "Dragon Ball Daima (Révélations du Dai-Makaï)",
       },
     ],
   },
@@ -1872,7 +1874,8 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     order_idx: 16,
     seriesKey: "DBZ",
     canonTier: "extension",
-    dateNote: "Âge 764 (après le retour de Goku, avant les Cyborgs)",
+    dateNote:
+      "Estimation : Âge 764 — se situe après le retour de Goku sur Terre et avant l'apparition des Cyborgs (Goku maîtrise déjà le Super Saiyan à volonté et Gohan est enfant).",
     sagaSlugs: ["retour_sur_terre"],
     arcSlugs: [],
     episodeRanges: [],
@@ -1881,6 +1884,12 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     characterAges: [
       { name: "Son Goku", age: "27 ans" },
       { name: "Son Gohan", age: "7 ans" },
+    ],
+    quotes: [
+      {
+        text: "「クウラが地球に来襲し、悟空と闘う。」— Cooler envahit la Terre et affronte Son Goku.",
+        source: "Chōzenshū 4, p. 21",
+      },
     ],
   },
   {
@@ -1930,13 +1939,20 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     order_idx: 18,
     seriesKey: "DBZ",
     canonTier: "extension",
-    dateNote: "Âge 767 (après les Cell Games — Chōzenshū 4, p. 23)",
+    dateNote:
+      "Estimation : Âge 767 (après les Cell Games du 26 mai) — Goku est mort chez Maître Kaïō dont la planète vient d'être détruite par Cell, brisant le sceau de Bojack.",
     sagaSlugs: ["cell"],
     arcSlugs: [],
     episodeRanges: [],
     movieSlugs: ["bojack-unbound"],
     branchIds: [],
     characterAges: [{ name: "Son Gohan", age: "10 ans" }],
+    quotes: [
+      {
+        text: "「銀河ギリギリ!!ぶっちぎりの凄い奴」— Libéré par la destruction de la planète Kaïō, Bojack est vaincu par Gohan Super Saiyan 2.",
+        source: "Chōzenshū 4, p. 23 & Film DBZ 9",
+      },
+    ],
   },
   {
     id: 9029,
@@ -1981,12 +1997,19 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     order_idx: 11,
     seriesKey: "DB",
     canonTier: "canon_absolu",
-    dateNote: "Env. Âge 745 (Village Pingouin)",
+    dateNote:
+      "Estimation : env. Âge 745 — Aralé a l'apparence d'une collégienne/écolière lorsque Goku arrive au Village Pingouin le 9 mai 750.",
     sagaSlugs: [],
     arcSlugs: [],
     episodeRanges: [],
     movieSlugs: [],
     branchIds: [],
+    quotes: [
+      {
+        text: "「則巻千兵衛がペンギン村でアラレを誕生させる。」— Senbei Norimaki donne naissance à Aralé au Village Pingouin.",
+        source: "Dr. Slump Vol. 1 & Chōzenshū 4",
+      },
+    ],
   },
   {
     id: 9032,
@@ -2017,6 +2040,12 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     movieSlugs: [],
     branchIds: [],
     characterAges: [{ name: "Son Goku", age: "12–13 ans" }],
+    quotes: [
+      {
+        text: "「ペンギン村で悟空とアラレが出会う。ブルー将軍はアラレに撃退される。」— Goku et Aralé se rencontrent au Village Pingouin ; le Général Blue est repoussé par Aralé.",
+        source: "Chōzenshū 4, p. 16",
+      },
+    ],
   },
   {
     id: 9033,
@@ -2034,12 +2063,19 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     order_idx: 26,
     seriesKey: "EndOfZ",
     canonTier: "canon_absolu",
-    dateNote: "Après Âge 784 (Neko Majin Z)",
+    dateNote:
+      "Estimation : env. Âge 785 — Goku porte son gi bleu de la fin du manga (post-28e Tenkaichi du 7 mai 784) et entraîne déjà Oob et Neko Majin.",
     sagaSlugs: [],
     arcSlugs: [],
     episodeRanges: [],
     movieSlugs: [],
     branchIds: [],
+    quotes: [
+      {
+        text: "「ネコマジンZ」— « Je suis le disciple de Son Goku ! » (Neko Majin Z, Akira Toriyama).",
+        source: "Neko Majin (Shueisha)",
+      },
+    ],
   },
 ];
 
@@ -2339,6 +2375,11 @@ export function formatAgeDate(
   locale: string,
   ageLabel: string,
 ): string {
+  if (year <= -100000000) {
+    if (locale === "ja") return "宇宙創成以前（紀元前7500万年以上前）";
+    if (locale === "en") return "Pre-Universes (before Age -75M)";
+    return "Avant les univers (pré-Âge -75M)";
+  }
   const yearStr =
     year <= -1000000
       ? `${ageLabel} -${Math.abs(Math.round(year / 1000000))}M`
