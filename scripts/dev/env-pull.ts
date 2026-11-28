@@ -25,16 +25,21 @@ import { join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const STORE = join(homedir(), ".shenron", "private", "shenron", "env");
-const REMOTE_DIR = process.env.SHENRON_ENV_DIR ?? "/etc/rose-griffon";
+const REMOTE_DIR = process.env.SHENRON_ENV_DIR ?? "/etc/shenron";
 const REMOTE_WORKSPACE = "shenron-dev";
 const DEV_PORT = Number(process.env.SHENRON_DEV_PORT ?? 3000);
 /** Production loopback services the dev env points at; the tunnel mirrors them on the same ports. */
-export const FORWARDS = [15433, 8799] as const;
+export const FORWARDS = [15433, 8799, 6379] as const;
 
 export type Service = "site" | "bot";
-export const SERVICES: Record<Service, { unit: string; target: string }> = {
-  site: { unit: "shenron-site", target: "apps/site/.env.local" },
-  bot: { unit: "shenron-bot", target: "apps/bot/.env" },
+export const SERVICES: Record<Service, { unit: string; remoteFile: string; target: string }> = {
+  site: { unit: "shenron-site", remoteFile: "server.env", target: "apps/site/.env.local" },
+  bot: { unit: "shenron-bot", remoteFile: "bot.env", target: "apps/bot/.env" },
+};
+
+const REQUIRED_KEYS: Record<Service, readonly string[]> = {
+  site: ["DATABASE_URL", "BETTER_AUTH_SECRET"],
+  bot: ["DATABASE_URL"],
 };
 
 export type EnvMap = Map<string, string>;
@@ -145,9 +150,8 @@ async function run(cmd: string[], stdin?: string): Promise<string> {
   return out;
 }
 
-async function readRemote(host: string, unit: string): Promise<string> {
-  // `ssh` directly: shenron-infra ssh exec prefixes its own diagnostics on stdout.
-  return run(["ssh", host, `sudo -n cat ${REMOTE_DIR}/${unit}.env`]);
+async function readRemote(host: string, remoteFile: string): Promise<string> {
+  return run(["ssh", "-o", "ConnectTimeout=10", host, `cat ${REMOTE_DIR}/${remoteFile}`]);
 }
 
 async function writePrivate(path: string, text: string): Promise<void> {
@@ -155,32 +159,22 @@ async function writePrivate(path: string, text: string): Promise<void> {
   if (process.platform !== "win32") await chmod(path, 0o600);
 }
 
-async function contractCheck(service: Service, path: string): Promise<string> {
-  const proc = Bun.spawn(
-    ["shenron-infra", "secrets", "check", "--service", SERVICES[service].unit, "--env-file", path],
-    // shenron-infra resolves its own checkout; SHENRON_INFRA_ROOT, when set, passes through.
-    { stdout: "pipe", stderr: "pipe" },
-  );
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  const text = `${out}${err}`.trim().split(/\r?\n/).at(-1) ?? "";
-  return code === 0 ? `contract ok` : `contract: ${text}`;
+function contractCheck(service: Service, env: EnvMap): string {
+  const missing = REQUIRED_KEYS[service].filter((k) => !env.get(k));
+  return missing.length === 0 ? "contract ok" : `missing: ${missing.join(", ")}`;
 }
 
 async function pull(host: string): Promise<Map<Service, EnvMap>> {
   await mkdir(STORE, { recursive: true });
   const result = new Map<Service, EnvMap>();
   for (const service of Object.keys(SERVICES) as Service[]) {
-    const { unit } = SERVICES[service];
-    const text = await readRemote(host, unit);
+    const { unit, remoteFile } = SERVICES[service];
+    const text = await readRemote(host, remoteFile);
     const path = join(STORE, `${unit}.env`);
     await writePrivate(path, text);
     const env = parseEnv(text);
     result.set(service, env);
-    console.log(`${unit}: ${env.size} keys -> ${path} (${await contractCheck(service, path)})`);
+    console.log(`${unit}: ${env.size} keys -> ${path} (${contractCheck(service, env)})`);
   }
   return result;
 }
@@ -234,7 +228,7 @@ async function loadStore(): Promise<Map<Service, EnvMap>> {
 
 async function main(): Promise<void> {
   const [command = "pull", ...args] = process.argv.slice(2);
-  const host = option(args, "--host", process.env.SHENRON_DEV_HOST ?? "fr1");
+  const host = option(args, "--host", process.env.SHENRON_DEV_HOST ?? "prd");
   switch (command) {
     case "pull":
       await writeDev(await pull(host), undefined, args.includes("--local-services"));
@@ -252,10 +246,7 @@ async function main(): Promise<void> {
     }
     case "status":
       for (const [service, env] of await loadStore()) {
-        const path = join(STORE, `${SERVICES[service].unit}.env`);
-        console.log(
-          `${SERVICES[service].unit}: ${env.size} keys (${await contractCheck(service, path)})`,
-        );
+        console.log(`${SERVICES[service].unit}: ${env.size} keys (${contractCheck(service, env)})`);
       }
       return;
     default:
