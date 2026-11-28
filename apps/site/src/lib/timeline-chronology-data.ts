@@ -120,6 +120,7 @@ export interface ParallelTimelineEvent {
   date: string;
   title: string;
   detail: string;
+  movieSlug?: string;
 }
 
 export interface ParallelTimelineBranch {
@@ -240,58 +241,136 @@ export const PARALLEL_TIMELINES: ParallelTimelineBranch[] = [
   {
     id: "daizenshuu6-movies",
     group: "movies_d6",
-    title: "Films DBZ — L'Autre Dimension (Daizenshuu 6)",
-    subtitle: "La Revanche de Cooler, Dr. Willow, Thalès, Broly, Janemba, Hildegarn…",
-    divergenceAge: 764,
+    title: "Films DB & DBZ — L'Autre Dimension (Daizenshuu 6 & Chōzenshū)",
+    subtitle: "Dr. Willow, Thalès, Lord Slug, Metal Cooler, C-13, Broly, Janemba, Hildegarn…",
+    divergenceAge: 762,
     divergenceLabel: "Dimension parallèle des films Toei (Daizenshuu 6)",
     color: "#f97316",
     canonStatus: "Autre dimension (Daizenshuu 6)",
     summary:
-      "Comme l'explique Akira Toriyama dans le Daizenshuu 6, les longs-métrages Toei qui ne figurent pas dans la frise principale du Chōzenshū 4 (dont La Revanche de Cooler, Metal Cooler, Dr. Willow, Thalès, Lord Slug, C-13, Broly, Bojack, Fusions/Janemba et L'Attaque du dragon) se déroulent dans une « autre dimension » parallèle à l'histoire principale.",
+      "Selon le Daizenshuu 6 et le Chōzenshū 4, contrairement à Garlic Jr. (Âges 761 & 763), La Revanche de Cooler (Âge 764) et Bojack (Âge 767) rattachés à la trame principale, les autres longs-métrages Toei (dont Metal Cooler, Dr. Willow, Thalès, Lord Slug, C-13, Broly, Janemba et Hildegarn) se déroulent dans une « autre dimension » parallèle.",
     keyEvents: [
-      "Le Robot des glaces (Dr. Willow), Le Combat fratricide (Thalès) & La Menace de Namek (Lord Slug).",
-      "La Revanche de Cooler & Cent mille guerriers de métal (Metal Cooler sur Nouvelle Namek).",
-      "L'Offensive des cyborgs (C-13/14/15), Broly le Super Guerrier & Les Mercenaires de l'espace (Bojack).",
-      "Rivaux dangereux (Retour de Broly), Bio-Broly, Fusions (Janemba / Gogeta) & L'Attaque du dragon (Tapion / Hildegarn).",
+      "Films DB (1986–1996) : La Légende de Shenron, Le Château du démon, L'Aventure mystique, L'Armée du Ruban Rouge.",
+      "Ère Saiyan / Namek : Le Robot des glaces (Dr. Willow), Le Combat fratricide (Thalès) & La Menace de Namek (Lord Slug).",
+      "Ère Cyborgs / Cell : Cent mille guerriers de métal (Metal Cooler), L'Offensive des cyborgs (C-13) & Broly le super guerrier.",
+      "Ère Majin Buu : Rivaux dangereux (Retour de Broly), Bio-Broly, Fusions (Janemba / Gogeta) & L'Attaque du dragon (Hildegarn).",
     ],
     chronologicalEvents: [
       {
-        date: "Équiv. Âge 762",
-        title: "Dr. Willow, Thalès & Lord Slug",
+        date: "DB Film 1 (1986)",
+        title: "La Légende de Shenron",
         detail:
-          "Menaces sur Terre avant le départ ou le retour de Namek (Goku utilise le Kaiōken et un « faux » Super Saiyan contre Slug).",
+          "Réécriture parallèle de la première quête des Dragon Balls contre le Roi Gourmeth.",
+        movieSlug: "curse-blood-rubies",
       },
       {
-        date: "Équiv. Âge 764",
-        title: "La Revanche de Cooler & Metal Cooler",
-        detail:
-          "Cooler attaque la Terre pour venger Freeza, puis revient fusionné avec le Big Gete Star sur Nouvelle Namek.",
+        date: "DB Film 2 (1987)",
+        title: "Le Château du démon",
+        detail: "Goku et Krilin affrontent Lucifer pour devenir disciples de Tortue Géniale.",
+        movieSlug: "sleeping-princess",
       },
       {
-        date: "Équiv. Âge 767",
-        title: "C-13, Broly & Bojack",
-        detail:
-          "C-13/14/15 affrontent les Saiyans ; Broly déchaîne sa fureur sur Nouvelle Vegeta ; Bojack se libère après la mort de Kaiō.",
+        date: "DB Film 3 (1988)",
+        title: "L'Aventure mystique",
+        detail: "Tournoi au royaume de Mifan avec Chaozu en empereur, Ten Shin Han et Taopaïpaï.",
+        movieSlug: "mystical-adventure",
       },
       {
-        date: "Équiv. Âge 774",
-        title: "Retour de Broly, Bio-Broly, Janemba & Hildegarn",
+        date: "DB Film 4 (1996)",
+        title: "L'Armée du Ruban Rouge",
         detail:
-          "Kaméhaméha Familial contre Broly ; naissance de Gogeta face à Janemba ; Ryūken de Goku contre Hildegarn.",
+          "Réinterprétation cinématographique de la quête contre Pilaf et l'Armée du Ruban Rouge.",
+        movieSlug: "path-to-power",
+      },
+      {
+        date: "Équiv. Âge 762 (Film 2)",
+        title: "Le Robot des glaces (Dr. Willow)",
+        detail:
+          "Le cerveau du Dr. Willow menace la Terre ; Goku emploie le Kaiō-ken et le Genkidama.",
+        movieSlug: "worlds-strongest",
+      },
+      {
+        date: "Équiv. Âge 762 (Film 3)",
+        title: "Le Combat fratricide (Thalès)",
+        detail: "Thalès plante l'Arbre Sacré (Shinseiju) sur Terre avant le départ sur Namek.",
+        movieSlug: "tree-of-might",
+      },
+      {
+        date: "Équiv. Âge 762 (Film 4)",
+        title: "La Menace de Namek (Lord Slug)",
+        detail:
+          "Le Super Namek Lord Slug envahit la Terre ; Goku éveille un « faux » Super Saiyan.",
+        movieSlug: "lord-slug",
+      },
+      {
+        date: "Équiv. Âge 764 (Film 6)",
+        title: "Cent mille guerriers de métal (Metal Cooler)",
+        detail: "Cooler revient fusionné avec le Big Gete Star pour envahir la Nouvelle Namek.",
+        movieSlug: "return-of-cooler",
+      },
+      {
+        date: "Équiv. Âge 767 (Film 7)",
+        title: "L'Offensive des cyborgs (C-13)",
+        detail: "Les cyborgs C-13, C-14 et C-15 créés par l'ordinateur de Gero traquent Goku.",
+        movieSlug: "super-android-13",
+      },
+      {
+        date: "Équiv. Âge 767 (Film 8)",
+        title: "Broly le super guerrier",
+        detail:
+          "Paragus attire Vegeta sur la Nouvelle Planète Vegeta où Broly libère le Super Saiyan Légendaire.",
+        movieSlug: "broly-legendary-ssj",
+      },
+      {
+        date: "OAV 1993 / 2010",
+        title: "Le Plan d'anéantissement des Saïyens (Hatchiyack)",
+        detail: "Le Dr. Raichi et la machine Hatchiyack libèrent le gaz Destron sur Terre.",
+        movieSlug: "plan-to-eradicate-saiyans",
+      },
+      {
+        date: "Équiv. Âge 774 (Film 10)",
+        title: "Rivaux dangereux (Retour de Broly)",
+        detail:
+          "Broly survit sur Terre et affronte Gohan, Goten et Trunks jusqu'au Kaméhaméha Familial.",
+        movieSlug: "broly-second-coming",
+      },
+      {
+        date: "Équiv. Âge 774 (Film 11)",
+        title: "Attaque Super Warrior ! (Bio-Broly)",
+        detail:
+          "Un clone bio-génétique de Broly échappe au contrôle de Jaguar Batta sur l'île Medamatcha.",
+        movieSlug: "bio-broly",
+      },
+      {
+        date: "Équiv. Âge 774 (Film 12)",
+        title: "Fusions (Super Janemba & Gogeta)",
+        detail:
+          "L'explosion de la cuve des âmes en Enfer engendre Janemba ; Goku et Vegeta fusionnent en Gogeta.",
+        movieSlug: "fusion-reborn",
+      },
+      {
+        date: "Équiv. Âge 774 (Film 13)",
+        title: "L'Attaque du dragon (Tapion & Hildegarn)",
+        detail:
+          "Le monstre Hildegarn est libéré ; Goku SSJ3 l'abat avec le Poing du Dragon (Ryūken).",
+        movieSlug: "wrath-of-dragon",
       },
     ],
     characters: [
-      "Cooler",
       "Metal Cooler",
+      "Dr. Willow",
+      "Thalès",
+      "Lord Slug",
+      "C-13",
       "Broly",
-      "Bojack",
+      "Hatchiyack",
       "Janemba",
       "Gogeta",
       "Tapion",
-      "Thalès",
+      "Hildegarn",
     ],
     sagaSlugs: [],
-    sourceRef: "Daizenshuu 6 — Movies & TV Specials",
+    sourceRef: "Daizenshuu 6 (Movies & TV Specials) & Chōzenshū 4",
   },
   {
     id: "shin-budokai-another-road",
@@ -1778,6 +1857,33 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     characterAges: [{ name: "Son Gohan", age: "6 ans" }],
   },
   {
+    id: 9025,
+    age_year: 764,
+    age_month: 10,
+    age_day: null,
+    era: "cyborgs-cell",
+    title: "La Revanche de Cooler (1er film)",
+    title_ja: "とびっきりの最強対最強（クウラ）",
+    description:
+      "Après le retour de Goku sur Terre et la mort de Freeza, son frère aîné Cooler débarque avec son escadron pour laver l'affront familial. Goku débloque sa forme finale face à la 5e transformation de Cooler et le propulse dans le Soleil (le 2e film, Metal Cooler, relève quant à lui de l'Autre Dimension du Daizenshuu 6).",
+    characters_involved: ["Son Goku", "Cooler", "Son Gohan", "Piccolo", "Krilin"],
+    source_ref: "Chōzenshū 4 & Daizenshuu 7 (Film DBZ 5)",
+    canon: true,
+    order_idx: 16,
+    seriesKey: "DBZ",
+    canonTier: "extension",
+    dateNote: "Âge 764 (après le retour de Goku, avant les Cyborgs)",
+    sagaSlugs: ["retour_sur_terre"],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: ["coolers-revenge"],
+    branchIds: [],
+    characterAges: [
+      { name: "Son Goku", age: "27 ans" },
+      { name: "Son Gohan", age: "7 ans" },
+    ],
+  },
+  {
     id: 9027,
     age_year: 767,
     age_month: 6,
@@ -1798,6 +1904,37 @@ const SUPPLEMENTAL_EVENTS: (Omit<
     arcSlugs: [],
     episodeRanges: [{ series: "DBZ", from: 195, to: 199 }],
     movieSlugs: [],
+    branchIds: [],
+    characterAges: [{ name: "Son Gohan", age: "10 ans" }],
+  },
+  {
+    id: 9028,
+    age_year: 767,
+    age_month: 7,
+    age_day: null,
+    era: "cyborgs-cell",
+    title: "Les Mercenaires de l'espace (Bojack)",
+    title_ja: "銀河ギリギリ!!ぶっちぎりの凄い奴（ボージャック）",
+    description:
+      "Libéré de son sceau par la destruction de la planète de Maître Kaiō lors des Cell Games, Bojack et son gang envahissent le Tournoi Intergalactique. Encouragé depuis l'Au-delà par son père, Son Gohan déclenche le Super Saiyan 2 et terrasse Bojack.",
+    characters_involved: [
+      "Son Gohan",
+      "Bojack",
+      "Trunks du Futur",
+      "Vegeta",
+      "Piccolo",
+      "Son Goku",
+    ],
+    source_ref: "Chōzenshū 4, p. 23 & Daizenshuu 7 (Film DBZ 9)",
+    canon: true,
+    order_idx: 18,
+    seriesKey: "DBZ",
+    canonTier: "extension",
+    dateNote: "Âge 767 (après les Cell Games — Chōzenshū 4, p. 23)",
+    sagaSlugs: ["cell"],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: ["bojack-unbound"],
     branchIds: [],
     characterAges: [{ name: "Son Gohan", age: "10 ans" }],
   },
