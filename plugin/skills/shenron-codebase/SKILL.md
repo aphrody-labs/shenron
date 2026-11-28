@@ -32,6 +32,14 @@ just drift         # OpenAPI, API fixtures, UI tokens, AI contracts, native FFI 
 just audit-i18n    # fr/en/ja 3266-key parity
 just typecheck     # 20/20 workspaces, 0 TS errors
 just test-scripts  # 100+ Bun script test suites
+bun scripts/plugin/sync.ts --check  # Run without --check after editing plugin/skills/*/SKILL.md
 ```
+
+## 4. Workflows, BOM & Cluster Sync (`n1`)
+
+- **Reusable workflows**: `triage-and-automerge.yml` and `auto-audit.yml` call `aphrody-labs/aphrody-kit/.github/workflows/reusable-repo-automation.yml@main`; always verify live GitHub Actions acceptance via `gh run list --repo aphrody-labs/shenron --limit 5` after workflow pushes to catch missing `required: true` inputs (`startup_failure`).
+- **Fleet BOM parity**: Run `bun scripts/fleet-bom.ts check --repos shenron` from `../aphrody-kit` to keep shared pins (including `zerocopy` and SHA-pinned actions) aligned.
+- **Syncing `n1` (`/srv/xbuild/src/shenron`, NFS `/srv/cluster/src/shenron`)**: Verify `ps aux | grep -E "cargo|rustc|bun"` has no active build, stash stale build edits if `--ff-only` blocks, and pull over `n1`'s SSH key without slow submodule recursion:
+  `git -c url."git@github.com:".insteadOf="https://github.com/" -C /srv/xbuild/src/shenron pull --ff-only --no-recurse-submodules origin main`
 
 Always commit explicit paths (`git commit --only -m "<scope>: <change>" -- <paths>`); `.githooks/pre-commit` enforces `gitleaks` and `bun fmt --check --staged`.
