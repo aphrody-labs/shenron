@@ -309,7 +309,7 @@ jobs:
           set -euo pipefail
           bun install --frozen-lockfile
           bun scripts/build/bot.ts --target linux-x64
-          dist/bot/linux-x64/shenron-bot --smoke
+          SHENRON_BOT_ASSETS_DIR="$PWD/dist/bot/linux-x64/share" dist/bot/linux-x64/shenron-bot --smoke
       - name: Ship Bot lane atomically to prd (independent symlink + auto-rollback)
         run: |
           set -euo pipefail
