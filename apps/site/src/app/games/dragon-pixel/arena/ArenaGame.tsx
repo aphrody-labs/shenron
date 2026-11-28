@@ -13,7 +13,6 @@ import {
   LogOut,
   Maximize2,
   Minimize2,
-  Music,
   Pause,
   Play,
   RotateCcw,
@@ -231,7 +230,6 @@ export default function ArenaGame() {
   const [touchOpacity, setTouchOpacity] = useState(55);
   const [gamepadConnected, setGamepadConnected] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [bgmMuted, setBgmMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Shop preview animation
@@ -289,7 +287,6 @@ export default function ArenaGame() {
       window.removeEventListener("resize", checkDevice);
       window.removeEventListener("gamepadconnected", onPad);
       window.removeEventListener("gamepaddisconnected", onPad);
-      audioRef.current?.stopBgm();
     };
   }, []);
 
@@ -451,11 +448,9 @@ export default function ArenaGame() {
     setPaused(false);
     setHud(snapMatch(match));
     setSoloPhase("battle");
-    audioRef.current?.startBgm(arena);
   }, [equippedId, opponentId, arena, soloMode, difficulty]);
 
   const stopSoloBattle = useCallback(() => {
-    audioRef.current?.stopBgm();
     setSoloPhase("setup");
   }, []);
 
@@ -582,7 +577,7 @@ export default function ArenaGame() {
 
           const nextStatus = readMatchStatus(m);
           if (nextStatus === "won" || nextStatus === "lost") {
-            audioRef.current?.stopBgm();
+            // Match concluded
           }
         }
 
@@ -619,25 +614,10 @@ export default function ArenaGame() {
       const next = !prev;
       if (audioRef.current) {
         audioRef.current.muted = next;
-        if (next) audioRef.current.stopBgm();
       }
       return next;
     });
   }, []);
-
-  const toggleBgm = useCallback(() => {
-    setBgmMuted((prev) => {
-      const next = !prev;
-      if (audioRef.current) {
-        audioRef.current.bgmMuted = next;
-        if (next) audioRef.current.stopBgm();
-        else if (soloPhase === "battle" && matchRef.current && !paused) {
-          audioRef.current.startBgm(matchRef.current.arena);
-        }
-      }
-      return next;
-    });
-  }, [soloPhase, paused]);
 
   const toggleFullscreen = useCallback(() => {
     const el = stageRef.current;
@@ -871,7 +851,6 @@ export default function ArenaGame() {
         <button
           type="button"
           onClick={() => {
-            audioRef.current?.stopBgm();
             setTab("online");
           }}
           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition ${
@@ -1054,14 +1033,6 @@ export default function ArenaGame() {
                       className="p-1 hover:text-amber-400"
                     >
                       {paused ? <Play size={13} /> : <Pause size={13} />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={toggleBgm}
-                      title={bgmMuted ? t.audio.bgmOff : t.audio.bgmOn}
-                      className="p-1 hover:text-amber-400"
-                    >
-                      <Music size={13} className={bgmMuted ? "text-slate-500" : "text-amber-300"} />
                     </button>
                     <button
                       type="button"
