@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
+import { SITE_URL } from "@/lib/config";
 import type { TimelineEvent, TimelineAtlas } from "@aphrody/shenron-api/contract";
 import type { TimelineItem } from "@aphrody/shenron-config/chronology";
 import { useT } from "@/components/T";
@@ -20,8 +20,6 @@ import {
   type SeriesKey,
 } from "@/lib/timeline-chronology-data";
 import { ParallelTimelinesDiagram } from "@/components/wiki/ParallelTimelinesDiagram";
-import { ClientGatedWrap } from "@/components/GatedClientLink";
-import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 const EMPTY_MEDIA: TimelineItem[] = [];
 const EMPTY_SAGAS: TimelineAtlas["sagas"] = [];
@@ -51,13 +49,11 @@ export function AgeTimeline({
   mediaItems = EMPTY_MEDIA,
   sagas = EMPTY_SAGAS,
   arcs = EMPTY_ARCS,
-  access,
 }: {
   events: TimelineEvent[];
   mediaItems?: TimelineItem[];
   sagas?: TimelineAtlas["sagas"];
   arcs?: TimelineAtlas["arcs"];
-  access?: AccessSnapshot | null;
 }) {
   const t = useT();
   const { locale } = useLangue();
@@ -594,24 +590,22 @@ export function AgeTimeline({
                           {/* Condensed Sagas, Arcs & Episode Count */}
                           <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[9px]">
                             {ev.resolvedSagas.slice(0, 1).map((s) => (
-                              <ClientGatedWrap
-                                access={access}
+                              <a
                                 key={s.id}
-                                href={`/wiki/sagas/${s.slug}`}
+                                href={`${SITE_URL}/wiki/sagas/${s.slug}`}
                                 className="rounded bg-white/[0.08] px-1.5 py-0.5 text-white/80 hover:bg-orange-500/25 hover:text-orange-200"
                               >
                                 {s.name}
-                              </ClientGatedWrap>
+                              </a>
                             ))}
                             {ev.resolvedArcs.slice(0, 1).map((a) => (
-                              <ClientGatedWrap
-                                access={access}
+                              <a
                                 key={a.id}
-                                href={`/wiki/arcs/${a.slug}`}
+                                href={`${SITE_URL}/wiki/arcs/${a.slug}`}
                                 className="rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-white/65 hover:border-orange-400/50 hover:text-white"
                               >
                                 {a.name}
-                              </ClientGatedWrap>
+                              </a>
                             ))}
                             {ev.resolvedMedia.length > 0 && (
                               <button
@@ -914,13 +908,13 @@ function EventDetailModal({
                   {event.source_ref}
                 </span>
                 {sourceLinks.map((sl) => (
-                  <Link
+                  <a
                     key={sl.href}
-                    href={sl.href}
+                    href={`${SITE_URL}${sl.href}`}
                     className="rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 text-[11px] font-semibold text-orange-300 hover:bg-orange-500/25"
                   >
                     {sl.label} →
-                  </Link>
+                  </a>
                 ))}
               </div>
             )}
@@ -975,13 +969,13 @@ function EventDetailModal({
                     {q.source}
                   </span>
                   {resolveSourceLinks(q.source).map((sl) => (
-                    <Link
+                    <a
                       key={sl.href}
-                      href={sl.href}
+                      href={`${SITE_URL}${sl.href}`}
                       className="text-cyan-300 underline hover:text-white"
                     >
                       {sl.label}
-                    </Link>
+                    </a>
                   ))}
                 </footer>
               </blockquote>
@@ -997,24 +991,22 @@ function EventDetailModal({
             </h4>
             <div className="flex flex-wrap gap-2">
               {event.resolvedSagas.map((s) => (
-                <ClientGatedWrap
-                  access={undefined}
+                <a
                   key={s.id}
-                  href={`/wiki/sagas/${s.slug}`}
+                  href={`${SITE_URL}/wiki/sagas/${s.slug}`}
                   className="rounded-lg border border-orange-500/35 bg-orange-500/15 px-3 py-1.5 text-xs font-semibold text-orange-300 hover:bg-orange-500/25"
                 >
                   {s.name} ({s.series}) →
-                </ClientGatedWrap>
+                </a>
               ))}
               {event.resolvedArcs.map((a) => (
-                <ClientGatedWrap
-                  access={undefined}
+                <a
                   key={a.id}
-                  href={`/wiki/arcs/${a.slug}`}
+                  href={`${SITE_URL}/wiki/arcs/${a.slug}`}
                   className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/80 hover:border-orange-400/50 hover:text-white"
                 >
                   {a.name} →
-                </ClientGatedWrap>
+                </a>
               ))}
             </div>
           </div>
@@ -1028,9 +1020,9 @@ function EventDetailModal({
             </h4>
             <div className="grid max-h-56 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
               {event.resolvedMedia.slice(0, 24).map((m) => (
-                <Link
+                <a
                   key={`${m.kind}:${m.id}`}
-                  href={m.href}
+                  href={`${SITE_URL}${m.href}`}
                   className="flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.03] p-2 hover:border-orange-400/50 hover:bg-white/[0.06] transition-colors"
                 >
                   {m.image ? (
@@ -1058,7 +1050,7 @@ function EventDetailModal({
                       {m.hasVostfr ? " · VOSTFR" : ""}
                     </p>
                   </div>
-                </Link>
+                </a>
               ))}
             </div>
           </div>

@@ -3,19 +3,16 @@
 import { useState } from "react";
 import { PARALLEL_TIMELINES, type ParallelTimelineBranch } from "@/lib/timeline-chronology-data";
 import { useT } from "@/components/T";
-import { ClientGatedWrap } from "@/components/GatedClientLink";
-import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
+import { SITE_URL } from "@/lib/config";
 
 type GroupFilter = "all" | ParallelTimelineBranch["group"];
 
 export function ParallelTimelinesDiagram({
   selectedBranchId,
   onSelectBranch,
-  access,
 }: {
   selectedBranchId: string | null;
   onSelectBranch: (id: string | null) => void;
-  access?: AccessSnapshot | null;
 }) {
   const t = useT();
   const [group, setGroup] = useState<GroupFilter>("all");
@@ -235,13 +232,13 @@ export function ParallelTimelinesDiagram({
                         <p className="text-[11px] text-white/70 leading-snug mt-1">{ce.detail}</p>
                       </div>
                       {ce.movieSlug && (
-                        <Link
-                          href={`/wiki/movies/${ce.movieSlug}`}
+                        <a
+                          href={`${SITE_URL}/wiki/movies/${ce.movieSlug}`}
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-300 hover:text-white transition-colors pt-1"
                         >
                           <span>🎬</span>
                           <span>Voir la fiche du film →</span>
-                        </Link>
+                        </a>
                       )}
                     </div>
                   ))}
@@ -278,20 +275,227 @@ export function ParallelTimelinesDiagram({
               <span className="text-white/45 italic">📖 {activeBranch.sourceRef}</span>
               <div className="flex flex-wrap gap-2">
                 {activeBranch.sagaSlugs.slice(0, 2).map((slug) => (
-                  <ClientGatedWrap
-                    access={access}
+                  <a
                     key={slug}
-                    href={`/wiki/sagas/${slug}`}
+                    href={`${SITE_URL}/wiki/sagas/${slug}`}
                     className="font-semibold text-cyan-400 hover:text-white"
                   >
                     {t("wikiTimeline.openSaga")} ({slug}) →
-                  </ClientGatedWrap>
+                  </a>
                 ))}
               </div>
             </div>
           </div>
         )}
       </div>
+
+      {/* Frise dédiée des Films (Daizenshuu 6 & Chōzenshū) */}
+      {(group === "all" || group === "movies_d6") && <Daizenshuu6MoviesStrip />}
+
+      {/* Matrice des 4 Lignes Temporelles (Chōzenshū 4 pp. 28-29) */}
+      {(group === "all" || group === "cyborgs") && <FourTimelinesMatrix />}
     </section>
+  );
+}
+
+const TIMELINE_MATRIX_ROWS: Array<{
+  age: string;
+  t1: string;
+  t2: string;
+  t3: string;
+  t4: string;
+  jump?: string;
+}> = [
+  {
+    age: "Âge 763",
+    t1: "—",
+    t2: "—",
+    t3: "Arrivée de Cell sous forme d'œuf (venu de 788 de T1).",
+    t4: "—",
+    jump: "Cell (T1 788 → T3 763)",
+  },
+  {
+    age: "Âge 764",
+    t1: "Goku se téléporte et abat Mecha Freeza & Roi Cold.",
+    t2: "Trunks (autre) tue Freeza & Cold, remet le médicament.",
+    t3: "Trunks (de T4) tue Mecha Freeza & Cold et prévient Goku.",
+    t4: "Trunks part vers 764 (T3) puis revient avec l'espoir.",
+    jump: "Trunks (T4 784 ↔ T3 764)",
+  },
+  {
+    age: "Âge 766",
+    t1: "Goku meurt du virus cardiaque.",
+    t2: "Goku guérit grâce au médicament.",
+    t3: "Goku prend le médicament de Trunks et survit au virus.",
+    t4: "Goku meurt du virus cardiaque.",
+  },
+  {
+    age: "Âge 767",
+    t1: "C-17 & C-18 massacrent les Z-Warriors.",
+    t2: "Cyborgs désactivés via les plans ; pas d'intrusion de Cell.",
+    t3: "Cell Games : Gohan SSJ2 bat Cell ; sacrifice de Goku.",
+    t4: "C-17 & C-18 détruisent la Terre ; mort de Piccolo & Vegeta.",
+    jump: "Trunks (T4 784 ↔ T3 767)",
+  },
+  {
+    age: "Âge 774",
+    t1: "—",
+    t2: "—",
+    t3: "Saga Majin Buu : résurrection & défaite de Kid Buu.",
+    t4: "—",
+  },
+  {
+    age: "Âge 780",
+    t1: "Mort de Gohan du Futur ; Trunks devient Super Saiyan.",
+    t2: "—",
+    t3: "Tournoi du Pouvoir (DBS).",
+    t4: "Mort de Gohan du Futur ; éveil de Trunks en SSJ.",
+  },
+  {
+    age: "Âge 784",
+    t1: "Trunks achève la Machine à remonter le temps.",
+    t2: "—",
+    t3: "28e Tenkaichi Budōkai ; départ de Goku avec Oob.",
+    t4: "Trunks voyage en 764 puis 767 (T3) et s'entraîne.",
+  },
+  {
+    age: "Âge 785",
+    t1: "Trunks désactive C-17 & C-18 grâce aux plans de T2.",
+    t2: "—",
+    t3: "—",
+    t4: "Trunks détruit C-17, C-18 et Cell imparfait dans son futur.",
+  },
+  {
+    age: "Âge 788",
+    t1: "Cell assassine Trunks et vole sa machine vers 763 (T3).",
+    t2: "—",
+    t3: "—",
+    t4: "Crise Goku Black & Zamasu (futur lointain ~796).",
+    jump: "Cell quitte T1 (788) → T3 (763)",
+  },
+];
+
+function Daizenshuu6MoviesStrip() {
+  const d6 = PARALLEL_TIMELINES.find((b) => b.id === "daizenshuu6-movies");
+  const movies = d6?.chronologicalEvents ?? [];
+  if (movies.length === 0) return null;
+
+  return (
+    <div className="rounded-xl border border-orange-500/30 bg-black/45 p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-orange-400">
+            Daizenshuu 6 &amp; Chōzenshū · Autre Dimension
+          </p>
+          <h4 className="font-display text-base font-bold text-white">
+            Frise chronologique des Films hors trame principale ({movies.length} œuvres)
+          </h4>
+        </div>
+        <p className="text-[11px] text-white/60 max-w-xl">
+          Note : Garlic Jr. (Âges 761 &amp; 763), La Revanche de Cooler (1er film, Âge 764) et
+          Bojack (Âge 767) figurent dans la frise principale ci-dessus selon le Chōzenshū 4 &amp;
+          Daizenshuu 7.
+        </p>
+      </div>
+
+      <div className="overflow-x-auto pb-2">
+        <div className="inline-flex items-stretch gap-2.5 min-w-full">
+          {movies.map((m, idx) => (
+            <div
+              key={`${m.date}:${m.title}`}
+              className="w-[210px] shrink-0 rounded-xl border border-orange-500/25 bg-white/[0.03] p-3 flex flex-col justify-between gap-2 hover:border-orange-400/60 hover:bg-white/[0.06] transition-colors"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-1 text-[10px] font-mono">
+                  <span className="text-orange-400 font-bold">#{idx + 1}</span>
+                  <span className="text-white/55 truncate">{m.date}</span>
+                </div>
+                <h5 className="mt-1 text-xs font-bold text-white leading-snug">{m.title}</h5>
+                <p className="mt-1 text-[11px] text-white/65 leading-snug line-clamp-3">
+                  {m.detail}
+                </p>
+              </div>
+              {m.movieSlug && (
+                <a
+                  href={`${SITE_URL}/wiki/movies/${m.movieSlug}`}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-300 hover:text-white pt-1.5 border-t border-white/10"
+                >
+                  <span>🎬</span>
+                  <span>Voir le film →</span>
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FourTimelinesMatrix() {
+  return (
+    <div className="rounded-xl border border-cyan-500/30 bg-black/45 p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
+            Chōzenshū 4 (pp. 28–29) · Paradoxes temporels
+          </p>
+          <h4 className="font-display text-base font-bold text-white">
+            Tableau comparatif des 4 Lignes Temporelles (Arc Cyborgs &amp; Cell)
+          </h4>
+        </div>
+        <span className="text-[11px] font-mono text-white/50">
+          Histoire 1 (Principale) · Histoire 2 (Trunks) · Histoire 3 (Cell) · Histoire 4
+        </span>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+          <thead>
+            <tr className="border-b border-white/15 text-[11px] uppercase tracking-wider">
+              <th className="py-2 pr-3 font-mono text-white/60 w-24">Âge</th>
+              <th className="py-2 px-3 text-lime-300 bg-lime-500/10 rounded-tl-lg">
+                Timeline 1 (« Histoire 3 » · Cell)
+              </th>
+              <th className="py-2 px-3 text-purple-300 bg-purple-500/10">
+                Timeline 2 (« Histoire 4 » · Inconnue)
+              </th>
+              <th className="py-2 px-3 text-orange-300 bg-orange-500/15">
+                Timeline 3 (« Histoire 1 » · Principale)
+              </th>
+              <th className="py-2 px-3 text-sky-300 bg-sky-500/10 rounded-tr-lg">
+                Timeline 4 (« Histoire 2 » · Trunks)
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/10">
+            {TIMELINE_MATRIX_ROWS.map((row) => (
+              <tr key={row.age} className="hover:bg-white/[0.03] align-top">
+                <td className="py-2.5 pr-3 font-mono text-[11px] font-bold text-white whitespace-nowrap">
+                  <div>{row.age}</div>
+                  {row.jump && (
+                    <span className="mt-1 inline-block rounded bg-fuchsia-500/20 border border-fuchsia-500/35 px-1.5 py-0.5 text-[9px] text-fuchsia-300 font-sans font-semibold">
+                      ⇄ {row.jump}
+                    </span>
+                  )}
+                </td>
+                <td className="py-2.5 px-3 text-[11px] text-white/75 bg-lime-500/[0.03]">
+                  {row.t1}
+                </td>
+                <td className="py-2.5 px-3 text-[11px] text-white/75 bg-purple-500/[0.03]">
+                  {row.t2}
+                </td>
+                <td className="py-2.5 px-3 text-[11px] text-white/90 font-medium bg-orange-500/[0.05]">
+                  {row.t3}
+                </td>
+                <td className="py-2.5 px-3 text-[11px] text-white/75 bg-sky-500/[0.03]">
+                  {row.t4}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
