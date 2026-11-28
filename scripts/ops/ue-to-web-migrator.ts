@@ -315,9 +315,9 @@ export async function runUeToWebMigration(
       "Pointer Lock & Keyboard Lock APIs",
     ],
     triadNodes: {
-      vps: options.vpsHost || "10.200.77.1 (12-Core Build & RE Hub)",
-      cdn: options.cdnHost || "10.200.77.3 (Nginx 8MB Slice VFS Gateway)",
-      prod: options.prodHost || "10.200.77.5 (Next.js 16 Standalone)",
+      vps: options.vpsHost || process.env.SHENRON_BUILD_HOST || "n1",
+      cdn: options.cdnHost || process.env.SHENRON_EDGE_HOST || "n3",
+      prod: options.prodHost || process.env.SHENRON_PROD_HOST || "n2",
     },
     assets: assetMetas,
   };

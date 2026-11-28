@@ -348,7 +348,7 @@ impl ServerEnv {
         let games_cdn_source = games_cdn_resolved.as_ref().map(|v| v.source_var);
         let games_cdn_url = games_cdn_resolved
             .map(|v| v.value.trim_end_matches('/').to_owned())
-            .unwrap_or_else(|| "http://10.200.77.1:8800".to_owned());
+            .unwrap_or_else(|| "http://127.0.0.1:8800".to_owned());
 
         let alias_conflicts = STRICT_ALIAS_GROUPS
             .iter()

@@ -51,7 +51,7 @@ name = "app"
 connect_timeout = "5s"
 read_timeout = "60s"
 [[pool.server]]
-addr = "10.200.77.5:443"
+addr = "127.0.0.1:443"
 tls = true
 sni = "dragonballfr.com"
 verify = false
@@ -64,7 +64,7 @@ name = "offload"
 connect_timeout = "5s"
 read_timeout = "60s"
 [[pool.server]]
-addr = "10.200.77.5:443"
+addr = "127.0.0.1:443"
 tls = true
 sni = "dragonballfr.com"
 verify = false

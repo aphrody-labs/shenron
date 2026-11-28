@@ -1,28 +1,19 @@
 {
-  "$comment": "Single declarative definition of the Shenron build, deploy and production environment across the canonical triad (vps, cdn/bunos, prod), enforced in pure Rust by `shenron deploy check` and `shenron deploy plan` (crates/shenron-cli/src/deploy_cmd.rs).",
+  "$comment": "Single declarative definition of the Shenron build, deploy and production environment across the canonical cluster nodes (n1, n2, n3), enforced in pure Rust by `shenron deploy check` and `shenron deploy plan` (crates/shenron-cli/src/deploy_cmd.rs).",
   "schema": 1,
   "primary": "native",
   "primaryReason": "Native Rust backend (`shenron.service`) and independent Bun lanes (`shenron-site.service`, `shenron-bot.service`) build and deploy in parallel under systemd without Docker; each lane updates its own symlink under /opt/shenron/lanes/<lane> so Bun and Rust never block each other.",
   "triad": {
-    "vps": {
-      "alias": "vps",
-      "meshIp": "10.200.77.1",
-      "publicIp": "51.77.147.152",
+    "n1": {
+      "alias": "n1",
       "role": "Build Hub & Mesh Coordinator"
     },
-    "cdn": {
-      "alias": "cdn",
-      "legacyAlias": "bunos",
-      "meshIp": "10.200.77.3",
-      "publicIp": "51.255.162.6",
-      "role": "Cloudflare Edge Simulator (Pingora Gateway, Garage S3 R2, RQLite D1, Workerd, Mail/Auth)"
+    "n3": {
+      "alias": "n3",
+      "role": "Edge & Preview Node (Pingora, Garage S3, Workerd)"
     },
-    "prod": {
-      "alias": "prod",
-      "legacyAlias": "dbfr",
-      "meshIp": "10.200.77.5",
-      "publicIp": "72.60.186.43",
-      "os": "Arch Linux 7.2.11",
+    "n2": {
+      "alias": "n2",
       "domain": "dragonballfr.com",
       "role": "Production Origin"
     }

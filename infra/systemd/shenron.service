@@ -17,7 +17,7 @@ WorkingDirectory=/var/lib/shenron
 Environment=SHENRON_HOME=/var/lib/shenron
 Environment=SHENRON_LISTEN=127.0.0.1:3000
 Environment=SHENRON_SITE_UPSTREAM=http://127.0.0.1:3001
-Environment=SHENRON_GAMES_CDN_URL=http://10.200.77.1:8800
+# SHENRON_GAMES_CDN_URL is supplied via /etc/shenron/server.env (no hardcoded mesh IPs in tracked units).
 EnvironmentFile=-/etc/shenron/bot.env
 EnvironmentFile=-/etc/shenron/shenron.env
 EnvironmentFile=-/etc/shenron/server.env

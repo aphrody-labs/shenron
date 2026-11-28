@@ -311,7 +311,7 @@ pub async fn handle_stream_resolve_url(Query(q): Query<ResolveQuery>) -> Respons
 fn games_cdn_origin() -> String {
     env_first(&ProcessEnv, ALIAS_GAMES_CDN_URL)
         .map(|v| v.value.trim_end_matches('/').to_owned())
-        .unwrap_or_else(|| "http://10.200.77.1:8800".to_owned())
+        .unwrap_or_else(|| "http://127.0.0.1:8800".to_owned())
 }
 
 /// `GET /api/v1/games/cdn/manifest`

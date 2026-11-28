@@ -68,7 +68,7 @@ deploy-check-fast:
 deploy-plan-fast base="HEAD~1" head="HEAD":
     bun scripts/audit/check-deploy-env.ts --plan --base "{{ base }}" --head "{{ head }}"
 
-# Full Rust CI gate (run on fr1, independent of Bun CI)
+# Full Rust CI gate (run on n1, independent of Bun CI)
 [group('rust')]
 ci-rust: cargo-lint cargo-test deploy-check
 
@@ -92,7 +92,7 @@ test-live:
 check-paths:
     bun scripts/audit/check-paths.ts
 
-# ── Rust Unified Backend & Binaries (heavy builds run on fr1) ─────────────────
+# ── Rust Unified Backend & Binaries (heavy builds run on n1) ─────────────────
 
 # Build unified self-hostable binary (`shenron serve|api|mcp|edge|dashboard|ops|deploy`)
 [group('rust')]
@@ -238,7 +238,7 @@ ship *args="":
     cargo run --release -p shenron-cli -- deploy ship {{ args }}
 
 [group('deploy')]
-systemd-status host="prd":
+systemd-status host="n2":
     cargo run --release -p shenron-cli -- deploy status --host "{{ host }}"
 
 [group('deploy')]

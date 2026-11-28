@@ -3,7 +3,7 @@
 /**
  * Real-time XFS Games CDN Origin + Live Steam Proxy for ALL Dragon Ball Steam games.
  *
- * Serves `/srv/xbuild/steam/<slug>` over WireGuard (`10.200.77.1:8800`) with:
+ * Serves `/srv/xbuild/steam/<slug>` over the configured host (`SHENRON_GAMES_CDN_HOST`, default `127.0.0.1:8800`) with:
  *   - `GET /health`
  *   - `GET /manifest.json` (live scan of all Dragon Ball Steam games on XFS)
  *   - `GET /games/:slug/manifest.json` (live file index)
@@ -210,7 +210,7 @@ export function createGamesCdnServer(options?: {
   port?: number;
   roots?: Readonly<Record<string, GameRootConfig>>;
 }) {
-  const hostname = options?.hostname ?? process.env.SHENRON_GAMES_CDN_HOST ?? "10.200.77.1";
+  const hostname = options?.hostname ?? process.env.SHENRON_GAMES_CDN_HOST ?? "127.0.0.1";
   const port = options?.port ?? Number(process.env.SHENRON_GAMES_CDN_PORT ?? "8800");
   const roots = options?.roots ?? DEFAULT_ROOTS;
 

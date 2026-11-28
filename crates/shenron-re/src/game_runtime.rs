@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const DEFAULT_GAMES_CDN_ORIGIN: &str = "http://10.200.77.1:8800";
+pub const DEFAULT_GAMES_CDN_ORIGIN: &str = "http://127.0.0.1:8800";
 pub const DBXV2_STEAM_APP_ID: u32 = 454_650;
 pub const DBFZ_STEAM_APP_ID: u32 = 678_950;
 
@@ -67,7 +67,7 @@ mod tests {
     fn resolves_dbxv2_and_dbfz_virtual_paths() {
         assert_eq!(
             resolve_virtual_url("/Game/DBXV2/data/data.cpk", DEFAULT_GAMES_CDN_ORIGIN),
-            Some("http://10.200.77.1:8800/games/dbxv2/data/data.cpk".to_string())
+            Some("http://127.0.0.1:8800/games/dbxv2/data/data.cpk".to_string())
         );
         assert_eq!(
             resolve_virtual_url(
@@ -75,7 +75,7 @@ mod tests {
                 DEFAULT_GAMES_CDN_ORIGIN
             ),
             Some(
-                "http://10.200.77.1:8800/games/dbfz/RED/Content/Paks/RED-WindowsNoEditor.pak"
+                "http://127.0.0.1:8800/games/dbfz/RED/Content/Paks/RED-WindowsNoEditor.pak"
                     .to_string()
             )
         );
