@@ -98,6 +98,7 @@ export default async function ChronologiePage() {
           title="Chronologie Dragon Ball"
           lead={`Frise horizontale condensée (Chōzenshū 4 & Daizenshuu 7) · ${episodes} épisodes · ${movies} films · ${atlas.sagas.length} sagas · ${atlas.arcs.length} arcs`}
           crumbs={[{ label: "Chronologie" }]}
+          width="full"
         >
           <DomainBar domain="timeline" />
           <ChronologieTabs
