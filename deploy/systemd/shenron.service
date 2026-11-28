@@ -18,6 +18,7 @@ Environment=SHENRON_HOME=/var/lib/shenron
 Environment=SHENRON_LISTEN=127.0.0.1:3000
 Environment=SHENRON_SITE_UPSTREAM=http://127.0.0.1:3001
 Environment=SHENRON_GAMES_CDN_URL=http://10.200.77.1:8800
+EnvironmentFile=-/etc/shenron/bot.env
 EnvironmentFile=-/etc/shenron/shenron.env
 EnvironmentFile=-/etc/shenron/server.env
 ExecStart=/opt/shenron/current/shenron serve --listen ${SHENRON_LISTEN} --site-upstream ${SHENRON_SITE_UPSTREAM} --public

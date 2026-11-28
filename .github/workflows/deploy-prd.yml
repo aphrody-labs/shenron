@@ -247,7 +247,13 @@ jobs:
           lane_dir="${root}/lanes/site/${sha}"
           mkdir -p "$lane_dir"
           tar -xzf "$archive" -C "$lane_dir"
-          chmod 0755 "$lane_dir"
+          chmod -R a+rX "$lane_dir"
+          sudo install -d -o shenron -g shenron -m 0750 /var/cache/shenron-site /var/cache/shenron-site/next-cache /var/cache/shenron-site/route-cache
+          rm -rf "${lane_dir}/apps/site/.next-standalone/cache" "${lane_dir}/apps/site/.next-standalone/server/route-cache"
+          mkdir -p "${lane_dir}/apps/site/.next-standalone/server"
+          ln -sfn /var/cache/shenron-site/next-cache "${lane_dir}/apps/site/.next-standalone/cache"
+          ln -sfn /var/cache/shenron-site/route-cache "${lane_dir}/apps/site/.next-standalone/server/route-cache"
+          sudo -u shenron /usr/local/bin/bun -e "require.resolve('next/dist/lib/metadata/get-metadata-route', { paths: ['${lane_dir}/apps/site'] })"
 
           if [ -L "${root}/current" ]; then
             legacy="$(readlink -f "${root}/current")"
@@ -381,3 +387,11 @@ jobs:
             exit 1
           fi
           EOF
+      - name: Notify Discord #ci-cd (optional)
+        if: always() && env.DISCORD_TOKEN != ''
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: |
+          bun scripts/ops/team-discord.ts post --optional --channel ci-cd \
+            --title "deploy-prd (${{ job.status }})" \
+            --message "Commit \`${GITHUB_SHA::12}\` deployed on prd via deploy-prd.yml (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" || true

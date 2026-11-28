@@ -1,76 +1,11 @@
 {
-  "goal": "ADR 0009 + ADR 0010: Shenron self-hosted with single backend API, Dioxus 0.7 Fullstack SSR on Axum + gpui-kit/Blitz, native systemd units and PostgreSQL, no PaaS, Docker, Next.js, Redis, SSH or nginx",
+  "version": 1,
   "active": true,
-  "maxContinuations": 40,
-  "steps": [
-    {
-      "id": 0,
-      "name": "Purge Vercel/Neon/Workers (code + accounts)",
-      "status": "done",
-      "evidence": "commits 154d7db2 dd85f40e d4cd6e92; Vercel project deleted; fr2 pool prd-only",
-      "blocked": "Neon shenron-overflow export after quota reset"
-    },
-    {
-      "id": "0b",
-      "name": "Ship pending fixes to prd (23d70bf9 /.well-known, React #418) via native systemd release",
-      "status": "in_progress",
-      "evidence": "Docker image path purged under ADR 0010; native Bun 1.4.5 server/bot build + systemd cutover kit ready in deploy/systemd/ and scripts/ops/cutover-systemd-prd.ts",
-      "blocked": "run cutover-systemd-prd.ts --apply under /run/lock/shenron-deploy.lock on prd; verify shenron_* views and RAG_BACKEND=shenron"
-    },
-    {
-      "id": 1,
-      "name": "shenron-deployd + signed manifest + fr1 runner; deploy shenron-tv without SSH, forced rollback",
-      "status": "in_progress",
-      "evidence": "shenron-deployd (Rust, moved to aphrody-labs/wiki, formerly crates/ here) 996055bf, 44d64e21: fr1 clippy -D warnings clean, tests 14+1+12 pass; fr2 cycle deploy, health-gated rollback, sha256 rejection, mTLS refusal proved; S3 via throw-away Garage proved",
-      "blocked": "exit proof needs shenron-tv deployed on prd through the agent with a forced rollback (signing key on fr1, polkit and unit install, deploy lock)"
-    },
-    {
-      "id": "1b",
-      "name": "shenron-mcp admin tier: Postgres (schema, read query, audited write), real-time context via LISTEN/NOTIFY + MCP resource subscriptions, auto-learn into shenron-memory; Claude Code connects with a bearer from env",
-      "status": "in_progress",
-      "evidence": "code bb557ba5 and audit SQL verified on fr2 (Postgres 18); prd prepared: audit and notify SQL, role shenron_mcp, three SHENRON_MCP_* lines in site.env",
-      "blocked": "live proof waits for the 0b native release (prd binary predates the data plane)"
-    },
-    {
-      "id": 2,
-      "name": "Purge Docker and cut over to native PostgreSQL + hardened systemd units (ADR 0010)",
-      "status": "in_progress",
-      "evidence": "ADR 0010 authored; all Dockerfiles, Compose files, deploy/docker/, and Docker build/ship scripts purged; hardened units created in deploy/systemd/ (shenron-server, shenron-bot, shenron-api, shenron-postgres-backup.{service,timer}); cutover-systemd-prd.ts + tests added",
-      "remaining": "execute scripts/ops/cutover-systemd-prd.ts --apply on prd under /run/lock/shenron-deploy.lock, confirm docker ps has no shenron containers, and verify pg_dump restore test on fr2"
-    },
-    {
-      "id": 3,
-      "name": "shenron-edge (Pingora + rustls + ACME) replaces nginx on fr2 then prd, header diff empty",
-      "status": "in_progress",
-      "evidence": "shenron-edge (Rust, moved to aphrody-labs/wiki, formerly crates/ here) (Pingora 0.9.1, rustls ring, instant-acme HTTP-01, disk cache, pool failover) built and tested on fr1 at e70db843: clippy -D warnings clean, 25 unit + 1 integration test pass. Run on fr2 spare ports 18443 and 18444 beside nginx: scripts/ops/edge-header-diff.ts (Bun, stays here) 17 URLs, 0 differing for both the 127.0.0.1:18082 bridge upstream and direct TLS to prd 10.200.77.5:443; cookie-bypass and Accept-avif runs 0 differing; SIGHUP reload logged.",
-      "remaining": "nginx cutover on fr2 (swap listeners 80/443), ACME issuance against a CA (code compiled, not exercised), prd vhosts (bot., cdn origin, dragonballfr.com), Cargo.lock regeneration (in aphrody-labs/wiki), nginx uninstall"
-    },
-    {
-      "id": 4,
-      "name": "Garage replaces R2 and the shenron-cdn Worker",
-      "status": "in_progress",
-      "evidence": "Garage v2.5.0 on fr1+fr2, R2 mirror 181584 objects / 37794764985 bytes 0 mismatched, parity 1000 samples 0 diffs; prd installed as third zone (b6cbe338) then stopped after the rebalance (about 1.3 GB/min over wg) dropped prd inbound UDP and the site returned 504",
-      "blocked": "restart the rebalance only with wg stable and a hard cap; cutover waits for shenron-edge serving cdn.; fr2 root 91% used"
-    },
-    {
-      "id": 5,
-      "name": "Remove Redis (bounded in-process cache / moka, Postgres queues)",
-      "status": "in_progress"
-    },
-    {
-      "id": 6,
-      "name": "Bot as pure Discord Gateway client calling SHENRON_API_URL (Bun transition -> Rust twilight in aphrody-labs/wiki)",
-      "status": "todo"
-    },
-    {
-      "id": 7,
-      "name": "Site in Rust (Dioxus 0.7 Fullstack SSR on Axum DioxusRouterExt + gpui-kit/Blitz desktop surfaces, ADR 0010), retire Next.js; Rust work tracked in aphrody-labs/wiki",
-      "status": "in_progress"
-    },
-    {
-      "id": 8,
-      "name": "Leave cloudflared and Cloudflare proxy (Hickory DNS, OVH anti-DDoS)",
-      "status": "todo"
-    }
+  "goal": "Stabilize production dragonballfr.com & tv.dragonballfr.com, ship native Rust API routes (/api/discord/*, /arena-ws), eliminate PostgreSQL & EROFS runtime errors, align CI/CD & Drizzle audits, and wire the 1564390638177353880 Discord startup collaboration workspace across A2A, bot, site, CDN, wiki, and infra.",
+  "plan": [
+    "Fix Rust shenron-api clippy/types, bot.achievements query, /api/discord/*, /arena-ws, and tv.dragonballfr.com proxy/PWA pass-through",
+    "Fix apps/bot discordProfiles.upsert source_id, EROFS .next-standalone cache symlinks, and manga ISR dynamic fetch error",
+    "Provision Discord category 1564390638177353880 channels (#ci-cd, #bot, #site, #dev-env), topics, forum tags, pinned charters, and typed CI/bot/A2A integration",
+    "Pass full local + fr1 Rust CI gates, deploy cleanly to prd, verify Hurl + live headless Chrome, and mark loop done"
   ]
 }

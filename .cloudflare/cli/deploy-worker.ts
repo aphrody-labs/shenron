@@ -6,15 +6,17 @@
  * publisher, not by this file). It never touches routes: cdn.dragonballfr.com/* belongs to the ay-edge
  * Worker, which reaches this one through a service binding.
  *
- *   bun deploy/cloudflare/cli/deploy-worker.ts [--apply]   (without --apply: report only)
+ *   bun .cloudflare/cli/deploy-worker.ts [--apply]   (without --apply: report only)
  *
  * Needs CLOUDFLARE_API_TOKEN. After the upload it probes the public CDN with assets that must keep
  * answering 200 and rolls back to the previous version when one of them does not.
  */
 import { resolve } from "node:path";
+import { parseJsonc, type WranglerConfig } from "./cf-deploy";
 
 const API = "https://api.cloudflare.com/client/v4";
 const ENTRY = resolve(import.meta.dir, "../cdn-worker.ts");
+const WRANGLER_CONFIG = resolve(import.meta.dir, "../wrangler.jsonc");
 
 /** Public paths that must answer 200 before and after a deploy. */
 export const MUST_STAY_UP = [
@@ -26,23 +28,52 @@ export const MUST_STAY_UP = [
 
 type Binding = { type: string; name: string; [key: string]: unknown };
 
-/** Metadata for the multipart upload: live bindings kept, secrets preserved by `keep_bindings`. */
-export function uploadMetadata(settings: {
-  compatibility_date: string;
-  compatibility_flags?: string[];
-  bindings?: Binding[];
-  observability?: unknown;
-  limits?: unknown;
-}): Record<string, unknown> {
-  const bindings = settings.bindings ?? [];
+/** Publisher-managed live bindings kept intact if already set in Cloudflare settings. */
+const PUBLISHER_MANAGED_VARS = new Set(["MANIFEST_PREFIX"]);
+
+/**
+ * Metadata for the multipart upload: keeps live bindings & secrets while backfilling declared
+ * plain-text config variables from wrangler.jsonc (e.g. `DYNAMIC_ORIGIN`) when missing or updated.
+ */
+export function uploadMetadata(
+  settings: {
+    compatibility_date: string;
+    compatibility_flags?: string[];
+    bindings?: Binding[];
+    observability?: unknown;
+    limits?: unknown;
+  },
+  declaredVars: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const bindings = (settings.bindings ?? []).filter((b) => b.type !== "secret_text");
+  const byName = new Map(bindings.map((b) => [b.name, b]));
+  for (const [name, value] of Object.entries(declaredVars)) {
+    if (typeof value !== "string") continue;
+    const existing = byName.get(name);
+    if (!existing) {
+      const added: Binding = { type: "plain_text", name, text: value };
+      bindings.push(added);
+      byName.set(name, added);
+      continue;
+    }
+    if (
+      !PUBLISHER_MANAGED_VARS.has(name) &&
+      existing.type === "plain_text" &&
+      String(existing.text ?? "").trim() === "" &&
+      value.trim() !== ""
+    ) {
+      existing.text = value;
+    }
+  }
+  const hasSecret = (settings.bindings ?? []).some((b) => b.type === "secret_text");
   return {
     main_module: "cdn-worker.js",
     compatibility_date: settings.compatibility_date,
     ...(settings.compatibility_flags?.length
       ? { compatibility_flags: settings.compatibility_flags }
       : {}),
-    bindings: bindings.filter((b) => b.type !== "secret_text"),
-    keep_bindings: bindings.some((b) => b.type === "secret_text") ? ["secret_text"] : [],
+    bindings,
+    keep_bindings: hasSecret ? ["secret_text"] : [],
     ...(settings.observability ? { observability: settings.observability } : {}),
     ...(settings.limits ? { limits: settings.limits } : {}),
   };
@@ -78,7 +109,8 @@ async function main(): Promise<number> {
   if (!built.success)
     throw new Error(`bundle failed: ${built.logs.map((l) => l.message).join("; ")}`);
   const code = await built.outputs[0]!.text();
-  const metadata = uploadMetadata(settings);
+  const wrangler = parseJsonc(await Bun.file(WRANGLER_CONFIG).text()) as WranglerConfig;
+  const metadata = uploadMetadata(settings, wrangler.vars ?? {});
   console.log(
     JSON.stringify({
       previous,

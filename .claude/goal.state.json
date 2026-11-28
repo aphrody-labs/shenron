@@ -1,1 +1,6 @@
-{"count":2}
+{
+  "iteration": 1,
+  "startedAt": "2026-11-28T00:46:00+01:00",
+  "status": "in_progress",
+  "owner": "autonomous-loop"
+}

@@ -344,9 +344,9 @@ jobs:
       - uses: ./.github/actions/setup-bun
       - name: Verify Cloudflare Worker, origin, CLI and wrangler.jsonc
         run: |
-          bun test deploy/cloudflare/cdn-worker.test.ts deploy/cloudflare/cdn-origin.test.ts deploy/cloudflare/cli
-          bun check -p deploy/cloudflare
-          bun deploy/cloudflare/cli/cf-deploy.ts --check
+          bun test .cloudflare/cdn-worker.test.ts .cloudflare/cdn-origin.test.ts .cloudflare/cli
+          bun check -p .cloudflare
+          bun .cloudflare/cli/cf-deploy.ts --check
       - name: Download WASM R2 files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -370,7 +370,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: deploy/cloudflare
+          workingDirectory: .cloudflare
           command: deploy --config wrangler.jsonc --keep-vars
       - name: Upload versioned WASM release bundles to R2 (shenron-cdn)
         if: steps.cf-creds.outputs.enabled == 'true'
@@ -378,7 +378,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: deploy/cloudflare
+          workingDirectory: .cloudflare
           command: r2 object put "shenron-cdn/releases/${{ env.SHENRON_RELEASE_TAG }}/wasm/wasm-manifest.json" --file "../../dist/wasm-r2/wasm-manifest.json" --content-type "application/json" --cache-control "public, max-age=31536000, immutable" --remote
       - name: Upload WASM bundle binaries and JS glue to R2 (shenron-cdn)
         if: steps.cf-creds.outputs.enabled == 'true'

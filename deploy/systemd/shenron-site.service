@@ -23,6 +23,10 @@ Environment=SHENRON_AUTH_LOCAL=1
 Environment=NEXT_TELEMETRY_DISABLED=1
 EnvironmentFile=-/etc/shenron/server.env
 EnvironmentFile=-/etc/shenron/site.env
+# Cache directory outside ProtectSystem=strict read-only release lane
+CacheDirectory=shenron-site
+CacheDirectoryMode=0750
+ExecStartPre=+/usr/bin/install -d -o shenron -g shenron -m 0750 /var/cache/shenron-site /var/cache/shenron-site/next-cache /var/cache/shenron-site/route-cache
 ExecStart=/usr/local/bin/bun /opt/shenron/current/site/apps/site/server.js
 Restart=on-failure
 RestartSec=5
