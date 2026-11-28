@@ -20,7 +20,7 @@ Shenron is the platform behind dragonballfr.com: web portal, Discord bot, API, e
 - `crates/*` (full native Rust backend `shenron-api`, unified CLI/server/control-plane `shenron-cli`, Pingora `shenron-edge`, `shenron-mcp`, 2026 ONNX OCR `shenron-ocr-core`, hybrid BM25/ONNX RAG `shenron-rag`, native manga pipeline `shenron-manga`, GPUI `shenron-studio`).
 - `apps/site` (pure Bun web UI fronted by Rust `shenron serve`), `apps/bot` (pure Discord.js v14 Gateway bot), `apps/activity` (Discord Activity UI).
 - `packages/*` (`@aphrody/shenron-*` workspace packages, including `packages/db` Drizzle schema/migrations), `data/` (canonical Dragon Ball content; `SHENRON_DATA_DIR`).
-- `infra/` (systemd units, nginx during transition, SQL migrations, environment manifest), `scripts/`, `docs/` (ADRs and runbooks), `.agents/skills` (skills).
+- `infra/` (systemd units, OCI containers, Edge/Garage/Nginx, SQL migrations, Hurl checks, `install/install.ps1`, `environment.json`), `src/{py,go,native}` (Python `uv`/`ruff` media backend, Go `shenron-probe`, C11/C++20 ABI headers), `scripts/`, `docs/` (`docs.json` + MDX/ADRs/runbooks), `sgconfig.yml` (ast-grep), `plugin/`, `.agents/skills`.
 - Map: `MAP.tsv` lists every area with its tracked file count, bytes, tier and gate; default searches skip vendored trees, lockfiles and generated output (`.rgignore`, `.fdignore`). Rust work and how Bun consumes it: `docs/development/rust.md`.
 
 ## Hosts
@@ -39,7 +39,8 @@ Shenron is the platform behind dragonballfr.com: web portal, Discord bot, API, e
 - Bun only, on upstream `canary` (no version pin, actively tracking upstream changelogs); no Node, npm, yarn or pnpm. Code identifiers and comments in English, documentation in French (agent contracts in English). Heavy builds run on `fr1`, never on the workstation. Per-package `AGENTS.md` files add only what is specific to their directory.
 - Proof is a screenshot of the rendered page or a checked API response, never an HTTP status alone.
 - User-facing text goes through the i18n catalogues; no emoji, no AI attribution in code, docs or commits.
-- Commands: `just` (see `justfile`): `just check`, `just test`, `just deploy-check`.
+- Commands: `just` (see `justfile`): `just check`, `just test`, `just deploy-check-fast`, `just polyglot-ci` (`deploy-check-fast` + `py-check` + `go-check` + `native-check`).
+- Refactoring: break, unify, and deduplicate end-to-end across all callers, tests, workflows, and manifests in one pass; never defer structural cleanups to a planning prompt.
 - Ops notes: keep `.mcp.json` anonymous (no `${VAR}` expansion); use `db.transaction(fn).immediate()` for multi-worker SQLite WAL; over SSH use `pkill -f '[p]attern'`; `prd` stages need `chmod 0755` for `User=shenron` and `bun install --lockfile-only` when `package.json` overrides change.
 
 ## Shared with the sibling product
