@@ -412,7 +412,7 @@ export function AgeTimeline({
                     {eraCols.reduce((acc, c) => acc + c.events.length, 0)}
                   </span>
                 </div>
-                <div className="relative space-y-3">
+                <div className="relative space-y-2 md:space-y-0">
                   {/* Central vertical continuity spine + bottom arrowhead (desktop md+) */}
                   <div
                     aria-hidden
@@ -436,13 +436,13 @@ export function AgeTimeline({
                     const isLeft = colIdx % 2 === 0;
 
                     const cardsBlock = (
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         {col.events.map((ev) => {
                           const style = SERIES_STYLES[ev.seriesKey];
                           return (
                             <article
                               key={ev.id}
-                              className={`rounded-xl border bg-[#11141d]/95 p-2.5 transition-colors hover:bg-[#171b28] flex flex-col justify-between ${style.borderClass}`}
+                              className={`rounded-xl border bg-[#11141d]/95 p-2 transition-colors hover:bg-[#171b28] flex flex-col justify-between ${style.borderClass}`}
                             >
                               <div>
                                 <div className="flex items-center justify-between gap-2">
@@ -491,7 +491,9 @@ export function AgeTimeline({
                     return (
                       <div
                         key={col.key}
-                        className="relative grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_88px_minmax(0,1fr)] items-center gap-2 md:gap-0"
+                        className={`relative grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 md:gap-0 ${
+                          colIdx > 0 ? "md:-mt-8" : ""
+                        }`}
                       >
                         {/* Mobile date header */}
                         <div className="flex md:hidden items-center gap-2">
@@ -620,11 +622,11 @@ export function AgeTimeline({
             }}
             className="relative overflow-x-auto pb-2 scroll-smooth cursor-grab active:cursor-grabbing select-none"
           >
-            <div className="relative inline-flex min-w-full items-center gap-0 py-3 pl-2 pr-6">
+            <div className="relative inline-flex min-w-full items-stretch gap-0 py-2 pl-2 pr-6">
               {/* Continuous central horizontal timeline spine */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 rounded-full bg-gradient-to-r from-purple-500/80 via-amber-500/80 via-orange-500/80 via-emerald-500/80 via-cyan-500/80 to-pink-500/80"
+                className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 rounded-full bg-gradient-to-r from-purple-500/80 via-amber-500/80 via-orange-500/80 via-emerald-500/80 via-cyan-500/80 to-pink-500/80 z-0"
               />
 
               {columns.map((col, idx) => {
@@ -739,12 +741,12 @@ export function AgeTimeline({
                   <div
                     key={col.key}
                     data-era={isNewEra ? col.era : undefined}
-                    className={`relative flex w-[184px] sm:w-[200px] shrink-0 flex-col items-stretch hover:z-30 ${
-                      idx > 0 ? "-ml-14 sm:-ml-16" : ""
+                    className={`relative flex w-[180px] sm:w-[196px] shrink-0 flex-col items-stretch hover:z-30 ${
+                      idx > 0 ? "-ml-[76px] sm:-ml-[86px]" : ""
                     }`}
                   >
-                    {/* TOP HALF */}
-                    <div className="flex min-h-[126px] flex-col justify-end pb-0.5">
+                    {/* TOP HALF — fixed height so central node never drifts off the spine */}
+                    <div className="relative z-20 flex h-[168px] flex-col justify-end pb-0">
                       {isNewEra && (
                         <div className="mb-auto self-start max-w-full truncate rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-saiyan text-[11px] uppercase tracking-wider text-orange-300">
                           {t(`wikiTimeline.eras.${col.era}`)}
@@ -756,13 +758,13 @@ export function AgeTimeline({
                           {/* Elongated vertical connector arrow up to card */}
                           <svg
                             aria-hidden
-                            viewBox="0 0 12 40"
-                            className="ml-4 h-9 sm:h-10 w-3 shrink-0"
+                            viewBox="0 0 12 44"
+                            className="ml-4 h-10 sm:h-11 w-3 shrink-0"
                             style={{ color: primaryStyle.color }}
                           >
                             <line
                               x1="6"
-                              y1="40"
+                              y1="44"
                               x2="6"
                               y2="6"
                               stroke="currentColor"
@@ -797,26 +799,26 @@ export function AgeTimeline({
                       </span>
                     </div>
 
-                    {/* BOTTOM HALF */}
-                    <div className="flex min-h-[126px] flex-col justify-start pt-0.5">
+                    {/* BOTTOM HALF — fixed height matching TOP HALF */}
+                    <div className="relative z-20 flex h-[168px] flex-col justify-start pt-0">
                       {!isTop && (
                         <>
                           {/* Elongated vertical connector arrow down to card */}
                           <svg
                             aria-hidden
-                            viewBox="0 0 12 40"
-                            className="-mt-0.5 ml-4 h-9 sm:h-10 w-3 shrink-0"
+                            viewBox="0 0 12 44"
+                            className="-mt-0.5 ml-4 h-10 sm:h-11 w-3 shrink-0"
                             style={{ color: primaryStyle.color }}
                           >
                             <line
                               x1="6"
                               y1="0"
                               x2="6"
-                              y2="34"
+                              y2="38"
                               stroke="currentColor"
                               strokeWidth="2"
                             />
-                            <polygon points="6,40 2,32 10,32" fill="currentColor" />
+                            <polygon points="6,44 2,36 10,36" fill="currentColor" />
                           </svg>
                           {renderCards()}
                         </>
