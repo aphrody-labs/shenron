@@ -61,8 +61,19 @@ export function AgeTimeline({
 
   const [query, setQuery] = useState("");
   const [selectedSeries, setSelectedSeries] = useState<Set<SeriesKey>>(() => new Set(SERIES_ORDER));
+  const [canonFilter, setCanonFilter] = useState<"all" | "canon" | "non_canon">("all");
+  const [viewMode, setViewMode] = useState<"horizontal" | "vertical">("horizontal");
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [activeEra, setActiveEra] = useState<string>("pre-history");
   const [selectedEvent, setSelectedEvent] = useState<EnrichedTimelineEvent | null>(null);
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
+
+  const dragRef = useRef<{ active: boolean; startX: number; scrollLeft: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    scrollLeft: 0,
+    moved: false,
+  });
 
   const enriched = useMemo(
     () => buildEnrichedTimeline(events, mediaItems, sagas, arcs),
@@ -81,6 +92,8 @@ export function AgeTimeline({
     const q = query.toLowerCase().trim();
     return enriched.filter((ev) => {
       if (!selectedSeries.has(ev.seriesKey)) return false;
+      if (canonFilter === "canon" && ev.canonTier === "non_canon") return false;
+      if (canonFilter === "non_canon" && ev.canonTier !== "non_canon") return false;
       if (!q) return true;
 
       const inTitle =
@@ -93,7 +106,7 @@ export function AgeTimeline({
 
       return inTitle || inDesc || inYear || inChars || inSagas || inSource;
     });
-  }, [enriched, selectedSeries, query]);
+  }, [enriched, selectedSeries, canonFilter, query]);
 
   // Group events sharing the exact same (era, age_year, age_month, age_day) into a single horizontal column
   const columns = useMemo<DateColumn[]>(() => {
@@ -124,14 +137,59 @@ export function AgeTimeline({
     return [...m.entries()].filter(([, c]) => c > 0);
   }, [filtered]);
 
+  const selectedIndex = useMemo(
+    () => (selectedEvent ? filtered.findIndex((e) => e.id === selectedEvent.id) : -1),
+    [filtered, selectedEvent],
+  );
+
   useEffect(() => {
     if (!selectedEvent) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedEvent(null);
+      if (e.key === "Escape") {
+        setSelectedEvent(null);
+      } else if (e.key === "ArrowLeft" && selectedIndex > 0) {
+        setSelectedEvent(filtered[selectedIndex - 1]!);
+      } else if (
+        e.key === "ArrowRight" &&
+        selectedIndex >= 0 &&
+        selectedIndex < filtered.length - 1
+      ) {
+        setSelectedEvent(filtered[selectedIndex + 1]!);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedEvent]);
+  }, [selectedEvent, selectedIndex, filtered]);
+
+  function handleTrackScroll() {
+    const track = trackRef.current;
+    if (!track) return;
+    const max = track.scrollWidth - track.clientWidth;
+    setScrollProgress(max > 0 ? Math.min(100, Math.max(0, (track.scrollLeft / max) * 100)) : 0);
+
+    const eraNodes = track.querySelectorAll<HTMLElement>("[data-era]");
+    const trackLeft = track.getBoundingClientRect().left;
+    let current = activeEra;
+    for (const node of eraNodes) {
+      if (node.getBoundingClientRect().left - trackLeft <= 180) {
+        current = node.dataset.era || current;
+      }
+    }
+    if (current !== activeEra) setActiveEra(current);
+  }
+
+  function scrubTo(pct: number) {
+    const track = trackRef.current;
+    if (!track) return;
+    const max = track.scrollWidth - track.clientWidth;
+    if (max > 0) track.scrollLeft = (pct / 100) * max;
+  }
+
+  function resetAllFilters() {
+    setQuery("");
+    setSelectedSeries(new Set(SERIES_ORDER));
+    setCanonFilter("all");
+  }
 
   function toggleSeries(key: SeriesKey) {
     setSelectedSeries((prev) => {
@@ -147,6 +205,13 @@ export function AgeTimeline({
   }
 
   function jumpToEra(eraKey: string) {
+    setActiveEra(eraKey);
+    if (viewMode === "vertical") {
+      document
+        .getElementById(`era-section-${eraKey}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const track = trackRef.current;
     if (!track) return;
     const target = track.querySelector<HTMLElement>(`[data-era="${eraKey}"]`);
@@ -239,6 +304,50 @@ export function AgeTimeline({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {/* Canon Tier Filter */}
+            <div className="flex rounded-lg border border-white/10 bg-white/[0.03] p-0.5 text-[11px]">
+              {(["all", "canon", "non_canon"] as const).map((cf) => (
+                <button
+                  key={cf}
+                  type="button"
+                  onClick={() => setCanonFilter(cf)}
+                  className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                    canonFilter === cf
+                      ? "bg-orange-600 text-white"
+                      : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  {t(`wikiTimeline.canonFilter.${cf}`)}
+                </button>
+              ))}
+            </div>
+
+            {/* Horizontal / Vertical View Switcher */}
+            <div className="flex rounded-lg border border-white/10 bg-white/[0.03] p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setViewMode("horizontal")}
+                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                  viewMode === "horizontal"
+                    ? "bg-white/15 text-white"
+                    : "text-white/55 hover:text-white"
+                }`}
+              >
+                ↔ {t("wikiTimeline.viewHorizontal")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("vertical")}
+                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                  viewMode === "vertical"
+                    ? "bg-white/15 text-white"
+                    : "text-white/55 hover:text-white"
+                }`}
+              >
+                ↕ {t("wikiTimeline.viewVertical")}
+              </button>
+            </div>
+
             <a
               href="#timelines-paralleles"
               className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition-colors"
@@ -249,8 +358,8 @@ export function AgeTimeline({
           </div>
         </div>
 
-        {/* Era Quick-Jump + Horizontal Scroll Arrows */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+        {/* Era Quick-Jump + Counter + Horizontal Scroll Arrows */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
           <div className="flex flex-wrap items-center gap-1">
             <span className="text-[11px] font-semibold text-white/40 mr-1">
               {t("wikiTimeline.jumpEra")}
@@ -260,42 +369,194 @@ export function AgeTimeline({
                 key={eraKey}
                 type="button"
                 onClick={() => jumpToEra(eraKey)}
-                className="rounded-md bg-white/[0.04] px-2 py-1 text-[11px] text-white/75 hover:bg-orange-500/20 hover:text-orange-300 transition-colors"
+                className={`rounded-md px-2 py-1 text-[11px] transition-colors ${
+                  activeEra === eraKey
+                    ? "bg-orange-500/25 text-orange-200 border border-orange-500/40 font-semibold"
+                    : "bg-white/[0.04] text-white/75 hover:bg-orange-500/20 hover:text-orange-300"
+                }`}
               >
                 {t(`wikiTimeline.eras.${eraKey}`)} ({count})
               </button>
             ))}
           </div>
 
-          <div className="hidden sm:flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => scrollTrackBy(-520)}
-              aria-label="Scroll left"
-              className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTrackBy(520)}
-              aria-label="Scroll right"
-              className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
-            >
-              →
-            </button>
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
+            <span className="font-mono text-[11px] text-white/50">
+              {t("wikiTimeline.eventsShown", { shown: filtered.length, total: enriched.length })}
+            </span>
+            {viewMode === "horizontal" && (
+              <div className="hidden sm:flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => scrollTrackBy(-520)}
+                  aria-label="Scroll left"
+                  className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTrackBy(520)}
+                  aria-label="Scroll right"
+                  className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
+                >
+                  →
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Horizontal Interactive Timeline Track (Staggered Above & Below) */}
+      {/* Horizontal Interactive Timeline Track OR Vertical Detailed View */}
       {columns.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-8 text-center text-white/50 text-sm">
-          {t("wikiTimeline.empty")}
+        <div className="rounded-xl border border-white/10 bg-white/5 p-8 text-center text-white/50 text-sm space-y-3">
+          <p>{t("wikiTimeline.empty")}</p>
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="rounded-lg border border-orange-500/40 bg-orange-500/15 px-3.5 py-1.5 text-xs font-bold text-orange-300 hover:bg-orange-500/25 transition-colors"
+          >
+            {t("wikiTimeline.resetFilters")}
+          </button>
+        </div>
+      ) : viewMode === "vertical" ? (
+        <div className="space-y-6">
+          {eraCounts.map(([eraKey]) => {
+            const eraCols = columns.filter((c) => c.era === eraKey);
+            if (eraCols.length === 0) return null;
+            return (
+              <section
+                key={eraKey}
+                id={`era-section-${eraKey}`}
+                className="rounded-2xl border border-white/10 bg-[#0b0d12]/90 p-4 sm:p-5 space-y-4 scroll-mt-24"
+              >
+                <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                  <h3 className="font-saiyan text-lg sm:text-xl uppercase tracking-wider text-orange-300">
+                    {t(`wikiTimeline.eras.${eraKey}`)}
+                  </h3>
+                  <span className="font-mono text-xs text-white/45">
+                    {eraCols.reduce((acc, c) => acc + c.events.length, 0)}
+                  </span>
+                </div>
+                <div className="relative border-l-2 border-white/15 pl-4 sm:pl-6 space-y-4">
+                  {eraCols.map((col) => {
+                    const primaryStyle = SERIES_STYLES[col.events[0]!.seriesKey];
+                    const dateText = formatAgeDate(
+                      col.age_year,
+                      col.age_month,
+                      col.age_day,
+                      locale,
+                      t("wikiTimeline.age"),
+                    );
+                    return (
+                      <div key={col.key} className="relative space-y-2">
+                        <span
+                          aria-hidden
+                          className="absolute -left-[23px] sm:-left-[31px] top-1.5 h-3 w-3 rounded-full border-2 border-[#0b0d12]"
+                          style={{
+                            backgroundColor: primaryStyle.color,
+                            boxShadow: `0 0 8px ${primaryStyle.glowColor}`,
+                          }}
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className="rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
+                            style={{
+                              color: primaryStyle.color,
+                              borderColor: `${primaryStyle.color}66`,
+                              backgroundColor: `${primaryStyle.color}14`,
+                            }}
+                          >
+                            {dateText}
+                          </span>
+                        </div>
+                        <div className="grid gap-3 md:grid-cols-2">
+                          {col.events.map((ev) => {
+                            const style = SERIES_STYLES[ev.seriesKey];
+                            return (
+                              <article
+                                key={ev.id}
+                                className={`rounded-xl border bg-white/[0.03] p-3.5 transition-colors hover:bg-white/[0.06] ${style.borderClass}`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span
+                                    className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${style.badgeClass}`}
+                                  >
+                                    {t(`wikiTimeline.series.${ev.seriesKey}`)}
+                                  </span>
+                                  <span className="text-[10px] text-white/45">
+                                    {ev.canonTier === "non_canon"
+                                      ? t("wikiTimeline.derivedBadge")
+                                      : t("wikiTimeline.canonBadge")}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedEvent(ev)}
+                                  className="mt-1.5 block w-full text-left"
+                                >
+                                  <h4 className="text-sm font-bold text-white hover:text-orange-300 transition-colors">
+                                    {ev.title}
+                                  </h4>
+                                </button>
+                                <p className="mt-1.5 text-xs leading-relaxed text-white/70 line-clamp-3">
+                                  {ev.description}
+                                </p>
+                                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px]">
+                                  <span className="text-white/45 truncate">
+                                    {ev.source_ref ?? ""}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedEvent(ev)}
+                                    className="font-semibold text-orange-400 hover:text-orange-300"
+                                  >
+                                    {t("wikiTimeline.moreDetails")} →
+                                  </button>
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
         </div>
       ) : (
-        <div className="relative rounded-2xl border border-white/10 bg-[#0b0d12]/90 p-2.5 sm:p-3">
-          <div ref={trackRef} className="relative overflow-x-auto pb-2 scroll-smooth">
+        <div className="relative rounded-2xl border border-white/10 bg-[#0b0d12]/90 p-2.5 sm:p-3 space-y-2">
+          <div
+            ref={trackRef}
+            onScroll={handleTrackScroll}
+            onMouseDown={(e) => {
+              if ((e.target as HTMLElement).closest("button, a, input")) return;
+              const track = trackRef.current;
+              if (!track) return;
+              dragRef.current = {
+                active: true,
+                startX: e.pageX,
+                scrollLeft: track.scrollLeft,
+                moved: false,
+              };
+            }}
+            onMouseMove={(e) => {
+              if (!dragRef.current.active || !trackRef.current) return;
+              const dx = e.pageX - dragRef.current.startX;
+              if (Math.abs(dx) > 4) dragRef.current.moved = true;
+              trackRef.current.scrollLeft = dragRef.current.scrollLeft - dx;
+            }}
+            onMouseUp={() => {
+              dragRef.current.active = false;
+            }}
+            onMouseLeave={() => {
+              dragRef.current.active = false;
+            }}
+            className="relative overflow-x-auto pb-2 scroll-smooth cursor-grab active:cursor-grabbing select-none"
+          >
             <div className="relative inline-flex min-w-full items-center gap-0 py-3 pl-2 pr-6">
               {/* Continuous central horizontal timeline spine */}
               <div
@@ -516,6 +777,22 @@ export function AgeTimeline({
               })}
             </div>
           </div>
+
+          {/* Interactive Timeline Scrubber */}
+          <div className="flex items-center gap-3 px-2 pt-1 border-t border-white/5">
+            <span className="text-[10px] font-mono text-white/40 shrink-0">
+              {Math.round(scrollProgress)}%
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(scrollProgress)}
+              aria-label={t("wikiTimeline.viewHorizontal")}
+              onChange={(e) => scrubTo(Number(e.target.value))}
+              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-white/10 accent-orange-500"
+            />
+          </div>
         </div>
       )}
 
@@ -532,6 +809,17 @@ export function AgeTimeline({
           locale={locale}
           onClose={() => setSelectedEvent(null)}
           onJumpToBranch={jumpToBranch}
+          onPrev={
+            selectedIndex > 0 ? () => setSelectedEvent(filtered[selectedIndex - 1]!) : undefined
+          }
+          onNext={
+            selectedIndex >= 0 && selectedIndex < filtered.length - 1
+              ? () => setSelectedEvent(filtered[selectedIndex + 1]!)
+              : undefined
+          }
+          positionLabel={
+            selectedIndex >= 0 ? `${selectedIndex + 1} / ${filtered.length}` : undefined
+          }
         />
       )}
     </div>
@@ -543,11 +831,17 @@ function EventDetailModal({
   locale,
   onClose,
   onJumpToBranch,
+  onPrev,
+  onNext,
+  positionLabel,
 }: {
   event: EnrichedTimelineEvent;
   locale: string;
   onClose: () => void;
   onJumpToBranch: (id: string) => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  positionLabel?: string;
 }) {
   const t = useT();
   const style = SERIES_STYLES[event.seriesKey];
@@ -832,6 +1126,31 @@ function EventDetailModal({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Previous / Next Event Navigation */}
+        {(onPrev || onNext) && (
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10 text-xs">
+            <button
+              type="button"
+              disabled={!onPrev}
+              onClick={onPrev}
+              className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-semibold text-white/80 hover:border-orange-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+            >
+              ← {t("wikiTimeline.prevEvent")}
+            </button>
+            {positionLabel && (
+              <span className="font-mono text-[11px] text-white/45">{positionLabel}</span>
+            )}
+            <button
+              type="button"
+              disabled={!onNext}
+              onClick={onNext}
+              className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-semibold text-white/80 hover:border-orange-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+            >
+              {t("wikiTimeline.nextEvent")} →
+            </button>
           </div>
         )}
       </div>
