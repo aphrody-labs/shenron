@@ -2106,7 +2106,7 @@ pub async fn handle_public_stats(State(state): State<AppState>) -> Response {
     let (users, shop_items, achievements) = tokio::join!(
         state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]),
         state.store.query_count("SELECT count(*)::bigint FROM bot.shop_items", &[]),
-        state.store.query_count("SELECT count(*)::bigint FROM bot.user_achievements", &[]),
+        state.store.query_count("SELECT count(*)::bigint FROM bot.achievements", &[]),
     );
     let (mut total_xp, mut total_zeni) = (0_i64, 0_i64);
     if let Ok(client) = state.store.pg_client().await

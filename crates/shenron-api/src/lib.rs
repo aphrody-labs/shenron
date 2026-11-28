@@ -7,9 +7,11 @@
 //! `/api/internal/bot/*`, `/api/local/*`, `/api/studio/*`, `/v1/*`, signed stream/media/CDN
 //! proxies, subdomain 308 consolidation, and optional pure-UI reverse proxy to `apps/site`).
 
+pub mod arena_ws;
 pub mod auth;
 pub mod bot_rpc;
 pub mod db;
+pub mod discord;
 pub mod env;
 pub mod front;
 mod http;
@@ -131,7 +133,18 @@ pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("get", "/api/internal/bot/search"),
     ("get", "/api/internal/bot/settings/{guildId}"),
     ("post", "/api/internal/bot/settings/{guildId}"),
+    ("get", "/api/internal/bot/rpc"),
     ("post", "/api/internal/bot/rpc"),
+    ("get", "/api/public/sources"),
+    ("get", "/api/v1/leaderboard"),
+    ("get", "/api/discord/channels"),
+    ("get", "/api/discord/messages"),
+    ("post", "/api/discord/send"),
+    ("get", "/api/discord/guild"),
+    ("get", "/api/discord/roles"),
+    ("get", "/api/discord/members"),
+    ("get", "/arena-ws"),
+    ("get", "/arena-ws/health"),
     ("get", "/vendor/hls.min.js"),
 ];
 
@@ -143,6 +156,7 @@ pub struct AppState {
     pub bot_fallback: SharedBotFallback,
     pub site_upstream: Option<Arc<str>>,
     pub env: Arc<env::ServerEnv>,
+    pub arena: Arc<arena_ws::ArenaState>,
 }
 
 impl AppState {
@@ -193,6 +207,7 @@ impl AppState {
             bot_fallback: Arc::new(RwLock::new(BotMemoryFallback::default())),
             site_upstream,
             env: server_env,
+            arena: arena_ws::ArenaState::new(),
         }
     }
 }
@@ -273,6 +288,8 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .route("/api/v1/databooks", get(v1::handle_databooks))
         .route("/api/v1/frames/live", get(v1::handle_live_frames))
         .route("/api/v1/sources", get(v1::handle_sources))
+        .route("/api/public/sources", get(v1::handle_sources))
+        .route("/api/v1/leaderboard", get(v1::handle_public_leaderboard))
         .route("/api/v1/search", get(v1::handle_search))
         .route("/api/v1/corpus/search", get(v1::handle_rag_search))
         .route("/api/public/rag/search", get(v1::handle_rag_search))
@@ -336,6 +353,14 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
                 .patch(bot_rpc::handle_bot_update_settings)
                 .post(bot_rpc::handle_bot_update_settings),
         )
+        .route("/api/discord/channels", get(discord::handle_discord_channels))
+        .route("/api/discord/messages", get(discord::handle_discord_messages))
+        .route("/api/discord/send", post(discord::handle_discord_send))
+        .route("/api/discord/guild", get(discord::handle_discord_guild))
+        .route("/api/discord/roles", get(discord::handle_discord_roles))
+        .route("/api/discord/members", get(discord::handle_discord_members))
+        .route("/arena-ws", get(arena_ws::handle_arena_ws))
+        .route("/arena-ws/health", get(arena_ws::handle_arena_ws_health))
         .route("/api/internal/bot/rpc", post(bot_rpc::handle_bot_rpc))
         .route("/assets/wiki/{category}/{filename}", get(v1::handle_wiki_upload_asset))
         .route("/vendor/hls.min.js", get(v1::handle_vendor_hls))

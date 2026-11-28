@@ -68,6 +68,8 @@ pub fn normalize_request_host(raw: Option<&str>) -> String {
 fn is_shared_endpoint(pathname: &str) -> bool {
     pathname == "/mcp"
         || pathname.starts_with("/mcp/")
+        || pathname == "/arena-ws"
+        || pathname.starts_with("/arena-ws/")
         || pathname.starts_with("/api/")
         || pathname.starts_with("/.well-known/")
         || pathname.starts_with("/_next/")
@@ -75,6 +77,13 @@ fn is_shared_endpoint(pathname: &str) -> bool {
         || pathname.starts_with("/vendor/")
         || pathname == "/favicon.ico"
         || pathname == "/robots.txt"
+        || pathname == "/sitemap.xml"
+        || pathname == "/manifest.webmanifest"
+        || pathname == "/sw.js"
+        || pathname == "/apple-icon"
+        || pathname == "/icon-192.png"
+        || pathname == "/icon-512.png"
+        || pathname == "/icon-maskable-512.png"
 }
 
 fn is_api_host_endpoint(pathname: &str) -> bool {
@@ -313,31 +322,12 @@ pub async fn proxy_to_site_upstream(
     req: Request,
 ) -> Response {
     let in_headers = req.headers().clone();
-    let incoming_host = normalize_request_host(
-        in_headers
-            .get("x-forwarded-host")
-            .or_else(|| in_headers.get(header::HOST))
-            .and_then(|v| v.to_str().ok()),
-    );
     let raw_path = req.uri().path();
     let query_suffix = req.uri().query().map_or(String::new(), |q| format!("?{q}"));
-    let rewritten_path = if incoming_host == "tv.dragonballfr.com" {
-        let clean = strip_locale(raw_path);
-        if clean == "/" {
-            "/tv".to_owned()
-        } else if starts_with_section(clean, "/timeline")
-            || starts_with_section(clean, "/movies")
-            || starts_with_section(clean, "/series")
-            || starts_with_section(clean, "/watch")
-        {
-            format!("/tv{clean}")
-        } else {
-            raw_path.to_owned()
-        }
-    } else {
-        raw_path.to_owned()
-    };
-    let target = format!("{}{}{}", upstream_base.trim_end_matches('/'), rewritten_path, query_suffix);
+    // Preserve the raw external path and forward `x-forwarded-host` so Next.js `src/proxy.ts`
+    // performs any internal rewrite (`tv.dragonballfr.com` `/` -> `/tv`) itself and keeps SSR
+    // and client `usePathname()` identical (preventing React hydration mismatch #418).
+    let target = format!("{}{}{}", upstream_base.trim_end_matches('/'), raw_path, query_suffix);
     let method = req.method().clone();
 
     let body_bytes = match to_bytes(req.into_body(), 32 * 1024 * 1024).await {
@@ -439,5 +429,10 @@ mod tests {
         );
         h.insert(header::HOST, HeaderValue::from_static("tv.dragonballfr.com"));
         assert!(resolve_subdomain_redirect_location(&h, &"/movies".parse().unwrap()).is_none());
+        assert!(
+            resolve_subdomain_redirect_location(&h, &"/manifest.webmanifest".parse().unwrap())
+                .is_none()
+        );
+        assert!(resolve_subdomain_redirect_location(&h, &"/sw.js".parse().unwrap()).is_none());
     }
 }

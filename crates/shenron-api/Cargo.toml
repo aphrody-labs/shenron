@@ -22,7 +22,7 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
-axum = { workspace = true }
+axum = { workspace = true, features = ["ws"] }
 base64 = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
 deadpool-postgres = { workspace = true }
