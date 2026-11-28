@@ -188,6 +188,7 @@
       "MAP.tsv",
       "README.md",
       "SECURITY.md",
+      "clippy.toml",
       "config",
       "docs",
       "infra",
