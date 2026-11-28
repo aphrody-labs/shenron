@@ -2,53 +2,37 @@
 
 ## 1. Vue d'ensemble
 
-Shenron sert **dragonballfr.com** (`$WORKSPACE_ROOT/shenron`) sur trois hotes relies par WireGuard (`10.200.77.0/24`, definis dans `deploy/environment.json`, cle `triad`) :
+Shenron est le monorepo autonome qui sert **dragonballfr.com** sur trois hôtes définis dans `deploy/environment.json` :
 
-- **`ssh vps` (`10.200.77.1` / `51.77.147.152`)** : Hub de maillage WireGuard et usine de compilation (12 coeurs, sccache, builds Rust/Bun, pipelines OCR et indexation RAG).
-- **`ssh cdn` (`10.200.77.3` / `51.255.162.6`, alias `bunos`)** : Simulateur Cloudflare Edge de bout en bout executant :
-  - **Pingora Gateway** (`yolo-cf-gateway.service`) : routage L4/L7, TLS et cache HTTP.
-  - **Garage S3** (`yolo-cf-garage.service`) : stockage objet distribue compatible S3 / Cloudflare R2.
-  - **RQLite** (`yolo-cf-rqlite.service`) : SQLite replique par consensus Raft (role Cloudflare D1).
-  - **Workerd** (`yolo-cf-workerd.service`) : runtime natif Cloudflare Workers executant `.cloudflare`.
-- **`ssh prod` (`10.200.77.5` / `72.60.186.43`)** : Serveur de production bare-metal sous Arch Linux 7.2.11 (Btrfs, 203 Go libres) hebergeant les conteneurs actifs de `dragonballfr.com`.
+- **`fr1`** : usine de compilation et CI (builds Rust/Bun lourds, `sccache`, pipelines OCR et indexation RAG).
+- **`fr2`** : prévisualisations, tests d'intégration et bordure auto-hébergée (Pingora, Garage S3, Workerd).
+- **`prd`** : serveur de production bare-metal hébergeant `dragonballfr.com` (PostgreSQL, Redis 8, `shenron.service`, `shenron-site.service`, `shenron-bot.service`).
 
 ---
 
-## 2. Etat de Production et Pile Cible
+## 2. Pile de production (ADR 0010)
 
-### En production aujourd'hui (`ssh prod`)
-
-- **`apps/site`** (Next.js 16.5+ standalone sous Bun) et **`apps/bot`** (`discordx`) tournent dans des conteneurs legers issus de l'image unifiee `localhost/shenron:<sha>`.
-- **`apps/server`** assemble le site, l'API Shenron et les routes internes en un binaire Bun (`scripts/build/server.ts`).
-- **Base de donnees et Cache** : PostgreSQL 18 avec `pgvector` (`shenron-postgres`, schemas `public` et `bot`) et Redis (`shenron-redis`).
-- **IA Locale & MCP** :
-  - `shenron-chat` : serveur d'inference LLaMA (`llama-server` sur `127.0.0.1:8799`).
-  - `shenron-embed` : serveur d'embeddings vectoriels `e5-small`.
-  - `shenron-compute` : serveur MCP HTTP (`shenron-mcp`).
-- **Bibliotheque Native** : `shenron-ffi` appelee en zero-copy depuis Bun via `packages/native`.
-- **CDN Media** : Worker Cloudflare (`.cloudflare`) adosse au bucket R2 `shenron-cdn` et replique sur Garage S3 (`ssh cdn`).
-
-### Cible
-
-- Auto-hebergement Rust sans PaaS : `docs/decisions/0009-auto-hebergement-rust-integral.md`.
-- Surfaces applicatives (admin, Studio, desktop, web) : GPUI (`gpui-kit`), ADR 0008, qui remplace Dioxus et Leptos.
-- Site public : l'ADR 0009 prevoit encore Leptos (ADR 0001, remplace par l'ADR 0008). Conflit ouvert, voir `docs/plans/base-ui-vers-gpui.md`.
-- `packages/bun-blender`, `packages/bun-video-project`, `packages/bun-gamestream` et `crates/bun-engine-core` ont ete supprimes le 2026-11-11 (commit `46f1f542`).
+- **Backend natif Rust (`crates/shenron-api` + `crates/shenron-cli`)** : binaire unique `shenron` (`deploy/systemd/shenron.service`) assurant 100 % des API publiques/v1/internes, le serveur MCP, le routage de sous-domaines, le proxy média/HLS, OCR/ML/RAG/Studio et le plan de contrôle `deploy`/`ops`. L'ancien backend Bun `apps/server` est retiré.
+- **Surfaces Bun (`apps/site`, `apps/activity`, `apps/bot`)** :
+  - `apps/site` et `apps/activity` : UI web Bun servie derrière `shenron serve`.
+  - `apps/bot` : bot Discord.js v14 pur (Gateway) consommant `SHENRON_API_URL`, sans accès direct à la base de données.
+- **Base de données et cache** : PostgreSQL natif sous systemd (`packages/db` Drizzle ORM pour les schémas et migrations) avec sauvegardes quotidiennes `shenron ops backup-pg`, et Redis 8 via `REDIS_URL` avec repli automatique sur `MemoryCache` (LRU 10k) en mémoire dans `shenron-api`.
+- **CDN et livraison** : Cloudflare Workers + R2 (`.cloudflare/wrangler.jsonc`) synchronisés avec Garage S3 ; releases reproductibles via `.github/workflows/shenron-ship.yml` (3 images OCI sur GHCR + `deploy/containers/cluster-sync.ts` + `hurl --test deploy/hurl/shenron-health.hurl`).
 
 ---
 
-## 3. Couches du Monorepo
+## 3. Couches du monorepo
 
-- **Donnees (`packages/db`)** : Schemas Drizzle ORM pour PostgreSQL (`public` et `bot`), migrations SQL versionnees dans `apps/site/src/db/migrations` et `apps/bot/src/db/migrations`.
-- **Contrats (`packages/api`, `packages/native`)** : Specification OpenAPI publique generee et bindings FFI C-ABI.
-- **Calcul & Editorial (`packages/pipeline`, `shenron-rag` et `shenron-lexicon` dans `../wiki/crates`)** : OCR de databooks, crawling, RAG hybride et lexique trilingue unifie (FR/EN/JA).
-- **Studio Manga (`koharu-*` dans `../wiki/crates`, `packages/koharu`)** : Detection de bulles, OCR manga, inpainting et typographie assistee.
-- **Jeu & Moteur (`dragon-pixel` et `shenron-engine` dans `../wiki/crates`, `packages/engine`)** : Moteur 2D/3D et streaming d'assets.
+- **`crates/*`** : backend Rust (`shenron-api`, `shenron-cli`, `shenron-home`, `shenron-mcp`, `shenron-edge`, `shenron-ocr-core`, `shenron-rag`, `shenron-lexicon`, `shenron-manga`, `koharu-*`, `dragon-pixel`, `shenron-engine`).
+- **`packages/*`** : paquets workspace Bun (`@aphrody/shenron-*` : `db`, `api`, `auth`, `config`, `lexicon`, `media`, `native`, `pipeline`, `ui`, `engine`, `koharu`, `dbxv2`, `discord-kit`, `activity`).
+- **`data/`** : données canoniques Dragon Ball (`SHENRON_DATA_DIR`).
+- **`plugin/`** : plugin Antigravity/Claude/OpenAI hors-ligne (`skills/`, `hooks/guard.ts`, `scripts/mcp-server.ts`, `references/`).
+- **`deploy/`** : unités systemd, conteneurs OCI, migrations SQL, Edge/Garage/Nginx et manifests d'environnement.
 
 ---
 
-## 4. Invariants et Regles de Coherence
+## 4. Invariants
 
-1. **Lexique Unique** : `shenron-lexicon` (`../wiki/crates`) et `packages/lexicon` constituent la seule source de verite terminologique pour le site, le bot, l'API et le pipeline.
-2. **Derive zero (`just drift`)** : la CI verifie `packages/api/openapi/public.json`, les cas de `data/api/fixtures`, `packages/ui/src/tokens.ts` et les contrats IA de `packages/pipeline`. `packages/native/src/generated/` se verifie par `just native-generate --check`.
-3. **Isolation des Lanes de Deploiement** : `scripts/deploy/lanes.ts` calcule les lanes (`site`, `bot`, `server`, `image`) et les services (`site`, `bot`) qu'un commit atteint, pour ne reconstruire et ne redemarrer que ceux-la.
+1. **Lexique unique** : `crates/shenron-lexicon` et `packages/lexicon` constituent la seule source de vérité terminologique (FR/EN/JA).
+2. **Backend unique** : les frontends (`apps/site`, `apps/activity`) et `apps/bot` n'ouvrent jamais de connexion directe à PostgreSQL et n'embarquent pas de serveur HTTP backend.
+3. **Zéro dérive** : `just check`, `just test` et `just deploy-check` valident la cohérence du workspace, des contrats API et de `deploy/environment.json`.
