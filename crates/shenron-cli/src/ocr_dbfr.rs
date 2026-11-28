@@ -891,7 +891,7 @@ mod tests {
 
     #[test]
     fn a_stored_asset_path_becomes_a_media_url() {
-        // Serialized: these mutate the process environment.
+        // SAFETY: Test-only environment variable mutation scoped to this test.
         unsafe { std::env::set_var("DBFR_MEDIA_BASE_URL", "https://media.example/wiki/") };
         assert_eq!(
             media_url("./assets/wiki/databooks/abc.jpg"),
@@ -901,6 +901,7 @@ mod tests {
             media_url("assets/wiki/databooks/abc.jpg"),
             "https://media.example/wiki/databooks/abc.jpg"
         );
+        // SAFETY: Restores the test-only environment variable set above.
         unsafe { std::env::remove_var("DBFR_MEDIA_BASE_URL") };
     }
 

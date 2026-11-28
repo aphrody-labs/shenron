@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! The one Dragon Ball translation lexicon of Shenron (ja/fr/en).
 //!
 //! - [`Lexicon`]: the canonical terms (`data/lexicon/terms.json`, embedded by

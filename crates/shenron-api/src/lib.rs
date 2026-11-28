@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! Complete native Rust HTTP backend, API, and front-routing server for Shenron (`dragonballfr.com`,
 //! `tv.dragonballfr.com`, and `apps/bot`).
 //!
@@ -164,10 +165,8 @@ impl AppState {
     #[must_use]
     pub fn from_env() -> Self {
         let resolved_env = env::ServerEnv::from_env();
-        let site_upstream = resolved_env
-            .site_upstream
-            .as_ref()
-            .map(|v| Arc::<str>::from(v.value.as_str()));
+        let site_upstream =
+            resolved_env.site_upstream.as_ref().map(|v| Arc::<str>::from(v.value.as_str()));
         let store = BackendStore::from_server_env(&resolved_env);
         Self::with_env(store, site_upstream, Arc::new(resolved_env))
     }
@@ -176,11 +175,7 @@ impl AppState {
     #[must_use]
     pub fn offline() -> Self {
         let empty = std::collections::HashMap::<String, String>::new();
-        Self::with_env(
-            BackendStore::offline(),
-            None,
-            Arc::new(env::ServerEnv::from_source(&empty)),
-        )
+        Self::with_env(BackendStore::offline(), None, Arc::new(env::ServerEnv::from_source(&empty)))
     }
 
     /// Construct explicit state with an optional pure-UI `apps/site` upstream URL.
@@ -242,10 +237,7 @@ pub fn llm_gateway_router(ports: Ports) -> Router {
 /// Build the complete native Rust backend router with explicit [`AppState`].
 pub fn router_with_state(ports: Ports, state: AppState) -> Router {
     let health = |policy: String| move || std::future::ready(ok(&policy));
-    let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods(Any)
-        .allow_headers(Any);
+    let cors = CorsLayer::new().allow_origin(Any).allow_methods(Any).allow_headers(Any);
 
     let mut api = Router::new()
         .route("/health", get(health(http::public_cache(5))))
@@ -383,8 +375,7 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         });
     }
 
-    api.layer(cors)
-        .layer(middleware::from_fn(front::subdomain_redirect_middleware))
+    api.layer(cors).layer(middleware::from_fn(front::subdomain_redirect_middleware))
 }
 
 fn ok(policy: &str) -> Response {
@@ -490,12 +481,7 @@ mod tests {
 
         // 7. Admin-gated /api/v1/env/diagnostics fails closed (503) when unconfigured
         let res = app
-            .oneshot(
-                Request::builder()
-                    .uri("/api/v1/env/diagnostics")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
+            .oneshot(Request::builder().uri("/api/v1/env/diagnostics").body(Body::empty()).unwrap())
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);

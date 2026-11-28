@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
+#![cfg_attr(not(any(feature = "wasm", target_arch = "wasm32")), forbid(unsafe_code))]
+// `zerocopy_derive::KnownLayout` emits hygienic non-ASCII identifiers; `non_ascii_idents` is crate-level.
 #![allow(
+    non_ascii_idents,
     clippy::chunks_exact_to_as_chunks,
     clippy::collapsible_if,
     clippy::too_many_arguments,

@@ -2,96 +2,87 @@
 
 //! High-performance frame arena and custom DOD memory allocators.
 //!
-//! Provides zero-allocation scratch memory per frame, handle-based generational
-//! pools, and GPU-aligned staging ring buffers.
+//! Provides zero-allocation scratch memory per frame backed by `zerocopy` aligned
+//! blocks, handle-based generational pools, and mutex-guarded staging ring buffers
+//! with zero `unsafe` code.
 
-use std::alloc::{Layout, alloc, dealloc};
-use std::cell::UnsafeCell;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicUsize, Ordering};
+
+use parking_lot::Mutex;
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 /// Default capacity for a single frame arena chunk (4 MiB).
 pub const DEFAULT_FRAME_ARENA_CHUNK_SIZE: usize = 4 * 1024 * 1024;
 
-/// A high-speed linear bump allocator dedicated to per-frame temporary allocations.
+/// 64-byte cache-line and GPU uniform buffer aligned backing block.
+#[derive(Copy, Clone, FromBytes, IntoBytes, Immutable, KnownLayout)]
+#[repr(C, align(64))]
+struct AlignedBlock([u8; 64]);
+
+const _: () = assert!(std::mem::size_of::<AlignedBlock>() == 64);
+const _: () = assert!(std::mem::align_of::<AlignedBlock>() == 64);
+
+/// A linear bump allocator dedicated to per-frame temporary allocations.
 ///
-/// Ensures 64-byte alignment (cache-line and GPU uniform buffer boundary)
+/// Ensures 64-byte base alignment (cache-line and GPU uniform buffer boundary)
 /// and zero kernel syscalls during the frame execution loop.
 pub struct FrameArena {
-    memory: *mut u8,
+    blocks: Vec<AlignedBlock>,
     capacity: usize,
-    offset: AtomicUsize,
+    offset: usize,
 }
-
-unsafe impl Send for FrameArena {}
-unsafe impl Sync for FrameArena {}
 
 impl FrameArena {
     /// Creates a new frame arena with the specified byte capacity.
     #[must_use]
     pub fn new(capacity: usize) -> Self {
-        let align = 64; // Cache-line and GPU uniform buffer alignment
-        let layout = Layout::from_size_align(capacity, align).expect("Valid arena layout");
-        // SAFETY: Allocating uninitialized block of bytes of specified capacity and alignment.
-        let memory = unsafe { alloc(layout) };
-        assert!(!memory.is_null(), "Failed to allocate FrameArena memory");
-
-        Self { memory, capacity, offset: AtomicUsize::new(0) }
+        let block_count = capacity.div_ceil(64);
+        Self { blocks: vec![AlignedBlock([0u8; 64]); block_count], capacity, offset: 0 }
     }
 
-    /// Resets the bump pointer to zero.
+    /// Resets the bump pointer to zero and clears previously used scratch bytes.
     ///
-    /// Must be called at the boundary between frames. Does not run destructors.
+    /// Must be called at the boundary between frames.
     #[inline]
     pub fn reset(&mut self) {
-        self.offset.store(0, Ordering::Relaxed);
+        let used = self.offset;
+        if used > 0 {
+            self.blocks.as_mut_slice().as_mut_bytes()[..used].fill(0);
+            self.offset = 0;
+        }
     }
 
-    /// Allocates a contiguous slice of `count` uninitialized elements of type `T`.
+    /// Allocates a contiguous, zero-initialized slice of `count` elements of type `T`.
     ///
-    /// The alignment of `T` is strictly respected, padding up to the required boundary.
-    #[allow(clippy::mut_from_ref)]
-    pub fn alloc_slice<T>(&self, count: usize) -> Option<&mut [T]> {
+    /// Alignment up to 64 bytes is enforced at compile/runtime through `zerocopy`.
+    pub fn alloc_slice<T: FromBytes + IntoBytes>(&mut self, count: usize) -> Option<&mut [T]> {
         if count == 0 {
             return Some(&mut []);
         }
 
         let elem_size = std::mem::size_of::<T>();
-        let elem_align = std::mem::align_of::<T>().max(16); // Minimum 16-byte alignment
-        let total_bytes = elem_size.checked_mul(count)?;
-
-        // Bump pointer with atomic compare-exchange loop for thread safety
-        let mut current_offset = self.offset.load(Ordering::Relaxed);
-        let aligned_offset = loop {
-            let aligned = (current_offset + elem_align - 1) & !(elem_align - 1);
-            let next = aligned.checked_add(total_bytes)?;
-            if next > self.capacity {
-                return None; // Out of arena space
-            }
-
-            match self.offset.compare_exchange_weak(
-                current_offset,
-                next,
-                Ordering::AcqRel,
-                Ordering::Relaxed,
-            ) {
-                Ok(_) => break aligned,
-                Err(prev) => current_offset = prev,
-            }
-        };
-
-        // SAFETY: Pointer is within bounds, correctly aligned, and exclusively claimed.
-        unsafe {
-            let ptr = self.memory.add(aligned_offset) as *mut T;
-            Some(std::slice::from_raw_parts_mut(ptr, count))
+        let elem_align = std::mem::align_of::<T>().max(16);
+        if elem_align > 64 {
+            return None;
         }
+
+        let total_bytes = elem_size.checked_mul(count)?;
+        let aligned = self.offset.checked_add(elem_align - 1)? & !(elem_align - 1);
+        let next = aligned.checked_add(total_bytes)?;
+        if next > self.capacity {
+            return None;
+        }
+
+        self.offset = next;
+        let bytes = self.blocks.as_mut_slice().as_mut_bytes();
+        <[T]>::mut_from_bytes(&mut bytes[aligned..next]).ok()
     }
 
     /// Returns the currently allocated bytes in this frame.
     #[inline]
     #[must_use]
     pub fn bytes_allocated(&self) -> usize {
-        self.offset.load(Ordering::Relaxed)
+        self.offset
     }
 
     /// Returns the total capacity in bytes.
@@ -99,16 +90,6 @@ impl FrameArena {
     #[must_use]
     pub fn capacity(&self) -> usize {
         self.capacity
-    }
-}
-
-impl Drop for FrameArena {
-    fn drop(&mut self) {
-        let layout = Layout::from_size_align(self.capacity, 64).expect("Valid layout");
-        // SAFETY: Deallocating the original memory block with its original layout.
-        unsafe {
-            dealloc(self.memory, layout);
-        }
     }
 }
 
@@ -136,7 +117,7 @@ enum Slot<T> {
     Free { next_free: Option<u32>, generation: u32 },
 }
 
-/// Generational object pool with $O(1)$ allocation, $O(1)$ lookup, and $O(1)$ free.
+/// Generational object pool with O(1) allocation, O(1) lookup, and O(1) free.
 pub struct PoolAllocator<T> {
     slots: Vec<Slot<T>>,
     free_head: Option<u32>,
@@ -229,58 +210,58 @@ impl<T> PoolAllocator<T> {
     }
 }
 
-/// Circular ring buffer for GPU upload staging and lock-free data passing.
-pub struct StagingRingBuffer<T: Copy> {
-    buffer: Vec<UnsafeCell<T>>,
-    capacity: usize,
-    head: AtomicUsize,
-    tail: AtomicUsize,
+struct RingInner<T: Copy> {
+    buffer: Vec<T>,
+    head: usize,
+    tail: usize,
+    len: usize,
 }
 
-unsafe impl<T: Copy + Send> Send for StagingRingBuffer<T> {}
-unsafe impl<T: Copy + Sync> Sync for StagingRingBuffer<T> {}
+/// Fixed-capacity circular ring buffer for GPU upload staging and thread-safe data passing.
+pub struct StagingRingBuffer<T: Copy> {
+    inner: Mutex<RingInner<T>>,
+}
 
 impl<T: Copy + Default> StagingRingBuffer<T> {
     /// Creates a staging ring buffer with the given capacity.
     #[must_use]
     pub fn new(capacity: usize) -> Self {
         assert!(capacity > 0, "Capacity must be greater than zero");
-        let mut buffer = Vec::with_capacity(capacity);
-        for _ in 0..capacity {
-            buffer.push(UnsafeCell::new(T::default()));
+        Self {
+            inner: Mutex::new(RingInner {
+                buffer: vec![T::default(); capacity],
+                head: 0,
+                tail: 0,
+                len: 0,
+            }),
         }
-        Self { buffer, capacity, head: AtomicUsize::new(0), tail: AtomicUsize::new(0) }
     }
 
     /// Pushes an item into the ring buffer. Returns false if the buffer is full.
     pub fn push(&self, item: T) -> bool {
-        let head = self.head.load(Ordering::Relaxed);
-        let tail = self.tail.load(Ordering::Acquire);
-        if head.wrapping_sub(tail) >= self.capacity {
+        let mut inner = self.inner.lock();
+        let capacity = inner.buffer.len();
+        if inner.len >= capacity {
             return false;
         }
-
-        let index = head % self.capacity;
-        // SAFETY: Only one writer at the current head position.
-        unsafe {
-            *self.buffer[index].get() = item;
-        }
-        self.head.store(head.wrapping_add(1), Ordering::Release);
+        let idx = inner.head;
+        inner.buffer[idx] = item;
+        inner.head = (idx + 1) % capacity;
+        inner.len += 1;
         true
     }
 
     /// Pops an item from the ring buffer. Returns None if the buffer is empty.
     pub fn pop(&self) -> Option<T> {
-        let tail = self.tail.load(Ordering::Relaxed);
-        let head = self.head.load(Ordering::Acquire);
-        if tail == head {
+        let mut inner = self.inner.lock();
+        if inner.len == 0 {
             return None;
         }
-
-        let index = tail % self.capacity;
-        // SAFETY: Safe to read item once head has advanced past tail.
-        let item = unsafe { *self.buffer[index].get() };
-        self.tail.store(tail.wrapping_add(1), Ordering::Release);
+        let capacity = inner.buffer.len();
+        let idx = inner.tail;
+        let item = inner.buffer[idx];
+        inner.tail = (idx + 1) % capacity;
+        inner.len -= 1;
         Some(item)
     }
 }
@@ -295,6 +276,7 @@ mod tests {
         {
             let slice: &mut [f32] = arena.alloc_slice(100).expect("Allocation succeeds");
             assert_eq!(slice.len(), 100);
+            assert_eq!(slice[0], 0.0);
             slice[0] = 42.0;
             slice[99] = 99.0;
             assert_eq!(slice[0], 42.0);
@@ -302,6 +284,29 @@ mod tests {
         }
         arena.reset();
         assert_eq!(arena.bytes_allocated(), 0);
+        let zeroed: &mut [f32] = arena.alloc_slice(4).expect("Re-allocation succeeds");
+        assert_eq!(zeroed, &[0.0, 0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn test_frame_arena_zero_capacity_is_safe() {
+        let mut arena = FrameArena::new(0);
+        assert_eq!(arena.capacity(), 0);
+        assert_eq!(arena.alloc_slice::<u32>(0), Some(&mut [][..]));
+        assert_eq!(arena.alloc_slice::<u32>(1), None);
+    }
+
+    #[test]
+    fn test_staging_ring_buffer_fifo_and_bounds() {
+        let ring = StagingRingBuffer::<u32>::new(2);
+        assert!(ring.push(10));
+        assert!(ring.push(20));
+        assert!(!ring.push(30));
+        assert_eq!(ring.pop(), Some(10));
+        assert!(ring.push(30));
+        assert_eq!(ring.pop(), Some(20));
+        assert_eq!(ring.pop(), Some(30));
+        assert_eq!(ring.pop(), None);
     }
 
     #[test]

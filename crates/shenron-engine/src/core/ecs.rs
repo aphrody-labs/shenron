@@ -2,13 +2,15 @@
 
 //! High-performance Data-Oriented Design (DOD) Archetypal ECS.
 //!
-//! Stores components in cache-aligned contiguous columns (Struct-of-Arrays),
-//! ensuring SIMD vectorization, fast archetype matching, and multithreaded
-//! system scheduling.
+//! Stores components in contiguous, naturally aligned typed columns (Struct-of-Arrays)
+//! with zero `unsafe` code, proper `Drop` execution on despawn, and distinct per-type
+//! component identifiers.
 
-use std::any::{Any, TypeId, type_name};
+use std::any::{Any, TypeId};
 use std::collections::{BTreeSet, HashMap};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::LazyLock;
+
+use parking_lot::Mutex;
 
 /// Generational 64-bit Entity identifier.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -45,7 +47,8 @@ pub struct ComponentRegistry {
     names: Vec<&'static str>,
 }
 
-static NEXT_COMPONENT_ID: AtomicU32 = AtomicU32::new(0);
+static COMPONENT_IDS: LazyLock<Mutex<HashMap<TypeId, u32>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Component trait required for types stored in the ECS.
 pub trait Component: 'static + Send + Sync {
@@ -54,79 +57,41 @@ pub trait Component: 'static + Send + Sync {
     where
         Self: Sized,
     {
-        static ID: AtomicU32 = AtomicU32::new(u32::MAX);
-        let current = ID.load(Ordering::Relaxed);
-        if current != u32::MAX {
-            return current;
-        }
-        let new_id = NEXT_COMPONENT_ID.fetch_add(1, Ordering::Relaxed);
-        ID.store(new_id, Ordering::Relaxed);
-        new_id
+        let mut map = COMPONENT_IDS.lock();
+        let next = map.len() as u32;
+        *map.entry(TypeId::of::<Self>()).or_insert(next)
     }
 }
 
-/// A columnar array for a single component type within an archetype.
-struct Column {
-    #[allow(dead_code)]
-    type_id: TypeId,
-    #[allow(dead_code)]
-    type_name: &'static str,
-    element_size: usize,
-    data: Vec<u8>,
+/// Type-erased contiguous component column backed by a naturally aligned `Vec<T>`.
+trait AnyColumn: Send + Sync {
+    fn as_any(&self) -> &dyn Any;
+    fn as_any_mut(&mut self) -> &mut dyn Any;
+    fn swap_remove_drop(&mut self, row: usize);
+    fn len(&self) -> usize;
 }
 
-impl Column {
-    fn new<T: Component>() -> Self {
-        Self {
-            type_id: TypeId::of::<T>(),
-            type_name: type_name::<T>(),
-            element_size: std::mem::size_of::<T>(),
-            data: Vec::new(),
+impl<T: Component> AnyColumn for Vec<T> {
+    #[inline]
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    #[inline]
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    #[inline]
+    fn swap_remove_drop(&mut self, row: usize) {
+        if row < self.len() {
+            self.swap_remove(row);
         }
     }
 
-    fn push<T: Component>(&mut self, value: T) {
-        assert_eq!(TypeId::of::<T>(), self.type_id);
-        let mut value = std::mem::ManuallyDrop::new(value);
-        let bytes =
-            unsafe { std::slice::from_raw_parts(&raw mut *value as *const u8, self.element_size) };
-        self.data.extend_from_slice(bytes);
-    }
-
-    unsafe fn get<T: Component>(&self, row: usize) -> &T {
-        let offset = row * self.element_size;
-        unsafe { &*(self.data.as_ptr().add(offset) as *const T) }
-    }
-
-    unsafe fn get_mut<T: Component>(&mut self, row: usize) -> &mut T {
-        let offset = row * self.element_size;
-        unsafe { &mut *(self.data.as_mut_ptr().add(offset) as *mut T) }
-    }
-
-    #[allow(dead_code)]
-    unsafe fn swap_remove<T: Component>(&mut self, row: usize) -> T {
-        let offset = row * self.element_size;
-        let last_offset = self.data.len() - self.element_size;
-
-        let mut val = std::mem::MaybeUninit::<T>::uninit();
-        unsafe {
-            std::ptr::copy_nonoverlapping(
-                self.data.as_ptr().add(offset),
-                val.as_mut_ptr() as *mut u8,
-                self.element_size,
-            );
-
-            if offset != last_offset {
-                std::ptr::copy_nonoverlapping(
-                    self.data.as_ptr().add(last_offset),
-                    self.data.as_mut_ptr().add(offset),
-                    self.element_size,
-                );
-            }
-
-            self.data.truncate(last_offset);
-            val.assume_init()
-        }
+    #[inline]
+    fn len(&self) -> usize {
+        Vec::len(self)
     }
 }
 
@@ -138,7 +103,7 @@ pub struct ArchetypeSignature(pub BTreeSet<u32>);
 pub struct Archetype {
     signature: ArchetypeSignature,
     entities: Vec<Entity>,
-    columns: HashMap<u32, Column>,
+    columns: HashMap<u32, Box<dyn AnyColumn>>,
 }
 
 impl Archetype {
@@ -170,18 +135,13 @@ impl Archetype {
     /// Access a component column as a contiguous slice.
     #[must_use]
     pub fn get_slice<T: Component>(&self) -> Option<&[T]> {
-        let col = self.columns.get(&T::id())?;
-        unsafe {
-            Some(std::slice::from_raw_parts(col.data.as_ptr() as *const T, self.entities.len()))
-        }
+        self.columns.get(&T::id())?.as_any().downcast_ref::<Vec<T>>().map(Vec::as_slice)
     }
 
     /// Access a component column as a mutable contiguous slice.
     #[must_use]
     pub fn get_slice_mut<T: Component>(&mut self) -> Option<&mut [T]> {
-        let count = self.entities.len();
-        let col = self.columns.get_mut(&T::id())?;
-        unsafe { Some(std::slice::from_raw_parts_mut(col.data.as_mut_ptr() as *mut T, count)) }
+        self.columns.get_mut(&T::id())?.as_any_mut().downcast_mut::<Vec<T>>().map(Vec::as_mut_slice)
     }
 }
 
@@ -263,6 +223,11 @@ impl World {
             let arch = &mut self.archetypes[loc.archetype_id];
             let last_idx = arch.entities.len() - 1;
             arch.entities.swap_remove(loc.row);
+            for col in arch.columns.values_mut() {
+                if loc.row < col.len() {
+                    col.swap_remove_drop(loc.row);
+                }
+            }
 
             // Update moved entity location
             if loc.row != last_idx {
@@ -312,7 +277,10 @@ impl World {
         // Add entity and component to new archetype
         let new_row = new_arch.entities.len();
         new_arch.entities.push(entity);
-        new_arch.columns.entry(comp_id).or_insert_with(Column::new::<T>).push(component);
+        let col = new_arch.columns.entry(comp_id).or_insert_with(|| Box::new(Vec::<T>::new()));
+        if let Some(vec) = col.as_any_mut().downcast_mut::<Vec<T>>() {
+            vec.push(component);
+        }
 
         self.locations[idx] = Some(EntityLocation { archetype_id: new_arch_id, row: new_row });
     }
@@ -325,8 +293,7 @@ impl World {
         }
         let loc = self.locations[entity.index() as usize]?;
         let arch = &self.archetypes[loc.archetype_id];
-        let col = arch.columns.get(&T::id())?;
-        unsafe { Some(col.get::<T>(loc.row)) }
+        arch.get_slice::<T>()?.get(loc.row)
     }
 
     /// Retrieves a mutable reference to a component on an entity.
@@ -337,8 +304,7 @@ impl World {
         }
         let loc = self.locations[entity.index() as usize]?;
         let arch = &mut self.archetypes[loc.archetype_id];
-        let col = arch.columns.get_mut(&T::id())?;
-        unsafe { Some(col.get_mut::<T>(loc.row)) }
+        arch.get_slice_mut::<T>()?.get_mut(loc.row)
     }
 
     /// Inserts a global singleton resource.
@@ -377,14 +343,11 @@ impl World {
         let mut results = Vec::new();
         let cid = T::id();
         for arch in &mut self.archetypes {
-            if arch.signature.0.contains(&cid) {
-                let entities = arch.entities.as_slice() as *const [Entity];
-                if let Some(slice) = arch.get_slice_mut::<T>() {
-                    // SAFETY: Entities and columns are distinct non-overlapping vectors in the archetype
-                    unsafe {
-                        results.push((&*entities, slice));
-                    }
-                }
+            if arch.signature.0.contains(&cid)
+                && let Some(col) = arch.columns.get_mut(&cid)
+                && let Some(vec) = col.as_any_mut().downcast_mut::<Vec<T>>()
+            {
+                results.push((arch.entities.as_slice(), vec.as_mut_slice()));
             }
         }
         results
@@ -451,6 +414,8 @@ mod tests {
 
     #[test]
     fn test_ecs_spawn_add_query() {
+        assert_ne!(Position::id(), Velocity::id());
+
         let mut world = World::new();
         let e1 = world.spawn_empty();
         let e2 = world.spawn_empty();
@@ -476,9 +441,18 @@ mod tests {
         assert_eq!(entities.len(), 2);
         assert_eq!(positions.len(), 2);
 
-        // Despawn entity
+        // Mutable query slices
+        for (_entities, positions) in world.query_slices_mut::<Position>() {
+            for pos in positions {
+                pos.y += 1.0;
+            }
+        }
+        assert_eq!(world.get_component::<Position>(e2).unwrap().y, 3.0);
+
+        // Despawn entity and verify remaining entity's component stays in sync
         assert!(world.despawn(e1));
         assert!(!world.is_alive(e1));
         assert!(world.is_alive(e2));
+        assert_eq!(world.get_component::<Position>(e2), Some(&Position { x: 1.0, y: 3.0, z: 3.0 }));
     }
 }

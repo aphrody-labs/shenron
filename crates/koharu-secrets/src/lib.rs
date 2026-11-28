@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use keyring_core::Entry;
 use secrecy::{SecretBox, zeroize::Zeroize};
 use serde::{Deserialize, Serialize, Serializer};

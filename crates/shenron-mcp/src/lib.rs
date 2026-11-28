@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! Shenron MCP server: the `dragonball.*` tools (RAG, wiki, manga, databooks,
 //! canon, bot, A2A, site writes and editorial admin) and the `dbfr_*` databooks tools.
 //!

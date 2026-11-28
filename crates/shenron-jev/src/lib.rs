@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! Jev System One protocol shared by Bun Yolo and Rust clients.
 //! Endpoint clients and HTTP serving are opt-in; the default core has no transport.
 

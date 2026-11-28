@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! PSD export directly from Koharu scene revisions and renderer-resolved presentation.
 //!
 //! The binary layout follows GIMP's PSD plug-in at the pinned revision linked from every

@@ -29,6 +29,7 @@ wasm = [
 # Math, memory and core
 glam = { workspace = true }
 bytemuck = { workspace = true }
+zerocopy = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -59,9 +60,6 @@ web-sys = { workspace = true, optional = true, features = [
   "GpuQueue",
   "GpuCanvasContext",
 ] }
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-memmap2 = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = { workspace = true }

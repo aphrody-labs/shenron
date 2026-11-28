@@ -5,8 +5,8 @@
 //! Provides meshlet generation, continuous LOD clustering, Hierarchical Z-Buffer (Hi-Z)
 //! occlusion culling, and Visibility Buffer primitives.
 
-use bytemuck::{Pod, Zeroable};
 use glam::Vec3A;
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 /// Maximum vertices per meshlet (aligned with AMD/Nvidia GPU wave sizes).
 pub const MESHLET_MAX_VERTICES: usize = 64;
@@ -14,7 +14,7 @@ pub const MESHLET_MAX_VERTICES: usize = 64;
 pub const MESHLET_MAX_TRIANGLES: usize = 126;
 
 /// Bounding sphere and normal cone for early meshlet frustum and backface culling.
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 #[repr(C, align(16))]
 pub struct MeshletBounds {
     /// Bounding sphere center (12 bytes) + radius (4 bytes).
@@ -23,11 +23,10 @@ pub struct MeshletBounds {
     pub cone: [f32; 4],
 }
 
-unsafe impl Pod for MeshletBounds {}
-unsafe impl Zeroable for MeshletBounds {}
+const _: () = assert!(std::mem::size_of::<MeshletBounds>() == 32);
 
 /// Compact GPU-resident meshlet descriptor (32 bytes).
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 #[repr(C)]
 pub struct Meshlet {
     /// Byte/index offset into the global meshlet vertex buffer.
@@ -46,8 +45,7 @@ pub struct Meshlet {
     pub _pad: [u32; 2],
 }
 
-unsafe impl Pod for Meshlet {}
-unsafe impl Zeroable for Meshlet {}
+const _: () = assert!(std::mem::size_of::<Meshlet>() == 32);
 
 impl Meshlet {
     /// Gets the LOD geometric error as a float.

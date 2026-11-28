@@ -94,7 +94,7 @@ fn invalid_entries_unknown_fields_and_prototype_names_are_rejected() {
 #[test]
 fn model_names_share_nonblank_utf8_bounds_for_typed_and_raw_validation() {
     for model in
-        ["".to_owned(), " \t\r\n".to_owned(), "\u{2003}\u{feff}".to_owned(), "é".repeat(129)]
+        [String::new(), " \t\r\n".to_owned(), "\u{2003}\u{feff}".to_owned(), "é".repeat(129)]
     {
         let mut raw_request = request();
         raw_request["model"] = json!(model);

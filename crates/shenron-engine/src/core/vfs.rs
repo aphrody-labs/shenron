@@ -7,30 +7,22 @@
 //! integrated with `shenron-re`.
 
 use std::collections::HashMap;
-#[cfg(not(target_arch = "wasm32"))]
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-#[cfg(not(target_arch = "wasm32"))]
-use memmap2::Mmap;
 use parking_lot::{Mutex, RwLock};
 use shenron_re::fs::XenoverseVfs;
+use zerocopy::{FromBytes, Immutable, KnownLayout, little_endian};
 
-/// Represents a loaded asset slice backed by either a memory-mapped file or in-memory bytes.
+/// Represents a loaded asset slice backed by an immutable in-memory buffer.
 pub enum AssetData {
-    /// Zero-copy memory-mapped file view (native only: wasm32 has no mmap).
-    #[cfg(not(target_arch = "wasm32"))]
-    Mmap(Mmap),
-    /// In-memory byte buffer for embedded or procedural assets.
+    /// In-memory byte buffer for loaded, embedded, or procedural assets.
     Memory(Vec<u8>),
 }
 
 impl AsRef<[u8]> for AssetData {
     fn as_ref(&self) -> &[u8] {
         match self {
-            #[cfg(not(target_arch = "wasm32"))]
-            Self::Mmap(m) => m.as_ref(),
             Self::Memory(v) => v.as_slice(),
         }
     }
@@ -84,8 +76,8 @@ impl AssetHandle {
     /// # Errors
     /// Returns an `std::io::Error` if the slice length is not a multiple of `std::mem::size_of::<T>()`
     /// or if the buffer is misaligned.
-    pub fn as_slice_of<T: bytemuck::Pod>(&self) -> Result<&[T], std::io::Error> {
-        bytemuck::try_cast_slice(self.as_bytes()).map_err(|e| {
+    pub fn as_slice_of<T: FromBytes + Immutable>(&self) -> Result<&[T], std::io::Error> {
+        <[T]>::ref_from_bytes(self.as_bytes()).map_err(|e| {
             std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 format!("Failed to cast asset bytes to typed slice: {e}"),
@@ -97,8 +89,8 @@ impl AssetHandle {
     ///
     /// # Errors
     /// Returns an `std::io::Error` if the byte slice size or alignment does not match `T`.
-    pub fn as_struct<T: bytemuck::Pod>(&self) -> Result<&T, std::io::Error> {
-        bytemuck::try_from_bytes(self.as_bytes()).map_err(|e| {
+    pub fn as_struct<T: FromBytes + Immutable + KnownLayout>(&self) -> Result<&T, std::io::Error> {
+        T::ref_from_bytes(self.as_bytes()).map_err(|e| {
             std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 format!("Failed to cast asset bytes to struct: {e}"),
@@ -176,25 +168,31 @@ impl<'a> AssetStreamReader<'a> {
     /// Reads a 32-bit unsigned little-endian integer.
     pub fn read_u32_le(&mut self) -> Result<u32, std::io::Error> {
         let b = self.read_bytes(4)?;
-        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        little_endian::U32::read_from_bytes(b).map(little_endian::U32::get).map_err(|e| {
+            std::io::Error::new(std::io::ErrorKind::InvalidData, format!("invalid u32: {e}"))
+        })
     }
 
     /// Reads a 64-bit unsigned little-endian integer.
     pub fn read_u64_le(&mut self) -> Result<u64, std::io::Error> {
         let b = self.read_bytes(8)?;
-        Ok(u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]))
+        little_endian::U64::read_from_bytes(b).map(little_endian::U64::get).map_err(|e| {
+            std::io::Error::new(std::io::ErrorKind::InvalidData, format!("invalid u64: {e}"))
+        })
     }
 
     /// Reads a 32-bit IEEE-754 little-endian floating point number.
     pub fn read_f32_le(&mut self) -> Result<f32, std::io::Error> {
         let b = self.read_bytes(4)?;
-        Ok(f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        little_endian::F32::read_from_bytes(b).map(little_endian::F32::get).map_err(|e| {
+            std::io::Error::new(std::io::ErrorKind::InvalidData, format!("invalid f32: {e}"))
+        })
     }
 
     /// Reads a contiguous slice of typed POD structures without copying.
     ///
     /// Leaves the cursor unchanged if the slice fails alignment or bounds checks.
-    pub fn read_slice<T: bytemuck::Pod>(
+    pub fn read_slice<T: FromBytes + Immutable>(
         &mut self,
         count: usize,
     ) -> Result<&'a [T], std::io::Error> {
@@ -208,7 +206,7 @@ impl<'a> AssetStreamReader<'a> {
             ));
         }
         let end = self.cursor + byte_len;
-        let typed = bytemuck::try_cast_slice(&self.data[self.cursor..end]).map_err(|e| {
+        let typed = <[T]>::ref_from_bytes(&self.data[self.cursor..end]).map_err(|e| {
             std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 format!("Alignment or size mismatch reading POD slice: {e}"),
@@ -221,7 +219,9 @@ impl<'a> AssetStreamReader<'a> {
     /// Reads a single POD structure reference without copying.
     ///
     /// Leaves the cursor unchanged if the slice fails alignment or bounds checks.
-    pub fn read_struct<T: bytemuck::Pod>(&mut self) -> Result<&'a T, std::io::Error> {
+    pub fn read_struct<T: FromBytes + Immutable + KnownLayout>(
+        &mut self,
+    ) -> Result<&'a T, std::io::Error> {
         let byte_len = std::mem::size_of::<T>();
         if self.remaining() < byte_len {
             return Err(std::io::Error::new(
@@ -230,7 +230,7 @@ impl<'a> AssetStreamReader<'a> {
             ));
         }
         let end = self.cursor + byte_len;
-        let typed = bytemuck::try_from_bytes(&self.data[self.cursor..end]).map_err(|e| {
+        let typed = T::ref_from_bytes(&self.data[self.cursor..end]).map_err(|e| {
             std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 format!("Alignment or size mismatch reading POD struct: {e}"),
@@ -360,13 +360,6 @@ impl VirtualFileSystem {
             )
         })?;
 
-        #[cfg(not(target_arch = "wasm32"))]
-        let data = {
-            let file = File::open(&physical_path)?;
-            // SAFETY: Memory mapping is read-only.
-            AssetData::Mmap(unsafe { Mmap::map(&file)? })
-        };
-        #[cfg(target_arch = "wasm32")]
         let data = AssetData::Memory(std::fs::read(&physical_path)?);
 
         let handle = AssetHandle { path: uri.to_string(), data: Arc::new(data) };

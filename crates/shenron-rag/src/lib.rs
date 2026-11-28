@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! Shenron Dragon Ball knowledge.
 //!
 //! - [`dragonball`]: corpus paths, the offline in-memory index, the single-bot
@@ -24,12 +25,12 @@ pub use corpus::{
     load_shenron_corpus,
 };
 pub use dragonball::{LocalCorpus, LocalHit, LocalSearchOptions};
+pub use embedder::{Embedder, OpenAiCompatEmbedder, StubEmbedder};
 #[cfg(feature = "local-ml")]
 pub use embedder::{FastEmbedder, LocalEmbeddingPreset};
-pub use embedder::{Embedder, OpenAiCompatEmbedder, StubEmbedder};
 pub use error::{RagError, Result};
 pub use hybrid::{HybridRetriever, HybridSearchConfig, HybridSearchResponse, HybridTimings};
+pub use reranker::{Bm25Reranker, RerankCandidate, RerankedItem, Reranker};
 #[cfg(feature = "local-ml")]
 pub use reranker::{FastReranker, LocalRerankerPreset};
-pub use reranker::{Bm25Reranker, RerankCandidate, RerankedItem, Reranker};
 pub use store::{ChunkRecord, DocRecord, RagStats, RagStore, ScoredChunk};

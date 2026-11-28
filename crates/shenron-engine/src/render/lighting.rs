@@ -5,8 +5,8 @@
 //! Handles 10,000+ local dynamic light sources via 3D frustum cluster grids,
 //! directional cascaded shadow maps with texel stabilization, and Voxel Cone Tracing.
 
-use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3, Vec3A, Vec4};
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 /// Number of cluster divisions along the X axis.
 pub const CLUSTER_GRID_X: u32 = 16;
@@ -20,7 +20,7 @@ pub const TOTAL_CLUSTERS: usize = (CLUSTER_GRID_X * CLUSTER_GRID_Y * CLUSTER_GRI
 pub const MAX_LIGHTS_PER_CLUSTER: usize = 128;
 
 /// GPU representation of a dynamic light source (64 bytes aligned).
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 #[repr(C, align(16))]
 pub struct GpuLight {
     /// World position (xyz) and attenuation radius (w).
@@ -33,8 +33,7 @@ pub struct GpuLight {
     pub params: [f32; 4],
 }
 
-unsafe impl Pod for GpuLight {}
-unsafe impl Zeroable for GpuLight {}
+const _: () = assert!(std::mem::size_of::<GpuLight>() == 64);
 
 impl GpuLight {
     /// Creates a point light.
@@ -227,7 +226,7 @@ impl CascadedShadowMaps {
 }
 
 /// Real-time Global Illumination Voxel Volume descriptor.
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 #[repr(C, align(16))]
 pub struct VoxelVolumeUniforms {
     /// World-space minimum boundary of the voxel grid (xyz) and voxel size (w).
@@ -238,8 +237,7 @@ pub struct VoxelVolumeUniforms {
     pub trace_params: [f32; 4],
 }
 
-unsafe impl Pod for VoxelVolumeUniforms {}
-unsafe impl Zeroable for VoxelVolumeUniforms {}
+const _: () = assert!(std::mem::size_of::<VoxelVolumeUniforms>() == 48);
 
 #[cfg(test)]
 mod tests {

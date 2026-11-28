@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! `shenron-edge`: the Shenron reverse proxy and load balancer on Pingora. One TOML file describes
 //! listeners, certificates (static or ACME), disk cache zones, upstream pools and virtual hosts;
 //! SIGHUP reloads it without dropping connections.

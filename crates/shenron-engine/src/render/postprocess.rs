@@ -5,8 +5,8 @@
 //! Features Halton (2, 3) subpixel camera jitter, YCoCg neighborhood clipping
 //! to prevent ghosting, Karis-weighted bloom, and filmic curve transforms.
 
-use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 /// 16-sample Halton (2, 3) low-discrepancy sequence generator for TAA subpixel jitter.
 pub struct HaltonSequence;
@@ -101,7 +101,7 @@ pub fn tonemap_khronos_pbr_neutral(color: Vec3) -> Vec3 {
 }
 
 /// Post-processing uniform buffer layout.
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 #[repr(C, align(16))]
 pub struct PostProcessUniforms {
     /// Subpixel jitter offset (xy) and screen dimensions (zw).
@@ -110,8 +110,7 @@ pub struct PostProcessUniforms {
     pub params: [f32; 4],
 }
 
-unsafe impl Pod for PostProcessUniforms {}
-unsafe impl Zeroable for PostProcessUniforms {}
+const _: () = assert!(std::mem::size_of::<PostProcessUniforms>() == 32);
 
 #[cfg(test)]
 mod tests {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 shenron contributors
+#![forbid(unsafe_code)]
 
 //! Shenron adapter over the Koharu headless library (`koharu-library`).
 //!

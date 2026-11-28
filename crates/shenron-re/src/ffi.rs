@@ -73,6 +73,7 @@ pub extern "C" fn nie_dbxv2_re_version() -> *const c_char {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_free_string(ptr: *mut c_char) {
     if !ptr.is_null() {
+        // SAFETY: `ptr` was returned by `CString::into_raw` from this library and has not been freed.
         unsafe {
             drop(CString::from_raw(ptr));
         }
@@ -83,10 +84,10 @@ pub unsafe extern "C" fn nie_dbxv2_re_free_string(ptr: *mut c_char) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_free_bytes(ptr: *mut u8, len: usize) {
     if !ptr.is_null() && len > 0 && len <= isize::MAX as usize {
+        let raw = ptr::slice_from_raw_parts_mut(ptr, len);
         // SAFETY: `ptr` and `len` came from `Box::into_raw(vec.into_boxed_slice())` in
         // `nie_dbxv2_re_cpk_extract`. Constructing the fat raw pointer directly avoids creating
         // an intermediate `&mut [u8]` reference under strict provenance.
-        let raw = ptr::slice_from_raw_parts_mut(ptr, len);
         unsafe {
             drop(Box::from_raw(raw));
         }
@@ -270,6 +271,7 @@ pub unsafe extern "C" fn nie_dbxv2_re_live_process_find(
     if process_name_ptr.is_null() {
         return err_to_c_string("Process name pointer is null");
     }
+    // SAFETY: Caller guarantees `process_name_ptr` is a valid NUL-terminated C string.
     let c_str = unsafe { CStr::from_ptr(process_name_ptr) };
     let name = match c_str.to_str() {
         Ok(s) => s,
@@ -345,9 +347,11 @@ pub unsafe extern "C" fn nie_dbxv2_re_unified_state_json(
         None
     };
 
-    // SAFETY: Caller passes valid optional C buffers `(cus|bac|bdm_ptr, len)`.
+    // SAFETY: Caller passes a valid optional CUS C buffer `(cus_ptr, cus_len)`.
     let cus = unsafe { ffi_slice(cus_ptr, cus_len) }.and_then(|s| CusFile::parse(s).ok());
+    // SAFETY: Caller passes a valid optional BAC C buffer `(bac_ptr, bac_len)`.
     let bac = unsafe { ffi_slice(bac_ptr, bac_len) }.and_then(|s| BacFile::parse(s).ok());
+    // SAFETY: Caller passes a valid optional BDM C buffer `(bdm_ptr, bdm_len)`.
     let bdm = unsafe { ffi_slice(bdm_ptr, bdm_len) }.and_then(|s| BdmFile::parse(s).ok());
 
     let (wine_mem, live_char) = if pid > 0 {
@@ -385,21 +389,25 @@ pub extern "C" fn shenron_re_version() -> *const c_char {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_free_string(ptr: *mut c_char) {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_free_string`.
     unsafe { nie_dbxv2_re_free_string(ptr) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_free_bytes(ptr: *mut u8, len: usize) {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_free_bytes`.
     unsafe { nie_dbxv2_re_free_bytes(ptr, len) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_triage_json(data: *const u8, len: usize) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_triage_json`.
     unsafe { nie_dbxv2_re_triage_json(data, len) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_cpk_list_json(data: *const u8, len: usize) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_cpk_list_json`.
     unsafe { nie_dbxv2_re_cpk_list_json(data, len) }
 }
 
@@ -410,36 +418,43 @@ pub unsafe extern "C" fn shenron_re_cpk_extract(
     filename_ptr: *const c_char,
     out_len: *mut usize,
 ) -> *mut u8 {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_cpk_extract`.
     unsafe { nie_dbxv2_re_cpk_extract(archive_ptr, archive_len, filename_ptr, out_len) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_bac_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_bac_parse_json`.
     unsafe { nie_dbxv2_re_bac_parse_json(data, len) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_bdm_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_bdm_parse_json`.
     unsafe { nie_dbxv2_re_bdm_parse_json(data, len) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_cus_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_cus_parse_json`.
     unsafe { nie_dbxv2_re_cus_parse_json(data, len) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_pup_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_pup_parse_json`.
     unsafe { nie_dbxv2_re_pup_parse_json(data, len) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_msg_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_msg_parse_json`.
     unsafe { nie_dbxv2_re_msg_parse_json(data, len) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_sav_parse_json(data: *const u8, len: usize) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_sav_parse_json`.
     unsafe { nie_dbxv2_re_sav_parse_json(data, len) }
 }
 
@@ -452,11 +467,13 @@ pub extern "C" fn shenron_re_catalog_json() -> *mut c_char {
 pub unsafe extern "C" fn shenron_re_live_process_find(
     process_name_ptr: *const c_char,
 ) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_live_process_find`.
     unsafe { nie_dbxv2_re_live_process_find(process_name_ptr) }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shenron_re_live_battle_read(pid: u32, address: u64) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_live_battle_read`.
     unsafe { nie_dbxv2_re_live_battle_read(pid, address) }
 }
 
@@ -472,6 +489,7 @@ pub unsafe extern "C" fn shenron_re_unified_state_json(
     bdm_len: usize,
     pid: u32,
 ) -> *mut c_char {
+    // SAFETY: Forwards caller's C ABI contract to `nie_dbxv2_re_unified_state_json`.
     unsafe {
         nie_dbxv2_re_unified_state_json(
             save_ptr, save_len, cus_ptr, cus_len, bac_ptr, bac_len, bdm_ptr, bdm_len, pid,
@@ -488,6 +506,7 @@ mod tests {
         assert_eq!(nie_dbxv2_re_abi_version(), 1);
         let v_ptr = nie_dbxv2_re_version();
         assert!(!v_ptr.is_null());
+        // SAFETY: `nie_dbxv2_re_version` returns a static NUL-terminated UTF-8 string.
         let v_str = unsafe { CStr::from_ptr(v_ptr) }.to_str().unwrap();
         assert_eq!(v_str, env!("CARGO_PKG_VERSION"));
     }
@@ -495,10 +514,13 @@ mod tests {
     #[test]
     fn test_ffi_triage() {
         let mock_data = b"MZ\x90\x00\x03\x00\x00\x00";
+        // SAFETY: `mock_data` is a valid readable slice for `mock_data.len()` bytes.
         let c_str_ptr = unsafe { nie_dbxv2_re_triage_json(mock_data.as_ptr(), mock_data.len()) };
         assert!(!c_str_ptr.is_null());
+        // SAFETY: `nie_dbxv2_re_triage_json` returned an owned NUL-terminated UTF-8 string.
         let res_str = unsafe { CStr::from_ptr(c_str_ptr) }.to_str().unwrap();
         assert!(res_str.contains(r#""is_pe":true"#));
+        // SAFETY: Frees the C string allocated by `nie_dbxv2_re_triage_json`.
         unsafe {
             nie_dbxv2_re_free_string(c_str_ptr);
         }
@@ -507,10 +529,13 @@ mod tests {
     #[test]
     fn test_ffi_live_process_find_nonexistent() {
         let name = CString::new("NonExistentProcess12345.exe").unwrap();
+        // SAFETY: `name` is a valid NUL-terminated C string.
         let c_str_ptr = unsafe { nie_dbxv2_re_live_process_find(name.as_ptr()) };
         assert!(!c_str_ptr.is_null());
+        // SAFETY: `nie_dbxv2_re_live_process_find` returned an owned NUL-terminated UTF-8 string.
         let res_str = unsafe { CStr::from_ptr(c_str_ptr) }.to_str().unwrap();
         assert!(res_str.contains(r#""found":false"#));
+        // SAFETY: Frees the C string allocated by `nie_dbxv2_re_live_process_find`.
         unsafe {
             nie_dbxv2_re_free_string(c_str_ptr);
         }
@@ -518,6 +543,7 @@ mod tests {
 
     #[test]
     fn test_ffi_unified_state_empty() {
+        // SAFETY: Null pointers with zero lengths are explicitly accepted by the FFI contract.
         let c_str_ptr = unsafe {
             nie_dbxv2_re_unified_state_json(
                 ptr::null(),
@@ -532,8 +558,10 @@ mod tests {
             )
         };
         assert!(!c_str_ptr.is_null());
+        // SAFETY: `nie_dbxv2_re_unified_state_json` returned an owned NUL-terminated UTF-8 string.
         let res_str = unsafe { CStr::from_ptr(c_str_ptr) }.to_str().unwrap();
         assert!(res_str.contains(r#""game_title":"Dragon Ball Xenoverse 2""#));
+        // SAFETY: Frees the C string allocated by `nie_dbxv2_re_unified_state_json`.
         unsafe {
             nie_dbxv2_re_free_string(c_str_ptr);
         }

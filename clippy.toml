@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Byte, RAM, and stack compaction thresholds aligned with Bun/CachyOS workspace conventions.
+too-large-for-stack = 512
+trivial-copy-size-limit = 16
+allow-unwrap-in-tests = true

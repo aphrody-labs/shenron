@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! Persistent agent memory in one SQLite file: a flat `memory_records` table with JSON-encoded
 //! tags and metadata. Tags filter through `LIKE '%"tag"%'`, which holds up to about 100k rows.
 //! The schema is stable: databases written by earlier releases open unchanged.

@@ -5,13 +5,15 @@
 //! Replaces CPU draw-call submission loops with GPU compute culling passes
 //! writing directly into indirect draw command buffers.
 
-use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3A};
 use wgpu::{Buffer, BufferAddress, BufferDescriptor, BufferUsages, Device, Queue};
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 /// 20-byte standard hardware layout matching Vulkan/DirectX 12/WebGPU
 /// for `draw_indexed_indirect`.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(
+    Copy, Clone, Debug, Default, PartialEq, Eq, FromBytes, IntoBytes, Immutable, KnownLayout,
+)]
 #[repr(C)]
 pub struct DrawIndexedIndirectArgs {
     /// Number of indices to draw.
@@ -26,11 +28,12 @@ pub struct DrawIndexedIndirectArgs {
     pub first_instance: u32,
 }
 
-unsafe impl Pod for DrawIndexedIndirectArgs {}
-unsafe impl Zeroable for DrawIndexedIndirectArgs {}
+const _: () = assert!(std::mem::size_of::<DrawIndexedIndirectArgs>() == 20);
 
 /// 16-byte standard hardware layout for non-indexed `draw_indirect`.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(
+    Copy, Clone, Debug, Default, PartialEq, Eq, FromBytes, IntoBytes, Immutable, KnownLayout,
+)]
 #[repr(C)]
 pub struct DrawIndirectArgs {
     /// Number of vertices to draw.
@@ -43,15 +46,14 @@ pub struct DrawIndirectArgs {
     pub first_instance: u32,
 }
 
-unsafe impl Pod for DrawIndirectArgs {}
-unsafe impl Zeroable for DrawIndirectArgs {}
+const _: () = assert!(std::mem::size_of::<DrawIndirectArgs>() == 16);
 
 /// Per-instance GPU storage data (aligned to 16 bytes for WGSL uniform/storage rules).
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 #[repr(C, align(16))]
 pub struct GpuInstanceData {
-    /// World transformation matrix (64 bytes).
-    pub model_matrix: Mat4,
+    /// World transformation matrix in column-major order (64 bytes).
+    pub model_matrix: [[f32; 4]; 4],
     /// World-space bounding sphere center (12 bytes) + radius (4 bytes).
     pub bounding_sphere: [f32; 4],
     /// Material index within the global material table.
@@ -64,8 +66,7 @@ pub struct GpuInstanceData {
     pub _pad: u32,
 }
 
-unsafe impl Pod for GpuInstanceData {}
-unsafe impl Zeroable for GpuInstanceData {}
+const _: () = assert!(std::mem::size_of::<GpuInstanceData>() == 96);
 
 impl GpuInstanceData {
     /// Constructs a new instance data packet.
@@ -78,7 +79,7 @@ impl GpuInstanceData {
         object_id: u32,
     ) -> Self {
         Self {
-            model_matrix,
+            model_matrix: model_matrix.to_cols_array_2d(),
             bounding_sphere: [center.x, center.y, center.z, radius],
             material_index,
             object_id,
@@ -113,8 +114,7 @@ impl IndirectDrawBuffer {
     /// Uploads CPU-culled or initial indirect draw commands into the GPU buffer.
     pub fn upload(&mut self, queue: &Queue, commands: &[DrawIndexedIndirectArgs]) {
         assert!(commands.len() <= self.capacity, "Exceeded indirect buffer capacity");
-        let bytes = bytemuck::cast_slice(commands);
-        queue.write_buffer(&self.buffer, 0, bytes);
+        queue.write_buffer(&self.buffer, 0, commands.as_bytes());
         self.count = commands.len();
     }
 
@@ -157,8 +157,7 @@ impl InstanceStorageBuffer {
     /// Writes instance data to the GPU buffer.
     pub fn upload(&self, queue: &Queue, instances: &[GpuInstanceData]) {
         assert!(instances.len() <= self.capacity, "Exceeded instance storage capacity");
-        let bytes = bytemuck::cast_slice(instances);
-        queue.write_buffer(&self.buffer, 0, bytes);
+        queue.write_buffer(&self.buffer, 0, instances.as_bytes());
     }
 
     /// Returns the wgpu buffer.

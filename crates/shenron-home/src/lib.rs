@@ -52,11 +52,7 @@
 //! # Ok(()) }
 //! ```
 
-// Crate-wide `unsafe` is denied (not `forbid`), because `forbid` is
-// unoverridable and the single justified `memmap2::Mmap::map` call lives in
-// `mmap.rs` behind a scoped, documented `#![allow(unsafe_code)]`. `deny`
-// still hard-fails the build for any stray `unsafe` outside that one module.
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 #![warn(clippy::pedantic)]
 #![allow(clippy::missing_errors_doc)] // errors are documented on public fns that need it
 #![allow(clippy::module_name_repetitions)]
