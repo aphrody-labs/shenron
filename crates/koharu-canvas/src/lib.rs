@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Browser WebGPU canvas for prepared Koharu frames.
 //!
 //! Functional code is intentionally WASM-only. Native rendering, preparation,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Shenron contributors
+#![forbid(unsafe_code)]
 
 //! Pure GPUI Kit Koharu manga translation workspace (zero Tauri / tauri-specta).
 
@@ -51,14 +52,8 @@ impl KoharuWorkspace {
 impl Render for KoharuWorkspace {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
-        let preview = self
-            .capabilities
-            .commands
-            .iter()
-            .take(8)
-            .copied()
-            .collect::<Vec<_>>()
-            .join(", ");
+        let preview =
+            self.capabilities.commands.iter().take(8).copied().collect::<Vec<_>>().join(", ");
 
         v_flex()
             .size_full()
@@ -71,13 +66,11 @@ impl Render for KoharuWorkspace {
                     .justify_between()
                     .items_center()
                     .child(div().text_lg().font_bold().child("Koharu Studio"))
-                    .child(
-                        Tag::info().child(format!(
-                            "v{} · {} commands",
-                            self.capabilities.version,
-                            self.capabilities.commands.len()
-                        )),
-                    ),
+                    .child(Tag::info().child(format!(
+                        "v{} · {} commands",
+                        self.capabilities.version,
+                        self.capabilities.commands.len()
+                    ))),
             )
             .child(
                 DescriptionList::new()

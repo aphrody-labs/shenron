@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Translation through local and hosted providers.
 
 mod backend;

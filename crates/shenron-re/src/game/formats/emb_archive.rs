@@ -4,11 +4,34 @@
 use std::collections::HashSet;
 
 use serde::Serialize;
+use zerocopy::little_endian::I32 as LeI32;
+use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 
 use crate::game::{ReError, Result};
 
 pub const EMB_MAGIC: &[u8; 4] = b"#EMB";
 const HEADER_SIZE: usize = 32;
+
+#[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
+#[repr(C)]
+struct EmbHeader {
+    magic: [u8; 4],
+    _unk04: [LeI32; 2],
+    count: LeI32,
+    _unk10: [LeI32; 2],
+    content_table_offset: LeI32,
+    name_table_offset: LeI32,
+}
+
+#[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
+#[repr(C)]
+struct EmbContentRecord {
+    relative_offset: LeI32,
+    size: LeI32,
+}
+
+const _: () = assert!(std::mem::size_of::<EmbHeader>() == HEADER_SIZE);
+const _: () = assert!(std::mem::size_of::<EmbContentRecord>() == 8);
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,19 +50,19 @@ pub struct EmbArchive {
 impl EmbArchive {
     /// Parse the container and validate every table, name and payload range.
     pub fn parse(bytes: &[u8]) -> Result<Self> {
-        if bytes.len() < HEADER_SIZE {
+        let Ok((hdr, _)) = EmbHeader::ref_from_prefix(bytes) else {
             return Err(ReError::BufferTooSmall { required: HEADER_SIZE, available: bytes.len() });
-        }
-        if &bytes[..4] != EMB_MAGIC {
+        };
+        if &hdr.magic != EMB_MAGIC {
             return Err(ReError::InvalidMagic {
                 expected: EMB_MAGIC.to_vec(),
-                found: bytes[..4].to_vec(),
+                found: hdr.magic.to_vec(),
             });
         }
 
-        let count = read_i32(bytes, 12, "EMB entry count")?;
-        let content_table = read_i32(bytes, 24, "EMB content table offset")?;
-        let name_table = read_i32(bytes, 28, "EMB name table offset")?;
+        let count = hdr.count.get();
+        let content_table = hdr.content_table_offset.get();
+        let name_table = hdr.name_table_offset.get();
         if count < 0 || content_table < 0 || name_table < 0 {
             return Err(corrupt("negative count or table offset"));
         }
@@ -48,23 +71,28 @@ impl EmbArchive {
         let name_table = name_table as usize;
         let table_size =
             count.checked_mul(8).ok_or_else(|| corrupt("entry table size overflow"))?;
-        checked_range(bytes, content_table, table_size)?;
+        let records_range = checked_range(bytes, content_table, table_size)?;
+        let records = <[EmbContentRecord]>::ref_from_bytes(&bytes[records_range])
+            .map_err(|_| corrupt("invalid EMB content table"))?;
 
-        let names = if name_table == 0 {
+        let name_offsets = if name_table == 0 {
             None
         } else {
             let name_size =
                 count.checked_mul(4).ok_or_else(|| corrupt("name table size overflow"))?;
-            checked_range(bytes, name_table, name_size)?;
-            Some(name_table)
+            let names_range = checked_range(bytes, name_table, name_size)?;
+            Some(
+                <[LeI32]>::ref_from_bytes(&bytes[names_range])
+                    .map_err(|_| corrupt("invalid EMB name table"))?,
+            )
         };
 
         let mut entries = Vec::with_capacity(count);
         let mut unique_names = HashSet::with_capacity(count);
-        for index in 0..count {
-            let record = content_table + index * 8;
-            let relative = read_i32(bytes, record, "EMB entry relative offset")?;
-            let size = read_i32(bytes, record + 4, "EMB entry size")?;
+        for (index, rec) in records.iter().enumerate() {
+            let record = content_table + index * std::mem::size_of::<EmbContentRecord>();
+            let relative = rec.relative_offset.get();
+            let size = rec.size.get();
             if relative < 0 || size < 0 {
                 return Err(corrupt(format!("negative offset or size at entry {index}")));
             }
@@ -74,8 +102,8 @@ impl EmbArchive {
             let size_bytes = size as usize;
             checked_range(bytes, offset, size_bytes)?;
 
-            let name = if let Some(table) = names {
-                let string_offset = read_i32(bytes, table + index * 4, "EMB name offset")?;
+            let name = if let Some(offsets) = name_offsets {
+                let string_offset = offsets[index].get();
                 if string_offset < 0 {
                     return Err(corrupt(format!("negative name offset at entry {index}")));
                 }
@@ -105,12 +133,6 @@ impl EmbArchive {
         let range = checked_range(bytes, entry.offset, entry.size_bytes)?;
         Ok(&bytes[range])
     }
-}
-
-fn read_i32(bytes: &[u8], offset: usize, field: &str) -> Result<i32> {
-    let range = checked_range(bytes, offset, 4)?;
-    let raw = bytes[range].try_into().map_err(|_| corrupt(format!("invalid {field}")))?;
-    Ok(i32::from_le_bytes(raw))
 }
 
 fn checked_range(bytes: &[u8], offset: usize, length: usize) -> Result<std::ops::Range<usize>> {

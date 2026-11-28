@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Semantic theme tokens and the Dragon Ball theme set of the native GPUI and NSH surfaces.
 //!
 //! `themes/shenron.json` is generated with the web palette from `packages/ui/src/tokens.ts`

@@ -1,3 +1,4 @@
+#![deny(unsafe_code)]
 //! Filesystem-native project snapshots and immutable content-addressed blobs.
 
 mod blobs;

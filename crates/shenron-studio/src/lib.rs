@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Shenron contributors
+#![forbid(unsafe_code)]
 
 //! Pure GPUI Kit Shenron Studio workspace + real headless ML/OCR/Manga/RAG [`StudioEngine`].
 

@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Portable prepared frames and shared Vello/WGPU composition.
 
 mod compositor;

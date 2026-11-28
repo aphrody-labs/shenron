@@ -10,7 +10,7 @@
 //! The palette and the star layout are *inputs*: their single owner is the measured table of
 //! `packages/ui/src/toriyama-svg/sphere.ts`, flattened by [`DragonBallUniforms::from_params`].
 
-use bytemuck::{Pod, Zeroable};
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 /// Maximum number of stars of a Dragon Ball.
 pub const MAX_STARS: usize = 7;
@@ -21,7 +21,7 @@ pub const PARAM_LEN: usize = 3 + 2 + 4 * 3 + MAX_STARS * 2;
 
 /// Uniform block of [`DRAGON_BALL_WGSL`]; the layout is checked by a test.
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
+#[derive(Clone, Copy, Debug, PartialEq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 pub struct DragonBallUniforms {
     /// `time, outline, star_radius, count`.
     pub params: [f32; 4],

@@ -12,12 +12,12 @@
 //! - Off-screen headless rendering and pixel readback (`render_offscreen_rgba`)
 
 use super::pixel_perfect::{AlphaMode, blend_state, nearest_sampler_descriptor};
-use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use shenron_re::formats::AssembledCharacterModel;
 use std::collections::HashMap;
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 /// Canvas base formats are non-sRGB in WebGPU. Register a compatible view so linear
 /// shader output receives hardware sRGB encoding; already encoded vector art keeps Unorm.
@@ -41,7 +41,7 @@ pub(crate) fn canvas_view_format(
 
 /// Standard 3D vertex attribute layout for Xenoverse models.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, FromBytes, IntoBytes, Immutable, KnownLayout)]
 pub struct ModelVertex {
     pub position: [f32; 3],
     pub normal: [f32; 3],
@@ -62,7 +62,7 @@ impl ModelVertex {
 
 /// Uniforms buffer passed to the anime cel-shading pipeline.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, FromBytes, IntoBytes, Immutable, KnownLayout)]
 pub struct ModelUniforms {
     pub view_proj: [[f32; 4]; 4],
     pub model: [[f32; 4]; 4],
@@ -139,7 +139,7 @@ pub struct GpuPrimitive {
 
 /// Original layout placement and its inverse-transpose normal transform.
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+#[derive(Clone, Copy, Debug, FromBytes, IntoBytes, Immutable, KnownLayout)]
 pub struct ModelInstance {
     pub model: [[f32; 4]; 4],
     pub normal: [[f32; 4]; 3],
@@ -357,13 +357,13 @@ impl GpuCharacterModel {
 
             let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some(&format!("{}_vbuf", prim.name)),
-                contents: bytemuck::cast_slice(&vertices),
+                contents: vertices.as_slice().as_bytes(),
                 usage: wgpu::BufferUsages::VERTEX,
             });
 
             let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some(&format!("{}_ibuf", prim.name)),
-                contents: bytemuck::cast_slice(&prim.indices),
+                contents: prim.indices.as_slice().as_bytes(),
                 usage: wgpu::BufferUsages::INDEX,
             });
 
@@ -414,7 +414,7 @@ impl GpuCharacterModel {
                     .collect::<Vec<_>>();
                 Arc::new(device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                     label: Some("original_stage_instances"),
-                    contents: bytemuck::cast_slice(&instances),
+                    contents: instances.as_slice().as_bytes(),
                     usage: wgpu::BufferUsages::VERTEX,
                 }))
             }));
@@ -576,7 +576,7 @@ impl ModelServePipeline {
             rim_color: [1.0, 0.88, 0.60, 1.0], // Super Saiyan gold / sunlight rim
             camera_position: camera.eye_position().extend(1.0).to_array(),
         };
-        queue.write_buffer(&self.uniform_buffer, 0, bytemuck::cast_slice(&[uniforms]));
+        queue.write_buffer(&self.uniform_buffer, 0, uniforms.as_bytes());
     }
 }
 

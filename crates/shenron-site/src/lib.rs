@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! Public Dragon Ball FR portal on Dioxus 0.8 + Blitz GPU + Axum 0.8 SSR (ADR 0010).
 //!
 //! Architecture boundaries:

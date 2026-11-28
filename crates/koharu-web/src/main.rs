@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+#![deny(unsafe_code)]
 //! `koharu-web`: Koharu's page pipeline (detection, OCR, translation, inpainting, typesetting)
 //! as a headless HTTP service with a small upload page.
 //!
@@ -169,8 +170,11 @@ impl App {
         self.library
             .get_or_try_init(|| async {
                 if let Some(home) = &self.arguments.home {
-                    // SAFETY: set once, before any model runtime reads it.
-                    unsafe { std::env::set_var("SHENRON_HOME", home) };
+                    // SAFETY: set once inside `OnceCell::get_or_try_init` before any model runtime reads it.
+                    #[allow(unsafe_code)]
+                    unsafe {
+                        std::env::set_var("SHENRON_HOME", home)
+                    };
                 }
                 let library = Library::initialize(
                     pipeline_config(&self.arguments),

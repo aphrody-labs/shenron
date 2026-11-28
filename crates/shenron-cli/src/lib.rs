@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! The unified self-hostable `shenron` command and its library surface.
 //!
 //! - `shenron serve|api|mcp|edge`: all-in-one self-hostable HTTP API, Streamable HTTP/stdio MCP

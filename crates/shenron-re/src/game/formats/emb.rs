@@ -8,6 +8,8 @@
 use crate::game::error::{ReError, Result};
 use crate::game::formats::emb_archive::EmbArchive;
 use serde::{Deserialize, Serialize};
+use zerocopy::little_endian::{U16 as LeU16, U32 as LeU32};
+use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 
 /// Signature magic for DBXV2 EMB files (`#EMB`).
 pub const EMB_MAGIC: &[u8; 4] = b"#EMB";
@@ -65,22 +67,68 @@ fn err(details: String) -> ReError {
     ReError::ParseError { context: "dds", details }
 }
 
+#[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
+#[repr(C)]
+struct DdsPixelFormat {
+    size: LeU32,
+    flags: LeU32,
+    fourcc: [u8; 4],
+    rgb_bit_count: LeU32,
+    r_bit_mask: LeU32,
+    g_bit_mask: LeU32,
+    b_bit_mask: LeU32,
+    a_bit_mask: LeU32,
+}
+
+#[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
+#[repr(C)]
+struct DdsHeader {
+    magic: [u8; 4],
+    size: LeU32,
+    flags: LeU32,
+    height: LeU32,
+    width: LeU32,
+    pitch_or_linear_size: LeU32,
+    depth: LeU32,
+    mip_map_count: LeU32,
+    reserved1: [LeU32; 11],
+    pixel_format: DdsPixelFormat,
+    caps: [LeU32; 4],
+    reserved2: LeU32,
+}
+
+#[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
+#[repr(C)]
+struct DdsDx10Header {
+    dxgi_format: LeU32,
+    resource_dimension: LeU32,
+    misc_flag: LeU32,
+    array_size: LeU32,
+    misc_flags2: LeU32,
+}
+
+const _: () = assert!(std::mem::size_of::<DdsPixelFormat>() == 32);
+const _: () = assert!(std::mem::size_of::<DdsHeader>() == 128);
+const _: () = assert!(std::mem::size_of::<DdsDx10Header>() == 20);
+
 /// Reads a DDS header: `(width, height, mip_count, format, payload_offset)`.
 pub fn inspect_dds(data: &[u8]) -> Result<(u32, u32, u32, TexturePixelFormat, usize)> {
-    if data.len() < 128 || &data[0..4] != DDS_MAGIC {
+    let Ok((hdr, rest)) = DdsHeader::ref_from_prefix(data) else {
+        return Err(err("missing DDS header".into()));
+    };
+    if &hdr.magic != DDS_MAGIC {
         return Err(err("missing DDS header".into()));
     }
-    let u32_at = |o: usize| u32::from_le_bytes([data[o], data[o + 1], data[o + 2], data[o + 3]]);
-    let (height, width, mips) = (u32_at(12), u32_at(16), u32_at(28).max(1));
+    let (height, width, mips) = (hdr.height.get(), hdr.width.get(), hdr.mip_map_count.get().max(1));
     if width == 0 || height == 0 || width > MAX_DIMENSION || height > MAX_DIMENSION {
         return Err(err(format!("invalid size {width}x{height}")));
     }
     if mips > 32 {
         return Err(err("DDS mip count exceeds 32".into()));
     }
-    let flags = u32_at(80);
-    let fourcc = &data[84..88];
-    let mut payload = 128;
+    let flags = hdr.pixel_format.flags.get();
+    let fourcc = &hdr.pixel_format.fourcc;
+    let mut payload = std::mem::size_of::<DdsHeader>();
     let format = if flags & 0x4 != 0 {
         match fourcc {
             b"DXT1" => TexturePixelFormat::Dxt1,
@@ -88,25 +136,33 @@ pub fn inspect_dds(data: &[u8]) -> Result<(u32, u32, u32, TexturePixelFormat, us
             b"DXT4" | b"DXT5" => TexturePixelFormat::Dxt5,
             b"ATI1" | b"BC4U" => TexturePixelFormat::Bc4,
             b"ATI2" | b"BC5U" => TexturePixelFormat::Bc5,
-            b"DX10" if data.len() >= 148 => {
-                payload = 148;
-                match u32_at(128) {
-                    71 | 72 => TexturePixelFormat::Dxt1,
-                    74 | 75 => TexturePixelFormat::Dxt3,
-                    77 | 78 => TexturePixelFormat::Dxt5,
-                    80 => TexturePixelFormat::Bc4,
-                    83 => TexturePixelFormat::Bc5,
-                    98 | 99 => TexturePixelFormat::Bc7,
-                    28 | 29 => TexturePixelFormat::Rgba8,
-                    87 | 91 => TexturePixelFormat::Bgra8,
-                    _ => TexturePixelFormat::Unknown,
+            b"DX10" => {
+                if let Ok((dx10, _)) = DdsDx10Header::ref_from_prefix(rest) {
+                    payload += std::mem::size_of::<DdsDx10Header>();
+                    match dx10.dxgi_format.get() {
+                        71 | 72 => TexturePixelFormat::Dxt1,
+                        74 | 75 => TexturePixelFormat::Dxt3,
+                        77 | 78 => TexturePixelFormat::Dxt5,
+                        80 => TexturePixelFormat::Bc4,
+                        83 => TexturePixelFormat::Bc5,
+                        98 | 99 => TexturePixelFormat::Bc7,
+                        28 | 29 => TexturePixelFormat::Rgba8,
+                        87 | 91 => TexturePixelFormat::Bgra8,
+                        _ => TexturePixelFormat::Unknown,
+                    }
+                } else {
+                    TexturePixelFormat::Unknown
                 }
             },
             _ => TexturePixelFormat::Unknown,
         }
-    } else if flags & 0x40 != 0 && u32_at(88) == 32 {
+    } else if flags & 0x40 != 0 && hdr.pixel_format.rgb_bit_count.get() == 32 {
         // Uncompressed 32-bit: the red mask tells RGBA from BGRA.
-        if u32_at(92) == 0xFF { TexturePixelFormat::Rgba8 } else { TexturePixelFormat::Bgra8 }
+        if hdr.pixel_format.r_bit_mask.get() == 0xFF {
+            TexturePixelFormat::Rgba8
+        } else {
+            TexturePixelFormat::Bgra8
+        }
     } else {
         TexturePixelFormat::Unknown
     };
@@ -122,8 +178,8 @@ fn rgb565(c: u16) -> [u8; 3] {
 
 /// Decodes a BC1 color block into 16 RGBA pixels. `opaque` forces four-color mode (BC2/BC3).
 fn bc1_block(block: &[u8], opaque: bool, out: &mut [[u8; 4]; 16]) {
-    let c0 = u16::from_le_bytes([block[0], block[1]]);
-    let c1 = u16::from_le_bytes([block[2], block[3]]);
+    let c0 = LeU16::read_from_bytes(&block[0..2]).map(LeU16::get).unwrap_or(0);
+    let c1 = LeU16::read_from_bytes(&block[2..4]).map(LeU16::get).unwrap_or(0);
     let (a, b) = (rgb565(c0), rgb565(c1));
     let mix = |wa: u32, wb: u32, d: u32| -> [u8; 4] {
         let m = |i: usize| ((a[i] as u32 * wa + b[i] as u32 * wb) / d) as u8;

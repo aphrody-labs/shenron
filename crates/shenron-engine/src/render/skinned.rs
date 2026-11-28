@@ -354,7 +354,15 @@ pub type ToonUniforms = super::ModelUniforms;
 
 /// Per-part material uniforms: dye ramp row (texture v), whether a dye ramp applies.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+#[derive(
+    Copy,
+    Clone,
+    Debug,
+    zerocopy::FromBytes,
+    zerocopy::IntoBytes,
+    zerocopy::Immutable,
+    zerocopy::KnownLayout,
+)]
 pub struct ToonMaterial {
     pub dye_v: f32,
     pub has_dye: f32,
@@ -612,6 +620,7 @@ impl Xv2ToonPipeline {
     /// Camera uniforms; the key light sits above the camera.
     pub fn update_camera(&self, queue: &wgpu::Queue, camera: &super::TurntableCamera) {
         let toward_eye = (camera.eye_position() - camera.target).normalize_or(Vec3::Z);
+        use zerocopy::IntoBytes as _;
         let uniforms = ToonUniforms {
             view_proj: camera.view_proj_matrix().to_cols_array_2d(),
             model: Mat4::IDENTITY.to_cols_array_2d(),
@@ -621,7 +630,7 @@ impl Xv2ToonPipeline {
             rim_color: [1.0, 0.88, 0.6, 1.0],
             camera_position: camera.eye_position().extend(1.0).to_array(),
         };
-        queue.write_buffer(&self.uniform_buffer, 0, bytemuck::cast_slice(&[uniforms]));
+        queue.write_buffer(&self.uniform_buffer, 0, uniforms.as_bytes());
     }
 }
 
@@ -640,6 +649,7 @@ impl SkinnedGpuCharacter {
         pipeline: &Xv2ToonPipeline,
     ) -> Self {
         use wgpu::util::DeviceExt;
+        use zerocopy::IntoBytes as _;
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("xv2 sampler"),
             address_mode_u: wgpu::AddressMode::Repeat,
@@ -686,12 +696,12 @@ impl SkinnedGpuCharacter {
                 character.skin(part, &skin, &mut scratch);
                 let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                     label: Some(&part.name),
-                    contents: bytemuck::cast_slice(&scratch),
+                    contents: scratch.as_slice().as_bytes(),
                     usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 });
                 let indices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                     label: Some(&part.name),
-                    contents: bytemuck::cast_slice(&part.indices),
+                    contents: part.indices.as_slice().as_bytes(),
                     usage: wgpu::BufferUsages::INDEX,
                 });
                 let line = part.texture.and_then(|t| views.get(t)).unwrap_or(&fallback);
@@ -706,7 +716,7 @@ impl SkinnedGpuCharacter {
                 );
                 let material = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                     label: Some("xv2 material"),
-                    contents: bytemuck::cast_slice(&[material]),
+                    contents: material.as_bytes(),
                     usage: wgpu::BufferUsages::UNIFORM,
                 });
                 let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -736,10 +746,11 @@ impl SkinnedGpuCharacter {
 
     /// Re-skins every part with `skin` and uploads the vertices.
     pub fn update(&mut self, queue: &wgpu::Queue, character: &SkinnedCharacter, skin: &[Mat4]) {
+        use zerocopy::IntoBytes as _;
         let drawn = character.parts.iter().filter(|p| !p.indices.is_empty());
         for (part, (buffer, ..)) in drawn.zip(&self.parts) {
             character.skin(part, skin, &mut self.scratch);
-            queue.write_buffer(buffer, 0, bytemuck::cast_slice(&self.scratch));
+            queue.write_buffer(buffer, 0, self.scratch.as_slice().as_bytes());
         }
     }
 

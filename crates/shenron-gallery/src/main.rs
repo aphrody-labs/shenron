@@ -1,3 +1,4 @@
+#![deny(unsafe_code)]
 //! `shenron-gallery`: the GPUI side of the pixel-parity harness (`scripts/parity`). It renders
 //! the component states of `scripts/parity/states.json` with the unstyled `gpui_base` parts and
 //! the Toriyama skin of `packages/ui`, headlessly to PNG, or live in a window (a state or the

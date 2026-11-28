@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! The admin. service: authenticated panel API over the site and bot, plus the static Rust web build.
 pub mod auth;
 pub mod panels;

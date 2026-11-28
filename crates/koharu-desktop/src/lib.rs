@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Native page preparation shared by browser presentation and export.
 
 use std::{collections::HashSet, future::Future, sync::Arc};

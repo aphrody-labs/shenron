@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Retained rendering of one semantic Koharu page.
 
 mod bubble;

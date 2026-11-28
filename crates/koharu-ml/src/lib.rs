@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use anyhow::Context;
 use koharu_llama::llama_backend::LlamaBackend;
 use koharu_runtime::{Feature, Hardware, Runtime};

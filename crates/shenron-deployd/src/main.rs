@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! `shenron-deployd`: `keygen`, `publish`, `verify` and `agent`.
 
 use std::path::PathBuf;

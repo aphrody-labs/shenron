@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! The Koharu engine of Shenron: projects, models, agent, rendering and page export.
 //!
 //! [`editor::Editor`] is the single owner of the editor state (open project, canvas

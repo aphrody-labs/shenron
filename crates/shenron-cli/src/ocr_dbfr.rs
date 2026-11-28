@@ -503,17 +503,22 @@ async fn texts(id: u64, pages: &str, output: &crate::output::OutputOpts) -> miet
 /// The database stores `./assets/wiki/databooks<uuid>.jpg`, which the site
 /// serves under `/wiki/…` (a rewrite to the media host). `$DBFR_MEDIA_BASE_URL`
 /// overrides the prefix for an instance that serves media elsewhere.
-fn media_url(stored: &str) -> String {
+fn media_url_with(stored: &str, media_base: Option<&str>, base: &str) -> String {
     if stored.starts_with("http://") || stored.starts_with("https://") {
         return stored.to_owned();
     }
     let relative = stored.trim_start_matches("./").trim_start_matches('/');
     let relative = relative.strip_prefix("assets/wiki/").unwrap_or(relative);
-    let prefix = std::env::var("DBFR_MEDIA_BASE_URL")
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| format!("{}/wiki", base_url()));
+    let prefix = media_base
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map_or_else(|| format!("{}/wiki", base.trim_end_matches('/')), ToOwned::to_owned);
     format!("{}/{relative}", prefix.trim_end_matches('/'))
+}
+
+fn media_url(stored: &str) -> String {
+    let media_base = std::env::var("DBFR_MEDIA_BASE_URL").ok();
+    media_url_with(stored, media_base.as_deref(), &base_url())
 }
 
 /// What one record's download did.
@@ -891,18 +896,26 @@ mod tests {
 
     #[test]
     fn a_stored_asset_path_becomes_a_media_url() {
-        // SAFETY: Test-only environment variable mutation scoped to this test.
-        unsafe { std::env::set_var("DBFR_MEDIA_BASE_URL", "https://media.example/wiki/") };
         assert_eq!(
-            media_url("./assets/wiki/databooks/abc.jpg"),
+            media_url_with(
+                "./assets/wiki/databooks/abc.jpg",
+                Some("https://media.example/wiki/"),
+                DEFAULT_BASE_URL,
+            ),
             "https://media.example/wiki/databooks/abc.jpg"
         );
         assert_eq!(
-            media_url("assets/wiki/databooks/abc.jpg"),
+            media_url_with(
+                "assets/wiki/databooks/abc.jpg",
+                Some("https://media.example/wiki/"),
+                DEFAULT_BASE_URL,
+            ),
             "https://media.example/wiki/databooks/abc.jpg"
         );
-        // SAFETY: Restores the test-only environment variable set above.
-        unsafe { std::env::remove_var("DBFR_MEDIA_BASE_URL") };
+        assert_eq!(
+            media_url_with("assets/wiki/databooks/abc.jpg", None, "https://dragonballfr.com/"),
+            "https://dragonballfr.com/wiki/databooks/abc.jpg"
+        );
     }
 
     #[test]

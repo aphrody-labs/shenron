@@ -10,7 +10,7 @@
 //!
 //! Like the ball, every measured value is an input: [`KintoUnUniforms::from_params`].
 
-use bytemuck::{Pod, Zeroable};
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 /// Maximum number of lobes.
 pub const MAX_LOBES: usize = 16;
@@ -21,7 +21,7 @@ pub const PARAM_LEN: usize = 9 + 9 + MAX_LOBES * 3;
 
 /// Uniform block of [`KINTO_UN_WGSL`].
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
+#[derive(Clone, Copy, Debug, PartialEq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 pub struct KintoUnUniforms {
     /// `time, outline, count, crease`.
     pub params: [f32; 4],

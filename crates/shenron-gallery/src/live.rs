@@ -398,6 +398,7 @@ fn refresh_hz() -> Option<u32> {
     let mut mode =
         DEVMODEW { dmSize: std::mem::size_of::<DEVMODEW>() as u16, ..Default::default() };
     // SAFETY: `mode` is a valid, sized DEVMODEW; a null device name selects the primary display.
+    #[allow(unsafe_code)]
     let found = unsafe { EnumDisplaySettingsW(PCWSTR::null(), ENUM_CURRENT_SETTINGS, &mut mode) };
     (found.as_bool() && mode.dmDisplayFrequency > 1).then_some(mode.dmDisplayFrequency)
 }

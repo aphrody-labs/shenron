@@ -6,6 +6,24 @@
 
 use crate::game::error::{ReError, Result};
 use serde::{Deserialize, Serialize};
+use zerocopy::little_endian::U32 as LeU32;
+use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
+
+#[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
+#[repr(C)]
+struct CacStatsBlock {
+    level: LeU32,
+    experience: LeU32,
+    attribute_points: LeU32,
+    health: LeU32,
+    ki: LeU32,
+    basic_atk: LeU32,
+    strike_super: LeU32,
+    blast_super: LeU32,
+    stamina: LeU32,
+}
+
+const _: () = assert!(std::mem::size_of::<CacStatsBlock>() == 36);
 
 /// Encrypted container magic: `0x4C018948`.
 pub const ENCRYPTED_SAV_SIGNATURE: u32 = 0x4C018948;
@@ -107,11 +125,7 @@ impl Dxbv2Save {
 
     /// Check if buffer starts with the encrypted container header.
     pub fn is_encrypted_header(data: &[u8]) -> bool {
-        if data.len() < 4 {
-            return false;
-        }
-        let sig = u32::from_le_bytes([data[0], data[1], data[2], data[3]]);
-        sig == ENCRYPTED_SAV_SIGNATURE
+        LeU32::read_from_prefix(data).is_ok_and(|(sig, _)| sig.get() == ENCRYPTED_SAV_SIGNATURE)
     }
 }
 
@@ -139,15 +153,32 @@ fn parse_cac_slot(slot: usize, buf: &[u8]) -> Option<Dxbv2Cac> {
         format!("Unknown ({})", race_id)
     };
 
-    let level = read_u32_le(buf, 0xAC).unwrap_or(1);
-    let experience = read_u32_le(buf, 0xB0).unwrap_or(0);
-    let attribute_points = read_u32_le(buf, 0xB4).unwrap_or(0);
-    let health = read_u32_le(buf, 0xB8).unwrap_or(0);
-    let ki = read_u32_le(buf, 0xBC).unwrap_or(0);
-    let basic_atk = read_u32_le(buf, 0xC0).unwrap_or(0);
-    let strike_super = read_u32_le(buf, 0xC4).unwrap_or(0);
-    let blast_super = read_u32_le(buf, 0xC8).unwrap_or(0);
-    let stamina = read_u32_le(buf, 0xCC).unwrap_or(0);
+    let stats = CacStatsBlock::ref_from_prefix(&buf[0xAC..]).ok().map(|(s, _)| s);
+    let (
+        level,
+        experience,
+        attribute_points,
+        health,
+        ki,
+        basic_atk,
+        strike_super,
+        blast_super,
+        stamina,
+    ) = if let Some(s) = stats {
+        (
+            s.level.get(),
+            s.experience.get(),
+            s.attribute_points.get(),
+            s.health.get(),
+            s.ki.get(),
+            s.basic_atk.get(),
+            s.strike_super.get(),
+            s.blast_super.get(),
+            s.stamina.get(),
+        )
+    } else {
+        (1, 0, 0, 0, 0, 0, 0, 0, 0)
+    };
 
     Some(Dxbv2Cac {
         slot,
@@ -169,10 +200,12 @@ fn parse_cac_slot(slot: usize, buf: &[u8]) -> Option<Dxbv2Cac> {
 }
 
 fn read_u32_le(data: &[u8], offset: usize) -> Result<u32> {
-    if offset + 4 > data.len() {
-        return Err(ReError::BufferTooSmall { required: offset + 4, available: data.len() });
-    }
-    Ok(u32::from_le_bytes([data[offset], data[offset + 1], data[offset + 2], data[offset + 3]]))
+    let slice = data
+        .get(offset..offset + 4)
+        .ok_or(ReError::BufferTooSmall { required: offset + 4, available: data.len() })?;
+    LeU32::read_from_bytes(slice)
+        .map(LeU32::get)
+        .map_err(|_| ReError::BufferTooSmall { required: offset + 4, available: data.len() })
 }
 
 #[cfg(test)]

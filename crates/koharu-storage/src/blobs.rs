@@ -231,6 +231,7 @@ fn map_or_read(path: &Path, lease: Arc<BTreeSet<BlobId>>) -> Result<Bytes> {
     // SAFETY: published blob paths are immutable. Koharu never truncates or
     // overwrites them, and the retained lease excludes the file from GC until
     // the final owner-backed Bytes value is dropped.
+    #[allow(unsafe_code)]
     let map = unsafe { Mmap::map(&file)? };
     Ok(Bytes::from_owner(MappedBlob { map, _lease: lease }))
 }

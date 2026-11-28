@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! `shenron` binary: a thin facade over [`shenron_cli::run_async`].
 
 fn main() {

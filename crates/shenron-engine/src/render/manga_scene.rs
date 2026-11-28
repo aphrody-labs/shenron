@@ -11,8 +11,8 @@
 //! The page pixels are the caller's (an authorised scan); nothing is drawn or invented over
 //! them, the scene only re-arranges the panels in space.
 
-use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 // The segmentation lives in `shenron-panels` (pure, native and wasm32); re-exported here.
 pub use shenron_panels::{PanelRect, SegmentOptions, downsample, segment_panels};
@@ -25,7 +25,7 @@ pub fn panel_depth(index: usize) -> f32 {
 
 /// Uniform block of [`MANGA_SCENE_WGSL`].
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
+#[derive(Clone, Copy, Debug, PartialEq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 pub struct SceneUniforms {
     /// Column-major view-projection matrix.
     pub view_proj: [[f32; 4]; 4],
@@ -35,7 +35,7 @@ pub struct SceneUniforms {
 
 /// One quad of the scene: `rect` in page uv, `depth`, `kind` (0 page, 1 shadow, 2 panel).
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
+#[derive(Clone, Copy, Debug, PartialEq, FromBytes, IntoBytes, Immutable, KnownLayout)]
 pub struct SceneQuad {
     /// `x, y, w, h` in page uv.
     pub rect: [f32; 4],
@@ -206,7 +206,7 @@ impl MangaScenePipeline {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        queue.write_buffer(&quads, 0, bytemuck::cast_slice(&quad_data));
+        queue.write_buffer(&quads, 0, quad_data.as_bytes());
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("manga scene"),
             entries: &[
@@ -318,7 +318,7 @@ impl MangaScenePipeline {
             view_proj: camera.to_cols_array_2d(),
             params: [self.page_aspect, 0.38, 0.0035, 0.0],
         };
-        queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
+        queue.write_buffer(&self.uniforms, 0, uniforms.as_bytes());
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("manga scene"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {

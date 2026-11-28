@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 use std::{
     collections::HashSet,
     env,
@@ -71,7 +72,10 @@ fn main() -> ExitCode {
             };
             let destination = PathBuf::from(destination);
             if destination.exists() {
-                eprintln!("nie-dbxv2-re: output directory already exists: {}", destination.display());
+                eprintln!(
+                    "nie-dbxv2-re: output directory already exists: {}",
+                    destination.display()
+                );
                 return ExitCode::FAILURE;
             }
             if let Err(error) = fs::create_dir(&destination) {
@@ -164,7 +168,10 @@ fn main() -> ExitCode {
             }
             let destination = PathBuf::from(destination);
             if destination.exists() {
-                eprintln!("nie-dbxv2-re: output directory already exists: {}", destination.display());
+                eprintln!(
+                    "nie-dbxv2-re: output directory already exists: {}",
+                    destination.display()
+                );
                 return ExitCode::FAILURE;
             }
             if let Err(error) = fs::create_dir(&destination) {

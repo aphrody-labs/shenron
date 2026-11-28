@@ -455,14 +455,16 @@ mod native {
     #[unsafe(no_mangle)]
     #[must_use]
     pub unsafe extern "C" fn shenron_run(argc: c_int, argv: *const *const c_char) -> c_int {
-        let outcome =
-            catch_unwind(AssertUnwindSafe(|| match unsafe { collect_args(argc, argv) } {
+        let outcome = catch_unwind(AssertUnwindSafe(|| {
+            // SAFETY: Caller satisfies `shenron_run` C ABI preconditions for `argc`/`argv`.
+            match unsafe { collect_args(argc, argv) } {
                 Some(args) => run_argv(args),
                 None => {
                     set_last_error("invalid argv: null pointer or negative argc");
                     Status::Usage.code()
                 },
-            }));
+            }
+        }));
         outcome.unwrap_or_else(|payload| {
             set_last_error(format!("shenron panicked: {}", panic_message(&*payload)));
             Status::Software.code()
@@ -476,14 +478,16 @@ mod native {
     #[unsafe(no_mangle)]
     #[must_use]
     pub unsafe extern "C" fn shenron_run_json(args_json: *const c_char) -> c_int {
-        let outcome =
-            catch_unwind(AssertUnwindSafe(|| match unsafe { parse_json_args(args_json) } {
+        let outcome = catch_unwind(AssertUnwindSafe(|| {
+            // SAFETY: Caller guarantees `args_json` is null or a valid NUL-terminated C string.
+            match unsafe { parse_json_args(args_json) } {
                 Ok(args) => run_argv(args),
                 Err(message) => {
                     set_last_error(message);
                     Status::Usage.code()
                 },
-            }));
+            }
+        }));
         outcome.unwrap_or_else(|payload| {
             set_last_error(format!("shenron panicked: {}", panic_message(&*payload)));
             Status::Software.code()
@@ -498,9 +502,12 @@ mod native {
     #[unsafe(no_mangle)]
     #[must_use]
     pub unsafe extern "C" fn shenron_run_captured(args_json: *const c_char) -> *mut c_char {
-        captured_export("shenron_run_captured", || match unsafe { parse_json_args(args_json) } {
-            Ok(args) => to_json(&run_captured(args)),
-            Err(message) => usage_json(message),
+        captured_export("shenron_run_captured", || {
+            // SAFETY: Caller guarantees `args_json` is null or a valid NUL-terminated C string.
+            match unsafe { parse_json_args(args_json) } {
+                Ok(args) => to_json(&run_captured(args)),
+                Err(message) => usage_json(message),
+            }
         })
     }
 
@@ -518,10 +525,12 @@ mod native {
         kind: *const c_char,
     ) -> *mut c_char {
         captured_export("shenron_rag_search", || {
+            // SAFETY: Caller guarantees `query` is null or a valid NUL-terminated C string.
             let query = match unsafe { required_str(query, "query") } {
                 Ok(query) => query.to_owned(),
                 Err(message) => return usage_json(message),
             };
+            // SAFETY: Caller guarantees `kind` is null or a valid NUL-terminated C string.
             let kind = unsafe { optional_str(kind) };
             command_json(runtime().block_on(rag_search_value(query, limit, kind)))
         })
@@ -541,10 +550,12 @@ mod native {
         kind: *const c_char,
     ) -> *mut c_char {
         captured_export("shenron_local_search", || {
+            // SAFETY: Caller guarantees `query` is null or a valid NUL-terminated C string.
             let query = match unsafe { required_str(query, "query") } {
                 Ok(query) => query,
                 Err(message) => return usage_json(message),
             };
+            // SAFETY: Caller guarantees `kind` is null or a valid NUL-terminated C string.
             let kind = unsafe { optional_str(kind) };
             to_json(&local_search(query, limit, kind))
         })
@@ -574,6 +585,7 @@ mod native {
         use shenron_rag_core::Chunker;
 
         let outcome = catch_unwind(AssertUnwindSafe(|| {
+            // SAFETY: Caller guarantees `markdown` is null or a valid NUL-terminated C string.
             let source = match unsafe { required_str(markdown, "markdown") } {
                 Ok(source) => source,
                 Err(error) => return to_json(&FfiError { error }),
@@ -647,6 +659,7 @@ mod native {
     #[must_use]
     pub unsafe extern "C" fn shenron_persona_ask(question: *const c_char) -> *mut c_char {
         captured_export("shenron_persona_ask", || {
+            // SAFETY: Caller guarantees `question` is null or a valid NUL-terminated C string.
             match unsafe { required_str(question, "question") } {
                 Ok(question) => {
                     to_json(&run_captured(vec!["persona".into(), "ask".into(), question.into()]))
@@ -729,6 +742,7 @@ mod native {
         args_json: *const c_char,
     ) -> *mut c_char {
         string_to_c(jobs::run(job, "shenron_run_captured_job", |job| {
+            // SAFETY: Caller guarantees `args_json` is null or a valid NUL-terminated C string.
             let args = unsafe { parse_json_args(args_json) }.map_err(JobError::Usage)?;
             run_captured_job(job, args)
         }))
@@ -748,7 +762,9 @@ mod native {
         kind: *const c_char,
     ) -> *mut c_char {
         string_to_c(jobs::run(job, "shenron_rag_search_job", |job| {
+            // SAFETY: Caller guarantees `query` is null or a valid NUL-terminated C string.
             let query = unsafe { required_str(query, "query") }.map_err(JobError::Usage)?;
+            // SAFETY: Caller guarantees `kind` is null or a valid NUL-terminated C string.
             let kind = unsafe { optional_str(kind) };
             match job.block_on(|| rag_search_value(query.to_owned(), limit, kind)) {
                 None => Err(JobError::Cancelled),
@@ -785,8 +801,10 @@ mod native {
         kind: *const c_char,
     ) -> *mut c_char {
         string_to_c(jobs::run(job, "shenron_local_search_job", |job| {
+            // SAFETY: Caller guarantees `query` is null or a valid NUL-terminated C string.
             let query =
                 unsafe { required_str(query, "query") }.map_err(JobError::Usage)?.to_owned();
+            // SAFETY: Caller guarantees `kind` is null or a valid NUL-terminated C string.
             let kind = unsafe { optional_str(kind) };
             job.blocking(move || local_search(&query, limit, kind))
         }))
@@ -803,6 +821,7 @@ mod native {
         question: *const c_char,
     ) -> *mut c_char {
         string_to_c(jobs::run(job, "shenron_persona_ask_job", |job| {
+            // SAFETY: Caller guarantees `question` is null or a valid NUL-terminated C string.
             let question =
                 unsafe { required_str(question, "question") }.map_err(JobError::Usage)?;
             run_captured_job(job, vec!["persona".into(), "ask".into(), question.into()])
@@ -820,6 +839,7 @@ mod native {
         request: *const c_char,
     ) -> *mut c_char {
         string_to_c(jobs::run(job, "shenron_jev_decide_job", |job| {
+            // SAFETY: Caller guarantees `request` is null or a valid NUL-terminated C string.
             let text = unsafe { required_str(request, "request") }.map_err(JobError::Usage)?;
             if text.len() > 256 * 1024 {
                 return Err(JobError::Usage("Jev input exceeds 256 KiB".into()));
@@ -845,6 +865,7 @@ mod native {
         request: *const c_char,
     ) -> *mut c_char {
         string_to_c(jobs::run(job, "shenron_jev_rerank_job", |job| {
+            // SAFETY: Caller guarantees `request` is null or a valid NUL-terminated C string.
             let text = unsafe { required_str(request, "request") }.map_err(JobError::Usage)?;
             if text.len() > 256 * 1024 {
                 return Err(JobError::Usage("Jev input exceeds 256 KiB".into()));
@@ -867,6 +888,7 @@ mod native {
         work: impl FnOnce(std::sync::Arc<shenron_memory::SqliteLocalProvider>) -> Result<F, String>,
     ) -> *mut c_char {
         string_to_c(jobs::run(jobs::create(), operation, |job| {
+            // SAFETY: All `memory_call` callers are `unsafe extern "C"` fns whose contract requires `db_path` to be null or a valid NUL-terminated C string.
             let path = unsafe { required_str(db_path, "db_path") }.map_err(JobError::Usage)?;
             let provider = crate::memory::provider(path).map_err(JobError::Failed)?;
             let future = work(provider).map_err(JobError::Usage)?;
@@ -883,6 +905,7 @@ mod native {
         ptr: *const c_char,
         name: &str,
     ) -> Result<T, String> {
+        // SAFETY: Caller upholds the `# Safety` contract of `json_request`.
         let text = unsafe { required_str(ptr, name) }?;
         serde_json::from_str(text).map_err(|error| format!("{name}: {error}"))
     }
@@ -900,6 +923,7 @@ mod native {
         request_json: *const c_char,
     ) -> *mut c_char {
         memory_call("shenron_memory_add", db_path, |provider| {
+            // SAFETY: Caller guarantees `request_json` is null or a valid NUL-terminated C string.
             let request = unsafe { json_request(request_json, "request_json") }?;
             Ok(async move { crate::memory::add(&provider, request).await })
         })
@@ -917,6 +941,7 @@ mod native {
         request_json: *const c_char,
     ) -> *mut c_char {
         memory_call("shenron_memory_search", db_path, |provider| {
+            // SAFETY: Caller guarantees `request_json` is null or a valid NUL-terminated C string.
             let request = unsafe { json_request(request_json, "request_json") }?;
             Ok(async move { crate::memory::search(&provider, request).await })
         })
@@ -936,7 +961,9 @@ mod native {
         id: *const c_char,
     ) -> *mut c_char {
         memory_call("shenron_memory_delete", db_path, |provider| {
+            // SAFETY: Caller guarantees `agent_id` is null or a valid NUL-terminated C string.
             let agent = unsafe { required_str(agent_id, "agent_id") }?.to_owned();
+            // SAFETY: Caller guarantees `id` is null or a valid NUL-terminated C string.
             let id = unsafe { required_str(id, "id") }?.to_owned();
             Ok(async move { crate::memory::delete(&provider, &agent, &id).await })
         })
@@ -953,6 +980,7 @@ mod native {
         agent_id: *const c_char,
     ) -> *mut c_char {
         memory_call("shenron_memory_clear", db_path, |provider| {
+            // SAFETY: Caller guarantees `agent_id` is null or a valid NUL-terminated C string.
             let agent = unsafe { required_str(agent_id, "agent_id") }?.to_owned();
             Ok(async move { crate::memory::clear(&provider, &agent).await })
         })
@@ -973,6 +1001,7 @@ mod native {
         request_json: *const c_char,
     ) -> *mut c_char {
         string_to_c(jobs::run(job, "shenron_llama_provision_job", |job| {
+            // SAFETY: Caller guarantees `request_json` is null or a valid NUL-terminated C string.
             let request: crate::llama::ProvisionRequest =
                 unsafe { json_request(request_json, "request_json") }.map_err(JobError::Usage)?;
             let id = job.id();
@@ -1004,6 +1033,7 @@ mod native {
         request_json: *const c_char,
     ) -> *mut c_char {
         string_to_c(jobs::run(jobs::create(), "shenron_llama_router_start", |job| {
+            // SAFETY: Caller guarantees `request_json` is null or a valid NUL-terminated C string.
             let request: crate::llama::RouterRequest =
                 unsafe { json_request(request_json, "request_json") }.map_err(JobError::Usage)?;
             match job.block_on(|| crate::llama::start(request)) {
@@ -1029,6 +1059,7 @@ mod native {
     #[unsafe(no_mangle)]
     #[must_use]
     pub unsafe extern "C" fn shenron_llama_daemon(args_json: *const c_char) -> c_int {
+        // SAFETY: Caller guarantees `args_json` is null or a valid NUL-terminated C string.
         let args = match unsafe { parse_json_args(args_json) } {
             Ok(args) => args,
             Err(message) => {
@@ -1066,7 +1097,9 @@ mod tests {
 
     fn owned(ptr: *mut std::ffi::c_char) -> serde_json::Value {
         assert!(!ptr.is_null());
+        // SAFETY: `ptr` is a non-null owned NUL-terminated UTF-8 C string from an FFI export.
         let text = unsafe { CStr::from_ptr(ptr) }.to_str().unwrap().to_owned();
+        // SAFETY: Frees `ptr` once via the library allocator.
         unsafe { shenron_string_free(ptr) };
         serde_json::from_str(&text).unwrap()
     }
@@ -1077,6 +1110,7 @@ mod tests {
         assert_eq!(abi::ABI_VERSION, 6);
         let ptr = shenron_version();
         assert!(!ptr.is_null());
+        // SAFETY: `shenron_version` returns a static NUL-terminated UTF-8 C string.
         let text = unsafe { CStr::from_ptr(ptr) }.to_str().unwrap();
         assert_eq!(text, env!("CARGO_PKG_VERSION"));
     }
@@ -1152,6 +1186,7 @@ mod tests {
             r#"{"agentId":"shenron/local","content":"Je préfère Piccolo","tags":["preference"]}"#,
         )
         .unwrap();
+        // SAFETY: `db` and `request` are valid NUL-terminated C strings.
         let added = owned(unsafe { shenron_memory_add(db.as_ptr(), request.as_ptr()) });
         assert_eq!(added["status"], 0, "{added}");
         let id = added["value"]["id"].as_str().unwrap().to_owned();
@@ -1159,6 +1194,7 @@ mod tests {
         assert!(added["value"]["createdAtMs"].as_f64().unwrap() > 0.0);
 
         let query = CString::new(r#"{"agentId":"shenron/local","q":"piccolo"}"#).unwrap();
+        // SAFETY: `db` and `query` are valid NUL-terminated C strings.
         let found = owned(unsafe { shenron_memory_search(db.as_ptr(), query.as_ptr()) });
         assert_eq!(found["value"][0]["id"], id.as_str(), "{found}");
 
@@ -1166,14 +1202,18 @@ mod tests {
         let other = CString::new("shenron/other").unwrap();
         let id_c = CString::new(id).unwrap();
         let refused =
+            // SAFETY: `db`, `other`, and `id_c` are valid NUL-terminated C strings.
             owned(unsafe { shenron_memory_delete(db.as_ptr(), other.as_ptr(), id_c.as_ptr()) });
         assert_eq!(refused["value"], false);
+        // SAFETY: `db` and `agent` are valid NUL-terminated C strings.
         let cleared = owned(unsafe { shenron_memory_clear(db.as_ptr(), agent.as_ptr()) });
         assert_eq!(cleared["value"], 1);
 
         let bad = CString::new("{not json").unwrap();
+        // SAFETY: `db` and `bad` are valid NUL-terminated C strings.
         let usage = owned(unsafe { shenron_memory_add(db.as_ptr(), bad.as_ptr()) });
         assert_eq!(usage["status"], abi::Status::Usage.code());
+        // SAFETY: Null `db_path` is handled safely by `shenron_memory_clear`.
         let null = owned(unsafe { shenron_memory_clear(std::ptr::null(), agent.as_ptr()) });
         assert_eq!(null["error"], "db_path pointer is null");
     }
@@ -1181,12 +1221,15 @@ mod tests {
     #[test]
     fn local_search_job_matches_the_blocking_export() {
         let query = CString::new("Son Goku").unwrap();
+        // SAFETY: `query` is a valid NUL-terminated C string and `kind` is null.
         let blocking = owned(unsafe { shenron_local_search(query.as_ptr(), 3, std::ptr::null()) });
         let job = shenron_job_new();
         let outcome =
+            // SAFETY: `query` is a valid NUL-terminated C string and `kind` is null.
             owned(unsafe { shenron_local_search_job(job, query.as_ptr(), 3, std::ptr::null()) });
         assert_eq!(outcome["status"], 0, "{outcome}");
         assert_eq!(outcome["value"], blocking);
+        // SAFETY: Null `query` is handled safely by `shenron_local_search_job`.
         let null = owned(unsafe {
             shenron_local_search_job(shenron_job_new(), std::ptr::null(), 3, std::ptr::null())
         });
@@ -1198,6 +1241,7 @@ mod tests {
     fn shenron_persona_prompt_returns_canon() {
         let ptr = shenron_persona_prompt();
         assert!(!ptr.is_null());
+        // SAFETY: `shenron_persona_prompt` returns a static NUL-terminated UTF-8 C string.
         let text = unsafe { CStr::from_ptr(ptr) }.to_str().unwrap();
         assert!(text.contains("Toriyama") || text.contains("Shenron"));
         assert_eq!(shenron_persona_prompt(), ptr, "the C pointer remains process-stable");
@@ -1251,9 +1295,11 @@ mod tests {
             .stack_size(8 * 1024 * 1024)
             .spawn(|| {
                 let json = CString::new(r#"["auth", "status", "--json"]"#).unwrap();
+                // SAFETY: `json` is a valid NUL-terminated UTF-8 C string.
                 let value = owned(unsafe { shenron_run_captured(json.as_ptr()) });
                 assert_eq!(value["code"], 0, "{value}");
                 let job = shenron_job_new();
+                // SAFETY: `json` is a valid NUL-terminated UTF-8 C string and `job` is valid.
                 let outcome = owned(unsafe { shenron_run_captured_job(job, json.as_ptr()) });
                 assert_eq!(outcome["status"], 0, "{outcome}");
                 assert_eq!(outcome["value"]["code"], 0);
@@ -1281,6 +1327,7 @@ mod tests {
     #[test]
     fn local_search_answers_from_the_embedded_canon_like_the_corpus_json() {
         let query = CString::new("Son Goku").unwrap();
+        // SAFETY: `query` is a valid NUL-terminated UTF-8 C string and `kind` is null.
         let value = owned(unsafe { shenron_local_search(query.as_ptr(), 3, std::ptr::null()) });
         assert!(value["results"].as_array().is_some_and(|hits| !hits.is_empty()), "{value}");
         // The typed answer is the corpus' own JSON envelope, except that a hit always carries

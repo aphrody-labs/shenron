@@ -1,3 +1,4 @@
+#![deny(unsafe_code)]
 //! In-process, scene-native model orchestration for Koharu.
 
 mod accelerator;

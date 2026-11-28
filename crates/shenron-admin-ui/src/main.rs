@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Pure GPUI Kit entrypoint for `shenron-admin-ui` (desktop + wasm32-unknown-unknown).
 
 use gpui_kit::component::{Root, ThemeMode};

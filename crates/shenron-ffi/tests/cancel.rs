@@ -37,9 +37,12 @@ fn a_hung_rag_search_is_cancelled_promptly() {
     let job = shenron_job_new();
     let worker = std::thread::spawn(move || {
         let query = CString::new("Son Goku").unwrap();
+        // SAFETY: `query` is a valid NUL-terminated C string and `kind` is NULL (optional).
         let ptr = unsafe { shenron_rag_search_job(job, query.as_ptr(), 3, std::ptr::null()) };
         assert!(!ptr.is_null());
+        // SAFETY: `shenron_rag_search_job` returned an owned NUL-terminated UTF-8 string.
         let text = unsafe { CStr::from_ptr(ptr) }.to_str().unwrap().to_owned();
+        // SAFETY: Frees the C string returned by `shenron_rag_search_job`.
         unsafe { shenron_string_free(ptr) };
         (text, Instant::now())
     });

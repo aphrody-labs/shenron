@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Unified Pure GPUI Kit desktop shell composing Koharu, Studio, and Admin.
 
 use gpui_kit::component::tab::{Tab, TabBar};

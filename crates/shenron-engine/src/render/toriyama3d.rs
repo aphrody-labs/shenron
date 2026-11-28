@@ -6,6 +6,8 @@
 //! distance field, with a single uniform block. The models only differ by their WGSL and the
 //! size of that block, so the pipeline, bind group and draw are written once here.
 
+use zerocopy::IntoBytes;
+
 /// The 3D models of the measured Toriyama vectors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ToriyamaModel {
@@ -70,8 +72,8 @@ impl ToriyamaUniforms {
     #[must_use]
     pub fn bytes(&self) -> &[u8] {
         match self {
-            Self::DragonBall(u) => bytemuck::bytes_of(u),
-            Self::KintoUn(u) => bytemuck::bytes_of(u),
+            Self::DragonBall(u) => u.as_bytes(),
+            Self::KintoUn(u) => u.as_bytes(),
         }
     }
 }

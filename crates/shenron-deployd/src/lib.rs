@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! shenron-deployd: deploy without SSH or git on the servers (ADR 0009, step 1).
 //!
 //! Builder side: [`publish::publish`] hashes artifacts, writes a release manifest, signs it with

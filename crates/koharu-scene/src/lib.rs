@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Typed, evolvable Koharu project semantics over [`koharu_storage`].
 //!
 //! The storage crate remains ignorant of pages, hierarchy, relations, text,

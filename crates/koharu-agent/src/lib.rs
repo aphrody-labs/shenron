@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Koharu's in-process, OAuth-backed Codex agent.
 
 mod agent;

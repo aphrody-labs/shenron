@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+#![deny(unsafe_code)]
+// `zerocopy_derive::KnownLayout` emits hygienic non-ASCII identifiers; `non_ascii_idents` is crate-level.
+#![allow(non_ascii_idents)]
 //! # `nie-dbxv2-re`
 //!
 //! Dragon Ball Xenoverse 2 reverse engineering: binary formats, CRIWARE CPK archives, live memory
@@ -9,6 +12,7 @@ pub mod game;
 pub mod game_runtime;
 pub use game::{catalog, error, formats, fs, inventory, live, steam, text, unified, world};
 
+#[allow(unsafe_code)]
 pub mod ffi;
 #[cfg(any(feature = "wasm", target_arch = "wasm32", test))]
 pub mod wasm;

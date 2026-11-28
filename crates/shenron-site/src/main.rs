@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! Multi-target entrypoint for `shenron-site` (Dioxus 0.8 + Blitz + Axum 0.8):
 //! - `--features server`: Axum 0.8.9 HTTP server with `/healthz`, `/health`, upstream API health
 //!   probe, optional ISRG incremental static cache (`SHENRON_SITE_ISRG_DIR`), and Dioxus 0.8 SSR

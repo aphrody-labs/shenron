@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! tv.: HTTP API (v1) over the video library, ingest queue and HLS files.
 mod db;
 mod ingest;

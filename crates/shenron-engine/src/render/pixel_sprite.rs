@@ -8,6 +8,7 @@ use super::pixel_perfect::{
     PixelTexture, blend_state, nearest_sampler_descriptor, pixel_rect_to_clip,
 };
 use wgpu::util::DeviceExt;
+use zerocopy::IntoBytes;
 
 const SPRITE_WGSL: &str = r#"
 struct Rect { clip: vec4<f32> };
@@ -63,7 +64,7 @@ pub fn render_sprite_rgba(
     let clip = pixel_rect_to_clip(x, y, tex.width * scale, tex.height * scale, width, height);
     let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("sprite_rect"),
-        contents: bytemuck::cast_slice(&clip),
+        contents: clip.as_bytes(),
         usage: wgpu::BufferUsages::UNIFORM,
     });
     let gpu_tex = tex.upload(device, queue);

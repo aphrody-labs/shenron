@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#![forbid(unsafe_code)]
 //! `cargo xtask`: repository tasks that read only the commit (`git ls-tree`, `git show`), so their
 //! output depends on the commit and not on build outputs, caches or uncommitted edits.
 

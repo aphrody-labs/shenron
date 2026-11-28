@@ -350,6 +350,7 @@ impl XenoverseVfs {
         let (archive, storage) = {
             let file = File::open(&cpk_path).map_err(ReError::Io)?;
             // SAFETY: CPK game archives are opened read-only and remain immutable while mounted.
+            #[allow(unsafe_code)]
             let mmap = unsafe { memmap2::Mmap::map(&file).map_err(ReError::Io)? };
             let archive = CpkArchive::parse(mmap.as_ref())?;
             (archive, CpkStorage::Mmap(mmap))
@@ -500,6 +501,7 @@ impl XenoverseVfs {
             let (archive, storage) = {
                 let file = File::open(path).map_err(ReError::Io)?;
                 // SAFETY: CPK game archives are opened read-only and remain immutable while mounted.
+                #[allow(unsafe_code)]
                 let mmap = unsafe { memmap2::Mmap::map(&file).map_err(ReError::Io)? };
                 let archive = CpkArchive::parse(mmap.as_ref())?;
                 (archive, CpkStorage::Mmap(mmap))

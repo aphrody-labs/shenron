@@ -15,6 +15,8 @@ pub(super) struct Monitor {
 
 impl Monitor {
     pub(super) fn new() -> Result<Self, String> {
+        // SAFETY: `CreateDXGIFactory1` initializes a COM-backed `IDXGIFactory6` instance with no caller invariants.
+        #[allow(unsafe_code)]
         let factory = unsafe { CreateDXGIFactory1::<IDXGIFactory6>() }
             .map_err(|error| format!("failed to create DXGI factory: {error}"))?;
         Ok(Self { factory, nvml: Nvml::init().ok() })
@@ -25,6 +27,8 @@ impl Monitor {
         // better describes current pressure than physical capacity alone.
         let mut samples = Vec::new();
         for index in 0.. {
+            // SAFETY: `self.factory` is a valid `IDXGIFactory6` and `EnumAdapterByGpuPreference` writes a valid adapter on `Ok`.
+            #[allow(unsafe_code)]
             let adapter = match unsafe {
                 self.factory.EnumAdapterByGpuPreference::<IDXGIAdapter1>(
                     index,
@@ -34,6 +38,8 @@ impl Monitor {
                 Ok(adapter) => adapter,
                 Err(_) => break,
             };
+            // SAFETY: `adapter` is a valid `IDXGIAdapter1` returned by DXGI.
+            #[allow(unsafe_code)]
             let description = unsafe { adapter.GetDesc1() }
                 .map_err(|error| format!("failed to inspect DXGI adapter {index}: {error}"))?;
             if description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 != 0 {
@@ -48,6 +54,8 @@ impl Monitor {
                 DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL
             };
             let mut memory = Default::default();
+            // SAFETY: `adapter3` is a valid `IDXGIAdapter3` and `memory` is a valid, aligned out-struct.
+            #[allow(unsafe_code)]
             unsafe { adapter3.QueryVideoMemoryInfo(0, segment, &mut memory) }
                 .map_err(|error| format!("failed to query DXGI adapter {index} memory: {error}"))?;
             samples.push(Sample {
