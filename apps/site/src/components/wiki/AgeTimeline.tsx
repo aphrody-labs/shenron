@@ -412,7 +412,7 @@ export function AgeTimeline({
                     {eraCols.reduce((acc, c) => acc + c.events.length, 0)}
                   </span>
                 </div>
-                <div className="relative space-y-2 md:space-y-0">
+                <div className="relative">
                   {/* Central vertical continuity spine + bottom arrowhead (desktop md+) */}
                   <div
                     aria-hidden
@@ -424,19 +424,10 @@ export function AgeTimeline({
                     </svg>
                   </div>
 
-                  {eraCols.map((col, colIdx) => {
-                    const primaryStyle = SERIES_STYLES[col.events[0]!.seriesKey];
-                    const dateText = formatAgeDate(
-                      col.age_year,
-                      col.age_month,
-                      col.age_day,
-                      locale,
-                      t("wikiTimeline.age"),
-                    );
-                    const isLeft = colIdx % 2 === 0;
-
-                    const cardsBlock = (
-                      <div className="space-y-2 pointer-events-auto">
+                  {/* Helper to render an event group's cards */}
+                  {(() => {
+                    const renderCardsBlock = (col: (typeof eraCols)[number]) => (
+                      <div className="space-y-2">
                         {col.events.map((ev) => {
                           const style = SERIES_STYLES[ev.seriesKey];
                           const bgImg = ev.resolvedMedia.find((m) => m.image)?.image;
@@ -528,117 +519,140 @@ export function AgeTimeline({
                       </div>
                     );
 
-                    return (
-                      <div
-                        key={col.key}
-                        className={`relative pointer-events-none grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] items-center gap-2 md:gap-0 ${
-                          colIdx > 0 ? "md:-mt-20 lg:-mt-24" : ""
-                        }`}
-                      >
-                        {/* Mobile date header */}
-                        <div className="flex md:hidden items-center gap-2 pointer-events-auto">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: primaryStyle.color }}
-                          />
-                          <span
-                            className="rounded border px-2 py-0.5 font-mono text-[10px] font-bold"
-                            style={{
-                              color: primaryStyle.color,
-                              borderColor: `${primaryStyle.color}66`,
-                              backgroundColor: `${primaryStyle.color}18`,
-                            }}
-                          >
-                            {dateText}
-                          </span>
-                        </div>
-
-                        {/* LEFT COLUMN (desktop: even columns) */}
-                        <div
-                          className={
-                            isLeft
-                              ? "md:pr-1 pointer-events-auto relative z-10 hover:z-20"
-                              : "hidden md:block"
-                          }
-                        >
-                          {isLeft ? cardsBlock : null}
-                        </div>
-
-                        {/* CENTER SPINE NODE + HORIZONTAL CONNECTOR ARROW */}
-                        <div className="hidden md:flex flex-col items-center justify-center relative z-10 py-1">
-                          <div className="relative flex items-center justify-center w-full">
-                            {/* Left-pointing connector arrow */}
-                            {isLeft && (
-                              <svg
-                                aria-hidden
-                                viewBox="0 0 36 12"
-                                className="absolute left-0 h-3 w-7 text-white/60"
-                                style={{ color: primaryStyle.color }}
-                              >
-                                <line
-                                  x1="36"
-                                  y1="6"
-                                  x2="6"
-                                  y2="6"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                />
-                                <polygon points="0,6 8,2 8,10" fill="currentColor" />
-                              </svg>
-                            )}
-                            {/* Center Node */}
+                    const renderDesktopItem = (
+                      col: (typeof eraCols)[number],
+                      side: "left" | "right",
+                    ) => {
+                      const primaryStyle = SERIES_STYLES[col.events[0]!.seriesKey];
+                      const dateText = formatAgeDate(
+                        col.age_year,
+                        col.age_month,
+                        col.age_day,
+                        locale,
+                        t("wikiTimeline.age"),
+                      );
+                      const isLeft = side === "left";
+                      return (
+                        <div key={col.key} className="relative">
+                          <div className="mb-1 flex items-center gap-2">
                             <span
-                              className="h-3.5 w-3.5 rounded-full border-2 border-[#0b0d12] z-10"
+                              className="rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold shadow-sm"
                               style={{
-                                backgroundColor: primaryStyle.color,
-                                boxShadow: `0 0 10px ${primaryStyle.glowColor}`,
+                                color: primaryStyle.color,
+                                borderColor: `${primaryStyle.color}66`,
+                                backgroundColor: "#0b0d12",
                               }}
-                            />
-                            {/* Right-pointing connector arrow */}
-                            {!isLeft && (
+                            >
+                              {dateText}
+                            </span>
+                          </div>
+                          <div className="relative">
+                            {/* Connector arrow + dot on the central spine */}
+                            <div
+                              aria-hidden
+                              className={`pointer-events-none absolute top-5 z-10 flex items-center ${
+                                isLeft ? "-right-[35px] flex-row-reverse" : "-left-[35px]"
+                              }`}
+                            >
+                              <span
+                                className="h-3 w-3 shrink-0 rounded-full border-2 border-[#0b0d12]"
+                                style={{
+                                  backgroundColor: primaryStyle.color,
+                                  boxShadow: `0 0 10px ${primaryStyle.glowColor}`,
+                                }}
+                              />
                               <svg
-                                aria-hidden
-                                viewBox="0 0 36 12"
-                                className="absolute right-0 h-3 w-7"
+                                viewBox="0 0 28 12"
+                                className="h-3 w-6 -mx-0.5 shrink-0"
                                 style={{ color: primaryStyle.color }}
                               >
-                                <line
-                                  x1="0"
-                                  y1="6"
-                                  x2="30"
-                                  y2="6"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                />
-                                <polygon points="36,6 28,2 28,10" fill="currentColor" />
+                                {isLeft ? (
+                                  <>
+                                    <line
+                                      x1="28"
+                                      y1="6"
+                                      x2="6"
+                                      y2="6"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                    />
+                                    <polygon points="0,6 8,2 8,10" fill="currentColor" />
+                                  </>
+                                ) : (
+                                  <>
+                                    <line
+                                      x1="0"
+                                      y1="6"
+                                      x2="22"
+                                      y2="6"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                    />
+                                    <polygon points="28,6 20,2 20,10" fill="currentColor" />
+                                  </>
+                                )}
                               </svg>
-                            )}
+                            </div>
+                            {renderCardsBlock(col)}
                           </div>
-                          <span
-                            className="mt-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold whitespace-nowrap shadow-sm"
-                            style={{
-                              color: primaryStyle.color,
-                              borderColor: `${primaryStyle.color}66`,
-                              backgroundColor: "#0b0d12",
-                            }}
-                          >
-                            {dateText}
-                          </span>
+                        </div>
+                      );
+                    };
+
+                    return (
+                      <>
+                        {/* Mobile chronological list */}
+                        <div className="space-y-3 md:hidden">
+                          {eraCols.map((col) => {
+                            const primaryStyle = SERIES_STYLES[col.events[0]!.seriesKey];
+                            const dateText = formatAgeDate(
+                              col.age_year,
+                              col.age_month,
+                              col.age_day,
+                              locale,
+                              t("wikiTimeline.age"),
+                            );
+                            return (
+                              <div key={col.key} className="space-y-1.5">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className="h-2.5 w-2.5 rounded-full"
+                                    style={{ backgroundColor: primaryStyle.color }}
+                                  />
+                                  <span
+                                    className="rounded border px-2 py-0.5 font-mono text-[10px] font-bold"
+                                    style={{
+                                      color: primaryStyle.color,
+                                      borderColor: `${primaryStyle.color}66`,
+                                      backgroundColor: `${primaryStyle.color}18`,
+                                    }}
+                                  >
+                                    {dateText}
+                                  </span>
+                                </div>
+                                {renderCardsBlock(col)}
+                              </div>
+                            );
+                          })}
                         </div>
 
-                        {/* RIGHT COLUMN (desktop: odd columns, or mobile fallback) */}
-                        <div
-                          className={
-                            !isLeft
-                              ? "md:pl-1 pointer-events-auto relative z-10 hover:z-20"
-                              : "md:hidden pointer-events-auto relative z-10"
-                          }
-                        >
-                          {!isLeft ? cardsBlock : <div className="md:hidden">{cardsBlock}</div>}
+                        {/* Desktop staggered 2-column grid around central spine (zero overlap) */}
+                        <div className="hidden md:grid md:grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] items-start">
+                          <div className="flex flex-col gap-3 pr-1">
+                            {eraCols
+                              .filter((_, idx) => idx % 2 === 0)
+                              .map((col) => renderDesktopItem(col, "left"))}
+                          </div>
+                          <div aria-hidden />
+                          <div className="flex flex-col gap-3 pl-1 pt-12">
+                            {eraCols
+                              .filter((_, idx) => idx % 2 === 1)
+                              .map((col) => renderDesktopItem(col, "right"))}
+                          </div>
                         </div>
-                      </div>
+                      </>
                     );
-                  })}
+                  })()}
                 </div>
               </section>
             );
