@@ -11,6 +11,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { CommentThread } from "@/components/social/CommentThread";
 import { LikeButton } from "@/components/social/LikeButton";
 import { DomainBar } from "@/components/kit";
+import { FaqAdminEditButton } from "@/components/faq/FaqAdminEditButton";
 import { FaqArticleContent } from "@/components/faq/FaqArticleContent";
 import { ArticleTocDisclosure, ArticleTocRail } from "@/app/news/[slug]/ArticleToc";
 import { ReadingProgress } from "@/app/news/[slug]/ReadingProgress";
@@ -192,6 +193,7 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
                 )}
                 <span>{post.readingMinutes} min de lecture</span>
                 <div className="ml-auto flex items-center gap-2">
+                  <FaqAdminEditButton postId={post.id} />
                   <LikeButton target={`faq:${post.id}`} initialLikes={reactions.likes} />
                   <ShareButton title={post.title} path={`/faq/${post.slug}`} />
                 </div>
@@ -273,6 +275,7 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
               <div className="flex items-center gap-3">
                 <LikeButton target={`faq:${post.id}`} initialLikes={reactions.likes} />
                 <ShareButton title={post.title} path={`/faq/${post.slug}`} />
+                <FaqAdminEditButton postId={post.id} />
               </div>
               <Link
                 href="/faq"
