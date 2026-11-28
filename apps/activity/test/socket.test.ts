@@ -101,6 +101,7 @@ describe("the game socket", () => {
     expect(welcome.room.phase).toBe("lobby");
 
     await b.hello("token-vegeta-2");
+    await b.waitFor("welcome");
     await c.hello("token-bulma-3");
     await c.waitFor("welcome");
     // The first player sees the others arrive.

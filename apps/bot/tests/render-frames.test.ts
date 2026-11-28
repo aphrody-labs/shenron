@@ -266,7 +266,10 @@ d("frame loading", () => {
     } finally {
       server.stop();
     }
-    expect(await loadFrameImage("http://localhost:1/never.webp")).toBeNull();
+    const dead = Bun.serve({ port: 0, fetch: () => new Response() });
+    const deadPort = dead.port;
+    dead.stop(true);
+    expect(await loadFrameImage(`http://127.0.0.1:${deadPort}/never.webp`)).toBeNull();
   });
 
   test("the shared loaders send a URL to the frame cache and a path to the disk", async () => {

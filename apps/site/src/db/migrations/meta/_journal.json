@@ -274,6 +274,13 @@
       "when": 1795611420000,
       "tag": "0051_community_faq",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795820422000,
+      "tag": "0052_dragon_crystal_arena",
+      "breakpoints": true
     }
   ]
 }

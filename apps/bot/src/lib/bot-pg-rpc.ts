@@ -3690,13 +3690,15 @@ export class BotPgRpcStore {
           avatar_hash: optStr(params.avatarHash),
           updated_at: num(params.updatedAt, Date.now()),
         };
+        const sourceId =
+          optStr(params.sourceId) ?? (process.env.SHENRON_SOURCE_ID?.trim() || "shenron-bot");
         return this.tryQuery(
           async (sql) => {
             await sql`
-              INSERT INTO bot.discord_user_profiles (user_id, username, avatar_hash, updated_at)
-              VALUES (${profile.user_id}, ${profile.username}, ${profile.avatar_hash}, ${profile.updated_at})
+              INSERT INTO bot.discord_user_profiles (user_id, username, avatar_hash, updated_at, source_id)
+              VALUES (${profile.user_id}, ${profile.username}, ${profile.avatar_hash}, ${profile.updated_at}, ${sourceId})
               ON CONFLICT (user_id) DO UPDATE
-              SET username = EXCLUDED.username, avatar_hash = EXCLUDED.avatar_hash, updated_at = EXCLUDED.updated_at
+              SET username = EXCLUDED.username, avatar_hash = EXCLUDED.avatar_hash, updated_at = EXCLUDED.updated_at, source_id = EXCLUDED.source_id
             `;
             return profile;
           },

@@ -340,14 +340,14 @@ describe("greenfield editor", () => {
     expect(screen.queryByRole("button", { name: "Import pages" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("menuitem", { name: "File" }));
     await user.hover(await screen.findByRole("menuitem", { name: "Import Pages" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Filesâ€¦" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Files…" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Importing pagesâ€¦");
+    expect(await screen.findByRole("status")).toHaveTextContent("Importing pages…");
     expect(screen.getByRole("complementary", { name: "Activity" })).toBeInTheDocument();
     expect(importPages).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole("menuitem", { name: "File" }));
-    expect(await screen.findByRole("menuitem", { name: "Importing pagesâ€¦" })).toHaveAttribute(
+    expect(await screen.findByRole("menuitem", { name: "Importing pages…" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -378,7 +378,7 @@ describe("greenfield editor", () => {
       expect(screen.queryByRole("complementary", { name: "Activity" })).not.toBeInTheDocument();
       await user.click(screen.getByRole("menuitem", { name: "File" }));
       await user.hover(await screen.findByRole("menuitem", { name: "Export Project" }));
-      fireEvent.click(await screen.findByRole("menuitem", { name: `${format.toUpperCase()}â€¦` }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: `${format.toUpperCase()}…` }));
 
       expect(await screen.findByRole("status")).toHaveTextContent("Export Project");
       expect(exportProject).toHaveBeenCalledTimes(1);
@@ -401,8 +401,8 @@ describe("greenfield editor", () => {
   );
 
   it.each([
-    { command: "import", menu: "Import Pages", choice: "Filesâ€¦", pending: "Importing pagesâ€¦" },
-    { command: "export", menu: "Export Project", choice: "CBZâ€¦", pending: "Export Project" },
+    { command: "import", menu: "Import Pages", choice: "Files…", pending: "Importing pages…" },
+    { command: "export", menu: "Export Project", choice: "CBZ…", pending: "Export Project" },
   ] as const)(
     "clears $command activity after failure",
     async ({ command, menu, choice, pending }) => {
@@ -1047,7 +1047,7 @@ describe("greenfield editor", () => {
     render(<StatusBar onZoomChange={vi.fn()} />);
 
     const zoom = screen.getByText("125%");
-    const size = screen.getByText("1000 Ã— 1500 px");
+    const size = screen.getByText("1000 × 1500 px");
     expect(zoom.compareDocumentPosition(size) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     expect(screen.queryByRole("button", { name: "Fit window" })).not.toBeInTheDocument();
   });
@@ -1803,7 +1803,7 @@ describe("greenfield editor", () => {
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise);
     const { result } = renderHook(
-      () => useCommand(["rebuild-index"], command, "Rebuilding indexâ€¦"),
+      () => useCommand(["rebuild-index"], command, "Rebuilding index…"),
       {
         wrapper: ({ children }) => (
           <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -1817,7 +1817,7 @@ describe("greenfield editor", () => {
       result.current.run("second", 3);
     });
     await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(2));
-    expect(screen.getAllByText("Rebuilding indexâ€¦")).toHaveLength(2);
+    expect(screen.getAllByText("Rebuilding index…")).toHaveLength(2);
     expect(command).toHaveBeenNthCalledWith(1, "first", 2);
     expect(command).toHaveBeenNthCalledWith(2, "second", 3);
     expect(result.current.busy).toBe(true);

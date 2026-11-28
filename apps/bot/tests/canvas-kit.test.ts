@@ -65,6 +65,9 @@ d("loadRemoteImage", () => {
   });
 
   test("an unreachable host resolves null", async () => {
-    expect(await loadRemoteImage("http://127.0.0.1:1/avatar.png")).toBeNull();
+    const dead = Bun.serve({ port: 0, fetch: () => new Response() });
+    const deadPort = dead.port;
+    dead.stop(true);
+    expect(await loadRemoteImage(`http://127.0.0.1:${deadPort}/avatar.png`)).toBeNull();
   });
 });

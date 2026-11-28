@@ -47,6 +47,7 @@ export default {
     "CardCatalogValuation",
     "ChronologyConfig",
     "PageBanners",
+    "DragonCrystalProfile",
   ],
   verbose: true,
   strict: true,

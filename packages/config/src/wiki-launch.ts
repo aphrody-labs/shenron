@@ -157,11 +157,11 @@ export const LAUNCH_CATEGORIES: LaunchCategory[] = [
   },
   {
     key: "sagas",
-    label: "Sagas & Ã‰vÃ©nements",
+    label: "Sagas & Événements",
     href: "/wiki/sagas",
-    prefixes: ["/wiki/sagas", "/wiki/events"],
+    prefixes: ["/wiki/sagas", "/wiki/arcs", "/wiki/events"],
     group: "wiki",
-    blurb: "Sagas, arcs, combats, tournois et jalons du rÃ©cit",
+    blurb: "Sagas, arcs, combats, tournois et jalons du récit",
   },
   {
     key: "games",

@@ -3,7 +3,7 @@
  * rolling 24 h cap, settings loading and the result lines that show the real gains.
  */
 import "./setup"; // must be first
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import {
   GAME_XP_DEFAULTS,
   gameXpAward,
@@ -14,7 +14,7 @@ import {
   type GameXpConfig,
   type GameXpGrant,
 } from "~/lib/game-xp";
-import { setLevelThresholds, xpProgress } from "~/lib/xp";
+import { getLevelThresholds, setLevelThresholds, xpProgress } from "~/lib/xp";
 import { grantLine, playerRewardLine, rewardText } from "~/services/games/duel";
 
 // The active exponential curve of production: level 10 = 90 000 XP, level 15 = 150 M XP and
@@ -41,7 +41,9 @@ const CURVE: Array<[number, number]> = [
   [19, 90_000_000_000],
   [20, 160_000_000_000],
 ];
+const SAVED_THRESHOLDS = [...getLevelThresholds()];
 setLevelThresholds(CURVE.map(([level, xp]) => ({ level, xp })));
+afterAll(() => setLevelThresholds(SAVED_THRESHOLDS));
 
 const cfg = (patch: Partial<GameXpConfig> = {}): GameXpConfig => ({
   ...GAME_XP_DEFAULTS,
