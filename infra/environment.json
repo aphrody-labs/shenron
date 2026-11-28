@@ -209,6 +209,6 @@
       "**/*.bench.ts"
     ],
     "holds": {},
-    "infraNotices": ["infra/systemd", "infra/edge/prd.toml"]
+    "infraNotices": ["infra/systemd", "infra/edge/n2.toml"]
   }
 }

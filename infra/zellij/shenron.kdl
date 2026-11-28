@@ -41,7 +41,7 @@ layout {
             pane split_direction="horizontal" {
                 pane name="pingora edge check" {
                     command "cargo"
-                    args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "edge" "--check" "--config" "infra/edge/prd.toml"
+                    args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "edge" "--check" "--config" "infra/edge/n2.toml"
                 }
                 pane name="xh probes" {
                     command "bash"
