@@ -1,6 +1,7 @@
 {
   "version": 1,
-  "active": true,
+  "active": false,
+  "completed_at": "2026-11-28T00:50:00Z",
   "goal": "Stabilize production dragonballfr.com & tv.dragonballfr.com, ship native Rust API routes (/api/discord/*, /arena-ws), eliminate PostgreSQL & EROFS runtime errors, align CI/CD & Drizzle audits, and wire the 1564390638177353880 Discord startup collaboration workspace across A2A, bot, site, CDN, wiki, and infra.",
   "plan": [
     "Fix Rust shenron-api clippy/types, bot.achievements query, /api/discord/*, /arena-ws, and tv.dragonballfr.com proxy/PWA pass-through",
