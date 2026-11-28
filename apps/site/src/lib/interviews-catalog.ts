@@ -13,6 +13,10 @@ export function getAllInterviews(): InterviewIndexEntry[] {
   return indexEntries;
 }
 
+export function getAllInterviewRecords(): InterviewRecord[] {
+  return allRecords;
+}
+
 export function getInterviewBySlug(slug: string): InterviewRecord | null {
   return bySlug.get(slug) ?? null;
 }

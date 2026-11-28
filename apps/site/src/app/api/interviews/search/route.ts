@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { NextResponse, type NextRequest } from "next/server";
-import { getAllInterviews } from "@/lib/interviews-catalog";
+import { getAllInterviewRecords } from "@/lib/interviews-catalog";
 
 function norm(s: string): string {
   return s
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ query: q, total: 0, matches: [] });
   }
 
-  const all = getAllInterviews();
+  const all = getAllInterviewRecords();
   const matches: Array<{
     slug: string;
     score: number;
