@@ -3,9 +3,7 @@
   "sources": [
     {
       "root": ".",
-      "evidence": [
-        "references/instantane.json"
-      ]
+      "evidence": ["references/instantane.json"]
     }
   ],
   "knowledge": [
@@ -37,8 +35,11 @@
     "skills/dragon-ball/references/mcp-graphql.md",
     "skills/publish-source/SKILL.md",
     "skills/shenron-admin/SKILL.md",
+    "skills/shenron-cluster-sync/SKILL.md",
     "skills/shenron-design/SKILL.md",
     "skills/shenron-llm-gateway/SKILL.md",
+    "skills/shenron-selfhost/SKILL.md",
+    "skills/shenron-system1-harvester/SKILL.md",
     "skills/source-of-truth/SKILL.md",
     "skills/toei-animation/SKILL.md",
     "skills/toei-animation/references/workflow.md",

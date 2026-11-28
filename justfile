@@ -291,3 +291,26 @@ runtime-probe:
 [group('ops')]
 runtime-switch *args="--mode auto":
     bun scripts/ops/shenron-runtime.ts switch {{ args }}
+
+# ── Startup Team Workspace (Discord Category 1564390638177353880 & A2A) ──────
+
+[group('team')]
+team-setup *args="":
+    bun scripts/ops/team-discord.ts setup {{ args }}
+
+[group('team')]
+team-status:
+    bun scripts/ops/team-discord.ts status
+
+[group('team')]
+team-post channel title text kind="info":
+    bun scripts/ops/team-discord.ts post --channel "{{ channel }}" --title "{{ title }}" --text "{{ text }}" --kind "{{ kind }}"
+
+[group('team')]
+team-read channel limit="10":
+    bun scripts/ops/team-discord.ts read --channel "{{ channel }}" --limit "{{ limit }}"
+
+[group('team')]
+workspace-status:
+    bun scripts/ops/setup-agent-connectors.ts --status
+    bun scripts/audit/check-deploy-env.ts --check

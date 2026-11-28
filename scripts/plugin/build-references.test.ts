@@ -58,7 +58,11 @@ describe("autonomie du plugin", () => {
         if (/(apps|packages|docs)\//.test(specifiant!))
           fautes.push(`${script} importe le dépôt : ${specifiant}`);
       }
-      if (/\bfetch\(|node:https?|\bWebSocket\b|XMLHttpRequest|Bun\.connect/.test(texte)) {
+      // Offline skill scripts must remain strictly air-gapped; `scripts/mcp-server.ts` is the MCP bridge.
+      if (
+        script !== "scripts/mcp-server.ts" &&
+        /\bfetch\(|node:https?|\bWebSocket\b|XMLHttpRequest|Bun\.connect/.test(texte)
+      ) {
         fautes.push(`${script} appelle le réseau`);
       }
     }

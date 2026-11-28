@@ -68,7 +68,10 @@ test("the ladder skips failing tiers and records them", async () => {
   });
   const ok = await fetchLadder(`http://localhost:${server.port}/`, ["fetch"]);
   expect(ok.result?.html).toContain("ok");
-  const none = await fetchLadder("http://127.0.0.1:1/", ["fetch"]);
+  const closed = Bun.serve({ port: 0, fetch: () => new Response("closed") });
+  const closedPort = closed.port;
+  await closed.stop(true);
+  const none = await fetchLadder(`http://127.0.0.1:${closedPort}/`, ["fetch"]);
   expect(none.result).toBeUndefined();
   expect(none.notes[0]).toStartWith("fetch:");
 });

@@ -19,13 +19,9 @@ describe("portable OpenAI plugin package", () => {
     const mcp = await readJson<{
       mcpServers: Record<string, { type: string; url: string }>;
     }>("plugin/openai/mcp.json");
-    const marketplace = await readJson<{
-      plugins: {
-        name: string;
-        source: { source: string; path: string };
-        policy: { installation: string; authentication: string };
-      }[];
-    }>(".agents/plugins/marketplace.json");
+    const pluginsRegistry = await readJson<{
+      entries: { path: string; include_only: string[] }[];
+    }>(".agents/plugins.json");
 
     expect(plugin.$schema).toContain("agent-plugins.org/schemas/1.0.0/plugin.schema.json");
     expect(plugin.name).toBe("shenron");
@@ -41,10 +37,9 @@ describe("portable OpenAI plugin package", () => {
       type: "streamable-http",
       url: "https://dragonballfr.com/mcp",
     });
-    expect(marketplace.plugins[0]).toMatchObject({
-      name: "shenron",
-      source: { source: "local", path: "./plugin/openai" },
-      policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
+    expect(pluginsRegistry.entries).toContainEqual({
+      path: ".",
+      include_only: ["plugin"],
     });
   });
 
