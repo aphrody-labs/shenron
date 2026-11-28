@@ -39,7 +39,7 @@ Détecte l'OS : `uname -s` (Linux, Darwin) ; sous Windows, PowerShell (`$env:OS`
 1. Lance `shenron --version` et note la version (ou « absent »).
 2. Installe ou mets à jour avec l'installeur officiel, même si Shenron est déjà présent :
    - Linux, macOS : télécharge la dernière archive de https://github.com/aphrody-labs/shenron/releases/latest et place `shenron` et `shenron-mcp` dans `~/.local/bin`
-   - Windows : `irm https://raw.githubusercontent.com/aphrody-labs/shenron/main/install.ps1 | iex`
+   - Windows : `irm https://raw.githubusercontent.com/aphrody-labs/shenron/main/infra/install/install.ps1 | iex`
 3. Vérifie `shenron --version` et `shenron-mcp --version`. Si l'un est introuvable, ajoute
    au `PATH` de la session le dossier indiqué par l'installeur, puis réessaie ; ne modifie
    un profil de shell qu'avec l'accord de l'utilisateur.

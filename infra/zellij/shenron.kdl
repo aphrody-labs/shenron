@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: Apache-2.0
+// Shenron unified self-hosted workspace layout for Zellij (https://github.com/zellij-org/zellij).
+// Launch with: `just zellij` or `zellij --layout infra/zellij/shenron.kdl`
+
+layout {
+    default_tab_template {
+        pane size=1 borderless=true {
+            plugin location="zellij:tab-bar"
+        }
+        children
+        pane size=2 borderless=true {
+            plugin location="zellij:status-bar"
+        }
+    }
+
+    tab name="control-plane" focus=true {
+        pane split_direction="vertical" {
+            pane name="dashboard (Web + HTTP + Skills + MCP :5090)" {
+                command "cargo"
+                args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "dashboard" "--listen" "127.0.0.1:5090" "--concurrency" "4"
+            }
+            pane split_direction="horizontal" {
+                pane name="parallel queue worker" {
+                    command "cargo"
+                    args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "queue" "run" "--concurrency" "4"
+                }
+                pane name="xh probes" {
+                    command "bash"
+                    args "-lc" "echo 'Control Plane: http://127.0.0.1:5090 | xh GET http://127.0.0.1:5090/api/control/overview'; exec $SHELL"
+                }
+            }
+        }
+    }
+
+    tab name="shenron-serve" {
+        pane split_direction="vertical" {
+            pane name="shenron (API + MCP)" {
+                command "cargo"
+                args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "serve" "--listen" "127.0.0.1:5013"
+            }
+            pane split_direction="horizontal" {
+                pane name="pingora edge check" {
+                    command "cargo"
+                    args "run" "--release" "-p" "shenron-cli" "--features" "selfhost" "--" "edge" "--check" "--config" "infra/edge/prd.toml"
+                }
+                pane name="xh probes" {
+                    command "bash"
+                    args "-lc" "echo 'Ready: run xh GET http://127.0.0.1:5013/health or just probe'; exec $SHELL"
+                }
+            }
+        }
+    }
+
+    tab name="site-dev" {
+        pane split_direction="vertical" {
+            pane name="bun server" {
+                command "just"
+                args "dev-site"
+            }
+            pane name="gates" {
+                command "bash"
+                args "-lc" "echo 'Run: just typecheck | just cargo-test | just probe'; exec $SHELL"
+            }
+        }
+    }
+}

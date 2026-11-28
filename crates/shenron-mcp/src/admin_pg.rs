@@ -259,7 +259,7 @@ pub async fn exec(
     insert_audit(&tx, &config.audit_table, &record).await.map_err(|error| {
         format!(
             "audit row could not be written, the statement was rolled back ({}): apply \
-             deploy/sql/20261119_shenron_mcp_audit.sql",
+             infra/sql/20261119_shenron_mcp_audit.sql",
             failure(&error)
         )
     })?;

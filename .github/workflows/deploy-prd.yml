@@ -7,8 +7,8 @@ on:
       - "apps/**"
       - "packages/**"
       - "crates/**"
-      - "deploy/systemd/**"
-      - "deploy/environment.json"
+      - "infra/systemd/**"
+      - "infra/environment.json"
       - "scripts/build/**"
       - "package.json"
       - "bun.lock"
@@ -113,7 +113,7 @@ jobs:
           archive="/tmp/shenron-rust-${sha}.tar.gz"
           trap 'rm -rf "$stage" "$archive" "${archive}.sha256"' EXIT
 
-          mkdir -p "$stage/deploy/systemd" "$stage/native"
+          mkdir -p "$stage/infra/systemd" "$stage/native"
           cp -a target/x86_64-unknown-linux-gnu/release/shenron "$stage/shenron"
           for bin in shenron-mcp; do
             [ -f "dist/native/${bin}" ] && cp -a "dist/native/${bin}" "$stage/${bin}"
@@ -121,7 +121,7 @@ jobs:
           for lib in libshenron_ffi.so koharu-sdk; do
             [ -f "dist/native/${lib}" ] && cp -a "dist/native/${lib}" "$stage/native/${lib}"
           done
-          cp -a deploy/systemd/. "$stage/deploy/systemd/"
+          cp -a infra/systemd/. "$stage/infra/systemd/"
           printf '%s\n' "$sha" > "$stage/.revision"
           chmod 0755 "$stage"
           tar -C "$stage" -czf "$archive" .
@@ -166,11 +166,11 @@ jobs:
           [ -f "${root}/lanes/rust/current/shenron-mcp" ] && ln -sfn "${root}/lanes/rust/current/shenron-mcp" "${root}/current/shenron-mcp"
           ln -sfn "${root}/lanes/rust/current/native" "${root}/current/native"
           mkdir -p "${root}/current/deploy"
-          ln -sfn "${root}/lanes/rust/current/deploy/systemd" "${root}/current/deploy/systemd"
+          ln -sfn "${root}/lanes/rust/current/infra/systemd" "${root}/current/infra/systemd"
 
           for unit in shenron.service shenron-control.service shenron-edge.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do
-            if [ -f "${root}/lanes/rust/current/deploy/systemd/${unit}" ]; then
-              sudo install -m 0644 "${root}/lanes/rust/current/deploy/systemd/${unit}" "/etc/systemd/system/${unit}"
+            if [ -f "${root}/lanes/rust/current/infra/systemd/${unit}" ]; then
+              sudo install -m 0644 "${root}/lanes/rust/current/infra/systemd/${unit}" "/etc/systemd/system/${unit}"
             fi
           done
           sudo systemctl daemon-reload
@@ -223,9 +223,9 @@ jobs:
           archive="/tmp/shenron-site-${sha}.tar.gz"
           trap 'rm -rf "$stage" "$archive" "${archive}.sha256"' EXIT
 
-          mkdir -p "$stage/deploy/systemd"
+          mkdir -p "$stage/infra/systemd"
           cp -a dist/site/. "$stage/"
-          cp -a deploy/systemd/shenron-site.service "$stage/deploy/systemd/"
+          cp -a infra/systemd/shenron-site.service "$stage/infra/systemd/"
           printf '%s\n' "$sha" > "$stage/.revision"
           chmod 0755 "$stage"
           tar -C "$stage" -czf "$archive" .
@@ -272,7 +272,7 @@ jobs:
           ln -sfn "$lane_dir" "${root}/lanes/site/current"
           ln -sfn "${root}/lanes/site/current" "${root}/current/site"
 
-          sudo install -m 0644 "${root}/lanes/site/current/deploy/systemd/shenron-site.service" /etc/systemd/system/shenron-site.service
+          sudo install -m 0644 "${root}/lanes/site/current/infra/systemd/shenron-site.service" /etc/systemd/system/shenron-site.service
           sudo systemctl daemon-reload
           sudo systemctl restart shenron-site.service
 
@@ -318,9 +318,9 @@ jobs:
           archive="/tmp/shenron-bot-${sha}.tar.gz"
           trap 'rm -rf "$stage" "$archive" "${archive}.sha256"' EXIT
 
-          mkdir -p "$stage/deploy/systemd"
+          mkdir -p "$stage/infra/systemd"
           cp -a dist/bot/linux-x64/. "$stage/"
-          cp -a deploy/systemd/shenron-bot.service "$stage/deploy/systemd/"
+          cp -a infra/systemd/shenron-bot.service "$stage/infra/systemd/"
           printf '%s\n' "$sha" > "$stage/.revision"
           chmod 0755 "$stage"
           tar -C "$stage" -czf "$archive" .
@@ -365,7 +365,7 @@ jobs:
             [ -f "${root}/lanes/bot/current/${asset}" ] && ln -sfn "${root}/lanes/bot/current/${asset}" "${root}/current/${asset}"
           done
 
-          sudo install -m 0644 "${root}/lanes/bot/current/deploy/systemd/shenron-bot.service" /etc/systemd/system/shenron-bot.service
+          sudo install -m 0644 "${root}/lanes/bot/current/infra/systemd/shenron-bot.service" /etc/systemd/system/shenron-bot.service
           sudo systemctl daemon-reload
           sudo systemctl restart shenron-bot.service
 

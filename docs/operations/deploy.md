@@ -13,7 +13,7 @@ scripts/deploy/release.sh --ship-only [revision]    # Transfert Zstd et activati
 
 ### Etapes
 
-1. Detection des lanes (`scripts/deploy/lanes.ts`) : compare la revision active de chaque service (`scripts/deploy/active-release.ts`) a la revision cible. Les lanes sont `site`, `bot`, `server` et `image` (`deploy/environment.json`). `release.sh --plan` affiche pour chaque service ce qui est reconstruit et redemarre. Sortie 0 sans rien a faire quand aucun artefact ne change, 78 si le diff touche des migrations SQL (reprise avec `SHENRON_ACCEPT_HOLDS=1`), 65 si un chemin n'est pas classe.
+1. Detection des lanes (`scripts/deploy/lanes.ts`) : compare la revision active de chaque service (`scripts/deploy/active-release.ts`) a la revision cible. Les lanes sont `site`, `bot`, `server` et `image` (`infra/environment.json`). `release.sh --plan` affiche pour chaque service ce qui est reconstruit et redemarre. Sortie 0 sans rien a faire quand aucun artefact ne change, 78 si le diff touche des migrations SQL (reprise avec `SHENRON_ACCEPT_HOLDS=1`), 65 si un chemin n'est pas classe.
 2. Build (`scripts/deploy/build-image.sh`) : worktree reutilisable `$HOME/build/shenron`, cache BuildKit pour le store Bun et le cache Next (`Dockerfile.build`). Les binaires Rust viennent de `aphrody-labs/wiki` (`SHENRON_NATIVE_DIR`), ils ne sont pas compiles ici.
 3. Transfert (`scripts/deploy/ship-image.sh`) : cible par defaut `ssh:prod`, image envoyee par `zstd -T0` puis activee par `SHENRON_DEPLOY_COMMAND`.
 4. Migrations (`deploy/prod/apply-migrations.py`) : executees par `ship-image.sh` seulement si `SHENRON_REMOTE_MIGRATE=1` ; sauvegarde `pg_dump`, puis chaque migration en attente dans sa propre transaction.
@@ -22,7 +22,7 @@ scripts/deploy/release.sh --ship-only [revision]    # Transfert Zstd et activati
 ## 2. Commandes de Verification (`just`)
 
 ```sh
-just deploy-check     # Verifie deploy/environment.json, les lanes et execute la suite de tests de deploiement
+just deploy-check     # Verifie infra/environment.json, les lanes et execute la suite de tests de deploiement
 just deploy-plan      # Affiche le plan de deploiement face a la revision en production
 just deploy-history   # Simule la classification des lanes sur les 30 derniers commits
 ```

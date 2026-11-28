@@ -10,6 +10,22 @@ use std::os::raw::c_char;
 use std::ptr;
 use std::slice;
 
+use zerocopy::FromBytes;
+use zerocopy::little_endian::U32 as LeU32;
+
+/// Convert a raw C buffer pointer and length into a borrowed byte slice.
+///
+/// # Safety
+/// Caller must ensure `data` is valid for reads of `len` bytes for `'a` whenever `len > 0`.
+#[inline]
+unsafe fn ffi_slice<'a>(data: *const u8, len: usize) -> Option<&'a [u8]> {
+    if data.is_null() || len == 0 {
+        return None;
+    }
+    // SAFETY: Caller guarantees `data` is non-null and readable for `len` bytes.
+    Some(unsafe { slice::from_raw_parts(data, len) })
+}
+
 use crate::catalog::get_dragon_ball_catalog;
 use crate::formats::{
     bac::BacFile, bdm::BdmFile, cus::CusFile, msg::MsgFile, pup::PupFile, sav::Dxbv2Save,
@@ -76,16 +92,15 @@ pub unsafe extern "C" fn nie_dbxv2_re_free_bytes(ptr: *mut u8, len: usize) {
 /// Inspects binary bytes (PE header, entropy, size) and returns a JSON string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_triage_json(data: *const u8, len: usize) -> *mut c_char {
-    if data.is_null() || len == 0 {
+    // SAFETY: Caller passes a valid C buffer `(data, len)`.
+    let Some(slice) = (unsafe { ffi_slice(data, len) }) else {
         return err_to_c_string("Empty or null buffer provided for triage");
-    }
-    let slice = unsafe { slice::from_raw_parts(data, len) };
+    };
     let is_pe = slice.starts_with(b"MZ");
     let is_cpk = slice.starts_with(b"CPK ");
     let is_sav = slice.starts_with(b"#SAV")
-        || (slice.len() >= 4
-            && u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]])
-                == crate::formats::sav::ENCRYPTED_SAV_SIGNATURE);
+        || LeU32::read_from_prefix(slice)
+            .is_ok_and(|(sig, _)| sig.get() == crate::formats::sav::ENCRYPTED_SAV_SIGNATURE);
 
     #[derive(serde::Serialize)]
     struct TriageReport {
@@ -101,10 +116,13 @@ pub unsafe extern "C" fn nie_dbxv2_re_triage_json(data: *const u8, len: usize) -
 /// Lists all files in a CPK archive as a JSON array of entries.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_cpk_list_json(data: *const u8, len: usize) -> *mut c_char {
-    if data.is_null() || len < 16 {
+    if len < 16 {
         return err_to_c_string("CPK buffer too small or null");
     }
-    let slice = unsafe { slice::from_raw_parts(data, len) };
+    // SAFETY: Caller passes a valid C buffer `(data, len)` with `len >= 16`.
+    let Some(slice) = (unsafe { ffi_slice(data, len) }) else {
+        return err_to_c_string("CPK buffer too small or null");
+    };
     match CpkArchive::parse(slice) {
         Ok(archive) => to_c_string(&archive.entries),
         Err(e) => err_to_c_string(&e.to_string()),
@@ -120,16 +138,20 @@ pub unsafe extern "C" fn nie_dbxv2_re_cpk_extract(
     filename_ptr: *const c_char,
     out_len: *mut usize,
 ) -> *mut u8 {
-    if archive_ptr.is_null() || archive_len == 0 || filename_ptr.is_null() || out_len.is_null() {
+    if filename_ptr.is_null() || out_len.is_null() {
         return ptr::null_mut();
     }
+    // SAFETY: Caller passes a valid C buffer `(archive_ptr, archive_len)`.
+    let Some(slice) = (unsafe { ffi_slice(archive_ptr, archive_len) }) else {
+        return ptr::null_mut();
+    };
+    // SAFETY: Caller passes a valid NUL-terminated C string `filename_ptr`.
     let c_str = unsafe { CStr::from_ptr(filename_ptr) };
     let filename = match c_str.to_str() {
         Ok(s) => s,
         Err(_) => return ptr::null_mut(),
     };
 
-    let slice = unsafe { slice::from_raw_parts(archive_ptr, archive_len) };
     let archive = match CpkArchive::parse(slice) {
         Ok(a) => a,
         Err(_) => return ptr::null_mut(),
@@ -140,6 +162,7 @@ pub unsafe extern "C" fn nie_dbxv2_re_cpk_extract(
             let len = extracted.len();
             let boxed = extracted.into_boxed_slice();
             let raw_ptr = Box::into_raw(boxed) as *mut u8;
+            // SAFETY: `out_len` was checked non-null above and is caller-writable.
             unsafe {
                 *out_len = len;
             }
@@ -152,10 +175,10 @@ pub unsafe extern "C" fn nie_dbxv2_re_cpk_extract(
 /// Parses a BAC moveset binary and returns moves as JSON.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_bac_parse_json(data: *const u8, len: usize) -> *mut c_char {
-    if data.is_null() || len == 0 {
+    // SAFETY: Caller passes a valid C buffer `(data, len)`.
+    let Some(slice) = (unsafe { ffi_slice(data, len) }) else {
         return err_to_c_string("BAC buffer is null or empty");
-    }
-    let slice = unsafe { slice::from_raw_parts(data, len) };
+    };
     match BacFile::parse(slice) {
         Ok(bac) => to_c_string(&bac),
         Err(e) => err_to_c_string(&e.to_string()),
@@ -165,10 +188,10 @@ pub unsafe extern "C" fn nie_dbxv2_re_bac_parse_json(data: *const u8, len: usize
 /// Parses a BDM damage binary and returns hits as JSON.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_bdm_parse_json(data: *const u8, len: usize) -> *mut c_char {
-    if data.is_null() || len == 0 {
+    // SAFETY: Caller passes a valid C buffer `(data, len)`.
+    let Some(slice) = (unsafe { ffi_slice(data, len) }) else {
         return err_to_c_string("BDM buffer is null or empty");
-    }
-    let slice = unsafe { slice::from_raw_parts(data, len) };
+    };
     match BdmFile::parse(slice) {
         Ok(bdm) => to_c_string(&bdm),
         Err(e) => err_to_c_string(&e.to_string()),
@@ -178,10 +201,10 @@ pub unsafe extern "C" fn nie_dbxv2_re_bdm_parse_json(data: *const u8, len: usize
 /// Parses a CUS skill table binary and returns skills as JSON.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_cus_parse_json(data: *const u8, len: usize) -> *mut c_char {
-    if data.is_null() || len == 0 {
+    // SAFETY: Caller passes a valid C buffer `(data, len)`.
+    let Some(slice) = (unsafe { ffi_slice(data, len) }) else {
         return err_to_c_string("CUS buffer is null or empty");
-    }
-    let slice = unsafe { slice::from_raw_parts(data, len) };
+    };
     match CusFile::parse(slice) {
         Ok(cus) => to_c_string(&cus),
         Err(e) => err_to_c_string(&e.to_string()),
@@ -191,10 +214,10 @@ pub unsafe extern "C" fn nie_dbxv2_re_cus_parse_json(data: *const u8, len: usize
 /// Parses a PUP transformation multiplier binary and returns entries as JSON.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_pup_parse_json(data: *const u8, len: usize) -> *mut c_char {
-    if data.is_null() || len == 0 {
+    // SAFETY: Caller passes a valid C buffer `(data, len)`.
+    let Some(slice) = (unsafe { ffi_slice(data, len) }) else {
         return err_to_c_string("PUP buffer is null or empty");
-    }
-    let slice = unsafe { slice::from_raw_parts(data, len) };
+    };
     match PupFile::parse(slice) {
         Ok(pup) => to_c_string(&pup),
         Err(e) => err_to_c_string(&e.to_string()),
@@ -204,10 +227,10 @@ pub unsafe extern "C" fn nie_dbxv2_re_pup_parse_json(data: *const u8, len: usize
 /// Parses a MSG localized text binary and returns messages as JSON.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_msg_parse_json(data: *const u8, len: usize) -> *mut c_char {
-    if data.is_null() || len == 0 {
+    // SAFETY: Caller passes a valid C buffer `(data, len)`.
+    let Some(slice) = (unsafe { ffi_slice(data, len) }) else {
         return err_to_c_string("MSG buffer is null or empty");
-    }
-    let slice = unsafe { slice::from_raw_parts(data, len) };
+    };
     match MsgFile::parse(slice) {
         Ok(msg) => to_c_string(&msg),
         Err(e) => err_to_c_string(&e.to_string()),
@@ -217,10 +240,10 @@ pub unsafe extern "C" fn nie_dbxv2_re_msg_parse_json(data: *const u8, len: usize
 /// Parses a DBXV2 savegame body and returns CaCs and globals as JSON.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nie_dbxv2_re_sav_parse_json(data: *const u8, len: usize) -> *mut c_char {
-    if data.is_null() || len == 0 {
+    // SAFETY: Caller passes a valid C buffer `(data, len)`.
+    let Some(slice) = (unsafe { ffi_slice(data, len) }) else {
         return err_to_c_string("Save buffer is null or empty");
-    }
-    let slice = unsafe { slice::from_raw_parts(data, len) };
+    };
     match Dxbv2Save::parse_decrypted(slice) {
         Ok(sav) => to_c_string(&sav),
         Err(e) => err_to_c_string(&e.to_string()),
@@ -311,33 +334,17 @@ pub unsafe extern "C" fn nie_dbxv2_re_unified_state_json(
     bdm_len: usize,
     pid: u32,
 ) -> *mut c_char {
-    let save = if !save_ptr.is_null() && save_len >= 0x20000 {
-        let slice = unsafe { slice::from_raw_parts(save_ptr, save_len) };
-        Dxbv2Save::parse_decrypted(slice).ok()
+    let save = if save_len >= 0x20000 {
+        // SAFETY: Caller passes a valid save buffer `(save_ptr, save_len)`.
+        unsafe { ffi_slice(save_ptr, save_len) }.and_then(|s| Dxbv2Save::parse_decrypted(s).ok())
     } else {
         None
     };
 
-    let cus = if !cus_ptr.is_null() && cus_len > 0 {
-        let slice = unsafe { slice::from_raw_parts(cus_ptr, cus_len) };
-        CusFile::parse(slice).ok()
-    } else {
-        None
-    };
-
-    let bac = if !bac_ptr.is_null() && bac_len > 0 {
-        let slice = unsafe { slice::from_raw_parts(bac_ptr, bac_len) };
-        BacFile::parse(slice).ok()
-    } else {
-        None
-    };
-
-    let bdm = if !bdm_ptr.is_null() && bdm_len > 0 {
-        let slice = unsafe { slice::from_raw_parts(bdm_ptr, bdm_len) };
-        BdmFile::parse(slice).ok()
-    } else {
-        None
-    };
+    // SAFETY: Caller passes valid optional C buffers `(cus|bac|bdm_ptr, len)`.
+    let cus = unsafe { ffi_slice(cus_ptr, cus_len) }.and_then(|s| CusFile::parse(s).ok());
+    let bac = unsafe { ffi_slice(bac_ptr, bac_len) }.and_then(|s| BacFile::parse(s).ok());
+    let bdm = unsafe { ffi_slice(bdm_ptr, bdm_len) }.and_then(|s| BdmFile::parse(s).ok());
 
     let (wine_mem, live_char) = if pid > 0 {
         match WineProcessMemory::attach(pid, "DBXV2.exe") {
@@ -438,7 +445,9 @@ pub extern "C" fn shenron_re_catalog_json() -> *mut c_char {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn shenron_re_live_process_find(process_name_ptr: *const c_char) -> *mut c_char {
+pub unsafe extern "C" fn shenron_re_live_process_find(
+    process_name_ptr: *const c_char,
+) -> *mut c_char {
     unsafe { nie_dbxv2_re_live_process_find(process_name_ptr) }
 }
 

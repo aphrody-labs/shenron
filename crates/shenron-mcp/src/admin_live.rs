@@ -6,7 +6,7 @@
 //! - `shenron://events/<channel>`: every NOTIFY on `<channel>`; reading it returns the most recent
 //!   payloads kept in memory.
 //! - `shenron://db/table/<name>` (`name` or `schema.name`): changes of a table, announced by the
-//!   opt-in trigger function of `deploy/sql/20261119_shenron_mcp_notify.sql` on the
+//!   opt-in trigger function of `infra/sql/20261119_shenron_mcp_notify.sql` on the
 //!   `shenron_mcp_table` channel; reading it returns a row sample.
 //!
 //! Clients subscribe with `resources/subscribe` (or `subscriptions/listen`); the task starts on the

@@ -61,7 +61,7 @@ const bodySchema = z.object({
  *
  * Le schéma borne déjà chaque champ, mais il ne s'applique qu'une fois le JSON
  * désérialisé : nginx laisse passer 60 Mo (`client_max_body_size` de
- * `deploy/nginx/dragonballfr.com.conf`), et cette route est ouverte aux
+ * `infra/nginx/dragonballfr.com.conf`), et cette route est ouverte aux
  * visiteurs anonymes. Un lot de 20 évènements aux bornes maximales pèse ~70 Ko —
  * 128 Ko laissent de la marge sans offrir de levier d'amplification.
  */

@@ -40,7 +40,7 @@ export const RETIRED_SCRIPT_PATHS = [
 
 export const REQUIRED_SYSTEMD_UNITS: ReadonlyArray<readonly [string, readonly string[]]> = [
   [
-    "deploy/systemd/shenron.service",
+    "infra/systemd/shenron.service",
     [
       "User=shenron",
       "DynamicUser=no",
@@ -50,11 +50,11 @@ export const REQUIRED_SYSTEMD_UNITS: ReadonlyArray<readonly [string, readonly st
     ],
   ],
   [
-    "deploy/systemd/shenron-site.service",
+    "infra/systemd/shenron-site.service",
     ["User=shenron", "DynamicUser=no", "ProtectSystem=strict", "PORT=3001", "apps/site/server.js"],
   ],
   [
-    "deploy/systemd/shenron-control.service",
+    "infra/systemd/shenron-control.service",
     [
       "User=shenron",
       "DynamicUser=no",
@@ -63,11 +63,11 @@ export const REQUIRED_SYSTEMD_UNITS: ReadonlyArray<readonly [string, readonly st
     ],
   ],
   [
-    "deploy/systemd/shenron-edge.service",
+    "infra/systemd/shenron-edge.service",
     ["ProtectSystem=strict", "ExecStart=/opt/shenron/current/shenron edge"],
   ],
   [
-    "deploy/systemd/shenron-api.service",
+    "infra/systemd/shenron-api.service",
     [
       "User=shenron",
       "DynamicUser=no",
@@ -76,7 +76,7 @@ export const REQUIRED_SYSTEMD_UNITS: ReadonlyArray<readonly [string, readonly st
     ],
   ],
   [
-    "deploy/systemd/shenron-bot.service",
+    "infra/systemd/shenron-bot.service",
     [
       "User=shenron",
       "DynamicUser=no",
@@ -85,11 +85,11 @@ export const REQUIRED_SYSTEMD_UNITS: ReadonlyArray<readonly [string, readonly st
     ],
   ],
   [
-    "deploy/systemd/shenron-postgres-backup.service",
+    "infra/systemd/shenron-postgres-backup.service",
     ["ProtectSystem=strict", "shenron ops backup-pg"],
   ],
   [
-    "deploy/systemd/shenron-postgres-backup.timer",
+    "infra/systemd/shenron-postgres-backup.timer",
     ["OnCalendar=", "Unit=shenron-postgres-backup.service"],
   ],
 ];
@@ -154,7 +154,7 @@ function gitLines(root: string, args: string[]): string[] {
 }
 
 export function loadManifest(root = DEFAULT_ROOT): EnvManifest {
-  return JSON.parse(readFileSync(join(root, "deploy/environment.json"), "utf8")) as EnvManifest;
+  return JSON.parse(readFileSync(join(root, "infra/environment.json"), "utf8")) as EnvManifest;
 }
 
 export function knownTopLevelEntries(manifest: EnvManifest): Set<string> {
@@ -196,7 +196,7 @@ export function validateEnvironment(root = DEFAULT_ROOT): CheckReport {
 
   if (manifest.primary !== "native") {
     problems.push(
-      `deploy/environment.json primary must be \`native\`, found \`${manifest.primary}\``,
+      `infra/environment.json primary must be \`native\`, found \`${manifest.primary}\``,
     );
   }
   if (manifest.toolchain.bunChannel !== "canary") {
@@ -206,7 +206,7 @@ export function validateEnvironment(root = DEFAULT_ROOT): CheckReport {
     problems.push("toolchain.bunSource must be `oven-sh/bun`");
   }
   if (manifest.toolchain.bun || manifest.toolchain.bunRevision || manifest.toolchain.bunSha256) {
-    problems.push("hardcoded Bun version/revision/sha256 pin found in deploy/environment.json");
+    problems.push("hardcoded Bun version/revision/sha256 pin found in infra/environment.json");
   }
 
   for (const retired of RETIRED_DOCKER_PATHS) {
@@ -234,12 +234,18 @@ export function validateEnvironment(root = DEFAULT_ROOT): CheckReport {
     }
   }
 
-  const tracked = gitLines(root, ["ls-tree", "--name-only", "HEAD"]);
+  const tracked = [
+    ...new Set(
+      gitLines(root, ["ls-files"])
+        .map((p) => p.split("/")[0] ?? p)
+        .filter((p) => p.length > 0),
+    ),
+  ].toSorted();
   const known = knownTopLevelEntries(manifest);
   for (const entry of tracked) {
     if (!known.has(entry)) {
       problems.push(
-        `unclassified top-level tracked path: ${entry} (add to deploy/environment.json)`,
+        `unclassified top-level tracked path: ${entry} (add to infra/environment.json)`,
       );
     }
   }
@@ -279,13 +285,13 @@ export function classifyChangedPaths(
     }
 
     // Systemd unit changes target only their owning lane.
-    if (path === "deploy/systemd/shenron-site.service") {
+    if (path === "infra/systemd/shenron-site.service") {
       lanes.add("site");
       services.add("site");
-    } else if (path === "deploy/systemd/shenron-bot.service") {
+    } else if (path === "infra/systemd/shenron-bot.service") {
       lanes.add("bot");
       services.add("bot");
-    } else if (path.startsWith("deploy/systemd/")) {
+    } else if (path.startsWith("infra/systemd/")) {
       lanes.add("rust");
       services.add("backend");
     }

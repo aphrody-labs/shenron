@@ -129,7 +129,7 @@ llm-gateway listen="127.0.0.1:5091":
 # Launch Zellij workspace (Rust backend + MCP + Pingora edge + xh probes)
 [group('rust')]
 zellij:
-    zellij --layout deploy/zellij/shenron.kdl
+    zellij --layout infra/zellij/shenron.kdl
 
 # Probe local Shenron endpoints with xh
 [group('rust')]
@@ -141,7 +141,7 @@ probe base="http://127.0.0.1:3000":
 # Run chained HTTP/JSON production contract assertions with Hurl
 [group('deploy')]
 hurl-check:
-    hurl --test deploy/hurl/shenron-health.hurl
+    hurl --test infra/hurl/shenron-health.hurl
 
 # Install repo-managed git hooks (.githooks: gitleaks + bun fmt --staged + i18n/env gates)
 [group('ci')]
@@ -314,3 +314,49 @@ team-read channel limit="10":
 workspace-status:
     bun scripts/ops/setup-agent-connectors.ts --status
     bun scripts/audit/check-deploy-env.ts --check
+
+# ── Polyglot Toolchains (Python uv/ruff, Go infra, Native C/C++ ABI, Nextest, AST) ──
+
+[group('polyglot')]
+py-lint:
+    ruff check --config src/py/media/pyproject.toml src/py/media
+
+[group('polyglot')]
+py-fmt-check:
+    ruff format --config src/py/media/pyproject.toml --check src/py/media
+
+[group('polyglot')]
+py-fmt:
+    ruff format --config src/py/media/pyproject.toml src/py/media
+
+[group('polyglot')]
+py-test:
+    uv run --directory src/py/media python -m unittest discover -s tests -p "test_media_backend.py"
+
+[group('polyglot')]
+py-check: py-lint py-fmt-check py-test
+
+[group('polyglot')]
+go-check:
+    go -C src/go vet ./...
+    go -C src/go test -v ./...
+
+[group('polyglot')]
+go-probe *args="":
+    go -C src/go run ./cmd/shenron-probe --root ../.. {{ args }}
+
+[group('polyglot')]
+native-check:
+    cc -std=c11 -Wall -Wextra -Werror -Isrc/native/include -fsyntax-only src/native/test_abi.c
+
+[group('polyglot')]
+nextest *args="-p aphrody-re --lib":
+    cargo nextest run {{ args }}
+
+[group('polyglot')]
+ast-grep pattern="" lang="ts":
+    ast-grep --config sgconfig.yml -l "{{ lang }}" -p "{{ pattern }}"
+
+[group('polyglot')]
+polyglot-ci: deploy-check-fast py-check go-check native-check
+

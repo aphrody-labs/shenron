@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# ast-grep (Tree-sitter) structural search & lint configuration for Shenron.
+ruleDirs:
+  - .agents/rules
+testConfigs:
+  - testDir: .agents/rule-tests
+languageGlobs:
+  typescript:
+    - "apps/**/*.ts"
+    - "packages/**/*.ts"
+    - "scripts/**/*.ts"
+    - "plugin/**/*.ts"
+  tsx:
+    - "apps/**/*.tsx"
+    - "packages/**/*.tsx"
+  rust:
+    - "crates/**/*.rs"
+  python:
+    - "src/py/**/*.py"
+  go:
+    - "src/go/**/*.go"
+  c:
+    - "src/native/**/*.c"
+    - "src/native/**/*.h"

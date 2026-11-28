@@ -2,7 +2,7 @@
 /**
  * Nightly sync of the whole Dragon Ball chronology (every episode, every film).
  *
- * TypeScript orchestrates, Python does the web work (`services/python-media`: VoirAnime embeds,
+ * TypeScript orchestrates, Python does the web work (`src/py/media`: VoirAnime embeds,
  * yt-dlp stream repair, manga covers) and Rust inspects the game files (`nie-dbxv2-re`).
  * Each run is recorded in `public.shenron_sync_runs`; Python snapshots every row it changes, so a
  * series whose playable coverage dropped is rolled back alone and the rest of the run stays.
@@ -69,7 +69,7 @@ export function decideRollback(before: Coverage, after: Coverage, tolerance = 0)
 export function pythonMediaCommand(env: Readonly<Record<string, string | undefined>>): string[] {
   const custom = env.SHENRON_PYTHON_MEDIA_CMD?.trim();
   if (custom) return custom.split(/\s+/);
-  return ["uv", "run", "--project", join(REPO_ROOT, "services/python-media"), "shenron-media"];
+  return ["uv", "run", "--project", join(REPO_ROOT, "src/py/media"), "shenron-media"];
 }
 
 const PLAYABLE = `(coalesce(btrim(video_url), '') <> ''
@@ -155,7 +155,7 @@ export async function runNightlySync(options: NightlySyncOptions = {}): Promise<
   const log = options.log ?? (() => {});
   const runId = crypto.randomUUID();
   const python = pythonMediaCommand(env);
-  const pyDir = join(REPO_ROOT, "services/python-media");
+  const pyDir = join(REPO_ROOT, "src/py/media");
   const report: NightlySyncReport = {
     schema: "shenron-nightly-sync/v1",
     runId,

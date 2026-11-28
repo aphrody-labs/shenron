@@ -8,30 +8,30 @@ Plateforme unifiée Rust/WASM + Bun derrière `dragonballfr.com` : portail web (
 
 Toute la production repose sur **3 conteneurs OCI immuables** publiés sur **GitHub Packages (GHCR)** et **Cloudflare R2 + Workers**, orchestrés par **un seul workflow GitHub Actions reproductible** ([.github/workflows/shenron-ship.yml](.github/workflows/shenron-ship.yml)) — **zéro build manuel, zéro déploiement SSH ad-hoc**.
 
-| Composant                          | Artefact / Paquet                                                                                                                         | Rôle                                                                                                                                                                 |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Conteneur 1 — Site**             | `ghcr.io/aphrody-labs/shenron-site@sha256:...`                                                                                            | Interface web Bun canary Next.js standalone (`apps/site`, port `3001`, auth locale Better Auth)                                                                      |
-| **Conteneur 2 — Bot**              | `ghcr.io/aphrody-labs/shenron-bot@sha256:...`                                                                                             | Bot Discord.js v14 Gateway (`apps/bot`, Redis 8 + PostgreSQL)                                                                                                        |
-| **Conteneur 3 — WASM / API / MCP** | `ghcr.io/aphrody-labs/shenron-wasm@sha256:...`                                                                                            | Backend Rust unifié (`shenron serve`: API v1/public, serveur MCP Streamable HTTP `/mcp`, proxy média, modules WASM `shenron-re`, port `3000`)                        |
-| **Edge & Assets — Cloudflare**     | Worker `shenron-cdn` + bucket R2 `shenron-cdn`                                                                                            | Diffusion immuable `cdn.dragonballfr.com`, cache edge, manifestes R2 ([.cloudflare/wrangler.jsonc](.cloudflare/wrangler.jsonc))                                      |
-| **Cluster Sync**                   | [deploy/containers/compose.yaml](deploy/containers/compose.yaml) + [deploy/containers/cluster-sync.ts](deploy/containers/cluster-sync.ts) | Pré-téléchargement par digest `@sha256`, bascule zéro-downtime avec healthchecks, purge optionnelle des anciennes unités systemd (`--purge-legacy`), validation Hurl |
+| Composant                          | Artefact / Paquet                                                                                                                     | Rôle                                                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Conteneur 1 — Site**             | `ghcr.io/aphrody-labs/shenron-site@sha256:...`                                                                                        | Interface web Bun canary Next.js standalone (`apps/site`, port `3001`, auth locale Better Auth)                                                                      |
+| **Conteneur 2 — Bot**              | `ghcr.io/aphrody-labs/shenron-bot@sha256:...`                                                                                         | Bot Discord.js v14 Gateway (`apps/bot`, Redis 8 + PostgreSQL)                                                                                                        |
+| **Conteneur 3 — WASM / API / MCP** | `ghcr.io/aphrody-labs/shenron-wasm@sha256:...`                                                                                        | Backend Rust unifié (`shenron serve`: API v1/public, serveur MCP Streamable HTTP `/mcp`, proxy média, modules WASM `shenron-re`, port `3000`)                        |
+| **Edge & Assets — Cloudflare**     | Worker `shenron-cdn` + bucket R2 `shenron-cdn`                                                                                        | Diffusion immuable `cdn.dragonballfr.com`, cache edge, manifestes R2 ([.cloudflare/wrangler.jsonc](.cloudflare/wrangler.jsonc))                                      |
+| **Cluster Sync**                   | [infra/containers/compose.yaml](infra/containers/compose.yaml) + [infra/containers/cluster-sync.ts](infra/containers/cluster-sync.ts) | Pré-téléchargement par digest `@sha256`, bascule zéro-downtime avec healthchecks, purge optionnelle des anciennes unités systemd (`--purge-legacy`), validation Hurl |
 
 ## Pipeline unique reproductible (GitHub Actions)
 
 Un push sur `main` ou un tag `v*` déclenche [.github/workflows/shenron-ship.yml](.github/workflows/shenron-ship.yml) :
 
-1. **Verify** : parité i18n (`fr`/`en`/`ja`), manifeste `deploy/environment.json`, tests + typecheck Cloudflare (`just cf-check`).
+1. **Verify** : parité i18n (`fr`/`en`/`ja`), manifeste `infra/environment.json`, tests + typecheck Cloudflare (`just cf-check`).
 2. **GitHub Packages (GHCR)** : build et push des 3 images OCI (`Containerfile.{site,bot,wasm}`) avec SBOM et attestation de provenance (`actions/attest-build-provenance`).
 3. **Cloudflare R2 & Workers** : déploiement du Worker `shenron-cdn` (`.cloudflare/cli/deploy-worker.ts --apply`) en préservant les bindings R2.
 4. **GitHub Tag & Release** : génération de `release-manifest.json` (digests `@sha256` exacts des 3 images + révision Cloudflare) et `SHA256SUMS.txt` attachés à la Release GitHub `v*`.
-5. **Cluster Sync** : déploiement déclaratif sur `prd` sous verrou `/var/lock/shenron-deploy.lock`, attente des healthchecks (`:3000/api/health`, `:3001/api/auth/get-session`, `:3000/api/public/leaderboard`), puis validation complète par [deploy/hurl/shenron-health.hurl](deploy/hurl/shenron-health.hurl).
+5. **Cluster Sync** : déploiement déclaratif sur `prd` sous verrou `/var/lock/shenron-deploy.lock`, attente des healthchecks (`:3000/api/health`, `:3001/api/auth/get-session`, `:3000/api/public/leaderboard`), puis validation complète par [infra/hurl/shenron-health.hurl](infra/hurl/shenron-health.hurl).
 
 ## MCP, Skills & Automatisation
 
 - **Serveur MCP** : exposé sur `https://dragonballfr.com/mcp` (`/.well-known/mcp.json`, outil `shenron-mcp` dans `shenron-wasm`) + outils locaux `shenron_ops`, `shenron_pg`, `shenron_redis`, `shenron_cf`, `shenron_s3`.
 - **Pre-commit natif Bun** : `just hooks-install` active [.githooks/pre-commit](.githooks/pre-commit) (`gitleaks` + `bun fmt --check --staged` + parité i18n).
 - **Audits & Triage GitHub** : [.github/workflows/auto-audit.yml](.github/workflows/auto-audit.yml) (audit quotidien → Issue dédupliquée), [.github/workflows/triage-and-automerge.yml](.github/workflows/triage-and-automerge.yml), [.github/renovate.json](.github/renovate.json).
-- **Contrats & Skills** : [AGENTS.md](AGENTS.md), [deploy/README.md](deploy/README.md), [.agents/skills/shenron-cluster-sync/SKILL.md](.agents/skills/shenron-cluster-sync/SKILL.md).
+- **Contrats & Skills** : [AGENTS.md](AGENTS.md), [infra/README.md](infra/README.md), [.agents/skills/shenron-cluster-sync/SKILL.md](.agents/skills/shenron-cluster-sync/SKILL.md).
 
 ## Commandes essentielles
 

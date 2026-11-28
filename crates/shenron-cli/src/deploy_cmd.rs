@@ -52,7 +52,7 @@ const RETIRED_SCRIPT_PATHS: &[&str] = &[
 
 const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
     (
-        "deploy/systemd/shenron.service",
+        "infra/systemd/shenron.service",
         &[
             "User=shenron",
             "DynamicUser=no",
@@ -62,7 +62,7 @@ const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "deploy/systemd/shenron-site.service",
+        "infra/systemd/shenron-site.service",
         &[
             "User=shenron",
             "DynamicUser=no",
@@ -72,7 +72,7 @@ const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "deploy/systemd/shenron-control.service",
+        "infra/systemd/shenron-control.service",
         &[
             "User=shenron",
             "DynamicUser=no",
@@ -81,11 +81,11 @@ const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "deploy/systemd/shenron-edge.service",
+        "infra/systemd/shenron-edge.service",
         &["ProtectSystem=strict", "ExecStart=/opt/shenron/current/shenron edge"],
     ),
     (
-        "deploy/systemd/shenron-api.service",
+        "infra/systemd/shenron-api.service",
         &[
             "User=shenron",
             "DynamicUser=no",
@@ -94,7 +94,7 @@ const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "deploy/systemd/shenron-bot.service",
+        "infra/systemd/shenron-bot.service",
         &[
             "User=shenron",
             "DynamicUser=no",
@@ -103,11 +103,11 @@ const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "deploy/systemd/shenron-postgres-backup.service",
+        "infra/systemd/shenron-postgres-backup.service",
         &["ProtectSystem=strict", "shenron ops backup-pg"],
     ),
     (
-        "deploy/systemd/shenron-postgres-backup.timer",
+        "infra/systemd/shenron-postgres-backup.timer",
         &["OnCalendar=", "Unit=shenron-postgres-backup.service"],
     ),
 ];
@@ -399,7 +399,9 @@ pub async fn run(action: DeployAction) -> Result<()> {
 pub fn assert_never_touches_rosegriffon(value: &str) -> Result<()> {
     let lower = value.to_ascii_lowercase();
     if lower.contains("rosegriffon") || lower.contains("rose-griffon") || lower.starts_with("rg-") {
-        return Err(miette!("refusing target `{value}`: Shenron deploy must never touch rosegriffon"));
+        return Err(miette!(
+            "refusing target `{value}`: Shenron deploy must never touch rosegriffon"
+        ));
     }
     Ok(())
 }
@@ -441,9 +443,8 @@ fn git_lines(root: &Path, args: &[&str]) -> Result<Vec<String>> {
 }
 
 fn load_manifest(root: &Path) -> Result<EnvManifest> {
-    let path = root.join("deploy/environment.json");
-    let raw = fs::read_to_string(&path)
-        .map_err(|err| miette!("read {}: {err}", path.display()))?;
+    let path = root.join("infra/environment.json");
+    let raw = fs::read_to_string(&path).map_err(|err| miette!("read {}: {err}", path.display()))?;
     serde_json::from_str(&raw).map_err(|err| miette!("parse {}: {err}", path.display()))
 }
 
@@ -479,7 +480,10 @@ pub fn validate_environment(root: &Path) -> Result<CheckReport> {
     let mut problems = Vec::new();
 
     if manifest.primary != "native" {
-        problems.push(format!("deploy/environment.json primary must be `native`, found `{}`", manifest.primary));
+        problems.push(format!(
+            "infra/environment.json primary must be `native`, found `{}`",
+            manifest.primary
+        ));
     }
     if manifest.toolchain.bun_channel.as_deref() != Some("canary") {
         problems.push("toolchain.bunChannel must be `canary`".to_owned());
@@ -491,7 +495,9 @@ pub fn validate_environment(root: &Path) -> Result<CheckReport> {
         || manifest.toolchain.bun_revision.is_some()
         || manifest.toolchain.bun_sha256.is_some()
     {
-        problems.push("hardcoded Bun version/revision/sha256 pin found in deploy/environment.json".to_owned());
+        problems.push(
+            "hardcoded Bun version/revision/sha256 pin found in infra/environment.json".to_owned(),
+        );
     }
 
     for retired in RETIRED_DOCKER_PATHS {
@@ -501,7 +507,9 @@ pub fn validate_environment(root: &Path) -> Result<CheckReport> {
     }
     for retired_script in RETIRED_SCRIPT_PATHS {
         if root.join(retired_script).exists() {
-            problems.push(format!("retired non-Rust deploy/infra script reintroduced: {retired_script}"));
+            problems.push(format!(
+                "retired non-Rust deploy/infra script reintroduced: {retired_script}"
+            ));
         }
     }
 
@@ -511,7 +519,9 @@ pub fn validate_environment(root: &Path) -> Result<CheckReport> {
             Ok(body) => {
                 for line in *required_lines {
                     if !body.contains(line) {
-                        problems.push(format!("{unit_rel} missing required hardening/exec line `{line}`"));
+                        problems.push(format!(
+                            "{unit_rel} missing required hardening/exec line `{line}`"
+                        ));
                     }
                 }
             },
@@ -523,7 +533,9 @@ pub fn validate_environment(root: &Path) -> Result<CheckReport> {
     let known = known_top_level_entries(&manifest);
     for entry in &tracked {
         if !known.contains(entry) {
-            problems.push(format!("unclassified top-level tracked path: {entry} (add to deploy/environment.json)"));
+            problems.push(format!(
+                "unclassified top-level tracked path: {entry} (add to infra/environment.json)"
+            ));
         }
     }
 
@@ -547,7 +559,9 @@ fn run_check(args: CheckArgs) -> Result<()> {
             Ok(res) if res.status.success() => {
                 let ver = String::from_utf8_lossy(&res.stdout).trim().to_owned();
                 if !ver.contains("canary") {
-                    report.problems.push(format!("host Bun `{ver}` is not on upstream canary channel"));
+                    report
+                        .problems
+                        .push(format!("host Bun `{ver}` is not on upstream canary channel"));
                     report.ok = false;
                 }
             },
@@ -623,13 +637,13 @@ fn classify_changed_paths(
         if is_ignored_path(path, &manifest.classification.ignore_in_keys) {
             continue;
         }
-        if path == "deploy/systemd/shenron-site.service" {
+        if path == "infra/systemd/shenron-site.service" {
             lanes.insert("site".to_owned());
             services.insert("site".to_owned());
-        } else if path == "deploy/systemd/shenron-bot.service" {
+        } else if path == "infra/systemd/shenron-bot.service" {
             lanes.insert("bot".to_owned());
             services.insert("bot".to_owned());
-        } else if path.starts_with("deploy/systemd/")
+        } else if path.starts_with("infra/systemd/")
             || path.starts_with("crates/")
             || path == "Cargo.toml"
             || path == "Cargo.lock"
@@ -697,11 +711,11 @@ fn run_plan(args: PlanArgs) -> Result<()> {
             serde_json::to_string_pretty(&plan).map_err(|err| miette!("serialize plan: {err}"))?
         );
     } else {
+        println!("plan {} -> {} ({} changed files)", plan.base, plan.head, plan.changed_files);
         println!(
-            "plan {} -> {} ({} changed files)",
-            plan.base, plan.head, plan.changed_files
+            "  lanes: {}",
+            if plan.lanes.is_empty() { "none".to_owned() } else { plan.lanes.join(", ") }
         );
-        println!("  lanes: {}", if plan.lanes.is_empty() { "none".to_owned() } else { plan.lanes.join(", ") });
         println!(
             "  services: {}",
             if plan.services.is_empty() { "none".to_owned() } else { plan.services.join(", ") }
@@ -757,8 +771,9 @@ fn run_stage_native(args: StageNativeArgs) -> Result<()> {
         let candidate = resolved_src.join(name);
         if candidate.is_file() {
             let dest = args.out_dir.join(name);
-            fs::copy(&candidate, &dest)
-                .map_err(|err| miette!("copy {} -> {}: {err}", candidate.display(), dest.display()))?;
+            fs::copy(&candidate, &dest).map_err(|err| {
+                miette!("copy {} -> {}: {err}", candidate.display(), dest.display())
+            })?;
             staged.push(name);
         }
     }
@@ -768,7 +783,12 @@ fn run_stage_native(args: StageNativeArgs) -> Result<()> {
             resolved_src.display()
         ));
     }
-    println!("staged {} native artifact(s) into {}: {}", staged.len(), args.out_dir.display(), staged.join(", "));
+    println!(
+        "staged {} native artifact(s) into {}: {}",
+        staged.len(),
+        args.out_dir.display(),
+        staged.join(", ")
+    );
     Ok(())
 }
 
@@ -850,7 +870,7 @@ fn run_ship(args: ShipArgs) -> Result<()> {
          ln -sfn {release_dir} {current_link}.next && \
          mv -Tf {current_link}.next {current_link} && \
          for u in shenron.service shenron-site.service shenron-bot.service shenron-control.service shenron-edge.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do \
-           test -f {root_trimmed}/current/deploy/systemd/$u && install -m 0644 {root_trimmed}/current/deploy/systemd/$u /etc/systemd/system/$u; \
+           test -f {root_trimmed}/current/infra/systemd/$u && install -m 0644 {root_trimmed}/current/infra/systemd/$u /etc/systemd/system/$u; \
          done && \
          systemctl daemon-reload && \
          systemctl disable --now shenron-server.service >/dev/null 2>&1 || true && \
@@ -910,7 +930,11 @@ fn run_status(args: StatusArgs) -> Result<()> {
 }
 
 /// Resolve `{version}` template in a Garage binary URL and validate SHA-256 format.
-pub fn resolve_garage_download_url(url_template: &str, version: &str, expected_sha256: &str) -> Result<String> {
+pub fn resolve_garage_download_url(
+    url_template: &str,
+    version: &str,
+    expected_sha256: &str,
+) -> Result<String> {
     if expected_sha256.len() != 64 || !expected_sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(miette!("--sha256 must be a 64-character hex SHA-256 digest"));
     }
@@ -964,7 +988,11 @@ async fn run_install_garage(args: InstallGarageArgs) -> Result<()> {
         .map_err(|err| miette!("mkdir {}: {err}", args.data_dir.display()))?;
     fs::create_dir_all(&args.meta_dir)
         .map_err(|err| miette!("mkdir {}: {err}", args.meta_dir.display()))?;
-    println!("shenron deploy install-garage: installed {} ({} bytes, sha256 verified)", args.version, bytes.len());
+    println!(
+        "shenron deploy install-garage: installed {} ({} bytes, sha256 verified)",
+        args.version,
+        bytes.len()
+    );
     Ok(())
 }
 
@@ -975,7 +1003,9 @@ mod tests {
     #[test]
     fn blocks_any_rosegriffon_target() {
         assert!(assert_never_touches_rosegriffon("rosegriffon").is_err());
-        assert!(assert_never_touches_rosegriffon("systemctl restart rose-griffon.service").is_err());
+        assert!(
+            assert_never_touches_rosegriffon("systemctl restart rose-griffon.service").is_err()
+        );
         assert!(assert_never_touches_rosegriffon("rg-api").is_err());
         assert!(assert_never_touches_rosegriffon("prd").is_ok());
         assert!(assert_never_touches_rosegriffon("shenron.service").is_ok());
@@ -991,7 +1021,10 @@ mod tests {
         )
         .expect("valid garage url");
         assert!(url.contains("/v2.2.0/"));
-        assert!(resolve_garage_download_url("https://example.com/{version}", "v2.2.0", "short").is_err());
+        assert!(
+            resolve_garage_download_url("https://example.com/{version}", "v2.2.0", "short")
+                .is_err()
+        );
     }
 
     #[test]
@@ -1004,9 +1037,9 @@ mod tests {
                     "site": { "workspace": "apps/site", "inputs": ["package.json"], "services": ["site"] }
                 },
                 "classification": {
-                    "noDeploy": ["Cargo.toml", "crates", "deploy"],
+                    "noDeploy": ["Cargo.toml", "crates", "infra"],
                     "holds": { "migrations": ["packages/db/src/schema.ts"] },
-                    "infraNotices": ["deploy/systemd"]
+                    "infraNotices": ["infra/systemd"]
                 }
             }"#,
         )
@@ -1015,12 +1048,12 @@ mod tests {
         let changed = vec![
             "crates/shenron-cli/src/deploy_cmd.rs".to_owned(),
             "packages/db/src/schema.ts".to_owned(),
-            "deploy/systemd/shenron.service".to_owned(),
+            "infra/systemd/shenron.service".to_owned(),
         ];
         let plan = classify_changed_paths(&manifest, "abc", "def", &changed);
         assert!(plan.lanes.contains(&"rust".to_owned()));
         assert!(plan.holds.contains_key("migrations"));
-        assert_eq!(plan.infra_notices, vec!["deploy/systemd".to_owned()]);
+        assert_eq!(plan.infra_notices, vec!["infra/systemd".to_owned()]);
         assert!(plan.unclassified.is_empty());
     }
 
@@ -1036,18 +1069,24 @@ mod tests {
                     "bot": { "workspace": "apps/bot", "inputs": ["packages"], "services": ["bot"] }
                 },
                 "classification": {
-                    "noDeploy": ["deploy", "docs"],
+                    "noDeploy": ["infra", "docs"],
                     "ignoreInKeys": ["**/test/**", "**/tests/**", "**/*.test.ts"]
                 }
             }"#,
         )
         .expect("parse fixture manifest");
 
-        let rust_only = classify_changed_paths(&manifest, "a", "b", &["crates/shenron-api/src/v1.rs".to_owned()]);
+        let rust_only = classify_changed_paths(
+            &manifest,
+            "a",
+            "b",
+            &["crates/shenron-api/src/v1.rs".to_owned()],
+        );
         assert_eq!(rust_only.lanes, vec!["rust".to_owned()]);
         assert_eq!(rust_only.services, vec!["backend".to_owned()]);
 
-        let site_only = classify_changed_paths(&manifest, "a", "b", &["apps/site/src/app/page.tsx".to_owned()]);
+        let site_only =
+            classify_changed_paths(&manifest, "a", "b", &["apps/site/src/app/page.tsx".to_owned()]);
         assert_eq!(site_only.lanes, vec!["site".to_owned()]);
         assert_eq!(site_only.services, vec!["site".to_owned()]);
 
@@ -1055,7 +1094,10 @@ mod tests {
             &manifest,
             "a",
             "b",
-            &["apps/site/tests/page.test.ts".to_owned(), "packages/ui/test/model3d.test.ts".to_owned()],
+            &[
+                "apps/site/tests/page.test.ts".to_owned(),
+                "packages/ui/test/model3d.test.ts".to_owned(),
+            ],
         );
         assert!(tests_only.lanes.is_empty());
         assert!(tests_only.services.is_empty());

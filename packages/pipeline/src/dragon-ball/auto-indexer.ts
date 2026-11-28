@@ -4,7 +4,7 @@
  *   - Persists checkpoints & resume cursors in PostgreSQL (`public.shenron_indexer_checkpoints`),
  *     Redis (`shenron:indexer:checkpoint:<job>`), and local JSON state so restarts resume seamlessly.
  *   - Runs auto SQL migrations (`@aphrody/shenron-db/migrate`)
- *   - Repairs anime & movie streams via the Python `yt-dlp` + `curl_cffi` backend (`services/python-media`),
+ *   - Repairs anime & movie streams via the Python `yt-dlp` + `curl_cffi` backend (`src/py/media`),
  *     refreshes expired signed HLS/MP4 URLs, mirrors broken stills, and backfills missing frames
  *   - Repairs & indexes manga covers/chapters/pages dynamically to R2 `shenron-cdn`
  *   - Extracts Steam game assets (`dbxv2`, `dbfz`) via `nie-dbxv2-re` (optionally sandboxed in `kiri run`)
@@ -173,8 +173,8 @@ async function invokePythonJob(
   } catch {
     // Fallback cleanly to `uv run shenron-media` CLI if HTTP microservice is not running on this host.
   }
-  const pyDir = join(REPO_ROOT, "services/python-media");
-  if (!existsSync(pyDir)) return { skipped: "services/python-media not found" };
+  const pyDir = join(REPO_ROOT, "src/py/media");
+  if (!existsSync(pyDir)) return { skipped: "src/py/media not found" };
   const cmdName = path.includes("manga") ? "fix-manga" : "fix-episodes";
   const args = [
     "uv",

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# shenron-edge on prd: the loopback vhosts of deploy/nginx/{admin,tv,zz-koharu}.conf, same
+# shenron-edge on prd: the loopback vhosts of infra/nginx/{admin,tv,zz-koharu}.conf, same
 # headers, limits and timeouts. Install as /etc/shenron-edge/edge.toml.
 
 [server]

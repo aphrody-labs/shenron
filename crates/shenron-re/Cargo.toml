@@ -30,6 +30,7 @@ aes = "0.9.3"
 hex = "0.4"
 md5 = { package = "md-5", version = "0.11.0" }
 memmap2 = { workspace = true }
+zerocopy = { workspace = true }
 wasm-bindgen = { workspace = true, optional = true }
 serde-wasm-bindgen = { workspace = true, optional = true }
 

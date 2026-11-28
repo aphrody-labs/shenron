@@ -10,10 +10,10 @@ import {
   runAutoMigrations,
 } from "../src/migrate";
 
-const REPO_SQL_DIR = resolve(import.meta.dir, "../../../deploy/sql");
+const REPO_SQL_DIR = resolve(import.meta.dir, "../../../infra/sql");
 
 describe("@aphrody/shenron-db/migrate", () => {
-  test("loads forward deploy/sql migrations in deterministic chronological order and skips rollbacks", async () => {
+  test("loads forward infra/sql migrations in deterministic chronological order and skips rollbacks", async () => {
     const migrations = await loadSqlMigrations(REPO_SQL_DIR);
     expect(migrations.length).toBeGreaterThanOrEqual(8);
     expect(migrations.some((m) => m.id.endsWith(".rollback.sql"))).toBe(false);

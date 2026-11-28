@@ -16,4 +16,4 @@ Rust n'est jamais compilé ici. L'image a besoin de `shenron-mcp`, `libshenron_f
 
 ## Contexte
 
-Le filtre du contexte est `Dockerfile.build.dockerignore` (liste d'autorisation), vérifié par `bun scripts/build/local-guard.ts`. Les versions épinglées (Bun, image de base) viennent de `deploy/environment.json` ; `bun scripts/deploy/environment.ts --check` échoue si `Dockerfile.build` s'en écarte.
+Le filtre du contexte est `Dockerfile.build.dockerignore` (liste d'autorisation), vérifié par `bun scripts/build/local-guard.ts`. Les versions épinglées (Bun, image de base) viennent de `infra/environment.json` ; `bun scripts/deploy/environment.ts --check` échoue si `Dockerfile.build` s'en écarte.

@@ -6,9 +6,9 @@
 //   bun scripts/ops/cdn-parity.ts [--samples N] [--public URL] [--origin URL] [--seed S]
 //
 // Environment: GARAGE_ACCESS_KEY_ID, GARAGE_SECRET_ACCESS_KEY (read-only key is enough), GARAGE_ENDPOINT
-// (default: first active node of deploy/garage/cluster.toml on its mesh address).
+// (default: first active node of infra/garage/cluster.toml on its mesh address).
 import { createHash } from "node:crypto";
-import { S3 } from "../../deploy/garage/s3";
+import { S3 } from "../../infra/garage/s3";
 import { loadCluster, meshAddresses } from "./garage-config";
 
 interface ManifestEntry {

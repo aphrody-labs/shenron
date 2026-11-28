@@ -57,7 +57,7 @@ jobs:
           run_gate "i18n parity (fr/en/ja)" bun scripts/audit/check-i18n-parity.ts
           run_gate "deploy environment manifest" bun scripts/audit/check-deploy-env.ts --check
           if command -v hurl >/dev/null 2>&1; then
-            run_gate "production HTTP/JSON contracts (hurl)" hurl --test deploy/hurl/shenron-health.hurl
+            run_gate "production HTTP/JSON contracts (hurl)" hurl --test infra/hurl/shenron-health.hurl
           fi
 
           echo "failed=$FAILED" >> "$GITHUB_OUTPUT"

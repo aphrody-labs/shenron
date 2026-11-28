@@ -321,7 +321,7 @@ describeLive(`no-404 — site (${BASE})`, () => {
 
     const notFound = results.filter((r) => !r.ok404);
     // Un 503 sur `/api/` n'est pas une panne : le vhost limite le débit de ce
-    // préfixe (`limit_req` dans `deploy/nginx/dragonballfr.com.conf`), et ce
+    // préfixe (`limit_req` dans `infra/nginx/dragonballfr.com.conf`), et ce
     // test tire ~700 URL en une dizaine de secondes — il déclenche donc sa
     // propre limite et s'accuse lui-même. Vérifié à la main au moment d'écrire
     // ce commentaire : les quatre routes incriminées répondent 401 ou 403,

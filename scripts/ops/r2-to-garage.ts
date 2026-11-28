@@ -8,12 +8,12 @@
 // Environment (values never printed):
 //   R2_ACCOUNT_ID | CLOUDFLARE_ACCOUNT_ID, R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY (or CLOUDFLARE_API_TOKEN:
 //   the S3 pair is derived from it: key id = token id, secret = sha256(token)), R2_BUCKET (default: the
-//   bucket of deploy/garage/cluster.toml)
+//   bucket of infra/garage/cluster.toml)
 //   GARAGE_ACCESS_KEY_ID, GARAGE_SECRET_ACCESS_KEY, GARAGE_ENDPOINT (default: first active node of
-//   deploy/garage/cluster.toml on its mesh address), GARAGE_BUCKET, GARAGE_REGION
+//   infra/garage/cluster.toml on its mesh address), GARAGE_BUCKET, GARAGE_REGION
 import { createHash } from "node:crypto";
 import { appendFile } from "node:fs/promises";
-import { S3, sha256Hex, type S3Listed } from "../../deploy/garage/s3";
+import { S3, sha256Hex, type S3Listed } from "../../infra/garage/s3";
 import { loadCluster, meshAddresses } from "./garage-config";
 
 const HEX64 = /^_objects\/([a-f0-9]{64})$/;

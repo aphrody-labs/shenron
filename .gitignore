@@ -120,3 +120,8 @@ apps/site/.next-ui-preview/
 
 # Generated from packages/ui/assets by the host asset sync.
 /apps/site/public/techniques/
+
+# Python virtualenvs & bytecode (src/py/*)
+.venv/
+**/__pycache__/
+*.pyc

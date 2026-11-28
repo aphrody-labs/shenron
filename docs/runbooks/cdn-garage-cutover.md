@@ -8,15 +8,15 @@ Point d'attention disque : apres le miroir, `fr2` a 5.6 GiB libres sur 96 GiB (G
 
 ## 1. Architecture
 
-| Element     | Valeur                                                                                                          | Source                                                             |
-| ----------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Cluster     | Garage `v2.5.0`, binaire musl officiel, sha256 epingle                                                          | `deploy/garage/cluster.toml`                                       |
-| Noeuds      | `fr1` (zone `fr1`), `fr2` (zone `fr2`), `prd` (zone `prd`, prepare, non installe)                               | `cluster.toml` `[[nodes]]`                                         |
-| Replication | 2 copies, `consistency_mode = "consistent"`, LMDB                                                               | `cluster.toml`                                                     |
-| Adresses    | RPC, S3 sur l'adresse maillee WireGuard de chaque hote, admin sur `127.0.0.1`                                   | `deploy/environment.json` `triad.<cle>.meshIp`, ports de `[ports]` |
-| Donnees     | `/var/lib/garage/{meta,data}` sur le disque racine (`fr1` 290 GiB, `fr2` 96 GiB)                                | `cluster.toml` `[paths]`                                           |
-| Secrets     | `/etc/garage/rpc_secret`, `/etc/garage/admin_token` : generes sur l'hote, mode 0600, jamais affiches ni commits | `deploy/garage/install.sh`                                         |
-| Bucket      | `shenron-cdn`, cles `shenron-cdn-rw` (miroir) et `shenron-cdn-ro` (lecture, serving et parite)                  | `cluster.toml` `[bucket]`                                          |
+| Element     | Valeur                                                                                                          | Source                                                            |
+| ----------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Cluster     | Garage `v2.5.0`, binaire musl officiel, sha256 epingle                                                          | `infra/garage/cluster.toml`                                       |
+| Noeuds      | `fr1` (zone `fr1`), `fr2` (zone `fr2`), `prd` (zone `prd`, prepare, non installe)                               | `cluster.toml` `[[nodes]]`                                        |
+| Replication | 2 copies, `consistency_mode = "consistent"`, LMDB                                                               | `cluster.toml`                                                    |
+| Adresses    | RPC, S3 sur l'adresse maillee WireGuard de chaque hote, admin sur `127.0.0.1`                                   | `infra/environment.json` `triad.<cle>.meshIp`, ports de `[ports]` |
+| Donnees     | `/var/lib/garage/{meta,data}` sur le disque racine (`fr1` 290 GiB, `fr2` 96 GiB)                                | `cluster.toml` `[paths]`                                          |
+| Secrets     | `/etc/garage/rpc_secret`, `/etc/garage/admin_token` : generes sur l'hote, mode 0600, jamais affiches ni commits | `infra/garage/install.sh`                                         |
+| Bucket      | `shenron-cdn`, cles `shenron-cdn-rw` (miroir) et `shenron-cdn-ro` (lecture, serving et parite)                  | `cluster.toml` `[bucket]`                                         |
 
 Disposition des cles du bucket (inchangee par rapport a R2) : `_migration/manifests/<publication>/<xx>.json` (256 shards, `xx` = deux premiers hex du sha256 du chemin public), `_objects/<sha256>` (contenu adressable). Les chemins publics (`/_next/static`, `/assets`, `/media`, ...) ne sont pas des cles : ils passent par les manifestes.
 
@@ -29,7 +29,7 @@ Par noeud actif, depuis le poste (aucun secret n'est affiche) :
 ```sh
 bun scripts/ops/garage-config.ts nodes                     # noeuds, statut, adresse maillee
 bun scripts/ops/garage-config.ts render <noeud>            # garage.toml du noeud
-# sur l'hote, en root : deploy/garage/install.sh <version> <sha256> <url> [--rpc-secret-stdin]
+# sur l'hote, en root : infra/garage/install.sh <version> <sha256> <url> [--rpc-secret-stdin]
 # le premier noeud genere rpc_secret ; les suivants le recoivent par stdin (ssh fr1 'sudo cat /etc/garage/rpc_secret' | ssh <hote> 'sudo ... --rpc-secret-stdin')
 ```
 
@@ -55,7 +55,7 @@ Capacite : `fr2` n'a que 43 GiB libres pour 35 GiB de donnees (replication 2 : c
 
 ## 3. Miroir R2 vers Garage
 
-`scripts/ops/r2-to-garage.ts` : API S3 des deux cotes (SigV4 interne, `deploy/garage/s3.ts`), reprise sans etat (un objet de meme taille deja present est saute), sha256 calcule pendant la lecture puis verifie (cle `_objects/<sha256>` contre le contenu, `x-amz-meta-sha256` ecrit), uploads multipart de 64 MiB, parallelisme `--concurrency`, `--dry-run` sans ecriture, verification finale (listes, tailles, sha256 relu depuis Garage).
+`scripts/ops/r2-to-garage.ts` : API S3 des deux cotes (SigV4 interne, `infra/garage/s3.ts`), reprise sans etat (un objet de meme taille deja present est saute), sha256 calcule pendant la lecture puis verifie (cle `_objects/<sha256>` contre le contenu, `x-amz-meta-sha256` ecrit), uploads multipart de 64 MiB, parallelisme `--concurrency`, `--dry-run` sans ecriture, verification finale (listes, tailles, sha256 relu depuis Garage).
 
 ```sh
 # R2 : R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY, ou CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID (paire S3 derivee)
@@ -69,7 +69,7 @@ Code retour 0 seulement si 0 echec, 0 manquant, 0 taille differente, 0 sha256 di
 
 ## 4. Chemin de service
 
-Contrat que `shenron-edge` doit satisfaire pour `cdn.` (reference executable : `deploy/garage/cdn-origin.ts`, qui reutilise le gestionnaire du Worker `.cloudflare/cdn-worker.ts`, donc memes en-tetes) :
+Contrat que `shenron-edge` doit satisfaire pour `cdn.` (reference executable : `infra/garage/cdn-origin.ts`, qui reutilise le gestionnaire du Worker `.cloudflare/cdn-worker.ts`, donc memes en-tetes) :
 
 1. Chemin public decode puis valide comme dans `publicPath()` du Worker (pas de segment `.`-prefixe hors `.well-known`, pas de `_migration`, `_objects`, extensions sensibles).
 2. Shard du manifeste : `sha256(chemin)` deux premiers hex, cle `<serving.manifest_prefix><xx>.json` lue sur Garage (lecture seule), mise en cache memoire.
@@ -80,11 +80,11 @@ Deploiement du resolveur de reference (jusqu'a ce que `shenron-edge` le remplace
 
 ```sh
 # /etc/garage/cdn-ro.env (root, 0600) : GARAGE_ACCESS_KEY_ID, GARAGE_SECRET_ACCESS_KEY de la cle shenron-cdn-ro
-# /opt/shenron/cdn-garage : deploy/garage/, .cloudflare/cdn-worker.ts, scripts/ops/garage-config.ts, deploy/environment.json
-# unite : deploy/garage/shenron-cdn-garage.service (ecoute sur <meshIp>:<serving.origin_port>)
+# /opt/shenron/cdn-garage : infra/garage/, .cloudflare/cdn-worker.ts, scripts/ops/garage-config.ts, infra/environment.json
+# unite : infra/garage/shenron-cdn-garage.service (ecoute sur <meshIp>:<serving.origin_port>)
 ```
 
-`shenron-edge` termine TLS (rustls, ACME) pour `cdn.dragonballfr.com` et proxie vers ce resolveur ou implemente le contrat ci-dessus directement. Dans `deploy/edge/*.example.toml` (propriete de l'agent edge), le pool `cdn` pointe aujourd'hui sur `cdn.dragonballfr.com:443` (Worker) : a la bascule il devient `<meshIp du noeud serving.origin_node>:<serving.origin_port>` en `tls = false`, adresses lues dans `cluster.toml` et `environment.json`.
+`shenron-edge` termine TLS (rustls, ACME) pour `cdn.dragonballfr.com` et proxie vers ce resolveur ou implemente le contrat ci-dessus directement. Dans `infra/edge/*.example.toml` (propriete de l'agent edge), le pool `cdn` pointe aujourd'hui sur `cdn.dragonballfr.com:443` (Worker) : a la bascule il devient `<meshIp du noeud serving.origin_node>:<serving.origin_port>` en `tls = false`, adresses lues dans `cluster.toml` et `environment.json`.
 
 ## 5. Controle de parite
 

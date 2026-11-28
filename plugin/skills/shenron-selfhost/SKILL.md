@@ -7,21 +7,21 @@ metadata:
 
 # Shenron self-hosting & 3-container Cluster Sync
 
-Production is migrating from manual per-host systemd lanes to the reproducible **3-container OCI stack** (`shenron-site`, `shenron-bot`, `shenron-wasm` on GHCR) + **Cloudflare R2/Workers** via `.github/workflows/shenron-ship.yml` — see the `shenron-cluster-sync` skill and `deploy/README.md` for the canonical ship path.
+Production is migrating from manual per-host systemd lanes to the reproducible **3-container OCI stack** (`shenron-site`, `shenron-bot`, `shenron-wasm` on GHCR) + **Cloudflare R2/Workers** via `.github/workflows/shenron-ship.yml` — see the `shenron-cluster-sync` skill and `infra/README.md` for the canonical ship path.
 
-Read `docs/decisions/0009-auto-hebergement-rust-integral.md` for background on host services (PostgreSQL, Redis 8, Garage, MCP admin tier). Do not copy numbers from this file: hosts, versions and ports come from `AGENTS.md`, `deploy/environment.json`, `deploy/containers/compose.yaml` and the live system.
+Read `docs/decisions/0009-auto-hebergement-rust-integral.md` for background on host services (PostgreSQL, Redis 8, Garage, MCP admin tier). Do not copy numbers from this file: hosts, versions and ports come from `AGENTS.md`, `infra/environment.json`, `infra/containers/compose.yaml` and the live system.
 
 ## Where things are
 
-| Need                                              | Source                                                                                                                                          |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Step status and evidence                          | `.claude/goal.json` (steps 0 to 8)                                                                                                              |
-| Release without SSH                               | `docs/runbooks/deployd.md`, `../wiki/crates/shenron-deployd`                                                                                    |
-| Edge replacing nginx                              | `../wiki/crates/shenron-edge`, `deploy/edge/`                                                                                                   |
-| CDN origin replacing R2 and the Worker            | `docs/runbooks/cdn-garage-cutover.md`, `deploy/garage/`                                                                                         |
-| Claude on Postgres, Redis and Dragon Ball context | `docs/runbooks/shenron-mcp-admin.md`                                                                                                            |
-| Dated dependency versions                         | `docs/research/` (re-run the survey before pinning)                                                                                             |
-| Bun canary & Rust pin                             | `deploy/environment.json` (`bunChannel: canary`), `just bun-canary`, `../wiki/rust-toolchain.toml`, `bun scripts/deploy/environment.ts --check` |
+| Need                                              | Source                                                                                                                                         |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Step status and evidence                          | `.claude/goal.json` (steps 0 to 8)                                                                                                             |
+| Release without SSH                               | `docs/runbooks/deployd.md`, `../wiki/crates/shenron-deployd`                                                                                   |
+| Edge replacing nginx                              | `../wiki/crates/shenron-edge`, `infra/edge/`                                                                                                   |
+| CDN origin replacing R2 and the Worker            | `docs/runbooks/cdn-garage-cutover.md`, `infra/garage/`                                                                                         |
+| Claude on Postgres, Redis and Dragon Ball context | `docs/runbooks/shenron-mcp-admin.md`                                                                                                           |
+| Dated dependency versions                         | `docs/research/` (re-run the survey before pinning)                                                                                            |
+| Bun canary & Rust pin                             | `infra/environment.json` (`bunChannel: canary`), `just bun-canary`, `../wiki/rust-toolchain.toml`, `bun scripts/deploy/environment.ts --check` |
 
 ## Rules that bit before
 

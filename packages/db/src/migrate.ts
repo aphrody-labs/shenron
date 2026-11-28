@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Idempotent PostgreSQL auto-migration runner for `deploy/sql/*.sql`.
+ * Idempotent PostgreSQL auto-migration runner for `infra/sql/*.sql`.
  * Runtime class: `bun`.
  */
 import type { SQL } from "bun";
@@ -48,14 +48,14 @@ export function resolveSqlMigrationsDir(explicit?: string, env?: EnvSource): str
   const candidates = [
     explicit?.trim(),
     env?.SHENRON_SQL_DIR?.trim(),
-    resolve(import.meta.dir, "../../../deploy/sql"),
-    resolve(process.cwd(), "deploy/sql"),
-    "/opt/shenron/current/deploy/sql",
+    resolve(import.meta.dir, "../../../infra/sql"),
+    resolve(process.cwd(), "infra/sql"),
+    "/opt/shenron/current/infra/sql",
   ].filter((value): value is string => Boolean(value));
   for (const dir of candidates) {
     if (existsSync(dir)) return dir;
   }
-  return candidates[0] ?? resolve(process.cwd(), "deploy/sql");
+  return candidates[0] ?? resolve(process.cwd(), "infra/sql");
 }
 
 /** Deterministic sort key placing YYYY-MM-DD and YYYYMMDD migrations in chronological order. */
@@ -82,7 +82,7 @@ export function prepareMigrationSql(sqlText: string, canSetShenronRole: boolean)
   return normalized.replace(/^\s*SET\s+LOCAL\s+ROLE\s+shenron\s*;\s*$/gim, "");
 }
 
-/** Discover and sort all forward `deploy/sql/*.sql` files (skipping `*.rollback.sql`). */
+/** Discover and sort all forward `infra/sql/*.sql` files (skipping `*.rollback.sql`). */
 export async function loadSqlMigrations(
   sqlDir?: string,
   env?: EnvSource,

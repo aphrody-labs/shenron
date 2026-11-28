@@ -162,7 +162,7 @@ export const WORKSPACE_CHANNELS: readonly WorkspaceChannelSpec[] = [
     envKey: "SHENRON_DISCORD_CHANNEL_STATUS",
     topic: "Live health probes, Hurl contract status, uptime incidents, and recovery summaries.",
     charter:
-      "Service Status — Automated health checks (`deploy/hurl/shenron-health.hurl`) and incident timelines.",
+      "Service Status — Automated health checks (`infra/hurl/shenron-health.hurl`) and incident timelines.",
   },
   {
     slug: "issues",

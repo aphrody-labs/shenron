@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { classifyChangedPaths, loadManifest, validateEnvironment } from "./check-deploy-env";
 
 describe("unified Bun/Rust deploy environment & independent lane routing", () => {
-  test("repository deploy/environment.json passes all zero-Cargo checks", () => {
+  test("repository infra/environment.json passes all zero-Cargo checks", () => {
     const report = validateEnvironment();
     expect(report.problems).toEqual([]);
     expect(report.ok).toBe(true);

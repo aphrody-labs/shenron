@@ -1,7 +1,7 @@
 # koharu (koharu.dragonballfr.com)
 
 Pure-Rust service (`crates/koharu-web`, ADR `docs/decisions/0005-koharu-service.md`), own compose
-project `$KOHARU_ROOT`, own unit `koharu-stack.service`, own nginx file `deploy/nginx/zz-koharu.conf`.
+project `$KOHARU_ROOT`, own unit `koharu-stack.service`, own nginx file `infra/nginx/zz-koharu.conf`.
 The Next.js vhosts are not touched. API: `docs/api/koharu-web.openapi.json` (also `GET /openapi.json`).
 
 Build (fr1 only): `cargo build --release -p koharu-web`, copy to `dist/koharu-web/linux-x64/`, then

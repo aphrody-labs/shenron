@@ -20,7 +20,7 @@ description: >-
 ## 2. Native Bridges (Bun <-> Rust <-> Python)
 
 - **Bun -> Rust**: `bun:ffi` via `@aphrody/shenron-native/worker` (`ShenronWorkerPool.jevDecide` / `jevRerank`) auto-resolving `/opt/shenron/current/native/libshenron_ffi.so` (ABI 6).
-- **Python -> Rust**: `services/python-media/shenron_media/native_bridge.py` (`ShenronNativeBridge`) loads PyO3 `shenron_py` (`crates/shenron-py`, `#![forbid(unsafe_code)]`) first, falling back to `ctypes` on `libshenron_ffi.so` ABI 6.
+- **Python -> Rust**: `src/py/media/shenron_media/native_bridge.py` (`ShenronNativeBridge`) loads PyO3 `shenron_py` (`crates/shenron-py`, `#![forbid(unsafe_code)]`) first, falling back to `ctypes` on `libshenron_ffi.so` ABI 6.
 - Build PyO3 on `fr1`: `RUSTFLAGS="" CARGO_ENCODED_RUSTFLAGS="" PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1 cargo build --manifest-path crates/shenron-py/Cargo.toml`.
 
 ## 3. System 1 Decision Engine (7 Domains)
@@ -37,5 +37,5 @@ description: >-
 
 ## 5. Live Production Verification (`prd`)
 
-- Always prove health with `hurl --test deploy/hurl/shenron-health.hurl` (6/6 requests).
+- Always prove health with `hurl --test infra/hurl/shenron-health.hurl` (6/6 requests).
 - Timers on `prd`: `shenron-harvester.timer` (4h) and `shenron-fluxdown-backfill.timer` (6h).

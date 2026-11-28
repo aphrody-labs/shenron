@@ -18,7 +18,7 @@
 //! | `SHENRON_MCP_REDIS_TIMEOUT_MS` | 5000 | timeout of one Redis command (100 to 60000) |
 //! | `SHENRON_MCP_REDIS_MAX_KEYS` | 200 | key and element cap of `redis.scan` and `redis.get` (1 to 5000) |
 //! | `SHENRON_MCP_RATE_LIMIT_PER_MIN` | 120 | admin calls per caller and minute (at least 1) |
-//! | `SHENRON_MCP_AUDIT_TABLE` | `bot.shenron_mcp_audit` | audit table, created by `deploy/sql/20261119_shenron_mcp_audit.sql` |
+//! | `SHENRON_MCP_AUDIT_TABLE` | `bot.shenron_mcp_audit` | audit table, created by `infra/sql/20261119_shenron_mcp_audit.sql` |
 //! | `SHENRON_MCP_LISTEN_CHANNELS` | `shenron_mcp_table` | comma-separated NOTIFY channels the live task LISTENs on (set empty to disable) |
 //! | `SHENRON_MCP_MEMORY_PATH` | `$SHENRON_HOME/mcp-memory.sqlite` (`~/.shenron` when unset) | SQLite file of `memory.learn` and `memory.recall` |
 //! | `SHENRON_MCP_MEMORY_AGENT` | `shenron-mcp` | owner id of the stored facts |
@@ -127,7 +127,7 @@ pub struct Config {
     pub memory_agent: String,
 }
 
-/// Default NOTIFY channel of the opt-in table-change trigger (`deploy/sql/20261119_shenron_mcp_notify.sql`).
+/// Default NOTIFY channel of the opt-in table-change trigger (`infra/sql/20261119_shenron_mcp_notify.sql`).
 pub const TABLE_CHANNEL: &str = "shenron_mcp_table";
 
 fn number<T: std::str::FromStr + Ord + Copy>(

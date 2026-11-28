@@ -99,7 +99,7 @@ jobs:
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          file: deploy/containers/Containerfile.${{ matrix.component }}
+          file: infra/containers/Containerfile.${{ matrix.component }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -196,7 +196,7 @@ jobs:
             }
           }
           EOF
-          sha256sum release-manifest.json deploy/containers/compose.yaml > SHA256SUMS.txt
+          sha256sum release-manifest.json infra/containers/compose.yaml > SHA256SUMS.txt
           echo "site_ref=${SITE_REF}" >> "$GITHUB_OUTPUT"
           echo "bot_ref=${BOT_REF}" >> "$GITHUB_OUTPUT"
           echo "wasm_ref=${WASM_REF}" >> "$GITHUB_OUTPUT"
@@ -209,12 +209,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${{ steps.refs.outputs.release_tag }}" \
-            release-manifest.json SHA256SUMS.txt deploy/containers/compose.yaml \
+            release-manifest.json SHA256SUMS.txt infra/containers/compose.yaml \
             --title "Shenron ${{ steps.refs.outputs.release_tag }}" \
             --generate-notes \
             --verify-tag || \
           gh release upload "${{ steps.refs.outputs.release_tag }}" \
-            release-manifest.json SHA256SUMS.txt deploy/containers/compose.yaml --clobber
+            release-manifest.json SHA256SUMS.txt infra/containers/compose.yaml --clobber
 
   cluster-sync:
     name: 5. Zero-Downtime Cluster Sync (prd) & Live Hurl Proof
@@ -233,11 +233,11 @@ jobs:
           WASM_REF: ${{ needs.release.outputs.wasm_ref }}
           PURGE_FLAG: ${{ inputs.purge_legacy == true && '--purge-legacy' || '' }}
         run: |
-          rsync -az deploy/containers/compose.yaml prd:/opt/shenron/compose.yaml
-          rsync -az deploy/containers/cluster-sync.ts prd:/opt/shenron/cluster-sync.ts
+          rsync -az infra/containers/compose.yaml prd:/opt/shenron/compose.yaml
+          rsync -az infra/containers/cluster-sync.ts prd:/opt/shenron/cluster-sync.ts
           ssh -o BatchMode=yes prd "exec 9>/var/lock/shenron-deploy.lock; flock -w 120 9; bun /opt/shenron/cluster-sync.ts --site '$SITE_REF' --bot '$BOT_REF' --wasm '$WASM_REF' $PURGE_FLAG"
       - name: Verify live production contracts (Hurl)
-        run: hurl --test deploy/hurl/shenron-health.hurl
+        run: hurl --test infra/hurl/shenron-health.hurl
       - name: Notify Discord #changelog (optional)
         if: always() && env.DISCORD_TOKEN != ''
         env:

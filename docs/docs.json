@@ -1,0 +1,35 @@
+{
+  "name": "shenron",
+  "navigation": [
+    {
+      "group": "Overview",
+      "pages": ["index", "architecture/README", "development/rust"]
+    },
+    {
+      "group": "Operations & Runbooks",
+      "pages": [
+        "operations/deploy",
+        "operations/AUTO-DEPLOY",
+        "operations/build-local",
+        "operations/koharu",
+        "runbooks/deployd",
+        "runbooks/cdn-garage-cutover",
+        "runbooks/shenron-mcp-admin",
+        "runbooks/content"
+      ]
+    },
+    {
+      "group": "Decisions (ADR)",
+      "pages": [
+        "decisions/0009-auto-hebergement-rust-integral",
+        "decisions/0010-backend-unique-dioxus-ssr-purge-docker-next",
+        "decisions/0011-deduplication-nie-wiki-shenron",
+        "decisions/0012-entree-cloudflare-bord-rust-bun-sans-nginx-docker"
+      ]
+    },
+    {
+      "group": "Domain & Canon",
+      "pages": ["canon/BUSINESS_RULES", "games/PACKAGE-MANAGER"]
+    }
+  ]
+}

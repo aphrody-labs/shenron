@@ -1,0 +1,223 @@
+{
+  "$comment": "Single declarative definition of the Shenron build, deploy and production environment across the canonical triad (vps, cdn/bunos, prod), enforced in pure Rust by `shenron deploy check` and `shenron deploy plan` (crates/shenron-cli/src/deploy_cmd.rs).",
+  "schema": 1,
+  "primary": "native",
+  "primaryReason": "Native Rust backend (`shenron.service`) and independent Bun lanes (`shenron-site.service`, `shenron-bot.service`) build and deploy in parallel under systemd without Docker; each lane updates its own symlink under /opt/shenron/lanes/<lane> so Bun and Rust never block each other.",
+  "triad": {
+    "vps": {
+      "alias": "vps",
+      "meshIp": "10.200.77.1",
+      "publicIp": "51.77.147.152",
+      "role": "Build Hub & Mesh Coordinator"
+    },
+    "cdn": {
+      "alias": "cdn",
+      "legacyAlias": "bunos",
+      "meshIp": "10.200.77.3",
+      "publicIp": "51.255.162.6",
+      "role": "Cloudflare Edge Simulator (Pingora Gateway, Garage S3 R2, RQLite D1, Workerd, Mail/Auth)"
+    },
+    "prod": {
+      "alias": "prod",
+      "legacyAlias": "dbfr",
+      "meshIp": "10.200.77.5",
+      "publicIp": "72.60.186.43",
+      "os": "Arch Linux 7.2.11",
+      "domain": "dragonballfr.com",
+      "role": "Production Origin"
+    }
+  },
+  "toolchain": {
+    "bunChannel": "canary",
+    "bunSource": "oven-sh/bun",
+    "bunUpgrade": "canary",
+    "baseImage": "ubuntu:26.10"
+  },
+  "caches": {
+    "root": "$HOME/.cache/shenron",
+    "bun": "$HOME/.bun/install/cache",
+    "artifacts": "$HOME/.cache/shenron/artifacts",
+    "artifactsKeepPerLane": 8
+  },
+  "runtime": {
+    "packages": [
+      "ca-certificates",
+      "curl",
+      "fonts-noto-color-emoji",
+      "fonts-wqy-microhei",
+      "jq",
+      "libfontconfig1",
+      "libgcc-s1",
+      "libsqlite3-0",
+      "libvulkan1",
+      "mesa-vulkan-drivers"
+    ],
+    "env": {
+      "SHENRON_HOME": "/var/lib/shenron",
+      "SHENRON_PROFILE": "production",
+      "SHENRON_LISTEN": "127.0.0.1:3000",
+      "SHENRON_API_URL": "http://127.0.0.1:3000",
+      "SHENRON_SITE_UPSTREAM": "http://127.0.0.1:3001",
+      "PORT": "3001",
+      "HOSTNAME": "127.0.0.1",
+      "SHENRON_FFI_LIB": "/opt/shenron/current/native/libshenron_ffi.so",
+      "SHENRON_BOT_ASSETS_DIR": "/opt/shenron/current/share",
+      "SHENRON_STUDIO_SDK_BIN": "/opt/shenron/current/native/koharu-sdk",
+      "SHENRON_STUDIO_HOME": "/var/lib/shenron/data/studio",
+      "NAPI_RS_NATIVE_LIBRARY_PATH": "/opt/shenron/current/skia.linux-x64-gnu.node",
+      "NEXT_TELEMETRY_DISABLED": "1"
+    },
+    "files": [
+      "/usr/local/bin/skia.linux-x64-gnu.node",
+      "/usr/local/share/shenron-bot",
+      "/app/src/db/migrations",
+      "/usr/local/lib/shenron/pipeline-build-receipt.json",
+      "/usr/local/lib/shenron/pipeline.mjs",
+      "/usr/local/bin/koharu-sdk",
+      "/usr/local/lib/libshenron_ffi.so",
+      "/usr/local/bin/shenron-mcp",
+      "/usr/local/bin/shenron-bot",
+      "/usr/local/bin/shenron"
+    ]
+  },
+  "services": {
+    "backend": {
+      "unit": "shenron.service",
+      "health": "http://127.0.0.1:3000/api/v1/health",
+      "waitSeconds": 60
+    },
+    "site": {
+      "unit": "shenron-site.service",
+      "health": "http://127.0.0.1:3001/",
+      "waitSeconds": 90,
+      "static": true
+    },
+    "bot": {
+      "unit": "shenron-bot.service",
+      "health": "http://127.0.0.1:3000/api/internal/bot/health",
+      "waitSeconds": 90
+    },
+    "gateway": {
+      "unit": "shenron-edge.service",
+      "health": "https://127.0.0.1/api/v1/health",
+      "healthHost": "dragonballfr.com",
+      "waitSeconds": 90
+    }
+  },
+  "activation": {
+    "order": ["backend", "site", "bot"],
+    "neverTouched": ["postgres", "redis", "embed", "compute", "chat", "cloudflared"],
+    "keepImages": 4,
+    "keepReleases": 6
+  },
+  "lanes": {
+    "rust": {
+      "toolchain": "rust",
+      "workspace": "crates",
+      "inputs": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "crates",
+        "templates",
+        "plugin",
+        "data/lexique-db-canonique.json"
+      ],
+      "outputs": ["target/x86_64-unknown-linux-gnu/release/shenron", "dist/native"],
+      "services": ["backend"]
+    },
+    "site": {
+      "toolchain": "bun",
+      "workspace": "apps/site",
+      "inputs": [
+        ".bun-version",
+        "package.json",
+        "bun.lock",
+        "bunfig.toml",
+        "tsconfig.json",
+        "patches",
+        "vendor?",
+        "packages",
+        "scripts/build",
+        "data",
+        "docs/reference"
+      ],
+      "outputs": ["dist/site", "dist/cdn"],
+      "services": ["site"],
+      "extras": ["bun"]
+    },
+    "bot": {
+      "toolchain": "bun",
+      "workspace": "apps/bot",
+      "inputs": [
+        ".bun-version",
+        "package.json",
+        "bun.lock",
+        "bunfig.toml",
+        "tsconfig.json",
+        "patches",
+        "vendor?",
+        "packages",
+        "scripts/build",
+        "data",
+        "scripts/ops/bun-source-pipeline.ts"
+      ],
+      "outputs": ["dist/bot/linux-x64"],
+      "services": ["bot"],
+      "extras": ["bun"]
+    }
+  },
+  "classification": {
+    "$comment": "Every tracked top-level entry is either a lane input or listed here, so a new directory cannot silently escape change detection (lanes.ts --check).",
+    "noDeploy": [
+      ".agents",
+      ".cargo",
+      ".claude",
+      ".claude-plugin",
+      ".cloudflare",
+      ".codex",
+      ".mcp.json",
+      ".editorconfig",
+      ".env.example",
+      ".fdignore",
+      ".gitattributes",
+      ".github",
+      ".githooks",
+      ".gitignore",
+      ".gitmodules",
+      ".oxfmtrc.json",
+      ".oxlintrc.json",
+      ".rgignore",
+      ".vscode",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "CONTRIBUTING.md",
+      "GEMINI.md",
+      "LICENSE",
+      "MAP.tsv",
+      "README.md",
+      "SECURITY.md",
+      "config",
+      "docs",
+      "infra",
+      "justfile",
+      "llms.txt",
+      "paths.allow",
+      "rustfmt.toml",
+      "scripts",
+      "sgconfig.yml",
+      "src"
+    ],
+    "ignoreInKeys": [
+      "**/test/**",
+      "**/tests/**",
+      "**/__tests__/**",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/*.live.test.ts",
+      "**/*.bench.ts"
+    ],
+    "holds": {},
+    "infraNotices": ["infra/systemd", "infra/edge/prd.toml"]
+  }
+}

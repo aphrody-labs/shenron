@@ -12,7 +12,7 @@ kill -HUP $(pidof shenron-edge)                            # reload; an invalid 
 
 Examples that match the live nginx configuration: `tests/fixtures/fr2.example.toml` (the six
 locations of `shenron-lb.conf`), `tests/fixtures/prd.example.toml` (the admin, tv and koharu vhosts),
-unit `deploy/edge/shenron-edge.service` (in the shenron repository).
+unit `infra/edge/shenron-edge.service` (in the shenron repository).
 
 ## Why Pingora
 
@@ -42,21 +42,21 @@ rama or hyper plus rustls was the fallback; it was not needed.
 
 ## Parity with the nginx it replaces
 
-| nginx | shenron-edge |
-| --- | --- |
-| `upstream` with `max_fails`, `fail_timeout`, `backup`, weights | `[[pool]]` with `[[pool.server]]` |
-| `location ^~`, `=`, `~*` in file order | `[[vhost.route]]` with `prefix`, `exact`, `regex` (first match wins, file order) |
-| `proxy_cache_path` zones | `[[cache]]` |
-| `proxy_cache_valid`, `proxy_cache_lock`, `proxy_cache_use_stale` | route `cache.valid`, `lock`, `use_stale` |
-| `proxy_cache_key` with `$shenron_img_accept` map | `cache.variance` (header, default, `contains` map) |
-| `proxy_cache_bypass` and `proxy_no_cache` on cookies or `$arg_nocache` | `cache.bypass` (`cookies`, `args`); a `Range` request also bypasses |
-| `add_header X-Shenron-LB-Cache $upstream_cache_status always` | `headers.add` with `$cache_status` (HIT, MISS, EXPIRED, BYPASS, STALE, UPDATING) |
-| `proxy_set_header Host`, `X-Real-IP`, `X-Forwarded-*` | `upstream_host`, always `X-Real-IP`, `X-Forwarded-For/Proto/Host` |
-| `real_ip` from Cloudflare ranges | `server.trusted_proxies` and `CF-Connecting-IP` |
-| `return 301` www and http to https | `redirect_to`, `redirect_http` |
-| `client_max_body_size` | route `max_body` |
-| `server_tokens`, upstream `Server`/`Date`/`X-Accel-*` hidden | `server.server_header`, stripped |
-| certbot, `ssl_certificate` | `[[certificate]]` static files, or `acme = true` |
+| nginx                                                                  | shenron-edge                                                                     |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `upstream` with `max_fails`, `fail_timeout`, `backup`, weights         | `[[pool]]` with `[[pool.server]]`                                                |
+| `location ^~`, `=`, `~*` in file order                                 | `[[vhost.route]]` with `prefix`, `exact`, `regex` (first match wins, file order) |
+| `proxy_cache_path` zones                                               | `[[cache]]`                                                                      |
+| `proxy_cache_valid`, `proxy_cache_lock`, `proxy_cache_use_stale`       | route `cache.valid`, `lock`, `use_stale`                                         |
+| `proxy_cache_key` with `$shenron_img_accept` map                       | `cache.variance` (header, default, `contains` map)                               |
+| `proxy_cache_bypass` and `proxy_no_cache` on cookies or `$arg_nocache` | `cache.bypass` (`cookies`, `args`); a `Range` request also bypasses              |
+| `add_header X-Shenron-LB-Cache $upstream_cache_status always`          | `headers.add` with `$cache_status` (HIT, MISS, EXPIRED, BYPASS, STALE, UPDATING) |
+| `proxy_set_header Host`, `X-Real-IP`, `X-Forwarded-*`                  | `upstream_host`, always `X-Real-IP`, `X-Forwarded-For/Proto/Host`                |
+| `real_ip` from Cloudflare ranges                                       | `server.trusted_proxies` and `CF-Connecting-IP`                                  |
+| `return 301` www and http to https                                     | `redirect_to`, `redirect_http`                                                   |
+| `client_max_body_size`                                                 | route `max_body`                                                                 |
+| `server_tokens`, upstream `Server`/`Date`/`X-Accel-*` hidden           | `server.server_header`, stripped                                                 |
+| certbot, `ssl_certificate`                                             | `[[certificate]]` static files, or `acme = true`                                 |
 
 Security headers (CSP, CSP-report-only, COOP, permissions-policy, referrer-policy, x-frame-options)
 and the `Link` preload header are produced by the application and pass through untouched; the

@@ -1,6 +1,6 @@
 # Monorepo unifié Rust & Bun (`shenron`)
 
-L'espace de travail Rust (`Cargo.toml`, `Cargo.lock`, `.cargo/`, `crates/*`) et l'espace de travail Bun/TypeScript (`apps/*`, `packages/*`, `data/`, `scripts/`, `deploy/`) sont fusionnés dans un seul monorepo unifié (`github.com/aphrody-labs/shenron`).
+L'espace de travail Rust (`Cargo.toml`, `Cargo.lock`, `.cargo/`, `crates/*`) et l'espace de travail Bun/TypeScript (`apps/*`, `packages/*`, `data/`, `scripts/`, `infra/`) sont fusionnés dans un seul monorepo unifié (`github.com/aphrody-labs/shenron`).
 
 ## Binaire unique auto-hébergeable (`shenron`)
 
@@ -12,7 +12,7 @@ La crate `crates/shenron-cli` produit un seul binaire natif `shenron` (`cargo bu
 - `shenron edge --config <fichier> [--check]` : proxy inverse Pingora TLS/ACME ;
 - `shenron chat|models|conversations|memory|jev|dbfr|panels|manga|doctor|status|rag|train|ocr` : tous les outils CLI Shenron et Koharu.
 
-Unité systemd unique de référence : `deploy/systemd/shenron.service`.
+Unité systemd unique de référence : `infra/systemd/shenron.service`.
 
 ## Données canoniques
 

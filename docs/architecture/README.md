@@ -2,7 +2,7 @@
 
 ## 1. Vue d'ensemble
 
-Shenron est le monorepo autonome qui sert **dragonballfr.com** sur trois hôtes définis dans `deploy/environment.json` :
+Shenron est le monorepo autonome qui sert **dragonballfr.com** sur trois hôtes définis dans `infra/environment.json` :
 
 - **`fr1`** : usine de compilation et CI (builds Rust/Bun lourds, `sccache`, pipelines OCR et indexation RAG).
 - **`fr2`** : prévisualisations, tests d'intégration et bordure auto-hébergée (Pingora, Garage S3, Workerd).
@@ -12,12 +12,12 @@ Shenron est le monorepo autonome qui sert **dragonballfr.com** sur trois hôtes 
 
 ## 2. Pile de production (ADR 0010)
 
-- **Backend natif Rust (`crates/shenron-api` + `crates/shenron-cli`)** : binaire unique `shenron` (`deploy/systemd/shenron.service`) assurant 100 % des API publiques/v1/internes, le serveur MCP, le routage de sous-domaines, le proxy média/HLS, OCR/ML/RAG/Studio et le plan de contrôle `deploy`/`ops`. L'ancien backend Bun `apps/server` est retiré.
+- **Backend natif Rust (`crates/shenron-api` + `crates/shenron-cli`)** : binaire unique `shenron` (`infra/systemd/shenron.service`) assurant 100 % des API publiques/v1/internes, le serveur MCP, le routage de sous-domaines, le proxy média/HLS, OCR/ML/RAG/Studio et le plan de contrôle `deploy`/`ops`. L'ancien backend Bun `apps/server` est retiré.
 - **Surfaces Bun (`apps/site`, `apps/activity`, `apps/bot`)** :
   - `apps/site` et `apps/activity` : UI web Bun servie derrière `shenron serve`.
   - `apps/bot` : bot Discord.js v14 pur (Gateway) consommant `SHENRON_API_URL`, sans accès direct à la base de données.
 - **Base de données et cache** : PostgreSQL natif sous systemd (`packages/db` Drizzle ORM pour les schémas et migrations) avec sauvegardes quotidiennes `shenron ops backup-pg`, et Redis 8 via `REDIS_URL` avec repli automatique sur `MemoryCache` (LRU 10k) en mémoire dans `shenron-api`.
-- **CDN et livraison** : Cloudflare Workers + R2 (`.cloudflare/wrangler.jsonc`) synchronisés avec Garage S3 ; releases reproductibles via `.github/workflows/shenron-ship.yml` (3 images OCI sur GHCR + `deploy/containers/cluster-sync.ts` + `hurl --test deploy/hurl/shenron-health.hurl`).
+- **CDN et livraison** : Cloudflare Workers + R2 (`.cloudflare/wrangler.jsonc`) synchronisés avec Garage S3 ; releases reproductibles via `.github/workflows/shenron-ship.yml` (3 images OCI sur GHCR + `infra/containers/cluster-sync.ts` + `hurl --test infra/hurl/shenron-health.hurl`).
 
 ---
 
@@ -27,7 +27,7 @@ Shenron est le monorepo autonome qui sert **dragonballfr.com** sur trois hôtes 
 - **`packages/*`** : paquets workspace Bun (`@aphrody/shenron-*` : `db`, `api`, `auth`, `config`, `lexicon`, `media`, `native`, `pipeline`, `ui`, `engine`, `koharu`, `dbxv2`, `discord-kit`, `activity`).
 - **`data/`** : données canoniques Dragon Ball (`SHENRON_DATA_DIR`).
 - **`plugin/`** : plugin Antigravity/Claude/OpenAI hors-ligne (`skills/`, `hooks/guard.ts`, `scripts/mcp-server.ts`, `references/`).
-- **`deploy/`** : unités systemd, conteneurs OCI, migrations SQL, Edge/Garage/Nginx et manifests d'environnement.
+- **`infra/`** : unités systemd, conteneurs OCI, migrations SQL, Edge/Garage/Nginx et manifests d'environnement.
 
 ---
 
@@ -35,4 +35,4 @@ Shenron est le monorepo autonome qui sert **dragonballfr.com** sur trois hôtes 
 
 1. **Lexique unique** : `crates/shenron-lexicon` et `packages/lexicon` constituent la seule source de vérité terminologique (FR/EN/JA).
 2. **Backend unique** : les frontends (`apps/site`, `apps/activity`) et `apps/bot` n'ouvrent jamais de connexion directe à PostgreSQL et n'embarquent pas de serveur HTTP backend.
-3. **Zéro dérive** : `just check`, `just test` et `just deploy-check` valident la cohérence du workspace, des contrats API et de `deploy/environment.json`.
+3. **Zéro dérive** : `just check`, `just test` et `just deploy-check` valident la cohérence du workspace, des contrats API et de `infra/environment.json`.

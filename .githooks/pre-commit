@@ -12,7 +12,7 @@ fi
 
 bun fmt --check --staged
 
-if printf '%s\n' "$STAGED" | grep -qE '^deploy/environment\.json$|^package\.json$'; then
+if printf '%s\n' "$STAGED" | grep -qE '^infra/environment\.json$|^package\.json$'; then
   bun scripts/audit/check-deploy-env.ts --check
 fi
 

@@ -12,7 +12,7 @@ Garde-fous : une version en échec (santé ou intégrité) n'est pas retentée t
 
 ## Configuration
 
-Un fichier TOML (`--config` ou `SHENRON_DEPLOYD_CONFIG`), modèle : `deploy/systemd/deployd.example.toml`. `${VAR}` et `${VAR:-défaut}` sont développés depuis l'environnement. Défauts dérivés du nom de service : unité `<nom>.service`, canal `stable`, `keep = 3`, `restart = "auto"`. Secrets uniquement par environnement ou `*_FILE` : `SHENRON_DEPLOYD_SIGNING_KEY`, `SHENRON_DEPLOYD_S3_ACCESS_KEY`, `SHENRON_DEPLOYD_S3_SECRET_KEY`, `SHENRON_DEPLOYD_STORE_TOKEN`.
+Un fichier TOML (`--config` ou `SHENRON_DEPLOYD_CONFIG`), modèle : `infra/systemd/deployd.example.toml`. `${VAR}` et `${VAR:-défaut}` sont développés depuis l'environnement. Défauts dérivés du nom de service : unité `<nom>.service`, canal `stable`, `keep = 3`, `restart = "auto"`. Secrets uniquement par environnement ou `*_FILE` : `SHENRON_DEPLOYD_SIGNING_KEY`, `SHENRON_DEPLOYD_S3_ACCESS_KEY`, `SHENRON_DEPLOYD_S3_SECRET_KEY`, `SHENRON_DEPLOYD_STORE_TOKEN`.
 
 Magasins (`[store] kind`) :
 
@@ -31,9 +31,9 @@ install -m 0755 shenron-deployd /usr/local/bin/
 useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin shenron-deployd
 sed -e 's|@USER@|shenron-deployd|g' -e 's|@ROOT@|<root>|g' -e 's|@BIN@|/usr/local/bin/shenron-deployd|' \
     -e 's|@CONFIG@|/etc/shenron/deployd.toml|' -e 's|@ENVFILE@|/etc/shenron/deployd.env|' \
-    deploy/systemd/shenron-deployd.service.in > /etc/systemd/system/shenron-deployd.service
+    infra/systemd/shenron-deployd.service.in > /etc/systemd/system/shenron-deployd.service
 sed -e 's|@USER@|shenron-deployd|g' -e 's|@UNIT_REGEX@|shenron-[a-z0-9-]+\\.service|' \
-    deploy/systemd/50-shenron-deployd.rules.in > /etc/polkit-1/rules.d/50-shenron-deployd.rules
+    infra/systemd/50-shenron-deployd.rules.in > /etc/polkit-1/rules.d/50-shenron-deployd.rules
 install -d -o shenron-deployd -g shenron-deployd <root>
 systemctl enable --now shenron-deployd
 ```

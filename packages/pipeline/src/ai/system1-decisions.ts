@@ -461,7 +461,7 @@ export function createSystem1DecisionEngine(options: System1EngineOptions = {}) 
       };
     }
 
-    // 3. Python PyO3/ctypes bridge (`services/python-media` `/api/decision/decide`)
+    // 3. Python PyO3/ctypes bridge (`src/py/media` `/api/decision/decide`)
     if (pythonUrl) {
       const res = await fetcher(`${pythonUrl}/api/decision/decide`, {
         method: "POST",

@@ -23,7 +23,7 @@ bas ne sont pas installés.
 
 ## Environnement unique
 
-`deploy/environment.json` est la seule définition : versions (Bun, image de
+`infra/environment.json` est la seule définition : versions (Bun, image de
 base), caches, paquets et `ENV` du runtime, services et sondes, lanes (entrées, sorties,
 services atteints), classification des chemins, holds. `bun scripts/deploy/environment.ts
 --check` échoue si `packageManager`, `Dockerfile.build` ou
@@ -44,7 +44,7 @@ secondaire (autre hôte, CI, Windows), avec les mêmes versions et des cache mou
 chemin d'exécution : il ne peut héberger ni le serveur Next standalone, ni la FFI Rust, ni le
 bot ; il reste le CDN (`.cloudflare`).
 
-Contradiction ouverte (relevé du 2026-11-21) : `AGENTS.md` réserve `prd` à la production et confie les builds à `fr1`, alors que `deploy/environment.json` porte encore `"primary": "native"` (build sur l'hôte de production).
+Contradiction ouverte (relevé du 2026-11-21) : `AGENTS.md` réserve `prd` à la production et confie les builds à `fr1`, alors que `infra/environment.json` porte encore `"primary": "native"` (build sur l'hôte de production).
 
 Compose de production : `deploy/prod/compose.yaml`, gabarit sans secret relu sur Prod le
 2026-11-05 ; seules différences voulues : un tag par service (`SHENRON_SITE_TAG`,
@@ -136,7 +136,7 @@ migrations par son runbook, puis relance le workflow en `workflow_dispatch` avec
   `packages/config`. Conflit d'une ligne attendu dans `Dockerfile.build.dockerignore`
   (`!/vendor/`), à résoudre en gardant les lignes `data/lexicon` de ce slice.
 - Slice aot-build (sorties de service modifiées) : mettre à jour `lanes.<lane>.outputs` et
-  `runtime.files` dans `deploy/environment.json` ; `environment.ts --check` impose ensuite les
+  `runtime.files` dans `infra/environment.json` ; `environment.ts --check` impose ensuite les
   deux Dockerfiles. Si l'emplacement des fichiers statiques du site change dans l'image,
   ajuster `prepare_release` dans `deploy/activation/activate.sh`.
 - `bunfig.toml` (hors périmètre) garde `globalStore = false` ; le cache Bun est global

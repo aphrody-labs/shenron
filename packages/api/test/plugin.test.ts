@@ -266,7 +266,7 @@ describe("plugin endpoints", () => {
       "https://dragonballfr.com/api/public/plugin/archive.tar.gz",
       "https://dragonballfr.com/mcp",
       "https://github.com/aphrody-labs/shenron/releases/latest",
-      "https://raw.githubusercontent.com/aphrody-labs/shenron/main/install.ps1",
+      "https://raw.githubusercontent.com/aphrody-labs/shenron/main/infra/install/install.ps1",
       "agy plugin install ~/.shenron-plugin/shenron",
       "agy mcp add shenron shenron-mcp",
       "<!-- shenron:begin",
