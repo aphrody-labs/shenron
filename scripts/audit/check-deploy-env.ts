@@ -236,7 +236,7 @@ export function validateEnvironment(root = DEFAULT_ROOT): CheckReport {
 
   const tracked = [
     ...new Set(
-      gitLines(root, ["ls-files"])
+      gitLines(root, ["-c", "core.quotepath=false", "ls-files"])
         .map((p) => p.split("/")[0] ?? p)
         .filter((p) => p.length > 0),
     ),
