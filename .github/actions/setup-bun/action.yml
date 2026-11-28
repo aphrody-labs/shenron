@@ -10,13 +10,12 @@ runs:
       name: Reuse existing upstream Bun canary on self-hosted runners
       shell: bash
       run: |
-        mkdir -p "${HOME}/.bun/bin"
-        export PATH="${HOME}/.bun/bin:${PATH}"
+        export PATH="${HOME}/.bun/bin:/usr/local/bin:${PATH}"
         if command -v bun >/dev/null 2>&1; then
           rev="$(bun --revision 2>/dev/null || true)"
           case "$rev" in
             *-canary*)
-              echo "${HOME}/.bun/bin" >> "$GITHUB_PATH"
+              echo "$(dirname "$(command -v bun)")" >> "$GITHUB_PATH"
               echo "installed=true" >> "$GITHUB_OUTPUT"
               exit 0
               ;;
