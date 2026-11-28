@@ -65,7 +65,6 @@ export function AgeTimeline({
 
   const [query, setQuery] = useState("");
   const [selectedSeries, setSelectedSeries] = useState<Set<SeriesKey>>(() => new Set(SERIES_ORDER));
-  const [canonFilter, setCanonFilter] = useState<"all" | "canon" | "non_canon">("all");
   const [viewMode, setViewMode] = useState<"horizontal" | "vertical">("horizontal");
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeEra, setActiveEra] = useState<string>("pre-history");
@@ -96,8 +95,6 @@ export function AgeTimeline({
     const q = query.toLowerCase().trim();
     return enriched.filter((ev) => {
       if (!selectedSeries.has(ev.seriesKey)) return false;
-      if (canonFilter === "canon" && ev.canonTier === "non_canon") return false;
-      if (canonFilter === "non_canon" && ev.canonTier !== "non_canon") return false;
       if (!q) return true;
 
       const inTitle =
@@ -110,7 +107,7 @@ export function AgeTimeline({
 
       return inTitle || inDesc || inYear || inChars || inSagas || inSource;
     });
-  }, [enriched, selectedSeries, canonFilter, query]);
+  }, [enriched, selectedSeries, query]);
 
   // Group events sharing the exact same (era, age_year, age_month, age_day) into a single horizontal column
   const columns = useMemo<DateColumn[]>(() => {
@@ -192,7 +189,6 @@ export function AgeTimeline({
   function resetAllFilters() {
     setQuery("");
     setSelectedSeries(new Set(SERIES_ORDER));
-    setCanonFilter("all");
   }
 
   function toggleSeries(key: SeriesKey) {
@@ -234,10 +230,10 @@ export function AgeTimeline({
 
   return (
     <div className="space-y-5">
-      {/* Compact Unified Controls: Series Colors + Search + Canon + Era Jump */}
-      <div className="rounded-2xl border border-white/10 bg-black/50 p-3.5 sm:p-4 backdrop-blur-md space-y-3">
+      {/* Compact Unified Controls: Series Colors + View Switcher + Search + Era Jump */}
+      <div className="rounded-2xl border border-white/10 bg-black/50 p-3 backdrop-blur-md space-y-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-white/45 mr-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-white/45 mr-0.5">
             {t("wikiTimeline.seriesLegend")}
           </span>
           {SERIES_ORDER.map((key) => {
@@ -251,7 +247,7 @@ export function AgeTimeline({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleSeries(key)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-all ${
                   active
                     ? "text-white shadow-sm"
                     : "border-white/10 bg-white/[0.03] text-white/45 hover:text-white/80"
@@ -278,62 +274,22 @@ export function AgeTimeline({
                 selectedSeries.size === SERIES_ORDER.length ? new Set() : new Set(SERIES_ORDER),
               )
             }
-            className="ml-auto text-[11px] text-white/50 hover:text-orange-400 transition-colors"
+            className="text-[11px] text-white/50 hover:text-orange-400 transition-colors px-1.5"
           >
             {selectedSeries.size === SERIES_ORDER.length
               ? t("wikiTimeline.uncheckAll")
               : t("wikiTimeline.checkAll")}
           </button>
-        </div>
 
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
-          <div className="relative flex-1">
-            <input
-              type="search"
-              aria-label={t("wikiTimeline.search")}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("wikiTimeline.placeholder")}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs sm:text-sm text-white placeholder-white/40 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="absolute right-3 top-1.5 text-xs text-white/50 hover:text-white"
-              >
-                {t("wikiTimeline.clear")}
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {/* Canon Tier Filter */}
-            <div className="flex rounded-lg border border-white/10 bg-white/[0.03] p-0.5 text-[11px]">
-              {(["all", "canon", "non_canon"] as const).map((cf) => (
-                <button
-                  key={cf}
-                  type="button"
-                  onClick={() => setCanonFilter(cf)}
-                  className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
-                    canonFilter === cf
-                      ? "bg-orange-600 text-white"
-                      : "text-white/60 hover:text-white"
-                  }`}
-                >
-                  {t(`wikiTimeline.canonFilter.${cf}`)}
-                </button>
-              ))}
-            </div>
-
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
             {/* Horizontal / Vertical View Switcher */}
             <div className="flex rounded-lg border border-white/10 bg-white/[0.03] p-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => setViewMode("horizontal")}
-                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                className={`rounded-md px-2.5 py-0.5 font-semibold transition-colors ${
                   viewMode === "horizontal"
-                    ? "bg-white/15 text-white"
+                    ? "bg-orange-600 text-white"
                     : "text-white/55 hover:text-white"
                 }`}
               >
@@ -342,9 +298,9 @@ export function AgeTimeline({
               <button
                 type="button"
                 onClick={() => setViewMode("vertical")}
-                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                className={`rounded-md px-2.5 py-0.5 font-semibold transition-colors ${
                   viewMode === "vertical"
-                    ? "bg-white/15 text-white"
+                    ? "bg-orange-600 text-white"
                     : "text-white/55 hover:text-white"
                 }`}
               >
@@ -354,7 +310,7 @@ export function AgeTimeline({
 
             <a
               href="#timelines-paralleles"
-              className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition-colors"
             >
               <span>↳</span>
               {t("wikiTimeline.jumpToBranches")}
@@ -362,18 +318,35 @@ export function AgeTimeline({
           </div>
         </div>
 
-        {/* Era Quick-Jump + Counter + Horizontal Scroll Arrows */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="text-[11px] font-semibold text-white/40 mr-1">
-              {t("wikiTimeline.jumpEra")}
-            </span>
+        {/* Search + Era Quick-Jump + Counter + Horizontal Scroll Arrows */}
+        <div className="flex flex-col gap-2 pt-2 border-t border-white/10 lg:flex-row lg:items-center">
+          <div className="relative w-full lg:w-64 shrink-0">
+            <input
+              type="search"
+              aria-label={t("wikiTimeline.search")}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("wikiTimeline.placeholder")}
+              className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-xs text-white placeholder-white/40 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="absolute right-2.5 top-1 text-[11px] text-white/50 hover:text-white"
+              >
+                {t("wikiTimeline.clear")}
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 flex-1">
             {eraCounts.map(([eraKey, count]) => (
               <button
                 key={eraKey}
                 type="button"
                 onClick={() => jumpToEra(eraKey)}
-                className={`rounded-md px-2 py-1 text-[11px] transition-colors ${
+                className={`rounded-md px-2 py-0.5 text-[11px] transition-colors ${
                   activeEra === eraKey
                     ? "bg-orange-500/25 text-orange-200 border border-orange-500/40 font-semibold"
                     : "bg-white/[0.04] text-white/75 hover:bg-orange-500/20 hover:text-orange-300"
@@ -394,7 +367,7 @@ export function AgeTimeline({
                   type="button"
                   onClick={() => scrollTrackBy(-520)}
                   aria-label="Scroll left"
-                  className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
+                  className="rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
                 >
                   ←
                 </button>
@@ -402,7 +375,7 @@ export function AgeTimeline({
                   type="button"
                   onClick={() => scrollTrackBy(520)}
                   aria-label="Scroll right"
-                  className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
+                  className="rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
                 >
                   →
                 </button>
@@ -475,46 +448,48 @@ export function AgeTimeline({
                             {dateText}
                           </span>
                         </div>
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
                           {col.events.map((ev) => {
                             const style = SERIES_STYLES[ev.seriesKey];
                             return (
                               <article
                                 key={ev.id}
-                                className={`rounded-xl border bg-white/[0.03] p-3.5 transition-colors hover:bg-white/[0.06] ${style.borderClass}`}
+                                className={`rounded-xl border bg-white/[0.03] p-3 transition-colors hover:bg-white/[0.06] flex flex-col justify-between ${style.borderClass}`}
                               >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span
-                                    className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${style.badgeClass}`}
+                                <div>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span
+                                      className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${style.badgeClass}`}
+                                    >
+                                      {t(`wikiTimeline.series.${ev.seriesKey}`)}
+                                    </span>
+                                    {ev.resolvedMedia.length > 0 && (
+                                      <span className="font-mono text-[10px] text-blue-300">
+                                        📺 {ev.resolvedMedia.length}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedEvent(ev)}
+                                    className="mt-1.5 block w-full text-left"
                                   >
-                                    {t(`wikiTimeline.series.${ev.seriesKey}`)}
-                                  </span>
-                                  <span className="text-[10px] text-white/45">
-                                    {ev.canonTier === "non_canon"
-                                      ? t("wikiTimeline.derivedBadge")
-                                      : t("wikiTimeline.canonBadge")}
-                                  </span>
+                                    <h4 className="text-sm font-bold text-white hover:text-orange-300 transition-colors">
+                                      {ev.title}
+                                    </h4>
+                                  </button>
+                                  <p className="mt-1 text-xs leading-relaxed text-white/70 line-clamp-3">
+                                    {ev.description}
+                                  </p>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedEvent(ev)}
-                                  className="mt-1.5 block w-full text-left"
-                                >
-                                  <h4 className="text-sm font-bold text-white hover:text-orange-300 transition-colors">
-                                    {ev.title}
-                                  </h4>
-                                </button>
-                                <p className="mt-1.5 text-xs leading-relaxed text-white/70 line-clamp-3">
-                                  {ev.description}
-                                </p>
-                                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px]">
+                                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px]">
                                   <span className="text-white/45 truncate">
                                     {ev.source_ref ?? ""}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => setSelectedEvent(ev)}
-                                    className="font-semibold text-orange-400 hover:text-orange-300"
+                                    className="font-semibold text-orange-400 hover:text-orange-300 shrink-0"
                                   >
                                     {t("wikiTimeline.moreDetails")} →
                                   </button>
@@ -682,12 +657,10 @@ export function AgeTimeline({
                   <div
                     key={col.key}
                     data-era={isNewEra ? col.era : undefined}
-                    className={`relative flex w-[154px] sm:w-[168px] shrink-0 flex-col items-stretch ${
-                      idx > 0 ? "-ml-5 sm:-ml-6" : ""
-                    }`}
+                    className="relative flex w-[180px] sm:w-[196px] shrink-0 flex-col items-stretch mr-2"
                   >
                     {/* TOP HALF */}
-                    <div className="flex min-h-[124px] flex-col justify-end pb-1">
+                    <div className="flex min-h-[104px] flex-col justify-end pb-1">
                       {isNewEra && (
                         <div className="mb-auto self-start max-w-full truncate rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-saiyan text-[11px] uppercase tracking-wider text-orange-300">
                           {t(`wikiTimeline.eras.${col.era}`)}
@@ -729,7 +702,7 @@ export function AgeTimeline({
                     </div>
 
                     {/* BOTTOM HALF */}
-                    <div className="flex min-h-[124px] flex-col justify-start pt-1">
+                    <div className="flex min-h-[104px] flex-col justify-start pt-1">
                       {!isTop && (
                         <>
                           <div

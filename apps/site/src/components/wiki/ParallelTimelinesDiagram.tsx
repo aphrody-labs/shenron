@@ -80,7 +80,7 @@ export function ParallelTimelinesDiagram({
       </div>
 
       {/* Interactive SVG Trunk + Branching Arrows */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.4fr)] items-start">
         <div className="space-y-3">
           {/* Main Timeline Trunk Banner */}
           <div className="flex items-center justify-between rounded-xl border border-orange-500/40 bg-gradient-to-r from-orange-500/15 via-amber-500/10 to-cyan-500/15 px-4 py-3">
@@ -200,9 +200,6 @@ export function ParallelTimelinesDiagram({
                   color: activeBranch.color,
                 }}
               >
-                {activeBranch.canonStatus}
-              </span>
-              <span className="text-[11px] font-mono text-white/45">
                 {activeBranch.divergenceLabel}
               </span>
             </div>
@@ -215,26 +212,37 @@ export function ParallelTimelinesDiagram({
             <p className="text-sm leading-relaxed text-white/80">{activeBranch.summary}</p>
 
             {activeBranch.chronologicalEvents && activeBranch.chronologicalEvents.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-white/10">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-                  {t("wikiTimeline.branchChronology")}
-                </p>
-                <div className="relative pl-4 space-y-2 border-l border-white/15">
+              <div className="space-y-2.5 pt-2 border-t border-white/10">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                    {t("wikiTimeline.branchChronology")} ({activeBranch.chronologicalEvents.length})
+                  </p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2 max-h-[380px] overflow-y-auto pr-1">
                   {activeBranch.chronologicalEvents.map((ce) => (
-                    <div key={`${ce.date}:${ce.title}`} className="relative">
-                      <span
-                        aria-hidden
-                        className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border border-black"
-                        style={{ backgroundColor: activeBranch.color }}
-                      />
-                      <p
-                        className="font-mono text-[10px] font-bold"
-                        style={{ color: activeBranch.color }}
-                      >
-                        {ce.date}
-                      </p>
-                      <p className="text-xs font-semibold text-white">{ce.title}</p>
-                      <p className="text-[11px] text-white/70 leading-snug">{ce.detail}</p>
+                    <div
+                      key={`${ce.date}:${ce.title}`}
+                      className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5 flex flex-col justify-between gap-1.5 hover:border-white/25 transition-colors"
+                    >
+                      <div>
+                        <p
+                          className="font-mono text-[10px] font-bold"
+                          style={{ color: activeBranch.color }}
+                        >
+                          {ce.date}
+                        </p>
+                        <p className="text-xs font-semibold text-white mt-0.5">{ce.title}</p>
+                        <p className="text-[11px] text-white/70 leading-snug mt-1">{ce.detail}</p>
+                      </div>
+                      {ce.movieSlug && (
+                        <Link
+                          href={`/wiki/movies/${ce.movieSlug}`}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-300 hover:text-white transition-colors pt-1"
+                        >
+                          <span>🎬</span>
+                          <span>Voir la fiche du film →</span>
+                        </Link>
+                      )}
                     </div>
                   ))}
                 </div>

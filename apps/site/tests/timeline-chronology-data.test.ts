@@ -209,19 +209,28 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     expect(links.some((l) => l.href === "/wiki/manga")).toBe(true);
   });
 
-  test("exclut Cooler et les films autre dimension de la frise principale et les place dans daizenshuu6-movies", () => {
+  test("inclut Garlic Jr., Cooler 1 et Bojack dans la frise principale et place Metal Cooler & les autres films dans daizenshuu6-movies", () => {
     const result = buildEnrichedTimeline(SAMPLE_DB_EVENTS, SAMPLE_MEDIA, SAMPLE_SAGAS, SAMPLE_ARCS);
     expect(result.find((e) => e.id === 9012)).toBeDefined(); // DBGT
-    expect(result.find((e) => e.id === 9022)).toBeDefined(); // Garlic Jr.
-    expect(result.find((e) => e.id === 9024)).toBeDefined(); // Makyo Star
-    expect(result.find((e) => e.id === 9027)).toBeDefined(); // Paikuhan
-    expect(result.find((e) => e.id === 9025)).toBeUndefined(); // Cooler hors frise principale
-    expect(result.find((e) => e.id === 9023)).toBeUndefined(); // Dr. Willow / Thalès / Slug
-    expect(result.find((e) => e.id === 9028)).toBeUndefined(); // Janemba / Hildegarn
+    expect(result.find((e) => e.id === 9022)).toBeDefined(); // Garlic Jr. (761)
+    expect(result.find((e) => e.id === 9024)).toBeDefined(); // Makyo Star / Garlic Jr. (763)
+    expect(result.find((e) => e.id === 9025)).toBeDefined(); // La Revanche de Cooler (764)
+    expect(result.find((e) => e.id === 9027)).toBeDefined(); // Paikuhan (767)
+    expect(result.find((e) => e.id === 9028)).toBeDefined(); // Bojack (767)
 
     const d6Branch = PARALLEL_TIMELINES.find((b) => b.id === "daizenshuu6-movies");
     expect(d6Branch).toBeDefined();
-    expect(d6Branch!.chronologicalEvents?.some((e) => e.title.includes("Cooler"))).toBe(true);
+    expect(d6Branch!.chronologicalEvents?.length).toBeGreaterThanOrEqual(12);
+    expect(
+      d6Branch!.chronologicalEvents?.some(
+        (e) => e.movieSlug === "return-of-cooler" && e.title.includes("Metal Cooler"),
+      ),
+    ).toBe(true);
+    expect(
+      d6Branch!.chronologicalEvents?.every(
+        (e) => typeof e.movieSlug === "string" && e.movieSlug.length > 0,
+      ),
+    ).toBe(true);
   });
 
   test("inclut les origines du Royaume des Démons (Neva/Tamagami) et Marba créatrice de Majin Buu", () => {
