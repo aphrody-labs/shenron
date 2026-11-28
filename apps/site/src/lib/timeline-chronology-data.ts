@@ -2011,6 +2011,45 @@ export function buildEnrichedTimeline(
   return merged;
 }
 
+/**
+ * Merges database `db_timeline_events` with supplemental Chōzenshū 4 & Daizenshuu 7
+ * milestones without duplicating events sharing the same Age and title prefix.
+ */
+export function mergeSupplementalTimelineEvents<
+  T extends {
+    id: number;
+    age_year: number;
+    era: string;
+    title: string;
+    title_ja: string | null;
+    description: string;
+    characters_involved: string[] | null;
+    source_ref: string | null;
+    canon: boolean;
+  },
+>(dbEvents: T[]): T[] {
+  const existingKeys = new Set(
+    dbEvents.map((e) => `${e.age_year}:${e.title.toLowerCase().slice(0, 24)}`),
+  );
+  const extras: T[] = [];
+  for (const sup of SUPPLEMENTAL_EVENTS) {
+    const key = `${sup.age_year}:${sup.title.toLowerCase().slice(0, 24)}`;
+    if (existingKeys.has(key)) continue;
+    extras.push({
+      id: sup.id,
+      age_year: sup.age_year,
+      era: sup.era,
+      title: sup.title,
+      title_ja: sup.title_ja,
+      description: sup.description,
+      characters_involved: sup.characters_involved,
+      source_ref: sup.source_ref,
+      canon: sup.canon,
+    } as T);
+  }
+  return [...dbEvents, ...extras].toSorted((a, b) => a.age_year - b.age_year);
+}
+
 export interface SourceLink {
   label: string;
   href: string;

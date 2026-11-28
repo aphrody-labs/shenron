@@ -1771,6 +1771,7 @@
     "empty": "No chronology event matches your filter.",
     "tabInteractive": "Interactive Chronology (Chōzenshū 4 & Daizenshuu 7)",
     "tabMedia": "Media Catalog ({count} entries)",
+    "tabSagas": "Sagas, Battles & Events",
     "tabInteractiveSub": "Official timeline by Age & Month — hover for preview, click for episodes & arcs.",
     "tabMediaSub": "Complete viewing and reading order.",
     "jumpToBranches": "View parallel timelines",

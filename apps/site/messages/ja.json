@@ -1771,6 +1771,7 @@
     "empty": "条件に一致する年表の出来事はありません。",
     "tabInteractive": "インタラクティブ年表（超全集4・大全集7）",
     "tabMedia": "作品カタログ（{count}件）",
+    "tabSagas": "サーガ・バトル・年表イベント",
     "tabInteractiveSub": "エイジ・月別の公式年表 — ホバーで解説、クリックでエピソードやアークを表示。",
     "tabMediaSub": "視聴・読破順カタログ。",
     "jumpToBranches": "並行タイムラインを見る",

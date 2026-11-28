@@ -6,7 +6,8 @@ import { dbUniverse } from "@/lib/db-universe";
 import { T } from "@/components/T";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { SagasEventsHub, type ArcLite } from "@/components/wiki/SagasEventsHub";
-import { mergeEnrichedBattles } from "@/lib/sagas-battles-enrichment";
+import { mergeEnrichedBattles, mergeEnrichedTournaments } from "@/lib/sagas-battles-enrichment";
+import { mergeSupplementalTimelineEvents } from "@/lib/timeline-chronology-data";
 import { pageHero } from "@/lib/banner-config";
 
 export const revalidate = 3600;
@@ -37,7 +38,10 @@ export default async function SagasPage() {
   const sagas = data.sagas;
   const arcs = (arcsData?.arcs ?? []) as ArcLite[];
   const enrichedBattles = mergeEnrichedBattles(battles, sagas, arcs);
-  const totalEvents = enrichedBattles.length + tournaments.length + timelineEvents.length;
+  const enrichedTournaments = mergeEnrichedTournaments(tournaments);
+  const enrichedTimelineEvents = mergeSupplementalTimelineEvents(timelineEvents);
+  const totalEvents =
+    enrichedBattles.length + enrichedTournaments.length + enrichedTimelineEvents.length;
 
   return (
     <WikiIndexPage
@@ -66,8 +70,8 @@ export default async function SagasPage() {
           sagas={sagas}
           arcs={arcs}
           battles={enrichedBattles}
-          tournaments={tournaments}
-          timelineEvents={timelineEvents}
+          tournaments={enrichedTournaments}
+          timelineEvents={enrichedTimelineEvents}
           combatsHero={combatsHero}
         />
       </Suspense>

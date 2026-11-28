@@ -12,7 +12,7 @@ import { applyChronology } from "@aphrody/shenron-config/chronology";
 import { ChronologieTabs } from "@/components/wiki/ChronologieTabs";
 import { ChronologySagasSection } from "@/components/wiki/ChronologySagasSection";
 import { dbUniverse } from "@/lib/db-universe";
-import { mergeEnrichedBattles } from "@/lib/sagas-battles-enrichment";
+import { mergeEnrichedBattles, mergeEnrichedTournaments } from "@/lib/sagas-battles-enrichment";
 import type { ArcLite } from "@/components/wiki/SagasEventsHub";
 import { ogMeta } from "@/lib/og";
 import { JsonLd } from "@/components/JsonLd";
@@ -61,6 +61,7 @@ export default async function ChronologiePage() {
   const fullSagas = sagasData?.sagas ?? [];
   const fullArcs = (arcsData?.arcs ?? []) as ArcLite[];
   const enrichedBattles = mergeEnrichedBattles(rawBattles ?? [], fullSagas, fullArcs);
+  const enrichedTournaments = mergeEnrichedTournaments(tournaments ?? []);
 
   // Frise FIXE : la curation admin (ordre, ère, date, masquage, notes) est
   // appliquée côté serveur → le public reçoit la chronologie officielle résolue.
@@ -110,7 +111,7 @@ export default async function ChronologiePage() {
               sagas={fullSagas}
               arcs={fullArcs}
               battles={enrichedBattles}
-              tournaments={tournaments ?? []}
+              tournaments={enrichedTournaments}
             />
           )}
         </WikiPageShell>

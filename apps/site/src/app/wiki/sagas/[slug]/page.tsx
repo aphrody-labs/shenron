@@ -27,6 +27,8 @@ import { VideoSourceLinks } from "@/components/episodes/VideoSourceLinks";
 import { OfficialEpisodeSourceLinks } from "@/components/episodes/OfficialEpisodeSourceLinks";
 import { getEpisodesCached } from "../../episodes/_shared";
 import { getDictionary } from "@/lib/i18n";
+import { mergeEnrichedBattles, mergeEnrichedTournaments } from "@/lib/sagas-battles-enrichment";
+import type { ArcLite } from "@/components/wiki/SagasEventsHub";
 
 export const revalidate = 3600;
 
@@ -97,11 +99,28 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
   // `personnages` : lecture inverse de bot.db_character_variants — qui a été
   // relevé dans cette saga. Lancé avec les notes, jamais après : les trois
   // requêtes sont indépendantes de la saga déjà chargée.
-  const [sagaAvg, arcRatings, personnages] = await Promise.all([
-    getAggregateSummary("arc", arcIds),
-    getRatingSummaries("arc", arcIds),
-    getShenronSagaCharacters(saga.id),
-  ]);
+  const [sagaAvg, arcRatings, personnages, allSagasData, allArcsData, rawBattles, rawTournaments] =
+    await Promise.all([
+      getAggregateSummary("arc", arcIds),
+      getRatingSummaries("arc", arcIds),
+      getShenronSagaCharacters(saga.id),
+      dbUniverse.sagas().catch(() => null),
+      dbUniverse.arcs().catch(() => null),
+      dbUniverse.battles().catch(() => []),
+      dbUniverse.tournaments().catch(() => []),
+    ]);
+
+  const enrichedBattles = mergeEnrichedBattles(
+    rawBattles ?? [],
+    allSagasData?.sagas ?? [],
+    (allArcsData?.arcs ?? []) as ArcLite[],
+  );
+  const sagaBattles = enrichedBattles.filter((b) => b.saga_id === saga.id);
+  const sagaTournaments = mergeEnrichedTournaments(rawTournaments ?? []).filter(
+    (t) =>
+      t.saga?.toLowerCase() === saga.slug.toLowerCase() ||
+      t.saga?.toLowerCase() === saga.name.toLowerCase(),
+  );
 
   const jsonLdData: WithContext<CreativeWork> = {
     "@context": "https://schema.org",
@@ -192,6 +211,107 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
       <div className="mb-20">
         <WikiEntitySections entityType="saga" entityId={saga.id} />
       </div>
+
+      {(sagaBattles.length > 0 || sagaTournaments.length > 0) && (
+        <section className="mb-20" aria-label="Combats et tournois de la saga">
+          <div className="flex items-center justify-between gap-4 mb-8">
+            <div className="flex items-center gap-6 flex-1">
+              <h2 className="font-saiyan text-3xl text-white uppercase tracking-widest">
+                Combats &amp; Tournois ({sagaBattles.length + sagaTournaments.length})
+              </h2>
+              <div className="h-px flex-1 bg-gradient-to-r from-white/20 to-transparent" />
+            </div>
+            <Link
+              href={`/wiki/sagas?view=events&saga=${saga.slug}`}
+              className="text-xs font-semibold text-dbz-orange hover:text-white transition-colors shrink-0"
+            >
+              Explorer dans l&apos;index →
+            </Link>
+          </div>
+
+          {sagaTournaments.length > 0 && (
+            <div className="mb-6 grid gap-4 md:grid-cols-2">
+              {sagaTournaments.map((t) => (
+                <div
+                  key={t.slug}
+                  className="dbz-panel p-5 border-l-4 border-l-amber-400 bg-amber-950/15"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-amber-300 font-bold">
+                    <span>🏆 Tournoi</span>
+                    <span>{t.canon ? "Canon" : "Hors-série"}</span>
+                  </div>
+                  <h3 className="mt-1 font-display text-lg font-bold text-white">{t.name}</h3>
+                  {t.name_ja && <p className="font-jp text-xs text-white/45">{t.name_ja}</p>}
+                  {t.rules_summary && (
+                    <p className="mt-2 text-xs leading-relaxed text-white/70">{t.rules_summary}</p>
+                  )}
+                  <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-white/60">
+                    {t.winner_name && (
+                      <span>
+                        Vainqueur : <strong className="text-amber-300">{t.winner_name}</strong>
+                      </span>
+                    )}
+                    {t.location && <span>Lieu : {t.location}</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {sagaBattles.length > 0 && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {sagaBattles.map((b) => (
+                <article
+                  key={b.slug}
+                  className="dbz-panel p-5 flex flex-col justify-between hover:border-dbz-orange/40 transition-colors"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider">
+                      <span className={b.canon ? "text-emerald-400" : "text-purple-300"}>
+                        ⚔️ {b.canon ? "Canon" : "Hors-série"}
+                      </span>
+                      <span className="text-white/45">
+                        {[
+                          b.manga_volume_start ? `Tome ${b.manga_volume_start}` : null,
+                          b.manga_chapter_start
+                            ? b.manga_chapter_end && b.manga_chapter_end !== b.manga_chapter_start
+                              ? `Ch. ${b.manga_chapter_start}–${b.manga_chapter_end}`
+                              : `Ch. ${b.manga_chapter_start}`
+                            : null,
+                          b.episode_start
+                            ? b.episode_end && b.episode_end !== b.episode_start
+                              ? `Ép. ${b.episode_start}–${b.episode_end}`
+                              : `Ép. ${b.episode_start}`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                    <h3 className="mt-1.5 font-display text-base font-bold text-white">
+                      {b.title}
+                    </h3>
+                    {b.title_ja && <p className="font-jp text-xs text-white/45">{b.title_ja}</p>}
+                    {b.climax_summary && (
+                      <p className="mt-2 text-xs leading-relaxed text-white/70">
+                        {b.climax_summary}
+                      </p>
+                    )}
+                  </div>
+                  <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/55">
+                    {b.winner_name && (
+                      <span>
+                        Issue : <strong className="text-dbz-orange">{b.winner_name}</strong>
+                      </span>
+                    )}
+                    {b.location && <span>{b.location}</span>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {arcs.length > 0 && (
         <section className="mb-20">
