@@ -2,12 +2,16 @@ import { describe, expect, test } from "bun:test";
 import {
   buildEnrichedTimeline,
   formatAgeDate,
+  mergeSupplementalTimelineEvents,
   PARALLEL_TIMELINES,
   resolveSourceLinks,
   SERIES_ORDER,
   SERIES_STYLES,
 } from "../src/lib/timeline-chronology-data";
-import { mergeEnrichedBattles } from "../src/lib/sagas-battles-enrichment";
+import {
+  mergeEnrichedBattles,
+  mergeEnrichedTournaments,
+} from "../src/lib/sagas-battles-enrichment";
 import type { TimelineEvent, TimelineAtlas } from "@aphrody/shenron-api/contract";
 import type { TimelineItem } from "@aphrody/shenron-config/chronology";
 
@@ -254,22 +258,57 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
       { id: 100, slug: "daima", name: "Saga Daima", series: "DB_DAIMA", order_idx: 1 },
       { id: 101, slug: "gt-baby", name: "Saga Baby", series: "DBGT", order_idx: 2 },
       { id: 102, slug: "moro", name: "Saga Moro", series: "DBS_MANGA", order_idx: 3 },
+      { id: 103, slug: "saiyan", name: "Saga Saiyans", series: "DBZ", order_idx: 4 },
+      { id: 104, slug: "retour_sur_terre", name: "Retour sur Terre", series: "DBZ", order_idx: 5 },
+      { id: 105, slug: "black-frieza", name: "Black Freezer", series: "DBS_MANGA", order_idx: 6 },
     ] as never[];
-    const arcs = [{ id: 200, slug: "troisieme-monde", name: "3e Monde", saga_slug: "daima" }];
+    const arcs = [{ id: 200, slug: "raditz-arc", name: "Arrivée de Raditz", saga_slug: "saiyan" }];
     const merged = mergeEnrichedBattles([], sagas, arcs);
-    expect(
-      merged.some((b) => b.slug === "goku-mini-vs-tamagami-numero-3" && b.saga_id === 100),
-    ).toBe(true);
-    expect(
-      merged.some((b) => b.slug === "goku-ssj4-vs-baby-vegeta-ozaaru-doré" && b.saga_id === 101),
-    ).toBe(true);
-    expect(merged.some((b) => b.slug === "goku-vegeta-vs-moro-absorbe" && b.saga_id === 102)).toBe(
+    expect(merged.length).toBeGreaterThanOrEqual(70);
+    expect(merged.some((b) => b.slug === "goku-mini-vs-tamagami-3" && b.saga_id === 100)).toBe(
       true,
     );
+    expect(
+      merged.some((b) => b.slug === "goku-ssj4-vs-baby-vegeta-oozaru" && b.saga_id === 101),
+    ).toBe(true);
+    expect(merged.some((b) => b.slug === "goku-ui-vegeta-ssbe-vs-moro" && b.saga_id === 102)).toBe(
+      true,
+    );
+    expect(
+      merged.some(
+        (b) =>
+          b.slug === "goku-piccolo-vs-raditz-sacrifice" && b.saga_id === 103 && b.arc_id === 200,
+      ),
+    ).toBe(true);
+    expect(
+      merged.some((b) => b.slug === "trunks-futur-vs-mecha-freezer-roi-cold" && b.saga_id === 104),
+    ).toBe(true);
+    expect(
+      merged.some((b) => b.slug === "gohan-beast-vs-goku-ui-chapitre-103" && b.saga_id === 105),
+    ).toBe(true);
+
+    // Unique slugs & IDs across all supplemental battles
+    const slugs = merged.map((b) => b.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    const ids = merged.map((b) => b.id);
+    expect(new Set(ids).size).toBe(ids.length);
 
     // No duplicate when already present
     const existing = [merged[0]!];
     const mergedAgain = mergeEnrichedBattles(existing, sagas, arcs);
     expect(mergedAgain.filter((b) => b.slug === existing[0]!.slug).length).toBe(1);
+  });
+
+  test("mergeEnrichedTournaments et mergeSupplementalTimelineEvents complètent sans doublon", () => {
+    const tournaments = mergeEnrichedTournaments([]);
+    expect(tournaments.some((t) => t.slug === "tournoi-au-dela-anoyoichi")).toBe(true);
+    expect(tournaments.some((t) => t.slug === "25e-tenkaichi-budokai-junior")).toBe(true);
+    const dedupedT = mergeEnrichedTournaments([tournaments[0]!]);
+    expect(dedupedT.filter((t) => t.slug === tournaments[0]!.slug).length).toBe(1);
+
+    const events = mergeSupplementalTimelineEvents([]);
+    expect(events.length).toBeGreaterThan(20);
+    expect(events.some((e) => e.age_year === 775)).toBe(true);
+    expect(events.some((e) => e.age_year === 783)).toBe(true);
   });
 });
