@@ -126,11 +126,6 @@ dashboard listen="127.0.0.1:5090":
 llm-gateway listen="127.0.0.1:5091":
     cargo run --release -p shenron-cli -- llm-gateway --listen "{{ listen }}"
 
-# Launch Zellij workspace (Rust backend + MCP + Pingora edge + xh probes)
-[group('rust')]
-zellij:
-    zellij --layout infra/zellij/shenron.kdl
-
 # Probe local Shenron endpoints with xh
 [group('rust')]
 probe base="http://127.0.0.1:3000":
