@@ -16,11 +16,6 @@
       "url": "http://127.0.0.1:17800/mcp",
       "description": "FluxDown multi-protocol download engine MCP"
     },
-    "aphrody-http": {
-      "type": "http",
-      "url": "http://127.0.0.1:3000/mcp?mode=codemode",
-      "description": "Aphrody Code Mode MCP endpoint"
-    },
     "aphrody-kb": {
       "type": "http",
       "url": "https://kb.aphrody.com/mcp",

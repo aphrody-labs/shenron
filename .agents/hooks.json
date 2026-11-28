@@ -1,1 +1,11 @@
-{ "shenron-safety-guard": { "enabled": false, "PreToolUse": [] } }
+{
+  "shenron-safety-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command|Bash",
+        "command": "bun plugin/hooks/guard.ts"
+      }
+    ]
+  }
+}
