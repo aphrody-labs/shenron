@@ -436,51 +436,91 @@ export function AgeTimeline({
                     const isLeft = colIdx % 2 === 0;
 
                     const cardsBlock = (
-                      <div className="space-y-1.5">
+                      <div className="space-y-2 pointer-events-auto">
                         {col.events.map((ev) => {
                           const style = SERIES_STYLES[ev.seriesKey];
+                          const bgImg = ev.resolvedMedia.find((m) => m.image)?.image;
                           return (
                             <article
                               key={ev.id}
-                              className={`rounded-xl border bg-[#11141d]/95 p-2 transition-colors hover:bg-[#171b28] flex flex-col justify-between ${style.borderClass}`}
+                              onClick={() => setSelectedEvent(ev)}
+                              className={`group relative overflow-hidden cursor-pointer rounded-xl border bg-[#11141d]/95 p-3 transition-all hover:bg-[#171b28] hover:shadow-xl flex flex-col justify-between ${style.borderClass}`}
                             >
-                              <div>
-                                <div className="flex items-center justify-between gap-2">
-                                  <span
-                                    className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${style.badgeClass}`}
-                                  >
-                                    {t(`wikiTimeline.series.${ev.seriesKey}`)}
-                                  </span>
+                              {bgImg && (
+                                <div
+                                  aria-hidden
+                                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+                                >
+                                  <img
+                                    src={assetUrl(bgImg)}
+                                    alt=""
+                                    loading="lazy"
+                                    className="h-full w-full object-cover opacity-20 group-hover:opacity-35 transition-opacity duration-300 scale-105"
+                                  />
+                                  <div className="absolute inset-0 bg-gradient-to-t from-[#0d1017] via-[#0d1017]/80 to-[#0d1017]/45" />
+                                </div>
+                              )}
+                              <div className="relative z-10">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5">
+                                    <span
+                                      className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${style.badgeClass}`}
+                                    >
+                                      {t(`wikiTimeline.series.${ev.seriesKey}`)}
+                                    </span>
+                                    {ev.dateNote && (
+                                      <span className="text-[10px] font-mono text-white/55">
+                                        {ev.dateNote}
+                                      </span>
+                                    )}
+                                  </div>
                                   {ev.resolvedMedia.length > 0 && (
-                                    <span className="font-mono text-[10px] text-blue-300">
+                                    <span className="rounded border border-blue-400/30 bg-blue-500/15 px-1.5 py-0.5 font-mono text-[10px] text-blue-300">
                                       📺 {ev.resolvedMedia.length}
                                     </span>
                                   )}
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedEvent(ev)}
-                                  className="mt-1 block w-full text-left"
-                                >
-                                  <h4 className="text-xs sm:text-sm font-bold text-white hover:text-orange-300 transition-colors leading-snug">
-                                    {ev.title}
-                                  </h4>
-                                </button>
-                                <p className="mt-1 text-[11px] leading-snug text-white/70 line-clamp-2">
+                                <h4 className="mt-1.5 text-xs sm:text-sm font-bold text-white group-hover:text-orange-300 transition-colors leading-snug">
+                                  {ev.title}
+                                </h4>
+                                {ev.title_ja && (
+                                  <p className="font-jp text-[10px] text-white/45 mt-0.5">
+                                    {ev.title_ja}
+                                  </p>
+                                )}
+                                <p className="mt-1.5 text-[11px] leading-relaxed text-white/75 line-clamp-3">
                                   {ev.description}
                                 </p>
+                                {(ev.resolvedSagas.length > 0 || ev.characterAges.length > 0) && (
+                                  <div className="mt-2 flex flex-wrap items-center gap-1 text-[10px]">
+                                    {ev.resolvedSagas.slice(0, 2).map((s) => (
+                                      <a
+                                        key={s.id}
+                                        href={`${SITE_URL}/wiki/sagas/${s.slug}`}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="rounded bg-white/[0.09] px-1.5 py-0.5 text-white/85 hover:bg-orange-500/25 hover:text-orange-200"
+                                      >
+                                        {s.name}
+                                      </a>
+                                    ))}
+                                    {ev.characterAges.slice(0, 2).map((ca) => (
+                                      <span
+                                        key={`${ca.name}:${ca.age}`}
+                                        className="rounded border border-amber-400/25 bg-amber-500/10 px-1.5 py-0.5 text-amber-200"
+                                      >
+                                        🎂 {ca.name}: {ca.age}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
-                              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/10 text-[10px]">
-                                <span className="text-white/45 truncate">
+                              <div className="relative z-10 mt-2 flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/10 text-[10px]">
+                                <span className="text-white/50 truncate">
                                   {ev.source_ref ?? ""}
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedEvent(ev)}
-                                  className="font-semibold text-orange-400 hover:text-orange-300 shrink-0"
-                                >
+                                <span className="font-semibold text-orange-400 group-hover:text-orange-300 shrink-0">
                                   {t("wikiTimeline.moreDetails")} →
-                                </button>
+                                </span>
                               </div>
                             </article>
                           );
@@ -491,12 +531,12 @@ export function AgeTimeline({
                     return (
                       <div
                         key={col.key}
-                        className={`relative grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 md:gap-0 ${
+                        className={`relative pointer-events-none grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-2 md:gap-0 ${
                           colIdx > 0 ? "md:-mt-8" : ""
                         }`}
                       >
                         {/* Mobile date header */}
-                        <div className="flex md:hidden items-center gap-2">
+                        <div className="flex md:hidden items-center gap-2 pointer-events-auto">
                           <span
                             className="h-2.5 w-2.5 rounded-full"
                             style={{ backgroundColor: primaryStyle.color }}
@@ -514,7 +554,13 @@ export function AgeTimeline({
                         </div>
 
                         {/* LEFT COLUMN (desktop: even columns) */}
-                        <div className={isLeft ? "md:pr-1" : "hidden md:block"}>
+                        <div
+                          className={
+                            isLeft
+                              ? "md:pr-1 pointer-events-auto relative z-10 hover:z-20"
+                              : "hidden md:block"
+                          }
+                        >
                           {isLeft ? cardsBlock : null}
                         </div>
 
@@ -581,7 +627,13 @@ export function AgeTimeline({
                         </div>
 
                         {/* RIGHT COLUMN (desktop: odd columns, or mobile fallback) */}
-                        <div className={!isLeft ? "md:pl-1" : "md:hidden"}>
+                        <div
+                          className={
+                            !isLeft
+                              ? "md:pl-1 pointer-events-auto relative z-10 hover:z-20"
+                              : "md:hidden pointer-events-auto relative z-10"
+                          }
+                        >
                           {!isLeft ? cardsBlock : <div className="md:hidden">{cardsBlock}</div>}
                         </div>
                       </div>
@@ -650,85 +702,89 @@ export function AgeTimeline({
                   .filter((b): b is NonNullable<typeof b> => Boolean(b));
 
                 const renderCards = () => (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {col.events.map((ev) => {
                       const style = SERIES_STYLES[ev.seriesKey];
+                      const bgImg = ev.resolvedMedia.find((m) => m.image)?.image;
                       return (
                         <div
                           key={ev.id}
                           id={`age-${ev.age_year}`}
-                          className={`group relative rounded-xl border bg-white/[0.03] p-2.5 transition-all hover:z-20 hover:bg-[#12151f] hover:shadow-xl ${style.borderClass}`}
+                          onClick={() => setSelectedEvent(ev)}
+                          className={`group relative overflow-hidden cursor-pointer rounded-xl border bg-[#0e1118]/95 p-2.5 transition-all hover:z-20 hover:bg-[#141824] hover:shadow-xl ${style.borderClass}`}
                         >
-                          <div className="flex items-center justify-between gap-1">
-                            <span
-                              className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${style.badgeClass}`}
+                          {bgImg && (
+                            <div
+                              aria-hidden
+                              className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
                             >
-                              {t(`wikiTimeline.series.${ev.seriesKey}`)}
-                            </span>
-                          </div>
+                              <img
+                                src={assetUrl(bgImg)}
+                                alt=""
+                                loading="lazy"
+                                className="h-full w-full object-cover opacity-20 group-hover:opacity-35 transition-opacity duration-300 scale-105"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d12] via-[#0b0d12]/80 to-[#0b0d12]/40" />
+                            </div>
+                          )}
+                          <div className="relative z-10">
+                            <div className="flex items-center justify-between gap-1">
+                              <span
+                                className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${style.badgeClass}`}
+                              >
+                                {t(`wikiTimeline.series.${ev.seriesKey}`)}
+                              </span>
+                            </div>
 
-                          <button
-                            type="button"
-                            onClick={() => setSelectedEvent(ev)}
-                            className="mt-1 block w-full text-left"
-                          >
-                            <h5 className="line-clamp-2 text-xs font-bold text-white group-hover:text-orange-300 transition-colors">
+                            <h5 className="mt-1 line-clamp-2 text-xs font-bold text-white group-hover:text-orange-300 transition-colors">
                               {ev.title}
                             </h5>
-                          </button>
 
-                          {/* Condensed Sagas, Arcs & Episode Count */}
-                          <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[9px]">
-                            {ev.resolvedSagas.slice(0, 1).map((s) => (
-                              <a
-                                key={s.id}
-                                href={`${SITE_URL}/wiki/sagas/${s.slug}`}
-                                className="rounded bg-white/[0.08] px-1.5 py-0.5 text-white/80 hover:bg-orange-500/25 hover:text-orange-200"
-                              >
-                                {s.name}
-                              </a>
-                            ))}
-                            {ev.resolvedArcs.slice(0, 1).map((a) => (
-                              <a
-                                key={a.id}
-                                href={`${SITE_URL}/wiki/arcs/${a.slug}`}
-                                className="rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-white/65 hover:border-orange-400/50 hover:text-white"
-                              >
-                                {a.name}
-                              </a>
-                            ))}
-                            {ev.resolvedMedia.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => setSelectedEvent(ev)}
-                                className="rounded border border-blue-400/30 bg-blue-500/15 px-1.5 py-0.5 font-mono text-[9px] text-blue-300 hover:bg-blue-500/25"
-                              >
-                                📺 {ev.resolvedMedia.length}
-                              </button>
-                            )}
-                            {ev.characterAges.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => setSelectedEvent(ev)}
-                                className="rounded border border-amber-400/25 bg-amber-500/10 px-1.5 py-0.5 text-[9px] text-amber-200"
-                              >
-                                🎂 {ev.characterAges[0]!.name}: {ev.characterAges[0]!.age}
-                              </button>
-                            )}
-                          </div>
+                            {/* Condensed Sagas, Arcs & Episode Count */}
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[9px]">
+                              {ev.resolvedSagas.slice(0, 1).map((s) => (
+                                <a
+                                  key={s.id}
+                                  href={`${SITE_URL}/wiki/sagas/${s.slug}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="rounded bg-white/[0.08] px-1.5 py-0.5 text-white/80 hover:bg-orange-500/25 hover:text-orange-200"
+                                >
+                                  {s.name}
+                                </a>
+                              ))}
+                              {ev.resolvedArcs.slice(0, 1).map((a) => (
+                                <a
+                                  key={a.id}
+                                  href={`${SITE_URL}/wiki/arcs/${a.slug}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-white/65 hover:border-orange-400/50 hover:text-white"
+                                >
+                                  {a.name}
+                                </a>
+                              ))}
+                              {ev.resolvedMedia.length > 0 && (
+                                <span className="rounded border border-blue-400/30 bg-blue-500/15 px-1.5 py-0.5 font-mono text-[9px] text-blue-300">
+                                  📺 {ev.resolvedMedia.length}
+                                </span>
+                              )}
+                              {ev.characterAges.length > 0 && (
+                                <span className="rounded border border-amber-400/25 bg-amber-500/10 px-1.5 py-0.5 text-[9px] text-amber-200">
+                                  🎂 {ev.characterAges[0]!.name}: {ev.characterAges[0]!.age}
+                                </span>
+                              )}
+                            </div>
 
-                          {/* Hover / Focus Explanation Card */}
-                          <div className="hidden group-hover:block group-focus-within:block mt-2 rounded-lg border border-white/15 bg-black/95 p-2 text-[11px] leading-relaxed text-white/85 space-y-1">
-                            <p className="line-clamp-3">{ev.description}</p>
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[10px]">
-                              <span className="truncate text-white/50">{ev.source_ref ?? ""}</span>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedEvent(ev)}
-                                className="shrink-0 font-bold text-orange-400 hover:text-orange-300"
-                              >
-                                {t("wikiTimeline.moreDetails")} →
-                              </button>
+                            {/* Hover / Focus Explanation Card */}
+                            <div className="hidden group-hover:block group-focus-within:block mt-2 rounded-lg border border-white/15 bg-black/95 p-2 text-[11px] leading-relaxed text-white/85 space-y-1">
+                              <p className="line-clamp-3">{ev.description}</p>
+                              <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[10px]">
+                                <span className="truncate text-white/50">
+                                  {ev.source_ref ?? ""}
+                                </span>
+                                <span className="shrink-0 font-bold text-orange-400">
+                                  {t("wikiTimeline.moreDetails")} →
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -746,7 +802,7 @@ export function AgeTimeline({
                     }`}
                   >
                     {/* TOP HALF — fixed height so central node never drifts off the spine */}
-                    <div className="relative z-20 flex h-[168px] flex-col justify-end pb-0">
+                    <div className="relative z-20 flex h-[182px] flex-col justify-end pb-0">
                       {isNewEra && (
                         <div className="mb-auto self-start max-w-full truncate rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-saiyan text-[11px] uppercase tracking-wider text-orange-300">
                           {t(`wikiTimeline.eras.${col.era}`)}
@@ -754,17 +810,27 @@ export function AgeTimeline({
                       )}
                       {isTop && (
                         <>
+                          <span
+                            className="mb-1 self-start rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold shadow-sm"
+                            style={{
+                              color: primaryStyle.color,
+                              borderColor: `${primaryStyle.color}66`,
+                              backgroundColor: "#0b0d12",
+                            }}
+                          >
+                            {dateText}
+                          </span>
                           {renderCards()}
                           {/* Elongated vertical connector arrow up to card */}
                           <svg
                             aria-hidden
-                            viewBox="0 0 12 44"
-                            className="ml-4 h-10 sm:h-11 w-3 shrink-0"
+                            viewBox="0 0 12 40"
+                            className="ml-4 h-9 sm:h-10 w-3 shrink-0"
                             style={{ color: primaryStyle.color }}
                           >
                             <line
                               x1="6"
-                              y1="44"
+                              y1="40"
                               x2="6"
                               y2="6"
                               stroke="currentColor"
@@ -776,8 +842,8 @@ export function AgeTimeline({
                       )}
                     </div>
 
-                    {/* CENTRAL AXIS NODE + DATE */}
-                    <div className="relative z-10 flex items-center gap-1.5 py-0.5">
+                    {/* CENTRAL AXIS NODE (dot only so dates never overlap on the spine) */}
+                    <div className="relative z-10 flex items-center py-1">
                       <span
                         aria-hidden
                         className="ml-3.5 h-3.5 w-3.5 shrink-0 rounded-full border-2"
@@ -787,39 +853,39 @@ export function AgeTimeline({
                           boxShadow: `0 0 10px ${primaryStyle.glowColor}`,
                         }}
                       />
-                      <span
-                        className="rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold shadow-sm"
-                        style={{
-                          color: primaryStyle.color,
-                          borderColor: `${primaryStyle.color}66`,
-                          backgroundColor: "#0b0d12",
-                        }}
-                      >
-                        {dateText}
-                      </span>
                     </div>
 
                     {/* BOTTOM HALF — fixed height matching TOP HALF */}
-                    <div className="relative z-20 flex h-[168px] flex-col justify-start pt-0">
+                    <div className="relative z-20 flex h-[182px] flex-col justify-start pt-0">
                       {!isTop && (
                         <>
                           {/* Elongated vertical connector arrow down to card */}
                           <svg
                             aria-hidden
-                            viewBox="0 0 12 44"
-                            className="-mt-0.5 ml-4 h-10 sm:h-11 w-3 shrink-0"
+                            viewBox="0 0 12 40"
+                            className="-mt-0.5 ml-4 h-9 sm:h-10 w-3 shrink-0"
                             style={{ color: primaryStyle.color }}
                           >
                             <line
                               x1="6"
                               y1="0"
                               x2="6"
-                              y2="38"
+                              y2="34"
                               stroke="currentColor"
                               strokeWidth="2"
                             />
-                            <polygon points="6,44 2,36 10,36" fill="currentColor" />
+                            <polygon points="6,40 2,32 10,32" fill="currentColor" />
                           </svg>
+                          <span
+                            className="mb-1 self-start rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold shadow-sm"
+                            style={{
+                              color: primaryStyle.color,
+                              borderColor: `${primaryStyle.color}66`,
+                              backgroundColor: "#0b0d12",
+                            }}
+                          >
+                            {dateText}
+                          </span>
                           {renderCards()}
                         </>
                       )}
