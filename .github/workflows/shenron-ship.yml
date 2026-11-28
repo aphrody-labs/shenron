@@ -54,7 +54,7 @@ jobs:
         run: |
           bun scripts/audit/check-i18n-parity.ts
           bun scripts/audit/check-deploy-env.ts --check
-          bun test .cloudflare/cdn-worker.test.ts .cloudflare/cdn-origin.test.ts .cloudflare/cli
+          bun test ./.cloudflare/cdn-worker.test.ts ./.cloudflare/cdn-origin.test.ts ./.cloudflare/cli
           bun check -p .cloudflare
           bun .cloudflare/cli/cf-deploy.ts --check
 
