@@ -862,7 +862,29 @@
   "error": {
     "lead": "表示に失敗しました。多くの場合、それは一時的なものであり、通常は再試行するだけで十分です。",
     "retry": "もう一度やり直してください",
-    "digest": "ダイジェスト: {digest}"
+    "digest": "ダイジェスト: {digest}",
+    "anomaly": "技術的なエラー",
+    "back": {
+      "admin": "管理画面に戻る",
+      "canon": "正史ガイドに戻る",
+      "episodes": "エピソード一覧に戻る",
+      "leaderboard": "ランキングに戻る",
+      "movies": "映画一覧に戻る"
+    },
+    "section": {
+      "adminAi": "AI管理",
+      "canon": "ドラゴンボール正史",
+      "episodes": "エピソード",
+      "games": "ゲーム",
+      "leaderboard": "ランキング",
+      "manga": "漫画",
+      "movies": "映画",
+      "news": "ニュース",
+      "profile": "プロフィール",
+      "rankings": "ランキング一覧",
+      "sagas": "編・サーガ",
+      "shop": "ショップ"
+    }
   },
   "history": {
     "resume": "再開するには",
@@ -1705,6 +1727,41 @@
         "biomedTitle": "急速回復と医療",
         "biomedBody": "仙豆やメディカルマシーンは重傷と体力を瞬時に回復させます。"
       }
+    },
+    "itemDetail": {
+      "sameCategoryHeading": "同じカテゴリー"
+    },
+    "locationDetail": {
+      "infoboxHeader": "場所データ",
+      "fieldName": "名称",
+      "fieldJapaneseName": "日本語名",
+      "fieldRealm": "領域",
+      "fieldSectorOrPlanet": "宙域・惑星",
+      "fieldDebutManga": "漫画初登場",
+      "fieldDebutAnime": "アニメ初登場",
+      "fieldSourcesJump": "出典",
+      "jumpToBottomSources": "ページ下部の出典を見る",
+      "sameRealmHeading": "同じ領域の他の場所"
+    },
+    "presentationEmbedded": {
+      "chroniclesHeading": "主な戦闘",
+      "winnerBadge": "勝者",
+      "battleLocation": "場所"
+    },
+    "techniqueDetail": {
+      "infoboxHeader": "技データ",
+      "fieldName": "名称",
+      "fieldJapaneseName": "日本語名",
+      "fieldType": "種類",
+      "fieldCreator": "考案者",
+      "fieldFirstAppearance": "初登場",
+      "fieldPractitioners": "使用者",
+      "fieldIdentifier": "識別子",
+      "crumbTechniques": "技一覧",
+      "creatorOrUser": "考案者・使用者",
+      "chapterNumber": "第{number}話",
+      "episodeNumber": "第{number}話",
+      "gameCanonNoteHeading": "ゲーム作品の正史注記"
     }
   },
   "kit": {

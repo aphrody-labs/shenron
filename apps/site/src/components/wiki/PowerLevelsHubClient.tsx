@@ -7,6 +7,7 @@ import { KiFoundationsHub } from "@/components/wiki/KiFoundationsHub";
 import { EnergyFormsExplorer } from "@/components/wiki/EnergyFormsExplorer";
 import { PowerLevelsTable } from "@/components/wiki/PowerLevelsTable";
 import type { PowerLevel } from "@/lib/db-universe";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 type ViewTab = "ki" | "units";
@@ -45,6 +46,7 @@ export function PowerLevelsHubClient({
       <div
         role="tablist"
         aria-label={t("tabs.ariaLabel")}
+        onKeyDown={onTablistKeyDown}
         className="grid gap-3 rounded-2xl border border-dbz-orange/40 bg-gradient-to-r from-orange-950/35 via-zinc-950/90 to-amber-950/35 p-2.5 shadow-lg shadow-black/50 sm:grid-cols-2"
       >
         <button

@@ -565,8 +565,7 @@
   aspect-ratio: 3/4;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 35%, rgba(255, 123, 0, 0.18), rgba(15, 23, 42, 0.95) 75%),
-    #0b0d14;
+    radial-gradient(circle at 50% 35%, rgba(255, 123, 0, 0.18), rgba(15, 23, 42, 0.95) 75%), #0b0d14;
 }
 
 .cover::after {

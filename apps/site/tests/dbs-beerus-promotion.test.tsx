@@ -171,7 +171,11 @@ test("episode cards localize player counts, display duration and Japanese title,
   for (locale of ["fr", "en", "ja"] as const) {
     const html = renderToStaticMarkup(createElement(EpisodeSeriesGrid, { episodes: [ep4] }));
     expect(html).toContain("23 min");
-    expect(html).toContain("サイヤ人の神");
+    if (locale === "ja") {
+      expect(html).toContain("サイヤ人の神");
+    } else {
+      expect(html).not.toContain("サイヤ人の神");
+    }
     expect(html).toContain(`${dictionaries[locale].mediaPlayback.externalPlayers}: 1`);
   }
   locale = "fr";

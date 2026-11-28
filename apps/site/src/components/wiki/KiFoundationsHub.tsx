@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { KiComponentDiagram } from "@/components/wiki/KiComponentDiagram";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 type FoundationTab = "diagram" | "quotes" | "laws" | "soul-death";
 
@@ -154,6 +155,7 @@ export function KiFoundationsHub() {
         <div
           role="tablist"
           aria-label={t("foundations.heading")}
+          onKeyDown={onTablistKeyDown}
           className="flex flex-wrap gap-2 rounded-xl border border-white/10 bg-black/50 p-1.5"
         >
           <button

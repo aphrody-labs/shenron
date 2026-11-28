@@ -173,7 +173,9 @@ describe("source features shipped", () => {
     const src = await Bun.file(
       new URL("../src/components/databooks/DatabookGrid.tsx", import.meta.url),
     ).text();
-    expect(src).toContain("useEffect(() => setPage(1), [filter, contentFilter, q, order])");
+    expect(src).toContain(
+      "useEffect(() => setPage(1), [filter, contentFilter, q, order, yearFrom, yearTo])",
+    );
   });
 
   test("fiche : les scans publics comptent comme pages publiques", async () => {

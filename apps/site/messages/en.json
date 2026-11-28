@@ -862,7 +862,29 @@
   "error": {
     "lead": "Display failed. It's often temporary — trying again is usually enough.",
     "retry": "Try again",
-    "digest": "digest: {digest}"
+    "digest": "digest: {digest}",
+    "anomaly": "Technical anomaly",
+    "back": {
+      "admin": "Back to admin",
+      "canon": "Back to canon",
+      "episodes": "Back to episodes",
+      "leaderboard": "Back to leaderboard",
+      "movies": "Back to movies"
+    },
+    "section": {
+      "adminAi": "AI Administration",
+      "canon": "Dragon Ball Canon",
+      "episodes": "Episodes",
+      "games": "Video Games",
+      "leaderboard": "Leaderboard",
+      "manga": "Manga",
+      "movies": "Movies",
+      "news": "News",
+      "profile": "Profile",
+      "rankings": "Rankings",
+      "sagas": "Sagas",
+      "shop": "Shop"
+    }
   },
   "history": {
     "resume": "To resume",
@@ -1705,6 +1727,41 @@
         "biomedTitle": "Recovery & Combat Stamina",
         "biomedBody": "Senzu Beans and regeneration tanks heal fatal wounds within moments, triggering Saiyan recovery boosts."
       }
+    },
+    "itemDetail": {
+      "sameCategoryHeading": "In the same category"
+    },
+    "locationDetail": {
+      "infoboxHeader": "Location details",
+      "fieldName": "Name",
+      "fieldJapaneseName": "Japanese name",
+      "fieldRealm": "Realm",
+      "fieldSectorOrPlanet": "Sector / Planet",
+      "fieldDebutManga": "Manga debut",
+      "fieldDebutAnime": "Anime debut",
+      "fieldSourcesJump": "Sources",
+      "jumpToBottomSources": "Jump to sources below",
+      "sameRealmHeading": "Other locations in this realm"
+    },
+    "presentationEmbedded": {
+      "chroniclesHeading": "Notable battles",
+      "winnerBadge": "Winner",
+      "battleLocation": "Location"
+    },
+    "techniqueDetail": {
+      "infoboxHeader": "Technique details",
+      "fieldName": "Name",
+      "fieldJapaneseName": "Japanese name",
+      "fieldType": "Type",
+      "fieldCreator": "Creator",
+      "fieldFirstAppearance": "First appearance",
+      "fieldPractitioners": "Practitioners",
+      "fieldIdentifier": "Identifier",
+      "crumbTechniques": "Techniques",
+      "creatorOrUser": "Creator / User",
+      "chapterNumber": "Chapter {number}",
+      "episodeNumber": "Episode {number}",
+      "gameCanonNoteHeading": "Video game canon note"
     }
   },
   "kit": {

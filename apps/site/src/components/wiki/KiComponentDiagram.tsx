@@ -2,8 +2,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
+import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 type ComponentId = "genki" | "yuki" | "shoki" | "spirit";
 
@@ -91,7 +92,13 @@ const DIAGRAM_NODES: readonly DiagramNode[] = [
   },
 ];
 
-export function KiComponentDiagram({ embedded = false }: { embedded?: boolean }) {
+export function KiComponentDiagram({
+  embedded = false,
+  access,
+}: {
+  embedded?: boolean;
+  access?: AccessSnapshot | null;
+}) {
   const t = useTranslations("wiki.kiEncyclopedia");
   const [selectedId, setSelectedId] = useState<ComponentId>("genki");
   const active = DIAGRAM_NODES.find((n) => n.id === selectedId) ?? DIAGRAM_NODES[0];
@@ -111,13 +118,14 @@ export function KiComponentDiagram({ embedded = false }: { embedded?: boolean })
               {t("diagram.lead")}
             </p>
           </div>
-          <Link
+          <ClientGatedWrap
+            access={access}
             href="/wiki/databooks/9?page=92"
             className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-4 py-2 font-mono text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
           >
             <span>Super Exciting Guide p. 92</span>
             <span aria-hidden>-&gt;</span>
-          </Link>
+          </ClientGatedWrap>
         </div>
       )}
 
@@ -359,14 +367,15 @@ export function KiComponentDiagram({ embedded = false }: { embedded?: boolean })
             </p>
             <div className="flex flex-wrap gap-2">
               {active.links.map((lnk) => (
-                <Link
+                <ClientGatedWrap
+                  access={access}
                   key={`${active.id}-${lnk.href}`}
                   href={lnk.href}
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3.5 py-1.5 font-mono text-xs text-white/90 transition-colors hover:border-dbz-orange hover:text-dbz-orange"
                 >
                   <span>{t(lnk.labelKey)}</span>
                   <span aria-hidden>-&gt;</span>
-                </Link>
+                </ClientGatedWrap>
               ))}
             </div>
           </div>

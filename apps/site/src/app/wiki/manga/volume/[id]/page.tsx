@@ -31,7 +31,7 @@ import { T } from "@/components/T";
 
 import { langueDe, LIBELLE_SERIE } from "@/lib/manga-editions";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 // Pré-rend les tomes principaux au build → cache CDN (évite l'OOM de Next 16 sur 200+ tomes).
 // dynamicParams=true permet aux autres éditions (Kanzenban, Anime Comics, etc.) d'être servies on-demand puis cachées par l'ISR.

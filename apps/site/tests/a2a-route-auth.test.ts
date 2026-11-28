@@ -167,7 +167,10 @@ describe("proxy amont", () => {
     expect((await bad.json()).error.code).toBe(-32700);
     // oxlint-disable-next-line eslint/no-shadow -- intentional local name reuse
     const saved = process.env.SHENRON_A2A_URL;
-    process.env.SHENRON_A2A_URL = "http://127.0.0.1:1";
+    const dead = Bun.serve({ port: 0, fetch: () => new Response() });
+    const deadPort = dead.port;
+    dead.stop(true);
+    process.env.SHENRON_A2A_URL = `http://127.0.0.1:${deadPort}`;
     try {
       const res = await POST(post());
       expect(res.status).toBe(502);

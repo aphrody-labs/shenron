@@ -21,7 +21,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import IndexLoading from "./IndexLoading";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const title = "Manga Dragon Ball — l'œuvre originale";
 const description =

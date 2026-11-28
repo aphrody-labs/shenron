@@ -68,7 +68,10 @@ const ALLOWED = [
 const OWN_SECTION_COMPONENTS: Record<string, string> = {
   "components/wiki/GamesExplorer.tsx": "games",
   "components/wiki/ItemsGrid.tsx": "items",
+  "components/wiki/LocationDimensionalGps.tsx": "locations",
   "components/wiki/LocationsGrid.tsx": "locations",
+  "components/wiki/RacesCatalogueClient.tsx": "races",
+  "components/wiki/TransformationTelemetry.tsx": "transformations",
 };
 
 /**

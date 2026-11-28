@@ -8,6 +8,7 @@ import en from "../messages/en.json";
 import ja from "../messages/ja.json";
 
 mock.module("next-intl", () => ({
+  useLocale: () => "fr",
   useTranslations: () => (key: keyof typeof fr.mediaPlayback) => fr.mediaPlayback[key],
 }));
 mock.module("next/link", () => ({

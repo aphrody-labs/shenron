@@ -31,7 +31,7 @@ describe("Studio catalogue handoff", () => {
     ])
       expect(() => studioSourceImage(url, "https://dragonballfr.com")).toThrow();
     expect(studioSourceImage("/assets/wiki/a.jpg", "https://dragonballfr.com")).toBe(
-      "https://dragonballfr.com/wiki/a.jpg",
+      "https://dragonballfr.com/assets/wiki/a.jpg",
     );
   });
   test("manga ordinal and databook printed number retain separate contracts", () => {

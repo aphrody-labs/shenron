@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { Search } from "lucide-react";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
+import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 export interface RaceMemberItem {
   id: number;
@@ -13,7 +14,13 @@ export interface RaceMemberItem {
 
 const INITIAL_LIMIT = 24;
 
-export function RaceMembersGrid({ members }: { members: RaceMemberItem[] }) {
+export function RaceMembersGrid({
+  members,
+  access,
+}: {
+  members: RaceMemberItem[];
+  access?: AccessSnapshot | null;
+}) {
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
 
@@ -65,7 +72,8 @@ export function RaceMembersGrid({ members }: { members: RaceMemberItem[] }) {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
           {visible.map((char, idx) => (
-            <Link
+            <ClientGatedWrap
+              access={access}
               key={char.id}
               href={`/wiki/characters/${char.slug || char.id}`}
               className="group dbz-panel min-h-11 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:border-dbz-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange motion-reduce:transition-none motion-reduce:hover:scale-100"
@@ -89,7 +97,7 @@ export function RaceMembersGrid({ members }: { members: RaceMemberItem[] }) {
                   </p>
                 </div>
               </div>
-            </Link>
+            </ClientGatedWrap>
           ))}
         </div>
       )}

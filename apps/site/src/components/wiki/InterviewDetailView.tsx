@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { InterviewRecord } from "@/lib/interview-types";
 import { assetUrl } from "@/lib/assets";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 type LangTab = "fr" | "ja" | "en" | "compare";
 
@@ -164,7 +165,12 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
           <h2 className="text-base font-semibold uppercase tracking-wider text-orange-400">
             Contenu intégral de l'entretien
           </h2>
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Langue de lecture">
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="tablist"
+            aria-label="Langue de lecture"
+            onKeyDown={onTablistKeyDown}
+          >
             <button
               type="button"
               role="tab"

@@ -133,7 +133,7 @@ test("search combines with platform state, announces results, and resets empty m
     await act(async () => button(container, fr.showAll).click());
     expect(input.value).toBe("");
     expect(button(container, fr.all).getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelectorAll("article")).toHaveLength(24);
+    expect(container.querySelectorAll("article")).toHaveLength(28);
     const params = new URLSearchParams(window.location.search);
     expect(params.has("q")).toBe(false);
     expect(params.has("platform")).toBe(false);
@@ -246,7 +246,9 @@ test("shared URLs restore filters and page, then popstate restores a different c
     expect(button(container, fr.xbox).getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector<HTMLSelectElement>("#games-sort")!.value).toBe("title-asc");
     expect(container.querySelectorAll("article")).toHaveLength(48);
-    expect(container.querySelector("article a")!.getAttribute("href")).toBe("/wiki/games/game-02".replace("game-02", "game-2"));
+    expect(container.querySelector("article a")!.getAttribute("href")).toBe(
+      "/wiki/games/game-02".replace("game-02", "game-2"),
+    );
     await act(async () => {
       window.history.replaceState(null, "", "/wiki/games?q=epopee&platform=pc&sort=date-asc");
       window.dispatchEvent(new PopStateEvent("popstate"));

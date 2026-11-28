@@ -76,12 +76,7 @@ describe("index /games", () => {
     const liens = html.match(/<a[^>]*href="\/games\/[a-z0-9/-]+"[^>]*>/g) ?? [];
     const destinations = new Set(liens.map((lien) => lien.match(/href="([^"]+)"/)![1]));
     expect([...destinations].toSorted()).toEqual(
-      [
-        "/games/budokai-tenkaichi-3",
-        "/games/dragon-pixel",
-        "/games/dragon-pixel/arena",
-        "/games/xenoverse-2",
-      ].toSorted(),
+      ["/games/dragon-pixel", "/games/dragon-pixel/arena", "/games/xenoverse-2"].toSorted(),
     );
     expect(css).toMatch(/\.cardLink,\s*\.textLink,[^{]*\{[^}]*min-height: 44px;/);
   });

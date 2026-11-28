@@ -313,7 +313,9 @@ function permanentTo(request: NextRequest, target: string) {
 }
 
 export async function proxy(request: NextRequest) {
-  const host = request.headers.get("host") || "";
+  const host = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
+    .split(",")[0]!
+    .trim();
   if (env.SHENRON_SITE_SURFACE === "game") {
     const gameHost = new URL(GAME_URL).host;
     if (host !== gameHost && !/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host)) {

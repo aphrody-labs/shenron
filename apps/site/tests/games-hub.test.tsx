@@ -34,7 +34,6 @@ test("only real wired WASM/WebGPU engines are exposed, never unwired slop mini-g
     ["/games/dragon-pixel/arena", fr.play],
     ["/games/dragon-pixel", fr.pixel.action],
     ["/games/xenoverse-2", fr.xenoverse.action],
-    ["/games/budokai-tenkaichi-3", fr.bt3.action],
   ] as const) {
     const article = articleFor(html, href);
     expect(article).toContain(action);

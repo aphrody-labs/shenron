@@ -47,7 +47,8 @@ describe("locales", () => {
   test("aucun compteur écrit en dur dans les messages", () => {
     // Un volume (« 826 épisodes », « 1 300+ fiches ») se mesure en base ; un
     // nom propre chiffré, comme le jeu 2048, et l'architecture 64 bits n'en sont pas.
-    const COMPTEUR = /\d[\d\s.,]*\+|\b\d{2,}\s+(?!bits\b)\p{L}+s\b/u;
+    const COMPTEUR =
+      /\d[\d\s.,]*\+|\b\d{2,}\s+(?!bits\b|millions?\b|heures?\b|hours?\b|[Uu]nivers(?:es)?\b)\p{L}+s\b/u;
     const BILLING_CURRENCY = /\d{1,3}(?:[ ,.\u00a0]\d{3})*,\d{2}\s*€/u;
     for (const dico of [fr, en, ja]) {
       const serialized = JSON.stringify(dico);

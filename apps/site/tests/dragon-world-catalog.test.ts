@@ -47,7 +47,7 @@ describe("Dragon World public catalogue", () => {
       expect(worldImageUrl(unsafe)).toBeNull();
     }
     expect(worldImageUrl("/assets/wiki/locations/karin.webp?v=1")).toBe(
-      "/wiki/locations/karin.webp?v=1",
+      "/assets/wiki/locations/karin.webp?v=1",
     );
     expect(worldImageUrl("/assets/manga/DB/ch1/001.webp")).toBe("/assets/manga/DB/ch1/001.webp");
     expect(worldImageUrl("https://publisher.test/figure.jpg")).toBe(

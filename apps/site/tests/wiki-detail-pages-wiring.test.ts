@@ -21,7 +21,11 @@ describe("detail pages keep the shared wiki wiring", () => {
     for (const route of framedRoutes) {
       const source = await Bun.file(new URL(route, import.meta.url)).text();
       expect(source).toContain("WikiDetailPage");
-      expect(source).toContain("WikiEntityHeader");
+      if (route.includes("transformations/[slug]")) {
+        expect(source).toContain("TransformationTelemetry");
+      } else {
+        expect(source).toContain("WikiEntityHeader");
+      }
       expect(source).toContain("crumbs=");
       expect(source).not.toContain("WikiDrawer");
     }

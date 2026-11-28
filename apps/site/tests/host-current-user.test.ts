@@ -91,5 +91,8 @@ test("the host client validates responses and forwards only reader credentials",
   expect(headers.at(-1)?.get("authorization")).toBe("Bearer reader");
   expect(headers.at(-1)?.get("x-admin-token")).toBeNull();
   expect(headers.at(-1)?.get("x-shenron-owner")).toBeNull();
-  expect(await hostCurrentUser("http://127.0.0.1:1", new Headers())).toBeNull();
+  const dead = Bun.serve({ port: 0, fetch: () => new Response() });
+  const deadPort = dead.port;
+  dead.stop(true);
+  expect(await hostCurrentUser(`http://127.0.0.1:${deadPort}`, new Headers())).toBeNull();
 });

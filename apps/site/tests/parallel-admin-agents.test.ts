@@ -663,7 +663,10 @@ describe("/api/admin/a2a : sous SHENRON_A2A_ENFORCE, sans jeton côté navigateu
 describe("/api/admin/a2a : pannes amont", () => {
   test("hub injoignable : 502 a2a_upstream_unreachable sans adresse ni message interne", async () => {
     const saved = process.env.SHENRON_A2A_URL;
-    process.env.SHENRON_A2A_URL = "http://127.0.0.1:1";
+    const dead = Bun.serve({ port: 0, fetch: () => new Response() });
+    const deadPort = dead.port;
+    dead.stop(true);
+    process.env.SHENRON_A2A_URL = `http://127.0.0.1:${deadPort}`;
     try {
       for (const res of [
         await GET(new Request(BASE)),

@@ -38,7 +38,12 @@ test("the host session is read with the forwarded cookie, null without session o
   });
   expect(seen.at(-1)?.fresh).toBe(true);
   expect(await hostGetSession(origin, new Headers())).toBeNull();
-  expect(await hostGetSession("http://127.0.0.1:1", new Headers({ cookie: "a=b" }))).toBeNull();
+  const dead = Bun.serve({ port: 0, fetch: () => new Response() });
+  const deadPort = dead.port;
+  dead.stop(true);
+  expect(
+    await hostGetSession(`http://127.0.0.1:${deadPort}`, new Headers({ cookie: "a=b" })),
+  ).toBeNull();
 });
 
 test("/api/auth/* is relayed to the host without following its redirects", async () => {
@@ -89,7 +94,10 @@ test("the actual Next auth route and server session facade only call the configu
     );
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("https://discord.test/x");
-    process.env.SHENRON_HOST_URL = "http://127.0.0.1:1";
+    const deadHost = Bun.serve({ port: 0, fetch: () => new Response() });
+    const deadHostPort = deadHost.port;
+    deadHost.stop(true);
+    process.env.SHENRON_HOST_URL = `http://127.0.0.1:${deadHostPort}`;
     expect((await GET(new Request("https://dragonballfr.com/api/auth/get-session"))).status).toBe(
       503,
     );

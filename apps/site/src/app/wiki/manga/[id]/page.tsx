@@ -24,7 +24,7 @@ import type { ComicStory, WithContext } from "schema-dts";
 
 import type { Metadata } from "next";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 // Pré-rend les chapitres principaux au build → cache CDN (sans ça, Next 16 rend la
 // route dynamiquement, no-store). dynamicParams=true : nouveaux chapitres on-demand.

@@ -862,7 +862,29 @@
   "error": {
     "lead": "L'affichage a échoué. C'est souvent passager — réessayer suffit en général.",
     "retry": "Réessayer",
-    "digest": "digest : {digest}"
+    "digest": "digest : {digest}",
+    "anomaly": "Anomalie technique",
+    "back": {
+      "admin": "Retour à l’administration",
+      "canon": "Retour au canon",
+      "episodes": "Retour aux épisodes",
+      "leaderboard": "Retour au classement",
+      "movies": "Retour aux films"
+    },
+    "section": {
+      "adminAi": "Administration IA",
+      "canon": "Canon Dragon Ball",
+      "episodes": "Épisodes",
+      "games": "Jeux vidéo",
+      "leaderboard": "Classement",
+      "manga": "Manga",
+      "movies": "Films",
+      "news": "Actualités",
+      "profile": "Profil",
+      "rankings": "Classements",
+      "sagas": "Sagas",
+      "shop": "Boutique"
+    }
   },
   "history": {
     "resume": "Reprendre",
@@ -1705,6 +1727,41 @@
         "biomedTitle": "Régénération & Zamasu/Zenkai",
         "biomedBody": "Les Senzu et cuves médicales restaurent intégralement l'endurance et les blessures graves en quelques instants, déclenchant le gain de puissance Saiyan."
       }
+    },
+    "itemDetail": {
+      "sameCategoryHeading": "Dans la même catégorie"
+    },
+    "locationDetail": {
+      "infoboxHeader": "Fiche du lieu",
+      "fieldName": "Nom",
+      "fieldJapaneseName": "Nom japonais",
+      "fieldRealm": "Royaume",
+      "fieldSectorOrPlanet": "Secteur / Planète",
+      "fieldDebutManga": "Début manga",
+      "fieldDebutAnime": "Début anime",
+      "fieldSourcesJump": "Sources",
+      "jumpToBottomSources": "Voir les sources en bas de page",
+      "sameRealmHeading": "Autres lieux du même royaume"
+    },
+    "presentationEmbedded": {
+      "chroniclesHeading": "Combats notables",
+      "winnerBadge": "Vainqueur",
+      "battleLocation": "Lieu"
+    },
+    "techniqueDetail": {
+      "infoboxHeader": "Fiche technique",
+      "fieldName": "Nom",
+      "fieldJapaneseName": "Nom japonais",
+      "fieldType": "Type",
+      "fieldCreator": "Créateur",
+      "fieldFirstAppearance": "Première apparition",
+      "fieldPractitioners": "Pratiquants",
+      "fieldIdentifier": "Identifiant",
+      "crumbTechniques": "Techniques",
+      "creatorOrUser": "Créateur / Utilisateur",
+      "chapterNumber": "Chapitre {number}",
+      "episodeNumber": "Épisode {number}",
+      "gameCanonNoteHeading": "Note de canon (jeu vidéo)"
     }
   },
   "kit": {

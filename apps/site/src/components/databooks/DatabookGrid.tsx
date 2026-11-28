@@ -10,8 +10,10 @@
  * - Filtrage par catégorie unifiée, état du contenu et tri
  */
 import { useEffect, useMemo, useState } from "react";
+import { useLocale } from "next-intl";
 import { Calendar, Quote, RotateCcw, Search, Sparkles, X } from "lucide-react";
 import { Pagination } from "@/components/kit/Pagination";
+import { wikiMediaCatalogueMessages } from "@/lib/wiki-media-catalogue-messages";
 import {
   Bibliotheque,
   DragonRadar,
@@ -166,7 +168,10 @@ function parseYearBound(raw: string): number | null {
   return n >= 1980 && n <= 2100 ? n : null;
 }
 
-function pickBestExcerptText(hit: PlateSearchHit, query: string): { text: string; lang: "fr" | "ja" } {
+function pickBestExcerptText(
+  hit: PlateSearchHit,
+  query: string,
+): { text: string; lang: "fr" | "ja" } {
   const needle = query.trim().toLocaleLowerCase();
   const fr = hit.textFr?.trim() ?? "";
   const ja = hit.text?.trim() ?? "";
@@ -195,6 +200,8 @@ export function DatabookGrid({
   /** Compteurs compacts du corpus fusionnés dans l'en-tête de recherche. */
   stats?: DatabookArchiveStats | null;
 }) {
+  const locale = useLocale();
+  const text = useMemo(() => wikiMediaCatalogueMessages(locale), [locale]);
   const [filter, setFilter] = useState<string>("all");
   const [q, setQ] = useState("");
   const [plateQuery, setPlateQuery] = useState("");
@@ -433,7 +440,7 @@ export function DatabookGrid({
                   type="search"
                   enterKeyHint="search"
                   className="min-h-11 w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-10 pr-9 text-sm text-white placeholder:text-white/35 transition-colors focus:border-dbz-orange focus:bg-black/70 focus:outline-none"
-                  placeholder="Titre FR/JP, Daizenshuu, Toriyama, Broly…"
+                  placeholder={text("searchBooks")}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
@@ -585,7 +592,13 @@ export function DatabookGrid({
                   className={`${pillBase} ${active ? pillActive : pillIdle}`}
                 >
                   {Icon && <Icon className="h-3.5 w-3.5 text-dbz-orange" aria-hidden />}
-                  <span>{t.label}</span>
+                  <span>
+                    {t.key === "all"
+                      ? text("allBooks")
+                      : t.key === "Autre"
+                        ? text("otherCategory")
+                        : t.label}
+                  </span>
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
                       active ? "bg-dbz-orange/25 text-dbz-yellow" : "bg-white/[0.06] text-white/45"
@@ -610,9 +623,9 @@ export function DatabookGrid({
               </span>
               {(
                 [
-                  ["all", "Tout"],
-                  ["available", "Présent"],
-                  ["incomplete", "À compléter"],
+                  ["all", text("allBooks")],
+                  ["available", text("contentAvailable")],
+                  ["incomplete", text("contentMissing")],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -792,11 +805,7 @@ export function DatabookGrid({
       {/* Grille des ouvrages */}
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] px-6 py-14 text-center">
-          <p className="text-sm text-white/60">
-            {q.trim()
-              ? `Aucun ouvrage trouvé pour « ${q.trim()} ».`
-              : "Aucun ouvrage ne correspond aux filtres sélectionnés."}
-          </p>
+          <p className="text-sm text-white/60">{text("emptyBooks")}</p>
           {hasActiveFilters && (
             <button
               type="button"
@@ -839,7 +848,7 @@ export function DatabookGrid({
                       <div aria-hidden className="absolute inset-0 halftone opacity-[0.08]" />
                       <Icon className="relative h-9 w-9" />
                       <span className="relative px-2 text-center text-[10px] font-bold uppercase tracking-widest">
-                        Sans couverture
+                        {text("missingBookCover")}
                       </span>
                     </div>
                   )}
@@ -854,7 +863,7 @@ export function DatabookGrid({
                   <span aria-hidden className="ki-card__glow" />
 
                   <span className="absolute left-2 top-2 z-30 max-w-[68%] truncate rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-orange backdrop-blur-sm">
-                    {cat}
+                    {cat === "Autre" ? text("otherCategory") : cat}
                   </span>
                   {year && (
                     <span className="absolute right-2 top-2 z-30 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 font-scouter text-[10px] font-bold tabular-nums text-white/85 backdrop-blur-sm">
@@ -872,10 +881,10 @@ export function DatabookGrid({
                     }`}
                   >
                     {d.pageCount > 0
-                      ? `${d.pageCount} page${d.pageCount > 1 ? "s" : ""}`
+                      ? text("bookPages", { count: d.pageCount })
                       : d.hasDescription
-                        ? "Fiche"
-                        : "À compléter"}
+                        ? text("bookProfile")
+                        : text("contentMissing")}
                   </span>
                 </div>
 
@@ -907,7 +916,7 @@ export function DatabookGrid({
         parPage={PAR_PAGE}
         total={filtered.length}
         onPageChange={setPage}
-        unite="ouvrages"
+        unite={text("booksUnit")}
         className="pt-4"
       />
     </div>

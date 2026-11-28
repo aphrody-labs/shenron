@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { T } from "@/components/T";
 import { PowerLevelsHubClient } from "@/components/wiki/PowerLevelsHubClient";
 import type { CanonicalFactEntry } from "@/components/wiki/WikiCanonicalFooter";
@@ -363,7 +363,8 @@ export default async function PuissancesPage() {
               <div className="grid gap-3 sm:grid-cols-3">
                 {canonicalFacts.map((fact) =>
                   fact.href ? (
-                    <Link
+                    <ClientGatedWrap
+                      access={access}
                       key={fact.key}
                       href={fact.href}
                       className="rounded-xl border border-white/10 bg-white/[0.025] p-4 transition-colors hover:border-dbz-orange/50"
@@ -372,7 +373,7 @@ export default async function PuissancesPage() {
                         {fact.label}
                       </div>
                       <div className="mt-1 text-sm font-bold text-white">{fact.value}</div>
-                    </Link>
+                    </ClientGatedWrap>
                   ) : (
                     <div
                       key={fact.key}
@@ -411,12 +412,13 @@ export default async function PuissancesPage() {
                         </span>
                         <div>
                           {src.url ? (
-                            <Link
+                            <ClientGatedWrap
+                              access={access}
                               href={src.url}
                               className="text-white/80 transition-colors hover:text-dbz-orange hover:underline"
                             >
                               {src.label}
-                            </Link>
+                            </ClientGatedWrap>
                           ) : (
                             <span className="text-white/80">{src.label}</span>
                           )}

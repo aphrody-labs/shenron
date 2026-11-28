@@ -364,6 +364,8 @@ describe("/api/databooks/search", () => {
       number: 12,
       image: "x.webp",
       text: "悟空がかめはめ波を放つ",
+      textFr: null,
+      publishedAt: null,
       titre: "Daizenshuu 1",
       categorie: "guide",
       numero: 12,

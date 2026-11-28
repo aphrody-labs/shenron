@@ -11,6 +11,7 @@ import {
   type NewsSourceKind,
 } from "@/lib/news-types";
 import { assetUrl } from "@/lib/assets";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 type SortMode = "date-desc" | "date-asc" | "relevance";
 
@@ -244,6 +245,7 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
       <div
         role="tablist"
         aria-label="Catégories d'actualités"
+        onKeyDown={onTablistKeyDown}
         className="mt-4 flex flex-wrap gap-2"
       >
         <button

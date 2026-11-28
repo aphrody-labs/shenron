@@ -15,11 +15,7 @@ function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   });
 }
 
-describe("power-levels Ki encyclopedia & backup", () => {
-  test("preserves a backup of the previous power-levels page", () => {
-    expect(existsSync(join(SITE_DIR, "src/app/wiki/power-levels/page.backup.tsx.bak"))).toBe(true);
-  });
-
+describe("power-levels Ki encyclopedia", () => {
   test("has complete FR / EN / JA translation parity for wiki.kiEncyclopedia", () => {
     const fr = JSON.parse(readFileSync(join(SITE_DIR, "messages/fr.json"), "utf8")).wiki
       .kiEncyclopedia as Record<string, unknown>;

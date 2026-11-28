@@ -123,7 +123,7 @@ export function OnlineLobby({
         const data = (await res.json()) as { token: string };
         if (closed) return;
 
-        const wsBase = ARENA_WS_URL || "ws://localhost:3005";
+        const wsBase = ARENA_WS_URL || `${window.location.origin.replace(/^http/, "ws")}/arena-ws`;
         const ws = new WebSocket(`${wsBase}?token=${encodeURIComponent(data.token)}`);
         wsRef.current = ws;
 

@@ -8,6 +8,7 @@ import { Cadenas, Oeil } from "@aphrody/shenron-ui/icones";
 import { useT } from "@/components/T";
 import { authClient } from "@/lib/auth-client";
 import { storePasswordResetEmail } from "@/lib/password-reset-prefill";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 type Props = { googleEnabled: boolean; emailSendingEnabled: boolean };
 type Feedback = { tone: "error" | "notice"; text: string; retryDiscord?: boolean } | null;
@@ -188,6 +189,7 @@ export default function SignInForm({ googleEnabled, emailSendingEnabled }: Props
         <div
           role="tablist"
           aria-label="Mode d’authentification"
+          onKeyDown={onTablistKeyDown}
           className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-dbz-border bg-dbz-bg p-1"
         >
           <button

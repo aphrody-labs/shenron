@@ -45,7 +45,9 @@ const QUICK_SEARCH_CHIPS = [
 ];
 type Filters = { query: string; platform: PlatformGroup; sort: SortOption; page: number };
 const initial: Filters = { query: "", platform: "all", sort: "date-desc", page: 1 };
-function platformTone(name: string): "ps" | "nintendo" | "xbox" | "pc" | "mobile" | "arcade" | "other" {
+function platformTone(
+  name: string,
+): "ps" | "nintendo" | "xbox" | "pc" | "mobile" | "arcade" | "other" {
   const s = name.toLowerCase();
   if (/playstation|ps[1-5x]|psp|vita/.test(s)) return "ps";
   if (/nintendo|switch|wii|snes|nes|famicom|game\s?boy|gba|gbc|ds|3ds|2ds|n64|gamecube/.test(s))
@@ -230,13 +232,11 @@ export function GamesExplorer({
                 )}
               </div>
               <div className={styles.searchSuggestions}>
-                <span>{locale === "en" ? "Popular:" : locale === "ja" ? "人気:" : "Accès rapide :"}</span>
+                <span>
+                  {locale === "en" ? "Popular:" : locale === "ja" ? "人気:" : "Accès rapide :"}
+                </span>
                 {QUICK_SEARCH_CHIPS.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => update({ query: chip, page: 1 })}
-                  >
+                  <button key={chip} type="button" onClick={() => update({ query: chip, page: 1 })}>
                     {chip}
                   </button>
                 ))}

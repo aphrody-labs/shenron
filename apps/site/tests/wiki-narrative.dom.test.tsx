@@ -61,8 +61,8 @@ test("form filters keep article navigation and never replace a missing form with
       />,
     ),
   );
-  expect(container.querySelectorAll("article")).toHaveLength(2);
-  const firstCard = container.querySelector("article")!;
+  expect(container.querySelectorAll('a[href^="/wiki/"]')).toHaveLength(2);
+  const firstCard = container.querySelector('a[href^="/wiki/"]')!;
   expect(firstCard.firstElementChild?.querySelector("img")).toBeNull();
   expect(container.querySelector('a[href="/wiki/transformations/super-saiyan"]')).not.toBeNull();
   await act(async () =>
@@ -70,7 +70,7 @@ test("form filters keep article navigation and never replace a missing form with
       .find((button) => button.textContent === "Avec une illustration")!
       .click(),
   );
-  expect(container.querySelectorAll("article")).toHaveLength(1);
+  expect(container.querySelectorAll('a[href^="/wiki/"]')).toHaveLength(1);
   expect(container.querySelector("h3")?.textContent).toBe("Forme illustrée");
   await act(async () =>
     [...container!.querySelectorAll("button")]
@@ -86,7 +86,7 @@ test("the lineage selector keeps every existing branch reachable without horizon
   root = createRoot(container);
   await act(async () => root!.render(<TransformationTreesView />));
   const select = container.querySelector("select")!;
-  expect(select.options).toHaveLength(7);
+  expect(select.options).toHaveLength(8);
   const initial = container.querySelector("h3")?.textContent;
   await act(async () => {
     select.value = select.options[1]!.value;

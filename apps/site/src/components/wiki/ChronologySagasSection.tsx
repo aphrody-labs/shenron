@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { ChevronDown, ChevronRight, Flame, Layers, Search, Swords, Trophy, X } from "lucide-react";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
+import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 import type { Battle, Saga } from "@/lib/db-universe";
 import type { ArcLite } from "@/components/wiki/SagasEventsHub";
 import type { TournamentItem } from "@/components/wiki/NarrativeEventsExplorer";
@@ -78,11 +79,13 @@ export function ChronologySagasSection({
   arcs,
   battles,
   tournaments,
+  access,
 }: {
   sagas: Saga[];
   arcs: ArcLite[];
   battles: Battle[];
   tournaments: TournamentItem[];
+  access?: AccessSnapshot | null;
 }) {
   const [tab, setTab] = useState<"sagas" | "battles" | "tournaments">("sagas");
   const [activeSeries, setActiveSeries] = useState<string>("DB");
@@ -215,12 +218,13 @@ export function ChronologySagasSection({
           </div>
         </div>
 
-        <Link
+        <ClientGatedWrap
+          access={access}
           href="/wiki/sagas"
           className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/75 hover:border-orange-400/50 hover:text-white transition-colors"
         >
           Ouvrir la vue complète →
-        </Link>
+        </ClientGatedWrap>
       </div>
 
       {/* Onglets + Recherche sur une barre compacte */}
@@ -262,6 +266,7 @@ export function ChronologySagasSection({
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" />
           <input
             type="search"
+            aria-label="Rechercher saga, arc, combat ou technique"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher saga, arc, combat, technique (ex: Tamagami, Marba, Gas, SSJ4)..."
@@ -381,13 +386,14 @@ export function ChronologySagasSection({
                             Arcs :
                           </span>
                           {sagaArcs.map((arc) => (
-                            <Link
+                            <ClientGatedWrap
+                              access={access}
                               key={arc.id}
                               href={`/wiki/arcs/${arc.slug}`}
                               className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/25 transition-colors"
                             >
                               {arc.name}
-                            </Link>
+                            </ClientGatedWrap>
                           ))}
                         </div>
                       )}
@@ -463,12 +469,13 @@ export function ChronologySagasSection({
                             </span>
                           ))}
                         </div>
-                        <Link
+                        <ClientGatedWrap
+                          access={access}
                           href={`/wiki/sagas/${saga.slug}`}
                           className="text-[11px] font-semibold text-orange-400 hover:text-white transition-colors"
                         >
                           Fiche complète de la saga →
-                        </Link>
+                        </ClientGatedWrap>
                       </div>
                     </div>
                   )}

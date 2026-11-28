@@ -1,18 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { PARALLEL_TIMELINES, type ParallelTimelineBranch } from "@/lib/timeline-chronology-data";
 import { useT } from "@/components/T";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
+import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 type GroupFilter = "all" | ParallelTimelineBranch["group"];
 
 export function ParallelTimelinesDiagram({
   selectedBranchId,
   onSelectBranch,
+  access,
 }: {
   selectedBranchId: string | null;
   onSelectBranch: (id: string | null) => void;
+  access?: AccessSnapshot | null;
 }) {
   const t = useT();
   const [group, setGroup] = useState<GroupFilter>("all");
@@ -267,13 +270,14 @@ export function ParallelTimelinesDiagram({
               <span className="text-white/45 italic">📖 {activeBranch.sourceRef}</span>
               <div className="flex flex-wrap gap-2">
                 {activeBranch.sagaSlugs.slice(0, 2).map((slug) => (
-                  <Link
+                  <ClientGatedWrap
+                    access={access}
                     key={slug}
                     href={`/wiki/sagas/${slug}`}
                     className="font-semibold text-cyan-400 hover:text-white"
                   >
                     {t("wikiTimeline.openSaga")} ({slug}) →
-                  </Link>
+                  </ClientGatedWrap>
                 ))}
               </div>
             </div>

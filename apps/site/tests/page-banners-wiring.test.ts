@@ -38,6 +38,11 @@ describe("bannières configurées dans l'administration", () => {
         expect(source).not.toContain("<Billboard");
         continue;
       }
+      if (key === "chronologie") {
+        expect(source).toContain("@/components/wiki/WikiPageShell");
+        expect(source).toContain("@/lib/chronology-config");
+        continue;
+      }
       if (key === "techniques") {
         // Since 740f7ffe the catalogue lives in the compact wiki shell with its own heading.
         expect(source).toContain("@/components/wiki/WikiPageShell");
@@ -45,7 +50,11 @@ describe("bannières configurées dans l'administration", () => {
         expect(source).not.toContain("<PageHero");
         continue;
       }
-      if (["races", "objets", "lieux", "dragons", "transformations"].includes(key)) {
+      if (key === "databooks") {
+        expect(source).toContain("@/components/databooks/DatabookGrid");
+        continue;
+      }
+      if (["objets", "lieux", "dragons", "transformations"].includes(key)) {
         // These catalogues now illustrate their own records rather than a generic frame.
         const record = /image=\{(\w+)\?\.image \?\? undefined\}/.exec(source)?.[1];
         expect(record).toBeDefined();

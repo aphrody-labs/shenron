@@ -2,8 +2,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
+import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 export interface EnergyTypeSpec {
   id: string;
@@ -161,7 +162,7 @@ const ENERGY_TYPES: readonly EnergyTypeSpec[] = [
   },
 ];
 
-export function EnergyFormsExplorer() {
+export function EnergyFormsExplorer({ access }: { access?: AccessSnapshot | null } = {}) {
   const t = useTranslations("wiki.kiEncyclopedia.energyExplorer");
   const [selectedId, setSelectedId] = useState<string>(ENERGY_TYPES[0].id);
   const active = ENERGY_TYPES.find((e) => e.id === selectedId) ?? ENERGY_TYPES[0];
@@ -325,12 +326,13 @@ export function EnergyFormsExplorer() {
                       [{idx}]
                     </span>
                     {link ? (
-                      <Link
+                      <ClientGatedWrap
+                        access={access}
                         href={link.href}
                         className="text-dbz-blue-light transition-colors hover:text-dbz-orange hover:underline"
                       >
                         {label} -&gt;
-                      </Link>
+                      </ClientGatedWrap>
                     ) : (
                       <span>{label}</span>
                     )}

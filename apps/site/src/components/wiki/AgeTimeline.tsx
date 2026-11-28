@@ -20,6 +20,8 @@ import {
   type SeriesKey,
 } from "@/lib/timeline-chronology-data";
 import { ParallelTimelinesDiagram } from "@/components/wiki/ParallelTimelinesDiagram";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
+import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 const EMPTY_MEDIA: TimelineItem[] = [];
 const EMPTY_SAGAS: TimelineAtlas["sagas"] = [];
@@ -49,11 +51,13 @@ export function AgeTimeline({
   mediaItems = EMPTY_MEDIA,
   sagas = EMPTY_SAGAS,
   arcs = EMPTY_ARCS,
+  access,
 }: {
   events: TimelineEvent[];
   mediaItems?: TimelineItem[];
   sagas?: TimelineAtlas["sagas"];
   arcs?: TimelineAtlas["arcs"];
+  access?: AccessSnapshot | null;
 }) {
   const t = useT();
   const { locale } = useLangue();
@@ -354,22 +358,24 @@ export function AgeTimeline({
                           {/* Condensed Sagas, Arcs & Episode Count */}
                           <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[9px]">
                             {ev.resolvedSagas.slice(0, 1).map((s) => (
-                              <Link
+                              <ClientGatedWrap
+                                access={access}
                                 key={s.id}
                                 href={`/wiki/sagas/${s.slug}`}
                                 className="rounded bg-white/[0.08] px-1.5 py-0.5 text-white/80 hover:bg-orange-500/25 hover:text-orange-200"
                               >
                                 {s.name}
-                              </Link>
+                              </ClientGatedWrap>
                             ))}
                             {ev.resolvedArcs.slice(0, 1).map((a) => (
-                              <Link
+                              <ClientGatedWrap
+                                access={access}
                                 key={a.id}
                                 href={`/wiki/arcs/${a.slug}`}
                                 className="rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-white/65 hover:border-orange-400/50 hover:text-white"
                               >
                                 {a.name}
-                              </Link>
+                              </ClientGatedWrap>
                             ))}
                             {ev.resolvedMedia.length > 0 && (
                               <button
@@ -724,22 +730,24 @@ function EventDetailModal({
             </h4>
             <div className="flex flex-wrap gap-2">
               {event.resolvedSagas.map((s) => (
-                <Link
+                <ClientGatedWrap
+                  access={undefined}
                   key={s.id}
                   href={`/wiki/sagas/${s.slug}`}
                   className="rounded-lg border border-orange-500/35 bg-orange-500/15 px-3 py-1.5 text-xs font-semibold text-orange-300 hover:bg-orange-500/25"
                 >
                   {s.name} ({s.series}) →
-                </Link>
+                </ClientGatedWrap>
               ))}
               {event.resolvedArcs.map((a) => (
-                <Link
+                <ClientGatedWrap
+                  access={undefined}
                   key={a.id}
                   href={`/wiki/arcs/${a.slug}`}
                   className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/80 hover:border-orange-400/50 hover:text-white"
                 >
                   {a.name} →
-                </Link>
+                </ClientGatedWrap>
               ))}
             </div>
           </div>
