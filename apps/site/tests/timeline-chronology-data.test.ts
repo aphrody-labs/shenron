@@ -217,6 +217,9 @@ describe("timeline-chronology-data (Chōzenshū 4 & Daizenshuu 7)", () => {
     expect(result.find((e) => e.id === 9025)).toBeDefined(); // La Revanche de Cooler (764)
     expect(result.find((e) => e.id === 9027)).toBeDefined(); // Paikuhan (767)
     expect(result.find((e) => e.id === 9028)).toBeDefined(); // Bojack (767)
+    expect(result.find((e) => e.id === 9031)).toBeDefined(); // Dr. Slump (745)
+    expect(result.find((e) => e.id === 9032)).toBeDefined(); // Dr. Slump x DB (750)
+    expect(result.find((e) => e.id === 9033)).toBeDefined(); // Neko Majin Z (785)
 
     const d6Branch = PARALLEL_TIMELINES.find((b) => b.id === "daizenshuu6-movies");
     expect(d6Branch).toBeDefined();
