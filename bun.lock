@@ -5,6 +5,7 @@
     "": {
       "name": "shenron",
       "devDependencies": {
+        "@aphrody/goal": "https://github.com/aphrody-labs/alib/releases/download/v0.1.0/aphrody-goal-0.1.0.tgz",
         "@aphrody/shenron-api": "workspace:*",
         "@aphrody/shenron-config": "workspace:*",
         "@aphrody/shenron-db": "workspace:*",
@@ -544,6 +545,8 @@
     "@ai-sdk/provider-utils": ["@ai-sdk/provider-utils@5.0.81", "", { "dependencies": { "@ai-sdk/provider": "4.0.38", "@standard-schema/spec": "^1.1.0", "@workflow/serde": "4.1.0", "eventsource-parser": "^3.0.8" }, "peerDependencies": { "zod": "^3.25.76 || ^4.1.8" } }, "sha512-pfvvdQ3d1WxdBuug/mnGEP6E48cPokwD8dMBnsFeeAUp0/rb/H2aj0f3mwOiY62gu/Cu5GO44e+SE5nDHyBWMA=="],
 
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
+
+    "@aphrody/goal": ["@aphrody/goal@https://github.com/aphrody-labs/alib/releases/download/v0.1.0/aphrody-goal-0.1.0.tgz", { "bin": { "goal-hook": "./src/hook.ts" } }, "sha512-AOq2ez8kHQKLvoDwsoixvja/7m3abqe+sta/CTpb7RshynRMFDsTrvwkZIEp0qOLL1atG5qxjEWmxkljhbk5Ng=="],
 
     "@aphrody/shenron-activity": ["@aphrody/shenron-activity@workspace:packages/activity"],
 
