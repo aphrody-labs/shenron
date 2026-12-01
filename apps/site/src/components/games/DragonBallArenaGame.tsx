@@ -2,19 +2,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Gamepad2, Swords, Volume2, VolumeX } from "lucide-react";
 import {
-  Flame,
-  Gamepad2,
-  RotateCcw,
-  Search,
-  Shield,
-  Sparkles,
-  Swords,
-  Trophy,
-  Zap,
-} from "lucide-react";
+  Bouclier,
+  DragonBall,
+  Eclair,
+  Etincelle,
+  Flamme,
+  Recherche,
+  Reinitialiser,
+  Scouter,
+  Trophee,
+} from "@aphrody/shenron-ui/icones";
 import type { GpuRuntimeManifest } from "@aphrody/shenron-engine";
 import { ShenronWebGpuCanvas } from "./ShenronWebGpuCanvas";
+import { DragonBallAudioEngine } from "./arena-audio";
 
 export interface ArenaFighter {
   id: string;
@@ -35,15 +37,37 @@ export interface ArenaStage {
   image: string;
 }
 
+export interface StoryBossStage {
+  step: number;
+  sagaTitle: string;
+  bossId: string;
+  bossName: string;
+  bossImage: string;
+  stageId: string;
+  stageName: string;
+  powerLabel: string;
+  auraHex: string;
+  difficulty: number;
+}
+
 export interface DragonBallArenaProps {
   fighters: ArenaFighter[];
   stages: ArenaStage[];
   techniques: string[];
+  storyStages?: StoryBossStage[];
   gpuManifest: GpuRuntimeManifest;
 }
 
-type GameMode = "duel" | "tournament" | "training" | "webgpu";
+type GameMode = "duel" | "story" | "tournament" | "training" | "webgpu";
 type ScreenPhase = "select" | "fight" | "result";
+
+interface Afterimage {
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  alpha: number;
+  color: string;
+}
 
 interface CombatantState {
   fighter: ArenaFighter;
@@ -59,9 +83,11 @@ interface CombatantState {
   combo: number;
   formIndex: number;
   guarding: boolean;
+  charging: boolean;
   hitTimer: number;
   attackTimer: number;
   ultimateTimer: number;
+  afterimages: Afterimage[];
 }
 
 interface EnergyProjectile {
@@ -83,17 +109,48 @@ interface HitParticle {
   vy: number;
   color: string;
   life: number;
+  maxLife: number;
   size: number;
+}
+
+interface GroundCrater {
+  x: number;
+  radius: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+interface BeamClashState {
+  active: boolean;
+  /** 0 = P2 wins completely, 1 = P1 wins completely, 0.5 = dead center */
+  balance: number;
+  timer: number;
+  p1Color: string;
+  p2Color: string;
+  p1Damage: number;
+  p2Damage: number;
 }
 
 const ARENA_W = 1280;
 const ARENA_H = 620;
-const GROUND_Y = 515;
+const GROUND_Y = 536;
+const FIGHTER_W = 152;
+const FIGHTER_H = 222;
+
+const FORM_AURA_COLORS = ["#facc15", "#fde047", "#ef4444", "#38bdf8", "#e2e8f0"] as const;
+const EMPTY_STORY_STAGES: StoryBossStage[] = [];
+
+function resolveAuraColor(f: CombatantState): string {
+  if (f.formIndex < 0) return f.fighter.auraHex;
+  return FORM_AURA_COLORS[f.formIndex % FORM_AURA_COLORS.length] ?? f.fighter.auraHex;
+}
 
 export function DragonBallArenaGame({
   fighters,
   stages,
   techniques,
+  storyStages = EMPTY_STORY_STAGES,
   gpuManifest,
 }: DragonBallArenaProps) {
   const [mode, setMode] = useState<GameMode>("duel");
@@ -104,21 +161,26 @@ export function DragonBallArenaGame({
   const [stageId, setStageId] = useState<string>(stages[0]?.id ?? "");
   const [pickingSlot, setPickingSlot] = useState<1 | 2>(1);
   const [tournamentRound, setTournamentRound] = useState(1);
+  const [storyIndex, setStoryIndex] = useState(0);
+  const [storyCleared, setStoryCleared] = useState<number[]>([]);
   const [wins, setWins] = useState(0);
   const [winnerName, setWinnerName] = useState<string | null>(null);
   const [playerWon, setPlayerWon] = useState(false);
+  const [muted, setMuted] = useState(false);
 
   const [hud, setHud] = useState({
     p1Hp: 100,
-    p1Ki: 35,
+    p1Ki: 40,
     p1Combo: 0,
     p1Form: "Base",
     p2Hp: 100,
-    p2Ki: 35,
+    p2Ki: 40,
     p2Combo: 0,
     p2Form: "Base",
     timer: 99,
     banner: "",
+    clashActive: false,
+    clashBalance: 50,
   });
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -126,13 +188,37 @@ export function DragonBallArenaGame({
   const actionQueueRef = useRef<string[]>([]);
   const stageImgRef = useRef<HTMLImageElement | null>(null);
   const fighterImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const audioRef = useRef<DragonBallAudioEngine | null>(null);
+
+  useEffect(() => {
+    const engine = new DragonBallAudioEngine();
+    audioRef.current = engine;
+    return () => {
+      engine.dispose();
+      audioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    audioRef.current?.setMuted(muted);
+  }, [muted]);
+
+  const currentStoryBoss = storyStages[storyIndex] ?? null;
 
   const p1 = useMemo(() => fighters.find((f) => f.id === p1Id) ?? fighters[0], [fighters, p1Id]);
-  const p2 = useMemo(
-    () => fighters.find((f) => f.id === p2Id) ?? fighters[1] ?? fighters[0],
-    [fighters, p2Id],
-  );
-  const stage = useMemo(() => stages.find((s) => s.id === stageId) ?? stages[0], [stages, stageId]);
+  const p2 = useMemo(() => {
+    if (mode === "story" && currentStoryBoss) {
+      return fighters.find((f) => f.id === currentStoryBoss.bossId) ?? fighters[1] ?? fighters[0];
+    }
+    return fighters.find((f) => f.id === p2Id) ?? fighters[1] ?? fighters[0];
+  }, [fighters, mode, currentStoryBoss, p2Id]);
+
+  const stage = useMemo(() => {
+    if (mode === "story" && currentStoryBoss?.stageId) {
+      return stages.find((s) => s.id === currentStoryBoss.stageId) ?? stages[0];
+    }
+    return stages.find((s) => s.id === stageId) ?? stages[0];
+  }, [mode, currentStoryBoss, stages, stageId]);
 
   const filteredFighters = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -146,7 +232,7 @@ export function DragonBallArenaGame({
     actionQueueRef.current.push(action);
   }, []);
 
-  // Preload active fighter portraits & stage backdrop for crisp 60fps rendering.
+  // Preload active fighter full-body artworks & stage backdrop for crisp 60fps rendering.
   useEffect(() => {
     if (stage?.image) {
       const img = new Image();
@@ -163,7 +249,7 @@ export function DragonBallArenaGame({
     }
   }, [p1, p2, stage]);
 
-  // Main 60 FPS Dragon Ball combat simulation & renderer
+  // Main 60 FPS AAA Dragon Ball combat simulation & renderer
   useEffect(() => {
     if (phase !== "fight" || mode === "webgpu" || !p1 || !p2) return;
     const canvas = canvasRef.current;
@@ -171,8 +257,17 @@ export function DragonBallArenaGame({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const makeState = (fighter: ArenaFighter, x: number, facing: 1 | -1): CombatantState => {
-      const maxHp = Math.round(1000 + Math.min(400, fighter.power * 4));
+    const audio = audioRef.current;
+    const difficultyTier = mode === "story" ? (currentStoryBoss?.difficulty ?? 1) : tournamentRound;
+
+    const makeState = (
+      fighter: ArenaFighter,
+      x: number,
+      facing: 1 | -1,
+      isBoss: boolean,
+    ): CombatantState => {
+      const bossHpBonus = isBoss && mode === "story" ? difficultyTier * 140 : 0;
+      const maxHp = Math.round(1050 + Math.min(420, fighter.power * 4) + bossHpBonus);
       return {
         fighter,
         x,
@@ -182,117 +277,254 @@ export function DragonBallArenaGame({
         facing,
         hp: maxHp,
         maxHp,
-        ki: 40,
+        ki: 45,
         stamina: 100,
         combo: 0,
         formIndex: -1,
         guarding: false,
+        charging: false,
         hitTimer: 0,
         attackTimer: 0,
         ultimateTimer: 0,
+        afterimages: [],
       };
     };
 
     const fightersState: [CombatantState, CombatantState] = [
-      makeState(p1, 280, 1),
-      makeState(p2, ARENA_W - 280, -1),
+      makeState(p1, 290, 1, false),
+      makeState(p2, ARENA_W - 290, -1, true),
     ];
     const projectiles: EnergyProjectile[] = [];
     const particles: HitParticle[] = [];
+    const craters: GroundCrater[] = [];
+    const beamClash: BeamClashState = {
+      active: false,
+      balance: 0.5,
+      timer: 0,
+      p1Color: p1.auraHex,
+      p2Color: p2.auraHex,
+      p1Damage: 240,
+      p2Damage: 240,
+    };
+
     let shake = 0;
+    let hitstop = 0;
+    let speedLinesTimer = 0.65;
+    let flashAlpha = 0;
     let clock = 99;
     let lastTime = performance.now();
     let hudSync = 0;
-    let bannerText = "COMBAT !";
-    let bannerTimer = 1.6;
+    let bannerText =
+      mode === "story" && currentStoryBoss
+        ? `BOSS RAID ${currentStoryBoss.step}/7 — ${currentStoryBoss.bossName.toUpperCase()} !`
+        : "COMBAT !";
+    let bannerTimer = 1.8;
     let ended = false;
     let raf = 0;
+    let chargeSfxCooldown = 0;
 
-    const spawnSparks = (x: number, y: number, color: string, count = 14) => {
+    const spawnSparks = (x: number, y: number, color: string, count = 16) => {
       for (let i = 0; i < count; i += 1) {
-        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const speed = 120 + Math.random() * 340;
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.45;
+        const speed = 130 + Math.random() * 410;
+        const maxLife = 0.28 + Math.random() * 0.34;
         particles.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           color,
-          life: 0.35 + Math.random() * 0.3,
-          size: 3 + Math.random() * 5,
+          life: maxLife,
+          maxLife,
+          size: 2.5 + Math.random() * 5.5,
         });
       }
     };
 
+    const spawnCrater = (x: number, radius: number, color: string) => {
+      craters.push({
+        x: Math.max(90, Math.min(ARENA_W - 90, x)),
+        radius,
+        color,
+        life: 6.5,
+        maxLife: 6.5,
+      });
+      if (craters.length > 10) craters.shift();
+    };
+
+    const startBeamClash = (p1Proj: EnergyProjectile, p2Proj: EnergyProjectile) => {
+      beamClash.active = true;
+      beamClash.balance = 0.5;
+      beamClash.timer = 4.6;
+      beamClash.p1Color = p1Proj.color;
+      beamClash.p2Color = p2Proj.color;
+      beamClash.p1Damage = Math.round(p1Proj.damage * 1.35);
+      beamClash.p2Damage = Math.round(p2Proj.damage * 1.35);
+      projectiles.length = 0;
+      fightersState[0].x = 220;
+      fightersState[0].y = GROUND_Y;
+      fightersState[0].vx = 0;
+      fightersState[0].vy = 0;
+      fightersState[0].ultimateTimer = 4.8;
+      fightersState[1].x = ARENA_W - 220;
+      fightersState[1].y = GROUND_Y;
+      fightersState[1].vx = 0;
+      fightersState[1].vy = 0;
+      fightersState[1].ultimateTimer = 4.8;
+      bannerText = "DUEL DE VAGUES ! MARTÈLEZ [J / ESPACE / CLIC] !";
+      bannerTimer = 4.6;
+      speedLinesTimer = 4.8;
+      shake = 18;
+      flashAlpha = 0.55;
+      spawnCrater(ARENA_W / 2, 130, "#facc15");
+      audio?.playBeamRoar();
+    };
+
     const performAction = (idx: 0 | 1, action: string) => {
+      if (beamClash.active) {
+        if (
+          idx === 0 &&
+          (action === "melee" ||
+            action === "vanish" ||
+            action === "ultimate" ||
+            action === "clash_push")
+        ) {
+          beamClash.balance = Math.min(1, beamClash.balance + 0.068);
+          shake = Math.max(shake, 12);
+          spawnSparks(
+            220 + (ARENA_W - 440) * beamClash.balance,
+            GROUND_Y - 125,
+            beamClash.p1Color,
+            10,
+          );
+          audio?.playBeamClashPulse();
+        }
+        return;
+      }
+
       const actor = fightersState[idx];
       const foe = fightersState[idx === 0 ? 1 : 0];
       if (actor.hitTimer > 0.1) return;
-      const mult = 1 + Math.max(0, actor.formIndex + 1) * 0.16;
+      const mult = 1 + Math.max(0, actor.formIndex + 1) * 0.18;
+      const auraCol = resolveAuraColor(actor);
 
       if (action === "melee" && actor.attackTimer <= 0) {
         actor.attackTimer = 0.24;
-        actor.vx = actor.facing * 420;
+        actor.vx = actor.facing * 480;
+        actor.afterimages.push({
+          x: actor.x,
+          y: actor.y,
+          facing: actor.facing,
+          alpha: 0.55,
+          color: auraCol,
+        });
         const dist = Math.hypot(foe.x - actor.x, foe.y - actor.y);
-        if (dist < 175) {
-          const dmg = Math.round((foe.guarding ? 18 : 62) * mult);
+        if (dist < 195) {
+          const heavy = actor.combo >= 3;
+          const dmg = Math.round((foe.guarding ? 20 : heavy ? 86 : 64) * mult);
           foe.hp = Math.max(0, foe.hp - dmg);
-          foe.hitTimer = foe.guarding ? 0.08 : 0.24;
-          foe.vx = actor.facing * (foe.guarding ? 160 : 380);
-          actor.ki = Math.min(100, actor.ki + 12);
+          foe.hitTimer = foe.guarding ? 0.1 : heavy ? 0.34 : 0.24;
+          foe.vx = actor.facing * (foe.guarding ? 180 : heavy ? 540 : 390);
+          if (heavy && !foe.guarding) {
+            foe.vy = -260;
+            spawnCrater(foe.x, 70, auraCol);
+          }
+          actor.ki = Math.min(100, actor.ki + 13);
           actor.combo += 1;
-          shake = Math.max(shake, foe.guarding ? 4 : 11);
-          spawnSparks((actor.x + foe.x) / 2, foe.y - 65, actor.fighter.auraHex, 16);
+          hitstop = foe.guarding ? 0.035 : heavy ? 0.095 : 0.055;
+          shake = Math.max(shake, foe.guarding ? 5 : heavy ? 17 : 12);
+          if (heavy) {
+            speedLinesTimer = Math.max(speedLinesTimer, 0.35);
+            flashAlpha = Math.max(flashAlpha, 0.28);
+          }
+          spawnSparks((actor.x + foe.x) / 2, foe.y - 110, auraCol, heavy ? 28 : 16);
+          audio?.playMeleeHit(heavy);
         }
       } else if (action === "blast" && actor.ki >= 15 && actor.attackTimer <= 0) {
         actor.ki -= 15;
-        actor.attackTimer = 0.28;
+        actor.attackTimer = 0.26;
         projectiles.push({
           owner: idx,
-          x: actor.x + actor.facing * 65,
-          y: actor.y - 72,
-          vx: actor.facing * 760,
-          radius: 18,
-          damage: Math.round(78 * mult),
-          color: actor.fighter.auraHex,
+          x: actor.x + actor.facing * 82,
+          y: actor.y - 118,
+          vx: actor.facing * 820,
+          radius: 19,
+          damage: Math.round(80 * mult),
+          color: auraCol,
           beam: false,
           life: 2.0,
         });
+        audio?.playKikoha();
       } else if (action === "ultimate" && actor.ki >= 55 && actor.ultimateTimer <= 0) {
         actor.ki -= 55;
-        actor.ultimateTimer = 0.75;
-        actor.attackTimer = 0.55;
+        actor.ultimateTimer = 0.85;
+        actor.attackTimer = 0.6;
         bannerText = `${actor.fighter.name.toUpperCase()} — ${actor.fighter.ultimate.toUpperCase()} !`;
-        bannerTimer = 1.6;
-        shake = 18;
-        projectiles.push({
+        bannerTimer = 1.7;
+        shake = 20;
+        speedLinesTimer = Math.max(speedLinesTimer, 1.15);
+        flashAlpha = Math.max(flashAlpha, 0.35);
+        spawnCrater(actor.x, 85, auraCol);
+
+        const newBeam: EnergyProjectile = {
           owner: idx,
-          x: actor.x + actor.facing * 80,
-          y: actor.y - 75,
-          vx: actor.facing * 980,
-          radius: 46,
-          damage: Math.round(215 * mult),
-          color: actor.fighter.auraHex,
+          x: actor.x + actor.facing * 95,
+          y: actor.y - 122,
+          vx: actor.facing * 1020,
+          radius: 48,
+          damage: Math.round(225 * mult),
+          color: auraCol,
           beam: true,
-          life: 1.4,
-        });
-        spawnSparks(actor.x + actor.facing * 60, actor.y - 75, "#ffffff", 28);
+          life: 1.5,
+        };
+
+        // Counter-Ultimate immediately triggers a real Beam Clash if an enemy beam is airborne!
+        const opposingBeam = projectiles.find((p) => p.beam && p.owner !== idx);
+        if (opposingBeam) {
+          if (idx === 0) startBeamClash(newBeam, opposingBeam);
+          else startBeamClash(opposingBeam, newBeam);
+          return;
+        }
+
+        projectiles.push(newBeam);
+        spawnSparks(actor.x + actor.facing * 75, actor.y - 122, "#ffffff", 32);
+        audio?.playBeamRoar();
       } else if (action === "transform" && actor.ki >= 35) {
         if (actor.formIndex < actor.fighter.transformations.length - 1) {
           actor.ki -= 35;
           actor.formIndex += 1;
-          actor.hp = Math.min(actor.maxHp, actor.hp + 95);
+          actor.hp = Math.min(actor.maxHp, actor.hp + 110);
           const form = actor.fighter.transformations[actor.formIndex] ?? "Super";
+          const nextCol = resolveAuraColor(actor);
           bannerText = `${actor.fighter.name.toUpperCase()} → ${form.toUpperCase()} !`;
-          bannerTimer = 1.8;
-          shake = 14;
-          spawnSparks(actor.x, actor.y - 70, "#facc15", 32);
+          bannerTimer = 1.9;
+          shake = 18;
+          hitstop = 0.08;
+          speedLinesTimer = Math.max(speedLinesTimer, 1.1);
+          flashAlpha = 0.45;
+          spawnCrater(actor.x, 115, nextCol);
+          spawnSparks(actor.x, actor.y - 110, nextCol, 42);
+          audio?.playTransform();
         }
       } else if (action === "vanish" && actor.stamina >= 25) {
         actor.stamina -= 25;
-        actor.x = Math.max(90, Math.min(ARENA_W - 90, foe.x - foe.facing * 120));
+        actor.afterimages.push({
+          x: actor.x,
+          y: actor.y,
+          facing: actor.facing,
+          alpha: 0.85,
+          color: "#38bdf8",
+        });
+        actor.x = Math.max(95, Math.min(ARENA_W - 95, foe.x - foe.facing * 135));
         actor.y = foe.y;
-        spawnSparks(actor.x, actor.y - 70, "#38bdf8", 14);
+        spawnSparks(actor.x, actor.y - 110, "#38bdf8", 18);
+        audio?.playVanish();
+      } else if (action === "charge") {
+        actor.ki = Math.min(100, actor.ki + 14);
+        actor.charging = true;
+        spawnCrater(actor.x, 58, auraCol);
+        spawnSparks(actor.x, actor.y - 45, auraCol, 10);
+        audio?.playKiCharge();
       }
     };
 
@@ -303,6 +535,7 @@ export function DragonBallArenaGame({
       if (k === "k" || k === "x") queueAction("blast");
       if (k === "l" || k === "c") queueAction("ultimate");
       if (k === "t" || k === "shift") queueAction("transform");
+      if (k === "e") queueAction("charge");
       if (k === " ") {
         e.preventDefault();
         queueAction("vanish");
@@ -316,16 +549,250 @@ export function DragonBallArenaGame({
 
     let aiCooldown = 0.65;
 
+    const drawToriyamaSpeedLines = (intensity: number) => {
+      ctx.save();
+      const cx = ARENA_W / 2;
+      const cy = ARENA_H / 2;
+      const rays = 52;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.45, intensity * 0.45)})`;
+      for (let i = 0; i < rays; i += 1) {
+        const angle = (Math.PI * 2 * i) / rays + Math.sin(nowRef * 0.02 + i) * 0.025;
+        const innerR = 260 + ((i * 53) % 140);
+        const outerR = 780;
+        ctx.lineWidth = i % 3 === 0 ? 3.2 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
+        ctx.lineTo(cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    const drawPlasmaAura = (f: CombatantState, timeMs: number) => {
+      const auraCol = resolveAuraColor(f);
+      const empowered = f.formIndex >= 0 || f.charging || f.ultimateTimer > 0;
+      const baseScale = empowered ? 1.28 : 0.92;
+      const pulse = baseScale + Math.sin(timeMs * 0.016) * 0.09;
+      const cx = f.x;
+      const cy = f.y - FIGHTER_H * 0.48;
+
+      ctx.save();
+      // Layer 1: Wide outer plasma halo
+      const outer = ctx.createRadialGradient(cx, cy, 24, cx, cy, 138 * pulse);
+      outer.addColorStop(0, `${auraCol}99`);
+      outer.addColorStop(0.5, `${auraCol}38`);
+      outer.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = outer;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 98 * pulse, 138 * pulse, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Layer 2: Rising Super Saiyan / God Ki flame tongues
+      const tongues = empowered ? 9 : 5;
+      for (let i = 0; i < tongues; i += 1) {
+        const spread = (i / (tongues - 1) - 0.5) * 116;
+        const wave = Math.sin(timeMs * 0.02 + i * 1.7) * 16;
+        const h = (empowered ? 180 : 120) + Math.cos(timeMs * 0.018 + i) * 28;
+        ctx.fillStyle = i % 2 === 0 ? `${auraCol}66` : "rgba(255,255,255,0.28)";
+        ctx.beginPath();
+        ctx.moveTo(cx + spread - 20, f.y + 8);
+        ctx.quadraticCurveTo(cx + spread + wave, f.y - h * 0.55, cx + spread * 0.45, f.y - h);
+        ctx.quadraticCurveTo(cx + spread - wave * 0.6, f.y - h * 0.45, cx + spread + 20, f.y + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Layer 3: Super Saiyan 2 / God Ki electric lightning arcs
+      if (empowered) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.shadowColor = auraCol;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 2.2;
+        for (let b = 0; b < 3; b += 1) {
+          const seed = Math.floor(timeMs / 65) + b * 17;
+          const ang = ((seed * 73) % 360) * (Math.PI / 180);
+          let bx = cx + Math.cos(ang) * 48;
+          let by = cy + Math.sin(ang) * 76;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          for (let seg = 0; seg < 4; seg += 1) {
+            bx += Math.cos(ang + (seg % 2 === 0 ? 0.8 : -0.8)) * 22;
+            by += Math.sin(ang + (seg % 2 === 0 ? -0.6 : 0.7)) * 26;
+            ctx.lineTo(bx, by);
+          }
+          ctx.stroke();
+        }
+        ctx.shadowBlur = 0;
+      }
+      ctx.restore();
+    };
+
+    const drawFullBodyFighter = (f: CombatantState, timeMs: number) => {
+      const img = fighterImgsRef.current.get(f.fighter.id);
+      const auraCol = resolveAuraColor(f);
+
+      // Draw dash / vanish afterimages first
+      for (const ghost of f.afterimages) {
+        ctx.save();
+        ctx.globalAlpha = ghost.alpha * 0.45;
+        ctx.translate(ghost.x, ghost.y);
+        ctx.scale(ghost.facing, 1);
+        ctx.fillStyle = ghost.color;
+        ctx.beginPath();
+        ctx.roundRect(-FIGHTER_W / 2, -FIGHTER_H, FIGHTER_W, FIGHTER_H, [36, 36, 14, 14]);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Dynamic pose transforms
+      const airborne = f.y < GROUND_Y - 4;
+      const breathY = airborne ? 0 : Math.sin(timeMs * 0.008) * 3;
+      const lean =
+        f.hitTimer > 0
+          ? -0.22
+          : f.attackTimer > 0
+            ? 0.16
+            : Math.max(-0.2, Math.min(0.2, f.vx * f.facing * 0.00038));
+      const scaleX = f.attackTimer > 0 ? 1.07 : 1;
+      const scaleY = f.charging ? 0.94 : 1 + Math.sin(timeMs * 0.008) * 0.015;
+
+      ctx.save();
+      ctx.translate(f.x, f.y + breathY);
+      ctx.scale(f.facing * scaleX, scaleY);
+      ctx.rotate(lean);
+
+      // Full-body dynamic silhouette frame (NOT a circular portrait medallion!)
+      ctx.save();
+      ctx.shadowColor = f.hitTimer > 0 ? "#ef4444" : auraCol;
+      ctx.shadowBlur = f.formIndex >= 0 || f.ultimateTimer > 0 ? 30 : 18;
+      ctx.beginPath();
+      ctx.moveTo(-FIGHTER_W * 0.44, -FIGHTER_H);
+      ctx.lineTo(FIGHTER_W * 0.44, -FIGHTER_H);
+      ctx.quadraticCurveTo(FIGHTER_W * 0.54, -FIGHTER_H, FIGHTER_W * 0.52, -FIGHTER_H * 0.84);
+      ctx.lineTo(FIGHTER_W * 0.46, -12);
+      ctx.quadraticCurveTo(FIGHTER_W * 0.44, 0, FIGHTER_W * 0.3, 0);
+      ctx.lineTo(-FIGHTER_W * 0.3, 0);
+      ctx.quadraticCurveTo(-FIGHTER_W * 0.44, 0, -FIGHTER_W * 0.46, -12);
+      ctx.lineTo(-FIGHTER_W * 0.52, -FIGHTER_H * 0.84);
+      ctx.quadraticCurveTo(-FIGHTER_W * 0.54, -FIGHTER_H, -FIGHTER_W * 0.44, -FIGHTER_H);
+      ctx.closePath();
+      ctx.clip();
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        // Cover full-body aspect ratio anchored to head/torso
+        const imgAspect = img.naturalWidth / img.naturalHeight;
+        const boxAspect = FIGHTER_W / FIGHTER_H;
+        let dw = FIGHTER_W;
+        let dh = FIGHTER_H;
+        let dx = -FIGHTER_W / 2;
+        let dy = -FIGHTER_H;
+        if (imgAspect > boxAspect) {
+          dw = FIGHTER_H * imgAspect;
+          dx = -dw / 2;
+        } else {
+          dh = FIGHTER_W / imgAspect;
+          dy = -FIGHTER_H;
+        }
+        ctx.drawImage(img, dx, dy, dw, dh);
+      } else {
+        const fallbackGrad = ctx.createLinearGradient(0, -FIGHTER_H, 0, 0);
+        fallbackGrad.addColorStop(0, auraCol);
+        fallbackGrad.addColorStop(1, "#0f172a");
+        ctx.fillStyle = fallbackGrad;
+        ctx.fillRect(-FIGHTER_W / 2, -FIGHTER_H, FIGHTER_W, FIGHTER_H);
+      }
+
+      // Dramatic rim lighting & hitstop flash overlay
+      const rim = ctx.createLinearGradient(-FIGHTER_W / 2, 0, FIGHTER_W / 2, 0);
+      rim.addColorStop(0, "rgba(0,0,0,0.35)");
+      rim.addColorStop(0.5, "rgba(0,0,0,0)");
+      rim.addColorStop(1, `${auraCol}55`);
+      ctx.fillStyle = rim;
+      ctx.fillRect(-FIGHTER_W / 2, -FIGHTER_H, FIGHTER_W, FIGHTER_H);
+
+      if (f.hitTimer > 0.14) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.fillRect(-FIGHTER_W / 2, -FIGHTER_H, FIGHTER_W, FIGHTER_H);
+      }
+      ctx.restore();
+
+      // Dynamic Ki rim outline
+      ctx.lineWidth = f.hitTimer > 0 ? 4.5 : f.formIndex >= 0 ? 3.5 : 2.5;
+      ctx.strokeStyle = f.hitTimer > 0 ? "#ef4444" : f.guarding ? "#38bdf8" : auraCol;
+      ctx.beginPath();
+      ctx.roundRect(-FIGHTER_W * 0.48, -FIGHTER_H, FIGHTER_W * 0.96, FIGHTER_H, [24, 24, 14, 14]);
+      ctx.stroke();
+
+      // Melee strike slash arc
+      if (f.attackTimer > 0.08 && f.ultimateTimer <= 0) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.shadowColor = auraCol;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(FIGHTER_W * 0.35, -FIGHTER_H * 0.52, 68, -0.9, 0.9);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Ultimate hand energy orb
+      if (f.ultimateTimer > 0) {
+        const orbR = 26 + Math.sin(timeMs * 0.05) * 7;
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = auraCol;
+        ctx.shadowBlur = 32;
+        ctx.beginPath();
+        ctx.arc(FIGHTER_W * 0.55, -FIGHTER_H * 0.54, orbR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // Guarding Ki Barrier dome
+      if (f.guarding) {
+        ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.85)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, -FIGHTER_H * 0.5, FIGHTER_W * 0.72, FIGHTER_H * 0.58, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // Floating nameplate + form badge
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 15px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0,0,0,0.9)";
+      ctx.shadowBlur = 8;
+      ctx.fillText(f.fighter.name, f.x, f.y - FIGHTER_H - 14);
+      ctx.restore();
+    };
+
+    let nowRef = performance.now();
+
     const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      nowRef = now;
+      const rawDt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      if (!ended) {
+      // Hitstop freeze frames: pause physics while preserving shake & flash!
+      if (hitstop > 0) {
+        hitstop = Math.max(0, hitstop - rawDt);
+        shake = Math.max(0, shake - rawDt * 24);
+        flashAlpha = Math.max(0, flashAlpha - rawDt * 2.2);
+      } else if (!ended) {
+        const dt = rawDt;
         if (mode !== "training") {
           clock = Math.max(0, clock - dt);
         }
         bannerTimer = Math.max(0, bannerTimer - dt);
-        shake = Math.max(0, shake - dt * 36);
+        shake = Math.max(0, shake - dt * 34);
+        speedLinesTimer = Math.max(0, speedLinesTimer - dt);
+        flashAlpha = Math.max(0, flashAlpha - dt * 2.4);
+        chargeSfxCooldown = Math.max(0, chargeSfxCooldown - dt);
 
         // Drain player actions
         while (actionQueueRef.current.length > 0) {
@@ -333,94 +800,175 @@ export function DragonBallArenaGame({
           if (act) performAction(0, act);
         }
 
-        // Player movement
         const keys = keysRef.current;
         const a0 = fightersState[0];
         const a1 = fightersState[1];
         a0.facing = a1.x >= a0.x ? 1 : -1;
         a1.facing = a0.x >= a1.x ? 1 : -1;
 
-        const moveSpeed = 380;
-        if (a0.hitTimer <= 0) {
-          if (keys.has("a") || keys.has("arrowleft")) a0.vx = -moveSpeed;
-          else if (keys.has("d") || keys.has("arrowright")) a0.vx = moveSpeed;
-          else a0.vx *= 0.78;
-          if ((keys.has("w") || keys.has("arrowup")) && a0.y >= GROUND_Y - 2) {
-            a0.vy = -560;
-          }
-          a0.guarding = keys.has("s") || keys.has("arrowdown");
-        }
+        if (beamClash.active) {
+          // Real Beam Clash Tug-of-War simulation!
+          beamClash.timer -= dt;
+          const cpuPushRate = 0.16 + difficultyTier * 0.028;
+          beamClash.balance = Math.max(0, Math.min(1, beamClash.balance - cpuPushRate * dt));
+          shake = Math.max(shake, 9);
 
-        // Responsive Dragon Ball CPU opponent
-        aiCooldown -= dt;
-        if (mode !== "training" && a1.hitTimer <= 0) {
-          const dx = a0.x - a1.x;
-          const absDx = Math.abs(dx);
-          if (absDx > 160) {
-            a1.vx = Math.sign(dx) * (250 + tournamentRound * 28);
-          } else {
-            a1.vx *= 0.8;
+          if (beamClash.balance >= 0.98 || beamClash.balance <= 0.02 || beamClash.timer <= 0) {
+            const p1WinsClash = beamClash.balance >= 0.5;
+            const loser = p1WinsClash ? a1 : a0;
+            const winner = p1WinsClash ? a0 : a1;
+            const dmg = p1WinsClash ? beamClash.p1Damage : beamClash.p2Damage;
+            loser.hp = Math.max(0, loser.hp - dmg);
+            loser.hitTimer = 0.7;
+            loser.vx = (p1WinsClash ? 1 : -1) * 650;
+            winner.combo += 8;
+            beamClash.active = false;
+            hitstop = 0.16;
+            shake = 28;
+            flashAlpha = 0.8;
+            speedLinesTimer = 1.1;
+            bannerText = p1WinsClash
+              ? `${a0.fighter.name.toUpperCase()} REMPORTE LE DUEL DE VAGUES !`
+              : `${a1.fighter.name.toUpperCase()} SUBMERGE L'ARÈNE !`;
+            bannerTimer = 2.0;
+            spawnCrater(loser.x, 150, p1WinsClash ? beamClash.p1Color : beamClash.p2Color);
+            spawnSparks(loser.x, loser.y - 110, "#ffffff", 48);
+            audio?.playKoExplosion();
           }
-          if (aiCooldown <= 0) {
-            aiCooldown = Math.max(0.28, 0.78 - tournamentRound * 0.1);
-            if (a1.ki >= 55 && Math.random() < 0.45) {
-              performAction(1, "ultimate");
-            } else if (
-              a1.ki >= 35 &&
-              a1.formIndex < a1.fighter.transformations.length - 1 &&
-              Math.random() < 0.35
-            ) {
-              performAction(1, "transform");
-            } else if (absDx < 165) {
-              performAction(1, "melee");
-            } else if (a1.ki >= 15) {
-              performAction(1, "blast");
+        } else {
+          // Normal fighter controls
+          const moveSpeed = 400;
+          a0.charging = false;
+          if (a0.hitTimer <= 0) {
+            if (keys.has("e")) {
+              a0.charging = true;
+              a0.vx *= 0.75;
+              a0.ki = Math.min(100, a0.ki + dt * 28);
+              if (chargeSfxCooldown <= 0) {
+                audio?.playKiCharge();
+                chargeSfxCooldown = 0.42;
+              }
+            } else {
+              if (keys.has("a") || keys.has("q") || keys.has("arrowleft")) a0.vx = -moveSpeed;
+              else if (keys.has("d") || keys.has("arrowright")) a0.vx = moveSpeed;
+              else a0.vx *= 0.78;
+              if ((keys.has("w") || keys.has("arrowup")) && a0.y >= GROUND_Y - 2) {
+                a0.vy = -610;
+              }
+              a0.guarding = keys.has("s") || keys.has("arrowdown");
             }
           }
-        } else if (mode === "training") {
-          a1.hp = Math.min(a1.maxHp, a1.hp + dt * 160);
-        }
 
-        // Physics & regen
-        for (const f of fightersState) {
-          f.hitTimer = Math.max(0, f.hitTimer - dt);
-          f.attackTimer = Math.max(0, f.attackTimer - dt);
-          f.ultimateTimer = Math.max(0, f.ultimateTimer - dt);
-          f.ki = Math.min(100, f.ki + dt * 7.5);
-          f.stamina = Math.min(100, f.stamina + dt * 14);
-          f.vy += 1400 * dt;
-          f.x = Math.max(75, Math.min(ARENA_W - 75, f.x + f.vx * dt));
-          f.y += f.vy * dt;
-          if (f.y >= GROUND_Y) {
-            f.y = GROUND_Y;
-            f.vy = 0;
+          // Responsive Dragon Ball CPU / Boss AI
+          aiCooldown -= dt;
+          if (mode !== "training" && a1.hitTimer <= 0) {
+            const dx = a0.x - a1.x;
+            const absDx = Math.abs(dx);
+            if (absDx > 175) {
+              a1.vx = Math.sign(dx) * (260 + difficultyTier * 26);
+            } else {
+              a1.vx *= 0.8;
+            }
+            if (aiCooldown <= 0) {
+              aiCooldown = Math.max(0.24, 0.76 - difficultyTier * 0.08);
+              // CPU tries to counter-beam if player fires an ultimate!
+              const incomingBeam = projectiles.some((p) => p.beam && p.owner === 0);
+              if (incomingBeam && a1.ki >= 55 && Math.random() < 0.75) {
+                performAction(1, "ultimate");
+              } else if (a1.ki >= 55 && Math.random() < 0.42) {
+                performAction(1, "ultimate");
+              } else if (
+                a1.ki >= 35 &&
+                a1.formIndex < a1.fighter.transformations.length - 1 &&
+                Math.random() < 0.35
+              ) {
+                performAction(1, "transform");
+              } else if (absDx < 185) {
+                performAction(1, "melee");
+              } else if (a1.ki >= 15) {
+                performAction(1, "blast");
+              }
+            }
+          } else if (mode === "training") {
+            a1.hp = Math.min(a1.maxHp, a1.hp + dt * 160);
+          }
+
+          // Physics, regen & afterimages
+          for (const f of fightersState) {
+            f.hitTimer = Math.max(0, f.hitTimer - dt);
+            f.attackTimer = Math.max(0, f.attackTimer - dt);
+            f.ultimateTimer = Math.max(0, f.ultimateTimer - dt);
+            f.ki = Math.min(100, f.ki + dt * 8.5);
+            f.stamina = Math.min(100, f.stamina + dt * 15);
+            f.vy += 1480 * dt;
+            f.x = Math.max(85, Math.min(ARENA_W - 85, f.x + f.vx * dt));
+            f.y += f.vy * dt;
+            if (f.y >= GROUND_Y) {
+              if (f.vy > 360) {
+                spawnCrater(f.x, 55, resolveAuraColor(f));
+              }
+              f.y = GROUND_Y;
+              f.vy = 0;
+            }
+            for (let g = f.afterimages.length - 1; g >= 0; g -= 1) {
+              f.afterimages[g]!.alpha -= dt * 3.2;
+              if (f.afterimages[g]!.alpha <= 0) f.afterimages.splice(g, 1);
+            }
+          }
+
+          // Projectiles & Mid-Air Beam Clash detection
+          for (let i = projectiles.length - 1; i >= 0; i -= 1) {
+            const pr = projectiles[i];
+            if (!pr) continue;
+            pr.x += pr.vx * dt;
+            pr.life -= dt;
+
+            // Check beam-vs-beam collision
+            if (pr.beam) {
+              const otherIdx = projectiles.findIndex(
+                (other, j) =>
+                  j !== i &&
+                  other.beam &&
+                  other.owner !== pr.owner &&
+                  Math.abs(other.x - pr.x) < 120,
+              );
+              if (otherIdx !== -1) {
+                const other = projectiles[otherIdx]!;
+                if (pr.owner === 0) startBeamClash(pr, other);
+                else startBeamClash(other, pr);
+                break;
+              }
+            }
+
+            const target = fightersState[pr.owner === 0 ? 1 : 0];
+            const attacker = fightersState[pr.owner];
+            if (Math.hypot(pr.x - target.x, pr.y - (target.y - 115)) < pr.radius + 64) {
+              const dmg = target.guarding ? Math.round(pr.damage * 0.35) : pr.damage;
+              target.hp = Math.max(0, target.hp - dmg);
+              target.hitTimer = pr.beam ? 0.5 : 0.24;
+              target.vx = Math.sign(pr.vx) * (pr.beam ? 580 : 300);
+              attacker.combo += pr.beam ? 5 : 1;
+              hitstop = pr.beam ? 0.12 : 0.04;
+              shake = Math.max(shake, pr.beam ? 24 : 10);
+              if (pr.beam) {
+                speedLinesTimer = Math.max(speedLinesTimer, 0.55);
+                flashAlpha = Math.max(flashAlpha, 0.45);
+                spawnCrater(target.x, 120, pr.color);
+                audio?.playKoExplosion();
+              } else {
+                audio?.playMeleeHit(false);
+              }
+              spawnSparks(pr.x, pr.y, pr.color, pr.beam ? 38 : 16);
+              projectiles.splice(i, 1);
+              continue;
+            }
+            if (pr.life <= 0 || pr.x < -120 || pr.x > ARENA_W + 120) {
+              projectiles.splice(i, 1);
+            }
           }
         }
 
-        // Projectiles & Beam clashes
-        for (let i = projectiles.length - 1; i >= 0; i -= 1) {
-          const pr = projectiles[i]!;
-          pr.x += pr.vx * dt;
-          pr.life -= dt;
-          const target = fightersState[pr.owner === 0 ? 1 : 0];
-          const attacker = fightersState[pr.owner];
-          if (Math.hypot(pr.x - target.x, pr.y - (target.y - 72)) < pr.radius + 54) {
-            const dmg = target.guarding ? Math.round(pr.damage * 0.35) : pr.damage;
-            target.hp = Math.max(0, target.hp - dmg);
-            target.hitTimer = pr.beam ? 0.45 : 0.22;
-            target.vx = Math.sign(pr.vx) * (pr.beam ? 540 : 280);
-            attacker.combo += pr.beam ? 5 : 1;
-            shake = Math.max(shake, pr.beam ? 20 : 9);
-            spawnSparks(pr.x, pr.y, pr.color, pr.beam ? 34 : 14);
-            projectiles.splice(i, 1);
-            continue;
-          }
-          if (pr.life <= 0 || pr.x < -100 || pr.x > ARENA_W + 100) {
-            projectiles.splice(i, 1);
-          }
-        }
-
-        // Particles
+        // Particles & Craters decay
         for (let i = particles.length - 1; i >= 0; i -= 1) {
           const pt = particles[i]!;
           pt.x += pt.vx * dt;
@@ -428,32 +976,46 @@ export function DragonBallArenaGame({
           pt.life -= dt;
           if (pt.life <= 0) particles.splice(i, 1);
         }
+        for (let i = craters.length - 1; i >= 0; i -= 1) {
+          craters[i]!.life -= dt;
+          if (craters[i]!.life <= 0) craters.splice(i, 1);
+        }
 
         // Check KO / Timeout
         if (mode !== "training" && (a0.hp <= 0 || a1.hp <= 0 || clock <= 0)) {
           ended = true;
+          hitstop = 0.16;
+          flashAlpha = 0.75;
+          audio?.playKoExplosion();
           const p1Wins = a0.hp >= a1.hp;
           setPlayerWon(p1Wins);
           setWinnerName(p1Wins ? a0.fighter.name : a1.fighter.name);
-          if (p1Wins) setWins((w) => w + 1);
+          if (p1Wins) {
+            setWins((w) => w + 1);
+            if (mode === "story" && currentStoryBoss) {
+              setStoryCleared((prev) =>
+                prev.includes(currentStoryBoss.step) ? prev : [...prev, currentStoryBoss.step],
+              );
+            }
+          }
           setPhase("result");
         }
       }
 
-      // Draw frame
+      // === RENDER FRAME ===
       ctx.save();
       if (shake > 0.5) {
         ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
       }
 
-      // Stage backdrop
+      // 1. Stage backdrop
       const stImg = stageImgRef.current;
       if (stImg && stImg.complete && stImg.naturalWidth > 0) {
         ctx.drawImage(stImg, 0, 0, ARENA_W, ARENA_H);
         const veil = ctx.createLinearGradient(0, 0, 0, ARENA_H);
-        veil.addColorStop(0, "rgba(8,10,18,0.45)");
-        veil.addColorStop(0.65, "rgba(8,10,18,0.28)");
-        veil.addColorStop(1, "rgba(8,10,18,0.88)");
+        veil.addColorStop(0, "rgba(6,8,16,0.42)");
+        veil.addColorStop(0.6, "rgba(6,8,16,0.22)");
+        veil.addColorStop(1, "rgba(6,8,16,0.92)");
         ctx.fillStyle = veil;
         ctx.fillRect(0, 0, ARENA_W, ARENA_H);
       } else {
@@ -464,72 +1026,110 @@ export function DragonBallArenaGame({
         ctx.fillRect(0, 0, ARENA_W, ARENA_H);
       }
 
-      // Arena ground ring
-      ctx.strokeStyle = "rgba(255, 168, 52, 0.35)";
+      // 2. Arena floor horizon & energy ground craters
+      ctx.strokeStyle = "rgba(255, 168, 52, 0.38)";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(40, GROUND_Y + 26);
-      ctx.lineTo(ARENA_W - 40, GROUND_Y + 26);
+      ctx.moveTo(40, GROUND_Y + 14);
+      ctx.lineTo(ARENA_W - 40, GROUND_Y + 14);
       ctx.stroke();
 
-      // Fighters
-      for (const f of fightersState) {
-        const pulse = 0.85 + Math.sin(now * 0.012) * 0.15;
-        const auraR = (f.formIndex >= 0 ? 96 : 74) * pulse;
-        const aura = ctx.createRadialGradient(f.x, f.y - 72, 16, f.x, f.y - 72, auraR);
-        aura.addColorStop(0, `${f.fighter.auraHex}aa`);
-        aura.addColorStop(0.55, `${f.fighter.auraHex}33`);
-        aura.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y - 72, auraR, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Ground shadow
-        ctx.fillStyle = "rgba(0,0,0,0.5)";
-        ctx.beginPath();
-        ctx.ellipse(f.x, GROUND_Y + 22, 48, 12, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Portrait medallion
-        const img = fighterImgsRef.current.get(f.fighter.id);
+      for (const cr of craters) {
+        const alpha = Math.min(1, cr.life / 1.5);
         ctx.save();
+        ctx.globalAlpha = alpha * 0.85;
+        // Scorched crater pit
+        ctx.fillStyle = "rgba(10, 8, 12, 0.85)";
         ctx.beginPath();
-        ctx.arc(f.x, f.y - 72, 56, 0, Math.PI * 2);
-        ctx.clip();
-        if (img && img.complete && img.naturalWidth > 0) {
-          ctx.drawImage(img, f.x - 58, f.y - 134, 116, 128);
-        } else {
-          ctx.fillStyle = "#1f2937";
-          ctx.fillRect(f.x - 56, f.y - 128, 112, 112);
+        ctx.ellipse(cr.x, GROUND_Y + 14, cr.radius, cr.radius * 0.24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Glowing energy crack rim
+        ctx.strokeStyle = cr.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cr.x, GROUND_Y + 14, cr.radius * 0.92, cr.radius * 0.2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Radial fracture lines
+        for (let k = 0; k < 6; k += 1) {
+          const ang = (Math.PI * 2 * k) / 6 + 0.3;
+          ctx.beginPath();
+          ctx.moveTo(
+            cr.x + Math.cos(ang) * cr.radius * 0.4,
+            GROUND_Y + 14 + Math.sin(ang) * cr.radius * 0.1,
+          );
+          ctx.lineTo(
+            cr.x + Math.cos(ang) * cr.radius * 1.15,
+            GROUND_Y + 14 + Math.sin(ang) * cr.radius * 0.28,
+          );
+          ctx.stroke();
         }
         ctx.restore();
-
-        // Ring border
-        ctx.lineWidth = f.hitTimer > 0 ? 6 : 4;
-        ctx.strokeStyle = f.hitTimer > 0 ? "#ef4444" : f.guarding ? "#38bdf8" : f.fighter.auraHex;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y - 72, 56, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Nameplate
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "700 15px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(f.fighter.name, f.x, f.y - 142);
       }
 
-      // Projectiles & Kamehameha beams
+      // 3. Full-body fighters with multi-layered plasma auras
+      for (const f of fightersState) {
+        // Ground contact shadow
+        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        ctx.beginPath();
+        ctx.ellipse(f.x, GROUND_Y + 12, 68, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawPlasmaAura(f, now);
+        drawFullBodyFighter(f, now);
+      }
+
+      // 4. Active Beam Clash Tug-of-War rendering
+      if (beamClash.active) {
+        const leftX = 290;
+        const rightX = ARENA_W - 290;
+        const beamY = GROUND_Y - 122;
+        const clashX = leftX + (rightX - leftX) * beamClash.balance;
+
+        // Left beam (Player)
+        const g1 = ctx.createLinearGradient(leftX, beamY, clashX, beamY);
+        g1.addColorStop(0, beamClash.p1Color);
+        g1.addColorStop(1, "#ffffff");
+        ctx.strokeStyle = g1;
+        ctx.lineWidth = 64 + Math.sin(now * 0.04) * 8;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(leftX, beamY);
+        ctx.lineTo(clashX, beamY);
+        ctx.stroke();
+
+        // Right beam (Opponent)
+        const g2 = ctx.createLinearGradient(rightX, beamY, clashX, beamY);
+        g2.addColorStop(0, beamClash.p2Color);
+        g2.addColorStop(1, "#ffffff");
+        ctx.strokeStyle = g2;
+        ctx.lineWidth = 64 + Math.cos(now * 0.04) * 8;
+        ctx.beginPath();
+        ctx.moveTo(rightX, beamY);
+        ctx.lineTo(clashX, beamY);
+        ctx.stroke();
+
+        // Central plasma clash core
+        const coreR = 54 + Math.sin(now * 0.06) * 14;
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = "#facc15";
+        ctx.shadowBlur = 45;
+        ctx.beginPath();
+        ctx.arc(clashX, beamY, coreR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // 5. Projectiles & Kamehameha beams
       for (const pr of projectiles) {
         if (pr.beam) {
-          const beamLen = 280;
+          const beamLen = 360;
           const startX = pr.x - Math.sign(pr.vx) * beamLen;
           const grad = ctx.createLinearGradient(startX, pr.y, pr.x, pr.y);
           grad.addColorStop(0, "rgba(255,255,255,0)");
-          grad.addColorStop(0.5, pr.color);
+          grad.addColorStop(0.45, pr.color);
           grad.addColorStop(1, "#ffffff");
           ctx.strokeStyle = grad;
-          ctx.lineWidth = pr.radius * 1.35;
+          ctx.lineWidth = pr.radius * 1.45;
           ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(startX, pr.y);
@@ -538,26 +1138,36 @@ export function DragonBallArenaGame({
         }
         ctx.fillStyle = "#ffffff";
         ctx.shadowColor = pr.color;
-        ctx.shadowBlur = 24;
+        ctx.shadowBlur = 28;
         ctx.beginPath();
         ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
       }
 
-      // Hit sparks
+      // 6. Hit sparks
       for (const pt of particles) {
-        ctx.globalAlpha = Math.max(0, pt.life * 2);
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
         ctx.fillStyle = pt.color;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+
+      // 7. Toriyama Speed-lines & impact white flash
+      if (speedLinesTimer > 0) {
+        drawToriyamaSpeedLines(Math.min(1, speedLinesTimer));
+      }
+      if (flashAlpha > 0.01) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
+        ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+      }
+
       ctx.restore();
 
-      hudSync += dt;
-      if (hudSync >= 0.08) {
+      hudSync += rawDt;
+      if (hudSync >= 0.07) {
         hudSync = 0;
         const a0 = fightersState[0];
         const a1 = fightersState[1];
@@ -574,6 +1184,8 @@ export function DragonBallArenaGame({
             a1.formIndex >= 0 ? (a1.fighter.transformations[a1.formIndex] ?? "Super") : "Base",
           timer: Math.ceil(clock),
           banner: bannerTimer > 0 ? bannerText : "",
+          clashActive: beamClash.active,
+          clashBalance: Math.round(beamClash.balance * 100),
         });
       }
 
@@ -586,7 +1198,7 @@ export function DragonBallArenaGame({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [mode, p1, p2, phase, queueAction, tournamentRound]);
+  }, [currentStoryBoss, mode, p1, p2, phase, queueAction, tournamentRound]);
 
   const startFight = (selectedMode?: GameMode) => {
     const nextMode = selectedMode ?? mode;
@@ -606,26 +1218,39 @@ export function DragonBallArenaGame({
     setPhase("fight");
   };
 
+  const nextStoryBoss = () => {
+    if (storyIndex < storyStages.length - 1) {
+      setStoryIndex((i) => i + 1);
+      setPhase("fight");
+    } else {
+      setPhase("select");
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Mode & Telemetry Strip */}
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-dbz-card/90 p-5">
-        <div>
-          <h1 className="font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
-            Tenkaichi Arena — Dragon Ball
-          </h1>
-          <p className="mt-1 text-sm text-white/70">
-            {fighters.length} combattants de l&apos;encyclopédie · {stages.length} arènes ·{" "}
-            {techniques.length} techniques canoniques
-          </p>
+        <div className="flex items-center gap-3">
+          <DragonBall size={30} className="shrink-0 text-dbz-orange" aria-hidden="true" />
+          <div>
+            <h1 className="font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
+              Tenkaichi Arena — Dragon Ball
+            </h1>
+            <p className="mt-0.5 text-sm text-white/70">
+              {fighters.length} combattants de l&apos;encyclopédie · {stages.length} arènes ·{" "}
+              {techniques.length} techniques canoniques
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
               { id: "duel", label: "Duel 1v1", Icon: Swords },
-              { id: "tournament", label: "Tournoi Tenkaichi", Icon: Trophy },
-              { id: "training", label: "Entraînement", Icon: Flame },
+              { id: "story", label: "Mode Histoire / Boss Raid", Icon: Scouter },
+              { id: "tournament", label: "Tournoi Tenkaichi", Icon: Trophee },
+              { id: "training", label: "Entraînement", Icon: Flamme },
               { id: "webgpu", label: "Arène WebGPU 3D", Icon: Gamepad2 },
             ] as const
           ).map(({ id, label, Icon }) => {
@@ -650,9 +1275,25 @@ export function DragonBallArenaGame({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() => setMuted((m) => !m)}
+            aria-label={muted ? "Activer le son" : "Couper le son"}
+            title={muted ? "Activer le son SFX" : "Couper le son SFX"}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs font-bold text-white/75 hover:border-white/25 hover:text-white"
+          >
+            {muted ? (
+              <VolumeX size={15} aria-hidden="true" />
+            ) : (
+              <Volume2 size={15} className="text-dbz-gold" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">{muted ? "Muet" : "SFX"}</span>
+          </button>
+
           {wins > 0 && (
             <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-dbz-gold/40 bg-dbz-gold/10 px-3 text-xs font-bold text-dbz-gold">
-              <Trophy size={14} aria-hidden="true" />
+              <Trophee size={14} aria-hidden="true" />
               {wins} victoire{wins > 1 ? "s" : ""}
             </span>
           )}
@@ -664,169 +1305,244 @@ export function DragonBallArenaGame({
           <ShenronWebGpuCanvas manifest={gpuManifest} />
         </div>
       ) : phase === "select" ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          {/* Left: Real DB Roster Grid */}
-          <section className="rounded-2xl border border-white/10 bg-dbz-card/75 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPickingSlot(1)}
-                  className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold ${
-                    pickingSlot === 1
-                      ? "border-dbz-orange bg-dbz-orange/20 text-white"
-                      : "border-white/10 text-white/65"
-                  }`}
-                >
-                  J1 : {p1?.name}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPickingSlot(2)}
-                  className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold ${
-                    pickingSlot === 2
-                      ? "border-violet-400 bg-violet-500/20 text-white"
-                      : "border-white/10 text-white/65"
-                  }`}
-                >
-                  Adversaire : {p2?.name}
-                </button>
+        <div className="space-y-6">
+          {/* Mode Histoire / Boss Raid Progression Strip */}
+          {mode === "story" && storyStages.length > 0 && (
+            <section className="rounded-2xl border border-dbz-orange/30 bg-dbz-card/85 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Scouter size={18} className="text-dbz-gold" aria-hidden="true" />
+                  <h2 className="font-display text-base font-black uppercase tracking-wide text-white">
+                    Mode Histoire — Boss Raid ({storyCleared.length}/{storyStages.length} vaincus)
+                  </h2>
+                </div>
+                <span className="text-xs text-white/65">
+                  Raditz → Vegeta → Freezer → Cell → Majin Boo → Beerus → Broly
+                </span>
               </div>
-              <div className="relative w-full sm:w-64">
-                <Search
-                  size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/45"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  aria-label="Filtrer un guerrier ou une race"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filtrer un guerrier ou une race…"
-                  className="min-h-10 w-full rounded-xl border border-white/15 bg-black/40 pl-9 pr-3 text-xs text-white placeholder:text-white/40 focus:border-dbz-orange focus:outline-none"
-                />
-              </div>
-            </div>
 
-            <div className="mt-4 grid max-h-[30rem] grid-cols-3 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-4 md:grid-cols-5">
-              {filteredFighters.map((f) => {
-                const isP1 = f.id === p1?.id;
-                const isP2 = f.id === p2?.id;
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => {
-                      if (pickingSlot === 1) setP1Id(f.id);
-                      else setP2Id(f.id);
-                    }}
-                    className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-all ${
-                      isP1
-                        ? "border-dbz-orange ring-2 ring-dbz-orange/50"
-                        : isP2
-                          ? "border-violet-400 ring-2 ring-violet-400/50"
-                          : "border-white/10 bg-black/35 hover:border-white/30"
-                    }`}
-                  >
-                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-black/60">
-                      <img
-                        src={f.image}
-                        alt={f.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
-                      />
-                      {(isP1 || isP2) && (
-                        <span
-                          className={`absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[10px] font-black uppercase ${
-                            isP1 ? "bg-dbz-orange text-black" : "bg-violet-500 text-white"
-                          }`}
-                        >
-                          {isP1 ? "J1" : "CPU"}
-                        </span>
-                      )}
-                    </div>
-                    <div className="p-2">
-                      <p className="truncate text-xs font-bold text-white">{f.name}</p>
-                      <p className="truncate text-[10px] text-white/55">{f.race}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Right: Matchup Preview + Stage Picker + Launch */}
-          <aside className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-dbz-card/85 p-5">
-            {p1 && p2 && (
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { label: "Joueur 1", f: p1, accent: "border-dbz-orange/50" },
-                  { label: "Adversaire", f: p2, accent: "border-violet-400/50" },
-                ].map(({ label, f, accent }) => (
-                  <div
-                    key={label}
-                    className={`rounded-xl border ${accent} bg-black/40 p-3 text-center`}
-                  >
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/55">
-                      {label}
-                    </span>
-                    <img
-                      src={f.image}
-                      alt={f.name}
-                      className="mx-auto mt-2 h-20 w-20 rounded-full border-2 border-white/20 object-cover object-top"
-                    />
-                    <p className="mt-2 truncate text-sm font-black text-white">{f.name}</p>
-                    <p className="truncate text-[11px] text-dbz-gold">{f.ultimate}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div>
-              <h2 className="text-xs font-bold uppercase tracking-wider text-white/60">
-                Arène de combat ({stages.length})
-              </h2>
-              <div className="mt-2 grid max-h-44 grid-cols-2 gap-2 overflow-y-auto pr-1">
-                {stages.map((st) => {
-                  const selected = st.id === stage?.id;
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+                {storyStages.map((boss, idx) => {
+                  const selected = idx === storyIndex;
+                  const cleared = storyCleared.includes(boss.step);
                   return (
                     <button
-                      key={st.id}
+                      key={boss.step}
                       type="button"
-                      onClick={() => setStageId(st.id)}
-                      className={`relative aspect-video cursor-pointer overflow-hidden rounded-lg border text-left ${
-                        selected ? "border-dbz-orange ring-2 ring-dbz-orange/50" : "border-white/10"
+                      onClick={() => setStoryIndex(idx)}
+                      className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border p-2 text-left transition-all ${
+                        selected
+                          ? "border-dbz-orange bg-dbz-orange/15 ring-2 ring-dbz-orange/40"
+                          : cleared
+                            ? "border-dbz-gold/40 bg-dbz-gold/10"
+                            : "border-white/10 bg-black/40 hover:border-white/30"
                       }`}
                     >
-                      <img
-                        src={st.image}
-                        alt={st.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-2 py-1 text-[10px] font-bold text-white truncate">
-                        {st.name}
-                      </span>
+                      <div className="flex items-center justify-between text-[10px] font-black uppercase">
+                        <span className="text-white/60">Étape {boss.step}</span>
+                        {cleared ? (
+                          <Trophee size={13} className="text-dbz-gold" aria-hidden="true" />
+                        ) : (
+                          <DragonBall size={13} className="text-dbz-orange" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="relative mt-1.5 aspect-[4/5] w-full overflow-hidden rounded-lg bg-black/60">
+                        {boss.bossImage && (
+                          <img
+                            src={boss.bossImage}
+                            alt={boss.bossName}
+                            loading="lazy"
+                            className="h-full w-full object-cover object-top"
+                          />
+                        )}
+                      </div>
+                      <p className="mt-1.5 truncate text-xs font-black text-white">
+                        {boss.bossName}
+                      </p>
+                      <p className="truncate text-[10px] text-dbz-gold">Ki : {boss.powerLabel}</p>
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </section>
+          )}
 
-            <button
-              type="button"
-              onClick={() => startFight()}
-              className="mt-auto inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-dbz-orange px-4 text-sm font-black uppercase tracking-wide text-black shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.98]"
-            >
-              <Swords size={18} aria-hidden="true" />
-              Lancer le combat
-            </button>
-            <p className="text-center text-[11px] text-white/55">
-              Clavier : Q/D ou ←/→ bouger · Z/J mêlée · X/K Ki · C/L Ultime · T Transfo · Espace
-              Téléportation
-            </p>
-          </aside>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            {/* Left: Real DB Roster Grid */}
+            <section className="rounded-2xl border border-white/10 bg-dbz-card/75 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPickingSlot(1)}
+                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold ${
+                      pickingSlot === 1 || mode === "story"
+                        ? "border-dbz-orange bg-dbz-orange/20 text-white"
+                        : "border-white/10 text-white/65"
+                    }`}
+                  >
+                    J1 : {p1?.name}
+                  </button>
+                  {mode !== "story" && (
+                    <button
+                      type="button"
+                      onClick={() => setPickingSlot(2)}
+                      className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold ${
+                        pickingSlot === 2
+                          ? "border-violet-400 bg-violet-500/20 text-white"
+                          : "border-white/10 text-white/65"
+                      }`}
+                    >
+                      Adversaire : {p2?.name}
+                    </button>
+                  )}
+                </div>
+                <div className="relative w-full sm:w-64">
+                  <Recherche
+                    size={15}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/45"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    aria-label="Filtrer un guerrier ou une race"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Filtrer un guerrier ou une race…"
+                    className="min-h-10 w-full rounded-xl border border-white/15 bg-black/40 pl-9 pr-3 text-xs text-white placeholder:text-white/40 focus:border-dbz-orange focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 grid max-h-[30rem] grid-cols-3 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-4 md:grid-cols-5">
+                {filteredFighters.map((f) => {
+                  const isP1 = f.id === p1?.id;
+                  const isP2 = f.id === p2?.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        if (mode === "story" || pickingSlot === 1) setP1Id(f.id);
+                        else setP2Id(f.id);
+                      }}
+                      className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-all ${
+                        isP1
+                          ? "border-dbz-orange ring-2 ring-dbz-orange/50"
+                          : isP2
+                            ? "border-violet-400 ring-2 ring-violet-400/50"
+                            : "border-white/10 bg-black/35 hover:border-white/30"
+                      }`}
+                    >
+                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-black/60">
+                        <img
+                          src={f.image}
+                          alt={f.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
+                        />
+                        {(isP1 || isP2) && (
+                          <span
+                            className={`absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[10px] font-black uppercase ${
+                              isP1 ? "bg-dbz-orange text-black" : "bg-violet-500 text-white"
+                            }`}
+                          >
+                            {isP1 ? "J1" : mode === "story" ? "BOSS" : "CPU"}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2">
+                        <p className="truncate text-xs font-bold text-white">{f.name}</p>
+                        <p className="truncate text-[10px] text-white/55">{f.race}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Right: Matchup Preview + Stage Picker + Launch */}
+            <aside className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-dbz-card/85 p-5">
+              {p1 && p2 && (
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { label: "Joueur 1", f: p1, accent: "border-dbz-orange/50" },
+                    {
+                      label: mode === "story" ? `Boss #${storyIndex + 1}` : "Adversaire",
+                      f: p2,
+                      accent: "border-violet-400/50",
+                    },
+                  ].map(({ label, f, accent }) => (
+                    <div
+                      key={label}
+                      className={`rounded-xl border ${accent} bg-black/40 p-3 text-center`}
+                    >
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/55">
+                        {label}
+                      </span>
+                      <div className="mx-auto mt-2 aspect-[3/4] w-20 overflow-hidden rounded-lg border border-white/20 bg-black/60">
+                        <img
+                          src={f.image}
+                          alt={f.name}
+                          className="h-full w-full object-cover object-top"
+                        />
+                      </div>
+                      <p className="mt-2 truncate text-sm font-black text-white">{f.name}</p>
+                      <p className="truncate text-[11px] text-dbz-gold">{f.ultimate}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-white/60">
+                  Arène de combat ({stages.length})
+                </h2>
+                <div className="mt-2 grid max-h-44 grid-cols-2 gap-2 overflow-y-auto pr-1">
+                  {stages.map((st) => {
+                    const selected = st.id === stage?.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setStageId(st.id)}
+                        className={`relative aspect-video cursor-pointer overflow-hidden rounded-lg border text-left ${
+                          selected
+                            ? "border-dbz-orange ring-2 ring-dbz-orange/50"
+                            : "border-white/10"
+                        }`}
+                      >
+                        <img
+                          src={st.image}
+                          alt={st.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black via-black/75 to-transparent px-2 py-1 text-[10px] font-bold text-white">
+                          {st.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => startFight()}
+                className="mt-auto inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-dbz-orange px-4 text-sm font-black uppercase tracking-wide text-black shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.98]"
+              >
+                <Flamme size={18} aria-hidden="true" />
+                {mode === "story" && currentStoryBoss
+                  ? `Défier ${currentStoryBoss.bossName}`
+                  : "Lancer le combat"}
+              </button>
+              <p className="text-center text-[11px] text-white/55">
+                Q/D ou ←/→ bouger · Z/J mêlée · X/K Ki · C/L Ultime · E Charge · T Transfo · Espace
+                Téléportation
+              </p>
+            </aside>
+          </div>
         </div>
       ) : (
         /* Active 60 FPS Combat Arena + Live HUD */
@@ -838,7 +1554,10 @@ export function DragonBallArenaGame({
                 <span>
                   {p1?.name} <span className="text-dbz-gold">({hud.p1Form})</span>
                 </span>
-                <span className="tabular-nums">{hud.p1Hp}%</span>
+                <span className="tabular-nums">
+                  {hud.p1Combo > 1 ? `${hud.p1Combo} HIT · ` : ""}
+                  {hud.p1Hp}%
+                </span>
               </div>
               <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-white/10">
                 <div
@@ -866,6 +1585,11 @@ export function DragonBallArenaGame({
               {mode === "tournament" && (
                 <p className="mt-1 text-[10px] font-bold uppercase text-dbz-gold">
                   Manche {tournamentRound}
+                </p>
+              )}
+              {mode === "story" && currentStoryBoss && (
+                <p className="mt-1 text-[10px] font-bold uppercase text-dbz-orange">
+                  Boss {currentStoryBoss.step}/7
                 </p>
               )}
             </div>
@@ -903,22 +1627,56 @@ export function DragonBallArenaGame({
               ref={canvasRef}
               width={ARENA_W}
               height={ARENA_H}
-              className="block aspect-[1280/620] w-full"
+              onClick={() => {
+                if (hud.clashActive) queueAction("clash_push");
+              }}
+              className="block aspect-[1280/620] w-full cursor-pointer"
             />
             {hud.banner && phase === "fight" && (
-              <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
-                <span className="rounded-full border border-dbz-gold/50 bg-black/80 px-5 py-1.5 font-display text-sm font-black uppercase tracking-wider text-dbz-gold shadow-xl">
+              <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center px-4">
+                <span className="rounded-full border border-dbz-gold/60 bg-black/85 px-5 py-1.5 font-display text-sm font-black uppercase tracking-wider text-dbz-gold shadow-xl">
                   {hud.banner}
                 </span>
               </div>
             )}
+
+            {/* Beam Clash Tug-of-War Interactive Overlay */}
+            {hud.clashActive && phase === "fight" && (
+              <div className="absolute inset-x-0 bottom-5 flex flex-col items-center gap-2 px-6">
+                <div className="h-4 w-full max-w-md overflow-hidden rounded-full border border-dbz-gold/60 bg-black/80 p-0.5">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-dbz-orange via-dbz-gold to-white transition-all duration-75"
+                    style={{ width: `${hud.clashBalance}%` }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => queueAction("clash_push")}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-dbz-gold px-6 text-xs font-black uppercase tracking-wider text-black shadow-2xl active:scale-95"
+                >
+                  <Eclair size={16} aria-hidden="true" />
+                  POUSSER LA VAGUE ! ({hud.clashBalance}%)
+                </button>
+              </div>
+            )}
+
             {phase === "result" && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/75 p-6 text-center backdrop-blur-sm">
-                <Trophy size={48} className="text-dbz-gold" aria-hidden="true" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/78 p-6 text-center backdrop-blur-sm">
+                <Trophee size={52} className="text-dbz-gold" aria-hidden="true" />
                 <h2 className="font-display text-3xl font-black uppercase text-white">
                   Victoire de {winnerName} !
                 </h2>
                 <div className="flex flex-wrap justify-center gap-3">
+                  {mode === "story" && playerWon && storyIndex < storyStages.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={nextStoryBoss}
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-dbz-orange px-5 text-sm font-black text-black"
+                    >
+                      <Scouter size={16} aria-hidden="true" />
+                      Boss suivant ({storyStages[storyIndex + 1]?.bossName})
+                    </button>
+                  )}
                   {mode === "tournament" && playerWon && (
                     <button
                       type="button"
@@ -934,7 +1692,7 @@ export function DragonBallArenaGame({
                     onClick={() => startFight()}
                     className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 text-sm font-bold text-white"
                   >
-                    <RotateCcw size={16} aria-hidden="true" />
+                    <Reinitialiser size={16} aria-hidden="true" />
                     Revanche
                   </button>
                   <button
@@ -964,28 +1722,35 @@ export function DragonBallArenaGame({
                 onClick={() => queueAction("blast")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 px-4 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
               >
-                <Zap size={15} aria-hidden="true" /> Kikoha (K)
+                <Eclair size={15} aria-hidden="true" /> Kikoha (K)
               </button>
               <button
                 type="button"
                 onClick={() => queueAction("ultimate")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-dbz-orange/50 bg-dbz-orange/20 px-4 text-xs font-black text-dbz-gold hover:bg-dbz-orange/30"
               >
-                <Flame size={15} aria-hidden="true" /> {p1?.ultimate ?? "Ultime"} (L)
+                <Flamme size={15} aria-hidden="true" /> {p1?.ultimate ?? "Ultime"} (L)
+              </button>
+              <button
+                type="button"
+                onClick={() => queueAction("charge")}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+              >
+                <DragonBall size={15} aria-hidden="true" /> Charger Ki (E)
               </button>
               <button
                 type="button"
                 onClick={() => queueAction("transform")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-dbz-gold/45 bg-dbz-gold/15 px-4 text-xs font-bold text-dbz-gold hover:bg-dbz-gold/25"
               >
-                <Sparkles size={15} aria-hidden="true" /> Transformation (T)
+                <Etincelle size={15} aria-hidden="true" /> Transformation (T)
               </button>
               <button
                 type="button"
                 onClick={() => queueAction("vanish")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-4 text-xs font-bold text-white/80 hover:text-white"
               >
-                <Shield size={15} aria-hidden="true" /> Téléportation (Espace)
+                <Bouclier size={15} aria-hidden="true" /> Téléportation (Espace)
               </button>
             </div>
             <button

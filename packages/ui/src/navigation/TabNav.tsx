@@ -24,6 +24,8 @@ export type TabLinkProps = {
 export interface TabItem {
   href: string;
   label: string;
+  /** Icône représentative du contenu (ex: glyphes Toriyama `@aphrody/shenron-ui/icones`). */
+  icon?: ReactNode;
   /** Compteur affiché en exposant (facultatif). */
   count?: number | null;
 }
@@ -53,20 +55,31 @@ export function TabNav({
         {items.map((item) => {
           const current = item.href === active;
           return (
-            <li key={item.href} className="snap-start">
+            <li key={item.href} className="shrink-0 snap-start">
               <LinkComponent
                 href={item.href}
                 aria-current={current ? "page" : undefined}
                 className={[
-                  "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-display text-[0.875rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinto-lumiere",
+                  "inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-2 rounded-full border px-4 font-display text-[0.875rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinto-lumiere",
                   current
                     ? "border-dbz-green bg-dbz-green/25 text-os"
                     : "border-os/15 text-os/75 hover:border-os/40 hover:text-os",
                 ].join(" ")}
               >
-                {item.label}
+                {item.icon && (
+                  <span aria-hidden className="inline-grid shrink-0 place-items-center opacity-85">
+                    {item.icon}
+                  </span>
+                )}
+                <span>{item.label}</span>
                 {typeof item.count === "number" && (
-                  <span className={current ? "tabular-nums text-os/70" : "tabular-nums text-os/65"}>
+                  <span
+                    className={
+                      current
+                        ? "shrink-0 tabular-nums text-os/70"
+                        : "shrink-0 tabular-nums text-os/65"
+                    }
+                  >
                     {nf.format(item.count)}
                   </span>
                 )}

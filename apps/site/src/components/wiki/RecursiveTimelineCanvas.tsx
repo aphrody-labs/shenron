@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { assetUrl } from "@/lib/assets";
 import {
   ArrowUpLeft,
@@ -29,6 +36,8 @@ import {
 } from "@aphrody/shenron-config/chronology";
 import type { TimelineAtlas, TimelineEvent } from "@aphrody/shenron-api/contract";
 import { SITE_URL } from "@/lib/config";
+import { resolveTvHref } from "@/lib/tv";
+import { useTvHost } from "@/components/tv/TvSubNav";
 
 export type TimelineBranchId = "main" | "future" | "cell" | "gt" | "movies";
 
@@ -158,8 +167,20 @@ function classifySagaBranch(saga: TimelineAtlas["sagas"][number]): TimelineBranc
   return "main";
 }
 
-function resolveItemHref(href: string): string {
+function resolveItemHref(href: string, isTvHost: boolean): string {
   if (href.startsWith("http://") || href.startsWith("https://")) return href;
+  if (href.startsWith("/tv/watch/") || href.startsWith("/watch/")) {
+    return resolveTvHref(isTvHost, href.replace(/^\/tv/, ""));
+  }
+  if (href.startsWith("/tv/movies/") || href.startsWith("/movies/")) {
+    return resolveTvHref(isTvHost, href.replace(/^\/tv/, ""));
+  }
+  if (href.startsWith("/wiki/episodes/")) {
+    return resolveTvHref(isTvHost, `/watch/${href.slice("/wiki/episodes/".length)}`);
+  }
+  if (href.startsWith("/wiki/movies/")) {
+    return resolveTvHref(isTvHost, `/movies/${href.slice("/wiki/movies/".length)}`);
+  }
   if (href.startsWith("/wiki/")) return `${SITE_URL}${href}`;
   return href;
 }
@@ -184,6 +205,7 @@ function buildRecursiveTree(
   selectedBranch: TimelineBranchId | "all",
   selectedEra: Era | "all",
   searchQuery: string,
+  isTvHost: boolean,
 ): RecursiveNode {
   const q = searchQuery.trim().toLowerCase();
   const matchesQuery = (text: string) => !q || text.toLowerCase().includes(q);
@@ -246,7 +268,7 @@ function buildRecursiveTree(
             era,
             color: ERA_ACCENT[era],
             image: it.image,
-            href: resolveItemHref(it.href),
+            href: resolveItemHref(it.href, isTvHost),
             hasVf: it.hasVf,
             hasVostfr: it.hasVostfr,
             count: 1,
@@ -323,7 +345,7 @@ function buildRecursiveTree(
                 era,
                 color: ERA_ACCENT[era],
                 image: it.image,
-                href: resolveItemHref(it.href),
+                href: resolveItemHref(it.href, isTvHost),
                 hasVf: it.hasVf,
                 hasVostfr: it.hasVostfr,
                 count: 1,
@@ -342,7 +364,7 @@ function buildRecursiveTree(
               era,
               color: ERA_ACCENT[era],
               image: it.image,
-              href: resolveItemHref(it.href),
+              href: resolveItemHref(it.href, isTvHost),
               hasVf: it.hasVf,
               hasVostfr: it.hasVostfr,
               count: 1,
@@ -473,6 +495,11 @@ function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: num
   return `${cut}…`;
 }
 
+const subscribeTimelineSearch = () => () => {};
+const readEraSearchParam = () =>
+  typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("era") : null;
+const serverEraNull = () => null;
+
 export function RecursiveTimelineCanvas({
   mediaItems,
   ageEvents,
@@ -484,13 +511,25 @@ export function RecursiveTimelineCanvas({
   sagas: TimelineAtlas["sagas"];
   arcs: TimelineAtlas["arcs"];
 }) {
+  const isTvHost = useTvHost();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement | "loading" | "error">>(new Map());
   const rectsRef = useRef<CanvasRect[]>([]);
 
   const [selectedBranch, setSelectedBranch] = useState<TimelineBranchId | "all">("all");
-  const [selectedEra, setSelectedEra] = useState<Era | "all">("all");
+  const urlEraParam = useSyncExternalStore(
+    subscribeTimelineSearch,
+    readEraSearchParam,
+    serverEraNull,
+  );
+  const [selectedEraOverride, setSelectedEraOverride] = useState<Era | "all" | null>(null);
+  const selectedEra: Era | "all" =
+    selectedEraOverride ??
+    (urlEraParam && (ERA_ORDER as readonly string[]).includes(urlEraParam)
+      ? (urlEraParam as Era)
+      : "all");
+  const setSelectedEra = setSelectedEraOverride;
   const [searchQuery, setSearchQuery] = useState("");
   const [showLayerSagas, setShowLayerSagas] = useState(true);
   const [showLayerAges, setShowLayerAges] = useState(true);
@@ -543,8 +582,9 @@ export function RecursiveTimelineCanvas({
         selectedBranch,
         selectedEra,
         searchQuery,
+        isTvHost,
       ),
-    [mediaItems, ageEvents, sagas, arcs, selectedBranch, selectedEra, searchQuery],
+    [mediaItems, ageEvents, sagas, arcs, selectedBranch, selectedEra, searchQuery, isTvHost],
   );
 
   // Resolve current recursive node + breadcrumb stack
@@ -1505,7 +1545,7 @@ export function RecursiveTimelineCanvas({
             {syncedMedia.map((item) => (
               <a
                 key={`${item.kind}-${item.id}`}
-                href={resolveItemHref(item.href)}
+                href={resolveItemHref(item.href, isTvHost)}
                 className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#161927] transition-colors hover:border-orange-400/50 [content-visibility:auto]"
               >
                 <div className="relative aspect-video w-full bg-black/50">

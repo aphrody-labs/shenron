@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import "server-only";
+import type { ReactNode } from "react";
+import {
+  DragonBall,
+  DragonRadar,
+  Eclair,
+  Flamme,
+  Kame,
+  Potara,
+  Scouter,
+  Senzu,
+  Shenron,
+} from "@aphrody/shenron-ui/icones";
 import { TabNav } from "@/components/kit/TabNav";
 import { dbUniverse } from "@/lib/db-universe";
 import { ENCYCLOPEDIA_CATEGORIES } from "@/lib/wiki-categories";
@@ -8,6 +20,18 @@ import { isPathPublic } from "@aphrody/shenron-config/wiki-launch";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { getPublishedCardCount } from "@/lib/card-catalog";
 import { getTranslations } from "next-intl/server";
+
+const CATEGORY_ICONS: Record<string, ReactNode> = {
+  characters: <Kame size={16} />,
+  races: <DragonBall size={16} />,
+  transformations: <Eclair size={16} />,
+  techniques: <Flamme size={16} />,
+  sagas: <Shenron size={16} />,
+  "power-levels": <Scouter size={16} />,
+  items: <Senzu size={16} />,
+  locations: <DragonRadar size={16} />,
+  cards: <Potara size={16} />,
+};
 
 /**
  * Onglets de l'encyclopédie (Personnages, Races, Transformations, Techniques,
@@ -47,6 +71,7 @@ export async function WikiCategoryNav({
           : (counts as Record<string, number> | null)?.[c.countKey];
       return {
         href: c.href,
+        icon: CATEGORY_ICONS[c.key],
         label: t(
           c.key as
             | "characters"

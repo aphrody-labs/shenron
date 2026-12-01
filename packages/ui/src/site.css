@@ -4906,7 +4906,10 @@ html[data-consent-open] body {
   > li
   > button
   > span:first-child {
-  display: none;
+  display: inline-grid;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: color-mix(in srgb, var(--color-dbz-orange) 82%, var(--color-os));
 }
 
 [data-shell-variant="site"]

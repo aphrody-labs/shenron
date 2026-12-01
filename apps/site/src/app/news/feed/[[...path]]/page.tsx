@@ -18,22 +18,15 @@
  *     /news/feed/discussions/page/3  → onglet discussions, page 3
  */
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { FeedStream } from "@/components/feed/FeedStream";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
-import { EmptyState, LinkPager, StatTiles, TabNav } from "@/components/kit";
+import { EmptyState, LinkPager, StatTiles } from "@/components/kit";
 import { DISCORD_INVITE } from "@/lib/config";
-import {
-  FEED_FILTERS,
-  FEED_FILTER_LABELS,
-  feedCounters,
-  feedHref,
-  isFeedFilter,
-  listFeed,
-  type FeedFilter,
-} from "@/lib/feed";
+import { feedCounters, feedHref, isFeedFilter, listFeed, type FeedFilter } from "@/lib/feed";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -43,9 +36,9 @@ function parseSegments(
   segments: string[] | undefined,
 ): { filter: FeedFilter; page: number } | null {
   const parts = segments ?? [];
-  if (parts.length === 0) return { filter: "all", page: 1 };
+  if (parts.length === 0) return { filter: "discussions", page: 1 };
 
-  let filter: FeedFilter = "all";
+  let filter: FeedFilter = "discussions";
   let rest = parts;
   if (isFeedFilter(parts[0])) {
     // `/news/feed/all` serait un doublon de `/news/feed` : forme canonique unique.
@@ -63,9 +56,9 @@ function parseSegments(
   return { filter, page };
 }
 
-/** Onglets prérendus : la page 1 de chaque nature. Les pages suivantes sont ISR. */
+/** Onglet prérendu : la page 1 du fil des discussions communautaires. */
 export function generateStaticParams(): Array<{ path: string[] }> {
-  return FEED_FILTERS.filter((f) => f !== "all").map((f) => ({ path: [f] }));
+  return [{ path: ["discussions"] }];
 }
 
 export async function generateMetadata({
@@ -75,14 +68,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const parsed = parseSegments((await params).path);
   if (!parsed) return {};
-  const { filter, page } = parsed;
-  const label = FEED_FILTER_LABELS[filter];
+  const { page } = parsed;
   const suffix = page > 1 ? ` — page ${page}` : "";
   return {
-    title: filter === "all" ? `Fil d'actualité Dragon Ball${suffix}` : `Fil — ${label}${suffix}`,
+    title: `Discussions de la communauté Dragon Ball${suffix}`,
     description:
-      "Les parutions de la rédaction et les discussions de la communauté, dans l'ordre où elles arrivent.",
-    alternates: { canonical: feedHref(filter, page) },
+      "Le fil des discussions et commentaires de la communauté Dragon Ball sur les actualités et le wiki.",
+    alternates: { canonical: feedHref("discussions", page) },
     // Les pages 2+ existent pour la découverte, pas pour ranker : `follow` seul
     // suffit à faire crawler les liens qu'elles contiennent.
     robots: page > 1 ? { index: false, follow: true } : undefined,
@@ -94,17 +86,17 @@ export default async function FeedPage({ params }: { params: Promise<{ path?: st
   if (!parsed) notFound();
   const { filter, page } = parsed;
 
+  // Les articles vivent sur `/news` (hub unifié temps réel) — zéro duplication.
+  if (filter === "articles") {
+    permanentRedirect(page > 1 ? `/news/page/${page}` : "/news");
+  }
+
   const [data, counters] = await Promise.all([
-    listFeed({ filter, page }),
+    listFeed({ filter: "discussions", page }),
     feedCounters().catch(() => null),
   ]);
 
   if (page > 1 && data.entries.length === 0) notFound();
-
-  const tabs = FEED_FILTERS.map((f) => ({
-    href: feedHref(f),
-    label: FEED_FILTER_LABELS[f],
-  }));
 
   return (
     <PageShell rhythm="tight">
@@ -112,53 +104,48 @@ export default async function FeedPage({ params }: { params: Promise<{ path?: st
         className="mb-8"
         items={[
           { label: "Actualités", href: "/news" },
-          { label: "Fil", href: "/news/feed" },
-          ...(filter === "all" ? [] : [{ label: FEED_FILTER_LABELS[filter] }]),
+          { label: "Discussions", href: "/news/feed/discussions" },
           ...(page > 1 ? [{ label: `Page ${page}` }] : []),
         ]}
       />
 
       <SectionHeading
         level={1}
-        title="Le fil"
-        standfirst="Les parutions de la rédaction et les discussions de la communauté, dans l'ordre où elles arrivent."
+        title="Discussions de la communauté"
+        standfirst="Les derniers commentaires et échanges des membres sur les actualités et le wiki Dragon Ball."
         actions={
-          <a
-            href="/news/rss.xml"
-            className="toriyama-btn-secondary !text-[0.75rem]"
-            title="Flux RSS des articles"
-          >
-            Flux RSS
-          </a>
+          <>
+            <Link href="/news" className="toriyama-btn !text-[0.75rem]">
+              Actualités (Temps réel)
+            </Link>
+            <a
+              href="/news/rss.xml"
+              className="toriyama-btn-secondary !text-[0.75rem]"
+              title="Flux RSS des articles"
+            >
+              Flux RSS
+            </a>
+          </>
         }
       />
 
-      {/* Compteurs de CONTENU, pas d'activité interne : le nombre de révisions
-			    du wiki et de contributions relues appartient aux écrans d'équipe. */}
       {counters && (
         <StatTiles
           className="mt-8"
           items={[
-            { label: "Articles", value: counters.articles, href: "/news" },
-            { label: "Messages", value: counters.discussions, href: feedHref("discussions") },
+            { label: "Discussions", value: counters.discussions, href: feedHref("discussions") },
+            { label: "Actualités", value: counters.articles, href: "/news" },
           ]}
         />
       )}
 
-      <TabNav
-        className="mt-8"
-        items={tabs}
-        active={feedHref(filter)}
-        ariaLabel="Nature des événements"
-      />
-
       <div className="mt-8">
         {data.entries.length === 0 ? (
           <EmptyState
-            title="Rien à afficher pour l'instant"
-            description="Cet onglet se remplira dès la première publication. En attendant, le wiki et le journal sont déjà là."
+            title="Aucune discussion pour l'instant"
+            description="Les commentaires publiés sur les actualités et le wiki apparaîtront ici."
             actions={[
-              { href: "/news", label: "Lire le journal" },
+              { href: "/news", label: "Voir les actualités" },
               { href: "/wiki", label: "Explorer le wiki" },
               { href: DISCORD_INVITE, label: "Rejoindre le Discord", external: true },
             ]}
@@ -172,7 +159,7 @@ export default async function FeedPage({ params }: { params: Promise<{ path?: st
         className="mt-12"
         page={page}
         pages={data.hasMore ? Math.max(data.pages, page + 1) : data.pages}
-        href={(p) => feedHref(filter, p)}
+        href={(p) => feedHref("discussions", p)}
       />
     </PageShell>
   );

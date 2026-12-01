@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Runs shenron-tv-sources-refresh.service every 30 minutes on n3.
+[Unit]
+Description=Every-30-minute Shenron TV source health-check and routing refresh timer
+Documentation=https://github.com/aphrody-labs/shenron
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+RandomizedDelaySec=2min
+Persistent=true
+Unit=shenron-tv-sources-refresh.service
+
+[Install]
+WantedBy=timers.target

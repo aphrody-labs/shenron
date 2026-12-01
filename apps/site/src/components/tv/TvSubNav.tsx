@@ -3,8 +3,9 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { Clapperboard, History, Tv } from "lucide-react";
-import { isTvHostname, resolveTvHref, type TvSection } from "@/lib/tv";
+import { Film, Historique, Recherche, Tv } from "@aphrody/shenron-ui/icones";
+import { SITE_URL } from "@/lib/config";
+import { isTvHostname, resolveTvHref, type TvSection, type TvSubNavCounts } from "@/lib/tv";
 import {
   TV_THEME_CONFIG,
   readStoredTvTheme,
@@ -24,11 +25,15 @@ export function useTvHost(): boolean {
 
 export interface TvSubNavProps {
   active: TvSection;
+  /** Optional live item counts displayed as compact badges per section. */
+  counts?: TvSubNavCounts;
+  /** Show a quick-jump search button to global DBFR search. */
+  showSearchJump?: boolean;
   /** Omit the bottom border/padding when rendered inside `TvPageFrame`. */
   bare?: boolean;
 }
 
-export function TvSubNav({ active, bare = false }: TvSubNavProps) {
+export function TvSubNav({ active, counts, showSearchJump = true, bare = false }: TvSubNavProps) {
   const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
   const activeTheme = TV_THEME_CONFIG[themeMode];
@@ -37,22 +42,27 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
     {
       id: "episodes" as const,
       href: resolveTvHref(isTvHost, "/"),
-      label: "TV & Épisodes",
+      label: "Épisodes",
+      count: counts?.episodes,
       Icon: Tv,
     },
     {
       id: "movies" as const,
       href: resolveTvHref(isTvHost, "/movies"),
       label: "Films & OAV",
-      Icon: Clapperboard,
+      count: counts?.movies,
+      Icon: Film,
     },
     {
       id: "timeline" as const,
       href: resolveTvHref(isTvHost, "/timeline"),
       label: "Chronologie",
-      Icon: History,
+      count: counts?.timeline,
+      Icon: Historique,
     },
   ];
+
+  const searchHref = isTvHost ? `${SITE_URL}/recherche` : "/recherche";
 
   return (
     <nav
@@ -63,7 +73,7 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
           : "flex flex-wrap items-center gap-2 border-b border-white/[0.08] pb-3"
       }
     >
-      {items.map(({ id, href, label, Icon }) => {
+      {items.map(({ id, href, label, count, Icon }) => {
         const isCurrent = active === id;
         return (
           <Link
@@ -76,19 +86,46 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
                     backgroundColor: activeTheme.accent,
                     color: "#0F0F0F",
                   }
-                : undefined
+                : {
+                    backgroundColor: activeTheme.surface,
+                    borderColor: activeTheme.border,
+                  }
             }
             className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 ${
               isCurrent
                 ? "shadow-sm"
-                : "border border-white/[0.1] bg-white/[0.04] text-[#D4D4D8] hover:border-white/25 hover:bg-white/[0.09] hover:text-white"
+                : "border text-[#E4E4E7] hover:brightness-125 hover:text-white"
             }`}
           >
             <Icon size={16} aria-hidden="true" />
             <span>{label}</span>
+            {typeof count === "number" && count > 0 && (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[11px] font-mono tabular-nums leading-none ${
+                  isCurrent ? "bg-black/15 text-[#0F0F0F]" : "bg-white/[0.08] text-[#A1A1AA]"
+                }`}
+              >
+                {count}
+              </span>
+            )}
           </Link>
         );
       })}
+      {showSearchJump && (
+        <Link
+          href={searchHref}
+          aria-label="Rechercher dans le catalogue Dragon Ball"
+          title="Rechercher dans le catalogue"
+          style={{
+            backgroundColor: activeTheme.surface,
+            borderColor: activeTheme.border,
+          }}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#D4D4D8] transition-all hover:brightness-125 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+        >
+          <Recherche size={15} aria-hidden="true" />
+          <span className="hidden sm:inline">Rechercher</span>
+        </Link>
+      )}
     </nav>
   );
 }

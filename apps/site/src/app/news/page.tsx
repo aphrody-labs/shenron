@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { JournalIndex, journalPageCount, journalHref } from "./_journal";
 import { pageHero } from "@/lib/banner-config";
 
@@ -42,21 +41,7 @@ export default async function ActualitesPage() {
         title={RSS_ALTERNATE.title}
       />
       {pages > 1 && <link rel="next" href={journalHref(2)} />}
-      <JournalIndex
-        page={1}
-        banner={banner}
-        intro={
-          <p className="flex flex-col gap-2 rounded-lg border border-dbz-orange/25 bg-dbz-orange/[0.06] px-4 py-3 text-sm text-white/70 sm:flex-row sm:items-center sm:justify-between">
-            <span>Les actus officielles Dragon Ball sont importées avec leur lien canonique.</span>
-            <Link
-              href="/sources/dragon-ball"
-              className="inline-flex min-h-11 shrink-0 items-center rounded-sm font-semibold text-dbz-orange hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinto-lumiere"
-            >
-              Voir les sources
-            </Link>
-          </p>
-        }
-      />
+      <JournalIndex page={1} banner={banner} />
     </>
   );
 }

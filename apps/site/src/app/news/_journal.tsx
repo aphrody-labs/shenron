@@ -26,7 +26,7 @@
  */
 import Image from "next/image";
 import Link from "next/link";
-import { cache, type ReactNode } from "react";
+import { cache } from "react";
 import { desc } from "drizzle-orm";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
@@ -35,7 +35,7 @@ import { db } from "@/lib/db";
 import { posts as postsTable } from "@/db/schema";
 import { publicPostFilter } from "@/lib/posts";
 import { countCommentsBatch, reactionCounts } from "@/lib/social";
-import { listFeed, feedHref, FEED_FILTER_LABELS, FEED_FILTERS } from "@/lib/feed";
+import { listFeed, feedHref } from "@/lib/feed";
 import { getAllOfficialNewsItems } from "@/lib/news-catalog";
 import { fetchLiveExternalNews } from "@/lib/live-news";
 import { classifyTextCategories, type NewsSearchItem } from "@/lib/news-types";
@@ -53,7 +53,6 @@ import {
   LinkPager,
   MangaCard,
   SocialCounts,
-  TabNav,
 } from "@/components/kit";
 import { T } from "@/components/T";
 
@@ -80,18 +79,15 @@ export async function journalPageCount(): Promise<number> {
 export async function JournalIndex({
   page,
   banner,
-  intro,
 }: {
   page: number;
   /** Bannière éditable (`pageHero("news")`), affichée en page 1 seulement. */
   banner?: string | null;
-  /** Bloc d'information sous le titre (page 1). */
-  intro?: ReactNode;
 }) {
   const offset = (page - 1) * POSTS_PER_PAGE;
   const visible = publicPostFilter();
 
-  const [rows, totalCount, allTags, feed, liveExternalItems] = await Promise.all([
+  const [rows, totalCount, allTags, discussionsFeed, liveExternalItems] = await Promise.all([
     // Colonnes explicites : la sélection par défaut rapatriait le corps entier
     // des 12 articles (`body`, `contentJson`, `contentHtml`) pour n'afficher
     // qu'un titre, un chapô et une vignette. Idem pour l'auteur, dont seuls le
@@ -125,10 +121,10 @@ export async function JournalIndex({
     Promise.resolve()
       .then(() => db.select({ tags: postsTable.tags }).from(postsTable).where(visible).limit(300))
       .catch(() => []),
-    // L'aperçu du fil n'a de sens qu'en page 1 : en page 2, le lecteur pagine
-    // les archives, il ne regarde pas l'activité du jour.
+    // En page 1, on ne charge que les discussions pour l'onglet dédié du hub
+    // unifié — les articles ne sont jamais dupliqués.
     page === 1
-      ? listFeed({ page: 1, perPage: FEED_PREVIEW }).catch(() => null)
+      ? listFeed({ filter: "discussions", page: 1, perPage: FEED_PREVIEW }).catch(() => null)
       : Promise.resolve(null),
     page === 1 ? fetchLiveExternalNews().catch(() => []) : Promise.resolve([]),
   ]);
@@ -189,7 +185,34 @@ export async function JournalIndex({
   }
   const topTags = [...tagCounts.entries()].toSorted((a, b) => b[1] - a[1]).slice(0, 10);
 
-  const hasFeed = Boolean(feed && feed.entries.length > 0);
+  const discussions = discussionsFeed?.entries ?? [];
+
+  const discussionsSlot = (
+    <section aria-labelledby="fil-discussions" className="min-w-0">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 id="fil-discussions" className="text-lg font-bold text-white sm:text-xl">
+            Dernières discussions de la communauté
+          </h2>
+          <p className="text-sm text-white/65">
+            Commentaires récents sur les actualités et les fiches du wiki.
+          </p>
+        </div>
+        <Link href={feedHref("discussions")} className="toriyama-btn-secondary text-[0.75rem]!">
+          Toutes les discussions
+        </Link>
+      </div>
+      <div className="mt-6">
+        {discussions.length > 0 ? (
+          <FeedStream entries={discussions} compact />
+        ) : (
+          <p className="rounded-xl border border-white/10 bg-black/30 p-6 text-sm text-white/65">
+            Aucune discussion récente pour le moment. Ouvrez un article pour lancer l&apos;échange.
+          </p>
+        )}
+      </div>
+    </section>
+  );
 
   return (
     <PageShell rhythm="tight">
@@ -234,8 +257,8 @@ export async function JournalIndex({
           standfirst={<T k="communaute.news.standfirst" />}
           actions={
             <>
-              <Link href={feedHref("all")} className="toriyama-btn text-[0.75rem]!">
-                <T k="communaute.news.viewFeed" />
+              <Link href={feedHref("discussions")} className="toriyama-btn text-[0.75rem]!">
+                Discussions
               </Link>
               <a href="/news/rss.xml" className="toriyama-btn-secondary text-[0.75rem]!">
                 <T k="communaute.news.rss" />
@@ -247,13 +270,17 @@ export async function JournalIndex({
 
       <p className="mt-4 text-sm tabular-nums text-white/55">
         {totalCount} article{totalCount > 1 ? "s" : ""} de la rédaction
+        {liveExternalItems.length > 0 &&
+          ` · ${liveExternalItems.length} flux temps réel (FR/EN/JA)`}
         {officialItems.length > 0 && ` · ${officialItems.length} actualités officielles`}
       </p>
 
-      {intro && <div className="mt-6">{intro}</div>}
-
       {page === 1 && initialSearchItems.length > 0 && (
-        <NewsSearchExplorer initialItems={initialSearchItems} />
+        <NewsSearchExplorer
+          initialItems={initialSearchItems}
+          discussionsCount={discussions.length}
+          discussionsSlot={discussionsSlot}
+        />
       )}
 
       {topTags.length > 0 && (
@@ -270,10 +297,8 @@ export async function JournalIndex({
         </ChipRow>
       )}
 
-      <div
-        className={`mt-10 grid gap-12 ${hasFeed ? "xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-10" : ""}`}
-      >
-        {/* Page 1 already renders the unified multi-source explorer above — avoid duplicating the exact same cards below it. */}
+      <div className="mt-10">
+        {/* Page 1 renders the unified multi-source hub above — never duplicate articles below it. */}
         {rows.length === 0 && initialSearchItems.length === 0 ? (
           <VieEmpty kind="news" />
         ) : page === 1 || rows.length === 0 ? null : (
@@ -290,9 +315,7 @@ export async function JournalIndex({
             )}
 
             {rest.length > 0 && (
-              // Avec le fil en colonne latérale (xl), deux cartes par ligne
-              // gardent des vignettes lisibles ; sans lui, trois.
-              <CardGrid columns={hasFeed ? 2 : 3} className={lead ? "mt-8 sm:mt-10" : ""}>
+              <CardGrid columns={3} className={lead ? "mt-8 sm:mt-10" : ""}>
                 {rest.map((post) => (
                   <MangaCard
                     key={post.id}
@@ -330,36 +353,6 @@ export async function JournalIndex({
             <AdUnit placement="display" className="mt-14" />
 
             <LinkPager className="mt-12" page={page} pages={totalPages} href={journalHref} />
-          </section>
-        )}
-
-        {/* ---- Le fil unifié : sous les articles sur mobile, à côté sur xl ---- */}
-        {feed && hasFeed && (
-          <section aria-labelledby="fil-actualite" className="min-w-0">
-            <SectionHeading
-              id="fil-actualite"
-              title="Les dernières discussions"
-              standfirst="Les dernières discussions de la communauté. Le fil complet vit sur sa propre page."
-              actions={
-                <Link href={feedHref("all")} className="toriyama-btn-secondary text-[0.75rem]!">
-                  <T k="communaute.news.viewFeed" />
-                </Link>
-              }
-            />
-            <TabNav
-              className="mt-6 xl:mx-0 xl:px-0"
-              items={FEED_FILTERS.map((f) => ({
-                href: feedHref(f),
-                label: FEED_FILTER_LABELS[f],
-              }))}
-              active="/news"
-              ariaLabel="Onglets du fil"
-            />
-            {/* Lignes compactes : toute la ligne est la cible tactile, et elles
-						    tiennent dans la colonne latérale sans vignette écrasée. */}
-            <div className="mt-6">
-              <FeedStream entries={feed.entries} compact />
-            </div>
           </section>
         )}
       </div>

@@ -3,25 +3,29 @@
 import React, { useState, useEffect, useId, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowUpDown, Bookmark, BookmarkCheck, Share2 } from "lucide-react";
+import { eraOf } from "@aphrody/shenron-config/chronology";
 import {
-  ArrowUpDown,
-  Bookmark,
-  BookmarkCheck,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Search,
-  Share2,
-  X,
-} from "lucide-react";
+  ChevronDroite,
+  ChevronGauche,
+  Coche,
+  Croix,
+  Film,
+  Historique,
+  Lecture,
+  Rafraichir,
+  Recherche,
+} from "@aphrody/shenron-ui/icones";
+import { movieSeriesForEpisodeSeries } from "@/lib/tv";
+import { TvPageFrame } from "./TvPageFrame";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
-import { TvSubNav, resolveTvHref, useTvHost } from "./TvSubNav";
+import { resolveTvHref, useTvHost } from "./TvSubNav";
 import {
   TV_THEME_CONFIG,
   readStoredTvTheme,
   serverTvTheme,
   subscribeTvTheme,
+  type TvThemeConfig,
 } from "@/lib/tv-theme";
 
 const AUTOPLAY_STORAGE_KEY = "shenron:tv:autoplay";
@@ -119,6 +123,7 @@ export function TvWatchView({
   canonicalUrl,
 }: TvWatchViewProps) {
   const router = useRouter();
+  const isTvHost = useTvHost();
   const [isTheater, setIsTheater] = useState(false);
   const [copied, setCopied] = useState(false);
   const [inWatchlist, setInWatchlist] = useState(false);
@@ -339,17 +344,64 @@ export function TvWatchView({
     return () => clearTimeout(timer);
   }, [autoplayCountdown, nextEp, router]);
 
+  const activeSeriesTab = seriesTabs?.find((tab) => tab.active);
+  const totalEpisodesCount =
+    seriesTabs && seriesTabs.length > 0
+      ? seriesTabs.reduce((acc, tab) => acc + (tab.count ?? 0), 0) || episodesList.length
+      : episodesList.length;
+  const seriesMovieCategory = movieSeriesForEpisodeSeries(activeSeriesTab?.code);
+  const seriesEra = activeSeriesTab?.code ? eraOf(activeSeriesTab.code) : null;
+  const seriesMoviesHref = resolveTvHref(
+    isTvHost,
+    seriesMovieCategory ? `/movies?series=${encodeURIComponent(seriesMovieCategory)}` : "/movies",
+  );
+  const seriesTimelineHref = resolveTvHref(
+    isTvHost,
+    seriesEra && seriesEra !== "Autre"
+      ? `/timeline?era=${encodeURIComponent(seriesEra)}`
+      : "/timeline",
+  );
+
   return (
-    <div
-      data-shenron-theme={themeMode}
-      style={{ backgroundColor: activeTheme.bg, backgroundImage: activeTheme.aura }}
-      className="min-h-screen text-[#F8F9FC] pb-20 transition-colors duration-300"
+    <TvPageFrame
+      active="episodes"
+      counts={{ episodes: totalEpisodesCount }}
+      headerAction={
+        <>
+          <Link
+            href={seriesMoviesHref}
+            style={{
+              backgroundColor: activeTheme.elevated,
+              borderColor: activeTheme.border,
+            }}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#E4E4E7] transition-all hover:brightness-125 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+          >
+            <Film size={14} style={{ color: activeTheme.accent }} aria-hidden="true" />
+            <span>{activeSeriesTab ? `Films · ${activeSeriesTab.label}` : "Films"}</span>
+          </Link>
+          <Link
+            href={seriesTimelineHref}
+            style={{
+              backgroundColor: activeTheme.elevated,
+              borderColor: activeTheme.border,
+            }}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#E4E4E7] transition-all hover:brightness-125 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+          >
+            <Historique size={14} style={{ color: activeTheme.accent }} aria-hidden="true" />
+            <span>{seriesEra && seriesEra !== "Autre" ? `Ère ${seriesEra}` : "Chronologie"}</span>
+          </Link>
+        </>
+      }
     >
       {/* Autoplay Next Episode Toast */}
       {autoplayCountdown !== null && nextEp && (
         <output
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 bg-[#181818] ring-1 ring-white/15 p-4 rounded-xl flex flex-wrap items-center gap-4 shadow-2xl"
+          style={{
+            backgroundColor: activeTheme.surface,
+            borderColor: activeTheme.border,
+          }}
+          className="fixed bottom-6 right-6 z-50 border p-4 rounded-xl flex flex-wrap items-center gap-4 shadow-2xl"
         >
           <div className="flex flex-col">
             <span className="text-xs text-[#A1A1AA]">Épisode suivant dans</span>
@@ -371,104 +423,43 @@ export function TvWatchView({
                 router.push(nextEp.href);
                 setAutoplayCountdown(null);
               }}
-              className="min-h-[44px] px-4 text-xs font-semibold text-[#0F0F0F] bg-[#F1F1F1] hover:bg-white rounded-full transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+              style={{ backgroundColor: activeTheme.accent, color: "#0F0F0F" }}
+              className="min-h-[44px] px-4 text-xs font-semibold rounded-full inline-flex items-center gap-1.5 transition-opacity hover:opacity-90 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
             >
-              Lire maintenant
+              <Lecture size={14} aria-hidden="true" />
+              <span>Lire maintenant</span>
             </button>
           </div>
         </output>
       )}
 
-      {/* Main Watch Canvas */}
-      <div className="max-w-[1680px] mx-auto px-4 lg:px-6 pt-5 flex flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-          <TvSubNav active="episodes" bare />
+      {/* Series Strip */}
+      {seriesTabs && seriesTabs.length > 0 && (
+        <div className="min-w-0">
+          <SeriesSwitcherTabs seriesTabs={seriesTabs} activeTheme={activeTheme} />
         </div>
+      )}
 
-        {/* Series Strip */}
-        {seriesTabs && seriesTabs.length > 0 && (
-          <div className="min-w-0">
-            <SeriesSwitcherTabs seriesTabs={seriesTabs} accent={activeTheme.accent} />
+      {isTheater ? (
+        <div className="flex flex-col gap-6">
+          <div className="w-full">
+            <TvPlayer
+              title={episodeTitle}
+              seriesTitle={seriesTitle}
+              episodeNumber={episodeNumber}
+              sources={sources}
+              subtitles={subtitles}
+              poster={poster}
+              prevEpisodeHref={prevEp?.href}
+              nextEpisodeHref={nextEp?.href}
+              isTheater={true}
+              onToggleTheater={setIsTheater}
+              onEnded={handleVideoEnded}
+            />
           </div>
-        )}
 
-        {isTheater ? (
-          <div className="flex flex-col gap-6">
-            <div className="w-full">
-              <TvPlayer
-                title={episodeTitle}
-                seriesTitle={seriesTitle}
-                episodeNumber={episodeNumber}
-                sources={sources}
-                subtitles={subtitles}
-                poster={poster}
-                prevEpisodeHref={prevEp?.href}
-                nextEpisodeHref={nextEp?.href}
-                isTheater={true}
-                onToggleTheater={setIsTheater}
-                onEnded={handleVideoEnded}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-8 min-w-0">
-                <EpisodeDetailsSection
-                  seriesTitle={seriesTitle}
-                  episodeId={episodeId}
-                  episodeNumber={episodeNumber}
-                  episodeTitle={episodeTitle}
-                  titleJa={liveTitleJa}
-                  airDate={airDate}
-                  qualityLabel={qualityLabel}
-                  sourceCount={sources.length}
-                  synopsis={liveSynopsis}
-                  frames={liveFrames}
-                  gifs={liveGifs}
-                  enrichmentSource={liveSourceTag}
-                  isRefreshingLive={isRefreshingLive}
-                  lastLiveSyncAt={lastLiveSyncAt}
-                  onRefreshLive={() => setRefreshNonce((n) => n + 1)}
-                  handleShare={handleShare}
-                  copied={copied}
-                  inWatchlist={inWatchlist}
-                  onToggleWatchlist={toggleWatchlist}
-                  prevEp={prevEp}
-                  nextEp={nextEp}
-                />
-              </div>
-
-              <aside className="lg:col-span-4 min-w-0">
-                <EpisodePlaylistSection
-                  seriesTitle={seriesTitle}
-                  episodesList={episodesList}
-                  totalSeriesCount={seriesTabs?.find((tab) => tab.active)?.count}
-                  autoplayEnabled={autoplayEnabled}
-                  onToggleAutoplay={toggleAutoplay}
-                  filterQuery={episodeFilter}
-                  onFilterQueryChange={setEpisodeFilter}
-                  onSelectEpisode={(href) => router.push(href)}
-                />
-              </aside>
-            </div>
-          </div>
-        ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Primary Column: Isolated 16:9 Stage + Source Bar + Details */}
-            <div className="lg:col-span-8 min-w-0 flex flex-col gap-4">
-              <TvPlayer
-                title={episodeTitle}
-                seriesTitle={seriesTitle}
-                episodeNumber={episodeNumber}
-                sources={sources}
-                subtitles={subtitles}
-                poster={poster}
-                prevEpisodeHref={prevEp?.href}
-                nextEpisodeHref={nextEp?.href}
-                isTheater={false}
-                onToggleTheater={setIsTheater}
-                onEnded={handleVideoEnded}
-              />
-
+            <div className="lg:col-span-8 min-w-0">
               <EpisodeDetailsSection
                 seriesTitle={seriesTitle}
                 episodeId={episodeId}
@@ -491,26 +482,86 @@ export function TvWatchView({
                 onToggleWatchlist={toggleWatchlist}
                 prevEp={prevEp}
                 nextEp={nextEp}
+                activeTheme={activeTheme}
               />
             </div>
 
-            {/* Right Rail: Episode Playlist */}
             <aside className="lg:col-span-4 min-w-0">
               <EpisodePlaylistSection
                 seriesTitle={seriesTitle}
                 episodesList={episodesList}
-                totalSeriesCount={seriesTabs?.find((tab) => tab.active)?.count}
+                totalSeriesCount={activeSeriesTab?.count}
                 autoplayEnabled={autoplayEnabled}
                 onToggleAutoplay={toggleAutoplay}
                 filterQuery={episodeFilter}
                 onFilterQueryChange={setEpisodeFilter}
                 onSelectEpisode={(href) => router.push(href)}
+                activeTheme={activeTheme}
               />
             </aside>
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Primary Column: Isolated 16:9 Stage + Source Bar + Details */}
+          <div className="lg:col-span-8 min-w-0 flex flex-col gap-4">
+            <TvPlayer
+              title={episodeTitle}
+              seriesTitle={seriesTitle}
+              episodeNumber={episodeNumber}
+              sources={sources}
+              subtitles={subtitles}
+              poster={poster}
+              prevEpisodeHref={prevEp?.href}
+              nextEpisodeHref={nextEp?.href}
+              isTheater={false}
+              onToggleTheater={setIsTheater}
+              onEnded={handleVideoEnded}
+            />
+
+            <EpisodeDetailsSection
+              seriesTitle={seriesTitle}
+              episodeId={episodeId}
+              episodeNumber={episodeNumber}
+              episodeTitle={episodeTitle}
+              titleJa={liveTitleJa}
+              airDate={airDate}
+              qualityLabel={qualityLabel}
+              sourceCount={sources.length}
+              synopsis={liveSynopsis}
+              frames={liveFrames}
+              gifs={liveGifs}
+              enrichmentSource={liveSourceTag}
+              isRefreshingLive={isRefreshingLive}
+              lastLiveSyncAt={lastLiveSyncAt}
+              onRefreshLive={() => setRefreshNonce((n) => n + 1)}
+              handleShare={handleShare}
+              copied={copied}
+              inWatchlist={inWatchlist}
+              onToggleWatchlist={toggleWatchlist}
+              prevEp={prevEp}
+              nextEp={nextEp}
+              activeTheme={activeTheme}
+            />
+          </div>
+
+          {/* Right Rail: Episode Playlist */}
+          <aside className="lg:col-span-4 min-w-0">
+            <EpisodePlaylistSection
+              seriesTitle={seriesTitle}
+              episodesList={episodesList}
+              totalSeriesCount={activeSeriesTab?.count}
+              autoplayEnabled={autoplayEnabled}
+              onToggleAutoplay={toggleAutoplay}
+              filterQuery={episodeFilter}
+              onFilterQueryChange={setEpisodeFilter}
+              onSelectEpisode={(href) => router.push(href)}
+              activeTheme={activeTheme}
+            />
+          </aside>
+        </div>
+      )}
+    </TvPageFrame>
   );
 }
 
@@ -536,6 +587,7 @@ interface EpisodeDetailsSectionProps {
   onToggleWatchlist: () => void;
   prevEp?: TvEpisodeItem;
   nextEp?: TvEpisodeItem;
+  activeTheme: TvThemeConfig;
 }
 
 function EpisodeDetailsSection({
@@ -559,6 +611,7 @@ function EpisodeDetailsSection({
   onToggleWatchlist,
   prevEp,
   nextEp,
+  activeTheme,
 }: EpisodeDetailsSectionProps) {
   const isTvHost = useTvHost();
   return (
@@ -613,7 +666,7 @@ function EpisodeDetailsSection({
                   aria-hidden="true"
                   className="inline-block h-2 w-2 rounded-full bg-emerald-400"
                 />
-                <RefreshCw
+                <Rafraichir
                   size={14}
                   aria-hidden="true"
                   className={isRefreshingLive ? "animate-spin" : ""}
@@ -647,7 +700,7 @@ function EpisodeDetailsSection({
               aria-label="Partager l’épisode"
             >
               {copied ? (
-                <Check size={15} aria-hidden="true" />
+                <Coche size={15} aria-hidden="true" />
               ) : (
                 <Share2 size={15} aria-hidden="true" />
               )}
@@ -659,7 +712,13 @@ function EpisodeDetailsSection({
 
       {/* YouTube-style Calm Description Box */}
       {synopsis && (
-        <div className="rounded-xl border border-dbz-border/60 bg-dbz-card p-4 md:p-5 text-sm leading-relaxed text-foreground/90">
+        <div
+          style={{
+            backgroundColor: activeTheme.surface,
+            borderColor: activeTheme.border,
+          }}
+          className="rounded-xl border p-4 md:p-5 text-sm leading-relaxed text-[#E4E4E7]"
+        >
           <p className="max-w-[68ch] font-normal">{synopsis}</p>
         </div>
       )}
@@ -673,7 +732,11 @@ function EpisodeDetailsSection({
           {prevEp ? (
             <Link
               href={resolveTvHref(isTvHost, prevEp.href.replace(/^\/tv/, ""))}
-              className="group flex items-center gap-3 rounded-xl border border-dbz-border/70 bg-dbz-card p-2.5 transition-colors hover:border-primary/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              style={{
+                backgroundColor: activeTheme.surface,
+                borderColor: activeTheme.border,
+              }}
+              className="group flex items-center gap-3 rounded-xl border p-2.5 transition-colors hover:brightness-115 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
             >
               <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-black">
                 <img
@@ -689,11 +752,11 @@ function EpisodeDetailsSection({
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                  <ChevronLeft size={14} aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA]">
+                  <ChevronGauche size={14} aria-hidden="true" />
                   Épisode précédent · #{prevEp.number}
                 </span>
-                <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-foreground">
+                <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-[#F8F9FC]">
                   {prevEp.title}
                 </p>
               </div>
@@ -704,14 +767,21 @@ function EpisodeDetailsSection({
           {nextEp && (
             <Link
               href={resolveTvHref(isTvHost, nextEp.href.replace(/^\/tv/, ""))}
-              className="group flex items-center gap-3 rounded-xl border border-dbz-border/70 bg-dbz-card p-2.5 transition-colors hover:border-primary/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              style={{
+                backgroundColor: activeTheme.surface,
+                borderColor: activeTheme.border,
+              }}
+              className="group flex items-center gap-3 rounded-xl border p-2.5 transition-colors hover:brightness-115 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
             >
               <div className="min-w-0 flex-1 text-right">
-                <span className="inline-flex items-center justify-end gap-1 text-xs font-medium text-primary">
+                <span
+                  style={{ color: activeTheme.accent }}
+                  className="inline-flex items-center justify-end gap-1 text-xs font-medium"
+                >
                   Épisode suivant · #{nextEp.number}
-                  <ChevronRight size={14} aria-hidden="true" />
+                  <ChevronDroite size={14} aria-hidden="true" />
                 </span>
-                <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-foreground">
+                <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-[#F8F9FC]">
                   {nextEp.title}
                 </p>
               </div>
@@ -737,7 +807,11 @@ function EpisodeDetailsSection({
       {(frames.length > 0 || gifs.length > 0) && (
         <section
           aria-label="Photogrammes et séquences GIF de l’épisode"
-          className="bg-[#181818] rounded-xl p-4 md:p-5 ring-1 ring-white/[0.08] flex flex-col gap-3"
+          style={{
+            backgroundColor: activeTheme.surface,
+            borderColor: activeTheme.border,
+          }}
+          className="rounded-xl border p-4 md:p-5 flex flex-col gap-3"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[#E4E4E7]">
@@ -802,26 +876,37 @@ function EpisodeDetailsSection({
   );
 }
 
-function SeriesSwitcherTabs({ seriesTabs, accent }: { seriesTabs: TvSeriesTab[]; accent: string }) {
+function SeriesSwitcherTabs({
+  seriesTabs,
+  activeTheme,
+}: {
+  seriesTabs: TvSeriesTab[];
+  activeTheme: TvThemeConfig;
+}) {
+  const isTvHost = useTvHost();
   return (
     <nav aria-label="Séries Dragon Ball" className="flex flex-wrap items-center gap-2">
       {seriesTabs.map((tab) => (
         <Link
           key={tab.code}
-          href={tab.href}
+          href={resolveTvHref(isTvHost, tab.href.replace(/^\/tv/, ""))}
           aria-current={tab.active ? "page" : undefined}
-          style={tab.active ? { backgroundColor: accent, color: "var(--color-dbz-bg)" } : undefined}
-          className={`shrink-0 min-h-10 px-3.5 inline-flex items-center gap-2 rounded-full text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+          style={
             tab.active
-              ? "font-semibold"
-              : "border border-dbz-border/70 bg-dbz-card text-foreground/85 hover:bg-muted hover:text-foreground"
+              ? { backgroundColor: activeTheme.accent, color: "#0F0F0F" }
+              : { backgroundColor: activeTheme.surface, borderColor: activeTheme.border }
+          }
+          className={`shrink-0 min-h-10 px-3.5 inline-flex items-center gap-2 rounded-full text-xs transition-all motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 ${
+            tab.active
+              ? "font-semibold shadow-sm"
+              : "border font-medium text-[#E4E4E7] hover:brightness-125 hover:text-white"
           }`}
         >
           <span>{tab.label}</span>
           {typeof tab.count === "number" && tab.count > 0 && (
             <span
-              className={`tabular-nums text-[11px] ${
-                tab.active ? "opacity-80" : "text-muted-foreground"
+              className={`rounded-full px-1.5 py-0.5 font-mono tabular-nums text-[11px] leading-none ${
+                tab.active ? "bg-black/15 text-[#0F0F0F]" : "bg-white/[0.08] text-[#A1A1AA]"
               }`}
             >
               {tab.count}
@@ -842,6 +927,7 @@ interface EpisodePlaylistSectionProps {
   filterQuery: string;
   onFilterQueryChange: (value: string) => void;
   onSelectEpisode: (href: string) => void;
+  activeTheme: TvThemeConfig;
 }
 
 function EpisodePlaylistSection({
@@ -853,6 +939,7 @@ function EpisodePlaylistSection({
   filterQuery,
   onFilterQueryChange,
   onSelectEpisode,
+  activeTheme,
 }: EpisodePlaylistSectionProps) {
   const filterInputId = useId();
   const [audioFilter, setAudioFilter] = useState<"all" | "vostfr" | "vf">("all");
@@ -874,9 +961,16 @@ function EpisodePlaylistSection({
   return (
     <section
       aria-label={`Liste des épisodes de ${seriesTitle}`}
-      className="flex flex-col bg-[#181818] rounded-xl ring-1 ring-white/[0.08] overflow-hidden"
+      style={{
+        backgroundColor: activeTheme.surface,
+        borderColor: activeTheme.border,
+      }}
+      className="flex flex-col rounded-xl border overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.08]">
+      <div
+        style={{ borderColor: activeTheme.border }}
+        className="flex items-center justify-between gap-2 px-4 py-3 border-b"
+      >
         <div className="flex items-baseline gap-2 min-w-0">
           <h2 className="text-sm font-semibold text-[#F1F1F1] truncate">{seriesTitle}</h2>
           <span className="text-xs text-[#A1A1AA] tabular-nums shrink-0">
@@ -982,7 +1076,7 @@ function EpisodePlaylistSection({
             Filtrer les épisodes par numéro ou titre
           </label>
           <div className="relative flex items-center">
-            <Search
+            <Recherche
               size={15}
               aria-hidden="true"
               className="pointer-events-none absolute left-3 text-[#A1A1AA]"
@@ -1003,7 +1097,11 @@ function EpisodePlaylistSection({
               aria-label="Filtrer les épisodes par numéro ou titre"
               autoComplete="off"
               spellCheck={false}
-              className="w-full min-h-[44px] rounded-lg bg-[#0F0F0F] pl-9 pr-11 text-sm text-[#F1F1F1] placeholder:text-[#A1A1AA] ring-1 ring-white/[0.1] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] [&::-webkit-search-cancel-button]:hidden"
+              style={{
+                backgroundColor: activeTheme.bg,
+                borderColor: activeTheme.border,
+              }}
+              className="w-full min-h-[44px] rounded-lg border pl-9 pr-11 text-sm text-[#F1F1F1] placeholder:text-[#A1A1AA] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] [&::-webkit-search-cancel-button]:hidden"
             />
             {filterQuery && (
               <button
@@ -1012,7 +1110,7 @@ function EpisodePlaylistSection({
                 aria-label="Effacer le filtre"
                 className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-md text-[#A1A1AA] hover:text-[#F1F1F1] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
               >
-                <X size={14} aria-hidden="true" />
+                <Croix size={14} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -1059,7 +1157,10 @@ function EpisodePlaylistSection({
                   </span>
                 )}
                 {ep.active && (
-                  <span className="absolute top-1 left-1 bg-[#CC0029] text-white text-[11px] font-semibold px-1.5 py-0.5 rounded">
+                  <span
+                    style={{ backgroundColor: activeTheme.accent, color: "#0F0F0F" }}
+                    className="absolute top-1 left-1 text-[11px] font-semibold px-1.5 py-0.5 rounded"
+                  >
                     En cours
                   </span>
                 )}

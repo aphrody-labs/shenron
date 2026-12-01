@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import fr from "../messages/fr.json";
 import {
+  findNextHealthySourceIndex,
   isPlayerShortcut,
   TvPlayer,
   type TvPlayerProps,
@@ -205,4 +206,12 @@ test("isPlayerShortcut ignores text entry targets", () => {
   }
   expect(isPlayerShortcut(keyEvent("k", { tagName: "DIV", isContentEditable: true }))).toBe(false);
   expect(isPlayerShortcut(keyEvent("k"))).toBe(true);
+});
+
+test("findNextHealthySourceIndex advances circularly and skips failed sources", () => {
+  expect(findNextHealthySourceIndex(1, 0, new Set([0]))).toBe(-1);
+  expect(findNextHealthySourceIndex(3, 0, new Set([0]))).toBe(1);
+  expect(findNextHealthySourceIndex(3, 1, new Set([0, 1]))).toBe(2);
+  expect(findNextHealthySourceIndex(3, 2, new Set([2]))).toBe(0);
+  expect(findNextHealthySourceIndex(3, 2, new Set([0, 1, 2]))).toBe(-1);
 });

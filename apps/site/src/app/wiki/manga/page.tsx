@@ -1,7 +1,6 @@
 import { mangaData } from "@/lib/manga-data";
 import { JAPANESE_FULL_COLOR_CATALOGUE } from "@aphrody/shenron-config/manga-catalogue";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
-import { WikiMediaMetrics } from "@/components/wiki/WikiMediaCatalogue";
 import { WikiMediaText } from "@/components/wiki/WikiMediaText";
 import { getLocale } from "next-intl/server";
 import { MangaUIText } from "@/lib/manga-ui-text";
@@ -178,13 +177,11 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
   const readableVolumeCount = completeCatalog.filter((volume) =>
     readableVolumeIds.has(volume.id),
   ).length;
-  const coveredVolumes = completeCatalog.filter((volume) => Boolean(volume.cover?.trim())).length;
   const number = new Intl.NumberFormat(await getLocale());
 
   return (
     <WikiIndexPage
       category="manga"
-      eyebrow={<WikiMediaText name="mangaEyebrow" />}
       title={<WikiMediaText name="mangaTitle" />}
       lead={
         <WikiMediaText
@@ -200,34 +197,6 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
       crumbs={[{ label: "Manga" }]}
       contributeKey="kit.contribute.what.volume"
     >
-      <WikiMediaMetrics
-        label={<WikiMediaText name="coverage" />}
-        items={[
-          {
-            key: "catalogued",
-            label: <WikiMediaText name="cataloguedVolumes" />,
-            value: number.format(completeCatalog.length),
-            hint: (
-              <WikiMediaText name="coverCount" values={{ count: number.format(coveredVolumes) }} />
-            ),
-          },
-          {
-            key: "readable",
-            label: <WikiMediaText name="readableVolumes" />,
-            value: number.format(readableVolumeCount),
-          },
-          {
-            key: "chapters",
-            label: <WikiMediaText name="chapters" />,
-            value: number.format(allChapters.length),
-          },
-          {
-            key: "colour",
-            label: <WikiMediaText name="colourChapters" />,
-            value: number.format(colorChapters.length),
-          },
-        ]}
-      />
       <LibraryNav />
       <ContinueRail kinds={["chapter"]} titleKey="history.resumeReading" />
       <MangaVolumeGrid

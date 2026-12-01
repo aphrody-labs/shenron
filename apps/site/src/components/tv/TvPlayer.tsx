@@ -68,6 +68,23 @@ interface KeyTarget {
 
 const TEXT_ENTRY_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 const ACTIVATION_TAGS = new Set(["BUTTON", "A", "SUMMARY"]);
+const DIRECT_STALL_FAILOVER_MS = 8_000;
+const EMBED_LOAD_FAILOVER_MS = 10_000;
+const FAILOVER_TOAST_DURATION_MS = 3_500;
+
+/** Returns the next untried source index in circular order, or -1 if every source has failed. */
+export function findNextHealthySourceIndex(
+  total: number,
+  currentIndex: number,
+  failedIndices: ReadonlySet<number>,
+): number {
+  if (total <= 1) return -1;
+  for (let offset = 1; offset < total; offset++) {
+    const candidate = (currentIndex + offset) % total;
+    if (!failedIndices.has(candidate)) return candidate;
+  }
+  return -1;
+}
 
 /** True when the key event is a player shortcut and the player may consume it. */
 export function isPlayerShortcut(event: PlayerKeyEvent): boolean {
@@ -148,6 +165,11 @@ export function TvPlayer({
   const controlsTimeoutRef = useRef<Timer | null>(null);
   const focusWithinRef = useRef(false);
   const failedSourcesRef = useRef<Set<number>>(new Set());
+  const [failedIndices, setFailedIndices] = useState<Set<number>>(() => new Set());
+  const [failoverToast, setFailoverToast] = useState<string | null>(null);
+  const failoverToastTimeoutRef = useRef<Timer | null>(null);
+  const stallTimeoutRef = useRef<Timer | null>(null);
+  const iframeTimeoutRef = useRef<Timer | null>(null);
   const currentSource = sources[activeSourceIndex] ?? sources[0];
   const directUrl = currentSource?.type === "direct" ? currentSource.url : "";
   const isCorsSafeDirectUrl =
@@ -167,8 +189,65 @@ export function TvPlayer({
     }, 1200);
   }, []);
 
+  const showFailoverToast = useCallback((text: string) => {
+    setFailoverToast(text);
+    if (failoverToastTimeoutRef.current) clearTimeout(failoverToastTimeoutRef.current);
+    failoverToastTimeoutRef.current = setTimeout(() => {
+      setFailoverToast(null);
+    }, FAILOVER_TOAST_DURATION_MS);
+  }, []);
+
+  const clearStallTimer = useCallback(() => {
+    if (stallTimeoutRef.current) {
+      clearTimeout(stallTimeoutRef.current);
+      stallTimeoutRef.current = null;
+    }
+  }, []);
+
+  const clearIframeTimer = useCallback(() => {
+    if (iframeTimeoutRef.current) {
+      clearTimeout(iframeTimeoutRef.current);
+      iframeTimeoutRef.current = null;
+    }
+  }, []);
+
+  const advanceToNextHealthySource = useCallback(
+    (failedIdx: number) => {
+      if (sources.length <= 1) return false;
+      failedSourcesRef.current.add(failedIdx);
+      setFailedIndices(new Set(failedSourcesRef.current));
+      const nextIdx = findNextHealthySourceIndex(
+        sources.length,
+        failedIdx,
+        failedSourcesRef.current,
+      );
+      if (nextIdx < 0) return false;
+      const nextSource = sources[nextIdx];
+      if (!nextSource) return false;
+      clearStallTimer();
+      clearIframeTimer();
+      setWaiting(false);
+      showFailoverToast(`Source indisponible · bascule vers ${nextSource.name}`);
+      setActiveSourceIndex(nextIdx);
+      return true;
+    },
+    [sources, clearStallTimer, clearIframeTimer, showFailoverToast],
+  );
+
+  const armStallFailover = useCallback(() => {
+    if (sources.length <= 1 || currentSource?.type !== "direct") return;
+    if (stallTimeoutRef.current) return;
+    stallTimeoutRef.current = setTimeout(() => {
+      stallTimeoutRef.current = null;
+      advanceToNextHealthySource(activeSourceIndex);
+    }, DIRECT_STALL_FAILOVER_MS);
+  }, [sources.length, currentSource?.type, activeSourceIndex, advanceToNextHealthySource]);
+
   useEffect(() => {
     failedSourcesRef.current = new Set();
+    setFailedIndices(new Set());
+    clearStallTimer();
+    clearIframeTimer();
     let preferredIdx = 0;
     try {
       const raw = window.localStorage.getItem("shenron:tv:preferred-source");
@@ -180,10 +259,15 @@ export function TvPlayer({
       // Ignore storage errors
     }
     setActiveSourceIndex(preferredIdx);
-  }, [sources]);
+  }, [sources, clearStallTimer, clearIframeTimer]);
 
   const handleSelectSource = useCallback(
     (idx: number) => {
+      clearStallTimer();
+      clearIframeTimer();
+      if (failedSourcesRef.current.delete(idx)) {
+        setFailedIndices(new Set(failedSourcesRef.current));
+      }
       setActiveSourceIndex(idx);
       const src = sources[idx];
       if (!src) return;
@@ -196,18 +280,39 @@ export function TvPlayer({
         // Ignore storage errors
       }
     },
-    [sources],
+    [sources, clearStallTimer, clearIframeTimer],
   );
 
   useEffect(() => {
     if (status !== "failed" || currentSource?.type !== "direct") return;
-    failedSourcesRef.current.add(activeSourceIndex);
-    const nextIdx = sources.findIndex((_, idx) => !failedSourcesRef.current.has(idx));
-    if (nextIdx >= 0) {
-      triggerFeedback(`Bascule auto · ${sources[nextIdx]!.name}`);
-      setActiveSourceIndex(nextIdx);
-    }
-  }, [status, currentSource?.type, activeSourceIndex, sources, triggerFeedback]);
+    advanceToNextHealthySource(activeSourceIndex);
+  }, [status, currentSource?.type, activeSourceIndex, advanceToNextHealthySource]);
+
+  useEffect(() => {
+    clearIframeTimer();
+    if (!currentSource || currentSource.type === "direct" || sources.length <= 1) return;
+    iframeTimeoutRef.current = setTimeout(() => {
+      iframeTimeoutRef.current = null;
+      advanceToNextHealthySource(activeSourceIndex);
+    }, EMBED_LOAD_FAILOVER_MS);
+    return clearIframeTimer;
+  }, [
+    currentSource,
+    activeSourceIndex,
+    sources.length,
+    advanceToNextHealthySource,
+    clearIframeTimer,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimeoutRef.current) clearTimeout(feedbackTimeoutRef.current);
+      if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+      if (failoverToastTimeoutRef.current) clearTimeout(failoverToastTimeoutRef.current);
+      clearStallTimer();
+      clearIframeTimer();
+    };
+  }, [clearStallTimer, clearIframeTimer]);
 
   const handleMouseMove = () => {
     setShowControls(true);
@@ -591,6 +696,7 @@ export function TvPlayer({
             onDoubleClick={toggleFullscreen}
             onTimeUpdate={(event) => {
               const video = event.currentTarget;
+              clearStallTimer();
               setCurrentTime(video.currentTime || 0);
               updateBufferedProgress();
               if (Math.abs(video.currentTime - lastSaved.current) < 5) return;
@@ -599,10 +705,25 @@ export function TvPlayer({
               if (resume !== null) writeResume(resumeKey, resume);
             }}
             onProgress={updateBufferedProgress}
-            onWaiting={() => setWaiting(true)}
-            onStalled={() => setWaiting(true)}
-            onPlaying={() => setWaiting(false)}
-            onCanPlay={() => setWaiting(false)}
+            onWaiting={() => {
+              setWaiting(true);
+              armStallFailover();
+            }}
+            onStalled={() => {
+              setWaiting(true);
+              armStallFailover();
+            }}
+            onError={() => {
+              advanceToNextHealthySource(activeSourceIndex);
+            }}
+            onPlaying={() => {
+              clearStallTimer();
+              setWaiting(false);
+            }}
+            onCanPlay={() => {
+              clearStallTimer();
+              setWaiting(false);
+            }}
             onSeeked={() => setWaiting(false)}
             onLoadedMetadata={() => {
               const video = videoRef.current;
@@ -639,12 +760,15 @@ export function TvPlayer({
           </video>
         ) : currentSource ? (
           <iframe
+            key={currentSource.id}
             src={currentSource.url}
             title={title}
             className="absolute inset-0 h-full w-full border-0"
             referrerPolicy="origin"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
             allowFullScreen
+            onLoad={clearIframeTimer}
+            onError={() => advanceToNextHealthySource(activeSourceIndex)}
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center p-6 text-center text-sm text-zinc-300">
@@ -687,6 +811,17 @@ export function TvPlayer({
                   )}
             </p>
           </>
+        )}
+
+        {/* Non-intrusive Auto-Failover Toast Badge */}
+        {failoverToast && (
+          <output
+            aria-live="polite"
+            data-tv-failover-toast
+            className="pointer-events-none absolute right-3 top-3 z-40 rounded-full border border-amber-400/30 bg-[#121218]/90 px-3.5 py-1.5 text-xs font-medium text-amber-200 shadow-lg backdrop-blur-md"
+          >
+            {failoverToast}
+          </output>
         )}
 
         {/* Center Action Feedback Ripple (Play / Pause / Seek) */}
@@ -1081,23 +1216,29 @@ export function TvPlayer({
           <span aria-hidden="true" className="text-xs font-medium text-[#A1A1AA] mr-1">
             Sources
           </span>
-          {sources.map((src, idx) => (
-            <button
-              key={src.id}
-              type="button"
-              data-tv-source-btn
-              onClick={() => handleSelectSource(idx)}
-              aria-pressed={activeSourceIndex === idx}
-              className={`min-h-[36px] px-3.5 text-xs font-medium rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
-                activeSourceIndex === idx
-                  ? "bg-[#F1F1F1] text-[#0F0F0F] font-semibold"
-                  : "bg-white/[0.08] text-[#E4E4E7] hover:bg-white/[0.14]"
-              }`}
-              aria-label={t("playerTitle", { number: idx + 1, name: src.name })}
-            >
-              {src.name}
-            </button>
-          ))}
+          {sources.map((src, idx) => {
+            const isFailed = failedIndices.has(idx);
+            return (
+              <button
+                key={src.id}
+                type="button"
+                data-tv-source-btn
+                data-tv-source-failed={isFailed ? "true" : undefined}
+                onClick={() => handleSelectSource(idx)}
+                aria-pressed={activeSourceIndex === idx}
+                className={`min-h-[36px] px-3.5 text-xs font-medium rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                  activeSourceIndex === idx
+                    ? "bg-[#F1F1F1] text-[#0F0F0F] font-semibold"
+                    : isFailed
+                      ? "bg-white/[0.04] text-[#71717A] line-through hover:bg-white/[0.1] hover:text-[#E4E4E7]"
+                      : "bg-white/[0.08] text-[#E4E4E7] hover:bg-white/[0.14]"
+                }`}
+                aria-label={t("playerTitle", { number: idx + 1, name: src.name })}
+              >
+                {src.name}
+              </button>
+            );
+          })}
         </fieldset>
       )}
     </div>

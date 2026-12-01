@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { KintoUn } from "../toriyama/KintoUn";
 import { HeroTitles } from "./HeroTitles";
 
 /**
@@ -88,19 +87,6 @@ export function PageHero({
           />
         </>
       )}
-      {!image && (
-        /*
-         * Les fiches de détail n'ont pas toujours une illustration éditoriale
-         * fiable. On garde néanmoins un repère visuel DBFR, issu des assets
-         * locaux, sans faire passer une image générique pour le sujet de la fiche.
-         */
-        <KintoUn
-          decorative
-          hauteur={170}
-          className="pointer-events-none absolute right-[-2rem] top-1/2 hidden -translate-y-1/2 opacity-[0.16] saturate-[0.8] md:block"
-        />
-      )}
-
       <div
         className={`relative mx-auto max-w-[1280px] px-6 lg:px-10 flex ${
           image ? "items-end" : "items-center"

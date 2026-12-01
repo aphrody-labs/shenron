@@ -6,6 +6,7 @@ import {
   DragonBallArenaGame,
   type ArenaFighter,
   type ArenaStage,
+  type StoryBossStage,
 } from "@/components/games/DragonBallArenaGame";
 import { db } from "@/lib/db";
 import { dbUniverse } from "@/lib/db-universe";
@@ -17,11 +18,11 @@ export const revalidate = 600;
 export const metadata: Metadata = {
   title: "Tenkaichi Arena — Jeu Dragon Ball",
   description:
-    "Affrontez les guerriers de l'encyclopédie Dragon Ball en Duel 1v1, Tournoi Tenkaichi, Entraînement et Arène WebGPU 3D avec les vraies données et arènes DBFR.",
+    "Affrontez les guerriers de l'encyclopédie Dragon Ball en Duel 1v1, Mode Histoire Boss Raid, Tournoi Tenkaichi, Entraînement et Arène WebGPU 3D avec les vraies données et arènes DBFR.",
   ...ogMeta({
     title: "Tenkaichi Arena — Dragon Ball — DBFR",
     description:
-      "Duel 1v1, Tournoi Tenkaichi et Arène WebGPU alimentés par les personnages, techniques et arènes Dragon Ball.",
+      "Duel 1v1, Mode Histoire Boss Raid, Tournoi Tenkaichi et Arène WebGPU alimentés par les personnages, techniques et arènes Dragon Ball.",
     canonical: "/games",
   }),
 };
@@ -68,6 +69,98 @@ function rowsOf<T>(result: unknown): T[] {
 
 const AURA_PALETTE = ["#fe8648", "#38bdf8", "#a855f7", "#facc15", "#ef4444", "#22c55e"] as const;
 
+interface BossBlueprint {
+  slug: string;
+  fallbackName: string;
+  sagaTitle: string;
+  sagaQuery: string;
+  auraHex: string;
+  ultimate: string;
+  powerLabel: string;
+  difficulty: number;
+  transformations: string[];
+}
+
+const STORY_BOSS_BLUEPRINTS: readonly BossBlueprint[] = [
+  {
+    slug: "raditz",
+    fallbackName: "Raditz",
+    sagaTitle: "Saga Saiyan — L'Envahisseur",
+    sagaQuery: "saiyan",
+    auraHex: "#a855f7",
+    ultimate: "Double Sunday",
+    powerLabel: "1 500",
+    difficulty: 1,
+    transformations: ["Full Power"],
+  },
+  {
+    slug: "vegeta",
+    fallbackName: "Vegeta",
+    sagaTitle: "Saga Saiyan — Le Prince des Saiyans",
+    sagaQuery: "saiyan",
+    auraHex: "#38bdf8",
+    ultimate: "Garric Ho",
+    powerLabel: "18 000",
+    difficulty: 2,
+    transformations: ["Super Saiyan", "Super Saiyan Blue"],
+  },
+  {
+    slug: "freezer",
+    fallbackName: "Freezer",
+    sagaTitle: "Saga Namek — L'Empereur Galactique",
+    sagaQuery: "namek",
+    auraHex: "#c084fc",
+    ultimate: "Death Ball",
+    powerLabel: "120 000 000",
+    difficulty: 3,
+    transformations: ["Forme Finale", "Golden Freezer"],
+  },
+  {
+    slug: "cell",
+    fallbackName: "Cell",
+    sagaTitle: "Saga Cyborgs — Cell Games",
+    sagaQuery: "cell",
+    auraHex: "#22c55e",
+    ultimate: "Solar Kamehameha",
+    powerLabel: "Parfait",
+    difficulty: 4,
+    transformations: ["Cell Parfait", "Super Cell Parfait"],
+  },
+  {
+    slug: "majin-boo",
+    fallbackName: "Majin Boo",
+    sagaTitle: "Saga Majin Boo — Le Démon Primordial",
+    sagaQuery: "boo",
+    auraHex: "#f472b6",
+    ultimate: "Planet Burst",
+    powerLabel: "Cataclysmique",
+    difficulty: 5,
+    transformations: ["Super Boo", "Kid Boo"],
+  },
+  {
+    slug: "beerus",
+    fallbackName: "Beerus",
+    sagaTitle: "Battle of Gods — Le Dieu de la Destruction",
+    sagaQuery: "beerus",
+    auraHex: "#a855f7",
+    ultimate: "Hakai",
+    powerLabel: "Divin",
+    difficulty: 6,
+    transformations: ["Éveil Divin", "Hakai Maximal"],
+  },
+  {
+    slug: "broly",
+    fallbackName: "Broly",
+    sagaTitle: "Dragon Ball Super: Broly — Le Saiyan Légendaire",
+    sagaQuery: "broly",
+    auraHex: "#4ade80",
+    ultimate: "Gigantic Roar",
+    powerLabel: "Hors-Norme",
+    difficulty: 7,
+    transformations: ["Furie Ikari", "Super Saiyan Légendaire"],
+  },
+];
+
 export default async function GamesPage() {
   // Sequential DB queries on Hyperdrive transaction pooler (never Promise.all of db.execute on one client).
   const rawChars = await db
@@ -75,6 +168,14 @@ export default async function GamesPage() {
       SELECT slug, name, race, ki, image FROM bot.db_characters
       WHERE visible = true AND image IS NOT NULL AND image <> ''
       ORDER BY id ASC LIMIT 64
+    `)
+    .catch(() => []);
+  const rawBosses = await db
+    .execute(sql`
+      SELECT slug, name, race, ki, image FROM bot.db_characters
+      WHERE visible = true AND image IS NOT NULL AND image <> ''
+        AND slug IN ('raditz', 'vegeta', 'freezer', 'cell', 'majin-boo', 'beerus', 'broly')
+      ORDER BY id ASC
     `)
     .catch(() => []);
   const rawTechs = await db
@@ -123,24 +224,42 @@ export default async function GamesPage() {
           "Ultra Instinct",
         ];
 
-  const fighters: ArenaFighter[] = rowsOf<RawChar>(rawChars)
+  const mergedChars: RawChar[] = [];
+  const seenSlugs = new Set<string>();
+  for (const row of [...rowsOf<RawChar>(rawChars), ...rowsOf<RawChar>(rawBosses)]) {
+    const slug = String(row.slug ?? "").trim();
+    if (!slug || seenSlugs.has(slug)) continue;
+    seenSlugs.add(slug);
+    mergedChars.push(row);
+  }
+
+  const bossBlueprintMap = new Map(STORY_BOSS_BLUEPRINTS.map((b) => [b.slug, b]));
+
+  const fighters: ArenaFighter[] = mergedChars
     .filter((c) => Boolean(c.image && c.name))
     .map((c, idx) => {
+      const slug = String(c.slug ?? idx);
+      const bp = bossBlueprintMap.get(slug);
       const kiRaw = String(c.ki ?? "").trim();
       const digits = kiRaw.replace(/[^0-9]/g, "");
-      const power = digits ? Math.min(100, Math.max(15, digits.length * 10)) : 45 + (idx % 35);
+      const power = bp
+        ? Math.min(100, 40 + bp.difficulty * 9)
+        : digits
+          ? Math.min(100, Math.max(15, digits.length * 10))
+          : 45 + (idx % 35);
       return {
-        id: String(c.slug ?? idx),
+        id: slug,
         name: String(c.name ?? `Combattant ${idx + 1}`),
         race: String(c.race ?? "Guerrier"),
-        ki: kiRaw || "Inconnu",
+        ki: kiRaw || bp?.powerLabel || "Inconnu",
         power,
         image: toCdnUrl(String(c.image)),
-        auraHex: AURA_PALETTE[idx % AURA_PALETTE.length]!,
+        auraHex: bp?.auraHex ?? AURA_PALETTE[idx % AURA_PALETTE.length]!,
         ultimate:
+          bp?.ultimate ??
           techniques[idx % Math.max(1, techniques.length)] ??
           fallbackUltimates[idx % fallbackUltimates.length]!,
-        transformations: transformPool.slice(0, 4),
+        transformations: bp?.transformations ?? transformPool.slice(0, 4),
       };
     });
 
@@ -165,6 +284,30 @@ export default async function GamesPage() {
       })),
   ];
 
+  const fighterById = new Map(fighters.map((f) => [f.id, f]));
+  const storyStages: StoryBossStage[] = STORY_BOSS_BLUEPRINTS.map((bp, index) => {
+    const matchedFighter =
+      fighterById.get(bp.slug) ?? fighters[index % Math.max(1, fighters.length)];
+    const matchedStage =
+      stages.find(
+        (st) =>
+          st.id.toLowerCase().includes(bp.sagaQuery) ||
+          st.name.toLowerCase().includes(bp.sagaQuery),
+      ) ?? stages[index % Math.max(1, stages.length)];
+    return {
+      step: index + 1,
+      sagaTitle: bp.sagaTitle,
+      bossId: matchedFighter?.id ?? bp.slug,
+      bossName: matchedFighter?.name ?? bp.fallbackName,
+      bossImage: matchedFighter?.image ?? "",
+      stageId: matchedStage?.id ?? "",
+      stageName: matchedStage?.name ?? bp.sagaTitle,
+      powerLabel: bp.powerLabel,
+      auraHex: bp.auraHex,
+      difficulty: bp.difficulty,
+    };
+  });
+
   const gpuManifest = {
     stages: stages.slice(0, 16).map((s) => ({ id: s.id, textureUrl: s.image })),
     fighters: fighters.slice(0, 24).map((f, idx) => ({
@@ -181,6 +324,7 @@ export default async function GamesPage() {
         fighters={fighters}
         stages={stages}
         techniques={techniques}
+        storyStages={storyStages}
         gpuManifest={gpuManifest}
       />
     </PageShell>

@@ -1,10 +1,19 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { Bibliotheque, Crayon, PlancheManga, Scan } from "@aphrody/shenron-ui/icones";
 import { TabNav } from "@/components/kit/TabNav";
 import { useT } from "@/components/T";
 import { useMe } from "@/lib/use-me";
 import { WORKSHOP_TABS, libraryTabFor, workshopTabFor, type LibraryTab } from "@/lib/library";
+
+const LIBRARY_ICONS: Record<string, ReactNode> = {
+  "/wiki/manga": <PlancheManga size={16} />,
+  "/wiki/databooks": <Bibliotheque size={16} />,
+  "/workshop": <Scan size={16} />,
+  "/studio": <Crayon size={16} />,
+};
 
 /**
  * Vue des onglets de la Bibliothèque. Îlot client : `TabNav` attend des chaînes traduites
@@ -24,7 +33,11 @@ export function LibraryTabs({
       ariaLabel={t("library.label")}
       active={libraryTabFor(pathname) ?? ""}
       className={className}
-      items={tabs.map((tab) => ({ href: tab.href, label: t(tab.labelKey) }))}
+      items={tabs.map((tab) => ({
+        href: tab.href,
+        icon: LIBRARY_ICONS[tab.href],
+        label: t(tab.labelKey),
+      }))}
     />
   );
 }
@@ -44,7 +57,11 @@ export function WorkshopNav({ className = "mb-6" }: { className?: string }) {
       ariaLabel={t("library.workshop.label")}
       active={workshopTabFor(pathname)}
       className={className}
-      items={tabs.map((tab) => ({ href: tab.href, label: t(tab.labelKey) }))}
+      items={tabs.map((tab) => ({
+        href: tab.href,
+        icon: LIBRARY_ICONS[tab.href],
+        label: t(tab.labelKey),
+      }))}
     />
   );
 }

@@ -89,32 +89,32 @@ const CATEGORY_PATTERNS: Array<{ category: NewsCategory; pattern: RegExp }> = [
   {
     category: "games",
     pattern:
-      /\b(sparking|xenoverse|dokkan|legends|kakarot|fighterz|breakers|gekishin|squadra|super divers|sdbh|heroes|bandai namco|jeu(?:x)? vid[eé]o|video game|game|dlc|playstation|ps5|ps4|xbox|nintendo switch|steam|pc)\b/i,
+      /(?:\b(?:sparking|xenoverse|dokkan|legends|kakarot|fighterz|breakers|gekishin|squadra|super divers|sdbh|heroes|bandai namco|jeu(?:x)? vid[eé]o|video game|game|dlc|playstation|ps5|ps4|xbox|nintendo switch|steam|pc)\b|ゲーム|ドッカン|スパーキング|ゼノバース|レジェンズ|カカロット|ファイターズ|ブレイカーズ|ダイバーズ|バンダイナムコ)/i,
   },
   {
     category: "figures",
     pattern:
-      /\b(figurine|figure|figuarts|s\.?h\.?figuarts|figuarts zero|ichiban kuji|banpresto|grandista|match makers|gxmateria|solid edge|tamashii|adverge|gashapon|statue|wcf|world collectable|acrylic|merch|goodies|peluche|plush|apparel|t-shirt|tamagotchi)\b/i,
+      /(?:\b(?:figurine|figure|figuarts|s\.?h\.?figuarts|figuarts zero|ichiban kuji|banpresto|grandista|match makers|gxmateria|solid edge|tamashii|adverge|gashapon|statue|wcf|world collectable|acrylic|merch|goodies|peluche|plush|apparel|t-shirt|tamagotchi)\b|フィギュア|一番くじ|プライズ|魂ネイション|バンプレスト|プラモデル|グッズ|アクリル|ぬいぐるみ|アパレル|ガシャポン)/i,
   },
   {
     category: "manga",
     pattern:
-      /\b(manga|v-jump|v\s*jump|saikyo jump|chapitre|chapter|tome|volume|tankobon|toyotaro|toyotar[oō]|dragon ball sd|full color|kanzenban|shonen jump|jump\+)\b/i,
+      /(?:\b(?:manga|v-jump|v\s*jump|saikyo jump|chapitre|chapter|tome|volume|tankobon|toyotaro|toyotar[oō]|dragon ball sd|full color|kanzenban|shonen jump|jump\+)\b|漫画|マンガ|Vジャンプ|最強ジャンプ|少年ジャンプ|とよたろう|コミックス|単行本|連載|鳥山明)/i,
   },
   {
     category: "anime",
     pattern:
-      /\b(anime|daima|super hero|broly|battle of gods|resurrection|film|movie|blu-ray|dvd|episode|[eé]pisode|diffusion|streaming|crunchyroll|toei|seiy[uū]|casting|bande-annonce|trailer|ost|soundtrack)\b/i,
+      /(?:\b(?:anime|daima|super hero|broly|battle of gods|resurrection|film|movie|blu-ray|dvd|episode|[eé]pisode|diffusion|streaming|crunchyroll|toei|seiy[uū]|casting|bande-annonce|trailer|ost|soundtrack)\b|アニメ|ダイマ|映画|劇場版|声優|野沢雅子|東映|放送|配信|主題歌)/i,
   },
   {
     category: "cards",
     pattern:
-      /\b(card game|fusion world|carddass|ic carddass|tcg|carte(?:s)?|booster|starter deck|promo card|super divers)\b/i,
+      /(?:\b(?:card game|fusion world|carddass|ic carddass|tcg|carte(?:s)?|booster|starter deck|promo card|super divers)\b|カード|フュージョンワールド|カードダス|スーパーダイバーズ|ブースター|デッキ)/i,
   },
   {
     category: "events",
     pattern:
-      /\b(battle hour|jump festa|genkidamatsuri|tokyo game show|tgs|comic con|japan expo|exposition|exhibition|pop-up|cafe|caf[eé]|anniversaire|anniversary|[eé]v[eé]nement|event|campagne|campaign|collaboration|collab)\b/i,
+      /(?:\b(?:battle hour|jump festa|genkidamatsuri|tokyo game show|tgs|comic con|japan expo|exposition|exhibition|pop-up|cafe|caf[eé]|anniversaire|anniversary|[eé]v[eé]nement|event|campagne|campaign|collaboration|collab)\b|イベント|ジャンプフェスタ|展示|コラボ|ポップアップ|周年|記念|キャンペーン|カフェ)/i,
   },
 ];
 

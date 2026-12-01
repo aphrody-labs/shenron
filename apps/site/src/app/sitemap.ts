@@ -89,10 +89,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (dest.href === "/wiki/cards" && !hasPublishedCards) continue;
     push(dest.href === "/" ? "" : dest.href, dest.priority, dest.changeFrequency ?? "weekly");
   }
-  // Onglets du fil d'actualité — une URL par nature d'événement.
-  for (const p of ["/news/feed/articles", "/news/feed/discussions"]) {
-    push(p, 0.5, "daily");
-  }
+  // Fil des discussions communautaires (les articles vivent sur `/news`).
+  push("/news/feed/discussions", 0.5, "daily");
 
   // ── Entités ───────────────────────────────────────────────────────────────
   // Chaque bloc est indépendant : une table en échec ne doit pas vider tout le
