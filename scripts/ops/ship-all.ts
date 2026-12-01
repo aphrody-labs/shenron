@@ -24,6 +24,7 @@ async function run(cmd: string[], cwd: string, extraEnv: Record<string, string> 
     cwd,
     env: {
       ...process.env,
+      CI: "true",
       NODE_OPTIONS: "--dns-result-order=ipv4first",
       WRANGLER_SEND_METRICS: "false",
       ...extraEnv,
