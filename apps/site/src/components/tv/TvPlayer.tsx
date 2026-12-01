@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { Camera } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useVideoSource } from "@/components/episodes/use-video-source";
 import {
@@ -321,6 +322,32 @@ export function TvPlayer({
       save();
     };
   }, [directUrl, resumeKey]);
+
+  const captureFrame = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) return;
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const url = canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      const stamp = Math.floor(video.currentTime);
+      const safeTitle = title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      a.href = url;
+      a.download = `${safeTitle || "shenron-tv"}-${stamp}s.png`;
+      a.click();
+      triggerFeedback(`Frame ${stamp}s`);
+    } catch {
+      triggerFeedback("Capture CORS");
+    }
+  }, [title, triggerFeedback]);
 
   // YouTube standard keyboard shortcuts
   useEffect(() => {
@@ -905,8 +932,21 @@ export function TvPlayer({
                   </svg>
                 </button>
 
+                {/* Frame Capture (PNG) */}
+                <button
+                  type="button"
+                  onClick={captureFrame}
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+                  aria-label="Capturer la frame actuelle (PNG)"
+                  title="Capturer la frame actuelle (PNG)"
+                >
+                  <Camera size={18} aria-hidden="true" />
+                </button>
+
                 {/* Playback Speed selector */}
                 <select
+                  id="tv-playback-rate"
+                  name="playbackRate"
                   value={playbackRate}
                   onChange={(e) => {
                     const rate = parseFloat(e.target.value);

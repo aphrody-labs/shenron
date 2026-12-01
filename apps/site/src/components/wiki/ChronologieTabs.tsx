@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Clock, Swords, Tv } from "lucide-react";
 import type { ResolvedTimelineItem } from "@aphrody/shenron-config/chronology";
 import type { TimelineAtlas, TimelineEvent } from "@aphrody/shenron-api/contract";
 import { ChronologyTimeline } from "@/components/wiki/ChronologyTimeline";
@@ -22,7 +23,8 @@ export function ChronologieTabs({
   sagas?: TimelineAtlas["sagas"];
   arcs?: TimelineAtlas["arcs"];
 }) {
-  const [activeTab, setActiveTab] = useState<"ages" | "media">("ages");
+  // Default to the illustrated media timeline (episodes, movies, manga) instead of text-only ages.
+  const [activeTab, setActiveTab] = useState<"ages" | "media">("media");
   const t = useT();
 
   return (
@@ -32,31 +34,34 @@ export function ChronologieTabs({
         <div className="flex flex-wrap items-center gap-1 rounded-xl bg-white/5 p-1 border border-white/10 max-w-fit">
           <button
             type="button"
-            onClick={() => setActiveTab("ages")}
-            className={`rounded-lg px-4 py-2 text-xs font-bold transition-all ${
-              activeTab === "ages"
-                ? "bg-orange-600 text-white shadow-md shadow-orange-950/40"
-                : "text-white/60 hover:text-white"
-            }`}
-          >
-            ⏳ {t("wikiTimeline.tabInteractive")}
-          </button>
-          <button
-            type="button"
             onClick={() => setActiveTab("media")}
-            className={`rounded-lg px-4 py-2 text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
               activeTab === "media"
                 ? "bg-orange-600 text-white shadow-md shadow-orange-950/40"
                 : "text-white/60 hover:text-white"
             }`}
           >
-            📺 {t("wikiTimeline.tabMedia", { count: mediaItems.length })}
+            <Tv size={14} aria-hidden="true" />
+            <span>{t("wikiTimeline.tabMedia", { count: mediaItems.length })}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("ages")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
+              activeTab === "ages"
+                ? "bg-orange-600 text-white shadow-md shadow-orange-950/40"
+                : "text-white/60 hover:text-white"
+            }`}
+          >
+            <Clock size={14} aria-hidden="true" />
+            <span>{t("wikiTimeline.tabInteractive")}</span>
           </button>
           <a
             href={`${SITE_URL}/wiki/sagas`}
             className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-all text-white/75 hover:bg-white/10 hover:text-white"
           >
-            ⚔️ {t("wikiTimeline.tabSagas")}
+            <Swords size={14} aria-hidden="true" />
+            <span>{t("wikiTimeline.tabSagas")}</span>
           </a>
         </div>
 

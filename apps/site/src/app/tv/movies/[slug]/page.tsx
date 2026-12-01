@@ -8,10 +8,9 @@ import { readPlaybackCapabilities } from "@/lib/playback-capabilities";
 import { stripSourceTags } from "@/lib/media";
 import { ogMeta } from "@/lib/og";
 import { tvCanonicalUrl, tvMovieSeriesLabel } from "@/lib/tv";
+import { tvSourcesForMovie } from "@/lib/tv-sources";
 import { JsonLd } from "@/components/JsonLd";
-import { VideoLecteurs } from "@/components/episodes/VideoLecteurs";
-import { VideoPlayer } from "@/components/episodes/VideoPlayer";
-import { VideoUnavailableCard } from "@/components/episodes/VideoUnavailableCard";
+import { TvPlayer, type SubtitleTrack } from "@/components/tv/TvPlayer";
 import { TvMovieDetailView } from "@/components/tv/TvMovieDetailView";
 import type { Movie as MovieSchema, WithContext } from "schema-dts";
 
@@ -57,45 +56,38 @@ export default async function TvMovieDetailPage({ params }: { params: Promise<{ 
   const poster = m.poster ? assetUrl(m.poster) : undefined;
   const seriesLabel = tvMovieSeriesLabel(m.series, true);
 
-  const player =
-    m.players && m.players.length > 0 ? (
-      <VideoLecteurs
-        players={m.players}
-        entityType="movie"
-        entityId={m.id}
-        title={m.title ?? ""}
-        poster={poster}
-        subtitles={m.subtitles ?? undefined}
-        vo={
-          m.stream_url &&
-          m.subtitles?.length &&
-          supportsPlaybackVariant(capabilities, "movie", m.id, "vostfr")
-            ? {
-                src: hlsMasterUrl(`movie-${m.id}`, "vostfr"),
-                title: m.title ?? "",
-                poster,
-                subtitles: m.subtitles,
-              }
-            : undefined
-        }
-      />
-    ) : m.video_url ? (
-      <VideoPlayer
-        src={m.video_url}
-        title={m.title ?? ""}
-        poster={poster}
-        subtitles={m.subtitles ?? undefined}
-      />
-    ) : m.stream_url && supportsPlaybackVariant(capabilities, "movie", m.id) ? (
-      <VideoPlayer
-        src={hlsMasterUrl(`movie-${m.id}`)}
-        title={m.title ?? ""}
-        poster={poster}
-        subtitles={m.subtitles ?? undefined}
-      />
-    ) : (
-      <VideoUnavailableCard kind="film" title={m.title ?? ""} poster={poster} />
-    );
+  const sources = tvSourcesForMovie(m);
+  if (
+    m.stream_url &&
+    supportsPlaybackVariant(capabilities, "movie", m.id, m.subtitles?.length ? "vostfr" : undefined)
+  ) {
+    sources.unshift({
+      id: `movie-hls-${m.id}`,
+      name: m.subtitles?.length ? "VOSTFR · Shenron HLS" : "Shenron HLS",
+      type: "direct",
+      url: hlsMasterUrl(`movie-${m.id}`, m.subtitles?.length ? "vostfr" : undefined),
+      quality: "HD",
+    });
+  }
+  if (sources.length === 0) notFound();
+
+  const subtitles: SubtitleTrack[] = (m.subtitles ?? []).map((s, idx) => ({
+    label: s.label || s.lang.toUpperCase(),
+    srcLang: s.lang,
+    src: assetUrl(s.src),
+    default: idx === 0,
+  }));
+
+  const player = (
+    <TvPlayer
+      title={m.title ?? ""}
+      seriesTitle={seriesLabel}
+      episodeNumber={year ?? m.id}
+      poster={poster}
+      sources={sources}
+      subtitles={subtitles}
+    />
+  );
 
   const jsonLd: WithContext<MovieSchema> = {
     "@context": "https://schema.org",

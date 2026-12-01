@@ -112,3 +112,68 @@ export function tvSourcesForEpisode(
 
   return results;
 }
+
+interface TvMovieSources {
+  id: number;
+  video_url?: string | null;
+  stream_url?: string | null;
+  players?: ReadonlyArray<{
+    name?: string;
+    provider?: string;
+    embedUrl?: string;
+    url?: string;
+    lang?: string;
+  }> | null;
+}
+
+/**
+ * Unified player sources for a movie/OVA/special so `tv.dragonballfr.com/movies/[slug]`
+ * uses the exact same `TvPlayer` as episodes (direct MP4/HLS + VF/VOSTFR iframe providers).
+ */
+export function tvSourcesForMovie(movie: TvMovieSources): VideoSourceOption[] {
+  const results: VideoSourceOption[] = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (opt: VideoSourceOption) => {
+    if (seen.has(opt.url)) return;
+    seen.add(opt.url);
+    results.push(opt);
+  };
+
+  for (const direct of [movie.video_url, movie.stream_url]) {
+    const raw = direct?.trim();
+    if (!raw || !URL.canParse(raw)) continue;
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password) continue;
+    if (isDirectMediaPath(url.pathname)) {
+      pushUnique({
+        id: `movie-direct-${results.length + 1}`,
+        name: url.pathname.endsWith(".m3u8") ? "Flux HLS" : "Flux Direct HD",
+        type: "direct",
+        url: url.href,
+        quality: "HD",
+      });
+    }
+  }
+
+  for (const [idx, player] of (movie.players ?? []).entries()) {
+    const raw = (player.embedUrl ?? player.url)?.trim();
+    if (!raw || !URL.canParse(raw)) continue;
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password) continue;
+    const rawName = (
+      player.name?.trim() ||
+      player.provider?.trim() ||
+      `Lecteur ${idx + 1}`
+    ).replace(/^\s*(VF|VOSTFR|VOST)\s*·\s*/i, "");
+    const label = [player.lang?.toUpperCase(), rawName].filter(Boolean).join(" · ");
+    pushUnique({
+      id: `movie-player-${idx + 1}`,
+      name: label,
+      type: isDirectMediaPath(url.pathname) ? "direct" : "iframe",
+      url: url.href,
+    });
+  }
+
+  return results;
+}
