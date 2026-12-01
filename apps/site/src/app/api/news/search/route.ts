@@ -163,6 +163,7 @@ export async function GET(req: NextRequest) {
   const sourceCounts: Record<NewsSourceKind, number> = {
     editorial: 0,
     official: 0,
+    external: 0,
   };
   const yearSet = new Set<number>();
 

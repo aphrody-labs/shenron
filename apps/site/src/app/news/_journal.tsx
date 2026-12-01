@@ -37,6 +37,7 @@ import { publicPostFilter } from "@/lib/posts";
 import { countCommentsBatch, reactionCounts } from "@/lib/social";
 import { listFeed, feedHref, FEED_FILTER_LABELS, FEED_FILTERS } from "@/lib/feed";
 import { getAllOfficialNewsItems } from "@/lib/news-catalog";
+import { fetchLiveExternalNews } from "@/lib/live-news";
 import { classifyTextCategories, type NewsSearchItem } from "@/lib/news-types";
 import { NewsSearchExplorer } from "@/components/news/NewsSearchExplorer";
 import { VieEmpty } from "@/components/site/VieEmpty";
@@ -90,7 +91,7 @@ export async function JournalIndex({
   const offset = (page - 1) * POSTS_PER_PAGE;
   const visible = publicPostFilter();
 
-  const [rows, totalCount, allTags, feed] = await Promise.all([
+  const [rows, totalCount, allTags, feed, liveExternalItems] = await Promise.all([
     // Colonnes explicites : la sélection par défaut rapatriait le corps entier
     // des 12 articles (`body`, `contentJson`, `contentHtml`) pour n'afficher
     // qu'un titre, un chapô et une vignette. Idem pour l'auteur, dont seuls le
@@ -129,6 +130,7 @@ export async function JournalIndex({
     page === 1
       ? listFeed({ page: 1, perPage: FEED_PREVIEW }).catch(() => null)
       : Promise.resolve(null),
+    page === 1 ? fetchLiveExternalNews().catch(() => []) : Promise.resolve([]),
   ]);
 
   const officialItems = page === 1 ? getAllOfficialNewsItems() : [];
@@ -148,6 +150,7 @@ export async function JournalIndex({
             year: row.publishedAt ? row.publishedAt.getUTCFullYear() : null,
             source: "editorial",
             sourceLabel: "Rédaction DBFR",
+            language: "fr",
             categories: cats,
             primaryCategory: cats[0],
             tags: row.tags ?? [],
@@ -155,7 +158,16 @@ export async function JournalIndex({
           };
         })
       : [];
-  const initialSearchItems = [...editorialSearchItems, ...officialItems];
+  const seenSlugs = new Set<string>();
+  const initialSearchItems = [
+    ...editorialSearchItems,
+    ...liveExternalItems,
+    ...officialItems,
+  ].filter((item) => {
+    if (seenSlugs.has(item.slug)) return false;
+    seenSlugs.add(item.slug);
+    return true;
+  });
 
   const totalPages = Math.max(1, Math.ceil(totalCount / POSTS_PER_PAGE));
 
@@ -261,11 +273,10 @@ export async function JournalIndex({
       <div
         className={`mt-10 grid gap-12 ${hasFeed ? "xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-10" : ""}`}
       >
-        {/* État vide sans onomatopée décorative : il dit ce qui manque et où
-				    aller, il ne le meuble pas. */}
-        {rows.length === 0 && officialItems.length === 0 ? (
+        {/* Page 1 already renders the unified multi-source explorer above — avoid duplicating the exact same cards below it. */}
+        {rows.length === 0 && initialSearchItems.length === 0 ? (
           <VieEmpty kind="news" />
-        ) : rows.length === 0 ? null : (
+        ) : page === 1 || rows.length === 0 ? null : (
           <section aria-labelledby="articles-recents" className="min-w-0">
             <h2 id="articles-recents" className="sr-only">
               Articles récents

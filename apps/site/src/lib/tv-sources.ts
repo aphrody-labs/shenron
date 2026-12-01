@@ -106,12 +106,12 @@ export function tvSourcesForEpisode(
     }
     const isDirect = isDirectMediaPath(url.pathname);
     if (isDirect && !isFirstPartyDirectMediaUrl(url)) continue;
-    const rawName = (
-      player.name?.trim() ||
-      player.provider?.trim() ||
-      `Lecteur ${idx + 1}`
-    ).replace(/^\s*(VF|VOSTFR|VOST)\s*·\s*/i, "");
-    const label = [player.lang?.toUpperCase(), rawName].filter(Boolean).join(" · ");
+    const langTag = player.lang?.trim().toUpperCase() || "";
+    const rawName = (player.name?.trim() || player.provider?.trim() || `Lecteur ${idx + 1}`)
+      .replace(/^\s*(VF|VOSTFR|VOST)\s*[·:\-–]\s*/i, "")
+      .replace(/\s*\((VF|VOSTFR|VOST)\)\s*$/i, "")
+      .trim();
+    const label = [langTag, rawName].filter(Boolean).join(" · ");
     pushUnique({
       id: `player-${idx + 1}`,
       name: label,
@@ -120,7 +120,8 @@ export function tvSourcesForEpisode(
     });
   }
 
-  if (options.includeApiFailover && results.length > 0) {
+  const hasFirstPartyDirect = results.some((r) => r.id === "shenron-cdn" || r.type === "direct");
+  if (options.includeApiFailover && results.length > 0 && !hasFirstPartyDirect) {
     pushUnique({
       id: `api-stream-${ep.id}`,
       name: "Flux de secours (API)",

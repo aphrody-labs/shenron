@@ -786,6 +786,80 @@ export async function getShenronUserResult(discordId: string): Promise<ShenronUs
   }
 }
 
+const SHOP_ITEM_TYPES = new Set<ShenronShopItem["type"]>([
+  "card",
+  "badge",
+  "color",
+  "title",
+  "banner",
+]);
+
+function normalizeShopPreview(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim().replace(/^assets\//, "");
+  if (!trimmed) return undefined;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+}
+
+async function readShopCatalogFromDb(): Promise<ShenronShopItem[]> {
+  try {
+    const rawRes = (await db.execute(sql`
+      SELECT key, type, name, description, price, role_id, meta
+      FROM bot.shop_items
+      WHERE enabled = 1
+      ORDER BY price ASC, name ASC
+    `)) as unknown;
+    const rows = Array.isArray(rawRes)
+      ? rawRes
+      : rawRes &&
+          typeof rawRes === "object" &&
+          "rows" in rawRes &&
+          Array.isArray((rawRes as { rows?: unknown }).rows)
+        ? ((rawRes as { rows: unknown[] }).rows ?? [])
+        : [];
+    const items: ShenronShopItem[] = [];
+    for (const row of rows as Array<Record<string, unknown>>) {
+      const type = String(row.type ?? "");
+      if (!SHOP_ITEM_TYPES.has(type as ShenronShopItem["type"])) continue;
+      let meta: Record<string, unknown> = {};
+      if (typeof row.meta === "string" && row.meta.trim().startsWith("{")) {
+        try {
+          meta = JSON.parse(row.meta) as Record<string, unknown>;
+        } catch {
+          meta = {};
+        }
+      }
+      const price = Number(row.price ?? 0);
+      const preview =
+        normalizeShopPreview(meta.preview) ??
+        normalizeShopPreview(meta.bannerPath) ??
+        normalizeShopPreview(meta.badgePath) ??
+        normalizeShopPreview(meta.cardPath);
+      const roleColor =
+        typeof meta.roleColor === "string"
+          ? meta.roleColor
+          : typeof meta.color === "string"
+            ? meta.color
+            : undefined;
+      items.push({
+        key: String(row.key ?? ""),
+        type: type as ShenronShopItem["type"],
+        name: String(row.name ?? ""),
+        description: row.description ? String(row.description) : null,
+        price: Number.isFinite(price) ? price : 0,
+        effectivePrice: Number.isFinite(price) ? price : 0,
+        roleId: row.role_id ? String(row.role_id) : null,
+        roleColor,
+        preview,
+      });
+    }
+    return items;
+  } catch {
+    return [];
+  }
+}
+
 /** Catalogue + état économique (indice des prix, repères canon). */
 export async function getShenronShopCatalog(): Promise<{
   items: ShenronShopItem[];
@@ -794,13 +868,19 @@ export async function getShenronShopCatalog(): Promise<{
   try {
     const res = await fetch(`${SHENRON_API_URL}/api/public/shop`, {
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2500),
     });
-    if (!res.ok) return { items: [], economy: null };
-    const data = (await res.json()) as { items?: ShenronShopItem[]; economy?: ShopEconomy };
-    return { items: data.items ?? [], economy: data.economy ?? null };
+    if (res.ok) {
+      const data = (await res.json()) as { items?: ShenronShopItem[]; economy?: ShopEconomy };
+      if (data.items && data.items.length > 0) {
+        return { items: data.items, economy: data.economy ?? null };
+      }
+    }
   } catch {
-    return { items: [], economy: null };
+    // Fall through to Hyperdrive PostgreSQL catalog read.
   }
+  const items = await readShopCatalogFromDb();
+  return { items, economy: null };
 }
 
 export async function getShenronLeaderboardResult(

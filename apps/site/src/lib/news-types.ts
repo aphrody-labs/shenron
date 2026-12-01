@@ -126,7 +126,8 @@ export function classifyTextCategories(text: string): NewsCategory[] {
   return matched.length > 0 ? matched : ["events"];
 }
 
-export type NewsSourceKind = "editorial" | "official";
+export type NewsSourceKind = "editorial" | "official" | "external";
+export type NewsLanguage = "fr" | "en" | "ja";
 
 export interface NewsSearchItem {
   slug: string;
@@ -138,6 +139,8 @@ export interface NewsSearchItem {
   year: number | null;
   source: NewsSourceKind;
   sourceLabel: string;
+  language?: NewsLanguage;
+  externalUrl?: string | null;
   categories: NewsCategory[];
   primaryCategory: NewsCategory;
   tags: string[];

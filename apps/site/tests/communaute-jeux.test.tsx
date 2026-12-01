@@ -31,14 +31,24 @@ mock.module("@/lib/wiki-launch-config", () => ({
 }));
 mock.module("@/lib/db", () => ({
   db: {
-    execute: async () => [{ slug: "son-goku", image: "/assets/wiki/characters/goku.webp" }],
+    execute: async () => [
+      {
+        slug: "son-goku",
+        name: "Son Goku",
+        race: "Saiyan",
+        ki: "9000",
+        image: "/assets/wiki/characters/goku.webp",
+      },
+    ],
   },
 }));
 mock.module("@/lib/db-universe", () => ({
   dbUniverse: {
-    locations: async () => [{ slug: "planete-namek", image: "/assets/wiki/locations/namek.webp" }],
+    locations: async () => [
+      { slug: "planete-namek", name: "Planète Namek", image: "/assets/wiki/locations/namek.webp" },
+    ],
     sagas: async () => ({
-      sagas: [{ slug: "saga-namek", image: "/assets/wiki/sagas/namek.webp" }],
+      sagas: [{ slug: "saga-namek", name: "Saga Namek", image: "/assets/wiki/sagas/namek.webp" }],
     }),
   },
 }));
@@ -49,10 +59,13 @@ const jeuxHtml = renderToStaticMarkup(await JeuxPage());
 describe("index /games", () => {
   const html = jeuxHtml;
 
-  test("monte le canvas WebGPU natif sans chrome dupliqué ni mini-jeux DOM", () => {
+  test("monte Tenkaichi Arena avec les personnages et arènes DB sans chrome dupliqué", () => {
     expectNoOwnChrome(html);
-    expect(html).toContain("<canvas");
-    expect(html).not.toContain("JOUER");
+    expect(html).toContain("Tenkaichi Arena");
+    expect(html).toContain("Son Goku");
+    expect(html).toContain("Planète Namek");
+    expect(html).toContain("Tournoi Tenkaichi");
+    expect(html).toContain("Arène WebGPU 3D");
     expect(html).not.toMatch(/group-hover:opacity-100/);
   });
 });

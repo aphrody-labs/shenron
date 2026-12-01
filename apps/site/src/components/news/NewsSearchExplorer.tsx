@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { RefreshCw } from "lucide-react";
 import {
   NEWS_CATEGORIES,
   NEWS_CATEGORY_META,
   QUICK_NEWS_QUERIES,
   type NewsCategory,
+  type NewsLanguage,
   type NewsSearchItem,
   type NewsSourceKind,
 } from "@/lib/news-types";
@@ -34,18 +36,37 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | NewsCategory>("all");
   const [source, setSource] = useState<"all" | NewsSourceKind>("all");
+  const [language, setLanguage] = useState<"all" | NewsLanguage>("all");
   const [year, setYear] = useState<string>("all");
   const [sort, setSort] = useState<SortMode>("date-desc");
   const [page, setPage] = useState(1);
 
+  const [liveExtra, setLiveExtra] = useState<NewsSearchItem[]>([]);
+  const [refreshingLive, setRefreshingLive] = useState(false);
   const [remoteItems, setRemoteItems] = useState<NewsSearchItem[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
 
   const trimmedQuery = query.trim();
 
+  const refreshLiveSources = async () => {
+    setRefreshingLive(true);
+    try {
+      const res = await fetch("/api/news/live");
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: NewsSearchItem[] };
+      if (Array.isArray(data.items)) {
+        setLiveExtra(data.items);
+      }
+    } catch {
+      // Ignore transient network errors
+    } finally {
+      setRefreshingLive(false);
+    }
+  };
+
   useEffect(() => {
     setPage(1);
-  }, [trimmedQuery, category, source, year, sort]);
+  }, [trimmedQuery, category, source, language, year, sort]);
 
   useEffect(() => {
     if (trimmedQuery.length < 2) {
@@ -84,6 +105,12 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
     };
   }, [trimmedQuery, sort]);
 
+  const mergedInitial = useMemo(() => {
+    if (liveExtra.length === 0) return initialItems;
+    const seen = new Set(initialItems.map((item) => item.slug));
+    return [...liveExtra.filter((item) => !seen.has(item.slug)), ...initialItems];
+  }, [initialItems, liveExtra]);
+
   const basePool = useMemo(() => {
     if (trimmedQuery.length >= 2 && remoteItems !== null) {
       return remoteItems;
@@ -93,14 +120,14 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
         .split(/\s+/)
         .filter((t) => t.length >= 2);
       if (tokens.length > 0) {
-        return initialItems.filter((item) => {
+        return mergedInitial.filter((item) => {
           const hay = norm(`${item.title} ${item.excerpt} ${item.tags.join(" ")}`);
           return tokens.every((t) => hay.includes(t));
         });
       }
     }
-    return initialItems;
-  }, [initialItems, remoteItems, trimmedQuery]);
+    return mergedInitial;
+  }, [mergedInitial, remoteItems, trimmedQuery]);
 
   const availableYears = useMemo(() => {
     const years = new Set<number>();
@@ -121,17 +148,19 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
     };
     for (const item of basePool) {
       if (source !== "all" && item.source !== source) continue;
+      if (language !== "all" && (item.language ?? "fr") !== language) continue;
       if (year !== "all" && String(item.year ?? "") !== year) continue;
       for (const c of item.categories) {
         counts[c]++;
       }
     }
     return counts;
-  }, [basePool, source, year]);
+  }, [basePool, source, language, year]);
 
   const filtered = useMemo(() => {
     const list = basePool.filter((item) => {
       if (source !== "all" && item.source !== source) return false;
+      if (language !== "all" && (item.language ?? "fr") !== language) return false;
       if (year !== "all" && String(item.year ?? "") !== year) return false;
       if (category !== "all" && !item.categories.includes(category)) return false;
       return true;
@@ -150,14 +179,18 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
     return [...list].sort(
       (a, b) => b.publishedIso.localeCompare(a.publishedIso) || b.slug.localeCompare(a.slug),
     );
-  }, [basePool, source, year, category, sort, trimmedQuery]);
+  }, [basePool, source, language, year, category, sort, trimmedQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const visible = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const hasActiveFilters =
-    trimmedQuery.length > 0 || category !== "all" || source !== "all" || year !== "all";
+    trimmedQuery.length > 0 ||
+    category !== "all" ||
+    source !== "all" ||
+    language !== "all" ||
+    year !== "all";
 
   return (
     <section
@@ -173,15 +206,30 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
             Filtrez par jeux vidéo, figurines, sorties manga, anime, cartes ou événements officiels.
           </p>
         </div>
-        <span className="text-xs font-medium tabular-nums text-white/60">
-          {isSearching
-            ? "Recherche en cours…"
-            : `${filtered.length} actualité${filtered.length > 1 ? "s" : ""}`}
-        </span>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void refreshLiveSources()}
+            disabled={refreshingLive}
+            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-white/80 transition-colors hover:border-dbz-orange/50 hover:text-white disabled:opacity-50"
+          >
+            <RefreshCw
+              size={14}
+              className={refreshingLive ? "animate-spin" : ""}
+              aria-hidden="true"
+            />
+            {refreshingLive ? "Actualisation…" : "Actualiser"}
+          </button>
+          <span className="text-xs font-medium tabular-nums text-white/60">
+            {isSearching
+              ? "Recherche en cours…"
+              : `${filtered.length} actualité${filtered.length > 1 ? "s" : ""}`}
+          </span>
+        </div>
       </div>
 
-      {/* Search input + Year / Source / Sort controls */}
-      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+      {/* Search input + Source / Language / Year / Sort controls */}
+      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]">
         <div className="relative">
           <label htmlFor="news-search-input" className="sr-only">
             Rechercher une actualité Dragon Ball
@@ -211,8 +259,21 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
           className="min-h-11 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-white focus:border-dbz-orange focus:outline-none"
         >
           <option value="all">Toutes sources</option>
-          <option value="official">Bulletins officiels (WDBN)</option>
           <option value="editorial">Rédaction DBFR</option>
+          <option value="external">Flux temps réel (Kanzenshuu, ANN, Crunchyroll)</option>
+          <option value="official">Bulletins officiels (WDBN)</option>
+        </select>
+
+        <select
+          aria-label="Filtrer par langue"
+          value={language}
+          onChange={(e) => setLanguage(e.target.value as "all" | NewsLanguage)}
+          className="min-h-11 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-white focus:border-dbz-orange focus:outline-none"
+        >
+          <option value="all">Toutes langues</option>
+          <option value="fr">Français (FR)</option>
+          <option value="en">English (EN)</option>
+          <option value="ja">日本語 (JA)</option>
         </select>
 
         <select
@@ -309,6 +370,7 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
               setQuery("");
               setCategory("all");
               setSource("all");
+              setLanguage("all");
               setYear("all");
               setSort("date-desc");
             }}
@@ -338,12 +400,8 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
                 ? item.image
                 : assetUrl(item.image)
               : null;
-            return (
-              <Link
-                key={`${item.source}-${item.slug}`}
-                href={`/news/${item.slug}`}
-                className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-black/35 transition-colors hover:border-dbz-orange/50 hover:bg-white/[0.04]"
-              >
+            const cardBody = (
+              <>
                 {imgSrc ? (
                   <div className="aspect-video w-full overflow-hidden border-b border-white/10 bg-black/50">
                     <img
@@ -367,6 +425,9 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
                       className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${primaryMeta.badgeClass}`}
                     >
                       {primaryMeta.shortLabel}
+                    </span>
+                    <span className="rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white/80">
+                      {(item.language ?? "fr").toUpperCase()}
                     </span>
                     {item.categories.slice(1, 3).map((extra) => (
                       <span
@@ -398,6 +459,27 @@ export function NewsSearchExplorer({ initialItems }: { initialItems: NewsSearchI
                     )}
                   </div>
                 </div>
+              </>
+            );
+            const cardClass =
+              "group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-black/35 transition-colors hover:border-dbz-orange/50 hover:bg-white/[0.04]";
+            return item.externalUrl ? (
+              <a
+                key={`${item.source}-${item.slug}`}
+                href={item.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cardClass}
+              >
+                {cardBody}
+              </a>
+            ) : (
+              <Link
+                key={`${item.source}-${item.slug}`}
+                href={`/news/${item.slug}`}
+                className={cardClass}
+              >
+                {cardBody}
               </Link>
             );
           })}

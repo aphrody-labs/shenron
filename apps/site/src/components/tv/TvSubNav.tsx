@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Clapperboard, History, Tv } from "lucide-react";
 import { isTvHostname, resolveTvHref, type TvSection } from "@/lib/tv";
+import {
+  TV_THEME_CONFIG,
+  readStoredTvTheme,
+  serverTvTheme,
+  subscribeTvTheme,
+} from "@/lib/tv-theme";
 
 export { resolveTvHref };
 
@@ -24,6 +30,8 @@ export interface TvSubNavProps {
 
 export function TvSubNav({ active, bare = false }: TvSubNavProps) {
   const isTvHost = useTvHost();
+  const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
+  const activeTheme = TV_THEME_CONFIG[themeMode];
 
   const items = [
     {
@@ -48,11 +56,11 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
 
   return (
     <nav
-      aria-label="Navigation Shenron TV"
+      aria-label="Navigation DBFR TV"
       className={
         bare
           ? "flex flex-wrap items-center gap-2"
-          : "flex flex-wrap items-center gap-2 border-b border-dbz-border/80 pb-3"
+          : "flex flex-wrap items-center gap-2 border-b border-white/[0.08] pb-3"
       }
     >
       {items.map(({ id, href, label, Icon }) => {
@@ -62,10 +70,18 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
             key={id}
             href={href}
             aria-current={isCurrent ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+            style={
               isCurrent
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "border border-dbz-border bg-dbz-card text-foreground/85 hover:bg-muted hover:text-foreground"
+                ? {
+                    backgroundColor: activeTheme.accent,
+                    color: "#0F0F0F",
+                  }
+                : undefined
+            }
+            className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 ${
+              isCurrent
+                ? "shadow-sm"
+                : "border border-white/[0.1] bg-white/[0.04] text-[#D4D4D8] hover:border-white/25 hover:bg-white/[0.09] hover:text-white"
             }`}
           >
             <Icon size={16} aria-hidden="true" />
