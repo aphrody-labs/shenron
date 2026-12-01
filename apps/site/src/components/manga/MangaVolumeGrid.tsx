@@ -517,11 +517,13 @@ export function MangaVolumeGrid({
     >
       {/* Barre simple : recherche + colorisation + langue + bascule Tomes/Chapitres */}
       <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md md:grid-cols-12">
-        <label className="min-w-0 md:col-span-6">
+        <label htmlFor="manga-search" className="min-w-0 md:col-span-6">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-white/60">
             Rechercher un tome ou un chapitre
           </span>
           <input
+            id="manga-search"
+            name="q"
             type="search"
             aria-label={ui("search")}
             value={query}
@@ -531,11 +533,13 @@ export function MangaVolumeGrid({
           />
         </label>
 
-        <label className="min-w-0 md:col-span-2">
+        <label htmlFor="manga-color-filter" className="min-w-0 md:col-span-2">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-white/60">
             Colorisation
           </span>
           <select
+            id="manga-color-filter"
+            name="color"
             aria-label="Filtrer par colorisation"
             value={colorFilter}
             onChange={(e) => setColorFilter(e.target.value as "all" | "color" | "nb")}
@@ -547,11 +551,13 @@ export function MangaVolumeGrid({
           </select>
         </label>
 
-        <label className="min-w-0 md:col-span-2">
+        <label htmlFor="manga-lang-filter" className="min-w-0 md:col-span-2">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-white/60">
             Langue
           </span>
           <select
+            id="manga-lang-filter"
+            name="lang"
             aria-label="Filtrer par langue"
             value={langFilter}
             onChange={(e) => setLangFilter(e.target.value as "all" | "fr" | "ja")}

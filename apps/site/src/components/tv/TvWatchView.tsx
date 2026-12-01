@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useId, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Share2, Check } from "lucide-react";
+import { Share2, Check, RefreshCw } from "lucide-react";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
 import { TvSubNav, resolveTvHref, useTvHost } from "./TvSubNav";
 import {
@@ -119,6 +119,9 @@ export function TvWatchView({
   const [liveSynopsis, setLiveSynopsis] = useState<string | undefined>(synopsis);
   const [liveTitleJa, setLiveTitleJa] = useState<string | null>(null);
   const [liveSourceTag, setLiveSourceTag] = useState<string | null>(null);
+  const [isRefreshingLive, setIsRefreshingLive] = useState(false);
+  const [lastLiveSyncAt, setLastLiveSyncAt] = useState<string | null>(null);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   useEffect(() => {
     setLiveFrames(initialFrames ?? []);
@@ -132,8 +135,9 @@ export function TvWatchView({
     const ctrl = new AbortController();
     const idStr = encodeURIComponent(String(episodeId));
 
-    const fetchEnrichment = () =>
-      fetch(`/api/v1/tv/enrichment/${idStr}`, { signal: ctrl.signal })
+    const fetchEnrichment = () => {
+      setIsRefreshingLive(true);
+      return fetch(`/api/v1/tv/enrichment/${idStr}`, { signal: ctrl.signal })
         .then((res) => (res.ok ? res.json() : null))
         .then(
           (
@@ -161,12 +165,26 @@ export function TvWatchView({
             if (payload.source) {
               setLiveSourceTag(payload.source);
             }
+            setLastLiveSyncAt(
+              new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+            );
             return undefined;
           },
         )
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          if (active) setIsRefreshingLive(false);
+        });
+    };
 
     void fetchEnrichment();
+
+    // Real periodic auto-refresh (every 60s while tab is visible) without SSE reconnect storms.
+    const pollInterval = window.setInterval(() => {
+      if (active && document.visibilityState === "visible") {
+        void fetchEnrichment();
+      }
+    }, 60_000);
 
     let sse: EventSource | null = null;
     if (typeof EventSource === "function") {
@@ -186,10 +204,11 @@ export function TvWatchView({
 
     return () => {
       active = false;
+      window.clearInterval(pollInterval);
       ctrl.abort();
       sse?.close();
     };
-  }, [episodeId, initialFrames, synopsis]);
+  }, [episodeId, initialFrames, synopsis, refreshNonce]);
 
   useEffect(() => {
     try {
@@ -340,6 +359,9 @@ export function TvWatchView({
                   frames={liveFrames}
                   gifs={liveGifs}
                   enrichmentSource={liveSourceTag}
+                  isRefreshingLive={isRefreshingLive}
+                  lastLiveSyncAt={lastLiveSyncAt}
+                  onRefreshLive={() => setRefreshNonce((n) => n + 1)}
                   handleShare={handleShare}
                   copied={copied}
                 />
@@ -426,6 +448,9 @@ interface EpisodeDetailsSectionProps {
   frames?: TvEpisodeMediaFrame[];
   gifs?: TvEpisodeGifItem[];
   enrichmentSource?: string | null;
+  isRefreshingLive?: boolean;
+  lastLiveSyncAt?: string | null;
+  onRefreshLive?: () => void;
   handleShare: () => void;
   copied: boolean;
 }
@@ -442,6 +467,9 @@ function EpisodeDetailsSection({
   frames = EMPTY_FRAMES,
   gifs = EMPTY_GIFS,
   enrichmentSource,
+  isRefreshingLive = false,
+  lastLiveSyncAt,
+  onRefreshLive,
   handleShare,
   copied,
 }: EpisodeDetailsSectionProps) {
@@ -485,6 +513,29 @@ function EpisodeDetailsSection({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onRefreshLive && (
+              <button
+                type="button"
+                onClick={onRefreshLive}
+                disabled={isRefreshingLive}
+                className="min-h-[44px] bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
+                aria-label="Actualiser le flux en direct"
+                title="Synchronisation auto 60s · Cliquer pour actualiser"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 rounded-full bg-emerald-400"
+                />
+                <RefreshCw
+                  size={14}
+                  aria-hidden="true"
+                  className={isRefreshingLive ? "animate-spin" : ""}
+                />
+                <span className="tabular-nums">
+                  {lastLiveSyncAt ? `Flux auto · ${lastLiveSyncAt}` : "Flux auto"}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleShare}

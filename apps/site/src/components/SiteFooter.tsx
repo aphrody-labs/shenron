@@ -134,6 +134,7 @@ export async function SiteFooter() {
             <T k="footer.copyright" values={{ year: nowDate().getFullYear() }} />{" "}
             <Link
               href="/credits"
+              prefetch={false}
               className="underline decoration-os/30 hover:decoration-dbz-orange hover:text-os"
             >
               <T k="footer.credits" />

@@ -19,6 +19,8 @@ import "server-only";
  * de la télémétrie), elle ne sert qu'à compter en mémoire.
  */
 export function clientIp(req: Request): string {
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
   const realIp = req.headers.get("x-real-ip")?.trim();
   if (realIp) return realIp;
   const xff = req.headers.get("x-forwarded-for");

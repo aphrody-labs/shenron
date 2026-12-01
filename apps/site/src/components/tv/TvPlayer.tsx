@@ -2,7 +2,23 @@
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Camera } from "lucide-react";
+import {
+  Camera,
+  Clapperboard,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RectangleHorizontal,
+  RotateCcw,
+  RotateCw,
+  SkipBack,
+  SkipForward,
+  Sparkles,
+  Subtitles,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useVideoSource } from "@/components/episodes/use-video-source";
 import {
@@ -121,6 +137,7 @@ export function TvPlayer({
 
   // Center action feedback indicator
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [isRecordingClip, setIsRecordingClip] = useState(false);
   const feedbackTimeoutRef = useRef<Timer | null>(null);
 
   const controlsTimeoutRef = useRef<Timer | null>(null);
@@ -128,6 +145,9 @@ export function TvPlayer({
   const failedSourcesRef = useRef<Set<number>>(new Set());
   const currentSource = sources[activeSourceIndex] ?? sources[0];
   const directUrl = currentSource?.type === "direct" ? currentSource.url : "";
+  const isCorsSafeDirectUrl =
+    directUrl.startsWith("/") ||
+    /^https:\/\/([a-z0-9-]+\.)?dragonballfr\.com(\/|$)/i.test(directUrl);
   const { status, retry } = useVideoSource(videoRef, directUrl);
   const resumeKey = videoResumeKey(directUrl);
   const lastSaved = useRef(0);
@@ -349,6 +369,80 @@ export function TvPlayer({
     }
   }, [title, triggerFeedback]);
 
+  const captureClip = useCallback(() => {
+    const video = videoRef.current;
+    if (
+      isRecordingClip ||
+      !video ||
+      video.videoWidth === 0 ||
+      video.videoHeight === 0 ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      return;
+    }
+    try {
+      const targetWidth = Math.min(640, video.videoWidth);
+      const targetHeight = Math.max(
+        1,
+        Math.round((video.videoHeight / video.videoWidth) * targetWidth),
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx || typeof canvas.captureStream !== "function") return;
+
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+      const stream = canvas.captureStream(15);
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_200_000 });
+      const chunks: BlobPart[] = [];
+      const stamp = Math.floor(video.currentTime);
+      let rafId = 0;
+      let stopped = false;
+
+      const draw = () => {
+        if (stopped) return;
+        ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
+        rafId = requestAnimationFrame(draw);
+      };
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = () => {
+        stopped = true;
+        cancelAnimationFrame(rafId);
+        setIsRecordingClip(false);
+        if (chunks.length === 0) return;
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const safeTitle = title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+        a.href = url;
+        a.download = `${safeTitle || "shenron-tv"}-${stamp}s-clip.webm`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        triggerFeedback(`Clip ${stamp}s (3s)`);
+      };
+
+      setIsRecordingClip(true);
+      triggerFeedback("REC Clip 3s…");
+      draw();
+      recorder.start();
+      setTimeout(() => {
+        if (recorder.state === "recording") recorder.stop();
+      }, 3000);
+    } catch {
+      setIsRecordingClip(false);
+      triggerFeedback("Clip CORS");
+    }
+  }, [isRecordingClip, title, triggerFeedback]);
+
   // YouTube standard keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -459,7 +553,7 @@ export function TvPlayer({
             ref={videoRef}
             src={isHlsSource(currentSource.url) ? undefined : currentSource.url}
             poster={poster}
-            crossOrigin={subtitles.length > 0 ? "anonymous" : undefined}
+            crossOrigin={subtitles.length > 0 && isCorsSafeDirectUrl ? "anonymous" : undefined}
             className="w-full h-full object-contain cursor-pointer"
             onClick={togglePlay}
             onDoubleClick={toggleFullscreen}
@@ -673,23 +767,9 @@ export function TvPlayer({
                   title={`${isPlaying ? t("pause") : t("play")} (k)`}
                 >
                   {isPlaying ? (
-                    <svg
-                      aria-hidden="true"
-                      className="w-6 h-6"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                    </svg>
+                    <Pause size={20} fill="currentColor" aria-hidden="true" />
                   ) : (
-                    <svg
-                      aria-hidden="true"
-                      className="w-6 h-6"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
+                    <Play size={20} fill="currentColor" aria-hidden="true" />
                   )}
                 </button>
 
@@ -701,20 +781,7 @@ export function TvPlayer({
                   aria-label={`${ui("backward")} (j)`}
                   title={`${ui("backwardShort")} (j)`}
                 >
-                  <svg
-                    aria-hidden="true"
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.334 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z"
-                    />
-                  </svg>
+                  <RotateCcw size={18} aria-hidden="true" />
                 </button>
 
                 {/* Step Forward 10s */}
@@ -725,20 +792,7 @@ export function TvPlayer({
                   aria-label={`${ui("forward")} (l)`}
                   title={`${ui("forwardShort")} (l)`}
                 >
-                  <svg
-                    aria-hidden="true"
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M11.934 12.8a1 1 0 000-1.6l-5.334-4A1 1 0 005 8v8a1 1 0 001.6.8l5.334-4zM19.934 12.8a1 1 0 000-1.6l-5.334-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.334-4z"
-                    />
-                  </svg>
+                  <RotateCw size={18} aria-hidden="true" />
                 </button>
 
                 {/* Prev / Next Episode Links */}
@@ -749,14 +803,7 @@ export function TvPlayer({
                     title={t("previousEpisode")}
                     aria-label={t("previousEpisode")}
                   >
-                    <svg
-                      aria-hidden="true"
-                      className="w-5 h-5"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
-                    </svg>
+                    <SkipBack size={18} aria-hidden="true" />
                   </Link>
                 )}
                 {nextEpisodeHref && (
@@ -766,14 +813,7 @@ export function TvPlayer({
                     title={t("nextEpisode")}
                     aria-label={t("nextEpisode")}
                   >
-                    <svg
-                      aria-hidden="true"
-                      className="w-5 h-5"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-                    </svg>
+                    <SkipForward size={18} aria-hidden="true" />
                   </Link>
                 )}
 
@@ -787,23 +827,9 @@ export function TvPlayer({
                     title={`${isMuted || volume === 0 ? t("unmute") : t("mute")} (m)`}
                   >
                     {isMuted || volume === 0 ? (
-                      <svg
-                        aria-hidden="true"
-                        className="w-5 h-5"
-                        fill="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
-                      </svg>
+                      <VolumeX size={18} aria-hidden="true" />
                     ) : (
-                      <svg
-                        aria-hidden="true"
-                        className="w-5 h-5"
-                        fill="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
-                      </svg>
+                      <Volume2 size={18} aria-hidden="true" />
                     )}
                   </button>
                   <input
@@ -850,7 +876,7 @@ export function TvPlayer({
                       aria-expanded={showSubtitleMenu}
                       title="Sous-titres (c)"
                     >
-                      <span className="text-[11px] font-mono font-bold tracking-wider">CC</span>
+                      <Subtitles size={16} aria-hidden="true" />
                       {activeSubtitleLang && (
                         <span className="text-[11px] font-mono uppercase text-[#F8FAFC]">
                           {activeSubtitleLang}
@@ -916,20 +942,7 @@ export function TvPlayer({
                   aria-label="Mode ambiant"
                   title="Éclairage ambiant"
                 >
-                  <svg
-                    aria-hidden="true"
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                    />
-                  </svg>
+                  <Sparkles size={17} aria-hidden="true" />
                 </button>
 
                 {/* Frame Capture (PNG) */}
@@ -941,6 +954,24 @@ export function TvPlayer({
                   title="Capturer la frame actuelle (PNG)"
                 >
                   <Camera size={18} aria-hidden="true" />
+                </button>
+
+                {/* Animated Clip / GIF Capture (3s WebM) */}
+                <button
+                  type="button"
+                  onClick={captureClip}
+                  disabled={isRecordingClip}
+                  className={`min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                    isRecordingClip ? "text-[#FF0033] animate-pulse" : "hover:text-[#FF2791]"
+                  }`}
+                  aria-label={
+                    isRecordingClip
+                      ? "Enregistrement du clip 3s en cours"
+                      : "Capturer un extrait animé / GIF (3s)"
+                  }
+                  title="Capturer un extrait animé / GIF (3s)"
+                >
+                  <Clapperboard size={18} aria-hidden="true" />
                 </button>
 
                 {/* Playback Speed selector */}
@@ -984,14 +1015,7 @@ export function TvPlayer({
                   aria-label={`${isTheater ? t("exitTheater") : t("theater")} (t)`}
                   title={`${isTheater ? t("exitTheater") : t("theater")} (t)`}
                 >
-                  <svg
-                    aria-hidden="true"
-                    className="w-5 h-5"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z" />
-                  </svg>
+                  <RectangleHorizontal size={18} aria-hidden="true" />
                 </button>
 
                 {/* Fullscreen Toggle */}
@@ -1003,23 +1027,9 @@ export function TvPlayer({
                   title={`${t("fullscreen")} (f)`}
                 >
                   {isFullscreen ? (
-                    <svg
-                      aria-hidden="true"
-                      className="w-5 h-5"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" />
-                    </svg>
+                    <Minimize2 size={18} aria-hidden="true" />
                   ) : (
-                    <svg
-                      aria-hidden="true"
-                      className="w-5 h-5"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
-                    </svg>
+                    <Maximize2 size={18} aria-hidden="true" />
                   )}
                 </button>
               </div>
