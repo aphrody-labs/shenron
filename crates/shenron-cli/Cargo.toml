@@ -55,6 +55,7 @@ shenron-mcp = { workspace = true, optional = true }
 shenron-ocr-core = { workspace = true, optional = true, features = ["sqlite"] }
 shenron-panels = { workspace = true }
 shenron-rag = { workspace = true }
+shenron-re = { workspace = true }
 tokio = { workspace = true }
 tracing-subscriber = { workspace = true, optional = true }
 

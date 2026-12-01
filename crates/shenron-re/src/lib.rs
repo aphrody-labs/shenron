@@ -80,16 +80,21 @@ pub fn scan_dragon_ball_archives(root: &std::path::Path) -> Result<Vec<DragonBal
                 }
                 Some("cpk") => {
                     if let Ok(stream) = open_cpk_stream(&path) {
-                        let records = stream.records();
                         out.push(DragonBallArchiveReport {
                             path: path.display().to_string(),
                             kind: DragonBallArchiveKind::CriCpk,
                             byte_len,
-                            entry_count: records.len(),
-                            sample_entries: records
+                            entry_count: stream.entries.len(),
+                            sample_entries: stream
+                                .entries
                                 .iter()
                                 .take(12)
-                                .map(|r| r.full_path.clone())
+                                .map(|entry| match entry.dir_name.as_deref() {
+                                    Some(dir) if !dir.is_empty() => {
+                                        format!("{dir}/{}", entry.name)
+                                    }
+                                    _ => entry.name.clone(),
+                                })
                                 .collect(),
                         });
                     }

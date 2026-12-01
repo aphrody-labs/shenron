@@ -342,6 +342,8 @@ dependencies = [
  "serde-wasm-bindgen",
  "serde_json",
  "sha2 0.11.1",
+ "shenron-cri",
+ "shenron-pak",
  "tempfile",
  "thiserror 2.0.21",
  "wasm-bindgen",
@@ -11174,6 +11176,7 @@ dependencies = [
 name = "shenron-cli"
 version = "1.4.6"
 dependencies = [
+ "aphrody-re",
  "assert_cmd",
  "axum",
  "chrono",

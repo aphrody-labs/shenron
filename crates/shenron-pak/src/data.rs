@@ -215,18 +215,7 @@ fn compress(compression: Compression, data: &[u8]) -> Result<Vec<u8>> {
         }
         Compression::Zstd => zstd::stream::encode_all(data, 0)?,
         Compression::LZ4 => lz4_flex::block::compress(data),
-        Compression::Oodle => {
-            #[cfg(not(feature = "oodle"))]
-            return Err(super::Error::Oodle);
-            #[cfg(feature = "oodle")]
-            {
-                oodle_loader::oodle().unwrap().compress(
-                    data.as_ref(),
-                    oodle_loader::Compressor::Mermaid,
-                    oodle_loader::CompressionLevel::Normal,
-                )?
-            }
-        }
+        Compression::Oodle => return Err(super::Error::Oodle),
     };
 
     Ok(compressed)

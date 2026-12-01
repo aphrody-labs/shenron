@@ -36,6 +36,7 @@ pub mod ops_cmd;
 mod output;
 mod panels_cmd;
 pub mod queue_cmd;
+pub mod re_cmd;
 mod render;
 #[cfg(feature = "serve")]
 pub mod serve_cmd;
@@ -120,6 +121,11 @@ enum Command {
         #[command(subcommand)]
         action: manga_cmd::MangaAction,
     },
+    /// Dragon Ball reverse-engineering tools (CRIWARE `.cpk` and Unreal `.pak` archive inspection).
+    Re {
+        #[command(subcommand)]
+        action: re_cmd::ReAction,
+    },
 }
 
 /// Parse `argv` (program name first) and run the command; returns the process exit code.
@@ -164,6 +170,7 @@ where
         Command::Dbfr { action } => ocr_dbfr::run(action).await,
         Command::Panels(args) => panels_cmd::run(args).await,
         Command::Manga { action } => manga_cmd::run(action).await,
+        Command::Re { action } => re_cmd::run(action),
     };
     match outcome {
         Ok(()) => 0,
