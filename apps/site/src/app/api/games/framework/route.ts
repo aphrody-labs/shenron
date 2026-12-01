@@ -77,16 +77,24 @@ export async function loadGamesFrameworkSnapshot(): Promise<GamesFrameworkSnapsh
   try {
     const [archiveRes, profileRes, countRes, cardRes] = await Promise.all([
       db.execute(sql`
-        SELECT slug, steam_app_id, title, archive_format, cdn_prefix, cdn_origin, file_count, total_bytes, status
+        SELECT slug, steam_app_id, title,
+               engine_format AS archive_format,
+               virtual_root AS cdn_prefix,
+               cdn_origin,
+               installed_files AS file_count,
+               installed_bytes AS total_bytes,
+               status
         FROM games_cdn_catalog
-        ORDER BY total_bytes DESC, title ASC
+        ORDER BY installed_bytes DESC, title ASC
       `),
       db.execute(sql`
         SELECT "discordId", COALESCE(username, "discordId") AS username,
-               COALESCE(level, 1) AS level, COALESCE(wins, 0) AS wins,
-               COALESCE(losses, 0) AS losses, COALESCE(zeni, 0) AS zeni
+               COALESCE("soloWins", 0) + 1 AS level,
+               COALESCE("pvpWins", 0) AS wins,
+               COALESCE("pvpLosses", 0) AS losses,
+               COALESCE(zenis, 0) AS zeni
         FROM "DragonCrystalProfile"
-        ORDER BY wins DESC, level DESC
+        ORDER BY "pvpWins" DESC, zenis DESC
         LIMIT 25
       `),
       db.execute(sql`
