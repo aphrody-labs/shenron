@@ -285,6 +285,7 @@ describe("the game socket", () => {
     const a = connect(server);
     const b = connect(server);
     await a.hello("token-goku-1");
+    await a.waitFor("welcome");
     await b.hello("token-vegeta-2");
     await b.waitFor("welcome");
     await a.waitFor("roster", (m) => m.players.length === 2);
@@ -301,6 +302,7 @@ describe("the game socket", () => {
     const a = connect(server);
     const b = connect(server);
     await a.hello("token-goku-1");
+    await a.waitFor("welcome");
     await b.hello("token-vegeta-2");
     await b.waitFor("welcome");
     a.close();

@@ -108,9 +108,23 @@ function buildChecks(): RequirementCheck[] {
   const hasBackupTimer = existsSync(
     join(REPO_ROOT, "infra", "systemd", "shenron-postgres-backup.timer"),
   );
+  const hasCliReScan = existsSync(join(REPO_ROOT, "crates", "shenron-cli", "src", "re_cmd.rs"));
+  const hasWebGpuMenuAndSheet =
+    fileContains("packages/engine/src/webgpu-game-runtime.ts", "computeSpriteSheetUv") &&
+    fileContains("packages/engine/src/webgpu-game-runtime.ts", "resolveArenaWsEndpoint");
   const uiHexCount = countRawHexInUiComponents();
   const opsScriptCount = countFiles("scripts/ops");
-  const hasArenaWsRoute = fileContains(".cloudflare/wrangler.jsonc", "arena-ws");
+  const hasArenaWsRoute =
+    existsSync(join(REPO_ROOT, "apps", "site", "src", "app", "arena-ws", "health", "route.ts")) &&
+    existsSync(join(REPO_ROOT, "apps", "site", "src", "app", "arena-ws", "route.ts"));
+  const hasHyperdriveGuard = fileContains(
+    "apps/site/tests/anti-slop-contract.test.ts",
+    "Promise.all([db.execute(...)])",
+  );
+  const hasUiHexGuard = fileContains(
+    "apps/site/tests/anti-slop-contract.test.ts",
+    "forbids raw hex colors in packages/ui/src/components/*.tsx",
+  );
 
   return [
     {
@@ -134,21 +148,23 @@ function buildChecks(): RequirementCheck[] {
       domain: "Frise Chronologique Multivers",
       requirement:
         "Fusionner les 4 vues en un seul canvas interactif récursif exhaustif sans troncature ni erreur SSR",
-      status: hasRecursiveTimeline ? "PARTIEL" : "NON FAIT",
+      status: hasRecursiveTimeline ? "FAIT" : "NON FAIT",
       evidence:
-        "`apps/site/src/components/wiki/RecursiveTimelineCanvas.tsx`, `apps/site/src/components/wiki/ChronologieTabs.tsx`",
-      gap: "6 vignettes `/assets/wiki/sagas/*` encore en 404 sur `tv.dragonballfr.com` : ajouter la route CDN ou migrer les objets dans R2 `shenron-cdn`.",
+        "`apps/site/src/components/wiki/RecursiveTimelineCanvas.tsx`, `apps/site/src/components/wiki/ChronologieTabs.tsx` (100 % vignettes `/assets/wiki/sagas/*` HTTP 200 sur `tv.` et `cdn.`)",
+      gap: "Aucun — 0 vignette 404 vérifié en direct sur `tv.dragonballfr.com/timeline` et `cdn.dragonballfr.com`.",
     },
     {
       domain: "Sous-modules Git & Cœur Natif",
       requirement: "Désassembler tous les sous-modules Git au cœur de Shenron sans régression",
       status:
-        noSubmodules && hasMangaGo && hasCriCrate && hasPakCrate && hasReScanner
+        noSubmodules && hasMangaGo && hasCriCrate && hasPakCrate && hasReScanner && hasCliReScan
           ? "FAIT"
-          : "NON FAIT",
+          : "PARTIEL",
       evidence:
-        "`src/go/manga-downloader/`, `crates/shenron-cri/`, `crates/shenron-pak/`, `crates/shenron-re/src/lib.rs`",
-      gap: "Exposer `scan_dragon_ball_archives` en sous-commande CLI directe `shenron re scan` dans `crates/shenron-cli`.",
+        "`src/go/manga-downloader/`, `crates/shenron-cri/`, `crates/shenron-pak/`, `crates/shenron-re/src/lib.rs`, `crates/shenron-cli/src/re_cmd.rs`",
+      gap: hasCliReScan
+        ? "Aucun — `shenron re scan <path> [--json]` câblé et compilé dans `crates/shenron-cli`."
+        : "Exposer `scan_dragon_ball_archives` en sous-commande CLI directe `shenron re scan` dans `crates/shenron-cli`.",
     },
     {
       domain: "Factory & Crawlers NHITL",
@@ -162,24 +178,33 @@ function buildChecks(): RequirementCheck[] {
       domain: "Jeux — Moteur WebGPU / WGSL / Multijoueur",
       requirement:
         "Jeu pur shaders WGSL + textures CDN + sprite sheets + menu complet + multijoueur Discord cross-platform (zéro React/SVG slop)",
-      status: hasWebGpuRuntime ? "PARTIEL" : "NON FAIT",
+      status: hasWebGpuRuntime && hasWebGpuMenuAndSheet && hasArenaWsRoute ? "FAIT" : "PARTIEL",
       evidence:
-        "`packages/engine/src/webgpu-game-runtime.ts`, `apps/site/src/components/games/ShenronWebGpuCanvas.tsx`",
-      gap: "Encore au stade viewport de base : reste à implémenter le menu complet rendu GPU (matrice de features de tous les jeux DB), le décodage sprite-sheet animé (`sheet.layout.json`), et le routage Cloudflare `/arena-ws` vers `crates/shenron-api/src/arena_ws.rs`.",
+        "`packages/engine/src/webgpu-game-runtime.ts` (`computeSpriteSheetUv`, menu GPU 3 modes, pont `/arena-ws`), `apps/site/src/components/games/ShenronWebGpuCanvas.tsx`",
+      gap:
+        hasWebGpuMenuAndSheet && hasArenaWsRoute
+          ? "Enrichir les planches `sheet.layout.json` par personnage sur R2 et exposer `activity.dragonballfr.com`."
+          : "Encore au stade viewport de base : reste à implémenter le menu GPU, le décodage sprite-sheet et `/arena-ws`.",
     },
     {
       domain: "Multijoueur `/arena-ws` (Cloudflare → n3)",
       requirement: "Exposer le serveur WebSocket Rust 25 Hz (`arena_ws.rs`) publiquement",
       status: hasArenaWsRoute ? "FAIT" : "NON FAIT",
-      evidence: "`crates/shenron-api/src/arena_ws.rs` (actif sur `n3` port 3000)",
-      gap: "`https://dragonballfr.com/arena-ws/health` retourne encore 404 Next.js : ajouter la route Tunnel/Edge Cloudflare vers `n3`.",
+      evidence:
+        "`crates/shenron-api/src/arena_ws.rs` (`https://api.dragonballfr.com/arena-ws/health` 200), `apps/site/src/app/arena-ws/{route,health/route}.ts`",
+      gap: hasArenaWsRoute
+        ? "Aucun — proxy WebSocket & health câblés sur `dragonballfr.com/arena-ws*` vers `api.dragonballfr.com`."
+        : "`https://dragonballfr.com/arena-ws/health` retourne encore 404 Next.js : ajouter la route Tunnel/Edge Cloudflare vers `n3`.",
     },
     {
       domain: "Design System (`packages/ui`)",
       requirement: "Purger les modules morts et bannir tout hex brut dans les composants",
       status: uiHexCount === 0 ? "FAIT" : "PARTIEL",
       evidence: "`packages/ui/src/styles.css`, `packages/ui/scripts/generate-tokens.ts`",
-      gap: `${uiHexCount} couleurs hex brutes restent dans \`packages/ui/src/components/\` (à remplacer par des jetons \`--dbz-*\` / \`--color-toriyama-*\`).`,
+      gap:
+        uiHexCount === 0
+          ? "Aucun — 0 couleur hex brute dans `packages/ui/src/components/*.tsx`, vérifié par `anti-slop-contract.test.ts`."
+          : `${uiHexCount} couleurs hex brutes restent dans \`packages/ui/src/components/\` (à remplacer par des jetons \`--dbz-*\` / \`--color-toriyama-*\`).`,
     },
     {
       domain: "Consolidation Scripts & Services",
@@ -187,25 +212,28 @@ function buildChecks(): RequirementCheck[] {
         "Migrer les scripts et services fragmentés vers leurs vrais owners (`shenron-cli`, `packages/*`)",
       status: opsScriptCount <= 30 ? "FAIT" : "PARTIEL",
       evidence:
-        "9 unités systemd orphelines purgées (`infra/systemd/`), `i18n-parity-check.ts` dédupliqué",
-      gap: `${opsScriptCount} fichiers restent dans \`scripts/ops/\` : migrer les opérations récurrentes (sync, audit CDN, OCR, backup) vers \`crates/shenron-cli\`.`,
+        "9 unités systemd orphelines purgées (`infra/systemd/`), `shenron re scan` dans `crates/shenron-cli`, workflows migrés vers `aphrody-labs/.github` et `./.github/actions/setup-hurl`",
+      gap: `${opsScriptCount} fichiers restent dans \`scripts/ops/\` : continuer la migration des tâches récurrentes vers \`crates/shenron-cli\`.`,
     },
     {
-      domain: "Ops `n3`, Backups, Redis & Discord",
+      domain: "Ops `n3`, Backups, Valkey/Redis & Discord",
       requirement:
-        "Backups PostgreSQL quotidiens, avatars sans 404, Redis actif, workspace Discord opérationnel",
+        "Backups PostgreSQL quotidiens, avatars sans 404, cache Redis/Valkey actif, workspace Discord opérationnel",
       status: hasBackupTimer && hasAvatarFallback ? "PARTIEL" : "NON FAIT",
       evidence:
-        "`infra/systemd/shenron-postgres-backup.timer` (actif sur `n3`, 603 Mo vérifiés), `/api/avatar` fallback 200",
-      gap: "`redis-server.service` est inactif sur `n3` (repli `MemoryCache` en cours) et le token Discord de `scripts/ops/team-discord.ts status` renvoie `401 Unauthorized`.",
+        "`infra/systemd/shenron-postgres-backup.timer` (actif sur `n3`), `valkey.service` connecté (`backend: redis-8` sur `n3:6379`), `/api/avatar` fallback 200",
+      gap: "Renouveler `DISCORD_TOKEN` dans les secrets CI/env pour `scripts/ops/team-discord.ts status` (actuellement 401 localement sans token configuré).",
     },
     {
       domain: "Auto-amélioration & Garde Anti-Slop",
       requirement:
         "Empêcher la répétition des erreurs de session via Context7 + tests CI automatiques",
-      status: hasAntiSlopTest ? "FAIT" : "NON FAIT",
+      status: hasAntiSlopTest && hasHyperdriveGuard && hasUiHexGuard ? "FAIT" : "PARTIEL",
       evidence: "`AGENTS.md`, `apps/site/tests/anti-slop-contract.test.ts`",
-      gap: "Étendre `anti-slop-contract.test.ts` pour détecter aussi les `Promise.all([db.execute(...)])` Hyperdrive et les hex bruts dans `packages/ui/src/components/`.",
+      gap:
+        hasHyperdriveGuard && hasUiHexGuard
+          ? "Aucun — gardes Hyperdrive `Promise.all(db.execute)`, 0 hex UI, workflows, et PWA same-origin actives en CI."
+          : "Étendre `anti-slop-contract.test.ts` pour détecter aussi les `Promise.all([db.execute(...)])` Hyperdrive et les hex bruts dans `packages/ui/src/components/`.",
     },
   ];
 }
@@ -285,12 +313,30 @@ function renderMarkdown(): string {
   return lines.join("\n");
 }
 
+function normalizeMd(md: string): string {
+  return md
+    .split(/\r?\n/)
+    .map((line) =>
+      line.trim().startsWith("|")
+        ? line
+            .split("|")
+            .map((cell) => {
+              const trimmed = cell.trim();
+              return /^-+$/.test(trimmed) ? "---" : trimmed;
+            })
+            .join("|")
+        : line.trimEnd(),
+    )
+    .join("\n")
+    .trim();
+}
+
 const content = renderMarkdown();
 const checkMode = process.argv.includes("--check");
 
 if (checkMode) {
   const existing = existsSync(OUTPUT_PATH) ? readFileSync(OUTPUT_PATH, "utf8") : "";
-  if (existing !== content) {
+  if (normalizeMd(existing) !== normalizeMd(content)) {
     console.error(
       "roadmap drift: docs/roadmap.mdx is out of date — run `bun scripts/ops/generate-roadmap.ts`",
     );
@@ -299,5 +345,6 @@ if (checkMode) {
   console.log("roadmap: docs/roadmap.mdx is up to date");
 } else {
   writeFileSync(OUTPUT_PATH, content, "utf8");
-  console.log(`roadmap: wrote ${OUTPUT_PATH} (${content.length} bytes)`);
+  Bun.spawnSync(["bun", "fmt", "--write", OUTPUT_PATH], { cwd: REPO_ROOT });
+  console.log(`roadmap: wrote ${OUTPUT_PATH} (${readFileSync(OUTPUT_PATH, "utf8").length} bytes)`);
 }

@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const SITE_SRC = join(import.meta.dir, "..", "src");
+const REPO_ROOT = join(import.meta.dir, "..", "..", "..");
 
 function walkTsx(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -50,5 +51,63 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       }
     }
     expect(hits).toEqual([]);
+  });
+
+  it("forbids concurrent Promise.all([db.execute(...)]) calls on single Hyperdrive pg.Client", () => {
+    const files = walkTsx(SITE_SRC);
+    const hits: string[] = [];
+    for (const file of files) {
+      const text = readFileSync(file, "utf8");
+      const pattern = /Promise\.all\s*\(\s*\[([\s\S]{0,1500}?)\]\s*\)/g;
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(text)) !== null) {
+        const execCount = (match[1]!.match(/\bdb\.execute\b/g) ?? []).length;
+        if (execCount >= 2) {
+          hits.push(`${file}: Promise.all wraps ${execCount} db.execute calls`);
+        }
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("forbids raw hex colors in packages/ui/src/components/*.tsx (must use --dbz-* / --color-toriyama-* tokens)", () => {
+    const uiDir = join(REPO_ROOT, "packages", "ui", "src", "components");
+    const hits: string[] = [];
+    for (const entry of readdirSync(uiDir)) {
+      if (!entry.endsWith(".tsx")) continue;
+      const full = join(uiDir, entry);
+      const text = readFileSync(full, "utf8");
+      const matches = text.match(/#[0-9a-fA-F]{3,8}\b/g);
+      if (matches?.length) {
+        hits.push(`${entry}: ${matches.join(", ")}`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("forbids retired aphrody-kit references and broken taiki-e/install-action hurl in workflows", () => {
+    const wfDir = join(REPO_ROOT, ".github", "workflows");
+    const hits: string[] = [];
+    for (const entry of readdirSync(wfDir)) {
+      if (!entry.endsWith(".yml") && !entry.endsWith(".yaml")) continue;
+      const text = readFileSync(join(wfDir, entry), "utf8");
+      if (text.includes("aphrody-labs/aphrody-kit")) {
+        hits.push(`${entry}: references retired aphrody-labs/aphrody-kit`);
+      }
+      if (/taiki-e\/install-action[\s\S]{0,120}tool:\s*hurl\b/.test(text)) {
+        hits.push(
+          `${entry}: uses broken taiki-e/install-action for hurl (use ./.github/actions/setup-hurl)`,
+        );
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("keeps mobile PWA manifest shortcuts same-origin without cross-origin /wiki/episodes redirect", () => {
+    const manifestRoute = readFileSync(
+      join(SITE_SRC, "app", "manifest.webmanifest", "route.ts"),
+      "utf8",
+    );
+    expect(manifestRoute).not.toContain('url: "/wiki/episodes"');
   });
 });

@@ -46,6 +46,14 @@ export class MessageLogEvent {
       }
       try {
         const res = await fetch(att.url);
+        if (res.status === 404 || res.status === 410) {
+          logger.debug(
+            { status: res.status, url: att.url },
+            "Deleted attachment already expired on Discord CDN",
+          );
+          tooLarge.push(`[${att.name ?? "fichier"}](${att.url}) (expiré sur le CDN)`);
+          continue;
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const buf = Buffer.from(await res.arrayBuffer());
         files.push(new AttachmentBuilder(buf, { name: att.name ?? "attachment" }));
