@@ -17,7 +17,7 @@ export function hasSafeProxySegments(segments: readonly string[]): boolean {
  * Forward an upstream `Response` to the client without buffering the body.
  * Handles bodiless statuses (204/205/304/HEAD), Server-Sent Events, binary assets, and JSON/text.
  */
-export function streamUpstreamResponse(req: Request, upstream: Response): Response {
+export async function streamUpstreamResponse(req: Request, upstream: Response): Promise<Response> {
   if (NO_BODY_STATUSES.has(upstream.status) || req.method === "HEAD") {
     void upstream.body?.cancel().catch(() => undefined);
     return new Response(null, {
@@ -45,6 +45,13 @@ export function streamUpstreamResponse(req: Request, upstream: Response): Respon
   if (cacheControl) headers.set("cache-control", cacheControl);
   const contentLength = upstream.headers.get("content-length");
   if (contentLength) headers.set("content-length", contentLength);
+
+  // Small JSON/text control payloads: surface immediate upstream stream disconnects as 502;
+  // binary assets & streams pass through `upstream.body` with zero buffer copy.
+  if (contentType.includes("application/json")) {
+    const text = await upstream.text();
+    return new Response(text, { status: upstream.status, headers });
+  }
 
   return new Response(upstream.body, {
     status: upstream.status,

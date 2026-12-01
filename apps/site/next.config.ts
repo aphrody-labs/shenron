@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { resolveSiteSurface } from "@aphrody/shenron-config/game";
 import {
-  DEFAULT_PUBLIC_ORIGINS,
+  ALL_TRUSTED_MEDIA_REMOTE_PATTERNS,
   ownImageRemotePatterns,
   resolveApiUrl,
   resolveSiteUrl,
@@ -217,71 +217,9 @@ const nextConfig: NextConfig = {
     deviceSizes: [640, 828, 1080, 1200, 1920],
     // Bot expose les assets DB via /db/* (Cache-Control immutable + Vary:Accept côté bot).
     remotePatterns: [
-      // Origines propres (CDN, API/assets du bot, site, Discord) : dérivées des
-      // mêmes variables que `@/lib/config` via `@aphrody/shenron-config/public-urls`.
+      // Origines propres (CDN, API/assets du bot, site, Discord) + tous les CDN et sources médias officiels/DB.
       ...ownImageRemotePatterns(process.env),
-      // Catalogue mirrors have a stable image owner, independent of the JS chunk CDN.
-      {
-        protocol: "https",
-        hostname: new URL(DEFAULT_PUBLIC_ORIGINS.cdn).hostname,
-        pathname: "/assets/**",
-      },
-      {
-        protocol: "https",
-        hostname: new URL(DEFAULT_PUBLIC_ORIGINS.cdn).hostname,
-        pathname: "/media/**",
-      },
-      // Posters films (MyAnimeList), news officielles (DB Official).
-      { protocol: "https", hostname: "img.youtube.com", pathname: "/vi/**" },
-      { protocol: "https", hostname: "myanimelist.net", pathname: "/**" },
-      {
-        protocol: "https",
-        hostname: "fr.dragon-ball-official.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "en.dragon-ball-official.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "www.dragon-ball-official.com",
-        pathname: "/**",
-      },
-      // Les OpenGraph du portail japonais utilisent l'hôte nu (sans `www`).
-      // Sans cette entrée, les 12 actus importées sont lisibles mais leurs
-      // couvertures font échouer `next/image` à l'exécution.
-      {
-        protocol: "https",
-        hostname: "dragon-ball-official.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "dragonball-super.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "s4.anilist.co",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "cdn.myanimelist.net",
-        pathname: "/**",
-      },
-      // Stills d'épisodes (TMDB).
-      { protocol: "https", hostname: "image.tmdb.org", pathname: "/**" },
-      {
-        protocol: "https",
-        hostname: "media.kitsu.io",
-        pathname: "/**",
-      },
-      // Scans et couvertures DragonBallCN (archive HD)
-      { protocol: "https", hostname: "comic.dragonballcn.com", pathname: "/**" },
-      { protocol: "http", hostname: "comic.dragonballcn.com", pathname: "/**" },
+      ...ALL_TRUSTED_MEDIA_REMOTE_PATTERNS,
     ],
     dangerouslyAllowSVG: false,
   },

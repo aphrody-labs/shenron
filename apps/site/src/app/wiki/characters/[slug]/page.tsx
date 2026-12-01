@@ -1992,7 +1992,7 @@ export default async function CharacterPage({
               >
                 <div>
                   <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-dbz-red">
-                    <span>⚔️ {b.series}</span>
+                    <span>{b.series}</span>
                     {b.location && <span className="text-white/40">{b.location}</span>}
                   </div>
                   <h3 className="text-lg font-bold text-white transition-colors group-hover:text-dbz-red">

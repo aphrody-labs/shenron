@@ -50,7 +50,7 @@ async function proxy(req: Request, ctx: { params: Promise<{ path: string[] }> })
     signal: req.signal,
   });
 
-  return streamUpstreamResponse(req, res);
+  return await streamUpstreamResponse(req, res);
 }
 
 export const GET = proxy;

@@ -21,7 +21,7 @@ test("the home uses a single supplied frame instead of static legacy backgrounds
       <HomeHero hero={{ ...DEFAULT_HOME_CONFIG.hero, scenes: [] }} heroFrame={frame} />
     </NextIntlClientProvider>,
   );
-  expect(html.match(BRAND_LOGO)).toHaveLength(1);
+  expect(html.match(BRAND_LOGO)).toBeNull();
   expect(frameImages(html)).toHaveLength(1);
   expect(html).toContain(`src="${frame}"`);
   expect(html).not.toContain("goku_normal");

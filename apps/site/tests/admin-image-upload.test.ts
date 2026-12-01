@@ -77,7 +77,7 @@ test("admin upload forwards unchanged binary bytes with corrected MIME and bound
   globalThis.fetch = Object.assign(
     async (input: string | URL | Request, options?: RequestInit) => {
       expect(input).toBe("https://bot.example.test/api/assets/upload");
-      expect(options?.redirect).toBe("error");
+      expect(options?.redirect).toBe("manual");
       expect(options?.signal).toBeInstanceOf(AbortSignal);
       const form = options?.body as FormData;
       const file = form.get("file") as File;

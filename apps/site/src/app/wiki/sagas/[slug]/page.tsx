@@ -237,7 +237,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
                   className="dbz-panel p-5 border-l-4 border-l-amber-400 bg-amber-950/15"
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-amber-300 font-bold">
-                    <span>🏆 Tournoi</span>
+                    <span>Tournoi</span>
                     <span>{t.canon ? "Canon" : "Hors-série"}</span>
                   </div>
                   <h3 className="mt-1 font-display text-lg font-bold text-white">{t.name}</h3>
@@ -268,7 +268,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider">
                       <span className={b.canon ? "text-emerald-400" : "text-purple-300"}>
-                        ⚔️ {b.canon ? "Canon" : "Hors-série"}
+                        {b.canon ? "Canon" : "Hors-série"}
                       </span>
                       <span className="text-white/45">
                         {[

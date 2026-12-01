@@ -323,6 +323,64 @@ export function ownImageRemotePatterns(env: PublicUrlEnv): RemoteImagePattern[] 
   return out;
 }
 
+/**
+ * Exhaustive single-source-of-truth list of all trusted CDN and media source hosts
+ * shared by Next.js (`images.remotePatterns`) and the Discord bot (`apps/bot`).
+ */
+export const ALL_TRUSTED_MEDIA_HOSTS: readonly string[] = [
+  "dragonballfr.com",
+  "**.dragonballfr.com",
+  "**.r2.dev",
+  "**.r2.cloudflarestorage.com",
+  "**.workers.dev",
+  "imagedelivery.net",
+  "cdn.discordapp.com",
+  "media.discordapp.net",
+  "dragon-ball-official.com",
+  "**.dragon-ball-official.com",
+  "dragonball-super.com",
+  "**.dragonball-super.com",
+  "www.carddass.com",
+  "**.carddass.com",
+  "**.dbs-cardgame.com",
+  "**.bandai-tcg.com",
+  "**.bandainamcoent.eu",
+  "**.bandainamcoent.com",
+  "**.toei-anim.co.jp",
+  "**.toei-animation.com",
+  "**.shueisha.co.jp",
+  "**.mangaplus.shueisha.co.jp",
+  "myanimelist.net",
+  "**.myanimelist.net",
+  "**.anilist.co",
+  "**.tmdb.org",
+  "**.kitsu.io",
+  "**.kitsu.app",
+  "**.jikan.moe",
+  "**.kanzenshuu.com",
+  "comic.dragonballcn.com",
+  "**.dragonballcn.com",
+  "**.mangadex.org",
+  "**.mangadex.network",
+  "**.wikia.nocookie.net",
+  "**.wikimedia.org",
+  "**.steamstatic.com",
+  "**.steamusercontent.com",
+  "**.akamaihd.net",
+  "img.youtube.com",
+  "**.ytimg.com",
+];
+
+/** Ready-to-spread Next.js `images.remotePatterns` covering all Shenron CDNs and trusted media sources. */
+export const ALL_TRUSTED_MEDIA_REMOTE_PATTERNS: readonly RemoteImagePattern[] = [
+  ...ALL_TRUSTED_MEDIA_HOSTS.map((hostname) => ({
+    protocol: "https" as const,
+    hostname,
+    pathname: "/**",
+  })),
+  { protocol: "http", hostname: "comic.dragonballcn.com", pathname: "/**" },
+];
+
 export type DiscordImageSize = 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | 4096;
 
 /** Public guild icon, retaining animated Discord hashes. */

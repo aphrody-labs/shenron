@@ -112,7 +112,7 @@ function transport(isbn: string | null = null, volumeId = 1, cover: string | nul
       calls.push(`${options?.method ?? "GET"}:${url}`);
       expect(options?.cache).toBe("no-store");
       expect(options?.credentials).toBe("omit");
-      expect(options?.redirect).toBe("error");
+      expect(options?.redirect).toBe("manual");
       expect(new URL(url).origin).toBe("https://cdn.dragonballfr.com");
       if (options?.method === "HEAD") {
         const response = new Response(null, {

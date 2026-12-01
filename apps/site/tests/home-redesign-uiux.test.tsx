@@ -53,7 +53,7 @@ describe("home redesign UI/UX — hero, immersive sections & click feedback", ()
       </NextIntlClientProvider>,
     );
 
-    expect(html).toContain('src="/brand/dragonballfr-logo.svg"');
+    expect(html).not.toContain('src="/brand/dragonballfr-logo.svg"');
     expect(html).toContain("Tout l’univers Dragon Ball en français.");
     expect(html).toContain(`src="${LOGO_SRC}"`);
     expect(html).toContain('href="/wiki/episodes/877"');

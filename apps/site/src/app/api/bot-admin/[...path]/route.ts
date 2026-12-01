@@ -39,7 +39,7 @@ async function proxy(req: Request, ctx: { params: Promise<{ path: string[] }> })
       cache: "no-store",
       signal: AbortSignal.any([req.signal, deadline.signal]),
     });
-    return streamUpstreamResponse(req, res);
+    return await streamUpstreamResponse(req, res);
   } catch {
     return Response.json(
       { error: "Bot API unavailable" },

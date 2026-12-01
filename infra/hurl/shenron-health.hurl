@@ -75,7 +75,7 @@ HTTP 308
 header "Location" == "https://dragonballfr.com/wiki"
 
 # 9. Cloudflare R2 CDN immutable asset delivery
-HEAD https://cdn.dragonballfr.com/assets/crawl/dragon-ball-super.com/st06-01.jpg
+HEAD https://cdn.dragonballfr.com/assets/wiki/characters/068c1dc8-22cc-4ee4-9423-17dc101e0705.jpg
 HTTP 200
 [Asserts]
 header "Content-Type" contains "image/jpeg"

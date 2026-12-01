@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 /**
@@ -63,7 +64,7 @@ export function TierlistLike({ tierlistId }: { tierlistId: string }) {
           : "border-white/15 text-white/75 hover:border-rose-500/40 hover:text-rose-300"
       }`}
     >
-      <span className="text-base leading-none">{liked ? "♥" : "♡"}</span>
+      <Heart size={16} fill={liked ? "currentColor" : "none"} aria-hidden="true" />
       <span>{count ?? "…"}</span>
       <span className="text-white/50">j'aime</span>
     </button>

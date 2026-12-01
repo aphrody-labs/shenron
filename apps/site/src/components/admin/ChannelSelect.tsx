@@ -16,11 +16,11 @@ interface Channel {
 
 const TYPE_PREFIX: Record<number, string> = {
   0: "#",
-  2: "🔊 ",
+  2: "[Vocal] ",
   4: "▾ ",
-  5: "📣 ",
-  13: "🎙 ",
-  15: "🧵 ",
+  5: "[Annonces] ",
+  13: "[Stage] ",
+  15: "[Fil] ",
 };
 
 interface Props {

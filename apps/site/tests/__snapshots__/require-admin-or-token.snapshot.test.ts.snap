@@ -11,90 +11,16 @@ exports[`15 routes admin-ou-jeton : instantané statut/corps admin/banner-librar
   },
   "GET sessionAdmin": {
     "body": {
-      "count": 6,
-      "items": [
-        {
-          "group": "official",
-          "name": "dbofficial/goku.png",
-          "url": "http://bot.test/db/dbofficial/goku.png",
-          "value": "http://bot.test/db/dbofficial/goku.png",
-        },
-        {
-          "group": "official",
-          "name": "dbofficial/vegeta.jpg",
-          "url": "http://bot.test/db/dbofficial/vegeta.jpg",
-          "value": "http://bot.test/db/dbofficial/vegeta.jpg",
-        },
-        {
-          "group": "wiki",
-          "name": "goku.png",
-          "url": "http://bot.test/assets/wiki/banners/goku.png",
-          "value": "./assets/wiki/banners/goku.png",
-        },
-        {
-          "group": "official",
-          "name": "toei/goku.png",
-          "url": "http://bot.test/db/toei/goku.png",
-          "value": "http://bot.test/db/toei/goku.png",
-        },
-        {
-          "group": "official",
-          "name": "toei/vegeta.jpg",
-          "url": "http://bot.test/db/toei/vegeta.jpg",
-          "value": "http://bot.test/db/toei/vegeta.jpg",
-        },
-        {
-          "group": "wiki",
-          "name": "vegeta.jpg",
-          "url": "http://bot.test/assets/wiki/banners/vegeta.jpg",
-          "value": "./assets/wiki/banners/vegeta.jpg",
-        },
-      ],
+      "count": 0,
+      "items": [],
     },
     "cacheControl": null,
     "status": 200,
   },
   "GET validBearer": {
     "body": {
-      "count": 6,
-      "items": [
-        {
-          "group": "official",
-          "name": "dbofficial/goku.png",
-          "url": "http://bot.test/db/dbofficial/goku.png",
-          "value": "http://bot.test/db/dbofficial/goku.png",
-        },
-        {
-          "group": "official",
-          "name": "dbofficial/vegeta.jpg",
-          "url": "http://bot.test/db/dbofficial/vegeta.jpg",
-          "value": "http://bot.test/db/dbofficial/vegeta.jpg",
-        },
-        {
-          "group": "wiki",
-          "name": "goku.png",
-          "url": "http://bot.test/assets/wiki/banners/goku.png",
-          "value": "./assets/wiki/banners/goku.png",
-        },
-        {
-          "group": "official",
-          "name": "toei/goku.png",
-          "url": "http://bot.test/db/toei/goku.png",
-          "value": "http://bot.test/db/toei/goku.png",
-        },
-        {
-          "group": "official",
-          "name": "toei/vegeta.jpg",
-          "url": "http://bot.test/db/toei/vegeta.jpg",
-          "value": "http://bot.test/db/toei/vegeta.jpg",
-        },
-        {
-          "group": "wiki",
-          "name": "vegeta.jpg",
-          "url": "http://bot.test/assets/wiki/banners/vegeta.jpg",
-          "value": "./assets/wiki/banners/vegeta.jpg",
-        },
-      ],
+      "count": 0,
+      "items": [],
     },
     "cacheControl": null,
     "status": 200,

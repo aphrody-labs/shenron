@@ -229,7 +229,7 @@ test("download verifies status, exact length and hash before exposing the cache 
   const fetcher = (response: Response) =>
     (async (_input: unknown, init?: RequestInit) => {
       expect(init?.credentials).toBe("omit");
-      expect(init?.redirect).toBe("error");
+      expect(init?.redirect).toBe("manual");
       return response;
     }) as unknown as typeof fetch;
   try {

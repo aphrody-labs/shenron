@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { resolveApiUrl } from "@aphrody/shenron-config/public-urls";
+import { resolveAssetsUrl } from "@aphrody/shenron-config/public-urls";
 import type { MangaCandidatePair, MangaCandidateRow } from "@aphrody/shenron-api/bot-client";
 import { injectable, inject } from "tsyringe";
 import { Bot, ButtonComponent, Discord, Guard, Slash, SlashGroup, SlashOption } from "discordx";
@@ -20,7 +20,7 @@ import { SHENRON_THEME } from "~/lib/embeds";
 
 export type { MangaCandidatePair, MangaCandidateRow };
 
-const ASSETS = resolveApiUrl(Bun.env);
+const ASSETS = resolveAssetsUrl(Bun.env);
 
 const STATUS_LABEL: Record<MangaCandidateRow["status"], string> = {
   unreviewed: "🕒 À relire",

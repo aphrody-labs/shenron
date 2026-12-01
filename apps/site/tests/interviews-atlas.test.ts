@@ -35,7 +35,7 @@ describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
     expect(atlasContent).toContain("onlyVideo");
     expect(atlasContent).toContain("/wiki/interviews/${item.slug}");
     expect(atlasContent).toContain("/api/interviews/search");
-    expect(searchRouteContent).toContain("getAllInterviews");
+    expect(searchRouteContent).toContain("getAllInterviewRecords");
   });
 
   test("InterviewDetailView gère le lecteur YouTube et les onglets trilingues JA/EN/FR/Comparatif", () => {

@@ -159,7 +159,7 @@ beforeEach(() => {
   globalThis.fetch = Object.assign(
     async (_input: string | URL | Request, init?: RequestInit) => {
       fetches++;
-      expect(init?.redirect).toBe("error");
+      expect(init?.redirect).toBe("manual");
       expect(init?.headers).toBeUndefined();
       return new Response(bytes, { headers: { "content-type": "image/png" } });
     },

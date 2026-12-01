@@ -282,7 +282,7 @@ describe("createShenronCompute: failures", () => {
       return json(fixture("health").response);
     }) as unknown as typeof fetch;
     await createShenronCompute({ baseUrl: BASE, token: TOKEN }, { fetch: f }).health();
-    expect(seen?.redirect).toBe("error");
+    expect(seen?.redirect).toBe("manual");
     expect(seen?.signal).toBeInstanceOf(AbortSignal);
   });
 
