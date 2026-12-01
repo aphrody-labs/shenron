@@ -153,6 +153,11 @@ audit-i18n:
 audit-video-cdp *args="":
     bun scripts/ops/audit-video-players-cdp.ts {{ args }}
 
+# Probe, reorder and deduplicate TV episode/movie video sources against PostgreSQL
+[group('deploy')]
+refresh-tv-sources *args="":
+    bun scripts/ops/refresh-tv-sources.ts {{ args }}
+
 # Run fast production + repo audit suite (Hurl contracts + i18n + deploy manifest)
 [group('deploy')]
 prod-audit: audit-i18n deploy-check-fast hurl-check

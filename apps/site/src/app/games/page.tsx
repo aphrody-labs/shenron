@@ -9,6 +9,7 @@ import {
 } from "@/components/games/DragonBallArenaGame";
 import { db } from "@/lib/db";
 import { dbUniverse } from "@/lib/db-universe";
+import { assetUrl } from "@/lib/assets";
 import { ogMeta } from "@/lib/og";
 
 export const revalidate = 600;
@@ -33,8 +34,7 @@ function toCdnUrl(url: string): string {
       "https://cdn.dragonballfr.com/assets/",
     );
   }
-  if (trimmed.startsWith("/assets/")) return `https://cdn.dragonballfr.com${trimmed}`;
-  return trimmed;
+  return assetUrl(trimmed) ?? trimmed;
 }
 
 interface RawChar {
