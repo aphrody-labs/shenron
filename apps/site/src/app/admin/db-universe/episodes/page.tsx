@@ -1,6 +1,9 @@
 import { T } from "@/components/T";
 import { countEpisodesBySeries, listEpisodesBySeries } from "@/lib/wiki-admin";
+import { EPISODE_SERIES_LABELS } from "@/lib/episode-series-links";
+import { tvCanonicalUrl } from "@/lib/tv";
 import { AdminHeader } from "../_Header";
+import { AdminTvLiveSyncBar } from "@/components/admin/AdminTvLiveSyncBar";
 import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import Link from "next/link";
 
@@ -8,17 +11,8 @@ export const dynamic = "force-dynamic";
 
 const TABLE = "db_episodes";
 
-const SERIES = ["DB", "DBZ", "DBZ_KAI", "DBZ_KAI_FINAL", "DBGT", "DBS", "DB_DAIMA"];
-
-const SERIES_LABELS: Record<string, string> = {
-  DB: "Dragon Ball",
-  DBZ: "Dragon Ball Z",
-  DBZ_KAI: "DBZ Kai",
-  DBZ_KAI_FINAL: "DBZ Kai Final",
-  DBGT: "Dragon Ball GT",
-  DBS: "Dragon Ball Super",
-  DB_DAIMA: "DB Daima",
-};
+const SERIES = Object.keys(EPISODE_SERIES_LABELS);
+const SERIES_LABELS = EPISODE_SERIES_LABELS;
 
 type Episode = {
   id: number;
@@ -45,12 +39,17 @@ export default async function AdminEpisodesPage({
   return (
     <div className="w-full max-w-6xl mx-auto">
       <AdminHeader
-        title="Épisodes"
+        title="Shenron TV · Épisodes"
         subtitle={
           total > 0
             ? `${SERIES_LABELS[series] ?? series} · ${total} épisode${total > 1 ? "s" : ""}`
             : (SERIES_LABELS[series] ?? series)
         }
+      />
+
+      <AdminTvLiveSyncBar
+        publicHref={tvCanonicalUrl("/")}
+        label="Shenron TV · Épisodes (hors wiki)"
       />
 
       <p className="text-sm text-white/50 mb-5">

@@ -488,13 +488,13 @@ export default function ChronologyEditor() {
           </p>
         </div>
         <a
-          href="/wiki/timeline"
+          href="https://tv.dragonballfr.com/timeline"
           target="_blank"
           rel="noreferrer"
           className="btn btn-ghost"
-          title="Voir la frise publique"
+          title="Voir la frise publique Shenron TV"
         >
-          <ExternalLink className="mr-1 h-4 w-4" /> Voir
+          <ExternalLink className="mr-1 h-4 w-4" /> Voir sur TV
         </a>
         <button
           type="button"

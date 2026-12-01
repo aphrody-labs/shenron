@@ -1,7 +1,9 @@
 import { assetCdnUrl } from "../_lib";
 import { AdminHeader } from "../_Header";
+import { AdminTvLiveSyncBar } from "@/components/admin/AdminTvLiveSyncBar";
 import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import { listWikiSnake } from "@/lib/wiki-admin";
+import { tvCanonicalUrl } from "@/lib/tv";
 import Image from "next/image";
 
 const TABLE = "db_movies";
@@ -28,12 +30,17 @@ export default async function AdminFilmsPage() {
   return (
     <div className="w-full max-w-6xl mx-auto">
       <AdminHeader
-        title="Films"
+        title="Shenron TV · Films & OAV"
         subtitle={
           movies.length > 0
-            ? `${movies.length} long-métrage${movies.length > 1 ? "s" : ""} catalogué${movies.length > 1 ? "s" : ""} via Jikan`
+            ? `${movies.length} long-métrage${movies.length > 1 ? "s" : ""} catalogué${movies.length > 1 ? "s" : ""}`
             : undefined
         }
+      />
+
+      <AdminTvLiveSyncBar
+        publicHref={tvCanonicalUrl("/movies")}
+        label="Shenron TV · Films & OAV (hors wiki)"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">

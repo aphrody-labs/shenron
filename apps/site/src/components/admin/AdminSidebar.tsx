@@ -66,6 +66,7 @@ import {
 type SectionId =
   | "pilotage"
   | "site"
+  | "tv"
   | "systeme"
   | "encyclopedie"
   | "communaute"
@@ -285,23 +286,23 @@ const ADMIN_LINKS: AdminLink[] = [
   {
     href: "/admin/db-universe/episodes",
     label: "Épisodes",
-    description: "Catalogue des épisodes",
+    description: "Catalogue Shenron TV (DB, Z, Kai, GT, Super, Beerus, Daima)",
     icon: <Tv2 className="h-4 w-4" />,
-    section: "encyclopedie",
+    section: "tv",
   },
   {
     href: "/admin/db-universe/movies",
-    label: "Films",
-    description: "Films et OAV Dragon Ball",
+    label: "Films & OAV",
+    description: "Longs métrages, téléfilms et OAV sur Shenron TV",
     icon: <Film className="h-4 w-4" />,
-    section: "encyclopedie",
+    section: "tv",
   },
   {
     href: "/admin/timeline",
     label: "Chronologie",
-    description: "Ordre officiel de la frise universelle (épisodes + films)",
+    description: "Frise universelle Shenron TV (épisodes + films, hors wiki)",
     icon: <History className="h-4 w-4" />,
-    section: "encyclopedie",
+    section: "tv",
   },
   {
     href: "/admin/db-universe/games",
@@ -596,6 +597,11 @@ const SECTIONS: SectionConfig[] = [
     description: "Accueil, design et contenus",
   },
   {
+    id: "tv",
+    label: "Shenron TV",
+    description: "Épisodes, films, OAV et chronologie (hors wiki)",
+  },
+  {
     id: "systeme",
     label: "Système & intégrations",
     description: "Services, automatisations et accès",
@@ -603,7 +609,7 @@ const SECTIONS: SectionConfig[] = [
   {
     id: "encyclopedie",
     label: "Encyclopédie Dragon Ball",
-    description: "Wiki, sagas, films, jeux",
+    description: "Wiki, sagas, databooks, manga et jeux",
   },
   {
     id: "communaute",
@@ -629,6 +635,7 @@ const SECTIONS: SectionConfig[] = [
 const SECTION_ICONS: Record<SectionId, React.ReactNode> = {
   pilotage: <LayoutDashboard className="h-[18px] w-[18px]" />,
   site: <Home className="h-[18px] w-[18px]" />,
+  tv: <Tv2 className="h-[18px] w-[18px]" />,
   systeme: <Server className="h-[18px] w-[18px]" />,
   encyclopedie: <BookOpen className="h-[18px] w-[18px]" />,
   communaute: <Users className="h-[18px] w-[18px]" />,

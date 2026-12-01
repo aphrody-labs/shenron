@@ -1,4 +1,6 @@
 import { botAdmin } from "@/lib/bot-admin";
+import { tvCanonicalUrl } from "@/lib/tv";
+import { AdminTvLiveSyncBar } from "@/components/admin/AdminTvLiveSyncBar";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,11 @@ export default async function AdminSyncPage() {
           DB ↔ Discord ↔ Site · synchronisation quotidienne à 04:00 UTC
         </p>
       </header>
+
+      <AdminTvLiveSyncBar
+        publicHref={tvCanonicalUrl("/")}
+        label="Auto-sync & auto-refresh Shenron TV"
+      />
 
       {/* État global */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
