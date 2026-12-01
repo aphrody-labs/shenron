@@ -110,4 +110,30 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(manifestRoute).not.toContain('url: "/wiki/episodes"');
   });
+
+  it("never sandboxes third-party video player iframes (breaks vidmoly/voembed embeds)", () => {
+    for (const rel of [
+      join("components", "tv", "TvPlayer.tsx"),
+      join("components", "episodes", "VideoLecteurs.tsx"),
+    ]) {
+      const text = readFileSync(join(SITE_SRC, rel), "utf8");
+      expect(text).not.toMatch(/<iframe[^>]*\bsandbox=/);
+    }
+  });
+
+  it("hides floating DiscordInviteFAB on tv.dragonballfr.com and media watch routes", () => {
+    const fab = readFileSync(join(SITE_SRC, "components", "DiscordInviteFAB.tsx"), "utf8");
+    expect(fab).toContain("isTvHostname");
+    expect(fab).toContain('"/watch"');
+    expect(fab).toContain('"/movies"');
+  });
+
+  it("emits canonical TV URLs and zero dead /games/* subpaths in sitemap.ts", () => {
+    const sm = readFileSync(join(SITE_SRC, "app", "sitemap.ts"), "utf8");
+    expect(sm).not.toContain('"/games/dragon-pixel"');
+    expect(sm).not.toContain('"/games/xenoverse-2"');
+    expect(sm).not.toContain("`/wiki/episodes/${");
+    expect(sm).not.toContain("`/wiki/movies/${");
+    expect(sm).toContain("tvCanonicalUrl");
+  });
 });

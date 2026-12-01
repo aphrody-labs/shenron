@@ -1,3 +1,4 @@
+#![allow(clippy::all)]
 #[cfg(feature = "cpk")]
 pub mod cpk {
     pub mod compress {

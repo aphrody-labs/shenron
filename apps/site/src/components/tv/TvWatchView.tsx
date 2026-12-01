@@ -371,6 +371,7 @@ export function TvWatchView({
                 <EpisodePlaylistSection
                   seriesTitle={seriesTitle}
                   episodesList={episodesList}
+                  totalSeriesCount={seriesTabs?.find((tab) => tab.active)?.count}
                   autoplayEnabled={autoplayEnabled}
                   onToggleAutoplay={toggleAutoplay}
                   filterQuery={episodeFilter}
@@ -424,6 +425,7 @@ export function TvWatchView({
               <EpisodePlaylistSection
                 seriesTitle={seriesTitle}
                 episodesList={episodesList}
+                totalSeriesCount={seriesTabs?.find((tab) => tab.active)?.count}
                 autoplayEnabled={autoplayEnabled}
                 onToggleAutoplay={toggleAutoplay}
                 filterQuery={episodeFilter}
@@ -669,6 +671,7 @@ function SeriesSwitcherTabs({ seriesTabs, accent }: { seriesTabs: TvSeriesTab[];
 interface EpisodePlaylistSectionProps {
   seriesTitle: string;
   episodesList: TvEpisodeItem[];
+  totalSeriesCount?: number;
   autoplayEnabled: boolean;
   onToggleAutoplay: () => void;
   filterQuery: string;
@@ -679,6 +682,7 @@ interface EpisodePlaylistSectionProps {
 function EpisodePlaylistSection({
   seriesTitle,
   episodesList,
+  totalSeriesCount,
   autoplayEnabled,
   onToggleAutoplay,
   filterQuery,
@@ -713,7 +717,9 @@ function EpisodePlaylistSection({
           <span className="text-xs text-[#A1A1AA] tabular-nums shrink-0">
             {hasActiveFilter
               ? `${filteredEpisodes.length} / ${episodesList.length}`
-              : episodesList.length}
+              : totalSeriesCount && totalSeriesCount > episodesList.length
+                ? `${episodesList.length} / ${totalSeriesCount}`
+                : (totalSeriesCount ?? episodesList.length)}
           </span>
         </div>
 

@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { assetUrl } from "@/lib/assets";
 import {
   ArrowUpLeft,
   BookOpen,
@@ -166,16 +167,13 @@ function resolveItemHref(href: string): string {
 function resolveTimelineImage(url: string | null | undefined): string | null {
   if (!url) return null;
   const trimmed = url.trim();
+  if (!trimmed) return null;
   if (/^https?:\/\/tv\.dragonballfr\.com\/assets\//i.test(trimmed)) {
-    return trimmed.replace(
-      /^https?:\/\/tv\.dragonballfr\.com\/assets\//i,
-      "https://cdn.dragonballfr.com/assets/",
-    );
+    return assetUrl(trimmed.replace(/^https?:\/\/tv\.dragonballfr\.com/i, ""));
   }
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
-  if (trimmed.startsWith("/assets/")) return `https://cdn.dragonballfr.com${trimmed}`;
-  if (trimmed.startsWith("/")) return `${SITE_URL}${trimmed}`;
-  return trimmed;
+  const normalized = assetUrl(trimmed);
+  if (normalized) return normalized;
+  return trimmed.startsWith("/") ? `${SITE_URL}${trimmed}` : trimmed;
 }
 
 function buildRecursiveTree(

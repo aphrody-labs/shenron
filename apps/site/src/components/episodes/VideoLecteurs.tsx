@@ -491,16 +491,11 @@ export function VideoLecteurs({
         </div>
       ) : (
         <div className="shenron-video relative aspect-video">
-          {/* sandbox : autorise le player tiers (scripts + accès à SA propre
-					    origine, requis pour les tokens de flux) mais bloque popups et
-					    navigation du top-window → coupe popunders et hijack de l'onglet
-					    dragonballfr.com. NE PAS ajouter allow-popups / allow-top-navigation. */}
           <iframe
             className="absolute inset-0 h-full w-full"
             key={current.embedUrl}
             src={current.embedUrl}
             title={t("playerTitle", { number: safeActive + 1, name: cleanName(current.name) })}
-            sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
             referrerPolicy="origin"

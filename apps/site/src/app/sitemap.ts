@@ -32,6 +32,8 @@ import {
 } from "@/lib/wiki-sitemap";
 import { contentDate, contentDateFromSeconds, isIndexablePath } from "@/lib/sitemap-entries";
 import { getPublishedCardCount } from "@/lib/card-catalog";
+import { episodeSeriesSlug } from "@/lib/episode-series-links";
+import { tvCanonicalUrl } from "@/lib/tv";
 
 export const revalidate = 86400; // Cache le sitemap pendant 24 heures
 
@@ -87,14 +89,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (dest.href === "/wiki/cards" && !hasPublishedCards) continue;
     push(dest.href === "/" ? "" : dest.href, dest.priority, dest.changeFrequency ?? "weekly");
   }
-  // Real wired WASM/WebGPU engines under `/games`.
-  for (const p of [
-    "/games/dragon-pixel",
-    "/games/dragon-pixel/arena",
-    "/games/xenoverse-2",
-    "/games/budokai-tenkaichi-3",
-  ])
-    push(p, 0.5);
   // Onglets du fil d'actualité — une URL par nature d'événement.
   for (const p of ["/news/feed/articles", "/news/feed/discussions"]) {
     push(p, 0.5, "daily");
@@ -106,6 +100,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // contenu masqué en base ne doit jamais être annoncé à Google.
   await Promise.all([
     block(entries, isPublic, async () => {
+      if (!isPublic("/wiki/episodes")) return [];
       const rows = await db
         .select({ id: botEpisodes.id, series: botEpisodes.series, airDate: botEpisodes.airDate })
         .from(botEpisodes)
@@ -113,19 +108,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const out: Array<[string, number, Date | undefined]> = [];
       const series = new Set<string>();
       for (const r of rows) {
-        out.push([`/wiki/episodes/${r.id}`, 0.6, contentDateFromSeconds(r.airDate)]);
+        out.push([tvCanonicalUrl(`/watch/${r.id}`), 0.6, contentDateFromSeconds(r.airDate)]);
         if (r.series) series.add(r.series);
       }
-      for (const s of series) out.push([`/wiki/episodes/series/${s}`, 0.7, undefined]);
+      for (const s of series) {
+        out.push([tvCanonicalUrl(`/series/${episodeSeriesSlug(s)}`), 0.7, undefined]);
+      }
       return out;
     }),
     block(entries, isPublic, async () => {
+      if (!isPublic("/wiki/movies")) return [];
       const rows = await db
         .select({ slug: botMovies.slug, releaseDate: botMovies.releaseDate })
         .from(botMovies)
         .where(eq(botMovies.visible, true));
       return rows.map(
-        (m) => [`/wiki/movies/${m.slug}`, 0.7, contentDateFromSeconds(m.releaseDate)] as const,
+        (m) =>
+          [
+            tvCanonicalUrl(`/movies/${m.slug}`),
+            0.7,
+            contentDateFromSeconds(m.releaseDate),
+          ] as const,
       );
     }),
     block(entries, isPublic, async () => {
@@ -311,6 +314,15 @@ async function block(
 ): Promise<void> {
   try {
     for (const [path, priority, lastModified] of await fn()) {
+      if (path.startsWith("http://") || path.startsWith("https://")) {
+        entries.push({
+          url: path,
+          lastModified,
+          changeFrequency: "weekly",
+          priority,
+        });
+        continue;
+      }
       if (!isIndexablePath(path) || !isPublic(path)) continue;
       entries.push({
         url: `${SITE_URL}${path}`,

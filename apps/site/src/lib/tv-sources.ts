@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
+import { DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 import type { VideoSourceOption } from "@/components/tv/TvPlayer";
 import { isShenronEpisodeVideoURL } from "@/lib/episode-video-source";
+
+const FIRST_PARTY_ROOT_HOST = new URL(DEFAULT_PUBLIC_ORIGINS.site).hostname.toLowerCase();
+
+/**
+ * Only first-party origins (e.g. `cdn.dragonballfr.com`, `api.dragonballfr.com`)
+ * serve CORS headers and stable non-IP-bound tokens required by `<video>` / `hls.js`.
+ * Third-party scraped HLS/MP4 URLs fail CORS in real browsers and must never be
+ * selected as direct `<video>` sources ahead of playable iframe embeds.
+ */
+export function isFirstPartyDirectMediaUrl(url: URL): boolean {
+  const host = url.hostname.toLowerCase();
+  return host === FIRST_PARTY_ROOT_HOST || host.endsWith(`.${FIRST_PARTY_ROOT_HOST}`);
+}
 
 interface TvEpisodeSources {
   id: number;
@@ -57,6 +71,8 @@ export function tvSourcesForEpisode(
     if (!direct || !URL.canParse(direct)) continue;
     const url = new URL(direct);
     if (url.protocol !== "https:" || url.username || url.password) continue;
+    if (isExpiredMailRuDirectUrl(url)) continue;
+    if (!isFirstPartyDirectMediaUrl(url)) continue;
     if (
       url.hostname === "cdn.dragonballfr.com" &&
       !url.pathname.includes(`/episodes/${ep.id}/`) &&
@@ -79,6 +95,7 @@ export function tvSourcesForEpisode(
     if (!raw || !URL.canParse(raw)) continue;
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password) continue;
+    if (isExpiredMailRuDirectUrl(url)) continue;
     if (url.hostname === "crunchyroll.com" || url.hostname.endsWith(".crunchyroll.com")) continue;
     if (
       url.hostname === "cdn.dragonballfr.com" &&
@@ -87,6 +104,8 @@ export function tvSourcesForEpisode(
     ) {
       continue;
     }
+    const isDirect = isDirectMediaPath(url.pathname);
+    if (isDirect && !isFirstPartyDirectMediaUrl(url)) continue;
     const rawName = (
       player.name?.trim() ||
       player.provider?.trim() ||
@@ -96,7 +115,7 @@ export function tvSourcesForEpisode(
     pushUnique({
       id: `player-${idx + 1}`,
       name: label,
-      type: isDirectMediaPath(url.pathname) ? "direct" : "iframe",
+      type: isDirect ? "direct" : "iframe",
       url: url.href,
     });
   }
@@ -204,6 +223,7 @@ export function tvSourcesForMovie(movie: TvMovieSources): VideoSourceOption[] {
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password) continue;
     if (isExpiredMailRuDirectUrl(url)) continue;
+    if (!isFirstPartyDirectMediaUrl(url)) continue;
     if (isDirectMediaPath(url.pathname)) {
       pushUnique({
         id: `movie-direct-${results.length + 1}`,
@@ -220,6 +240,9 @@ export function tvSourcesForMovie(movie: TvMovieSources): VideoSourceOption[] {
     if (!raw || !URL.canParse(raw)) continue;
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password) continue;
+    if (isExpiredMailRuDirectUrl(url)) continue;
+    const isDirect = isDirectMediaPath(url.pathname);
+    if (isDirect && !isFirstPartyDirectMediaUrl(url)) continue;
     const rawName = (
       player.name?.trim() ||
       player.provider?.trim() ||
@@ -229,7 +252,7 @@ export function tvSourcesForMovie(movie: TvMovieSources): VideoSourceOption[] {
     pushUnique({
       id: `movie-player-${idx + 1}`,
       name: label,
-      type: isDirectMediaPath(url.pathname) ? "direct" : "iframe",
+      type: isDirect ? "direct" : "iframe",
       url: url.href,
     });
   }

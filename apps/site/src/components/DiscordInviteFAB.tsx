@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useT } from "@/components/T";
 import { DISCORD_INVITE } from "@/lib/config";
+import { isTvHostname } from "@/lib/tv";
 
 /** Scroll depth past which the invitation folds into its icon. */
 const FOLD_AT = 160;
@@ -16,11 +17,21 @@ const FOLD_AT = 160;
 export function DiscordInviteFAB({ inline = false }: { inline?: boolean }) {
   const t = useT();
   const pathname = usePathname();
+  const [isTvHost, setIsTvHost] = useState(false);
   const editorialOrMediaPage =
+    isTvHost ||
     pathname === "/wiki" ||
     pathname.startsWith("/wiki/") ||
     pathname === "/tv" ||
     pathname.startsWith("/tv/") ||
+    pathname === "/watch" ||
+    pathname.startsWith("/watch/") ||
+    pathname === "/movies" ||
+    pathname.startsWith("/movies/") ||
+    pathname === "/series" ||
+    pathname.startsWith("/series/") ||
+    pathname === "/timeline" ||
+    pathname.startsWith("/timeline/") ||
     pathname === "/news" ||
     pathname.startsWith("/news/") ||
     pathname === "/games" ||
@@ -30,6 +41,10 @@ export function DiscordInviteFAB({ inline = false }: { inline?: boolean }) {
   const inFlow = inline || editorialOrMediaPage;
   const [isVisible, setIsVisible] = useState(false);
   const [folded, setFolded] = useState(false);
+
+  useEffect(() => {
+    setIsTvHost(isTvHostname(window.location.hostname));
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setFolded(window.innerWidth < 768 || window.scrollY > FOLD_AT);

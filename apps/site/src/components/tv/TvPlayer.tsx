@@ -642,9 +642,8 @@ export function TvPlayer({
             src={currentSource.url}
             title={title}
             className="absolute inset-0 h-full w-full border-0"
-            sandbox="allow-same-origin allow-scripts allow-presentation allow-popups"
-            referrerPolicy="no-referrer"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
             allowFullScreen
           />
         ) : (

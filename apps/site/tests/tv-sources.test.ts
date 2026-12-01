@@ -12,11 +12,11 @@ test("an episode with a CDN hash path returns one direct source", () => {
   expect(sources[0]).toMatchObject({ type: "direct", url });
 });
 
-test("direct HTTPS streams and playable iframe providers are exposed in order", () => {
+test("first-party direct streams and playable iframe providers are exposed in order (third-party direct streams skipped)", () => {
   const sources = tvSourcesForEpisode({
     id: 12,
     video_url: "https://example.com/episode.mp4",
-    stream_url: "https://stream.example.com/12/master.m3u8",
+    stream_url: `https://cdn.dragonballfr.com/media/episodes/12/${hash}/source.m3u8`,
     players: [
       {
         name: "Player 1",
@@ -33,8 +33,7 @@ test("direct HTTPS streams and playable iframe providers are exposed in order", 
     ],
   });
   expect(sources.map((s) => ({ type: s.type, url: s.url }))).toEqual([
-    { type: "direct", url: "https://example.com/episode.mp4" },
-    { type: "direct", url: "https://stream.example.com/12/master.m3u8" },
+    { type: "direct", url: `https://cdn.dragonballfr.com/media/episodes/12/${hash}/source.m3u8` },
     { type: "iframe", url: "https://vidmoly.biz/embed-abc.html" },
   ]);
 });

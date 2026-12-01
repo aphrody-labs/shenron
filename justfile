@@ -148,6 +148,11 @@ hooks-install:
 audit-i18n:
     bun scripts/audit/check-i18n-parity.ts
 
+# Deep real-Chrome CDP video player, embed, image & overlap audit across live sitemap
+[group('ci')]
+audit-video-cdp *args="":
+    bun scripts/ops/audit-video-players-cdp.ts {{ args }}
+
 # Run fast production + repo audit suite (Hurl contracts + i18n + deploy manifest)
 [group('deploy')]
 prod-audit: audit-i18n deploy-check-fast hurl-check
