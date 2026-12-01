@@ -479,6 +479,10 @@ export function RecursiveTimelineCanvas({
   const [selectedBranch, setSelectedBranch] = useState<TimelineBranchId | "all">("all");
   const [selectedEra, setSelectedEra] = useState<Era | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [visibleMediaLimit, setVisibleMediaLimit] = useState(24);
+  const [showLayerSagas, setShowLayerSagas] = useState(true);
+  const [showLayerAges, setShowLayerAges] = useState(true);
+  const [showLayerMedia, setShowLayerMedia] = useState(true);
   const [pathIds, setPathIds] = useState<string[]>([]);
   const [inspectedNode, setInspectedNode] = useState<RecursiveNode | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -548,6 +552,46 @@ export function RecursiveTimelineCanvas({
     }
     return { currentNode: cur, breadcrumbs: crumbs };
   }, [rootTree, pathIds]);
+
+  // Synchronized filtered slices for the fused Sagas, Chōzenshū 4 / Daizenshuu 7 Âges, and Media Catalogue sections
+  const { syncedSagas, syncedAges, syncedMedia, arcsBySagaMap } = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const matches = (text: string) => !q || text.toLowerCase().includes(q);
+    const activeBranch = currentNode.kind === "root" ? selectedBranch : currentNode.branchId;
+    const activeEra = currentNode.era ?? selectedEra;
+
+    const aMap = new Map<number, TimelineAtlas["arcs"]>();
+    for (const arc of arcs) {
+      const list = aMap.get(arc.saga_id) ?? [];
+      list.push(arc);
+      aMap.set(arc.saga_id, list);
+    }
+
+    const filteredSagas = sagas.filter((sg) => {
+      if (activeBranch !== "all" && classifySagaBranch(sg) !== activeBranch) return false;
+      if (activeEra !== "all" && eraOf(sg.series) !== activeEra) return false;
+      return matches(`${sg.name} ${sg.series} ${sg.description ?? ""}`);
+    });
+
+    const filteredAges = ageEvents.filter((ev) => {
+      if (activeBranch !== "all" && classifyEventBranch(ev) !== activeBranch) return false;
+      if (activeEra !== "all" && eraOf(ev.era) !== activeEra) return false;
+      return matches(`${ev.title} ${ev.description} age ${ev.age_year}`);
+    });
+
+    const filteredMedia = mediaItems.filter((it) => {
+      if (activeBranch !== "all" && classifyBranch(it) !== activeBranch) return false;
+      if (activeEra !== "all" && it.era !== activeEra) return false;
+      return matches(`${it.title} ${it.series} ${ERA_LABELS[it.era]} ${it.number ?? ""}`);
+    });
+
+    return {
+      syncedSagas: filteredSagas,
+      syncedAges: filteredAges,
+      syncedMedia: filteredMedia,
+      arcsBySagaMap: aMap,
+    };
+  }, [arcs, ageEvents, currentNode, mediaItems, sagas, searchQuery, selectedBranch, selectedEra]);
 
   const resetCamera = useCallback(() => {
     setCamera({ x: 32, y: 28, zoom: 1 });
@@ -1134,28 +1178,72 @@ export function RecursiveTimelineCanvas({
           ))}
         </div>
 
-        {/* Recursive Breadcrumb */}
-        <nav
-          aria-label="Fil d’Ariane récursif de la frise"
-          className="flex flex-wrap items-center gap-1 text-xs"
-        >
-          {breadcrumbs.map((crumb, idx) => (
-            <React.Fragment key={crumb.id}>
-              {idx > 0 && <ChevronRight size={13} className="text-white/35" aria-hidden="true" />}
-              <button
-                type="button"
-                onClick={() => navigateBreadcrumb(idx)}
-                className={`rounded-md px-2 py-1 font-medium transition-colors ${
-                  idx === breadcrumbs.length - 1
-                    ? "bg-white/10 text-white"
-                    : "text-white/60 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {crumb.label}
-              </button>
-            </React.Fragment>
-          ))}
-        </nav>
+        {/* Recursive Breadcrumb + Unified Layer Toggles (zero duplicate tabs) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+          <nav
+            aria-label="Fil d’Ariane récursif de la frise"
+            className="flex flex-wrap items-center gap-1 text-xs"
+          >
+            {breadcrumbs.map((crumb, idx) => (
+              <React.Fragment key={crumb.id}>
+                {idx > 0 && <ChevronRight size={13} className="text-white/35" aria-hidden="true" />}
+                <button
+                  type="button"
+                  onClick={() => navigateBreadcrumb(idx)}
+                  className={`rounded-md px-2 py-1 font-medium transition-colors ${
+                    idx === breadcrumbs.length - 1
+                      ? "bg-white/10 text-white"
+                      : "text-white/60 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  {crumb.label}
+                </button>
+              </React.Fragment>
+            ))}
+          </nav>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <button
+              type="button"
+              aria-pressed={showLayerSagas}
+              onClick={() => setShowLayerSagas((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold transition-colors ${
+                showLayerSagas
+                  ? "bg-orange-500/20 text-orange-200 ring-1 ring-orange-400/40"
+                  : "bg-white/5 text-white/50 hover:text-white"
+              }`}
+            >
+              <Swords size={12} aria-hidden="true" />
+              <span>Sagas ({syncedSagas.length})</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={showLayerAges}
+              onClick={() => setShowLayerAges((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold transition-colors ${
+                showLayerAges
+                  ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40"
+                  : "bg-white/5 text-white/50 hover:text-white"
+              }`}
+            >
+              <Clock size={12} aria-hidden="true" />
+              <span>Chōzenshū 4 · Âges ({syncedAges.length})</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={showLayerMedia}
+              onClick={() => setShowLayerMedia((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold transition-colors ${
+                showLayerMedia
+                  ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40"
+                  : "bg-white/5 text-white/50 hover:text-white"
+              }`}
+            >
+              <Tv size={12} aria-hidden="true" />
+              <span>Œuvres ({syncedMedia.length})</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Interactive High-DPI Canvas Stage */}
@@ -1253,6 +1341,232 @@ export function RecursiveTimelineCanvas({
             )}
           </div>
         </div>
+      )}
+
+      {/* Fused Synchronized Layer 1: Sagas, Combats & Arcs */}
+      {showLayerSagas && syncedSagas.length > 0 && (
+        <section
+          aria-label="Sagas, Combats et Arcs synchronisés"
+          className="space-y-3 rounded-2xl border border-white/10 bg-[#11131E] p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
+              <Swords size={15} className="text-orange-400" aria-hidden="true" />
+              <span>Sagas, Combats &amp; Arcs</span>
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-mono text-white/75">
+                {syncedSagas.length}
+              </span>
+            </h2>
+            <a
+              href={`${SITE_URL}/wiki/sagas`}
+              className="inline-flex items-center gap-1 text-xs font-medium text-orange-300 hover:text-orange-200"
+            >
+              <span>Atlas complet des sagas</span>
+              <ExternalLink size={12} aria-hidden="true" />
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {syncedSagas.slice(0, 12).map((sg) => {
+              const sgEra = eraOf(sg.series);
+              const sgArcs = arcsBySagaMap.get(sg.id) ?? [];
+              return (
+                <a
+                  key={sg.id}
+                  href={`${SITE_URL}/wiki/sagas/${sg.slug}`}
+                  className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#161927] transition-colors hover:border-orange-400/50"
+                >
+                  <div className="relative aspect-video w-full bg-black/50">
+                    {sg.image ? (
+                      <img
+                        src={sg.image}
+                        alt={sg.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-white/25">
+                        <Swords size={22} aria-hidden="true" />
+                      </div>
+                    )}
+                    <span
+                      className="absolute left-2 top-2 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase text-black"
+                      style={{ backgroundColor: ERA_ACCENT[sgEra] }}
+                    >
+                      {ERA_LABELS[sgEra]}
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1.5 p-3">
+                    <h3 className="line-clamp-1 text-xs font-bold text-white group-hover:text-orange-300">
+                      {sg.name}
+                    </h3>
+                    {sg.description && (
+                      <p className="line-clamp-2 text-[11px] leading-relaxed text-white/65">
+                        {sg.description}
+                      </p>
+                    )}
+                    {sgArcs.length > 0 && (
+                      <div className="mt-auto flex flex-wrap gap-1 pt-1">
+                        {sgArcs.slice(0, 3).map((arc) => (
+                          <span
+                            key={arc.id}
+                            className="rounded bg-white/[0.07] px-1.5 py-0.5 text-[10px] text-white/75"
+                          >
+                            {arc.name}
+                          </span>
+                        ))}
+                        {sgArcs.length > 3 && (
+                          <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-white/50">
+                            +{sgArcs.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Fused Synchronized Layer 2: Chronologie Officielle Chōzenshū 4 & Daizenshuu 7 (Âges) */}
+      {showLayerAges && syncedAges.length > 0 && (
+        <section
+          aria-label="Repères officiels Chōzenshū 4 et Daizenshuu 7"
+          className="space-y-3 rounded-2xl border border-white/10 bg-[#11131E] p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
+              <Clock size={15} className="text-sky-400" aria-hidden="true" />
+              <span>Repères Officiels · Chōzenshū 4 &amp; Daizenshuu 7</span>
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-mono text-white/75">
+                {syncedAges.length}
+              </span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+            {syncedAges.slice(0, 12).map((ev) => (
+              <article
+                key={ev.id}
+                className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-[#161927] p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded bg-sky-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-300">
+                    Âge {ev.age_year}
+                    {ev.age_month ? ` · M${ev.age_month}` : ""}
+                  </span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                      ev.canon
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : "bg-purple-500/15 text-purple-300"
+                    }`}
+                  >
+                    {ev.canon ? "Canon" : "Hors-canon"}
+                  </span>
+                </div>
+                <h3 className="text-xs font-bold text-white">{ev.title}</h3>
+                <p className="line-clamp-3 text-[11px] leading-relaxed text-white/70">
+                  {ev.description}
+                </p>
+                {ev.source_ref && (
+                  <span className="mt-auto pt-1 text-[10px] font-mono text-white/45">
+                    Source : {ev.source_ref}
+                  </span>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Fused Synchronized Layer 3: Catalogue Illustré des Œuvres (Épisodes, Films, Manga) */}
+      {showLayerMedia && syncedMedia.length > 0 && (
+        <section
+          aria-label="Catalogue illustré synchronisé des œuvres"
+          className="space-y-3 rounded-2xl border border-white/10 bg-[#11131E] p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
+              <Tv size={15} className="text-emerald-400" aria-hidden="true" />
+              <span>Catalogue des Œuvres (Épisodes, Films &amp; Manga)</span>
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-mono text-white/75 tabular-nums">
+                {syncedMedia.length}
+              </span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {syncedMedia.slice(0, visibleMediaLimit).map((item) => (
+              <a
+                key={`${item.kind}-${item.id}`}
+                href={resolveItemHref(item.href)}
+                className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#161927] transition-colors hover:border-orange-400/50"
+              >
+                <div className="relative aspect-video w-full bg-black/50">
+                  {item.image ? (
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform group-hover:scale-[1.04]"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-white/25">
+                      {item.kind === "movie" ? (
+                        <Film size={20} aria-hidden="true" />
+                      ) : item.kind === "manga" ? (
+                        <BookOpen size={20} aria-hidden="true" />
+                      ) : (
+                        <Tv size={20} aria-hidden="true" />
+                      )}
+                    </div>
+                  )}
+                  <span
+                    className="absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase text-black"
+                    style={{ backgroundColor: ERA_ACCENT[item.era] }}
+                  >
+                    {item.kind === "episode" && item.number !== null
+                      ? `Ép. ${item.number}`
+                      : item.kind === "manga" && item.number !== null
+                        ? `T.${item.number}`
+                        : item.kind === "movie"
+                          ? "Film"
+                          : item.series}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col gap-1 p-2.5">
+                  <h3 className="line-clamp-2 text-[11px] font-semibold leading-snug text-white group-hover:text-orange-300">
+                    {item.title}
+                  </h3>
+                  <div className="mt-auto flex flex-wrap items-center gap-1 pt-1 text-[9px] font-mono text-white/60">
+                    <span>{ERA_LABELS[item.era]}</span>
+                    {item.hasVf && <span className="rounded bg-white/10 px-1 text-white">VF</span>}
+                    {item.hasVostfr && (
+                      <span className="rounded bg-white/10 px-1 text-white">VOSTFR</span>
+                    )}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+
+          {syncedMedia.length > visibleMediaLimit && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleMediaLimit((n) => n + 24)}
+                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 text-xs font-semibold text-white hover:bg-white/10"
+              >
+                <span>
+                  Afficher plus ({syncedMedia.length - visibleMediaLimit} œuvres restantes)
+                </span>
+              </button>
+            </div>
+          )}
+        </section>
       )}
     </section>
   );

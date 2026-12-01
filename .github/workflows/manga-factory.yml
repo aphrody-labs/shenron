@@ -1,4 +1,4 @@
-name: Manga & TV Autonomous Factory (NHITL Cron)
+name: Manga, TV & High-Level Crawlers Autonomous Factory (NHITL Cron)
 
 on:
   schedule:
@@ -42,13 +42,43 @@ jobs:
         with:
           tool: hurl
 
+      - name: Install workspace dependencies (high-level crawlers)
+        run: bun install --frozen-lockfile
+
       - name: Build manga-downloader from in-tree submodule
         run: bun scripts/ops/manga-factory.ts build
 
-      - name: Run factory verification & live status (no dry-run)
+      - name: Run Manga + Koharu/Kaku factory verification & live status
         run: |
+          mkdir -p .cache
           bun test scripts/ops/manga-factory.test.ts
           bun scripts/ops/manga-factory.ts status --json | tee .cache/manga-factory-status.json
+
+      - name: Run Unified ML-Boosted Worldwide Dragon Ball Harvester
+        continue-on-error: true
+        run: |
+          bun scripts/ops/dragon-ball-harvester.ts run \
+            --connectors db-seeds,wikipedia-world \
+            --workers 8 \
+            --max-pages 30 \
+            --max-depth 1 \
+            --apply \
+            | tee .cache/harvester-run.log
+
+      - name: Run Toei Official DBS Beerus Crawler
+        continue-on-error: true
+        run: |
+          bun scripts/data/crawl-beerus-site.ts | tee .cache/beerus-crawl.log
+
+      - name: Run Official dragon-ball-official.com YOLO WEB Crawler
+        continue-on-error: true
+        run: |
+          bun scripts/ops/crawl-dragon-ball-official.ts --apply | tee .cache/official-crawl.log
+
+      - name: Run Crunchyroll Availability Sync (metadata only)
+        continue-on-error: true
+        run: |
+          bun scripts/ops/crunchyroll-sync.ts --apply | tee .cache/crunchyroll-sync.log
 
       - name: Trigger autonomous Shenron TV & Site cache revalidation
         env:
@@ -63,11 +93,15 @@ jobs:
       - name: Verify live production contracts (Hurl)
         run: hurl --test infra/hurl/shenron-health.hurl
 
-      - name: Upload autonomous factory receipt
+      - name: Upload autonomous factory & crawlers receipt
         uses: actions/upload-artifact@v4
         with:
           name: shenron-autonomous-factory-receipt
           path: |
             .cache/manga-factory-status.json
+            .cache/harvester-run.log
+            .cache/beerus-crawl.log
+            .cache/official-crawl.log
+            .cache/crunchyroll-sync.log
             .cache/tv-sync-receipt.json
           if-no-files-found: ignore

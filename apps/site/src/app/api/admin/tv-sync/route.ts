@@ -4,10 +4,20 @@ import { isAdminOrToken } from "@/lib/admin-guard";
 
 export const dynamic = "force-dynamic";
 
-const TV_PATHS = ["/tv", "/tv/movies", "/tv/timeline", "/"] as const;
+const TV_PATHS = [
+  "/tv",
+  "/tv/movies",
+  "/tv/timeline",
+  "/wiki/chronologie",
+  "/wiki/sagas",
+  "/wiki/manga",
+  "/wiki/databooks",
+  "/",
+] as const;
 
 /**
- * POST /api/admin/tv-sync — Revalidates Shenron TV (episodes, movies, timeline) and home spotlight.
+ * POST /api/admin/tv-sync — Revalidates Shenron TV (episodes, movies, timeline),
+ * Wiki catalogues (sagas, manga, databooks), and home spotlight.
  * 100% Cloudflare Workers native (zero local filesystem or loopback assumptions).
  */
 export async function POST(request: Request): Promise<Response> {
@@ -17,6 +27,10 @@ export async function POST(request: Request): Promise<Response> {
   revalidatePath("/tv", "layout");
   revalidatePath("/tv/movies");
   revalidatePath("/tv/timeline");
+  revalidatePath("/wiki/chronologie");
+  revalidatePath("/wiki/sagas");
+  revalidatePath("/wiki/manga");
+  revalidatePath("/wiki/databooks");
   revalidatePath("/");
 
   return Response.json(

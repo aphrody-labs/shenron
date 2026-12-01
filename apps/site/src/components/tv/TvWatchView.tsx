@@ -411,6 +411,9 @@ export function TvWatchView({
                 frames={liveFrames}
                 gifs={liveGifs}
                 enrichmentSource={liveSourceTag}
+                isRefreshingLive={isRefreshingLive}
+                lastLiveSyncAt={lastLiveSyncAt}
+                onRefreshLive={() => setRefreshNonce((n) => n + 1)}
                 handleShare={handleShare}
                 copied={copied}
               />

@@ -591,18 +591,19 @@ export function TvPlayer({
             }}
             playsInline
           >
-            {subtitles
-              .filter((sub) => sub.src)
-              .map((sub) => (
-                <track
-                  key={sub.srcLang}
-                  kind="subtitles"
-                  label={sub.label}
-                  srcLang={sub.srcLang}
-                  src={sub.src}
-                  default={sub.default}
-                />
-              ))}
+            {isCorsSafeDirectUrl &&
+              subtitles
+                .filter((sub) => sub.src)
+                .map((sub) => (
+                  <track
+                    key={sub.srcLang}
+                    kind="subtitles"
+                    label={sub.label}
+                    srcLang={sub.srcLang}
+                    src={sub.src}
+                    default={sub.default}
+                  />
+                ))}
           </video>
         ) : currentSource ? (
           <iframe
