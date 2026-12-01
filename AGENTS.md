@@ -46,6 +46,15 @@ Shenron is the platform behind dragonballfr.com: web portal, Discord bot, API, e
 - GitHub workflows & BOM: keep triage, auto-merge, and audit-issue automation on `aphrody-labs/aphrody-kit/.github/workflows/reusable-repo-automation.yml@main`, pass all `required: true` inputs, guard `actions/attest-build-provenance` with `if: ${{ github.event.repository.visibility == 'public' }}` (private org repos reject artifact attestations), verify live runs via `gh run list` after pushing workflow edits, and track shared crate pins (e.g. `zerocopy`) against `aphrody-kit/fleet.bom.toml`.
 - Ops notes: keep `.mcp.json` anonymous (no `${VAR}` expansion); use `db.transaction(fn).immediate()` for multi-worker SQLite WAL; over SSH use `pkill -f '[p]attern'`; `n3` stages need `chmod 0755` for `User=shenron` and `bun install --lockfile-only` when `package.json` overrides change.
 
+## Learned Failure Modes & Continuous Self-Improvement
+
+- **Inspect real stack first**: Always verify live PostgreSQL columns (`information_schema.columns`), `crates/*`, `/var/lib/shenron`, and `.cloudflare/wrangler.jsonc` before writing code; never guess SQL column names.
+- **Cloudflare Workers + Hyperdrive + Drizzle** (Context7 `/drizzle-team/drizzle-orm-docs`): Run `await db.execute(...)` sequentially on a single Hyperdrive `pg.Client` (never `Promise.all` of concurrent `db.execute` calls on one client) and keep `prepare: false` for transaction poolers.
+- **React SSR hydration** (Context7 `/vercel/next.js`): Never render `new Date()` / `Date.now()` / locale-formatted clocks during initial SSR; initialize to `null` and populate in `useEffect` (or use `suppressHydrationWarning`).
+- **Zero preservation bias & zero prompt-regurgitation**: When replacing stubs, delete the old routes/components/tests completely (no `redirect()` shims, no additive wrapper panels), and never echo technical stack buzzwords (`Full Bun`, `Cloudflare Workers`, `PostgreSQL + R2`, `Codecs Natifs`) as public user-facing copy.
+- **Zero pausing on background tasks & 100% NHITL**: Never close a turn to wait on a running build/CI/deploy or ask the user to choose; chain independent verification/fixes until CI + live production are verified green.
+- **Continuous self-improvement loop**: Every CI failure, live browser error, or user correction must produce (1) a concrete automated guard in `apps/site/tests/anti-slop-contract.test.ts` and (2) an entry in this section in the same commit so future sessions cannot repeat the mistake.
+
 ## Shared with the sibling product
 
 Shenron (`$WORKSPACE_ROOT/shenron`, dragonballfr.com) and Rose Griffon (`$WORKSPACE_ROOT/rosegriffon`, rosegriffon.fr) share prd and part of their needs. Shared code exists once: a published crate or package, or a git dependency on the product that owns it; never a copy. The owner column is proposed; either agent may change it by editing this table in both files in the same step, and the other agent's work is never overwritten.
