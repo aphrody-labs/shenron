@@ -16,8 +16,8 @@ le bot Discord et les données. Tout le reste passe sur Cloudflare.
 | 6   | Configuration Hyperdrive `shenron-n3-postgres`     | fait     |
 | 7   | Lecture de la base par un Worker déployé           | fait     |
 | 8   | Données `/var/lib/shenron` transférées sur `n3`    | en cours |
-| 9   | Bot Discord déplacé sur `n3`                       | à faire  |
-| 10  | Site `apps/site` déployé en Worker (vinext)        | à faire  |
+| 9   | Bot Discord déplacé sur `n3`                       | fait     |
+| 10  | Site `apps/site` déployé en Worker (vinext)        | en cours |
 | 11  | Bascule DNS vers les Workers                       | à faire  |
 | 12  | Arrêt de `n1` et `n2`                              | à faire  |
 
@@ -92,7 +92,30 @@ Un Worker jetable lié à Hyperdrive interroge la base restaurée :
 
 Aucun port n'est ouvert sur l'adresse publique de `n3`.
 
-## 5. Compatibilité du site avec Workers
+## 5. Bot Discord
+
+`n2` portait deux instances PostgreSQL : la production écoute sur `:5433`, pas sur `:5432`. Le
+vidage et l'environnement viennent donc de `:5433` ; sur `n3` l'instance unique écoute sur `:5432`
+et `infra/migration/n3-bot-env.sh` réécrit le port. Le bot ne vise plus un backend Rust local :
+`SHENRON_API_URL` pointe sur `https://api.dragonballfr.com`, que les Workers serviront.
+
+Un seul jeton de passerelle Discord peut être connecté à la fois : `shenron-bot` est arrêté et
+désactivé sur `n2` **avant** d'être démarré sur `n3`.
+
+```sh
+ssh n2 'systemctl stop shenron-bot && systemctl disable shenron-bot'
+ssh n3 'sudo systemctl enable --now shenron-bot'
+```
+
+Démarrage constaté sur `n3` :
+
+```
+✓ Shenron connected as Shenron (full TypeScript Gateway client) {"transport":"postgres","apiUrl":"https://api.dragonballfr.com"}
+✓ Bot ready — Shenron on 2 guild(s)
+[GUILD MIRROR] full sync done {"members":6444,"roles":230,"channels":176,"durationMs":2145}
+```
+
+## 6. Compatibilité du site avec Workers
 
 `vinext check` sur `apps/site` : **93 % compatible**, 28 éléments pris en charge, 0 partiel,
 2 écarts — tous deux dans `tests/next-config-routes.ts` (imports internes
