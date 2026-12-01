@@ -16,7 +16,7 @@ export async function GET(
   const { user, file } = await params;
   const upstream = discordAvatarUpstream(user, file, new URL(request.url).searchParams.get("s"));
   if (!upstream) return new Response(null, { status: 404 });
-  return serveProxiedImage(
+  const res = await serveProxiedImage(
     request,
     upstream,
     {
@@ -25,5 +25,17 @@ export async function GET(
       userAgent: "DragonBallFR/1.0 (https://dragonballfr.com)",
     },
     604_800,
+  );
+  if (res.status !== 404) return res;
+  const idx = /^\d+$/.test(user) ? Number((BigInt(user) >> 22n) % 6n) : 0;
+  return serveProxiedImage(
+    request,
+    `https://cdn.discordapp.com/embed/avatars/${idx}.png`,
+    {
+      maxBytes: 256 * 1024,
+      ttlMs: 24 * 60 * 60 * 1000,
+      userAgent: "DragonBallFR/1.0 (https://dragonballfr.com)",
+    },
+    86_400,
   );
 }
