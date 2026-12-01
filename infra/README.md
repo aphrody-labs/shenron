@@ -24,10 +24,10 @@ Toute la production Shenron est packagée en **3 conteneurs OCI reproductibles**
 - **`infra/sql/`** : migrations SQL versionnées et rollbacks.
 - **`infra/systemd/`** : conservé uniquement pour les timers de sauvegarde/sync hôte (`shenron-postgres-backup.timer`, `shenron-fluxdown-backfill.timer`) et la transition `--purge-legacy`.
 
-## Hôtes
+## Hôte unique & Cloudflare (ADR 0013)
 
-| Hôte  | Rôle                                                                                                                    |
-| ----- | ----------------------------------------------------------------------------------------------------------------------- |
-| `fr1` | Runner GitHub Actions self-hosted (`shenron-factory`) pour le cluster sync                                              |
-| `fr2` | Prévisualisations & tests                                                                                               |
-| `prd` | Production (`dragonballfr.com`, `tv.dragonballfr.com`), partagée avec `rosegriffon` via `/var/lock/shenron-deploy.lock` |
+| Cible        | Rôle                                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `Cloudflare` | Site public (`shenron-site` via vinext + Hyperdrive), CDN R2 (`shenron-cdn`), DNS, TLS, WAF, Tunnel `shenron-n3`             |
+| `n3` (OVH)   | Hôte unique conservé (`51.255.162.6`, compte OVH `dbfr`) : PostgreSQL 18 + `pgvector`, Rust `shenron.service`, `shenron-bot` |
+| `GitHub`     | Builds & CI/CD (`ubuntu-24.04`), déploiement Cloudflare Workers & R2 (`n1` et `n2` résiliés)                                 |

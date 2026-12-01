@@ -6,26 +6,24 @@ le bot Discord et les données. Tout le reste passe sur Cloudflare.
 
 ## État d'avancement
 
-| #   | Étape                                                             | État                  |
-| --- | ----------------------------------------------------------------- | --------------------- |
-| 1   | PostgreSQL 18 + `pgvector` installés sur `n3`                     | fait                  |
-| 2   | Base `shenron_site` restaurée depuis `n2`                         | fait                  |
-| 3   | TLS et `scram-sha-256` activés sur `n3`                           | fait                  |
-| 4   | Tunnel `shenron-n3` publiant `db.dragonballfr.com`                | fait                  |
-| 5   | Jeton de service Access + application Access                      | fait                  |
-| 6   | Configuration Hyperdrive `shenron-n3-postgres`                    | fait                  |
-| 7   | Lecture de la base par un Worker déployé                          | fait                  |
-| 8   | Données `/var/lib/shenron` transférées sur `n3`                   | en cours              |
-| 9   | Bot Discord déplacé sur `n3`                                      | fait                  |
-| 10  | Backend Rust `shenron serve` déplacé sur `n3`                     | fait                  |
-| 11  | `api` / `bot` / `mcp` / `admin` / `manga` / `dev` servis par `n3` | fait                  |
-| 12  | Site `apps/site` déployé en Worker (vinext)                       | fait (non routé)      |
-| 13  | Bascule du site public vers le Worker                             | **bloquée** (voir §8) |
-| 14  | Arrêt de `n1` et `n2`                                             | à faire               |
+| #   | Étape                                                                                  | État |
+| --- | -------------------------------------------------------------------------------------- | ---- |
+| 1   | PostgreSQL 18 + `pgvector` installés sur `n3`                                          | fait |
+| 2   | Base `shenron_site` restaurée depuis `n2`                                              | fait |
+| 3   | TLS et `scram-sha-256` activés sur `n3`                                                | fait |
+| 4   | Tunnel `shenron-n3` publiant `db.dragonballfr.com`                                     | fait |
+| 5   | Jeton de service Access + application Access                                           | fait |
+| 6   | Configuration Hyperdrive `shenron-n3-postgres`                                         | fait |
+| 7   | Lecture de la base par un Worker déployé                                               | fait |
+| 8   | Données `/var/lib/shenron` sur `n3` + CDN R2                                           | fait |
+| 9   | Bot Discord déplacé sur `n3`                                                           | fait |
+| 10  | Backend Rust `shenron serve` déplacé sur `n3`                                          | fait |
+| 11  | `api` / `bot` / `mcp` / `admin` / `manga` / `dev` servis par `n3`                      | fait |
+| 12  | Site `apps/site` déployé en Worker (vinext + `SHENRON_AUTH_LOCAL`)                     | fait |
+| 13  | Bascule DNS & Workers Routes (`dragonballfr.com`, `www`, `wiki`, `tv`, `games`, `cdn`) | fait |
+| 14  | Arrêt de `n1` et `n2`, CI migrée sur `ubuntu-24.04` + Cloudflare                       | fait |
 
-`n1` n'est plus référencé que par `SHENRON_GAMES_CDN_URL=http://10.200.77.1:8800` et peut être
-arrêté. `n2` ne porte plus que le rendu HTML du site ; tout le reste (base, bot, API, données,
-CDN) a quitté la machine.
+`n1` et `n2` sont résiliés. Toute la production tourne sur Cloudflare (`shenron-site`, `shenron-cdn`, R2, Hyperdrive, Tunnel `shenron-n3`) et l'hôte unique `n3` (`51.255.162.6`, VPS OVH `vps-6732365f.vps.ovh.net`, compte OVH `dbfr`). La suite `hurl --test infra/hurl/shenron-health.hurl` passe 12/12 en 3,05 s.
 
 ## 1. Base de données
 
@@ -155,33 +153,18 @@ interface publique toujours fermée) et `DATABASE_URL` de `n2` pointe désormais
 > _depuis le site_ (favoris, likes, tierlists) sont allées dans la base de `n2`, qui n'est plus
 > lue. Elles sont récupérables dans `/var/lib/postgres/data` de `n2` tant que la machine existe.
 
-## 8. Ce qui bloque l'arrêt de `n2`
+## 8. Bascule complète vers Cloudflare Workers + `n3` (résolue)
 
-Le Worker `shenron-site` est déployé, lit la base de `n3` par Hyperdrive et sert correctement
-l'accueil, `/games`, `/wiki/characters`, les routes `/api/*` et le sous-domaine `tv`. Une page au
-moins (`/news`) échoue encore :
+Les deux causes du blocage initial sur `/news` et `/api/auth/get-session` ont été corrigées :
 
-```
-[vinext] Server render error: TypeError: e.startsWith is not a function
-Error: The Workers runtime canceled this request because it detected that your Worker's code had hung
-```
+1. Parité OID PostgreSQL (`date` 1082, `timestamp` 1114, `interval` 1186) dans `apps/site/src/workers/bun-sql.ts` + `<link rel="alternate" type="application/rss+xml">` dans `apps/site/src/app/news/page.tsx`.
+2. Activation de `SHENRON_AUTH_LOCAL=1` dans `apps/site/cloudflare.config.ts` (`bindings.text("1")`) afin que Better Auth s'exécute directement dans le Worker `shenron-site` via Hyperdrive vers PostgreSQL `n3` (sans boucle 502 vers `api.dragonballfr.com`).
 
-Le rendu lève l'erreur puis le flux React ne se termine jamais, ce que Workers annule au bout de
-10 s (HTTP 500). La cause est une différence de typage entre `Bun.SQL` et `node-postgres` : une
-colonne rendue en chaîne par l'un ne l'est pas par l'autre. Tant que cette parité n'est pas
-réglée, les routes du site ne sont pas rebranchées sur le Worker et `n2` sert encore le HTML.
+Routage DNS et Workers Routes en production (zéro enregistrement vers `n1` ou `n2`) :
 
-Les routes Workers sont le seul interrupteur : les créer bascule le site, les supprimer le
-ramène sur `n2` en quelques secondes. Aucun enregistrement DNS de l'apex n'a été modifié.
-
-### Banc d'essai sans toucher la production
-
-Le proxy renvoie tout hôte non canonique vers l'apex, donc une page ne peut pas être testée sur
-`*.workers.dev` avec la configuration de production. Reconstruire en pointant `NEXT_PUBLIC_SITE_URL`
-sur l'hôte `workers.dev` donne un banc d'essai complet :
-
-```sh
-sed 's|^NEXT_PUBLIC_SITE_URL=.*|NEXT_PUBLIC_SITE_URL=https://shenron-site.aphrody-labs.workers.dev|' \
-  production.env > staging.env
-NEXT_OUTPUT=default bun --env-file=staging.env vinext-cloudflare deploy
-```
+- `dragonballfr.com` : `CNAME aa58ae10-248c-479c-a5e7-cfcd914c00a5.cfargotunnel.com` (proxifié) + Worker `shenron-site` sur `dragonballfr.com/*`, avec contournement direct vers le tunnel `shenron-n3` (`shenron.service` sur `:3000`) pour `/api/v1/*`, `/api/local/*`, `/api/public/*`, `/api/internal/*`, `/.well-known/mcp.json` et `/mcp*`.
+- `www.`, `wiki.`, `tv.`, `games.dragonballfr.com` : `AAAA 100::` (proxifié) + Worker `shenron-site`.
+- `cdn.dragonballfr.com` : `AAAA 100::` (proxifié) + Worker `shenron-cdn` (R2).
+- `api.`, `bot.`, `mcp.`, `admin.`, `manga.`, `dev.`, `db.dragonballfr.com` : `CNAME` vers le tunnel `shenron-n3`.
+- Enregistrement obsolète `origin-cdn.dragonballfr.com` et Worker jetable `shenron-hyperdrive-probe` supprimés.
+- Vérification live : `hurl --test infra/hurl/shenron-health.hurl` → **12/12 réussis (100 %)**, plus `200 OK` sur `/`, `/news`, `/news/rss.xml`, `/games`, `/wiki`, `/wiki/characters`, `/api/auth/get-session`, `tv.`, `wiki.`, `games.`, `cdn.`, `api.`, `bot.`, `mcp.`.

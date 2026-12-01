@@ -1,13 +1,13 @@
-# deploy/cloudflare
+# .cloudflare
 
-Worker CDN (`cdn-worker.ts`) devant le bucket Cloudflare R2 et le cluster Garage S3 de la triade (`shenron-cdn`), origine locale (`cdn-origin.ts`, `shenron-cdn-origin.service`) et outils d'operations dans `cli/`.
+Worker CDN (`cdn-worker.ts`) devant le bucket Cloudflare R2 (`shenron-cdn`) et outils d'opérations dans `cli/`.
 
-## Architecture & Optimisations Edge (Triade)
+## Architecture Edge (ADR 0013 — Cloudflare intégral + VPS unique `n3`)
 
-- **Triade Canonique** :
-  - `vps` (`10.200.77.1` / `51.77.147.152`) : Build Hub & Mesh Coordinator.
-  - `cdn` (`10.200.77.3` / `51.255.162.6`, alias herite `bunos`) : Simulateur Cloudflare Edge (Pingora Gateway, Garage S3 R2 `:3900`, RQLite D1 `:17401`, Workerd, Mail/Auth).
-  - `prod` (`10.200.77.5` / `72.60.186.43`, alias herite `dbfr`) : Production Origin Arch Linux 7.2.11 (`dragonballfr.com`).
+- **Cloudflare Workers & R2** :
+  - `shenron-site` (`apps/site/cloudflare.config.ts`) : rendu Next.js 16 (vinext), Better Auth local et lecture PostgreSQL via Hyperdrive (`588492aed0e64580ae827b9e60a45b1b`) sur `dragonballfr.com`, `www.`, `wiki.`, `tv.`, `games.`.
+  - `shenron-cdn` (`.cloudflare/wrangler.jsonc`) : diffusion R2 sur `cdn.dragonballfr.com/*`.
+- **VPS unique `n3` (`51.255.162.6`, OVH compte `dbfr`)** : PostgreSQL 18 + `pgvector`, backend Rust `shenron.service` (`/api/v1/*`, `/api/local/*`, `/api/public/*`, `/mcp`), bot Discord `shenron-bot.service`, exposés exclusivement par le tunnel Cloudflare `shenron-n3` (`aa58ae10-248c-479c-a5e7-cfcd914c00a5`). Les anciens nœuds `n1` et `n2` sont résiliés.
 - **Reduction des Round-Trips & Cache Isolate** : les requetes `GET` lisent et verifient l'objet R2 en un seul appel `CDN.get()` sans `CDN.head()` redondant prealable, et mettent en cache les shards de manifestes immuables en memoire d'isolate.
 - **Cache Immutable Maximal & Assets WASM / 3D / Crawl** : tous les assets hashes (`/_next/static/`, `/fonts/`, `/wasm/`, `/objects/<sha256>`) recoivent `Cache-Control: public, max-age=31536000, immutable` tandis que les index mutables (`*/index.json`) conservent `no-store`. Les routes `/wasm/*`, `/assets/crawl/*`, `/wiki-diorama/*` et les fichiers `.wasm` (`application/wasm`) / `.glb` (`model/gltf-binary`) supportent le preflight CORS `OPTIONS` et `Access-Control-Allow-Origin: *`.
 - **Fallback Transparent R2 / Garage S3 (`GARAGE_ORIGIN`)** : support natif des endpoints Cloudflare R2 et Garage S3 (`http://10.200.77.3:3900`) avec verification stricte du digest SHA-256.

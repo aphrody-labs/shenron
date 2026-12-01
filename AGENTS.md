@@ -25,8 +25,10 @@ Shenron is the platform behind dragonballfr.com: web portal, Discord bot, API, e
 
 ## Hosts
 
-- `n2`: production origin, shenron and rosegriffon only. `n1`: builds and CI. `n3` (`bunos`): previews, tests, edge (self-hosted Cloudflare). `n4`: local WSL workstation. Always `timeout N ssh <host>`.
-- rosegriffon is a separate product repo (`$WORKSPACE_ROOT/rosegriffon`) and a separate agent: coordinate through files, never touch its services, take `$DEPLOY_LOCK` before an `n2` deploy.
+- **Cloudflare (ADR 0013)**: public site (`shenron-site` via vinext + Hyperdrive + `SHENRON_AUTH_LOCAL=1`), CDN (`shenron-cdn` + R2), DNS, TLS, WAF, and `shenron-n3` Tunnel (`aa58ae10-248c-479c-a5e7-cfcd914c00a5`).
+- **`n3`** (`51.255.162.6`, OVH `vps-6732365f.vps.ovh.net`, OVH account `dbfr`): single kept production VPS running PostgreSQL 18 + `pgvector`, Rust `shenron.service` (`/api/v1/*`, `/api/local/*`, `/api/public/*`, `/mcp`), Discord bot `shenron-bot.service`, and `shenron-n3-tunnel.service`. Always `timeout N ssh n3`.
+- **`n1` and `n2` are terminated**: all CI, Rust builds, and Cloudflare deployments run on GitHub Actions (`ubuntu-24.04`). Never target `n1`, `n2`, `prd`, or `[self-hosted, ..., shenron-factory]`.
+- **`n4`**: local WSL workstation.
 
 ## Rules
 

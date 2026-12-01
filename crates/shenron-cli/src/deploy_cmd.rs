@@ -229,8 +229,8 @@ impl DeployLane {
 
 #[derive(Debug, Args)]
 pub struct ShipArgs {
-    /// Target SSH host alias (default: `n2`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n2")]
+    /// Target SSH host alias (default: `n3`).
+    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n3")]
     pub host: String,
 
     /// Remote release root directory.
@@ -260,8 +260,8 @@ pub struct ShipArgs {
 
 #[derive(Debug, Args)]
 pub struct RollbackArgs {
-    /// Target SSH host alias (default: `n2`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n2")]
+    /// Target SSH host alias (default: `n3`).
+    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n3")]
     pub host: String,
 
     /// Remote release root directory.
@@ -283,8 +283,8 @@ pub struct RollbackArgs {
 
 #[derive(Debug, Args)]
 pub struct StatusArgs {
-    /// Target SSH host alias (default: `n2`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n2")]
+    /// Target SSH host alias (default: `n3`).
+    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n3")]
     pub host: String,
 
     /// Run `systemctl` locally instead of via SSH.

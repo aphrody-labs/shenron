@@ -1,6 +1,6 @@
 # ADR 0013 : Cloudflare intégral, VPS unique n3 (6 cœurs OVH), arrêt de n1 et n2
 
-- **Statut** : Accepté (migration en cours)
+- **Statut** : Appliqué (bascule complète vers Cloudflare + `n3` le 2026-12-01 ; `n1` et `n2` résiliés)
 - **Date** : 2026-12-01
 - **Décideurs** : aphrody-dev
 - **Remplace en partie** : ADR 0012 (le bord Rust `shenron-edge` et nginx disparaissent au lieu d'être unifiés), ADR 0010 (la triade `n1` / `n2` / `n3` est ramenée à un hôte unique)

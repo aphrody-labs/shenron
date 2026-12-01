@@ -128,10 +128,10 @@ jobs:
           path: digests/${{ matrix.component }}.ref
 
   cloudflare:
-    name: 3. Deploy Cloudflare Worker & R2
+    name: 3. Deploy Cloudflare Workers (shenron-cdn + shenron-site) & R2
     needs: [verify]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -149,6 +149,18 @@ jobs:
             exit 0
           fi
           bun .cloudflare/cli/deploy-worker.ts --apply
+      - name: Deploy shenron-site Worker (vinext + Hyperdrive to n3)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEXT_OUTPUT: default
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN not configured; skipping shenron-site deploy."
+            exit 0
+          fi
+          cd apps/site
+          bun --env-file=production.env run deploy:vinext
 
   release:
     name: 4. Reproducible Tag & GitHub Release
@@ -218,25 +230,16 @@ jobs:
             release-manifest.json SHA256SUMS.txt infra/containers/compose.yaml --clobber
 
   cluster-sync:
-    name: 5. Zero-Downtime Cluster Sync (prd) & Live Hurl Proof
+    name: 5. Live Hurl Contract Verification (Cloudflare + n3)
     needs: [release, cloudflare]
-    # prd still runs the native systemd units of deploy-prd.yml on ports 3000/3001: the container
-    # cutover (purge_legacy) is started by hand, never by a push.
-    if: ${{ always() && github.event_name == 'workflow_dispatch' && needs.release.result == 'success' && (needs.cloudflare.result == 'success' || needs.cloudflare.result == 'skipped') && inputs.skip_deploy != true }}
-    runs-on: [self-hosted, Linux, X64, shenron-factory]
-    timeout-minutes: 15
+    if: ${{ always() && needs.release.result == 'success' && (needs.cloudflare.result == 'success' || needs.cloudflare.result == 'skipped') && inputs.skip_deploy != true }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Sync compose.yaml and roll out 3 pinned GHCR containers on prd
-        env:
-          SITE_REF: ${{ needs.release.outputs.site_ref }}
-          BOT_REF: ${{ needs.release.outputs.bot_ref }}
-          WASM_REF: ${{ needs.release.outputs.wasm_ref }}
-          PURGE_FLAG: ${{ inputs.purge_legacy == true && '--purge-legacy' || '' }}
-        run: |
-          rsync -az infra/containers/compose.yaml prd:/opt/shenron/compose.yaml
-          rsync -az infra/containers/cluster-sync.ts prd:/opt/shenron/cluster-sync.ts
-          ssh -o BatchMode=yes prd "exec 9>/var/lock/shenron-deploy.lock; flock -w 120 9; bun /opt/shenron/cluster-sync.ts --site '$SITE_REF' --bot '$BOT_REF' --wasm '$WASM_REF' $PURGE_FLAG"
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: hurl
       - name: Verify live production contracts (Hurl)
         run: hurl --test infra/hurl/shenron-health.hurl
       - name: Notify Discord #changelog (optional)
@@ -246,4 +249,4 @@ jobs:
         run: |
           bun scripts/ops/team-discord.ts post --optional --channel changelog \
             --title "shenron-ship (${{ job.status }})" \
-            --message "Release \`${{ needs.release.outputs.release_tag }}\` synced to prd and verified with Hurl (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" || true
+            --message "Release \`${{ needs.release.outputs.release_tag }}\` deployed to Cloudflare + n3 and verified with Hurl (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" || true

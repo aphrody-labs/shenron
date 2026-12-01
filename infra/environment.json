@@ -1,21 +1,21 @@
 {
-  "$comment": "Single declarative definition of the Shenron build, deploy and production environment across the canonical cluster nodes (n1, n2, n3), enforced in pure Rust by `shenron deploy check` and `shenron deploy plan` (crates/shenron-cli/src/deploy_cmd.rs).",
+  "$comment": "Single declarative definition of the Shenron Cloudflare + single-VPS (n3) build, deploy and production environment (ADR 0013), enforced in pure Rust by `shenron deploy check` and `shenron deploy plan` (crates/shenron-cli/src/deploy_cmd.rs).",
   "schema": 1,
   "primary": "native",
-  "primaryReason": "Native Rust backend (`shenron.service`) and independent Bun lanes (`shenron-site.service`, `shenron-bot.service`) build and deploy in parallel under systemd without Docker; each lane updates its own symlink under /opt/shenron/lanes/<lane> so Bun and Rust never block each other.",
-  "triad": {
-    "n1": {
-      "alias": "n1",
-      "role": "Build Hub & Mesh Coordinator"
+  "primaryReason": "Public web UI (`apps/site`) and CDN (`shenron-cdn`) run on Cloudflare Workers + R2 + Hyperdrive; persistent services (`postgresql`, `shenron.service`, `shenron-bot.service`, `shenron-n3-tunnel.service`) run natively under systemd on the single kept OVH VPS (`n3`).",
+  "hosts": {
+    "cloudflare": {
+      "workers": ["shenron-site", "shenron-cdn"],
+      "hyperdrive": "588492aed0e64580ae827b9e60a45b1b",
+      "tunnel": "aa58ae10-248c-479c-a5e7-cfcd914c00a5",
+      "domain": "dragonballfr.com",
+      "role": "Global Edge, Site SSR (vinext), Static Assets, CDN (R2), DNS, TLS, WAF"
     },
     "n3": {
       "alias": "n3",
-      "role": "Edge & Preview Node (Pingora, Garage S3, Workerd)"
-    },
-    "n2": {
-      "alias": "n2",
+      "provider": "OVH (dbfr)",
       "domain": "dragonballfr.com",
-      "role": "Production Origin"
+      "role": "Single Origin VPS (PostgreSQL 18 + pgvector, Rust API/MCP, Discord Bot, Cloudflare Tunnel)"
     }
   },
   "toolchain": {
