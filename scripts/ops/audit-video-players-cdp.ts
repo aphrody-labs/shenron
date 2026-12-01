@@ -450,30 +450,38 @@ async function auditOneUrl(
   if (group === "tv:home" || group === "tv:watch" || group === "tv:series") {
     const featEval = await send("Runtime.evaluate", {
       returnByValue: true,
-      expression: `(() => {
+      awaitPromise: true,
+      expression: `(async () => {
+        const tick = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         const res = {};
         const wlBtn = Array.from(document.querySelectorAll("button")).find((b) => /Ma liste|Dans ma liste/i.test(b.textContent ?? ""));
         if (wlBtn) {
           const before = wlBtn.getAttribute("aria-pressed");
           wlBtn.click();
+          await tick();
           const after = wlBtn.getAttribute("aria-pressed");
           wlBtn.click();
+          await tick();
           res.watchlistToggleOk = before !== after;
         }
         const sortBtn = Array.from(document.querySelectorAll("button")).find((b) => /1–N|N–1/.test(b.textContent ?? ""));
         if (sortBtn) {
           const before = sortBtn.textContent?.trim();
           sortBtn.click();
+          await tick();
           const after = sortBtn.textContent?.trim();
           sortBtn.click();
+          await tick();
           res.playlistSortOk = before !== after;
         }
         const vostBtn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "VOSTFR");
         const allBtn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Tous");
         if (vostBtn && allBtn) {
           vostBtn.click();
+          await tick();
           res.audioFilterOk = vostBtn.getAttribute("aria-pressed") === "true";
           allBtn.click();
+          await tick();
         }
         return res;
       })()`,

@@ -15,8 +15,8 @@
  *
  * Îlot client léger : aucune dépendance lourde, monté en bas de page.
  */
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SITE_URL } from "@/lib/config";
 import { getConsent, setConsent, setConsentFromCmp } from "@/lib/consent";
 import { afterInteractionOrIdle } from "@/lib/deferred-third-party";
 
@@ -228,9 +228,12 @@ export function ConsentGate() {
         <p className="mb-3 font-sans text-xs leading-relaxed text-white/70 md:mb-4">
           <span className="md:hidden">
             Mesure anonymisée, aucune adresse IP conservée.{" "}
-            <Link href="/privacy" className="underline underline-offset-2 hover:text-white">
+            <a
+              href={`${SITE_URL}/privacy`}
+              className="underline underline-offset-2 hover:text-white"
+            >
               En savoir plus
-            </Link>
+            </a>
           </span>
           <span className="hidden md:inline">
             On utilise une mesure d'audience anonymisée pour améliorer le wiki et te proposer des
