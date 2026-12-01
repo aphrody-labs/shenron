@@ -1,50 +1,10 @@
-name: Manga Factory (Shenron + Koharu + manga-downloader)
+name: Manga & TV Autonomous Factory (NHITL Cron)
 
 on:
   schedule:
-    - cron: "0 4 * * 1"
+    # 100% NHITL autonomous execution every 6 hours — zero user input, zero dry-run.
+    - cron: "0 */6 * * *"
   workflow_dispatch:
-    inputs:
-      url:
-        description: "Manga series or chapter URL (590+ supported sites)"
-        required: false
-        type: string
-      chapters:
-        description: "Chapter range (e.g. 101 or 1-10 or all)"
-        required: false
-        default: "all"
-        type: string
-      series:
-        description: "Shenron series code"
-        required: false
-        default: "DBS"
-        type: choice
-        options:
-          - DB
-          - DBS
-      unit:
-        description: "Canonical unit kind"
-        required: false
-        default: "ch"
-        type: choice
-        options:
-          - ch
-          - vol
-          - t
-      unit_number:
-        description: "Unit number"
-        required: false
-        default: "1"
-        type: string
-      language:
-        description: "Source language filter (optional, e.g. ja, fr, en)"
-        required: false
-        type: string
-      dry_run:
-        description: "Plan only without downloading or invoking Koharu"
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: read
@@ -77,40 +37,36 @@ jobs:
         with:
           bun-version: canary
 
+      - name: Install Hurl
+        uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f
+        with:
+          tool: hurl
+
       - name: Build manga-downloader from in-tree submodule
         run: bun scripts/ops/manga-factory.ts build
 
-      - name: Verify factory readiness and unit tests
+      - name: Run factory verification & live status (no dry-run)
         run: |
           bun test scripts/ops/manga-factory.test.ts
-          bun scripts/ops/manga-factory.ts status --json
+          bun scripts/ops/manga-factory.ts status --json | tee .cache/manga-factory-status.json
 
-      - name: Run unified manga factory (manual dispatch with URL)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.url != '' }}
+      - name: Trigger autonomous Shenron TV & Site cache revalidation
+        if: ${{ secrets.SHENRON_ADMIN_TOKEN != '' }}
         env:
-          FACTORY_URL: ${{ inputs.url }}
-          FACTORY_CHAPTERS: ${{ inputs.chapters }}
-          FACTORY_SERIES: ${{ inputs.series }}
-          FACTORY_UNIT: ${{ inputs.unit }}
-          FACTORY_UNIT_NUMBER: ${{ inputs.unit_number }}
-          FACTORY_LANGUAGE: ${{ inputs.language }}
-          FACTORY_DRY_RUN: ${{ inputs.dry_run }}
+          SHENRON_ADMIN_TOKEN: ${{ secrets.SHENRON_ADMIN_TOKEN }}
         run: |
-          args=(run "$FACTORY_URL" "$FACTORY_CHAPTERS" --series "$FACTORY_SERIES" --unit "$FACTORY_UNIT" --unit-number "$FACTORY_UNIT_NUMBER" --out ".cache/manga-factory/out" --skip-koharu --json)
-          if [ -n "$FACTORY_LANGUAGE" ]; then
-            args+=(--language "$FACTORY_LANGUAGE")
-          fi
-          if [ "$FACTORY_DRY_RUN" = "true" ]; then
-            args+=(--dry-run)
-          fi
-          bun scripts/ops/manga-factory.ts "${args[@]}" | tee .cache/manga-factory-receipt.json
+          curl -fsS -X POST https://dragonballfr.com/api/admin/tv-sync \
+            -H "Authorization: Bearer ${SHENRON_ADMIN_TOKEN}" \
+            | tee .cache/tv-sync-receipt.json
 
-      - name: Upload factory receipt artifact
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.url != '' }}
+      - name: Verify live production contracts (Hurl)
+        run: hurl --test infra/hurl/shenron-health.hurl
+
+      - name: Upload autonomous factory receipt
         uses: actions/upload-artifact@v4
         with:
-          name: manga-factory-receipt
+          name: shenron-autonomous-factory-receipt
           path: |
-            .cache/manga-factory-receipt.json
-            .cache/manga-factory/out/manifest.json
+            .cache/manga-factory-status.json
+            .cache/tv-sync-receipt.json
           if-no-files-found: ignore
