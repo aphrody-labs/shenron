@@ -176,7 +176,10 @@ export async function renderTvPage(options: {
   const sources = tvSourcesForEpisode(ep, { includeApiFailover: true });
   // Zero hollow episodes: never render a watch page without at least one playable source.
   if (sources.length === 0) notFound();
-  const nav = await dbUniverse.episodeNav(ep.series, ep.number_in_series);
+  const [nav, seriesCatalog] = await Promise.all([
+    dbUniverse.episodeNav(ep.series, ep.number_in_series),
+    dbUniverse.episodes(ep.series, 300, 0).catch(() => null),
+  ]);
   const seriesLabel = EPISODE_SERIES_LABELS[ep.series] ?? ep.series;
   const episodeSchema = buildEpisodeSchema(ep, { seriesLabel });
   const subtitles = mapEpisodeSubtitles(ep.subtitles);
@@ -193,8 +196,10 @@ export async function renderTvPage(options: {
       count: seriesCountMap.get(code),
     }));
 
-  const aroundEpisodes = nav?.around ?? [ep];
-  const episodesList: TvEpisodeItem[] = aroundEpisodes.map((item) => {
+  const fullSeriesEpisodes = seriesCatalog?.episodes?.length
+    ? seriesCatalog.episodes
+    : (nav?.around ?? [ep]);
+  const episodesList: TvEpisodeItem[] = fullSeriesEpisodes.map((item) => {
     const isCurrent = item.id === ep.id;
     const itemPlayers = "players" in item ? item.players : null;
     const durationSec = item.duration_sec ?? (isCurrent ? ep.duration_sec : null);

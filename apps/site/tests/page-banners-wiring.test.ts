@@ -6,9 +6,9 @@ import { describe, expect, test } from "bun:test";
 import { PAGE_HERO_KEYS } from "../src/lib/page-banners";
 
 const routes: Record<(typeof PAGE_HERO_KEYS)[number], string> = {
-  episodes: "../src/app/wiki/episodes/(index)/page.tsx",
-  films: "../src/app/wiki/movies/(index)/page.tsx",
-  chronologie: "../src/app/wiki/timeline/page.tsx",
+  episodes: "../src/app/tv/_episode-view.tsx",
+  films: "../src/app/tv/movies/page.tsx",
+  chronologie: "../src/app/tv/timeline/page.tsx",
   personnages: "../src/app/wiki/characters/(index)/page.tsx",
   sagas: "../src/app/wiki/sagas/(index)/page.tsx",
   arcs: "../src/app/wiki/arcs/page.tsx",
@@ -33,13 +33,12 @@ describe("bannières configurées dans l'administration", () => {
   test("public pages use qualified frames while streaming owns its catalogue composition", async () => {
     for (const key of PAGE_HERO_KEYS) {
       const source = await Bun.file(new URL(routes[key], import.meta.url)).text();
-      if (key === "episodes") {
-        expect(source).toContain("@/components/streaming/StreamingCatalogue");
+      if (key === "episodes" || key === "films") {
         expect(source).not.toContain("<Billboard");
         continue;
       }
       if (key === "chronologie") {
-        expect(source).toContain("@/components/wiki/WikiPageShell");
+        expect(source).toContain("@/components/tv/TvTimelineView");
         expect(source).toContain("@/lib/chronology-config");
         continue;
       }
@@ -66,31 +65,9 @@ describe("bannières configurées dans l'administration", () => {
     }
   });
 
-  test("les aperçus série utilisent aussi la configuration PostgreSQL", async () => {
-    const seriesRoutes = [
-      "../src/app/wiki/episodes/series/[series]/page.tsx",
-      "../src/app/wiki/episodes/@modal/(.)[id]/page.tsx",
-      "../src/app/wiki/movies/@modal/(.)[slug]/page.tsx",
-    ];
-    for (const route of seriesRoutes) {
-      const source = await Bun.file(new URL(route, import.meta.url)).text();
-      expect(source).toContain('from "@/lib/banner-config"');
-      expect(source).toContain("await bannerForSeries(");
-    }
-  });
-
   test("une image éditoriale ne masque jamais une bannière explicitement configurée", async () => {
     const manga = await Bun.file(new URL("../src/app/wiki/manga/page.tsx", import.meta.url)).text();
     expect(manga).toContain('const heroImage = await pageHero("manga")');
     expect(manga).not.toContain("heroCover ?");
-
-    for (const route of [
-      "../src/app/wiki/episodes/series/[series]/page.tsx",
-      "../src/app/wiki/episodes/@modal/(.)[id]/page.tsx",
-    ]) {
-      const source = await Bun.file(new URL(route, import.meta.url)).text();
-      expect(source).toContain("backdrop={await bannerForSeries(");
-      expect(source).not.toContain(".image ? assetUrl");
-    }
   });
 });

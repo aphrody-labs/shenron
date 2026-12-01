@@ -30,9 +30,6 @@ import {
 import { resolveTvHref } from "@/lib/tv";
 import { useTvHost } from "./TvSubNav";
 
-const ICON_BTN =
-  "group relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#121317] md:after:pointer-events-none md:after:absolute md:after:left-1/2 md:after:top-[calc(100%+8px)] md:after:z-50 md:after:-translate-x-1/2 md:after:translate-y-1 md:after:whitespace-nowrap md:after:rounded-lg md:after:border md:after:border-white/15 md:after:bg-[#121317]/95 md:after:px-2.5 md:after:py-1 md:after:text-[11px] md:after:font-medium md:after:text-[#F8F9FC] md:after:opacity-0 md:after:shadow-lg md:after:backdrop-blur-md md:after:transition-all md:after:duration-150 md:after:content-[attr(data-tip)] md:hover:after:translate-y-0 md:hover:after:opacity-100 md:focus-visible:after:translate-y-0 md:focus-visible:after:opacity-100";
-
 const THEME_ORDER: readonly TvThemeMode[] = ["neutral", "goku", "beerus"];
 
 const THEME_OPTIONS: ReadonlyArray<{
@@ -52,9 +49,9 @@ export interface TvTopAppBarProps {
 }
 
 /**
- * Modern icon-only Top App Bar for `tv.dragonballfr.com` and `/tv*`.
- * Zero visible text buttons: every destination and control is an accessible 44x44 icon
- * with clear `aria-label`, `title`, and high-contrast focus ring.
+ * YouTube × Crunchyroll × Impeccable Top App Bar + Native Mobile Bottom Tab Bar
+ * for `tv.dragonballfr.com` and `/tv*`. Real labeled navigation with Lucide icons,
+ * centered search trigger, and cross-platform safe-area mobile tabs.
  */
 export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopAppBarProps) {
   const isTvHost = useTvHost();
@@ -64,18 +61,26 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
   const siteBase = isTvHost ? SITE_URL : "";
   const tvLink = (subpath: string) => resolveTvHref(isTvHost, subpath || "/");
 
-  const isMovies = pathname === "/tv/movies" || pathname.startsWith("/tv/movies/");
-  const isTimeline = pathname === "/tv/timeline" || pathname.startsWith("/tv/timeline/");
+  const normalizedPath = pathname.replace(/^\/(?:fr|en|ja)(?=\/|$)/, "") || "/";
+  const isMovies =
+    normalizedPath === "/movies" ||
+    normalizedPath.startsWith("/movies/") ||
+    normalizedPath === "/tv/movies" ||
+    normalizedPath.startsWith("/tv/movies/");
+  const isTimeline =
+    normalizedPath === "/timeline" ||
+    normalizedPath.startsWith("/timeline/") ||
+    normalizedPath === "/tv/timeline" ||
+    normalizedPath.startsWith("/tv/timeline/");
   const isEpisodes = !isMovies && !isTimeline;
 
   const tvNavItems = [
     {
       id: "episodes",
       href: tvLink(""),
-      label: "TV & Épisodes",
+      label: "Épisodes",
       active: isEpisodes,
       Icon: Tv,
-      external: false,
     },
     {
       id: "movies",
@@ -83,7 +88,6 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
       label: "Films & OAV",
       active: isMovies,
       Icon: Clapperboard,
-      external: false,
     },
     {
       id: "timeline",
@@ -91,7 +95,6 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
       label: "Chronologie",
       active: isTimeline,
       Icon: History,
-      external: false,
     },
   ] as const;
 
@@ -99,24 +102,25 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
     {
       id: "wiki",
       href: `${siteBase}/wiki`,
-      label: "Encyclopédie Wiki",
+      label: "Wiki",
       Icon: BookOpen,
     },
     {
       id: "manga",
       href: `${siteBase}/wiki/manga`,
-      label: "Bibliothèque Manga",
+      label: "Manga",
       Icon: BookMarked,
     },
     {
       id: "games",
       href: `${siteBase}/games`,
-      label: "Jeux Dragon Ball",
+      label: "Jeux",
       Icon: Gamepad2,
     },
   ] as const;
 
-  const homeHref = siteBase || "/";
+  const homeHref = tvLink("");
+  const portalHref = siteBase || "/";
   const activeThemeOption =
     THEME_OPTIONS.find((opt) => opt.mode === themeMode) ?? THEME_OPTIONS[0]!;
   const ActiveThemeIcon = activeThemeOption.Icon;
@@ -127,168 +131,191 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
   };
 
   return (
-    <header
-      role="banner"
-      data-tv-topbar
-      style={{
-        backgroundColor: `${activeTheme.bg}d9`,
-        borderColor: activeTheme.border,
-      }}
-      className="sticky top-0 z-50 border-b backdrop-blur-2xl backdrop-saturate-150 transition-colors duration-300"
-    >
-      <div className="mx-auto flex h-16 max-w-[1680px] items-center justify-between gap-2 px-3 sm:px-5">
-        {/* Left: Brand Emblem Icon -> Main Portal */}
-        <div className="flex shrink-0 items-center">
-          {isTvHost ? (
-            <a
-              href={homeHref}
-              aria-label="Accueil Dragon Ball FR"
-              title="Accueil Dragon Ball FR"
-              data-tip="Accueil Dragon Ball FR"
-              className={`${ICON_BTN} bg-white/[0.04] ring-1 ring-white/[0.09] hover:scale-105 hover:bg-white/[0.11]`}
-            >
-              <DragonBall stars={4} size={24} />
-            </a>
-          ) : (
+    <>
+      <header
+        role="banner"
+        data-tv-topbar
+        style={{
+          backgroundColor: `${activeTheme.bg}e6`,
+          borderColor: activeTheme.border,
+        }}
+        className="sticky top-0 z-50 border-b backdrop-blur-2xl backdrop-saturate-150 transition-colors duration-300"
+      >
+        <div className="mx-auto flex h-16 max-w-[1680px] items-center justify-between gap-3 px-3 sm:px-5">
+          {/* Left: Brand Identity + Primary Labeled TV Navigation */}
+          <div className="flex min-w-0 items-center gap-3 lg:gap-5">
             <Link
               href={homeHref}
-              aria-label="Accueil Dragon Ball FR"
-              title="Accueil Dragon Ball FR"
-              data-tip="Accueil Dragon Ball FR"
-              className={`${ICON_BTN} bg-white/[0.04] ring-1 ring-white/[0.09] hover:scale-105 hover:bg-white/[0.11]`}
+              aria-label="Shenron TV — Accueil"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-2 text-foreground transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
             >
-              <DragonBall stars={4} size={24} />
+              <DragonBall stars={4} size={26} />
+              <span className="flex items-baseline gap-1.5 font-bold tracking-tight text-white">
+                <span className="text-base">Shenron</span>
+                <span
+                  style={{ color: activeTheme.accent }}
+                  className="rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider"
+                >
+                  TV
+                </span>
+              </span>
             </Link>
-          )}
-        </div>
 
-        {/* Center: Floating Icon-Only Navigation Dock */}
-        <nav
-          aria-label="Navigation Shenron TV"
-          className="flex min-w-0 items-center gap-1 overflow-x-auto rounded-2xl bg-white/[0.05] p-1 ring-1 ring-white/[0.09] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible"
-        >
-          {tvNavItems.map(({ id, href, label, active, Icon }) => (
-            <Link
-              key={id}
-              href={href}
-              aria-label={label}
-              title={label}
-              data-tip={label}
-              aria-current={active ? "page" : undefined}
-              style={
-                active
-                  ? {
-                      backgroundColor: activeTheme.accent,
-                      color: "#121317",
-                      boxShadow: `0 4px 16px -4px ${activeTheme.accent}66`,
-                    }
-                  : undefined
-              }
-              className={`${ICON_BTN} ${
-                active ? "shadow-sm" : "text-[#B2BBC5] hover:bg-white/[0.09] hover:text-[#F8F9FC]"
-              }`}
-            >
-              <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
-            </Link>
-          ))}
+            <nav aria-label="Navigation Shenron TV" className="hidden items-center gap-1 md:flex">
+              {tvNavItems.map(({ id, href, label, active, Icon }) => (
+                <Link
+                  key={id}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: activeTheme.accent,
+                          color: "#121317",
+                        }
+                      : undefined
+                  }
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 ${
+                    active ? "shadow-xs" : "text-[#D4D4D8] hover:bg-white/[0.08] hover:text-white"
+                  }`}
+                >
+                  <Icon size={16} strokeWidth={2} aria-hidden="true" />
+                  <span>{label}</span>
+                </Link>
+              ))}
+            </nav>
+          </div>
 
-          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-white/[0.12]" />
-
-          {portalNavItems.map(({ id, href, label, Icon }) =>
-            isTvHost ? (
-              <a
-                key={id}
-                href={href}
-                aria-label={label}
-                title={label}
-                data-tip={label}
-                className={`${ICON_BTN} text-[#B2BBC5] hover:bg-white/[0.09] hover:text-[#F8F9FC]`}
-              >
-                <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
-              </a>
-            ) : (
-              <Link
-                key={id}
-                href={href}
-                aria-label={label}
-                title={label}
-                data-tip={label}
-                className={`${ICON_BTN} text-[#B2BBC5] hover:bg-white/[0.09] hover:text-[#F8F9FC]`}
-              >
-                <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
-              </Link>
-            ),
-          )}
-        </nav>
-
-        {/* Right: Icon-Only Utilities (Search, Theme Pills, Language, Account) */}
-        <div className="flex shrink-0 items-center gap-1.5">
+          {/* Center: YouTube-style Search Bar Trigger */}
           {onOpenSearch && (
             <button
               type="button"
               onClick={onOpenSearch}
               onPointerEnter={onSearchIntent}
               onFocus={onSearchIntent}
-              aria-label="Rechercher (Ctrl+K)"
-              title="Rechercher (Ctrl+K)"
-              data-tip="Rechercher (Ctrl+K)"
-              className={`${ICON_BTN} text-[#B2BBC5] hover:bg-white/[0.09] hover:text-[#F8F9FC]`}
+              aria-label="Rechercher un épisode, un film ou une saga (Ctrl+K)"
+              className="hidden h-10 min-w-[200px] max-w-md flex-1 items-center justify-between gap-3 rounded-full border border-white/[0.12] bg-white/[0.06] px-4 text-sm text-[#A1A1AA] transition-colors hover:border-white/[0.22] hover:bg-white/[0.1] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 lg:flex"
             >
-              <Search size={20} strokeWidth={1.9} aria-hidden="true" />
+              <span className="inline-flex items-center gap-2.5 truncate">
+                <Search size={16} aria-hidden="true" />
+                <span className="truncate">Rechercher un épisode, un film…</span>
+              </span>
+              <kbd className="rounded border border-white/[0.15] bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-[#D4D4D8]">
+                ⌘K
+              </kbd>
             </button>
           )}
 
-          {/* Compact mobile theme cycler */}
+          {/* Right: Portal Links, Theme, Language, Account */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <nav aria-label="Portail Dragon Ball FR" className="hidden items-center gap-1 xl:flex">
+              {portalNavItems.map(({ id, href, label, Icon }) =>
+                isTvHost ? (
+                  <a
+                    key={id}
+                    href={href}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[#B2BBC5] transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+                  >
+                    <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{label}</span>
+                  </a>
+                ) : (
+                  <Link
+                    key={id}
+                    href={href}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[#B2BBC5] transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+                  >
+                    <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{label}</span>
+                  </Link>
+                ),
+              )}
+              {isTvHost && (
+                <a
+                  href={portalHref}
+                  className="ml-1 inline-flex min-h-9 items-center rounded-full border border-white/[0.12] px-3 text-xs font-medium text-[#D4D4D8] transition-colors hover:bg-white/[0.08] hover:text-white"
+                >
+                  Portail
+                </a>
+              )}
+            </nav>
+
+            {onOpenSearch && (
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                onPointerEnter={onSearchIntent}
+                onFocus={onSearchIntent}
+                aria-label="Rechercher (Ctrl+K)"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#D4D4D8] transition-colors hover:bg-white/[0.09] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 lg:hidden"
+              >
+                <Search size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={cycleTheme}
+              aria-label={activeThemeOption.label}
+              title={activeThemeOption.label}
+              style={{
+                backgroundColor: `${activeTheme.accent}22`,
+                color: activeTheme.accent,
+                boxShadow: `inset 0 0 0 1px ${activeTheme.accent}55`,
+              }}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+            >
+              <ActiveThemeIcon size={17} strokeWidth={2} aria-hidden="true" />
+            </button>
+
+            <LanguageSwitcher variant="compact" />
+            <NavAuth variant="compact" />
+          </div>
+        </div>
+      </header>
+
+      {/* Native Cross-Platform Mobile Bottom Tab Bar (YouTube / Crunchyroll App Feel) */}
+      <nav
+        aria-label="Navigation mobile Shenron TV"
+        style={{
+          backgroundColor: `${activeTheme.bg}f2`,
+          borderColor: activeTheme.border,
+        }}
+        className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 border-t backdrop-blur-xl pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {tvNavItems.map(({ id, href, label, active, Icon }) => (
+          <Link
+            key={id}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            style={active ? { color: activeTheme.accent } : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors ${
+              active ? "font-semibold" : "text-[#A1A1AA]"
+            }`}
+          >
+            <Icon size={20} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+            <span className="truncate">{label}</span>
+          </Link>
+        ))}
+        {onOpenSearch ? (
           <button
             type="button"
-            onClick={cycleTheme}
-            aria-label={activeThemeOption.label}
-            title={activeThemeOption.label}
-            style={{
-              backgroundColor: `${activeTheme.accent}22`,
-              color: activeTheme.accent,
-              boxShadow: `inset 0 0 0 1px ${activeTheme.accent}55`,
-            }}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 sm:hidden"
+            onClick={onOpenSearch}
+            className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#A1A1AA] transition-colors hover:text-white"
           >
-            <ActiveThemeIcon size={18} strokeWidth={2} aria-hidden="true" />
+            <Search size={20} strokeWidth={1.8} aria-hidden="true" />
+            <span className="truncate">Recherche</span>
           </button>
-
-          <fieldset className="hidden items-center gap-0.5 rounded-2xl border-0 bg-white/[0.05] p-1 ring-1 ring-white/[0.09] sm:inline-flex">
-            <legend className="sr-only">Thème visuel</legend>
-            {THEME_OPTIONS.map(({ mode, label, Icon }) => {
-              const selected = themeMode === mode;
-              const cfg = TV_THEME_CONFIG[mode];
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={label}
-                  title={label}
-                  data-tip={label}
-                  onClick={() => writeStoredTvTheme(mode)}
-                  style={
-                    selected
-                      ? {
-                          backgroundColor: `${cfg.accent}24`,
-                          color: cfg.accent,
-                          boxShadow: `inset 0 0 0 1px ${cfg.accent}66`,
-                        }
-                      : undefined
-                  }
-                  className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#B2BBC5] transition-colors hover:bg-white/[0.08] hover:text-[#F8F9FC] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 md:after:pointer-events-none md:after:absolute md:after:left-1/2 md:after:top-[calc(100%+10px)] md:after:z-50 md:after:-translate-x-1/2 md:after:whitespace-nowrap md:after:rounded-lg md:after:border md:after:border-white/15 md:after:bg-[#121317]/95 md:after:px-2.5 md:after:py-1 md:after:text-[11px] md:after:font-medium md:after:text-[#F8F9FC] md:after:opacity-0 md:after:shadow-lg md:after:transition-opacity md:after:content-[attr(data-tip)] md:hover:after:opacity-100 md:focus-visible:after:opacity-100"
-                >
-                  <Icon size={17} strokeWidth={2} aria-hidden="true" />
-                </button>
-              );
-            })}
-          </fieldset>
-
-          <LanguageSwitcher variant="compact" />
-          <NavAuth variant="compact" />
-        </div>
-      </div>
-    </header>
+        ) : (
+          <a
+            href={portalHref}
+            className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#A1A1AA] transition-colors hover:text-white"
+          >
+            <BookOpen size={20} strokeWidth={1.8} aria-hidden="true" />
+            <span className="truncate">Portail</span>
+          </a>
+        )}
+      </nav>
+    </>
   );
 }

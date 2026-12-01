@@ -3,9 +3,18 @@
 import React, { useState, useEffect, useId, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Share2, Check, RefreshCw } from "lucide-react";
+import {
+  ArrowUpDown,
+  Bookmark,
+  BookmarkCheck,
+  Check,
+  RefreshCw,
+  Search,
+  Share2,
+  X,
+} from "lucide-react";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
-import { TvSubNav, resolveTvHref, useTvHost } from "./TvSubNav";
+import { resolveTvHref, useTvHost } from "./TvSubNav";
 import {
   TV_THEME_CONFIG,
   readStoredTvTheme,
@@ -110,6 +119,7 @@ export function TvWatchView({
   const router = useRouter();
   const [isTheater, setIsTheater] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [inWatchlist, setInWatchlist] = useState(false);
   const [autoplayEnabled, setAutoplayEnabled] = useState(true);
   const [autoplayCountdown, setAutoplayCountdown] = useState<number | null>(null);
   const [episodeFilter, setEpisodeFilter] = useState("");
@@ -251,6 +261,57 @@ export function TvWatchView({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  useEffect(() => {
+    if (episodeId === undefined) return;
+    try {
+      const raw = window.localStorage.getItem("shenron:tv:watchlist");
+      const list = raw ? (JSON.parse(raw) as string[]) : [];
+      setInWatchlist(list.includes(String(episodeId)));
+    } catch {
+      setInWatchlist(false);
+    }
+  }, [episodeId]);
+
+  const toggleWatchlist = () => {
+    if (episodeId === undefined) return;
+    const key = String(episodeId);
+    setInWatchlist((prev) => {
+      const next = !prev;
+      try {
+        const raw = window.localStorage.getItem("shenron:tv:watchlist");
+        const list = new Set<string>(raw ? (JSON.parse(raw) as string[]) : []);
+        if (next) list.add(key);
+        else list.delete(key);
+        window.localStorage.setItem("shenron:tv:watchlist", JSON.stringify([...list]));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `Épisode ${episodeNumber} — ${episodeTitle}`,
+        artist: seriesTitle,
+        album: "Shenron TV",
+        artwork: poster ? [{ src: poster, sizes: "512x512", type: "image/jpeg" }] : [],
+      });
+      navigator.mediaSession.setActionHandler(
+        "previoustrack",
+        prevEp ? () => router.push(prevEp.href) : null,
+      );
+      navigator.mediaSession.setActionHandler(
+        "nexttrack",
+        nextEp ? () => router.push(nextEp.href) : null,
+      );
+    } catch {
+      // Ignore Media Session errors on unsupported platforms
+    }
+  }, [episodeNumber, episodeTitle, seriesTitle, poster, prevEp, nextEp, router]);
+
   const handleVideoEnded = () => {
     if (autoplayEnabled && nextEp) {
       setAutoplayCountdown(5);
@@ -318,7 +379,6 @@ export function TvWatchView({
 
       {/* Main Watch Canvas */}
       <div className="max-w-[1680px] mx-auto px-4 lg:px-6 pt-5 flex flex-col gap-5">
-        <TvSubNav active="episodes" />
         {/* Series Strip */}
         {seriesTabs && seriesTabs.length > 0 && (
           <div className="min-w-0">
@@ -364,6 +424,8 @@ export function TvWatchView({
                   onRefreshLive={() => setRefreshNonce((n) => n + 1)}
                   handleShare={handleShare}
                   copied={copied}
+                  inWatchlist={inWatchlist}
+                  onToggleWatchlist={toggleWatchlist}
                 />
               </div>
 
@@ -417,6 +479,8 @@ export function TvWatchView({
                 onRefreshLive={() => setRefreshNonce((n) => n + 1)}
                 handleShare={handleShare}
                 copied={copied}
+                inWatchlist={inWatchlist}
+                onToggleWatchlist={toggleWatchlist}
               />
             </div>
 
@@ -458,6 +522,8 @@ interface EpisodeDetailsSectionProps {
   onRefreshLive?: () => void;
   handleShare: () => void;
   copied: boolean;
+  inWatchlist: boolean;
+  onToggleWatchlist: () => void;
 }
 
 function EpisodeDetailsSection({
@@ -477,6 +543,8 @@ function EpisodeDetailsSection({
   onRefreshLive,
   handleShare,
   copied,
+  inWatchlist,
+  onToggleWatchlist,
 }: EpisodeDetailsSectionProps) {
   const isTvHost = useTvHost();
   return (
@@ -541,6 +609,23 @@ function EpisodeDetailsSection({
                 </span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={onToggleWatchlist}
+              aria-pressed={inWatchlist}
+              className={`min-h-[44px] text-xs font-medium px-4 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+                inWatchlist
+                  ? "bg-primary/20 text-primary ring-1 ring-primary/40"
+                  : "bg-white/[0.08] hover:bg-white/[0.14] text-foreground"
+              }`}
+            >
+              {inWatchlist ? (
+                <BookmarkCheck size={15} aria-hidden="true" />
+              ) : (
+                <Bookmark size={15} aria-hidden="true" />
+              )}
+              <span>{inWatchlist ? "Dans ma liste" : "Ma liste"}</span>
+            </button>
             <button
               type="button"
               onClick={handleShare}
@@ -804,20 +889,7 @@ function EpisodePlaylistSection({
                   : "N–1 — Inverser l’ordre des épisodes"
               }
             >
-              <svg
-                aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"
-                />
-              </svg>
+              <ArrowUpDown size={14} aria-hidden="true" className="shrink-0" />
               <span>{sortOrder === "asc" ? "1–N" : "N–1"}</span>
             </button>
           </div>
@@ -830,20 +902,11 @@ function EpisodePlaylistSection({
             Filtrer les épisodes par numéro ou titre
           </label>
           <div className="relative flex items-center">
-            <svg
+            <Search
+              size={15}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 h-4 w-4 text-[#A1A1AA]"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+              className="pointer-events-none absolute left-3 text-[#A1A1AA]"
+            />
             <input
               id={filterInputId}
               type="search"
@@ -869,20 +932,7 @@ function EpisodePlaylistSection({
                 aria-label="Effacer le filtre"
                 className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-md text-[#A1A1AA] hover:text-[#F1F1F1] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
               >
-                <svg
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
+                <X size={14} aria-hidden="true" />
               </button>
             )}
           </div>

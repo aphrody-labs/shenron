@@ -1,24 +1,28 @@
 import { pwaLocale, pwaText, pwaTheme, pwaPalette } from "@/lib/pwa";
+import { isTvHostname } from "@/lib/tv";
 
 const shortcutIcons = [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }];
 
 export function GET(request: Request) {
-  const lang = pwaLocale(new URL(request.url).searchParams.get("lang"));
+  const reqUrl = new URL(request.url);
+  const lang = pwaLocale(reqUrl.searchParams.get("lang"));
   const t = pwaText(lang);
-  const colors = pwaPalette[pwaTheme(new URL(request.url).searchParams.get("theme"))];
+  const colors = pwaPalette[pwaTheme(reqUrl.searchParams.get("theme"))];
+  const isTv = isTvHostname(reqUrl.hostname);
+
   return Response.json(
     {
       id: "/",
       scope: "/",
       start_url: "/",
       lang,
-      name: "DBFR — Dragon Ball France",
-      short_name: "DBFR",
+      name: isTv ? "Shenron TV — Dragon Ball Streaming" : "DBFR — Dragon Ball France",
+      short_name: isTv ? "Shenron TV" : "DBFR",
       description: t.description,
       display: "standalone",
       display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
       orientation: "any",
-      categories: ["entertainment", "books", "education"],
+      categories: isTv ? ["entertainment", "video"] : ["entertainment", "books", "education"],
       dir: "ltr",
       prefer_related_applications: false,
       launch_handler: { client_mode: ["navigate-existing", "auto"] },
@@ -29,11 +33,22 @@ export function GET(request: Request) {
         { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
         { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
-      shortcuts: [
-        { name: t.manga, short_name: t.manga, url: "/wiki/manga", icons: shortcutIcons },
-        { name: t.wiki, short_name: t.wiki, url: "/wiki", icons: shortcutIcons },
-        { name: t.games, short_name: t.games, url: "/games", icons: shortcutIcons },
-      ],
+      shortcuts: isTv
+        ? [
+            { name: "Épisodes", short_name: "Épisodes", url: "/", icons: shortcutIcons },
+            { name: "Films & OAV", short_name: "Films", url: "/movies", icons: shortcutIcons },
+            {
+              name: "Chronologie",
+              short_name: "Chronologie",
+              url: "/timeline",
+              icons: shortcutIcons,
+            },
+          ]
+        : [
+            { name: t.manga, short_name: t.manga, url: "/wiki/manga", icons: shortcutIcons },
+            { name: t.wiki, short_name: t.wiki, url: "/wiki", icons: shortcutIcons },
+            { name: t.games, short_name: t.games, url: "/games", icons: shortcutIcons },
+          ],
     },
     {
       headers: {

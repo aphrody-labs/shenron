@@ -168,9 +168,9 @@ describe("système de design — un seul vocabulaire", () => {
     }
   });
 
-  test("la fiche épisode rejoint aussi le circuit de correction éditorial", () => {
-    const src = readFileSync(join(APP_DIR, "wiki", "episodes", "[id]", "page.tsx"), "utf8");
-    expect(src).toContain('WikiEditBar table="db_episodes"');
+  test("les routes TV utilisent la surface TV dédiée (hors /wiki)", () => {
+    const tvView = readFileSync(join(APP_DIR, "tv", "_episode-view.tsx"), "utf8");
+    expect(tvView).toContain("TvWatchView");
   });
 
   test("toutes les routes wiki héritent de la surface commune", () => {

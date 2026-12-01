@@ -3,9 +3,7 @@ import { describe, expect, test } from "bun:test";
 const categories = [
   "characters",
   "databooks",
-  "episodes",
   "games",
-  "movies",
   "races",
   "sagas",
   "techniques",
@@ -48,26 +46,16 @@ test("unknown entity metadata calls notFound before detail content can stream", 
   }
 });
 
-test("series metadata distinguishes an empty result from a database outage", async () => {
-  const source = await routeFile("episodes/series/[series]/page.tsx").text();
-  const metadata = source.slice(
-    source.indexOf("export async function generateMetadata"),
-    source.indexOf("export default"),
-  );
-  expect(metadata).toContain("getEpisodesCached(series, 1, 0).catch(() => null)");
-  expect(metadata).toContain(
-    "available && available.episodes.length === 0 && series !== DBS_BEERUS_SERIES_CODE",
-  );
-  expect(metadata).toContain("notFound()");
-});
+test("TV episode and movie pages call notFound on missing or hollow records", async () => {
+  const tvEp = await Bun.file(new URL("../src/app/tv/_episode-view.tsx", import.meta.url)).text();
+  expect(tvEp).toContain("if (explicitMissing) notFound();");
+  expect(tvEp).toContain("if (sources.length === 0) notFound();");
 
-test("streaming catalogue retains the compact loading boundary", async () => {
-  expect(await routeFile("episodes/(index)/page.tsx").text()).toContain(
-    "@/components/streaming/StreamingCatalogue",
-  );
-  const source = await routeFile("episodes/(index)/loading.tsx").text();
-  expect(source).not.toContain("BillboardSkeleton");
-  expect(source).toContain("min-h-11");
+  const tvMovie = await Bun.file(
+    new URL("../src/app/tv/movies/[slug]/page.tsx", import.meta.url),
+  ).text();
+  expect(tvMovie).toContain("if (!m) notFound();");
+  expect(tvMovie).toContain("if (sources.length === 0) notFound();");
 });
 
 const describeLive = process.env.SITE_TEST_LIVE === "1" ? describe : describe.skip;

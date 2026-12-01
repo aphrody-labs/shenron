@@ -53,9 +53,6 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
           className="grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border border-dbz-border bg-dbz-card p-5 shadow-xs md:grid-cols-[minmax(0,1fr)_220px] md:p-8"
         >
           <div className="flex flex-col gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-              À l’affiche · {featured.kindLabel}
-            </p>
             <h1
               id="tv-movies-hero-title"
               className="text-2xl font-bold tracking-[-0.02em] text-foreground md:text-4xl"
