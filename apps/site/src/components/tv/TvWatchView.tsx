@@ -8,6 +8,8 @@ import {
   Bookmark,
   BookmarkCheck,
   Check,
+  ChevronLeft,
+  ChevronRight,
   RefreshCw,
   Search,
   Share2,
@@ -426,6 +428,8 @@ export function TvWatchView({
                   copied={copied}
                   inWatchlist={inWatchlist}
                   onToggleWatchlist={toggleWatchlist}
+                  prevEp={prevEp}
+                  nextEp={nextEp}
                 />
               </div>
 
@@ -481,6 +485,8 @@ export function TvWatchView({
                 copied={copied}
                 inWatchlist={inWatchlist}
                 onToggleWatchlist={toggleWatchlist}
+                prevEp={prevEp}
+                nextEp={nextEp}
               />
             </div>
 
@@ -524,6 +530,8 @@ interface EpisodeDetailsSectionProps {
   copied: boolean;
   inWatchlist: boolean;
   onToggleWatchlist: () => void;
+  prevEp?: TvEpisodeItem;
+  nextEp?: TvEpisodeItem;
 }
 
 function EpisodeDetailsSection({
@@ -545,6 +553,8 @@ function EpisodeDetailsSection({
   copied,
   inWatchlist,
   onToggleWatchlist,
+  prevEp,
+  nextEp,
 }: EpisodeDetailsSectionProps) {
   const isTvHost = useTvHost();
   return (
@@ -645,9 +655,78 @@ function EpisodeDetailsSection({
 
       {/* YouTube-style Calm Description Box */}
       {synopsis && (
-        <div className="bg-[#181818] rounded-xl p-4 md:p-5 text-sm leading-relaxed text-[#E4E4E7]">
-          <p className="max-w-[54ch] font-normal">{synopsis}</p>
+        <div className="rounded-xl border border-dbz-border/60 bg-dbz-card p-4 md:p-5 text-sm leading-relaxed text-foreground/90">
+          <p className="max-w-[68ch] font-normal">{synopsis}</p>
         </div>
+      )}
+
+      {/* Crunchyroll-style Prev / Next Episode Visual Navigation Cards */}
+      {(prevEp || nextEp) && (
+        <nav
+          aria-label="Épisode précédent et suivant"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
+          {prevEp ? (
+            <Link
+              href={resolveTvHref(isTvHost, prevEp.href.replace(/^\/tv/, ""))}
+              className="group flex items-center gap-3 rounded-xl border border-dbz-border/70 bg-dbz-card p-2.5 transition-colors hover:border-primary/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-black">
+                <img
+                  src={prevEp.thumbnail}
+                  alt={prevEp.title}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                />
+                {prevEp.duration && (
+                  <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.5 text-[10px] font-medium tabular-nums text-white">
+                    {prevEp.duration}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                  <ChevronLeft size={14} aria-hidden="true" />
+                  Épisode précédent · #{prevEp.number}
+                </span>
+                <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-foreground">
+                  {prevEp.title}
+                </p>
+              </div>
+            </Link>
+          ) : (
+            <div />
+          )}
+          {nextEp && (
+            <Link
+              href={resolveTvHref(isTvHost, nextEp.href.replace(/^\/tv/, ""))}
+              className="group flex items-center gap-3 rounded-xl border border-dbz-border/70 bg-dbz-card p-2.5 transition-colors hover:border-primary/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <div className="min-w-0 flex-1 text-right">
+                <span className="inline-flex items-center justify-end gap-1 text-xs font-medium text-primary">
+                  Épisode suivant · #{nextEp.number}
+                  <ChevronRight size={14} aria-hidden="true" />
+                </span>
+                <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-foreground">
+                  {nextEp.title}
+                </p>
+              </div>
+              <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-black">
+                <img
+                  src={nextEp.thumbnail}
+                  alt={nextEp.title}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                />
+                {nextEp.duration && (
+                  <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.5 text-[10px] font-medium tabular-nums text-white">
+                    {nextEp.duration}
+                  </span>
+                )}
+              </div>
+            </Link>
+          )}
+        </nav>
       )}
 
       {/* Real-time Complementary Media: Extracted Episode Frames & Qualified GIFs */}
@@ -721,27 +800,24 @@ function EpisodeDetailsSection({
 
 function SeriesSwitcherTabs({ seriesTabs, accent }: { seriesTabs: TvSeriesTab[]; accent: string }) {
   return (
-    <nav
-      aria-label="Séries Dragon Ball"
-      className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
+    <nav aria-label="Séries Dragon Ball" className="flex flex-wrap items-center gap-2">
       {seriesTabs.map((tab) => (
         <Link
           key={tab.code}
           href={tab.href}
           aria-current={tab.active ? "page" : undefined}
-          style={tab.active ? { backgroundColor: accent, color: "#121317" } : undefined}
-          className={`shrink-0 min-h-[44px] px-4 inline-flex items-center gap-2 rounded-full text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+          style={tab.active ? { backgroundColor: accent, color: "var(--color-dbz-bg)" } : undefined}
+          className={`shrink-0 min-h-10 px-3.5 inline-flex items-center gap-2 rounded-full text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
             tab.active
               ? "font-semibold"
-              : "bg-white/[0.06] text-[#E4E4E7] ring-1 ring-white/[0.08] hover:bg-white/[0.12]"
+              : "border border-dbz-border/70 bg-dbz-card text-foreground/85 hover:bg-muted hover:text-foreground"
           }`}
         >
           <span>{tab.label}</span>
           {typeof tab.count === "number" && tab.count > 0 && (
             <span
               className={`tabular-nums text-[11px] ${
-                tab.active ? "text-[#121317]/75" : "text-[#A1A1AA]"
+                tab.active ? "opacity-80" : "text-muted-foreground"
               }`}
             >
               {tab.count}
