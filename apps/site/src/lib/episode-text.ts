@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
- * Utilitaires texte partagés par la liste et la fiche épisode.
+ * Utilitaires texte partagés par les vues épisodes TV et JSON-LD.
  * Server-safe (aucune dépendance postgres) → importable côté RSC, y compris
  * dans `generateMetadata`.
  */

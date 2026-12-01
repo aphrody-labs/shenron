@@ -1,16 +1,10 @@
+// SPDX-License-Identifier: Apache-2.0
 import "server-only";
 import { dbUniverse } from "@/lib/db-universe";
 import { unstable_cache } from "next/cache";
 import { videoLanguages } from "@/lib/video-languages";
 import { EPISODE_SERIES_LABELS } from "@/lib/episode-api";
 
-/**
- * Helpers partagés entre la landing `/wiki/episodes` (statique) et la vue série
- * `/wiki/episodes/series/[series]` (statique). Ces deux routes vivent sous le
- * layout `episodes/` (slot `@modal`) → cliquer une vignette ouvre l'aperçu en
- * modale (interception). Rendre la landing STATIQUE (plus de `searchParams`) est
- * ce qui débloque l'interception ET le cache CDN.
- */
 export const SERIES_LABELS = EPISODE_SERIES_LABELS;
 
 export const SERIES_YEARS: Record<string, string> = {
@@ -35,8 +29,6 @@ const SERIES_ORDER = [
   "DBS_BEERUS",
 ];
 
-/** Cartes par rail sur la landing (au-delà → carte « Tout voir »). Un rail n'en
- *  montre ~5 ; 14 suffit largement en réserve de défilement sans alourdir le DOM. */
 export const RAIL_CAP = 14;
 
 export const orderSeries = (rows: { series: string }[] | null): string[] =>
@@ -50,7 +42,6 @@ export const orderSeries = (rows: { series: string }[] | null): string[] =>
 
 export const yearOf = (sec: number | null) => (sec ? new Date(sec * 1000).getFullYear() : null);
 
-// Garde `Array.isArray` (piège jsonb scalaire) — cf. lib/media.
 export const hasLang = (
   players: { lang?: "vf" | "vostfr" | "vost" }[] | null,
   lang: "vf" | "vostfr" | "vost",
@@ -58,10 +49,6 @@ export const hasLang = (
 
 export { stripSourceTags } from "@/lib/media";
 
-// Mémoïsation des lectures Postgres : les pages sont STATIQUES (prérendu au build
-// + ISR) ; ces caches gardent la charge PG basse au (re)prérendu. On throw sur
-// vide pour ne pas figer un échec transitoire ; le `.catch` au point d'appel
-// restaure le null.
 export const getEpisodesCached = unstable_cache(
   async (series: string, limit: number, offset: number) => {
     const data = await dbUniverse.episodes(series, limit, offset);

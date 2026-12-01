@@ -763,7 +763,7 @@ pub async fn handle_wiki_timeline_items(State(state): State<AppState>) -> Respon
         items.push(json!({
             "kind": "episode",
             "id": id,
-            "href": format!("/wiki/episodes/{id}"),
+            "href": format!("/tv/watch/{id}"),
             "title": e.get("title").and_then(Value::as_str).unwrap_or(""),
             "titleJa": e.get("titleJa").cloned().unwrap_or(Value::Null),
             "series": series,
@@ -783,7 +783,7 @@ pub async fn handle_wiki_timeline_items(State(state): State<AppState>) -> Respon
         items.push(json!({
             "kind": "movie",
             "id": id,
-            "href": format!("/wiki/movies/{slug}"),
+            "href": format!("/tv/movies/{slug}"),
             "title": m.get("title").and_then(Value::as_str).unwrap_or(""),
             "titleJa": m.get("titleJa").cloned().unwrap_or(Value::Null),
             "series": series,

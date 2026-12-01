@@ -19,7 +19,7 @@ import {
   RAIL_CAP,
   SERIES_LABELS,
   yearOf,
-} from "@/app/wiki/episodes/_shared";
+} from "@/lib/episodes-shared";
 
 type EpisodeGroup = { series: string; episodes: Episode[]; total: number; sagas: Saga[] };
 

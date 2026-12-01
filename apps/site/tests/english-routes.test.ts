@@ -179,7 +179,7 @@ describe("anciennes adresses publiques : 308 de next.config", () => {
     expect(followRedirects("/wiki-bientot?from=%2Fwiki%2Fitems").target).toBe(
       "/coming-soon?from=%2Fwiki%2Fitems",
     );
-    expect(followRedirects("/wiki/episodes/serie/DBZ").target).toBe("/wiki/episodes/series/DBZ");
+    expect(followRedirects("/wiki/episodes/serie/DBZ").target).toBe("/tv/series/DBZ");
     expect(followRedirects("/wiki/dragon-ball/character/12").target).toBe("/wiki/characters/12");
     expect(followRedirects("/wiki/dragon-ball/planet/3").target).toBe("/wiki/locations");
     expect(followRedirects("/news/fil/discussions/page/2").target).toBe(

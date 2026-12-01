@@ -15,7 +15,7 @@ import {
   orderSeries,
   RAIL_CAP,
   SERIES_LABELS,
-} from "@/app/wiki/episodes/_shared";
+} from "@/lib/episodes-shared";
 import { streamingEpisode, streamingFeature, type StreamingGroup } from "@/lib/streaming-catalogue";
 import { StreamingHero, StreamingNotice, StreamingNavigation } from "./StreamingHero";
 import { StreamingBrowser } from "./StreamingBrowser";

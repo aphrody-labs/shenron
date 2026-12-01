@@ -19,7 +19,7 @@ import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { readMediaCatalog } from "@/lib/media-catalog";
 import { pageHero } from "@/lib/banner-config";
 import type { BeerusFeature } from "@/components/home/HomeBeerusFeature";
-import { getEpisodesCached } from "@/app/wiki/episodes/_shared";
+import { getEpisodesCached } from "@/lib/episodes-shared";
 import { DBS_BEERUS_SERIES_CODE } from "@/lib/episode-series-catalogue";
 import { isShenronEpisodeVideoURL } from "@/lib/episode-video-source";
 

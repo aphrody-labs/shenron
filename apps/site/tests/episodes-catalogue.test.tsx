@@ -17,7 +17,7 @@ const records: Record<
 };
 let series = ["DB", "DBS_BEERUS"];
 let sagasOpen = true;
-mock.module("@/app/wiki/episodes/_shared", () => ({
+mock.module("@/lib/episodes-shared", () => ({
   getEpisodeSeriesCached: async () =>
     series.map((code) => ({ series: code, count: records[code]?.length ?? 0 })),
   getEpisodesCached: async (code: string) => ({

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { excerpt } from "@/app/wiki/episodes/_text";
+import { excerpt } from "@/lib/episode-text";
 import { JsonLd } from "@/components/JsonLd";
 import type { SubtitleTrack } from "@/components/tv/TvPlayer";
 import { TvWatchView, type TvEpisodeItem, type TvSeriesTab } from "@/components/tv/TvWatchView";

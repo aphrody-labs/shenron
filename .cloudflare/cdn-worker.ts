@@ -130,6 +130,12 @@ const CANONICAL_MIME_BY_EXT: Readonly<Record<string, string>> = {
   ".wasm": "application/wasm",
   ".glb": "model/gltf-binary",
   ".gltf": "model/gltf+json",
+  ".m3u8": "application/vnd.apple.mpegurl",
+  ".ts": "video/mp2t",
+  ".m4s": "video/iso.segment",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".vtt": "text/vtt; charset=utf-8",
 };
 
 function resolveAssetContentType(path: string, contentType?: string | null): string {
@@ -605,7 +611,9 @@ export async function handleCdn(
             new Headers({
               "Content-Type": resolveAssetContentType(path, upstream.headers.get("Content-Type")),
               "Cache-Control": resolveCacheControl(path, defaultCache),
+              "Accept-Ranges": "bytes",
               "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
               "Access-Control-Expose-Headers":
                 "Content-Length, Content-Range, ETag, X-Content-SHA256, X-Content-Size",
             }),

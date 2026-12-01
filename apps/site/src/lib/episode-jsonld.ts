@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { TVEpisode, WithContext } from "schema-dts";
-import { excerpt } from "@/app/wiki/episodes/_text";
+import { excerpt } from "@/lib/episode-text";
 import { assetUrl } from "./assets";
 import { episodeNumberText } from "./episode-number";
 import type { Episode } from "./db-universe";

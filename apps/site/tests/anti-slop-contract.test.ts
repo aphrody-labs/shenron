@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const SITE_SRC = join(import.meta.dir, "..", "src");
@@ -135,5 +135,16 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(sm).not.toContain("`/wiki/episodes/${");
     expect(sm).not.toContain("`/wiki/movies/${");
     expect(sm).toContain("tvCanonicalUrl");
+  });
+
+  it("keeps TV, episodes, movies, and timeline strictly outside /wiki routes and removes missing HLS workerPath", () => {
+    for (const legacyDir of ["episodes", "movies", "timeline"]) {
+      expect(existsSync(join(SITE_SRC, "app", "wiki", legacyDir))).toBe(false);
+    }
+    const useVideo = readFileSync(
+      join(SITE_SRC, "components", "episodes", "use-video-source.ts"),
+      "utf8",
+    );
+    expect(useVideo).not.toContain("/assets/bun-video/hls.worker.js");
   });
 });

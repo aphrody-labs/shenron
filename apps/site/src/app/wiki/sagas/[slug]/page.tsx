@@ -25,7 +25,7 @@ import { VideoSourceSummary } from "@/components/episodes/VideoSourceSummary";
 import { collectEpisodeSourceLinks, summarizeEpisodeSources } from "@/lib/episode-source-coverage";
 import { VideoSourceLinks } from "@/components/episodes/VideoSourceLinks";
 import { OfficialEpisodeSourceLinks } from "@/components/episodes/OfficialEpisodeSourceLinks";
-import { getEpisodesCached } from "../../episodes/_shared";
+import { getEpisodesCached } from "@/lib/episodes-shared";
 import { getDictionary } from "@/lib/i18n";
 import { mergeEnrichedBattles, mergeEnrichedTournaments } from "@/lib/sagas-battles-enrichment";
 import type { ArcLite } from "@/components/wiki/SagasEventsHub";
