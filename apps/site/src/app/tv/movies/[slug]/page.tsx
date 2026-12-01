@@ -25,7 +25,9 @@ export async function generateMetadata({
   const { slug } = await params;
   const m = await dbUniverse.movie(slug);
   if (!m) notFound();
-  const description = stripSourceTags(m.synopsis) ?? `${tvMovieSeriesLabel(m.series, true)}.`;
+  const rawDescription = stripSourceTags(m.synopsis) ?? `${tvMovieSeriesLabel(m.series, true)}.`;
+  const description =
+    rawDescription.length > 160 ? `${rawDescription.slice(0, 157).trimEnd()}…` : rawDescription;
   return {
     title: `${m.title} — Shenron TV`,
     description,

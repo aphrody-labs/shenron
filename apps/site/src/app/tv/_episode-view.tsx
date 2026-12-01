@@ -16,6 +16,7 @@ import {
   resolveEpisodeSeriesCode,
 } from "@/lib/episode-series-links";
 import { ogMeta } from "@/lib/og";
+import { tvCanonicalUrl } from "@/lib/tv";
 import { tvSourcesForEpisode } from "@/lib/tv-sources";
 import { videoLanguages } from "@/lib/video-languages";
 
@@ -111,7 +112,7 @@ export async function buildTvMetadata(options: {
         title: DEFAULT_TV_TITLE,
         description: DEFAULT_TV_DESCRIPTION,
         type: "website",
-        canonical: options.canonicalPath ?? "/tv",
+        canonical: tvCanonicalUrl((options.canonicalPath ?? "/").replace(/^\/tv/, "") || "/"),
       }),
     };
   }
@@ -123,13 +124,15 @@ export async function buildTvMetadata(options: {
       : `Épisode ${ep.number_in_series} : ${ep.title} — ${seriesLabel} · TV Dragon Ball`;
   const description = excerpt(ep.synopsis) || DEFAULT_TV_DESCRIPTION;
   const sources = tvSourcesForEpisode(ep, { includeApiFailover: true });
-  const canonical =
+  const canonicalSubpath = (
     options.canonicalPath ??
     (options.watchSlug
-      ? `/tv/watch/${episodeSlug(ep)}`
+      ? `/watch/${episodeSlug(ep)}`
       : options.ep || options.v || options.series
-        ? `/tv?ep=${ep.id}`
-        : "/tv");
+        ? `/?ep=${ep.id}`
+        : "/")
+  ).replace(/^\/tv(?=\/|$|\?)/, "");
+  const canonical = tvCanonicalUrl(canonicalSubpath || "/");
 
   return {
     title,

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useId, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Clapperboard, History, Share2, Check } from "lucide-react";
+import { Share2, Check } from "lucide-react";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
 import { TvSubNav, resolveTvHref, useTvHost } from "./TvSubNav";
 import {
@@ -481,24 +481,6 @@ function EpisodeDetailsSection({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={resolveTvHref(isTvHost, "/movies")}
-              aria-label="Films et OAV"
-              title="Films et OAV"
-              className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.15] text-[#F1F1F1] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-            >
-              <Clapperboard size={15} aria-hidden="true" />
-              <span>Films</span>
-            </Link>
-            <Link
-              href={resolveTvHref(isTvHost, "/timeline")}
-              aria-label="Chronologie"
-              title="Chronologie"
-              className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.15] text-[#F1F1F1] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-            >
-              <History size={15} aria-hidden="true" />
-              <span>Chronologie</span>
-            </Link>
             <button
               type="button"
               onClick={handleShare}
@@ -809,6 +791,7 @@ function EpisodePlaylistSection({
                   onFilterQueryChange("");
                 }
               }}
+              name="q"
               placeholder="Filtrer par numéro ou titre…"
               aria-label="Filtrer les épisodes par numéro ou titre"
               autoComplete="off"
