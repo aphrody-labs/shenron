@@ -17,5 +17,4 @@ export * from "./unified_canvas";
 export * from "./sprite-atlas";
 export * from "./games";
 export * from "./arcsys-material";
-export * from "./games/canon-scenario";
-export * from "./games/canon-game-engine";
+export * from "./webgpu-game-runtime";

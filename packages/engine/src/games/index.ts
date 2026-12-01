@@ -4,5 +4,3 @@ export * from "./steamdb";
 export * from "./retroarch";
 export * from "./r2-storage";
 export * from "./manager";
-export * from "./canon-scenario";
-export * from "./canon-game-engine";
