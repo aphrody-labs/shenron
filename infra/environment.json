@@ -195,6 +195,7 @@
       "justfile",
       "llms.txt",
       "manga-downloader",
+      "external",
       "paths.allow",
       "rustfmt.toml",
       "scripts",
