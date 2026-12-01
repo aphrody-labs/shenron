@@ -3,7 +3,7 @@
   "navigation": [
     {
       "group": "Overview",
-      "pages": ["index", "architecture/README", "development/rust"]
+      "pages": ["index", "roadmap", "architecture/README", "development/rust"]
     },
     {
       "group": "Operations & Runbooks",
