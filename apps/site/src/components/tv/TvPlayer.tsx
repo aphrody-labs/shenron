@@ -1142,38 +1142,22 @@ export function TvPlayer({
                   <Clapperboard size={18} aria-hidden="true" />
                 </button>
 
-                {/* Playback Speed selector */}
-                <select
-                  id="tv-playback-rate"
-                  name="playbackRate"
-                  value={playbackRate}
-                  onChange={(e) => {
-                    const rate = parseFloat(e.target.value);
-                    setPlaybackRate(rate);
-                    if (videoRef.current) videoRef.current.playbackRate = rate;
+                {/* Compact Playback Speed toggle pill (cycles 0.5× → 2×, zero native select chrome) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rates = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+                    const idx = rates.indexOf(playbackRate as (typeof rates)[number]);
+                    const next = rates[(idx + 1) % rates.length] ?? 1;
+                    setPlaybackRate(next);
+                    if (videoRef.current) videoRef.current.playbackRate = next;
                   }}
-                  className="min-h-[44px] bg-[#121218]/80 text-xs text-[#F8FAFC] hover:bg-[#1A1A24] border border-[#272733] rounded-md px-2.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] cursor-pointer"
                   aria-label={t("speed")}
+                  title={`${t("speed")} : ${playbackRate}×`}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md px-2.5 text-xs font-mono font-semibold tabular-nums text-[#F8FAFC] hover:bg-white/10 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] cursor-pointer"
                 >
-                  <option value={0.5} className="bg-[#121218]">
-                    0.5x
-                  </option>
-                  <option value={0.75} className="bg-[#121218]">
-                    0.75x
-                  </option>
-                  <option value={1} className="bg-[#121218]">
-                    1x (Normal)
-                  </option>
-                  <option value={1.25} className="bg-[#121218]">
-                    1.25x
-                  </option>
-                  <option value={1.5} className="bg-[#121218]">
-                    1.5x
-                  </option>
-                  <option value={2} className="bg-[#121218]">
-                    2x
-                  </option>
-                </select>
+                  {playbackRate}×
+                </button>
 
                 {/* Theater Mode Toggle */}
                 <button

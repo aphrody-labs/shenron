@@ -702,12 +702,12 @@ export function DragonBallArenaGame({
         ctx.fillRect(-FIGHTER_W / 2, -FIGHTER_H, FIGHTER_W, FIGHTER_H);
       }
 
-      // Dramatic rim lighting & hitstop flash overlay
-      const rim = ctx.createLinearGradient(-FIGHTER_W / 2, 0, FIGHTER_W / 2, 0);
-      rim.addColorStop(0, "rgba(0,0,0,0.35)");
-      rim.addColorStop(0.5, "rgba(0,0,0,0)");
-      rim.addColorStop(1, `${auraCol}55`);
-      ctx.fillStyle = rim;
+      // Soft feathered vignette along edges so fighter integrates cleanly without a card box
+      const bottomFade = ctx.createLinearGradient(0, -FIGHTER_H, 0, 0);
+      bottomFade.addColorStop(0, "rgba(0,0,0,0)");
+      bottomFade.addColorStop(0.84, "rgba(0,0,0,0)");
+      bottomFade.addColorStop(1, "rgba(6,8,16,0.55)");
+      ctx.fillStyle = bottomFade;
       ctx.fillRect(-FIGHTER_W / 2, -FIGHTER_H, FIGHTER_W, FIGHTER_H);
 
       if (f.hitTimer > 0.14) {
@@ -715,13 +715,6 @@ export function DragonBallArenaGame({
         ctx.fillRect(-FIGHTER_W / 2, -FIGHTER_H, FIGHTER_W, FIGHTER_H);
       }
       ctx.restore();
-
-      // Dynamic Ki rim outline
-      ctx.lineWidth = f.hitTimer > 0 ? 4.5 : f.formIndex >= 0 ? 3.5 : 2.5;
-      ctx.strokeStyle = f.hitTimer > 0 ? "#ef4444" : f.guarding ? "#38bdf8" : auraCol;
-      ctx.beginPath();
-      ctx.roundRect(-FIGHTER_W * 0.48, -FIGHTER_H, FIGHTER_W * 0.96, FIGHTER_H, [24, 24, 14, 14]);
-      ctx.stroke();
 
       // Melee strike slash arc
       if (f.attackTimer > 0.08 && f.ultimateTimer <= 0) {
@@ -1008,22 +1001,139 @@ export function DragonBallArenaGame({
         ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
       }
 
-      // 1. Stage backdrop
+      // 1. 3D-Perspective Dragon Ball Arena Stage Backdrop (never a flat B&W map scan)
       const stImg = stageImgRef.current;
-      if (stImg && stImg.complete && stImg.naturalWidth > 0) {
+      const horizonY = Math.round(ARENA_H * 0.62);
+      if (stage?.image && stImg && stImg.complete && stImg.naturalWidth > 0) {
         ctx.drawImage(stImg, 0, 0, ARENA_W, ARENA_H);
         const veil = ctx.createLinearGradient(0, 0, 0, ARENA_H);
-        veil.addColorStop(0, "rgba(6,8,16,0.42)");
-        veil.addColorStop(0.6, "rgba(6,8,16,0.22)");
-        veil.addColorStop(1, "rgba(6,8,16,0.92)");
+        veil.addColorStop(0, "rgba(6,8,16,0.45)");
+        veil.addColorStop(0.6, "rgba(6,8,16,0.28)");
+        veil.addColorStop(1, "rgba(6,8,16,0.94)");
         ctx.fillStyle = veil;
         ctx.fillRect(0, 0, ARENA_W, ARENA_H);
       } else {
-        const bg = ctx.createLinearGradient(0, 0, 0, ARENA_H);
-        bg.addColorStop(0, "#10162b");
-        bg.addColorStop(1, "#090b12");
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+        const sid = stage?.id ?? "tenkaichi-budokai";
+        const palette =
+          sid === "planete-namek"
+            ? {
+                skyTop: "#064e3b",
+                skyMid: "#10b981",
+                skyBot: "#a7f3d0",
+                groundA: "#0f766e",
+                groundB: "#064e3b",
+                grid: "rgba(167,243,208,0.28)",
+                sun: "#bef264",
+              }
+            : sid === "planete-beerus"
+              ? {
+                  skyTop: "#1e1b4b",
+                  skyMid: "#581c87",
+                  skyBot: "#c084fc",
+                  groundA: "#312e81",
+                  groundB: "#1e1b4b",
+                  grid: "rgba(216,180,254,0.28)",
+                  sun: "#fde047",
+                }
+              : sid === "salle-esprit-temps"
+                ? {
+                    skyTop: "#cbd5e1",
+                    skyMid: "#e2e8f0",
+                    skyBot: "#f8fafc",
+                    groundA: "#e2e8f0",
+                    groundB: "#94a3b8",
+                    grid: "rgba(71,85,105,0.22)",
+                    sun: "#ffffff",
+                  }
+                : sid === "tournoi-du-pouvoir"
+                  ? {
+                      skyTop: "#090717",
+                      skyMid: "#312e81",
+                      skyBot: "#4c1d95",
+                      groundA: "#1e293b",
+                      groundB: "#0f172a",
+                      grid: "rgba(129,140,248,0.3)",
+                      sun: "#38bdf8",
+                    }
+                  : sid === "terres-desolees"
+                    ? {
+                        skyTop: "#1c1917",
+                        skyMid: "#9a3412",
+                        skyBot: "#fdba74",
+                        groundA: "#78350f",
+                        groundB: "#451a03",
+                        grid: "rgba(253,186,116,0.24)",
+                        sun: "#fb923c",
+                      }
+                    : {
+                        skyTop: "#0c4a6e",
+                        skyMid: "#0284c7",
+                        skyBot: "#bae6fd",
+                        groundA: "#d6d3d1",
+                        groundB: "#78716c",
+                        grid: "rgba(41,37,36,0.3)",
+                        sun: "#fef08a",
+                      };
+
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, palette.skyTop);
+        sky.addColorStop(0.55, palette.skyMid);
+        sky.addColorStop(1, palette.skyBot);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, ARENA_W, horizonY);
+
+        // Celestial body / Sun / Nebula glow
+        const sunGrad = ctx.createRadialGradient(
+          ARENA_W * 0.72,
+          horizonY * 0.34,
+          10,
+          ARENA_W * 0.72,
+          horizonY * 0.34,
+          130,
+        );
+        sunGrad.addColorStop(0, palette.sun);
+        sunGrad.addColorStop(0.35, `${palette.sun}66`);
+        sunGrad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(ARENA_W * 0.5, 0, ARENA_W * 0.5, horizonY);
+
+        // Distant jagged Dragon Ball mountain silhouettes
+        ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        for (let mx = 0; mx <= ARENA_W; mx += 90) {
+          const mh = 34 + Math.sin(mx * 0.017) * 28 + Math.cos(mx * 0.041) * 18;
+          ctx.lineTo(mx, horizonY - Math.max(12, mh));
+        }
+        ctx.lineTo(ARENA_W, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 3D Perspective Arena Floor & Tiled Ring
+        const floorGrad = ctx.createLinearGradient(0, horizonY, 0, ARENA_H);
+        floorGrad.addColorStop(0, palette.groundA);
+        floorGrad.addColorStop(1, palette.groundB);
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, horizonY, ARENA_W, ARENA_H - horizonY);
+
+        ctx.strokeStyle = palette.grid;
+        ctx.lineWidth = 1.5;
+        // Perspective depth rays converging toward center horizon
+        for (let i = -8; i <= 8; i += 1) {
+          ctx.beginPath();
+          ctx.moveTo(ARENA_W / 2 + i * 52, horizonY);
+          ctx.lineTo(ARENA_W / 2 + i * 190, ARENA_H);
+          ctx.stroke();
+        }
+        // Horizontal depth bands
+        for (let r = 1; r <= 6; r += 1) {
+          const t = (r / 6) ** 1.55;
+          const ry = horizonY + t * (ARENA_H - horizonY);
+          ctx.beginPath();
+          ctx.moveTo(0, ry);
+          ctx.lineTo(ARENA_W, ry);
+          ctx.stroke();
+        }
       }
 
       // 2. Arena floor horizon & energy ground craters
@@ -1512,12 +1622,19 @@ export function DragonBallArenaGame({
                             : "border-white/10"
                         }`}
                       >
-                        <img
-                          src={st.image}
-                          alt={st.name}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
+                        {st.image ? (
+                          <img
+                            src={st.image}
+                            alt={st.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div
+                            className="h-full w-full bg-gradient-to-br from-sky-700/70 via-indigo-900/70 to-amber-600/50"
+                            aria-hidden="true"
+                          />
+                        )}
                         <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black via-black/75 to-transparent px-2 py-1 text-[10px] font-bold text-white">
                           {st.name}
                         </span>

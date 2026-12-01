@@ -23,8 +23,8 @@ import { getEpisodesCached } from "@/lib/episodes-shared";
 import { DBS_BEERUS_SERIES_CODE } from "@/lib/episode-series-catalogue";
 import { isShenronEpisodeVideoURL } from "@/lib/episode-video-source";
 
-/** Editorial selections use ISR; live community state refreshes after hydration. */
-export const revalidate = 900;
+/** Real-time 60s edge ISR; live community state refreshes immediately after hydration. */
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {

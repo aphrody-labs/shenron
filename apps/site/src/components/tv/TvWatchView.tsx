@@ -885,7 +885,10 @@ function SeriesSwitcherTabs({
 }) {
   const isTvHost = useTvHost();
   return (
-    <nav aria-label="Séries Dragon Ball" className="flex flex-wrap items-center gap-2">
+    <nav
+      aria-label="Séries Dragon Ball"
+      className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       {seriesTabs.map((tab) => (
         <Link
           key={tab.code}

@@ -264,18 +264,45 @@ export default async function GamesPage() {
     });
 
   const stages: ArenaStage[] = [
-    ...(locations ?? [])
-      .filter((l) => Boolean(l.image))
-      .slice(0, 14)
-      .map((l) => ({
-        id: l.slug,
-        name: l.name,
-        subtitle: "Lieu canonique",
-        image: toCdnUrl(l.image!),
-      })),
+    {
+      id: "tenkaichi-budokai",
+      name: "Tenkaichi Budokai",
+      subtitle: "Ring du 23e Tournoi mondial",
+      image: "",
+    },
+    {
+      id: "planete-namek",
+      name: "Planète Namek",
+      subtitle: "Ciel émeraude & archipel",
+      image: "",
+    },
+    {
+      id: "planete-beerus",
+      name: "Planète de Beerus",
+      subtitle: "Nébuleuse divine de l'Univers 7",
+      image: "",
+    },
+    {
+      id: "salle-esprit-temps",
+      name: "Salle de l'Esprit et du Temps",
+      subtitle: "Dimension blanche infinie",
+      image: "",
+    },
+    {
+      id: "tournoi-du-pouvoir",
+      name: "Arène du Tournoi du Pouvoir",
+      subtitle: "Monde du Néant",
+      image: "",
+    },
+    {
+      id: "terres-desolees",
+      name: "Terres Désolées (Wasteland)",
+      subtitle: "Canyon rocheux — Saga Saiyan",
+      image: "",
+    },
     ...(sagas?.sagas ?? [])
-      .filter((s) => Boolean(s.image))
-      .slice(0, 14)
+      .filter((s) => Boolean(s.image) && !/map|carte|guide/i.test(s.image!))
+      .slice(0, 10)
       .map((s) => ({
         id: s.slug,
         name: s.name,
