@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+# Cloudflare Tunnel connector for the single kept VPS (n3, 6 cores, OVH).
+# It is the only inbound path from Cloudflare to the machine: the PostgreSQL
+# cluster is published as db.dragonballfr.com (tcp://127.0.0.1:5432) and reached
+# by Hyperdrive through a Cloudflare Access service-token policy.
+# No port is opened on the public interface.
+# Installed as /etc/systemd/system/shenron-n3-tunnel.service on n3.
+[Unit]
+Description=Shenron Cloudflare Tunnel connector (n3 origin: PostgreSQL, bot)
+Documentation=https://github.com/aphrody-labs/shenron/blob/main/docs/decisions/0012-cloudflare-migration-single-vps.md
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+UMask=0077
+EnvironmentFile=/etc/cloudflared/shenron-n3.env
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel --metrics 127.0.0.1:20243 run
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

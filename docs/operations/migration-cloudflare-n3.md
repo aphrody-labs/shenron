@@ -1,0 +1,103 @@
+# Migration Cloudflare — VPS unique `n3`
+
+Mise en œuvre de l'[ADR 0013](../decisions/0013-cloudflare-integral-vps-unique.md) : `n1` (12 cœurs) et `n2`
+(8 cœurs) sont vendus, `n3` (6 cœurs, OVH) devient l'hôte unique et ne porte plus que PostgreSQL,
+le bot Discord et les données. Tout le reste passe sur Cloudflare.
+
+## État d'avancement
+
+| #   | Étape                                              | État     |
+| --- | -------------------------------------------------- | -------- |
+| 1   | PostgreSQL 18 + `pgvector` installés sur `n3`      | fait     |
+| 2   | Base `shenron_site` restaurée depuis `n2`          | fait     |
+| 3   | TLS et `scram-sha-256` activés sur `n3`            | fait     |
+| 4   | Tunnel `shenron-n3` publiant `db.dragonballfr.com` | fait     |
+| 5   | Jeton de service Access + application Access       | fait     |
+| 6   | Configuration Hyperdrive `shenron-n3-postgres`     | fait     |
+| 7   | Lecture de la base par un Worker déployé           | fait     |
+| 8   | Données `/var/lib/shenron` transférées sur `n3`    | en cours |
+| 9   | Bot Discord déplacé sur `n3`                       | à faire  |
+| 10  | Site `apps/site` déployé en Worker (vinext)        | à faire  |
+| 11  | Bascule DNS vers les Workers                       | à faire  |
+| 12  | Arrêt de `n1` et `n2`                              | à faire  |
+
+## 1. Base de données
+
+PostgreSQL 18.7 et `pgvector` viennent des dépôts Arch de `n3`. Les extensions utilisées en
+production sont `plpgsql`, `pgcrypto`, `uuid-ossp`, `vector`, `pg_trgm`, `unaccent`.
+
+```sh
+ssh n3 'sudo pacman -S --needed postgresql valkey pgvector'
+ssh n3 'sudo -u postgres initdb --locale=C.UTF-8 --encoding=UTF8 -D /var/lib/postgres/data'
+ssh n3 'sudo systemctl enable --now postgresql'
+```
+
+Le vidage est tiré de `n2` par le maillage puis restauré localement (jamais par le poste de
+travail) :
+
+```sh
+ssh -n root@10.200.77.5 'set -a; . /etc/shenron/server.env; set +a; pg_dump -Fc -Z3 --no-owner --no-acl "$DATABASE_URL"' > /var/tmp/shenron_site.dump
+sudo -u postgres pg_restore --no-owner --no-acl --exit-on-error -j 4 -d shenron_site /var/tmp/shenron_site.dump
+```
+
+Résultat mesuré : 674 Mio transférés, 2174 Mio restaurés, décomptes de lignes identiques à `n2`
+(`aphrody_rag_documents` 317 443, `bot.action_logs` 311 162, `wiki_revisions` 130 443).
+
+> `ssh` lit l'entrée standard : un script piloté par `ssh host 'bash -s' < script` voit son corps
+> avalé par le premier `ssh` interne. Déposer le script sur l'hôte, ou utiliser `ssh -n` pour les
+> appels internes — sauf pour `rsync -e`, dont le canal a besoin de l'entrée standard.
+
+## 2. TLS sur l'origine
+
+Hyperdrive refuse une origine en clair. Certificat auto-signé, `ssl = on`, écoute limitée à
+`localhost`, `scram-sha-256` sur TCP : voir `infra/scripts/n3-pg-tls.sh`.
+
+## 3. Tunnel, Access, Hyperdrive
+
+```
+Worker -> Hyperdrive -> Access (jeton de service) -> Tunnel -> 127.0.0.1:5432 (n3)
+```
+
+| Objet                                          | Identifiant                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| Tunnel `shenron-n3`                            | `aa58ae10-248c-479c-a5e7-cfcd914c00a5`                              |
+| Entrée DNS                                     | `db.dragonballfr.com` CNAME `<tunnel>.cfargotunnel.com` (proxifiée) |
+| Jeton de service `hyperdrive-shenron-n3`       | `6f185629402a9411ef4f4a8eec850ab7.access`                           |
+| Application Access                             | `d6033c73-20b9-4151-9c05-7d4cd5c92da8`                              |
+| Configuration Hyperdrive `shenron-n3-postgres` | `588492aed0e64580ae827b9e60a45b1b`                                  |
+
+L'unité `infra/systemd/shenron-n3-tunnel.service` porte le connecteur. Le jeton de tunnel est lu
+dans `/etc/cloudflared/shenron-n3.env` (mode `600`), jamais dans le dépôt.
+
+La politique Access est `non_identity` et ne contient que ce jeton de service ; aucun fournisseur
+d'identité n'est accepté et la session expire immédiatement.
+
+## 4. Preuve du chemin complet
+
+Un Worker jetable lié à Hyperdrive interroge la base restaurée :
+
+```json
+{
+  "ok": true,
+  "server": {
+    "v": "PostgreSQL 18.7 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 16.2.1 20260810, 64-bit",
+    "db": "shenron_site"
+  },
+  "top_tables": [
+    { "name": "shenron_compute.aphrody_rag_documents", "n_live_tup": "317443" },
+    { "name": "bot.action_logs", "n_live_tup": "311162" }
+  ]
+}
+```
+
+Aucun port n'est ouvert sur l'adresse publique de `n3`.
+
+## 5. Compatibilité du site avec Workers
+
+`vinext check` sur `apps/site` : **93 % compatible**, 28 éléments pris en charge, 0 partiel,
+2 écarts — tous deux dans `tests/next-config-routes.ts` (imports internes
+`next/dist/shared/lib/router/utils/*`), donc hors du code applicatif servi.
+
+Sont confirmés pris en charge : App Router (212 pages, 10 dispositions, 172 gestionnaires de
+routes), `next-intl`, `better-auth`, `next-themes`, `@t3-oss/env-nextjs`, `tailwindcss`,
+`next/image`, `next/og`, `src/proxy.ts`.
