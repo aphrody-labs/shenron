@@ -291,6 +291,7 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .route("/api/public/rag/context", get(v1::handle_rag_context))
         .route("/api/public/vfs/info", get(v1::handle_vfs_info))
         .route("/api/public/stats", get(v1::handle_public_stats))
+        .route("/api/public/shop", get(v1::handle_public_shop))
         .route("/api/public/personas", get(v1::handle_public_personas))
         .route("/api/public/leaderboard", get(v1::handle_public_leaderboard))
         .route("/api/public/presence", get(v1::handle_public_presence))

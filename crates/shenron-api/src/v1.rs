@@ -2135,6 +2135,75 @@ pub async fn handle_public_stats(State(state): State<AppState>) -> Response {
     cached_json(payload, SWR_PUBLIC_CACHE)
 }
 
+/// `GET /api/public/shop` — public cosmetics catalog from `bot.shop_items`.
+pub async fn handle_public_shop(State(state): State<AppState>) -> Response {
+    const CACHE_KEY: &str = "v1:public:shop";
+    if let Some(cached) = state.store.read_cache(CACHE_KEY).await
+        && let Ok(val) = serde_json::from_str::<Value>(&cached)
+    {
+        return cached_json(val, SWR_PUBLIC_CACHE);
+    }
+    let mut items: Vec<Value> = Vec::new();
+    if let Ok(client) = state.store.pg_client().await
+        && let Ok(rows) = client
+            .query(
+                "SELECT key, type, name, description, price, role_id, meta \
+                 FROM bot.shop_items WHERE enabled = 1 ORDER BY price ASC, name ASC",
+                &[],
+            )
+            .await
+    {
+        for row in rows {
+            let key: String = row.try_get(0).unwrap_or_default();
+            let item_type: String = row.try_get(1).unwrap_or_default();
+            let name: String = row.try_get(2).unwrap_or_default();
+            let description: Option<String> = row.try_get(3).ok();
+            let price: i64 = row.try_get(4).unwrap_or(0);
+            let role_id: Option<String> = row.try_get(5).ok();
+            let meta_raw: Option<String> = row.try_get(6).ok();
+            let meta: Value = meta_raw
+                .as_deref()
+                .and_then(|s| serde_json::from_str(s).ok())
+                .unwrap_or_else(|| json!({}));
+            let preview = meta
+                .get("preview")
+                .or_else(|| meta.get("bannerPath"))
+                .or_else(|| meta.get("badgePath"))
+                .or_else(|| meta.get("cardPath"))
+                .and_then(Value::as_str)
+                .map(|raw| {
+                    let trimmed = raw.trim().trim_start_matches("assets/");
+                    if trimmed.starts_with("http://") || trimmed.starts_with("https://") || trimmed.starts_with('/') {
+                        trimmed.to_string()
+                    } else {
+                        format!("/{trimmed}")
+                    }
+                });
+            let role_color = meta
+                .get("roleColor")
+                .or_else(|| meta.get("color"))
+                .and_then(Value::as_str)
+                .map(str::to_string);
+            items.push(json!({
+                "key": key,
+                "type": item_type,
+                "name": name,
+                "description": description,
+                "price": price,
+                "effectivePrice": price,
+                "roleId": role_id,
+                "roleColor": role_color,
+                "preview": preview,
+            }));
+        }
+    }
+    let payload = json!({ "items": items, "economy": Value::Null });
+    if let Ok(serialized) = serde_json::to_string(&payload) {
+        state.store.write_cache(CACHE_KEY, &serialized, 60).await;
+    }
+    cached_json(payload, SWR_PUBLIC_CACHE)
+}
+
 /// `GET /api/public/personas`
 pub async fn handle_public_personas() -> Response {
     cached_json(
