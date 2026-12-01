@@ -2,11 +2,11 @@
 
 ## 1. Vue d'ensemble
 
-Shenron est le monorepo autonome qui sert **dragonballfr.com** sur les nœuds du cluster définis dans `infra/environment.json` :
+Shenron est le monorepo autonome qui sert **dragonballfr.com** selon l'[ADR 0013](../decisions/0013-cloudflare-integral-vps-unique.md) (`infra/environment.json`) :
 
-- **`n1`** : hub de maillage et usine de compilation (12 threads, 47 Go RAM, `sccache`, builds Rust/Bun lourds, pipelines OCR et indexation RAG).
-- **`n3`** (`bunos`) : prévisualisations, tests d'intégration et bordure auto-hébergée (Pingora, Garage S3, Workerd).
-- **`n2`** : serveur de production bare-metal (AMD EPYC 9354P, 32 Go RAM, Arch Linux / CachyOS) hébergeant `dragonballfr.com` (PostgreSQL, Redis 8, `shenron.service`, `shenron-site.service`, `shenron-bot.service`).
+- **Cloudflare (Edge & Web)** : Worker `shenron-site` (Next.js 16 via `vinext`, Better Auth local, Hyperdrive vers `n3`), Worker `shenron-cdn` + bucket R2, DNS, TLS, WAF et tunnel `shenron-n3`.
+- **`n3`** (`51.255.162.6`, VPS OVH `vps-6732365f.vps.ovh.net`, compte `dbfr`) : hôte unique conservé hébergeant PostgreSQL 18 + `pgvector`, le backend natif Rust `shenron.service` (`/api/v1/*`, `/api/local/*`, `/api/public/*`, `/mcp`), le bot Discord `shenron-bot.service` et le connecteur `shenron-n3-tunnel.service`.
+- **GitHub Actions (`ubuntu-24.04`)** : builds Rust/Bun et déploiements Cloudflare (`n1` et `n2` sont résiliés).
 
 ---
 

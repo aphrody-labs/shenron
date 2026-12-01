@@ -35,11 +35,10 @@ just test-scripts  # 100+ Bun script test suites
 bun scripts/plugin/sync.ts --check  # Run without --check after editing plugin/skills/*/SKILL.md
 ```
 
-## 4. Workflows, BOM & Cluster Sync (`n1`)
+## 4. Workflows, BOM & Cloudflare + `n3` (ADR 0013)
 
 - **Reusable workflows**: `triage-and-automerge.yml` and `auto-audit.yml` call `aphrody-labs/aphrody-kit/.github/workflows/reusable-repo-automation.yml@main`; guard `actions/attest-build-provenance` with `if: ${{ github.event.repository.visibility == 'public' }}` so private repo builds do not fail on org attestation billing; always verify live GitHub Actions acceptance via `gh run list --repo aphrody-labs/shenron --limit 5` after workflow pushes to catch missing `required: true` inputs (`startup_failure`).
+- **GitHub-hosted CI & Cloudflare deploy**: `n1` and `n2` are terminated; all CI, Rust builds, and Cloudflare Workers deploys (`shenron-site` via vinext + Hyperdrive, `shenron-cdn` via R2) run on `ubuntu-24.04`. Single kept OVH VPS is `n3` (`51.255.162.6`, OVH account `dbfr`) behind `shenron-n3` Tunnel.
 - **Fleet BOM parity**: Run `bun scripts/fleet-bom.ts check --repos shenron` from `../aphrody-kit` to keep shared pins (including `zerocopy` and SHA-pinned actions) aligned.
-- **Syncing `n1` (`/srv/xbuild/src/shenron`, NFS `/srv/cluster/src/shenron`)**: Verify `ps aux | grep -E "cargo|rustc|bun"` has no active build, stash stale build edits if `--ff-only` blocks, and pull over `n1`'s SSH key without slow submodule recursion:
-  `git -c url."git@github.com:".insteadOf="https://github.com/" -C /srv/xbuild/src/shenron pull --ff-only --no-recurse-submodules origin main`
 
 Always commit explicit paths (`git commit --only -m "<scope>: <change>" -- <paths>`); `.githooks/pre-commit` enforces `gitleaks` and `bun fmt --check --staged`.

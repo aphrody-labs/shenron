@@ -33,7 +33,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Verify CDN Worker, origin, CLI and wrangler.jsonc
         run: |
-          bun test .cloudflare/cdn-worker.test.ts .cloudflare/cdn-origin.test.ts .cloudflare/cli
+          bun test ./.cloudflare/cdn-worker.test.ts ./.cloudflare/cdn-origin.test.ts ./.cloudflare/cli
           bun check -p .cloudflare
           bun .cloudflare/cli/cf-deploy.ts --check
       # Workers REST API through Bun (wrangler-action runs npm, which rejects the `catalog:` versions).
