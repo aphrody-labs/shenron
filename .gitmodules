@@ -1,0 +1,5 @@
+[submodule "manga-downloader"]
+	path = manga-downloader
+	url = https://github.com/aphrody-labs/manga-downloader.git
+	branch = master
+	shallow = true

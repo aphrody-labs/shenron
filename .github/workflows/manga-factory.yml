@@ -1,0 +1,116 @@
+name: Manga Factory (Shenron + Koharu + manga-downloader)
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Manga series or chapter URL (590+ supported sites)"
+        required: false
+        type: string
+      chapters:
+        description: "Chapter range (e.g. 101 or 1-10 or all)"
+        required: false
+        default: "all"
+        type: string
+      series:
+        description: "Shenron series code"
+        required: false
+        default: "DBS"
+        type: choice
+        options:
+          - DB
+          - DBS
+      unit:
+        description: "Canonical unit kind"
+        required: false
+        default: "ch"
+        type: choice
+        options:
+          - ch
+          - vol
+          - t
+      unit_number:
+        description: "Unit number"
+        required: false
+        default: "1"
+        type: string
+      language:
+        description: "Source language filter (optional, e.g. ja, fr, en)"
+        required: false
+        type: string
+      dry_run:
+        description: "Plan only without downloading or invoking Koharu"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manga-factory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  factory:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Initialize manga-downloader submodule (shallow)
+        run: |
+          git submodule sync -- manga-downloader
+          git submodule update --init --depth 1 manga-downloader
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: manga-downloader/go.mod
+          cache: true
+          cache-dependency-path: manga-downloader/go.sum
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Build manga-downloader from in-tree submodule
+        run: bun scripts/ops/manga-factory.ts build
+
+      - name: Verify factory readiness and unit tests
+        run: |
+          bun test scripts/ops/manga-factory.test.ts
+          bun scripts/ops/manga-factory.ts status --json
+
+      - name: Run unified manga factory (manual dispatch with URL)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.url != '' }}
+        env:
+          FACTORY_URL: ${{ inputs.url }}
+          FACTORY_CHAPTERS: ${{ inputs.chapters }}
+          FACTORY_SERIES: ${{ inputs.series }}
+          FACTORY_UNIT: ${{ inputs.unit }}
+          FACTORY_UNIT_NUMBER: ${{ inputs.unit_number }}
+          FACTORY_LANGUAGE: ${{ inputs.language }}
+          FACTORY_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(run "$FACTORY_URL" "$FACTORY_CHAPTERS" --series "$FACTORY_SERIES" --unit "$FACTORY_UNIT" --unit-number "$FACTORY_UNIT_NUMBER" --out ".cache/manga-factory/out" --skip-koharu --json)
+          if [ -n "$FACTORY_LANGUAGE" ]; then
+            args+=(--language "$FACTORY_LANGUAGE")
+          fi
+          if [ "$FACTORY_DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          bun scripts/ops/manga-factory.ts "${args[@]}" | tee .cache/manga-factory-receipt.json
+
+      - name: Upload factory receipt artifact
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.url != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: manga-factory-receipt
+          path: |
+            .cache/manga-factory-receipt.json
+            .cache/manga-factory/out/manifest.json
+          if-no-files-found: ignore

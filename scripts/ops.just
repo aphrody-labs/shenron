@@ -71,3 +71,9 @@ wasm-sync:
     bun packages/koharu/scripts/sync-wasm.ts
     bun packages/engine/scripts/sync-wasm.ts
     bun packages/pipeline/scripts/sync-re-wasm.ts
+
+manga-factory-build:
+    bun scripts/ops/manga-factory.ts build
+
+manga-factory *args="status":
+    bun scripts/ops/manga-factory.ts {{ args }}

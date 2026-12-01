@@ -2,6 +2,7 @@
 # Vendored trees, lockfiles and generated output stay reachable with `rg --no-ignore` or `fd --no-ignore`.
 node_modules/
 target/
+manga-downloader/
 .next/
 .next-dev*/
 apps/site/public/wasm/

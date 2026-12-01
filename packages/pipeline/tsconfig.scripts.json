@@ -7,7 +7,6 @@
     "scripts/crawl-guides.ts",
     "scripts/ingest-databooks-rag.ts",
     "scripts/rag-harvest.ts",
-    "scripts/rag-recon.ts",
-    "scripts/selfhost-manga-pages.ts"
+    "scripts/rag-recon.ts"
   ]
 }
