@@ -52,6 +52,7 @@ import type { ShellJourney } from "@/lib/shell-nav";
 import { useMe } from "@/lib/use-me";
 import { EpisodeThemeSwitcher } from "@/components/episodes/EpisodeThemeSwitcher";
 import { PwaControls } from "@/components/PwaProvider";
+import { TvTopAppBar } from "@/components/tv/TvTopAppBar";
 
 const subscribeHost = () => () => {};
 const readIsTvHost = () =>
@@ -147,9 +148,24 @@ export function SiteShellClient({
   const rubrique = useRubrique();
   const [desktop, setDesktop] = useState(false);
   const [armed, setArmed] = useState(false);
+  const [tvCommandOpen, setTvCommandOpen] = useState(false);
   const isTvHost = useSyncExternalStore(subscribeHost, readIsTvHost, serverFalse);
+  const isTvSurface = isTvHost || pathname === "/tv" || pathname.startsWith("/tv/");
 
   useEffect(() => setDesktop(isTauri()), []);
+
+  useEffect(() => {
+    if (!isTvSurface) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setArmed(true);
+        setTvCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isTvSurface]);
 
   const labels = useMemo<ShellLabels>(
     () => ({
@@ -219,6 +235,25 @@ export function SiteShellClient({
       ? "https://tv.dragonballfr.com"
       : pathname
     : pathname;
+
+  if (isTvSurface) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <TvTopAppBar
+          pathname={pathname}
+          onSearchIntent={() => setArmed(true)}
+          onOpenSearch={() => {
+            setArmed(true);
+            setTvCommandOpen(true);
+          }}
+        />
+        <main id="contenu" className="flex-1 pb-16 md:pb-0">
+          {children}
+        </main>
+        <CommandMenu open={tvCommandOpen} onOpenChange={setTvCommandOpen} armed={armed} />
+      </div>
+    );
+  }
 
   return (
     <AppShell

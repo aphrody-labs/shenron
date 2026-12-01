@@ -21,18 +21,36 @@ import { SignInDiscord } from "@/components/SignInDiscord";
 import { REPORT_CATEGORIES, REPORT_MESSAGE_MAX } from "@/lib/report-types";
 import { useMe } from "@/lib/use-me";
 import { PlainField } from "@/components/editor/PlainField";
+import { isTvHostname } from "@/lib/tv";
 
 type Phase = "idle" | "sending" | "done" | "error";
 
 export function ReportButton({ inline = false }: { inline?: boolean }) {
   const t = useT();
   const pathname = usePathname();
+  const [isTvHost, setIsTvHost] = useState(false);
+  useEffect(() => {
+    setIsTvHost(isTvHostname(window.location.hostname));
+  }, []);
   const wikiPage = pathname === "/wiki" || pathname?.startsWith("/wiki/");
+  const tvMediaPage =
+    isTvHost ||
+    pathname === "/tv" ||
+    pathname?.startsWith("/tv/") ||
+    pathname === "/watch" ||
+    pathname?.startsWith("/watch/") ||
+    pathname === "/movies" ||
+    pathname?.startsWith("/movies/") ||
+    pathname === "/series" ||
+    pathname?.startsWith("/series/") ||
+    pathname === "/timeline" ||
+    pathname?.startsWith("/timeline/");
   const inFlow = inline || wikiPage;
   const visible = !(
     pathname?.startsWith("/admin") ||
     (pathname === "/desktop" && !inline) ||
-    (wikiPage && !inline)
+    (wikiPage && !inline) ||
+    (tvMediaPage && !inline)
   );
   const me = useMe();
   const idCategorie = useId();
