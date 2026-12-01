@@ -4,29 +4,25 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Clapperboard, History, Tv } from "lucide-react";
+import { isTvHostname, resolveTvHref, type TvSection } from "@/lib/tv";
+
+export { resolveTvHref };
 
 const subscribeHost = () => () => {};
-const readIsTvHost = () =>
-  typeof window !== "undefined" &&
-  (window.location.hostname === "tv.dragonballfr.com" ||
-    window.location.hostname.startsWith("tv."));
+const readIsTvHost = () => typeof window !== "undefined" && isTvHostname(window.location.hostname);
 const serverFalse = () => false;
 
 export function useTvHost(): boolean {
   return useSyncExternalStore(subscribeHost, readIsTvHost, serverFalse);
 }
 
-export function resolveTvHref(isTvHost: boolean, subpath: string): string {
-  const clean = subpath.startsWith("/") ? subpath : `/${subpath}`;
-  if (isTvHost) return clean === "/" ? "/" : clean;
-  return clean === "/" ? "/tv" : `/tv${clean}`;
-}
-
 export interface TvSubNavProps {
-  active: "episodes" | "movies" | "timeline";
+  active: TvSection;
+  /** Omit the bottom border/padding when rendered inside `TvPageFrame`. */
+  bare?: boolean;
 }
 
-export function TvSubNav({ active }: TvSubNavProps) {
+export function TvSubNav({ active, bare = false }: TvSubNavProps) {
   const isTvHost = useTvHost();
 
   const items = [
@@ -53,7 +49,11 @@ export function TvSubNav({ active }: TvSubNavProps) {
   return (
     <nav
       aria-label="Navigation Shenron TV"
-      className="flex flex-wrap items-center gap-2 border-b border-dbz-border/80 pb-3"
+      className={
+        bare
+          ? "flex flex-wrap items-center gap-2"
+          : "flex flex-wrap items-center gap-2 border-b border-dbz-border/80 pb-3"
+      }
     >
       {items.map(({ id, href, label, Icon }) => {
         const isCurrent = active === id;

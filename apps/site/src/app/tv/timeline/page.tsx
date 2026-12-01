@@ -8,6 +8,7 @@ import {
   getTimelineItems,
 } from "@/lib/chronology-config";
 import { ogMeta } from "@/lib/og";
+import { rewriteLegacyTvHref, tvCanonicalUrl } from "@/lib/tv";
 import { JsonLd } from "@/components/JsonLd";
 import { ChronologieTabs } from "@/components/wiki/ChronologieTabs";
 import { TvTimelineView } from "@/components/tv/TvTimelineView";
@@ -23,19 +24,9 @@ export const metadata: Metadata = {
     title: "Chronologie universelle Dragon Ball — Shenron TV",
     description: "Tous les épisodes, films et tomes du manga Dragon Ball sur une frise unique.",
     type: "website",
-    canonical: "https://tv.dragonballfr.com/timeline",
+    canonical: tvCanonicalUrl("/timeline"),
   }),
 };
-
-function rewriteTimelineHref(href: string): string {
-  if (href.startsWith("/wiki/episodes/")) {
-    return `/tv/watch/${href.slice("/wiki/episodes/".length)}`;
-  }
-  if (href.startsWith("/wiki/movies/")) {
-    return `/tv/movies/${href.slice("/wiki/movies/".length)}`;
-  }
-  return href;
-}
 
 export default async function TvTimelinePage() {
   const [raw, config, ageEvents, atlas] = await Promise.all([
@@ -48,7 +39,7 @@ export default async function TvTimelinePage() {
   const items =
     raw && raw.length > 0
       ? applyChronology(raw, config).map((item) =>
-          Object.assign({}, item, { href: rewriteTimelineHref(item.href) }),
+          Object.assign({}, item, { href: rewriteLegacyTvHref(item.href) }),
         )
       : [];
 
@@ -70,9 +61,7 @@ export default async function TvTimelinePage() {
       "@type": "ListItem" as const,
       position: i + 1,
       name: it.title,
-      url: it.href.startsWith("http")
-        ? it.href
-        : `https://tv.dragonballfr.com${it.href.replace(/^\/tv/, "")}`,
+      url: it.href.startsWith("http") ? it.href : tvCanonicalUrl(it.href.replace(/^\/tv/, "")),
     })),
   };
 

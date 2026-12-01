@@ -27,13 +27,8 @@ import {
   writeStoredTvTheme,
   type TvThemeMode,
 } from "@/lib/tv-theme";
-
-const subscribeHost = () => () => {};
-const readIsTvHost = () =>
-  typeof window !== "undefined" &&
-  (window.location.hostname === "tv.dragonballfr.com" ||
-    window.location.hostname.startsWith("tv."));
-const serverFalse = () => false;
+import { resolveTvHref } from "@/lib/tv";
+import { useTvHost } from "./TvSubNav";
 
 const ICON_BTN =
   "group relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#121317] md:after:pointer-events-none md:after:absolute md:after:left-1/2 md:after:top-[calc(100%+8px)] md:after:z-50 md:after:-translate-x-1/2 md:after:translate-y-1 md:after:whitespace-nowrap md:after:rounded-lg md:after:border md:after:border-white/15 md:after:bg-[#121317]/95 md:after:px-2.5 md:after:py-1 md:after:text-[11px] md:after:font-medium md:after:text-[#F8F9FC] md:after:opacity-0 md:after:shadow-lg md:after:backdrop-blur-md md:after:transition-all md:after:duration-150 md:after:content-[attr(data-tip)] md:hover:after:translate-y-0 md:hover:after:opacity-100 md:focus-visible:after:translate-y-0 md:focus-visible:after:opacity-100";
@@ -62,15 +57,12 @@ export interface TvTopAppBarProps {
  * with clear `aria-label`, `title`, and high-contrast focus ring.
  */
 export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopAppBarProps) {
-  const isTvHost = useSyncExternalStore(subscribeHost, readIsTvHost, serverFalse);
+  const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
 
   const activeTheme = TV_THEME_CONFIG[themeMode];
   const siteBase = isTvHost ? SITE_URL : "";
-  const tvLink = (subpath: string) => {
-    if (isTvHost) return subpath || "/";
-    return subpath ? `/tv${subpath}` : "/tv";
-  };
+  const tvLink = (subpath: string) => resolveTvHref(isTvHost, subpath || "/");
 
   const isMovies = pathname === "/tv/movies" || pathname.startsWith("/tv/movies/");
   const isTimeline = pathname === "/tv/timeline" || pathname.startsWith("/tv/timeline/");

@@ -7,6 +7,7 @@ import { hlsMasterUrl } from "@/lib/assets";
 import { readPlaybackCapabilities } from "@/lib/playback-capabilities";
 import { stripSourceTags } from "@/lib/media";
 import { ogMeta } from "@/lib/og";
+import { tvCanonicalUrl, tvMovieSeriesLabel } from "@/lib/tv";
 import { JsonLd } from "@/components/JsonLd";
 import { VideoLecteurs } from "@/components/episodes/VideoLecteurs";
 import { VideoPlayer } from "@/components/episodes/VideoPlayer";
@@ -16,16 +17,6 @@ import type { Movie as MovieSchema, WithContext } from "schema-dts";
 
 export const dynamic = "force-dynamic";
 
-const SERIES_LABELS: Record<string, string> = {
-  DB_MOVIE: "Film Dragon Ball",
-  DBZ_MOVIE: "Film Dragon Ball Z",
-  DBS_MOVIE: "Film Dragon Ball Super",
-  DB_DAIMA_MOVIE: "Film Daima",
-  DBZ_OVA: "OVA Dragon Ball Z",
-  DBZ_SPECIAL: "Téléfilm Dragon Ball Z",
-  DBGT_SPECIAL: "Téléfilm Dragon Ball GT",
-};
-
 export async function generateMetadata({
   params,
 }: {
@@ -34,8 +25,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const m = await dbUniverse.movie(slug);
   if (!m) notFound();
-  const description =
-    stripSourceTags(m.synopsis) ?? `${SERIES_LABELS[m.series] ?? "Film"} Dragon Ball.`;
+  const description = stripSourceTags(m.synopsis) ?? `${tvMovieSeriesLabel(m.series, true)}.`;
   return {
     title: `${m.title} — Shenron TV`,
     description,
@@ -45,7 +35,7 @@ export async function generateMetadata({
       image: m.poster ? assetUrl(m.poster) : undefined,
       video: m.video_url || m.stream_url || undefined,
       type: "video.movie",
-      canonical: `https://tv.dragonballfr.com/movies/${slug}`,
+      canonical: tvCanonicalUrl(`/movies/${slug}`),
     }),
   };
 }
@@ -63,7 +53,7 @@ export default async function TvMovieDetailPage({ params }: { params: Promise<{ 
   const synopsis = stripSourceTags(m.synopsis);
   const year = m.release_date ? new Date(m.release_date * 1000).getFullYear() : null;
   const poster = m.poster ? assetUrl(m.poster) : undefined;
-  const seriesLabel = SERIES_LABELS[m.series] ?? "Film Dragon Ball";
+  const seriesLabel = tvMovieSeriesLabel(m.series, true);
 
   const player =
     m.players && m.players.length > 0 ? (
