@@ -43,13 +43,21 @@ export async function requestJson(
     );
   let response: Response;
   try {
+    // `redirect: "manual"` rather than `"error"`: an API response must never be followed to another
+    // origin, but Cloudflare Workers implement only `"follow"` and `"manual"` and throw a TypeError
+    // on `"error"`. `"manual"` surfaces the 3xx as an ordinary response, rejected just below, so the
+    // guarantee is identical on Bun and on Workers.
     response = await (options.fetch ?? globalThis.fetch)(url, {
       ...init,
-      redirect: "error",
+      redirect: "manual",
       signal,
     });
   } catch (cause) {
     throw failure("request", cause);
+  }
+  if (response.status >= 300 && response.status < 400) {
+    await response.body?.cancel().catch(() => undefined);
+    throw failure("request", new Error(`unexpected redirect (${response.status}) from ${url}`));
   }
   if (response.status === options.emptyStatus || (!response.ok && !options.readErrorBody)) {
     await response.body?.cancel().catch(() => undefined);
