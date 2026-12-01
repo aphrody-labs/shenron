@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
 import { GamesHub } from "@/components/games/GamesHub";
+import { ShenronGamesFramework } from "@/components/games/ShenronGamesFramework";
+import { loadGamesFrameworkSnapshot } from "@/app/api/games/framework/route";
 import { dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
 import { getRatingSummaries } from "@/lib/ratings";
@@ -21,9 +23,10 @@ export const metadata: Metadata = {
 };
 
 export default async function GamesPage() {
-  const [access, gamesData] = await Promise.all([
+  const [access, gamesData, frameworkSnapshot] = await Promise.all([
     getLaunchConfig().catch(() => null),
     dbUniverse.games().catch(() => null),
+    loadGamesFrameworkSnapshot(),
   ]);
   const games = gamesData?.games ?? [];
   const ratings = games.length
@@ -34,6 +37,11 @@ export default async function GamesPage() {
     : new Map<string, { average: number; count: number }>();
 
   return (
-    <GamesHub access={access} initialGames={games} initialRatings={Object.fromEntries(ratings)} />
+    <>
+      <div className="px-4 pt-6 sm:px-6 lg:px-8">
+        <ShenronGamesFramework initialSnapshot={frameworkSnapshot} />
+      </div>
+      <GamesHub access={access} initialGames={games} initialRatings={Object.fromEntries(ratings)} />
+    </>
   );
 }
