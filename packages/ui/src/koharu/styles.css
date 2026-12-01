@@ -3,7 +3,9 @@
 
 @font-face {
   font-family: "Koharu Noto Sans CJK";
-  src: url("./assets/NotoSansCJK-VF.otf") format("opentype");
+  /* Koharu ne compose que du japonais : la face JP seule, en WOFF2, remplace la collection OTF de
+     31 Mio (JP + KR + SC + TC + HK) qui dépassait la limite de 25 Mio des ressources Workers. */
+  src: url("./assets/NotoSansCJK-JP-VF.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;

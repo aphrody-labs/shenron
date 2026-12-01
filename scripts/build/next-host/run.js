@@ -1,4 +1,3 @@
-"use strict";
 // `next-bun dev|build|start ...`: the app's Next.js on Bun with no Node.js on
 // the machine. `bun --bun next` runs Next itself on Bun, but Turbopack spawns
 // `node` from PATH for its PostCSS and webpack-loader workers. This runner puts
@@ -8,7 +7,7 @@
 // and Windows. `bun --bun node_modules/next/dist/bin/next` (bare relative path)
 // only works because Bun then runs it as a package bin and adds its own shim.
 
-const {
+import {
   copyFileSync,
   linkSync,
   lstatSync,
@@ -18,9 +17,9 @@ const {
   symlinkSync,
   unlinkSync,
   utimesSync,
-} = require("node:fs");
-const { tmpdir } = require("node:os");
-const { delimiter, dirname, join } = require("node:path");
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, join } from "node:path";
 
 /**
  * The Bun to run. A compiled executable hosting the runner is not `bun`
@@ -105,4 +104,4 @@ async function runNext(argv, cwd = process.cwd()) {
   return await child.exited;
 }
 
-module.exports = { bunExecutable, bunNodeShim, nextBin, nextCommand, runNext };
+export { bunExecutable, bunNodeShim, nextBin, nextCommand, runNext };

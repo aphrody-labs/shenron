@@ -84,3 +84,6 @@ scripts/inventaires/*.log
 
 # Gecko browser build: hosted on the CDN (scripts/ops/prepare-gecko-wasm.ts), not tracked.
 /public/wasm/gecko/
+/dist/
+.vinext/
+.cloudflare/

@@ -1,5 +1,4 @@
-"use strict";
-const { applyBunConfig, isTauriBuild } = require("./config.js");
+import { applyBunConfig, isTauriBuild } from "./config.js";
 
 /**
  * Wraps a Next.js config for Bun: Turbopack root and file tracing at the workspace root, aliases and
@@ -26,4 +25,4 @@ function withBun(nextConfig, options = {}) {
   };
 }
 
-module.exports = { isTauriBuild, withBun };
+export { isTauriBuild, withBun };

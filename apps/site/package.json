@@ -2,6 +2,7 @@
   "name": "@aphrody/shenron-site",
   "version": "1.4.6",
   "private": true,
+  "type": "module",
   "scripts": {
     "predev": "bun ../../scripts/dev/check-node-modules.ts && bun ../../packages/ui/scripts/sync-assets.ts --to public",
     "dev": "NEXT_DIST_DIR=.next-dev next-bun dev",
@@ -19,7 +20,11 @@
     "db:push": "echo \"db:push est interdit : migrations via docs/operations/AUTO-DEPLOY.md, section Migrations\" >&2 && exit 1",
     "db:studio": "drizzle-kit studio",
     "db:generate": "drizzle-kit generate",
-    "typecheck": "bun check && bun check -p tsconfig.tests.json"
+    "typecheck": "bun check && bun check -p tsconfig.tests.json",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "NEXT_OUTPUT=default bun --env-file=production.env vite build",
+    "start:vinext": "NEXT_OUTPUT=default bun --env-file=production.env vite preview",
+    "deploy:vinext": "NEXT_OUTPUT=default bun --env-file=production.env vinext-cloudflare deploy"
   },
   "dependencies": {
     "@aphrody/shenron-api": "workspace:*",
@@ -65,6 +70,7 @@
     "@tiptap/suggestion": "catalog:",
     "@uiw/react-codemirror": "catalog:",
     "@uiw/react-color": "catalog:",
+    "@vinext/cloudflare": "1.5.0",
     "ai": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
@@ -76,11 +82,13 @@
     "next": "catalog:",
     "next-intl": "catalog:",
     "next-themes": "catalog:",
+    "pg": "8.23.1",
     "pixi.js": "catalog:",
     "prosemirror-transform": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-markdown": "catalog:",
+    "react-server-dom-webpack": "19.3.1",
     "rehype-autolink-headings": "catalog:",
     "rehype-raw": "catalog:",
     "rehype-sanitize": "catalog:",
@@ -93,20 +101,29 @@
     "sharp": "catalog:",
     "stripe": "catalog:",
     "tw-animate-css": "catalog:",
+    "vinext": "1.4.7",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.0-rc.5",
+    "@cspotcode/source-map-support": "0.8.1",
     "@huggingface/transformers": "catalog:",
     "@tailwindcss/postcss": "catalog:",
     "@types/howler": "catalog:",
+    "@types/pg": "8.23.1",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-rsc": "0.5.39",
+    "cf": "1.0.0-rc.6",
     "drizzle-kit": "catalog:",
     "postcss": "catalog:",
     "postgres": "catalog:",
     "schema-dts": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "8.3.0",
+    "vite-css-modules": "1.16.1"
   },
   "engines": {
     "bun": ">=1.4.3"

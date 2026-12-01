@@ -1,11 +1,10 @@
-"use strict";
 // `output: "standalone"` under Bun's isolated linker copies the traced packages
 // as `node_modules/.bun/<pkg>@<version>/node_modules/<name>` plus symlinks. A
 // tree that must not hold symlinks (an archive, a payload embedded in a
 // compiled executable, a Windows copy) needs them flattened first.
 
-const { cpSync, existsSync, lstatSync, readdirSync, realpathSync, rmSync } = require("node:fs");
-const { isAbsolute, join, relative } = require("node:path");
+import { cpSync, existsSync, lstatSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { isAbsolute, join, relative } from "node:path";
 
 function packagesIn(modules) {
   const names = [];
@@ -88,4 +87,4 @@ function isLink(path) {
   }
 }
 
-module.exports = { flattenStandalone };
+export { flattenStandalone };

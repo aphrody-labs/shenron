@@ -4,8 +4,8 @@
 // written once for both Turbopack and webpack, TypeScript-source packages added
 // to `transpilePackages`, and `next start` pinned to the client config of its build.
 
-const { existsSync, readFileSync, realpathSync } = require("node:fs");
-const { dirname, isAbsolute, join, relative, resolve, sep } = require("node:path");
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 function readJson(file) {
   try {
@@ -249,7 +249,7 @@ function applyBunConfig(config, options) {
   return out;
 }
 
-module.exports = {
+export {
   aliasTables,
   applyBunConfig,
   findPackageDir,
