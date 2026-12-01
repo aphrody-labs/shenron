@@ -21,5 +21,3 @@ export * from "./public/work-messages";
 export * from "./public/CommandPalette";
 export * from "./public/command-palette-messages";
 export * from "./toriyama";
-export * from "./cinematic/AuraContainer";
-export * from "./cinematic/KenBurns";

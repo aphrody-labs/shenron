@@ -12,8 +12,6 @@ export * from "./navigation/TabNav";
 export * from "./navigation/LinkPager";
 export * from "./navigation/DomainBarView";
 export * from "./toriyama";
-export * from "./cinematic/AuraContainer";
-export * from "./cinematic/KenBurns";
 export * from "./admin/RythmeSparkline";
 export * from "./public/Chip";
 export * from "./public/EmptyState";
