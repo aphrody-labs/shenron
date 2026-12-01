@@ -31,6 +31,8 @@ hex = "0.4"
 md5 = { package = "md-5", version = "0.11.0" }
 memmap2 = { workspace = true }
 zerocopy = { workspace = true }
+shenron-cri = { workspace = true }
+shenron-pak = { workspace = true }
 wasm-bindgen = { workspace = true, optional = true }
 serde-wasm-bindgen = { workspace = true, optional = true }
 
