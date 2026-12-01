@@ -13,12 +13,9 @@ test("home hero keeps accessible identity without a duplicate wordmark or search
     </NextIntlClientProvider>,
   );
   expect(html).not.toContain("home-wordmark");
-  expect(html).toMatch(/class="kt-volant__nuage"[^>]*><svg\b/);
-  expect(html).toContain(fr.home.kintoun.trick);
+  expect(html).not.toContain("kt-volant__nuage");
   expect(html).not.toContain('name="q"');
   expect(html).not.toContain("48svh");
-  expect(html).not.toMatch(/<video(?:\s|>)/);
-  expect(html).not.toMatch(/\.(?:mp4|webm)(?:[?"\s]|$)/);
   expect(html).not.toContain("goku_normal");
   expect(html).not.toContain("dbs-beerus-2026.jpg");
 });

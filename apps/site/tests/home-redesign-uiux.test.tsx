@@ -40,9 +40,24 @@ afterEach(async () => {
 describe("home redesign UI/UX — hero, immersive sections & click feedback", () => {
   test("rearranged hero groups brand masthead separately from the Beerus feature stage", () => {
     const episodes = [
-      { id: 875, number: 1, title: "Le dieu de la Destruction" },
-      { id: 876, number: 2, title: "Le dieu de la Destruction se rend sur la planète de Kaïo" },
-      { id: 877, number: 3, title: "Le dieu de la Destruction se dirige vers la Terre" },
+      {
+        id: 875,
+        number: 1,
+        title: "Le dieu de la Destruction",
+        videoUrl: "https://cdn.dragonballfr.com/media/episodes/875/a/source.mp4",
+      },
+      {
+        id: 876,
+        number: 2,
+        title: "Le dieu de la Destruction se rend sur la planète de Kaïo",
+        videoUrl: "https://cdn.dragonballfr.com/media/episodes/876/b/source.mp4",
+      },
+      {
+        id: 877,
+        number: 3,
+        title: "Le dieu de la Destruction se dirige vers la Terre",
+        videoUrl: "https://cdn.dragonballfr.com/media/episodes/877/c/source.mp4",
+      },
     ];
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="fr" messages={fr} timeZone="UTC">
@@ -56,9 +71,12 @@ describe("home redesign UI/UX — hero, immersive sections & click feedback", ()
     expect(html).not.toContain('src="/brand/dragonballfr-logo.svg"');
     expect(html).toContain("Tout l’univers Dragon Ball en français.");
     expect(html).toContain(`src="${LOGO_SRC}"`);
-    expect(html).toContain('href="/wiki/episodes/877"');
-    expect(html).toContain('href="/wiki/episodes/875"');
-    expect(html).toContain('href="/wiki/episodes/876"');
+    expect(html).toContain("<video");
+    expect(html).toContain("https://cdn.dragonballfr.com/media/episodes/877/c/source.mp4");
+    expect(html).toContain('href="https://tv.dragonballfr.com/watch/877"');
+    expect(html).toContain('href="https://tv.dragonballfr.com/watch/875"');
+    expect(html).toContain('href="https://tv.dragonballfr.com/watch/876"');
+    expect(html).not.toContain('href="/wiki/episodes/');
   });
 
   test("SectionScene projects era atmosphere and accent token without mounting video", () => {

@@ -134,6 +134,30 @@ describe("Beerus hero slides", () => {
     expect(wrapIndex(5, 5)).toBe(0);
   });
 
+  test("renders live <video> streams with mute toggle and canonical tv.dragonballfr.com CTAs", () => {
+    const aired = [878, 879].map((id) =>
+      episode(id, {
+        videoUrl: `https://cdn.dragonballfr.com/media/episodes/${id}/hash/source.mp4`,
+        synopsis: `Synopsis de l'épisode ${id}`,
+      }),
+    );
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="fr" messages={fr} timeZone="UTC">
+        <HomeHero
+          hero={DEFAULT_HOME_CONFIG.hero}
+          beerus={{ total: 2, latest: aired[1]!, episodes: aired }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain("<video");
+    expect(html).toContain("https://cdn.dragonballfr.com/media/episodes/879/hash/source.mp4");
+    expect(html).toContain("Synopsis de l&#x27;épisode 879");
+    expect(html).toContain('href="https://tv.dragonballfr.com/watch/879"');
+    expect(html).toContain('href="https://tv.dragonballfr.com/series/dragon-ball-super-beerus"');
+    expect(html).not.toContain("/wiki/episodes/");
+    expect(html).not.toContain(fr.accueil.hero.featureEyebrow);
+  });
+
   test("all locales carry the carousel strings", () => {
     const keys = Object.keys(fr.accueil.hero.carousel).toSorted();
     expect(Object.keys(en.accueil.hero.carousel).toSorted()).toEqual(keys);

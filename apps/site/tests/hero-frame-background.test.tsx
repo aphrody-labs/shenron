@@ -78,6 +78,6 @@ test("the homepage keeps one official series logo and both episode destinations"
   expect(html.split(`src="${LOGO_SRC}"`)).toHaveLength(2);
   expect(html).not.toContain("home-wordmark");
   expect(html).toContain("Présentation éditoriale");
-  expect(html).toContain('href="/wiki/episodes/875"');
-  expect(html).toContain('href="/wiki/episodes/876"');
+  expect(html).toContain('href="https://tv.dragonballfr.com/watch/875"');
+  expect(html).toContain('href="https://tv.dragonballfr.com/watch/876"');
 });

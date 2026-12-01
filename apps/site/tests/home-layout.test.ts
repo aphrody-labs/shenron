@@ -29,13 +29,12 @@ describe("home layout", () => {
     expect(view.indexOf("<HomeGames", games + 1)).toBe(-1);
   });
 
-  test("hero identity and editorial content stay visible without background videos", () => {
+  test("hero identity and live video carousel stay clean without colliding KintoUn", () => {
     const hero = source("../src/components/home/HomeHero.tsx");
     expect(hero).not.toContain("home-wordmark");
     expect(hero).toContain('<h1 className="sr-only">');
-    expect(hero).toContain("<KintoUnVolant");
+    expect(hero).not.toContain("<KintoUnVolant");
     expect(hero).not.toContain("<HomeHeroScenes");
-    expect(hero).not.toContain("<video");
     expect(hero).toContain("heroFrame");
     expect(view).toContain("<SectionScene");
     expect(view).toContain("scene={s.scene}");

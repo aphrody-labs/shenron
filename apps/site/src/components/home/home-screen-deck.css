@@ -45,7 +45,7 @@
 /* Clean architectural surface separation without decorative radial spotlight haze */
 .home-screen .home-section-scene {
   --scene-tone: var(--scene-accent, var(--primary));
-  min-height: 22rem;
+  min-height: 0;
   border: 0;
   border-bottom: 1px solid color-mix(in oklab, var(--scene-tone) 18%, var(--border));
   border-radius: 0;
@@ -101,7 +101,7 @@
   min-width: 0;
   max-width: var(--shell-max, 80rem);
   margin-inline: auto;
-  padding: clamp(1.75rem, 4.2vw, 4rem) clamp(1.25rem, 3.5vw, 3.5rem);
+  padding: clamp(1.5rem, 3vw, 2.75rem) clamp(1.25rem, 3.5vw, 3.5rem);
 }
 
 .home-screen:first-child {
@@ -160,11 +160,10 @@
 
 .home-screen-controls {
   display: none;
-  position: sticky;
+  position: relative;
   width: max-content;
-  margin: 0.75rem var(--shell-pad, 1rem) 0.75rem auto;
-  bottom: 1.25rem;
-  z-index: 10;
+  margin: 1.5rem auto;
+  z-index: 2;
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem 0.35rem;
@@ -173,8 +172,8 @@
   background: color-mix(in oklab, var(--background) 92%, transparent);
   backdrop-filter: blur(10px);
   color: var(--foreground);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
-  opacity: 0.72;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+  opacity: 0.85;
   transition: opacity 150ms ease;
 }
 

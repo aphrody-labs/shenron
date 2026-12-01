@@ -147,4 +147,23 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(useVideo).not.toContain("/assets/bun-video/hls.worker.js");
   });
+
+  it("renders a real-time <video> homepage hero with canonical TV links and no colliding KintoUn or eyebrow", () => {
+    const hero = readFileSync(join(SITE_SRC, "components", "home", "HomeHero.tsx"), "utf8");
+    const carousel = readFileSync(
+      join(SITE_SRC, "components", "home", "HomeBeerusCarousel.tsx"),
+      "utf8",
+    );
+    expect(hero).not.toContain("KintoUnVolant");
+    expect(carousel).toContain("<video");
+    expect(carousel).toContain("tvCanonicalUrl");
+    expect(carousel).not.toContain("/wiki/episodes/");
+    expect(carousel).not.toContain("featureEyebrow");
+  });
+
+  it("keeps the unified DRAGONBALL.FR AppShell (logo, sidebar, theme switcher, PWA, footer) on tv.dragonballfr.com", () => {
+    const shell = readFileSync(join(SITE_SRC, "components", "SiteShellClient.tsx"), "utf8");
+    expect(shell).toContain("/brand/dragonballfr-logo.svg");
+    expect(shell).not.toContain("TvTopAppBar");
+  });
 });

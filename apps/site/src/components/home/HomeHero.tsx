@@ -1,7 +1,6 @@
 import { T } from "@/components/T";
 import type { HomeConfig } from "@aphrody/shenron-config/home";
 import { canonicalFrameUrl } from "@/lib/episode-frame-banner";
-import { KintoUnVolant } from "./KintoUnVolant";
 import type { BeerusFeature } from "./HomeBeerusFeature";
 import { HomeBeerusCarousel } from "./HomeBeerusCarousel";
 import { buildBeerusSlides } from "./beerus-slides";
@@ -46,7 +45,6 @@ export function HomeHero({
       ) : (
         qualified.length > 0 && <HomeHeroFrames frames={qualified} />
       )}
-      <KintoUnVolant />
       <div className={styles.content}>
         {hero.lede.trim() && (
           <div className={styles.heroBrandRow}>

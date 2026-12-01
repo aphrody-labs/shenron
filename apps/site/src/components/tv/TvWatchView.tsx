@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
-import { resolveTvHref, useTvHost } from "./TvSubNav";
+import { TvSubNav, resolveTvHref, useTvHost } from "./TvSubNav";
 import {
   TV_THEME_CONFIG,
   readStoredTvTheme,
@@ -381,6 +381,10 @@ export function TvWatchView({
 
       {/* Main Watch Canvas */}
       <div className="max-w-[1680px] mx-auto px-4 lg:px-6 pt-5 flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+          <TvSubNav active="episodes" bare />
+        </div>
+
         {/* Series Strip */}
         {seriesTabs && seriesTabs.length > 0 && (
           <div className="min-w-0">

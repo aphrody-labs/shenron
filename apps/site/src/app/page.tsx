@@ -123,27 +123,29 @@ async function getBeerusFeature(): Promise<BeerusFeature | null> {
   try {
     const data = await getEpisodesCached(DBS_BEERUS_SERIES_CODE, 200, 0);
     const aired = data.episodes
-      .filter(
-        (episode) =>
-          (!episode.air_date || episode.air_date * 1000 <= Date.now()) &&
-          episode.players?.some((player) => {
-            if (!URL.canParse(player.embedUrl)) return false;
-            const url = new URL(player.embedUrl);
-            return (
-              isShenronEpisodeVideoURL(url) &&
-              url.pathname.startsWith(`/media/episodes/${episode.id}/`)
-            );
-          }),
-      )
-      .map((ep) => ({
-        id: ep.id,
-        number: ep.number_in_series,
-        title: ep.title,
-        titleJa: ep.title_ja,
-        airDate: ep.air_date,
-        image: ep.image || "/banners/dbs-beerus-2026.jpg",
-        duration: ep.duration_sec,
-      }));
+      .map((ep) => {
+        if (ep.air_date && ep.air_date * 1000 > Date.now()) return null;
+        const firstPartyVideo = ep.players?.find((player) => {
+          if (!URL.canParse(player.embedUrl)) return false;
+          const url = new URL(player.embedUrl);
+          return (
+            isShenronEpisodeVideoURL(url) && url.pathname.startsWith(`/media/episodes/${ep.id}/`)
+          );
+        });
+        if (!firstPartyVideo) return null;
+        return {
+          id: ep.id,
+          number: ep.number_in_series,
+          title: ep.title,
+          titleJa: ep.title_ja,
+          airDate: ep.air_date,
+          image: ep.image || "/banners/dbs-beerus-2026.jpg",
+          videoUrl: firstPartyVideo.embedUrl,
+          synopsis: ep.synopsis ?? null,
+          duration: ep.duration_sec,
+        };
+      })
+      .filter((ep): ep is NonNullable<typeof ep> => ep !== null);
     const latest = aired.at(-1) ?? null;
     return {
       total: aired.length,

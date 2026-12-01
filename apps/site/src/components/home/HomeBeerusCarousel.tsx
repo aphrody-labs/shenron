@@ -1,6 +1,6 @@
 "use client";
+/* oxlint-disable jsx-a11y/media-has-caption -- ambient muted video preview of the episode; full subtitled player opens on click */
 
-import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -11,10 +11,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { CSSProperties, PointerEvent } from "react";
-import { useLocale } from "next-intl";
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { createTranslator, useLocale } from "next-intl";
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useT } from "@/components/T";
-import { DBS_BEERUS_SERIES_CODE } from "@/lib/episode-series-catalogue";
+import { tvCanonicalUrl } from "@/lib/tv";
+import frMediaUi from "../../../messages/home-media-ui/fr.json";
+import enMediaUi from "../../../messages/home-media-ui/en.json";
+import jaMediaUi from "../../../messages/home-media-ui/ja.json";
 import {
   SLIDE_DURATION_MS,
   canAutoSwitch,
@@ -25,7 +28,6 @@ import {
 } from "./beerus-slides";
 import { HomeBeerusLogo } from "./HomeBeerusLogo";
 import { useHomeMotion } from "./HomeMotion";
-import { HomeSoundCue } from "./HomeSoundCue";
 import { optimizedSrc, optimizedSrcSet } from "@/lib/images";
 import styles from "./HomeHero.module.css";
 
@@ -59,15 +61,26 @@ const serverClock = () => undefined;
 export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] }) {
   const count = slides.length;
   const root = useRef<HTMLElement>(null);
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const t = useT();
   const locale = useLocale();
+  const mediaLocale = locale === "en" || locale === "ja" ? locale : "fr";
+  const tMedia = useMemo(
+    () =>
+      createTranslator({
+        locale: mediaLocale,
+        messages: { fr: frMediaUi, en: enMediaUi, ja: jaMediaUi }[mediaLocale],
+      }),
+    [mediaLocale],
+  );
   const motion = useHomeMotion();
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
-  const [inView, setInView] = useState(false);
+  const [inView, setInView] = useState(true);
   const [pageVisible, setPageVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
   const now = useSyncExternalStore(subscribeClock, clockSnapshot, serverClock);
@@ -97,6 +110,20 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
 
   const auto = canAutoSwitch(count) && motion && !reduced;
   const running = auto && inView && pageVisible && !paused && !hovered && !keyboardFocus;
+  const videoPlaying = motion && !reduced && inView && pageVisible && !paused;
+
+  useEffect(() => {
+    for (let position = 0; position < slides.length; position += 1) {
+      const video = videoRefs.current[position];
+      if (!video) continue;
+      video.muted = muted;
+      if (position === index && videoPlaying) {
+        void video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }
+  }, [index, muted, slides.length, videoPlaying]);
 
   /** The final state is set here, never read back from an animation or transition event. */
   const goTo = useCallback(
@@ -206,17 +233,19 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
     >
       <div className={styles.mediaStack} aria-hidden="true">
         {slides.map((slide, position) => {
-          const near = position === index || position === wrapIndex(index + 1, count);
+          const active = position === index;
+          const near = active || position === wrapIndex(index + 1, count);
+          const poster = slide.image ? optimizedSrc(slide.image, 1920) : undefined;
           return (
             <div
               key={slide.id}
               className={styles.media}
-              data-active={position === index}
+              data-active={active}
               data-leaving={position === leaving}
             >
               {slide.image && (
                 <img
-                  src={optimizedSrc(slide.image, 1920)}
+                  src={poster}
                   srcSet={optimizedSrcSet(slide.image, HERO_WIDTHS) || undefined}
                   sizes="100vw"
                   alt=""
@@ -228,6 +257,22 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
                   className={styles.mediaImage}
                 />
               )}
+              {slide.videoUrl && (
+                <video
+                  ref={(el) => {
+                    videoRefs.current[position] = el;
+                  }}
+                  src={near ? slide.videoUrl : undefined}
+                  poster={poster}
+                  autoPlay={active && !reduced}
+                  muted={muted}
+                  loop
+                  playsInline
+                  preload={active ? "auto" : near ? "metadata" : "none"}
+                  className={styles.mediaVideo}
+                  data-hero-video={slide.id}
+                />
+              )}
             </div>
           );
         })}
@@ -235,10 +280,6 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
       </div>
 
       <div className={styles.carouselBody}>
-        <p className={styles.eyebrow}>
-          <span className={styles.eyebrowDot} aria-hidden="true" />
-          {t("accueil.hero.featureEyebrow")}
-        </p>
         <h2 className="sr-only">{t("dbsBeerus.title")}</h2>
         <HomeBeerusLogo />
 
@@ -277,18 +318,19 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
                   )}
                 </p>
                 <p className={styles.episodeTitle}>{slide.title}</p>
+                {slide.synopsis && <p className={styles.episodeSynopsis}>{slide.synopsis}</p>}
                 <div className={styles.actions}>
-                  <Link href={`/wiki/episodes/${slide.id}`} className={styles.primary}>
+                  <a href={tvCanonicalUrl(`/watch/${slide.id}`)} className={styles.primary}>
                     <Play size={19} fill="currentColor" aria-hidden="true" />
                     {t("accueil.hero.watchEpisode", { number: slide.number ?? "" })}
-                  </Link>
-                  <Link
-                    href={`/wiki/episodes/series/${DBS_BEERUS_SERIES_CODE}`}
+                  </a>
+                  <a
+                    href={tvCanonicalUrl("/series/dragon-ball-super-beerus")}
                     className={styles.secondary}
                   >
                     <ArrowRight size={19} aria-hidden="true" />
                     {t("dbsBeerus.heroAll")}
-                  </Link>
+                  </a>
                 </div>
               </fieldset>
             );
@@ -309,6 +351,21 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
                     aria-current={position === index ? "true" : undefined}
                     onClick={() => goTo(position, true)}
                   >
+                    <span className={styles.segmentThumb}>
+                      {slide.image && (
+                        <img
+                          src={optimizedSrc(slide.image, 384)}
+                          alt=""
+                          width={128}
+                          height={72}
+                          loading="lazy"
+                          className={styles.segmentThumbImg}
+                        />
+                      )}
+                      <span className={styles.segmentThumbLabel}>
+                        {t("accueil.hero.episodeNumber", { number: slide.number ?? "" })}
+                      </span>
+                    </span>
                     <span className={styles.track} aria-hidden="true">
                       <span
                         className={styles.fill}
@@ -365,7 +422,21 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
               >
                 <ChevronRight size={20} aria-hidden="true" />
               </button>
-              <HomeSoundCue />
+              {slides.some((slide) => Boolean(slide.videoUrl)) && (
+                <button
+                  type="button"
+                  className={styles.control}
+                  aria-pressed={!muted}
+                  aria-label={tMedia(muted ? "play" : "stop")}
+                  onClick={() => setMuted((value) => !value)}
+                >
+                  {muted ? (
+                    <VolumeX size={19} aria-hidden="true" />
+                  ) : (
+                    <Volume2 size={19} aria-hidden="true" />
+                  )}
+                </button>
+              )}
             </div>
           </div>
         )}

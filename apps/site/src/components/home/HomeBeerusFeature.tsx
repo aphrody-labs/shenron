@@ -10,6 +10,8 @@ export interface BeerusEpisodeSummary {
   airDate?: number | null;
   duration?: number | null;
   image?: string;
+  videoUrl?: string | null;
+  synopsis?: string | null;
 }
 
 export interface BeerusFeature {

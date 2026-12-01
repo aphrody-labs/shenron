@@ -9,14 +9,19 @@ export interface BeerusEpisodeLike {
   airDate?: number | null;
   duration?: number | null;
   image?: string;
+  videoUrl?: string | null;
+  synopsis?: string | null;
 }
 
 export interface BeerusSlide {
   id: number;
   number: number | null;
   title: string;
-  /** Full-bleed still; null when the episode has no real image (clean gradient fallback). */
+  /** Full-bleed still / video poster; null when the episode has no real image (clean gradient fallback). */
   image: string | null;
+  /** Real first-party CDN MP4 stream for live hero playback; null when unavailable. */
+  videoUrl: string | null;
+  synopsis: string | null;
   airDate: number | null;
   durationSec: number | null;
 }
@@ -42,6 +47,8 @@ export function buildBeerusSlides(
       image:
         frames.find((frame) => frame.episodeId === ep.id)?.src ??
         (ep.image && !ep.image.startsWith("/banners/") ? ep.image : null),
+      videoUrl: ep.videoUrl?.trim() || null,
+      synopsis: ep.synopsis?.trim() || null,
       airDate: ep.airDate ?? null,
       durationSec: ep.duration && ep.duration > 0 ? ep.duration : null,
     }));

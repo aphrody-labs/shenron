@@ -2,7 +2,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: clamp(32rem, 74svh, 46rem);
+  min-height: clamp(36rem, 84svh, 52rem);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -441,6 +441,17 @@
   will-change: transform;
 }
 
+.mediaVideo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  z-index: 1;
+}
+
 @keyframes heroZoom {
   from {
     transform: scale(1);
@@ -580,35 +591,107 @@
   text-shadow: 0 1px 12px color-mix(in oklab, var(--background) 80%, transparent);
 }
 
+.episodeSynopsis {
+  margin: 0.5rem 0 0;
+  max-width: 54ch;
+  font-size: clamp(0.875rem, 1.15vw, 0.975rem);
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--foreground) 82%, transparent);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .controlBar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem 1.25rem;
   width: 100%;
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
 }
 
 .segments {
-  display: flex;
-  flex: 1 1 14rem;
-  max-width: 28rem;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  flex: 1 1 20rem;
+  max-width: 44rem;
+  gap: 0.65rem;
   min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
 }
 
 .segment {
   cursor: pointer;
-  flex: 1 1 0;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  display: grid;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0.5rem;
   background: transparent;
+  text-align: left;
+  transition: transform 0.15s ease;
+}
+
+.segment:hover {
+  transform: translateY(-2px);
+}
+
+.segmentThumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0.45rem;
+  border: 1.5px solid color-mix(in oklab, var(--foreground) 22%, transparent);
+  background: color-mix(in oklab, var(--background) 70%, black);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.segment[aria-current="true"] .segmentThumb {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent);
+}
+
+.segmentThumbImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.72;
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s ease;
+}
+
+.segment:hover .segmentThumbImg,
+.segment[aria-current="true"] .segmentThumbImg {
+  opacity: 1;
+  transform: scale(1.04);
+}
+
+.segmentThumbLabel {
+  position: absolute;
+  left: 0.35rem;
+  bottom: 0.25rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  background: rgb(0 0 0 / 0.72);
+  color: var(--foreground);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
 }
 
 .track {
@@ -720,6 +803,13 @@
   }
   .carouselBody {
     padding: 0.75rem 1.25rem 1.5rem;
+  }
+  .segments {
+    grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
+    gap: 0.45rem;
+  }
+  .segmentThumbLabel {
+    display: none;
   }
 }
 
