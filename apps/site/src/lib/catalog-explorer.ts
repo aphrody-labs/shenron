@@ -340,14 +340,13 @@ export async function readCatalogPage(
           : undefined,
         sql`(${q} = '' or r.search_vector @@ websearch_to_tsquery('simple', ${q}) or r.title ilike ${pattern} or r.excerpt ilike ${pattern})`,
       );
-      const [records, totals] = await Promise.all([
-        db.execute(
-          sql`select r.url, r.title, r.excerpt, r.kind, p.provenance from public.external_source_records r join public.external_source_provenance p on p.url=r.url where ${matching} order by ${ordering} limit ${CATALOG_PAGE_SIZE} offset ${offset}`,
-        ),
-        db.execute(
-          sql`select count(*)::int as total from public.external_source_records r join public.external_source_provenance p on p.url=r.url where ${matching}`,
-        ),
-      ]);
+      // Run sequentially on a single Hyperdrive/pg client (never Promise.all concurrent db.execute).
+      const records = await db.execute(
+        sql`select r.url, r.title, r.excerpt, r.kind, p.provenance from public.external_source_records r join public.external_source_provenance p on p.url=r.url where ${matching} order by ${ordering} limit ${CATALOG_PAGE_SIZE} offset ${offset}`,
+      );
+      const totals = await db.execute(
+        sql`select count(*)::int as total from public.external_source_records r join public.external_source_provenance p on p.url=r.url where ${matching}`,
+      );
       rows = records as unknown as Record<string, unknown>[];
       total = Number((totals as unknown as { total: number }[])[0]?.total ?? 0);
     } else {

@@ -33,10 +33,10 @@ function TooltipPopup({
   const resolved = variant ?? (surface.variant === "planche" ? "planche" : "comic");
   const variantStyles = {
     comic:
-      "rounded-lg px-3 py-1.5 border-2 border-black bg-white text-black font-extrabold shadow-[2px_2px_0px_#000] text-xs uppercase tracking-wide",
+      "rounded-lg px-3 py-1.5 border-2 border-black bg-white text-black font-extrabold shadow-[2px_2px_0px_var(--color-toriyama-ink)] text-xs uppercase tracking-wide",
     scouter:
-      "rounded-lg px-3 py-1.5 border border-green-500/80 bg-[#061408]/95 text-green-300 font-mono text-[11px] shadow-[0_0_12px_rgba(34,197,94,0.3)] tracking-wider",
-    ki: "rounded-lg px-3 py-1.5 border-2 border-black bg-[#121018] text-dbz-orange font-bold text-xs shadow-[2.5px_2.5px_0px_#000]",
+      "rounded-lg px-3 py-1.5 border border-green-500/80 bg-dbz-surface-scouter/95 text-green-300 font-mono text-[11px] shadow-[0_0_12px_rgba(34,197,94,0.3)] tracking-wider",
+    ki: "rounded-lg px-3 py-1.5 border-2 border-black bg-dbz-surface-ki text-dbz-orange font-bold text-xs shadow-[2.5px_2.5px_0px_var(--color-toriyama-ink)]",
     planche:
       "inline-flex w-fit max-w-xs origin-[var(--transform-origin)] items-center gap-1.5 rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background",
   };

@@ -60,7 +60,7 @@ function DropdownMenuPopup({
           className={cn(
             planche
               ? "relative z-50 max-h-[var(--available-height)] min-w-32 origin-[var(--transform-origin)] overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground outline-hidden transition-[opacity,scale] duration-150 select-none"
-              : "relative z-50 min-w-[12rem] overflow-hidden rounded-xl border-2 border-black bg-dbz-surface p-1.5 text-gray-100 shadow-[4px_4px_0px_#000] outline-hidden transition-all duration-150 select-none",
+              : "relative z-50 min-w-[12rem] overflow-hidden rounded-xl border-2 border-black bg-dbz-surface p-1.5 text-gray-100 shadow-[4px_4px_0px_var(--color-toriyama-ink)] outline-hidden transition-all duration-150 select-none",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             className,
           )}

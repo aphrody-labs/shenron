@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Games hub & native WASM/WebGPU engines shell contract.
- * Unwired slop mini-games (2048, tic-tac-toe, rock-paper-scissors, bingo, canon) are removed.
+ * Games hub & native WebGPU/WGSL runtime shell contract.
+ * Verifies `/games` renders the fullscreen WebGPU canvas inside `@aphrody/shenron-ui` PageShell
+ * without legacy DOM mini-games, duplicate chrome, or external popups.
  */
 import { describe, expect, mock, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -28,28 +29,18 @@ mock.module("server-only", () => ({}));
 mock.module("@/lib/wiki-launch-config", () => ({
   getLaunchConfig: async () => structuredClone(DEFAULT_LAUNCH_CONFIG),
 }));
-mock.module("@/lib/db-universe", () => ({
-  dbUniverse: {
-    games: async () => ({
-      games: [
-        {
-          id: 1,
-          slug: "sparking-zero",
-          title: "Dragon Ball: Sparking! ZERO",
-          title_ja: null,
-          platforms: "PC,PS5,Xbox Series X",
-          release_date: 1728604800,
-          publisher: "Bandai Namco Entertainment",
-          developer: "Spike Chunsoft",
-          description: "Combat 3D Budokai Tenkaichi.",
-          cover: "/assets/ext/db_games/17.jpg",
-        },
-      ],
-    }),
+mock.module("@/lib/db", () => ({
+  db: {
+    execute: async () => [{ slug: "son-goku", image: "/assets/wiki/characters/goku.webp" }],
   },
 }));
-mock.module("@/lib/ratings", () => ({
-  getRatingSummaries: async () => new Map([["1", { average: 4.9, count: 42 }]]),
+mock.module("@/lib/db-universe", () => ({
+  dbUniverse: {
+    locations: async () => [{ slug: "planete-namek", image: "/assets/wiki/locations/namek.webp" }],
+    sagas: async () => ({
+      sagas: [{ slug: "saga-namek", image: "/assets/wiki/sagas/namek.webp" }],
+    }),
+  },
 }));
 
 const { default: JeuxPage } = await import("../src/app/games/page");
@@ -57,31 +48,11 @@ const jeuxHtml = renderToStaticMarkup(await JeuxPage());
 
 describe("index /games", () => {
   const html = jeuxHtml;
-  const css = readFileSync(join(SRC, "components/games/games-hub.module.css"), "utf8");
 
-  test("une colonne au téléphone, grille ensuite", () => {
-    expect(css).toMatch(
-      /@media \(max-width: 640px\)[\s\S]*?\.grid,\s*\.explorerGrid,[\s\S]*?grid-template-columns: minmax\(0, 1fr\);/,
-    );
-    expect(css).toMatch(/\.grid,\s*\.explorerGrid \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
-    expect(css).toMatch(
-      /@media \(min-width: 1280px\) \{\s*\.grid \{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/,
-    );
-    expectNoOwnChrome(html.replace(/<nav\b[^>]*aria-label="[^"]*"[^>]*>[\s\S]*?<\/nav>/, ""));
-  });
-
-  test("expose uniquement les moteurs WASM/WebGPU câblés et le catalogue réel", () => {
+  test("monte le canvas WebGPU natif sans chrome dupliqué ni mini-jeux DOM", () => {
+    expectNoOwnChrome(html);
+    expect(html).toContain("<canvas");
     expect(html).not.toContain("JOUER");
-    expect(html).toContain("Dragon Ball: Sparking! ZERO");
-    const liens = html.match(/<a[^>]*href="\/games\/[a-z0-9/-]+"[^>]*>/g) ?? [];
-    const destinations = new Set(liens.map((lien) => lien.match(/href="([^"]+)"/)![1]));
-    expect([...destinations].toSorted()).toEqual(
-      ["/games/dragon-pixel", "/games/dragon-pixel/arena", "/games/xenoverse-2"].toSorted(),
-    );
-    expect(css).toMatch(/\.cardLink,\s*\.textLink,[^{]*\{[^}]*min-height: 44px;/);
-  });
-
-  test("aucune information réservée au survol", () => {
     expect(html).not.toMatch(/group-hover:opacity-100/);
   });
 });

@@ -57,11 +57,12 @@ function AlertDialogPopup({
   const resolved = variant ?? (surface.variant === "planche" ? "planche" : "shenron");
   const planche = resolved === "planche";
   const variants = {
-    shenron: "border-3 border-black bg-dbz-surface shadow-[8px_8px_0px_#000] text-gray-100",
+    shenron:
+      "border-3 border-black bg-dbz-surface shadow-[8px_8px_0px_var(--color-toriyama-ink)] text-gray-100",
     danger:
-      "border-3 border-red-600/90 bg-[#140608] shadow-[0_0_30px_rgba(220,38,38,0.4)] text-red-200",
+      "border-3 border-red-600/90 bg-dbz-surface-danger shadow-[0_0_30px_rgba(220,38,38,0.4)] text-red-200",
     saiyan:
-      "border-3 border-dbz-orange bg-[#120a04] shadow-[0_0_30px_rgba(255,107,0,0.4)] text-amber-100",
+      "border-3 border-dbz-orange bg-dbz-surface-saiyan shadow-[0_0_30px_rgba(255,107,0,0.4)] text-amber-100",
     planche: "rounded-xl border border-border bg-popover p-6 text-popover-foreground",
   };
 

@@ -60,11 +60,12 @@ function DialogPopup({
   const resolved = variant ?? surface.variant ?? "toriyama";
   const planche = resolved === "planche";
   const variantStyles = {
-    toriyama: "border-3 border-black bg-dbz-surface shadow-[6px_6px_0px_#000] text-gray-100",
+    toriyama:
+      "border-3 border-black bg-dbz-surface shadow-[6px_6px_0px_var(--color-toriyama-ink)] text-gray-100",
     capsule:
-      "border-2 border-dbz-blue-light/60 bg-[#080d1a] shadow-[0_0_25px_rgba(0,180,255,0.25)] text-white rounded-3xl",
+      "border-2 border-dbz-blue-light/60 bg-dbz-surface-capsule shadow-[0_0_25px_rgba(0,180,255,0.25)] text-white rounded-3xl",
     scouter:
-      "border-2 border-green-500/80 bg-[#061208]/95 shadow-[0_0_20px_rgba(34,197,94,0.3)] text-green-300 font-mono",
+      "border-2 border-green-500/80 bg-dbz-surface-scouter/95 shadow-[0_0_20px_rgba(34,197,94,0.3)] text-green-300 font-mono",
     planche: "rounded-xl border border-border bg-popover p-6 text-popover-foreground",
   };
 
@@ -99,7 +100,7 @@ function DialogPopup({
             className={
               planche
                 ? "absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                : "absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-lg border-2 border-black bg-black/60 text-white/70 shadow-[2px_2px_0px_#000] transition-all hover:bg-dbz-orange hover:text-black active:translate-x-px active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow"
+                : "absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-lg border-2 border-black bg-black/60 text-white/70 shadow-[2px_2px_0px_var(--color-toriyama-ink)] transition-all hover:bg-dbz-orange hover:text-black active:translate-x-px active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow"
             }
           >
             <X className="size-4" />

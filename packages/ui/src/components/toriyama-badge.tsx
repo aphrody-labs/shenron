@@ -22,9 +22,9 @@ const BADGE_STYLES = {
   saiyan:
     "bg-[var(--color-toriyama-blue)] text-white border-[var(--color-toriyama-ink)] shadow-[2px_2px_0px_var(--color-toriyama-ink)]",
   majin:
-    "bg-[#5a189a] text-white border-[var(--color-toriyama-ink)] shadow-[2px_2px_0px_var(--color-toriyama-ink)]",
+    "bg-[var(--color-aura-beast-outer)] text-white border-[var(--color-toriyama-ink)] shadow-[2px_2px_0px_var(--color-toriyama-ink)]",
   scouter:
-    "bg-[#0b2528] text-[var(--color-toriyama-scouter-green)] border-[var(--color-toriyama-scouter-green)] shadow-[0_0_8px_rgba(0,255,102,0.4)] font-mono",
+    "bg-dbz-surface-scouter-deep text-[var(--color-toriyama-scouter-green)] border-[var(--color-toriyama-scouter-green)] shadow-[0_0_8px_rgba(0,255,102,0.4)] font-mono",
   ink: "bg-[var(--color-toriyama-ink)] text-white border-[var(--color-toriyama-ink)] shadow-[2px_2px_0px_rgba(255,255,255,0.2)]",
   gold: "bg-[var(--color-toriyama-gold)] text-[var(--color-toriyama-ink)] border-[var(--color-toriyama-ink)] shadow-[2px_2px_0px_var(--color-toriyama-ink)]",
 };

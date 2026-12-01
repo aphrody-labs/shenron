@@ -126,7 +126,11 @@ describe("site defaults stay unchanged", () => {
     await user.click(screen.getByRole("button", { name: "Infos" }));
     const popup = await screen.findByRole("dialog");
     expect(popup).toHaveAttribute("data-side", "bottom");
-    expect(popup).toHaveClass("bg-dbz-surface", "border-black", "shadow-[4px_4px_0px_#000]");
+    expect(popup).toHaveClass(
+      "bg-dbz-surface",
+      "border-black",
+      "shadow-[4px_4px_0px_var(--color-toriyama-ink)]",
+    );
     expect(popup).not.toHaveAttribute("data-host-layer");
     expect(band(popup)).not.toBeNull();
     expect(screen.getByText("Saga")).toHaveClass("font-saiyan");

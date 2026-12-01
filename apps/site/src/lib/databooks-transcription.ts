@@ -328,13 +328,13 @@ export async function etatPipelinesLocaux(): Promise<EtatPipelinesLocaux> {
 
 /** Compteurs d'uploads manga issus de PostgreSQL, pas du disque local. */
 export async function mangaUploadStatus(): Promise<MangaUploadStatus> {
-  const [series, ocr] = await Promise.all([
-    db.execute<{
-      serie: string;
-      chapitres: number;
-      chapitres_avec_pages: number;
-      planches: number;
-    }>(sql`
+  // Run sequentially on a single Hyperdrive/pg client (never Promise.all concurrent db.execute).
+  const series = await db.execute<{
+    serie: string;
+    chapitres: number;
+    chapitres_avec_pages: number;
+    planches: number;
+  }>(sql`
 			SELECT coalesce(c.series, '?') AS serie,
 			       count(*)::int AS chapitres,
 			       count(*) FILTER (
@@ -346,13 +346,12 @@ export async function mangaUploadStatus(): Promise<MangaUploadStatus> {
 			FROM bot.db_manga_chapters c
 			GROUP BY c.series
 			ORDER BY c.series
-		`),
-    db.execute<{ planches: number; planches_avec_texte: number }>(sql`
+		`);
+  const ocr = await db.execute<{ planches: number; planches_avec_texte: number }>(sql`
 			SELECT count(*)::int AS planches,
 			       count(*) FILTER (WHERE nullif(btrim(text), '') IS NOT NULL)::int AS planches_avec_texte
 			FROM bot.db_manga_pages
-		`),
-  ]);
+		`);
 
   const lignes = series.map((ligne) => ({
     serie: ligne.serie,

@@ -11,9 +11,9 @@ function Card({
 }) {
   const variants = {
     toriyama: "border-2 border-black bg-dbz-surface text-gray-100",
-    capsule: "border-2 border-dbz-blue-light/60 bg-[#081224] text-white rounded-2xl",
-    scouter: "border-2 border-green-500/80 bg-[#051408] text-green-300 font-mono",
-    saiyan: "border-2 border-amber-500/80 bg-[#120c04] text-amber-100",
+    capsule: "border-2 border-dbz-blue-light/60 bg-dbz-surface-capsule text-white rounded-2xl",
+    scouter: "border-2 border-green-500/80 bg-dbz-surface-scouter text-green-300 font-mono",
+    saiyan: "border-2 border-amber-500/80 bg-dbz-surface-saiyan text-amber-100",
   };
 
   return (

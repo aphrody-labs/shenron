@@ -51,60 +51,58 @@ const CIBLES: Cible[] = [
 ];
 
 export async function listeChantiers(exemplesParRubrique = 6): Promise<Chantier[]> {
-  const resultats = await Promise.all(
-    CIBLES.map(async (c): Promise<Chantier | null> => {
-      // Les six tables portent toutes `visible` (migration de visibilité du
-      // 2026-07-05) — vérifié en base, pas supposé.
-      const filtreVisible = sql.raw("coalesce(visible, true)");
-      const nomTable = sql.raw(`bot.${c.table}`);
-      const cle = sql.raw(c.cle);
-      const vide = sql.raw(`coalesce(article, '') = '' and coalesce(description, '') = ''`);
+  // Run sequentially on a single Hyperdrive/pg client (never Promise.all concurrent db.execute).
+  const resultats: (Chantier | null)[] = [];
+  for (const c of CIBLES) {
+    // Les six tables portent toutes `visible` (migration de visibilité du
+    // 2026-07-05) — vérifié en base, pas supposé.
+    const filtreVisible = sql.raw("coalesce(visible, true)");
+    const nomTable = sql.raw(`bot.${c.table}`);
+    const cle = sql.raw(c.cle);
+    const vide = sql.raw(`coalesce(article, '') = '' and coalesce(description, '') = ''`);
 
-      try {
-        const [totaux, exemples] = await Promise.all([
-          db.execute<{ vides: string; total: string }>(sql`
-						select
-							count(*) filter (where ${vide}) as vides,
-							count(*) as total
-						from ${nomTable}
-						where ${filtreVisible}`),
-          db.execute<{ cle: string; name: string }>(sql`
-						select ${cle} as cle, name
-						from ${nomTable}
-						where ${filtreVisible} and ${vide} and coalesce(name, '') <> ''
-						order by name
-						limit ${exemplesParRubrique}`),
-        ]);
+    try {
+      const totaux = await db.execute<{ vides: string; total: string }>(sql`
+				select
+					count(*) filter (where ${vide}) as vides,
+					count(*) as total
+				from ${nomTable}
+				where ${filtreVisible}`);
+      const exemples = await db.execute<{ cle: string; name: string }>(sql`
+				select ${cle} as cle, name
+				from ${nomTable}
+				where ${filtreVisible} and ${vide} and coalesce(name, '') <> ''
+				order by name
+				limit ${exemplesParRubrique}`);
 
-        const t = totaux[0];
-        // postgres-js rend les entiers de `count()` en CHAÎNES : sans Number(),
-        // le tri « le plus vide d'abord » comparerait "9" et "112".
-        const vides = Number(t?.vides ?? 0);
-        return {
-          table: c.table,
-          rubrique: c.rubrique,
-          vides,
-          total: Number(t?.total ?? 0),
-          exemples: exemples.map((r) => {
-            const slug =
-              c.table === "db_characters"
-                ? formatCharacterSlug({ id: Number(r.cle), name: r.name })
-                : c.table === "db_planets"
-                  ? formatPlanetSlug({ id: Number(r.cle), name: r.name })
-                  : encodeURIComponent(String(r.cle));
-            return {
-              label: r.name,
-              href: `${c.prefixe}/${slug}`,
-            };
-          }),
-        };
-      } catch (err) {
-        // Une rubrique qui échoue ne doit pas emporter la page entière.
-        console.error(`[chantiers] ${c.table}`, err);
-        return null;
-      }
-    }),
-  );
+      const t = totaux[0];
+      // postgres-js rend les entiers de `count()` en CHAÎNES : sans Number(),
+      // le tri « le plus vide d'abord » comparerait "9" et "112".
+      const vides = Number(t?.vides ?? 0);
+      resultats.push({
+        table: c.table,
+        rubrique: c.rubrique,
+        vides,
+        total: Number(t?.total ?? 0),
+        exemples: exemples.map((r) => {
+          const slug =
+            c.table === "db_characters"
+              ? formatCharacterSlug({ id: Number(r.cle), name: r.name })
+              : c.table === "db_planets"
+                ? formatPlanetSlug({ id: Number(r.cle), name: r.name })
+                : encodeURIComponent(String(r.cle));
+          return {
+            label: r.name,
+            href: `${c.prefixe}/${slug}`,
+          };
+        }),
+      });
+    } catch (err) {
+      // Une rubrique qui échoue ne doit pas emporter la page entière.
+      console.error(`[chantiers] ${c.table}`, err);
+      resultats.push(null);
+    }
+  }
 
   if (resultats.every((result) => result === null)) {
     throw new Error("Wiki workshops are unavailable");

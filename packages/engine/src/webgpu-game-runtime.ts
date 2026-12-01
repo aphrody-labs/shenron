@@ -12,10 +12,19 @@ const GPU_USAGE_COPY_DST = 0x08;
 const GPU_USAGE_TEXTURE_BINDING = 0x04;
 const GPU_USAGE_RENDER_ATTACHMENT = 0x10;
 
+export type WebGpuGameMode = "versus" | "training" | "arena";
+
+export interface SpriteSheetLayout {
+  readonly cols: number;
+  readonly rows: number;
+  readonly fps?: number;
+}
+
 export interface GpuFighterAsset {
   readonly id: string;
   readonly textureUrl: string;
   readonly auraRgb: readonly [number, number, number];
+  readonly sheet?: SpriteSheetLayout;
 }
 
 export interface GpuStageAsset {
@@ -27,6 +36,43 @@ export interface GpuRuntimeManifest {
   readonly stages: readonly GpuStageAsset[];
   readonly fighters: readonly GpuFighterAsset[];
   readonly spriteSheetUrl?: string;
+  readonly arenaWsUrl?: string;
+}
+
+/** Computes normalized `[u0, v0, u1, v1]` UV coordinates for a sprite-sheet frame. */
+export function computeSpriteSheetUv(
+  layout: SpriteSheetLayout | undefined,
+  row: number,
+  frameIndex: number,
+): [number, number, number, number] {
+  if (!layout || layout.cols <= 1 || layout.rows <= 1) {
+    return [0, 0, 1, 1];
+  }
+  const cols = Math.max(1, Math.floor(layout.cols));
+  const rows = Math.max(1, Math.floor(layout.rows));
+  const col = ((Math.floor(frameIndex) % cols) + cols) % cols;
+  const clampedRow = Math.min(rows - 1, Math.max(0, Math.floor(row)));
+  const u0 = col / cols;
+  const v0 = clampedRow / rows;
+  return [u0, v0, (col + 1) / cols, (clampedRow + 1) / rows];
+}
+
+/** Resolves a relative `/arena-ws` path or explicit URL to a `ws://` / `wss://` endpoint. */
+export function resolveArenaWsEndpoint(
+  rawUrl: string | undefined,
+  locationOrigin?: string,
+): string | null {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) return null;
+  if (/^wss?:\/\//i.test(trimmed)) return trimmed;
+  try {
+    const base = locationOrigin ?? "https://dragonballfr.com";
+    const resolved = new URL(trimmed, base);
+    resolved.protocol = resolved.protocol === "http:" ? "ws:" : "wss:";
+    return resolved.toString();
+  } catch {
+    return null;
+  }
 }
 
 /** WGSL Shader: Fullscreen Dragon Ball Ki Sky / Speedlines / Stage Backdrop + Cel-Shaded Textured Sprites. */
@@ -169,6 +215,8 @@ export interface GpuRuntimeHandle {
   dispose(): void;
   setStage(index: number): void;
   setFighters(p1Index: number, p2Index: number): void;
+  setMode(mode: WebGpuGameMode): void;
+  getMode(): WebGpuGameMode;
 }
 
 /**
@@ -215,8 +263,8 @@ export async function mountShenronWebGpuRuntime(
     entries: [{ binding: 0, resource: { buffer: frameUniformBuf } }],
   });
 
-  // Allocate reusable sprite slots (0=backdrop, 1=p1, 2=p2, 3=p1_hp, 4=p2_hp, 5=p1_ki, 6=p2_ki)
-  const SLOT_COUNT = 7;
+  // Allocate reusable sprite slots (0=backdrop, 1=p1, 2=p2, 3=p1_hp, 4=p2_hp, 5=p1_ki, 6=p2_ki, 7..9=GPU mode selector pills)
+  const SLOT_COUNT = 10;
   const spriteBuffers = Array.from({ length: SLOT_COUNT }, () =>
     device.createBuffer({
       size: 64,
@@ -253,9 +301,61 @@ export async function mountShenronWebGpuRuntime(
     makeSlotGroup(4, solidWhite),
     makeSlotGroup(5, solidWhite),
     makeSlotGroup(6, solidWhite),
+    makeSlotGroup(7, solidWhite),
+    makeSlotGroup(8, solidWhite),
+    makeSlotGroup(9, solidWhite),
   ];
 
-  // Physics & Combat State (60 Hz fixed accumulator)
+  // Physics, Mode Menu & Optional Online Arena WebSocket State (60 Hz fixed accumulator)
+  let activeMode: WebGpuGameMode = "versus";
+  let menuOpen = false;
+  let arenaSocket: WebSocket | null = null;
+  let lastArenaSyncMs = 0;
+
+  const closeArenaSocket = () => {
+    if (arenaSocket) {
+      try {
+        arenaSocket.close();
+      } catch {
+        // Ignore already-closed sockets
+      }
+      arenaSocket = null;
+    }
+  };
+
+  const connectArenaSocket = () => {
+    closeArenaSocket();
+    const wsUrl = resolveArenaWsEndpoint(
+      manifest.arenaWsUrl,
+      typeof window !== "undefined" ? window.location.origin : undefined,
+    );
+    if (!wsUrl || typeof WebSocket === "undefined") return;
+    try {
+      const ws = new WebSocket(wsUrl);
+      ws.addEventListener("message", (event) => {
+        try {
+          const msg = JSON.parse(String(event.data)) as {
+            x?: number;
+            y?: number;
+            hp?: number;
+            ki?: number;
+          };
+          if (typeof msg.x === "number") p2X = Math.max(-0.88, Math.min(0.88, msg.x));
+          if (typeof msg.y === "number") p2Y = Math.max(-0.78, Math.min(0.4, msg.y));
+          if (typeof msg.hp === "number") p2Hp = Math.max(0, Math.min(1, msg.hp));
+          if (typeof msg.ki === "number") p2Ki = Math.max(0, Math.min(1, msg.ki));
+        } catch {
+          // Ignore non-JSON frames
+        }
+      });
+      ws.addEventListener("close", () => {
+        if (arenaSocket === ws) arenaSocket = null;
+      });
+      arenaSocket = ws;
+    } catch {
+      arenaSocket = null;
+    }
+  };
   let p1X = -0.45;
   let p1Y = -0.78;
   let p1Vy = 0;
@@ -292,6 +392,12 @@ export async function mountShenronWebGpuRuntime(
       p1Idx = (p1Idx + 1) % manifest.fighters.length;
       void handle.setFighters(p1Idx, p2Idx);
     }
+    if (e.code === "Escape" || e.code === "KeyM") {
+      menuOpen = !menuOpen;
+    }
+    if (e.code === "Digit1") handle.setMode("versus");
+    if (e.code === "Digit2") handle.setMode("training");
+    if (e.code === "Digit3") handle.setMode("arena");
   };
   const onUp = (e: KeyboardEvent) => keys.delete(e.code);
   window.addEventListener("keydown", onDown);
@@ -354,15 +460,30 @@ export async function mountShenronWebGpuRuntime(
       }
     }
 
-    // AI Opponent
-    const dist = p2X - p1X;
-    if (Math.abs(dist) > 0.28) p2X -= Math.sign(dist) * 0.011;
-    if (aiCooldown > 0) aiCooldown -= 1;
-    else if (Math.abs(dist) < 0.3) {
-      aiCooldown = 36;
-      p1Hp = Math.max(0, p1Hp - 0.05);
-      p1Flash = 1;
-      shake = 0.7;
+    // AI Opponent (active in versus mode, passive regen in training, remote sync in arena)
+    if (activeMode === "training") {
+      p1Hp = Math.min(1, p1Hp + 0.004);
+      p2Hp = Math.min(1, p2Hp + 0.004);
+      p1Ki = Math.min(1, p1Ki + 0.006);
+    } else if (activeMode === "arena") {
+      if (arenaSocket && arenaSocket.readyState === WebSocket.OPEN && now - lastArenaSyncMs >= 40) {
+        lastArenaSyncMs = now;
+        try {
+          arenaSocket.send(JSON.stringify({ type: "state", x: p1X, y: p1Y, hp: p1Hp, ki: p1Ki }));
+        } catch {
+          // Non-fatal transport error
+        }
+      }
+    } else {
+      const dist = p2X - p1X;
+      if (Math.abs(dist) > 0.28) p2X -= Math.sign(dist) * 0.011;
+      if (aiCooldown > 0) aiCooldown -= 1;
+      else if (Math.abs(dist) < 0.3) {
+        aiCooldown = 36;
+        p1Hp = Math.max(0, p1Hp - 0.05);
+        p1Flash = 1;
+        shake = 0.7;
+      }
     }
     p2Y += p2Vy;
     if (p2Y < -0.78) p2Y = -0.78;
@@ -389,21 +510,29 @@ export async function mountShenronWebGpuRuntime(
       new Float32Array([canvas.width, canvas.height, t, shake, p1Ki, p2Ki, p1Hp, p2Hp]),
     );
 
+    const p1Sheet = manifest.fighters[p1Idx]?.sheet;
+    const p2Sheet = manifest.fighters[p2Idx]?.sheet;
+    const p1Row = attackCooldown > 0 ? 2 : charge ? 3 : left || right ? 1 : 0;
+    const p1Fps = p1Sheet?.fps ?? 8;
+    const p2Fps = p2Sheet?.fps ?? 8;
+    const p1Uv = computeSpriteSheetUv(p1Sheet, p1Row, Math.floor(t * p1Fps));
+    const p2Uv = computeSpriteSheetUv(p2Sheet, 0, Math.floor(t * p2Fps));
+
     // 0: Fullscreen Stage Backdrop (CDN Texture + WGSL speedlines)
     writeSlot(0, [-1, -1, 2, 2], [0, 0, 1, 1], [1, 0.7, 0.2, 1], [0, 0, 1, 0]);
-    // 1: Fighter 1 (CDN Texture + Cel Shader + Ki Aura)
+    // 1: Fighter 1 (CDN Texture + Sprite-Sheet UV + Cel Shader + Ki Aura)
     writeSlot(
       1,
       [p1X - 0.14, p1Y, 0.28, 0.72],
-      [0, 0, 1, 1],
+      p1Uv,
       [p1Aura[0], p1Aura[1], p1Aura[2], charge ? 1.0 : 0.45],
       [p1X > p2X ? 1 : 0, p1Flash, 1, 1],
     );
-    // 2: Fighter 2 (CDN Texture + Cel Shader + Ki Aura)
+    // 2: Fighter 2 (CDN Texture + Sprite-Sheet UV + Cel Shader + Ki Aura)
     writeSlot(
       2,
       [p2X - 0.14, p2Y, 0.28, 0.72],
-      [0, 0, 1, 1],
+      p2Uv,
       [p2Aura[0], p2Aura[1], p2Aura[2], 0.45],
       [p2X > p1X ? 1 : 0, p2Flash, 1, 1],
     );
@@ -436,6 +565,25 @@ export async function mountShenronWebGpuRuntime(
       [0.75, 0.4, 1.0, 1],
       [0, 0, 0.95, 2],
     );
+    // 7..9: Pure GPU Mode Selector Pills (1=Versus, 2=Training, 3=Online Arena; highlighted when active/menu open)
+    const menuAlpha = menuOpen ? 0.95 : 0.45;
+    const modes: readonly WebGpuGameMode[] = ["versus", "training", "arena"];
+    const modeColors: readonly [number, number, number][] = [
+      [0.95, 0.52, 0.12],
+      [0.18, 0.82, 0.42],
+      [0.2, 0.72, 1.0],
+    ];
+    for (let m = 0; m < 3; m += 1) {
+      const selected = activeMode === modes[m];
+      const col = modeColors[m]!;
+      writeSlot(
+        7 + m,
+        [-0.27 + m * 0.19, -0.94, 0.16, selected ? 0.045 : 0.025],
+        [0, 0, 1, 1],
+        [col[0], col[1], col[2], 1],
+        [0, 0, selected ? 0.98 : menuAlpha, 2],
+      );
+    }
 
     const encoder = device.createCommandEncoder();
     const pass = encoder.beginRenderPass({
@@ -463,6 +611,7 @@ export async function mountShenronWebGpuRuntime(
   const handle: GpuRuntimeHandle = {
     dispose() {
       disposed = true;
+      closeArenaSocket();
       cancelAnimationFrame(rafId);
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
@@ -511,6 +660,14 @@ export async function mountShenronWebGpuRuntime(
           bindGroups[2] = makeSlotGroup(2, p2Tex);
         });
       }
+    },
+    setMode(mode: WebGpuGameMode) {
+      activeMode = mode;
+      if (mode === "arena") connectArenaSocket();
+      else closeArenaSocket();
+    },
+    getMode() {
+      return activeMode;
     },
   };
 

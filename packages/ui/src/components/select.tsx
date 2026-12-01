@@ -44,8 +44,8 @@ function SelectTrigger({
               sm ? "h-7 gap-1 px-2 text-xs" : "h-9 px-3 text-sm",
             ]
           : [
-              "inline-flex w-full items-center justify-between rounded-xl border-2 border-black bg-dbz-surface font-semibold uppercase tracking-wider text-gray-100 shadow-[2.5px_2.5px_0px_#000] outline-hidden transition-all",
-              "hover:border-dbz-orange/70 hover:shadow-[3.5px_3.5px_0px_#000] active:translate-x-px active:translate-y-px active:shadow-none focus-visible:border-dbz-orange focus-visible:ring-2 focus-visible:ring-dbz-orange",
+              "inline-flex w-full items-center justify-between rounded-xl border-2 border-black bg-dbz-surface font-semibold uppercase tracking-wider text-gray-100 shadow-[2.5px_2.5px_0px_var(--color-toriyama-ink)] outline-hidden transition-all",
+              "hover:border-dbz-orange/70 hover:shadow-[3.5px_3.5px_0px_var(--color-toriyama-ink)] active:translate-x-px active:translate-y-px active:shadow-none focus-visible:border-dbz-orange focus-visible:ring-2 focus-visible:ring-dbz-orange",
               sm ? "h-8 gap-1.5 px-2.5 py-1 text-[11px]" : "h-10 px-3.5 py-2 text-xs",
             ],
         className,
@@ -149,7 +149,7 @@ function SelectPopup({
           className={cn(
             planche
               ? "relative z-50 max-h-[var(--available-height)] min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground outline-hidden transition-[opacity,scale] duration-150 select-none"
-              : "relative z-50 max-h-72 min-w-[var(--anchor-width)] overflow-y-auto rounded-xl border-2 border-black bg-dbz-surface p-1.5 text-gray-100 shadow-[5px_5px_0px_#000] outline-hidden transition-all select-none",
+              : "relative z-50 max-h-72 min-w-[var(--anchor-width)] overflow-y-auto rounded-xl border-2 border-black bg-dbz-surface p-1.5 text-gray-100 shadow-[5px_5px_0px_var(--color-toriyama-ink)] outline-hidden transition-all select-none",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             className,
           )}

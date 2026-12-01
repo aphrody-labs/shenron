@@ -55,6 +55,14 @@
   --color-dbz-bg: var(--dbz-bg, #0a0a0a); /* noir profond DB officiel */
   --color-dbz-card: var(--dbz-card, #141410); /* surface élevée chaude */
   --color-dbz-border: var(--dbz-border, #2a2a26); /* hairline subtil */
+  --color-dbz-surface-capsule: var(--dbz-surface-capsule, #081224);
+  --color-dbz-surface-capsule-hover: var(--dbz-surface-capsule-hover, #0d1e3d);
+  --color-dbz-surface-scouter: var(--dbz-surface-scouter, #061408);
+  --color-dbz-surface-scouter-hover: var(--dbz-surface-scouter-hover, #0a200e);
+  --color-dbz-surface-scouter-deep: var(--dbz-surface-scouter-deep, #0b2528);
+  --color-dbz-surface-saiyan: var(--dbz-surface-saiyan, #120c04);
+  --color-dbz-surface-danger: var(--dbz-surface-danger, #140608);
+  --color-dbz-surface-ki: var(--dbz-surface-ki, #121018);
   /* Recalibrés sur la couverture de tankōbon (cf. 172cebb7^:docs/reference/couverture-analyse-visuelle.md) :
 	   l'accent est l'ORANGE DU GI DE GOKU, #e78220, mesuré à 27,4 % de sa zone —
 	   pas le doré du site marchand officiel. Contraste 7,18:1 sur le fond noir,

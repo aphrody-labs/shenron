@@ -45,31 +45,30 @@ export async function GET(req: Request) {
 
   // Total compté à part : `count(*) over()` ne voit que les lignes de la page, et
   // un offset au-delà de la fin rendait `total: 0` pour un corpus non vide.
-  const [rows, counted] = await Promise.all([
-    db.execute<{
-      id: string;
-      subject: string;
-      keywords: string[];
-      text: string;
-      text_fr: string | null;
-      source: string;
-      year: number | null;
-      document: string;
-      lang: string;
-      provenance: string;
-      href: string | null;
-      updated_at: Date;
-    }>(sql`
+  // Run sequentially on a single Hyperdrive/pg client (never Promise.all concurrent db.execute).
+  const rows = await db.execute<{
+    id: string;
+    subject: string;
+    keywords: string[];
+    text: string;
+    text_fr: string | null;
+    source: string;
+    year: number | null;
+    document: string;
+    lang: string;
+    provenance: string;
+    href: string | null;
+    updated_at: Date;
+  }>(sql`
 		select id, subject, keywords, text, text_fr, source, year, document, lang, provenance, href, updated_at
 		from public.canon_references
 		where ${where}
 		order by (text_fr is not null) desc, year desc nulls last, id
 		limit ${limit} offset ${offset}
-	`),
-    db.execute<{ total: number }>(
-      sql`select count(*)::int as total from public.canon_references where ${where}`,
-    ),
-  ]);
+	`);
+  const counted = await db.execute<{ total: number }>(
+    sql`select count(*)::int as total from public.canon_references where ${where}`,
+  );
 
   return Response.json(
     {

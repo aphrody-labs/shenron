@@ -48,12 +48,13 @@ function ToastRoot({
   const resolved = variant ?? (surface.variant === "planche" ? "planche" : "scouter");
   const variants = {
     scouter:
-      "border-2 border-green-500/80 bg-[#061408]/95 text-green-300 font-mono shadow-[0_0_15px_rgba(34,197,94,0.3)]",
-    shenron: "border-2 border-black bg-dbz-surface text-gray-100 shadow-[4px_4px_0px_#000]",
+      "border-2 border-green-500/80 bg-dbz-surface-scouter/95 text-green-300 font-mono shadow-[0_0_15px_rgba(34,197,94,0.3)]",
+    shenron:
+      "border-2 border-black bg-dbz-surface text-gray-100 shadow-[4px_4px_0px_var(--color-toriyama-ink)]",
     warning:
-      "border-2 border-amber-500/90 bg-[#140e06] text-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.3)]",
+      "border-2 border-amber-500/90 bg-dbz-surface-saiyan text-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.3)]",
     danger:
-      "border-2 border-red-600 bg-[#160608] text-red-200 shadow-[0_0_15px_rgba(220,38,38,0.3)]",
+      "border-2 border-red-600 bg-dbz-surface-danger text-red-200 shadow-[0_0_15px_rgba(220,38,38,0.3)]",
     planche: "border border-border bg-popover text-popover-foreground",
   };
 

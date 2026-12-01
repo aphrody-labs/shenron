@@ -15,24 +15,24 @@ export interface ToriyamaProgressProps {
 
 const PROGRESS_STYLES = {
   ki: {
-    bar: "bg-gradient-to-r from-[var(--color-toriyama-orange,#ff5e00)] via-[var(--color-toriyama-gold,#fef200)] to-white",
+    bar: "bg-gradient-to-r from-[var(--color-toriyama-orange)] via-[var(--color-toriyama-gold)] to-white",
     glow: "shadow-[0_0_10px_rgba(255,215,0,0.6)]",
-    text: "text-[var(--color-toriyama-gold,#fef200)]",
+    text: "text-[var(--color-toriyama-gold)]",
   },
   scouter: {
-    bar: "bg-[var(--color-toriyama-scouter-green,#22c55e)]",
+    bar: "bg-[var(--color-toriyama-scouter-green)]",
     glow: "shadow-[0_0_10px_rgba(0,255,102,0.6)]",
-    text: "text-[var(--color-toriyama-scouter-green,#22c55e)]",
+    text: "text-[var(--color-toriyama-scouter-green)]",
   },
   majin: {
-    bar: "bg-gradient-to-r from-[#5a189a] via-[#f72585] to-white",
+    bar: "bg-gradient-to-r from-[var(--color-aura-beast-outer)] via-[var(--color-aura-beast-spark)] to-white",
     glow: "shadow-[0_0_10px_rgba(247,37,133,0.6)]",
-    text: "text-[#f72585]",
+    text: "text-[var(--color-aura-beast-spark)]",
   },
   capsule: {
-    bar: "bg-gradient-to-r from-[var(--color-toriyama-blue,#1a3568)] to-[var(--color-toriyama-capsule,#00bcd4)]",
+    bar: "bg-gradient-to-r from-[var(--color-toriyama-blue)] to-[var(--color-toriyama-capsule)]",
     glow: "shadow-[0_0_10px_rgba(0,180,216,0.6)]",
-    text: "text-[var(--color-toriyama-capsule,#00bcd4)]",
+    text: "text-[var(--color-toriyama-capsule)]",
   },
 };
 
@@ -58,7 +58,7 @@ export function ToriyamaProgress({
         </div>
       )}
       <div
-        className="w-full h-4 bg-[#18181b] border-2 border-[var(--color-toriyama-ink,#050508)] shadow-[2px_2px_0px_var(--color-toriyama-ink,#050508)] p-0.5 overflow-hidden"
+        className="w-full h-4 bg-dbz-card border-2 border-[var(--color-toriyama-ink)] shadow-[2px_2px_0px_var(--color-toriyama-ink)] p-0.5 overflow-hidden"
         role="progressbar"
         aria-label={label}
         aria-valuenow={clamped}

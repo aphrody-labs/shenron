@@ -31,8 +31,8 @@ export function GET(request: Request) {
       ],
       shortcuts: [
         { name: t.manga, short_name: t.manga, url: "/wiki/manga", icons: shortcutIcons },
-        { name: t.episodes, short_name: t.episodes, url: "/wiki/episodes", icons: shortcutIcons },
         { name: t.wiki, short_name: t.wiki, url: "/wiki", icons: shortcutIcons },
+        { name: t.games, short_name: t.games, url: "/games", icons: shortcutIcons },
       ],
     },
     {

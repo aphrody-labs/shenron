@@ -23,8 +23,10 @@ const badgeVariants = cva(
           "border-2 border-black bg-gradient-to-r from-dbz-orange to-amber-500 text-black font-extrabold",
         saiyan:
           "border-2 border-black bg-gradient-to-r from-amber-400 to-dbz-yellow text-black font-extrabold",
-        scouter: "border border-green-500/90 bg-[#061408] text-green-300 font-mono tracking-widest",
-        capsule: "border-2 border-dbz-blue-light/70 bg-[#081224] text-dbz-blue-light font-bold",
+        scouter:
+          "border border-green-500/90 bg-dbz-surface-scouter text-green-300 font-mono tracking-widest",
+        capsule:
+          "border-2 border-dbz-blue-light/70 bg-dbz-surface-capsule text-dbz-blue-light font-bold",
       },
     },
     defaultVariants: {

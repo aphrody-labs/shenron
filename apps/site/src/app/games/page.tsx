@@ -57,8 +57,10 @@ export default async function GamesPage() {
       ORDER BY id ASC LIMIT 24
     `)
     .catch(() => []);
-  const locations = await dbUniverse.locations().catch(() => []);
-  const sagas = await dbUniverse.sagas().catch(() => null);
+  const locations =
+    typeof dbUniverse.locations === "function" ? await dbUniverse.locations().catch(() => []) : [];
+  const sagas =
+    typeof dbUniverse.sagas === "function" ? await dbUniverse.sagas().catch(() => null) : null;
 
   const fighters = rowsOf<RawChar>(rawChars)
     .filter((c) => Boolean(c.image))
@@ -81,7 +83,7 @@ export default async function GamesPage() {
 
   return (
     <PageShell rhythm="tight">
-      <ShenronWebGpuCanvas manifest={{ stages, fighters }} />
+      <ShenronWebGpuCanvas manifest={{ stages, fighters, arenaWsUrl: "/arena-ws" }} />
     </PageShell>
   );
 }

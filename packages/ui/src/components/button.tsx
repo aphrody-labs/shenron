@@ -39,9 +39,9 @@ const buttonVariants = cva(
         saiyan:
           "border-2 border-black bg-gradient-to-r from-amber-400 via-dbz-yellow to-amber-300 text-black font-black hover:brightness-110",
         scouter:
-          "border-2 border-green-500/90 bg-[#061408] text-green-300 font-mono hover:bg-[#0a200e]",
+          "border-2 border-green-500/90 bg-dbz-surface-scouter text-green-300 font-mono hover:bg-dbz-surface-scouter-hover",
         capsule:
-          "border-2 border-dbz-blue-light bg-[#08142a] text-dbz-blue-light font-extrabold hover:bg-[#0d1e3d] rounded-full",
+          "border-2 border-dbz-blue-light bg-dbz-surface-capsule text-dbz-blue-light font-extrabold hover:bg-dbz-surface-capsule-hover rounded-full",
       },
       size: {
         default:
