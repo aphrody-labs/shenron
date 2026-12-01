@@ -1073,7 +1073,10 @@ export function TvPlayer({
 
       {/* Dedicated Source Selector Bar Below Stage (Never Overlays Video or Iframes) */}
       {sources.length > 0 && (
-        <fieldset className="m-0 flex flex-wrap items-center gap-2 rounded-xl border-0 bg-[#181818] px-3 py-2 ring-1 ring-white/[0.07]">
+        <fieldset
+          data-tv-sources
+          className="m-0 flex flex-wrap items-center gap-2 rounded-xl border-0 bg-[#181818] px-3 py-2 ring-1 ring-white/[0.07]"
+        >
           <legend className="sr-only">Sources de lecture</legend>
           <span aria-hidden="true" className="text-xs font-medium text-[#A1A1AA] mr-1">
             Sources
@@ -1082,6 +1085,7 @@ export function TvPlayer({
             <button
               key={src.id}
               type="button"
+              data-tv-source-btn
               onClick={() => handleSelectSource(idx)}
               aria-pressed={activeSourceIndex === idx}
               className={`min-h-[36px] px-3.5 text-xs font-medium rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${

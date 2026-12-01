@@ -397,16 +397,15 @@ async function auditOneUrl(
     floatingOverlap: false,
   }) as { brokenImages: string[]; tvTopBarPresent: boolean; floatingOverlap: boolean };
 
-  // 2. Test EVERY video source button on player pages (not just the first one!)
+  // 2. Test EVERY video source button on player pages (strictly inside Sources <fieldset>)
   const sourcesTested: SourceTestResult[] = [];
   if (isPlayerPage) {
     const srcBtnsEval = await send("Runtime.evaluate", {
       returnByValue: true,
       expression: `(() => {
-        const buttons = Array.from(document.querySelectorAll("button")).filter((b) => {
-          const parent = b.closest("div");
-          return parent && /Sources/i.test(parent.textContent ?? "") && !/Sources/i.test(b.textContent ?? "");
-        });
+        const fs = document.querySelector("fieldset[data-tv-sources]") ||
+          Array.from(document.querySelectorAll("fieldset")).find((f) => /Sources de lecture/i.test(f.textContent ?? ""));
+        const buttons = fs ? Array.from(fs.querySelectorAll("button")) : [];
         return buttons.map((b, i) => ({ index: i, label: (b.textContent ?? "").trim() })).filter((x) => x.label.length > 0 && !/API/i.test(x.label));
       })()`,
     });
@@ -417,10 +416,9 @@ async function auditOneUrl(
       for (const btn of srcBtns) {
         await send("Runtime.evaluate", {
           expression: `(() => {
-            const buttons = Array.from(document.querySelectorAll("button")).filter((b) => {
-              const parent = b.closest("div");
-              return parent && /Sources/i.test(parent.textContent ?? "") && !/Sources/i.test(b.textContent ?? "");
-            });
+            const fs = document.querySelector("fieldset[data-tv-sources]") ||
+              Array.from(document.querySelectorAll("fieldset")).find((f) => /Sources de lecture/i.test(f.textContent ?? ""));
+            const buttons = fs ? Array.from(fs.querySelectorAll("button")) : [];
             const target = buttons[${btn.index}];
             if (target) target.click();
           })()`,
@@ -431,10 +429,9 @@ async function auditOneUrl(
       // Restore first source before screenshot
       await send("Runtime.evaluate", {
         expression: `(() => {
-          const buttons = Array.from(document.querySelectorAll("button")).filter((b) => {
-            const parent = b.closest("div");
-            return parent && /Sources/i.test(parent.textContent ?? "") && !/Sources/i.test(b.textContent ?? "");
-          });
+          const fs = document.querySelector("fieldset[data-tv-sources]") ||
+            Array.from(document.querySelectorAll("fieldset")).find((f) => /Sources de lecture/i.test(f.textContent ?? ""));
+          const buttons = fs ? Array.from(fs.querySelectorAll("button")) : [];
           if (buttons[0]) buttons[0].click();
         })()`,
       });
