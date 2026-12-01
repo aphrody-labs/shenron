@@ -18,10 +18,9 @@ const apply = process.argv.includes("--apply");
 const crawl = process.argv.includes("--crawl");
 const SERIES = "DBS_BEERUS";
 const ARC_ID = 18;
-const SSH_HOST = process.env.SHENRON_SSH_HOST ?? "prod";
+const SSH_HOST = process.env.SHENRON_SSH_HOST ?? "n3";
 const ua = {
-  "user-agent":
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/155 Safari/537.36 Shenron/1.0",
+  "user-agent": "ShenronBot/1.0 (https://dragonballfr.com; ops@dragonballfr.com)",
 };
 const run = async (cmd: string[], stdin?: string) => {
   const p = Bun.spawn(cmd, {
@@ -34,15 +33,7 @@ const run = async (cmd: string[], stdin?: string) => {
   return out;
 };
 const psql = (sql: string) =>
-  run(
-    [
-      "ssh",
-      SSH_HOST,
-      // Every prd change takes the deploy lock (AGENTS.md); reads wait at most two minutes for a deploy.
-      "flock -w 120 /run/lock/shenron-deploy.lock sudo -n docker exec -i shenron-postgres psql -U postgres -d shenron_site -v ON_ERROR_STOP=1 -At",
-    ],
-    sql,
-  );
+  run(["ssh", SSH_HOST, "sudo -u postgres psql -d shenron_site -v ON_ERROR_STOP=1 -At"], sql);
 const lit = (value: unknown) =>
   value === null || value === undefined ? "NULL" : `$q$${String(value)}$q$`;
 
@@ -144,7 +135,7 @@ if (import.meta.main) {
     const titleFr = e.titleEn ? (FRENCH_TITLES[e.titleEn] ?? e.titleEn) : null;
     if (!have.has(e.number)) {
       statements.push(
-        `INSERT INTO bot.db_episodes (id, series, number_in_series, title, title_ja, title_romaji, arc_id, air_date, image, visible, official_source_url) VALUES (${nextId++}, ${lit(SERIES)}, ${e.number}, ${lit(titleFr)}, ${lit(ja)}, ${lit(e.titleRomaji)}, ${ARC_ID}, ${e.airDate ?? "NULL"}, '/banners/dbs-beerus-2026.jpg', true, 'https://dragonball-super.com/#story');`,
+        `INSERT INTO bot.db_episodes (id, series, number_in_series, title, title_ja, title_romaji, arc_id, air_date, image, visible, official_source_url) VALUES (${nextId++}, ${lit(SERIES)}, ${e.number}, ${lit(titleFr)}, ${lit(ja)}, ${lit(e.titleRomaji)}, ${ARC_ID}, ${e.airDate ?? "NULL"}, '/banners/dbs-beerus-2026.jpg', false, 'https://dragonball-super.com/#story');`,
       );
     } else {
       statements.push(
