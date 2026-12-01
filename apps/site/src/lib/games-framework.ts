@@ -47,6 +47,16 @@ export interface GamesLeaderboardProfile {
   readonly zeni: number;
 }
 
+export interface GamesCardEntry {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly cardNumber: string;
+  readonly rarity: string;
+  readonly frontImageUrl: string;
+  readonly power: number;
+}
+
 export interface GamesFrameworkSnapshot {
   readonly generatedAt: string;
   readonly runtime: "bun+cloudflare-workers";
@@ -66,7 +76,27 @@ export interface GamesFrameworkSnapshot {
   };
   readonly archives: readonly GamesArchiveEntry[];
   readonly profiles: readonly GamesLeaderboardProfile[];
+  readonly cards: readonly GamesCardEntry[];
   readonly codecs: readonly GameCodecSpec[];
+}
+
+export function computeCardPower(rarity: string, cardNumber: string): number {
+  const r = rarity.toUpperCase();
+  const base =
+    r.includes("SCR") || r.includes("GDR")
+      ? 9500
+      : r.includes("SEC") || r.includes("UR") || r.includes("LR")
+        ? 8200
+        : r.includes("SPR") || r.includes("SR")
+          ? 6800
+          : r.includes("R")
+            ? 4900
+            : 3200;
+  let hash = 0;
+  for (let i = 0; i < cardNumber.length; i += 1) {
+    hash = (hash * 31 + cardNumber.charCodeAt(i)) % 1500;
+  }
+  return base + hash;
 }
 
 export const SHENRON_GAMES_CDN_ORIGIN = "https://cdn.dragonballfr.com";

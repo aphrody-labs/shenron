@@ -1,6 +1,4 @@
 import { hasEditorialDatabase } from "@/lib/prerender";
-import { Xenoverse2Runtime } from "@/components/games/Xenoverse2Runtime";
-import { TenkaichiLaunchCard } from "@/components/games/TenkaichiLaunchCard";
 import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import { GameMediaGallery } from "@/components/wiki/GameMediaGallery";
@@ -159,16 +157,6 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         </>
       }
     >
-      {slug === "xenoverse-2" && <Xenoverse2Runtime wiki />}
-
-      {(slug === "budokai-tenkaichi-3" ||
-        slug === "dragon-ball-z-budokai-tenkaichi-3" ||
-        slug.includes("tenkaichi")) && (
-        <section className="mb-10 space-y-4">
-          <TenkaichiLaunchCard />
-        </section>
-      )}
-
       {g.description && (
         <section className="mb-12">
           <h2 className="font-display font-bold text-[20px] text-white border-b border-white/10 pb-2 mb-4">
