@@ -59,6 +59,31 @@
       "originHost": "db.dragonballfr.com",
       "database": "shenron_site",
       "accessApp": "Shenron n3 PostgreSQL (Hyperdrive origin)"
+    },
+    "mesh": {
+      "organization": "aphrody-labs",
+      "authDomain": "aphrody-labs.cloudflareaccess.com",
+      "protocol": "MASQUE",
+      "postQuantum": true,
+      "warpToWarp": true,
+      "gatewayProxyTcpUdp": true,
+      "privateRoutes": ["10.200.77.0/24", "10.200.77.3/32"],
+      "workersVpc": {
+        "name": "n3-shenron-api",
+        "serviceId": "01a2316b-ca9c-7241-b989-928c8a19cee9",
+        "target": "127.0.0.1:3000"
+      },
+      "infraTarget": {
+        "hostname": "n3",
+        "ip": "10.200.77.3",
+        "id": "01a2316b-d1cc-7913-b4d4-c6dd553c0018"
+      },
+      "wifiGatewayLocation": {
+        "name": "Home-WiFi-Aphrody",
+        "doh": "https://uk0ey2eqs8.cloudflare-gateway.com/dns-query",
+        "dot": "uk0ey2eqs8.cloudflare-gateway.com",
+        "ipv6": "2a06:98c1:54::80:16ac"
+      }
     }
   },
   "ovh": {
