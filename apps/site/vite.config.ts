@@ -26,9 +26,14 @@ export default defineConfig({
       },
     }),
   ],
-  // The RSC, SSR and client graphs of this app produce ~62 MiB of encoded source maps, above the
-  // 60 MiB a Worker version accepts. Stack traces stay readable through the deployed chunk names.
+  // The three graphs together produce ~62 MiB of encoded source maps, above the 60 MiB a Worker
+  // version accepts, and nearly all of it is the client bundle (editor, studio, hls). Keeping maps
+  // for the server environments only stays far below the cap and makes a server render error name
+  // its own file instead of a minified identifier.
   build: { sourcemap: false },
+  environments: {
+    rsc: { build: { sourcemap: true } },
+  },
   resolve: {
     alias: [
       { find: /^bun$/, replacement: workersShim("bun.ts") },
