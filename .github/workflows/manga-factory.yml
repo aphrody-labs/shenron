@@ -51,13 +51,14 @@ jobs:
           bun scripts/ops/manga-factory.ts status --json | tee .cache/manga-factory-status.json
 
       - name: Trigger autonomous Shenron TV & Site cache revalidation
-        if: ${{ secrets.SHENRON_ADMIN_TOKEN != '' }}
         env:
           SHENRON_ADMIN_TOKEN: ${{ secrets.SHENRON_ADMIN_TOKEN }}
         run: |
-          curl -fsS -X POST https://dragonballfr.com/api/admin/tv-sync \
-            -H "Authorization: Bearer ${SHENRON_ADMIN_TOKEN}" \
-            | tee .cache/tv-sync-receipt.json
+          if [ -n "$SHENRON_ADMIN_TOKEN" ]; then
+            curl -fsS -X POST https://dragonballfr.com/api/admin/tv-sync \
+              -H "Authorization: Bearer ${SHENRON_ADMIN_TOKEN}" \
+              | tee .cache/tv-sync-receipt.json
+          fi
 
       - name: Verify live production contracts (Hurl)
         run: hurl --test infra/hurl/shenron-health.hurl
