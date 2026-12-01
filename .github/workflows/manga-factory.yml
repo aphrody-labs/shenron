@@ -22,16 +22,11 @@ jobs:
           submodules: false
           fetch-depth: 1
 
-      - name: Initialize manga-downloader submodule (shallow)
-        run: |
-          git submodule sync -- manga-downloader
-          git submodule update --init --depth 1 manga-downloader
-
       - uses: actions/setup-go@v5
         with:
-          go-version-file: manga-downloader/go.mod
+          go-version-file: src/go/manga-downloader/go.mod
           cache: true
-          cache-dependency-path: manga-downloader/go.sum
+          cache-dependency-path: src/go/manga-downloader/go.sum
 
       - uses: oven-sh/setup-bun@v2
         with:

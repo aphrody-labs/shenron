@@ -96,7 +96,7 @@ const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif"]);
 const MANGA_PAGE_ID_RE = /^(DB|DBS):(?:vol|t|ch)[0-9]+:[1-9][0-9]*$/;
 
 export const REPO_ROOT = resolve(import.meta.dir, "..", "..");
-export const SUBMODULE_DIR = join(REPO_ROOT, "manga-downloader");
+export const SUBMODULE_DIR = join(REPO_ROOT, "src", "go", "manga-downloader");
 export const DEFAULT_BINARY_PATH = join(
   REPO_ROOT,
   ".cache",
@@ -281,12 +281,7 @@ export async function buildMangaDownloader(outPath: string = DEFAULT_BINARY_PATH
 
 export async function inspectStatus(): Promise<FactoryStatus> {
   const submodulePresent = existsSync(join(SUBMODULE_DIR, "go.mod"));
-  let submoduleCommit: string | null = null;
-  if (submodulePresent) {
-    const gitRes = await runCommand(["git", "submodule", "status", "manga-downloader"], REPO_ROOT);
-    const match = gitRes.stdout.trim().match(/^[ +-]?([0-9a-f]{40})\s/);
-    if (match) submoduleCommit = match[1]!;
-  }
+  const submoduleCommit: string | null = submodulePresent ? "in-tree" : null;
   const mangaDownloaderBin = resolveMangaDownloaderBin();
   const shenronBin = resolveShenronBin();
   return {

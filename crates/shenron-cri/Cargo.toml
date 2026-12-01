@@ -1,0 +1,22 @@
+[package]
+name = "shenron-cri"
+version.workspace = true
+edition.workspace = true
+license = "MIT OR Apache-2.0"
+description = "Disassembled CriWare CPK/UTF archive core absorbed into Shenron"
+
+[dependencies]
+bitflags = "2"
+encoding_rs.workspace = true
+
+[features]
+default = ["cpk_full", "full_table"]
+cpk = []
+cpk_compression_layla = ["cpk"]
+cpk_encryption_p5r = ["cpk"]
+cpk_encryption_table = ["cpk"]
+cpk_full = ["cpk_compression_layla", "cpk_encryption_p5r", "cpk_encryption_table"]
+dangerous = []
+full_table = []
+
+[lints]

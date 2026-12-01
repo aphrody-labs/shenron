@@ -147,10 +147,8 @@ describe("manga-factory unified pipeline", () => {
     expect(parsed.flags).toEqual({ series: "DBS", "dry-run": true, json: true });
 
     const status = await inspectStatus();
-    expect(typeof status.submodulePresent).toBe("boolean");
+    expect(status.submodulePresent).toBe(true);
     expect(status.koharuCratesPresent).toBe(true);
-    if (status.submodulePresent) {
-      expect(status.submoduleCommit).toMatch(/^[0-9a-f]{40}$/);
-    }
+    expect(status.submoduleCommit).toBe("in-tree");
   });
 });

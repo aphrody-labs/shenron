@@ -1,0 +1,24 @@
+[package]
+name = "shenron-pak"
+version.workspace = true
+edition.workspace = true
+license = "MIT OR Apache-2.0"
+description = "Disassembled Unreal Engine PAK archive core absorbed into Shenron"
+
+[features]
+default = ["compression", "encryption"]
+compression = ["dep:flate2", "dep:zstd", "dep:lz4_flex"]
+encryption = ["dep:aes"]
+
+[dependencies]
+byteorder = "1.5"
+aes = { version = "0.8", optional = true }
+flate2 = { version = "1.1", optional = true }
+zstd = { version = "0.13", optional = true }
+lz4_flex = { version = "0.11", optional = true }
+thiserror = "2.0"
+sha1 = "0.10"
+strum = { version = "0.27", features = ["derive"] }
+hex = "0.4"
+
+[lints]
