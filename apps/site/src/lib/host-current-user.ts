@@ -13,7 +13,7 @@ export async function hostCurrentUser(host: string, headers: Headers): Promise<C
     const response = await fetch(new URL("/api/v1/account/session", host), {
       headers: forwarded,
       cache: "no-store",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return null;

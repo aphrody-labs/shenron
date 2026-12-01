@@ -96,7 +96,7 @@ export function validateSourcePublication(value: unknown, slug: string): SourceP
 async function readBytes(path: string, limit: number): Promise<Uint8Array | null> {
   const response = await fetch(new URL(path, DEFAULT_PUBLIC_ORIGINS.cdn), {
     cache: "no-store",
-    redirect: "error",
+    redirect: "manual",
     credentials: "omit",
     signal: AbortSignal.timeout(10_000),
   });

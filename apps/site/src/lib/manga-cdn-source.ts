@@ -17,7 +17,7 @@ async function readJson(
 ) {
   const response = await fetcher(url, {
     cache: "no-store",
-    redirect: "error",
+    redirect: "manual",
     credentials: "omit",
     signal: AbortSignal.timeout(10000),
   });

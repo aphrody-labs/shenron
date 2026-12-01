@@ -56,7 +56,7 @@ export function studioSourceRecord(source: StudioSource, value: unknown, origin:
 
 /** A streamed read keeps misleading or missing Content-Length bounded too. */
 export async function studioSourceFile(url: string, signal: AbortSignal): Promise<File> {
-  const response = await fetch(url, { signal, credentials: "omit", redirect: "error" });
+  const response = await fetch(url, { signal, credentials: "omit", redirect: "manual" });
   const mime = response.headers.get("content-type")?.split(";")[0] ?? "";
   if (!response.ok || !response.body || !["image/png", "image/jpeg", "image/webp"].includes(mime))
     throw Error("Catalogue image unavailable");

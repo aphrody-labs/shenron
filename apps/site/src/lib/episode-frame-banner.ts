@@ -45,7 +45,7 @@ export async function measurePublicFrame(url: string): Promise<ImageMetadata | n
   if (!Image) return null;
   try {
     const response = await fetch(url, {
-      redirect: "error",
+      redirect: "manual",
       credentials: "omit",
       signal: AbortSignal.timeout(2500),
     });

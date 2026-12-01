@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const base = (
     env.SHENRON_HOST_URL?.trim() ||
     env.SHENRON_API_URL?.trim() ||
-    "http://127.0.0.1:3000"
+    "https://api.dragonballfr.com"
   ).replace(/\/+$/, "");
   const token = env.SHENRON_ADMIN_TOKEN?.trim() || process.env.SHENRON_API_ADMIN_TOKEN?.trim();
   if (!token) {

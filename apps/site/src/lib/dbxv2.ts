@@ -233,7 +233,7 @@ export function createDbxv2Service(
         fetch(target, {
           method: request.method,
           headers,
-          redirect: "error",
+          redirect: "manual",
           signal: request.signal,
         });
       // The loopback proxy reaches the private server over a long-lived connection that the

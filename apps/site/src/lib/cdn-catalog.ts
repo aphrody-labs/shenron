@@ -62,7 +62,7 @@ async function readJson<T>(path: string, expected?: string): Promise<T> {
     throw new Error("Unsafe CDN projection path");
   const response = await fetch(new URL(path, base), {
     cache: "no-store",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error(`CDN catalogue unavailable (${response.status})`);

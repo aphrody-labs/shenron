@@ -166,7 +166,7 @@ export async function verifySteamOpenIdCallback(
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: verification,
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) return null;

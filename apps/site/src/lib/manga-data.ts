@@ -69,7 +69,7 @@ export function createMangaData(
       const response = await fetcher(MANGA_CATALOGUE_INDEX_URL, {
         method: "HEAD",
         cache: "no-store",
-        redirect: "error",
+        redirect: "manual",
         credentials: "omit",
         signal: AbortSignal.timeout(10000),
       });

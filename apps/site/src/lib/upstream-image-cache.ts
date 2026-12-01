@@ -128,9 +128,14 @@ async function load(url: string, options: Options): Promise<CachedImage> {
   try {
     const response = await fetch(url, {
       headers: { "user-agent": options.userAgent, accept: "image/*" },
-      redirect: "error",
+      // Cloudflare Workers rejects `redirect: "manual"`; use `manual` and fail closed on 3xx.
+      redirect: "manual",
       signal: controller.signal,
     });
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel().catch(() => undefined);
+      return { status: 502, body: null, type: "", expires: now + ERROR_TTL_MS };
+    }
     if (response.status === 404 || response.status === 403 || response.status === 400) {
       await response.body?.cancel().catch(() => undefined);
       return { status: 404, body: null, type: "", expires: now + NEGATIVE_TTL_MS };

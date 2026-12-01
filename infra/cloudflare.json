@@ -28,6 +28,7 @@
           "dragonballfr.com/api/local/*",
           "dragonballfr.com/api/public/*",
           "dragonballfr.com/api/internal/*",
+          "dragonballfr.com/api/a2a/*",
           "dragonballfr.com/.well-known/mcp.json",
           "dragonballfr.com/mcp*"
         ]

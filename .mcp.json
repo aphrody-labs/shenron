@@ -20,6 +20,11 @@
       "type": "http",
       "url": "https://kb.aphrody.com/mcp",
       "description": "Aphrody Labs shared versioned Cloudflare Knowledge Base MCP (R2-backed)"
+    },
+    "cloudflare": {
+      "type": "http",
+      "url": "https://mcp.cloudflare.com/mcp",
+      "description": "Cloudflare API MCP server (Workers, R2, DNS, zones; OAuth on first use)"
     }
   }
 }

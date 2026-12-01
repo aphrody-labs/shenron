@@ -117,7 +117,7 @@ export async function relayPublicCpk(
   }
   let upstream: Response;
   try {
-    upstream = await fetcher(target, { method: request.method, headers, redirect: "error" });
+    upstream = await fetcher(target, { method: request.method, headers, redirect: "manual" });
   } catch {
     return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
   }

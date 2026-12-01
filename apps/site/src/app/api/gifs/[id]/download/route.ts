@@ -15,7 +15,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const item = await readGifByKey(id, revision);
     if (!item) return Response.json({ error: "not_found" }, { status: 404 });
     const source = await fetch(item.gifUrl, {
-      redirect: "error",
+      redirect: "manual",
       credentials: "omit",
       cache: "no-store",
       signal: AbortSignal.timeout(15000),

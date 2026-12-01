@@ -368,7 +368,12 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Episodes, movies, chronology and `/tv*` live on the dedicated `tv.dragonballfr.com` subdomain.
-  if (normalizedHost === CANONICAL_HOSTNAME) {
+  // Skip cross-origin 308 on Next.js RSC prefetch requests so Chrome does not log CORS errors.
+  const isRscPrefetch =
+    request.headers.get("rsc") === "1" ||
+    request.headers.get("next-router-prefetch") === "1" ||
+    request.nextUrl.searchParams.has("_rsc");
+  if (normalizedHost === CANONICAL_HOSTNAME && !isRscPrefetch) {
     const tvDestPath = apexToTvSubdomainPath(pathname);
     if (tvDestPath) {
       const dest = new URL(tvDestPath, TV_CANONICAL_URL);

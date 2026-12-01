@@ -8,11 +8,8 @@
  * (URL absolue bot pour /db/*, chemin `./assets/wiki/...` pour les uploads).
  */
 import { isAdminOrToken } from "@/lib/admin-guard";
-import { API_URL } from "@/lib/config";
-import { readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { API_URL, CDN_ORIGIN } from "@/lib/config";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const IMG_RE = /\.(png|jpe?g|webp|gif)$/i;
@@ -28,95 +25,49 @@ type Entry = {
   group: "official" | "wiki";
 };
 
-async function listDir(abs: string, map: (name: string) => Entry | null): Promise<Entry[]> {
-  try {
-    const names = await readdir(abs);
-    const out: Entry[] = [];
-    for (const name of names) {
-      if (!IMG_RE.test(name)) continue;
-      // Ignore variantes avif/webp pré-générées si le jpeg/png source existe
-      // (on préfère le fichier « principal » pour la config).
-      if (/\.(avif|webp)$/i.test(name)) {
-        const stem = name.replace(/\.(avif|webp)$/i, "");
-        const hasMaster = names.some((n) =>
-          new RegExp(`^${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.(png|jpe?g)$`, "i").test(n),
-        );
-        if (hasMaster) continue;
-      }
-      const e = map(name);
-      if (e) out.push(e);
-    }
-    return out;
-  } catch {
-    return [];
-  }
-}
-
 export async function GET(req: Request) {
   if (!(await isAdminOrToken(req))) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Chemins relatifs au monorepo (site tourne depuis apps/site).
-  const root = join(process.cwd(), "..", "..");
-  const siteWikiBanners = join(process.cwd(), "public", "wiki", "banners");
-  const botDb = join(process.cwd(), "..", "bot", "public", "db");
-  // Fallback si cwd n'est pas apps/site (ex. monorepo root).
-  const altBotDb = join(root, "apps", "bot", "public", "db");
-  const altWiki = join(root, "apps", "site", "public", "wiki", "banners");
-
-  const [wiki, toei, official] = await Promise.all([
-    listDir(siteWikiBanners, (name) => ({
-      value: `./assets/wiki/banners/${name}`,
-      url: `${API_URL}/assets/wiki/banners/${name}`,
-      name,
-      group: "wiki" as const,
-    })).then(async (a) =>
-      a.length
-        ? a
-        : listDir(altWiki, (name) => ({
-            value: `./assets/wiki/banners/${name}`,
-            url: `${API_URL}/assets/wiki/banners/${name}`,
+  const cdnOrigin = (CDN_ORIGIN || "https://cdn.dragonballfr.com").replace(/\/+$/, "");
+  const items: Entry[] = [];
+  try {
+    const res = await fetch(`${cdnOrigin}/catalog/assets/index.json`, {
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { entries?: Record<string, unknown> } | string[];
+      const paths = Array.isArray(data)
+        ? data
+        : Object.keys((data as { entries?: Record<string, unknown> })?.entries ?? data ?? {});
+      for (const p of paths) {
+        if (!IMG_RE.test(p)) continue;
+        if (p.startsWith("/assets/wiki/banners/")) {
+          const name = p.slice("/assets/wiki/banners/".length);
+          items.push({
+            value: `.${p}`,
+            url: `${cdnOrigin}${p}`,
             name,
-            group: "wiki" as const,
-          })),
-    ),
-    listDir(join(botDb, "toei"), (name) => ({
-      value: `${API_URL}/db/toei/${name}`,
-      url: `${API_URL}/db/toei/${name}`,
-      name: `toei/${name}`,
-      group: "official" as const,
-    })).then(async (a) =>
-      a.length
-        ? a
-        : listDir(join(altBotDb, "toei"), (name) => ({
-            value: `${API_URL}/db/toei/${name}`,
-            url: `${API_URL}/db/toei/${name}`,
-            name: `toei/${name}`,
-            group: "official" as const,
-          })),
-    ),
-    listDir(join(botDb, "dbofficial"), (name) => ({
-      value: `${API_URL}/db/dbofficial/${name}`,
-      url: `${API_URL}/db/dbofficial/${name}`,
-      name: `dbofficial/${name}`,
-      group: "official" as const,
-    })).then(async (a) =>
-      a.length
-        ? a
-        : listDir(join(altBotDb, "dbofficial"), (name) => ({
-            value: `${API_URL}/db/dbofficial/${name}`,
-            url: `${API_URL}/db/dbofficial/${name}`,
-            name: `dbofficial/${name}`,
-            group: "official" as const,
-          })),
-    ),
-  ]);
+            group: "wiki",
+          });
+        } else if (p.startsWith("/db/toei/") || p.startsWith("/db/dbofficial/")) {
+          const name = p.slice("/db/".length);
+          items.push({
+            value: `${API_URL}${p}`,
+            url: `${cdnOrigin}${p}`,
+            name,
+            group: "official",
+          });
+        }
+      }
+    }
+  } catch {
+    // Catalog temporarily unreachable; return empty list cleanly on Workers.
+  }
 
-  const items = [...official, ...toei, ...wiki].toSorted((a, b) => a.name.localeCompare(b.name));
-
-  return Response.json({
-    count: items.length,
-    items,
-  });
+  items.sort((a, b) => a.name.localeCompare(b.name));
+  return Response.json({ count: items.length, items });
 }

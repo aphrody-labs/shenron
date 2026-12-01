@@ -118,7 +118,7 @@ export async function downloadEpisodeVideoSource(
     await existing.delete();
   }
   const response = await fetcher(url, {
-    redirect: "error",
+    redirect: "manual",
     credentials: "omit",
     signal: AbortSignal.timeout(120_000),
   });

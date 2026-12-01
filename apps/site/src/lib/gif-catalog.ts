@@ -11,7 +11,7 @@ import {
 /** Reads one bounded public projection, never the source video or the full frame corpus. */
 export async function readGifIndex() {
   const options: RequestInit = {
-    redirect: "error",
+    redirect: "manual",
     credentials: "omit",
     cache: "no-store",
     signal: AbortSignal.timeout(5000),

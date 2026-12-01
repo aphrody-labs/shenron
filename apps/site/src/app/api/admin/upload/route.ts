@@ -1,29 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { verifyAdminImage } from "@/lib/admin-image-verify";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
 import { API_URL } from "@/lib/config";
 import { isCurrentUserAdmin } from "@/lib/session";
 import { MAX_ADMIN_IMAGE_BYTES, sniffAdminImage } from "@/lib/admin-image-upload";
 
-function resolveUploadRoot(): string {
-  const explicit = process.env.SHENRON_WIKI_UPLOADS_DIR?.trim();
-  if (explicit) return explicit;
-  const home = process.env.SHENRON_HOME?.trim() || "/var/lib/shenron";
-  if (process.platform === "linux") return join(home, "data", "wiki-uploads");
-  return resolve(process.cwd(), "data", "wiki-uploads");
-}
-
-async function saveLocalUpload(buf: Uint8Array, subdir: string, ext: string): Promise<string> {
-  const root = resolveUploadRoot();
-  const dir = join(root, subdir);
-  await mkdir(dir, { recursive: true });
-  const filename = `${crypto.randomUUID()}.${ext}`;
-  await writeFile(join(dir, filename), buf);
-  return `/api/wiki-assets/${subdir}/${filename}`;
-}
-
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -73,7 +53,7 @@ export async function POST(req: Request) {
       headers: { authorization: "Bearer " + token },
       body: upstream,
       cache: "no-store",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(60_000),
     });
     const data = (await response.json().catch(() => ({}))) as { path?: unknown };
@@ -96,13 +76,7 @@ export async function POST(req: Request) {
       );
     }
   } catch {
-    // Fallback to local writable wiki-uploads storage when the legacy bot upload endpoint is absent.
-  }
-
-  try {
-    const localPath = await saveLocalUpload(bytes, subdir, kind.ext);
-    return json({ path: localPath, ...dimensions, bytes: file.size, mime: kind.type }, 201);
-  } catch {
     return json({ error: "upload_unavailable" }, 502);
   }
+  return json({ error: "upload_unavailable" }, 502);
 }

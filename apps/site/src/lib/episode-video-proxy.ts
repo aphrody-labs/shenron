@@ -38,7 +38,7 @@ export async function streamEpisodeVideo(
     const upstream = await fetch(url, {
       method: request.method === "HEAD" ? "HEAD" : "GET",
       headers: range ? { Range: range } : undefined,
-      redirect: "error",
+      redirect: "manual",
       signal: controller.signal,
     });
     clearTimeout(timer);

@@ -150,12 +150,16 @@ export default async function RootLayout({
     // The bootstrap restores local theme attributes before hydration; children still hydrate normally.
     <html lang="fr" className="dark" suppressHydrationWarning dir="ltr">
       <head>
-        {/* Polices critiques depuis le CDN : même URL que celle que résout `fonts.css`. */}
+        {/* Polices critiques : même origine que `fonts.css` sous Workers Static Assets. */}
         {FONT_PRELOADS.map((href) => (
           <link
             key={href}
             rel="preload"
-            href={href.startsWith("http") ? href : `${STATIC_PREFIX}${href}`}
+            href={
+              href.startsWith("http") || process.env.SHENRON_WORKERS_ASSETS === "1"
+                ? href
+                : `${STATIC_PREFIX}${href}`
+            }
             as="font"
             type="font/woff2"
             crossOrigin="anonymous"

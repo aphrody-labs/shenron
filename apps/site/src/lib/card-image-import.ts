@@ -92,7 +92,7 @@ export async function readCardImageAsset(
     throw new CardImageImportError("image_integrity_mismatch", 422);
   let response: Response;
   try {
-    response = await fetch(item.frontImageUrl, { cache: "no-store", redirect: "error", signal });
+    response = await fetch(item.frontImageUrl, { cache: "no-store", redirect: "manual", signal });
   } catch {
     throw new CardImageImportError("image_unavailable", 503);
   }
