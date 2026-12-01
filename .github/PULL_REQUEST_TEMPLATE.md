@@ -1,27 +1,12 @@
-# Pull Request
+## Résumé
 
-## Summary
+- Changements effectués :
+- Issue liée (`Closes #<n>`) :
 
-Brief overview of the changes introduced in this PR.
+## Contrôles NHITL obligatoires
 
-## Type of Change
-
-- [ ] Bug fix (non-breaking change fixing an issue)
-- [ ] New feature (non-breaking change adding functionality)
-- [ ] Breaking change (fix or feature causing existing functionality to break)
-- [ ] Refactor / Performance improvement (no behavioral changes)
-- [ ] Documentation update
-
-## Verification
-
-Describe how the changes were verified:
-
-- [ ] `just check` passes with zero errors
-- [ ] `just lint` passes (oxlint)
-- [ ] `just format-check` passes
-- [ ] `just test` passes without test failures
-- [ ] Zero emoji compliance confirmed in code, commit message, and PR text
-
-## Related Issues
-
-Closes #
+- [ ] `bun check` (0 erreur TypeScript)
+- [ ] `bun test apps/site/tests/anti-slop-contract.test.ts` (0 slop, 0 buzzword technique en UI publique)
+- [ ] `bun scripts/ops/generate-roadmap.ts --check` (`docs/roadmap.mdx` synchronisée avec le code réel)
+- [ ] `gitleaks detect --no-git --redact` (0 fuite)
+- [ ] `hurl --test infra/hurl/shenron-health.hurl` (Cloudflare + R2 + `n3` verts)
