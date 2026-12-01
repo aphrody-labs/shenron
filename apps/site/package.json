@@ -22,9 +22,9 @@
     "db:generate": "drizzle-kit generate",
     "typecheck": "bun check && bun check -p tsconfig.tests.json",
     "dev:vinext": "vite dev --port 3001",
-    "build:vinext": "NEXT_OUTPUT=default bun --env-file=production.env vite build",
+    "build:vinext": "bun ../../packages/ui/scripts/sync-assets.ts --to public && NEXT_OUTPUT=default bun --env-file=production.env vite build",
     "start:vinext": "NEXT_OUTPUT=default bun --env-file=production.env vite preview",
-    "deploy:vinext": "NEXT_OUTPUT=default bun --env-file=production.env vinext-cloudflare deploy"
+    "deploy:vinext": "bun ../../packages/ui/scripts/sync-assets.ts --to public && NEXT_OUTPUT=default bun --env-file=production.env vinext-cloudflare deploy"
   },
   "dependencies": {
     "@aphrody/shenron-api": "workspace:*",
