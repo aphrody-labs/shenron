@@ -83,7 +83,7 @@ export default async function StaffHubPage({
         {/* Portrait d'archive, volontairement fondu : il accompagne l'accès à
 					    l'anthologie sans concurrencer le texte ni fabriquer une illustration. */}
         <img
-          src="/api/ext-image/upload/wikipedia/en/1/15/Akira_Toriyama_in_1982.jpg"
+          src="/sprites/harvest/SSJ_Blue_Goku_and_Vegeta_design_sheet_by_Akira_Toriyama.jpg"
           loading="lazy"
           decoding="async"
           alt=""

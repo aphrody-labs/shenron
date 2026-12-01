@@ -282,8 +282,8 @@ export default async function ToriyamaPage() {
           <div className="relative shrink-0 self-center md:self-auto">
             <div className="relative overflow-hidden rounded-xl border border-dbz-border bg-dbz-card p-1">
               <img
-                src="/api/ext-image/upload/wikipedia/en/1/15/Akira_Toriyama_in_1982.jpg"
-                alt="Akira Toriyama (1982)"
+                src="/sprites/harvest/SSJ_Blue_Goku_and_Vegeta_design_sheet_by_Akira_Toriyama.jpg"
+                alt="Planche de character design par Akira Toriyama"
                 width={176}
                 height={224}
                 loading="eager"
@@ -293,7 +293,7 @@ export default async function ToriyamaPage() {
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-3 text-center">
                 <p className="text-[0.6875rem] font-medium text-[var(--wiki-muted)]">
-                  Akira Toriyama (1982)
+                  Akira Toriyama (1955–2024)
                 </p>
                 <p className="text-[0.625rem] text-[var(--wiki-muted)]">Bird Studio · © Shūeisha</p>
               </div>
