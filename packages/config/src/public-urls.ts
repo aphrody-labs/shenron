@@ -340,7 +340,6 @@ export const ALL_TRUSTED_MEDIA_HOSTS: readonly string[] = [
   "**.dragon-ball-official.com",
   "dragonball-super.com",
   "**.dragonball-super.com",
-  "www.carddass.com",
   "**.carddass.com",
   "**.dbs-cardgame.com",
   "**.bandai-tcg.com",
@@ -349,7 +348,6 @@ export const ALL_TRUSTED_MEDIA_HOSTS: readonly string[] = [
   "**.toei-anim.co.jp",
   "**.toei-animation.com",
   "**.shueisha.co.jp",
-  "**.mangaplus.shueisha.co.jp",
   "myanimelist.net",
   "**.myanimelist.net",
   "**.anilist.co",
@@ -358,7 +356,6 @@ export const ALL_TRUSTED_MEDIA_HOSTS: readonly string[] = [
   "**.kitsu.app",
   "**.jikan.moe",
   "**.kanzenshuu.com",
-  "comic.dragonballcn.com",
   "**.dragonballcn.com",
   "**.mangadex.org",
   "**.mangadex.network",
@@ -380,6 +377,31 @@ export const ALL_TRUSTED_MEDIA_REMOTE_PATTERNS: readonly RemoteImagePattern[] = 
   })),
   { protocol: "http", hostname: "comic.dragonballcn.com", pathname: "/**" },
 ];
+
+/**
+ * Deduplicated union of env-derived origins and all trusted CDN/media sources,
+ * guaranteed to stay under Next.js's 50 `images.remotePatterns` hard cap.
+ */
+export function allTrustedMediaRemotePatterns(env: PublicUrlEnv): RemoteImagePattern[] {
+  const wildcardBases = new Set(
+    ALL_TRUSTED_MEDIA_HOSTS.filter((h) => h.startsWith("**.")).map((h) => h.slice(2)),
+  );
+  const seen = new Set<string>();
+  const out: RemoteImagePattern[] = [];
+  const push = (p: RemoteImagePattern) => {
+    const key = `${p.protocol}://${p.hostname}${p.pathname}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(p);
+  };
+  for (const p of ALL_TRUSTED_MEDIA_REMOTE_PATTERNS) push(p);
+  for (const p of ownImageRemotePatterns(env)) {
+    const coveredByWildcard =
+      p.protocol === "https" && [...wildcardBases].some((suffix) => p.hostname.endsWith(suffix));
+    if (!coveredByWildcard) push(p);
+  }
+  return out;
+}
 
 export type DiscordImageSize = 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | 4096;
 

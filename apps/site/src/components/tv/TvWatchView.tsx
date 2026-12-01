@@ -175,6 +175,10 @@ export function TvWatchView({
         sse.addEventListener("enrichment", () => {
           if (active) void fetchEnrichment();
         });
+        sse.onerror = () => {
+          sse?.close();
+          sse = null;
+        };
       } catch {
         // SSE optional when proxy closes early
       }

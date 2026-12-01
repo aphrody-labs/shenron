@@ -3,8 +3,7 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { resolveSiteSurface } from "@aphrody/shenron-config/game";
 import {
-  ALL_TRUSTED_MEDIA_REMOTE_PATTERNS,
-  ownImageRemotePatterns,
+  allTrustedMediaRemotePatterns,
   resolveApiUrl,
   resolveSiteUrl,
 } from "@aphrody/shenron-config/public-urls";
@@ -216,11 +215,7 @@ const nextConfig: NextConfig = {
     imageSizes: [64, 96, 128, 192, 256, 384],
     deviceSizes: [640, 828, 1080, 1200, 1920],
     // Bot expose les assets DB via /db/* (Cache-Control immutable + Vary:Accept côté bot).
-    remotePatterns: [
-      // Origines propres (CDN, API/assets du bot, site, Discord) + tous les CDN et sources médias officiels/DB.
-      ...ownImageRemotePatterns(process.env),
-      ...ALL_TRUSTED_MEDIA_REMOTE_PATTERNS,
-    ],
+    remotePatterns: allTrustedMediaRemotePatterns(process.env),
     dangerouslyAllowSVG: false,
   },
 

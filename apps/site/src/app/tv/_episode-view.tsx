@@ -124,6 +124,8 @@ export async function buildTvMetadata(options: {
       : `Épisode ${ep.number_in_series} : ${ep.title} — ${seriesLabel} · TV Dragon Ball`;
   const description = excerpt(ep.synopsis) || DEFAULT_TV_DESCRIPTION;
   const sources = tvSourcesForEpisode(ep, { includeApiFailover: true });
+  // Zero hollow episodes: never render a watch page without at least one playable source.
+  if (sources.length === 0) notFound();
   const canonicalSubpath = (
     options.canonicalPath ??
     (options.watchSlug
@@ -172,6 +174,8 @@ export async function renderTvPage(options: {
   }
 
   const sources = tvSourcesForEpisode(ep, { includeApiFailover: true });
+  // Zero hollow episodes: never render a watch page without at least one playable source.
+  if (sources.length === 0) notFound();
   const nav = await dbUniverse.episodeNav(ep.series, ep.number_in_series);
   const seriesLabel = EPISODE_SERIES_LABELS[ep.series] ?? ep.series;
   const episodeSchema = buildEpisodeSchema(ep, { seriesLabel });
