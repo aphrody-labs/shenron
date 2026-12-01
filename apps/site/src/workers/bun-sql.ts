@@ -116,19 +116,36 @@ const QUERY_TIMEOUT_MS = 8_000;
 /**
  * One PostgreSQL session over Hyperdrive.
  *
- * The client is cached for the life of the isolate, which is what makes Hyperdrive pooling worth
- * having, but it is dropped as soon as it errors: a Worker isolate outlives any single request, so
- * a connection that died between two requests must never be handed to the next one.
+ * Hyperdrive already pools upstream PostgreSQL connections at the Cloudflare edge. On Workers,
+ * TCP sockets created in one request cannot be reused in another request (reusing a cached
+ * `pg.Client` across requests hangs until `QUERY_TIMEOUT_MS` and poisons every second request on a
+ * warm isolate). Standalone queries (`persistent = false`) therefore open a fresh short-lived
+ * `pg.Client` per query and close it in `finally`, which also lets `Promise.all` queries run in
+ * parallel instead of serialising on a single socket. Transactions (`persistent = true`, always
+ * scoped to a single request via `sql.begin()`) keep one dedicated client until `COMMIT`/`ROLLBACK`.
  */
 class Session {
   private client: Client | null = null;
   private connecting: Promise<Client> | null = null;
 
-  constructor(private readonly url: string) {}
+  constructor(
+    private readonly url: string,
+    private readonly persistent = false,
+  ) {}
 
   /** Connection string of this session, so a transaction can open one of its own. */
   get connectionUrl(): string {
     return this.url;
+  }
+
+  private createClient(): Client {
+    return new Client({
+      connectionString: this.url,
+      types: BUN_COMPATIBLE_TYPES,
+      connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
+      query_timeout: QUERY_TIMEOUT_MS,
+      statement_timeout: QUERY_TIMEOUT_MS,
+    });
   }
 
   /** Forgets the cached client so the next query reconnects. */
@@ -142,13 +159,7 @@ class Session {
   private async connected(): Promise<Client> {
     if (this.client) return this.client;
     this.connecting ??= (async () => {
-      const client = new Client({
-        connectionString: this.url,
-        types: BUN_COMPATIBLE_TYPES,
-        connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
-        query_timeout: QUERY_TIMEOUT_MS,
-        statement_timeout: QUERY_TIMEOUT_MS,
-      });
+      const client = this.createClient();
       // `pg` emits this for a socket that drops outside a query; without a listener it would be an
       // unhandled 'error' event, and the cached client would stay poisoned.
       client.on("error", () => this.discard(client));
@@ -170,6 +181,21 @@ class Session {
   }
 
   async query(text: string, params: Param[], rowMode: "objects" | "array"): Promise<unknown[]> {
+    if (!this.persistent) {
+      const client = this.createClient();
+      client.on("error", () => undefined);
+      try {
+        await client.connect();
+        const result =
+          rowMode === "array"
+            ? await client.query({ text, values: params, rowMode: "array" })
+            : await client.query({ text, values: params });
+        return result.rows as unknown[];
+      } finally {
+        await client.end().catch(() => undefined);
+      }
+    }
+
     const client = await this.connected();
     try {
       // Split rather than a ternary: `rowMode: "array"` selects a different `query` overload, and a
@@ -254,7 +280,7 @@ function build(session: Session, depth: number): SqlClient {
   // what `Bun.SQL` does.
   const scoped = async <T>(handler: (tx: SqlClient) => Promise<T>): Promise<T> => {
     if (depth === 0) {
-      const dedicated = new Session(session.connectionUrl);
+      const dedicated = new Session(session.connectionUrl, true);
       try {
         return await build(dedicated, 1).begin(handler);
       } finally {

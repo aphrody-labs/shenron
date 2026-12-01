@@ -39,11 +39,11 @@
         "r2Bucket": "shenron-cdn",
         "routes": [
           "cdn.dragonballfr.com/*",
-          "dragonballfr.com/assets/*",
-          "www.dragonballfr.com/assets/*",
-          "wiki.dragonballfr.com/assets/*",
-          "tv.dragonballfr.com/assets/*",
-          "games.dragonballfr.com/assets/*"
+          "dragonballfr.com/assets/wiki/*",
+          "www.dragonballfr.com/assets/wiki/*",
+          "wiki.dragonballfr.com/assets/wiki/*",
+          "tv.dragonballfr.com/assets/wiki/*",
+          "games.dragonballfr.com/assets/wiki/*"
         ]
       }
     },

@@ -3,6 +3,7 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { foldKey } from "@aphrody/shenron-config/slug";
 import { db, schema } from "@/lib/db";
 import { getCurrentUser, requireAdmin, revisionActorOf } from "@/lib/session";
 import { validateCardImageEvidence } from "@/lib/card-image-contract";
@@ -90,14 +91,7 @@ function compositeKey(row: Pick<ValidRow, "setId" | "cardNumber" | "language" | 
   return [row.setId, row.cardNumber, row.language, row.region].join("\u0000");
 }
 
-function slugify(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .toLowerCase()
-    .replace(/^-+|-+$/g, "");
-}
+const slugify = (value: string) => foldKey(value, "-");
 
 async function parseImport(formData: FormData) {
   const file = formData.get("file");

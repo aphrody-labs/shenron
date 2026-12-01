@@ -48,7 +48,11 @@ export const metadata: Metadata = {
 
 export default async function TvMoviesPage() {
   const data = await dbUniverse.movies();
-  const rawMovies = data?.movies ?? [];
+  // Never let a transient DB outage cache an empty movies catalogue for an hour.
+  if (data === null) {
+    throw new Error("Movies catalogue temporarily unavailable");
+  }
+  const rawMovies = data.movies;
 
   const orderIndex = (series: string) => {
     const idx = SERIES_ORDER.indexOf(series);

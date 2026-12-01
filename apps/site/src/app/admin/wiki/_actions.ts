@@ -8,18 +8,12 @@ import { db, schema } from "@/lib/db";
 // session portant plusieurs comptes liés pouvait résoudre le mauvais compte.
 import { getCurrentUser, requireAdmin, revisionActorOf } from "@/lib/session";
 import { recordRevisionStrict } from "@/lib/wiki-revisions";
+import { foldKey } from "@aphrody/shenron-config/slug";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-function slugify(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .toLowerCase()
-    .replace(/^-+|-+$/g, "");
-}
+const slugify = (s: string) => foldKey(s, "-");
 
 export async function createCategory(formData: FormData) {
   await requireAdmin();

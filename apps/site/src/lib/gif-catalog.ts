@@ -7,19 +7,19 @@ import {
   gifQuery,
   parseGifIndex,
 } from "./gif-catalog-contract";
+import { noRedirectFetch } from "./no-redirect-fetch";
 
 /** Reads one bounded public projection, never the source video or the full frame corpus. */
 export async function readGifIndex() {
   const options: RequestInit = {
-    redirect: "manual",
     credentials: "omit",
     cache: "no-store",
     signal: AbortSignal.timeout(5000),
   };
-  let response = await fetch(GIF_CATALOG_INDEX_URL, options);
+  let response = await noRedirectFetch(GIF_CATALOG_INDEX_URL, options);
   if (response.status === 404) {
     await response.body?.cancel();
-    response = await fetch(GIF_INDEX_URL, options);
+    response = await noRedirectFetch(GIF_INDEX_URL, options);
   }
   if (response.status === 404) {
     await response.body?.cancel();

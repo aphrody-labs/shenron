@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { foldKey } from "@aphrody/shenron-config/slug";
 import { db, schema } from "@/lib/db";
 import { getCurrentUser, requireAdmin, revisionActorOf } from "@/lib/session";
 import { recordRevisionStrict } from "@/lib/wiki-revisions";
@@ -35,18 +36,10 @@ function status(input: string): Status {
   if ((schema.CARD_CATALOG_STATUSES as readonly string[]).includes(input)) return input as Status;
   throw new Error("Invalid publication status");
 }
-function slugify(input: string) {
-  return input
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .toLowerCase()
-    .replace(/^-+|-+$/g, "");
-}
 function slug(form: FormData, base: string, id: string, existing?: string) {
   const supplied = optional(form, "slug");
   if (!supplied && existing) return existing;
-  const value = slugify(supplied ?? base);
+  const value = foldKey(supplied ?? base, "-");
   if (!value) throw new Error("Invalid slug");
   const suffix = `-${id.slice(0, 6)}`;
   return value.endsWith(suffix) ? value : `${value}${suffix}`;

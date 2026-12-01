@@ -41,7 +41,7 @@ async function WikiIndexContent() {
     getPublishedCardCount().catch(() => undefined),
     getPublicCorpusStats(),
     dbUniverse.mangaCatalogVolumes(),
-    dbUniverse.databooks(),
+    dbUniverse.databookSummaries(),
     dbUniverse.games(),
   ]);
   // oxlint-disable-next-line react/purity -- server-only ISR samples time after data I/O; client hydration never samples this clock.

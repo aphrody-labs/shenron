@@ -667,14 +667,4 @@ export function AggregateRatingBanner({
   );
 }
 
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("fr-FR", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return "";
-  }
-}
+import { formatIsoDateFr as formatDate } from "@/lib/format-date";

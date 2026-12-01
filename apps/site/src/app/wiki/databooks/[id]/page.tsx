@@ -70,19 +70,7 @@ const MIGRATED_BOOKS_TO_MANGA: Record<number, number> = {
 
 const MIGRATED_LIGHT_NOVELS = new Set([58, 59]);
 
-function formatDate(v: number | null): string {
-  if (!v) return "—";
-  const ms = toMillis(v);
-  try {
-    return new Date(ms).toLocaleDateString("fr-FR", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  } catch {
-    return "—";
-  }
-}
+import { formatEpochLongDateFr as formatDate } from "@/lib/format-date";
 
 /**
  * Description de repli, composée à partir des données réelles de la fiche.

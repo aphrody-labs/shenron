@@ -101,16 +101,4 @@ export function portalFeaturedKey(mascots: readonly PortalMascot[], window: numb
   return mascots.length ? mascots[Math.abs(Math.trunc(window)) % mascots.length]!.key : undefined;
 }
 
-export type PortalPublication = {
-  id: string;
-  title: string;
-  href: string;
-  date: number;
-  image?: string;
-};
-export function recentPortalPublications(items: readonly PortalPublication[], now: number) {
-  return items
-    .filter((entry) => entry.date > 0 && entry.date <= now && entry.image)
-    .toSorted((a, b) => b.date - a.date || a.id.localeCompare(b.id))
-    .slice(0, 3);
-}
+export { recentPortalPublications, type PortalPublication } from "./wiki-publications";

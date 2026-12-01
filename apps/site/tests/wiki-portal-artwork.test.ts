@@ -95,10 +95,10 @@ test("the three mascots retain distinct curated identities and an SSR-selected f
 test("catalogue releases exclude future, undated and unillustrated records", () => {
   const entries = recentPortalPublications(
     [
-      { id: "future", title: "Future", href: "/future", date: 101, image: "/future.png" },
-      { id: "old", title: "Old", href: "/old", date: 20, image: "/old.png" },
-      { id: "latest", title: "Latest", href: "/latest", date: 90, image: "/latest.png" },
-      { id: "missing", title: "Missing", href: "/missing", date: 99 },
+      { id: "future", title: "Future", href: "/wiki/future", date: 101, image: "/future.png" },
+      { id: "old", title: "Old", href: "/wiki/old", date: 20, image: "/old.png" },
+      { id: "latest", title: "Latest", href: "/wiki/latest", date: 90, image: "/latest.png" },
+      { id: "missing", title: "Missing", href: "/wiki/missing", date: 99 },
     ],
     100,
   );

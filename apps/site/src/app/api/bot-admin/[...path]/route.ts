@@ -7,10 +7,10 @@
 import { isCurrentUserAdmin } from "@/lib/session";
 import { env } from "@/lib/env";
 import { botApiBaseUrl } from "@/lib/config";
+import { hasSafeProxySegments, proxyRequestBody, streamUpstreamResponse } from "@/lib/stream-proxy";
 
 const TOKEN = env.SHENRON_ADMIN_TOKEN ?? "";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 async function proxy(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
@@ -18,25 +18,19 @@ async function proxy(req: Request, ctx: { params: Promise<{ path: string[] }> })
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
   const { path } = await ctx.params;
-  // Durcissement défense-en-profondeur : refuse toute traversée de chemin
-  // (`..`, `.`, séparateurs) qui sortirait du préfixe `/api/` de l'hôte bot.
-  if (path.some((s) => s === ".." || s === "." || s.includes("/") || s.includes("\\"))) {
+  if (!hasSafeProxySegments(path)) {
     return Response.json({ error: "invalid path" }, { status: 400 });
   }
   const url = `${botApiBaseUrl()}/api/${path.join("/")}${new URL(req.url).search}`;
-  const body =
-    req.method === "GET" || req.method === "HEAD"
-      ? undefined
-      : await req.text().catch(() => undefined);
-
+  const body = proxyRequestBody(req);
   const accept = req.headers.get("accept") ?? "application/json";
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), 15_000);
-  let res: Response;
   try {
-    res = await fetch(url, {
+    const res = await fetch(url, {
       method: req.method,
       body,
+      ...(body ? { duplex: "half" as const } : {}),
       headers: {
         authorization: `Bearer ${TOKEN}`,
         "content-type": req.headers.get("content-type") ?? "application/json",
@@ -45,45 +39,7 @@ async function proxy(req: Request, ctx: { params: Promise<{ path: string[] }> })
       cache: "no-store",
       signal: AbortSignal.any([req.signal, deadline.signal]),
     });
-    // Fetch responses with these statuses cannot carry a response body.
-    if (res.status === 204 || res.status === 205 || res.status === 304 || req.method === "HEAD") {
-      return new Response(null, {
-        status: res.status,
-        headers: { "cache-control": "no-store" },
-      });
-    }
-
-    const ct = res.headers.get("content-type") ?? "application/json";
-
-    // SSE / streaming : forward le body tel quel, headers no-buffer
-    if (ct.includes("text/event-stream") && res.body) {
-      return new Response(res.body, {
-        status: res.status,
-        headers: {
-          "content-type": "text/event-stream; charset=utf-8",
-          "cache-control": "no-cache, no-transform",
-          connection: "keep-alive",
-          "x-accel-buffering": "no",
-        },
-      });
-    }
-
-    // Binaire (images canvas WebP/PNG, assets) : NE PAS passer par res.text()
-    // qui décode les octets en UTF-8 et corrompt le fichier. Forward le buffer
-    // brut + préserve le Cache-Control (le canvas met en cache 60 s côté bot).
-    if (!ct.includes("application/json") && !ct.startsWith("text/")) {
-      const buf = await res.arrayBuffer();
-      const headers = new Headers({ "content-type": ct });
-      const cc = res.headers.get("cache-control");
-      if (cc) headers.set("cache-control", cc);
-      return new Response(buf, { status: res.status, headers });
-    }
-
-    const text = await res.text();
-    return new Response(text, {
-      status: res.status,
-      headers: { "content-type": ct },
-    });
+    return streamUpstreamResponse(req, res);
   } catch {
     return Response.json(
       { error: "Bot API unavailable" },

@@ -42,18 +42,7 @@ const SORT_LABELS: Record<CommentSort, string> = {
   populaire: "Plus aimés",
 };
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : dateFormat.format(d);
-}
+import { formatIsoDateTimeFr as formatDate } from "@/lib/format-date";
 
 /**
  * Préfixe du brouillon local de `PlainField`. Il est recopié ici parce que le

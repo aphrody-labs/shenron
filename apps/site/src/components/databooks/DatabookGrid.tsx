@@ -143,15 +143,7 @@ function yearOfTimestamp(v: number | null | undefined): number | null {
   return Number.isFinite(y) ? y : null;
 }
 
-function formatDate(v: number | null): string {
-  if (!v) return "—";
-  const ms = toMillis(v);
-  try {
-    return new Date(ms).toLocaleDateString("fr-FR", { year: "numeric", month: "long" });
-  } catch {
-    return "—";
-  }
-}
+import { formatEpochMonthYearFr as formatDate } from "@/lib/format-date";
 
 function norm(s: string): string {
   return s

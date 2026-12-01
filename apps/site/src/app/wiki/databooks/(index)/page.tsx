@@ -40,12 +40,15 @@ export const metadata: Metadata = {
 
 export default async function DatabooksIndexPage() {
   const [data, access, progression, locale] = await Promise.all([
-    dbUniverse.databooks({ order: "desc" }),
+    dbUniverse.databookSummaries({ order: "desc" }),
     getLaunchConfig().catch(() => null),
     progressionTranscription().catch(() => null),
     getLocale(),
   ]);
-  const items = (data?.items ?? [])
+  if (data === null) {
+    throw new Error("Databooks catalogue temporarily unavailable");
+  }
+  const items = data.items
     .filter((d) => {
       if (d.kind === "interview") return false;
       if (d.category === "Interview") return false;
@@ -61,9 +64,7 @@ export default async function DatabooksIndexPage() {
       author: d.author,
       publishedAt: d.published_at,
       cover: publicDatabookImage(d.cover),
-      pageCount: d.pages.filter((page) =>
-        Boolean(publicDatabookImage(page.image) || page.text?.trim()),
-      ).length,
+      pageCount: d.page_count,
       hasDescription: Boolean(d.description?.trim()),
       description: d.description?.trim() ? d.description.trim().slice(0, 280) : null,
     }));

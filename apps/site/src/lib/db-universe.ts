@@ -1890,6 +1890,58 @@ export const dbUniverse = {
       ).map(toMangaVolume),
     })),
 
+  /**
+   * Projection légère des databooks visibles (sans le blob JSONB `pages`, ~40 Mo au total),
+   * avec `page_count` agrégé côté Postgres. À privilégier pour les index et portails.
+   */
+  databookSummaries: (opts: { kind?: string; order?: "asc" | "desc" } = {}) =>
+    safe(async () => {
+      const conds = [eq(botDatabooks.visible, true)];
+      if (opts.kind) conds.push(eq(botDatabooks.kind, opts.kind));
+      const pageCountExpr = sql<number>`CASE WHEN jsonb_typeof(${botDatabooks.pages}) = 'array' THEN (
+        SELECT count(*)::int FROM jsonb_array_elements(${botDatabooks.pages}) AS p
+        WHERE coalesce(btrim(p->>'image'), '') <> '' OR coalesce(btrim(p->>'text'), '') <> ''
+      ) ELSE 0 END`;
+      const rows = await db
+        .select({
+          id: botDatabooks.id,
+          kind: botDatabooks.kind,
+          title: botDatabooks.title,
+          titleJa: botDatabooks.titleJa,
+          author: botDatabooks.author,
+          isbn: botDatabooks.isbn,
+          publishedAt: botDatabooks.publishedAt,
+          cover: botDatabooks.cover,
+          description: sql<
+            string | null
+          >`nullif(left(btrim(coalesce(${botDatabooks.description}, '')), 280), '')`,
+          sourceUrl: botDatabooks.sourceUrl,
+          category: botDatabooks.category,
+          pageCount: pageCountExpr,
+        })
+        .from(botDatabooks)
+        .where(and(...conds))
+        .orderBy(
+          opts.order === "asc" ? asc(botDatabooks.publishedAt) : desc(botDatabooks.publishedAt),
+        );
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          kind: r.kind,
+          title: r.title,
+          title_ja: r.titleJa,
+          author: r.author,
+          isbn: r.isbn ?? null,
+          published_at: r.publishedAt,
+          cover: r.cover,
+          description: r.description,
+          source_url: r.sourceUrl,
+          category: r.category ?? null,
+          page_count: Number(r.pageCount ?? 0),
+        })),
+      };
+    }),
+
   /** Databooks & interviews visibles, triés par date (défaut : plus récent). */
   databooks: (opts: { kind?: string; order?: "asc" | "desc" } = {}) =>
     safe(async () => {

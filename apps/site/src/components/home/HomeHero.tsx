@@ -48,17 +48,11 @@ export function HomeHero({
       )}
       <KintoUnVolant />
       <div className={styles.content}>
-        <div className={styles.heroBrandRow}>
-          <img
-            src="/brand/dragonballfr-logo.svg"
-            alt=""
-            width={416}
-            height={106}
-            decoding="async"
-            className={styles.siteLogo}
-          />
-          {hero.lede.trim() && <p className={styles.lede}>{hero.lede.trim()}</p>}
-        </div>
+        {hero.lede.trim() && (
+          <div className={styles.heroBrandRow}>
+            <p className={styles.lede}>{hero.lede.trim()}</p>
+          </div>
+        )}
         {/* The carousel already carries the hero actions; the editorial link would repeat them. */}
         {!carousel && hero.ctaLabel.trim() && hero.ctaHref.trim() && (
           <Link href={hero.ctaHref.trim()} className={styles.editorialLink}>

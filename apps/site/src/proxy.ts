@@ -22,6 +22,7 @@ import { episodeSeriesSlug, resolveEpisodeSeriesCode } from "@/lib/episode-serie
 const CANONICAL_URL = new URL(SITE_URL);
 const CANONICAL_HOST = CANONICAL_URL.host;
 const CANONICAL_HOSTNAME = CANONICAL_URL.hostname.toLowerCase();
+const CANONICAL_ORIGIN = CANONICAL_URL.origin;
 const TV_CANONICAL_URL = new URL(TV_URL);
 const TV_HOSTNAME = TV_CANONICAL_URL.hostname.toLowerCase();
 
@@ -49,6 +50,20 @@ function apexToTvSubdomainPath(pathname: string): string | null {
 
 /** Route incoming requests on `tv.dragonballfr.com` directly onto internal `/tv*` App Router pages. */
 function handleTvSubdomain(request: NextRequest): NextResponse {
+  const origin = request.headers.get("origin");
+  if (request.method === "OPTIONS" && origin === CANONICAL_ORIGIN) {
+    return new NextResponse(null, {
+      status: 204,
+      headers: {
+        "access-control-allow-origin": CANONICAL_ORIGIN,
+        "access-control-allow-methods": "GET, HEAD, OPTIONS",
+        "access-control-allow-headers":
+          request.headers.get("access-control-request-headers") ?? "*",
+        "access-control-max-age": "86400",
+        vary: "Origin",
+      },
+    });
+  }
   const rawPath = request.nextUrl.pathname;
   const path = rawPath.replace(/^\/(?:fr|en|ja)(?=\/|$)/, "") || "/";
 
@@ -370,8 +385,10 @@ export async function proxy(request: NextRequest) {
   // Episodes, movies, chronology and `/tv*` live on the dedicated `tv.dragonballfr.com` subdomain.
   // Skip cross-origin 308 on Next.js RSC prefetch requests so Chrome does not log CORS errors.
   const isRscPrefetch =
-    request.headers.get("rsc") === "1" ||
-    request.headers.get("next-router-prefetch") === "1" ||
+    request.headers.has("rsc") ||
+    request.headers.has("next-router-prefetch") ||
+    request.headers.has("next-router-segment-prefetch") ||
+    request.headers.has("x-vinext-rsc-render-mode") ||
     request.nextUrl.searchParams.has("_rsc");
   if (normalizedHost === CANONICAL_HOSTNAME && !isRscPrefetch) {
     const tvDestPath = apexToTvSubdomainPath(pathname);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import "server-only";
+import { noRedirectFetch } from "./no-redirect-fetch";
 
 /**
  * Cache mémoire des images tierces proxifiées (`/api/avatar`, `/api/ext-image`).
@@ -74,10 +75,12 @@ function store(key: string, value: CachedImage): void {
   }
 }
 
+const EMPTY_BYTES = new Uint8Array(0);
+
 /** Lit au plus `maxBytes` octets ; `null` (et annulation du flux amont) dès que la limite est dépassée. */
 async function readBounded(response: Response, maxBytes: number): Promise<Uint8Array | null> {
   const reader = response.body?.getReader();
-  if (!reader) return new Uint8Array(0);
+  if (!reader) return EMPTY_BYTES;
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
@@ -90,6 +93,9 @@ async function readBounded(response: Response, maxBytes: number): Promise<Uint8A
     }
     chunks.push(value);
   }
+  // Zero-copy fast paths for empty or single-chunk responses (most avatars/thumbnails).
+  if (chunks.length === 0) return EMPTY_BYTES;
+  if (chunks.length === 1) return chunks[0]!;
   const bytes = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) {
@@ -126,16 +132,10 @@ async function load(url: string, options: Options): Promise<CachedImage> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6_000);
   try {
-    const response = await fetch(url, {
+    const response = await noRedirectFetch(url, {
       headers: { "user-agent": options.userAgent, accept: "image/*" },
-      // Cloudflare Workers rejects `redirect: "manual"`; use `manual` and fail closed on 3xx.
-      redirect: "manual",
       signal: controller.signal,
     });
-    if (response.status >= 300 && response.status < 400) {
-      await response.body?.cancel().catch(() => undefined);
-      return { status: 502, body: null, type: "", expires: now + ERROR_TTL_MS };
-    }
     if (response.status === 404 || response.status === 403 || response.status === 400) {
       await response.body?.cancel().catch(() => undefined);
       return { status: 404, body: null, type: "", expires: now + NEGATIVE_TTL_MS };

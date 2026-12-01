@@ -79,8 +79,10 @@ self.addEventListener("fetch", event => {
     const control = response.headers.get("cache-control") || "";
     if (response.ok && !response.redirected && response.type !== "opaque" && (icon || /immutable/i.test(control)) && !/private|no-store/i.test(control) && !/cookie|authorization/i.test(response.headers.get("vary") || "")) {
       event.waitUntil((async () => {
+        const declared = Number(response.headers.get("content-length"));
+        if (Number.isFinite(declared) && declared > 2097152) return;
         const copy = response.clone();
-        if ((await copy.clone().arrayBuffer()).byteLength > 2097152) return;
+        if (!Number.isFinite(declared) && (await copy.clone().arrayBuffer()).byteLength > 2097152) return;
         await cache.put(request, copy);
         const keys = await cache.keys();
         const assets = keys.filter(key => key.url !== offlineUrl);
