@@ -47,7 +47,7 @@ i18n-contract:
     bun scripts/i18n/complete-contract.ts
 
 i18n-parity base="origin/main":
-    bun scripts/dev/i18n-parity-check.ts {{ base }}
+    bun scripts/audit/check-i18n-parity.ts
 
 test-integration:
     bun scripts/testing/integration/run.ts
