@@ -158,11 +158,6 @@ audit-video-cdp *args="":
 refresh-tv-sources *args="":
     bun scripts/ops/refresh-tv-sources.ts {{ args }}
 
-# Direct end-to-end Cloudflare Workers + n3 deploy (zero GitHub Actions dependency)
-[group('deploy')]
-ship-cf-n3 *args="":
-    bun scripts/ops/ship-all.ts {{ args }}
-
 # Run fast production + repo audit suite (Hurl contracts + i18n + deploy manifest)
 [group('deploy')]
 prod-audit: audit-i18n deploy-check-fast hurl-check
