@@ -73,6 +73,7 @@ function connectionString(fallback?: string): string {
 class PendingQuery<Row extends QueryResultRow> implements PromiseLike<Row[]> {
   constructor(private readonly run: (rowMode: "objects" | "array") => Promise<unknown[]>) {}
 
+  // oxlint-disable-next-line unicorn/no-thenable -- PendingQuery intentionally implements PromiseLike to mirror Bun.SQL.
   then<TResult1 = Row[], TResult2 = never>(
     onfulfilled?: ((value: Row[]) => TResult1 | PromiseLike<TResult1>) | null,
     onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
