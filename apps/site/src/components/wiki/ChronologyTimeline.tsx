@@ -280,6 +280,8 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
             <Recherche className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50" />
             <input
               type="search"
+              id="tv-timeline-search"
+              name="q"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               aria-label="Rechercher un titre dans la chronologie"

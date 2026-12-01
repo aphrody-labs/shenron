@@ -46,32 +46,35 @@ export function TvMovieDetailView({
         </Link>
       }
     >
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
+          <span className="rounded-full border border-dbz-border bg-muted px-3 py-1 font-medium text-foreground">
+            {seriesLabel}
+          </span>
+          {year && <span>{year}</span>}
+          {durationMin && (
+            <span className="inline-flex items-center gap-1">
+              <Clock size={13} aria-hidden="true" />
+              {durationMin} min
+            </span>
+          )}
+        </div>
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground md:text-3xl">
+          {title}
+        </h1>
+        {titleJa && (
+          <p className="text-sm text-muted-foreground" lang="ja">
+            {titleJa}
+          </p>
+        )}
+      </header>
+
       <div className="overflow-hidden rounded-2xl border border-dbz-border bg-black shadow-md">
         {player}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section className="flex flex-col gap-3">
-          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground md:text-3xl">
-            {title}
-          </h1>
-          {titleJa && (
-            <p className="text-sm text-muted-foreground" lang="ja">
-              {titleJa}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
-            <span className="rounded-full border border-dbz-border bg-muted px-3 py-1 font-medium text-foreground">
-              {seriesLabel}
-            </span>
-            {year && <span>{year}</span>}
-            {durationMin && (
-              <span className="inline-flex items-center gap-1">
-                <Clock size={13} aria-hidden="true" />
-                {durationMin} min
-              </span>
-            )}
-          </div>
           {synopsis && (
             <p className="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">{synopsis}</p>
           )}
