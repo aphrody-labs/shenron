@@ -1,59 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
-import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
 import { ASSET_BASE } from "@/lib/config";
+import { hasSafeProxySegments } from "@/lib/stream-proxy";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MIME_BY_EXT: Record<string, string> = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  webp: "image/webp",
-  gif: "image/gif",
-};
-
-function resolveUploadRoot(): string {
-  const explicit = process.env.SHENRON_WIKI_UPLOADS_DIR?.trim();
-  if (explicit) return explicit;
-  const home = process.env.SHENRON_HOME?.trim() || "/var/lib/shenron";
-  if (process.platform === "linux") return join(home, "data", "wiki-uploads");
-  return resolve(process.cwd(), "data", "wiki-uploads");
-}
+const ALLOWED_EXTS = new Set(["png", "jpg", "jpeg", "webp", "gif"]);
 
 export async function GET(_req: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
-  if (
-    !path ||
-    path.length === 0 ||
-    path.some(
-      (seg) => !seg || seg === "." || seg === ".." || seg.includes("\\") || seg.includes("\0"),
-    )
-  ) {
+  if (!path || path.length === 0 || !hasSafeProxySegments(path)) {
     return new Response("Not Found", { status: 404 });
   }
   const ext = path[path.length - 1]?.split(".").pop()?.toLowerCase() ?? "";
-  const contentType = MIME_BY_EXT[ext];
-  if (!contentType) {
+  if (!ALLOWED_EXTS.has(ext)) {
     return new Response("Not Found", { status: 404 });
   }
-  const root = resolve(resolveUploadRoot());
-  const target = resolve(root, ...path);
-  if (!target.startsWith(root)) {
-    return new Response("Not Found", { status: 404 });
-  }
-  try {
-    const data = await readFile(target);
-    return new Response(data, {
-      status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
-    });
-  } catch {
-    const cdnBase = ASSET_BASE.replace(/\/+$/, "");
-    return Response.redirect(`${cdnBase}/assets/wiki/${path.join("/")}`, 307);
-  }
+  const cdnBase = ASSET_BASE.replace(/\/+$/, "");
+  return Response.redirect(`${cdnBase}/assets/wiki/${path.join("/")}`, 307);
 }

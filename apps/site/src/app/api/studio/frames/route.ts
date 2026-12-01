@@ -7,7 +7,10 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const rawEpisode = (searchParams.get("episode") ?? "1").trim();
   const seconds = Math.max(0, Number(searchParams.get("seconds") ?? "0") || 0);
-  const baseUrl = (env.SHENRON_API_URL?.trim() || "http://127.0.0.1:3000").replace(/\/+$/, "");
+  const baseUrl = (env.SHENRON_API_URL?.trim() || "https://api.dragonballfr.com").replace(
+    /\/+$/,
+    "",
+  );
 
   try {
     const enrichRes = await fetch(
