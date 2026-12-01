@@ -1,0 +1,84 @@
+{
+  "$comment": "Single declarative manifest of Shenron Cloudflare + single kept OVH VPS (n3) production infrastructure (ADR 0013). n1 and n2 are terminated.",
+  "schema": 1,
+  "updatedAt": "2026-12-01",
+  "cloudflare": {
+    "accountEnv": "CLOUDFLARE_ACCOUNT_ID",
+    "zone": {
+      "name": "dragonballfr.com",
+      "ssl": "strict",
+      "nameServers": ["duke.ns.cloudflare.com", "veda.ns.cloudflare.com"]
+    },
+    "workers": {
+      "site": {
+        "name": "shenron-site",
+        "config": "apps/site/cloudflare.config.ts",
+        "kv": "shenron-site-vinext-kv-cache",
+        "hyperdrive": "shenron-n3-postgres",
+        "vars": { "SHENRON_AUTH_LOCAL": "1" },
+        "routes": [
+          "dragonballfr.com/*",
+          "www.dragonballfr.com/*",
+          "wiki.dragonballfr.com/*",
+          "tv.dragonballfr.com/*",
+          "games.dragonballfr.com/*"
+        ],
+        "bypassToOriginTunnel": [
+          "dragonballfr.com/api/v1/*",
+          "dragonballfr.com/api/local/*",
+          "dragonballfr.com/api/public/*",
+          "dragonballfr.com/api/internal/*",
+          "dragonballfr.com/.well-known/mcp.json",
+          "dragonballfr.com/mcp*"
+        ]
+      },
+      "cdn": {
+        "name": "shenron-cdn",
+        "config": ".cloudflare/wrangler.jsonc",
+        "r2Bucket": "shenron-cdn",
+        "routes": ["cdn.dragonballfr.com/*"]
+      }
+    },
+    "r2Buckets": ["shenron-cdn", "shenron-backups"],
+    "tunnel": {
+      "id": "aa58ae10-248c-479c-a5e7-cfcd914c00a5",
+      "name": "shenron-n3",
+      "hostnames": [
+        "dragonballfr.com",
+        "api.dragonballfr.com",
+        "bot.dragonballfr.com",
+        "mcp.dragonballfr.com",
+        "admin.dragonballfr.com",
+        "manga.dragonballfr.com",
+        "dev.dragonballfr.com",
+        "db.dragonballfr.com"
+      ]
+    },
+    "hyperdrive": {
+      "name": "shenron-n3-postgres",
+      "originHost": "db.dragonballfr.com",
+      "database": "shenron_site",
+      "accessApp": "Shenron n3 PostgreSQL (Hyperdrive origin)"
+    }
+  },
+  "ovh": {
+    "account": "dbfr",
+    "nichandle": "gl839461-ovh",
+    "domain": "dragonballfr.com",
+    "vps": {
+      "alias": "n3",
+      "serviceName": "vps-6732365f.vps.ovh.net",
+      "ip4": "51.255.162.6",
+      "ip6": "2001:41d0:305:2100::a461",
+      "vcore": 6,
+      "ramMiB": 12288,
+      "diskGiB": 100,
+      "services": [
+        "postgresql.service",
+        "shenron.service",
+        "shenron-bot.service",
+        "shenron-n3-tunnel.service"
+      ]
+    }
+  }
+}
