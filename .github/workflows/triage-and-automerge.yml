@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   triage-and-automerge:
-    uses: aphrody-labs/aphrody-kit/.github/workflows/reusable-repo-automation.yml@main
+    uses: aphrody-labs/.github/.github/workflows/reusable-repo-automation.yml@main
     with:
       enable_triage: true
       enable_automerge: true

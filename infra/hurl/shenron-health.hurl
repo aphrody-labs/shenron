@@ -80,3 +80,24 @@ HTTP 200
 [Asserts]
 header "Content-Type" contains "image/jpeg"
 header "Access-Control-Allow-Origin" == "*"
+
+# 10. Rust 25 Hz Arena WebSocket backend health (n3 via Cloudflare Tunnel)
+GET https://api.dragonballfr.com/arena-ws/health
+HTTP 200
+[Asserts]
+header "Content-Type" contains "application/json"
+jsonpath "$.ok" == true
+jsonpath "$.runtime" == "rust"
+
+# 11. Mobile PWA manifest & service worker contracts
+GET https://dragonballfr.com/manifest.webmanifest
+HTTP 200
+[Asserts]
+header "Content-Type" contains "application/manifest+json"
+jsonpath "$.display" == "standalone"
+jsonpath "$.scope" == "/"
+
+GET https://dragonballfr.com/sw.js
+HTTP 200
+[Asserts]
+header "Content-Type" contains "javascript"

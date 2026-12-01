@@ -226,9 +226,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-bun
-      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
-        with:
-          tool: hurl
+      - name: Install Hurl
+        uses: ./.github/actions/setup-hurl
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Deploy shenron-site Worker (vinext + Hyperdrive to n3)
