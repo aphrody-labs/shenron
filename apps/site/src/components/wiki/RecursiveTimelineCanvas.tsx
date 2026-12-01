@@ -163,6 +163,14 @@ function resolveItemHref(href: string): string {
   return href;
 }
 
+function resolveTimelineImage(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  if (url.startsWith("/assets/")) return `https://cdn.dragonballfr.com${url}`;
+  if (url.startsWith("/")) return `${SITE_URL}${url}`;
+  return url;
+}
+
 function buildRecursiveTree(
   mediaItems: ResolvedTimelineItem[],
   ageEvents: TimelineEvent[],
@@ -479,20 +487,13 @@ export function RecursiveTimelineCanvas({
   const [selectedBranch, setSelectedBranch] = useState<TimelineBranchId | "all">("all");
   const [selectedEra, setSelectedEra] = useState<Era | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [visibleMediaLimit, setVisibleMediaLimit] = useState(24);
   const [showLayerSagas, setShowLayerSagas] = useState(true);
   const [showLayerAges, setShowLayerAges] = useState(true);
   const [showLayerMedia, setShowLayerMedia] = useState(true);
   const [pathIds, setPathIds] = useState<string[]>([]);
   const [inspectedNode, setInspectedNode] = useState<RecursiveNode | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [liveClock, setLiveClock] = useState<string>(() =>
-    new Date().toLocaleTimeString("fr-FR", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }),
-  );
+  const [liveClock, setLiveClock] = useState<string | null>(null);
 
   // Camera transform (pan + zoom)
   const [camera, setCamera] = useState({ x: 32, y: 28, zoom: 1 });
@@ -512,9 +513,9 @@ export function RecursiveTimelineCanvas({
     moved: false,
   });
 
-  // Live 1s clock tick for real-time telemetry bar
+  // Live 1s clock tick for real-time telemetry bar (client-only to prevent SSR hydration mismatch)
   useEffect(() => {
-    const id = window.setInterval(() => {
+    const tick = () =>
       setLiveClock(
         new Date().toLocaleTimeString("fr-FR", {
           hour: "2-digit",
@@ -522,7 +523,8 @@ export function RecursiveTimelineCanvas({
           second: "2-digit",
         }),
       );
-    }, 1000);
+    tick();
+    const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -625,21 +627,22 @@ export function RecursiveTimelineCanvas({
   );
 
   const ensureImage = useCallback((url: string | null | undefined): HTMLImageElement | null => {
-    if (!url) return null;
+    const resolved = resolveTimelineImage(url);
+    if (!resolved) return null;
     const cache = imageCacheRef.current;
-    const existing = cache.get(url);
+    const existing = cache.get(resolved);
     if (existing instanceof HTMLImageElement) return existing;
     if (existing === "loading" || existing === "error") return null;
-    cache.set(url, "loading");
+    cache.set(resolved, "loading");
     const img = new Image();
     img.decoding = "async";
     img.onload = () => {
-      cache.set(url, img);
+      cache.set(resolved, img);
     };
     img.onerror = () => {
-      cache.set(url, "error");
+      cache.set(resolved, "error");
     };
-    img.src = url;
+    img.src = resolved;
     return null;
   }, []);
 
@@ -1023,7 +1026,9 @@ export function RecursiveTimelineCanvas({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
               <Radio size={12} className="animate-pulse" aria-hidden="true" />
-              <span className="tabular-nums">Canvas temps réel · {liveClock}</span>
+              <span className="tabular-nums">
+                {liveClock ? `Canvas temps réel · ${liveClock}` : "Canvas temps réel"}
+              </span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-[11px] font-medium text-white/75">
               <GitBranch size={12} aria-hidden="true" />
@@ -1277,7 +1282,7 @@ export function RecursiveTimelineCanvas({
           <div className="flex items-center gap-3.5 min-w-0">
             {inspectedNode.image && (
               <img
-                src={inspectedNode.image}
+                src={resolveTimelineImage(inspectedNode.image) ?? inspectedNode.image}
                 alt={inspectedNode.label}
                 className="h-16 w-24 shrink-0 rounded-lg object-cover ring-1 ring-white/15"
               />
@@ -1367,19 +1372,19 @@ export function RecursiveTimelineCanvas({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {syncedSagas.slice(0, 12).map((sg) => {
+            {syncedSagas.map((sg) => {
               const sgEra = eraOf(sg.series);
               const sgArcs = arcsBySagaMap.get(sg.id) ?? [];
               return (
                 <a
                   key={sg.id}
                   href={`${SITE_URL}/wiki/sagas/${sg.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#161927] transition-colors hover:border-orange-400/50"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#161927] transition-colors hover:border-orange-400/50 [content-visibility:auto]"
                 >
                   <div className="relative aspect-video w-full bg-black/50">
                     {sg.image ? (
                       <img
-                        src={sg.image}
+                        src={resolveTimelineImage(sg.image) ?? sg.image}
                         alt={sg.name}
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform group-hover:scale-[1.03]"
@@ -1407,7 +1412,7 @@ export function RecursiveTimelineCanvas({
                     )}
                     {sgArcs.length > 0 && (
                       <div className="mt-auto flex flex-wrap gap-1 pt-1">
-                        {sgArcs.slice(0, 3).map((arc) => (
+                        {sgArcs.map((arc) => (
                           <span
                             key={arc.id}
                             className="rounded bg-white/[0.07] px-1.5 py-0.5 text-[10px] text-white/75"
@@ -1415,11 +1420,6 @@ export function RecursiveTimelineCanvas({
                             {arc.name}
                           </span>
                         ))}
-                        {sgArcs.length > 3 && (
-                          <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-white/50">
-                            +{sgArcs.length - 3}
-                          </span>
-                        )}
                       </div>
                     )}
                   </div>
@@ -1447,10 +1447,10 @@ export function RecursiveTimelineCanvas({
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
-            {syncedAges.slice(0, 12).map((ev) => (
+            {syncedAges.map((ev) => (
               <article
                 key={ev.id}
-                className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-[#161927] p-3.5"
+                className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-[#161927] p-3.5 [content-visibility:auto]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded bg-sky-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-300">
@@ -1468,9 +1468,7 @@ export function RecursiveTimelineCanvas({
                   </span>
                 </div>
                 <h3 className="text-xs font-bold text-white">{ev.title}</h3>
-                <p className="line-clamp-3 text-[11px] leading-relaxed text-white/70">
-                  {ev.description}
-                </p>
+                <p className="text-[11px] leading-relaxed text-white/70">{ev.description}</p>
                 {ev.source_ref && (
                   <span className="mt-auto pt-1 text-[10px] font-mono text-white/45">
                     Source : {ev.source_ref}
@@ -1482,16 +1480,16 @@ export function RecursiveTimelineCanvas({
         </section>
       )}
 
-      {/* Fused Synchronized Layer 3: Catalogue Illustré des Œuvres (Épisodes, Films, Manga) */}
+      {/* Fused Synchronized Layer 3: Catalogue Illustré Complet des Œuvres (Épisodes, Films & Manga) */}
       {showLayerMedia && syncedMedia.length > 0 && (
         <section
-          aria-label="Catalogue illustré synchronisé des œuvres"
+          aria-label="Catalogue illustré complet synchronisé des œuvres"
           className="space-y-3 rounded-2xl border border-white/10 bg-[#11131E] p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
               <Tv size={15} className="text-emerald-400" aria-hidden="true" />
-              <span>Catalogue des Œuvres (Épisodes, Films &amp; Manga)</span>
+              <span>Catalogue Complet des Œuvres (Épisodes, Films &amp; Manga)</span>
               <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-mono text-white/75 tabular-nums">
                 {syncedMedia.length}
               </span>
@@ -1499,16 +1497,16 @@ export function RecursiveTimelineCanvas({
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {syncedMedia.slice(0, visibleMediaLimit).map((item) => (
+            {syncedMedia.map((item) => (
               <a
                 key={`${item.kind}-${item.id}`}
                 href={resolveItemHref(item.href)}
-                className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#161927] transition-colors hover:border-orange-400/50"
+                className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#161927] transition-colors hover:border-orange-400/50 [content-visibility:auto]"
               >
                 <div className="relative aspect-video w-full bg-black/50">
                   {item.image ? (
                     <img
-                      src={item.image}
+                      src={resolveTimelineImage(item.image) ?? item.image}
                       alt={item.title}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform group-hover:scale-[1.04]"
@@ -1552,20 +1550,6 @@ export function RecursiveTimelineCanvas({
               </a>
             ))}
           </div>
-
-          {syncedMedia.length > visibleMediaLimit && (
-            <div className="flex justify-center pt-2">
-              <button
-                type="button"
-                onClick={() => setVisibleMediaLimit((n) => n + 24)}
-                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 text-xs font-semibold text-white hover:bg-white/10"
-              >
-                <span>
-                  Afficher plus ({syncedMedia.length - visibleMediaLimit} œuvres restantes)
-                </span>
-              </button>
-            </div>
-          )}
         </section>
       )}
     </section>

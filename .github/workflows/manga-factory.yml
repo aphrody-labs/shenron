@@ -54,14 +54,16 @@ jobs:
           bun test scripts/ops/manga-factory.test.ts
           bun scripts/ops/manga-factory.ts status --json | tee .cache/manga-factory-status.json
 
-      - name: Run Unified ML-Boosted Worldwide Dragon Ball Harvester
+      - name: Run Unified ML-Boosted Worldwide Dragon Ball Harvester (exhaustive all connectors)
         continue-on-error: true
         run: |
           bun scripts/ops/dragon-ball-harvester.ts run \
-            --connectors db-seeds,wikipedia-world \
-            --workers 8 \
-            --max-pages 30 \
-            --max-depth 1 \
+            --workers 12 \
+            --max-pages 500 \
+            --max-depth 3 \
+            --fluxdown-backfill \
+            --streams-sync \
+            --games-assets \
             --apply \
             | tee .cache/harvester-run.log
 

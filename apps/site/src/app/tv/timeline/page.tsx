@@ -57,7 +57,7 @@ export default async function TvTimelinePage() {
     description: "Ordre officiel de visionnage et de lecture : épisodes, films et manga.",
     numberOfItems: items.length,
     itemListOrder: "https://schema.org/ItemListOrderAscending",
-    itemListElement: items.slice(0, 200).map((it, i) => ({
+    itemListElement: items.map((it, i) => ({
       "@type": "ListItem" as const,
       position: i + 1,
       name: it.title,
