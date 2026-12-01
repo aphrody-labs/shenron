@@ -75,42 +75,40 @@ export async function loadGamesFrameworkSnapshot(): Promise<GamesFrameworkSnapsh
   let playerProfiles = 0;
 
   try {
-    const [archiveRes, profileRes, countRes, cardRes] = await Promise.all([
-      db.execute(sql`
-        SELECT slug, steam_app_id, title,
-               engine_format AS archive_format,
-               virtual_root AS cdn_prefix,
-               cdn_origin,
-               installed_files AS file_count,
-               installed_bytes AS total_bytes,
-               status
-        FROM games_cdn_catalog
-        ORDER BY installed_bytes DESC, title ASC
-      `),
-      db.execute(sql`
-        SELECT "discordId", COALESCE(username, "discordId") AS username,
-               COALESCE("soloWins", 0) + 1 AS level,
-               COALESCE("pvpWins", 0) AS wins,
-               COALESCE("pvpLosses", 0) AS losses,
-               COALESCE(zenis, 0) AS zeni
-        FROM "DragonCrystalProfile"
-        ORDER BY "pvpWins" DESC, zenis DESC
-        LIMIT 25
-      `),
-      db.execute(sql`
-        SELECT
-          (SELECT count(*)::int FROM "CardCatalogCard") AS cards,
-          (SELECT count(*)::int FROM "CardCatalogSeries") AS series,
-          (SELECT count(*)::int FROM "DragonCrystalProfile") AS profiles
-      `),
-      db.execute(sql`
-        SELECT id, slug, name, "nameFr", "cardNumber", rarity, "frontImageUrl"
-        FROM "CardCatalogCard"
-        WHERE "frontImageUrl" IS NOT NULL AND "frontImageUrl" LIKE 'https://%'
-        ORDER BY "createdAt" DESC
-        LIMIT 48
-      `),
-    ]);
+    const archiveRes = await db.execute(sql`
+      SELECT slug, steam_app_id, title,
+             engine_format AS archive_format,
+             virtual_root AS cdn_prefix,
+             cdn_origin,
+             installed_files AS file_count,
+             installed_bytes AS total_bytes,
+             status
+      FROM games_cdn_catalog
+      ORDER BY installed_bytes DESC, title ASC
+    `);
+    const profileRes = await db.execute(sql`
+      SELECT "discordId", COALESCE(username, "discordId") AS username,
+             COALESCE("soloWins", 0) + 1 AS level,
+             COALESCE("pvpWins", 0) AS wins,
+             COALESCE("pvpLosses", 0) AS losses,
+             COALESCE(zenis, 0) AS zeni
+      FROM "DragonCrystalProfile"
+      ORDER BY "pvpWins" DESC, zenis DESC
+      LIMIT 25
+    `);
+    const countRes = await db.execute(sql`
+      SELECT
+        (SELECT count(*)::int FROM "CardCatalogCard") AS cards,
+        (SELECT count(*)::int FROM "CardCatalogSeries") AS series,
+        (SELECT count(*)::int FROM "DragonCrystalProfile") AS profiles
+    `);
+    const cardRes = await db.execute(sql`
+      SELECT id, slug, name, "nameFr", "cardNumber", rarity, "frontImageUrl"
+      FROM "CardCatalogCard"
+      WHERE "frontImageUrl" IS NOT NULL AND "frontImageUrl" LIKE 'https://%'
+      ORDER BY "createdAt" DESC
+      LIMIT 48
+    `);
 
     postgresOk = true;
     archives = rowsOf<RawArchiveRow>(archiveRes).map((row) => {

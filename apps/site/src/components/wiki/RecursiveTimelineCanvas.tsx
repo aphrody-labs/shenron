@@ -165,10 +165,17 @@ function resolveItemHref(href: string): string {
 
 function resolveTimelineImage(url: string | null | undefined): string | null {
   if (!url) return null;
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  if (url.startsWith("/assets/")) return `https://cdn.dragonballfr.com${url}`;
-  if (url.startsWith("/")) return `${SITE_URL}${url}`;
-  return url;
+  const trimmed = url.trim();
+  if (/^https?:\/\/tv\.dragonballfr\.com\/assets\//i.test(trimmed)) {
+    return trimmed.replace(
+      /^https?:\/\/tv\.dragonballfr\.com\/assets\//i,
+      "https://cdn.dragonballfr.com/assets/",
+    );
+  }
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+  if (trimmed.startsWith("/assets/")) return `https://cdn.dragonballfr.com${trimmed}`;
+  if (trimmed.startsWith("/")) return `${SITE_URL}${trimmed}`;
+  return trimmed;
 }
 
 function buildRecursiveTree(
