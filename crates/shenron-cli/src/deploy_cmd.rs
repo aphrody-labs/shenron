@@ -39,10 +39,12 @@ const RETIRED_DOCKER_PATHS: &[&str] = &[
 const RETIRED_SCRIPT_PATHS: &[&str] = &[
     "apps/server",
     "deploy/systemd/shenron-server.service",
+    "infra/migration",
     "scripts/deploy/release.sh",
     "scripts/deploy/environment.ts",
     "scripts/deploy/lanes.ts",
     "scripts/ops/cutover-systemd-prd.ts",
+    "scripts/ops/ship-all.ts",
     "scripts/build/local-windows.ps1",
     "deploy/garage/install.sh",
     ".cloudflare/cli/install-cli.sh",
@@ -128,6 +130,10 @@ pub enum DeployAction {
     Rollback(RollbackArgs),
     /// Query read-only systemd status for Shenron services on a host.
     Status(StatusArgs),
+    /// Deploy Cloudflare Workers (`shenron-site` and/or `shenron-cdn`) driven by `infra/cloudflare.json`.
+    Cloudflare(CloudflareDeployArgs),
+    /// Build and ship `apps/bot` via Bun to `n3` (`shenron-bot.service`).
+    Bot(BotDeployArgs),
     /// Idempotent pure-Rust Garage S3 node installer (replaces `deploy/garage/install.sh`).
     InstallGarage(InstallGarageArgs),
 }
@@ -292,6 +298,47 @@ pub struct StatusArgs {
     pub local: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum CloudflareTarget {
+    All,
+    Site,
+    Cdn,
+}
+
+#[derive(Debug, Args)]
+pub struct CloudflareDeployArgs {
+    /// Repository root directory (defaults to git top-level).
+    #[arg(long)]
+    pub root: Option<PathBuf>,
+
+    /// Which Cloudflare Workers to deploy (`all`, `site`, or `cdn`).
+    #[arg(long, value_enum, default_value_t = CloudflareTarget::All)]
+    pub target: CloudflareTarget,
+
+    /// Run `hurl --test infra/hurl/shenron-health.hurl` after deployment.
+    #[arg(long, default_value_t = true)]
+    pub verify: bool,
+
+    /// Execute the deployment (omit for safe read-only dry-run plan).
+    #[arg(long, default_value_t = false)]
+    pub apply: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct BotDeployArgs {
+    /// Repository root directory (defaults to git top-level).
+    #[arg(long)]
+    pub root: Option<PathBuf>,
+
+    /// Target SSH host alias (default: `n3`).
+    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n3")]
+    pub host: String,
+
+    /// Execute the build and ship (omit for safe read-only dry-run plan).
+    #[arg(long, default_value_t = false)]
+    pub apply: bool,
+}
+
 #[derive(Debug, Args)]
 pub struct InstallGarageArgs {
     /// Pinned Garage release version (e.g. `v2.2.0`).
@@ -391,6 +438,8 @@ pub async fn run(action: DeployAction) -> Result<()> {
         DeployAction::Ship(args) => run_ship(args),
         DeployAction::Rollback(args) => run_rollback(args),
         DeployAction::Status(args) => run_status(args),
+        DeployAction::Cloudflare(args) => run_cloudflare(args),
+        DeployAction::Bot(args) => run_bot(args),
         DeployAction::InstallGarage(args) => run_install_garage(args).await,
     }
 }
@@ -927,6 +976,148 @@ fn run_status(args: StatusArgs) -> Result<()> {
     assert_never_touches_rosegriffon(&args.host)?;
     let cmd = "systemctl status --no-pager shenron.service shenron-site.service shenron-bot.service shenron-control.service shenron-edge.service shenron-postgres-backup.timer || true";
     run_host_command(&args.host, args.local, cmd)
+}
+
+#[derive(Debug, Deserialize)]
+struct CloudflareManifest {
+    cloudflare: CloudflareSection,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CloudflareSection {
+    account_env: String,
+    workers: CloudflareWorkers,
+}
+
+#[derive(Debug, Deserialize)]
+struct CloudflareWorkers {
+    site: CloudflareWorkerSpec,
+    cdn: CloudflareWorkerSpec,
+}
+
+#[derive(Debug, Deserialize)]
+struct CloudflareWorkerSpec {
+    name: String,
+    config: String,
+}
+
+fn load_cloudflare_manifest(root: &Path) -> Result<CloudflareManifest> {
+    let path = root.join("infra/cloudflare.json");
+    let raw = fs::read_to_string(&path).map_err(|err| miette!("read {}: {err}", path.display()))?;
+    serde_json::from_str(&raw).map_err(|err| miette!("parse {}: {err}", path.display()))
+}
+
+fn run_cloudflare(args: CloudflareDeployArgs) -> Result<()> {
+    let root = resolve_repo_root(args.root)?;
+    let manifest = load_cloudflare_manifest(&root)?;
+    let account_env = &manifest.cloudflare.account_env;
+    let deploy_site = matches!(args.target, CloudflareTarget::All | CloudflareTarget::Site);
+    let deploy_cdn = matches!(args.target, CloudflareTarget::All | CloudflareTarget::Cdn);
+
+    if !args.apply {
+        println!(
+            "shenron deploy cloudflare (dry-run):\n  manifest: infra/cloudflare.json\n  account_env: {account_env}\n  site: {} ({})\n  cdn: {} ({})\n  verify: {}",
+            manifest.cloudflare.workers.site.name,
+            manifest.cloudflare.workers.site.config,
+            manifest.cloudflare.workers.cdn.name,
+            manifest.cloudflare.workers.cdn.config,
+            args.verify
+        );
+        return Ok(());
+    }
+
+    if std::env::var(account_env).map(|v| v.trim().is_empty()).unwrap_or(true) {
+        return Err(miette!(
+            "missing required environment variable `{account_env}` (declared in infra/cloudflare.json)"
+        ));
+    }
+
+    if deploy_site {
+        let status = Command::new("bun")
+            .args(["--env-file=production.env", "run", "deploy:vinext"])
+            .current_dir(root.join("apps/site"))
+            .status()
+            .map_err(|err| miette!("spawn bun deploy:vinext: {err}"))?;
+        if !status.success() {
+            return Err(miette!("shenron-site Cloudflare Worker deployment failed"));
+        }
+    }
+
+    if deploy_cdn {
+        let cdn_config = &manifest.cloudflare.workers.cdn.config;
+        let status = Command::new("bunx")
+            .args(["wrangler", "deploy", "-c", cdn_config])
+            .current_dir(&root)
+            .status()
+            .map_err(|err| miette!("spawn bunx wrangler deploy -c {cdn_config}: {err}"))?;
+        if !status.success() {
+            return Err(miette!("shenron-cdn Cloudflare Worker deployment failed"));
+        }
+    }
+
+    if args.verify {
+        let status = Command::new("hurl")
+            .args(["--test", "infra/hurl/shenron-health.hurl"])
+            .current_dir(&root)
+            .status()
+            .map_err(|err| miette!("spawn hurl health check: {err}"))?;
+        if !status.success() {
+            return Err(miette!("post-deploy hurl health verification failed"));
+        }
+    }
+
+    println!("shenron deploy cloudflare: OK");
+    Ok(())
+}
+
+fn run_bot(args: BotDeployArgs) -> Result<()> {
+    assert_never_touches_rosegriffon(&args.host)?;
+    let root = resolve_repo_root(args.root)?;
+
+    if !args.apply {
+        println!(
+            "shenron deploy bot (dry-run):\n  build: bun run --cwd apps/bot build:linux\n  target: {} (shenron-bot.service)",
+            args.host
+        );
+        return Ok(());
+    }
+
+    let status = Command::new("bun")
+        .args(["run", "--cwd", "apps/bot", "build:linux"])
+        .current_dir(&root)
+        .status()
+        .map_err(|err| miette!("spawn bun build:linux for apps/bot: {err}"))?;
+    if !status.success() {
+        return Err(miette!("apps/bot build failed"));
+    }
+
+    let bin_path = root.join("dist/bot/linux-x64/shenron-bot");
+    if !bin_path.exists() {
+        return Err(miette!("expected compiled bot binary at {}", bin_path.display()));
+    }
+
+    let scp_status = Command::new("scp")
+        .args([
+            bin_path.to_string_lossy().as_ref(),
+            &format!("{}:/opt/shenron/current/shenron-bot.next", args.host),
+        ])
+        .status()
+        .map_err(|err| miette!("scp shenron-bot to {}: {err}", args.host))?;
+    if !scp_status.success() {
+        return Err(miette!("scp shenron-bot to {} failed", args.host));
+    }
+
+    let activate = format!(
+        "flock -w 120 {DEPLOY_LOCK_PATH} sh -eu -c '\
+         chmod 0755 /opt/shenron/current/shenron-bot.next && \
+         mv -f /opt/shenron/current/shenron-bot.next /opt/shenron/current/shenron-bot && \
+         systemctl restart shenron-bot.service && \
+         systemctl is-active --quiet shenron-bot.service'"
+    );
+    run_host_command(&args.host, false, &activate)?;
+    println!("shenron deploy bot: active on {}", args.host);
+    Ok(())
 }
 
 /// Resolve `{version}` template in a Garage binary URL and validate SHA-256 format.

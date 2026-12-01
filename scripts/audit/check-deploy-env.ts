@@ -27,10 +27,12 @@ export const RETIRED_DOCKER_PATHS = [
 export const RETIRED_SCRIPT_PATHS = [
   "apps/server",
   "deploy/systemd/shenron-server.service",
+  "infra/migration",
   "scripts/deploy/release.sh",
   "scripts/deploy/environment.ts",
   "scripts/deploy/lanes.ts",
   "scripts/ops/cutover-systemd-prd.ts",
+  "scripts/ops/ship-all.ts",
   "scripts/build/local-windows.ps1",
   "deploy/garage/install.sh",
   ".cloudflare/cli/install-cli.sh",
