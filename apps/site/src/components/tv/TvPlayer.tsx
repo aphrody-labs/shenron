@@ -20,6 +20,11 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  extractSourcePreference,
+  pickPreferredSourceIndex,
+  type PreferredTvSource,
+} from "@/lib/tv-sources";
 import { useVideoSource } from "@/components/episodes/use-video-source";
 import {
   isHlsSource,
@@ -164,8 +169,35 @@ export function TvPlayer({
 
   useEffect(() => {
     failedSourcesRef.current = new Set();
-    setActiveSourceIndex(0);
+    let preferredIdx = 0;
+    try {
+      const raw = window.localStorage.getItem("shenron:tv:preferred-source");
+      if (raw) {
+        const parsed = JSON.parse(raw) as PreferredTvSource;
+        preferredIdx = pickPreferredSourceIndex(sources, parsed);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    setActiveSourceIndex(preferredIdx);
   }, [sources]);
+
+  const handleSelectSource = useCallback(
+    (idx: number) => {
+      setActiveSourceIndex(idx);
+      const src = sources[idx];
+      if (!src) return;
+      try {
+        window.localStorage.setItem(
+          "shenron:tv:preferred-source",
+          JSON.stringify(extractSourcePreference(src)),
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    [sources],
+  );
 
   useEffect(() => {
     if (status !== "failed" || currentSource?.type !== "direct") return;
@@ -610,7 +642,8 @@ export function TvPlayer({
             src={currentSource.url}
             title={title}
             className="absolute inset-0 h-full w-full border-0"
-            sandbox="allow-scripts allow-presentation allow-popups"
+            sandbox="allow-same-origin allow-scripts allow-presentation allow-popups"
+            referrerPolicy="no-referrer"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
           />
@@ -1050,7 +1083,7 @@ export function TvPlayer({
             <button
               key={src.id}
               type="button"
-              onClick={() => setActiveSourceIndex(idx)}
+              onClick={() => handleSelectSource(idx)}
               aria-pressed={activeSourceIndex === idx}
               className={`min-h-[36px] px-3.5 text-xs font-medium rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
                 activeSourceIndex === idx

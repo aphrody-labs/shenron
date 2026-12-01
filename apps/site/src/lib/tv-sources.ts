@@ -130,6 +130,64 @@ interface TvMovieSources {
  * Unified player sources for a movie/OVA/special so `tv.dragonballfr.com/movies/[slug]`
  * uses the exact same `TvPlayer` as episodes (direct MP4/HLS + VF/VOSTFR iframe providers).
  */
+function isExpiredMailRuDirectUrl(url: URL): boolean {
+  return /(^|\.)my\.mail\.ru$/i.test(url.hostname) && /^\/v\//i.test(url.pathname);
+}
+
+export interface PreferredTvSource {
+  readonly name: string;
+  readonly host: string;
+  readonly lang: string | null;
+  readonly type: VideoSourceOption["type"];
+}
+
+function extractLangPrefix(name: string): string | null {
+  const m = /^\s*(VF|VOSTFR|VOST)\b/i.exec(name);
+  return m ? m[1]!.toUpperCase() : null;
+}
+
+function extractHost(rawUrl: string): string {
+  try {
+    return new URL(rawUrl).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+export function extractSourcePreference(src: VideoSourceOption): PreferredTvSource {
+  return {
+    name: src.name.trim(),
+    host: extractHost(src.url),
+    lang: extractLangPrefix(src.name),
+    type: src.type,
+  };
+}
+
+/** Pick the best matching source index for the next episode/movie based on the user's saved preference. */
+export function pickPreferredSourceIndex(
+  sources: readonly VideoSourceOption[],
+  pref: PreferredTvSource | null | undefined,
+): number {
+  if (!pref || sources.length === 0) return 0;
+  const exact = sources.findIndex((s) => s.name.trim().toLowerCase() === pref.name.toLowerCase());
+  if (exact >= 0) return exact;
+  if (pref.lang && pref.host) {
+    const langHost = sources.findIndex(
+      (s) => extractLangPrefix(s.name) === pref.lang && extractHost(s.url) === pref.host,
+    );
+    if (langHost >= 0) return langHost;
+  }
+  if (pref.host) {
+    const sameHost = sources.findIndex((s) => extractHost(s.url) === pref.host);
+    if (sameHost >= 0) return sameHost;
+  }
+  if (pref.lang) {
+    const sameLang = sources.findIndex((s) => extractLangPrefix(s.name) === pref.lang);
+    if (sameLang >= 0) return sameLang;
+  }
+  return 0;
+}
+
 export function tvSourcesForMovie(movie: TvMovieSources): VideoSourceOption[] {
   const results: VideoSourceOption[] = [];
   const seen = new Set<string>();
@@ -145,6 +203,7 @@ export function tvSourcesForMovie(movie: TvMovieSources): VideoSourceOption[] {
     if (!raw || !URL.canParse(raw)) continue;
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password) continue;
+    if (isExpiredMailRuDirectUrl(url)) continue;
     if (isDirectMediaPath(url.pathname)) {
       pushUnique({
         id: `movie-direct-${results.length + 1}`,
