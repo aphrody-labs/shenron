@@ -36,7 +36,14 @@
         "name": "shenron-cdn",
         "config": ".cloudflare/wrangler.jsonc",
         "r2Bucket": "shenron-cdn",
-        "routes": ["cdn.dragonballfr.com/*"]
+        "routes": [
+          "cdn.dragonballfr.com/*",
+          "dragonballfr.com/assets/*",
+          "www.dragonballfr.com/assets/*",
+          "wiki.dragonballfr.com/assets/*",
+          "tv.dragonballfr.com/assets/*",
+          "games.dragonballfr.com/assets/*"
+        ]
       }
     },
     "r2Buckets": ["shenron-cdn", "shenron-backups"],

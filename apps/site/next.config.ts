@@ -73,10 +73,10 @@ const nextConfig: NextConfig = {
   // dur au lieu de throw `Failed to find Server Action` côté client périmé.
   // Undefined en dev local → ignoré. Cf. node_modules/next/dist/docs/.../self-hosting.md.
   deploymentId: process.env.NEXT_DEPLOYMENT_ID,
-  // Les chunks versionnés de Next peuvent être servis par le CDN. Cette option
-  // ne concerne que `/_next/static` ; les fichiers `public/` et les routes API
-  // gardent leurs URL explicites afin de ne pas mélanger contenu et sessions.
-  assetPrefix: cdnUrl || undefined,
+  // Les chunks versionnés de Next peuvent être servis par le CDN (mode VPS). Sur Cloudflare Workers
+  // (`SHENRON_WORKERS_ASSETS=1`), Workers Static Assets sert déjà `/_next/static/*` directement sur le
+  // bord global du domaine : pointer `assetPrefix` vers `cdn.dragonballfr.com` provoquerait des 404.
+  assetPrefix: process.env.SHENRON_WORKERS_ASSETS === "1" ? undefined : cdnUrl || undefined,
 
   // Pas de `x-powered-by: Next.js` : la version exacte du framework est une
   // info gratuite pour un scan automatisé, et elle ne sert à personne côté client.
