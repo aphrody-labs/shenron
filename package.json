@@ -130,7 +130,6 @@
   },
   "type": "module",
   "devDependencies": {
-    "@aphrody/goal": "https://github.com/aphrody-labs/alib/releases/download/v0.1.0/aphrody-goal-0.1.0.tgz",
     "@aphrody/shenron-api": "workspace:*",
     "@aphrody/shenron-config": "workspace:*",
     "@aphrody/shenron-db": "workspace:*",
