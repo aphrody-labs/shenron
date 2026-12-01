@@ -39,6 +39,7 @@ Shenron is the platform behind dragonballfr.com: web portal, Discord bot, API, e
 - Secrets: never print, log or commit values; only `.env.example` is committed. No private data or generated artifact in a tracked file (a generated file is fixed at its generator).
 - Bun only, on upstream `canary` (no version pin, actively tracking upstream changelogs); no Node, npm, yarn or pnpm. Code identifiers and comments in English, documentation in French (agent contracts in English). Per-package `AGENTS.md` files add only what is specific to their directory.
 - Proof is a screenshot of the rendered page or a checked API response, never an HTTP status alone.
+- Zero hollow media entities (CRITICAL): An episode, movie, or manga volume without real, complete content (real title, synopsis/metadata, valid playable/readable media or verified pages, and non-404 cover/thumbnail) is a critical error — never ship placeholder/hollow episodes, movies, or manga volumes; enforce via `apps/site/src/lib/media-completeness.ts` and `apps/site/tests/media-completeness.test.ts`.
 - User-facing text goes through the i18n catalogues; no emoji, no AI attribution in code, docs or commits.
 - Commands: `just` (see `justfile`): `just check`, `just test`, `just deploy-check-fast`, `just polyglot-ci` (`deploy-check-fast` + `py-check` + `go-check` + `native-check`).
 - Refactoring: break, unify, and deduplicate end-to-end across all callers, tests, workflows, and manifests in one pass; never defer structural cleanups to a planning prompt.
