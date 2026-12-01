@@ -116,9 +116,8 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - name: Install
         run: bun install --frozen-lockfile
-      - name: Verify staged WASM bundles (dragon_pixel, shenron_re, koharu_canvas)
+      - name: Verify staged WASM bundles (shenron_re, koharu_canvas)
         run: |
-          DRAGON_PIXEL_WASM_STRICT=1 bun test apps/site/tests/dragon-pixel-wasm.test.ts
           bun test packages/pipeline/src/re-wasm.test.ts packages/koharu/test/canvas-wasm.test.ts
       - name: Stage WASM release bundle and SHA-256 manifest
         run: |
@@ -142,13 +141,6 @@ jobs:
                 id: "koharu_canvas",
                 dir: "packages/koharu/src/wasm",
                 files: ["koharu_canvas.js", "koharu_canvas.d.ts", "koharu_canvas_bg.wasm", "koharu_canvas_bg.wasm.d.ts"],
-              },
-              {
-                id: "dragon_pixel",
-                dir: "apps/site/public/wasm/dragon-pixel",
-                files: (await readdir("apps/site/public/wasm/dragon-pixel"))
-                  .filter((f) => /^dragon_pixel(?:_bg)?\.[a-f0-9]{16}\.(?:js|wasm)$/.test(f))
-                  .toSorted(),
               },
             ];
             if (await Bun.file("packages/engine/src/wasm/shenron_engine_bg.wasm").exists()) {

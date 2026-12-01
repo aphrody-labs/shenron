@@ -22,7 +22,6 @@
 //!   Japanese vertical typesetting (Tatechūyoko), and software rasterizer.
 //! - [`asm`]: Canonical MSVC-dialect x86-64 machine code encoder, disassembler,
 //!   binary format triage (PE/ELF, Shannon entropy), and memory pattern scanning.
-//! - [`game`]: Facade over `dragon-pixel` (the game logic owner) plus the Xenoverse bridge:
 //!   combat, frame data, roster, and WebGPU render packets.
 //! - [`wasm`]: WebAssembly bindings for browser canvas and WebGPU engines.
 //! - [`wasm_xv2`]: WebGPU binding of real, animated DBXV2 characters.
@@ -32,7 +31,6 @@
 pub mod asm;
 pub mod canvas;
 pub mod core;
-pub mod game;
 pub mod render;
 pub mod wasm;
 pub mod wasm_xv2;

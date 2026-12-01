@@ -1337,7 +1337,7 @@ fn GamesView(locale: Locale) -> Element {
                                 span { class: "sr-tabular", "WebGPU / WebAssembly" }
                                 h3 { class: "sr-pillar-heading",
                                     a {
-                                        href: "https://dragonballfr.com/games/dragon-pixel/arena",
+                                        href: "https://dragonballfr.com/games",
                                         "{module.title.as_deref().unwrap_or(&module.id)}"
                                     }
                                 }
