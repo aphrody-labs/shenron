@@ -78,15 +78,14 @@ async function temporise() {
   derniere = Date.now();
 }
 
-/** curl plutôt que `fetch` : Cloudflare rend 403 à l'empreinte TLS de Bun, 200 à celle de curl. */
 async function telecharge(url: string, referer: string): Promise<Uint8Array | null> {
   await temporise();
-  const proc = Bun.spawn(
-    ["curl", "-sS", "-m", "40", "-A", AGENT, "-H", `Referer: ${referer}`, "--compressed", url],
-    { stdout: "pipe", stderr: "ignore" },
-  );
-  const donnees = new Uint8Array(await new Response(proc.stdout).arrayBuffer());
-  await proc.exited;
+  const res = await fetch(url, {
+    headers: { "user-agent": AGENT, referer },
+    signal: AbortSignal.timeout(40_000),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const donnees = new Uint8Array(await res.arrayBuffer());
   // Une page d'erreur HTML se reconnaît à sa taille et à son entête ; une image, non.
   if (donnees.length < 512) return null;
   const entete = new TextDecoder().decode(donnees.slice(0, 16)).toLowerCase();

@@ -108,28 +108,12 @@ class Gouverneur {
 type Reponse = { statut: number; corps: Uint8Array };
 
 async function recupere(url: string, referer: string): Promise<Reponse> {
-  const proc = Bun.spawn(
-    [
-      "curl",
-      "-sS",
-      "-m",
-      "60",
-      "--compressed",
-      "-A",
-      AGENT,
-      "-H",
-      `Referer: ${referer}`,
-      "-w",
-      "%{http_code}",
-      url,
-    ],
-    { stdout: "pipe", stderr: "ignore" },
-  );
-  const brut = new Uint8Array(await new Response(proc.stdout).arrayBuffer());
-  await proc.exited;
-
-  const statut = Number(new TextDecoder().decode(brut.slice(-3)));
-  return { statut, corps: brut.slice(0, -3) };
+  const res = await fetch(url, {
+    headers: { "user-agent": AGENT, referer },
+    signal: AbortSignal.timeout(60_000),
+  }).catch(() => null);
+  if (!res) return { statut: 0, corps: new Uint8Array() };
+  return { statut: res.status, corps: new Uint8Array(await res.arrayBuffer()) };
 }
 
 const estUneImage = (corps: Uint8Array) => {
@@ -197,9 +181,6 @@ async function verifieAcces(collections: Collection[], inventaire: Record<string
 
 async function verifiePrealables(sonde: boolean) {
   const manques: string[] = [];
-
-  if (!Bun.which("curl"))
-    manques.push("`curl` absent du PATH — c'est le client HTTP du script (apt install curl).");
 
   if (!process.env.SHENRON_BIN?.trim() && !Bun.which("shenron"))
     manques.push(

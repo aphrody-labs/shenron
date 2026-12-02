@@ -80,5 +80,4 @@ fill a gap. HSTS is added by Cloudflare today and moves to the edge when the pro
 
 `cargo test -p shenron-edge` covers the pure rules (pool selection and health, cache policy, key and
 variance, bypass, header rules, routing, config) and `tests/proxy.rs`, which runs a real server in
-front of a scripted origin. `scripts/ops/edge-header-diff.ts` (in shenron) replays URLs through nginx and
-through the edge on the same host and prints the headers that differ.
+front of a scripted origin.
