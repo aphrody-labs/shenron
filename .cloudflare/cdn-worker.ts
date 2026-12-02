@@ -8,6 +8,8 @@ export interface ManifestEntry {
 
 export interface StoredObject {
   size: number;
+  etag?: string;
+  httpMetadata?: { contentType?: string };
   customMetadata?: Record<string, string>;
   body?: ReadableStream<Uint8Array>;
   json?<T>(): Promise<T>;
