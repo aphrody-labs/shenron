@@ -8,7 +8,7 @@ import {
   resourcePath,
 } from "../src";
 
-const OK = { DBXV2_SERVER_URL: "http://10.200.77.1:8788/", DBXV2_TOKEN: "t".repeat(20) };
+const OK = { DBXV2_SERVER_URL: "http://127.0.0.1:8788/", DBXV2_TOKEN: "t".repeat(20) };
 
 describe("isDbxv2Enabled", () => {
   test("disabled by default", () => {
@@ -42,7 +42,7 @@ describe("isDbxv2Enabled", () => {
 
   test("the config is normalized", () => {
     const status = dbxv2Status(OK);
-    expect(status.enabled && status.config.baseUrl).toBe("http://10.200.77.1:8788");
+    expect(status.enabled && status.config.baseUrl).toBe("http://127.0.0.1:8788");
     expect(normalizeServerUrl("http://u:p@host")).toBeNull();
   });
 
