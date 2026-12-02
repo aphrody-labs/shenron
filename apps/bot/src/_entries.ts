@@ -8,7 +8,6 @@ import "./commands/admin/Help";
 import "./commands/admin/Ids";
 import "./commands/admin/LevelAdmin";
 import "./commands/admin/ReportGoalCommands";
-import "./commands/admin/Train";
 import "./commands/economy/Economy";
 import "./commands/economy/Inventaire";
 import "./commands/economy/Shop";
