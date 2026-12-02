@@ -65,11 +65,6 @@ jobs:
         run: |
           bun scripts/data/crawl-beerus-site.ts | tee .cache/beerus-crawl.log
 
-      - name: Run Official dragon-ball-official.com YOLO WEB Crawler
-        continue-on-error: true
-        run: |
-          bun scripts/ops/crawl-dragon-ball-official.ts --apply | tee .cache/official-crawl.log
-
       - name: Run Crunchyroll Availability Sync (metadata only)
         continue-on-error: true
         run: |
@@ -96,7 +91,6 @@ jobs:
             .cache/manga-factory-status.json
             .cache/harvester-run.log
             .cache/beerus-crawl.log
-            .cache/official-crawl.log
             .cache/crunchyroll-sync.log
             .cache/tv-sync-receipt.json
           if-no-files-found: ignore

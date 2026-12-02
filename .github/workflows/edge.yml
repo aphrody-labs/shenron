@@ -1,8 +1,7 @@
 name: edge
 
 # The shenron Cloudflare edge (.cloudflare): verifies and deploys the shenron-cdn Worker
-# on every push touching .cloudflare/**. The account, its tunnels, buckets and the other
-# projects are listed in aphrody-labs/ay device/cloudflare/projects.toml.
+# on every push touching .cloudflare/**.
 # deploy-worker.ts keeps every live binding and variable (MANIFEST_SHARD_HASHES_0..3 included).
 on:
   push:

@@ -181,7 +181,7 @@ jobs:
           ln -sfn "${root}/lanes/rust/current/shenron" "${root}/current/shenron"
           [ -f "${root}/lanes/rust/current/shenron-mcp" ] && ln -sfn "${root}/lanes/rust/current/shenron-mcp" "${root}/current/shenron-mcp"
           ln -sfn "${root}/lanes/rust/current/native" "${root}/current/native"
-          mkdir -p "${root}/current/deploy"
+          mkdir -p "${root}/current/infra"
           ln -sfn "${root}/lanes/rust/current/infra/systemd" "${root}/current/infra/systemd"
 
           for unit in shenron.service shenron-control.service shenron-edge.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do
@@ -359,4 +359,4 @@ jobs:
         run: |
           bun scripts/ops/team-discord.ts post --optional --channel ci-cd \
             --title "deploy-prd (${{ job.status }})" \
-            --message "Commit \`${GITHUB_SHA::12}\` deployed on prd via deploy-prd.yml (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" || true
+            --text "Commit \`${GITHUB_SHA::12}\` deployed on n3 via deploy-prd.yml (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" || true

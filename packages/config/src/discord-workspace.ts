@@ -82,9 +82,9 @@ export const WORKSPACE_CHANNELS: readonly WorkspaceChannelSpec[] = [
     id: "1576024065116872785",
     kind: "text",
     envKey: "SHENRON_DISCORD_CHANNEL_CI_CD",
-    topic: "GitHub Actions CI/CD, shenron-ship, deploy-prd lanes, rollbacks, and release gates.",
+    topic: "GitHub Actions CI/CD, deploy-prd lanes, rollbacks, and release gates.",
     charter:
-      "CI/CD Pipeline Feed — Tracks `ci.yml`, `deploy-prd.yml`, `shenron-ship.yml`, `edge.yml`, and `auto-audit.yml`. Stable Bun lanes (site, bot) and Rust API ship independently.",
+      "CI/CD Pipeline Feed — Tracks `ci.yml`, `deploy-prd.yml`, `release.yml`, `edge.yml`, and `auto-audit.yml`. Stable Bun lanes (site, bot) and Rust API ship independently.",
   },
   {
     slug: "cdn",

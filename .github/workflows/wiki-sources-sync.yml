@@ -2,7 +2,7 @@ name: Wiki & Official Sources Auto-Sync
 
 on:
   schedule:
-    # Daily at 04:00 UTC + Sunday 17:30 UTC (handled by beerus-sync.yml)
+    # Daily at 04:00 UTC.
     - cron: "0 4 * * *"
   workflow_dispatch:
     inputs:
@@ -39,13 +39,6 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
-      - name: Sync DBS_BEERUS metadata (Wikipedia + dragonball-super.com)
-        run: |
-          if [ "$APPLY_MODE" = "true" ]; then
-            bun scripts/ops/beerus-sync.ts --apply
-          else
-            bun scripts/ops/beerus-sync.ts
-          fi
       - name: Sync Crunchyroll metadata (when credentials are configured)
         run: |
           if [ "$APPLY_MODE" = "true" ]; then
@@ -67,5 +60,5 @@ jobs:
           else
             bun packages/pipeline/src/cli.ts dragon-ball web-crawl --max-pages 300 --max-depth 2 --dry-run
           fi
-      - name: Audit official Dragon Ball sources & web-engine
-        run: bun test scripts/ops/crawl-dragon-ball-official.test.ts scripts/ops/web-engine.test.ts scripts/ops/media-pipeline-orchestrator.test.ts
+      - name: Audit the web engine
+        run: bun test scripts/ops/web-engine.test.ts

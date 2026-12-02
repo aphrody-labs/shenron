@@ -69,6 +69,4 @@ rsync -aH --partial --partial-dir=.rsync-partial --inplace \
 
 ## 4. Synchronisation `DBS_BEERUS`
 
-Les épisodes `DBS_BEERUS` sont synchronisés par `scripts/ops/beerus-sync.ts` (déclenché par `.github/workflows/beerus-sync.yml` le dimanche à 17h30 UTC et à la demande) et l’orchestrateur `scripts/ops/media-pipeline-orchestrator.ts` (crawl récursif `web-engine.ts`, `yt-dlp`, empaquetage HLS + 41 frames WebP, `rclone` R2/Garage S3 et `rsync` mesh WireGuard) sur le runner `fr1`, sous verrou `/run/lock/shenron-deploy.lock`.
-
-Caches après mise à jour : l’API épisodes répond immédiatement ; le cache nginx `fr2` conserve un 404 pendant 1 minute et un 200 pendant 10 minutes ; les listes d’épisodes Next se revalident après 1 heure. Redis ne met pas en cache les épisodes.
+Les métadonnées `DBS_BEERUS` sont synchronisées par `.github/workflows/wiki-sources-sync.yml` (quotidien à 04:00 UTC et à la demande) : `scripts/ops/crunchyroll-sync.ts`, puis `bun packages/pipeline/src/cli.ts dragon-ball streams-sync` et `web-crawl`.

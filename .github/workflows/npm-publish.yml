@@ -1,4 +1,4 @@
-# Publication npm sans jeton (trusted publisher): le trusted publisher npm de chaque paquet pointe sur ce fichier.
+# Publication npm des paquets du workspace avec `bun publish` (jeton org NPM_TOKEN).
 name: npm-publish
 
 on:
@@ -8,7 +8,7 @@ on:
         description: "Dossiers des paquets, relatifs au dépôt, séparés par des espaces"
         required: true
       dry_run:
-        description: "npm publish --dry-run"
+        description: "bun publish --dry-run"
         type: boolean
         default: true
       tag:
@@ -17,7 +17,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   publish:
@@ -27,17 +26,14 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: lts/*
-          registry-url: https://registry.npmjs.org
       - run: bun install --frozen-lockfile
       - name: Publish
         env:
           PACKAGES: ${{ inputs.packages }}
           DRY_RUN: ${{ inputs.dry_run }}
           TAG: ${{ inputs.tag }}
+          NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for dir in $PACKAGES; do
-            (cd "$dir" && npm publish --provenance --access public --tag "$TAG" $([ "$DRY_RUN" = true ] && echo --dry-run))
+            (cd "$dir" && bun publish --access public --tag "$TAG" $([ "$DRY_RUN" = true ] && echo --dry-run))
           done

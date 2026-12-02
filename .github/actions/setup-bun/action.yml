@@ -6,24 +6,7 @@ description: >-
 runs:
   using: composite
   steps:
-    - id: detect
-      name: Reuse existing upstream Bun canary on self-hosted runners
-      shell: bash
-      run: |
-        export PATH="${HOME}/.bun/bin:/usr/local/bin:${PATH}"
-        if command -v bun >/dev/null 2>&1; then
-          rev="$(bun --revision 2>/dev/null || true)"
-          case "$rev" in
-            *-canary*)
-              echo "$(dirname "$(command -v bun)")" >> "$GITHUB_PATH"
-              echo "installed=true" >> "$GITHUB_OUTPUT"
-              exit 0
-              ;;
-          esac
-        fi
-        echo "installed=false" >> "$GITHUB_OUTPUT"
     - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-      if: steps.detect.outputs.installed != 'true'
       with:
         bun-version: canary
     - name: Verify the active canary runtime

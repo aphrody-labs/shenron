@@ -1,7 +1,0 @@
-# SPDX-License-Identifier: Apache-2.0
-# Technical labels requested by the factory workflows; this does not register a runner.
-self-hosted-runner:
-  labels:
-    - shenron-factory
-    - vps
-    - shenron-prod
