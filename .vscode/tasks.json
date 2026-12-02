@@ -2,53 +2,22 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "shenron: up (VPS gates + dev)",
+      "label": "shenron: dev site (n3 database via Cloudflare Access)",
       "type": "shell",
-      "command": "bun scripts/dev/remote-dev.ts up",
+      "command": "bun scripts/dev/start-prod-dev.ts",
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
     },
     {
-      "label": "shenron: gates (VPS)",
+      "label": "shenron: clean workstation",
       "type": "shell",
-      "command": "bun scripts/dev/remote-dev.ts gates",
-      "group": { "kind": "test", "isDefault": true },
+      "command": "bun scripts/dev/workstation.ts clean --apply",
       "problemMatcher": []
     },
     {
-      "label": "shenron: dev site (VPS, localhost:3000)",
+      "label": "shenron: backup vital",
       "type": "shell",
-      "command": "bun scripts/dev/remote-dev.ts dev",
-      "problemMatcher": []
-    },
-    {
-      "label": "shenron: stop dev",
-      "type": "shell",
-      "command": "bun scripts/dev/remote-dev.ts stop",
-      "problemMatcher": []
-    },
-    {
-      "label": "shenron: sync worktree to VPS",
-      "type": "shell",
-      "command": "bun scripts/dev/remote-dev.ts sync",
-      "problemMatcher": []
-    },
-    {
-      "label": "shenron: doctor (VPS)",
-      "type": "shell",
-      "command": "bun scripts/dev/remote-dev.ts doctor",
-      "problemMatcher": []
-    },
-    {
-      "label": "shenron: clean WSL",
-      "type": "shell",
-      "command": "bun scripts/dev/remote-dev.ts clean-wsl --apply",
-      "problemMatcher": []
-    },
-    {
-      "label": "shenron: backup vital to C:",
-      "type": "shell",
-      "command": "bun scripts/dev/remote-dev.ts backup --apply",
+      "command": "bun scripts/dev/workstation.ts backup --apply",
       "problemMatcher": []
     }
   ]

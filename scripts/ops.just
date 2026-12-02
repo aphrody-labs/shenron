@@ -4,11 +4,11 @@
 set shell := ["bun", "exec"]
 set windows-shell := ["bun", "exec"]
 
-remote *args="up":
-    bun scripts/dev/remote-dev.ts {{ args }}
+dev-prod *args="":
+    bun scripts/dev/start-prod-dev.ts {{ args }}
 
-env *args="pull":
-    bun scripts/dev/env-pull.ts {{ args }}
+workstation *args="clean":
+    bun scripts/dev/workstation.ts {{ args }}
 
 setup-connectors:
     bun scripts/ops/setup-agent-connectors.ts --write --status

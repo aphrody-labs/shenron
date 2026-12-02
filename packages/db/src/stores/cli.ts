@@ -2,13 +2,15 @@
 /**
  * Store sync for the Dragon Ball ecosystem.
  *
- *   bun packages/stores/src/cli.ts [--stores steam,appstore] [--regions us,jp] [--terms "dragon ball"] [--apply]
+ *   bun packages/db/src/stores/cli.ts [--stores steam,appstore] [--regions us,jp] [--terms "dragon ball"] [--apply]
  *
  * Without --apply it prints the listings as JSON and writes nothing. With --apply it upserts them
- * into bot.db_game_store_listings on the host named by SHENRON_SSH_HOST (default `prd`), under the
- * deploy lock. Set SHENRON_STORE_PROXY to read another storefront region through an exit you operate.
+ * into bot.db_game_store_listings in one transaction through DATABASE_URL (on the PC, the n3 cluster
+ * reached through Cloudflare Access, see scripts/dev/db-access.ts). Set SHENRON_STORE_PROXY to read
+ * another storefront region through an exit you operate.
  */
 import { parseArgs } from "node:util";
+import { SQL } from "bun";
 import { upsertSql } from "./sql";
 import { CONNECTORS, DEFAULT_REGIONS, DEFAULT_TERMS, collectListings } from "./sync";
 import { STORE_IDS, type StoreId } from "./types";
@@ -44,21 +46,19 @@ const listings = await collectListings({
 if (!values.apply) {
   console.log(JSON.stringify({ count: listings.length, failures, listings }, null, 2));
 } else {
-  const host = process.env.SHENRON_SSH_HOST ?? "prd";
-  const command =
-    "flock -w 120 /run/lock/shenron-deploy.lock sudo -n docker exec -i shenron-postgres psql -U postgres -d shenron_site -v ON_ERROR_STOP=1 -At";
-  const child = Bun.spawn(["ssh", host, command], {
-    stdin: new Blob([upsertSql(listings)]),
-    stdout: "pipe",
-    stderr: "inherit",
-  });
-  const output = await new Response(child.stdout).text();
-  if ((await child.exited) !== 0) throw new Error("database write failed");
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) throw new Error("DATABASE_URL is required with --apply");
+  const sql = new SQL(url);
+  try {
+    // Simple-query protocol: the BEGIN/upserts/COMMIT script runs as one round trip.
+    await sql.unsafe(upsertSql(listings)).simple();
+  } finally {
+    await sql.close();
+  }
   console.log(
     JSON.stringify({
       applied: listings.length,
       failures,
-      result: output.trim().split("\n").slice(-2),
     }),
   );
 }

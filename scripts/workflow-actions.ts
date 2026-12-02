@@ -2,12 +2,15 @@
 /** Actions déterministes du workflow Dragon Ball.
  *
  * Les sous-agents ne mutent rien. Ce programme prépare et simule les dépôts,
- * puis ne les applique qu'avec `--apply`, après une sauvegarde PostgreSQL VPS.
+ * puis ne les applique qu'avec `--apply`, après une sauvegarde PostgreSQL.
+ * Tout s'exécute sur ce poste contre `DATABASE_URL` : la base de n3 est jointe
+ * par Cloudflare Access (`scripts/dev/db-access.ts`), jamais par SSH.
  */
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { classerDefaut } from "@aphrody/shenron-config/databooks-defauts";
+import { type DbAccess, openDbAccess } from "./dev/db-access";
 
 const ROOT = resolve(import.meta.dir, "..");
 const args = Bun.argv.slice(2);
@@ -16,28 +19,16 @@ const apply = args.includes("--apply");
 const sourceRoot = resolve(ROOT, option("source") ?? "data/sj-ocr");
 const runDir = resolve(ROOT, option("run-dir") ?? join("var", "dragon-ball-workflow-actions"));
 const actionDir = join(runDir, "actions");
-/** Home directory of the remote account (SHENRON_REMOTE_HOME), the Shenron checkout and the Bun it runs; never hard-coded. */
-function remoteHome(): string {
-  const home = process.env.SHENRON_REMOTE_HOME?.trim();
-  if (!home?.startsWith("/"))
-    throw new Error(
-      "SHENRON_REMOTE_HOME must be the absolute home directory of the remote account",
-    );
-  return home.replace(/\/+$/, "");
-}
-const remoteBun = () => `${remoteHome()}/.bun/bin/bun`;
-const remotePath = () =>
-  `${remoteHome()}/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 
-/** SSH host (alias or user@host) of the production VPS; never hard-coded. */
-function sshHost(): string {
-  const host = process.env.SHENRON_SSH_HOST?.trim();
-  if (!host) {
-    throw new Error(
-      "SHENRON_SSH_HOST manquant : définir l'alias SSH ou user@host du VPS (ex. dans ~/.ssh/config).",
-    );
+/** Base de production jointe une seule fois par run (directe ou via Cloudflare Access). */
+let access: DbAccess | undefined;
+async function dbEnv(): Promise<Record<string, string | undefined>> {
+  if (!access) {
+    const url = process.env.DATABASE_URL?.trim();
+    if (!url) throw new Error("DATABASE_URL manquant : URL PostgreSQL de shenron_site (n3)");
+    access = await openDbAccess(url);
   }
-  return host;
+  return { ...process.env, DATABASE_URL: access.url };
 }
 
 function option(name: string): string | undefined {
@@ -47,10 +38,11 @@ function option(name: string): string | undefined {
 
 async function run(
   commandLine: string[],
-  options: { cwd?: string; log?: string } = {},
+  options: { cwd?: string; log?: string; env?: Record<string, string | undefined> } = {},
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn(commandLine, {
     cwd: options.cwd ?? ROOT,
+    env: options.env ?? process.env,
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -63,25 +55,6 @@ async function run(
   return { exitCode, stdout, stderr };
 }
 
-async function cleanupRemoteStaging(stagingPath: string, logName: string): Promise<void> {
-  if (!stagingPath.startsWith("/tmp/shenron-") || stagingPath.includes("..")) {
-    throw new Error(`chemin de staging distant refusé: ${stagingPath}`);
-  }
-  const result = await run(
-    [
-      "ssh",
-      sshHost(),
-      `rm -rf -- ${shellQuote(stagingPath)} && test ! -e ${shellQuote(stagingPath)}`,
-    ],
-    { log: join(actionDir, logName) },
-  );
-  if (result.exitCode !== 0) {
-    console.warn(`nettoyage du staging distant en échec: ${stagingPath}`);
-    return;
-  }
-  console.log("✓ staging distant nettoyé");
-}
-
 let backupDone = false;
 async function backupPostgres(): Promise<void> {
   if (backupDone || !apply) return;
@@ -89,15 +62,25 @@ async function backupPostgres(): Promise<void> {
   const logPath = join(actionDir, "postgres-backup.log");
   if (existsSync(logPath)) {
     const previous = await readFile(logPath, "utf8");
-    if (/shenron_site-\d{8}-\d{6}\.sql\.gz/.test(previous)) {
+    if (/shenron_site-\d{8}T\d{6}Z\.dump/.test(previous)) {
       backupDone = true;
       console.log("✓ sauvegarde PostgreSQL déjà validée pour ce run");
       return;
     }
   }
+  const shenron = Bun.which("shenron");
+  if (!shenron) throw new Error("binaire shenron absent du PATH (just build-shenron)");
   const result = await run(
-    ["ssh", sshHost(), `/opt/shenron/current/shenron ops backup-pg --analyze --json`],
-    { log: logPath },
+    [
+      shenron,
+      "ops",
+      "backup-pg",
+      "--analyze",
+      "--json",
+      "--dest-dir",
+      join(runDir, "postgres-backup"),
+    ],
+    { log: logPath, env: await dbEnv() },
   );
   if (result.exitCode !== 0) {
     throw new Error(
@@ -105,7 +88,7 @@ async function backupPostgres(): Promise<void> {
     );
   }
   backupDone = true;
-  console.log("✓ sauvegarde PostgreSQL VPS terminée");
+  console.log("✓ sauvegarde PostgreSQL terminée");
 }
 
 interface ManifestEntry {
@@ -225,60 +208,14 @@ async function ocr(): Promise<void> {
   if (!apply) return;
 
   await backupPostgres();
-  const stagingName = basename(runDir).replace(/[^a-zA-Z0-9._-]/g, "-");
-  const remoteStaging = `/tmp/shenron-ocr-${stagingName}`;
-  const makeStaging = await run(["ssh", sshHost(), `mkdir -p -- '${remoteStaging}'`], {
-    log: join(actionDir, "ocr-staging.log"),
-  });
-  if (makeStaging.exitCode !== 0)
-    throw new Error(`préparation du dépôt OCR distant en échec: ${makeStaging.stderr.trim()}`);
-  const upload = await run(["scp", "-r", ...targets, `${sshHost()}:${remoteStaging}/`], {
-    log: join(actionDir, "ocr-upload.log"),
-  });
-  if (upload.exitCode !== 0)
-    throw new Error(`transfert du dépôt OCR en échec: ${upload.stderr.trim()}`);
-  const remoteTargets = report.prepared.map((lot) => `${remoteStaging}/${lot.name}`);
-  const remoteCommand = [
-    "sudo systemd-run --wait --collect --pipe",
-    `-p EnvironmentFile=${remoteHome()}/.shenron-neon.env`,
-    `-p Environment=PATH=${remotePath()}`,
-    `--working-directory=${remoteHome()}/shenron`,
-    `${remoteBun()} apps/site/scripts/databooks.ts depose`,
-    ...remoteTargets.map((target) => `'${target}'`),
-  ].join(" ");
-  const deposit = await run(["ssh", sshHost(), remoteCommand], {
+  const deposit = await run(["bun", "apps/site/scripts/databooks.ts", "depose", ...targets], {
     log: join(actionDir, "ocr-deposit.log"),
+    env: await dbEnv(),
   });
   if (deposit.exitCode !== 0) throw new Error(`dépôt OCR en échec: ${deposit.stderr.trim()}`);
   console.log(
     `✓ ${report.prepared.reduce((sum, lot) => sum + lot.healthy, 0)} page(s) OCR saines déposées`,
   );
-  await cleanupRemoteStaging(remoteStaging, "ocr-cleanup.log");
-}
-
-async function manga(): Promise<void> {
-  const remote = [
-    "sudo systemd-run --wait --collect --pipe",
-    `-p EnvironmentFile=${remoteHome()}/.shenron-neon.env`,
-    `-p Environment=PATH=${remotePath()}`,
-    `--working-directory=${remoteHome()}/shenron/packages/pipeline`,
-    `${remoteBun()} scripts/reconstruct-manga-pages-from-disk.ts`,
-  ];
-  const dry = await run(["ssh", sshHost(), `${remote.join(" ")} --dry-run`], {
-    log: join(actionDir, "manga-reconstruct-simulation.log"),
-  });
-  if (dry.exitCode !== 0)
-    throw new Error(`simulation reconstruction manga en échec: ${dry.stderr.trim()}`);
-  console.log("✓ simulation de reconstruction des pages manga validée sur le VPS");
-  if (!apply) return;
-
-  await backupPostgres();
-  const rebuild = await run(["ssh", sshHost(), remote.join(" ")], {
-    log: join(actionDir, "manga-reconstruct.log"),
-  });
-  if (rebuild.exitCode !== 0)
-    throw new Error(`reconstruction manga en échec: ${rebuild.stderr.trim()}`);
-  console.log("✓ index des pages manga reconstruit depuis les assets locaux du VPS");
 }
 
 interface WikiProposal {
@@ -320,10 +257,6 @@ const WIKI_SECTION_TYPES = new Set([
   "movie",
   "game",
 ]);
-
-function shellQuote(value: string): string {
-  return `'${value.replaceAll("'", `'"'"'`)}'`;
-}
 
 function proposalKey(proposal: WikiProposal): string {
   return JSON.stringify({
@@ -454,59 +387,36 @@ async function wiki(): Promise<void> {
     return;
   }
 
-  const stagingName = basename(runDir).replace(/[^a-zA-Z0-9._-]/g, "-");
-  const remoteStaging = `/tmp/shenron-wiki-${stagingName}`;
-  const makeStaging = await run(["ssh", sshHost(), `mkdir -p -- '${remoteStaging}'`], {
-    log: join(actionDir, "wiki-staging.log"),
-  });
-  if (makeStaging.exitCode !== 0)
-    throw new Error(`préparation wiki distante en échec: ${makeStaging.stderr.trim()}`);
-  const upload = await run(["scp", "-r", consensusRoot, `${sshHost()}:${remoteStaging}/`], {
-    log: join(actionDir, "wiki-upload.log"),
-  });
-  if (upload.exitCode !== 0)
-    throw new Error(`transfert des propositions wiki en échec: ${upload.stderr.trim()}`);
-
-  const eligible: { proposal: ConsensusProposal; command: string }[] = [];
+  const eligible: { proposal: ConsensusProposal; command: string[] }[] = [];
   for (const [index, proposal] of consensus.entries()) {
-    const directory = `${remoteStaging}/wiki-consensus/proposal-${String(index + 1).padStart(4, "0")}`;
+    const directory = join(consensusRoot, `proposal-${String(index + 1).padStart(4, "0")}`);
     const fieldTarget = /^(db_[a-z_]+)#(\d+)$/.exec(proposal.target);
     const sectionTarget = /^section:([a-z]+):(\d+):([a-z0-9-]+)$/.exec(proposal.target);
     const argumentsPart = fieldTarget
-      ? [
-          "champ",
-          "--table",
-          shellQuote(fieldTarget[1]!),
-          "--id",
-          fieldTarget[2]!,
-          "--colonne",
-          shellQuote(proposal.field),
-        ].join(" ")
+      ? ["champ", "--table", fieldTarget[1]!, "--id", fieldTarget[2]!, "--colonne", proposal.field]
       : [
           "section",
           "--type",
-          shellQuote(sectionTarget![1]!),
+          sectionTarget![1]!,
           "--id",
           sectionTarget![2]!,
           "--cle",
-          shellQuote(sectionTarget![3]!),
+          sectionTarget![3]!,
           "--label",
-          shellQuote(proposal.section_label),
-        ].join(" ");
-    const remoteCommand = [
-      "sudo systemd-run --wait --collect --pipe",
-      `-p EnvironmentFile=${remoteHome()}/.shenron-neon.env`,
-      `-p Environment=PATH=${remotePath()}`,
-      `--working-directory=${remoteHome()}/shenron`,
-      `${remoteBun()} apps/site/scripts/depose-wiki.ts`,
-      argumentsPart,
+          proposal.section_label,
+        ];
+    const deposeCommand = [
+      "bun",
+      "apps/site/scripts/depose-wiki.ts",
+      ...argumentsPart,
       "--fichier",
-      shellQuote(`${directory}/value.md`),
+      join(directory, "value.md"),
       "--sources",
-      shellQuote(`${directory}/sources.json`),
-    ].join(" ");
-    const simulation = await run(["ssh", sshHost(), remoteCommand], {
+      join(directory, "sources.json"),
+    ];
+    const simulation = await run(deposeCommand, {
       log: join(actionDir, `wiki-simulation-${String(index + 1).padStart(4, "0")}.log`),
+      env: await dbEnv(),
     });
     if (simulation.exitCode !== 0)
       throw new Error(`simulation wiki ${proposal.target} en échec: ${simulation.stderr.trim()}`);
@@ -523,7 +433,7 @@ async function wiki(): Promise<void> {
       continue;
     }
     report.simulated.push(proposal.target);
-    eligible.push({ proposal, command: remoteCommand });
+    eligible.push({ proposal, command: deposeCommand });
   }
   console.log(
     `✓ ${eligible.length}/${consensus.length} proposition(s) wiki simulée(s) et préconditions validées`,
@@ -532,8 +442,9 @@ async function wiki(): Promise<void> {
   if (apply && eligible.length > 0) {
     await backupPostgres();
     for (const [index, item] of eligible.entries()) {
-      const result = await run(["ssh", sshHost(), `${item.command} --appliquer`], {
+      const result = await run([...item.command, "--appliquer"], {
         log: join(actionDir, `wiki-apply-${String(index + 1).padStart(4, "0")}.log`),
+        env: await dbEnv(),
       });
       if (result.exitCode !== 0)
         throw new Error(`dépôt wiki ${item.proposal.target} en échec: ${result.stderr.trim()}`);
@@ -546,23 +457,23 @@ async function wiki(): Promise<void> {
     `${JSON.stringify(report, null, 2)}\n`,
     "utf8",
   );
-  await cleanupRemoteStaging(remoteStaging, "wiki-cleanup.log");
 }
 
 await mkdir(actionDir, { recursive: true });
-switch (command) {
-  case "ocr":
-    await ocr();
-    break;
-  case "manga":
-    await manga();
-    break;
-  case "wiki":
-    await wiki();
-    break;
-  default:
-    console.error(
-      "Usage: bun scripts/workflow-actions.ts <ocr|manga|wiki> [--run-dir <dir>] [--apply]",
-    );
-    process.exitCode = 2;
+try {
+  switch (command) {
+    case "ocr":
+      await ocr();
+      break;
+    case "wiki":
+      await wiki();
+      break;
+    default:
+      console.error(
+        "Usage: bun scripts/workflow-actions.ts <ocr|wiki> [--run-dir <dir>] [--apply]",
+      );
+      process.exitCode = 2;
+  }
+} finally {
+  access?.close();
 }

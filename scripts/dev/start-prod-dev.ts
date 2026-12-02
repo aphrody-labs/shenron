@@ -4,18 +4,18 @@
  * Prod-wired persistent hot-reload dev server for `apps/site` (vinext + Cloudflare Vite plugin).
  *
  * 1. Resolves `DATABASE_URL` from process env or `apps/site/.env.local` (never prints secrets).
- * 2. Verifies TCP reachability of PostgreSQL; if unreachable, opens an SSH tunnel
- *    `127.0.0.1:<tunnelPort> -> 127.0.0.1:5432` to `n3` and rewrites the local URL.
+ * 2. Uses that URL when its host answers, else forwards `db.dragonballfr.com` (Cloudflare Tunnel +
+ *    Access) to `127.0.0.1:<tunnelPort>` with `cloudflared access tcp` (scripts/dev/db-access.ts).
  * 3. Injects `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in memory so Miniflare
  *    binds `HYPERDRIVE` locally without committing secrets to `cloudflare.config.ts`.
  * 4. Starts Vite hot-reload (`vite dev`) and verifies HTTP 200 on `http://127.0.0.1:<port>/`.
  *
  * Usage:
- *   bun scripts/dev/start-prod-dev.ts [--port=3001] [--tunnel-port=15432] [--ssh-host=n3] [--verify-once]
+ *   bun scripts/dev/start-prod-dev.ts [--port=3001] [--tunnel-port=15432] [--no-tunnel] [--verify-once]
  */
 import { existsSync, readFileSync } from "node:fs";
-import { createConnection } from "node:net";
 import { resolve } from "node:path";
+import { openDbAccess, redactDbUrl } from "./db-access";
 
 const REPO_ROOT = resolve(import.meta.dir, "../..");
 const SITE_DIR = resolve(REPO_ROOT, "apps/site");
@@ -27,7 +27,6 @@ function parseFlag(prefix: string): string | undefined {
 
 const port = Number(parseFlag("--port=") ?? process.env.PORT ?? 3001);
 const tunnelPort = Number(parseFlag("--tunnel-port=") ?? process.env.SHENRON_TUNNEL_PORT ?? 15432);
-const sshHost = parseFlag("--ssh-host=") ?? process.env.SHENRON_DB_SSH_HOST ?? "n3";
 const verifyOnce = process.argv.includes("--verify-once");
 const noTunnel = process.argv.includes("--no-tunnel");
 
@@ -51,54 +50,6 @@ function parseEnvFile(filePath: string): Record<string, string> {
     result[key] = value;
   }
   return result;
-}
-
-async function isTcpReachable(
-  hostname: string,
-  targetPort: number,
-  timeoutMs = 1500,
-): Promise<boolean> {
-  return new Promise<boolean>((resolvePromise) => {
-    let settled = false;
-    const finish = (ok: boolean) => {
-      if (settled) return;
-      settled = true;
-      socket.destroy();
-      resolvePromise(ok);
-    };
-    const socket = createConnection({ host: hostname, port: targetPort }, () => finish(true));
-    socket.on("error", () => finish(false));
-    socket.setTimeout(timeoutMs, () => finish(false));
-  });
-}
-
-function rewriteDbUrl(rawUrl: string, newHost: string, newPort: number): string {
-  const parsed = new URL(rawUrl);
-  parsed.hostname = newHost;
-  parsed.port = String(newPort);
-  return parsed.toString();
-}
-
-function redactDbUrl(rawUrl: string): string {
-  try {
-    const parsed = new URL(rawUrl);
-    return `${parsed.protocol}//${parsed.hostname}:${parsed.port || "5432"}${parsed.pathname}`;
-  } catch {
-    return "<invalid-url>";
-  }
-}
-
-async function waitForTcp(
-  hostname: string,
-  targetPort: number,
-  maxWaitMs: number,
-): Promise<boolean> {
-  const deadline = Date.now() + maxWaitMs;
-  while (Date.now() < deadline) {
-    if (await isTcpReachable(hostname, targetPort, 500)) return true;
-    await Bun.sleep(250);
-  }
-  return false;
 }
 
 async function waitForHttp200(
@@ -134,93 +85,24 @@ async function main() {
   const baseDbUrl =
     process.env.SHENRON_DEV_DATABASE_URL ?? localEnvFile.DATABASE_URL ?? process.env.DATABASE_URL;
   if (!baseDbUrl) {
-    console.error(
-      "DATABASE_URL is missing. Set DATABASE_URL or populate apps/site/.env.local (e.g. via scripts/dev/env-pull.ts).",
-    );
+    console.error("DATABASE_URL is missing. Set DATABASE_URL or populate apps/site/.env.local.");
     process.exit(1);
   }
 
-  let effectiveDbUrl = baseDbUrl;
-  let tunnelProc: Bun.Subprocess | null = null;
-
-  const cleanup = () => {
-    if (tunnelProc) {
-      try {
-        tunnelProc.kill("SIGTERM");
-      } catch {
-        // Ignore already-exited process
-      }
-      tunnelProc = null;
-    }
-  };
-
-  const parsedDb = new URL(baseDbUrl);
-  const initialHost = parsedDb.hostname || "127.0.0.1";
-  const initialPort = Number(parsedDb.port || 5432);
-
-  const alreadyReachable = await isTcpReachable(initialHost, initialPort);
-  if (alreadyReachable) {
-    console.log(`[dev-prod] Using reachable PostgreSQL at ${redactDbUrl(effectiveDbUrl)}`);
-  } else if (!noTunnel) {
-    const tunnelAlreadyUp = await isTcpReachable("127.0.0.1", tunnelPort, 600);
-    if (tunnelAlreadyUp) {
-      effectiveDbUrl = rewriteDbUrl(baseDbUrl, "127.0.0.1", tunnelPort);
-      console.log(`[dev-prod] Reusing existing tunnel at ${redactDbUrl(effectiveDbUrl)}`);
-    } else {
-      console.log(
-        `[dev-prod] Opening SSH tunnel 127.0.0.1:${tunnelPort} -> ${sshHost}:127.0.0.1:5432 ...`,
-      );
-      tunnelProc = Bun.spawn(
-        [
-          "ssh",
-          "-N",
-          "-L",
-          `127.0.0.1:${tunnelPort}:127.0.0.1:5432`,
-          "-o",
-          "ControlMaster=no",
-          "-o",
-          "ControlPath=none",
-          "-o",
-          "BatchMode=yes",
-          "-o",
-          "ExitOnForwardFailure=yes",
-          "-o",
-          "ServerAliveInterval=30",
-          "-o",
-          "ServerAliveCountMax=3",
-          "-o",
-          "ConnectTimeout=10",
-          sshHost,
-        ],
-        {
-          stdin: "ignore",
-          stdout: "ignore",
-          stderr: "pipe",
-        },
-      );
-
-      const ready = await waitForTcp("127.0.0.1", tunnelPort, 15_000);
-      if (!ready) {
-        const stderrStream = tunnelProc.stderr;
-        cleanup();
-        const stderrText =
-          stderrStream && typeof stderrStream !== "number"
-            ? await new Response(stderrStream).text()
-            : "";
-        console.error(
-          `[dev-prod] Failed to establish SSH tunnel to ${sshHost}: ${stderrText.trim() || "timed out"}`,
-        );
-        process.exit(1);
-      }
-      effectiveDbUrl = rewriteDbUrl(baseDbUrl, "127.0.0.1", tunnelPort);
-      console.log(`[dev-prod] Tunnel ready: ${redactDbUrl(effectiveDbUrl)}`);
-    }
+  let access: Awaited<ReturnType<typeof openDbAccess>>;
+  if (noTunnel) {
+    access = { url: baseDbUrl, via: "direct", close: () => {} };
   } else {
-    console.error(
-      `[dev-prod] PostgreSQL at ${redactDbUrl(baseDbUrl)} is unreachable and --no-tunnel was set.`,
-    );
-    process.exit(1);
+    try {
+      access = await openDbAccess(baseDbUrl, tunnelPort);
+    } catch (error) {
+      console.error(`[dev-prod] ${error instanceof Error ? error.message : String(error)}`);
+      process.exit(1);
+    }
   }
+  const effectiveDbUrl = access.url;
+  const cleanup = () => access.close();
+  console.log(`[dev-prod] PostgreSQL (${access.via}) at ${redactDbUrl(effectiveDbUrl)}`);
 
   // Ensure UI static assets are synced into apps/site/public before Vite boots.
   const syncProc = Bun.spawn(
@@ -291,7 +173,7 @@ async function main() {
       url: targetUrl,
       httpStatus: health.status,
       database: redactDbUrl(effectiveDbUrl),
-      tunnelActive: tunnelProc !== null,
+      tunnelActive: access.via === "access",
     }),
   );
 

@@ -33,8 +33,7 @@ agy -i "$(curl -fsSL https://dragonballfr.com/api/public/plugin/agy.md)"
 
 ```sh
 just hooks-install                     # Enable gitleaks + bun fmt pre-commit gate
-bun scripts/dev/env-pull.ts pull       # Sync dev env from n3 (zero prod bot token leak)
-bun scripts/dev/env-pull.ts tunnel     # Forward Postgres (15433), AI (8799), Redis (6379)
+just ops dev-prod                      # Site dev server on the n3 database via Cloudflare Access (no SSH)
 just polyglot-ci                       # Verify full polyglot workspace health
 ```
 

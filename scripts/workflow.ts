@@ -663,7 +663,7 @@ async function runTask(
   return { task: task.id, exitCode, skipped: false };
 }
 
-async function runAction(action: "ocr" | "manga" | "wiki"): Promise<number> {
+async function runAction(action: "ocr" | "wiki"): Promise<number> {
   if (dryRun) return 0;
   console.log(`  ◆ action déterministe ${action}${apply ? " (application)" : " (simulation)"}`);
   const proc = Bun.spawn(
@@ -760,14 +760,7 @@ for (const stage of selectedStages) {
     `${failed.length ? "INCOMPLET" : "FAIT"} — ${results.length - failed.length}/${results.length} sous-agents terminés. Échecs: ${failed.map((result) => result.task).join(", ") || "aucun"}.`,
   );
   if (failed.length) break;
-  const action =
-    stage.id === "databooks"
-      ? "ocr"
-      : stage.id === "manga"
-        ? "manga"
-        : stage.id === "shenron-review"
-          ? "wiki"
-          : null;
+  const action = stage.id === "databooks" ? "ocr" : stage.id === "shenron-review" ? "wiki" : null;
   if (action) {
     const actionExit = await runAction(action);
     if (actionExit !== 0) {

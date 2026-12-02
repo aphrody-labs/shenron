@@ -9,13 +9,13 @@ Scripts Bun et shell du dépôt. Le projet suit en continu le canal `canary` off
 - `data/` : bases et catalogues dérivés (`build-vfs.ts`, `build-dbxv2-*.ts`, `export-catalogues.ts`, `lexicon.ts`, `crawl-beerus-site.ts`).
 - Déploiement et infrastructure : **100 % Rust** dans le binaire unique `shenron` (`crates/shenron-cli/src/deploy_cmd.rs` & `ops_cmd.rs` : `shenron deploy check|plan|build|stage-native|ship|rollback|status|install-garage`, `shenron ops backup-pg|backup-sqlite|migrate|verify`). Plus aucun script Bash, PowerShell ou JS/TS dans `scripts/deploy/` ni `infra/garage/`.
 - `design/` : polices, lettrage, wordmark, catalogue Toriyama, mascottes du wiki.
-- `dev/` : environnement de développement (`env-pull.ts`, `remote-dev.ts`, `session-start.ts`, `cloud-*.sh`).
+- `dev/` : poste de développement (`start-prod-dev.ts`, `db-access.ts` : base de n3 par Cloudflare Access, `workstation.ts` : nettoyage et sauvegarde locale, `session-start.ts`).
 - `editorial/`, `i18n/` : audit des sources de databooks et contrat de complétude des catalogues `fr|en|ja` (`i18n/complete-contract.ts`).
 - `media/` : `wiki-scene-assets/` (scènes et vidéos du wiki).
 - `ops/` : exploitation, CDN, OCR, lecteurs manga, synchronisations de bases, preuves navigateur ; un script par tâche, usage en en-tête de chaque fichier.
 - `parity/` : parité de pixels entre la galerie web et la galerie GPUI.
 - `plugin/` : génération et empaquetage du plugin `plugin/` (`build-references.ts`, `agy-manifest.ts`, `pack.ts`, `sync.ts`).
-- `release/` : version et publication des téléchargements (`check-version.ts`, `publish-downloads.ts`, `ship-downloads.ts`).
+- `release/` : version et publication des téléchargements (`check-version.ts`, `publish-downloads.ts`, `ship-downloads.ts` : envoi sur R2 sous `releases/`, servi par le Worker CDN).
 - `testing/` : tests d'intégration, navigateur et portes de qualité native.
 - `tools/unified-pipeline/` : orchestrateur de reconnaissance, rendu et audit.
 - `video/` : plan et rendu vidéo (`plan.ts`, `render.ts`).

@@ -25,13 +25,11 @@ Installs `shenron` + `shenron-mcp`, configures the repo-scoped plugin, links the
 git clone https://github.com/aphrody-labs/shenron && cd shenron
 just install
 just hooks-install
-bun scripts/dev/env-pull.ts pull       # Pulls dev env from n3 into ~/.shenron/private/shenron/env
-bun scripts/dev/env-pull.ts status     # Verify contract keys (never prints secret values)
-just polyglot-ci                       # Verify Bun, Python (uv/ruff), Go, and C11 ABI
+just polyglot-ci                       # Verify Bun, Go, and C11 ABI
 ```
 
-Start the local tunnel to `n3` when developing against live dev services:
+Develop against the `n3` database through Cloudflare Access (`cloudflared access tcp` to `db.dragonballfr.com`, no SSH), with `DATABASE_URL` in `apps/site/.env.local`:
 
 ```sh
-bun scripts/dev/env-pull.ts tunnel
+just ops dev-prod
 ```
