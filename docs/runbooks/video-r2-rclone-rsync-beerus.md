@@ -1,4 +1,4 @@
-# Runbook Operationnel : Telechargement Video, Synchronisation R2 (`rclone` / `rsync`) et Ingestion `DBS_BEERUS`
+# Runbook Operationnel : Telechargement Video, Synchronisation R2 (`rclone`) et Ingestion `DBS_BEERUS`
 
 Ce runbook decrit le telechargement video, l'extraction de medias par `Bun.Video`, la publication adressable par le contenu sur Cloudflare R2 et Garage S3, et l'ingestion des episodes `DBS_BEERUS` (`875` a `879` ; les episodes `880` et suivants : section 5).
 
@@ -37,7 +37,7 @@ Le module [`packages/media/src/r2-sync.ts`](../../packages/media/src/r2-sync.ts)
 
 ---
 
-## 3. Bonnes Pratiques de Synchronisation `rclone` (R2) et `rsync` (Mesh WireGuard)
+## 3. Bonnes Pratiques de Synchronisation `rclone` (R2)
 
 ### 3.1 Synchronisation vers Cloudflare R2 / Garage S3 avec `rclone`
 
@@ -53,16 +53,6 @@ rclone copy $SHENRON_ROOT/staging/_objects r2:shenron-cdn/_objects \
   --fast-list \
   --checksum \
   --header-upload "Cache-Control: public, max-age=31536000, immutable"
-```
-
-### 3.2 Synchronisation inter-noeuds (`vps` <-> `cdn` <-> `prod`) avec `rsync`
-
-Sur le reseau prive WireGuard (`10.200.77.0/24`), `buildRsyncMeshArgs` active la compression `zstd` niveau 3 et la reprise atomique :
-
-```sh
-rsync -aH --partial --partial-dir=.rsync-partial --inplace \
-  --compress --compress-choice=zstd --compress-level=3 --info=progress2 \
-  $SHENRON_ROOT/staging/ cdn:$SHENRON_ROOT/r2-mirror/
 ```
 
 ---

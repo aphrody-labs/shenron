@@ -12,7 +12,6 @@ import {
   IMMUTABLE_CACHE_CONTROL,
   buildManifestShards,
   buildRcloneR2Args,
-  buildRsyncMeshArgs,
   r2ObjectKey,
   r2ShardId,
 } from "../src/r2-sync";
@@ -165,7 +164,7 @@ describe("r2-sync pure helpers", () => {
     expect(mergedShards.get(shardSub)?.[pathSub]?.contentType).toBe("text/vtt; charset=utf-8");
   });
 
-  test("buildRcloneR2Args and buildRsyncMeshArgs build best-practice transfer flags", () => {
+  test("buildRcloneR2Args builds best-practice transfer flags", () => {
     const rcloneArgs = buildRcloneR2Args({
       source: "/srv/shenron/staging/_objects", // paths:ok
       bucket: "shenron-cdn/_objects",
@@ -179,16 +178,5 @@ describe("r2-sync pure helpers", () => {
     expect(rcloneArgs).toContain("--fast-list");
     expect(rcloneArgs).toContain("--checksum");
     expect(rcloneArgs).toContain(`Cache-Control: ${IMMUTABLE_CACHE_CONTROL}`);
-
-    const rsyncArgs = buildRsyncMeshArgs({
-      source: "/srv/shenron/staging/", // paths:ok
-      destination: "cdn:/srv/shenron/r2-mirror/", // paths:ok
-    });
-    expect(rsyncArgs).toContain("-aH");
-    expect(rsyncArgs).toContain("--partial");
-    expect(rsyncArgs).toContain("--inplace");
-    expect(rsyncArgs).toContain("--compress-choice=zstd");
-    expect(rsyncArgs).toContain("--compress-level=3");
-    expect(rsyncArgs).toContain("--info=progress2");
   });
 });

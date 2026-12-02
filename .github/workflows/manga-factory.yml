@@ -67,6 +67,8 @@ jobs:
 
       - name: Run Crunchyroll Availability Sync (metadata only)
         continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           bun scripts/ops/crunchyroll-sync.ts --apply | tee .cache/crunchyroll-sync.log
 

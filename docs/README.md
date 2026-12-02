@@ -9,7 +9,7 @@ Documentation de Shenron, la plateforme de [dragonballfr.com](https://dragonball
 - [`operations/`](./operations/) : Runbooks de production, pipelines de déploiement zstd, sauvegardes PostgreSQL et reprises après incident.
 - [`runbooks/`](./runbooks/) : Guides opérationnels reproductibles :
   - [`content.md`](./runbooks/content.md) : Chaînes de contenu (OCR, traduction Koharu, wiki, news, RAG, CDN).
-  - [`video-r2-rclone-rsync-beerus.md`](./runbooks/video-r2-rclone-rsync-beerus.md) : Pipeline d'acquisition vidéo, stockage Cloudflare R2, synchronisation rclone/rsync et Open Graph / oEmbed.
+  - [`video-r2-rclone-rsync-beerus.md`](./runbooks/video-r2-rclone-rsync-beerus.md) : Pipeline d'acquisition vidéo, stockage Cloudflare R2, synchronisation rclone et Open Graph / oEmbed.
   - [`cdn-garage-cutover.md`](./runbooks/cdn-garage-cutover.md) : cluster Garage, miroir R2, parité et bascule du CDN (étape 4).
   - [`shenron-mcp-admin.md`](./runbooks/shenron-mcp-admin.md) : niveau admin du serveur MCP (Postgres, Redis, ressources temps réel, mémoire auto-apprise).
 - [`research/`](./research/) : relevés datés de versions et de sources, par sujet (pile Rust 2026 : [`rust-stack-2026-11-19.md`](./research/rust-stack-2026-11-19.md)).

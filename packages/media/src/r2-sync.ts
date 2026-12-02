@@ -32,13 +32,6 @@ export interface RcloneR2Options {
   immutable?: boolean;
 }
 
-export interface RsyncMeshOptions {
-  source: string;
-  destination: string;
-  compressLevel?: number;
-  partialDir?: string;
-}
-
 /**
  * Normalizes a public CDN pathname (must start with `/media/` or `/assets/` and contain no traversal segments).
  */
@@ -188,34 +181,4 @@ export function buildRcloneR2Args(options: RcloneR2Options): string[] {
   }
 
   return args;
-}
-
-/**
- * Builds deterministic `rsync` arguments tuned for WireGuard mesh transfers (`vps` <-> `cdn` <-> `prod`).
- */
-export function buildRsyncMeshArgs(options: RsyncMeshOptions): string[] {
-  const source = options.source.trim();
-  const destination = options.destination.trim();
-  if (!source) throw new Error("rsync source must not be empty");
-  if (!destination) throw new Error("rsync destination must not be empty");
-
-  const compressLevel = options.compressLevel ?? 3;
-  if (!Number.isSafeInteger(compressLevel) || compressLevel < 1 || compressLevel > 19) {
-    throw new RangeError("compressLevel must be an integer between 1 and 19");
-  }
-
-  const partialDir = options.partialDir?.trim() || ".rsync-partial";
-
-  return [
-    "-aH",
-    "--partial",
-    `--partial-dir=${partialDir}`,
-    "--inplace",
-    "--compress",
-    "--compress-choice=zstd",
-    `--compress-level=${compressLevel}`,
-    "--info=progress2",
-    source,
-    destination,
-  ];
 }

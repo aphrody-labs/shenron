@@ -8,10 +8,13 @@
  * contre le manga/databooks par un rédacteur, puis déposés via le workflow de
  * contribution modérée.
  *
- * Usage: bun apps/site/scripts/audit-wiki-articles.ts [--json] [--newvps]
+ * Usage: bun apps/site/scripts/audit-wiki-articles.ts [--json]
+ *
+ * Sans PostgreSQL local, la base de n3 est jointe par Cloudflare Access (scripts/dev/db-access.ts).
  */
 import { join } from "node:path";
 import postgres from "postgres";
+import { openDbAccess } from "../../../scripts/dev/db-access";
 import { WIKI_TABLE_SPECS } from "../src/lib/wiki-tables";
 
 const SPECULATIVE =
@@ -65,37 +68,6 @@ async function databaseUrl(): Promise<string> {
   return value;
 }
 
-/**
- * The development checkout has no local `shenron_site` cluster. `--newvps`
- * opens a short-lived SSH tunnel to the canonical PostgreSQL instance instead
- * of weakening pg_hba.conf or copying credentials into another file.
- */
-async function connectThroughNewVps(url: string): Promise<{ url: string; close: () => void }> {
-  if (!process.argv.includes("--newvps")) return { url, close: () => {} };
-  // Avoid colliding with a tunnel left by a previous audit invocation.
-  const localPort = 20000 + (process.pid % 20000);
-  const tunnel = Bun.spawn(
-    [
-      "ssh",
-      "-o",
-      "ExitOnForwardFailure=yes",
-      "-o",
-      "ServerAliveInterval=30",
-      "-N",
-      "-L",
-      `${localPort}:127.0.0.1:5432`,
-      "newvps",
-    ],
-    { stdout: "ignore", stderr: "pipe" },
-  );
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  if (tunnel.exitCode !== null) throw new Error("Le tunnel SSH newvps n'a pas pu être établi.");
-  const target = new URL(url);
-  target.hostname = "127.0.0.1";
-  target.port = String(localPort);
-  return { url: target.toString(), close: () => tunnel.kill() };
-}
-
 type Finding = "missing_sources" | "fan_wiki_reference" | "speculation";
 interface ArticleFinding {
   table: string;
@@ -116,7 +88,7 @@ function parseSources(value: unknown): unknown[] {
   }
 }
 
-const tunneled = await connectThroughNewVps(await databaseUrl());
+const tunneled = await openDbAccess(await databaseUrl());
 const sql = postgres(tunneled.url, { max: 2, prepare: false });
 try {
   const findings: ArticleFinding[] = [];

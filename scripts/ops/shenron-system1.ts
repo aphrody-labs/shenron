@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Shenron System 1 Decision CLI (Bun FFI <-> Rust `shenron-jev` <-> Python PyO3/ctypes).
+ * Shenron System 1 Decision CLI (Bun FFI <-> Rust `shenron-jev`).
  *
  * Usage:
  *   bun scripts/ops/shenron-system1.ts status
