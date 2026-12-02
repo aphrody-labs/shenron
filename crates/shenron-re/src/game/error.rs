@@ -15,8 +15,8 @@ pub enum ReError {
     #[error("Corrupt header: {0}")]
     CorruptHeader(String),
 
-    #[error("CRILAYLA decompression failed: {0}")]
-    CrilaylaDecompress(String),
+    #[error("CRIWARE: {0}")]
+    Cri(#[from] shenron_cri::Error),
 
     #[error("Unsupported format version: {version}")]
     UnsupportedVersion { version: u32 },

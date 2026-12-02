@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 #![allow(dead_code, clippy::all)]
 mod data;
 mod entry;

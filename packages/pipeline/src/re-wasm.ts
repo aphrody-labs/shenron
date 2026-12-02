@@ -4,8 +4,8 @@
  *
  * Provides in-browser and Bun/Node runtime reverse engineering primitives:
  * - Full Dragon Ball Game Catalog (Steam + Android)
- * - CRIWARE CPK virtual archive triage & zero-copy extraction
- * - Pure CRILAYLA reverse LZSS bitstream decompression
+ * - CRIWARE CPK archive triage and extraction
+ * - CRILAYLA decompression
  * - Xenoverse 2 CUS (Character Ultimate Skill) binary decoding
  * - Memory AOB pattern scanning with wildcards
  */
@@ -76,10 +76,8 @@ export interface CpkEntry {
 }
 
 export interface CpkTriageSummary {
-  valid: boolean;
   total_files: number;
   total_file_size: number;
-  has_utf_table: boolean;
   compression_detected: boolean;
   entries: CpkEntry[];
 }

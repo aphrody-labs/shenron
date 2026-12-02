@@ -10,8 +10,8 @@ use crate::formats::{
     emo::EmoFile, msg::MsgFile, pup::PupFile,
 };
 use crate::fs::cpk::{CpkArchive, CpkEntry};
-use crate::fs::crilayla::{decompress_crilayla, decompress_crilayla_raw};
 use crate::fs::eac::{decrypt_eac_payload, scan_eac_sites};
+use crate::fs::layla;
 use crate::live::aob::AobPattern;
 use crate::text::extract_msg_text;
 use crate::world::xenoverse3::xenoverse3_prototype_map;
@@ -21,10 +21,8 @@ use wasm_bindgen::prelude::*;
 /// Summary of a CPK archive inspection in WebAssembly.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CpkTriageSummary {
-    pub valid: bool,
     pub total_files: usize,
     pub total_file_size: u64,
-    pub has_utf_table: bool,
     pub compression_detected: bool,
     pub entries: Vec<CpkEntry>,
 }
@@ -40,10 +38,8 @@ pub fn wasm_triage_cpk(bytes: &[u8]) -> Result<JsValue, JsValue> {
     let total_file_size = archive.entries.iter().map(|e| e.file_size).sum();
     let compression_detected = archive.entries.iter().any(|e| e.is_compressed);
     let summary = CpkTriageSummary {
-        valid: true,
         total_files: archive.entries.len(),
         total_file_size,
-        has_utf_table: archive.has_utf_table(),
         compression_detected,
         entries: archive.entries,
     };
@@ -63,10 +59,10 @@ pub fn wasm_decompress_crilayla(
     compressed: &[u8],
     uncompressed_size: usize,
 ) -> Result<Vec<u8>, JsValue> {
-    if compressed.starts_with(b"CRILAYLA") {
-        decompress_crilayla(compressed).map_err(to_js_err)
+    if layla::is_compressed(compressed) {
+        layla::decompress(compressed).map_err(to_js_err)
     } else if uncompressed_size > 0 {
-        decompress_crilayla_raw(compressed, uncompressed_size).map_err(to_js_err)
+        layla::decompress_raw(compressed, uncompressed_size).map_err(to_js_err)
     } else {
         Err(JsValue::from_str(
             "Invalid CRILAYLA input: missing CRILAYLA magic and uncompressed_size is 0",

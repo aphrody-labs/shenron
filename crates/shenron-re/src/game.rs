@@ -41,15 +41,8 @@ pub use formats::{
     pup::{PupEntry, PupFile},
     sav::{Dxbv2Cac, Dxbv2Save},
 };
-#[cfg(not(target_arch = "wasm32"))]
-pub use fs::cpk_stream::{extract_cpk_stream, open_cpk_stream};
 pub use fs::{
-    cpk::{CpkArchive, CpkEntry},
-    cpk_stream::{
-        CRI_VIOLA_FIXED_KEY, CpkExtraction, CpkFileRecord, CpkStreamReader, cri_key_from_filename,
-        dbxv2_cpk_rank, decrypt_cri_block, decrypt_utf_table, entry_output_path,
-    },
-    crilayla::{compress_crilayla_mock, decompress_crilayla, decompress_crilayla_raw},
+    cpk::{CpkArchive, CpkEntry, CpkExtraction, CpkFileRecord, extract_cpk, pack_cpk},
     eac::{
         EAC_MODULES_CDN_BASE_URL, EAC_PLATFORMS, EacCheckSite, EacCompiledPattern,
         EacGameModuleConfig, EacInstallInspection, EacScanReport, decrypt_eac_payload,

@@ -171,11 +171,11 @@ fn emb_cli_extracts_entries_to_a_new_directory_without_overwriting() {
 
 #[test]
 fn cpk_cli_extracts_to_a_new_directory_and_rejects_traversal() {
-    use aphrody_re::fs::cpk::CpkArchive;
+    use aphrody_re::fs::cpk::pack_cpk;
 
     let temp = tempfile::tempdir().unwrap();
     let input = temp.path().join("sample.cpk");
-    fs::write(&input, CpkArchive::create_mock(&[("texture.dds", b"DDS!")])).unwrap();
+    fs::write(&input, pack_cpk(&[("texture.dds", b"DDS!")], false).unwrap()).unwrap();
     let output = temp.path().join("unpacked");
     let extracted = Command::new(env!("CARGO_BIN_EXE_nie-dbxv2-re"))
         .arg("cpk")
@@ -201,7 +201,7 @@ fn cpk_cli_extracts_to_a_new_directory_and_rejects_traversal() {
     assert_eq!(fs::read(output.join("texture.dds")).unwrap(), b"DDS!");
 
     let traversal = temp.path().join("traversal.cpk");
-    fs::write(&traversal, CpkArchive::create_mock(&[("../escape.bin", b"unsafe")])).unwrap();
+    fs::write(&traversal, pack_cpk(&[("../escape.bin", b"unsafe")], false).unwrap()).unwrap();
     let refused = Command::new(env!("CARGO_BIN_EXE_nie-dbxv2-re"))
         .arg("cpk")
         .arg(&traversal)

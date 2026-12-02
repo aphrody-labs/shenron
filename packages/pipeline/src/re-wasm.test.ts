@@ -98,98 +98,113 @@ describe("shenron-re WASM pipeline", () => {
     expect(cus.skills[1]).toMatchObject({ category: "awoken", short_name: "SSJ3", id1: 99 });
   });
 
-  test("triages and extracts files from CRIWARE CPK virtual archive", () => {
-    // Generate valid CPK buffer with @UTF tables
+  test("triages and extracts files from a CRIWARE CPK archive", () => {
     const content = new TextEncoder().encode("Instant Transmission Skill Data");
-    const buffer = new Uint8Array(4096);
+    const encoder = new TextEncoder();
 
-    buffer.set([0x43, 0x50, 0x4b, 0x20], 0); // "CPK "
-    const tocOffset = 512;
-    const contentOffset = 2048;
-
-    buffer.set(content, contentOffset);
-
-    function createUtfTable(name: string, rows: Array<Record<string, string>>): Uint8Array {
-      let strings = "";
+    // Canonical @UTF table: 0x20-byte header, schema, rows, string pool; offsets relative to 8.
+    type Cell = { type: 0x04 | 0x06 | 0x0a; value: number | string };
+    function utfTable(name: string, columns: string[], rows: Cell[][]): Uint8Array {
+      let pool = "";
       const offsets = new Map<string, number>();
-      function add(s: string): number {
-        if (offsets.has(s)) return offsets.get(s)!;
-        const off = strings.length;
-        strings += s + "\0";
-        offsets.set(s, off);
-        return off;
-      }
-      const nameOff = add(name);
-      const cols = Object.keys(rows[0] || {}).toSorted();
-      const colOffs = cols.map(add);
-      const rowLen = cols.length * 4;
-      const rowBytes = new Uint8Array(rows.length * rowLen);
+      const intern = (text: string): number => {
+        const known = offsets.get(text);
+        if (known !== undefined) return known;
+        const offset = encoder.encode(pool).length;
+        pool += `${text}\0`;
+        offsets.set(text, offset);
+        return offset;
+      };
+      intern("<NULL>");
+      const nameOffset = intern(name);
+      const size = (type: Cell["type"]) => (type === 0x06 ? 8 : 4);
+      const first = rows[0]!;
+      const rowSize = first.reduce((sum, cell) => sum + size(cell.type), 0);
+      const schemaLen = columns.length * 5;
+      const rowsAt = 0x20 + schemaLen;
+      const rowBytes = new Uint8Array(rowSize * rows.length);
       const rowView = new DataView(rowBytes.buffer);
-
-      for (let r = 0; r < rows.length; r++) {
-        for (let c = 0; c < cols.length; c++) {
-          rowView.setUint32(r * rowLen + c * 4, add(rows[r]![cols[c]!] || ""), false);
+      let cursor = 0;
+      for (const row of rows) {
+        for (const cell of row) {
+          if (cell.type === 0x06) rowView.setBigUint64(cursor, BigInt(cell.value), false);
+          else if (cell.type === 0x0a) rowView.setUint32(cursor, intern(String(cell.value)), false);
+          else rowView.setUint32(cursor, Number(cell.value), false);
+          cursor += size(cell.type);
         }
       }
-
-      const strBytes = new TextEncoder().encode(strings);
-      const schemaSize = cols.length * 5;
-      const rowsOffset = 30 + schemaSize;
-      const stringsOffset = rowsOffset + rowBytes.length;
-      const total = stringsOffset + strBytes.length;
-
-      const out = new Uint8Array(total);
-      const outView = new DataView(out.buffer);
-      out.set([0x40, 0x55, 0x54, 0x46], 0);
-      outView.setUint32(4, total - 8, false);
-      outView.setUint16(8, rowsOffset - 8, false);
-      outView.setUint32(10, stringsOffset - 8, false);
-      outView.setUint32(14, total - 8, false);
-      outView.setUint32(18, nameOff, false);
-      outView.setUint16(22, cols.length, false);
-      outView.setUint16(24, rowLen, false);
-      outView.setUint32(26, rows.length, false);
-
-      let cur = 30;
-      for (let c = 0; c < cols.length; c++) {
-        out[cur] = 0x30 | 0x0a;
-        outView.setUint32(cur + 1, colOffs[c]!, false);
-        cur += 5;
-      }
-      out.set(rowBytes, rowsOffset);
-      out.set(strBytes, stringsOffset);
+      const columnOffsets = columns.map(intern);
+      const poolBytes = encoder.encode(pool);
+      const stringsAt = rowsAt + rowBytes.length;
+      const end = stringsAt + poolBytes.length;
+      const out = new Uint8Array(end);
+      const view = new DataView(out.buffer);
+      out.set(encoder.encode("@UTF"), 0);
+      view.setUint32(4, end - 8, false);
+      view.setUint8(9, 1); // UTF-8 strings
+      view.setUint16(10, rowsAt - 8, false);
+      view.setUint32(12, stringsAt - 8, false);
+      view.setUint32(16, end - 8, false);
+      view.setUint32(20, nameOffset, false);
+      view.setUint16(24, columns.length, false);
+      view.setUint16(26, rowSize, false);
+      view.setUint32(28, rows.length, false);
+      columns.forEach((_, index) => {
+        out[0x20 + index * 5] = 0x50 | first[index]!.type; // name + per-row storage
+        view.setUint32(0x20 + index * 5 + 1, columnOffsets[index]!, false);
+      });
+      out.set(rowBytes, rowsAt);
+      out.set(poolBytes, stringsAt);
+      return out;
+    }
+    function container(magic: string, table: Uint8Array): Uint8Array {
+      const out = new Uint8Array(16 + table.length);
+      out.set(encoder.encode(magic), 0);
+      new DataView(out.buffer).setUint32(8, table.length, true);
+      out.set(table, 16);
       return out;
     }
 
-    const toc = createUtfTable("CpkToc", [
-      {
-        FileName: "skills.cus",
-        FileSize: content.length.toString(),
-        ExtractSize: content.length.toString(),
-        FileOffset: "0",
-        ID: "0",
-      },
-    ]);
-
-    const hdr = createUtfTable("CpkHeader", [
-      {
-        TocOffset: tocOffset.toString(),
-        TocSize: toc.length.toString(),
-        ContentOffset: contentOffset.toString(),
-        Files: "1",
-      },
-    ]);
-
-    buffer.set(hdr, 16);
-    buffer.set(toc, tocOffset);
+    const tocOffset = 0x800;
+    const contentOffset = 0x1000;
+    const toc = utfTable(
+      "CpkTocInfo",
+      ["DirName", "FileName", "FileSize", "ExtractSize", "FileOffset"],
+      [
+        [
+          { type: 0x0a, value: "system" },
+          { type: 0x0a, value: "skills.cus" },
+          { type: 0x04, value: content.length },
+          { type: 0x04, value: content.length },
+          // File offsets count from the TOC, which precedes the content.
+          { type: 0x06, value: contentOffset - tocOffset },
+        ],
+      ],
+    );
+    const header = utfTable(
+      "CpkHeader",
+      ["ContentOffset", "TocOffset"],
+      [
+        [
+          { type: 0x06, value: contentOffset },
+          { type: 0x06, value: tocOffset },
+        ],
+      ],
+    );
+    const buffer = new Uint8Array(contentOffset + content.length);
+    buffer.set(container("CPK ", header), 0);
+    buffer.set(container("TOC ", toc), tocOffset);
+    buffer.set(content, contentOffset);
 
     const triage = triageCpk(buffer);
-    expect(triage.valid).toBe(true);
     expect(triage.total_files).toBe(1);
-    expect(triage.has_utf_table).toBe(true);
+    expect(triage.total_file_size).toBe(content.length);
+    expect(triage.compression_detected).toBe(false);
+    expect(triage.entries[0]?.dir_name).toBe("system");
+    expect(triage.entries[0]?.file_offset).toBe(contentOffset);
 
-    const extracted = extractCpkFile(buffer, "skills.cus");
-    expect(extracted).toEqual(content);
+    expect(extractCpkFile(buffer, "system/skills.cus")).toEqual(content);
+    expect(extractCpkFile(buffer, "skills.cus")).toEqual(content);
   });
 
   test("decompresses CRILAYLA compressed buffer", () => {
@@ -198,34 +213,32 @@ describe("shenron-re WASM pipeline", () => {
       original[i] = (i * 5 + 13) % 256;
     }
 
-    const payload = original.slice(0x100);
-    let bitPool = 0n;
-    let bits = 0;
-    const stream: number[] = [];
-
+    // Literal-only bitstream: each byte, last first, is a 0 flag bit then 8 data bits, packed
+    // most significant bit first; the decoder reads the stream backwards.
+    const payload = original.subarray(0x100);
+    const bits: number[] = [];
     for (let i = payload.length - 1; i >= 0; i--) {
-      bitPool = (bitPool << 1n) | 1n;
-      bits += 1;
-      bitPool = (bitPool << 8n) | BigInt(payload[i]!);
-      bits += 8;
-      while (bits >= 8) {
-        bits -= 8;
-        stream.push(Number((bitPool >> BigInt(bits)) & 0xffn));
-      }
+      bits.push(0);
+      for (let bit = 7; bit >= 0; bit--) bits.push((payload[i]! >> bit) & 1);
     }
-    if (bits > 0) stream.push(Number((bitPool << BigInt(8 - bits)) & 0xffn));
-
-    const compressed = new Uint8Array(16 + 0x100 + stream.length);
-    const view = new DataView(compressed.buffer);
-    compressed.set([0x43, 0x52, 0x49, 0x4c, 0x41, 0x59, 0x4c, 0x41], 0);
-    view.setUint32(8, payload.length, true);
-    view.setUint32(12, 0, true);
-    compressed.set(original.subarray(0, 0x100), 16);
+    const stream: number[] = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let byte = 0;
+      for (let bit = 0; bit < 8; bit++) byte = (byte << 1) | (bits[i + bit] ?? 0);
+      stream.push(byte);
+    }
     stream.reverse();
-    compressed.set(new Uint8Array(stream), 16 + 0x100);
 
-    const decompressed = decompressCrilayla(compressed, original.length);
-    expect(decompressed).toEqual(original);
+    const compressed = new Uint8Array(16 + stream.length + 0x100);
+    const view = new DataView(compressed.buffer);
+    compressed.set(new TextEncoder().encode("CRILAYLA"), 0);
+    view.setUint32(8, payload.length, true);
+    view.setUint32(12, stream.length, true);
+    compressed.set(stream, 16);
+    compressed.set(original.subarray(0, 0x100), 16 + stream.length);
+
+    expect(decompressCrilayla(compressed)).toEqual(original);
+    expect(decompressCrilayla(new Uint8Array(stream), payload.length)).toEqual(payload);
   });
 
   test("decodes BDM (Battle Damage Matrix) definitions via wasm_parse_bdm", () => {

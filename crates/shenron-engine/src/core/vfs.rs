@@ -389,7 +389,7 @@ impl VirtualFileSystem {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use shenron_re::fs::cpk::CpkArchive;
+    use shenron_re::fs::cpk::pack_cpk;
 
     #[test]
     fn test_vfs_memory_asset_registration() {
@@ -405,18 +405,19 @@ mod tests {
     #[test]
     fn test_vfs_cpk_mounting_and_loading() {
         let mut vfs = VirtualFileSystem::new();
-        let cpk_data = CpkArchive::create_mock(&[
-            ("chara/GOK/GOK.emd", b"MOCK_EMD_GOKU"),
-            ("system/custom_skill.cus", b"MOCK_CUS_DATA"),
-        ]);
+        let cpk_data = pack_cpk(
+            &[("chara/GOK/GOK.emd", b"EMD_GOKU"), ("system/custom_skill.cus", b"CUS_DATA")],
+            false,
+        )
+        .unwrap();
 
         vfs.mount_cpk_memory("data2.cpk", cpk_data).expect("mount cpk");
 
         let handle1 = vfs.load("data://chara/GOK/GOK.emd").expect("load data://");
-        assert_eq!(handle1.as_bytes(), b"MOCK_EMD_GOKU");
+        assert_eq!(handle1.as_bytes(), b"EMD_GOKU");
 
         let handle2 = vfs.load("chara://GOK/GOK.emd").expect("load chara://");
-        assert_eq!(handle2.as_bytes(), b"MOCK_EMD_GOKU");
+        assert_eq!(handle2.as_bytes(), b"EMD_GOKU");
     }
 
     #[test]

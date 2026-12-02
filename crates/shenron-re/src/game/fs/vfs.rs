@@ -18,8 +18,7 @@
 //! Archive instances are kept in a bounded LRU cache with configurable budget (default 2 GiB).
 
 use crate::game::error::{ReError, Result};
-use crate::game::fs::cpk::CpkArchive;
-use std::borrow::Cow;
+use shenron_cri::cpk::CpkArchive;
 use std::collections::{HashMap, VecDeque};
 #[cfg(not(target_arch = "wasm32"))]
 use std::fs::File;
@@ -163,6 +162,8 @@ pub struct XenoverseVfsEntry {
     pub is_compressed: bool,
     /// Physical path if loose on disk.
     pub physical_path: Option<PathBuf>,
+    /// Position in the source archive's entries, if from a CPK.
+    pub archive_index: Option<usize>,
 }
 
 /// Xenoverse 2 Virtual File System with CPK mounting and loose file priority.
@@ -330,6 +331,7 @@ impl XenoverseVfs {
                         extract_size: len,
                         is_compressed: false,
                         physical_path: Some(path),
+                        archive_index: None,
                     },
                 );
                 *count += 1;
@@ -345,59 +347,9 @@ impl XenoverseVfs {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "archive.cpk".into());
-
-        #[cfg(not(target_arch = "wasm32"))]
-        let (archive, storage) = {
-            let file = File::open(&cpk_path).map_err(ReError::Io)?;
-            // SAFETY: CPK game archives are opened read-only and remain immutable while mounted.
-            #[allow(unsafe_code)]
-            let mmap = unsafe { memmap2::Mmap::map(&file).map_err(ReError::Io)? };
-            let archive = CpkArchive::parse(mmap.as_ref())?;
-            (archive, CpkStorage::Mmap(mmap))
-        };
-
-        #[cfg(target_arch = "wasm32")]
-        let (archive, storage) = {
-            let bytes = std::fs::read(&cpk_path).map_err(ReError::Io)?;
-            let archive = CpkArchive::parse(&bytes)?;
-            (archive, bytes)
-        };
-
-        let loaded = Arc::new(LoadedCpk { name: archive_name.clone(), archive, storage });
-
-        // Add to mounted paths
+        let loaded = Arc::new(load_cpk_file(&cpk_path, &archive_name)?);
         self.mounted_cpks.push(cpk_path);
-
-        // Index entries (only if not already in index from higher-priority source)
-        let mut added = 0;
-        for entry in &loaded.archive.entries {
-            let full_name = match &entry.dir_name {
-                Some(dir) => format!("{}/{}", dir.trim_end_matches('/'), entry.name),
-                None => entry.name.clone(),
-            };
-            let norm = normalize_virtual_path(&full_name);
-
-            // Insert if absent (preserves higher priority: loose or prior CPKs)
-            if !self.index.contains_key(&norm) {
-                self.index.insert(
-                    norm.clone(),
-                    XenoverseVfsEntry {
-                        virtual_path: norm,
-                        source_archive: archive_name.clone(),
-                        file_size: entry.file_size,
-                        extract_size: entry.extract_size,
-                        is_compressed: entry.is_compressed,
-                        physical_path: None,
-                    },
-                );
-                added += 1;
-            }
-        }
-
-        // Add to LRU cache
-        self.cache().insert(archive_name, loaded);
-
-        Ok(added)
+        Ok(self.index_archive(loaded))
     }
 
     /// Mounts an in-memory CPK buffer under a logical archive name.
@@ -407,35 +359,33 @@ impl XenoverseVfs {
         let storage = CpkStorage::Buffer(bytes);
         #[cfg(target_arch = "wasm32")]
         let storage = bytes;
+        Ok(self.index_archive(Arc::new(LoadedCpk { name: name.to_string(), archive, storage })))
+    }
 
-        let loaded = Arc::new(LoadedCpk { name: name.to_string(), archive, storage });
-
+    /// Indexes the entries of `loaded` absent from higher-priority sources (loose files or
+    /// archives mounted earlier) and caches the archive.
+    fn index_archive(&mut self, loaded: Arc<LoadedCpk>) -> usize {
         let mut added = 0;
-        for entry in &loaded.archive.entries {
-            let full_name = match &entry.dir_name {
-                Some(dir) => format!("{}/{}", dir.trim_end_matches('/'), entry.name),
-                None => entry.name.clone(),
-            };
-            let norm = normalize_virtual_path(&full_name);
-
+        for (index, entry) in loaded.archive.entries.iter().enumerate() {
+            let norm = normalize_virtual_path(&entry.path());
             if !self.index.contains_key(&norm) {
                 self.index.insert(
                     norm.clone(),
                     XenoverseVfsEntry {
                         virtual_path: norm,
-                        source_archive: name.to_string(),
+                        source_archive: loaded.name.clone(),
                         file_size: entry.file_size,
                         extract_size: entry.extract_size,
                         is_compressed: entry.is_compressed,
                         physical_path: None,
+                        archive_index: Some(index),
                     },
                 );
                 added += 1;
             }
         }
-
-        self.cache().insert(name.to_string(), loaded);
-        Ok(added)
+        self.cache().insert(loaded.name.clone(), loaded);
+        added
     }
 
     /// Reads an entire file by virtual path, transparently decompressing CRILAYLA if required.
@@ -446,84 +396,37 @@ impl XenoverseVfs {
             details: format!("Virtual path not found: {virtual_path}"),
         })?;
 
-        // 1. Loose file on disk
         if let Some(phys) = &entry.physical_path {
             return std::fs::read(phys).map_err(ReError::Io);
         }
 
-        // 2. CPK archive read
         let loaded = self.get_or_load_cpk(&entry.source_archive)?;
-        loaded.archive.extract(loaded.bytes(), &entry.virtual_path)
-    }
-
-    /// Reads a file with zero-copy Cow slice when uncompressed, or owned Vec when decompressed.
-    pub fn read_file_cow<'a>(&'a self, virtual_path: &str) -> Result<Cow<'a, [u8]>> {
-        let norm = normalize_virtual_path(virtual_path);
-        let entry = self.index.get(&norm).ok_or_else(|| ReError::ParseError {
-            context: "vfs_read_file_cow",
-            details: format!("Virtual path not found: {virtual_path}"),
-        })?;
-
-        if let Some(phys) = &entry.physical_path {
-            let bytes = std::fs::read(phys).map_err(ReError::Io)?;
-            return Ok(Cow::Owned(bytes));
-        }
-
-        let loaded = self.get_or_load_cpk(&entry.source_archive)?;
-        let bytes = loaded.bytes();
-
-        if !entry.is_compressed {
-            // Attempt zero-copy slice
-            if let Ok(slice) = loaded.archive.extract_slice(bytes, &entry.virtual_path) {
-                return Ok(Cow::Owned(slice.to_vec()));
-            }
-        }
-
-        let decompressed = loaded.archive.extract(bytes, &entry.virtual_path)?;
-        Ok(Cow::Owned(decompressed))
+        let cpk_entry = entry
+            .archive_index
+            .and_then(|index| loaded.archive.entries.get(index))
+            .ok_or_else(|| ReError::ParseError {
+                context: "vfs_read_file",
+                details: format!("`{virtual_path}` is no longer in {}", entry.source_archive),
+            })?;
+        Ok(loaded.archive.extract_entry(loaded.bytes(), cpk_entry)?)
     }
 
     /// Retrieves an archive from LRU cache or reloads it from disk if evicted.
     fn get_or_load_cpk(&self, archive_name: &str) -> Result<Arc<LoadedCpk>> {
-        // Fast path: cache hit
         if let Some(loaded) = self.cache().get(archive_name) {
             return Ok(loaded);
         }
-
-        // Cache miss: reload from mounted_cpks
-        let found_path = self
+        let path = self
             .mounted_cpks
             .iter()
-            .find(|p| p.file_name().map(|n| n.to_string_lossy() == archive_name).unwrap_or(false));
-
-        if let Some(path) = found_path {
-            #[cfg(not(target_arch = "wasm32"))]
-            let (archive, storage) = {
-                let file = File::open(path).map_err(ReError::Io)?;
-                // SAFETY: CPK game archives are opened read-only and remain immutable while mounted.
-                #[allow(unsafe_code)]
-                let mmap = unsafe { memmap2::Mmap::map(&file).map_err(ReError::Io)? };
-                let archive = CpkArchive::parse(mmap.as_ref())?;
-                (archive, CpkStorage::Mmap(mmap))
-            };
-
-            #[cfg(target_arch = "wasm32")]
-            let (archive, storage) = {
-                let bytes = std::fs::read(path).map_err(ReError::Io)?;
-                let archive = CpkArchive::parse(&bytes)?;
-                (archive, bytes)
-            };
-
-            let loaded = Arc::new(LoadedCpk { name: archive_name.to_string(), archive, storage });
-
-            self.cache().insert(archive_name.to_string(), loaded.clone());
-            return Ok(loaded);
-        }
-
-        Err(ReError::ParseError {
-            context: "vfs_get_cpk",
-            details: format!("Archive `{archive_name}` could not be reloaded"),
-        })
+            .find(|p| p.file_name().is_some_and(|n| n.to_string_lossy() == archive_name))
+            .ok_or_else(|| ReError::ParseError {
+                context: "vfs_get_cpk",
+                details: format!("Archive `{archive_name}` could not be reloaded"),
+            })?;
+        let loaded = Arc::new(load_cpk_file(path, archive_name)?);
+        self.cache().insert(archive_name.to_string(), loaded.clone());
+        Ok(loaded)
     }
 
     /// Checks if a virtual path exists in the VFS index.
@@ -605,6 +508,25 @@ impl XenoverseVfs {
     }
 }
 
+/// Maps (or, on wasm32, reads) a CPK archive and parses its table of contents.
+fn load_cpk_file(path: &Path, name: &str) -> Result<LoadedCpk> {
+    #[cfg(not(target_arch = "wasm32"))]
+    let storage = {
+        let file = File::open(path)?;
+        // SAFETY: CPK game archives are opened read-only and remain immutable while mounted.
+        #[allow(unsafe_code)]
+        let mmap = unsafe { memmap2::Mmap::map(&file)? };
+        CpkStorage::Mmap(mmap)
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let archive = CpkArchive::parse(storage.as_bytes())?;
+    #[cfg(target_arch = "wasm32")]
+    let storage = std::fs::read(path)?;
+    #[cfg(target_arch = "wasm32")]
+    let archive = CpkArchive::parse(&storage)?;
+    Ok(LoadedCpk { name: name.to_owned(), archive, storage })
+}
+
 /// Normalizes a virtual path:
 /// - Converts Windows backslashes `\` to Unix slashes `/`
 /// - Strips leading `./`, `/`, and `data/` prefixes
@@ -629,6 +551,7 @@ pub fn normalize_virtual_path(path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use shenron_cri::cpk::pack_cpk;
 
     #[test]
     fn test_normalize_virtual_path() {
@@ -646,10 +569,11 @@ mod tests {
         let mut vfs = XenoverseVfs::new();
 
         // 1. Create base CPK (data.cpk) with Goku model and system file
-        let cpk_data = CpkArchive::create_mock(&[
-            ("chara/GOK/GOK.emd", b"EMD_GOKU_V1"),
-            ("system/custom_skill.cus", b"CUS_SKILLS_V1"),
-        ]);
+        let cpk_data = pack_cpk(
+            &[("chara/GOK/GOK.emd", b"EMD_GOKU_V1"), ("system/custom_skill.cus", b"CUS_SKILLS_V1")],
+            false,
+        )
+        .unwrap();
         vfs.mount_cpk_memory("data.cpk", cpk_data).expect("mount data.cpk");
 
         assert_eq!(vfs.len(), 2);
@@ -657,18 +581,26 @@ mod tests {
         assert_eq!(vfs.read_file("chara/GOK/GOK.emd").unwrap(), b"EMD_GOKU_V1");
 
         // 2. Create patch CPK (data2.cpk) overriding Goku model and adding Vegeta
-        let cpk_data2 = CpkArchive::create_mock(&[
-            ("chara/GOK/GOK.emd", b"EMD_GOKU_V2_OVERRIDE"),
-            ("chara/VEG/VEG.emd", b"EMD_VEGETA_V2"),
-        ]);
+        let cpk_data2 = pack_cpk(
+            &[
+                ("chara/GOK/GOK.emd", b"EMD_GOKU_V2_OVERRIDE"),
+                ("chara/VEG/VEG.emd", b"EMD_VEGETA_V2"),
+            ],
+            false,
+        )
+        .unwrap();
         // Notice: in DBXV2, data2 is mounted before data so it takes precedence.
         // If we reset and mount data2 then data:
         let mut vfs_prioritized = XenoverseVfs::new();
         vfs_prioritized.mount_cpk_memory("data2.cpk", cpk_data2).unwrap();
-        let cpk_data_base = CpkArchive::create_mock(&[
-            ("chara/GOK/GOK.emd", b"EMD_GOKU_V1_OLD"),
-            ("system/custom_skill.cus", b"CUS_SKILLS_V1"),
-        ]);
+        let cpk_data_base = pack_cpk(
+            &[
+                ("chara/GOK/GOK.emd", b"EMD_GOKU_V1_OLD"),
+                ("system/custom_skill.cus", b"CUS_SKILLS_V1"),
+            ],
+            false,
+        )
+        .unwrap();
         vfs_prioritized.mount_cpk_memory("data.cpk", cpk_data_base).unwrap();
 
         assert_eq!(vfs_prioritized.len(), 3);
@@ -682,5 +614,23 @@ mod tests {
         let char_codes = vfs_prioritized.list_character_codes();
         assert!(char_codes.contains(&"GOK".to_string()));
         assert!(char_codes.contains(&"VEG".to_string()));
+    }
+
+    #[test]
+    fn mounted_cpk_files_read_compressed_entries_through_the_cache() {
+        let temp = tempfile::tempdir().unwrap();
+        let model: Vec<u8> = b"GOK mesh ".iter().copied().cycle().take(4096).collect();
+        let path = temp.path().join("data2.cpk");
+        std::fs::write(&path, pack_cpk(&[("data/chara/GOK/GOK.emd", &model)], true).unwrap())
+            .unwrap();
+        let mut vfs = XenoverseVfs::with_budget(1);
+        assert_eq!(vfs.mount_cpk_file(&path).unwrap(), 1);
+        let entry = vfs.get_entry("chara/GOK/GOK.emd").unwrap();
+        assert!(entry.is_compressed);
+        assert_eq!(entry.archive_index, Some(0));
+        assert_eq!(vfs.read_file("data/chara/GOK/GOK.emd").unwrap(), model);
+        vfs.mount_cpk_memory("other.cpk", pack_cpk(&[("x.bin", b"x")], false).unwrap()).unwrap();
+        // The 1-byte budget evicted data2.cpk: the read reloads it from disk.
+        assert_eq!(vfs.read_file("chara/GOK/GOK.emd").unwrap(), model);
     }
 }
