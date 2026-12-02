@@ -42,7 +42,7 @@
     },
     "apps/bot": {
       "name": "@aphrody/shenron-bot",
-      "version": "1.4.6",
+      "version": "1.4.7",
       "dependencies": {
         "@aphrody/shenron-api": "workspace:*",
         "@aphrody/shenron-auth": "workspace:*",
@@ -67,7 +67,7 @@
     },
     "apps/site": {
       "name": "@aphrody/shenron-site",
-      "version": "1.4.6",
+      "version": "1.4.7",
       "dependencies": {
         "@aphrody/shenron-api": "workspace:*",
         "@aphrody/shenron-auth": "workspace:*",
@@ -248,7 +248,7 @@
     },
     "packages/discord-kit": {
       "name": "@aphrody/shenron-discord-kit",
-      "version": "1.0.0",
+      "version": "1.4.7",
       "dependencies": {
         "@discordjs/rest": "^2.6.3",
       },

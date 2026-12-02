@@ -4,7 +4,7 @@
 [package]
 name = "shenron-deployd"
 description = "Deploy without SSH or git: signed release manifests (ed25519), artifact store publisher and per-host agent with atomic symlink swap, health-gated rollback and an mTLS status API (ADR 0009)."
-version = "1.4.6"
+version = "1.4.7"
 edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"

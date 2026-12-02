@@ -1,6 +1,6 @@
 {
   "name": "@aphrody/shenron-discord-kit",
-  "version": "1.0.0",
+  "version": "1.4.7",
   "private": true,
   "description": "Discord bot core kit for Shenron: REST transport with retries, messaging channel, guards, command registration, cache and lifecycle helpers.",
   "license": "Apache-2.0",

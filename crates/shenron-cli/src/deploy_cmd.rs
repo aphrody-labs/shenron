@@ -115,6 +115,11 @@ const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
     ),
 ];
 
+/// Production host every deploy, ship and queue job targets unless overridden.
+pub const DEFAULT_DEPLOY_HOST: &str = "n3";
+/// Release root on the production host (`<root>/current`, `<root>/lanes/*`).
+pub const DEFAULT_RELEASE_ROOT: &str = "/opt/shenron";
+
 #[derive(Debug, Subcommand)]
 pub enum DeployAction {
     /// Verify `deploy/environment.json`, systemd units, zero Docker/Bash/PS1 infra, and tracked path classification.
@@ -237,11 +242,11 @@ impl DeployLane {
 #[derive(Debug, Args)]
 pub struct ShipArgs {
     /// Target SSH host alias (default: `n3`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n3")]
+    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = DEFAULT_DEPLOY_HOST)]
     pub host: String,
 
     /// Remote release root directory.
-    #[arg(long, env = "SHENRON_RELEASE_ROOT", default_value = "/opt/shenron")]
+    #[arg(long, env = "SHENRON_RELEASE_ROOT", default_value = DEFAULT_RELEASE_ROOT)]
     pub release_root: String,
 
     /// Independent lane to activate (`all`, `rust`, `site`, or `bot`).
@@ -268,11 +273,11 @@ pub struct ShipArgs {
 #[derive(Debug, Args)]
 pub struct RollbackArgs {
     /// Target SSH host alias (default: `n3`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n3")]
+    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = DEFAULT_DEPLOY_HOST)]
     pub host: String,
 
     /// Remote release root directory.
-    #[arg(long, env = "SHENRON_RELEASE_ROOT", default_value = "/opt/shenron")]
+    #[arg(long, env = "SHENRON_RELEASE_ROOT", default_value = DEFAULT_RELEASE_ROOT)]
     pub release_root: String,
 
     /// Independent lane to roll back (`all`, `rust`, `site`, or `bot`).
@@ -291,7 +296,7 @@ pub struct RollbackArgs {
 #[derive(Debug, Args)]
 pub struct StatusArgs {
     /// Target SSH host alias (default: `n3`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n3")]
+    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = DEFAULT_DEPLOY_HOST)]
     pub host: String,
 
     /// Run `systemctl` locally instead of via SSH.
@@ -332,7 +337,7 @@ pub struct BotDeployArgs {
     pub root: Option<PathBuf>,
 
     /// Target SSH host alias (default: `n3`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = "n3")]
+    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = DEFAULT_DEPLOY_HOST)]
     pub host: String,
 
     /// Execute the build and ship (omit for safe read-only dry-run plan).
@@ -1199,7 +1204,7 @@ mod tests {
             assert_never_touches_rosegriffon("systemctl restart rose-griffon.service").is_err()
         );
         assert!(assert_never_touches_rosegriffon("rg-api").is_err());
-        assert!(assert_never_touches_rosegriffon("prd").is_ok());
+        assert!(assert_never_touches_rosegriffon(DEFAULT_DEPLOY_HOST).is_ok());
         assert!(assert_never_touches_rosegriffon("shenron.service").is_ok());
     }
 

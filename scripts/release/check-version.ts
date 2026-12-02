@@ -8,14 +8,16 @@ const root = JSON.parse(await readFile("package.json", "utf8")) as { version?: s
 const workspaceVersion = root.version;
 if (!workspaceVersion) throw new Error("package.json has no version");
 
-const manifests = ["apps/site/package.json", "apps/bot/package.json"];
-const versions = await Promise.all(
-  manifests.map(async (path) => {
-    const manifest = JSON.parse(await readFile(path, "utf8")) as { version?: string };
-    if (!manifest.version) throw new Error(`${path} has no version`);
-    return [path, manifest.version] as const;
-  }),
-);
+// Same member set as `shenron bump --check`: every app and package manifest carrying a version.
+const manifests = await Array.fromAsync(new Bun.Glob("{apps,packages}/*/package.json").scan("."));
+const versions = (
+  await Promise.all(
+    manifests.sort().map(async (path) => {
+      const manifest = JSON.parse(await readFile(path, "utf8")) as { version?: string };
+      return [path, manifest.version] as const;
+    }),
+  )
+).filter((entry): entry is readonly [string, string] => entry[1] !== undefined);
 
 const expectedTag = `v${workspaceVersion}`;
 const mismatches = versions.filter(([, version]) => version !== workspaceVersion);

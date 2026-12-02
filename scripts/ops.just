@@ -31,9 +31,6 @@ check-catalog:
 audit-click-through:
     bun scripts/audit/click-through.ts
 
-audit-players:
-    bun scripts/ops/crawl-and-audit-players.ts
-
 audit-assets:
     bun scripts/audit/assets-dedup.ts
 

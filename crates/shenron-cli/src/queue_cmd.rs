@@ -386,8 +386,11 @@ async fn dispatch_job_command(job: &QueueJob) -> Result<String> {
         "deploy" | "ship" => {
             let apply = payload.get("apply").and_then(serde_json::Value::as_bool).unwrap_or(false);
             let local = payload.get("local").and_then(serde_json::Value::as_bool).unwrap_or(false);
-            let host =
-                payload.get("host").and_then(serde_json::Value::as_str).unwrap_or("prd").to_owned();
+            let host = payload
+                .get("host")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or(crate::deploy_cmd::DEFAULT_DEPLOY_HOST)
+                .to_owned();
             let lane = match payload.get("lane").and_then(serde_json::Value::as_str) {
                 Some("rust") => crate::deploy_cmd::DeployLane::Rust,
                 Some("site") => crate::deploy_cmd::DeployLane::Site,
@@ -397,7 +400,7 @@ async fn dispatch_job_command(job: &QueueJob) -> Result<String> {
             crate::deploy_cmd::run(crate::deploy_cmd::DeployAction::Ship(
                 crate::deploy_cmd::ShipArgs {
                     host: host.clone(),
-                    release_root: "/opt/shenron".to_owned(),
+                    release_root: crate::deploy_cmd::DEFAULT_RELEASE_ROOT.to_owned(),
                     lane,
                     sha: None,
                     local,

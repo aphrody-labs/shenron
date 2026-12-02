@@ -2,7 +2,8 @@
 //! Automatic SemVer bump & synchronization across the unified Rust + Bun monorepo:
 //! - root `package.json`
 //! - root `Cargo.toml` (`[workspace.package].version` + internal workspace crate path deps)
-//! - standalone `crates/shenron-site/Cargo.toml`
+//! - every `apps/*/package.json` and `packages/*/package.json` carrying a `version`
+//! - every `crates/*/Cargo.toml` that declares its own literal `version` (crates excluded from the workspace)
 //!
 //! Usage:
 //!   shenron bump --check [--json]
@@ -38,7 +39,7 @@ pub struct BumpArgs {
     #[arg(long, default_value_t = false)]
     pub auto: bool,
 
-    /// Only verify that `package.json`, `Cargo.toml`, and `crates/shenron-site/Cargo.toml` share the exact same version.
+    /// Only verify that root `package.json`, `Cargo.toml` and every member manifest share the exact same version.
     #[arg(long, default_value_t = false)]
     pub check: bool,
 
@@ -107,7 +108,8 @@ pub struct VersionStatus {
     pub synchronized: bool,
     pub package_json: String,
     pub cargo_workspace: String,
-    pub shenron_site: Option<String>,
+    /// Member manifests (relative path, version) that differ from root `package.json`.
+    pub drift: Vec<(String, String)>,
     pub current: String,
     pub next: Option<String>,
     pub inferred_level: Option<String>,
@@ -198,6 +200,50 @@ fn recent_commit_messages(root: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Member manifests that carry their own version: `apps/*` and `packages/*` `package.json`
+/// files with a `version` field, and `crates/*/Cargo.toml` files with a literal `version` line.
+fn member_manifests(root: &Path) -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
+    for (dir, file) in
+        [("apps", "package.json"), ("packages", "package.json"), ("crates", "Cargo.toml")]
+    {
+        let Ok(entries) = fs::read_dir(root.join(dir)) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path().join(file);
+            let Ok(raw) = fs::read_to_string(&path) else {
+                continue;
+            };
+            let version = if file == "Cargo.toml" {
+                raw.lines()
+                    .find_map(|l| l.strip_prefix("version = \"").and_then(|r| r.strip_suffix('"')))
+                    .map(str::to_owned)
+            } else {
+                serde_json::from_str::<serde_json::Value>(&raw).ok().and_then(|v| {
+                    v.get("version").and_then(serde_json::Value::as_str).map(str::to_owned)
+                })
+            };
+            if let Some(version) = version {
+                let rel = format!("{dir}/{}/{file}", entry.file_name().to_string_lossy());
+                out.push((rel, version, raw));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+fn write_version(root: &Path, rel: &str, raw: &str, old: &str, new: &str) -> Result<()> {
+    let updated = if rel.ends_with(".json") {
+        raw.replacen(&format!("\"version\": \"{old}\""), &format!("\"version\": \"{new}\""), 1)
+    } else {
+        raw.replacen(&format!("\nversion = \"{old}\"\n"), &format!("\nversion = \"{new}\"\n"), 1)
+    };
+    let path = root.join(rel);
+    fs::write(&path, updated).map_err(|err| miette!("write {}: {err}", path.display()))
+}
+
 /// Inspect current Cargo + `package.json` versions and optionally apply a synchronized bump.
 pub fn inspect_or_bump(
     root: &Path,
@@ -208,7 +254,6 @@ pub fn inspect_or_bump(
 ) -> Result<VersionStatus> {
     let pkg_path = root.join("package.json");
     let cargo_path = root.join("Cargo.toml");
-    let site_cargo_path = root.join("crates/shenron-site/Cargo.toml");
 
     let pkg_raw = fs::read_to_string(&pkg_path)
         .map_err(|err| miette!("read {}: {err}", pkg_path.display()))?;
@@ -224,11 +269,13 @@ pub fn inspect_or_bump(
         .map_err(|err| miette!("read {}: {err}", cargo_path.display()))?;
     let cargo_ver = extract_toml_version(&cargo_raw)?;
 
-    let site_raw = fs::read_to_string(&site_cargo_path).ok();
-    let site_ver = site_raw.as_deref().and_then(|s| extract_toml_version(s).ok());
-
-    let synchronized =
-        pkg_ver == cargo_ver && site_ver.as_deref().is_none_or(|sv| sv == pkg_ver.as_str());
+    let members = member_manifests(root);
+    let drift: Vec<(String, String)> = members
+        .iter()
+        .filter(|(_, version, _)| *version != pkg_ver)
+        .map(|(rel, version, _)| (rel.clone(), version.clone()))
+        .collect();
+    let synchronized = pkg_ver == cargo_ver && drift.is_empty();
 
     let base_ver = SemVer::parse(&pkg_ver)?;
     let (next_ver, inferred) = if let Some(explicit) = explicit_set {
@@ -244,16 +291,9 @@ pub fn inspect_or_bump(
     };
 
     let mut touched_files = Vec::new();
-    let mut did_apply = false;
-
-    if apply && let Some(target) = &next_ver {
-        let updated_pkg = pkg_raw.replacen(
-            &format!("\"version\": \"{pkg_ver}\""),
-            &format!("\"version\": \"{target}\""),
-            1,
-        );
-        fs::write(&pkg_path, updated_pkg)
-            .map_err(|err| miette!("write {}: {err}", pkg_path.display()))?;
+    let applied = apply && next_ver.is_some();
+    if applied && let Some(target) = &next_ver {
+        write_version(root, "package.json", &pkg_raw, &pkg_ver, target)?;
         touched_files.push("package.json".to_owned());
 
         let updated_cargo = replace_toml_version(&cargo_raw, &cargo_ver, target);
@@ -261,28 +301,21 @@ pub fn inspect_or_bump(
             .map_err(|err| miette!("write {}: {err}", cargo_path.display()))?;
         touched_files.push("Cargo.toml".to_owned());
 
-        if let (Some(raw_site), Some(sv)) = (site_raw, site_ver.as_deref()) {
-            let updated_site = replace_toml_version(&raw_site, sv, target);
-            fs::write(&site_cargo_path, updated_site)
-                .map_err(|err| miette!("write {}: {err}", site_cargo_path.display()))?;
-            touched_files.push("crates/shenron-site/Cargo.toml".to_owned());
+        for (rel, version, raw) in &members {
+            write_version(root, rel, raw, version, target)?;
+            touched_files.push(rel.clone());
         }
-        did_apply = true;
     }
 
     Ok(VersionStatus {
-        synchronized: if did_apply { true } else { synchronized },
-        package_json: if did_apply {
-            next_ver.clone().unwrap_or(pkg_ver.clone())
-        } else {
-            pkg_ver.clone()
-        },
-        cargo_workspace: if did_apply { next_ver.clone().unwrap_or(cargo_ver) } else { cargo_ver },
-        shenron_site: if did_apply { next_ver.clone().or(site_ver) } else { site_ver },
+        synchronized: applied || synchronized,
+        package_json: next_ver.clone().filter(|_| applied).unwrap_or_else(|| pkg_ver.clone()),
+        cargo_workspace: next_ver.clone().filter(|_| applied).unwrap_or(cargo_ver),
+        drift: if applied { Vec::new() } else { drift },
         current: pkg_ver,
         next: next_ver,
         inferred_level: inferred,
-        applied: did_apply,
+        applied,
         touched_files,
     })
 }
@@ -305,11 +338,15 @@ pub fn run(args: BumpArgs) -> Result<()> {
         );
     } else if args.check {
         println!(
-            "version sync: {} (package.json={}, Cargo.toml={}, shenron-site={})",
+            "version sync: {} (package.json={}, Cargo.toml={}){}",
             if status.synchronized { "OK" } else { "DRIFT" },
             status.package_json,
             status.cargo_workspace,
-            status.shenron_site.as_deref().unwrap_or("n/a")
+            status
+                .drift
+                .iter()
+                .map(|(rel, version)| format!("\n  drift: {rel}={version}"))
+                .collect::<String>()
         );
     } else {
         println!(
@@ -323,9 +360,10 @@ pub fn run(args: BumpArgs) -> Result<()> {
 
     if args.check && !status.synchronized {
         return Err(miette!(
-            "version drift detected: package.json={} vs Cargo.toml={}",
+            "version drift detected: package.json={} vs Cargo.toml={} ({} member manifest(s) differ)",
             status.package_json,
-            status.cargo_workspace
+            status.cargo_workspace,
+            status.drift.len()
         ));
     }
     Ok(())
@@ -351,6 +389,18 @@ mod tests {
     fn synchronized_bump_updates_package_json_and_cargo_manifests_atomically() {
         let dir = tempfile::tempdir().expect("tempdir");
         fs::create_dir_all(dir.path().join("crates/shenron-site")).expect("mkdir");
+        fs::create_dir_all(dir.path().join("apps/site")).expect("mkdir");
+        fs::create_dir_all(dir.path().join("crates/shenron-cli")).expect("mkdir");
+        fs::write(
+            dir.path().join("apps/site/package.json"),
+            "{\n  \"name\": \"site\",\n  \"version\": \"1.4.4\"\n}\n",
+        )
+        .expect("write site pkg");
+        fs::write(
+            dir.path().join("crates/shenron-cli/Cargo.toml"),
+            "[package]\nname = \"shenron-cli\"\nversion.workspace = true\n",
+        )
+        .expect("write cli cargo");
         fs::write(
             dir.path().join("package.json"),
             "{\n  \"name\": \"shenron\",\n  \"version\": \"1.4.5\"\n}\n",
@@ -367,13 +417,29 @@ mod tests {
         )
         .expect("write site cargo");
 
+        let check = inspect_or_bump(dir.path(), None, None, false, false).expect("check");
+        assert!(!check.synchronized);
+        assert_eq!(check.drift, vec![("apps/site/package.json".to_owned(), "1.4.4".to_owned())]);
+
         let res =
             inspect_or_bump(dir.path(), Some(BumpLevel::Minor), None, false, true).expect("bump");
         assert!(res.applied);
         assert!(res.synchronized);
         assert_eq!(res.package_json, "1.5.0");
         assert_eq!(res.cargo_workspace, "1.5.0");
-        assert_eq!(res.shenron_site.as_deref(), Some("1.5.0"));
+        assert!(
+            fs::read_to_string(dir.path().join("crates/shenron-site/Cargo.toml"))
+                .expect("read")
+                .contains("version = \"1.5.0\"")
+        );
+        assert!(
+            fs::read_to_string(dir.path().join("apps/site/package.json"))
+                .expect("read")
+                .contains("\"version\": \"1.5.0\"")
+        );
+        assert!(
+            inspect_or_bump(dir.path(), None, None, false, false).expect("recheck").synchronized
+        );
         assert!(
             fs::read_to_string(dir.path().join("Cargo.toml"))
                 .expect("read")

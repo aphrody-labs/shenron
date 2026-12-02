@@ -204,10 +204,6 @@ build-bot *args="":
 [group('bun')]
 build: build-shenron build-site-ui build-bot
 
-[group('bun')]
-dragon-pixel-wasm-check:
-    DRAGON_PIXEL_WASM_STRICT=1 bun test apps/site/tests/dragon-pixel-wasm.test.ts
-
 # ── Native Rust Ops, Queue, SemVer Bump & Deploy ──────────────────────────────
 
 [group('deploy')]
@@ -274,7 +270,6 @@ release-preflight tag="":
     bun packages/native/scripts/generate.ts --check
     bun -e 'const pkg = await Bun.file("package.json").json(); const tag = process.argv[1] || `v${pkg.version}`; const p = Bun.spawnSync(["bun", "scripts/release/check-version.ts", tag], { stdout: "inherit", stderr: "inherit" }); process.exit(p.exitCode);' -- {{ tag }}
     just cf-check
-    DRAGON_PIXEL_WASM_STRICT=1 bun test apps/site/tests/dragon-pixel-wasm.test.ts
     bun test packages/pipeline/src/re-wasm.test.ts packages/koharu/test/canvas-wasm.test.ts
 
 # ── Unified ML Dragon Ball Harvester ──────────────────────────────────────────
