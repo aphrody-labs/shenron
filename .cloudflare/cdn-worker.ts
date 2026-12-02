@@ -559,6 +559,31 @@ export async function handleCdn(
   if (dynamic) return dynamic;
   const path = publicPath(new URL(request.url));
   if (!path) return failure(404);
+  if (path.startsWith("releases/")) {
+    const obj = await env.CDN.get(path);
+    if (!obj) return failure(404);
+    const isMeta = path.endsWith("/latest.json") || path.endsWith("/SHA256SUMS");
+    const headers = applyZeroTrustHeaders(
+      new Headers({
+        "Content-Type":
+          obj.httpMetadata?.contentType ??
+          (path.endsWith(".json")
+            ? "application/json; charset=utf-8"
+            : path.endsWith("SHA256SUMS")
+              ? "text/plain; charset=utf-8"
+              : "application/octet-stream"),
+        "Cache-Control": isMeta
+          ? "public, max-age=60, stale-while-revalidate=300"
+          : "public, max-age=31536000, immutable",
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Accept-Ranges": "bytes",
+        "Content-Length": String(obj.size),
+        ...(obj.etag ? { ETag: obj.etag } : {}),
+      }),
+    );
+    return new Response(request.method === "HEAD" ? null : obj.body, { status: 200, headers });
+  }
   try {
     const prefix = env.MANIFEST_PREFIX ?? "_migration/manifests/";
     if (!/^_migration\/manifests(?:\/[a-zA-Z0-9_-]+)*\/$/.test(prefix)) return failure(503);
