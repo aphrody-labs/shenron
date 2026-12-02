@@ -2,7 +2,6 @@
 import { Database } from "bun:sqlite";
 import { chmod, lstat, mkdir, realpath, rename } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
-import { hostname } from "node:os";
 import { type MangaBundle } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
 export type { MangaBundle } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
 import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
@@ -32,10 +31,7 @@ export type WorkerConfig = {
   candidateInbox?: string;
   sourcePoolJob?: string;
   handoff?: import("./manga-pool-handoff").HandoffImport;
-  replica:
-    | { kind: "infra"; command: string }
-    | { kind: "infra-container" }
-    | { kind: "local"; hostname: string };
+  replica: { kind: "postgres" };
   publication: PublishCatalogOptions;
   nativeOriginPreparation?: {
     modulePath: string;
@@ -445,39 +441,10 @@ export function mangaWorkerPorts(config: WorkerConfig, signal?: AbortSignal): Ma
     },
     assets: (bundle, job, resume) => publishStage(bundle, job, resume),
     publish: (bundle, job, resume, chapter) => publishStage(bundle, job, resume, chapter),
+    // PostgreSQL on n3 is canonical: the bot and the API read it directly, so the editorial
+    // write of the previous stage is already the production state and nothing is replicated.
     replica: async () => {
-      if (config.replica?.kind === "infra-container") {
-        const { runDeliveryOwner } = await import("./lib/bun-source-delivery");
-        for (const dry of [false, true]) {
-          const command =
-            "sudo -n docker exec shenron-bot-1 /usr/local/bin/shenron-bot --replica-sync " +
-            (dry ? "--dry-run " : "") +
-            "--tables db_manga_volumes,db_manga_chapters";
-          const text = await runDeliveryOwner(
-            ["infra", "ssh", "exec", "--host", "dbfr", "-c", command],
-            { signal, timeoutMs: 300000 },
-          );
-          if (JSON.parse(text).ok !== true)
-            throw Error("Canonical production container replica readback failed");
-        }
-        return;
-      }
-      if (config.replica?.kind === "infra") {
-        if (!/^\/usr\/local\/sbin\/[a-z0-9-]{1,100}$/.test(config.replica.command))
-          throw Error("Pinned Infra replica owner command required");
-        const { runDeliveryOwner } = await import("./lib/bun-source-delivery");
-        for (const mode of ["apply", "verify"]) {
-          const text = await runDeliveryOwner(
-            ["infra", "ssh", "exec", "--host", "dbfr", "-c", config.replica.command + " " + mode],
-            { signal, timeoutMs: 300000 },
-          );
-          if (JSON.parse(text).ok !== true) throw Error("Production replica owner readback failed");
-        }
-        return;
-      }
-      if (config.replica?.kind !== "local" || config.replica.hostname !== hostname())
-        throw Error("Explicit production replica host required");
-      throw Error("Local SQLite replica sync was retired in favor of PostgreSQL");
+      if (config.replica?.kind !== "postgres") throw Error("Canonical PostgreSQL replica required");
     },
     revalidate: (bundle, chapter, indexSha256) => {
       if (!Number.isSafeInteger(chapter.id)) throw Error("Canonical chapter ID missing");
@@ -675,7 +642,7 @@ export async function runMangaWorker(
 if (import.meta.main) {
   if (Bun.argv.includes("--help")) {
     console.log(
-      "Usage: bun scripts/ops/manga-publication-worker.ts once|watch /private/config.json\nConsumes qualified acquisition candidates and pinned manga bundles; watch runs under a kernel flock. Infrastructure owns service activation and production replica configuration.",
+      "Usage: bun scripts/ops/manga-publication-worker.ts once|watch /private/config.json\nConsumes qualified acquisition candidates and pinned manga bundles; watch runs under a kernel flock. Infrastructure owns service activation.",
     );
     process.exit(0);
   }

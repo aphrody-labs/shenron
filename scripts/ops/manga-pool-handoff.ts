@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-/** Sealed, bounded data handoff. Source credentials and the pool database never leave their host. */
+/**
+ * Sealed, bounded data handoff. Source credentials and the pool database never leave their host.
+ * Transport is a private R2 prefix (Bun.S3Client, scripts/release/s3.ts): the exporter uploads the
+ * archive then its descriptor (the descriptor is the ready marker); the importer pulls pending
+ * descriptors and archives into its private inbox before validating them locally.
+ */
 import { Database } from "bun:sqlite";
 import { chmod, lstat, mkdir, rename, realpath } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
@@ -8,6 +13,7 @@ import {
   type MangaCandidate,
 } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
 import { mangaDigest } from "./manga-cdn-projection";
+import { resolveS3, s3Client } from "../release/s3";
 
 interface Pin {
   path: string;
@@ -30,6 +36,75 @@ export interface HandoffImport {
   root: string;
   configSha256: string;
   policySha256: string;
+  /** Private R2 prefix (`private/.../`) the exporter writes to; absent = local inbox only. */
+  r2Prefix?: string;
+}
+/** Minimal Bun.S3Client surface used by the handoff transport (fakeable in tests). */
+export interface HandoffStore {
+  write(key: string, data: Blob): Promise<number>;
+  file(key: string): { bytes(): Promise<Uint8Array> };
+  list(options: { prefix: string; maxKeys?: number }): Promise<{
+    contents?: { key: string }[];
+  }>;
+}
+export function handoffPrefix(prefix: unknown): string {
+  if (typeof prefix !== "string" || !/^private\/[a-z0-9][a-z0-9/_-]{0,200}\/$/.test(prefix))
+    throw Error("Explicit private R2 handoff prefix required");
+  return prefix;
+}
+async function defaultStore(
+  prefix: string,
+  permission: "object-read-only" | "object-read-write",
+): Promise<HandoffStore> {
+  const config = await resolveS3(process.env, { prefixes: [prefix], permission });
+  if (!config) throw Error("R2 credentials (SHENRON_S3_* or the S3 profile) required");
+  return s3Client(config) as unknown as HandoffStore;
+}
+/** Uploads the sealed archive, then its descriptor: a visible descriptor always has its archive. */
+export async function sendMangaHandoff(
+  result: { archivePath: string; descriptorPath: string },
+  prefix: string,
+  store?: HandoffStore,
+) {
+  prefix = handoffPrefix(prefix);
+  store ??= await defaultStore(prefix, "object-read-write");
+  for (const path of [result.archivePath, result.descriptorPath])
+    await store.write(prefix + path.split("/").at(-1), Bun.file(path));
+}
+/** Pulls at most `limit` pending descriptors (and their archives) into the private inbox. */
+export async function receiveMangaHandoffs(
+  prefix: string,
+  inbox: string,
+  store?: HandoffStore,
+  limit = 2,
+) {
+  prefix = handoffPrefix(prefix);
+  await privateDir(inbox);
+  store ??= await defaultStore(prefix, "object-read-only");
+  const listed = await store.list({ prefix, maxKeys: 1000 });
+  let received = 0;
+  for (const { key } of listed.contents ?? []) {
+    const name = key.slice(prefix.length);
+    if (!/^[a-f0-9]{64}\.handoff\.json$/.test(name)) continue;
+    if (await Bun.file(join(inbox, name)).exists()) continue;
+    if (received >= limit) break;
+    const descriptor = await store.file(key).bytes();
+    const archive = String(JSON.parse(new TextDecoder().decode(descriptor)).archive ?? "");
+    if (!/^[a-f0-9]{64}\.tar$/.test(archive)) continue;
+    const body = await store.file(prefix + archive).bytes();
+    if (body.length > 80 * 1024 * 1024) continue;
+    for (const [file, data] of [
+      [archive, body],
+      [name, descriptor],
+    ] as const) {
+      const tmp = join(inbox, "." + file + ".part");
+      await Bun.write(tmp, data);
+      await chmod(tmp, 0o600);
+      await rename(tmp, join(inbox, file));
+    }
+    received++;
+  }
+  return received;
 }
 const sha = (value: unknown): value is string =>
   typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
@@ -374,8 +449,9 @@ export async function importMangaHandoff(descriptorPath: string, config: Handoff
   }
 }
 
-export async function importPendingMangaHandoffs(config: HandoffImport) {
+export async function importPendingMangaHandoffs(config: HandoffImport, store?: HandoffStore) {
   await privateDir(config.inbox);
+  if (config.r2Prefix) await receiveMangaHandoffs(config.r2Prefix, config.inbox, store);
   await privateDir(config.root);
   await privateDir(join(config.root, "rejections"));
   const receipts = [];
@@ -422,45 +498,10 @@ if (import.meta.main) {
   else if (mode === "export") {
     const result = await exportMangaHandoff(config.pool, config.out);
     if (!result.empty && result.descriptorPath && result.archivePath) {
-      if (!isAbsolute(config.destination) || !/^\/[a-zA-Z0-9/_.-]+$/.test(config.destination))
-        throw Error("Explicit safe private destination required");
-      for (const file of [result.archivePath, result.descriptorPath]) {
-        const descriptor = file === result.descriptorPath;
-        const process = Bun.spawn(
-          [
-            "shenron",
-            "infra",
-            "ssh",
-            "sftp",
-            "--host",
-            "dbfr",
-            "--path",
-            config.destination + "/" + file.split("/").at(-1) + (descriptor ? ".pending" : ""),
-            "--put",
-            file,
-          ],
-          { stdout: "pipe", stderr: "pipe", timeout: 300000 },
-        );
-        const output = new Response(process.stdout).text(),
-          errors = new Response(process.stderr).text();
-        await Promise.all([output, errors]);
-        if ((await process.exited) !== 0) throw Error("Infra sealed handoff transfer failed");
-      }
-      const target = config.destination + "/" + result.descriptorPath.split("/").at(-1);
-      // Ready descriptors appear only after both SFTP transfers have completed.
-      const code =
-        'await import("node:fs/promises").then(fs=>fs.rename(' +
-        JSON.stringify(target + ".pending") +
-        "," +
-        JSON.stringify(target) +
-        "))";
-      const quoted = "'" + code.replaceAll("'", "'\\''") + "'";
-      const publish = Bun.spawn(
-        ["shenron", "infra", "ssh", "exec", "--host", "dbfr", "-c", "bun -e " + quoted],
-        { stdout: "pipe", stderr: "pipe", timeout: 30000 },
+      await sendMangaHandoff(
+        { archivePath: result.archivePath, descriptorPath: result.descriptorPath },
+        config.r2Prefix,
       );
-      await Promise.all([new Response(publish.stdout).text(), new Response(publish.stderr).text()]);
-      if ((await publish.exited) !== 0) throw Error("Infra sealed handoff acknowledgement failed");
       await result.ack?.();
     }
     console.log(JSON.stringify({ ...result, ack: undefined }));

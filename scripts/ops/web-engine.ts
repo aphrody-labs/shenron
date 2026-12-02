@@ -757,7 +757,7 @@ export async function publish(db: Database, limit: number, kinds?: string[]) {
   return { uploaded, skipped, considered: rows.length };
 }
 
-/** Manifest entries of every uploaded asset, for cdn-origin-add.ts. */
+/** Manifest entries of every uploaded asset (`export-cdn`); `publish` already wrote them to the R2 manifests. */
 export function cdnEntries(db: Database) {
   const out: Record<
     string,
@@ -819,21 +819,6 @@ if (import.meta.main) {
   else if (command === "publish") {
     const kinds = args.one("kinds", "").split(",").filter(Boolean);
     console.log(JSON.stringify(await publish(db, args.num("limit", 0), kinds)));
-    if (args.bare.has("deploy")) {
-      const entries = join(home, "cdn-entries.json");
-      await Bun.write(entries, JSON.stringify(cdnEntries(db)));
-      const script = join(import.meta.dir, "cdn-origin-add.ts");
-      const run = async (cmd: string[]) => {
-        const p = Bun.spawn(cmd, { stdout: "inherit", stderr: "inherit" });
-        if (await p.exited) throw new Error(`${cmd[0]} failed`);
-      };
-      await run(["scp", "-q", entries, script, "dbfr:/tmp/"]);
-      await run([
-        "ssh",
-        "dbfr",
-        'sudo -n "$(command -v bun || echo $HOME/.bun/bin/bun)" /tmp/cdn-origin-add.ts /tmp/cdn-entries.json',
-      ]);
-    }
   } else if (command === "run") {
     const seedSet = new Set<string>(args.flags.get("seed") ?? []);
     if (args.bare.has("from-db")) {

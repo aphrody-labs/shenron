@@ -7,7 +7,7 @@
  *
  * Reads seasons and episodes through the Bun Video Crunchyroll client with the owner's credentials, maps them with
  * @aphrody/shenron-media/crunchyroll-mapping and, with --apply, writes bot.db_episodes.availability (and the
- * duration when empty) for the matching episode numbers. Metadata only; nothing is downloaded or decrypted.
+ * duration when empty) for the matching episode numbers, through `DATABASE_URL` (Bun.SQL). Metadata only; nothing is downloaded or decrypted.
  *
  * --from-file ingests a catalogue exported from the owner's own signed-in browser ({ episodes: [...] } with the fields of
  * CrunchyrollEpisode) instead of calling the provider: Crunchyroll answers automated clients, even from the owner's
@@ -17,6 +17,7 @@
  * CRUNCHYROLL_PASSWORD + BUN_VIDEO_CRUNCHYROLL_BASIC_AUTHORIZATION. Without them the script reports
  * « not configured » and exits 0, so the timer that runs it is harmless until the credentials exist.
  */
+import { SQL } from "bun";
 import { createCrunchyrollClient } from "@aphrody/shenron-media/video/crunchyroll";
 import {
   CRUNCHYROLL_SERIES_BY_SHENRON,
@@ -96,22 +97,18 @@ console.log(
 );
 if (!apply || !mapped.length) process.exit(0);
 
-const lit = (value: string) => `$q$${value}$q$`;
-const sql = [
-  "BEGIN;",
-  ...mapped.map(
-    (e) =>
-      `UPDATE bot.db_episodes SET availability = ${lit(JSON.stringify([e.availability]))}::jsonb, duration_sec = COALESCE(duration_sec, ${e.durationSec ?? "NULL"}) WHERE series = ${lit(series)} AND number_in_series = ${e.number};`,
-  ),
-  "COMMIT;",
-].join("\n");
-const p = Bun.spawn(
-  [
-    "ssh",
-    "dbfr",
-    "sudo -n docker exec -i shenron-postgres psql -U postgres -d shenron_site -v ON_ERROR_STOP=1 -At",
-  ],
-  { stdin: new Blob([sql]), stdout: "inherit", stderr: "inherit" },
-);
-if (await p.exited) throw new Error("database update failed");
+const databaseUrl = process.env.DATABASE_URL?.trim();
+if (!databaseUrl)
+  throw new Error(
+    "DATABASE_URL is required with --apply (n3 PostgreSQL, through the Cloudflare Tunnel from the PC)",
+  );
+const sql = new SQL(databaseUrl, { max: 1 });
+try {
+  await sql.begin(async (tx) => {
+    for (const e of mapped)
+      await tx`UPDATE bot.db_episodes SET availability = ${JSON.stringify([e.availability])}::jsonb, duration_sec = COALESCE(duration_sec, ${e.durationSec ?? null}) WHERE series = ${series} AND number_in_series = ${e.number}`;
+  });
+} finally {
+  await sql.close();
+}
 console.log(`availability refreshed for ${mapped.length} episodes`);

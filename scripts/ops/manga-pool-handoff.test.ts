@@ -8,6 +8,8 @@ import {
   exportMangaHandoff,
   importMangaHandoff,
   importPendingMangaHandoffs,
+  sendMangaHandoff,
+  type HandoffStore,
 } from "./manga-pool-handoff";
 import { mangaDigest } from "./manga-cdn-projection";
 
@@ -162,5 +164,55 @@ test.skipIf(process.platform === "win32")(
       (await Array.fromAsync(new Bun.Glob("*.json").scan({ cwd: join(f.out, "quarantine") })))
         .length,
     ).toBe(1);
+  },
+);
+
+test.skipIf(process.platform === "win32")(
+  "R2 transport uploads the archive before its descriptor and the importer pulls then imports",
+  async () => {
+    const f = await poolFixture(),
+      exported = await exportMangaHandoff(f.pool, f.out);
+    if (!exported.descriptorPath || !exported.archivePath) throw Error("Expected archive");
+    const objects = new Map<string, Uint8Array>(),
+      order: string[] = [];
+    const store: HandoffStore = {
+      write: async (key, data) => {
+        order.push(key);
+        objects.set(key, await data.bytes());
+        return data.size;
+      },
+      file: (key) => ({
+        bytes: async () => {
+          const body = objects.get(key);
+          if (!body) throw Error("missing object " + key);
+          return body;
+        },
+      }),
+      list: async ({ prefix }) => ({
+        contents: [...objects.keys()]
+          .filter((key) => key.startsWith(prefix))
+          .map((key) => ({ key })),
+      }),
+    };
+    const prefix = "private/manga-pool-handoff/";
+    await expect(sendMangaHandoff(exported as never, "../escape/", store)).rejects.toThrow(
+      "private R2 handoff prefix",
+    );
+    await sendMangaHandoff(
+      { archivePath: exported.archivePath, descriptorPath: exported.descriptorPath },
+      prefix,
+      store,
+    );
+    expect(order.map((key) => key.split(".").at(-1))).toEqual(["tar", "json"]);
+    const inbox = join(f.root, "r2-inbox");
+    const receipts = await importPendingMangaHandoffs(
+      { ...f.config, inbox, r2Prefix: prefix },
+      store,
+    );
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0]).toMatchObject({ replay: false, candidates: 1 });
+    expect(
+      await importPendingMangaHandoffs({ ...f.config, inbox, r2Prefix: prefix }, store),
+    ).toEqual([]);
   },
 );

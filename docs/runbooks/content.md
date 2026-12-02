@@ -412,7 +412,7 @@ Couverture. 878 fiches visibles :
 Commandes.
 
 - `bun apps/bot/scripts/ingest/jimaku-subtitles.ts --series S [--entry N] [--limite N] [--appliquer]` : simulation par défaut. `JIMAKU_API_KEY` est optionnelle.
-- `bun scripts/ops/crunchyroll-sync.ts --series DBS_BEERUS --locale fr-FR [--apply]` : métadonnées seulement. Identifiants : `BUN_VIDEO_CRUNCHYROLL_ACCESS_TOKEN`, ou `CRUNCHYROLL_EMAIL`, `CRUNCHYROLL_PASSWORD` et `BUN_VIDEO_CRUNCHYROLL_BASIC_AUTHORIZATION`. Sans identifiants, il sort en code 0.
+- `bun scripts/ops/crunchyroll-sync.ts --series DBS_BEERUS --locale fr-FR [--apply]` : métadonnées seulement ; `--apply` écrit via `DATABASE_URL` (PostgreSQL de n3, par le tunnel Cloudflare depuis le PC). Identifiants : `BUN_VIDEO_CRUNCHYROLL_ACCESS_TOKEN`, ou `CRUNCHYROLL_EMAIL`, `CRUNCHYROLL_PASSWORD` et `BUN_VIDEO_CRUNCHYROLL_BASIC_AUTHORIZATION`. Sans identifiants, il sort en code 0.
 
 Hôte. vps ou prod en tmux.
 
@@ -539,7 +539,6 @@ Commandes.
 - `bun .cloudflare/cli/publish-catalog.ts --options F` : plan. `--apply --plan-sha256 H` écrit.
 - `cloudflare-ops.ts status|r2|worker` : lecture seule sans `--apply`.
 - `scripts/ops/audit-cdn-gaps.ts` : HEAD publics.
-- `scripts/ops/cdn-origin-add.ts` : ajout à l'inventaire de l'origine.
 - Variables : `CLOUDFLARE_API_TOKEN(_FILE)`, `CLOUDFLARE_ACCOUNT_ID` ; profil S3 dans `$SHENRON_ROOT/config/cloudflare/shenron-s3.json`, renouvelé par timer.
 
 Hôte. Prod.

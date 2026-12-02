@@ -6,7 +6,6 @@ import { join } from "node:path";
 import {
   deliver,
   prepareDelivery,
-  runDeliveryOwner,
   type SourceDeliveryConfig,
   type SourceDeliveryPorts,
 } from "./bun-source-delivery";
@@ -123,7 +122,6 @@ test("private RAG uses existing owner and qualifies actual product source retrie
       complete: true,
       ragDocuments: 1,
       productRetrievalVerified: true,
-      deployed: false,
       canonicalPromotions: 0,
       trainingEnabled: false,
     });
@@ -283,124 +281,10 @@ test("private RAG uses existing owner and qualifies actual product source retrie
   }
 });
 
-test("sealed deployment revalidates owner plan and rolls back a failed public probe", async () => {
-  const deployment = {
-    release: "/home/ubuntu/apps/shenron/releases/docker-" + "a".repeat(40), // paths:ok
-    manifestSha256: "b".repeat(64),
-    probeUrl: "https://dragonballfr.com/health",
-    probeSha256: "c".repeat(64),
-  };
-  const config = { deployment };
-  const calls: string[][] = [];
-  const ports: SourceDeliveryPorts = {
-    run: async (args) => {
-      calls.push(args);
-      if (args.includes("sha256sum")) return deployment.manifestSha256 + "  release.json";
-      if (args.includes("--apply"))
-        return "Docker activation verified; rollback=/home/ubuntu/apps/shenron/deploy-backups/docker-fixture"; // paths:ok
-      if (args.includes("readlink")) return deployment.release;
-      return args.includes("deploy") ? "stable-owner-plan" : "verified";
-    },
-    fetcher: async () => new Response("wrong deployment"),
-  };
-  const plan = await prepareDelivery(config, undefined, ports);
-  expect(calls.some((args) => args.includes("--apply"))).toBe(false);
-  await expect(
-    deliver(
-      config,
-      {
-        input: "/unused",
-        policy,
-        plan,
-        databaseVerified: true,
-        cdnVerified: true,
-        ragEligibleUrls: [sourceUrl],
-      },
-      ports,
-    ),
-  ).rejects.toThrow("owner rollback completed");
-  expect(calls.some((args) => args.includes("--apply"))).toBe(true);
-  expect(calls.at(-1)).toContain("restore");
-  const changed = {
-    ...ports,
-    run: async (args: string[]) => (args.includes("sha256sum") ? "0".repeat(64) : "changed"),
-  };
-  await expect(prepareDelivery(config, undefined, changed)).rejects.toThrow(
-    "Remote sealed release changed",
-  );
-});
-
-test("qualified production delivery verifies current identity and rechecks without activation", async () => {
-  const body = "qualified public artifact";
-  const deployment = {
-    release: "/home/ubuntu/apps/shenron/releases/docker-" + "d".repeat(40), // paths:ok
-    manifestSha256: "e".repeat(64),
-    probeUrl: "https://dragonballfr.com/health",
-    probeSha256: new Bun.CryptoHasher("sha256").update(body).digest("hex"),
-  };
-  const config = { deployment };
-  let activations = 0;
-  const ports: SourceDeliveryPorts = {
-    run: async (args) => {
-      if (args.includes("sha256sum")) return deployment.manifestSha256;
-      if (args.includes("readlink")) return deployment.release;
-      if (args.includes("--apply")) {
-        activations++;
-        return "Docker activation verified; rollback=/home/ubuntu/apps/shenron/deploy-backups/docker-fixture"; // paths:ok
-      }
-      return "stable owner plan";
-    },
-    fetcher: async () => new Response(body),
-  };
-  const plan = await prepareDelivery(config, undefined, ports);
-  const context = { input: "/unused", policy, plan, databaseVerified: true, cdnVerified: true };
-  const receipt = await deliver(config, context, ports);
-  expect(receipt.deployed).toBe(true);
-  expect(activations).toBe(1);
-  expect(await deliver(config, { ...context, verifyOnly: true, receipt }, ports)).toEqual(receipt);
-  expect(activations).toBe(1);
-  const changed = {
-    ...ports,
-    run: async (args: string[]) =>
-      args.includes("readlink")
-        ? deployment.release + "-wrong"
-        : ports.run!(args, { timeoutMs: 1000 }),
-  };
-  await expect(deliver(config, { ...context, verifyOnly: true, receipt }, changed)).rejects.toThrow(
-    "Current deployment verification failed",
-  );
-  expect(activations).toBe(1);
-  let probedAfterFailure = false;
-  const uncertain = {
-    ...ports,
-    run: async (args: string[]) => {
-      if (args.includes("--apply")) throw new Error("remote connection ended");
-      return ports.run!(args, { timeoutMs: 1000 });
-    },
-    fetcher: async () => {
-      probedAfterFailure = true;
-      return new Response(body);
-    },
-  };
-  await expect(deliver(config, context, uncertain)).rejects.toMatchObject({
-    code: "ERR_DELIVERY_STATE_UNCERTAIN",
-  });
-  expect(probedAfterFailure).toBe(false);
-});
-
-test("delivery cancellation stops before owner commands and propagates into retrieval probes", async () => {
+test("delivery cancellation stops before planning and propagates into retrieval probes", async () => {
   const controller = new AbortController();
   controller.abort(new Error("cancelled fixture"));
-  let calls = 0;
-  await expect(
-    prepareDelivery(rag, controller.signal, {
-      run: async () => {
-        calls++;
-        return "unexpected";
-      },
-    }),
-  ).rejects.toThrow("cancelled fixture");
-  expect(calls).toBe(0);
+  await expect(prepareDelivery(rag, controller.signal)).rejects.toThrow("cancelled fixture");
   const directory = await mkdtemp(join(tmpdir(), "shenron-delivery-abort-"));
   const active = new AbortController();
   try {
@@ -441,13 +325,3 @@ test("delivery cancellation stops before owner commands and propagates into retr
     await rm(directory, { recursive: true });
   }
 });
-
-test.skipIf(!Bun.which("shenron"))(
-  "owner subprocess cancellation drains its bounded pipes",
-  async () => {
-    const controller = new AbortController();
-    const pending = runDeliveryOwner(["--help"], { timeoutMs: 5000, signal: controller.signal });
-    controller.abort(new Error("cancelled owner fixture"));
-    await expect(pending).rejects.toThrow("cancelled owner fixture");
-  },
-);

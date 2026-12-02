@@ -466,7 +466,7 @@ test("one bounded worker cycle quarantines malformed inputs and completes an ind
     job,
     outbox,
     allowedSeries: ["SOSH"],
-    replica: { kind: "local", hostname: "unused" },
+    replica: { kind: "postgres" },
     publication: { targetUrl: "https://dragonballfr.com/publications/manga-catalogue" },
   } as WorkerConfig;
   await runMangaWorker(config, f.ports, true);
@@ -492,7 +492,7 @@ test.skipIf(process.platform === "win32")(
         policySha256: "b".repeat(64),
       },
       allowedSeries: ["SOSH"],
-      replica: { kind: "local", hostname: "unused" },
+      replica: { kind: "postgres" },
       publication: { targetUrl: "https://dragonballfr.com/publications/manga-catalogue" },
     };
     const path = join(f.root, "worker-config.json");

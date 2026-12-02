@@ -717,9 +717,6 @@ test("v2 collection processes at most one batch per tick and auto remains artifa
       throw Error("Unexpected publication");
     },
     delivery: {
-      run: async () => {
-        throw Error("Unexpected delivery");
-      },
       compute: {
         ragIngest: async () => {
           throw Error("Unexpected RAG");
