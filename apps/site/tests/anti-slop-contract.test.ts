@@ -166,4 +166,17 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(shell).toContain("/brand/dragonballfr-logo.svg");
     expect(shell).not.toContain("TvTopAppBar");
   });
+  it("keeps one CRIWARE CPK/UTF/CRILAYLA reader (shenron-cri, unsafe-free) and no Garage fallback in the CDN Worker", () => {
+    for (const dup of ["cpk.rs", "cpk_stream.rs", "crilayla.rs", "cpk_extract.rs"]) {
+      expect(existsSync(join(REPO_ROOT, "crates", "shenron-re", "src", "game", "fs", dup))).toBe(
+        false,
+      );
+    }
+    expect(
+      readFileSync(join(REPO_ROOT, "crates", "shenron-cri", "src", "lib.rs"), "utf8"),
+    ).toContain("#![forbid(unsafe_code)]");
+    expect(readFileSync(join(REPO_ROOT, ".cloudflare", "cdn-worker.ts"), "utf8")).not.toContain(
+      "GARAGE_ORIGIN",
+    );
+  });
 });
