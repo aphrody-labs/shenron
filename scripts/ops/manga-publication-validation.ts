@@ -5,7 +5,7 @@ import {
   mangaBundleSchema,
   type MangaBundle,
 } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
-import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
 import { validateAssetPath } from "./public-cdn-catalog";
 import { mangaDigest } from "./manga-cdn-projection";
 import {

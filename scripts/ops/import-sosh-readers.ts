@@ -5,10 +5,10 @@ import { parseArgs } from "node:util";
 import type { SQL, TransactionSQL } from "bun";
 import { createSql } from "@aphrody/shenron-db/sql";
 import { archiveDigest } from "./apply-archive-catalog";
-import { mangaVolumeEdition } from "../lib/manga-volume-edition";
-import { mangaVolumeBibliographicRecord } from "../lib/manga-source-registry";
-import { mangaReaderExtent } from "../lib/manga-reader-extent";
-import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
+import { mangaVolumeEdition } from "../../apps/site/src/lib/manga-volume-edition";
+import { mangaVolumeBibliographicRecord } from "../../apps/site/src/lib/manga-source-registry";
+import { mangaReaderExtent } from "../../apps/site/src/lib/manga-reader-extent";
+import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
 export const readerWikiRow = (row: Row): Row =>
   Object.fromEntries(
     Object.entries(row).map(([key, value]) => [

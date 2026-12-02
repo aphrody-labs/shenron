@@ -5,7 +5,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { hostname } from "node:os";
 import { type MangaBundle } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
 export type { MangaBundle } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
-import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
 import { qualifyBundle, pinnedFile } from "./manga-publication-validation";
 export { qualifyBundle } from "./manga-publication-validation";
 import {
@@ -16,13 +16,13 @@ import {
   overlayMangaChapter,
 } from "./manga-cdn-projection";
 import type { PublishCatalogOptions } from "../../.cloudflare/cli/publish-catalog";
-import { isMangaReaderExtent } from "../lib/manga-reader-extent";
+import { isMangaReaderExtent } from "../../apps/site/src/lib/manga-reader-extent";
 import {
   MANGA_REVALIDATION_CAPABILITIES,
   MANGA_REVALIDATION_SCHEMA,
   mangaPublicationPagesDigest,
   type MangaRevalidation,
-} from "../lib/manga-publication-revalidate";
+} from "../../apps/site/src/lib/manga-publication-revalidate";
 
 type Row = Record<string, unknown>;
 export type WorkerConfig = {

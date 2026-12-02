@@ -5,7 +5,7 @@ import { dirname, relative, resolve } from "node:path";
 import {
   downloadEpisodeVideoSource,
   episodeTimelineSource,
-} from "../../lib/episode-video-generation";
+} from "../../../apps/site/src/lib/episode-video-generation";
 import { validateManifest } from "./index";
 import { nativeVideo, validateVideoTime } from "./video";
 

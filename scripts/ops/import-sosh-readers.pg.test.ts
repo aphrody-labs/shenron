@@ -16,7 +16,7 @@ import {
   applyMangaEditorial,
   verifyMangaEditorial,
 } from "./manga-publication-editor";
-import { wikiUpdateSnapshotHash } from "../lib/wiki-update-precondition";
+import { wikiUpdateSnapshotHash } from "../../apps/site/src/lib/wiki-update-precondition";
 import type { MangaBundle } from "@aphrody/shenron-pipeline/dragon-ball/manga-publication-contract";
 import { archiveDigest } from "./apply-archive-catalog";
 

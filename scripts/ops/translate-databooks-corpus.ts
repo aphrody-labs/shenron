@@ -39,7 +39,7 @@ import {
   demasquerVocabulaireStrict,
   masquerVocabulaire,
   verifierTexteSource,
-} from "../lib/ja/lexique-canonique";
+} from "../../apps/site/src/lib/ja/lexique-canonique";
 
 // Gel des écrivains : sortie 3 avant toute connexion si .coord/FREEZE-databooks.json existe.
 if (import.meta.main) arretSiGel("translate-databooks-corpus");

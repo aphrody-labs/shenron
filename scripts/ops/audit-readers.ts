@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import { mkdir } from "node:fs/promises";
 import { Database } from "bun:sqlite";
-import { readerAssetUrl } from "../lib/reader-assets";
+import { readerAssetUrl } from "../../apps/site/src/lib/reader-assets";
 import { openReaderAuditCheckpoint } from "./audit-readers-checkpoint";
 
 type Item = Record<string, unknown>;

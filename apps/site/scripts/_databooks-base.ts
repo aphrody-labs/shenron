@@ -14,18 +14,15 @@ import { join } from "node:path";
 import type { SQL } from "bun";
 import { loadDatabaseUrl } from "@aphrody/shenron-db/env";
 import { createSql } from "@aphrody/shenron-db/sql";
-import {
-  defautCertain,
-  signalArtefactsConnus,
-} from "../../../scripts/lib/databooks-audit-traductions";
-import { intraduisible, refus } from "../../../scripts/lib/databooks-traduction";
-import { contientJaponais } from "../../../scripts/lib/ja/normalisation";
-import { jetonsResiduels } from "../../../scripts/lib/ja/traduction";
+import { defautCertain, signalArtefactsConnus } from "../src/lib/databooks-audit-traductions";
+import { intraduisible, refus } from "../src/lib/databooks-traduction";
+import { contientJaponais } from "../src/lib/ja/normalisation";
+import { jetonsResiduels } from "../src/lib/ja/traduction";
 import {
   DATABOOKS_FREEZE_EXIT_CODE,
   DATABOOKS_FREEZE_FILE,
   databooksFreeze,
-} from "../../../scripts/lib/databooks-freeze";
+} from "../src/lib/databooks-freeze";
 
 /** Racine du dépôt (ce fichier vit dans `apps/site/scripts/`). */
 export const RACINE_SITE = join(import.meta.dir, "..");
