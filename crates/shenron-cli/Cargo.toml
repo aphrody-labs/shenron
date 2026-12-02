@@ -66,3 +66,4 @@ shenron-edge = { workspace = true, optional = true }
 assert_cmd = { workspace = true }
 predicates = { workspace = true }
 tempfile = { workspace = true }
+tower = { workspace = true }

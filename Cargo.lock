@@ -11201,6 +11201,7 @@ dependencies = [
  "shenron-rag",
  "tempfile",
  "tokio",
+ "tower",
  "tracing-subscriber",
 ]
 

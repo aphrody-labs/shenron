@@ -74,7 +74,8 @@ export const MCP_TOOLS = [
         },
         readOnly: {
           type: "boolean",
-          description: "Wrap execution in BEGIN TRANSACTION READ ONLY (default false).",
+          description:
+            "Wrap execution in BEGIN TRANSACTION READ ONLY (default true; pass false to write).",
         },
         maxRows: {
           type: "integer",
@@ -104,7 +105,10 @@ export const MCP_TOOLS = [
           },
         },
         transaction: { type: "boolean", description: "Run inside BEGIN/COMMIT (default true)." },
-        readOnly: { type: "boolean", description: "Read-only transaction (default false)." },
+        readOnly: {
+          type: "boolean",
+          description: "Read-only transaction (default true; pass false to write).",
+        },
       },
       required: ["statements"],
     },

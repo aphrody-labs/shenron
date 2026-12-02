@@ -26,7 +26,7 @@ use std::sync::Arc;
 use axum::{
     Json, Router,
     extract::{Path as AxumPath, State},
-    http::{HeaderMap, StatusCode, header},
+    http::StatusCode,
     response::{Html, IntoResponse, Response},
     routing::{get, post},
 };
@@ -52,7 +52,7 @@ pub struct DashboardArgs {
     #[arg(long, default_value_t = 4)]
     pub concurrency: usize,
 
-    /// Optional bearer token protecting write/control endpoints (`SHENRON_CONTROL_TOKEN`).
+    /// Optional bearer token protecting every `/api/*` and `/mcp` route (`SHENRON_CONTROL_TOKEN`).
     /// Required automatically when binding to a non-loopback address.
     #[arg(long, env = "SHENRON_CONTROL_TOKEN")]
     pub token: Option<String>,
@@ -63,7 +63,6 @@ struct ControlState {
     root: Arc<PathBuf>,
     queue: JobQueue,
     concurrency: usize,
-    token: Option<Arc<str>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -96,26 +95,6 @@ struct BumpRequest {
     auto: bool,
     #[serde(default)]
     apply: bool,
-}
-
-fn check_auth(state: &ControlState, headers: &HeaderMap) -> Option<Response> {
-    let expected = state.token.as_deref()?;
-    let provided = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|raw| raw.strip_prefix("Bearer "))
-        .map(str::trim);
-    if provided == Some(expected) {
-        return None;
-    }
-    Some(
-        (
-            StatusCode::UNAUTHORIZED,
-            [(header::WWW_AUTHENTICATE, "Bearer realm=\"shenron-control\"")],
-            Json(serde_json::json!({ "error": "unauthorized: valid Bearer token required" })),
-        )
-            .into_response(),
-    )
 }
 
 /// Discover all real skills under `<root>/.agents/skills/*/SKILL.md` and parse YAML frontmatter.
@@ -210,10 +189,7 @@ async fn ui_index() -> Html<&'static str> {
     Html(CONTROL_DASHBOARD_HTML)
 }
 
-async fn api_overview(State(state): State<ControlState>, headers: HeaderMap) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
+async fn api_overview(State(state): State<ControlState>) -> Response {
     let (branch, sha) = git_head_summary(&state.root);
     let version = inspect_or_bump(&state.root, None, None, false, false).ok();
     let queue = state.queue.stats().ok();
@@ -243,10 +219,7 @@ async fn api_overview(State(state): State<ControlState>, headers: HeaderMap) -> 
     .into_response()
 }
 
-async fn api_queue_list(State(state): State<ControlState>, headers: HeaderMap) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
+async fn api_queue_list(State(state): State<ControlState>) -> Response {
     match (state.queue.stats(), state.queue.list(50)) {
         (Ok(stats), Ok(jobs)) => {
             Json(serde_json::json!({ "stats": stats, "jobs": jobs })).into_response()
@@ -261,12 +234,8 @@ async fn api_queue_list(State(state): State<ControlState>, headers: HeaderMap) -
 
 async fn api_queue_enqueue(
     State(state): State<ControlState>,
-    headers: HeaderMap,
     Json(req): Json<EnqueueRequest>,
 ) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
     let payload_str = serde_json::to_string(&req.payload).unwrap_or_else(|_| "{}".to_owned());
     match state.queue.enqueue(&req.kind, req.lane.as_deref(), &payload_str) {
         Ok(job) => {
@@ -286,12 +255,8 @@ async fn api_queue_enqueue(
 
 async fn api_queue_cancel(
     State(state): State<ControlState>,
-    headers: HeaderMap,
     AxumPath(id): AxumPath<i64>,
 ) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
     match state.queue.cancel(id) {
         Ok(cancelled) => {
             Json(serde_json::json!({ "id": id, "cancelled": cancelled })).into_response()
@@ -304,10 +269,7 @@ async fn api_queue_cancel(
     }
 }
 
-async fn api_bump_get(State(state): State<ControlState>, headers: HeaderMap) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
+async fn api_bump_get(State(state): State<ControlState>) -> Response {
     match inspect_or_bump(&state.root, None, None, true, false) {
         Ok(status) => Json(status).into_response(),
         Err(err) => (
@@ -320,12 +282,8 @@ async fn api_bump_get(State(state): State<ControlState>, headers: HeaderMap) -> 
 
 async fn api_bump_post(
     State(state): State<ControlState>,
-    headers: HeaderMap,
     Json(req): Json<BumpRequest>,
 ) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
     let level = match req.level.as_deref() {
         Some("major") => Some(BumpLevel::Major),
         Some("minor") => Some(BumpLevel::Minor),
@@ -341,10 +299,7 @@ async fn api_bump_post(
     }
 }
 
-async fn api_deploy_check(State(state): State<ControlState>, headers: HeaderMap) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
+async fn api_deploy_check(State(state): State<ControlState>) -> Response {
     match validate_environment(&state.root) {
         Ok(report) => Json(report).into_response(),
         Err(err) => (
@@ -355,22 +310,15 @@ async fn api_deploy_check(State(state): State<ControlState>, headers: HeaderMap)
     }
 }
 
-async fn api_skills_list(State(state): State<ControlState>, headers: HeaderMap) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
+async fn api_skills_list(State(state): State<ControlState>) -> Response {
     let skills = discover_skills(&state.root);
     Json(serde_json::json!({ "count": skills.len(), "skills": skills })).into_response()
 }
 
 async fn api_skill_detail(
     State(state): State<ControlState>,
-    headers: HeaderMap,
     AxumPath(name): AxumPath<String>,
 ) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
     if name.contains("..") || name.contains('/') || name.contains('\\') {
         return (
             StatusCode::BAD_REQUEST,
@@ -388,10 +336,7 @@ async fn api_skill_detail(
     }
 }
 
-async fn api_mcp_tools(State(state): State<ControlState>, headers: HeaderMap) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
+async fn api_mcp_tools() -> Response {
     let tools = list_mcp_tools();
     Json(serde_json::json!({ "count": tools.len(), "tools": tools })).into_response()
 }
@@ -408,10 +353,7 @@ fn default_rag_limit() -> usize {
     8
 }
 
-async fn api_ml_status(State(state): State<ControlState>, headers: HeaderMap) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
+async fn api_ml_status() -> Response {
     let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
     let ai_provider = shenron_rag::AiConfig::resolve_with(&shenron_rag::dragonball::process_env);
     let rag_db_path =
@@ -452,14 +394,7 @@ async fn api_ml_status(State(state): State<ControlState>, headers: HeaderMap) ->
     .into_response()
 }
 
-async fn api_rag_search(
-    State(state): State<ControlState>,
-    headers: HeaderMap,
-    Json(req): Json<RagSearchRequest>,
-) -> Response {
-    if let Some(resp) = check_auth(&state, &headers) {
-        return resp;
-    }
+async fn api_rag_search(Json(req): Json<RagSearchRequest>) -> Response {
     let query = req.query.trim();
     if query.len() < 2 || query.len() > 512 {
         return (
@@ -519,26 +454,14 @@ pub fn build_dashboard_router(
     concurrency: usize,
     token: Option<String>,
 ) -> Router {
-    let state = ControlState {
-        root: Arc::new(root),
-        queue,
-        concurrency: concurrency.max(1),
-        token: token.filter(|t| !t.trim().is_empty()).map(Arc::from),
-    };
+    let state = ControlState { root: Arc::new(root), queue, concurrency: concurrency.max(1) };
     let mcp_router = shenron_mcp::http::mcp_routes(
         shenron_mcp::ShenronMcp::full(),
         shenron_mcp::access::Access::from_env(),
     );
     let llm_router = shenron_api::llm_gateway_router(shenron_api::Ports::default());
 
-    Router::new()
-        .route("/", get(ui_index))
-        .route(
-            "/health",
-            get(|| async {
-                Json(serde_json::json!({ "status": "ok", "service": "shenron-control" }))
-            }),
-        )
+    let protected = Router::new()
         .route("/api/control/overview", get(api_overview))
         .route("/api/control/queue", get(api_queue_list).post(api_queue_enqueue))
         .route("/api/control/queue/{id}/cancel", post(api_queue_cancel))
@@ -551,7 +474,19 @@ pub fn build_dashboard_router(
         .route("/api/control/rag/search", post(api_rag_search))
         .with_state(state)
         .merge(llm_router)
-        .merge(mcp_router)
+        .merge(mcp_router);
+    // One bearer guard over every control, LLM gateway and MCP route; only the UI shell and
+    // `/health` stay public so the browser can load the page and prompt for the token.
+    let protected = crate::serve_cmd::require_bearer(protected, token, "shenron-control");
+    Router::new()
+        .route("/", get(ui_index))
+        .route(
+            "/health",
+            get(|| async {
+                Json(serde_json::json!({ "status": "ok", "service": "shenron-control" }))
+            }),
+        )
+        .merge(protected)
 }
 
 pub async fn run(args: DashboardArgs) -> Result<()> {
@@ -715,7 +650,7 @@ document.querySelectorAll('header nav button').forEach(btn=>{
     document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
   };
 });
-async function api(url,opt){const r=await fetch(url,opt);return r.json();}
+async function api(url,opt={}){const h=new Headers(opt.headers||{});const t=sessionStorage.getItem('shenron-control-token');if(t)h.set('authorization','Bearer '+t);const r=await fetch(url,{...opt,headers:h});if(r.status===401){const n=prompt('Shenron control token');if(n){sessionStorage.setItem('shenron-control-token',n);return api(url,opt);}}return r.json();}
 async function loadOverview(){
   const d=await api('/api/control/overview');
   document.getElementById('hdr-rev').textContent=`${d.git.branch}@${d.git.sha} · v${d.binary_version}`;
@@ -816,5 +751,44 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let queue = JobQueue::open(dir.path().join("q.sqlite")).expect("open queue");
         let _app = build_dashboard_router(dir.path().to_path_buf(), queue, 4, None);
+    }
+
+    #[tokio::test]
+    async fn token_guards_control_llm_gateway_and_mcp_routes() {
+        use axum::body::Body;
+        use axum::http::Request;
+        use tower::ServiceExt;
+
+        let dir = tempfile::tempdir().expect("tempdir");
+        let queue = JobQueue::open(dir.path().join("q.sqlite")).expect("open queue");
+        let app =
+            build_dashboard_router(dir.path().to_path_buf(), queue, 1, Some("secret".to_owned()));
+        let status = |method: &str, uri: &str, bearer: Option<&str>| {
+            let app = app.clone();
+            let mut req = Request::builder().method(method).uri(uri);
+            if let Some(token) = bearer {
+                req = req.header("authorization", format!("Bearer {token}"));
+            }
+            let req = req
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"sql":"SELECT 1"}"#))
+                .expect("request");
+            async move { app.oneshot(req).await.expect("response").status() }
+        };
+
+        assert_eq!(status("GET", "/health", None).await, StatusCode::OK);
+        for (method, uri) in [
+            ("POST", "/api/llm/pg"),
+            ("POST", "/api/llm/proxy"),
+            ("GET", "/api/control/overview"),
+            ("POST", "/mcp"),
+        ] {
+            assert_eq!(status(method, uri, None).await, StatusCode::UNAUTHORIZED, "{uri}");
+            assert_eq!(status(method, uri, Some("wrong")).await, StatusCode::UNAUTHORIZED, "{uri}");
+        }
+        assert_ne!(
+            status("GET", "/api/control/skills", Some("secret")).await,
+            StatusCode::UNAUTHORIZED
+        );
     }
 }

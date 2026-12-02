@@ -17,7 +17,7 @@
 //! - `GET  /api/llm/schema`          PostgreSQL tables/columns/row estimates + full server routes
 //! - `GET  /api/llm/env`             secret-free server env & alias conflict diagnostics
 //! - `GET  /api/llm/providers`       unified Cloud, Storage, Media, Auth & AI provider status (`?probe=1`)
-//! - `POST /api/llm/pg`              direct PostgreSQL query (typed JSON rows, optional readOnly/maxRows)
+//! - `POST /api/llm/pg`              direct PostgreSQL query (typed JSON rows, readOnly by default, maxRows)
 //! - `POST /api/llm/pg/batch`        multi-statement batch with optional atomic transaction
 //! - `POST /api/llm/redis`           direct Redis command or pipeline (with MemoryCache fallback)
 //! - `POST /api/llm/proxy`           pooled HTTP/2 proxy returning parsed JSON or text/base64
@@ -108,7 +108,8 @@ struct PgQueryRequest {
     sql: String,
     #[serde(default)]
     params: Vec<Value>,
-    #[serde(default)]
+    /// Statements run inside `BEGIN TRANSACTION READ ONLY` unless the caller opts out explicitly.
+    #[serde(default = "default_true")]
     read_only: bool,
     max_rows: Option<usize>,
 }
@@ -119,7 +120,7 @@ struct PgBatchRequest {
     statements: Vec<PgQueryRequest>,
     #[serde(default = "default_true")]
     transaction: bool,
-    #[serde(default)]
+    #[serde(default = "default_true")]
     read_only: bool,
 }
 
@@ -385,7 +386,9 @@ async fn handle_pg_batch(
         },
     };
 
-    if req.transaction {
+    // A read-only batch always runs inside a transaction so the READ ONLY guard applies.
+    let transaction = req.transaction || req.read_only;
+    if transaction {
         let begin_sql = if req.read_only { "BEGIN TRANSACTION READ ONLY" } else { "BEGIN" };
         if let Err(err) = client.batch_execute(begin_sql).await {
             return pg_err(started, err.to_string());
@@ -398,7 +401,7 @@ async fn handle_pg_batch(
         match exec_pg_statement(&client, stmt.sql.trim(), &stmt.params, max_rows).await {
             Ok(res) => results.push(res),
             Err(err) => {
-                if req.transaction {
+                if transaction {
                     let _ = client.batch_execute("ROLLBACK").await;
                 }
                 return (
@@ -406,7 +409,7 @@ async fn handle_pg_batch(
                     Json(json!({
                         "ok": false,
                         "failedIndex": idx,
-                        "rolledBack": req.transaction,
+                        "rolledBack": transaction,
                         "error": err,
                         "latencyMs": started.elapsed().as_millis() as u64,
                     })),
@@ -416,7 +419,7 @@ async fn handle_pg_batch(
         }
     }
 
-    if req.transaction {
+    if transaction {
         let end_sql = if req.read_only { "ROLLBACK" } else { "COMMIT" };
         if let Err(err) = client.batch_execute(end_sql).await {
             return pg_err(started, err.to_string());
@@ -425,7 +428,7 @@ async fn handle_pg_batch(
 
     Json(json!({
         "ok": true,
-        "transaction": req.transaction,
+        "transaction": transaction,
         "readOnly": req.read_only,
         "count": results.len(),
         "results": results,

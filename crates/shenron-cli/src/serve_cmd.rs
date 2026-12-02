@@ -249,14 +249,6 @@ fn spawn_edge_thread(_path: PathBuf) -> Result<()> {
 /// Zero auth friction on loopback (`127.0.0.1` / `::1`) with exact server scope
 /// (`DATABASE_URL`, `REDIS_URL`, HTTP/2 proxy, zero-hop `/api/llm/api`, `/api/llm/server/*`, and `/mcp`).
 pub async fn run_llm_gateway(args: LlmGatewayArgs) -> Result<()> {
-    use axum::{
-        Json,
-        extract::Request,
-        http::{StatusCode, header},
-        middleware::{self, Next},
-        response::IntoResponse,
-    };
-
     init_tracing();
     if !args.listen.ip().is_loopback() && args.token.as_deref().unwrap_or("").trim().is_empty() {
         return Err(miette!(
@@ -270,27 +262,9 @@ pub async fn run_llm_gateway(args: LlmGatewayArgs) -> Result<()> {
         shenron_mcp::ShenronMcp::full(),
         shenron_mcp::access::Access::from_env(),
     );
-    let mut app = shenron_api::llm_gateway_router(shenron_api::Ports::default()).merge(mcp_router);
+    let app = shenron_api::llm_gateway_router(shenron_api::Ports::default()).merge(mcp_router);
 
-    if let Some(expected) = args.token.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty()) {
-        let expected = std::sync::Arc::<str>::from(expected);
-        app = app.layer(middleware::from_fn(move |req: Request, next: Next| {
-            let expected = std::sync::Arc::clone(&expected);
-            async move {
-                let supplied = shenron_api::auth::extract_token(req.headers());
-                if !supplied.is_some_and(|tok| shenron_api::auth::constant_time_eq(tok, &expected))
-                {
-                    return (
-                        StatusCode::UNAUTHORIZED,
-                        [(header::WWW_AUTHENTICATE, "Bearer realm=\"shenron-llm-gateway\"")],
-                        Json(serde_json::json!({ "ok": false, "error": "unauthorized" })),
-                    )
-                        .into_response();
-                }
-                next.run(req).await
-            }
-        }));
-    }
+    let app = require_bearer(app, args.token, "shenron-llm-gateway");
 
     let listener = tokio::net::TcpListener::bind(args.listen)
         .await
@@ -321,4 +295,41 @@ mod tests {
         let _router_public = build_unified_router(true, true);
         let _router_api_only = build_unified_router(false, false);
     }
+}
+
+/// Guard every route of `app` with a constant-time bearer check when `token` is set (non-empty).
+pub(crate) fn require_bearer(
+    app: axum::Router,
+    token: Option<String>,
+    realm: &'static str,
+) -> axum::Router {
+    use axum::{
+        Json,
+        extract::Request,
+        http::{StatusCode, header},
+        middleware::{self, Next},
+        response::IntoResponse,
+    };
+
+    let Some(expected) = token.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty()) else {
+        return app;
+    };
+    let expected = std::sync::Arc::<str>::from(expected);
+    let challenge = format!("Bearer realm=\"{realm}\"");
+    app.layer(middleware::from_fn(move |req: Request, next: Next| {
+        let expected = std::sync::Arc::clone(&expected);
+        let challenge = challenge.clone();
+        async move {
+            let supplied = shenron_api::auth::extract_token(req.headers());
+            if !supplied.is_some_and(|tok| shenron_api::auth::constant_time_eq(tok, &expected)) {
+                return (
+                    StatusCode::UNAUTHORIZED,
+                    [(header::WWW_AUTHENTICATE, challenge)],
+                    Json(serde_json::json!({ "ok": false, "error": "unauthorized" })),
+                )
+                    .into_response();
+            }
+            next.run(req).await
+        }
+    }))
 }
