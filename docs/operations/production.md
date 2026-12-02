@@ -8,7 +8,7 @@
 | --------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Cloudflare Workers & R2** | `shenron-site` + `shenron-cdn`                                              | Site public (`dragonballfr.com`, `www.`, `wiki.`, `tv.`, `games.`), Better Auth local, CDN R2 (`cdn.dragonballfr.com`), DNS, TLS, WAF, Hyperdrive (`588492aed0e64580ae827b9e60a45b1b`).                                |
 | **`n3` (OVH `dbfr`)**       | `51.255.162.6` (`vps-6732365f.vps.ovh.net`, 6 vCore, 12 Go RAM, 100 Go SSD) | Hôte unique conservé : PostgreSQL 18 + `pgvector`, backend natif Rust `shenron.service` (`/api/v1/*`, `/api/local/*`, `/api/public/*`, `/mcp`), bot Discord `shenron-bot.service`, tunnel `shenron-n3-tunnel.service`. |
-| **GitHub Actions**          | `ubuntu-24.04`                                                              | CI/CD, builds Rust/Bun et déploiements Cloudflare (`shenron-ship.yml`, `deploy-prd.yml`).                                                                                                                              |
+| **GitHub Actions**          | `ubuntu-24.04`                                                              | CI/CD, builds Rust/Bun et déploiements Cloudflare (`deploy-prd.yml`, `edge.yml`, `release.yml`).                                                                                                                       |
 
 ## 2. Services actifs sur `n3`
 
