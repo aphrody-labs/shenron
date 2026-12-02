@@ -35,7 +35,6 @@ export interface CdnEnvironment {
   IMPORT_ENABLED?: string;
   VERIFY_UPLOADS?: string;
   DYNAMIC_ORIGIN?: string;
-  GARAGE_ORIGIN?: string;
   MANIFEST_PREFIX?: string;
   MANIFEST_SHARD_HASHES?: Record<string, string>;
   MANIFEST_SHARD_HASHES_0?: Record<string, string>;
@@ -178,58 +177,6 @@ function tryCompressBody(
     return body.pipeThrough(stream as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
   } catch {
     return undefined;
-  }
-}
-
-const ALLOWED_GARAGE_ORIGINS = new Set([
-  "http://10.200.77.3:3900",
-  "http://10.200.77.3:9077",
-  "http://10.200.77.1:3900",
-  "http://10.200.77.5:3900",
-  "https://origin-cdn.dragonballfr.com",
-]);
-
-async function fetchGarageObject(
-  key: string,
-  entry: ManifestEntry,
-  env: CdnEnvironment,
-  fetchOrigin: OriginFetch,
-  method: "GET" | "HEAD",
-  range?: { offset: number; length: number },
-): Promise<StoredObject | null> {
-  const origin = env.GARAGE_ORIGIN;
-  if (!origin || !ALLOWED_GARAGE_ORIGINS.has(origin) || !/^_objects\/[a-f0-9]{64}$/.test(key)) {
-    return null;
-  }
-  try {
-    const response = await fetchOrigin(`${origin}/shenron-cdn/${key}`, {
-      method,
-      redirect: "manual",
-      signal: AbortSignal.timeout(10000),
-      headers: {
-        "Accept-Encoding": "identity",
-        ...(range ? { Range: `bytes=${range.offset}-${range.offset + range.length - 1}` } : {}),
-      },
-    });
-    if (![200, 206].includes(response.status)) {
-      await response.body?.cancel();
-      return null;
-    }
-    const shaHeader =
-      response.headers.get("x-amz-meta-sha256") ??
-      response.headers.get("X-Content-SHA256") ??
-      entry.sha256;
-    if (shaHeader !== entry.sha256) {
-      await response.body?.cancel();
-      return null;
-    }
-    return {
-      size: entry.size,
-      customMetadata: { sha256: entry.sha256 },
-      body: method === "HEAD" ? undefined : (response.body ?? undefined),
-    };
-  } catch {
-    return null;
   }
 }
 
@@ -703,9 +650,6 @@ export async function handleCdn(
           customMetadata: { sha256: entry.sha256 },
         });
       }
-      if (!metadata && env.GARAGE_ORIGIN) {
-        metadata = await fetchGarageObject(key, entry, env, fetchOrigin, "HEAD");
-      }
       if (!verified(metadata, entry)) return failure(503);
       if (isConditionalMatch) {
         headers.delete("Content-Length");
@@ -716,33 +660,24 @@ export async function handleCdn(
 
     if (isConditionalMatch) {
       let metadata = await env.CDN.head(key);
-      if (!metadata && env.GARAGE_ORIGIN) {
-        metadata = await fetchGarageObject(key, entry, env, fetchOrigin, "HEAD");
-      }
       if (!verified(metadata, entry)) return failure(503);
       headers.delete("Content-Length");
       return new Response(null, { status: 304, headers });
     }
 
-    // RFC 9110 section 14.2 defines ranges only for GET. Single R2/Garage GET round-trip (eliminating redundant HEAD).
+    // RFC 9110 section 14.2 defines ranges only for GET. Single R2 GET round-trip (eliminating redundant HEAD).
     const rangeHeader = request.headers.get("Range");
     const ifRange = request.headers.get("If-Range");
     const useRange = rangeHeader && (!ifRange || ifRange === headers.get("ETag"));
     const range = useRange ? byteRange(rangeHeader, entry.size) : undefined;
     if (useRange && !range) {
       let metadata = await env.CDN.head(key);
-      if (!metadata && env.GARAGE_ORIGIN) {
-        metadata = await fetchGarageObject(key, entry, env, fetchOrigin, "HEAD");
-      }
       if (!verified(metadata, entry)) return failure(503);
       headers.set("Content-Range", `bytes */${entry.size}`);
       headers.delete("Content-Length");
       return new Response(null, { status: 416, headers });
     }
     let object = await env.CDN.get(key, range ? { range } : undefined);
-    if (!object && env.GARAGE_ORIGIN) {
-      object = await fetchGarageObject(key, entry, env, fetchOrigin, "GET", range);
-    }
     if (!verified(object, entry) || !object.body) return failure(503);
     if (range) {
       headers.set("Content-Length", String(range.length));
