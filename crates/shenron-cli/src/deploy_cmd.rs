@@ -6,7 +6,7 @@
 //! `scripts/ops/cutover-systemd-prd.ts`, `deploy/garage/install.sh`) with deterministic, unit-tested
 //! Rust subcommands embedded in the single self-hostable `shenron` binary:
 //!
-//! - `shenron deploy check`           verify `deploy/environment.json`, systemd hardening, zero Docker/Bash/PS1 infra, git classification
+//! - `shenron deploy check`           verify `infra/environment.json`, systemd hardening, zero Docker/Bash/PS1 infra, git classification
 //! - `shenron deploy plan`            compute changed lanes, holds, infra notices, and unclassified paths between two git revisions
 //! - `shenron deploy build`           run preflight check and compile the single self-hostable `shenron` binary
 //! - `shenron deploy stage-native`    stage compiled Rust native binaries (`shenron`, `shenron-mcp`, `libshenron_ffi.so`, `koharu-sdk`)
@@ -26,95 +26,6 @@ use serde::{Deserialize, Serialize};
 
 const DEPLOY_LOCK_PATH: &str = "/run/lock/shenron-deploy.lock";
 
-const RETIRED_DOCKER_PATHS: &[&str] = &[
-    "Dockerfile.build",
-    "Dockerfile.build.dockerignore",
-    ".dockerignore",
-    "docker-bake.hcl",
-    "deploy/docker",
-    "deploy/kiri",
-    "deploy/prod/compose.yaml",
-    "infra/containers",
-];
-
-const RETIRED_SCRIPT_PATHS: &[&str] = &[
-    "apps/server",
-    "deploy/systemd/shenron-server.service",
-    "infra/migration",
-    "scripts/deploy/release.sh",
-    "scripts/deploy/environment.ts",
-    "scripts/deploy/lanes.ts",
-    "scripts/ops/cutover-systemd-prd.ts",
-    "scripts/ops/ship-all.ts",
-    "scripts/build/local-windows.ps1",
-    "deploy/garage/install.sh",
-    ".cloudflare/cli/install-cli.sh",
-    ".cloudflare/cli/s3-profile.sh",
-    ".cloudflare/cli/s3-profile.ps1",
-];
-
-const REQUIRED_SYSTEMD_UNITS: &[(&str, &[&str])] = &[
-    (
-        "infra/systemd/shenron.service",
-        &[
-            "User=shenron",
-            "DynamicUser=no",
-            "ProtectSystem=strict",
-            "MemoryDenyWriteExecute=yes",
-            "ExecStart=/opt/shenron/current/shenron serve",
-        ],
-    ),
-    (
-        "infra/systemd/shenron-site.service",
-        &[
-            "User=shenron",
-            "DynamicUser=no",
-            "ProtectSystem=strict",
-            "PORT=3001",
-            "apps/site/server.js",
-        ],
-    ),
-    (
-        "infra/systemd/shenron-control.service",
-        &[
-            "User=shenron",
-            "DynamicUser=no",
-            "ProtectSystem=strict",
-            "ExecStart=/opt/shenron/current/shenron dashboard",
-        ],
-    ),
-    (
-        "infra/systemd/shenron-edge.service",
-        &["ProtectSystem=strict", "ExecStart=/opt/shenron/current/shenron edge"],
-    ),
-    (
-        "infra/systemd/shenron-api.service",
-        &[
-            "User=shenron",
-            "DynamicUser=no",
-            "ProtectSystem=strict",
-            "ExecStart=/opt/shenron/current/shenron api",
-        ],
-    ),
-    (
-        "infra/systemd/shenron-bot.service",
-        &[
-            "User=shenron",
-            "DynamicUser=no",
-            "ProtectSystem=strict",
-            "ExecStart=/opt/shenron/current/shenron-bot",
-        ],
-    ),
-    (
-        "infra/systemd/shenron-postgres-backup.service",
-        &["ProtectSystem=strict", "shenron ops backup-pg"],
-    ),
-    (
-        "infra/systemd/shenron-postgres-backup.timer",
-        &["OnCalendar=", "Unit=shenron-postgres-backup.service"],
-    ),
-];
-
 /// Production host every deploy, ship and queue job targets unless overridden.
 pub const DEFAULT_DEPLOY_HOST: &str = "n3";
 /// Release root on the production host (`<root>/current`, `<root>/lanes/*`).
@@ -122,7 +33,7 @@ pub const DEFAULT_RELEASE_ROOT: &str = "/opt/shenron";
 
 #[derive(Debug, Subcommand)]
 pub enum DeployAction {
-    /// Verify `deploy/environment.json`, systemd units, zero Docker/Bash/PS1 infra, and tracked path classification.
+    /// Verify `infra/environment.json`, systemd units, zero Docker/Bash/PS1 infra, and tracked path classification.
     Check(CheckArgs),
     /// Plan which lanes/services change between two git revisions (`--base` -> `--head`).
     Plan(PlanArgs),
@@ -380,8 +291,17 @@ pub struct InstallGarageArgs {
 struct EnvManifest {
     primary: String,
     toolchain: EnvToolchain,
+    deploy_check: EnvDeployCheck,
     lanes: BTreeMap<String, EnvLane>,
     classification: EnvClassification,
+}
+
+/// `deployCheck` of `infra/environment.json`, shared with `scripts/audit/check-deploy-env.ts`.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EnvDeployCheck {
+    retired_paths: Vec<String>,
+    required_units: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -528,7 +448,7 @@ fn known_top_level_entries(manifest: &EnvManifest) -> BTreeSet<String> {
     known
 }
 
-/// Validate `deploy/environment.json`, zero retired Docker/Bash/PS1 infra, systemd hardening,
+/// Validate `infra/environment.json`, zero retired Docker/Bash/PS1 infra, systemd hardening,
 /// and top-level git path classification.
 pub fn validate_environment(root: &Path) -> Result<CheckReport> {
     let manifest = load_manifest(root)?;
@@ -555,25 +475,18 @@ pub fn validate_environment(root: &Path) -> Result<CheckReport> {
         );
     }
 
-    for retired in RETIRED_DOCKER_PATHS {
+    for retired in &manifest.deploy_check.retired_paths {
         if root.join(retired).exists() {
-            problems.push(format!("retired Docker path reintroduced: {retired}"));
-        }
-    }
-    for retired_script in RETIRED_SCRIPT_PATHS {
-        if root.join(retired_script).exists() {
-            problems.push(format!(
-                "retired non-Rust deploy/infra script reintroduced: {retired_script}"
-            ));
+            problems.push(format!("retired path reintroduced: {retired}"));
         }
     }
 
-    for (unit_rel, required_lines) in REQUIRED_SYSTEMD_UNITS {
+    for (unit_rel, required_lines) in &manifest.deploy_check.required_units {
         let unit_path = root.join(unit_rel);
         match fs::read_to_string(&unit_path) {
             Ok(body) => {
-                for line in *required_lines {
-                    if !body.contains(line) {
+                for line in required_lines {
+                    if !body.contains(line.as_str()) {
                         problems.push(format!(
                             "{unit_rel} missing required hardening/exec line `{line}`"
                         ));
@@ -598,7 +511,7 @@ pub fn validate_environment(root: &Path) -> Result<CheckReport> {
         ok: problems.is_empty(),
         primary: manifest.primary,
         bun_channel: manifest.toolchain.bun_channel.unwrap_or_default(),
-        units_checked: REQUIRED_SYSTEMD_UNITS.len(),
+        units_checked: manifest.deploy_check.required_units.len(),
         tracked_top_level: tracked.len(),
         problems,
     })
@@ -924,7 +837,7 @@ fn run_ship(args: ShipArgs) -> Result<()> {
          test -d {release_dir} && \
          ln -sfn {release_dir} {current_link}.next && \
          mv -Tf {current_link}.next {current_link} && \
-         for u in shenron.service shenron-site.service shenron-bot.service shenron-control.service shenron-edge.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do \
+         for u in shenron.service shenron-site.service shenron-bot.service shenron-control.service shenron-edge.service shenron-postgres-backup.service shenron-postgres-backup.timer; do \
            test -f {root_trimmed}/current/infra/systemd/$u && install -m 0644 {root_trimmed}/current/infra/systemd/$u /etc/systemd/system/$u; \
          done && \
          systemctl daemon-reload && \
@@ -1230,6 +1143,7 @@ mod tests {
             r#"{
                 "primary": "native",
                 "toolchain": { "bunChannel": "canary", "bunSource": "oven-sh/bun" },
+                "deployCheck": { "retiredPaths": [], "requiredUnits": {} },
                 "lanes": {
                     "site": { "workspace": "apps/site", "inputs": ["package.json"], "services": ["site"] }
                 },
@@ -1260,6 +1174,7 @@ mod tests {
             r#"{
                 "primary": "native",
                 "toolchain": { "bunChannel": "canary", "bunSource": "oven-sh/bun" },
+                "deployCheck": { "retiredPaths": [], "requiredUnits": {} },
                 "lanes": {
                     "rust": { "workspace": "crates", "inputs": ["Cargo.toml", "Cargo.lock", "crates"], "services": ["backend"] },
                     "site": { "workspace": "apps/site", "inputs": ["packages"], "services": ["site"] },

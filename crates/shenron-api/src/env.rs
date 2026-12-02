@@ -72,7 +72,6 @@ pub const ALIAS_S3_SECRET_ACCESS_KEY: &[&str] = &[
 ];
 pub const ALIAS_CDN_PUBLIC_URL: &[&str] =
     &["SHENRON_CDN_URL", "NEXT_PUBLIC_CDN_URL", "R2_PUBLIC_URL"];
-pub const ALIAS_GAMES_CDN_URL: &[&str] = &["SHENRON_GAMES_CDN_URL", "GAMES_CDN_URL"];
 pub const ALIAS_GEMINI_API_KEY: &[&str] = &["GEMINI_API_KEY", "GOOGLE_API_KEY"];
 pub const ALIAS_AI_CHAT_BASE_URL: &[&str] =
     &["SHENRON_AI_CHAT_BASE_URL", "SHENRON_LOCAL_MODEL_URL", "OPENAI_BASE_URL"];
@@ -95,7 +94,6 @@ const STRICT_ALIAS_GROUPS: &[(&str, &[&str])] = &[
     ("s3Bucket", ALIAS_S3_BUCKET),
     ("s3AccessKeyId", ALIAS_S3_ACCESS_KEY_ID),
     ("s3SecretAccessKey", ALIAS_S3_SECRET_ACCESS_KEY),
-    ("gamesCdnUrl", ALIAS_GAMES_CDN_URL),
     ("geminiApiKey", ALIAS_GEMINI_API_KEY),
     ("crunchyrollClientId", ALIAS_CRUNCHYROLL_CLIENT_ID),
     ("crunchyrollClientSecret", ALIAS_CRUNCHYROLL_CLIENT_SECRET),
@@ -246,8 +244,6 @@ pub struct ServerEnv {
     pub cdn_public_url: String,
 
     // Media & games
-    pub games_cdn_url: String,
-    pub games_cdn_source: Option<&'static str>,
     pub steam_api_key: Option<ResolvedVar>,
 
     // AI providers
@@ -303,12 +299,6 @@ impl ServerEnv {
             .map(|v| v.value.trim_end_matches('/').to_owned())
             .unwrap_or_else(|| "https://cdn.dragonballfr.com".to_owned());
 
-        let games_cdn_resolved = env_first(source, ALIAS_GAMES_CDN_URL);
-        let games_cdn_source = games_cdn_resolved.as_ref().map(|v| v.source_var);
-        let games_cdn_url = games_cdn_resolved
-            .map(|v| v.value.trim_end_matches('/').to_owned())
-            .unwrap_or_else(|| "http://127.0.0.1:8800".to_owned());
-
         let alias_conflicts = STRICT_ALIAS_GROUPS
             .iter()
             .filter_map(|&(group, names)| check_alias(source, group, names))
@@ -360,8 +350,6 @@ impl ServerEnv {
             s3_secret_access_key,
             cdn_public_url,
 
-            games_cdn_url,
-            games_cdn_source,
             steam_api_key: env_first(source, &["STEAM_API_KEY"]),
 
             ai_chat_base_url: env_first(source, ALIAS_AI_CHAT_BASE_URL),
@@ -567,8 +555,6 @@ impl ServerEnv {
                     "secretAccessKey": meta(&self.s3_secret_access_key),
                 },
                 "media": {
-                    "gamesCdnUrl": self.games_cdn_url,
-                    "gamesCdnSource": self.games_cdn_source,
                     "steamApiKey": meta(&self.steam_api_key),
                 },
                 "ai": {

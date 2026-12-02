@@ -3,7 +3,7 @@
 /**
  * Zero-Cargo Bun companion to `shenron deploy check|plan` (`crates/shenron-cli/src/deploy_cmd.rs`).
  *
- * Reads the exact same declarative `deploy/environment.json` so Bun CI, release preflight, and
+ * Reads the exact same declarative `infra/environment.json` (including its `deployCheck` section) so Bun CI, release preflight, and
  * `deploy-prd.yml` lane routing run in milliseconds without waiting for Rust compilation — while
  * `shenron deploy check` enforces the same invariants natively on the Rust side.
  *
@@ -13,89 +13,6 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-
-export const RETIRED_DOCKER_PATHS = [
-  "Dockerfile.build",
-  "Dockerfile.build.dockerignore",
-  ".dockerignore",
-  "docker-bake.hcl",
-  "deploy/docker",
-  "deploy/kiri",
-  "deploy/prod/compose.yaml",
-  "infra/containers",
-] as const;
-
-export const RETIRED_SCRIPT_PATHS = [
-  "apps/server",
-  "deploy/systemd/shenron-server.service",
-  "infra/migration",
-  "scripts/deploy/release.sh",
-  "scripts/deploy/environment.ts",
-  "scripts/deploy/lanes.ts",
-  "scripts/ops/cutover-systemd-prd.ts",
-  "scripts/ops/ship-all.ts",
-  "scripts/build/local-windows.ps1",
-  "deploy/garage/install.sh",
-  ".cloudflare/cli/install-cli.sh",
-  ".cloudflare/cli/s3-profile.sh",
-  ".cloudflare/cli/s3-profile.ps1",
-] as const;
-
-export const REQUIRED_SYSTEMD_UNITS: ReadonlyArray<readonly [string, readonly string[]]> = [
-  [
-    "infra/systemd/shenron.service",
-    [
-      "User=shenron",
-      "DynamicUser=no",
-      "ProtectSystem=strict",
-      "MemoryDenyWriteExecute=yes",
-      "ExecStart=/opt/shenron/current/shenron serve",
-    ],
-  ],
-  [
-    "infra/systemd/shenron-site.service",
-    ["User=shenron", "DynamicUser=no", "ProtectSystem=strict", "PORT=3001", "apps/site/server.js"],
-  ],
-  [
-    "infra/systemd/shenron-control.service",
-    [
-      "User=shenron",
-      "DynamicUser=no",
-      "ProtectSystem=strict",
-      "ExecStart=/opt/shenron/current/shenron dashboard",
-    ],
-  ],
-  [
-    "infra/systemd/shenron-edge.service",
-    ["ProtectSystem=strict", "ExecStart=/opt/shenron/current/shenron edge"],
-  ],
-  [
-    "infra/systemd/shenron-api.service",
-    [
-      "User=shenron",
-      "DynamicUser=no",
-      "ProtectSystem=strict",
-      "ExecStart=/opt/shenron/current/shenron api",
-    ],
-  ],
-  [
-    "infra/systemd/shenron-bot.service",
-    [
-      "User=shenron",
-      "DynamicUser=no",
-      "ProtectSystem=strict",
-      "ExecStart=/opt/shenron/current/shenron-bot",
-    ],
-  ],
-  [
-    "infra/systemd/shenron-postgres-backup.service",
-    ["ProtectSystem=strict", "shenron ops backup-pg"],
-  ],
-  [
-    "infra/systemd/shenron-postgres-backup.timer",
-    ["OnCalendar=", "Unit=shenron-postgres-backup.service"],
-  ],
-];
 
 export interface EnvLane {
   toolchain?: string;
@@ -112,6 +29,11 @@ export interface EnvManifest {
     bun?: string;
     bunRevision?: string;
     bunSha256?: string;
+  };
+  /** Shared with `shenron deploy check` (crates/shenron-cli/src/deploy_cmd.rs). */
+  deployCheck: {
+    retiredPaths: string[];
+    requiredUnits: Record<string, string[]>;
   };
   lanes: Record<string, EnvLane>;
   classification: {
@@ -212,18 +134,13 @@ export function validateEnvironment(root = DEFAULT_ROOT): CheckReport {
     problems.push("hardcoded Bun version/revision/sha256 pin found in infra/environment.json");
   }
 
-  for (const retired of RETIRED_DOCKER_PATHS) {
+  for (const retired of manifest.deployCheck.retiredPaths) {
     if (existsSync(join(root, retired))) {
-      problems.push(`retired Docker path reintroduced: ${retired}`);
-    }
-  }
-  for (const retired of RETIRED_SCRIPT_PATHS) {
-    if (existsSync(join(root, retired))) {
-      problems.push(`retired non-Rust deploy/infra script reintroduced: ${retired}`);
+      problems.push(`retired path reintroduced: ${retired}`);
     }
   }
 
-  for (const [unitRel, requiredLines] of REQUIRED_SYSTEMD_UNITS) {
+  for (const [unitRel, requiredLines] of Object.entries(manifest.deployCheck.requiredUnits)) {
     const unitPath = join(root, unitRel);
     if (!existsSync(unitPath)) {
       problems.push(`missing required systemd unit: ${unitRel}`);
@@ -257,7 +174,7 @@ export function validateEnvironment(root = DEFAULT_ROOT): CheckReport {
     ok: problems.length === 0,
     primary: manifest.primary,
     bun_channel: manifest.toolchain.bunChannel ?? "",
-    units_checked: REQUIRED_SYSTEMD_UNITS.length,
+    units_checked: Object.keys(manifest.deployCheck.requiredUnits).length,
     tracked_top_level: tracked.length,
     problems,
   };

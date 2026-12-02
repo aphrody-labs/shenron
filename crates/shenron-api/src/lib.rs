@@ -77,8 +77,6 @@ pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("get", "/api/v1/sagas/{slugOrId}"),
     ("get", "/api/v1/games"),
     ("get", "/api/v1/games/preload"),
-    ("get", "/api/v1/games/cdn/manifest"),
-    ("get", "/api/v1/games/cdn/{slug}/{*rel}"),
     ("get", "/api/v1/games/steam/{appId}"),
     ("get", "/api/v1/games/{slugOrId}"),
     ("get", "/api/v1/characters"),
@@ -264,8 +262,6 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .route("/api/v1/sagas/{slugOrId}", get(v1::handle_saga_detail))
         .route("/api/v1/games", get(v1::handle_games_list))
         .route("/api/v1/games/preload", get(v1::handle_games_preload))
-        .route("/api/v1/games/cdn/manifest", get(media_proxy::handle_games_cdn_manifest))
-        .route("/api/v1/games/cdn/{slug}/{*rel}", get(media_proxy::handle_games_cdn_asset))
         .route("/api/v1/games/steam/{appId}", get(media_proxy::handle_games_steam))
         .route("/api/v1/games/{slugOrId}", get(v1::handle_game_detail))
         .route("/api/v1/characters", get(v1::handle_characters_list))

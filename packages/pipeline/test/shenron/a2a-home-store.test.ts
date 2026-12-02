@@ -63,8 +63,7 @@ test("production tasks survive a fresh process using only the application home",
 });
 
 test("production systemd units keep the durable store inside writable /var/lib/shenron", async () => {
-  // shenron.service (the Rust `shenron serve`) replaced shenron-server.service on 2026-11-24.
-  for (const unit of ["shenron.service", "shenron-api.service"] as const) {
+  for (const unit of ["shenron.service"] as const) {
     const text = await Bun.file(
       new URL(`../../../../infra/systemd/${unit}`, import.meta.url),
     ).text();

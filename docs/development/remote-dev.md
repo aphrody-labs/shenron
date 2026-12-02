@@ -1,6 +1,6 @@
 # Développement à distance et serveur de dev persistant
 
-Le poste de travail reste un hôte d'édition : installation, portes et serveur de dev tournent sur l'hôte de build. `just remote` pilote `scripts/dev/remote-dev.ts` (défaut : `fr1`, variable `SHENRON_DEV_HOST` ; `--host auto` choisit le moins chargé parmi `SHENRON_DEV_HOSTS`, défaut `fr1,fr2`, la production n'étant jamais candidate).
+Le poste de travail reste un hôte d'édition : installation, portes et serveur de dev tournent sur l'hôte de build. `just remote` pilote `scripts/dev/remote-dev.ts` (hôte obligatoire : variable `SHENRON_DEV_HOST` ou `--host` ; `--host auto` choisit le moins chargé parmi `SHENRON_DEV_HOSTS`, la production n'étant jamais candidate).
 
 | Besoin                                                                           | Commande                        |
 | -------------------------------------------------------------------------------- | ------------------------------- |
@@ -14,7 +14,7 @@ Le poste de travail reste un hôte d'édition : installation, portes et serveur 
 
 Boucle de correction en direct : modifier en local, `just remote sync`, le serveur de dev distant recharge à chaud, ouvrir la page redirigée, corriger. Chaque arbre de travail local a sa propre extraction distante (`--workspace`), donc plusieurs arbres ne s'écrasent pas.
 
-Limites mesurées le 2026-11-19 : sans base de données jointe, les routes de wiki mettent de 40 à 90 s par requête en dev (relevé local) ; le serveur de dev ne doit donc pas pointer vers une base absente. `fr1` est chargé (charge 10 à 14 sur 12 cœurs au moment du relevé) : arrêter le serveur avec `just remote stop` hors session. Les anciens alias `vps` et `cdn` désignent les mêmes machines que `fr1` et `fr2` (adresses publiques) ; les défauts utilisent maintenant les noms de `AGENTS.md`.
+Sans base de données jointe, les routes de wiki sont très lentes en dev : le serveur de dev ne doit pas pointer vers une base absente. Arrêter le serveur avec `just remote stop` hors session.
 
 ## Coque native
 

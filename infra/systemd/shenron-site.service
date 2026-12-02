@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Shenron pure Bun web UI (apps/site standalone frontend).
 # Serves ONLY UI HTML/assets on 127.0.0.1:3001 behind the native Rust `shenron.service` backend (127.0.0.1:3000).
-# Installed as /etc/systemd/system/shenron-site.service on prd.
+# Installed as /etc/systemd/system/shenron-site.service on n3.
 [Unit]
 Description=Shenron Bun Web UI frontend (apps/site)
 Documentation=https://github.com/aphrody-labs/shenron

@@ -24,6 +24,74 @@
     "bunUpgrade": "canary",
     "baseImage": "ubuntu:26.10"
   },
+  "deployCheck": {
+    "$comment": "Read by `shenron deploy check` (crates/shenron-cli/src/deploy_cmd.rs) and its zero-Cargo twin scripts/audit/check-deploy-env.ts: retired paths must stay absent, each unit must carry its lines.",
+    "retiredPaths": [
+      "Dockerfile.build",
+      "Dockerfile.build.dockerignore",
+      ".dockerignore",
+      "docker-bake.hcl",
+      "deploy/docker",
+      "deploy/kiri",
+      "deploy/prod/compose.yaml",
+      "infra/containers",
+      "apps/server",
+      "deploy/systemd/shenron-server.service",
+      "infra/migration",
+      "scripts/deploy/release.sh",
+      "scripts/deploy/environment.ts",
+      "scripts/deploy/lanes.ts",
+      "scripts/ops/cutover-systemd-prd.ts",
+      "scripts/ops/ship-all.ts",
+      "scripts/build/local-windows.ps1",
+      "deploy/garage/install.sh",
+      ".cloudflare/cli/install-cli.sh",
+      ".cloudflare/cli/s3-profile.sh",
+      ".cloudflare/cli/s3-profile.ps1",
+      ".bun-version",
+      "infra/systemd/shenron-api.service"
+    ],
+    "requiredUnits": {
+      "infra/systemd/shenron.service": [
+        "User=shenron",
+        "DynamicUser=no",
+        "ProtectSystem=strict",
+        "MemoryDenyWriteExecute=yes",
+        "ExecStart=/opt/shenron/current/shenron serve"
+      ],
+      "infra/systemd/shenron-site.service": [
+        "User=shenron",
+        "DynamicUser=no",
+        "ProtectSystem=strict",
+        "PORT=3001",
+        "apps/site/server.js"
+      ],
+      "infra/systemd/shenron-control.service": [
+        "User=shenron",
+        "DynamicUser=no",
+        "ProtectSystem=strict",
+        "ExecStart=/opt/shenron/current/shenron dashboard"
+      ],
+      "infra/systemd/shenron-edge.service": [
+        "ProtectSystem=strict",
+        "ExecStart=/opt/shenron/current/shenron edge"
+      ],
+      "infra/systemd/shenron-bot.service": [
+        "User=shenron",
+        "DynamicUser=no",
+        "ProtectSystem=strict",
+        "ExecStart=/opt/shenron/current/shenron-bot"
+      ],
+      "infra/systemd/shenron-postgres-backup.service": [
+        "ProtectSystem=strict",
+        "shenron ops backup-pg"
+      ],
+      "infra/systemd/shenron-postgres-backup.timer": [
+        "OnCalendar=",
+        "Unit=shenron-postgres-backup.service"
+      ]
+    }
+  },
   "caches": {
     "root": "$HOME/.cache/shenron",
     "bun": "$HOME/.bun/install/cache",
@@ -121,7 +189,6 @@
       "toolchain": "bun",
       "workspace": "apps/site",
       "inputs": [
-        ".bun-version",
         "package.json",
         "bun.lock",
         "bunfig.toml",
@@ -141,7 +208,6 @@
       "toolchain": "bun",
       "workspace": "apps/bot",
       "inputs": [
-        ".bun-version",
         "package.json",
         "bun.lock",
         "bunfig.toml",

@@ -490,7 +490,7 @@ pub async fn providers_status_json(state: &AppState, probe: bool) -> Value {
     let (db, cache) = tokio::join!(state.store.check_db(), state.store.check_cache());
     let resolved_ai = shenron_rag::AiConfig::resolve_with(&shenron_rag::dragonball::process_env);
 
-    let (cf_probe, s3_probe, games_cdn_probe) = if probe {
+    let (cf_probe, s3_probe) = if probe {
         let cf_fut = async {
             if !env.cloudflare_api_ready() {
                 return Value::Null;
@@ -536,25 +536,9 @@ pub async fn providers_status_json(state: &AppState, probe: bool) -> Value {
                 "latencyMs": val.get("latencyMs"),
             })
         };
-        let games_fut = async {
-            let started = Instant::now();
-            let url = format!("{}/manifest.json", env.games_cdn_url);
-            match state.http.head(&url).timeout(Duration::from_secs(3)).send().await {
-                Ok(r) => json!({
-                    "reachable": r.status().is_success(),
-                    "status": r.status().as_u16(),
-                    "latencyMs": started.elapsed().as_millis() as u64,
-                }),
-                Err(err) => json!({
-                    "reachable": false,
-                    "error": err.to_string(),
-                    "latencyMs": started.elapsed().as_millis() as u64,
-                }),
-            }
-        };
-        tokio::join!(cf_fut, s3_fut, games_fut)
+        tokio::join!(cf_fut, s3_fut)
     } else {
-        (Value::Null, Value::Null, Value::Null)
+        (Value::Null, Value::Null)
     };
 
     json!({
@@ -581,11 +565,6 @@ pub async fn providers_status_json(state: &AppState, probe: bool) -> Value {
                 "bucketConfigured": env.s3_bucket.is_some(),
                 "cdnPublicUrl": env.cdn_public_url,
                 "probe": s3_probe,
-            },
-            "gamesCdn": {
-                "configured": true,
-                "origin": env.games_cdn_url,
-                "probe": games_cdn_probe,
             },
             "steam": {
                 "storeApiReady": true,

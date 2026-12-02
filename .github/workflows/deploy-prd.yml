@@ -184,13 +184,13 @@ jobs:
           mkdir -p "${root}/current/infra"
           ln -sfn "${root}/lanes/rust/current/infra/systemd" "${root}/current/infra/systemd"
 
-          for unit in shenron.service shenron-control.service shenron-edge.service shenron-api.service shenron-postgres-backup.service shenron-postgres-backup.timer; do
+          for unit in shenron.service shenron-control.service shenron-edge.service shenron-postgres-backup.service shenron-postgres-backup.timer; do
             if [ -f "${root}/lanes/rust/current/infra/systemd/${unit}" ]; then
               sudo install -m 0644 "${root}/lanes/rust/current/infra/systemd/${unit}" "/etc/systemd/system/${unit}"
             fi
           done
           sudo systemctl daemon-reload
-          sudo systemctl disable --now shenron-server.service >/dev/null 2>&1 || true
+          sudo systemctl disable --now shenron-server.service shenron-api.service >/dev/null 2>&1 || true
           sudo systemctl enable --now shenron-postgres-backup.timer
           sudo systemctl restart shenron.service
           sudo systemctl restart shenron-control.service || true

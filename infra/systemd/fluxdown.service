@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # FluxDown headless Rust download engine + built-in MCP server (loopback only: 127.0.0.1:17800).
 # Used by automated Shenron CDN/media backfill workers and MCP agents.
-# Installed as /etc/systemd/system/fluxdown.service on prd and fr1.
+# Installed as /etc/systemd/system/fluxdown.service on n3.
 [Unit]
 Description=FluxDown headless Rust download engine and MCP server (loopback)
 Documentation=https://github.com/zerx-lab/FluxDown

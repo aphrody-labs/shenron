@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Shenron Discord Gateway bot: full TypeScript Discord.js v14 client with native Bun.SQL on PostgreSQL.
-# Installed as /etc/systemd/system/shenron-bot.service on prd.
+# Installed as /etc/systemd/system/shenron-bot.service on n3.
 [Unit]
 Description=Shenron Discord Gateway bot
 Documentation=https://github.com/aphrody-labs/shenron/blob/main/docs/decisions/0010-backend-unique-dioxus-ssr-purge-docker-next.md

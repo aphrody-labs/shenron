@@ -25,12 +25,12 @@ Installs `shenron` + `shenron-mcp`, configures the repo-scoped plugin, links the
 git clone https://github.com/aphrody-labs/shenron && cd shenron
 just install
 just hooks-install
-bun scripts/dev/env-pull.ts pull       # Pulls dev env from n2 into ~/.shenron/private/shenron/env
+bun scripts/dev/env-pull.ts pull       # Pulls dev env from n3 into ~/.shenron/private/shenron/env
 bun scripts/dev/env-pull.ts status     # Verify contract keys (never prints secret values)
 just polyglot-ci                       # Verify Bun, Python (uv/ruff), Go, and C11 ABI
 ```
 
-Start the local tunnel to `n2` when developing against live dev services:
+Start the local tunnel to `n3` when developing against live dev services:
 
 ```sh
 bun scripts/dev/env-pull.ts tunnel

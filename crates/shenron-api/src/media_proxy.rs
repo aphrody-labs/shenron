@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 
 use crate::{
     AppState,
-    env::{ALIAS_GAMES_CDN_URL, ALIAS_STREAM_PROXY_SECRET, ProcessEnv, env_first},
+    env::{ALIAS_STREAM_PROXY_SECRET, ProcessEnv, env_first},
 };
 
 pub use crate::auth::{constant_time_eq, hmac_sha256_hex};
@@ -311,107 +311,6 @@ pub async fn handle_stream_resolve_url(Query(q): Query<ResolveQuery>) -> Respons
         "provider": "direct-rust",
     }))
     .into_response()
-}
-
-fn games_cdn_origin() -> String {
-    env_first(&ProcessEnv, ALIAS_GAMES_CDN_URL)
-        .map(|v| v.value.trim_end_matches('/').to_owned())
-        .unwrap_or_else(|| "http://127.0.0.1:8800".to_owned())
-}
-
-/// `GET /api/v1/games/cdn/manifest`
-pub async fn handle_games_cdn_manifest(State(state): State<AppState>) -> Response {
-    const CACHE_KEY: &str = "shenron:games:cdn:manifest:v1";
-    if let Some(cached) = state.store.read_cache(CACHE_KEY).await {
-        return (
-            StatusCode::OK,
-            [
-                (header::CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8")),
-                (
-                    header::CACHE_CONTROL,
-                    HeaderValue::from_static("public, max-age=15, stale-while-revalidate=60"),
-                ),
-                (HeaderName::from_static("x-shenron-source"), HeaderValue::from_static("cache")),
-            ],
-            cached,
-        )
-            .into_response();
-    }
-
-    let url = format!("{}/manifest.json", games_cdn_origin());
-    if let Ok(resp) = state.http.get(&url).timeout(std::time::Duration::from_secs(5)).send().await
-        && resp.status().is_success()
-        && let Ok(text) = resp.text().await
-    {
-        state.store.write_cache(CACHE_KEY, &text, 20).await;
-        return (
-            StatusCode::OK,
-            [
-                (header::CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8")),
-                (
-                    header::CACHE_CONTROL,
-                    HeaderValue::from_static("public, max-age=15, stale-while-revalidate=60"),
-                ),
-                (HeaderName::from_static("x-shenron-source"), HeaderValue::from_static("fr1-xfs")),
-            ],
-            text,
-        )
-            .into_response();
-    }
-
-    Json(json!({ "games": [], "source": "offline-fallback" })).into_response()
-}
-
-/// `GET /api/v1/games/cdn/{slug}/{*rel}` — zero-copy HTTP Range streaming proxy to `fr1` XFS.
-pub async fn handle_games_cdn_asset(
-    State(state): State<AppState>,
-    AxumPath((slug, rel)): AxumPath<(String, String)>,
-    req_headers: HeaderMap,
-) -> Response {
-    if slug.contains("..")
-        || rel.contains("..")
-        || !slug.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    {
-        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "invalid CDN path" })))
-            .into_response();
-    }
-    let target = format!("{}/games/{slug}/{rel}", games_cdn_origin());
-    let mut req = state.http.get(&target);
-    if let Some(range) = req_headers.get(header::RANGE) {
-        req = req.header(header::RANGE, range);
-    }
-    if let Some(inm) = req_headers.get(header::IF_NONE_MATCH) {
-        req = req.header(header::IF_NONE_MATCH, inm);
-    }
-    match req.send().await {
-        Ok(upstream) => {
-            let status = upstream.status();
-            let mut headers = HeaderMap::new();
-            for key in [
-                "content-type",
-                "content-length",
-                "content-range",
-                "accept-ranges",
-                "etag",
-                "cache-control",
-            ] {
-                if let Some(val) = upstream.headers().get(key)
-                    && let Ok(hn) = HeaderName::from_bytes(key.as_bytes())
-                {
-                    headers.insert(hn, val.clone());
-                }
-            }
-            let mut resp = Response::new(Body::from_stream(upstream.bytes_stream()));
-            *resp.status_mut() = status;
-            *resp.headers_mut() = headers;
-            resp
-        },
-        Err(err) => (
-            StatusCode::BAD_GATEWAY,
-            Json(json!({ "error": "Games CDN upstream unreachable", "detail": err.to_string() })),
-        )
-            .into_response(),
-    }
 }
 
 /// `GET /api/v1/games/steam/{appId}`
