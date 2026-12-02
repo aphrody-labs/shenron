@@ -1,3 +1,6 @@
-# Allowlist of the absolute-path scanner (tools/paths.ts of the ay repository): one repo-relative glob per line.
+# Allowlist of the absolute-path scanner (scripts/audit/check-paths.ts): one repo-relative glob per line.
 # Per-line exemptions use the marker `paths:ok` instead; every entry below needs a reason.
 packages/pipeline/test/rag-lexique-path.test.ts  # tests win32 and POSIX script-location semantics with deliberate path fixtures
+scripts/data/build-vfs.ts  # virtual VFS root `/home/.agents/plugins.json`, not a host user path
+scripts/ops/fluxdown-backfill.ts  # n3 ops default rclone config path on ubuntu host
+src/go/manga-downloader/browser/*_test.go  # cross-platform browser discovery path test fixtures
