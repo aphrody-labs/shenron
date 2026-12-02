@@ -5,6 +5,5 @@ This file describes the repository. The live `/llms.txt` served by the site is g
 
 ## Entry points
 - Agent contract: AGENTS.md
-- Area inventory & gates: MAP.tsv
 - Deploy manifest: infra/environment.json
 - Health: /api/v1/health

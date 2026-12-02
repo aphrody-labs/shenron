@@ -20,8 +20,6 @@ koharu-test = "nextest run -p shenron-manga -p shenron-cli -p shenron-mcp --feat
 wasm = "check -p koharu-canvas --lib --target wasm32-unknown-unknown"
 # Rustdoc of the workspace crates, without their dependencies.
 docs = "doc --workspace --no-deps"
-# Repository tasks in Rust (crates/xtask): `cargo xtask map`.
-xtask = "run --quiet -p xtask --"
 # Emit LLVM IR for a crate in release mode (e.g. `cargo ir -p shenron-engine --lib`).
 ir = "rustc --release -- --emit=llvm-ir"
 # Production Fat LTO build (output in target/production).
@@ -31,8 +29,7 @@ wasm-prod = "build --profile wasm --target wasm32-unknown-unknown"
 # Locked metadata check for the standalone Dioxus 0.8 + Blitz site crate across all features.
 site-meta = "metadata --locked --manifest-path crates/shenron-site/Cargo.toml --features server,web,native"
 
-# Fast Linux linking with clang + mold (verified on fr1: clang 23.1.6 + mold 3.0.0; wild 0.11.0 is
-# also installed on fr1, but clang rejects `-fuse-ld=wild` and mold supports full Fat LTO).
+# Fast Linux linking with clang + mold (mold supports full Fat LTO; clang rejects `-fuse-ld=wild`).
 # On a Linux dev box without clang/mold, install `clang` and `mold` or override via
 # `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=cc` and `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS=""`
 # (or in untracked `.cargo/local.toml`).
