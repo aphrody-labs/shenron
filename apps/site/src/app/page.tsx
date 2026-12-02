@@ -125,14 +125,19 @@ async function getBeerusFeature(): Promise<BeerusFeature | null> {
     const aired = data.episodes
       .map((ep) => {
         if (ep.air_date && ep.air_date * 1000 > Date.now()) return null;
-        const firstPartyVideo = ep.players?.find((player) => {
-          if (!URL.canParse(player.embedUrl)) return false;
-          const url = new URL(player.embedUrl);
+        const videoCandidates = [
+          ep.video_url,
+          ep.stream_url,
+          ...(ep.players?.map((player) => player.embedUrl) ?? []),
+        ];
+        const firstPartyVideoUrl = videoCandidates.find((candidate): candidate is string => {
+          if (!candidate || !URL.canParse(candidate)) return false;
+          const url = new URL(candidate);
           return (
             isShenronEpisodeVideoURL(url) && url.pathname.startsWith(`/media/episodes/${ep.id}/`)
           );
         });
-        if (!firstPartyVideo) return null;
+        if (!firstPartyVideoUrl) return null;
         return {
           id: ep.id,
           number: ep.number_in_series,
@@ -140,7 +145,7 @@ async function getBeerusFeature(): Promise<BeerusFeature | null> {
           titleJa: ep.title_ja,
           airDate: ep.air_date,
           image: ep.image || "/banners/dbs-beerus-2026.jpg",
-          videoUrl: firstPartyVideo.embedUrl,
+          videoUrl: firstPartyVideoUrl,
           synopsis: ep.synopsis ?? null,
           duration: ep.duration_sec,
         };
