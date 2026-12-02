@@ -180,7 +180,7 @@ export async function resolveS3(
 ): Promise<S3Config | undefined> {
   const fromEnv = s3FromEnv(env);
   if (fromEnv) return fromEnv;
-  const fromGrant = grant ? await s3FromGrant(grant, env) : undefined;
+  const fromGrant = grant ? await s3FromGrant(grant, env).catch(() => undefined) : undefined;
   if (fromGrant) return fromGrant;
   const fromToken = await s3FromToken(env).catch(() => undefined);
   if (fromToken) return fromToken;
