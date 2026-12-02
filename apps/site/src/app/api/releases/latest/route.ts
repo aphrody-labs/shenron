@@ -13,7 +13,10 @@ export async function GET(): Promise<Response> {
   return Response.json(
     {
       ...manifest,
-      assets: manifest.assets.map((a) => Object.assign({}, a, { url: origin + assetUrl(a.name) })),
+      assets: manifest.assets.map((a) => {
+        const href = assetUrl(a.name);
+        return Object.assign({}, a, { url: href.startsWith("http") ? href : origin + href });
+      }),
     },
     { headers: { "cache-control": "public, max-age=60, stale-while-revalidate=300" } },
   );
