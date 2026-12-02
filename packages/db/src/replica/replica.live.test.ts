@@ -7,8 +7,8 @@
  * tables are created loosely on purpose (bigint and text, no NOT NULL), like the replica Infra
  * provisions.
  *
- *   docker run -d --rm -e POSTGRES_PASSWORD=x -p 127.0.0.1:55432:5432 postgres:18-alpine
- *   SHENRON_LIVE=1 SHENRON_TEST_DATABASE_URL=postgres://postgres:x@127.0.0.1:55432/postgres \
+ *   docker run -d --rm -e POSTGRES_PASSWORD=local -p 127.0.0.1:55432:5432 postgres:18-alpine
+ *   SHENRON_LIVE=1 SHENRON_TEST_DATABASE_URL="postgres://127.0.0.1:55432/postgres" \
  *     bun test packages/db/src/replica/replica.live.test.ts
  */
 import { SQL } from "bun";

@@ -21,33 +21,35 @@ html {
    Solid ink borders, Dragon Radar / Scouter Ki gold thumb, tactile track
    ========================================================================== */
 
-/* Standard CSS Scrollbars */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-dbz-orange) var(--color-dbz-bg);
-}
+@layer base {
+  /* Standard CSS Scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-dbz-orange) var(--color-dbz-bg);
+  }
 
-/* WebKit Custom Scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--color-dbz-bg);
-  border-left: 1px solid var(--color-dbz-border);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-dbz-orange);
-  border: 1px solid var(--color-encre);
-  border-radius: 4px;
-  box-shadow: none;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-dbz-yellow);
-  box-shadow: none;
-}
-::-webkit-scrollbar-thumb:active {
-  background: var(--color-os);
+  /* WebKit Custom Scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-dbz-bg);
+    border-left: 1px solid var(--color-dbz-border);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-dbz-orange);
+    border: 1px solid var(--color-encre);
+    border-radius: 4px;
+    box-shadow: none;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-dbz-yellow);
+    box-shadow: none;
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background: var(--color-os);
+  }
 }
 
 /* ==========================================================================

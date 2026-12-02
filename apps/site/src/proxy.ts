@@ -102,7 +102,7 @@ function handleTvSubdomain(request: NextRequest): NextResponse {
     return response;
   };
 
-  if (path === "/") return rewriteTo("/tv");
+  if (path === "/" || path === "/series") return rewriteTo("/tv");
   if (path.startsWith("/watch/") || path.startsWith("/series/")) return rewriteTo(`/tv${path}`);
   if (path === "/movies" || path.startsWith("/movies/")) return rewriteTo(`/tv${path}`);
   if (path === "/timeline" || path.startsWith("/timeline/")) return rewriteTo(`/tv${path}`);
