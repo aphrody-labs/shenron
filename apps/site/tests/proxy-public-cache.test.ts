@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, mock, test } from "bun:test";
 import { NextRequest } from "next/server";
 
 mock.module("server-only", () => ({}));
-mock.module("@/lib/env", () => ({ env: { SHENRON_SITE_SURFACE: "site" } }));
+mock.module("@/lib/env", () => ({ env: {} }));
 
 let launch: { openKeys: string[]; access: Record<string, { mode: string; roleIds: string[] }> } = {
   openKeys: [],

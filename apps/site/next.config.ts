@@ -1,7 +1,6 @@
 import { withBun } from "../../scripts/build/next-host/index.js";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
-import { resolveSiteSurface } from "@aphrody/shenron-config/game";
 import {
   allTrustedMediaRemotePatterns,
   resolveApiUrl,
@@ -28,7 +27,7 @@ const cspCdnOrigin = (() => {
     return "";
   }
 })();
-const cspSources = cspRouteSources(resolveSiteSurface(process.env));
+const cspSources = cspRouteSources();
 // `'wasm-unsafe-eval'` only on the routes that instantiate Wasm (`src/lib/csp-wasm-routes.ts`).
 const cspScriptSrc = (wasm: boolean) =>
   [

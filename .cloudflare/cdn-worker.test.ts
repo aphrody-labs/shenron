@@ -317,7 +317,7 @@ describe("CDN manifest and import", () => {
       ...entry,
       contentType: "application/javascript",
     };
-    bucket.entries["/games/dragon-pixel/art/_QA.png"] = {
+    bucket.entries["/games/covers/_QA.png"] = {
       ...entry,
       contentType: "image/png",
     };
@@ -326,7 +326,7 @@ describe("CDN manifest and import", () => {
       "/_next/static/chunks/artifact.js",
       "/.well-known/agent-card.json",
       "/_next/static/build/_buildManifest.js",
-      "/games/dragon-pixel/art/_QA.png",
+      "/games/covers/_QA.png",
     ]) {
       const response = await handleCdn(request(path), { CDN: bucket });
       expect(response.status).toBe(200);
@@ -585,7 +585,7 @@ describe("CDN manifest and import", () => {
 
   test("CORS preflight, WASM/crawl/diorama routes and .glb/.wasm MIME + ACAO headers", async () => {
     const bucket = new Bucket();
-    bucket.entries["/wasm/dragon-pixel/dragon_pixel_bg.141378da798b49f4.wasm"] = {
+    bucket.entries["/wasm/shenron_re_bg.3208a6f03287612b.wasm"] = {
       ...entry,
       contentType: "application/octet-stream",
     };
@@ -602,17 +602,16 @@ describe("CDN manifest and import", () => {
     bucket.objects.set(`_objects/${sha256}`, bytes);
 
     const preflight = await handleCdn(
-      request("/wasm/dragon-pixel/dragon_pixel_bg.141378da798b49f4.wasm", "OPTIONS"),
+      request("/wasm/shenron_re_bg.3208a6f03287612b.wasm", "OPTIONS"),
       { CDN: bucket },
     );
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(preflight.headers.get("Access-Control-Allow-Methods")).toBe("GET, HEAD, OPTIONS");
 
-    const wasmResp = await handleCdn(
-      request("/wasm/dragon-pixel/dragon_pixel_bg.141378da798b49f4.wasm"),
-      { CDN: bucket },
-    );
+    const wasmResp = await handleCdn(request("/wasm/shenron_re_bg.3208a6f03287612b.wasm"), {
+      CDN: bucket,
+    });
     expect(wasmResp.status).toBe(200);
     expect(wasmResp.headers.get("Content-Type")).toBe("application/wasm");
     expect(wasmResp.headers.get("Access-Control-Allow-Origin")).toBe("*");

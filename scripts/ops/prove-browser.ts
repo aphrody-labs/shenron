@@ -1,12 +1,10 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Real-browser proof (Google Chrome through Bun.WebView) of the three WASM/video surfaces:
+ * Real-browser proof (Google Chrome through Bun.WebView) of the WASM/video surfaces:
  *
- *   bun scripts/ops/prove-browser.ts [koharu|dbxv2|player]... --media <authorized-real-video.mp4>
+ *   bun scripts/ops/prove-browser.ts [koharu|player]... --media <authorized-real-video.mp4>
  *
- *   dbxv2   production https://dragonballfr.com/games/xenoverse-2: a synthetic #CUS file is handed to the page's
- *           file input; the page must load shenron_re from the CDN, parse 708 records and show them.
  *   koharu  the repository's koharu-canvas module served locally: init, WebGPU adapter, createCanvas, resize, clear.
  *   player  the Shenron player stack (@aphrody/shenron-media/video/playback, as used by VideoPlayer) bundled and run in a
  *           <video> against an explicitly supplied real local MP4: native FilmCraft metadata must match
@@ -38,36 +36,6 @@ const record = (proof: string, ok: boolean, detail: unknown) => {
   results.push({ proof, ok, detail });
   console.log(JSON.stringify({ proof, ok, detail }));
 };
-
-if (run("dbxv2")) {
-  await using view = new (Bun as any).WebView({ width: 1280, height: 900, backend: chrome() });
-  await view.navigate("https://dragonballfr.com/games/xenoverse-2");
-  const detail = await view.evaluate(`(async () => {
-    const count = 708, header = 16, entry = 48;
-    const bytes = new Uint8Array(header + count * entry), dv = new DataView(bytes.buffer);
-    bytes.set([0x23, 0x43, 0x55, 0x53], 0);
-    dv.setUint32(4, 1, true); dv.setUint32(8, count, true); dv.setUint32(12, header, true);
-    for (let i = 0; i < count; i++) { const o = header + i * entry; dv.setUint32(o, 1000 + i, true); dv.setUint16(o + 4, i % 4, true); }
-    const input = document.querySelector('input[type=file]');
-    if (!input) return { error: "no file input" };
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([bytes], "synthetic.cus"));
-    input.files = transfer.files;
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-    for (let i = 0; i < 60; i++) {
-      await new Promise(r => setTimeout(r, 500));
-      if (/708/.test(document.body.innerText)) break;
-    }
-    const wasm = performance.getEntriesByType("resource").filter(e => e.name.includes(".wasm")).map(e => ({ url: e.name, status: e.responseStatus, bytes: e.encodedBodySize }));
-    return { wasm, shows708: /708/.test(document.body.innerText), text: document.body.innerText.split("\\n").filter(l => /708|cus|CUS/.test(l)).slice(0, 4) };
-  })()`);
-  const d = detail as { wasm?: { status: number }[]; shows708?: boolean };
-  record(
-    "dbxv2-wasm",
-    !!d.shows708 && !!d.wasm?.length && d.wasm.every((w) => w.status === 200),
-    detail,
-  );
-}
 
 if (run("koharu")) {
   const dir = join(root, "packages", "koharu", "src", "wasm");

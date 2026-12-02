@@ -18,7 +18,6 @@ import { EventEmitter } from "node:events";
 import * as realFs from "node:fs/promises";
 import * as realNet from "node:net";
 import { NextRequest } from "next/server";
-import { DEFAULT_GAME_ORIGINS } from "@aphrody/shenron-config/game";
 
 const ADMIN_DISCORD_ID = "123456789012345678"; // gitleaks:allow
 
@@ -40,7 +39,6 @@ mock.module("@/lib/config", () => ({
   botApiBaseUrl: () => "http://bot.test",
   SITE_URL: "https://dragonballfr.com",
   TV_URL: "https://tv.dragonballfr.com",
-  GAME_URL: DEFAULT_GAME_ORIGINS.play,
 }));
 mock.module("@/lib/env", () => ({ env: { SHENRON_ADMIN_TOKEN: "test-admin-token" } }));
 mock.module("@/lib/db", () => ({ db: { execute: async () => [{ ok: 1 }] } }));

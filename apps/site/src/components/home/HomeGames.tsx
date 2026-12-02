@@ -4,7 +4,7 @@ import { T } from "@/components/T";
 import { HomeSection } from "./HomeSection";
 import { primaryButton, surfaceLink } from "./ui";
 
-/** Real wired Dragon Ball game hubs and Rust/WASM/WebGPU engines (zero unwired mini-games). */
+/** Real wired Dragon Ball game hubs (zero unwired mini-games or dead game routes). */
 export const HOME_GAMES = [
   {
     key: "catalogue",
@@ -14,24 +14,6 @@ export const HOME_GAMES = [
     description:
       "Base complète des jeux vidéo Dragon Ball : fiches, plateformes, studios, couvertures CDN et archives Steam.",
     action: "Explorer",
-  },
-  {
-    key: "dragon_pixel",
-    name: "Dragon Pixel",
-    href: "/games/dragon-pixel",
-    badge: "WASM",
-    description:
-      "Arène 2D/3D WebAssembly et WebGPU pour explorer les combattants et arènes Dragon Ball.",
-    action: "Ouvrir",
-  },
-  {
-    key: "xenoverse",
-    name: "Xenoverse 2 Explorer",
-    href: "/games/xenoverse-2",
-    badge: "CPK",
-    description:
-      "Inspecteur natif Rust/WASM des archives CPK, BAC, BDM, CUS et modèles 3D de Dragon Ball Xenoverse 2.",
-    action: "Ouvrir",
   },
 ] as const;
 
@@ -48,11 +30,11 @@ export function HomeGames({
   return (
     <HomeSection
       id="jeux"
-      title={title?.trim() ? title : "Jeux vidéo & Moteurs WASM"}
+      title={title?.trim() ? title : "Jeux vidéo"}
       subtitle={
         subtitle?.trim()
           ? subtitle
-          : "Catalogue officiel Dragon Ball, archives CDN et moteurs natifs WebAssembly / WebGPU."
+          : "Catalogue Dragon Ball : fiches, plateformes, studios et archives."
       }
       moreHref="/games"
       moreLabel={<T k="accueil.games.all" />}

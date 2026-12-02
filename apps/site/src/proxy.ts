@@ -7,9 +7,7 @@ import { isAdminIp } from "@/lib/admin-ip";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { findEntry, resolveAccess } from "@aphrody/shenron-config/wiki-launch";
 import { getMemberRoleIds } from "@/lib/member-roles";
-import { SITE_URL, GAME_URL, TV_URL } from "@/lib/config";
-import { env } from "@/lib/env";
-import { gameHostRoute } from "@/lib/game-host";
+import { SITE_URL, TV_URL } from "@/lib/config";
 import { isWorkshopStaffPath } from "@/lib/library";
 import { publicLegacyRedirect, staffLegacyRedirect } from "@/lib/legacy-routes";
 import migratedInterviewSlugs from "@/data/news/migrated-interview-slugs.json";
@@ -334,20 +332,7 @@ export async function proxy(request: NextRequest) {
   const host = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
     .split(",")[0]!
     .trim();
-  if (env.SHENRON_SITE_SURFACE === "game") {
-    const gameHost = new URL(GAME_URL).host;
-    if (host !== gameHost && !/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host)) {
-      const canonical = new URL(GAME_URL);
-      canonical.search = request.nextUrl.search;
-      return NextResponse.redirect(canonical, 308);
-    }
-    const route = gameHostRoute(new URL(request.url), GAME_URL, SITE_URL, request.method);
-    if (route.kind === "deny") return new NextResponse(null, { status: 404 });
-    if (route.kind === "rewrite") return NextResponse.rewrite(route.url);
-    if (route.kind === "redirect") return NextResponse.redirect(route.url, 308);
-    return NextResponse.next();
-  }
-  // Existing API handlers retain their own guards; only the isolated game profile narrows them.
+  // API handlers enforce their own guards.
   if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
 
   const normalizedHost = host.toLowerCase().replace(/:\d+$/, "");

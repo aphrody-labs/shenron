@@ -119,7 +119,6 @@ const DYNAMIC_FALLBACK_PREFIXES = [
   "/_next/static/",
   "/fonts/",
   "/wasm/",
-  "/assets/dragon-pixel/",
   "/assets/gecko/",
   "/assets/crawl/",
   "/assets/ext/",
@@ -617,11 +616,9 @@ export async function handleCdn(
       const dynamicOrigin = env.DYNAMIC_ORIGIN?.trim().replace(/\/+$/, "") ?? "";
       if (isDynamicFallbackAssetPath(path) && ALLOWED_DYNAMIC_ORIGINS.has(dynamicOrigin)) {
         const upstreamUrl = new URL(request.url);
-        const mappedPathname =
-          upstreamUrl.pathname.startsWith("/assets/dragon-pixel/") ||
-          upstreamUrl.pathname.startsWith("/assets/gecko/")
-            ? `/wasm/${upstreamUrl.pathname.slice("/assets/".length)}`
-            : upstreamUrl.pathname;
+        const mappedPathname = upstreamUrl.pathname.startsWith("/assets/gecko/")
+          ? `/wasm/${upstreamUrl.pathname.slice("/assets/".length)}`
+          : upstreamUrl.pathname;
         const target = new URL(`${mappedPathname}${upstreamUrl.search}`, dynamicOrigin);
         const upstream = await fetchOrigin(target.href, {
           method: request.method,

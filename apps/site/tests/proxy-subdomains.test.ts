@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, mock, test } from "bun:test";
 import { NextRequest } from "next/server";
 
 mock.module("server-only", () => ({}));
-mock.module("@/lib/env", () => ({ env: { SHENRON_SITE_SURFACE: "site" } }));
+mock.module("@/lib/env", () => ({ env: {} }));
 mock.module("@/lib/wiki-launch-config", () => ({
   getLaunchConfig: async () => ({ openKeys: [], access: {} }),
 }));

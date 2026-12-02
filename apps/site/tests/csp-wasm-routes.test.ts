@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import config from "../next.config";
-import { cspRouteSources, WASM_ROUTE_PREFIXES } from "../src/lib/csp-wasm-routes";
+import { WASM_ROUTE_PREFIXES } from "../src/lib/csp-wasm-routes";
 
 const nextConfig = await config("phase-test", {});
 const rules = (await nextConfig.headers?.()) ?? [];
@@ -28,9 +28,14 @@ describe("script-src Wasm policy", () => {
     }
   });
 
-  test("the two game routes are covered", () => {
-    expect(WASM_ROUTE_PREFIXES).toContain("/games/xenoverse-2");
-    expect(WASM_ROUTE_PREFIXES).toContain("/games/budokai-tenkaichi-3");
+  test("dead game routes never carry the Wasm policy", () => {
+    for (const dead of [
+      "/games/xenoverse-2",
+      "/games/budokai-tenkaichi-3",
+      "/games/dragon-pixel",
+    ]) {
+      expect(WASM_ROUTE_PREFIXES).not.toContain(dead);
+    }
   });
 
   test("wasm-unsafe-eval is absent everywhere else, with exactly one policy per path", () => {
@@ -39,7 +44,7 @@ describe("script-src Wasm policy", () => {
       "/wiki",
       "/wiki/games/some-game",
       "/games",
-      "/games/xenoverse-2-other",
+      "/games/xenoverse-2",
       "/games/bingo",
       "/admin",
       "/admin/dashboards",
@@ -58,35 +63,5 @@ describe("script-src Wasm policy", () => {
     );
     expect(enforced.length).toBeGreaterThan(0);
     for (const header of enforced) expect(header.value).not.toContain("script-src");
-  });
-});
-
-describe("isolated game surface", () => {
-  const sources = cspRouteSources("game");
-  const matching = (pathname: string) =>
-    [...sources.wasm, sources.nonWasm].filter((source) =>
-      getPathMatch(source, { removeUnnamedParams: true, strict: true })(pathname),
-    );
-
-  test("the root, rewritten to the Dragon Pixel world, gets the Wasm policy only", () => {
-    expect(matching("/")).toEqual(["/"]);
-  });
-
-  test("every other path still gets exactly one rule, Wasm only on the Wasm routes", () => {
-    for (const prefix of WASM_ROUTE_PREFIXES) {
-      expect(matching(`${prefix}/sub`)).toHaveLength(1);
-      expect(matching(`${prefix}/sub`)).not.toContain(sources.nonWasm);
-    }
-    for (const pathname of ["/wiki", "/games", "/games/bingo", "/_next/static/a.js"]) {
-      expect(matching(pathname)).toEqual([sources.nonWasm]);
-    }
-  });
-
-  test("the main site surface keeps the root without Wasm", () => {
-    const site = cspRouteSources("site");
-    expect(site.wasm).not.toContain("/");
-    expect(
-      getPathMatch(site.nonWasm, { removeUnnamedParams: true, strict: true })("/"),
-    ).toBeTruthy();
   });
 });
