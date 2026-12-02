@@ -35,47 +35,6 @@ export class CanvasEngineWasm {
 }
 
 /**
- * Pont d'intégration WebAssembly pour le moteur Dragon Pixel.
- */
-export class DragonPixelEngineWasm {
-    free(): void;
-    [Symbol.dispose](): void;
-    /**
-     * Récupère le paquet de rendu complet formaté pour les pipelines WebGPU (WGSL).
-     */
-    get_render_packet_json(): string;
-    /**
-     * Renvoie le statut actuel du jeu ("playing", "won", "lost").
-     */
-    get_status(): string;
-    constructor(fighter_id: string, mode_str: string, chapter_id: number, arena_str: string);
-    /**
-     * Draine et renvoie les événements audio déclenchés.
-     */
-    poll_audio_events_json(): string;
-    /**
-     * Draine et renvoie les événements de secousse haptique pour la manette physique.
-     */
-    poll_haptic_events_json(): string;
-    /**
-     * Réinitialise le combat en cours.
-     */
-    restart(): void;
-    /**
-     * Modifie le chapitre du Mode Histoire en cours.
-     */
-    set_chapter(chapter_id: number): void;
-    /**
-     * Modifie le combattant sélectionné.
-     */
-    set_fighter(fighter_id: string): void;
-    /**
-     * Exécute un pas de simulation déterministe avec les entrées utilisateur.
-     */
-    step(input_json: string, dt: number): string;
-}
-
-/**
  * A real indexed, textured GLB mesh rendered through the shared cel-shading pipeline.
  */
 export class GlbModelWasm {
@@ -113,16 +72,6 @@ export class MangaSceneWasm {
      * Reconfigures the surface after the canvas backing size changed.
      */
     resize(width: number, height: number): void;
-}
-
-export class Session {
-    free(): void;
-    [Symbol.dispose](): void;
-    constructor(style: string);
-    /**
-     * Advance the Rust simulation with a JSON input object and return the updated state as JSON.
-     */
-    step(input_json: string, dt: number): string;
 }
 
 /**
@@ -172,7 +121,7 @@ export class Xv2CharacterWasm {
     /**
      * Loads the character's `.bac`; returns the ids of the actions it can play.
      */
-    loadActions(bytes: Uint8Array): Uint32Array;
+    loadActions(bytes: Uint8Array | number[]): Uint32Array;
     /**
      * Plays a `.bac` action once, then returns to the looping animation.
      */
@@ -217,7 +166,7 @@ export class Xv2DuelWasm {
      * Loads a skill's own `.ean` and `.bac` (e.g. `data/skill/SPA/004_GOK_GKD/
      * 004_GOK_GKD.{ean,bac}`, a Kamehameha) for `player`; returns its playable action ids.
      */
-    loadSkill(player: number, ean_bytes: Uint8Array, bac_bytes: Uint8Array): Uint32Array;
+    loadSkill(player: number, ean_bytes: Uint8Array | number[], bac_bytes: Uint8Array | number[]): Uint32Array;
     /**
      * Plays action `id` of `player`'s loaded skill once, animated from the skill's own
      * `.ean` rather than the character's. The skill's own hitboxes, if any, are not yet
@@ -267,26 +216,26 @@ export class Xv2WorldWasm {
     textureProfile(): any;
 }
 
-export function createGlbModel(canvas: HTMLCanvasElement, bytes: Uint8Array): Promise<GlbModelWasm>;
+export function createGlbModel(canvas: HTMLCanvasElement, bytes: Uint8Array | number[]): Promise<GlbModelWasm>;
 
 /**
  * Segments the page (`rgba`, `width × height`, an authorised scan, full resolution) into panels,
  * box-filters its texture to `texture_side` pixels and opens its 3D scene on `canvas`. Without
  * WebGPU it rejects and the caller keeps the flat page.
  */
-export function createMangaScene(canvas: HTMLCanvasElement, rgba: Uint8Array, width: number, height: number, texture_side: number): Promise<MangaSceneWasm>;
+export function createMangaScene(canvas: HTMLCanvasElement, rgba: Uint8Array | number[], width: number, height: number, texture_side: number): Promise<MangaSceneWasm>;
 
 /**
  * Opens a WebGPU device on `canvas` and prepares `model` (`dragon-ball` or `kinto-un`) from its
  * flat measured `params` (see `DragonBallUniforms::from_params`, `KintoUnUniforms::from_params`).
  */
-export function createToriyamaModel(canvas: HTMLCanvasElement, model: string, params: Float32Array): Promise<ToriyamaModelWasm>;
+export function createToriyamaModel(canvas: HTMLCanvasElement, model: string, params: Float32Array | number[]): Promise<ToriyamaModelWasm>;
 
 /**
  * Parses every file, decodes textures and uploads the character. `parts` is an array of
  * `{ emd, emb?, emm?, dyt? }` byte arrays.
  */
-export function createXv2Character(canvas: HTMLCanvasElement, esk: Uint8Array, ean: Uint8Array, parts: Array<any>): Promise<Xv2CharacterWasm>;
+export function createXv2Character(canvas: HTMLCanvasElement, esk: Uint8Array | number[], ean: Uint8Array | number[], parts: Array<any>): Promise<Xv2CharacterWasm>;
 
 /**
  * `a` and `b` are `{ esk, ean, parts, bac?, bdm? }` (parts as for `createXv2Character`).
@@ -308,17 +257,22 @@ export function inspectXv2StageLayout(bytes: Uint8Array, lod_index?: number | nu
 /**
  * Decompress a CRILAYLA compressed buffer into raw uncompressed bytes.
  */
-export function wasm_decompress_crilayla(compressed: Uint8Array, uncompressed_size: number): Uint8Array;
+export function wasm_decompress_crilayla(compressed: Uint8Array | number[], uncompressed_size: number): Uint8Array;
+
+/**
+ * Decrypt an Easy Anti-Cheat (EAC) module payload buffer using the pure-Rust chain cipher.
+ */
+export function wasm_decrypt_eac_payload(encrypted: Uint8Array | number[]): Uint8Array;
 
 /**
  * Extract a single file from a CPK archive by name (transparently decompressing CRILAYLA if needed).
  */
-export function wasm_extract_cpk_file(archive_bytes: Uint8Array, filename: string): Uint8Array;
+export function wasm_extract_cpk_file(archive_bytes: Uint8Array | number[], filename: string): Uint8Array;
 
 /**
  * Extract printable UTF-16LE text runs from one MSG buffer without parsing its table layout.
  */
-export function wasm_extract_msg_text(file_name: string, msg_bytes: Uint8Array): any;
+export function wasm_extract_msg_text(file_name: string, msg_bytes: Uint8Array | number[]): any;
 
 /**
  * Retrieve the full Dragon Ball game catalog (Steam + Android) as a JavaScript object.
@@ -334,57 +288,70 @@ export function wasm_get_xenoverse3_prototype_map(): any;
 /**
  * Parse a DBXV2 BAC (Battle Action Code) moveset binary file and return all moves.
  */
-export function wasm_parse_bac(bac_bytes: Uint8Array): any;
+export function wasm_parse_bac(bac_bytes: Uint8Array | number[]): any;
 
 /**
  * Parse a DBXV2 BDM (Battle Damage Matrix) binary file and return all damage definitions.
  */
-export function wasm_parse_bdm(bdm_bytes: Uint8Array): any;
+export function wasm_parse_bdm(bdm_bytes: Uint8Array | number[]): any;
 
 /**
  * Parse the DBXV2 CMS (Character Model Spec) roster file and return every character entry.
  */
-export function wasm_parse_cms(cms_bytes: Uint8Array): any;
+export function wasm_parse_cms(cms_bytes: Uint8Array | number[]): any;
 
 /**
  * Parse a DBXV2 CUS (Character Ultimate Skill) binary file and return all skills.
  */
-export function wasm_parse_cus(cus_bytes: Uint8Array): any;
+export function wasm_parse_cus(cus_bytes: Uint8Array | number[]): any;
+
+/**
+ * Parse a DBXV2 EMA (Effect Motion Animation) binary file and return its animations and node skeleton.
+ */
+export function wasm_parse_ema(ema_bytes: Uint8Array | number[]): any;
 
 /**
  * Validate a DBXV2 EMB texture archive and return its entry names and byte ranges.
  */
-export function wasm_parse_emb(emb_bytes: Uint8Array): any;
+export function wasm_parse_emb(emb_bytes: Uint8Array | number[]): any;
+
+/**
+ * Parse a DBXV2 EMO (Effect Model Object) binary file and return its parts, EMG meshes, and node tree.
+ */
+export function wasm_parse_emo(emo_bytes: Uint8Array | number[]): any;
 
 /**
  * Parse a DBXV2 MSG (Message) binary file and return localized text strings.
  */
-export function wasm_parse_msg(msg_bytes: Uint8Array): any;
+export function wasm_parse_msg(msg_bytes: Uint8Array | number[]): any;
 
 /**
  * Parse a DBXV2 PUP (Power-Up Parameters) binary file and return transformation multipliers.
  */
-export function wasm_parse_pup(pup_bytes: Uint8Array): any;
+export function wasm_parse_pup(pup_bytes: Uint8Array | number[]): any;
 
 /**
  * Scan a buffer for an Array-of-Bytes (AOB) pattern with wildcards (e.g. "48 89 5C 24 ??").
  */
-export function wasm_scan_aob(data: Uint8Array, pattern: string): Uint32Array;
+export function wasm_scan_aob(data: Uint8Array | number[], pattern: string): Uint32Array;
+
+/**
+ * Scan an executable or binary buffer for Easy Anti-Cheat (EAC) check-site signatures without mutation.
+ */
+export function wasm_scan_eac(data: Uint8Array | number[]): any;
 
 /**
  * Analyze a CRIWARE CPK archive in-memory and return its file table and metadata.
  */
-export function wasm_triage_cpk(bytes: Uint8Array): any;
+export function wasm_triage_cpk(bytes: Uint8Array | number[]): any;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_canvasenginewasm_free: (a: number, b: number) => void;
-    readonly __wbg_dragonpixelenginewasm_free: (a: number, b: number) => void;
     readonly __wbg_glbmodelwasm_free: (a: number, b: number) => void;
     readonly __wbg_mangascenewasm_free: (a: number, b: number) => void;
-    readonly __wbg_session_free: (a: number, b: number) => void;
     readonly __wbg_toriyamamodelwasm_free: (a: number, b: number) => void;
     readonly __wbg_xv2characterwasm_free: (a: number, b: number) => void;
     readonly __wbg_xv2duelwasm_free: (a: number, b: number) => void;
@@ -401,15 +368,6 @@ export interface InitOutput {
     readonly createXv2Character: (a: any, b: number, c: number, d: number, e: number, f: any) => any;
     readonly createXv2Duel: (a: any, b: any, c: any) => any;
     readonly createXv2World: (a: any, b: any) => any;
-    readonly dragonpixelenginewasm_get_render_packet_json: (a: number) => [number, number];
-    readonly dragonpixelenginewasm_get_status: (a: number) => [number, number];
-    readonly dragonpixelenginewasm_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
-    readonly dragonpixelenginewasm_poll_audio_events_json: (a: number) => [number, number];
-    readonly dragonpixelenginewasm_poll_haptic_events_json: (a: number) => [number, number];
-    readonly dragonpixelenginewasm_restart: (a: number) => void;
-    readonly dragonpixelenginewasm_set_chapter: (a: number, b: number) => void;
-    readonly dragonpixelenginewasm_set_fighter: (a: number, b: number, c: number) => void;
-    readonly dragonpixelenginewasm_step: (a: number, b: number, c: number, d: number) => [number, number];
     readonly glbmodelwasm_camera: (a: number, b: number, c: number, d: number) => void;
     readonly glbmodelwasm_frame: (a: number, b: number, c: number, d: number) => number;
     readonly glbmodelwasm_resize: (a: number, b: number, c: number) => void;
@@ -419,12 +377,11 @@ export interface InitOutput {
     readonly mangascenewasm_isLost: (a: number) => number;
     readonly mangascenewasm_panels: (a: number) => [number, number];
     readonly mangascenewasm_resize: (a: number, b: number, c: number) => void;
-    readonly session_new: (a: number, b: number) => number;
-    readonly session_step: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly toriyamamodelwasm_frame: (a: number, b: number, c: number, d: number) => number;
     readonly toriyamamodelwasm_isLost: (a: number) => number;
     readonly toriyamamodelwasm_resize: (a: number, b: number, c: number) => void;
     readonly wasm_decompress_crilayla: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly wasm_decrypt_eac_payload: (a: number, b: number) => [number, number];
     readonly wasm_extract_cpk_file: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly wasm_extract_msg_text: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly wasm_get_dragon_ball_catalog: () => [number, number, number];
@@ -433,10 +390,13 @@ export interface InitOutput {
     readonly wasm_parse_bdm: (a: number, b: number) => [number, number, number];
     readonly wasm_parse_cms: (a: number, b: number) => [number, number, number];
     readonly wasm_parse_cus: (a: number, b: number) => [number, number, number];
+    readonly wasm_parse_ema: (a: number, b: number) => [number, number, number];
     readonly wasm_parse_emb: (a: number, b: number) => [number, number, number];
+    readonly wasm_parse_emo: (a: number, b: number) => [number, number, number];
     readonly wasm_parse_msg: (a: number, b: number) => [number, number, number];
     readonly wasm_parse_pup: (a: number, b: number) => [number, number, number];
     readonly wasm_scan_aob: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly wasm_scan_eac: (a: number, b: number) => [number, number, number];
     readonly wasm_triage_cpk: (a: number, b: number) => [number, number, number];
     readonly xv2characterwasm_animations: (a: number) => [number, number];
     readonly xv2characterwasm_camera: (a: number, b: number, c: number, d: number) => void;
@@ -453,19 +413,29 @@ export interface InitOutput {
     readonly xv2duelwasm_hits: (a: number) => number;
     readonly xv2duelwasm_hp: (a: number, b: number) => number;
     readonly xv2duelwasm_loadSkill: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
-    readonly xv2duelwasm_playSkill: (a: number, b: number, c: number) => number;
-    readonly xv2duelwasm_ready: (a: number, b: number) => number;
-    readonly xv2duelwasm_resize: (a: number, b: number, c: number) => void;
-    readonly xv2duelwasm_walk: (a: number, b: number, c: number) => void;
-    readonly shenron_re_abi_version: () => number;
+    readonly nie_dbxv2_re_abi_version: () => number;
+    readonly nie_dbxv2_re_bac_parse_json: (a: number, b: number) => number;
+    readonly nie_dbxv2_re_bdm_parse_json: (a: number, b: number) => number;
+    readonly nie_dbxv2_re_catalog_json: () => number;
+    readonly nie_dbxv2_re_cpk_extract: (a: number, b: number, c: number, d: number) => number;
+    readonly nie_dbxv2_re_cpk_list_json: (a: number, b: number) => number;
+    readonly nie_dbxv2_re_cus_parse_json: (a: number, b: number) => number;
+    readonly nie_dbxv2_re_free_bytes: (a: number, b: number) => void;
+    readonly nie_dbxv2_re_free_string: (a: number) => void;
+    readonly nie_dbxv2_re_live_battle_read: (a: number, b: bigint) => number;
+    readonly nie_dbxv2_re_live_process_find: (a: number) => number;
+    readonly nie_dbxv2_re_msg_parse_json: (a: number, b: number) => number;
+    readonly nie_dbxv2_re_pup_parse_json: (a: number, b: number) => number;
+    readonly nie_dbxv2_re_sav_parse_json: (a: number, b: number) => number;
+    readonly nie_dbxv2_re_triage_json: (a: number, b: number) => number;
+    readonly nie_dbxv2_re_unified_state_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => number;
+    readonly nie_dbxv2_re_version: () => number;
     readonly shenron_re_bac_parse_json: (a: number, b: number) => number;
     readonly shenron_re_bdm_parse_json: (a: number, b: number) => number;
     readonly shenron_re_catalog_json: () => number;
     readonly shenron_re_cpk_extract: (a: number, b: number, c: number, d: number) => number;
     readonly shenron_re_cpk_list_json: (a: number, b: number) => number;
     readonly shenron_re_cus_parse_json: (a: number, b: number) => number;
-    readonly shenron_re_free_bytes: (a: number, b: number) => void;
-    readonly shenron_re_free_string: (a: number) => void;
     readonly shenron_re_live_battle_read: (a: number, b: bigint) => number;
     readonly shenron_re_live_process_find: (a: number) => number;
     readonly shenron_re_msg_parse_json: (a: number, b: number) => number;
@@ -473,7 +443,10 @@ export interface InitOutput {
     readonly shenron_re_sav_parse_json: (a: number, b: number) => number;
     readonly shenron_re_triage_json: (a: number, b: number) => number;
     readonly shenron_re_unified_state_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => number;
-    readonly shenron_re_version: () => number;
+    readonly xv2duelwasm_playSkill: (a: number, b: number, c: number) => number;
+    readonly xv2duelwasm_ready: (a: number, b: number) => number;
+    readonly xv2duelwasm_resize: (a: number, b: number, c: number) => void;
+    readonly xv2duelwasm_walk: (a: number, b: number, c: number) => void;
     readonly xv2worldwasm_actorActions: (a: number) => [number, number];
     readonly xv2worldwasm_actorAttack: (a: number, b: number) => number;
     readonly xv2worldwasm_actorCanWalk: (a: number) => number;
@@ -488,19 +461,31 @@ export interface InitOutput {
     readonly xv2worldwasm_resize: (a: number, b: number, c: number) => void;
     readonly xv2worldwasm_setActor: (a: number, b: any, c: number, d: number, e: number, f: number, g: number) => [number, number];
     readonly xv2worldwasm_textureProfile: (a: number) => [number, number, number];
-    readonly wasm_bindgen_3017951c9ae318c7___convert__closures_____invoke___js_sys_eb92dcb4f6145e43___Function_fn_wasm_bindgen_3017951c9ae318c7___JsValue_____wasm_bindgen_3017951c9ae318c7___sys__Undefined___js_sys_eb92dcb4f6145e43___Function_fn_wasm_bindgen_3017951c9ae318c7___JsValue_____wasm_bindgen_3017951c9ae318c7___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
-    readonly wasm_bindgen_3017951c9ae318c7___convert__closures_____invoke___wasm_bindgen_3017951c9ae318c7___JsValue__core_ed718c3d60ebd546___result__Result_____wasm_bindgen_3017951c9ae318c7___JsError___true_: (a: number, b: number, c: any) => [number, number];
-    readonly wasm_bindgen_3017951c9ae318c7___convert__closures_____invoke___wasm_bindgen_3017951c9ae318c7___sys__JsNullable_wgpu_a6a6189b5bcebd86___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_ed718c3d60ebd546___result__Result_____wasm_bindgen_3017951c9ae318c7___JsError___true_: (a: number, b: number, c: any) => [number, number];
-    readonly wasm_bindgen_3017951c9ae318c7___convert__closures_____invoke___wasm_bindgen_3017951c9ae318c7___sys__JsNullable_wgpu_a6a6189b5bcebd86___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_ed718c3d60ebd546___result__Result_____wasm_bindgen_3017951c9ae318c7___JsError___true__86: (a: number, b: number, c: any) => [number, number];
-    readonly wasm_bindgen_3017951c9ae318c7___convert__closures_____invoke___wasm_bindgen_3017951c9ae318c7___sys__JsNullable_wgpu_a6a6189b5bcebd86___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_ed718c3d60ebd546___result__Result_____wasm_bindgen_3017951c9ae318c7___JsError___true__87: (a: number, b: number, c: any) => [number, number];
-    readonly wasm_bindgen_3017951c9ae318c7___convert__closures_____invoke___wgpu_a6a6189b5bcebd86___backend__webgpu__webgpu_sys__gen_GpuDeviceLostInfo__GpuDeviceLostInfo______true_: (a: number, b: number, c: any) => void;
+    readonly shenron_re_free_bytes: (a: number, b: number) => void;
+    readonly shenron_re_free_string: (a: number) => void;
+    readonly shenron_re_abi_version: () => number;
+    readonly shenron_re_version: () => number;
+    readonly rust_zstd_wasm_shim_calloc: (a: number, b: number) => number;
+    readonly rust_zstd_wasm_shim_free: (a: number) => void;
+    readonly rust_zstd_wasm_shim_malloc: (a: number) => number;
+    readonly rust_zstd_wasm_shim_memcmp: (a: number, b: number, c: number) => number;
+    readonly rust_zstd_wasm_shim_memcpy: (a: number, b: number, c: number) => number;
+    readonly rust_zstd_wasm_shim_memmove: (a: number, b: number, c: number) => number;
+    readonly rust_zstd_wasm_shim_memset: (a: number, b: number, c: number) => number;
+    readonly rust_zstd_wasm_shim_qsort: (a: number, b: number, c: number, d: number) => void;
+    readonly wasm_bindgen_50ee00c546abba67___convert__closures_____invoke___js_sys_687ddba6e34c15b___Function_fn_wasm_bindgen_50ee00c546abba67___JsValue_____wasm_bindgen_50ee00c546abba67___sys__Undefined___js_sys_687ddba6e34c15b___Function_fn_wasm_bindgen_50ee00c546abba67___JsValue_____wasm_bindgen_50ee00c546abba67___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
+    readonly wasm_bindgen_50ee00c546abba67___convert__closures_____invoke___wasm_bindgen_50ee00c546abba67___JsValue__core_d941ad8722425d2e___result__Result_____wasm_bindgen_50ee00c546abba67___JsError___true_: (a: number, b: number, c: any) => [number, number];
+    readonly wasm_bindgen_50ee00c546abba67___convert__closures_____invoke___wasm_bindgen_50ee00c546abba67___sys__JsNullable_wgpu_64c482ef119caad4___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_d941ad8722425d2e___result__Result_____wasm_bindgen_50ee00c546abba67___JsError___true_: (a: number, b: number, c: any) => [number, number];
+    readonly wasm_bindgen_50ee00c546abba67___convert__closures_____invoke___wasm_bindgen_50ee00c546abba67___sys__JsNullable_wgpu_64c482ef119caad4___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_d941ad8722425d2e___result__Result_____wasm_bindgen_50ee00c546abba67___JsError___true__79: (a: number, b: number, c: any) => [number, number];
+    readonly wasm_bindgen_50ee00c546abba67___convert__closures_____invoke___wasm_bindgen_50ee00c546abba67___sys__JsNullable_wgpu_64c482ef119caad4___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_d941ad8722425d2e___result__Result_____wasm_bindgen_50ee00c546abba67___JsError___true__80: (a: number, b: number, c: any) => [number, number];
+    readonly wasm_bindgen_50ee00c546abba67___convert__closures_____invoke___wgpu_64c482ef119caad4___backend__webgpu__webgpu_sys__gen_GpuDeviceLostInfo__GpuDeviceLostInfo______true_: (a: number, b: number, c: any) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_destroy_closure: (a: number, b: number) => void;
-    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __externref_table_dealloc: (a: number) => void;
     readonly __externref_drop_slice: (a: number, b: number) => void;
     readonly __wbindgen_start: () => void;
