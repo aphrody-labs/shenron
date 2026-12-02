@@ -192,7 +192,7 @@ export const MCP_TOOLS = [
   {
     name: "shenron_s3",
     description:
-      "Execute a real SigV4-signed S3 / Cloudflare R2 / Garage object operation (list, head, get, put, delete) using the server's storage credentials via POST /api/llm/s3.",
+      "Execute a real SigV4-signed S3 / Cloudflare R2 object operation (list, head, get, put, delete) using the server's storage credentials via POST /api/llm/s3.",
     inputSchema: {
       type: "object",
       properties: {

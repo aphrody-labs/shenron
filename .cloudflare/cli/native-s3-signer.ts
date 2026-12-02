@@ -55,13 +55,9 @@ export function nativeS3Signer(
     isCloudflareR2 =
       endpoint.protocol === "https:" &&
       !endpoint.port &&
-      /^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(endpoint.hostname),
-    isTriadGarage =
-      (endpoint.protocol === "http:" || endpoint.protocol === "https:") &&
-      /^(?:10\.200\.77\.(?:1|3|5)|51\.255\.162\.6)$/.test(endpoint.hostname) &&
-      (endpoint.port === "" || endpoint.port === "3900" || endpoint.port === "9077");
+      /^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(endpoint.hostname);
   if (
-    (!isCloudflareR2 && !isTriadGarage) ||
+    !isCloudflareR2 ||
     endpoint.username ||
     endpoint.password ||
     endpoint.search ||

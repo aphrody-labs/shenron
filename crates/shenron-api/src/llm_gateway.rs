@@ -22,7 +22,7 @@
 //! - `POST /api/llm/redis`           direct Redis command or pipeline (with MemoryCache fallback)
 //! - `POST /api/llm/proxy`           pooled HTTP/2 proxy returning parsed JSON or text/base64
 //! - `POST /api/llm/cf`              zero-friction Cloudflare API v4 client (server token + account/zone)
-//! - `POST /api/llm/s3`              zero-friction S3 / R2 / Garage SigV4 client (list/head/get/put/delete)
+//! - `POST /api/llm/s3`              zero-friction S3 / R2 SigV4 client (list/head/get/put/delete)
 //! - `POST /api/llm/api`             zero-hop in-process single or concurrent batch server API call
 //! - `ANY  /api/llm/server/{*path}`  transparent zero-hop passthrough to any server route
 
@@ -253,7 +253,7 @@ async fn handle_cf(
         .into_response()
 }
 
-/// `POST /api/llm/s3` — Direct zero-friction S3 / R2 / Garage SigV4 operations using server credentials.
+/// `POST /api/llm/s3` — Direct zero-friction S3 / R2 SigV4 operations using server credentials.
 async fn handle_s3(State(state): State<LlmGatewayState>, Json(req): Json<S3Request>) -> Response {
     let (status, payload) = execute_s3(&state.api_state.http, &state.api_state.env, &req).await;
     (StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), Json(payload))

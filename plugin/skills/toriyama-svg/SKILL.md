@@ -53,9 +53,7 @@ périmètre autorisé, puis contrôlé par lecture du fichier servi et de son ty
 - Portes : `just toriyama-catalog-check`,
   `just wordmark`, `just plugin-pack`, `just audit-assets` ; `bun test packages/ui` et
   `bun test scripts/plugin` pour la géométrie et le plugin. Le code Rust vit dans `aphrody-labs/wiki`, pas ici.
-- CDN : `cdn.dragonballfr.com` répond encore par Cloudflare (en-tête `Server` lu le 2026-11-19) ;
-  la cible est Garage derrière `shenron-edge` (ADR 0009, étape 4,
-  `docs/runbooks/cdn-garage-cutover.md`). Cette skill lit le CDN en GET ou HEAD et ne publie
+- CDN : `cdn.dragonballfr.com` est servi par le Worker `shenron-cdn` devant R2 (ADR 0013). Cette skill lit le CDN en GET ou HEAD et ne publie
   rien ; la publication passe par `publish-source`.
 - Formats : un SVG reste un SVG ; l'optimiseur (svgo) ne s'applique qu'avec un contrôle de
   pixels identiques : rastériser l'original et l'optimisé avec le même outil, comparer les octets

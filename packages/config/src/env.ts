@@ -66,7 +66,7 @@ export const ENV_ALIASES = {
 
 /**
  * Extended canonical + legacy aliases shared with the native Rust backend (`crates/shenron-api/src/env.rs`)
- * covering bot credentials, cloud providers (Cloudflare, R2/Garage S3), media CDN, OAuth, and AI.
+ * covering bot credentials, cloud providers (Cloudflare, R2), media CDN, OAuth, and AI.
  */
 export const CLOUD_ENV_ALIASES = {
   botApiToken: ["SHENRON_BOT_API_TOKEN", "BOT_API_TOKEN"],
@@ -75,18 +75,12 @@ export const CLOUD_ENV_ALIASES = {
   cloudflareApiToken: ["CLOUDFLARE_API_TOKEN", "CF_API_TOKEN"],
   cloudflareAccountId: ["CLOUDFLARE_ACCOUNT_ID", "R2_ACCOUNT_ID", "CF_ACCOUNT_ID"],
   cloudflareZoneId: ["CLOUDFLARE_ZONE_ID", "CF_ZONE_ID"],
-  s3Endpoint: ["SHENRON_S3_ENDPOINT", "GARAGE_S3_ENDPOINT", "R2_ENDPOINT", "S3_ENDPOINT"],
-  s3Region: ["SHENRON_S3_REGION", "GARAGE_S3_REGION", "R2_REGION", "AWS_REGION"],
-  s3Bucket: ["SHENRON_S3_BUCKET", "R2_BUCKET", "GARAGE_BUCKET", "S3_BUCKET"],
-  s3AccessKeyId: [
-    "SHENRON_S3_ACCESS_KEY_ID",
-    "GARAGE_ACCESS_KEY_ID",
-    "R2_ACCESS_KEY_ID",
-    "AWS_ACCESS_KEY_ID",
-  ],
+  s3Endpoint: ["SHENRON_S3_ENDPOINT", "R2_ENDPOINT", "S3_ENDPOINT"],
+  s3Region: ["SHENRON_S3_REGION", "R2_REGION", "AWS_REGION"],
+  s3Bucket: ["SHENRON_S3_BUCKET", "R2_BUCKET", "S3_BUCKET"],
+  s3AccessKeyId: ["SHENRON_S3_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"],
   s3SecretAccessKey: [
     "SHENRON_S3_SECRET_ACCESS_KEY",
-    "GARAGE_SECRET_ACCESS_KEY",
     "R2_SECRET_ACCESS_KEY",
     "AWS_SECRET_ACCESS_KEY",
   ],

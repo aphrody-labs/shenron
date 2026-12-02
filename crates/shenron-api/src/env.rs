@@ -57,16 +57,15 @@ pub const ALIAS_CF_ACCOUNT_ID: &[&str] =
     &["CLOUDFLARE_ACCOUNT_ID", "R2_ACCOUNT_ID", "CF_ACCOUNT_ID"];
 pub const ALIAS_CF_ZONE_ID: &[&str] = &["CLOUDFLARE_ZONE_ID", "CF_ZONE_ID"];
 pub const ALIAS_S3_ENDPOINT: &[&str] =
-    &["SHENRON_S3_ENDPOINT", "GARAGE_S3_ENDPOINT", "R2_ENDPOINT", "S3_ENDPOINT"];
+    &["SHENRON_S3_ENDPOINT", "R2_ENDPOINT", "S3_ENDPOINT"];
 pub const ALIAS_S3_REGION: &[&str] =
-    &["SHENRON_S3_REGION", "GARAGE_S3_REGION", "R2_REGION", "AWS_REGION"];
+    &["SHENRON_S3_REGION", "R2_REGION", "AWS_REGION"];
 pub const ALIAS_S3_BUCKET: &[&str] =
-    &["SHENRON_S3_BUCKET", "R2_BUCKET", "GARAGE_BUCKET", "S3_BUCKET"];
+    &["SHENRON_S3_BUCKET", "R2_BUCKET", "S3_BUCKET"];
 pub const ALIAS_S3_ACCESS_KEY_ID: &[&str] =
-    &["SHENRON_S3_ACCESS_KEY_ID", "GARAGE_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"];
+    &["SHENRON_S3_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"];
 pub const ALIAS_S3_SECRET_ACCESS_KEY: &[&str] = &[
     "SHENRON_S3_SECRET_ACCESS_KEY",
-    "GARAGE_SECRET_ACCESS_KEY",
     "R2_SECRET_ACCESS_KEY",
     "AWS_SECRET_ACCESS_KEY",
 ];
@@ -235,7 +234,7 @@ pub struct ServerEnv {
     pub cf_access_client_secret: Option<ResolvedVar>,
     pub cf_access_team_domain: Option<ResolvedVar>,
 
-    // S3 / R2 / Garage storage
+    // S3 / R2 storage
     pub s3_endpoint: Option<ResolvedVar>,
     pub s3_region: String,
     pub s3_bucket: Option<ResolvedVar>,
@@ -287,13 +286,7 @@ impl ServerEnv {
             }
         });
 
-        let s3_region = env_first(source, ALIAS_S3_REGION).map(|v| v.value).unwrap_or_else(|| {
-            if s3_endpoint.as_ref().is_some_and(|e| e.value.contains("r2.cloudflarestorage.com")) {
-                "auto".to_owned()
-            } else {
-                "garage".to_owned()
-            }
-        });
+        let s3_region = env_first(source, ALIAS_S3_REGION).map(|v| v.value).unwrap_or_else(|| "auto".to_owned());
 
         let cdn_public_url = env_first(source, ALIAS_CDN_PUBLIC_URL)
             .map(|v| v.value.trim_end_matches('/').to_owned())
@@ -372,17 +365,12 @@ impl ServerEnv {
         let lower = ep.value.to_ascii_lowercase();
         if lower.contains("r2.cloudflarestorage.com") {
             "cloudflare-r2"
-        } else if lower.contains("garage")
-            || lower.contains(":3900")
-            || lower.contains("10.200.77.")
-        {
-            "garage-s3"
-        } else {
+                } else {
             "s3-compatible"
         }
     }
 
-    /// True when S3/R2/Garage has endpoint, access key, and secret key ready for SigV4 calls.
+    /// True when S3/R2 has endpoint, access key, and secret key ready for SigV4 calls.
     #[must_use]
     pub fn s3_ready(&self) -> bool {
         self.s3_endpoint.is_some()
@@ -482,7 +470,7 @@ impl ServerEnv {
                 name: "SHENRON_S3_ENDPOINT".to_owned(),
                 severity: "warn",
                 problem: "partial_config",
-                hint: "S3/R2/Garage requires endpoint (or CLOUDFLARE_ACCOUNT_ID), access key id, and secret access key.".to_owned(),
+                hint: "S3/R2 requires endpoint (or CLOUDFLARE_ACCOUNT_ID), access key id, and secret access key.".to_owned(),
             });
         }
         out

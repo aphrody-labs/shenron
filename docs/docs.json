@@ -11,7 +11,6 @@
         "operations/deploy",
         "operations/AUTO-DEPLOY",
         "operations/build-local",
-        "runbooks/cdn-garage-cutover",
         "runbooks/shenron-mcp-admin",
         "runbooks/content"
       ]

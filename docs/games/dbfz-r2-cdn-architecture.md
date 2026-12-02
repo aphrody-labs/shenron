@@ -12,7 +12,7 @@ This document specifies the end-to-end architecture for synchronizing the comple
 - **Total Tracked Files**: 63 files
 - **Total Payload Size**: **6,951,922,626 bytes** (6.474 GB / 6.95 GiB)
 - **Manifest Location**: [`docs/games/dbfz-r2-manifest.json`](https://github.com/aphrody-labs/shenron/blob/main/docs/games/dbfz-r2-manifest.json)
-- **Sync Tool**: removed; the CDN moved from R2 to Garage (ADR 0009) and the manifest is no longer regenerated
+- **Sync Tool**: removed; the manifest is no longer regenerated
 
 ### Primary Asset Inventory
 
@@ -30,7 +30,7 @@ This document specifies the end-to-end architecture for synchronizing the comple
 | `steam_api64.dll`                                      | 249,120       | 0.24 MB          | `_objects/56a237eb...`                      |
 | `EasyAntiCheat/EasyAntiCheat_x64.dll`                  | 796,784       | 0.76 MB          | `_objects/ef1cf822...`                      |
 
-### Cloudflare R2 / Garage S3 Sync Recipe
+### Cloudflare R2 Sync Recipe
 
 Synchronization executes with zero drift via `rclone` or native `Bun.S3Client`:
 
@@ -65,7 +65,7 @@ flowchart TD
         ILM["ILM Texture Multi-Channel Mask Decoding"]
     end
 
-    subgraph CDN_Delivery["Shenron CDN (R2 / Garage S3)"]
+    subgraph CDN_Delivery["Shenron CDN (R2)"]
         MANIFEST["dbfz-r2-manifest.json"]
         VFS_STREAM["Chunked Streaming VFS / Zero-Copy WASM Assets"]
     end

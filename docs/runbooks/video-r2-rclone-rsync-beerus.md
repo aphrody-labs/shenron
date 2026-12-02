@@ -1,6 +1,6 @@
 # Runbook Operationnel : Telechargement Video, Synchronisation R2 (`rclone`) et Ingestion `DBS_BEERUS`
 
-Ce runbook decrit le telechargement video, l'extraction de medias par `Bun.Video`, la publication adressable par le contenu sur Cloudflare R2 et Garage S3, et l'ingestion des episodes `DBS_BEERUS` (`875` a `879` ; les episodes `880` et suivants : section 5).
+Ce runbook decrit le telechargement video, l'extraction de medias par `Bun.Video`, la publication adressable par le contenu sur Cloudflare R2, et l'ingestion des episodes `DBS_BEERUS` (`875` a `879` ; les episodes `880` et suivants : section 5).
 
 ---
 
@@ -39,7 +39,7 @@ Le module [`packages/media/src/r2-sync.ts`](../../packages/media/src/r2-sync.ts)
 
 ## 3. Bonnes Pratiques de Synchronisation `rclone` (R2)
 
-### 3.1 Synchronisation vers Cloudflare R2 / Garage S3 avec `rclone`
+### 3.1 Synchronisation vers Cloudflare R2 avec `rclone`
 
 La fonction `buildRcloneR2Args` applique les parametres optimaux pour les gros objets MP4 et les lots de miniatures :
 

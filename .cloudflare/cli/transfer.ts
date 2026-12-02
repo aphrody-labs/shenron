@@ -140,13 +140,9 @@ export async function attestStagedObject(
     isCloudflareR2 =
       target.protocol === "https:" &&
       !target.port &&
-      /^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(target.hostname),
-    isTriadGarage =
-      (target.protocol === "http:" || target.protocol === "https:") &&
-      /^(?:10\.200\.77\.(?:1|3|5)|51\.255\.162\.6)$/.test(target.hostname) &&
-      (target.port === "" || target.port === "3900" || target.port === "9077");
+      /^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(target.hostname);
   if (
-    (!isCloudflareR2 && !isTriadGarage) ||
+    !isCloudflareR2 ||
     target.username ||
     target.password ||
     target.search ||

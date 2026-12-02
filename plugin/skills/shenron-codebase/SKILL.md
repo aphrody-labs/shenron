@@ -16,7 +16,6 @@ Use this skill for any code, test, script, or architecture change inside `github
 - `src/{go,native}` — Go manifest/HTTP probe (`shenron-probe`), C11/C++20 ABI headers (`shenron_re.h`).
 - `data/` — Canonical Dragon Ball datasets and trilingual lexicon (`SHENRON_DATA_DIR`).
 - `plugin/` — Repo-scoped Dragon Ball + Agent Home + MCP plugin (never installed globally outside `shenron`).
-- Cluster-wide infra (Garage S3, Pingora, Zellij, Nginx, WireGuard/Nomad) lives in `yoyo`, never duplicated here.
 
 ## 2. Code Quality & Soundness Invariants
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Shenron contributors
 
-//! Unified Cloud & AI Provider Registry, pure-Rust AWS SigV4 S3/R2/Garage client,
+//! Unified Cloud & AI Provider Registry, pure-Rust AWS SigV4 S3/R2 client,
 //! and real Cloudflare API v4 client.
 //!
 //! Zero fake stubs: every provider check and API operation executes against real
@@ -26,7 +26,7 @@ use crate::{
 
 const CLOUDFLARE_API_BASE: &str = "https://api.cloudflare.com/client/v4";
 
-/// Pure-Rust AWS Signature Version 4 request signer (works identically for Cloudflare R2 and Garage S3).
+/// Pure-Rust AWS Signature Version 4 request signer (works identically for Cloudflare R2).
 #[derive(Debug, Clone)]
 pub struct SigV4SignedHeaders {
     pub authorization: String,
@@ -233,7 +233,7 @@ pub async fn execute_cloudflare(
     }
 }
 
-/// Request payload for `POST /api/llm/s3` (real SigV4 S3/R2/Garage object operations).
+/// Request payload for `POST /api/llm/s3` (real SigV4 S3/R2 object operations).
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct S3Request {
@@ -251,7 +251,7 @@ fn default_list() -> String {
     "list".to_owned()
 }
 
-/// Execute a real AWS SigV4-signed S3 / Cloudflare R2 / Garage request using `ServerEnv`.
+/// Execute a real AWS SigV4-signed S3 / Cloudflare R2 request using `ServerEnv`.
 pub async fn execute_s3(http: &reqwest::Client, env: &ServerEnv, req: &S3Request) -> (u16, Value) {
     let started = Instant::now();
     let (Some(endpoint), Some(access_key), Some(secret_key)) = (
@@ -264,7 +264,7 @@ pub async fn execute_s3(http: &reqwest::Client, env: &ServerEnv, req: &S3Request
             json!({
                 "ok": false,
                 "code": "s3_unconfigured",
-                "error": "S3/R2/Garage credentials (SHENRON_S3_ENDPOINT or CLOUDFLARE_ACCOUNT_ID + access/secret keys) are not configured."
+                "error": "S3/R2 credentials (SHENRON_S3_ENDPOINT or CLOUDFLARE_ACCOUNT_ID + access/secret keys) are not configured."
             }),
         );
     };
@@ -278,7 +278,7 @@ pub async fn execute_s3(http: &reqwest::Client, env: &ServerEnv, req: &S3Request
     let Some(bucket) = bucket else {
         return (
             400,
-            json!({ "ok": false, "error": "bucket is required (or set SHENRON_S3_BUCKET / R2_BUCKET / GARAGE_BUCKET)" }),
+            json!({ "ok": false, "error": "bucket is required (or set SHENRON_S3_BUCKET / R2_BUCKET)" }),
         );
     };
 

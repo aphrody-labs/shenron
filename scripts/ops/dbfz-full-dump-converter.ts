@@ -4,7 +4,7 @@
  * scripts/ops/dbfz-full-dump-converter.ts
  *
  * Dragon Ball FighterZ Full Dump, RE Triage, Asset Converter,
- * Zstandard Compression, and R2 / Garage S3 CDN Deployment Engine.
+ * Zstandard Compression, and R2 CDN Deployment Engine.
  */
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";

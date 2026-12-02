@@ -92,9 +92,9 @@ export const WORKSPACE_CHANNELS: readonly WorkspaceChannelSpec[] = [
     kind: "text",
     envKey: "SHENRON_DISCORD_CHANNEL_CDN",
     topic:
-      "Cloudflare Worker (.cloudflare/), R2/Garage object storage, cache invalidation, and media origins.",
+      "Cloudflare Worker (.cloudflare/), R2 object storage, cache invalidation, and media origins.",
     charter:
-      "CDN & Edge Ops — Monitors `cdn.dragonballfr.com`, `origin-cdn.dragonballfr.com`, R2/Garage sync, and `.cloudflare` deployments.",
+      "CDN & Edge Ops — Monitors `cdn.dragonballfr.com`, `origin-cdn.dragonballfr.com`, R2 sync, and `.cloudflare` deployments.",
   },
   {
     slug: "wiki",
