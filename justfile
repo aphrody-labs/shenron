@@ -243,6 +243,14 @@ ship *args="":
     cargo run --release -p shenron-cli -- deploy ship {{ args }}
 
 [group('deploy')]
+deploy-cloudflare *args="":
+    cargo run --release -p shenron-cli -- deploy cloudflare {{ args }}
+
+[group('deploy')]
+deploy-bot *args="":
+    cargo run --release -p shenron-cli -- deploy bot {{ args }}
+
+[group('deploy')]
 systemd-status host="n3":
     cargo run --release -p shenron-cli -- deploy status --host "{{ host }}"
 
