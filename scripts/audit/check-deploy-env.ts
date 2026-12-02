@@ -22,6 +22,7 @@ export const RETIRED_DOCKER_PATHS = [
   "deploy/docker",
   "deploy/kiri",
   "deploy/prod/compose.yaml",
+  "infra/containers",
 ] as const;
 
 export const RETIRED_SCRIPT_PATHS = [

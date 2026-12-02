@@ -34,6 +34,7 @@ const RETIRED_DOCKER_PATHS: &[&str] = &[
     "deploy/docker",
     "deploy/kiri",
     "deploy/prod/compose.yaml",
+    "infra/containers",
 ];
 
 const RETIRED_SCRIPT_PATHS: &[&str] = &[

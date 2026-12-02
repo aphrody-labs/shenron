@@ -1,33 +1,27 @@
-# deploy — Stack 3 conteneurs OCI + Cloudflare R2/Workers + Cluster Sync
+# infra — Cloudflare Workers + `n3` systemd (ADR 0013)
 
-Toute la production Shenron est packagée en **3 conteneurs OCI reproductibles** (publiés sur GitHub Packages `ghcr.io/aphrody-labs/shenron-*`) associés au CDN **Cloudflare R2 + Workers**, et déployée exclusivement par le workflow unique [`.github/workflows/shenron-ship.yml`](../.github/workflows/shenron-ship.yml) — sans build ni déploiement manuel sur `prd`.
+Toute l'infrastructure de production Shenron est pilotée par les manifestes déclaratifs `infra/cloudflare.json` et `infra/environment.json`, et exécutée par le binaire unique Rust `shenron` (`crates/shenron-cli/src/deploy_cmd.rs` & `ops_cmd.rs`). Zéro conteneur Docker/OCI, zéro script shell de migration.
 
-## Les 3 conteneurs (`infra/containers/`)
+## Architecture de production
 
-| Conteneur      | Containerfile                         | Image GHCR                                     | Port / Healthcheck                                                    |
-| -------------- | ------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------- |
-| `shenron-site` | `infra/containers/Containerfile.site` | `ghcr.io/aphrody-labs/shenron-site@sha256:...` | `127.0.0.1:3001` — `GET /api/auth/get-session` (`200`)                |
-| `shenron-bot`  | `infra/containers/Containerfile.bot`  | `ghcr.io/aphrody-labs/shenron-bot@sha256:...`  | Gateway Discord.js v14 — `/app/shenron-bot --smoke`                   |
-| `shenron-wasm` | `infra/containers/Containerfile.wasm` | `ghcr.io/aphrody-labs/shenron-wasm@sha256:...` | `127.0.0.1:3000` — `GET /api/health` (`200`, API + MCP `/mcp` + WASM) |
+| Cible        | Rôle                                                                                                                                                             |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Cloudflare` | Site public (`shenron-site` via vinext + Hyperdrive + KV), CDN R2 (`shenron-cdn`), DNS, TLS, WAF, Tunnel `shenron-n3` (`infra/cloudflare.json`)                  |
+| `n3` (OVH)   | Hôte unique (`51.255.162.6`, compte OVH `dbfr`) : PostgreSQL 18 + `pgvector`, Rust `shenron.service`, `shenron-bot.service`, `shenron-n3-tunnel.service`, timers |
 
-- **`infra/containers/compose.yaml`** : définition canonique des 3 services (`read_only: true`, digests `@sha256` immuables, dépendance `service_healthy`, connexion aux services hôtes PostgreSQL `5432` et Redis 8 `6379`).
-- **`infra/containers/cluster-sync.ts`** : script Bun natif de bascule zéro-downtime (pré-pull des 3 digests pendant que la prod sert le trafic, purge optionnelle `--purge-legacy` des anciennes unités systemd Shenron sans toucher `rosegriffon`, `compose up -d --remove-orphans`, vérification des 3 endpoints de santé, écriture de `/opt/shenron/active-release.json`).
+## Commandes de déploiement (`shenron deploy`)
 
-## Cloudflare R2 & Workers (`.cloudflare/`)
+- `shenron deploy check` — vérifie `infra/environment.json`, les unités systemd, zéro Docker/shell résiduel et la classification Git.
+- `shenron deploy plan` — calcule les lanes modifiées (`rust`, `site`, `bot`) entre deux révisions.
+- `shenron deploy cloudflare [--target all|site|cdn] [--apply]` — déploie `shenron-site` et `shenron-cdn` depuis `infra/cloudflare.json` et valide avec `hurl --test infra/hurl/shenron-health.hurl`.
+- `shenron deploy bot [--apply]` — compile `apps/bot` via Bun et active `shenron-bot.service` sous `flock` sur `n3`.
+- `shenron deploy ship|rollback|status` — activation, retour arrière et statut des services systemd sur `n3`.
 
-- **`wrangler.jsonc`** : Worker `shenron-cdn` lié au bucket R2 `shenron-cdn` (`keep_vars: true`, appelé via service binding `SVC_SHENRON_CDN` par `ay-edge`).
-- **`cdn-worker.ts`** & **`cli/deploy-worker.ts`** : déployés automatiquement dans le job `cloudflare` de `shenron-ship.yml` après `just cf-check`.
+## Contenu de `infra/`
 
-## Contrats & Audit (`infra/hurl/`, `infra/sql/`, `infra/checkouts.json`)
-
-- **`infra/hurl/shenron-health.hurl`** : suite Hurl exécutée à chaque déploiement et chaque nuit par `auto-audit.yml` (API v1, leaderboard, Better Auth `200`, MCP JSON-RPC, `tv.dragonballfr.com` `/`, `/movies`, `/timeline`, `/fonts/fonts.css`, CDN R2).
+- **`infra/cloudflare.json`** : manifeste unique Cloudflare Workers, R2, Hyperdrive, Tunnel et VPS `n3`.
+- **`infra/environment.json`** : définition des lanes, toolchains (`bun` canary + Rust) et invariants vérifiés par `shenron deploy check`.
+- **`infra/hurl/shenron-health.hurl`** : suite Hurl de vérification live (site, API v1, MCP, TV, CDN R2).
+- **`infra/systemd/`** : unités et timers systemd durcis pour `n3` (`shenron.service`, `shenron-bot.service`, `shenron-n3-tunnel.service`, `shenron-postgres-backup.timer`, `shenron-tv-sources-refresh.timer`).
 - **`infra/sql/`** : migrations SQL versionnées et rollbacks.
-- **`infra/systemd/`** : conservé uniquement pour les timers de sauvegarde/sync hôte (`shenron-postgres-backup.timer`, `shenron-fluxdown-backfill.timer`) et la transition `--purge-legacy`.
-
-## Hôte unique & Cloudflare (ADR 0013)
-
-| Cible        | Rôle                                                                                                                         |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `Cloudflare` | Site public (`shenron-site` via vinext + Hyperdrive), CDN R2 (`shenron-cdn`), DNS, TLS, WAF, Tunnel `shenron-n3`             |
-| `n3` (OVH)   | Hôte unique conservé (`51.255.162.6`, compte OVH `dbfr`) : PostgreSQL 18 + `pgvector`, Rust `shenron.service`, `shenron-bot` |
-| `GitHub`     | Builds & CI/CD (`ubuntu-24.04`), déploiement Cloudflare Workers & R2 (`n1` et `n2` résiliés)                                 |
+- **`infra/install/install.ps1`** : installateur Windows natif.
