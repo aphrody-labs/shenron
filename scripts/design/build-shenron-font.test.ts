@@ -31,59 +31,6 @@ describe("Shenron Text derivative", () => {
       }
     }
   });
-  test.skipIf(Bun.env.SHENRON_FONTTOOLS_VERIFY !== "1")(
-    "fontTools decodes WOFF2 with retained metrics, accents and license",
-    async () => {
-      const verification = `from pathlib import Path
-from fontTools.ttLib import TTFont
-import sys
-root = Path(sys.argv[1])
-for style in ('Medium', 'Bold'):
-    source = TTFont(root / ('ShenronText-' + style + '.ttf'), checkChecksums=2)
-    web = TTFont(root / ('ShenronText-' + style + '.woff2'), checkChecksums=2)
-    source_cmap, web_cmap = source.getBestCmap(), web.getBestCmap()
-    for cp, glyph in web_cmap.items():
-        original = source_cmap[cp]
-        assert web['hmtx'][glyph] == source['hmtx'][original], hex(cp)
-        assert web['glyf'][glyph].getCoordinates(web['glyf'])[0] == source['glyf'][original].getCoordinates(source['glyf'])[0], hex(cp)
-    for ch in 'ÉéàâçèêëîïôùûüÿœŒ«»’…':
-        assert ord(ch) in web_cmap
-    for tag in ('GPOS', 'GSUB', 'GDEF'):
-        assert tag in web
-    for name_id in (0, 13, 14):
-        original = {(n.platformID, n.platEncID, n.langID, n.toUnicode()) for n in source['name'].names if n.nameID == name_id}
-        retained = {(n.platformID, n.platEncID, n.langID, n.toUnicode()) for n in web['name'].names if n.nameID == name_id}
-        assert original == retained, name_id
-    print(style, len(web_cmap), 'codepoints; decoded metrics, contours and notices preserved')`;
-      const child = Bun.spawn(
-        [
-          process.execPath,
-          "uv",
-          "run",
-          "--quiet",
-          "--no-project",
-          "--with",
-          "fonttools==4.60.1",
-          "--with",
-          "brotli==1.1.0",
-          "python",
-          "-c",
-          verification,
-          `${import.meta.dir}/../../apps/site/public/fonts/shenron-text`,
-        ],
-        { stdout: "pipe", stderr: "pipe", timeout: 30000 },
-      );
-      const [output, error, code] = await Promise.all([
-        new Response(child.stdout).text(),
-        new Response(child.stderr).text(),
-        child.exited,
-      ]);
-      expect(error).toBe("");
-      expect(code).toBe(0);
-      expect(output).toContain("contours and notices preserved");
-    },
-    35000,
-  );
   for (const style of ["Medium", "Bold"] as const) {
     test(`${style}: reproducible, valid checksums, preserved shaping and accents`, async () => {
       const source = Buffer.from(

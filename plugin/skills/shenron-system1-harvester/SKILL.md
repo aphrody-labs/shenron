@@ -2,7 +2,7 @@
 name: shenron-system1-harvester
 description: >-
   Operate Shenron's unified ML Dragon Ball harvester, native Bun Web API runtime,
-  Bun FFI / Rust PyO3 / Python ctypes ABI 6 bridges, 7-domain System 1 Jev decision
+  Bun FFI ABI 6 bridge to Rust, 7-domain System 1 Jev decision
   engine, hardware auto-detection (RTX 4070 / CPU / WebGPU-WASM), and FluxDown/Hurl ops.
 ---
 
@@ -17,15 +17,14 @@ description: >-
   - `cpu`: `HuggingFaceTB/SmolLM3-3B-GGUF` (`Q4_K_M`, `gpuLayers: 0`, `llama-server-cpu`, `/no_think`)
   - `wasm`: `onnx-community/Qwen3-0.6B-ONNX` (`q4`, `@huggingface/transformers` v4 + `onnxruntime-web`)
 
-## 2. Native Bridges (Bun <-> Rust <-> Python)
+## 2. Native Bridge (Bun <-> Rust)
 
 - **Bun -> Rust**: `bun:ffi` via `@aphrody/shenron-native/worker` (`ShenronWorkerPool.jevDecide` / `jevRerank`) auto-resolving `/opt/shenron/current/native/libshenron_ffi.so` (ABI 6).
-- **Python -> Rust**: `src/py/media/shenron_media/native_bridge.py` (`ShenronNativeBridge`) binds `libshenron_ffi.so` (ABI 6) through `ctypes`.
 
 ## 3. System 1 Decision Engine (7 Domains)
 
 - CLI: `just system1-status` / `just system1-decide <crawl|index|rag|canon|wiki|manga|databook> ...`
-- Cascade: `rust-bun-ffi` -> `provider-http` (TypeSafe / `llama-server`) -> `python-bridge` -> strict `abstention`.
+- Cascade: `rust-bun-ffi` -> `provider-http` (TypeSafe / `llama-server`) -> strict `abstention`.
 - Databook freeze guard: passing `--frozen` returns `status: "frozen_blocked"` before any model call.
 
 ## 4. Unified Worldwide Harvester & Bun Web APIs

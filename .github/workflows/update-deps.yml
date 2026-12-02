@@ -26,12 +26,6 @@ jobs:
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: just
-      # scripts/design rebuilds the font faces with fontTools through uv (same pin as ci.yml).
-      - name: Setup uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: "0.13.8"
-          enable-cache: false
       # bun update moves the catalog ranges of the root package.json and bun.lock together
       # (an exact catalog pin stays put and skews against transitive ranges: keep families on ranges);
       # minimumReleaseAge of bunfig.toml is respected.

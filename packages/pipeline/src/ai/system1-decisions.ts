@@ -6,8 +6,7 @@
  * and ingestion workflows with automatic multi-transport resolution:
  *   1. Native Rust `bun:ffi` (`@aphrody/shenron-native/worker` -> `libshenron_ffi.so` ABI 6)
  *   2. Direct TypeSafe / `llama-server` Provider (`configuredProvider(env)`)
- *   3. Python PyO3/ctypes bridge (`SHENRON_PYTHON_BACKEND_URL/api/decision/decide`)
- *   4. Strict abstention (never fabricates facts or bypasses editorial freezes)
+ *   3. Strict abstention (never fabricates facts or bypasses editorial freezes)
  *
  * Seven covered domains:
  *   - `crawl`     : URL/page relevance, crawl depth action, source authority, Dragon Ball domain
@@ -33,7 +32,7 @@ import {
 } from "./canon-judgment";
 import { configuredProvider, createCanonJudgmentPort } from "./jev-provider";
 
-export type System1Transport = "rust-bun-ffi" | "provider-http" | "python-bridge" | "abstention";
+export type System1Transport = "rust-bun-ffi" | "provider-http" | "abstention";
 
 export interface System1Result<S extends Record<string, string | null>> {
   status: "decided" | "abstained" | "unavailable" | "frozen_blocked";
@@ -103,7 +102,6 @@ export interface System1Status {
   rustFfiAvailable: boolean;
   rustFfiPath: string | null;
   providerConfigured: boolean;
-  pythonBridgeUrl: string | null;
   preferredTransport: System1Transport;
   rubrics: readonly string[];
 }
@@ -294,8 +292,6 @@ export interface System1EngineOptions {
   provider?: Provider | null;
   preferRustFfi?: boolean;
   ffiPath?: string;
-  pythonBackendUrl?: string;
-  fetcher?: typeof fetch;
 }
 
 type RawDecisionCall = (
@@ -311,7 +307,7 @@ type RawDecisionCall = (
   confidences: Record<string, number>;
 }>;
 
-/** Inspect available native Bun FFI, TypeSafe/llama-server, and Python bridge transports. */
+/** Inspect available native Bun FFI and TypeSafe/llama-server transports. */
 export async function getSystem1Status(options: System1EngineOptions = {}): Promise<System1Status> {
   const env = options.env ?? process.env;
   let rustFfiAvailable = false;
@@ -331,23 +327,18 @@ export async function getSystem1Status(options: System1EngineOptions = {}): Prom
     options.provider ||
     (env.SHENRON_JEV !== "off" && (env.TYPESAFE_API_KEY?.trim() || env.SHENRON_LLAMA_URL?.trim())),
   );
-  const pythonBridgeUrl =
-    (options.pythonBackendUrl ?? env.SHENRON_PYTHON_BACKEND_URL ?? "").trim() || null;
 
   let preferredTransport: System1Transport = "abstention";
   if (options.preferRustFfi !== false && rustFfiAvailable && providerConfigured) {
     preferredTransport = "rust-bun-ffi";
   } else if (providerConfigured) {
     preferredTransport = "provider-http";
-  } else if (pythonBridgeUrl) {
-    preferredTransport = "python-bridge";
   }
 
   return {
     rustFfiAvailable,
     rustFfiPath,
     providerConfigured,
-    pythonBridgeUrl,
     preferredTransport,
     rubrics: [
       SYSTEM1_RUBRICS.crawl.version,
@@ -374,15 +365,11 @@ function buildChoiceQuestions(
 
 /**
  * Create the unified Shenron System 1 Decision Engine covering all 7 Dragon Ball domains
- * across Rust `bun:ffi`, TypeSafe/`llama-server`, and Python PyO3/ctypes transports.
+ * across Rust `bun:ffi` and TypeSafe/`llama-server` transports.
  */
 export function createSystem1DecisionEngine(options: System1EngineOptions = {}) {
   const env = options.env ?? process.env;
-  const fetcher = options.fetcher ?? fetch;
   const preferRustFfi = options.preferRustFfi !== false;
-  const pythonUrl = (options.pythonBackendUrl ?? env.SHENRON_PYTHON_BACKEND_URL ?? "")
-    .trim()
-    .replace(/\/+$/, "");
 
   const executeRaw: RawDecisionCall = async (state, questions, minimumConfidence, signal) => {
     signal?.throwIfAborted();
@@ -427,7 +414,7 @@ export function createSystem1DecisionEngine(options: System1EngineOptions = {}) 
           }
         }
       } catch {
-        // Fall through cleanly to direct provider or Python bridge
+        // Fall through cleanly to the direct provider
       }
     }
 
@@ -459,34 +446,6 @@ export function createSystem1DecisionEngine(options: System1EngineOptions = {}) 
         selections: picked as Record<string, string | null>,
         confidences,
       };
-    }
-
-    // 3. Python PyO3/ctypes bridge (`src/py/media` `/api/decision/decide`)
-    if (pythonUrl) {
-      const res = await fetcher(`${pythonUrl}/api/decision/decide`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          request: { state, questions },
-          public: true,
-          minimum_confidence: minimumConfidence,
-        }),
-        signal: signal ?? AbortSignal.timeout(10_000),
-      });
-      if (res.ok) {
-        const dec = (await res.json()) as JevDecision;
-        const confidences: Record<string, number> = {};
-        for (const [k, ans] of Object.entries(dec.answers ?? {})) {
-          if (ans.type === "choice" || ans.type === "score") confidences[k] = ans.confidence;
-        }
-        return {
-          transport: "python-bridge",
-          model: dec.model ?? null,
-          servedBy: dec.served_by ?? "python-bridge",
-          selections: dec.selections ?? {},
-          confidences,
-        };
-      }
     }
 
     return {

@@ -179,4 +179,20 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       "GARAGE_ORIGIN",
     );
   });
+  it("keeps the repository free of Python tooling (no src/py, uv/fontTools generators, py-* recipes or bun:python runtime)", () => {
+    for (const path of [
+      ["src", "py"],
+      ["scripts", "design", "uv.ts"],
+      ["scripts", "design", "build-shenron-lettering.ts"],
+      ["packages", "pipeline", "src", "runtime", "python.ts"],
+      ["packages", "pipeline", "src", "dragon-ball", "nightly-sync.ts"],
+    ]) {
+      expect(existsSync(join(REPO_ROOT, ...path))).toBe(false);
+    }
+    const justfile = readFileSync(join(REPO_ROOT, "justfile"), "utf8");
+    expect(justfile).not.toMatch(/\bpy-check\b|\bruff\b|\buv run\b/);
+    expect(
+      readFileSync(join(REPO_ROOT, "crates", "shenron-cli", "src", "shenron_cmd.rs"), "utf8"),
+    ).not.toContain("SHENRON_PY_ROOT");
+  });
 });

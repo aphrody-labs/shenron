@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: OFL-1.1
 // Rebuild Shenron Text from the repository's OFL-licensed static Inter faces.
-import { uvCommand } from "./uv";
 type FontTable = { tag: string; data: Buffer };
 
 export function readTables(font: Buffer): FontTable[] {
@@ -161,51 +160,5 @@ if (import.meta.main) {
     console.log(
       `Shenron Text ${style}: ${result.length} bytes, sha256 ${new Bun.CryptoHasher("sha256").update(result).digest("hex")}`,
     );
-  }
-  if (Bun.argv.includes("--web")) {
-    const option = Bun.argv.indexOf("--m3-fonts");
-    const ownerRoot = option >= 0 ? Bun.argv[option + 1] : Bun.env.M3_FONTS_DIR;
-    if (!ownerRoot)
-      throw new Error("--web requires --m3-fonts <canonical m3-fonts directory> or M3_FONTS_DIR");
-    const recipe = `${ownerRoot}/scripts/subset.py`;
-    if (!(await Bun.file(recipe).exists()))
-      throw new Error("Missing canonical M3 font subset recipe");
-    const plan = ["Medium", "Bold"].map((style) => ({
-      id: `shenron-text-${style.toLowerCase()}`,
-      source: `apps/site/public/fonts/shenron-text/ShenronText-${style}.ttf`,
-      out: `apps/site/public/fonts/shenron-text/ShenronText-${style}.woff2`,
-      ranges: [
-        [0x20, 0x024f],
-        [0x0300, 0x036f],
-        [0x1e00, 0x1eff],
-        [0x2000, 0x206f],
-        [0x20a0, 0x20cf],
-        [0x2190, 0x22ff],
-        [0xfffd, 0xfffd],
-      ],
-    }));
-    const child = Bun.spawn([...uvCommand(), "run", "--quiet", "--script", recipe, root], {
-      stdin: new TextEncoder().encode(JSON.stringify(plan)),
-      stdout: "pipe",
-      stderr: "pipe",
-      timeout: 30000,
-    });
-    const [output, error, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-    if (code !== 0) throw new Error(`M3 font subset failed (${code}): ${error}`);
-    const faces = JSON.parse(output) as {
-      id: string;
-      file: string;
-      unicodeRange: string;
-      bytes: number;
-    }[];
-    await Bun.write(
-      `${root}/apps/site/public/fonts/shenron-text/subsets.json`,
-      `${JSON.stringify(faces, null, 2)}\n`,
-    );
-    for (const face of faces) console.log(`${face.id}: ${face.bytes} bytes WOFF2`);
   }
 }

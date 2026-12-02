@@ -21,7 +21,6 @@
 *.sql text eol=lf
 *.svg text eol=lf
 *.txt text eol=lf
-*.py text eol=lf
 
 # Windows specific scripts
 *.ps1 text eol=crlf

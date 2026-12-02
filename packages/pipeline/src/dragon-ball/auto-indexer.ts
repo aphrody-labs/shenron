@@ -4,8 +4,7 @@
  *   - Persists checkpoints & resume cursors in PostgreSQL (`public.shenron_indexer_checkpoints`),
  *     Redis (`shenron:indexer:checkpoint:<job>`), and local JSON state so restarts resume seamlessly.
  *   - Runs auto SQL migrations (`@aphrody/shenron-db/migrate`)
- *   - Repairs anime & movie streams via the Python `yt-dlp` + `curl_cffi` backend (`src/py/media`),
- *     refreshes expired signed HLS/MP4 URLs, mirrors broken stills, and backfills missing frames
+ *   - Repairs anime streams and mirrors broken stills (`runDragonBallStreamsSync`)
  *   - Repairs & indexes manga covers/chapters/pages dynamically to R2 `shenron-cdn`
  *   - Extracts Steam game assets (`dbxv2`, `dbfz`) via `nie-dbxv2-re` (optionally sandboxed in `kiri run`)
  *   - Drives open-web recursive crawlers (`web-engine.ts --from-db --open-web --publish`, Obscura/Lightpanda/xh)
@@ -17,12 +16,12 @@ import { dirname, join, resolve } from "node:path";
 import { ensureDatabaseSchema } from "@aphrody/shenron-db/migrate";
 import { createResilientRedis } from "@aphrody/shenron-db/redis";
 import { createSql } from "@aphrody/shenron-db/sql";
-import { executeCommand, type CommandRunner } from "../execution";
+import type { CommandRunner } from "../execution";
 import { runDragonBallGamesAssets, runDragonBallStreamsSync } from "./streams-sync";
 
 const REPO_ROOT = resolve(import.meta.dir, "../../../..");
 
-export type IndexJobStage = "sql" | "anime" | "films" | "games" | "web" | "cache";
+export type IndexJobStage = "sql" | "anime" | "games" | "web" | "cache";
 
 export type SandboxMode = "auto" | "kiri" | "none";
 
@@ -45,7 +44,6 @@ export interface AutoIndexerOptions {
   sandbox?: SandboxMode;
   stateFile?: string;
   serverUrl?: string;
-  pythonBackendUrl?: string;
   databaseUrl?: string;
   redisUrl?: string;
   env?: Readonly<Record<string, string | undefined>>;
@@ -65,7 +63,7 @@ export interface AutoIndexerCycleReport {
   errors: Array<{ stage: string; error: string }>;
 }
 
-const DEFAULT_STAGES: readonly IndexJobStage[] = ["sql", "anime", "films", "games", "web", "cache"];
+const DEFAULT_STAGES: readonly IndexJobStage[] = ["sql", "anime", "games", "web", "cache"];
 
 export function wrapWithKiriSandbox(
   command: readonly string[],
@@ -152,45 +150,7 @@ async function persistCheckpoint(
   }
 }
 
-async function invokePythonJob(
-  pythonUrl: string,
-  path: string,
-  body: Record<string, unknown>,
-  dryRun: boolean,
-  runner?: CommandRunner,
-): Promise<unknown> {
-  if (dryRun) {
-    return { planned: `${pythonUrl}${path}`, body };
-  }
-  try {
-    const res = await fetch(`${pythonUrl.replace(/\/+$/, "")}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(120_000),
-    });
-    if (res.ok) return await res.json();
-  } catch {
-    // Fallback cleanly to `uv run shenron-media` CLI if HTTP microservice is not running on this host.
-  }
-  const pyDir = join(REPO_ROOT, "src/py/media");
-  if (!existsSync(pyDir)) return { skipped: "src/py/media not found" };
-  const cmdName = path.includes("manga") ? "fix-manga" : "fix-episodes";
-  const args = [
-    "uv",
-    "run",
-    "--project",
-    pyDir,
-    "shenron-media",
-    cmdName,
-    "--limit",
-    String(body.limit ?? 80),
-    ...(body.apply ? ["--apply"] : []),
-  ];
-  return executeCommand(args, { cwd: pyDir, dryRun, runner });
-}
-
-/** Run one complete recursive checkpointed indexing cycle across SQL, anime, films, games, web/manga, and cache. */
+/** Run one complete recursive checkpointed indexing cycle across SQL, anime, games, web/manga, and cache. */
 export async function runAutoIndexerCycle(
   options: AutoIndexerOptions = {},
 ): Promise<AutoIndexerCycleReport> {
@@ -202,11 +162,6 @@ export async function runAutoIndexerCycle(
   const sandbox: SandboxMode = options.sandbox ?? "auto";
   const databaseUrl = (options.databaseUrl ?? env.DATABASE_URL ?? "").trim();
   const redisUrl = (options.redisUrl ?? env.REDIS_URL ?? "").trim();
-  const pythonUrl = (
-    options.pythonBackendUrl ??
-    env.SHENRON_PYTHON_BACKEND_URL ??
-    "http://127.0.0.1:8788"
-  ).trim();
   const serverUrl = (
     options.serverUrl ??
     env.SHENRON_PUBLIC_ORIGIN ??
@@ -259,31 +214,9 @@ export async function runAutoIndexerCycle(
           redisUrl: dryRun ? "" : redisUrl,
           env,
         });
-        const pyEpisodes = await invokePythonJob(
-          pythonUrl,
-          "/api/crawl/episodes",
-          {
-            series: options.series,
-            limit: options.limit ?? 120,
-            apply: apply && !dryRun,
-            extract_frames: true,
-          },
-          dryRun,
-          options.runner,
-        );
-        result = { sync, pyEpisodes };
+        result = { sync };
         indexed = sync.checkedEpisodes;
         published = sync.repairedImages;
-      } else if (stage === "films") {
-        const pyMangaAndFilms = await invokePythonJob(
-          pythonUrl,
-          "/api/crawl/manga",
-          { limit: Math.min(200, options.limit ?? 80), apply: apply && !dryRun },
-          dryRun,
-          options.runner,
-        );
-        result = { mangaAndMedia: pyMangaAndFilms };
-        indexed = 1;
       } else if (stage === "games") {
         const hasKiri = Boolean(Bun.which("kiri"));
         const wrappedRunner: CommandRunner | undefined = options.runner;

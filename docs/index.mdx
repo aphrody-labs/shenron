@@ -1,6 +1,6 @@
 ---
 title: Shenron Platform Documentation
-description: Unified Rust + Bun + Python + Go + C ABI architecture behind dragonballfr.com.
+description: Unified Rust + Bun + Go + C ABI architecture behind dragonballfr.com.
 ---
 
 # Shenron (`dragonballfr.com`)
@@ -14,7 +14,6 @@ Shenron is a standalone polyglot monorepo serving the Dragon Ball web portal, Di
 | `apps/`       | Bun web UI (`site`, `activity`) and Discord.js v14 Gateway bot (`bot`)                                      | Bun canary, TypeScript 7                   |
 | `crates/`     | Native Rust backend (`shenron-api`, `shenron-cli`, `shenron-mcp`, `shenron-home`, `shenron-re`, `koharu-*`) | Cargo, Rust Edition 2024, `zerocopy`       |
 | `packages/`   | Shared Bun workspace packages (`@aphrody/shenron-*`)                                                        | Bun workspace catalog                      |
-| `src/py/`     | Python media/crawler backend (`src/py/media`)                                                               | `uv`, `ruff`, FastAPI, `yt-dlp`, PyO3      |
 | `src/go/`     | Concurrent infra validator & HTTP health probe (`shenron-probe`)                                            | Go 1.24 stdlib                             |
 | `src/native/` | C11/C++20 ABI headers & compile-time layout checks (`shenron_re.h`)                                         | LLVM `clang`/`cc`                          |
 | `infra/`      | Systemd units, OCI containers, Edge/Garage/Nginx, SQL migrations, Hurl checks, `environment.json`           | `shenron deploy`, Hurl, Cloudflare Workers |
@@ -26,7 +25,6 @@ Shenron is a standalone polyglot monorepo serving the Dragon Ball web portal, Di
 
 ```sh
 just ci           # Bun drift, typecheck, lint, package & script tests
-just py-check     # Ruff lint + format check + Python unit tests (src/py/media)
 just go-check     # Go vet + unit tests (src/go)
 just native-check # C11 ABI header & layout assertions (src/native)
 just deploy-check-fast

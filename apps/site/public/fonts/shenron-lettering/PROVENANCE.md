@@ -16,12 +16,11 @@ D, R, A et B gardent une orientation opposée à leur contour externe.
 Les courbes quadratiques et segments sont conservés, sans vectorisation
 bitmap supplémentaire, interpolation variable ni faux kerning.
 
-Génération : `bun scripts/design/build-shenron-lettering.ts`, avec Bun UV
-et les dépendances isolées épinglées FontTools 4.60.1 et Brotli 1.1.0,
-également utilisées par la recette du propriétaire M3 Fonts. Aucune
-dépendance du monorepo ni source FontTools/M3 n'est copiée.
-L'empreinte du module SVG, les métriques, contours, tailles et la plage
-Unicode exacte sont dans `metadata.json`.
+Les faces TTF et WOFF2 sont des sources versionnées : leur générateur FontTools
+(Python) a été retiré du dépôt. `scripts/design/shenron-lettering-assets.test.ts`
+vérifie la couverture, les en-têtes et les tailles consignées dans `metadata.json`,
+qui garde aussi l’empreinte du module SVG, les métriques, contours et la plage
+Unicode exacte.
 
 Fichiers : TTF complet de cette couverture et WOFF2 web. Famille
 `Shenron Lettering`, poids 700. Le navigateur doit recevoir la plage

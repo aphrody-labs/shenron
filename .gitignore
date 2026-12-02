@@ -89,8 +89,6 @@ Thumbs.db
 *.rej
 *.bak
 *.tmp
-__pycache__/
-*.py[cod]
 *.heapsnapshot
 *.cpuprofile
 *.tgz
@@ -121,7 +119,3 @@ apps/site/.next-ui-preview/
 # Generated from packages/ui/assets by the host asset sync.
 /apps/site/public/techniques/
 
-# Python virtualenvs & bytecode (src/py/*)
-.venv/
-**/__pycache__/
-*.pyc

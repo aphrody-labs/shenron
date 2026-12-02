@@ -275,7 +275,7 @@ harvest *args="--max-pages 60 --workers 12":
 harvest-status *args="":
     bun scripts/ops/dragon-ball-harvester.ts status {{ args }}
 
-# ── Shenron System 1 Decision Engine (Bun FFI + Rust Jev + Python PyO3) ───────
+# ── Shenron System 1 Decision Engine (Bun FFI + Rust Jev) ─────────────────────
 
 [group('ops')]
 system1-status:
@@ -316,26 +316,7 @@ workspace-status:
     bun scripts/ops/setup-agent-connectors.ts --status
     bun scripts/audit/check-deploy-env.ts --check
 
-# ── Polyglot Toolchains (Python uv/ruff, Go infra, Native C/C++ ABI, Nextest, AST) ──
-
-[group('polyglot')]
-py-lint:
-    ruff check --config src/py/media/pyproject.toml src/py/media
-
-[group('polyglot')]
-py-fmt-check:
-    ruff format --config src/py/media/pyproject.toml --check src/py/media
-
-[group('polyglot')]
-py-fmt:
-    ruff format --config src/py/media/pyproject.toml src/py/media
-
-[group('polyglot')]
-py-test:
-    uv run --directory src/py/media python -m unittest discover -s tests -p "test_media_backend.py"
-
-[group('polyglot')]
-py-check: py-lint py-fmt-check py-test
+# ── Polyglot Toolchains (Go infra, Native C/C++ ABI, Nextest, AST) ──────────────
 
 [group('polyglot')]
 go-check:
@@ -359,5 +340,5 @@ ast-grep pattern="" lang="ts":
     ast-grep --config sgconfig.yml -l "{{ lang }}" -p "{{ pattern }}"
 
 [group('polyglot')]
-polyglot-ci: deploy-check-fast py-check go-check native-check
+polyglot-ci: deploy-check-fast go-check native-check
 

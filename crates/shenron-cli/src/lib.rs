@@ -4,8 +4,8 @@
 //!
 //! - `shenron serve|api|mcp|edge`: all-in-one self-hostable HTTP API, Streamable HTTP/stdio MCP
 //!   server, and optional Pingora TLS/ACME reverse proxy in one binary.
-//! - `shenron doctor|status|rag|train|ocr|web|infra|persona|auth`: the Shenron
-//!   bridge ([`shenron_cmd`]): health, RAG, training, databooks OCR bridge.
+//! - `shenron doctor|status|rag|ocr|web|infra|persona|auth`: the Shenron
+//!   bridge ([`shenron_cmd`]): health, RAG, databooks OCR bridge.
 //! - `shenron dbfr …`: the Dragon Ball FR databooks API (`ocr_dbfr`).
 //! - `shenron manga …`: Koharu-backed manga detection, cleanup and PSD export.
 //! - `shenron chat|models|conversations|memory`: the shared desktop chat HTTP API.

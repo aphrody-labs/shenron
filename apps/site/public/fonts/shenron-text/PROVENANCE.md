@@ -35,13 +35,8 @@ contour, puisque l’espacement a été modifié.
 
 ## Versions web minimisées
 
-Les faces WOFF2 sont produites par la recette propriétaire de `@aphrody/shenron-m3-fonts`
-(`scripts/subset.py` du répertoire m3-fonts, hors dépôt), sans copier cette source ni reconstruire le package M3.
-Le générateur Shenron l’appelle par `bun uv run --script`, avec ses dépendances
-isolées et épinglées `fonttools==4.60.1` et `brotli==1.1.0`.
-
-Commande : `bun scripts/design/build-shenron-font.ts --web --m3-fonts <répertoire m3-fonts>`.
-La variable `M3_FONTS_DIR` peut fournir ce répertoire à la place de l’option.
+Les faces WOFF2 sont des sources versionnées, produites hors dépôt par la recette de
+`@aphrody/shenron-m3-fonts` ; aucun générateur Python n’est conservé ici.
 
 Le sous-ensemble conserve le latin étendu, les accents combinés, les caractères
 vietnamiens, la ponctuation, les devises, les flèches et les symboles mathématiques
@@ -55,6 +50,6 @@ vérifiées après décompression. Les notices restent intégrées et dans `OFL.
 | Medium | 411 512 octets | 76 568 octets |   81,39 % |
 | Bold   | 415 088 octets | 77 144 octets |   81,42 % |
 
-Qualification de décompression :
-`SHENRON_FONTTOOLS_VERIFY=1 bun test scripts/design/build-shenron-font.test.ts`.
+Contrôle : `bun test scripts/design/build-shenron-font.test.ts` (en-têtes WOFF2,
+tailles et couverture Unicode de `subsets.json`).
 La qualification navigateur complète dépend du chargement des faces dans le site.

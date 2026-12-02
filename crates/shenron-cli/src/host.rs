@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Host probes: the `bun` launcher and the GPU count.
+//! Host probes: the `bun` launcher.
 
-use std::{
-    ffi::OsStr,
-    path::Path,
-    process::{Command, Stdio},
-};
+use std::{ffi::OsStr, path::Path, process::Command};
 
 /// Environment variable naming the Bun executable; else `bun` on `PATH`.
 pub const BUN_BIN_ENV: &str = "SHENRON_BUN_BIN";
@@ -34,21 +30,4 @@ where
     let mut command = bun_command(args);
     command.current_dir(directory);
     command
-}
-
-/// Number of NVIDIA GPUs `nvidia-smi` lists, 0 when the tool is absent.
-#[must_use]
-pub fn gpu_count() -> usize {
-    Command::new("nvidia-smi")
-        .args(["--query-gpu=name", "--format=csv,noheader"])
-        .stderr(Stdio::null())
-        .output()
-        .ok()
-        .filter(|output| output.status.success())
-        .map_or(0, |output| {
-            String::from_utf8_lossy(&output.stdout)
-                .lines()
-                .filter(|line| !line.trim().is_empty())
-                .count()
-        })
 }

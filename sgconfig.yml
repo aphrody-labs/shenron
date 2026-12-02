@@ -15,8 +15,6 @@ languageGlobs:
     - "packages/**/*.tsx"
   rust:
     - "crates/**/*.rs"
-  python:
-    - "src/py/**/*.py"
   go:
     - "src/go/**/*.go"
   c:

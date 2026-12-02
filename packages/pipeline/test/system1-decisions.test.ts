@@ -140,7 +140,7 @@ test("System 1 covers crawl, index, RAG grounding, wiki, manga, and databook wit
   expect(databookFrozen.selections.provenance_grade).toBeNull();
 });
 
-test("System 1 strictly abstains below confidence threshold and supports Python bridge fallback", async () => {
+test("System 1 strictly abstains below confidence threshold and without any transport", async () => {
   const lowConf = createSystem1DecisionEngine({
     provider: mockChoiceProvider({
       relevance: { choice: "dragon_ball_primary", confidence: 0.42 },
@@ -157,39 +157,17 @@ test("System 1 strictly abstains below confidence threshold and supports Python 
   expect(abstained.status).toBe("abstained");
   expect(abstained.selections.action).toBeNull();
 
-  // Python bridge fallback test
-  const pyEngine = createSystem1DecisionEngine({
+  // Without native FFI or a configured provider the engine abstains.
+  const none = createSystem1DecisionEngine({
     env: { SHENRON_JEV: "off" },
     provider: null,
     preferRustFfi: false,
-    pythonBackendUrl: "http://127.0.0.1:8788",
-    fetcher: (async () =>
-      new Response(
-        JSON.stringify({
-          model: "jev-via-pyo3",
-          served_by: "pyo3",
-          answers: {
-            relevance: {
-              type: "choice",
-              choice: "dragon_ball_primary",
-              confidence: 0.94,
-              probabilities: {},
-            },
-          },
-          selections: {
-            relevance: "dragon_ball_primary",
-            action: "crawl_deep",
-            quality: "reference_encyclopedia",
-          },
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      )) as unknown as typeof fetch,
   });
-  const viaPy = await pyEngine.decideCrawl({
+  const unserved = await none.decideCrawl({
     url: "https://kanzenshuu.com/",
     title: "Kanzenshuu",
     excerpt: "Dragon Ball encyclopedia",
   });
-  expect(viaPy.transport).toBe("python-bridge");
-  expect(viaPy.selections.action).toBe("crawl_deep");
+  expect(unserved.transport).toBe("abstention");
+  expect(unserved.selections.action).toBeNull();
 });

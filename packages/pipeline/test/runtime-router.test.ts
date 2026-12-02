@@ -15,7 +15,6 @@ const baseEngines = {
   xh: true,
   lightpanda: false,
   hurl: true,
-  python: true,
 };
 
 test("auto-detects RTX 4070 PC profile and selects Qwen3-8B GPU mode + high crawl concurrency", () => {
@@ -75,7 +74,6 @@ test("auto-detects WebGPU/WASM profile and supports live mode & engine hot-switc
       kget: false,
       xh: false,
       hurl: false,
-      python: false,
     },
   };
   const router = new ShenronRuntimeRouter({ hardware: web, env: {} });

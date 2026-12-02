@@ -53,7 +53,6 @@ export interface DetectedHardware {
     xh: boolean;
     lightpanda: boolean;
     hurl: boolean;
-    python: boolean;
   };
 }
 
@@ -132,7 +131,6 @@ export function detectRuntimeHardware(
         xh: false,
         lightpanda: false,
         hurl: false,
-        python: false,
       },
     };
   }
@@ -156,7 +154,6 @@ export function detectRuntimeHardware(
     xh: hasBin("xh"),
     lightpanda: hasBin("lightpanda"),
     hurl: hasBin("hurl"),
-    python: hasBin("python3") || hasBin("python"),
   };
 
   let profile: NodeProfile = "pc-cpu";

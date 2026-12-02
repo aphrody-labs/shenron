@@ -1059,7 +1059,7 @@ export async function runUnifiedDragonBallHarvester(
   const log = options.log ?? (() => {});
   const embedder =
     options.embedder !== undefined ? options.embedder : createOptionalMlEmbedder(env, fetcher);
-  const system1 = options.enableSystem1 ? createSystem1DecisionEngine({ env, fetcher }) : null;
+  const system1 = options.enableSystem1 ? createSystem1DecisionEngine({ env }) : null;
   const errors: string[] = [];
 
   const db = openHarvesterDb(home);

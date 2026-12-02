@@ -39,18 +39,18 @@ describe("dragon-ball automated recursive indexer", () => {
     ]);
   });
 
-  test("executes full 6-stage dry-run cycle and runs finite daemon cleanly", async () => {
+  test("executes full 5-stage dry-run cycle and runs finite daemon cleanly", async () => {
     const stateFile = join(tmpdir(), `shenron-auto-idx-test-${Date.now()}.json`);
     const report = await runAutoIndexerCycle({
       dryRun: true,
-      stages: ["sql", "anime", "films", "games", "web", "cache"],
+      stages: ["sql", "anime", "games", "web", "cache"],
       stateFile,
       databaseUrl: "",
       redisUrl: "",
     });
     expect(report.schema).toBe("shenron-auto-indexer/v1");
     expect(report.errors).toEqual([]);
-    expect(Object.keys(report.stages)).toEqual(["sql", "anime", "films", "games", "web", "cache"]);
+    expect(Object.keys(report.stages)).toEqual(["sql", "anime", "games", "web", "cache"]);
 
     const daemon = await startAutoIndexerDaemon({
       dryRun: true,

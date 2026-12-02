@@ -3,7 +3,7 @@
 //! `shenron …`: the bridge between Shenron, Dragon Ball FR and the Shenron capabilities (AI, Web, Infra).
 //!
 //! Provides a unified, production-grade CLI and programmatic surface that exposes:
-//! - **AI**: Hybrid RAG (FTS5 + Dense E5 + Cross-Encoder Rerank), automated training (triples, embed, rerank, lora),
+//! - **AI**: Hybrid RAG (FTS5 + Dense E5 + Cross-Encoder Rerank), RAG evaluation,
 //!   Toriyama/Shenron Shenron persona, and canon evaluation.
 //! - **Web**: reachability of the Shenron site and its public wiki API.
 //! - **Infra**: Host matrix (VPS, DBFR, WSL, Local), systemd service supervision, and deployment verification.
@@ -36,11 +36,6 @@ pub(crate) enum ShenronAction {
     Rag {
         #[command(subcommand)]
         action: ShenronRagAction,
-    },
-    /// ML training pipeline for Shenron models (triples, embedding, reranker, status)
-    Train {
-        #[command(subcommand)]
-        action: ShenronTrainAction,
     },
     /// Databooks and manga OCR operations (bridges to `shenron ocr`)
     #[cfg(feature = "ocr")]
@@ -201,54 +196,6 @@ pub(crate) enum ShenronRagAction {
 }
 
 #[derive(Debug, Subcommand)]
-pub(crate) enum ShenronTrainAction {
-    /// Show training engine status, GPU lock availability, and active jobs
-    Status,
-    /// Generate contrastive training triples with gold-leak guard
-    Triples {
-        /// Input chunks JSONL
-        #[arg(long)]
-        input: Option<PathBuf>,
-        /// Untouched gold evaluation set
-        #[arg(long)]
-        gold: Option<PathBuf>,
-        /// Output triples JSONL path
-        #[arg(long)]
-        out: Option<PathBuf>,
-    },
-    /// Fine-tune E5 dense embeddings model on Shenron triples
-    Embed {
-        /// Triples JSONL file path
-        #[arg(long)]
-        triples: Option<PathBuf>,
-        /// Number of training steps
-        #[arg(long, default_value_t = 10)]
-        steps: usize,
-        /// Base embedding model identifier
-        #[arg(long, default_value = "intfloat/multilingual-e5-small")]
-        base_model: String,
-        /// Allow CPU fallback if CUDA is unavailable
-        #[arg(long)]
-        allow_cpu: bool,
-    },
-    /// Fine-tune BGE cross-encoder reranker on Shenron triples
-    Rerank {
-        /// Triples JSONL file path
-        #[arg(long)]
-        triples: Option<PathBuf>,
-        /// Number of training steps
-        #[arg(long, default_value_t = 10)]
-        steps: usize,
-        /// Base cross-encoder model identifier
-        #[arg(long, default_value = "BAAI/bge-reranker-base")]
-        base_model: String,
-        /// Allow CPU fallback if CUDA is unavailable
-        #[arg(long)]
-        allow_cpu: bool,
-    },
-}
-
-#[derive(Debug, Subcommand)]
 pub(crate) enum ShenronWebAction {
     /// Probe the Shenron site and the public wiki API
     Status {
@@ -373,7 +320,6 @@ pub(crate) async fn run(action: ShenronAction) -> miette::Result<()> {
         ShenronAction::Doctor { json } => handle_doctor(json).await,
         ShenronAction::Status { json } => handle_status(json).await,
         ShenronAction::Rag { action } => handle_rag(action).await,
-        ShenronAction::Train { action } => handle_train(action).await,
         #[cfg(feature = "ocr")]
         ShenronAction::Ocr { action } => crate::ocr_shenron::run(action),
         ShenronAction::Web { action } => handle_web(action).await,
@@ -426,38 +372,6 @@ fn config_alias(names: &[&str]) -> Option<String> {
 
 fn rag_backend() -> &'static str {
     if config_alias(&["RAG_BACKEND"]).as_deref() == Some("shenron") { "shenron" } else { "local" }
-}
-
-fn training_root() -> miette::Result<PathBuf> {
-    std::env::var_os("SHENRON_PY_ROOT")
-        .map(PathBuf::from)
-        .filter(|root| {
-            root.join("uv.lock").is_file()
-                && root.join("packages/ai/py/shenron-train/pyproject.toml").is_file()
-        })
-        .ok_or_else(|| {
-            miette::miette!("Workspace shenron-py introuvable ; définir SHENRON_PY_ROOT")
-        })
-}
-
-fn shenron_training_dir() -> miette::Result<PathBuf> {
-    Ok(shenron_home::paths::state_dir()
-        .into_diagnostic()?
-        .join("private")
-        .join("training")
-        .join("shenron"))
-}
-
-fn shenron_gold_path() -> Option<PathBuf> {
-    let root = locate_shenron()?;
-    let configured = config_alias(&["RAG_GOLD_PATH", "RAG_GOLD"]);
-    Some(match configured {
-        Some(value) => {
-            let path = PathBuf::from(value);
-            if path.is_absolute() { path } else { root.join(path) }
-        },
-        None => root.join("apps/bot/tests/rag-gold.jsonl"),
-    })
 }
 
 fn endpoint(value: String) -> miette::Result<reqwest::Url> {
@@ -1043,126 +957,6 @@ async fn handle_rag(action: ShenronRagAction) -> miette::Result<()> {
         },
     }
     Ok(())
-}
-
-/// Shenron training environment (Python project, GPU count, candidate root), as JSON.
-pub fn train_status_report() -> miette::Result<serde_json::Value> {
-    let hw = crate::host::gpu_count();
-    Ok(json!({
-        "python_project": training_root().ok().map(|root| root.join("packages/ai/py/shenron-train").display().to_string()),
-        "gpu_count": hw,
-        "candidate_root": shenron_training_dir()?.display().to_string(),
-        "rag_promotion": "requires a measured shadow index; no automatic model replacement"
-    }))
-}
-async fn handle_train(action: ShenronTrainAction) -> miette::Result<()> {
-    match action {
-        ShenronTrainAction::Status => {
-            let doc = train_status_report()?;
-            println!("{}", serde_json::to_string_pretty(&doc).into_diagnostic()?);
-        },
-        ShenronTrainAction::Triples { input, gold, out } => {
-            let input = input.ok_or_else(|| {
-                miette::miette!(
-                    "Fournir --input avec des passages JSONL exportés via l'API, hors Agent Home"
-                )
-            })?;
-            let gold = gold.or_else(shenron_gold_path).ok_or_else(|| {
-                miette::miette!("Fournir --gold avec un jeu de référence tenu à l'écart")
-            })?;
-            if !input.is_file() || !gold.is_file() {
-                return Err(miette::miette!("Entrée JSONL ou jeu gold introuvable"));
-            }
-            let output = out.unwrap_or(shenron_training_dir()?.join("triples.jsonl"));
-            if let Some(parent) = output.parent() {
-                std::fs::create_dir_all(parent).into_diagnostic()?;
-            }
-            let root = training_root()?;
-            let status = std::process::Command::new("uv")
-                .current_dir(&root)
-                .args(["run", "--project"])
-                .arg(&root)
-                .args(["--package", "shenron-train"])
-                .args(["python", "-m", "shenron_train.triples"])
-                .arg("--input-chunks")
-                .arg(input)
-                .arg("--gold-file")
-                .arg(gold)
-                .arg("--output-triples")
-                .arg(&output)
-                .status()
-                .into_diagnostic()?;
-            if !status.success() {
-                return Err(miette::miette!("Génération des triplets échouée"));
-            }
-            println!("{}", output.display());
-        },
-        ShenronTrainAction::Embed { triples, steps, base_model, allow_cpu } => {
-            let output = train_candidate("embed", triples, steps, base_model, allow_cpu).await?;
-            println!(
-                "Candidat écrit sous {}. Promotion soumise aux métriques de l'index shadow.",
-                output.display()
-            );
-        },
-        ShenronTrainAction::Rerank { triples, steps, base_model, allow_cpu } => {
-            let output = train_candidate("rerank", triples, steps, base_model, allow_cpu).await?;
-            println!(
-                "Candidat écrit sous {}. Promotion soumise aux métriques de l'index shadow.",
-                output.display()
-            );
-        },
-    }
-    Ok(())
-}
-
-/// Train a Shenron `embed` or `rerank` candidate from triples (Python `shenron-train` via `uv`);
-/// returns the candidate directory. Promotion stays gated by the shadow-index metrics.
-pub async fn train_candidate(
-    kind: &str,
-    triples: Option<PathBuf>,
-    steps: usize,
-    base_model: String,
-    allow_cpu: bool,
-) -> miette::Result<PathBuf> {
-    let triples = triples.unwrap_or(shenron_training_dir()?.join("triples.jsonl"));
-    if !triples.is_file() {
-        return Err(miette::miette!("Triplets JSONL introuvables: {}", triples.display()));
-    }
-    if steps == 0 {
-        return Err(miette::miette!("--steps doit être supérieur à zéro"));
-    }
-    let hw = crate::host::gpu_count();
-    if !allow_cpu && hw == 0 {
-        return Err(miette::miette!("GPU absent ; fournir --allow-cpu pour une exécution CPU"));
-    }
-    let root = training_root()?;
-    let output = shenron_training_dir()?.join("candidates").join(kind);
-    std::fs::create_dir_all(&output).into_diagnostic()?;
-    let module = match kind {
-        "embed" => "shenron_train.embed",
-        "rerank" => "shenron_train.rerank",
-        _ => return Err(miette::miette!("Type d'entraînement inconnu")),
-    };
-    let status = std::process::Command::new("uv")
-        .current_dir(&root)
-        .args(["run", "--project"])
-        .arg(&root)
-        .args(["--package", "shenron-train"])
-        .args(["--extra", "full", "python", "-m", module])
-        .arg("--triples-file")
-        .arg(&triples)
-        .arg("--base-model")
-        .arg(base_model)
-        .arg("--output-dir")
-        .arg(&output)
-        .arg("--steps")
-        .arg(steps.to_string())
-        .status()
-        .into_diagnostic()?;
-    if !status.success() {
-        return Err(miette::miette!("Entraînement {kind} échoué"));
-    }
-    Ok(output)
 }
 
 async fn handle_web(action: ShenronWebAction) -> miette::Result<()> {
