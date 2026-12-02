@@ -74,12 +74,25 @@ export async function latestRelease(): Promise<ReleaseManifest | null> {
       JSON.parse(await readFile(join(releasesDir().path, "latest.json"), "utf8")),
     );
   } catch {
-    // On Cloudflare Workers (no local disk), fetch the published manifest from CDN R2.
+    // On Cloudflare Workers, read directly from the bound `shenron-cdn` R2 bucket
+    // (avoids same-zone Worker-to-Worker fetch 1042 and cache-stuck 404s).
+    try {
+      const cf = (await import("cloudflare:workers")) as {
+        env?: { CDN?: { get(key: string): Promise<{ json<T>(): Promise<T> } | null> } };
+      };
+      const obj = await cf.env?.CDN?.get("releases/latest.json");
+      if (obj) {
+        const parsed = parseManifest(await obj.json());
+        if (parsed) return parsed;
+      }
+    } catch {
+      // Not running in Cloudflare Workers; fall through to HTTP CDN fetch.
+    }
     try {
       const res = await fetch(`${CDN_RELEASES_BASE}/latest.json`, {
         headers: { accept: "application/json" },
-        next: { revalidate: 300 },
-      } as RequestInit);
+        cache: "no-store",
+      });
       if (!res.ok) return null;
       return parseManifest(await res.json());
     } catch {
