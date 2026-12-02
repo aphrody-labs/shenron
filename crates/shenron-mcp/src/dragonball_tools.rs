@@ -530,34 +530,6 @@ pub(crate) struct WikiGetRequest {
     pub id: String,
 }
 
-/// Slug used to match a wiki name against a requested slug.
-pub(crate) fn slugify(value: &str) -> String {
-    let folded: String = value
-        .chars()
-        .map(|c| match c {
-            'à' | 'á' | 'â' | 'ä' | 'ã' | 'å' | 'ā' => 'a',
-            'ç' => 'c',
-            'è' | 'é' | 'ê' | 'ë' | 'ē' => 'e',
-            'ì' | 'í' | 'î' | 'ï' | 'ī' => 'i',
-            'ñ' => 'n',
-            'ò' | 'ó' | 'ô' | 'ö' | 'õ' | 'ō' => 'o',
-            'ù' | 'ú' | 'û' | 'ü' | 'ū' => 'u',
-            'ÿ' | 'ý' => 'y',
-            other => other,
-        })
-        .flat_map(char::to_lowercase)
-        .collect();
-    let mut out = String::new();
-    for c in folded.chars() {
-        if c.is_ascii_alphanumeric() {
-            out.push(c);
-        } else if !out.ends_with('-') {
-            out.push('-');
-        }
-    }
-    out.trim_matches('-').to_owned()
-}
-
 /// Categories whose bot detail route only takes a numeric id.
 const NUMERIC_ONLY_WIKI: [&str; 3] = ["characters", "planets", "episodes"];
 
@@ -565,7 +537,7 @@ async fn resolve_wiki_id(category: &str, id: &str) -> Result<String, String> {
     if !NUMERIC_ONLY_WIKI.contains(&category) || id.chars().all(|c| c.is_ascii_digit()) {
         return Ok(id.to_owned());
     }
-    let wanted = slugify(id);
+    let wanted = slug::slugify(id);
     let list =
         api_get(&format!("/api/public/wiki/{category}"), vec![("q", Some(id.to_owned()))]).await?;
     let found = list
@@ -574,9 +546,9 @@ async fn resolve_wiki_id(category: &str, id: &str) -> Result<String, String> {
         .into_iter()
         .flatten()
         .find(|row| {
-            ["slug", "name", "nameRomaji", "title"]
-                .iter()
-                .any(|k| row.get(*k).and_then(Value::as_str).is_some_and(|v| slugify(v) == wanted))
+            ["slug", "name", "nameRomaji", "title"].iter().any(|k| {
+                row.get(*k).and_then(Value::as_str).is_some_and(|v| slug::slugify(v) == wanted)
+            })
         })
         .and_then(|row| row.get("id"))
         .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned));
@@ -1597,8 +1569,8 @@ mod tests {
 
     #[test]
     fn slugify_folds_accents_and_punctuation() {
-        assert_eq!(slugify("Son Gokū"), "son-goku");
-        assert_eq!(slugify("  Végéta !! "), "vegeta");
+        assert_eq!(slug::slugify("Son Gokū"), "son-goku");
+        assert_eq!(slug::slugify("  Végéta !! "), "vegeta");
     }
 
     #[test]

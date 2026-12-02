@@ -201,7 +201,7 @@ pub fn resolve_series_meta(raw: &str) -> Option<&'static SeriesMeta> {
 /// Convert a series code or slug to its canonical ASCII slug.
 #[must_use]
 pub fn series_slug_from_code(series: &str) -> String {
-    resolve_series_meta(series).map(|s| s.slug.to_owned()).unwrap_or_else(|| slugify(series))
+    resolve_series_meta(series).map(|s| s.slug.to_owned()).unwrap_or_else(|| slug::slugify(series))
 }
 
 /// Convert a series slug or alias into its canonical DB uppercase code.
@@ -226,23 +226,6 @@ pub fn canonical_episode_slug(
     let s = series_slug_from_code(series);
     let num = number_in_series.map_or(id, i64::from);
     format!("{s}-ep-{num:03}")
-}
-
-/// Simple ASCII slugifier.
-#[must_use]
-pub fn slugify(input: &str) -> String {
-    let mut out = String::with_capacity(input.len());
-    let mut prev_dash = false;
-    for ch in input.chars().flat_map(char::to_lowercase) {
-        if ch.is_ascii_alphanumeric() {
-            out.push(ch);
-            prev_dash = false;
-        } else if !prev_dash && !out.is_empty() {
-            out.push('-');
-            prev_dash = true;
-        }
-    }
-    out.trim_end_matches('-').to_owned()
 }
 
 /// Accent hex color for a series aura badge.

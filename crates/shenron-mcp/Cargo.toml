@@ -27,6 +27,7 @@ default = []
 koharu = ["shenron-manga/koharu"]
 
 [dependencies]
+slug = { workspace = true }
 axum = { workspace = true }
 blake3 = { workspace = true }
 chrono = { workspace = true }
