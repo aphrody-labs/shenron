@@ -63,9 +63,6 @@ jobs:
       - name: Install
         run: bun ci
 
-      - name: Native FFI generated TypeScript parity (zero-Cargo)
-        run: bun packages/native/scripts/generate.ts --check
-
       - name: Generate entries barrel
         run: |
           bun --filter @aphrody/shenron-bot gen:entries

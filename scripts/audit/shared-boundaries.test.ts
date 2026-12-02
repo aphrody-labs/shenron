@@ -115,17 +115,9 @@ describe("Rust workspace shared boundaries (version parity, single crypto/auth s
     expect(offenders).toEqual([]);
   });
 
-  test("generated FFI symbols.ts stays synced between crates/shenron-ffi and packages/native at root version", () => {
-    const rustGen = readFileSync(
-      resolve(ROOT, "crates/shenron-ffi/generated/symbols.ts"),
-      "utf8",
-    ).replaceAll("\r\n", "\n");
-    const tsGen = readFileSync(
-      resolve(ROOT, "packages/native/src/generated/symbols.ts"),
-      "utf8",
-    ).replaceAll("\r\n", "\n");
-    expect(tsGen).toBe(rustGen);
-    expect(rustGen).toContain(`export const SHENRON_FFI_VERSION = "${rootPkg.version}";`);
+  test("generated FFI symbols.ts carries the root version", () => {
+    const symbols = readFileSync(resolve(ROOT, "packages/native/src/generated/symbols.ts"), "utf8");
+    expect(symbols).toContain(`export const SHENRON_FFI_VERSION = "${rootPkg.version}";`);
   });
 
   test("workspace Rust crates centralise sha256_hex, hex_lower, and constant_time_eq in shenron-home", () => {

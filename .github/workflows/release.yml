@@ -30,10 +30,9 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
-      - name: Verify deploy environment, FFI parity, and release version (zero-Cargo)
+      - name: Verify deploy environment and release version (zero-Cargo)
         run: |
           bun scripts/audit/check-deploy-env.ts --check
-          bun packages/native/scripts/generate.ts --check
           bun scripts/release/check-version.ts "$SHENRON_RELEASE_TAG"
 
   build:

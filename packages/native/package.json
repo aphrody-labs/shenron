@@ -28,9 +28,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "generate": "bun scripts/generate.ts",
-    "generate:check": "bun scripts/generate.ts --check",
-    "lint": "bun lint -c ../../.oxlintrc.json src test scripts",
+    "lint": "bun lint -c ../../.oxlintrc.json src test",
     "test": "bun test",
     "typecheck": "bun check --project tsconfig.json"
   },

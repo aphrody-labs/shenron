@@ -45,19 +45,13 @@ bun-format-check:
 fmt:
     bun scripts/testing/native-quality.ts fmt
 
-# Verify generated files (OpenAPI, API fixtures, UI tokens, AI contracts, Rust FFI bindings)
+# Verify generated files (OpenAPI, API fixtures, UI tokens, AI contracts)
 [group('ci')]
 drift:
     bun packages/api/scripts/openapi.ts --check
     bun packages/api/scripts/api-fixtures.ts --check
     bun packages/ui/scripts/generate-tokens.ts --check
     bun packages/pipeline/scripts/ai/check-contracts.ts
-    bun packages/native/scripts/generate.ts --check
-
-# Sync TypeScript FFI table from crates/shenron-ffi/generated into packages/native
-[group('ci')]
-sync-native:
-    bun packages/native/scripts/generate.ts
 
 # Fast zero-Cargo deploy environment & lane checks (mirrors `shenron deploy check|plan`)
 [group('ci')]
@@ -267,7 +261,6 @@ cf-deploy *args="--dry-run": cf-check
 [group('deploy')]
 release-preflight tag="":
     bun scripts/audit/check-deploy-env.ts --check
-    bun packages/native/scripts/generate.ts --check
     bun -e 'const pkg = await Bun.file("package.json").json(); const tag = process.argv[1] || `v${pkg.version}`; const p = Bun.spawnSync(["bun", "scripts/release/check-version.ts", tag], { stdout: "inherit", stderr: "inherit" }); process.exit(p.exitCode);' -- {{ tag }}
     just cf-check
     bun test packages/pipeline/src/re-wasm.test.ts packages/koharu/test/canvas-wasm.test.ts

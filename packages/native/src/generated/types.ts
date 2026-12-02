@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Generated from crates/shenron-ffi by `bun packages/native/scripts/generate.ts`; do not edit.
+// Generated from crates/shenron-ffi by `UPDATE=1 cargo test -p shenron-ffi --test typescript`; do not edit.
 //
 // JSON payloads of the shenron-ffi C ABI, from crates/shenron-ffi/src/types.rs.
 

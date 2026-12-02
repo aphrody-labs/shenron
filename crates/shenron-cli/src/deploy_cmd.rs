@@ -291,6 +291,7 @@ pub struct InstallGarageArgs {
 struct EnvManifest {
     primary: String,
     toolchain: EnvToolchain,
+    #[serde(rename = "deployCheck")]
     deploy_check: EnvDeployCheck,
     lanes: BTreeMap<String, EnvLane>,
     classification: EnvClassification,

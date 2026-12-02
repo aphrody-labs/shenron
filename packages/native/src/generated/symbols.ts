@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Generated from crates/shenron-ffi by `bun packages/native/scripts/generate.ts`; do not edit.
+// Generated from crates/shenron-ffi by `UPDATE=1 cargo test -p shenron-ffi --test typescript`; do not edit.
 //
 // The `dlopen` table of the shenron-ffi C ABI, from `abi::SYMBOLS`: every signature is
 // checked against its Rust export at compile time. Kinds: `cstr` borrowed input string;
@@ -12,7 +12,7 @@ import { FFIType } from "bun:ffi";
 export const SHENRON_FFI_ABI = 6;
 
 /** Version of the shenron-ffi crate the table was generated from (the workspace version). */
-export const SHENRON_FFI_VERSION = "1.4.6";
+export const SHENRON_FFI_VERSION = "1.4.7";
 
 /** `status` of a `JobOutcome`; `usage` and `software` are also boundary exit codes. */
 export const SHENRON_STATUS = {

@@ -55,11 +55,6 @@ export function rustDir(envName: string, ...defaults: string[]): string {
 /** Backwards-compatible alias for {@link rustDir}. */
 export const wikiDir = rustDir;
 
-/** Path of `crates/shenron-ffi/generated` in the unified monorepo (or `$SHENRON_NATIVE_GENERATED_DIR`). */
-export function ffiGeneratedDir(): string {
-  return rustDir("SHENRON_NATIVE_GENERATED_DIR", "crates/shenron-ffi/generated");
-}
-
 /** Path of one native artifact of a Rust target triple, or undefined when it is not built. */
 export function nativeArtifact(triple: string, file: string): string | undefined {
   const roots = [envString(process.env, "SHENRON_NATIVE_DIR"), join(rustRoot(), "target")].filter(

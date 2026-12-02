@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Generated TypeScript of `@aphrody/shenron-native`: the `bun:ffi` table (from `abi::SYMBOLS`) and the
-//! payload types (from `types`, through specta). Fails when a committed file is stale;
-//! `UPDATE=1` rewrites them (`bun packages/native/scripts/generate.ts`).
+//! payload types (from `types`, through specta), committed once in `packages/native/src/generated`.
+//! Fails when a committed file is stale; `UPDATE=1` rewrites them.
 
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -22,12 +22,11 @@ const SYMBOLS_TS: &str = "generated/symbols.ts";
 const TYPES_TS: &str = "generated/types.ts";
 
 const HEADER: &str = "// SPDX-License-Identifier: Apache-2.0\n\
-    // Generated from crates/shenron-ffi by `bun packages/native/scripts/generate.ts`; do not edit.\n";
+    // Generated from crates/shenron-ffi by `UPDATE=1 cargo test -p shenron-ffi --test typescript`; do not edit.\n";
 
-/// The crate directory: the generated TypeScript is committed here and copied into shenron by
-/// `bun packages/native/scripts/generate.ts` (`SHENRON_NATIVE_GENERATED_DIR`).
+/// `packages/native/src`: the one committed copy of the generated TypeScript.
 fn repository() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../packages/native/src")
 }
 
 fn kind_name(kind: FfiKind) -> &'static str {
@@ -154,6 +153,6 @@ fn generated_typescript_is_current() {
     }
     assert!(
         stale.is_empty(),
-        "stale generated TypeScript {stale:?}: run `UPDATE=1 cargo test -p shenron-ffi --test typescript`, then `bun packages/native/scripts/generate.ts` in shenron"
+        "stale generated TypeScript {stale:?}: run `UPDATE=1 cargo test -p shenron-ffi --test typescript`"
     );
 }
