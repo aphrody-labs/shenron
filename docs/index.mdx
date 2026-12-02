@@ -9,18 +9,18 @@ Shenron is a standalone polyglot monorepo serving the Dragon Ball web portal, Di
 
 ## Topology
 
-| Directory     | Role                                                                                                                      | Toolchain                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `apps/`       | Bun web UI (`site`, `activity`) and Discord.js v14 Gateway bot (`bot`)                                                    | Bun canary, TypeScript 7                   |
-| `crates/`     | Native Rust backend (`shenron-api`, `shenron-cli`, `shenron-mcp`, `shenron-home`, `shenron-re`, `shenron-py`, `koharu-*`) | Cargo, Rust Edition 2024, `zerocopy`, PyO3 |
-| `packages/`   | Shared Bun workspace packages (`@aphrody/shenron-*`)                                                                      | Bun workspace catalog                      |
-| `src/py/`     | Python media/crawler backend (`src/py/media`)                                                                             | `uv`, `ruff`, FastAPI, `yt-dlp`, PyO3      |
-| `src/go/`     | Concurrent infra validator & HTTP health probe (`shenron-probe`)                                                          | Go 1.24 stdlib                             |
-| `src/native/` | C11/C++20 ABI headers & compile-time layout checks (`shenron_re.h`)                                                       | LLVM `clang`/`cc`                          |
-| `infra/`      | Systemd units, OCI containers, Edge/Garage/Nginx, SQL migrations, Hurl checks, `environment.json`                         | `shenron deploy`, Hurl, Cloudflare Workers |
-| `plugin/`     | Offline-first Antigravity / Claude / OpenAI plugin (`skills/`, `hooks/guard.ts`, `scripts/mcp-server.ts`)                 | Bun, MCP                                   |
-| `data/`       | Canonical Dragon Ball datasets & lexicon (`SHENRON_DATA_DIR`)                                                             | JSON, SQLite                               |
-| `docs/`       | Bun/Mintlify-style MDX docs manifest (`docs/docs.json`), ADRs, runbooks                                                   | MDX / Markdown                             |
+| Directory     | Role                                                                                                        | Toolchain                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `apps/`       | Bun web UI (`site`, `activity`) and Discord.js v14 Gateway bot (`bot`)                                      | Bun canary, TypeScript 7                   |
+| `crates/`     | Native Rust backend (`shenron-api`, `shenron-cli`, `shenron-mcp`, `shenron-home`, `shenron-re`, `koharu-*`) | Cargo, Rust Edition 2024, `zerocopy`       |
+| `packages/`   | Shared Bun workspace packages (`@aphrody/shenron-*`)                                                        | Bun workspace catalog                      |
+| `src/py/`     | Python media/crawler backend (`src/py/media`)                                                               | `uv`, `ruff`, FastAPI, `yt-dlp`, PyO3      |
+| `src/go/`     | Concurrent infra validator & HTTP health probe (`shenron-probe`)                                            | Go 1.24 stdlib                             |
+| `src/native/` | C11/C++20 ABI headers & compile-time layout checks (`shenron_re.h`)                                         | LLVM `clang`/`cc`                          |
+| `infra/`      | Systemd units, OCI containers, Edge/Garage/Nginx, SQL migrations, Hurl checks, `environment.json`           | `shenron deploy`, Hurl, Cloudflare Workers |
+| `plugin/`     | Offline-first Antigravity / Claude / OpenAI plugin (`skills/`, `hooks/guard.ts`, `scripts/mcp-server.ts`)   | Bun, MCP                                   |
+| `data/`       | Canonical Dragon Ball datasets & lexicon (`SHENRON_DATA_DIR`)                                               | JSON, SQLite                               |
+| `docs/`       | Bun/Mintlify-style MDX docs manifest (`docs/docs.json`), ADRs, runbooks                                     | MDX / Markdown                             |
 
 ## Quick Gates
 

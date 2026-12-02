@@ -1,6 +1,6 @@
 # 0005. Koharu as its own pure-Rust service
 
-Status: accepted (2026-11-16). Owner: Next.js stays for wiki, site, community and news; Koharu
+Status: superseded; `crates/koharu-web` is no longer built or deployed and is deleted (Koharu runs through `koharu-sdk` and Shenron Studio). Accepted 2026-11-16. Owner: Next.js stays for wiki, site, community and news; Koharu
 (manga, databooks, wiki images) moves to Rust on its own subdomain.
 
 ## Decision

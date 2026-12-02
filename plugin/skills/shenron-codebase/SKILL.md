@@ -11,7 +11,7 @@ Use this skill for any code, test, script, or architecture change inside `github
 
 - `apps/site`, `apps/activity` — Pure Bun web UI served behind Rust `shenron serve` (never open direct DB connections or embed backend servers).
 - `apps/bot` — Pure Discord.js v14 Gateway bot calling `SHENRON_API_URL`.
-- `crates/*` — Native Rust backend (`shenron-api`, `shenron-cli`, `shenron-mcp`, `shenron-home`, `shenron-re`, `shenron-py`, `koharu-*`).
+- `crates/*` — Native Rust backend (`shenron-api`, `shenron-cli`, `shenron-mcp`, `shenron-home`, `shenron-re`, `koharu-*`).
 - `packages/*` — Shared Bun workspace packages (`@aphrody/shenron-*`, Drizzle schema in `packages/db`).
 - `src/{py,go,native}` — Python media/crawler backend (`uv` + `ruff`), Go manifest/HTTP probe (`shenron-probe`), C11/C++20 ABI headers (`shenron_re.h`).
 - `data/` — Canonical Dragon Ball datasets and trilingual lexicon (`SHENRON_DATA_DIR`).
@@ -20,7 +20,7 @@ Use this skill for any code, test, script, or architecture change inside `github
 
 ## 2. Code Quality & Soundness Invariants
 
-- **Rust**: Edition 2024, `#![forbid(unsafe_code)]` on all domain crates (`shenron-home`, `shenron-py`, etc.), `clippy::unwrap_used = "deny"`, no `mod.rs`. Isolate C ABI FFI with audited `ffi_slice` (`len <= isize::MAX`), strict-provenance `ptr::slice_from_raw_parts_mut`, and `zerocopy` (`FromBytes`, `IntoBytes`, `Unaligned`, `little_endian::*`) for wire/archive buffers.
+- **Rust**: Edition 2024, `#![forbid(unsafe_code)]` on all domain crates (`shenron-home`, etc.), `clippy::unwrap_used = "deny"`, no `mod.rs`. Isolate C ABI FFI with audited `ffi_slice` (`len <= isize::MAX`), strict-provenance `ptr::slice_from_raw_parts_mut`, and `zerocopy` (`FromBytes`, `IntoBytes`, `Unaligned`, `little_endian::*`) for wire/archive buffers.
 - **Bun / TypeScript 7**: Bun `canary` only (no Node/npm/yarn/pnpm), strict TS7, `bun fmt`, `oxlint`, zero hardcoded IPs or secrets.
 - **Python / Go / C11**: `ruff check` + `ruff format --check` + `uv` tests (`src/py/media`), `go vet` + `go test` (`src/go`), `cc -std=c11 -Wall -Wextra -Werror` (`src/native`).
 

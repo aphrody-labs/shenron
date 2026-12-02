@@ -42,7 +42,7 @@ Une annulation pendant l’initialisation ferme d’abord l’entrée des nouvea
 puis attend cette initialisation avant de libérer les managers et le périphérique.
 `destroy` renvoie la même promesse à chaque appel et rejette une erreur de nettoyage ;
 `onCleanupError` la signale aussi pour les fermetures déclenchées par un événement.
-Le propriétaire natif Rust demeure `crates/shenron-gpu` : aucun second backend wgpu
+Le backend wgpu natif Rust est celui de `crates/shenron-engine` : aucun second backend wgpu
 n’est introduit.
 
 ## Décor du portail

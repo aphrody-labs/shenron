@@ -20,8 +20,7 @@ description: >-
 ## 2. Native Bridges (Bun <-> Rust <-> Python)
 
 - **Bun -> Rust**: `bun:ffi` via `@aphrody/shenron-native/worker` (`ShenronWorkerPool.jevDecide` / `jevRerank`) auto-resolving `/opt/shenron/current/native/libshenron_ffi.so` (ABI 6).
-- **Python -> Rust**: `src/py/media/shenron_media/native_bridge.py` (`ShenronNativeBridge`) loads PyO3 `shenron_py` (`crates/shenron-py`, `#![forbid(unsafe_code)]`) first, falling back to `ctypes` on `libshenron_ffi.so` ABI 6.
-- Build PyO3 on `fr1`: `RUSTFLAGS="" CARGO_ENCODED_RUSTFLAGS="" PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1 cargo build --manifest-path crates/shenron-py/Cargo.toml`.
+- **Python -> Rust**: `src/py/media/shenron_media/native_bridge.py` (`ShenronNativeBridge`) binds `libshenron_ffi.so` (ABI 6) through `ctypes`.
 
 ## 3. System 1 Decision Engine (7 Domains)
 
@@ -35,7 +34,7 @@ description: >-
 - Uses `HTMLRewriter`, `Bun.FetchSession`, `Bun.CookieMap`, `Bun.dns.prefetch`, `fetch.preconnect`, `Bun.WebView`, `Bun.XML`/`JSONL`/`YAML`/`TOML`/`JSON5`, `Bun.zstdCompressSync`, `Bun.gunzipSync`, `Bun.hash.xxHash64`, `Bun.randomUUIDv7`, `URLPattern`, and `Bun.serve({ routes, websocket })`.
 - Multi-process SQLite WAL safety: always wrap writes in `db.transaction(fn).immediate()` (`BEGIN IMMEDIATE`) so systemd timers and manual CLI runs never hit `SQLITE_BUSY` on lock upgrade.
 
-## 5. Live Production Verification (`prd`)
+## 5. Live Production Verification
 
-- Always prove health with `hurl --test infra/hurl/shenron-health.hurl` (6/6 requests).
-- Timers on `prd`: `shenron-harvester.timer` (4h) and `shenron-fluxdown-backfill.timer` (6h).
+- Always prove health with `hurl --test infra/hurl/shenron-health.hurl`.
+- Scheduled runs: `.github/workflows/manga-factory.yml` (every 6 h).

@@ -6,14 +6,14 @@ Portail Dragon Ball FR multi-cible construit en Rust sur notre pile **Dioxus 0.8
 
 ## Principes d’architecture
 
-- **Crate autonome sur le checkout frère `aphrody`** : exclu du workspace racine `wiki/Cargo.toml` (comme `shenron-deployd` et `shenron-tv`), pointant vers `../../../aphrody/src/dioxus` avec les trois cibles natives :
+- **Crate autonome** : exclu du workspace racine `Cargo.toml` (comme `shenron-tv`), Dioxus depuis crates.io, trois cibles :
   - `--features server` : serveur SSR Axum `0.8.9` + `DioxusRouterExt` + ISRG optionnel (`SHENRON_SITE_ISRG_DIR`) + `reqwest 0.13.5` / `rustls 0.23.46` (`ring`).
   - `--features web` : hydratation navigateur WebAssembly.
   - `--features native` : rendu GPU natif `dioxus-native 0.8.0-alpha.3` + `blitz 2026.11.0` (`vello-hybrid`).
 - **Coquille vivante à 4 piliers pilotée par les frames CDN** :
   1. **Théâtre Anime** (`/tv`, `/:lang/tv`) : frames animées en temps réel et catalogue HLS `shenron-tv`.
   2. **Lecteur Manga** (`/wiki/manga`, `/:lang/wiki/manga`) : planches CDN haute définition en simple ou double page.
-  3. **Jeux natifs WebGPU / WASM** (`/games`, `/:lang/games`) : lanceur Budokai Tenkaichi 3, Xenoverse 2 et Dragon Pixel.
+  3. **Jeux** (`/games`, `/:lang/games`) : catalogue des jeux vidéo Dragon Ball.
   4. **Encyclopédie et chronologie** (`/wiki/episodes`, `/wiki/episodes/:slug`, `/wiki/movies`, `/wiki/timeline`).
 - **Zéro accès direct aux bases de données** : `src/api.rs` consomme uniquement l’API HTTP publique (`${SHENRON_API_URL}/api/v1/frames/live`, `/api/public/wiki/*`, `/api/v1/wiki/timeline/events`) et `SHENRON_TV_URL`.
 - **Jetons visuels WCAG AA/AAA et craft-floor** : `src/theme.rs` embarque les trois modes vérifiés (`Neutre`, `Goku SSG`, `Beerus`) alignés sur `replica/design/tokens.css` et `replica/design/themes-3modes.css`.

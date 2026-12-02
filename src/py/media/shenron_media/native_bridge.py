@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """In-process Python <-> Rust bridge for Shenron.
 
-Resolution order:
-  1. PyO3 native extension `shenron_py` (built from `crates/shenron-py`)
-  2. Direct `ctypes` binding against `libshenron_ffi.so` / `shenron_ffi.dll` (ABI 6)
+Transport: direct `ctypes` binding against `libshenron_ffi.so` / `shenron_ffi.dll` (ABI 6).
 
 Zero HTTP hops, strict memory cleanup (`shenron_string_free`), and clean degradation
 when no native library is present on a development workstation.
@@ -141,25 +139,13 @@ class _CtypesFfiBackend:
 
 
 class ShenronNativeBridge:
-    """Unified Python <-> Rust bridge (PyO3 first, ctypes ABI 6 fallback)."""
+    """Python <-> Rust bridge over the `shenron-ffi` C ABI (ctypes, ABI 6)."""
 
     def __init__(self, ffi_path: str | Path | None = None) -> None:
         self.transport: str = "unavailable"
         self.library_path: str | None = None
-        self._pyo3: Any = None
         self._ctypes: _CtypesFfiBackend | None = None
         self._init_error: str | None = None
-
-        if ffi_path is None:
-            try:
-                import shenron_py  # type: ignore[import-not-found]
-
-                self._pyo3 = shenron_py
-                self.transport = "pyo3"
-                self.library_path = getattr(shenron_py, "__file__", "shenron_py")
-                return
-            except Exception:
-                pass
 
         candidates = [Path(ffi_path)] if ffi_path else _default_ffi_candidates()
         for candidate in candidates:
@@ -175,7 +161,7 @@ class ShenronNativeBridge:
 
     @property
     def available(self) -> bool:
-        return self.transport in ("pyo3", "ctypes")
+        return self.transport == "ctypes"
 
     def status(self) -> dict[str, Any]:
         info: dict[str, Any] | None = None
@@ -196,17 +182,13 @@ class ShenronNativeBridge:
         }
 
     def abi_version(self) -> int:
-        if self._pyo3 is not None:
-            return int(self._pyo3.abi_version())
         if self._ctypes is not None:
             return self._ctypes.abi_version()
         raise RuntimeError(
-            "Shenron native library unavailable (neither shenron_py nor libshenron_ffi found)"
+            "Shenron native library unavailable (libshenron_ffi not found)"
         )
 
     def build_info(self) -> dict[str, Any]:
-        if self._pyo3 is not None:
-            return json.loads(self._pyo3.build_info_json())
         if self._ctypes is not None:
             return self._ctypes.build_info()
         raise RuntimeError("Shenron native library unavailable")
@@ -214,15 +196,11 @@ class ShenronNativeBridge:
     def rag_chunk(
         self, markdown: str, max_chars: int = 1200, overlap_pct: float = 0.15
     ) -> list[dict[str, Any]]:
-        if self._pyo3 is not None:
-            return json.loads(self._pyo3.rag_chunk_json(markdown, max_chars, overlap_pct))
         if self._ctypes is not None:
             return self._ctypes.rag_chunk(markdown, max_chars, overlap_pct)
         raise RuntimeError("Shenron native library unavailable")
 
     def local_search(self, query: str, limit: int = 8, kind: str | None = None) -> dict[str, Any]:
-        if self._pyo3 is not None:
-            return json.loads(self._pyo3.local_search_json(query, limit, kind))
         if self._ctypes is not None:
             return self._ctypes.local_search(query, limit, kind)
         raise RuntimeError("Shenron native library unavailable")
@@ -233,8 +211,6 @@ class ShenronNativeBridge:
         payload: dict[str, Any] = {"request": request, "public": bool(public)}
         if minimum_confidence is not None:
             payload["minimum_confidence"] = float(minimum_confidence)
-        if self._pyo3 is not None:
-            return json.loads(self._pyo3.jev_decide_json(json.dumps(payload)))
         if self._ctypes is not None:
             return self._ctypes.jev_decide(payload)
         raise RuntimeError("Shenron native library unavailable")
@@ -245,8 +221,6 @@ class ShenronNativeBridge:
         payload: dict[str, Any] = {"query": query, "passages": passages}
         if limit is not None:
             payload["limit"] = int(limit)
-        if self._pyo3 is not None:
-            return json.loads(self._pyo3.jev_rerank_json(json.dumps(payload)))
         if self._ctypes is not None:
             return self._ctypes.jev_rerank(payload)
         raise RuntimeError("Shenron native library unavailable")

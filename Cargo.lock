@@ -6371,23 +6371,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "koharu-web"
-version = "1.4.7"
-dependencies = [
- "anyhow",
- "axum",
- "clap",
- "futures-util",
- "koharu-library",
- "koharu-pipeline",
- "koharu-translator",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
-]
-
-[[package]]
 name = "konst"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11316,19 +11299,6 @@ dependencies = [
  "serde_json",
  "shenron-theme",
  "windows 0.62.2",
-]
-
-[[package]]
-name = "shenron-gpu"
-version = "1.4.7"
-dependencies = [
- "log",
- "pollster 1.0.1",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "vello",
- "wgpu",
 ]
 
 [[package]]

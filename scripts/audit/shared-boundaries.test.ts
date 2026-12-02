@@ -130,10 +130,7 @@ describe("Rust workspace shared boundaries (version parity, single crypto/auth s
 
   test("workspace Rust crates centralise sha256_hex, hex_lower, and constant_time_eq in shenron-home", () => {
     const sources = gitFiles("crates").filter(
-      (f) =>
-        /^crates\/[^/]+\/src\/.*\.rs$/.test(f) &&
-        !f.startsWith("crates/shenron-home/") &&
-        !f.startsWith("crates/shenron-deployd/"),
+      (f) => /^crates\/[^/]+\/src\/.*\.rs$/.test(f) && !f.startsWith("crates/shenron-home/"),
     );
     const offenders: string[] = [];
     const dupFn =

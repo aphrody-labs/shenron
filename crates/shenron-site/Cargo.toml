@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Standalone crate (own Cargo.lock, excluded from the main workspace like shenron-deployd and
-# shenron-tv): combines our patched Dioxus 0.8 + Blitz native stack from sibling checkout
-# `../../../aphrody/src/` with Axum 0.8.9 SSR, WebAssembly hydration, and native GPU rendering.
+# Standalone crate (own Cargo.lock, excluded from the main workspace like shenron-tv): Dioxus
+# (crates.io) with Axum SSR, WebAssembly hydration and native GPU rendering.
 
 [workspace]
 
