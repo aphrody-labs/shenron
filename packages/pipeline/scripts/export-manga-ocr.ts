@@ -11,11 +11,11 @@ import { join } from "node:path";
  * reprise ne peut donc jamais mélanger deux générations de lots différentes.
  *
  * Usage :
- *   bun scripts/export-manga-ocr.ts --sortie ../../data/manga-ocr
- *   bun scripts/export-manga-ocr.ts --assets ./scans-authorises --series DBKZ --plan
- *   bun scripts/export-manga-ocr.ts --series DB,DBS,DBFC,DBKZ --taille 100 --plan
- *   bun scripts/export-manga-ocr.ts --id DB:vol1:3 --id DBS:ch1315:1
- *   bun scripts/export-manga-ocr.ts --tout --force
+ *   bun packages/pipeline/scripts/export-manga-ocr.ts --sortie data/manga-ocr
+ *   bun packages/pipeline/scripts/export-manga-ocr.ts --assets ./scans-authorises --series DBKZ --plan
+ *   bun packages/pipeline/scripts/export-manga-ocr.ts --series DB,DBS,DBFC,DBKZ --taille 100 --plan
+ *   bun packages/pipeline/scripts/export-manga-ocr.ts --id DB:vol1:3 --id DBS:ch1315:1
+ *   bun packages/pipeline/scripts/export-manga-ocr.ts --tout --force
  */
 import { Glob } from "bun";
 import {

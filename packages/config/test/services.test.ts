@@ -5,7 +5,6 @@ import {
   resolveBotApiServerUrl,
   resolveRedisUrl,
   resolveRelectureOcrUrl,
-  resolveShenronApiBind,
   resolveSiteInternalUrl,
 } from "../src/services";
 
@@ -39,16 +38,5 @@ describe("internal service resolvers", () => {
     expect(
       resolveBotApiServerUrl({ NEXT_PUBLIC_SHENRON_API_URL: "", SHENRON_API_URL: "https://b" }),
     ).toBe("https://b");
-  });
-  test("Shenron API bind: loopback default, invalid port ignored", () => {
-    expect(resolveShenronApiBind({})).toEqual({ hostname: "127.0.0.1", port: 8797 });
-    expect(
-      resolveShenronApiBind({ SHENRON_API_HOST: "0.0.0.0", SHENRON_API_PORT: "9000" }),
-    ).toEqual({
-      hostname: "0.0.0.0",
-      port: 9000,
-    });
-    expect(resolveShenronApiBind({ SHENRON_API_PORT: "http" }).port).toBe(8797);
-    expect(resolveShenronApiBind({ SHENRON_API_PORT: "70000" }).port).toBe(8797);
   });
 });

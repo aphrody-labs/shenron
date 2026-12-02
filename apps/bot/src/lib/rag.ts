@@ -1,5 +1,5 @@
 /**
- * rag.ts — Zero-DB RAG client delegating retrieval to `apps/server` via `BackendClient`
+ * rag.ts — Zero-DB RAG client delegating retrieval to the Rust `shenron-api` backend via `BackendClient`
  * while preserving pure query/tokenization/truth-weight helpers.
  */
 import { container } from "tsyringe";

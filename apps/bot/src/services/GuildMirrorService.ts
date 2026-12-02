@@ -78,7 +78,7 @@ type StoredMember = MemberRow & { present: number; left_at: number | null; synce
 type StoredRole = RoleRow & { deleted_at: number | null; synced_at: number };
 type StoredChannel = ChannelRow & { deleted_at: number | null; synced_at: number };
 
-/** In-memory guild mirror store (zero SQLite), optionally synced to `apps/server`. */
+/** In-memory guild mirror store (zero SQLite), optionally synced to the Rust `shenron-api` backend. */
 export class GuildMirrorStore {
   private members = new Map<string, StoredMember>();
   private roles = new Map<string, StoredRole>();

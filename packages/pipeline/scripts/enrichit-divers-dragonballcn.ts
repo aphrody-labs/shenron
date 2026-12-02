@@ -27,8 +27,8 @@
  * redemande rien au site.
  *
  * Usage :
- *   bun apps/bot/scripts/enrichit-divers-dragonballcn.ts --simulation
- *   bun apps/bot/scripts/enrichit-divers-dragonballcn.ts
+ *   bun packages/pipeline/scripts/enrichit-divers-dragonballcn.ts --simulation
+ *   bun packages/pipeline/scripts/enrichit-divers-dragonballcn.ts
  */
 import { join } from "node:path";
 

@@ -25,7 +25,7 @@
  * sans que le japonais ne soit dénaturé.
  *
  * Idempotent : réécrit intégralement corpus-databooks.json à chaque run.
- * Usage : bun apps/bot/scripts/ingest-databooks-rag.ts
+ * Usage : bun packages/pipeline/scripts/ingest-databooks-rag.ts
  */
 import { createSql } from "@aphrody/shenron-db/sql";
 import { defautDePlanche } from "@aphrody/shenron-config/databooks-defauts";

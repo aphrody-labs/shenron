@@ -4,7 +4,7 @@
  * rag-harvest.ts — Orchestre la récolte RAG Dragon Ball through YOLO WEB.
  * Extrait du markdown brut, normalise, et versionne dans data/rag/raw/.
  *
- * Usage : bun apps/bot/scripts/rag-harvest.ts <subcommand> [options]
+ * Usage : bun packages/pipeline/scripts/rag-harvest.ts <subcommand> [options]
  */
 import { Database } from "bun:sqlite";
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
@@ -411,7 +411,7 @@ function printHelpAndExit() {
 rag-harvest.ts — Dragon Ball RAG Data Harvester (YOLO WEB)
 
 Usage:
-  bun apps/bot/scripts/rag-harvest.ts <subcommand> [options]
+  bun packages/pipeline/scripts/rag-harvest.ts <subcommand> [options]
 
 Subcommands:
   recon <url>            Harvest Markdown through YOLO WEB
@@ -428,10 +428,10 @@ Options:
   --recursive            Enable recursive crawling (mirror)
 
 Examples:
-  bun apps/bot/scripts/rag-harvest.ts recon https://www.kanzenshuu.com/guides/
-  bun apps/bot/scripts/rag-harvest.ts scrape https://www.kanzenshuu.com/manga/db/ --selector "main"
-  bun apps/bot/scripts/rag-harvest.ts search "Dragon Ball canon timeline" --json
-  bun apps/bot/scripts/rag-harvest.ts run-seeds --delay 2000
+  bun packages/pipeline/scripts/rag-harvest.ts recon https://www.kanzenshuu.com/guides/
+  bun packages/pipeline/scripts/rag-harvest.ts scrape https://www.kanzenshuu.com/manga/db/ --selector "main"
+  bun packages/pipeline/scripts/rag-harvest.ts search "Dragon Ball canon timeline" --json
+  bun packages/pipeline/scripts/rag-harvest.ts run-seeds --delay 2000
 `);
   process.exit(1);
 }

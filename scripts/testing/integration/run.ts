@@ -39,11 +39,6 @@ stages.push({
   cwd: import.meta.dir,
   args: ["postgres.ts"],
 });
-stages.push({
-  name: "cross-package HTTP contracts",
-  cwd: import.meta.dir,
-  args: ["test", "test/contracts.test.ts"],
-});
 if (!noBrowser)
   stages.push({
     name: "Obscura shared section navigation",
@@ -61,12 +56,6 @@ if (!noBrowser)
     name: "Obscura real WebSocket transport",
     cwd: import.meta.dir,
     args: ["test", "test/websocket.live.test.ts", "--timeout", "30000"],
-  });
-if (!noBrowser)
-  stages.push({
-    name: "Obscura against Next dev and Bun host",
-    cwd: import.meta.dir,
-    args: ["test", "test/dev.live.test.ts", "--timeout", "180000"],
   });
 const reportDirectory = join(root, "var/reports/integration");
 mkdirSync(reportDirectory, { recursive: true });

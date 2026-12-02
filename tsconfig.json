@@ -35,6 +35,9 @@
       "path": "packages/dbxv2/tsconfig.json"
     },
     {
+      "path": "packages/discord-kit/tsconfig.json"
+    },
+    {
       "path": "packages/engine/tsconfig.json"
     },
     {

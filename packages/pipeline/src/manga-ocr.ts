@@ -34,9 +34,7 @@ export interface MangaOcrManifest {
   lot: number;
   lots: number;
   generatedAt: string;
-  generator:
-    | "apps/bot/scripts/export-manga-ocr.ts"
-    | "packages/pipeline/scripts/export-manga-ocr.ts";
+  generator: "packages/pipeline/scripts/export-manga-ocr.ts";
   selection: "missing" | "all" | "ids";
   series: MangaSeries[];
   imagePipeline: {

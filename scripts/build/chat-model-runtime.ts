@@ -4,7 +4,7 @@
  * Stage what Shenron Studio ships for its local chat model: the pinned llama.cpp release
  * (`llama-server` and its libraries, Vulkan build) and the Shenron LoRA adapter
  * (`shenron-chat-v2`, digest-checked). The base model (2.5 GB) is not shipped: shenron-server
- * downloads it once into SHENRON_HOME on first launch (`apps/server/src/chat-model.ts`).
+ * downloads it once into SHENRON_HOME on first launch.
  *
  *   bun scripts/build/chat-model-runtime.ts --target windows-x64|linux-x64 --out <dir>
  *                                           [--chat-lora <adapter.gguf>]

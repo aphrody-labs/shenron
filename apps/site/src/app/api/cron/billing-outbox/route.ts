@@ -1,9 +1,9 @@
 import { and, asc, eq, inArray, lte, lt, or, sql } from "drizzle-orm";
 import "server-only";
-import { sendSmtpEmail } from "@aphrody/shenron-api/host";
 import { siteEmailOutbox } from "@/db/schema";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { sendSmtpEmail } from "@/lib/smtp-email";
 import { verifyStaticBearer } from "@aphrody/shenron-auth/tokens";
 
 export const runtime = "nodejs";
@@ -20,9 +20,11 @@ export async function POST(request: Request) {
   if (verifyStaticBearer(request.headers, [token], { minLength: 32 }) !== "valid") {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
-  if (!env.SMTP_PASSWORD) {
+  const smtpPassword = env.SMTP_PASSWORD;
+  if (!smtpPassword) {
     return Response.json({ error: "smtp_not_configured" }, { status: 503 });
   }
+  const smtpAccount = { password: smtpPassword, user: env.SMTP_USER, from: env.AUTH_EMAIL_FROM };
 
   const now = new Date();
   const staleLease = new Date(now.getTime() - LEASE_MS);
@@ -63,19 +65,11 @@ export async function POST(request: Request) {
   let failed = 0;
   for (const message of claimed) {
     try {
-      await sendSmtpEmail(
-        (name) => {
-          if (name === "SMTP_PASSWORD") return env.SMTP_PASSWORD;
-          if (name === "SMTP_USER") return env.SMTP_USER;
-          if (name === "AUTH_EMAIL_FROM") return env.AUTH_EMAIL_FROM;
-          return undefined;
-        },
-        {
-          to: message.recipient,
-          subject: message.subject,
-          text: message.textBody,
-        },
-      );
+      await sendSmtpEmail(smtpAccount, {
+        to: message.recipient,
+        subject: message.subject,
+        text: message.textBody,
+      });
       await db
         .update(siteEmailOutbox)
         .set({ status: "sent", sentAt: new Date(), lockedAt: null, lastErrorCode: null })

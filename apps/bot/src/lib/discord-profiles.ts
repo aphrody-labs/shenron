@@ -1,6 +1,6 @@
 /**
  * Discord user profiles (username + avatar hash) cached in memory and synced to
- * `apps/server` via `BackendClient` (zero direct DB access).
+ * the Rust `shenron-api` backend via `BackendClient` (zero direct DB access).
  */
 import type { Client, User } from "discord.js";
 import type { DiscordProfileRow as ProfileRow } from "@aphrody/shenron-api/bot-client";

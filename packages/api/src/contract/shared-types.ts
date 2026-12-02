@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Shared pure domain contracts across `@aphrody/shenron-api`, `apps/bot`,
- * `apps/server`, and `apps/site` (`canonical single source of truth`).
+ * Shared pure domain contracts across `@aphrody/shenron-api`, `apps/bot` and `apps/site`
+ * (`canonical single source of truth`).
  *
  * Runtime class: `pure` — pure TypeScript definitions, constants, and predicates
  * with zero Node/Bun/runtime-specific imports.

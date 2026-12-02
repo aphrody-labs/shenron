@@ -7,7 +7,7 @@
  * Sortie : apps/bot/data/rag/<slug>.md + apps/bot/data/rag/corpus.json
  * (base de connaissances pour un futur RAG / recherche).
  *
- * Usage : bun apps/bot/scripts/rag-recon.ts
+ * Usage : bun packages/pipeline/scripts/rag-recon.ts
  */
 import { Database } from "bun:sqlite";
 import { mkdirSync, writeFileSync } from "node:fs";

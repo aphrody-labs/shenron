@@ -21,7 +21,7 @@ function manifest(): MangaOcrManifest {
     lot: 1,
     lots: 1,
     generatedAt: "2026-09-06T00:00:00.000Z",
-    generator: "apps/bot/scripts/export-manga-ocr.ts",
+    generator: "packages/pipeline/scripts/export-manga-ocr.ts",
     selection: "missing",
     series: ["DB", "DBS"],
     imagePipeline: { width: 1800, quality: 86, format: "jpeg" },

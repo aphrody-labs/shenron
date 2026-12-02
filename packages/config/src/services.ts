@@ -36,8 +36,6 @@ export const DEFAULT_INTERNAL_SERVICES = {
   botApiHost: "127.0.0.1",
   botApiPort: 5006,
   relectureOcr: "http://127.0.0.1:8791",
-  shenronApiHost: "127.0.0.1",
-  shenronApiPort: 8797,
 } as const;
 
 /**
@@ -77,18 +75,6 @@ export function resolveBotApiInternalUrl(env: EnvSource): string {
 export function resolveBotApiServerUrl(env: EnvSource): string {
   const internal = envFirst(env, INTERNAL_SERVICE_ENV.botServer)?.value;
   return internal ? trimSlash(internal) : resolveApiUrl(env);
-}
-
-/** Bind address of the standalone Shenron API (`@aphrody/shenron-api/host`); an invalid port keeps the default. */
-export function resolveShenronApiBind(env: EnvSource): { hostname: string; port: number } {
-  const port = Number(envString(env, "SHENRON_API_PORT"));
-  return {
-    hostname: envString(env, "SHENRON_API_HOST") ?? DEFAULT_INTERNAL_SERVICES.shenronApiHost,
-    port:
-      Number.isInteger(port) && port > 0 && port < 65_536
-        ? port
-        : DEFAULT_INTERNAL_SERVICES.shenronApiPort,
-  };
 }
 
 /** Relecture OCR sidecar origin, without trailing slash. */

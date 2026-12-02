@@ -120,10 +120,6 @@ export interface VfsPort {
   publicOnly?: boolean;
 }
 
-/**
- * Better Auth of the host (`@aphrody/shenron-api/host`): `/api/auth/*` is handed to `handler` as is
- * (every method, Better Auth owns its CORS, cookies and rate limit). Absent: no route.
- */
 export interface FavoritesPort {
   read(userId: string): Promise<unknown>;
   save(userId: string, favorites: Favorite[]): Promise<void>;
@@ -143,6 +139,10 @@ export interface HostSession {
   profile?: AccountSessionProfile | null;
 }
 
+/**
+ * Better Auth mounted by the caller: `/api/auth/*` is handed to `handler` as is (every method,
+ * Better Auth owns its CORS, cookies and rate limit). Absent: no route.
+ */
 export interface BetterAuthPort {
   handler(request: Request): Promise<Response>;
   /**

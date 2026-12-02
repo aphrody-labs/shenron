@@ -23,8 +23,8 @@
  * Idempotent : `--injecte` purge d'abord `source_id = 'shenron'`.
  *
  * Usage :
- *   bun apps/bot/scripts/ingest-shenron-rag.ts              # corpus + rapport
- *   bun apps/bot/scripts/ingest-shenron-rag.ts --injecte    # + écriture à chaud
+ *   bun packages/pipeline/scripts/ingest-shenron-rag.ts              # corpus + rapport
+ *   bun packages/pipeline/scripts/ingest-shenron-rag.ts --injecte    # + écriture à chaud
  */
 import { Database } from "bun:sqlite";
 import * as sqliteVec from "sqlite-vec";

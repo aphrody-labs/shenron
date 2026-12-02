@@ -1,5 +1,5 @@
 /**
- * Editable level curve loaded from the backend API (`apps/server`).
+ * Editable level curve loaded from the backend API (Rust `shenron-api`).
  *
  * Active thresholds live in `xp.ts` (`ACTIVE_THRESHOLDS`, read synchronously on
  * hot paths). Hydrated at boot from `BackendClient`; falls back to the built-in

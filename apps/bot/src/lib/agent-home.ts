@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Agent homes for Discord DM users, resolved via the backend HTTP API
- * (`apps/server`) with an in-process cache. Zero direct DB access.
+ * (Rust `shenron-api`) with an in-process cache. Zero direct DB access.
  */
 import { inject, singleton } from "tsyringe";
 import type { AgentHomeSnapshot } from "@aphrody/shenron-api/bot-client";

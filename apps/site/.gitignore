@@ -82,6 +82,9 @@ scripts/inventaires/*.log
 /public/brand/home-palette.json
 /public/assets/manga/dragon-pixel/
 
+# Generated from packages/pipeline/src/wasm by `sync-re-wasm.ts --site` (predev/prebuild/vinext scripts).
+/public/wasm/shenron_re_bg.*.wasm
+
 # Gecko browser build: hosted on the CDN (scripts/ops/prepare-gecko-wasm.ts), not tracked.
 /public/wasm/gecko/
 /dist/

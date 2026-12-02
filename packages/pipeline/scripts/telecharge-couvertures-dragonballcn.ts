@@ -19,9 +19,9 @@
  * script après un crawl élargi ne retélécharge que le nouveau.
  *
  * Usage :
- *   bun apps/bot/scripts/telecharge-couvertures-dragonballcn.ts --simulation
- *   bun apps/bot/scripts/telecharge-couvertures-dragonballcn.ts
- *   bun apps/bot/scripts/telecharge-couvertures-dragonballcn.ts --collection dragonball_jp_original
+ *   bun packages/pipeline/scripts/telecharge-couvertures-dragonballcn.ts --simulation
+ *   bun packages/pipeline/scripts/telecharge-couvertures-dragonballcn.ts
+ *   bun packages/pipeline/scripts/telecharge-couvertures-dragonballcn.ts --collection dragonball_jp_original
  */
 import { join } from "node:path";
 import { createSql } from "@aphrody/shenron-db/sql";

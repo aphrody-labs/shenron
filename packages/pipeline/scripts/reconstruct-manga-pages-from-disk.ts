@@ -17,7 +17,7 @@
  * avec PostgreSQL, à re-scraper plus tard si besoin).
  *
  * Idempotent. Env requis : DATABASE_URL (PostgreSQL local).
- * Usage : cd apps/bot && bun scripts/reconstruct-manga-pages-from-disk.ts [--dry-run]
+ * Usage : bun packages/pipeline/scripts/reconstruct-manga-pages-from-disk.ts [--dry-run]
  */
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";

@@ -95,7 +95,7 @@ export interface DatabookEditorialInput {
   japaneseScanText: string;
   proposedClaimFr: string;
   hasScanProof: boolean;
-  /** Respects `scripts/lib/databooks-freeze.ts`: frozen books cannot be auto-promoted. */
+  /** Respects `apps/site/src/lib/databooks-freeze.ts`: frozen books cannot be auto-promoted. */
   editorialFrozen?: boolean;
 }
 

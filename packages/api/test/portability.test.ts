@@ -25,14 +25,13 @@ const RUNTIME: Record<string, string> = {
   "./http": "pure",
   "./server": "server",
   "./chat": "bun",
-  "./host": "bun",
   "./desktop-link": "server",
   "./admin-lab": "server",
   "./plugin": "server",
   "./openapi.json": "json",
 };
 
-/** Doctrine subpaths of `@aphrody/shenron-pipeline` that `./chat` and `./host` may import (§4.1). */
+/** Doctrine subpaths of `@aphrody/shenron-pipeline` that `./chat` may import (§4.1). */
 const PIPELINE_SUBPATHS = new Set([
   "@aphrody/shenron-pipeline/ai/prompts",
   "@aphrody/shenron-pipeline/agent-home",
@@ -134,7 +133,7 @@ describe("@aphrody/shenron-api manifest", () => {
   });
 
   test(
-    "portable exports reach only pure Web contracts; chat and host add doctrine subpaths",
+    "portable exports reach only pure Web contracts; chat adds doctrine subpaths",
     () => {
       for (const key of ["./contract", "./client", "./bot-client", "./http", "./server"]) {
         expect(
@@ -143,10 +142,8 @@ describe("@aphrody/shenron-api manifest", () => {
           ),
         ).toEqual([]);
       }
-      const reached = ["./chat", "./host"].flatMap((key) =>
-        bareImports(key).filter(({ specifier }) =>
-          specifier.startsWith("@aphrody/shenron-pipeline"),
-        ),
+      const reached = bareImports("./chat").filter(({ specifier }) =>
+        specifier.startsWith("@aphrody/shenron-pipeline"),
       );
       expect(reached.length).toBeGreaterThan(0);
       expect(reached.filter(({ specifier }) => !PIPELINE_SUBPATHS.has(specifier))).toEqual([]);

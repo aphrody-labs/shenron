@@ -20,10 +20,10 @@
  *   · `data/catalogues/dragonballcn-inventaire.json` — le détail des planches
  *
  * Usage :
- *   bun apps/bot/scripts/volumetrie-dragonballcn.ts                    # tout ce qui manque
- *   bun apps/bot/scripts/volumetrie-dragonballcn.ts --collection divers
- *   bun apps/bot/scripts/volumetrie-dragonballcn.ts --limite 10 --delai 3000
- *   bun apps/bot/scripts/volumetrie-dragonballcn.ts --recommencer      # ignore les mesures acquises
+ *   bun packages/pipeline/scripts/volumetrie-dragonballcn.ts                    # tout ce qui manque
+ *   bun packages/pipeline/scripts/volumetrie-dragonballcn.ts --collection divers
+ *   bun packages/pipeline/scripts/volumetrie-dragonballcn.ts --limite 10 --delai 3000
+ *   bun packages/pipeline/scripts/volumetrie-dragonballcn.ts --recommencer      # ignore les mesures acquises
  */
 import { join } from "node:path";
 import { yoloWebScrape } from "@aphrody/shenron-pipeline/yolo-web";

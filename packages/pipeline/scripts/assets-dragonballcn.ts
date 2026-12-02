@@ -21,9 +21,9 @@
  *     <collection>/NNN.webp         couverture, NNN = rang de parution dans l'édition
  *
  * Usage :
- *   bun apps/bot/scripts/assets-dragonballcn.ts --simulation
- *   bun apps/bot/scripts/assets-dragonballcn.ts
- *   bun apps/bot/scripts/assets-dragonballcn.ts --collection dragonball_jp_original --force
+ *   bun packages/pipeline/scripts/assets-dragonballcn.ts --simulation
+ *   bun packages/pipeline/scripts/assets-dragonballcn.ts
+ *   bun packages/pipeline/scripts/assets-dragonballcn.ts --collection dragonball_jp_original --force
  */
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";

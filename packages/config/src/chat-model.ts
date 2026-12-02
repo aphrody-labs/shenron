@@ -7,8 +7,7 @@
  *   gemma4-e2b        Gemma 4 E2B instruct (GGUF Q4_K_M), downloaded into SHENRON_HOME
  *
  * plus `gemini-web/flash` (the Gemini web app, remote) when its cookies exist. The one place
- * that spells the model ids, pinned sources, digests and defaults; `apps/server/src/chat-model.ts`
- * resolves and runs them.
+ * that spells the model ids, pinned sources, digests and defaults.
  *
  * | variable                 | role                                              | default                            |
  * | ------------------------ | ------------------------------------------------- | ---------------------------------- |

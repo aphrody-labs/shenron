@@ -13,7 +13,7 @@ import { tempPath } from "@aphrody/shenron-config/kit/paths";
  * 6. Compte les lignes des tables structurées principales (personnages, techniques, planètes).
 
  *
- * Usage : bun apps/bot/scripts/rag-status.ts
+ * Usage : bun packages/pipeline/scripts/rag-status.ts
  */
 
 import { Database } from "bun:sqlite";

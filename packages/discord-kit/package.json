@@ -10,6 +10,9 @@
     "./rest": "./src/rest.ts",
     "./messaging": "./src/messaging.ts"
   },
+  "scripts": {
+    "typecheck": "bun check --project tsconfig.json"
+  },
   "dependencies": {
     "@discordjs/rest": "^2.6.3"
   },

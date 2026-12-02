@@ -8,7 +8,7 @@
  *   { totalTomes, totalPages, tomes: [{ series, tome, plancheCount,
  *       pages: [{ planche, image (chemin local), url, text (OCR), hasJa, lineCount }] }] }
  *
- * Usage : bun apps/bot/scripts/map-manga-visual.ts
+ * Usage : bun packages/pipeline/scripts/map-manga-visual.ts
  */
 import { Glob } from "bun";
 import { Database } from "bun:sqlite";

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * `@aphrody/shenron-api/bot-client` — typed HTTP client and canonical DTO
- * contracts shared across `apps/bot`, `apps/server`, and `apps/site`.
+ * contracts shared across `apps/bot` and `apps/site` against the Rust `shenron-api` backend.
  *
  * Runtime class: `pure` (standard Fetch API only; no `node:`, no `bun:`, no `process.`).
  */
@@ -29,9 +29,9 @@ export type {
 };
 
 export interface BotApiClientOptions {
-  /** Base origin of `apps/server` (e.g. `http://127.0.0.1:3000`). */
+  /** Base origin of the Rust `shenron-api` backend (e.g. `http://127.0.0.1:3000`). */
   baseUrl: string | URL;
-  /** Shared secret matching `SHENRON_BOT_API_TOKEN` on `apps/server`. */
+  /** Shared secret matching `SHENRON_BOT_API_TOKEN` on the Rust `shenron-api` backend. */
   token?: string | (() => string | null | undefined);
   /** Injectable fetch implementation (defaults to `globalThis.fetch`). */
   fetch?: typeof fetch;

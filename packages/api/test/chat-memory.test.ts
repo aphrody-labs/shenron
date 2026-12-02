@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Persistent chat memory: fact extraction and recall (`src/chat/memory.ts`), the chat engine
- * turn (recall into the prompt, facts written after the answer), the `/api/v1/memory*` routes
- * and the host group. The port is an in-memory fake of Shenron's provider.
+ * turn (recall into the prompt, facts written after the answer), the `/api/v1/memory*` routes.
+ * The port is an in-memory fake of Shenron's provider.
  */
-import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { describe, expect, test } from "bun:test";
 import { createChatEngine } from "../src/chat/engine";
 import type { LlmBackend, LlmMessage } from "../src/chat/llm";
 import { extractFacts, memoryBlock, newFacts, rankMemories } from "../src/chat/memory";
@@ -18,7 +15,6 @@ import {
   MemoryListResponse,
   type MemoryEntry,
 } from "../src/contract";
-import { createLocalApi, type LocalApi, type MemorySettings } from "../src/host";
 import { createShenronApi, type MemoryPort } from "../src/server";
 import { ALICE, BOB, basePorts } from "./support/ports";
 
@@ -371,86 +367,5 @@ describe("memory routes", () => {
     const res = await api.request("/api/v1/memory", { headers: ALICE });
     expect(res.status).toBe(503);
     expect(await res.text()).not.toContain("secret");
-  });
-});
-
-describe("host memory group", () => {
-  const root = mkdtempSync(join(tmpdir(), "shenron-host-memory-"));
-  const hosts: LocalApi[] = [];
-  afterAll(async () => {
-    await Promise.all(hosts.map((created) => created.close()));
-    rmSync(root, { recursive: true, force: true });
-  });
-  let counter = 0;
-  const env = (over: Record<string, string> = {}) => {
-    const dir = join(root, `env-${++counter}`);
-    mkdirSync(dir, { recursive: true });
-    return {
-      HOME: dir,
-      SHENRON_DATA_DIR: dir,
-      SHENRON_BIN: join(dir, "absent"),
-      SHENRON_CHAT_TOOLS: "0",
-      SHENRON_CHAT_STORE: "off",
-      ...over,
-    };
-  };
-  const host = (e: Record<string, string>, memory?: Parameters<typeof createLocalApi>[1]) => {
-    const created = createLocalApi(e, memory);
-    hosts.push(created);
-    return created;
-  };
-
-  test("agent home ids, the default file or the agent home's location, the former ids", () => {
-    const e = env();
-    const seen: unknown[] = [];
-    const memory = (settings: MemorySettings) => {
-      seen.push({
-        agents: [settings.agentId("local"), settings.agentId("discord:42")],
-        db: settings.dbPath("discord:42"),
-        aliases: settings.aliases("discord:42"),
-        legacy: [settings.legacy.dbPath, settings.legacy.agentId("local")],
-      });
-      return { port: fakeMemory().port };
-    };
-    const api = host(e, { memory });
-    host(e, {
-      memory,
-      memoryLocation: (agentId: string) => `/homes/${agentId}/memory.sqlite`,
-      memoryAliases: (agentId: string) => (agentId === "local" ? [] : ["local"]),
-    });
-    const legacy = [`${e.SHENRON_DATA_DIR}/memory.sqlite`, "shenron/local"];
-    expect(seen).toEqual([
-      { agents: ["local", "discord:42"], db: legacy[0], aliases: [], legacy },
-      {
-        agents: ["local", "discord:42"],
-        db: "/homes/discord:42/memory.sqlite",
-        aliases: ["local"],
-        legacy,
-      },
-    ]);
-    expect(api.groups.memory).toEqual({ available: true });
-    expect(api.handles("/api/v1/memory")).toBe(true);
-  });
-
-  test("off, unavailable or failing: the group is disabled with a short reason", () => {
-    const opened = () => ({ port: fakeMemory().port });
-    expect(host(env({ SHENRON_MEMORY: "off" }), { memory: opened }).groups.memory).toEqual({
-      available: false,
-      reason: "mémoire du chat désactivée",
-    });
-    expect(host(env(), { memory: () => ({ reason: "absente" }) }).groups.memory.reason).toBe(
-      "absente",
-    );
-    const failing = host(env(), {
-      memory: () => {
-        throw new Error("boom");
-      },
-    });
-    expect(failing.groups.memory).toEqual({
-      available: false,
-      reason: "mémoire du chat inaccessible",
-    });
-    expect(failing.handles("/api/v1/memory")).toBe(false);
-    expect(host(env()).groups.memory.available).toBe(false);
   });
 });
