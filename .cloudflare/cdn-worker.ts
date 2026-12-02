@@ -559,17 +559,18 @@ export async function handleCdn(
   if (dynamic) return dynamic;
   const path = publicPath(new URL(request.url));
   if (!path) return failure(404);
-  if (path.startsWith("releases/")) {
-    const obj = await env.CDN.get(path);
+  if (path.startsWith("/releases/")) {
+    const r2Key = path.slice(1);
+    const obj = await env.CDN.get(r2Key);
     if (!obj) return failure(404);
-    const isMeta = path.endsWith("/latest.json") || path.endsWith("/SHA256SUMS");
+    const isMeta = r2Key.endsWith("/latest.json") || r2Key.endsWith("/SHA256SUMS");
     const headers = applyZeroTrustHeaders(
       new Headers({
         "Content-Type":
           obj.httpMetadata?.contentType ??
-          (path.endsWith(".json")
+          (r2Key.endsWith(".json")
             ? "application/json; charset=utf-8"
-            : path.endsWith("SHA256SUMS")
+            : r2Key.endsWith("SHA256SUMS")
               ? "text/plain; charset=utf-8"
               : "application/octet-stream"),
         "Cache-Control": isMeta
