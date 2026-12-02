@@ -255,7 +255,8 @@ mod tests {
             },
             RerankCandidate {
                 id: "2".into(),
-                text: "Son Goku transforme en Super Saiyan sur la planète Namek face à Freezer".into(),
+                text: "Son Goku transforme en Super Saiyan sur la planète Namek face à Freezer"
+                    .into(),
             },
             RerankCandidate {
                 id: "3".into(),

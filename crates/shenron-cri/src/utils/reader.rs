@@ -43,15 +43,18 @@ impl Display for ReaderBaseError {
 pub struct ReaderBase {
     stream: Vec<u8>,
     header: Table,
-    table_columns: HashMap<String, Table>
+    table_columns: HashMap<String, Table>,
 }
 
 impl ReaderBase {
     pub fn create_table_inner(header: &Table, name: &str) -> GenericResult<Option<Table>> {
         let value = header.get_value_header(name);
         if let Some(RowValue::Data(data)) = value {
-            let file_offset = (header.get_table_header().data_pool_offset() + data.get_offset()) as usize;
-            let slice = unsafe { NonNull::new_unchecked(&raw const header.get_slice()[file_offset..] as *mut [u8]) };
+            let file_offset =
+                (header.get_table_header().data_pool_offset() + data.get_offset()) as usize;
+            let slice = unsafe {
+                NonNull::new_unchecked(&raw const header.get_slice()[file_offset..] as *mut [u8])
+            };
             if HEADER_SIGNATURE.as_bytes() == unsafe { &slice.as_ref()[..4] } {
                 return Ok(Some(HighTable::new(slice)?));
             }
@@ -59,7 +62,11 @@ impl ReaderBase {
         Ok(None)
     }
 
-    pub fn create_table_static(header: &Table, name: &str, table_columns: &mut HashMap<String, Table>) -> GenericResult<()> {
+    pub fn create_table_static(
+        header: &Table,
+        name: &str,
+        table_columns: &mut HashMap<String, Table>,
+    ) -> GenericResult<()> {
         if let Some(tbl) = Self::create_table_inner(&header, name)? {
             table_columns.insert(name.to_string(), tbl);
         }
@@ -71,9 +78,11 @@ impl ReaderBase {
             return Ok(());
         }
         match Self::create_table_inner(&self.header, name) {
-            Ok(Some(tbl)) => { self.table_columns.insert(name.to_string(), tbl); },
+            Ok(Some(tbl)) => {
+                self.table_columns.insert(name.to_string(), tbl);
+            },
             Ok(None) => (),
-            Err(e) => return Err(e)
+            Err(e) => return Err(e),
         }
         Ok(())
     }

@@ -64,13 +64,27 @@ export function parseManifest(value: unknown): ReleaseManifest | null {
   return { version, publishedAt, assets: parsed };
 }
 
+const CDN_RELEASES_BASE = (
+  process.env.SHENRON_RELEASES_CDN_URL?.trim() || "https://cdn.dragonballfr.com/releases"
+).replace(/\/+$/, "");
+
 export async function latestRelease(): Promise<ReleaseManifest | null> {
   try {
     return parseManifest(
       JSON.parse(await readFile(join(releasesDir().path, "latest.json"), "utf8")),
     );
   } catch {
-    return null;
+    // On Cloudflare Workers (no local disk), fetch the published manifest from CDN R2.
+    try {
+      const res = await fetch(`${CDN_RELEASES_BASE}/latest.json`, {
+        headers: { accept: "application/json" },
+        next: { revalidate: 300 },
+      } as RequestInit);
+      if (!res.ok) return null;
+      return parseManifest(await res.json());
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -105,11 +119,13 @@ export function assetsFor(manifest: ReleaseManifest, os: ReleaseOs): ReleaseAsse
 }
 
 export function assetUrl(name: string): string {
-  return `/api/releases/files/${encodeURIComponent(name)}`;
+  return `${CDN_RELEASES_BASE}/${encodeURIComponent(name)}`;
 }
 
-export function serveRelease(request: Request, name: string): Promise<Response> {
-  return serveSumsFile(request, name, releasesDir().path, {
+export async function serveRelease(request: Request, name: string): Promise<Response> {
+  const local = await serveSumsFile(request, name, releasesDir().path, {
     "cache-control": "public, max-age=300, stale-while-revalidate=3600",
   });
+  if (local.status !== 404) return local;
+  return Response.redirect(assetUrl(name), 302);
 }

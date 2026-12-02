@@ -4,27 +4,27 @@ Audit généré le 2026-11-22 depuis les imports réels (`rg -l` sur `apps/`, `p
 
 ## 1. État actuel (31 packages dans `packages/*`)
 
-| Package | Visibilité | Fichiers `src/` | Importeurs | Destination cible |
-| --- | --- | ---: | ---: | --- |
-| `crunchyroll` | private | 18 | 0 | Fusionner dans `packages/media` (`./crunchyroll/*`) |
-| `compression` | private | 7 | 1 | Fusionner dans `packages/native` ou `packages/media` |
-| `hyperframes` | private | 4 | 3 | Fusionner dans `packages/media` (`./hyperframes`) |
-| `remotion` | private | 4 | 5 | Fusionner dans `packages/media` (`./remotion`) |
-| `video` | private | 5 | 10 | Fusionner dans `packages/media` (`./video/*`) |
-| `images` | public | 10 | 12 | Fusionner dans `packages/media` (`./images/*`) |
-| `m3-theme` | private | 5 | 4 | Fusionner dans `packages/ui` (`./m3/theme`) |
-| `m3-ai` | private | 10 | 5 | Fusionner dans `packages/ui` (`./m3/ai`) |
-| `m3-tokens` | private | 11 | 10 | Fusionner dans `packages/ui` (`./m3/tokens`) |
-| `m3-motion` | private | 13 | 10 | Fusionner dans `packages/ui` (`./m3/motion`) |
-| `m3-reader` | private | 7 | 13 | Fusionner dans `packages/ui` (`./m3/reader`) |
-| `m3-primitives` | private | 54 | 21 | Fusionner dans `packages/ui` (`./m3/primitives`) |
-| `kit` | private | 4 | 31 | Fusionner dans `packages/ui` (`./kit`) |
-| `test-dom` | private | 1 | 8 | Garder ou intégrer à `scripts/testing/` |
-| `next-host` | private | 7 | 6 | Intégrer dans `apps/site` / `apps/server` |
-| `decision` | private | 3 | 13 | Fusionner dans `packages/config` |
-| `stores` | public | 12 | 2 | Fusionner dans `packages/db` |
-| `discord-kit` | private | 11 | 27 | Intégrer dans `apps/bot` |
-| `activity` | private | 23 | 34 | Intégrer dans `apps/activity` |
+| Package         | Visibilité | Fichiers `src/` | Importeurs | Destination cible                                    |
+| --------------- | ---------- | --------------: | ---------: | ---------------------------------------------------- |
+| `crunchyroll`   | private    |              18 |          0 | Fusionner dans `packages/media` (`./crunchyroll/*`)  |
+| `compression`   | private    |               7 |          1 | Fusionner dans `packages/native` ou `packages/media` |
+| `hyperframes`   | private    |               4 |          3 | Fusionner dans `packages/media` (`./hyperframes`)    |
+| `remotion`      | private    |               4 |          5 | Fusionner dans `packages/media` (`./remotion`)       |
+| `video`         | private    |               5 |         10 | Fusionner dans `packages/media` (`./video/*`)        |
+| `images`        | public     |              10 |         12 | Fusionner dans `packages/media` (`./images/*`)       |
+| `m3-theme`      | private    |               5 |          4 | Fusionner dans `packages/ui` (`./m3/theme`)          |
+| `m3-ai`         | private    |              10 |          5 | Fusionner dans `packages/ui` (`./m3/ai`)             |
+| `m3-tokens`     | private    |              11 |         10 | Fusionner dans `packages/ui` (`./m3/tokens`)         |
+| `m3-motion`     | private    |              13 |         10 | Fusionner dans `packages/ui` (`./m3/motion`)         |
+| `m3-reader`     | private    |               7 |         13 | Fusionner dans `packages/ui` (`./m3/reader`)         |
+| `m3-primitives` | private    |              54 |         21 | Fusionner dans `packages/ui` (`./m3/primitives`)     |
+| `kit`           | private    |               4 |         31 | Fusionner dans `packages/ui` (`./kit`)               |
+| `test-dom`      | private    |               1 |          8 | Garder ou intégrer à `scripts/testing/`              |
+| `next-host`     | private    |               7 |          6 | Intégrer dans `apps/site` / `apps/server`            |
+| `decision`      | private    |               3 |         13 | Fusionner dans `packages/config`                     |
+| `stores`        | public     |              12 |          2 | Fusionner dans `packages/db`                         |
+| `discord-kit`   | private    |              11 |         27 | Intégrer dans `apps/bot`                             |
+| `activity`      | private    |              23 |         34 | Intégrer dans `apps/activity`                        |
 
 ## 2. Les 10 piliers cibles
 

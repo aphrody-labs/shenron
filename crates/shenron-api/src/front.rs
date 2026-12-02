@@ -108,8 +108,7 @@ fn strip_locale(pathname: &str) -> &str {
 }
 
 fn starts_with_section(pathname: &str, section: &str) -> bool {
-    pathname == section
-        || pathname.strip_prefix(section).is_some_and(|rest| rest.starts_with('/'))
+    pathname == section || pathname.strip_prefix(section).is_some_and(|rest| rest.starts_with('/'))
 }
 
 fn map_wiki_destination(path: &str, search: &str) -> String {
@@ -266,18 +265,15 @@ pub fn resolve_subdomain_redirect_location(headers: &HeaderMap, uri: &Uri) -> Op
                 Some(format!("{CANONICAL_ORIGIN}/wiki/manga{clean}{search}"))
             }
         },
-        "studio.dragonballfr.com" | "koharu.dragonballfr.com" => Some(format!(
-            "{CANONICAL_ORIGIN}{}{search}",
-            map_prefixed_subdomain(clean, "/studio")
-        )),
-        "games.dragonballfr.com" => Some(format!(
-            "{CANONICAL_ORIGIN}{}{search}",
-            map_prefixed_subdomain(clean, "/games")
-        )),
-        "admin.dragonballfr.com" => Some(format!(
-            "{CANONICAL_ORIGIN}{}{search}",
-            map_prefixed_subdomain(clean, "/admin")
-        )),
+        "studio.dragonballfr.com" | "koharu.dragonballfr.com" => {
+            Some(format!("{CANONICAL_ORIGIN}{}{search}", map_prefixed_subdomain(clean, "/studio")))
+        },
+        "games.dragonballfr.com" => {
+            Some(format!("{CANONICAL_ORIGIN}{}{search}", map_prefixed_subdomain(clean, "/games")))
+        },
+        "admin.dragonballfr.com" => {
+            Some(format!("{CANONICAL_ORIGIN}{}{search}", map_prefixed_subdomain(clean, "/admin")))
+        },
         "mcp.dragonballfr.com" => {
             let dest = if clean == "/" { "/mcp" } else { clean };
             Some(format!("{CANONICAL_ORIGIN}{dest}{search}"))
@@ -345,7 +341,8 @@ pub async fn proxy_to_site_upstream(
         }
         out_req = out_req.header(name, val);
     }
-    if let Some(host) = in_headers.get("x-forwarded-host").or_else(|| in_headers.get(header::HOST)) {
+    if let Some(host) = in_headers.get("x-forwarded-host").or_else(|| in_headers.get(header::HOST))
+    {
         out_req = out_req.header("x-forwarded-host", host);
         if !in_headers.contains_key("x-forwarded-proto") {
             let norm = normalize_request_host(host.to_str().ok());
@@ -413,7 +410,8 @@ mod tests {
             Some("https://tv.dragonballfr.com/timeline")
         );
         assert_eq!(
-            resolve_subdomain_redirect_location(&h, &"/personnages/goku".parse().unwrap()).as_deref(),
+            resolve_subdomain_redirect_location(&h, &"/personnages/goku".parse().unwrap())
+                .as_deref(),
             Some("https://dragonballfr.com/wiki/characters/goku")
         );
     }
@@ -422,7 +420,9 @@ mod tests {
     fn api_and_tv_passthrough_cleanly() {
         let mut h = HeaderMap::new();
         h.insert(header::HOST, HeaderValue::from_static("api.dragonballfr.com"));
-        assert!(resolve_subdomain_redirect_location(&h, &"/api/v1/health".parse().unwrap()).is_none());
+        assert!(
+            resolve_subdomain_redirect_location(&h, &"/api/v1/health".parse().unwrap()).is_none()
+        );
         assert_eq!(
             resolve_subdomain_redirect_location(&h, &"/".parse().unwrap()).as_deref(),
             Some("https://dragonballfr.com/")

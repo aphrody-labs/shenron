@@ -57,10 +57,7 @@ mod tests {
     #[test]
     fn scan_handles_empty_directory_without_error() {
         let dir = tempfile::tempdir().expect("create temp dir");
-        let args = ScanArgs {
-            path: dir.path().to_path_buf(),
-            json: true,
-        };
+        let args = ScanArgs { path: dir.path().to_path_buf(), json: true };
         assert!(run_scan(&args).is_ok());
     }
 }

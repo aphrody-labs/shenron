@@ -251,7 +251,15 @@ fn run_bun(shenron_root: &Path, script: &str, args: &[&str]) -> miette::Result<(
 pub(crate) fn run(action: ShenronAction) -> miette::Result<()> {
     match action {
         ShenronAction::Recognize { image, size, structure, page_id, deposit, db, json } => {
-            recognize_one(&image, &size, structure, page_id.as_deref(), deposit, db.as_deref(), json)
+            recognize_one(
+                &image,
+                &size,
+                structure,
+                page_id.as_deref(),
+                deposit,
+                db.as_deref(),
+                json,
+            )
         },
         ShenronAction::Batch { dir, size, structure, deposit, db, json } => {
             recognize_batch(&dir, &size, structure, deposit, db.as_deref(), json)
@@ -333,7 +341,10 @@ pub(crate) fn run(action: ShenronAction) -> miette::Result<()> {
     }
 }
 
-fn parse_ocr_mode(size: &str, structure: bool) -> miette::Result<shenron_ocr_core::OcrPipelineMode> {
+fn parse_ocr_mode(
+    size: &str,
+    structure: bool,
+) -> miette::Result<shenron_ocr_core::OcrPipelineMode> {
     if structure {
         return Ok(shenron_ocr_core::OcrPipelineMode::Structure);
     }
@@ -376,10 +387,7 @@ fn recognize_one(
             result.page_id,
             result.status,
             result.blocks.len(),
-            result
-                .quality
-                .mean_confidence
-                .map_or_else(|| "-".to_owned(), |c| format!("{c:.3}"))
+            result.quality.mean_confidence.map_or_else(|| "-".to_owned(), |c| format!("{c:.3}"))
         );
         if let Some(md) = &result.markdown {
             println!("{md}");
@@ -406,10 +414,9 @@ fn recognize_batch(
         .map(|entry| entry.path())
         .filter(|path| {
             path.is_file()
-                && path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|ext| matches!(ext.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp"))
+                && path.extension().and_then(|e| e.to_str()).is_some_and(|ext| {
+                    matches!(ext.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp")
+                })
         })
         .collect();
     files.sort();
@@ -467,7 +474,9 @@ fn doctor() -> miette::Result<()> {
             if let Ok(stats) = store.stats() {
                 println!(
                     "SQLite OCR corpus: ready (total={}, text={}, needs_review={})",
-                    stats.total(), stats.text, stats.needs_review
+                    stats.total(),
+                    stats.text,
+                    stats.needs_review
                 );
             }
         },

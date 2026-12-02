@@ -65,9 +65,7 @@ pub fn is_allowed_upstream_url(raw: &str) -> bool {
 }
 
 fn now_unix_secs() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// Sign an upstream media URL + headers into a URL-safe HMAC token valid for 6 hours.
@@ -114,7 +112,9 @@ pub fn rewrite_m3u8_playlist(
     let base = url::Url::parse(base_url).ok();
     let to_proxy = |raw_ref: &str| -> String {
         let resolved = match &base {
-            Some(b) => b.join(raw_ref).map(|u| u.to_string()).unwrap_or_else(|_| raw_ref.to_owned()),
+            Some(b) => {
+                b.join(raw_ref).map(|u| u.to_string()).unwrap_or_else(|_| raw_ref.to_owned())
+            },
             None => raw_ref.to_owned(),
         };
         let token = sign_proxy_token(&resolved, upstream_headers);
@@ -207,7 +207,9 @@ async fn proxy_verified_media(
     proxy_base_path: &str,
     cache_override: Option<&'static str>,
 ) -> Response {
-    let Some(verified) = token.map(str::trim).filter(|t| !t.is_empty()).and_then(verify_proxy_token) else {
+    let Some(verified) =
+        token.map(str::trim).filter(|t| !t.is_empty()).and_then(verify_proxy_token)
+    else {
         return (
             StatusCode::FORBIDDEN,
             Json(json!({ "error": "Invalid or expired stream token", "code": "invalid_stream_token" })),
@@ -258,7 +260,10 @@ async fn proxy_verified_media(
         return (
             StatusCode::OK,
             [
-                (header::CONTENT_TYPE, HeaderValue::from_static("application/vnd.apple.mpegurl; charset=utf-8")),
+                (
+                    header::CONTENT_TYPE,
+                    HeaderValue::from_static("application/vnd.apple.mpegurl; charset=utf-8"),
+                ),
                 (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
                 (header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*")),
             ],
@@ -322,7 +327,10 @@ pub async fn handle_games_cdn_manifest(State(state): State<AppState>) -> Respons
             StatusCode::OK,
             [
                 (header::CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8")),
-                (header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=15, stale-while-revalidate=60")),
+                (
+                    header::CACHE_CONTROL,
+                    HeaderValue::from_static("public, max-age=15, stale-while-revalidate=60"),
+                ),
                 (HeaderName::from_static("x-shenron-source"), HeaderValue::from_static("cache")),
             ],
             cached,
@@ -340,7 +348,10 @@ pub async fn handle_games_cdn_manifest(State(state): State<AppState>) -> Respons
             StatusCode::OK,
             [
                 (header::CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8")),
-                (header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=15, stale-while-revalidate=60")),
+                (
+                    header::CACHE_CONTROL,
+                    HeaderValue::from_static("public, max-age=15, stale-while-revalidate=60"),
+                ),
                 (HeaderName::from_static("x-shenron-source"), HeaderValue::from_static("fr1-xfs")),
             ],
             text,
@@ -357,8 +368,12 @@ pub async fn handle_games_cdn_asset(
     AxumPath((slug, rel)): AxumPath<(String, String)>,
     req_headers: HeaderMap,
 ) -> Response {
-    if slug.contains("..") || rel.contains("..") || !slug.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
-        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "invalid CDN path" }))).into_response();
+    if slug.contains("..")
+        || rel.contains("..")
+        || !slug.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "invalid CDN path" })))
+            .into_response();
     }
     let target = format!("{}/games/{slug}/{rel}", games_cdn_origin());
     let mut req = state.http.get(&target);
@@ -372,7 +387,14 @@ pub async fn handle_games_cdn_asset(
         Ok(upstream) => {
             let status = upstream.status();
             let mut headers = HeaderMap::new();
-            for key in ["content-type", "content-length", "content-range", "accept-ranges", "etag", "cache-control"] {
+            for key in [
+                "content-type",
+                "content-length",
+                "content-range",
+                "accept-ranges",
+                "etag",
+                "cache-control",
+            ] {
                 if let Some(val) = upstream.headers().get(key)
                     && let Ok(hn) = HeaderName::from_bytes(key.as_bytes())
                 {
@@ -406,11 +428,14 @@ pub async fn handle_games_steam(
         )
             .into_response();
     }
-    let upstream_url = format!("https://store.steampowered.com/api/appdetails?appids={app_id}&l=french");
-    let data: Value = match state.http.get(&upstream_url).timeout(std::time::Duration::from_secs(8)).send().await {
-        Ok(r) if r.status().is_success() => r.json().await.unwrap_or_else(|_| json!({})),
-        _ => json!({}),
-    };
+    let upstream_url =
+        format!("https://store.steampowered.com/api/appdetails?appids={app_id}&l=french");
+    let data: Value =
+        match state.http.get(&upstream_url).timeout(std::time::Duration::from_secs(8)).send().await
+        {
+            Ok(r) if r.status().is_success() => r.json().await.unwrap_or_else(|_| json!({})),
+            _ => json!({}),
+        };
     let payload = json!({
         "appId": app_id,
         "source": "steam-live-rust",
@@ -425,11 +450,7 @@ pub async fn handle_games_steam(
 /// Escape XML text entities for SVG media cards.
 #[must_use]
 pub fn escape_xml(input: &str) -> String {
-    input
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    input.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 /// Render an on-the-fly Dragon Ball FR 1200x630 OpenGraph SVG media card.

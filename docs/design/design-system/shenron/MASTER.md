@@ -6,20 +6,20 @@ Sources: measured palette `packages/ui/src/tokens.ts`, generated outputs of `bun
 
 ## Rendering targets
 
-| Target | Engine | Why |
-| --- | --- | --- |
-| Public pages (wiki, episode, manga index, news) | Bun 1.4.5 SSR (`apps/server`) -> Dioxus 0.8 Fullstack SSR + Blitz (`crates/shenron-site`, ADR 0010) | Indexing, screen readers, W3C HTML5/ARIA, first paint without a GPU |
-| Readers and players (manga reader, databook viewer, `tv.` player, games) | GPUI / Blitz over wgpu, WASM (`aphrody-re`, `dragon-pixel`, `koharu-canvas`) on the web | 120 fps target, GPU upscale, gestures |
-| Admin and desktop | GPUI (`gpui-kit`, `shenron-admin-ui`, `shenron-desktop`) + Cloudflare Access web telemetry | Dense data, keyboard first |
+| Target                                                                   | Engine                                                                                              | Why                                                                 |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Public pages (wiki, episode, manga index, news)                          | Bun 1.4.5 SSR (`apps/server`) -> Dioxus 0.8 Fullstack SSR + Blitz (`crates/shenron-site`, ADR 0010) | Indexing, screen readers, W3C HTML5/ARIA, first paint without a GPU |
+| Readers and players (manga reader, databook viewer, `tv.` player, games) | GPUI / Blitz over wgpu, WASM (`aphrody-re`, `dragon-pixel`, `koharu-canvas`) on the web             | 120 fps target, GPU upscale, gestures                               |
+| Admin and desktop                                                        | GPUI (`gpui-kit`, `shenron-admin-ui`, `shenron-desktop`) + Cloudflare Access web telemetry          | Dense data, keyboard first                                          |
 
 A canvas surface always has an HTML fallback with the same content and URL (deep links stay `/wiki/...`, `/tv/...`). Next.js and Leptos are retired per ADR 0010.
 
 ## Colour
 
-| Theme | Background | Text | Primary / ink on primary | Secondary | Muted text | Focus ring | Danger text | Link |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Shenron Nuit | `#0a0a0a` | `#efe9d8` | `#e78220` / `#0a0a0a` | `#1e244d` | `#a39e90` | `#4ba8ff` | `#ff9593` | `#ff9c48` |
-| Shenron Jour | `#efe9d8` | `#131b08` | `#e78220` / `#0a0a0a` | `#1e244d` | `#5b584f` | `#4ba8ff` | `#a70025` | `#844500` |
+| Theme        | Background | Text      | Primary / ink on primary | Secondary | Muted text | Focus ring | Danger text | Link      |
+| ------------ | ---------- | --------- | ------------------------ | --------- | ---------- | ---------- | ----------- | --------- |
+| Shenron Nuit | `#0a0a0a`  | `#efe9d8` | `#e78220` / `#0a0a0a`    | `#1e244d` | `#a39e90`  | `#4ba8ff`  | `#ff9593`   | `#ff9c48` |
+| Shenron Jour | `#efe9d8`  | `#131b08` | `#e78220` / `#0a0a0a`    | `#1e244d` | `#5b584f`  | `#4ba8ff`  | `#a70025`   | `#844500` |
 
 - Components read semantic roles only (`cx.theme()` in GPUI, `--color-*` on the web). No raw hex in views.
 - Every text tone in the theme set is chosen by the generator to reach WCAG AA 4.5:1 on its background. 11 of the 34 raw `--dbz-*` tokens fail as body text (`docs/design/contrast-report.md`): use them as fills, never as text.

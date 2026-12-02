@@ -1,8 +1,8 @@
 use std::io::Write;
 
 use crate::{
-    entry::{Block, Entry},
     Compression, Error, Hash, Version, VersionMajor,
+    entry::{Block, Entry},
 };
 
 type Result<T, E = Error> = std::result::Result<T, E>;
@@ -30,10 +30,7 @@ fn get_compression_slot(
     compression_slots: &mut Vec<Option<Compression>>,
     compression: Compression,
 ) -> Result<u32> {
-    let slot = compression_slots
-        .iter()
-        .enumerate()
-        .find(|(_, s)| **s == Some(compression));
+    let slot = compression_slots.iter().enumerate().find(|(_, s)| **s == Some(compression));
     Ok(if let Some((i, _)) = slot {
         // existing found
         i
@@ -45,10 +42,8 @@ fn get_compression_slot(
         }
 
         // find empty slot
-        if let Some((i, empty_slot)) = compression_slots
-            .iter_mut()
-            .enumerate()
-            .find(|(_, s)| s.is_none())
+        if let Some((i, empty_slot)) =
+            compression_slots.iter_mut().enumerate().find(|(_, s)| s.is_none())
         {
             // empty found, set it to used compression type
             *empty_slot = Some(compression);
@@ -104,7 +99,7 @@ impl<D: AsRef<[u8]>> PartialEntry<D> {
                         })
                         .collect(),
                 )
-            }
+            },
         };
 
         Ok(Entry {
@@ -123,12 +118,12 @@ impl<D: AsRef<[u8]>> PartialEntry<D> {
         match &self.data {
             PartialEntryData::Slice(data) => {
                 stream.write_all(data.as_ref())?;
-            }
+            },
             PartialEntryData::Blocks(blocks) => {
                 for block in blocks {
                     stream.write_all(&block.data)?;
                 }
-            }
+            },
         }
         Ok(())
     }
@@ -159,7 +154,7 @@ where
         #[cfg(not(feature = "compression"))]
         Some(_) => {
             unreachable!("should not be able to reach this point without compression feature")
-        }
+        },
         #[cfg(feature = "compression")]
         Some(compression) => {
             // https://github.com/EpicGames/UnrealEngine/commit/3aad0ff7976be1073005dca2c1282af548b45d89
@@ -171,19 +166,16 @@ where
                 let data = compress(compression, chunk)?;
                 compressed_size += data.len() as u64;
                 hasher.update(&data);
-                blocks.push(PartialBlock {
-                    uncompressed_size: chunk.len(),
-                    data,
-                })
+                blocks.push(PartialBlock { uncompressed_size: chunk.len(), data })
             }
 
             (PartialEntryData::Blocks(blocks), compressed_size)
-        }
+        },
         None => {
             compression_block_size = 0;
             hasher.update(data.as_ref());
             (PartialEntryData::Slice(data), uncompressed_size)
-        }
+        },
     };
 
     Ok(PartialEntry {
@@ -206,13 +198,13 @@ fn compress(compression: Compression, data: &[u8]) -> Result<Vec<u8>> {
                 flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
             compress.write_all(data.as_ref())?;
             compress.finish()?
-        }
+        },
         Compression::Gzip => {
             let mut compress =
                 flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
             compress.write_all(data.as_ref())?;
             compress.finish()?
-        }
+        },
         Compression::Zstd => zstd::stream::encode_all(data, 0)?,
         Compression::LZ4 => lz4_flex::block::compress(data),
         Compression::Oodle => return Err(super::Error::Oodle),

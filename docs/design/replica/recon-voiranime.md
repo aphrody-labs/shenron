@@ -6,15 +6,15 @@ Date: 2026-11-23
 
 ## Sources
 
-| # | source | URL | notes |
-| --- | --- | --- | --- |
-| 1 | Anime detail page | `https://voiranime.cx/anime/dragon-ball-super-beerus/` | HTTP 200; hero metadata card, synopsis, `Premier EP` / `Dernier EP`, sortable 7-episode list |
-| 2 | Episode watch page | `https://voiranime.cx/anime/dragon-ball-super-beerus/dragon-ball-super-beerus-01-vostfr/` | HTTP 200; host/mirror dropdown (`myTV`, `MOON`, `VOE`, `Stape`), episode dropdown, Prev/Next buttons, iframe stage |
-| 3 | Homepage / ongoing feed | `https://voiranime.cx/` | HTTP 200; `EN COURS` feed with `TOUS`/`VOSTFR`/`VF` filter tabs, 2-col cards with episode pills, dual search sidebar, pagination (`Page 1 of 106`) |
-| 4 | A–Z directory | `https://voiranime.cx/liste-danimes/` | HTTP 200; `ALL`/`#`/`A–Z` alphabet filter + `TOUS`/`VOSTFR`/`VF` tabs + synopsis list |
-| 5 | New additions | `https://voiranime.cx/nouveaux-ajouts/` | HTTP 200; newly added catalogue feed |
-| 6 | Upcoming releases | `https://voiranime.cx/prochainement/` | HTTP 200; upcoming series grid with `TOUS`/`VOSTFR`/`VF` tabs |
-| 7 | Advanced search | `https://voiranime.cx/?s=&post_type=wp-manga` | HTTP 200; keyword, status/type dropdowns, genre checkboxes (6,863 entries) |
+| #   | source                  | URL                                                                                       | notes                                                                                                                                              |
+| --- | ----------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Anime detail page       | `https://voiranime.cx/anime/dragon-ball-super-beerus/`                                    | HTTP 200; hero metadata card, synopsis, `Premier EP` / `Dernier EP`, sortable 7-episode list                                                       |
+| 2   | Episode watch page      | `https://voiranime.cx/anime/dragon-ball-super-beerus/dragon-ball-super-beerus-01-vostfr/` | HTTP 200; host/mirror dropdown (`myTV`, `MOON`, `VOE`, `Stape`), episode dropdown, Prev/Next buttons, iframe stage                                 |
+| 3   | Homepage / ongoing feed | `https://voiranime.cx/`                                                                   | HTTP 200; `EN COURS` feed with `TOUS`/`VOSTFR`/`VF` filter tabs, 2-col cards with episode pills, dual search sidebar, pagination (`Page 1 of 106`) |
+| 4   | A–Z directory           | `https://voiranime.cx/liste-danimes/`                                                     | HTTP 200; `ALL`/`#`/`A–Z` alphabet filter + `TOUS`/`VOSTFR`/`VF` tabs + synopsis list                                                              |
+| 5   | New additions           | `https://voiranime.cx/nouveaux-ajouts/`                                                   | HTTP 200; newly added catalogue feed                                                                                                               |
+| 6   | Upcoming releases       | `https://voiranime.cx/prochainement/`                                                     | HTTP 200; upcoming series grid with `TOUS`/`VOSTFR`/`VF` tabs                                                                                      |
+| 7   | Advanced search         | `https://voiranime.cx/?s=&post_type=wp-manga`                                             | HTTP 200; keyword, status/type dropdowns, genre checkboxes (6,863 entries)                                                                         |
 
 ## Core loop
 
@@ -22,15 +22,15 @@ Find an anime series in `VOSTFR` or `VF`, jump in 1–2 clicks to the latest or 
 
 ## Screens
 
-| ID | screen | route / how to reach | purpose | key components | states seen |
-| --- | --- | --- | --- | --- | --- |
-| S01 | Ongoing Feed (Home) | `/` (`?filter=all\|subbed\|dubbed`, `/page/<n>/`) | Browse latest released episodes across ongoing series | Dark top nav, genre bar, `EN COURS` language tabs, 2-col series cards with `07`/`06` episode pills + `VF` ribbon, dual VOSTFR/VF search sidebar, numbered pagination | filled, filtered (`VOSTFR`/`VF`), mobile (`390×844` 1-col) |
-| S02 | A–Z Directory | `/liste-danimes/` (`?start=a..z\|non-char&filter=...`) | Alphabetical catalogue browsing with excerpts | Language tabs, `ALL`/`#`/`A–Z` letter grid, 1-col poster+synopsis rows, `Older Posts` pagination | filled, broken-poster 404 fallback observed |
-| S03 | New & Upcoming Feeds | `/nouveaux-ajouts/`, `/prochainement/` | Discover newly added or upcoming anime | Language tabs, 2-col poster + rating card grid | filled, broken-poster 404 fallback observed |
-| S04 | Genre Taxonomy | `/anime-genre/<slug>/` | Browse series by genre (`Action`, `Adventure`, etc.) | Genre sub-nav bar, series card grid, pagination | filled, mobile truncated genre bar (`⋮` overflow) |
-| S05 | Advanced Search | `/?s=<q>&post_type=wp-manga` | Multi-criteria search across 6,863+ titles | Dual quick search (VOSTFR blue / VF red), advanced filter form (text, 3 selects, genre checkboxes), result counter | filled, empty query (returns full count) |
-| S06 | Anime Detail | `/anime/<series-slug>/` | Series overview, structured metadata, and episode index | Breadcrumb, full-width patterned hero, poster + Play Trailer overlay, star rating (`4.9 / 5`), key-value metadata table, `Premier EP` & `Dernier EP` CTAs, `SYNOPSIS`, `LISTE D'ÉPISODES` with `Change Order` (`⇅`) toggle | filled, ascending/descending sorted; absent: episode search, watchlist, comments, inline VF/VOSTFR tabs |
-| S07 | Episode Watch | `/anime/<series-slug>/<episode-slug>/` | Watch episode and switch mirrors/episodes rapidly | Breadcrumb, host `<select>` (`myTV`, `MOON`, `VOE`, `Stape`), episode `<select>`, `← Prev` / `Next →` buttons, full-width embedded `<iframe>` player | filled, ep-1 boundary (no `← Prev`), ep-2 (both Prev/Next), in-place mirror swap; absent: native HLS/MP4 controls, cinema toggle, progress resume, playlist rail |
+| ID  | screen               | route / how to reach                                   | purpose                                                 | key components                                                                                                                                                                                                             | states seen                                                                                                                                                      |
+| --- | -------------------- | ------------------------------------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S01 | Ongoing Feed (Home)  | `/` (`?filter=all\|subbed\|dubbed`, `/page/<n>/`)      | Browse latest released episodes across ongoing series   | Dark top nav, genre bar, `EN COURS` language tabs, 2-col series cards with `07`/`06` episode pills + `VF` ribbon, dual VOSTFR/VF search sidebar, numbered pagination                                                       | filled, filtered (`VOSTFR`/`VF`), mobile (`390×844` 1-col)                                                                                                       |
+| S02 | A–Z Directory        | `/liste-danimes/` (`?start=a..z\|non-char&filter=...`) | Alphabetical catalogue browsing with excerpts           | Language tabs, `ALL`/`#`/`A–Z` letter grid, 1-col poster+synopsis rows, `Older Posts` pagination                                                                                                                           | filled, broken-poster 404 fallback observed                                                                                                                      |
+| S03 | New & Upcoming Feeds | `/nouveaux-ajouts/`, `/prochainement/`                 | Discover newly added or upcoming anime                  | Language tabs, 2-col poster + rating card grid                                                                                                                                                                             | filled, broken-poster 404 fallback observed                                                                                                                      |
+| S04 | Genre Taxonomy       | `/anime-genre/<slug>/`                                 | Browse series by genre (`Action`, `Adventure`, etc.)    | Genre sub-nav bar, series card grid, pagination                                                                                                                                                                            | filled, mobile truncated genre bar (`⋮` overflow)                                                                                                                |
+| S05 | Advanced Search      | `/?s=<q>&post_type=wp-manga`                           | Multi-criteria search across 6,863+ titles              | Dual quick search (VOSTFR blue / VF red), advanced filter form (text, 3 selects, genre checkboxes), result counter                                                                                                         | filled, empty query (returns full count)                                                                                                                         |
+| S06 | Anime Detail         | `/anime/<series-slug>/`                                | Series overview, structured metadata, and episode index | Breadcrumb, full-width patterned hero, poster + Play Trailer overlay, star rating (`4.9 / 5`), key-value metadata table, `Premier EP` & `Dernier EP` CTAs, `SYNOPSIS`, `LISTE D'ÉPISODES` with `Change Order` (`⇅`) toggle | filled, ascending/descending sorted; absent: episode search, watchlist, comments, inline VF/VOSTFR tabs                                                          |
+| S07 | Episode Watch        | `/anime/<series-slug>/<episode-slug>/`                 | Watch episode and switch mirrors/episodes rapidly       | Breadcrumb, host `<select>` (`myTV`, `MOON`, `VOE`, `Stape`), episode `<select>`, `← Prev` / `Next →` buttons, full-width embedded `<iframe>` player                                                                       | filled, ep-1 boundary (no `← Prev`), ep-2 (both Prev/Next), in-place mirror swap; absent: native HLS/MP4 controls, cinema toggle, progress resume, playlist rail |
 
 ## Flows
 
@@ -63,18 +63,18 @@ F05 Alphabetical / Genre discovery
 
 ## Components
 
-| component | variants | states | used on |
-| --- | --- | --- | --- |
-| GlobalHeader | dark charcoal bar (`#181818`), mobile collapse | default, active link, search-drawer open | all |
-| GenreSubNav | white bar + `PLUS ►` / mobile `⋮` overflow | default, active genre | all |
-| DualLanguageSearch | VOSTFR (blue `#4c6ef5` border), VF (red `#d32f2f` border) | idle, focus, submitting | all (sidebar + top drawer) |
-| LanguageFilterTabs | `TOUS`, `VOSTFR`, `VF` | inactive, active underline | S01, S02, S03 |
-| SeriesFeedCard | poster left + `VF` bottom ribbon + 5-star rating + 2 latest episode pills | default, hover, missing-poster fallback | S01, S03, S04 |
-| EpisodePill | gray pill (`07`) + relative/date timestamp | default, hover | S01 |
-| SeriesHeroCard | patterned light band, poster with Play Trailer overlay, key-value metadata table, `Premier EP` / `Dernier EP` CTAs | default | S06 |
-| SortableEpisodeList | single-column divider list + `Change Order` (`⇅`) button | descending (default), ascending | S06 |
-| WatchControlStrip | host `<select>`, episode `<select>`, `← Prev` / `Next →` black buttons | first ep (no prev), mid ep (both), last ep (no next), mirror switching | S07 |
-| NumberedPagination | `Page X of Y`, numbered jumps, `»`, `Last »` | active page, link, mobile compact | S01, S02, S04, S05 |
+| component           | variants                                                                                                           | states                                                                 | used on                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------- |
+| GlobalHeader        | dark charcoal bar (`#181818`), mobile collapse                                                                     | default, active link, search-drawer open                               | all                        |
+| GenreSubNav         | white bar + `PLUS ►` / mobile `⋮` overflow                                                                         | default, active genre                                                  | all                        |
+| DualLanguageSearch  | VOSTFR (blue `#4c6ef5` border), VF (red `#d32f2f` border)                                                          | idle, focus, submitting                                                | all (sidebar + top drawer) |
+| LanguageFilterTabs  | `TOUS`, `VOSTFR`, `VF`                                                                                             | inactive, active underline                                             | S01, S02, S03              |
+| SeriesFeedCard      | poster left + `VF` bottom ribbon + 5-star rating + 2 latest episode pills                                          | default, hover, missing-poster fallback                                | S01, S03, S04              |
+| EpisodePill         | gray pill (`07`) + relative/date timestamp                                                                         | default, hover                                                         | S01                        |
+| SeriesHeroCard      | patterned light band, poster with Play Trailer overlay, key-value metadata table, `Premier EP` / `Dernier EP` CTAs | default                                                                | S06                        |
+| SortableEpisodeList | single-column divider list + `Change Order` (`⇅`) button                                                           | descending (default), ascending                                        | S06                        |
+| WatchControlStrip   | host `<select>`, episode `<select>`, `← Prev` / `Next →` black buttons                                             | first ep (no prev), mid ep (both), last ep (no next), mirror switching | S07                        |
+| NumberedPagination  | `Page X of Y`, numbered jumps, `»`, `Last »`                                                                       | active page, link, mobile compact                                      | S01, S02, S04, S05         |
 
 ## Inferred data model
 

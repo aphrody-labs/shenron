@@ -16,7 +16,9 @@ Grounded in the live **17-package flattened Bun/TypeScript workspace** (post Wav
 ## 2. Core Workspace Pillars & Runtime Boundaries
 
 ### `@aphrody/shenron-db` (`packages/db`)
+
 Canonical PostgreSQL schemas, drivers, VFS/RAG, and domain repositories:
+
 - `@aphrody/shenron-db/postgres-js` (`server`): Connection pool for Next.js App Router Server Components (`apps/site`).
 - `@aphrody/shenron-db/bun-sql` (`bun`): Native `Bun.SQL` driver for `apps/server`, ingestion scripts, and workers.
 - `@aphrody/shenron-db/schema`, `./bot-schema`, `./full-schema` (`pure`): Complete Drizzle schema.
@@ -24,7 +26,9 @@ Canonical PostgreSQL schemas, drivers, VFS/RAG, and domain repositories:
 - Domain repositories: `./repos/home`, `./repos/wiki`, `./repos/chronology`, `./repos/watch-progress`, `./repos/favorites`, `./repos/page-banners`, `./repos/site-theme`, `./repos/agent-keys`, `./repos/accounts`.
 
 ### `@aphrody/shenron-media` (`packages/media`)
+
 Single media engine absorbing former `video`, `images`, `crunchyroll`, `compression`, `hyperframes`, and `remotion` packages:
+
 - `./video/hls` (`bun`) & `./video/playback` (`react`, browser-safe `hls-browser.ts` wrapping `hls.js` 1.7.4): Adaptive HLS playback and player controls for `VideoStage120fps`.
 - `./video/crunchyroll` & `./video/crunchyroll/api` (`server`, `node:crypto`): Official Crunchyroll catalogue resolver.
 - `./episode-playback`, `./video-plan`, `./video-ladder`, `./crunchyroll-mapping` (`pure`): Playable source resolution, ABR ladders, and legal watch mapping.
@@ -35,7 +39,9 @@ Single media engine absorbing former `video`, `images`, `crunchyroll`, `compress
 - `./r2-sync`, `./sha256`, `./ocr`, `./manga`: Content-addressed CDN/Garage sync and databook OCR helpers.
 
 ### `@aphrody/shenron-ui` (`packages/ui`)
+
 Single UI layer wrapping `@base-ui/react` primitives and design tokens (absorbing former `m3-theme`, `m3-ai`, `m3-tokens`, `m3-motion`, `m3-reader`, `kit`):
+
 - `./*` (`packages/ui/src/components/*.tsx`): Accessible Base UI primitives (`toast.tsx`, `dialog.tsx`, `tabs.tsx`, `card.tsx`, `button.tsx`, `select.tsx`, `switch.tsx`, `slider.tsx`, etc.).
 - `./navigation/*` & `./layout/*`: `ShellTopBar`, `MobileNavFrame`, `AppShell`, `PageHero`, `PageShell`.
 - `./public/*` & `./cinematic/*`: `CommandPalette`, `DragonRadarSearch`, `Chip`, `MangaCard`, `EmptyState`, `AnimeMomentCard`, `OfficialMediaCard`.
@@ -44,6 +50,7 @@ Single UI layer wrapping `@base-ui/react` primitives and design tokens (absorbin
 - `./toriyama/*`, `./toriyama-svg/*`, `./scene3d/*`, `./studio/*`, `./koharu/*`: Measured Toriyama SVGs, WebGPU scenes, and Koharu manga studio surfaces.
 
 ### `@aphrody/shenron-config` & `@aphrody/shenron-pipeline`
+
 - `@aphrody/shenron-config/public-urls` (`pure`): Single source of truth for `DEFAULT_PUBLIC_ORIGINS` (`dragonballfr.com`, `bot.dragonballfr.com`, `cdn.dragonballfr.com`), `canonicalDbzAssetUrl()`, `canonicalLegacyCdnAssetUrl()`, `assetMirrorUrl()`, and `steamLaunchUrl()`.
 - `@aphrody/shenron-config/chronology`: Canonical era mapping and accent palette.
 - `@aphrody/shenron-pipeline/re-wasm-web`: Browser WASM bridge for `shenron-re` CPK/archive inspection in `/games/xenoverse-2` and `/games/dragon-pixel`.
@@ -52,16 +59,16 @@ Single UI layer wrapping `@base-ui/react` primitives and design tokens (absorbin
 
 ## 3. `apps/site` Route & Subdomain Architecture
 
-| Screen | Route Path(s) | Subdomain | Rendering Mode | Key Modules |
-| --- | --- | --- | --- | --- |
-| **S01 Discover Hub** | `/` | `dragonballfr.com` | ISR / Server | `repos/home`, `HomeHero`, `Billboard`, `DbsBeerusSpotlight`, `HomeBeerusCarousel`, `ContinueWatchingRail` |
-| **S02 Watch Stage** | `/tv`, `/watch` (redirect), `/wiki/episodes/[id]/watch` | `tv.dragonballfr.com` | `force-dynamic` | `TvWatchView`, `TvPlayer`, `tvSourcesForEpisode`, `@aphrody/shenron-media/video/hls` |
-| **S03 Series & Episodes** | `/wiki/episodes`, `/wiki/episodes/series/[series]`, `/wiki/episodes/[id]`, `@modal/(.)[id]` | `wiki.dragonballfr.com` | Static / ISR (`3600s`) | `episodeSlug`, `parseEpisodeSlugOrId`, `EpisodesCatalogue`, `EpisodeTimeline`, `VideoSourceSummary`, `OfficialEpisodeSourceLinks` |
-| **S04 Movies Catalogue** | `/wiki/movies`, `/wiki/movies/[slug]`, `@modal/(.)[slug]` | `wiki.dragonballfr.com` | Static / ISR | `PosterCard`, `QuickLook`, canonical movie records |
-| **S05 Canon Timeline** | `/wiki/timeline`, `/wiki/canon`, `/wiki/sagas`, `/wiki/arcs` | `wiki.dragonballfr.com` | Static / ISR | `repos/chronology`, `AgeTimeline`, `ChronologyTimeline`, `HomeCanonArbitre` |
-| **S06 Games & WASM Hub** | `/games`, `/games/budokai-tenkaichi-3`, `/games/dragon-pixel/arena`, `/games/xenoverse-2`, `/wiki/games/*` | `games.dragonballfr.com` | Static / Client WebGPU | `Bt3Player` (`GECKO_WASM`), `DragonPixelArena` (`DRAGON_PIXEL_WASM`), `Xenoverse2Explorer` (`re-wasm-web`), `GamesExplorer` |
-| **S07 Wiki Encyclopaedia** | `/wiki/{characters,techniques,locations,transformations,items,databooks,sources}/*` | `wiki.dragonballfr.com` | Static / ISR | `repos/wiki`, `CharacterPosterCard`, `TechniqueGrid`, `CosmologyAtlas`, `DatabookReader` |
-| **S08 OpenAPI 3.1 & API** | `/api/openapi.json`, `/api/public/openapi.json`, `/api/agent/v1/openapi.json`, `/api/episodes/*`, `/api/episodes/[id]/timeline` | `dragonballfr.com` / `bot.dragonballfr.com` | `force-static` (spec) / Dynamic (data) | `packages/api/openapi/public.json`, `apps/site/src/app/api/openapi.json/route.ts`, `agent-openapi.ts` |
+| Screen                     | Route Path(s)                                                                                                                   | Subdomain                                   | Rendering Mode                         | Key Modules                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **S01 Discover Hub**       | `/`                                                                                                                             | `dragonballfr.com`                          | ISR / Server                           | `repos/home`, `HomeHero`, `Billboard`, `DbsBeerusSpotlight`, `HomeBeerusCarousel`, `ContinueWatchingRail`                         |
+| **S02 Watch Stage**        | `/tv`, `/watch` (redirect), `/wiki/episodes/[id]/watch`                                                                         | `tv.dragonballfr.com`                       | `force-dynamic`                        | `TvWatchView`, `TvPlayer`, `tvSourcesForEpisode`, `@aphrody/shenron-media/video/hls`                                              |
+| **S03 Series & Episodes**  | `/wiki/episodes`, `/wiki/episodes/series/[series]`, `/wiki/episodes/[id]`, `@modal/(.)[id]`                                     | `wiki.dragonballfr.com`                     | Static / ISR (`3600s`)                 | `episodeSlug`, `parseEpisodeSlugOrId`, `EpisodesCatalogue`, `EpisodeTimeline`, `VideoSourceSummary`, `OfficialEpisodeSourceLinks` |
+| **S04 Movies Catalogue**   | `/wiki/movies`, `/wiki/movies/[slug]`, `@modal/(.)[slug]`                                                                       | `wiki.dragonballfr.com`                     | Static / ISR                           | `PosterCard`, `QuickLook`, canonical movie records                                                                                |
+| **S05 Canon Timeline**     | `/wiki/timeline`, `/wiki/canon`, `/wiki/sagas`, `/wiki/arcs`                                                                    | `wiki.dragonballfr.com`                     | Static / ISR                           | `repos/chronology`, `AgeTimeline`, `ChronologyTimeline`, `HomeCanonArbitre`                                                       |
+| **S06 Games & WASM Hub**   | `/games`, `/games/budokai-tenkaichi-3`, `/games/dragon-pixel/arena`, `/games/xenoverse-2`, `/wiki/games/*`                      | `games.dragonballfr.com`                    | Static / Client WebGPU                 | `Bt3Player` (`GECKO_WASM`), `DragonPixelArena` (`DRAGON_PIXEL_WASM`), `Xenoverse2Explorer` (`re-wasm-web`), `GamesExplorer`       |
+| **S07 Wiki Encyclopaedia** | `/wiki/{characters,techniques,locations,transformations,items,databooks,sources}/*`                                             | `wiki.dragonballfr.com`                     | Static / ISR                           | `repos/wiki`, `CharacterPosterCard`, `TechniqueGrid`, `CosmologyAtlas`, `DatabookReader`                                          |
+| **S08 OpenAPI 3.1 & API**  | `/api/openapi.json`, `/api/public/openapi.json`, `/api/agent/v1/openapi.json`, `/api/episodes/*`, `/api/episodes/[id]/timeline` | `dragonballfr.com` / `bot.dragonballfr.com` | `force-static` (spec) / Dynamic (data) | `packages/api/openapi/public.json`, `apps/site/src/app/api/openapi.json/route.ts`, `agent-openapi.ts`                             |
 
 ---
 

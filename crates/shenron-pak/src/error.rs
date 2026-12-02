@@ -61,10 +61,7 @@ pub enum Error {
     DecompressionFailed(Compression),
 
     #[error("used version {used} but pak is version {version}")]
-    Version {
-        used: super::VersionMajor,
-        version: super::VersionMajor,
-    },
+    Version { used: super::VersionMajor, version: super::VersionMajor },
 
     #[error("pak is encrypted but no key was provided")]
     Encrypted,

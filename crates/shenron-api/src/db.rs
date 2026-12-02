@@ -111,10 +111,7 @@ impl BackendStore {
 
     /// Acquire a pooled PostgreSQL client, if `DATABASE_URL` was configured.
     pub async fn pg_client(&self) -> Result<deadpool_postgres::Object, String> {
-        let pool = self
-            .pg
-            .as_ref()
-            .ok_or_else(|| "DATABASE_URL is not configured".to_owned())?;
+        let pool = self.pg.as_ref().ok_or_else(|| "DATABASE_URL is not configured".to_owned())?;
         pool.get().await.map_err(|err| format!("postgres pool: {err}"))
     }
 
@@ -127,12 +124,7 @@ impl BackendStore {
     /// Check live PostgreSQL connectivity (`SELECT 1`).
     pub async fn check_db(&self) -> DbHealth {
         if self.pg.is_none() {
-            return DbHealth {
-                configured: false,
-                connected: false,
-                latency_ms: None,
-                error: None,
-            };
+            return DbHealth { configured: false, connected: false, latency_ms: None, error: None };
         }
         let started = Instant::now();
         match self.pg_client().await {
@@ -235,10 +227,7 @@ impl BackendStore {
         }
         let now = Instant::now();
         let guard = self.memory_cache.read().ok()?;
-        guard
-            .get(key)
-            .filter(|entry| entry.expires_at > now)
-            .map(|entry| entry.value.clone())
+        guard.get(key).filter(|entry| entry.expires_at > now).map(|entry| entry.value.clone())
     }
 
     /// Write a cached string into Redis (best-effort) and bounded in-process MemoryCache.
@@ -293,9 +282,9 @@ impl BackendStore {
             return 0;
         };
         match client.query_one(sql, params).await {
-            Ok(row) => row.try_get::<_, i64>(0).unwrap_or_else(|_| {
-                row.try_get::<_, i32>(0).map(i64::from).unwrap_or(0)
-            }),
+            Ok(row) => row
+                .try_get::<_, i64>(0)
+                .unwrap_or_else(|_| row.try_get::<_, i32>(0).map(i64::from).unwrap_or(0)),
             Err(_) => 0,
         }
     }
@@ -318,16 +307,25 @@ impl BackendStore {
             .query_count("SELECT count(*)::bigint FROM bot.db_characters WHERE visible = true", &[])
             .await;
         let manga_volumes = self
-            .query_count("SELECT count(*)::bigint FROM bot.db_manga_volumes WHERE visible = true", &[])
+            .query_count(
+                "SELECT count(*)::bigint FROM bot.db_manga_volumes WHERE visible = true",
+                &[],
+            )
             .await;
         let manga_chapters = self
-            .query_count("SELECT count(*)::bigint FROM bot.db_manga_chapters WHERE visible = true", &[])
+            .query_count(
+                "SELECT count(*)::bigint FROM bot.db_manga_chapters WHERE visible = true",
+                &[],
+            )
             .await;
         let databooks = self
             .query_count("SELECT count(*)::bigint FROM bot.db_databooks WHERE visible = true", &[])
             .await;
         let timeline = self
-            .query_count("SELECT count(*)::bigint FROM bot.db_timeline_events WHERE visible = true", &[])
+            .query_count(
+                "SELECT count(*)::bigint FROM bot.db_timeline_events WHERE visible = true",
+                &[],
+            )
             .await;
         json!({
             "episodes": episodes,

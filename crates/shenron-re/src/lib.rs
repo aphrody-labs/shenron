@@ -21,10 +21,7 @@ pub fn inspect_ue_pak_file(path: &std::path::Path) -> Result<Vec<String>> {
     let mut reader = std::io::BufReader::new(std::fs::File::open(path)?);
     let pak = shenron_pak::PakBuilder::new()
         .reader(&mut reader)
-        .map_err(|e| ReError::ParseError {
-            context: "shenron-pak",
-            details: e.to_string(),
-        })?;
+        .map_err(|e| ReError::ParseError { context: "shenron-pak", details: e.to_string() })?;
     Ok(pak.files())
 }
 
@@ -61,10 +58,7 @@ pub fn scan_dragon_ball_archives(root: &std::path::Path) -> Result<Vec<DragonBal
                 walk(&path, out)?;
                 continue;
             }
-            let ext = path
-                .extension()
-                .and_then(|s| s.to_str())
-                .map(str::to_ascii_lowercase);
+            let ext = path.extension().and_then(|s| s.to_str()).map(str::to_ascii_lowercase);
             let byte_len = entry.metadata().map(|m| m.len()).unwrap_or(0);
             match ext.as_deref() {
                 Some("pak") => {
@@ -77,7 +71,7 @@ pub fn scan_dragon_ball_archives(root: &std::path::Path) -> Result<Vec<DragonBal
                             sample_entries: files.into_iter().take(12).collect(),
                         });
                     }
-                }
+                },
                 Some("cpk") => {
                     if let Ok(stream) = open_cpk_stream(&path) {
                         out.push(DragonBallArchiveReport {
@@ -92,14 +86,14 @@ pub fn scan_dragon_ball_archives(root: &std::path::Path) -> Result<Vec<DragonBal
                                 .map(|entry| match entry.dir_name.as_deref() {
                                     Some(dir) if !dir.is_empty() => {
                                         format!("{dir}/{}", entry.name)
-                                    }
+                                    },
                                     _ => entry.name.clone(),
                                 })
                                 .collect(),
                         });
                     }
-                }
-                _ => {}
+                },
+                _ => {},
             }
         }
         Ok(())

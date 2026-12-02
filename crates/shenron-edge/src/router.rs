@@ -137,9 +137,7 @@ fn build_route(
     let pool = cfg
         .pool
         .as_deref()
-        .map(|name| {
-            pools.get(name).cloned().with_context(|| format!("unknown pool `{name}`"))
-        })
+        .map(|name| pools.get(name).cloned().with_context(|| format!("unknown pool `{name}`")))
         .transpose()?;
     let cache = cfg
         .cache

@@ -2231,4 +2231,3 @@ The offline plugin rules on the doctrine shipped in the repository only; it labe
 - Then: origine entry: -> 'établi (instantané)'; heuristic: -> 'non établi (rang présumé par une famille de formulations)'; troll -> 'hors des sources'; empty -> 'aucune question'; anything else -> 'non établi'. Readable output prints a Rank and Score only for entry/heuristic results, otherwise 'aucun rang établi (… valeur de repli de l'API : <tier>)' and 'Score … (repli, ne fonde rien)'. Question trimmed and cut to 400 chars. References from corpus, plates and sheets are empty offline; JSON output sets hors_ligne true. --entree with an unknown id exits 1; blank question exits 1
 - Parameters: question cap 400; production doctrine edits are not reflected (shipped doctrine only)
 - Edge cases: Heuristic results display a rank but are labelled non-established ; JSON consumers still receive the fallback tier and score fields
-

@@ -45,7 +45,9 @@ use tower::ServiceExt;
 
 use crate::{
     ALL_BACKEND_ROUTES, AppState,
-    providers::{CloudflareRequest, S3Request, execute_cloudflare, execute_s3, providers_status_json},
+    providers::{
+        CloudflareRequest, S3Request, execute_cloudflare, execute_s3, providers_status_json,
+    },
 };
 
 const DEFAULT_MAX_ROWS: usize = 500;
@@ -74,15 +76,9 @@ impl LlmGatewayState {
     fn scope_token_for_path(&self, path: &str) -> Option<&str> {
         let env = &self.api_state.env;
         if path.starts_with("/api/v1/admin") || path.starts_with("/api/v1/env") {
-            env.admin_token
-                .as_ref()
-                .or(env.bot_api_token.as_ref())
-                .map(|v| v.value.as_str())
+            env.admin_token.as_ref().or(env.bot_api_token.as_ref()).map(|v| v.value.as_str())
         } else {
-            env.bot_api_token
-                .as_ref()
-                .or(env.admin_token.as_ref())
-                .map(|v| v.value.as_str())
+            env.bot_api_token.as_ref().or(env.admin_token.as_ref()).map(|v| v.value.as_str())
         }
     }
 }
@@ -195,10 +191,8 @@ struct ApiCallResponse {
 
 /// `GET /api/llm/status`
 async fn handle_status(State(state): State<LlmGatewayState>) -> Response {
-    let (database, cache) = tokio::join!(
-        state.api_state.store.check_db(),
-        state.api_state.store.check_cache()
-    );
+    let (database, cache) =
+        tokio::join!(state.api_state.store.check_db(), state.api_state.store.check_cache());
     Json(json!({
         "ok": true,
         "service": "shenron-llm-gateway",
@@ -243,10 +237,7 @@ async fn handle_providers(
     State(state): State<LlmGatewayState>,
     Query(q): Query<ProvidersQuery>,
 ) -> Response {
-    let probe = q
-        .probe
-        .as_deref()
-        .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"));
+    let probe = q.probe.as_deref().is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"));
     Json(providers_status_json(&state.api_state, probe).await).into_response()
 }
 
@@ -255,24 +246,16 @@ async fn handle_cf(
     State(state): State<LlmGatewayState>,
     Json(req): Json<CloudflareRequest>,
 ) -> Response {
-    let (status, payload) = execute_cloudflare(&state.api_state.http, &state.api_state.env, &req).await;
-    (
-        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-        Json(payload),
-    )
+    let (status, payload) =
+        execute_cloudflare(&state.api_state.http, &state.api_state.env, &req).await;
+    (StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), Json(payload))
         .into_response()
 }
 
 /// `POST /api/llm/s3` — Direct zero-friction S3 / R2 / Garage SigV4 operations using server credentials.
-async fn handle_s3(
-    State(state): State<LlmGatewayState>,
-    Json(req): Json<S3Request>,
-) -> Response {
+async fn handle_s3(State(state): State<LlmGatewayState>, Json(req): Json<S3Request>) -> Response {
     let (status, payload) = execute_s3(&state.api_state.http, &state.api_state.env, &req).await;
-    (
-        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-        Json(payload),
-    )
+    (StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), Json(payload))
         .into_response()
 }
 
@@ -355,10 +338,7 @@ async fn handle_pg(
     let client = match state.api_state.store.pg_client().await {
         Ok(c) => c,
         Err(err) => {
-            return (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(json!({ "ok": false, "error": err })),
-            )
+            return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "ok": false, "error": err })))
                 .into_response();
         },
     };
@@ -400,10 +380,7 @@ async fn handle_pg_batch(
     let client = match state.api_state.store.pg_client().await {
         Ok(c) => c,
         Err(err) => {
-            return (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(json!({ "ok": false, "error": err })),
-            )
+            return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "ok": false, "error": err })))
                 .into_response();
         },
     };
@@ -471,11 +448,7 @@ async fn exec_pg_statement(
         // Fast path for SELECT / WITH queries: wrap with PostgreSQL's native `row_to_json`
         // so EVERY PostgreSQL type (JSONB, UUID, NUMERIC, TIMESTAMPTZ, ENUM, ARRAY, etc.)
         // serializes losslessly without needing extra `tokio-postgres` feature flags.
-        let head = trimmed
-            .split_whitespace()
-            .next()
-            .unwrap_or("")
-            .to_ascii_uppercase();
+        let head = trimmed.split_whitespace().next().unwrap_or("").to_ascii_uppercase();
         if matches!(head.as_str(), "SELECT" | "WITH" | "TABLE" | "VALUES") {
             let wrapped = format!(
                 "SELECT row_to_json(_shenron_llm_row)::text FROM ({trimmed}) AS _shenron_llm_row LIMIT {}",
@@ -491,10 +464,8 @@ async fn exec_pg_statement(
                     if columns.is_empty()
                         && let Some(obj) = parsed.as_object()
                     {
-                        columns = obj
-                            .keys()
-                            .map(|k| json!({ "name": k, "type": "json" }))
-                            .collect();
+                        columns =
+                            obj.keys().map(|k| json!({ "name": k, "type": "json" })).collect();
                     }
                     out_rows.push(parsed);
                 }
@@ -509,10 +480,7 @@ async fn exec_pg_statement(
         }
 
         // General path: EXPLAIN, SHOW, INSERT/UPDATE/DELETE (including RETURNING), DDL.
-        let messages = client
-            .simple_query(sql)
-            .await
-            .map_err(|e| e.to_string())?;
+        let messages = client.simple_query(sql).await.map_err(|e| e.to_string())?;
         let mut columns: Vec<Value> = Vec::new();
         let mut out_rows: Vec<Value> = Vec::new();
         let mut affected: u64 = 0;
@@ -634,10 +602,8 @@ fn encode_pg_rows(
     rows: &[tokio_postgres::Row],
     max_rows: usize,
 ) -> Value {
-    let col_meta: Vec<Value> = columns
-        .iter()
-        .map(|c| json!({ "name": c.name(), "type": c.type_().name() }))
-        .collect();
+    let col_meta: Vec<Value> =
+        columns.iter().map(|c| json!({ "name": c.name(), "type": c.type_().name() })).collect();
     let truncated = rows.len() > max_rows;
     let take_n = rows.len().min(max_rows);
     let mut encoded = Vec::with_capacity(take_n);
@@ -660,36 +626,24 @@ fn encode_pg_rows(
 
 fn decode_pg_cell(row: &tokio_postgres::Row, idx: usize, ty: &Type) -> Value {
     match *ty {
-        Type::BOOL => row
-            .try_get::<_, Option<bool>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, Value::Bool),
-        Type::INT2 => row
-            .try_get::<_, Option<i16>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, |v| json!(v)),
-        Type::INT4 => row
-            .try_get::<_, Option<i32>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, |v| json!(v)),
-        Type::INT8 => row
-            .try_get::<_, Option<i64>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, |v| json!(v)),
-        Type::FLOAT4 => row
-            .try_get::<_, Option<f32>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, |v| json!(v)),
-        Type::FLOAT8 => row
-            .try_get::<_, Option<f64>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, |v| json!(v)),
+        Type::BOOL => {
+            row.try_get::<_, Option<bool>>(idx).ok().flatten().map_or(Value::Null, Value::Bool)
+        },
+        Type::INT2 => {
+            row.try_get::<_, Option<i16>>(idx).ok().flatten().map_or(Value::Null, |v| json!(v))
+        },
+        Type::INT4 => {
+            row.try_get::<_, Option<i32>>(idx).ok().flatten().map_or(Value::Null, |v| json!(v))
+        },
+        Type::INT8 => {
+            row.try_get::<_, Option<i64>>(idx).ok().flatten().map_or(Value::Null, |v| json!(v))
+        },
+        Type::FLOAT4 => {
+            row.try_get::<_, Option<f32>>(idx).ok().flatten().map_or(Value::Null, |v| json!(v))
+        },
+        Type::FLOAT8 => {
+            row.try_get::<_, Option<f64>>(idx).ok().flatten().map_or(Value::Null, |v| json!(v))
+        },
         Type::TIMESTAMPTZ | Type::TIMESTAMP => row
             .try_get::<_, Option<std::time::SystemTime>>(idx)
             .ok()
@@ -703,28 +657,20 @@ fn decode_pg_cell(row: &tokio_postgres::Row, idx: usize, ty: &Type) -> Value {
             .ok()
             .flatten()
             .map_or(Value::Null, |v| json!(v)),
-        Type::INT4_ARRAY => row
-            .try_get::<_, Option<Vec<i32>>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, |v| json!(v)),
-        Type::INT8_ARRAY => row
-            .try_get::<_, Option<Vec<i64>>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, |v| json!(v)),
-        Type::BYTEA => row
-            .try_get::<_, Option<Vec<u8>>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, |bytes| {
+        Type::INT4_ARRAY => {
+            row.try_get::<_, Option<Vec<i32>>>(idx).ok().flatten().map_or(Value::Null, |v| json!(v))
+        },
+        Type::INT8_ARRAY => {
+            row.try_get::<_, Option<Vec<i64>>>(idx).ok().flatten().map_or(Value::Null, |v| json!(v))
+        },
+        Type::BYTEA => {
+            row.try_get::<_, Option<Vec<u8>>>(idx).ok().flatten().map_or(Value::Null, |bytes| {
                 Value::String(base64::engine::general_purpose::STANDARD.encode(bytes))
-            }),
-        _ => row
-            .try_get::<_, Option<String>>(idx)
-            .ok()
-            .flatten()
-            .map_or(Value::Null, Value::String),
+            })
+        },
+        _ => {
+            row.try_get::<_, Option<String>>(idx).ok().flatten().map_or(Value::Null, Value::String)
+        },
     }
 }
 
@@ -746,10 +692,7 @@ async fn handle_redis(
         }
         list
     } else if let Some(cmd) = req.cmd.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        vec![(
-            cmd.to_ascii_uppercase(),
-            req.args.iter().map(value_to_arg).collect(),
-        )]
+        vec![(cmd.to_ascii_uppercase(), req.args.iter().map(value_to_arg).collect())]
     } else {
         return bad_request("provide either `cmd` (+ `args`) or `pipeline`");
     };
@@ -972,14 +915,10 @@ async fn handle_proxy(
         Ok(m) => m,
         Err(_) => return bad_request("invalid HTTP method"),
     };
-    let timeout_ms = req
-        .timeout_ms
-        .unwrap_or(DEFAULT_PROXY_TIMEOUT_MS)
-        .clamp(250, MAX_PROXY_TIMEOUT_MS);
-    let max_bytes = req
-        .max_bytes
-        .unwrap_or(DEFAULT_PROXY_MAX_BYTES)
-        .clamp(1024, HARD_PROXY_MAX_BYTES);
+    let timeout_ms =
+        req.timeout_ms.unwrap_or(DEFAULT_PROXY_TIMEOUT_MS).clamp(250, MAX_PROXY_TIMEOUT_MS);
+    let max_bytes =
+        req.max_bytes.unwrap_or(DEFAULT_PROXY_MAX_BYTES).clamp(1024, HARD_PROXY_MAX_BYTES);
 
     let mut builder = state
         .api_state
@@ -1072,10 +1011,7 @@ async fn handle_proxy(
 }
 
 /// `POST /api/llm/api` — Zero-hop in-process Server API invocation (single or concurrent batch).
-async fn handle_api(
-    State(state): State<LlmGatewayState>,
-    Json(req): Json<ApiRequest>,
-) -> Response {
+async fn handle_api(State(state): State<LlmGatewayState>, Json(req): Json<ApiRequest>) -> Response {
     match req {
         ApiRequest::Single(spec) => {
             let res = dispatch_in_process(&state, &spec).await;
@@ -1143,11 +1079,8 @@ async fn dispatch_in_process(state: &LlmGatewayState, spec: &ApiCallSpec) -> Api
     let method_str = spec.method.trim().to_ascii_uppercase();
     let method = Method::from_bytes(method_str.as_bytes()).unwrap_or(Method::GET);
 
-    let mut uri = if spec.path.starts_with('/') {
-        spec.path.clone()
-    } else {
-        format!("/{}", spec.path)
-    };
+    let mut uri =
+        if spec.path.starts_with('/') { spec.path.clone() } else { format!("/{}", spec.path) };
     if !spec.query.is_empty() {
         let mut qs = url::form_urlencoded::Serializer::new(String::new());
         for (k, v) in &spec.query {
@@ -1220,9 +1153,7 @@ async fn dispatch_in_process(state: &LlmGatewayState, spec: &ApiCallSpec) -> Api
                 .and_then(|v| v.to_str().ok())
                 .unwrap_or("application/octet-stream")
                 .to_owned();
-            let bytes = to_bytes(resp.into_body(), 16 * 1024 * 1024)
-                .await
-                .unwrap_or_default();
+            let bytes = to_bytes(resp.into_body(), 16 * 1024 * 1024).await.unwrap_or_default();
             let (json_val, text_val) = if content_type.contains("json")
                 && let Ok(v) = serde_json::from_slice::<Value>(&bytes)
             {
@@ -1336,9 +1267,7 @@ mod tests {
         assert_eq!(body["results"][2]["status"], json!(200));
 
         // 4. Transparent zero-hop server passthrough
-        let pass_req = Request::get("/api/llm/server/api/v1/series")
-            .body(Body::empty())
-            .unwrap();
+        let pass_req = Request::get("/api/llm/server/api/v1/series").body(Body::empty()).unwrap();
         let res = app.clone().oneshot(pass_req).await.unwrap();
         assert_eq!(res.status(), StatusCode::OK);
 

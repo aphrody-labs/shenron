@@ -8,15 +8,15 @@ L’interface s’inscrit dans l’univers éditorial d’**Akira Toriyama** (to
 
 Source canonique : `apps/site/src/app/globals.css` et `crates/shenron-theme/src/css.rs`.
 
-| Rôle | `neutral` (défaut) | `goku` (clair parchemin) | `beerus` (nuit divine) |
-| --- | --- | --- | --- |
-| `--tv-bg` | `#0c0d11` | `#fdfae3` | `#0b0714` |
-| `--tv-surface` | `#15171e` | `#f7f1cd` | `#150e26` |
-| `--tv-elevated` | `#1e212b` | `#efe6b6` | `#21163a` |
-| `--tv-text` | `#f5f6fa` | `#1c1a12` | `#f4eeff` |
-| `--tv-muted` | `#b4bac8` | `#4b4628` | `#c2b2dc` |
-| `--tv-accent` | `#f85b1a` | `#c93d08` | `#b86bff` |
-| `--tv-playback` | `#e53935` | `#c62828` | `#e040fb` |
+| Rôle            | `neutral` (défaut) | `goku` (clair parchemin) | `beerus` (nuit divine) |
+| --------------- | ------------------ | ------------------------ | ---------------------- |
+| `--tv-bg`       | `#0c0d11`          | `#fdfae3`                | `#0b0714`              |
+| `--tv-surface`  | `#15171e`          | `#f7f1cd`                | `#150e26`              |
+| `--tv-elevated` | `#1e212b`          | `#efe6b6`                | `#21163a`              |
+| `--tv-text`     | `#f5f6fa`          | `#1c1a12`                | `#f4eeff`              |
+| `--tv-muted`    | `#b4bac8`          | `#4b4628`                | `#c2b2dc`              |
+| `--tv-accent`   | `#f85b1a`          | `#c93d08`                | `#b86bff`              |
+| `--tv-playback` | `#e53935`          | `#c62828`                | `#e040fb`              |
 
 ## Coque applicative cross-plateforme
 

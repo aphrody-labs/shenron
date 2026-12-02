@@ -248,10 +248,14 @@ async fn api_queue_list(State(state): State<ControlState>, headers: HeaderMap) -
         return resp;
     }
     match (state.queue.stats(), state.queue.list(50)) {
-        (Ok(stats), Ok(jobs)) => Json(serde_json::json!({ "stats": stats, "jobs": jobs })).into_response(),
-        (Err(e), _) | (_, Err(e)) => {
-            (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": format!("{e}") }))).into_response()
+        (Ok(stats), Ok(jobs)) => {
+            Json(serde_json::json!({ "stats": stats, "jobs": jobs })).into_response()
         },
+        (Err(e), _) | (_, Err(e)) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": format!("{e}") })),
+        )
+            .into_response(),
     }
 }
 
@@ -273,11 +277,10 @@ async fn api_queue_enqueue(
             });
             (StatusCode::ACCEPTED, Json(job)).into_response()
         },
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({ "error": format!("{err}") })),
-        )
-            .into_response(),
+        Err(err) => {
+            (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": format!("{err}") })))
+                .into_response()
+        },
     }
 }
 
@@ -290,7 +293,9 @@ async fn api_queue_cancel(
         return resp;
     }
     match state.queue.cancel(id) {
-        Ok(cancelled) => Json(serde_json::json!({ "id": id, "cancelled": cancelled })).into_response(),
+        Ok(cancelled) => {
+            Json(serde_json::json!({ "id": id, "cancelled": cancelled })).into_response()
+        },
         Err(err) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(serde_json::json!({ "error": format!("{err}") })),
@@ -329,11 +334,10 @@ async fn api_bump_post(
     };
     match inspect_or_bump(&state.root, level, None, req.auto || level.is_none(), req.apply) {
         Ok(status) => Json(status).into_response(),
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({ "error": format!("{err}") })),
-        )
-            .into_response(),
+        Err(err) => {
+            (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": format!("{err}") })))
+                .into_response()
+        },
     }
 }
 
@@ -368,12 +372,19 @@ async fn api_skill_detail(
         return resp;
     }
     if name.contains("..") || name.contains('/') || name.contains('\\') {
-        return (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": "invalid skill name" }))).into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": "invalid skill name" })),
+        )
+            .into_response();
     }
     let path = state.root.join(".agents").join("skills").join(&name).join("SKILL.md");
     match fs::read_to_string(&path) {
-        Ok(content) => Json(serde_json::json!({ "name": name, "content": content })).into_response(),
-        Err(_) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "skill not found" }))).into_response(),
+        Ok(content) => {
+            Json(serde_json::json!({ "name": name, "content": content })).into_response()
+        },
+        Err(_) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "skill not found" })))
+            .into_response(),
     }
 }
 
@@ -403,7 +414,8 @@ async fn api_ml_status(State(state): State<ControlState>, headers: HeaderMap) ->
     }
     let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
     let ai_provider = shenron_rag::AiConfig::resolve_with(&shenron_rag::dragonball::process_env);
-    let rag_db_path = shenron_rag::dragonball::rag_store_with(&shenron_rag::dragonball::process_env);
+    let rag_db_path =
+        shenron_rag::dragonball::rag_store_with(&shenron_rag::dragonball::process_env);
     let rag_stats = if rag_db_path.is_file() {
         if let Ok(store) = shenron_rag::RagStore::open(&rag_db_path) {
             store.stats().await.ok()
@@ -467,7 +479,8 @@ async fn api_rag_search(
         },
     );
 
-    let rag_db_path = shenron_rag::dragonball::rag_store_with(&shenron_rag::dragonball::process_env);
+    let rag_db_path =
+        shenron_rag::dragonball::rag_store_with(&shenron_rag::dragonball::process_env);
     let hybrid = if rag_db_path.is_file() {
         if let Ok(store) = shenron_rag::RagStore::open(&rag_db_path) {
             let retriever = shenron_rag::HybridRetriever::new(
@@ -520,7 +533,12 @@ pub fn build_dashboard_router(
 
     Router::new()
         .route("/", get(ui_index))
-        .route("/health", get(|| async { Json(serde_json::json!({ "status": "ok", "service": "shenron-control" })) }))
+        .route(
+            "/health",
+            get(|| async {
+                Json(serde_json::json!({ "status": "ok", "service": "shenron-control" }))
+            }),
+        )
         .route("/api/control/overview", get(api_overview))
         .route("/api/control/queue", get(api_queue_list).post(api_queue_enqueue))
         .route("/api/control/queue/{id}/cancel", post(api_queue_cancel))

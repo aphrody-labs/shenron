@@ -8,8 +8,8 @@ use std::{
     time::SystemTime,
 };
 
-pub use crate::crypto::{hex_lower, sha256_hex};
 use crate::HomeError;
+pub use crate::crypto::{hex_lower, sha256_hex};
 
 /// Temp sibling of `path`, named so the revision walk ignores it (`.tmp`
 /// suffix) and two writers never collide.

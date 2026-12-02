@@ -48,7 +48,11 @@ impl Chunker for SemanticChunker {
             return Vec::new();
         }
         let max_chars = opts.max_chars.max(64);
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            clippy::cast_precision_loss
+        )]
         let overlap = ((max_chars as f32) * opts.overlap_pct.clamp(0.0, 0.5)).round() as usize;
         let overlap = overlap.min(max_chars / 2);
         let cfg = ChunkConfig::new(max_chars)

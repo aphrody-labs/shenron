@@ -20,14 +20,7 @@ use crate::{AppState, auth, env::ServerEnv};
 
 const DISCORD_API_V10: &str = "https://discord.com/api/v10";
 const USER_AGENT: &str = "ShenronAPI/1.4 (https://dragonballfr.com)";
-const VALID_PERSONAS: &[&str] = &[
-    "shenron",
-    "beerus",
-    "whis",
-    "grandPretre",
-    "enma",
-    "kaio",
-];
+const VALID_PERSONAS: &[&str] = &["shenron", "beerus", "whis", "grandPretre", "enma", "kaio"];
 
 #[must_use]
 pub fn is_snowflake(value: &str) -> bool {
@@ -54,17 +47,14 @@ fn require_admin(headers: &HeaderMap, state: &AppState) -> Result<(), Box<Respon
 }
 
 fn require_guild_id(env: &ServerEnv) -> Result<&str, Box<Response>> {
-    env.discord_guild_id
-        .as_ref()
-        .map(|v| v.value.as_str())
-        .ok_or_else(|| {
-            Box::new(json_error(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "discord_guild_missing",
-                "GUILD_ID is not configured",
-                "Configure GUILD_ID in /etc/shenron/bot.env or /etc/shenron/server.env.",
-            ))
-        })
+    env.discord_guild_id.as_ref().map(|v| v.value.as_str()).ok_or_else(|| {
+        Box::new(json_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "discord_guild_missing",
+            "GUILD_ID is not configured",
+            "Configure GUILD_ID in /etc/shenron/bot.env or /etc/shenron/server.env.",
+        ))
+    })
 }
 
 fn resolve_bot_token<'a>(
@@ -94,11 +84,7 @@ fn resolve_bot_token<'a>(
             return Ok(tok.value.as_str());
         }
     } else if prefer_reader {
-        if let Some(tok) = env
-            .discord_token_grand_pretre
-            .as_ref()
-            .or(env.discord_token.as_ref())
-        {
+        if let Some(tok) = env.discord_token_grand_pretre.as_ref().or(env.discord_token.as_ref()) {
             return Ok(tok.value.as_str());
         }
     } else if let Some(tok) = env.discord_token.as_ref() {
@@ -142,10 +128,8 @@ async fn discord_rest(
     let status = StatusCode::from_u16(res.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
     let parsed = res.json::<Value>().await.unwrap_or(Value::Null);
     if !status.is_success() {
-        let msg = parsed
-            .get("message")
-            .and_then(Value::as_str)
-            .unwrap_or("Discord REST request failed");
+        let msg =
+            parsed.get("message").and_then(Value::as_str).unwrap_or("Discord REST request failed");
         return Err((
             status,
             json!({
@@ -161,15 +145,9 @@ async fn discord_rest(
 
 fn avatar_url_for(author: &Value) -> Option<String> {
     let id = author.get("id").and_then(Value::as_str)?;
-    if let Some(hash) = author
-        .get("avatar")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-    {
+    if let Some(hash) = author.get("avatar").and_then(Value::as_str).filter(|s| !s.is_empty()) {
         let ext = if hash.starts_with("a_") { "gif" } else { "webp" };
-        return Some(format!(
-            "https://cdn.discordapp.com/avatars/{id}/{hash}.{ext}?size=64"
-        ));
+        return Some(format!("https://cdn.discordapp.com/avatars/{id}/{hash}.{ext}?size=64"));
     }
     let idx = author
         .get("discriminator")
@@ -291,9 +269,8 @@ pub async fn handle_discord_messages(
         Ok(val) => val,
         Err((status, body)) => return (status, Json(body)).into_response(),
     };
-    let channel_name = chan_res
-        .ok()
-        .and_then(|c| c.get("name").and_then(Value::as_str).map(str::to_owned));
+    let channel_name =
+        chan_res.ok().and_then(|c| c.get("name").and_then(Value::as_str).map(str::to_owned));
 
     let mut items = raw_messages.as_array().cloned().unwrap_or_default();
     items.sort_by(|a, b| {
@@ -384,7 +361,7 @@ pub async fn handle_discord_send(
                 "JSON invalide",
                 "Send JSON body with channelId or userId and content or embed.",
             );
-        }
+        },
     };
     let channel_opt = body.channel_id.as_deref().map(str::trim).filter(|s| !s.is_empty());
     let user_opt = body.user_id.as_deref().map(str::trim).filter(|s| !s.is_empty());
@@ -396,10 +373,7 @@ pub async fn handle_discord_send(
             "Provide either channelId or userId.",
         );
     }
-    let has_content = body
-        .content
-        .as_deref()
-        .is_some_and(|s| !s.trim().is_empty());
+    let has_content = body.content.as_deref().is_some_and(|s| !s.trim().is_empty());
     if !has_content && body.embed.is_none() {
         return json_error(
             StatusCode::BAD_REQUEST,
@@ -492,10 +466,7 @@ pub async fn handle_discord_send(
     };
 
     let message_id = sent.get("id").and_then(Value::as_str).unwrap_or("");
-    let channel_out = sent
-        .get("channel_id")
-        .and_then(Value::as_str)
-        .unwrap_or(&target_channel_id);
+    let channel_out = sent.get("channel_id").and_then(Value::as_str).unwrap_or(&target_channel_id);
     let guild_segment = sent
         .get("guild_id")
         .and_then(Value::as_str)
@@ -580,10 +551,7 @@ pub async fn handle_discord_roles(State(state): State<AppState>, headers: Header
         .into_iter()
         .filter(|r| r.get("name").and_then(Value::as_str) != Some("@everyone"))
         .map(|r| {
-            let premium = r
-                .get("tags")
-                .and_then(|t| t.get("premium_subscriber"))
-                .is_some();
+            let premium = r.get("tags").and_then(|t| t.get("premium_subscriber")).is_some();
             json!({
                 "id": r.get("id").cloned().unwrap_or(Value::Null),
                 "name": r.get("name").cloned().unwrap_or(Value::Null),
@@ -647,7 +615,7 @@ pub async fn handle_discord_members(
         Ok(members_val) => {
             let members = members_val.as_array().cloned().unwrap_or_default();
             Json(json!({ "members": members, "count": members.len() })).into_response()
-        }
+        },
         Err((status, body)) => (status, Json(body)).into_response(),
     }
 }
@@ -688,7 +656,8 @@ mod tests {
         env_map.insert("SHENRON_ADMIN_TOKEN", "test-admin-secret-token-12345");
         env_map.insert("BETTER_AUTH_SECRET", "super-secret-signing-key-0123456789abcdef");
         let server_env = Arc::new(ServerEnv::from_source(&env_map));
-        let state = AppState::with_env(crate::BackendStore::offline(), None, Arc::clone(&server_env));
+        let state =
+            AppState::with_env(crate::BackendStore::offline(), None, Arc::clone(&server_env));
         let authed_app = router_with_state(Ports::default(), state);
 
         let cookie = sign_admin_cookie(

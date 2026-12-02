@@ -33,11 +33,7 @@ use crate::{
 const SWR_PUBLIC_CACHE: &str = "public, max-age=30, s-maxage=60, stale-while-revalidate=300";
 
 fn cached_json(val: Value, cache_control: &'static str) -> Response {
-    (
-        StatusCode::OK,
-        [(header::CACHE_CONTROL, HeaderValue::from_static(cache_control))],
-        Json(val),
-    )
+    (StatusCode::OK, [(header::CACHE_CONTROL, HeaderValue::from_static(cache_control))], Json(val))
         .into_response()
 }
 
@@ -90,9 +86,8 @@ pub async fn handle_v1_health(State(state): State<AppState>) -> Response {
 pub async fn handle_openapi() -> Response {
     let mut paths = serde_json::Map::new();
     for &(method, path) in crate::ALL_BACKEND_ROUTES {
-        let entry = paths
-            .entry(path.to_owned())
-            .or_insert_with(|| Value::Object(serde_json::Map::new()));
+        let entry =
+            paths.entry(path.to_owned()).or_insert_with(|| Value::Object(serde_json::Map::new()));
         if let Some(obj) = entry.as_object_mut() {
             obj.insert(
                 method.to_owned(),
@@ -280,7 +275,11 @@ async fn query_episodes(
     offset: i64,
 ) -> Value {
     let series_code = series.as_deref().map(series_code_from_input);
-    let pattern = q.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!("%{}%", s.to_lowercase()));
+    let pattern = q
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| format!("%{}%", s.to_lowercase()));
 
     let (sql, count_sql, items, total) = match (series_code.as_deref(), pattern.as_deref()) {
         (Some(sc), Some(pat)) => {
@@ -293,7 +292,11 @@ async fn query_episodes(
               ORDER BY number_in_series ASC NULLS LAST, id ASC LIMIT $3 OFFSET $4";
             let c = "SELECT count(*)::bigint FROM bot.db_episodes WHERE visible = true AND upper(series) = $1 \
                      AND (lower(coalesce(title,'')) LIKE $2 OR lower(coalesce(title_ja,'')) LIKE $2)";
-            let rows = state.store.query_json_rows(s, &[&sc, &pat, &limit, &offset]).await.unwrap_or_default();
+            let rows = state
+                .store
+                .query_json_rows(s, &[&sc, &pat, &limit, &offset])
+                .await
+                .unwrap_or_default();
             let tot = state.store.query_count(c, &[&sc, &pat]).await;
             (s, c, rows, tot)
         },
@@ -305,7 +308,8 @@ async fn query_episodes(
             ) FROM bot.db_episodes WHERE visible = true AND upper(series) = $1 \
               ORDER BY number_in_series ASC NULLS LAST, id ASC LIMIT $2 OFFSET $3";
             let c = "SELECT count(*)::bigint FROM bot.db_episodes WHERE visible = true AND upper(series) = $1";
-            let rows = state.store.query_json_rows(s, &[&sc, &limit, &offset]).await.unwrap_or_default();
+            let rows =
+                state.store.query_json_rows(s, &[&sc, &limit, &offset]).await.unwrap_or_default();
             let tot = state.store.query_count(c, &[&sc]).await;
             (s, c, rows, tot)
         },
@@ -319,7 +323,8 @@ async fn query_episodes(
               ORDER BY id ASC LIMIT $2 OFFSET $3";
             let c = "SELECT count(*)::bigint FROM bot.db_episodes WHERE visible = true \
                      AND (lower(coalesce(title,'')) LIKE $1 OR lower(coalesce(title_ja,'')) LIKE $1)";
-            let rows = state.store.query_json_rows(s, &[&pat, &limit, &offset]).await.unwrap_or_default();
+            let rows =
+                state.store.query_json_rows(s, &[&pat, &limit, &offset]).await.unwrap_or_default();
             let tot = state.store.query_count(c, &[&pat]).await;
             (s, c, rows, tot)
         },
@@ -342,7 +347,10 @@ async fn query_episodes(
             if let Some(obj) = item.as_object_mut() {
                 let id = obj.get("id").and_then(Value::as_i64).unwrap_or(0);
                 let ser = obj.get("series").and_then(Value::as_str).unwrap_or("DB").to_owned();
-                let num = obj.get("numberInSeries").and_then(Value::as_i64).and_then(|n| i32::try_from(n).ok());
+                let num = obj
+                    .get("numberInSeries")
+                    .and_then(Value::as_i64)
+                    .and_then(|n| i32::try_from(n).ok());
                 let slug = obj.get("slug").and_then(Value::as_str).map(str::to_owned);
                 obj.insert(
                     "canonicalSlug".into(),
@@ -362,7 +370,14 @@ pub(crate) async fn list_episodes_inner(
     limit: Option<i64>,
     offset: Option<i64>,
 ) -> Response {
-    let data = query_episodes(state, series, q, limit.unwrap_or(50).clamp(1, 500), offset.unwrap_or(0).max(0)).await;
+    let data = query_episodes(
+        state,
+        series,
+        q,
+        limit.unwrap_or(50).clamp(1, 500),
+        offset.unwrap_or(0).max(0),
+    )
+    .await;
     cached_json(data, SWR_PUBLIC_CACHE)
 }
 
@@ -448,7 +463,12 @@ pub async fn handle_movies_list(
 ) -> Response {
     let limit = q.limit.unwrap_or(50).clamp(1, 500);
     let offset = q.offset.unwrap_or(0).max(0);
-    let items = if let Some(pat) = q.q.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!("%{}%", s.to_lowercase())) {
+    let items = if let Some(pat) =
+        q.q.as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("%{}%", s.to_lowercase()))
+    {
         state
             .store
             .query_json_rows(
@@ -470,8 +490,14 @@ pub async fn handle_movies_list(
             .await
             .unwrap_or_default()
     };
-    let total = state.store.query_count("SELECT count(*)::bigint FROM bot.db_movies WHERE visible = true", &[]).await;
-    cached_json(json!({ "items": items, "total": total, "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+    let total = state
+        .store
+        .query_count("SELECT count(*)::bigint FROM bot.db_movies WHERE visible = true", &[])
+        .await;
+    cached_json(
+        json!({ "items": items, "total": total, "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
 }
 
 /// `GET /api/v1/movies/{slugOrId}`
@@ -510,8 +536,14 @@ pub async fn handle_sagas_list(
         )
         .await
         .unwrap_or_default();
-    let total = state.store.query_count("SELECT count(*)::bigint FROM bot.db_sagas WHERE visible = true", &[]).await;
-    cached_json(json!({ "items": items, "total": total, "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+    let total = state
+        .store
+        .query_count("SELECT count(*)::bigint FROM bot.db_sagas WHERE visible = true", &[])
+        .await;
+    cached_json(
+        json!({ "items": items, "total": total, "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
 }
 
 /// `GET /api/v1/sagas/{slugOrId}`
@@ -542,7 +574,12 @@ pub async fn handle_games_list(
 ) -> Response {
     let limit = q.limit.unwrap_or(100).clamp(1, 500);
     let offset = q.offset.unwrap_or(0).max(0);
-    let items = if let Some(pat) = q.q.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!("%{}%", s.to_lowercase())) {
+    let items = if let Some(pat) =
+        q.q.as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("%{}%", s.to_lowercase()))
+    {
         state
             .store
             .query_json_rows(
@@ -564,8 +601,14 @@ pub async fn handle_games_list(
             .await
             .unwrap_or_default()
     };
-    let total = state.store.query_count("SELECT count(*)::bigint FROM bot.db_games WHERE visible = true", &[]).await;
-    cached_json(json!({ "items": items, "total": total, "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+    let total = state
+        .store
+        .query_count("SELECT count(*)::bigint FROM bot.db_games WHERE visible = true", &[])
+        .await;
+    cached_json(
+        json!({ "items": items, "total": total, "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
 }
 
 /// `GET /api/v1/games/{slugOrId}`
@@ -617,7 +660,12 @@ pub async fn handle_characters_list(
 ) -> Response {
     let limit = q.limit.unwrap_or(50).clamp(1, 500);
     let offset = q.offset.unwrap_or(0).max(0);
-    let items = if let Some(pat) = q.q.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!("%{}%", s.to_lowercase())) {
+    let items = if let Some(pat) =
+        q.q.as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("%{}%", s.to_lowercase()))
+    {
         state
             .store
             .query_json_rows(
@@ -638,8 +686,14 @@ pub async fn handle_characters_list(
             .await
             .unwrap_or_default()
     };
-    let total = state.store.query_count("SELECT count(*)::bigint FROM bot.db_characters WHERE visible = true", &[]).await;
-    cached_json(json!({ "items": items, "total": total, "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+    let total = state
+        .store
+        .query_count("SELECT count(*)::bigint FROM bot.db_characters WHERE visible = true", &[])
+        .await;
+    cached_json(
+        json!({ "items": items, "total": total, "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
 }
 
 /// `GET /api/v1/characters/{slugOrId}`
@@ -698,7 +752,10 @@ pub async fn handle_timeline(
         state.store.query_count("SELECT count(*)::bigint FROM bot.db_timeline_events WHERE visible = true", &[]),
     );
     let items = items_res.unwrap_or_default();
-    cached_json(json!({ "items": items, "events": items, "total": total, "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+    cached_json(
+        json!({ "items": items, "events": items, "total": total, "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
 }
 
 /// `GET /api/v1/wiki/timeline` — unified chronology items (episodes + movies + canonical manga volumes).
@@ -778,7 +835,11 @@ pub async fn handle_wiki_timeline_items(State(state): State<AppState>) -> Respon
     for m in movs {
         let id = m.get("id").and_then(Value::as_i64).unwrap_or(0);
         let series = m.get("series").and_then(Value::as_str).unwrap_or("");
-        let slug = m.get("slug").and_then(Value::as_str).map(str::to_owned).unwrap_or_else(|| id.to_string());
+        let slug = m
+            .get("slug")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .unwrap_or_else(|| id.to_string());
         let (has_vf, has_vostfr) = parse_langs(&m);
         items.push(json!({
             "kind": "movie",
@@ -799,11 +860,10 @@ pub async fn handle_wiki_timeline_items(State(state): State<AppState>) -> Respon
         let id = v.get("id").and_then(Value::as_i64).unwrap_or(0);
         let series = v.get("series").and_then(Value::as_str).unwrap_or("");
         let number = v.get("number").and_then(Value::as_i64);
-        let title = v
-            .get("title")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .unwrap_or_else(|| format!("Tome {}", number.map(|n| n.to_string()).unwrap_or_else(|| "?".to_owned())));
+        let title =
+            v.get("title").and_then(Value::as_str).map(str::to_owned).unwrap_or_else(|| {
+                format!("Tome {}", number.map(|n| n.to_string()).unwrap_or_else(|| "?".to_owned()))
+            });
         items.push(json!({
             "kind": "manga",
             "id": id,
@@ -876,7 +936,9 @@ pub async fn handle_manga_volumes(
 ) -> Response {
     let limit = q.limit.unwrap_or(50).clamp(1, 500);
     let offset = q.offset.unwrap_or(0).max(0);
-    let (items, total) = if let Some(series) = q.series.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let (items, total) = if let Some(series) =
+        q.series.as_deref().map(str::trim).filter(|s| !s.is_empty())
+    {
         let lower = series.to_lowercase();
         let rows = state
             .store
@@ -901,10 +963,19 @@ pub async fn handle_manga_volumes(
             )
             .await
             .unwrap_or_default();
-        let tot = state.store.query_count("SELECT count(*)::bigint FROM bot.db_manga_volumes WHERE visible = true", &[]).await;
+        let tot = state
+            .store
+            .query_count(
+                "SELECT count(*)::bigint FROM bot.db_manga_volumes WHERE visible = true",
+                &[],
+            )
+            .await;
         (rows, tot)
     };
-    cached_json(json!({ "items": items, "total": total, "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+    cached_json(
+        json!({ "items": items, "total": total, "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
 }
 
 /// `GET /api/v1/manga/chapters`
@@ -946,10 +1017,19 @@ pub async fn handle_manga_chapters(
             )
             .await
             .unwrap_or_default();
-        let tot = state.store.query_count("SELECT count(*)::bigint FROM bot.db_manga_chapters WHERE visible = true", &[]).await;
+        let tot = state
+            .store
+            .query_count(
+                "SELECT count(*)::bigint FROM bot.db_manga_chapters WHERE visible = true",
+                &[],
+            )
+            .await;
         (rows, tot)
     };
-    cached_json(json!({ "items": items, "total": total, "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+    cached_json(
+        json!({ "items": items, "total": total, "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
 }
 
 /// `GET /api/v1/manga/pages`
@@ -991,7 +1071,10 @@ pub async fn handle_manga_pages(
             .await
             .unwrap_or_default()
     };
-    cached_json(json!({ "items": items, "total": items.len(), "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+    cached_json(
+        json!({ "items": items, "total": items.len(), "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
 }
 
 /// `GET /api/v1/databooks`
@@ -1007,7 +1090,12 @@ pub async fn handle_databooks(
             .query_json_rows("SELECT row_to_json(d) FROM bot.db_databooks d WHERE visible = true AND id = $1 LIMIT 1", &[&id])
             .await
             .unwrap_or_default()
-    } else if let Some(pat) = q.q.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!("%{}%", s.to_lowercase())) {
+    } else if let Some(pat) =
+        q.q.as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("%{}%", s.to_lowercase()))
+    {
         state
             .store
             .query_json_rows(
@@ -1024,8 +1112,14 @@ pub async fn handle_databooks(
             .await
             .unwrap_or_default()
     };
-    let total = state.store.query_count("SELECT count(*)::bigint FROM bot.db_databooks WHERE visible = true", &[]).await;
-    cached_json(json!({ "items": items, "total": total, "limit": limit, "offset": offset }), SWR_PUBLIC_CACHE)
+    let total = state
+        .store
+        .query_count("SELECT count(*)::bigint FROM bot.db_databooks WHERE visible = true", &[])
+        .await;
+    cached_json(
+        json!({ "items": items, "total": total, "limit": limit, "offset": offset }),
+        SWR_PUBLIC_CACHE,
+    )
 }
 
 /// `GET /api/v1/frames/live`
@@ -1084,7 +1178,11 @@ pub(crate) async fn search_catalog_inner(
 ) -> Response {
     let q = query.trim();
     if q.is_empty() {
-        return bad_request_json("Missing search query", "missing_query", "Query parameter 'q' is required.");
+        return bad_request_json(
+            "Missing search query",
+            "missing_query",
+            "Query parameter 'q' is required.",
+        );
     }
     let lim = limit.clamp(1, 50);
     let pat = format!("%{}%", q.to_lowercase());
@@ -1117,27 +1215,40 @@ pub(crate) async fn search_catalog_inner(
     items.extend(games.unwrap_or_default());
     items.extend(characters.unwrap_or_default());
     items.truncate(usize::try_from(lim).unwrap_or(20));
-    cached_json(json!({ "q": q, "items": items, "total": items.len() }), "public, max-age=15, stale-while-revalidate=60")
+    cached_json(
+        json!({ "q": q, "items": items, "total": items.len() }),
+        "public, max-age=15, stale-while-revalidate=60",
+    )
 }
 
 /// `GET /api/v1/search`
-pub async fn handle_search(State(state): State<AppState>, Query(q): Query<CatalogQuery>) -> Response {
-    search_catalog_inner(&state, q.q.as_deref().unwrap_or(""), q.category.as_deref(), q.limit.unwrap_or(20)).await
+pub async fn handle_search(
+    State(state): State<AppState>,
+    Query(q): Query<CatalogQuery>,
+) -> Response {
+    search_catalog_inner(
+        &state,
+        q.q.as_deref().unwrap_or(""),
+        q.category.as_deref(),
+        q.limit.unwrap_or(20),
+    )
+    .await
 }
 
 /// `GET /api/v1/corpus/search`, `/api/public/rag/search`, `/api/local/rag/search`
 pub async fn handle_rag_search(Query(q): Query<CatalogQuery>) -> Response {
     let query = q.q.as_deref().map(str::trim).unwrap_or("");
     if query.is_empty() {
-        return bad_request_json("Missing search query", "missing_query", "Query parameter 'q' is required.");
+        return bad_request_json(
+            "Missing search query",
+            "missing_query",
+            "Query parameter 'q' is required.",
+        );
     }
     let limit = usize::try_from(q.limit.unwrap_or(8).clamp(1, 50)).unwrap_or(8);
     let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
-    let opts = shenron_rag::LocalSearchOptions {
-        limit: Some(limit),
-        kind: q.kind,
-        ..Default::default()
-    };
+    let opts =
+        shenron_rag::LocalSearchOptions { limit: Some(limit), kind: q.kind, ..Default::default() };
     let hits = corpus.search(query, &opts);
     cached_json(
         json!({
@@ -1155,16 +1266,20 @@ pub async fn handle_rag_search(Query(q): Query<CatalogQuery>) -> Response {
 pub async fn handle_rag_context(Query(q): Query<CatalogQuery>) -> Response {
     let query = q.q.as_deref().map(str::trim).unwrap_or("");
     if query.is_empty() {
-        return bad_request_json("Missing search query", "missing_query", "Query parameter 'q' is required.");
+        return bad_request_json(
+            "Missing search query",
+            "missing_query",
+            "Query parameter 'q' is required.",
+        );
     }
     let limit = usize::try_from(q.limit.unwrap_or(8).clamp(1, 25)).unwrap_or(8);
     let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
-    let opts = shenron_rag::LocalSearchOptions {
-        limit: Some(limit),
-        kind: q.kind,
-        ..Default::default()
-    };
-    cached_json(corpus.context_json(query, &opts, Some(6_000)), "public, max-age=15, stale-while-revalidate=60")
+    let opts =
+        shenron_rag::LocalSearchOptions { limit: Some(limit), kind: q.kind, ..Default::default() };
+    cached_json(
+        corpus.context_json(query, &opts, Some(6_000)),
+        "public, max-age=15, stale-while-revalidate=60",
+    )
 }
 
 /// `GET /api/public/wiki/categories`
@@ -1194,12 +1309,11 @@ async fn query_generic_wiki_table(
     let limit = q.limit.unwrap_or(100).clamp(1, 500);
     let offset = q.offset.unwrap_or(0).max(0);
     let count_sql = format!("SELECT count(*)::bigint FROM {table} WHERE visible = true");
-    let (items_res, total) = if let Some(pat) = q
-        .q
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(|s| format!("%{}%", s.to_lowercase()))
+    let (items_res, total) = if let Some(pat) =
+        q.q.as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("%{}%", s.to_lowercase()))
     {
         let list_sql = format!(
             "SELECT row_to_json(t) FROM {table} t WHERE visible = true AND lower(coalesce({search_col}, '')) LIKE $1 \
@@ -1227,7 +1341,12 @@ async fn query_generic_wiki_table(
     )
 }
 
-async fn query_generic_wiki_item(state: &AppState, table: &str, id_or_slug: &str, code: &str) -> Response {
+async fn query_generic_wiki_item(
+    state: &AppState,
+    table: &str,
+    id_or_slug: &str,
+    code: &str,
+) -> Response {
     let sql = format!(
         "SELECT row_to_json(t) FROM {table} t WHERE visible = true AND (slug = $1 OR id::text = $1) LIMIT 1"
     );
@@ -1259,11 +1378,20 @@ pub async fn handle_wiki_category_list(
         "episodes" => handle_episodes_list(State(state), Query(q)).await,
         "movies" | "films" => handle_movies_list(State(state), Query(q)).await,
         "sources" => handle_sources(State(state)).await,
-        "techniques" => query_generic_wiki_table(&state, "techniques", "bot.db_techniques", "name", q).await,
-        "transformations" => query_generic_wiki_table(&state, "transformations", "bot.db_transformations", "name", q).await,
+        "techniques" => {
+            query_generic_wiki_table(&state, "techniques", "bot.db_techniques", "name", q).await
+        },
+        "transformations" => {
+            query_generic_wiki_table(&state, "transformations", "bot.db_transformations", "name", q)
+                .await
+        },
         "races" => query_generic_wiki_table(&state, "races", "bot.db_races", "name", q).await,
-        "items" | "objets" => query_generic_wiki_table(&state, "items", "bot.db_items", "name", q).await,
-        "locations" | "lieux" | "planets" => query_generic_wiki_table(&state, "locations", "bot.db_planets", "name", q).await,
+        "items" | "objets" => {
+            query_generic_wiki_table(&state, "items", "bot.db_items", "name", q).await
+        },
+        "locations" | "lieux" | "planets" => {
+            query_generic_wiki_table(&state, "locations", "bot.db_planets", "name", q).await
+        },
         "arcs" => query_generic_wiki_table(&state, "arcs", "bot.db_arcs", "name", q).await,
         "events" | "timeline" => handle_timeline(State(state), Query(q)).await,
         _ => not_found_json("Wiki category not found", "wiki_category_not_found"),
@@ -1276,7 +1404,9 @@ pub async fn handle_wiki_category_item(
     AxumPath((category, id_or_slug)): AxumPath<(String, String)>,
 ) -> Response {
     match category.to_ascii_lowercase().as_str() {
-        "characters" | "personnages" => handle_character_detail(State(state), AxumPath(id_or_slug)).await,
+        "characters" | "personnages" => {
+            handle_character_detail(State(state), AxumPath(id_or_slug)).await
+        },
         "sagas" => handle_saga_detail(State(state), AxumPath(id_or_slug)).await,
         "games" | "jeux" => handle_game_detail(State(state), AxumPath(id_or_slug)).await,
         "episodes" => handle_episode_detail(State(state), AxumPath(id_or_slug)).await,
@@ -1313,12 +1443,32 @@ pub async fn handle_wiki_category_item(
                 None => not_found_json("Manga volume not found", "manga_not_found"),
             }
         },
-        "techniques" => query_generic_wiki_item(&state, "bot.db_techniques", &id_or_slug, "technique_not_found").await,
-        "transformations" => query_generic_wiki_item(&state, "bot.db_transformations", &id_or_slug, "transformation_not_found").await,
-        "races" => query_generic_wiki_item(&state, "bot.db_races", &id_or_slug, "race_not_found").await,
-        "items" | "objets" => query_generic_wiki_item(&state, "bot.db_items", &id_or_slug, "item_not_found").await,
-        "locations" | "lieux" | "planets" => query_generic_wiki_item(&state, "bot.db_planets", &id_or_slug, "location_not_found").await,
-        "arcs" => query_generic_wiki_item(&state, "bot.db_arcs", &id_or_slug, "arc_not_found").await,
+        "techniques" => {
+            query_generic_wiki_item(&state, "bot.db_techniques", &id_or_slug, "technique_not_found")
+                .await
+        },
+        "transformations" => {
+            query_generic_wiki_item(
+                &state,
+                "bot.db_transformations",
+                &id_or_slug,
+                "transformation_not_found",
+            )
+            .await
+        },
+        "races" => {
+            query_generic_wiki_item(&state, "bot.db_races", &id_or_slug, "race_not_found").await
+        },
+        "items" | "objets" => {
+            query_generic_wiki_item(&state, "bot.db_items", &id_or_slug, "item_not_found").await
+        },
+        "locations" | "lieux" | "planets" => {
+            query_generic_wiki_item(&state, "bot.db_planets", &id_or_slug, "location_not_found")
+                .await
+        },
+        "arcs" => {
+            query_generic_wiki_item(&state, "bot.db_arcs", &id_or_slug, "arc_not_found").await
+        },
         _ => not_found_json("Wiki entry not found", "wiki_entry_not_found"),
     }
 }
@@ -1343,7 +1493,13 @@ async fn resolve_media_stream(state: &AppState, table: &str, slug_or_id: &str) -
         "SELECT json_build_object('videoUrl', video_url, 'streamUrl', stream_url) \
          FROM {table} WHERE visible = true AND (slug = $1 OR id::text = $1) LIMIT 1"
     );
-    let row = state.store.query_json_rows(&sql, &[&slug_or_id]).await.unwrap_or_default().into_iter().next();
+    let row = state
+        .store
+        .query_json_rows(&sql, &[&slug_or_id])
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .next();
     let url = row
         .as_ref()
         .and_then(|v| v.get("streamUrl").or_else(|| v.get("videoUrl")).and_then(Value::as_str))
@@ -1392,37 +1548,75 @@ pub async fn handle_media_card(
                 "SELECT json_build_object('title', title, 'series', series, 'num', number_in_series, 'img', image) \
                  FROM bot.db_episodes WHERE visible = true AND (slug = $1 OR id::text = $1) LIMIT 1", &[&id]
             ).await.unwrap_or_default().into_iter().next();
-            let Some(v) = row else { return not_found_json("Episode not found", "not_found"); };
+            let Some(v) = row else {
+                return not_found_json("Episode not found", "not_found");
+            };
             let ser = v.get("series").and_then(Value::as_str).unwrap_or("DB");
             let num = v.get("num").and_then(Value::as_i64).unwrap_or(0);
             let t = v.get("title").and_then(Value::as_str).unwrap_or("Episode").to_owned();
-            (t, format!("{ser} · EP {num:02}"), v.get("img").and_then(Value::as_str).map(str::to_owned))
+            (
+                t,
+                format!("{ser} · EP {num:02}"),
+                v.get("img").and_then(Value::as_str).map(str::to_owned),
+            )
         },
         "movie" => {
-            let row = state.store.query_json_rows(
-                "SELECT json_build_object('title', title, 'img', poster) \
-                 FROM bot.db_movies WHERE visible = true AND (slug = $1 OR id::text = $1) LIMIT 1", &[&id]
-            ).await.unwrap_or_default().into_iter().next();
-            let Some(v) = row else { return not_found_json("Movie not found", "not_found"); };
-            (v.get("title").and_then(Value::as_str).unwrap_or("Film").to_owned(), "FILM · Dragon Ball".to_owned(), v.get("img").and_then(Value::as_str).map(str::to_owned))
+            let row = state
+                .store
+                .query_json_rows(
+                    "SELECT json_build_object('title', title, 'img', poster) \
+                 FROM bot.db_movies WHERE visible = true AND (slug = $1 OR id::text = $1) LIMIT 1",
+                    &[&id],
+                )
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .next();
+            let Some(v) = row else {
+                return not_found_json("Movie not found", "not_found");
+            };
+            (
+                v.get("title").and_then(Value::as_str).unwrap_or("Film").to_owned(),
+                "FILM · Dragon Ball".to_owned(),
+                v.get("img").and_then(Value::as_str).map(str::to_owned),
+            )
         },
         "game" => {
-            let row = state.store.query_json_rows(
-                "SELECT json_build_object('title', title, 'img', cover) \
-                 FROM bot.db_games WHERE visible = true AND (slug = $1 OR id::text = $1) LIMIT 1", &[&id]
-            ).await.unwrap_or_default().into_iter().next();
-            let Some(v) = row else { return not_found_json("Game not found", "not_found"); };
-            (v.get("title").and_then(Value::as_str).unwrap_or("Jeu").to_owned(), "Dragon Ball Game".to_owned(), v.get("img").and_then(Value::as_str).map(str::to_owned))
+            let row = state
+                .store
+                .query_json_rows(
+                    "SELECT json_build_object('title', title, 'img', cover) \
+                 FROM bot.db_games WHERE visible = true AND (slug = $1 OR id::text = $1) LIMIT 1",
+                    &[&id],
+                )
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .next();
+            let Some(v) = row else {
+                return not_found_json("Game not found", "not_found");
+            };
+            (
+                v.get("title").and_then(Value::as_str).unwrap_or("Jeu").to_owned(),
+                "Dragon Ball Game".to_owned(),
+                v.get("img").and_then(Value::as_str).map(str::to_owned),
+            )
         },
         _ => {
             let row = state.store.query_json_rows(
                 "SELECT json_build_object('title', title, 'series', series, 'num', volume_number, 'img', cover) \
                  FROM bot.db_manga_volumes WHERE visible = true AND id::text = $1 LIMIT 1", &[&id]
             ).await.unwrap_or_default().into_iter().next();
-            let Some(v) = row else { return not_found_json("Manga volume not found", "not_found"); };
+            let Some(v) = row else {
+                return not_found_json("Manga volume not found", "not_found");
+            };
             let ser = v.get("series").and_then(Value::as_str).unwrap_or("DB");
             let num = v.get("num").and_then(Value::as_i64).unwrap_or(0);
-            (v.get("title").and_then(Value::as_str).unwrap_or("Tome").to_owned(), format!("{ser} · Tome {num}"), v.get("img").and_then(Value::as_str).map(str::to_owned))
+            (
+                v.get("title").and_then(Value::as_str).unwrap_or("Tome").to_owned(),
+                format!("{ser} · Tome {num}"),
+                v.get("img").and_then(Value::as_str).map(str::to_owned),
+            )
         },
     };
 
@@ -1458,7 +1652,11 @@ pub async fn handle_get_ratings(
     headers: HeaderMap,
 ) -> Response {
     if !matches!(target_type.as_str(), "episode" | "movie" | "game" | "arc") {
-        return bad_request_json("Invalid rating targetType", "invalid_target_type", "Expected episode|movie|game|arc");
+        return bad_request_json(
+            "Invalid rating targetType",
+            "invalid_target_type",
+            "Expected episode|movie|game|arc",
+        );
     }
     let actor = viewer_actor_id(&headers, &state);
     if let Ok(client) = state.store.pg_client().await
@@ -1491,11 +1689,19 @@ pub async fn handle_post_ratings(
     Json(body): Json<Value>,
 ) -> Response {
     if !matches!(target_type.as_str(), "episode" | "movie" | "game" | "arc") {
-        return bad_request_json("Invalid rating targetType", "invalid_target_type", "Expected episode|movie|game|arc");
+        return bad_request_json(
+            "Invalid rating targetType",
+            "invalid_target_type",
+            "Expected episode|movie|game|arc",
+        );
     }
     let score = body.get("score").and_then(Value::as_i64).unwrap_or(0);
     if !(1..=5).contains(&score) {
-        return bad_request_json("Invalid rating score", "invalid_score", "Score must be an integer between 1 and 5.");
+        return bad_request_json(
+            "Invalid rating score",
+            "invalid_score",
+            "Score must be an integer between 1 and 5.",
+        );
     }
     let user_id = body
         .get("userId")
@@ -1527,7 +1733,11 @@ pub async fn handle_get_comments(
     AxumPath((target_kind, target_id)): AxumPath<(String, String)>,
 ) -> Response {
     if !matches!(target_kind.as_str(), "post" | "wiki" | "databook" | "tierlist" | "comment") {
-        return bad_request_json("Invalid comment targetKind", "invalid_target_kind", "Invalid targetKind");
+        return bad_request_json(
+            "Invalid comment targetKind",
+            "invalid_target_kind",
+            "Invalid targetKind",
+        );
     }
     let items = state
         .store
@@ -1548,11 +1758,19 @@ pub async fn handle_post_comments(
     Json(body): Json<Value>,
 ) -> Response {
     if !matches!(target_kind.as_str(), "post" | "wiki" | "databook" | "tierlist" | "comment") {
-        return bad_request_json("Invalid comment targetKind", "invalid_target_kind", "Invalid targetKind");
+        return bad_request_json(
+            "Invalid comment targetKind",
+            "invalid_target_kind",
+            "Invalid targetKind",
+        );
     }
     let text = body.get("body").and_then(Value::as_str).map(str::trim).unwrap_or("");
     if text.is_empty() {
-        return bad_request_json("Missing comment body", "missing_comment_body", "Comment body is required.");
+        return bad_request_json(
+            "Missing comment body",
+            "missing_comment_body",
+            "Comment body is required.",
+        );
     }
     let id = uuid::Uuid::now_v7().to_string();
     let author_name = body
@@ -1618,12 +1836,10 @@ pub async fn handle_providers_status(
     headers: HeaderMap,
     Query(q): Query<ProviderStatusQuery>,
 ) -> Response {
-    let want_probe = q
-        .probe
-        .as_deref()
-        .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"));
+    let want_probe = q.probe.as_deref().is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"));
     // Active external network probes require admin auth on the public API to prevent abuse.
-    let probe = want_probe && auth::authenticate_request(&headers, &state.env, auth::now_ms()).is_admin();
+    let probe =
+        want_probe && auth::authenticate_request(&headers, &state.env, auth::now_ms()).is_admin();
     cached_json(providers::providers_status_json(&state, probe).await, "no-store")
 }
 
@@ -1700,7 +1916,10 @@ pub async fn handle_favorites_list(State(state): State<AppState>, headers: Heade
         .next()
         .and_then(|v| v.as_array().cloned())
         .unwrap_or_default();
-    cached_json(json!({ "ok": true, "actor": actor, "items": items, "total": items.len() }), "no-store")
+    cached_json(
+        json!({ "ok": true, "actor": actor, "items": items, "total": items.len() }),
+        "no-store",
+    )
 }
 
 /// `GET /api/v1/tv/enrichment/{slugOrId}`
@@ -1719,9 +1938,15 @@ pub async fn handle_crawl_enrich(
     let kind = body.get("kind").and_then(Value::as_str).unwrap_or("").trim().to_ascii_lowercase();
     let id = body.get("id").and_then(Value::as_str).unwrap_or("").trim();
     match kind.as_str() {
-        "episode" if !id.is_empty() => handle_episode_detail(State(state), AxumPath(id.to_owned())).await,
+        "episode" if !id.is_empty() => {
+            handle_episode_detail(State(state), AxumPath(id.to_owned())).await
+        },
         "game" => handle_games_preload(State(state)).await,
-        _ => bad_request_json("Unsupported crawl target", "invalid_crawl_target", "Provide kind='episode'|'game'"),
+        _ => bad_request_json(
+            "Unsupported crawl target",
+            "invalid_crawl_target",
+            "Provide kind='episode'|'game'",
+        ),
     }
 }
 
@@ -1760,34 +1985,29 @@ pub async fn handle_chat_completions(Json(body): Json<Value>) -> Response {
         .and_then(Value::as_str)
         .map(str::to_owned)
         .or_else(|| {
-            body.get("messages")
-                .and_then(Value::as_array)
-                .and_then(|msgs| {
-                    msgs.iter()
-                        .rev()
-                        .find(|m| m.get("role").and_then(Value::as_str) == Some("user"))
-                        .and_then(|m| m.get("content").and_then(Value::as_str))
-                        .map(str::to_owned)
-                })
+            body.get("messages").and_then(Value::as_array).and_then(|msgs| {
+                msgs.iter()
+                    .rev()
+                    .find(|m| m.get("role").and_then(Value::as_str) == Some("user"))
+                    .and_then(|m| m.get("content").and_then(Value::as_str))
+                    .map(str::to_owned)
+            })
         })
         .unwrap_or_default();
 
     if prompt.trim().is_empty() {
-        return bad_request_json("Missing chat message", "missing_message", "Provide prompt or messages[].");
+        return bad_request_json(
+            "Missing chat message",
+            "missing_message",
+            "Provide prompt or messages[].",
+        );
     }
 
     let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
     let answer_json = corpus.ask_json(&prompt, &shenron_rag::dragonball::process_env).await;
-    let content = answer_json
-        .get("answer")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    let model = answer_json
-        .get("model")
-        .and_then(Value::as_str)
-        .unwrap_or("shenron-rust-rag")
-        .to_owned();
+    let content = answer_json.get("answer").and_then(Value::as_str).unwrap_or("").to_owned();
+    let model =
+        answer_json.get("model").and_then(Value::as_str).unwrap_or("shenron-rust-rag").to_owned();
 
     cached_json(
         json!({
@@ -1933,12 +2153,13 @@ pub async fn handle_site_config_post(
     }
     let config_val = body.get("config").cloned().unwrap_or(body);
     let Ok(serialized_cfg) = serde_json::to_string(&config_val) else {
-        return bad_request_json("Invalid JSON payload", "invalid_json", "Config payload could not be serialized.");
+        return bad_request_json(
+            "Invalid JSON payload",
+            "invalid_json",
+            "Config payload could not be serialized.",
+        );
     };
-    let updated_by = headers
-        .get("x-admin-actor")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("admin");
+    let updated_by = headers.get("x-admin-actor").and_then(|v| v.to_str().ok()).unwrap_or("admin");
     if let Ok(client) = state.store.pg_client().await {
         let sql = format!(
             "INSERT INTO {table} (id, data, \"updatedBy\", \"updatedAt\") \
@@ -1955,7 +2176,9 @@ pub async fn handle_site_config_post(
         }
     }
     let payload = json!({ "ok": true, "section": section, "config": config_val });
-    if let Ok(cached_val) = serde_json::to_string(&json!({ "section": section, "config": config_val })) {
+    if let Ok(cached_val) =
+        serde_json::to_string(&json!({ "section": section, "config": config_val }))
+    {
         state.store.write_cache(&format!("v1:site:{section}"), &cached_val, 60).await;
     }
     cached_json(payload, "no-store")
@@ -2083,7 +2306,9 @@ pub async fn handle_economy_stats(State(state): State<AppState>) -> Response {
 /// `GET /api/moderation/stats`
 pub async fn handle_moderation_stats(State(state): State<AppState>) -> Response {
     let (open_tickets, total_tickets) = tokio::join!(
-        state.store.query_count("SELECT count(*)::bigint FROM bot.tickets WHERE closed_at IS NULL", &[]),
+        state
+            .store
+            .query_count("SELECT count(*)::bigint FROM bot.tickets WHERE closed_at IS NULL", &[]),
         state.store.query_count("SELECT count(*)::bigint FROM bot.tickets", &[]),
     );
     cached_json(
@@ -2173,7 +2398,10 @@ pub async fn handle_public_shop(State(state): State<AppState>) -> Response {
                 .and_then(Value::as_str)
                 .map(|raw| {
                     let trimmed = raw.trim().trim_start_matches("assets/");
-                    if trimmed.starts_with("http://") || trimmed.starts_with("https://") || trimmed.starts_with('/') {
+                    if trimmed.starts_with("http://")
+                        || trimmed.starts_with("https://")
+                        || trimmed.starts_with('/')
+                    {
                         trimmed.to_string()
                     } else {
                         format!("/{trimmed}")
@@ -2279,9 +2507,7 @@ pub async fn handle_wiki_upload_asset(
     let valid_file = !filename.is_empty()
         && filename.len() <= 128
         && !filename.contains("..")
-        && filename
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+        && filename.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
     if !valid_cat || !valid_file {
         return not_found_json("Asset not found", "asset_not_found");
     }
@@ -2328,7 +2554,10 @@ pub async fn handle_wiki_upload_asset(
 pub async fn handle_vendor_hls() -> Response {
     (
         StatusCode::FOUND,
-        [(header::LOCATION, HeaderValue::from_static("https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"))],
+        [(
+            header::LOCATION,
+            HeaderValue::from_static("https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"),
+        )],
     )
         .into_response()
 }

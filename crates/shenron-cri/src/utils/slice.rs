@@ -1,6 +1,9 @@
 use crate::utils::endianness::Endianness;
 
-pub trait FromSlice where Self: Sized {
+pub trait FromSlice
+where
+    Self: Sized,
+{
     fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self;
 }
 

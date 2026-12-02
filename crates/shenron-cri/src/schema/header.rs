@@ -13,28 +13,27 @@
 //! - u16 RowSize: 0x1a,
 //! - u32 RowCount: 0x1c,
 
-use std::fmt::{Debug, Formatter};
-use std::ptr::NonNull;
 use crate::from_slice;
 use crate::utils::endianness::BigEndian;
 use crate::utils::slice::FromSlice;
+use std::fmt::{Debug, Formatter};
+use std::ptr::NonNull;
 
 #[derive(Debug)]
 #[repr(u8)]
 pub enum StringEncoding {
     ShiftJIS,
-    UTF8
+    UTF8,
 }
 
 impl From<u8> for StringEncoding {
     fn from(value: u8) -> Self {
         match value {
             0 => Self::ShiftJIS,
-            _ => Self::UTF8
+            _ => Self::UTF8,
         }
     }
 }
-
 
 pub(crate) static HEADER_OFFSET: u32 = 0x8;
 pub static HEADER_SIZE: usize = 0x20;
@@ -49,7 +48,7 @@ pub struct TableHeader {
 
 impl TableHeader {
     pub fn new(file: &[u8]) -> Self {
-        Self { owner: unsafe { NonNull::new_unchecked(&raw const* file as _) } }
+        Self { owner: unsafe { NonNull::new_unchecked(&raw const *file as _) } }
     }
 
     pub fn signature(&self) -> [u8; 4] {
@@ -92,8 +91,18 @@ impl TableHeader {
 
 impl Debug for TableHeader {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "TableHeader {{ size: 0x{:x}, encoding: {:?}, row_offset: 0x{:x}, string_pool_offset: 0x{:x}, data_pool_offset: 0x{:x}, column_count: 0x{:x}, row_size: 0x{:x}, row_count: 0x{:x} }}",
-               self.size(), self.encoding(), self.rows_offset(), self.string_pool_offset(), self.data_pool_offset(), self.column_count(), self.row_size(), self.row_count())
+        write!(
+            f,
+            "TableHeader {{ size: 0x{:x}, encoding: {:?}, row_offset: 0x{:x}, string_pool_offset: 0x{:x}, data_pool_offset: 0x{:x}, column_count: 0x{:x}, row_size: 0x{:x}, row_count: 0x{:x} }}",
+            self.size(),
+            self.encoding(),
+            self.rows_offset(),
+            self.string_pool_offset(),
+            self.data_pool_offset(),
+            self.column_count(),
+            self.row_size(),
+            self.row_count()
+        )
     }
 }
 
@@ -103,8 +112,8 @@ pub mod tests {
     use std::error::Error;
     use std::fs::File;
     use std::io::SeekFrom;
-    use std::mem::MaybeUninit;
     use std::io::{Read, Seek};
+    use std::mem::MaybeUninit;
 
     #[test]
     fn read_header_acb() -> Result<(), Box<dyn Error>> {

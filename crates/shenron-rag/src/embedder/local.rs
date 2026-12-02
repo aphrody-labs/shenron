@@ -168,9 +168,9 @@ impl Embedder for FastEmbedder {
         let target_dim = self.dimension;
 
         let mut vectors = tokio::task::spawn_blocking(move || {
-            let mut guard = engine.lock().map_err(|_| {
-                RagError::EmbeddingFailed("fastembed mutex poisoned".to_owned())
-            })?;
+            let mut guard = engine
+                .lock()
+                .map_err(|_| RagError::EmbeddingFailed("fastembed mutex poisoned".to_owned()))?;
             guard
                 .embed(formatted, None)
                 .map_err(|err| RagError::EmbeddingFailed(format!("fastembed inference: {err}")))
@@ -185,10 +185,7 @@ impl Embedder for FastEmbedder {
                 shenron_rag_core::fusion::l2_normalize(vec);
             }
             if vec.len() != target_dim {
-                return Err(RagError::DimensionMismatch {
-                    expected: target_dim,
-                    found: vec.len(),
-                });
+                return Err(RagError::DimensionMismatch { expected: target_dim, found: vec.len() });
             }
         }
         Ok(vectors)
@@ -205,10 +202,7 @@ mod tests {
             LocalEmbeddingPreset::parse_alias("e5-small"),
             Some(LocalEmbeddingPreset::MultilingualE5Small)
         );
-        assert_eq!(
-            LocalEmbeddingPreset::parse_alias("bge-m3"),
-            Some(LocalEmbeddingPreset::BgeM3)
-        );
+        assert_eq!(LocalEmbeddingPreset::parse_alias("bge-m3"), Some(LocalEmbeddingPreset::BgeM3));
         assert_eq!(LocalEmbeddingPreset::MultilingualE5Small.native_dim(), 384);
         assert_eq!(LocalEmbeddingPreset::BgeM3.native_dim(), 1024);
         assert!(LocalEmbeddingPreset::parse_alias("unknown-model").is_none());

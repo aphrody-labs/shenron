@@ -1,7 +1,7 @@
-use crate::{data::build_partial_entry, Error, Hash};
+use crate::{Error, Hash, data::build_partial_entry};
 
-use super::{ext::BoolExt, ext::ReadExt, Compression, Version, VersionMajor};
-use byteorder::{ReadBytesExt, WriteBytesExt, LE};
+use super::{Compression, Version, VersionMajor, ext::BoolExt, ext::ReadExt};
+use byteorder::{LE, ReadBytesExt, WriteBytesExt};
 use std::io;
 
 #[derive(Debug, PartialEq, Clone, Copy)]
@@ -18,10 +18,7 @@ pub(crate) struct Block {
 
 impl Block {
     pub fn read<R: io::Read>(reader: &mut R) -> Result<Self, super::Error> {
-        Ok(Self {
-            start: reader.read_u64::<LE>()?,
-            end: reader.read_u64::<LE>()?,
-        })
+        Ok(Self { start: reader.read_u64::<LE>()?, end: reader.read_u64::<LE>()? })
     }
 
     pub fn write<W: io::Write>(&self, writer: &mut W) -> Result<(), super::Error> {
@@ -229,20 +226,14 @@ impl Entry {
         let offset_base = Entry::get_serialized_size(version, compression, compression_block_count);
 
         let blocks = if compression_block_count == 1 && !encrypted {
-            Some(vec![Block {
-                start: offset_base,
-                end: offset_base + compressed,
-            }])
+            Some(vec![Block { start: offset_base, end: offset_base + compressed }])
         } else if compression_block_count > 0 {
             let mut index = offset_base;
             Some(
                 (0..compression_block_count)
                     .map(|_| {
                         let mut block_size = reader.read_u32::<LE>()? as u64;
-                        let block = Block {
-                            start: index,
-                            end: index + block_size,
-                        };
+                        let block = Block { start: index, end: index + block_size };
                         if encrypted {
                             block_size = align(block_size);
                         }
@@ -282,10 +273,7 @@ impl Entry {
         let is_uncompressed_size_32_bit_safe = self.uncompressed <= u32::MAX as u64;
         let is_offset_32_bit_safe = self.offset <= u32::MAX as u64;
 
-        assert!(
-            compression_blocks_count < 0x10_000,
-            "compression blocks count fits in 16 bits"
-        );
+        assert!(compression_blocks_count < 0x10_000, "compression blocks count fits in 16 bits");
 
         let flags = (compression_block_size)
             | (compression_blocks_count << 6)
@@ -413,7 +401,7 @@ impl Entry {
                         for range in ranges {
                             io::copy(&mut zstd::stream::read::Decoder::new(&data[range])?, buf)?;
                         }
-                    }
+                    },
                     Compression::LZ4 => {
                         let mut decompressed = vec![0; self.uncompressed as usize];
                         for (decomp_chunk, comp_range) in
@@ -423,10 +411,10 @@ impl Entry {
                                 .map_err(|_| Error::DecompressionFailed(Compression::LZ4))?;
                         }
                         buf.write_all(&decompressed)?;
-                    }
+                    },
                     Compression::Oodle => return Err(super::Error::Oodle),
                 }
-            }
+            },
         }
         buf.flush()?;
         Ok(())
@@ -445,9 +433,7 @@ mod test {
         let mut out = vec![];
         let entry = super::Entry::read(&mut std::io::Cursor::new(data.clone()), super::Version::V5)
             .unwrap();
-        entry
-            .write(&mut out, super::Version::V5, super::EntryLocation::Data)
-            .unwrap();
+        entry.write(&mut out, super::Version::V5, super::EntryLocation::Data).unwrap();
         assert_eq!(&data, &out);
     }
 }

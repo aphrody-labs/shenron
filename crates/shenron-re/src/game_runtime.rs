@@ -79,9 +79,6 @@ mod tests {
                     .to_string()
             )
         );
-        assert_eq!(
-            resolve_virtual_url("/Game/DBXV2/../secret", DEFAULT_GAMES_CDN_ORIGIN),
-            None
-        );
+        assert_eq!(resolve_virtual_url("/Game/DBXV2/../secret", DEFAULT_GAMES_CDN_ORIGIN), None);
     }
 }

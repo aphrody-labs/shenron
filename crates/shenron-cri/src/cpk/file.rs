@@ -18,15 +18,33 @@ pub struct CpkFile {
 }
 
 impl CpkFile {
-    pub fn directory(&self) -> &str { unsafe { self.directory.as_ref() } }
-    pub fn file_name(&self) -> &str { unsafe { self.file_name.as_ref() } }
-    pub fn file_offset(&self) -> u64 { self.file_offset }
-    pub fn file_size(&self) -> u32 { self.file_size }
-    pub fn extract_size(&self) -> u32 { self.extract_size }
-    pub fn user_string(&self) -> &str { unsafe { self.user_string.as_ref() } }
+    pub fn directory(&self) -> &str {
+        unsafe { self.directory.as_ref() }
+    }
+    pub fn file_name(&self) -> &str {
+        unsafe { self.file_name.as_ref() }
+    }
+    pub fn file_offset(&self) -> u64 {
+        self.file_offset
+    }
+    pub fn file_size(&self) -> u32 {
+        self.file_size
+    }
+    pub fn extract_size(&self) -> u32 {
+        self.extract_size
+    }
+    pub fn user_string(&self) -> &str {
+        unsafe { self.user_string.as_ref() }
+    }
 
-    pub fn new(directory: &str, file_name: &str, file_offset: u64, file_size: u32,
-               extract_size: u32, user_string: &str) -> Self {
+    pub fn new(
+        directory: &str,
+        file_name: &str,
+        file_offset: u64,
+        file_size: u32,
+        extract_size: u32,
+        user_string: &str,
+    ) -> Self {
         let directory = unsafe { NonNull::new_unchecked(&raw const *directory as *mut str) };
         let file_name = unsafe { NonNull::new_unchecked(&raw const *file_name as *mut str) };
         let user_string = unsafe { NonNull::new_unchecked(&raw const *user_string as *mut str) };

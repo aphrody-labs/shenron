@@ -24,7 +24,16 @@ for (const [width, height] of SIZES) {
   const view = new Bun.WebView({
     width,
     height,
-    backend: { type: "chrome", path: bin, argv: ["--no-sandbox", "--hide-scrollbars", "--allow-file-access-from-files", "--force-device-scale-factor=1"] },
+    backend: {
+      type: "chrome",
+      path: bin,
+      argv: [
+        "--no-sandbox",
+        "--hide-scrollbars",
+        "--allow-file-access-from-files",
+        "--force-device-scale-factor=1",
+      ],
+    },
   });
   for (const style of STYLES) {
     await view.navigate(`${page}?style=${style}&w=${width}&h=${height}`);

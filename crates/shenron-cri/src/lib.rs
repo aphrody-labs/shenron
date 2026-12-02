@@ -14,8 +14,8 @@ pub mod cpk {
     }
     pub mod file;
     pub mod free_list;
-    pub mod reader;
     pub mod header;
+    pub mod reader;
 }
 pub mod schema {
     pub mod columns;
@@ -26,9 +26,9 @@ pub mod schema {
 pub mod utils {
     pub mod endianness;
     pub mod error;
-    pub mod slice;
     #[cfg_attr(target_arch = "x86_64", path = "x86_64.rs")]
     pub mod intrinsics;
+    pub mod slice;
     // #[cfg_attr(target_arch = "arm", path = "arm.rs")]
     // pub mod intrinsics;
     pub mod reader;

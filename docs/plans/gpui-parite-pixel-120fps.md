@@ -4,14 +4,14 @@ Relevé du 2026-11-19. Suite de [base-ui-vers-gpui.md](base-ui-vers-gpui.md) et 
 
 ## Outils vérifiés
 
-| Besoin | Outil | Version lue | Remarque |
-| --- | --- | --- | --- |
-| Capture, WebGPU et mesure du rendu web | navigateur Aphrody (`aphrody-labs/browser`, moteur `blink` : Chromium `headless_shell` avec Skia et Dawn, piloté par CDP) | tête `eec64646882` du 2026-11-18 | sans tête et automatisé ; `testing/acceptance.ts` sonde déjà `navigator.gpu.requestAdapter()`, prend les captures et lance `bench` (hyperfine et JetStream). `agent-browser` n'est pas utilisé |
-| Capture et pilotage de la fenêtre native GPUI | `agent-desktop` | 2.6 | `screenshot` (PNG d'une fenêtre), `snapshot` (arbre d'accessibilité en JSON), `list-displays`, `press`, `click` ; sur cette machine : écran 2560 x 1440, échelle 1,25, fréquence non rapportée |
-| Mesure de durées de commandes | `hyperfine` | 2.0.0 | démarrage à froid du binaire, instanciation wasm, `--warmup` et `--export-json` |
-| Différence d'images | `pixelmatch` | 8.0.0 (npm) | alternative : `odiff-bin` 4.5.0 |
-| Débit JavaScript et WebAssembly du navigateur | JetStream (`WebKit/JetStream`, dernier push 2026-11-04) | non épinglé | mesure le moteur, pas une interface : sert de référence de non-régression du runtime wasm, jamais de preuve d'images par seconde |
-| Compteur d'images natif | crate `gpui-fps` de `longbridge/gpui-kit` | 0.10.0 | présent dans l'espace de travail amont |
+| Besoin                                        | Outil                                                                                                                     | Version lue                      | Remarque                                                                                                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Capture, WebGPU et mesure du rendu web        | navigateur Aphrody (`aphrody-labs/browser`, moteur `blink` : Chromium `headless_shell` avec Skia et Dawn, piloté par CDP) | tête `eec64646882` du 2026-11-18 | sans tête et automatisé ; `testing/acceptance.ts` sonde déjà `navigator.gpu.requestAdapter()`, prend les captures et lance `bench` (hyperfine et JetStream). `agent-browser` n'est pas utilisé |
+| Capture et pilotage de la fenêtre native GPUI | `agent-desktop`                                                                                                           | 2.6                              | `screenshot` (PNG d'une fenêtre), `snapshot` (arbre d'accessibilité en JSON), `list-displays`, `press`, `click` ; sur cette machine : écran 2560 x 1440, échelle 1,25, fréquence non rapportée |
+| Mesure de durées de commandes                 | `hyperfine`                                                                                                               | 2.0.0                            | démarrage à froid du binaire, instanciation wasm, `--warmup` et `--export-json`                                                                                                                |
+| Différence d'images                           | `pixelmatch`                                                                                                              | 8.0.0 (npm)                      | alternative : `odiff-bin` 4.5.0                                                                                                                                                                |
+| Débit JavaScript et WebAssembly du navigateur | JetStream (`WebKit/JetStream`, dernier push 2026-11-04)                                                                   | non épinglé                      | mesure le moteur, pas une interface : sert de référence de non-régression du runtime wasm, jamais de preuve d'images par seconde                                                               |
+| Compteur d'images natif                       | crate `gpui-fps` de `longbridge/gpui-kit`                                                                                 | 0.10.0                           | présent dans l'espace de travail amont                                                                                                                                                         |
 
 Non trouvés : `test-tui` (absent du PATH, de npm et de crates.io, aucune occurrence dans le monorepo Aphrody sauf des crates `nsh-tui-*` sans rapport) et `hyperfind` (lu comme `hyperfine`). Un test de terminal ne mesure pas un rendu GPU ; il n'entre donc pas dans cette méthode tant que l'outil exact n'est pas désigné.
 
@@ -35,12 +35,12 @@ Critère : sur une fenêtre de 1920 x 1080, pendant une interaction scriptée de
 
 ## Livrables et ordre
 
-| # | Livrable | Sortie prouvée par |
-| --- | --- | --- |
-| 1 | Galerie web des 6 premiers composants (button, checkbox, switch, tabs, dialog, select) depuis `packages/ui` | captures par état, déterministes (deux exécutions, 0 pixel d'écart) |
-| 2 | Galerie GPUI des mêmes 6 composants | captures par état via `agent-desktop screenshot`, déterministes |
-| 3 | Script de différence et rapport JSON | seuils consignés dans ce fichier après la première mesure |
-| 4 | Banc d'images par seconde web et natif | rapport avec le matériel, p99 et maximum, pass ou fail à 8,33 ms |
-| 5 | Extension aux 37 composants de la matrice | une ligne de rapport par composant et par état |
+| #   | Livrable                                                                                                    | Sortie prouvée par                                                  |
+| --- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 1   | Galerie web des 6 premiers composants (button, checkbox, switch, tabs, dialog, select) depuis `packages/ui` | captures par état, déterministes (deux exécutions, 0 pixel d'écart) |
+| 2   | Galerie GPUI des mêmes 6 composants                                                                         | captures par état via `agent-desktop screenshot`, déterministes     |
+| 3   | Script de différence et rapport JSON                                                                        | seuils consignés dans ce fichier après la première mesure           |
+| 4   | Banc d'images par seconde web et natif                                                                      | rapport avec le matériel, p99 et maximum, pass ou fail à 8,33 ms    |
+| 5   | Extension aux 37 composants de la matrice                                                                   | une ligne de rapport par composant et par état                      |
 
 Les builds Rust tournent sur `fr1` seulement, `nice` et un à la fois ; les mesures d'images par seconde tournent sur un poste avec GPU et écran réels, jamais sur `fr1` ni `fr2`.

@@ -85,7 +85,8 @@ pub struct LlmGatewayArgs {
 fn init_tracing() {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    let _ = tracing_subscriber::fmt().with_writer(std::io::stderr).with_env_filter(filter).try_init();
+    let _ =
+        tracing_subscriber::fmt().with_writer(std::io::stderr).with_env_filter(filter).try_init();
 }
 
 /// Build the unified self-hosted Axum router combining full Rust `shenron-api` and optional `shenron-mcp`.
@@ -271,17 +272,14 @@ pub async fn run_llm_gateway(args: LlmGatewayArgs) -> Result<()> {
     );
     let mut app = shenron_api::llm_gateway_router(shenron_api::Ports::default()).merge(mcp_router);
 
-    if let Some(expected) = args
-        .token
-        .map(|t| t.trim().to_owned())
-        .filter(|t| !t.is_empty())
-    {
+    if let Some(expected) = args.token.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty()) {
         let expected = std::sync::Arc::<str>::from(expected);
         app = app.layer(middleware::from_fn(move |req: Request, next: Next| {
             let expected = std::sync::Arc::clone(&expected);
             async move {
                 let supplied = shenron_api::auth::extract_token(req.headers());
-                if !supplied.is_some_and(|tok| shenron_api::auth::constant_time_eq(tok, &expected)) {
+                if !supplied.is_some_and(|tok| shenron_api::auth::constant_time_eq(tok, &expected))
+                {
                     return (
                         StatusCode::UNAUTHORIZED,
                         [(header::WWW_AUTHENTICATE, "Bearer realm=\"shenron-llm-gateway\"")],

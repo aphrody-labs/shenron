@@ -1,12 +1,12 @@
-use std::error::Error;
-use std::io::{Read, Seek, SeekFrom};
-use std::mem::MaybeUninit;
-use std::ops::{Deref, DerefMut, Index};
+use crate::from_slice;
 use crate::schema::columns::{Column, ColumnFlag, ColumnType};
 use crate::schema::header::TableHeader;
 use crate::utils::endianness::BigEndian;
 use crate::utils::slice::FromSlice;
-use crate::from_slice;
+use std::error::Error;
+use std::io::{Read, Seek, SeekFrom};
+use std::mem::MaybeUninit;
+use std::ops::{Deref, DerefMut, Index};
 
 #[derive(Debug, PartialEq)]
 pub enum RowValue {
@@ -23,7 +23,7 @@ pub enum RowValue {
     Double(f64),
     String(u32),
     Data(DataValue),
-    Guid([u32; 4])
+    Guid([u32; 4]),
 }
 
 impl RowValue {
@@ -51,7 +51,7 @@ impl RowValue {
 #[derive(Debug, PartialEq, Eq)]
 pub struct DataValue {
     offset: u32,
-    length: u32
+    length: u32,
 }
 
 impl DataValue {
@@ -86,8 +86,11 @@ impl DerefMut for Row {
 }
 
 impl Row {
-    pub fn new_list<C: Read + Seek>(handle: &mut C, header: &TableHeader, column_def: &[Column])
-        -> Result<Vec<Self>, Box<dyn Error>> {
+    pub fn new_list<C: Read + Seek>(
+        handle: &mut C,
+        header: &TableHeader,
+        column_def: &[Column],
+    ) -> Result<Vec<Self>, Box<dyn Error>> {
         handle.seek(SeekFrom::Start(header.rows_offset() as u64))?;
         let mut rows = Vec::with_capacity(header.row_count() as usize);
         for _ in 0..header.row_count() {
@@ -96,7 +99,10 @@ impl Row {
         Ok(rows)
     }
 
-    fn create_row<C: Read + Seek>(handle: &mut C, column_def: &[Column]) -> Result<Self, Box<dyn Error>> {
+    fn create_row<C: Read + Seek>(
+        handle: &mut C,
+        column_def: &[Column],
+    ) -> Result<Self, Box<dyn Error>> {
         let mut column_data = vec![];
         let mut field: MaybeUninit<[u8; 0x10]> = MaybeUninit::uninit();
         for c in column_def {
@@ -106,8 +112,12 @@ impl Row {
                 column_data.push(RowValue::None);
                 continue;
             }
-            let slice = unsafe { std::slice::from_raw_parts_mut(
-                field.as_mut_ptr() as *mut u8, ctype.get_size() as usize) };
+            let slice = unsafe {
+                std::slice::from_raw_parts_mut(
+                    field.as_mut_ptr() as *mut u8,
+                    ctype.get_size() as usize,
+                )
+            };
             handle.read_exact(slice)?;
             column_data.push(Self::row_value(ctype, unsafe { field.assume_init_ref() }));
         }
@@ -132,7 +142,7 @@ impl Row {
                 length: from_slice!(&slice[4..8], u32),
             }),
             ColumnType::Guid => todo!(),
-            ColumnType::None => unreachable!()
+            ColumnType::None => unreachable!(),
         }
     }
 }
@@ -146,14 +156,14 @@ impl Index<usize> for Row {
 
 #[cfg(test)]
 pub mod tests {
+    use crate::schema::columns::Column;
+    use crate::schema::header::{HEADER_SIZE, TableHeader};
+    use crate::schema::rows::{DataValue, Row, RowValue};
+    use crate::schema::strings::{StringPool, StringPoolImpl};
     use std::error::Error;
     use std::fs::File;
     use std::io::{BufReader, Read, Seek, SeekFrom};
     use std::mem::MaybeUninit;
-    use crate::schema::columns::Column;
-    use crate::schema::header::{TableHeader, HEADER_SIZE};
-    use crate::schema::rows::{DataValue, Row, RowValue};
-    use crate::schema::strings::{ StringPool, StringPoolImpl };
 
     struct OffsetedLowCpkReader(File);
 
@@ -193,7 +203,7 @@ pub mod tests {
         let header = TableHeader::new(&header_serial);
         let columns = Column::new_list(&mut handle, &header)?;
 
-        let rows =  Row::new_list(&mut handle, &header, &columns)?;
+        let rows = Row::new_list(&mut handle, &header, &columns)?;
         let acb_row = &rows[0];
         assert_eq!(RowValue::UInt32(0), acb_row[0]); // FileIdentifier
         assert_eq!(RowValue::UInt32(20382208), acb_row[2]); // Version
@@ -204,7 +214,8 @@ pub mod tests {
 
     #[test]
     fn read_rows_cpk() -> Result<(), Box<dyn Error>> {
-        let target_table = "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData.cpk";
+        let target_table =
+            "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData.cpk";
         if !std::fs::exists(target_table)? {
             return Ok(());
         }
@@ -215,7 +226,7 @@ pub mod tests {
         let first_header = unsafe { first_header.assume_init() };
         let header = TableHeader::new(&first_header);
         let columns = Column::new_list(&mut handle, &header)?;
-        let rows =  Row::new_list(&mut handle, &header, &columns)?;
+        let rows = Row::new_list(&mut handle, &header, &columns)?;
         let cpk_row = &rows[0];
         assert_eq!(RowValue::UInt64(1), cpk_row[0]); // UpdateDateTime
         assert_eq!(RowValue::None, cpk_row[1]); // FileSize
@@ -259,7 +270,10 @@ pub mod tests {
                 let mut acf_md5 = Vec::with_capacity(hash.length as usize);
                 unsafe { acf_md5.set_len(acf_md5.capacity()) };
                 handle.read_exact(&mut acf_md5)?;
-                assert_eq!(acf_md5, &[236, 103, 97, 106, 90, 25, 172, 164, 161, 234, 209, 75, 242, 34, 227, 209]);
+                assert_eq!(
+                    acf_md5,
+                    &[236, 103, 97, 106, 90, 25, 172, 164, 161, 234, 209, 75, 242, 34, 227, 209]
+                );
             }
         }
         Ok(())

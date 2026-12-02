@@ -1,4 +1,4 @@
-use byteorder::{ReadBytesExt, WriteBytesExt, LE};
+use byteorder::{LE, ReadBytesExt, WriteBytesExt};
 
 pub trait BoolExt<T, E, F: FnOnce() -> Result<T, E>> {
     fn then_try(&self, f: F) -> Result<Option<T>, E>;

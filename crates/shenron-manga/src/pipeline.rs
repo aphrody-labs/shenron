@@ -444,10 +444,8 @@ impl MangaPipeline {
                         BubbleKind::Dialogue,
                         block.confidence.unwrap_or(0.0),
                     );
-                    bubble.contour = polygon
-                        .iter()
-                        .map(|p| Point::new(p.x as f32, p.y as f32))
-                        .collect();
+                    bubble.contour =
+                        polygon.iter().map(|p| Point::new(p.x as f32, p.y as f32)).collect();
                     bubble.source_text = Some(block.text.clone());
                     bubbles.push(bubble);
 

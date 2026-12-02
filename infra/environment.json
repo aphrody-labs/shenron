@@ -194,10 +194,12 @@
       "infra",
       "justfile",
       "llms.txt",
+      "opencode.json",
       "paths.allow",
       "rustfmt.toml",
       "scripts",
       "sgconfig.yml",
+      "skills-lock.json",
       "src"
     ],
     "ignoreInKeys": [

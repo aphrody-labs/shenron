@@ -18,11 +18,11 @@ impl PartialOrd for Version {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         match self.major.partial_cmp(&other.major).unwrap() {
             Ordering::Equal => (),
-            v => return Some(v)
+            v => return Some(v),
         };
         match self.minor.partial_cmp(&other.minor).unwrap() {
             Ordering::Equal => (),
-            v => return Some(v)
+            v => return Some(v),
         };
         self.patch.partial_cmp(&other.patch)
     }
@@ -32,11 +32,11 @@ impl Ord for Version {
     fn cmp(&self, other: &Self) -> Ordering {
         match self.major.cmp(&other.major) {
             Ordering::Equal => (),
-            v => return v
+            v => return v,
         };
         match self.minor.cmp(&other.minor) {
             Ordering::Equal => (),
-            v => return v
+            v => return v,
         };
         self.patch.cmp(&other.patch)
     }
@@ -44,11 +44,7 @@ impl Ord for Version {
 
 impl Default for Version {
     fn default() -> Self {
-        Self {
-            major: 0,
-            minor: 0,
-            patch: 0
-        }
+        Self { major: 0, minor: 0, patch: 0 }
     }
 }
 

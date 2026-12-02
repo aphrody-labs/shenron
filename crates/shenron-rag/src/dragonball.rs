@@ -495,7 +495,8 @@ impl LocalCorpus {
                     }
                 }
                 let combined = bm25_scores[idx] + field_boost;
-                (combined > 0.0 || substring_hits > 0).then_some((d, combined.max(f64::from(substring_hits) * 0.25)))
+                (combined > 0.0 || substring_hits > 0)
+                    .then_some((d, combined.max(f64::from(substring_hits) * 0.25)))
             })
             .collect();
 

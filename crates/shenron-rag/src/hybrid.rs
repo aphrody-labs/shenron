@@ -8,11 +8,7 @@
 //! 4. Cross-Encoder / BM25 Reranking (`Reranker`)
 //! 5. Deduplication & grounded `[n]` context formatting
 
-use std::{
-    collections::HashMap,
-    sync::Arc,
-    time::Instant,
-};
+use std::{collections::HashMap, sync::Arc, time::Instant};
 
 use serde::{Deserialize, Serialize};
 use shenron_rag_core::fusion::{
@@ -104,12 +100,8 @@ impl HybridSearchResponse {
     pub fn to_grounded_context(&self, max_chars: usize) -> String {
         let mut out = String::new();
         for (idx, item) in self.results.iter().enumerate() {
-            let title = item
-                .chunk
-                .heading
-                .as_deref()
-                .filter(|h| !h.is_empty())
-                .unwrap_or(&item.chunk.path);
+            let title =
+                item.chunk.heading.as_deref().filter(|h| !h.is_empty()).unwrap_or(&item.chunk.path);
             let block = format!(
                 "[{}] {} (source: {}, score: {:.4}, channel: {})\n{}\n\n",
                 idx + 1,
@@ -389,11 +381,7 @@ mod tests {
             .await
             .unwrap();
 
-        let retriever = HybridRetriever::new(
-            store,
-            Some(embedder),
-            Some(Arc::new(Bm25Reranker)),
-        );
+        let retriever = HybridRetriever::new(store, Some(embedder), Some(Arc::new(Bm25Reranker)));
         let resp = retriever
             .search("Kamehameha Super Saiyan Namek", &HybridSearchConfig::default())
             .await

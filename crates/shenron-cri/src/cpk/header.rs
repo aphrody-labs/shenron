@@ -1,14 +1,14 @@
-use std::error::Error;
-use std::io::{Cursor, Read, Seek};
-use std::mem::MaybeUninit;
 use crate::cpk::encrypt::table::TableDecryptor;
 use crate::from_slice;
 use crate::schema::columns::Column;
 use crate::schema::header::TableHeader;
 use crate::schema::rows::Row;
 use crate::schema::strings::{StringPool, StringPoolFast};
-use crate::utils::slice::FromSlice;
 use crate::utils::endianness::NativeEndian;
+use crate::utils::slice::FromSlice;
+use std::error::Error;
+use std::io::{Cursor, Read, Seek};
+use std::mem::MaybeUninit;
 
 #[derive(Debug)]
 pub struct TableContainer;
@@ -37,7 +37,7 @@ pub(crate) struct HighTable<S: StringPool> {
     header: TableHeader,
     columns: Vec<Column>,
     strings: S,
-    rows: Vec<Row>
+    rows: Vec<Row>,
 }
 
 impl HighTable<StringPoolFast> {
@@ -46,7 +46,8 @@ impl HighTable<StringPoolFast> {
         let mut cursor = Cursor::new(alloc.as_slice());
         cursor.set_position(crate::schema::header::HEADER_SIZE as u64);
         let columns = Column::new_list(&mut cursor, &header)?;
-        let str_raw = &alloc[header.string_pool_offset() as usize..header.data_pool_offset() as usize];
+        let str_raw =
+            &alloc[header.string_pool_offset() as usize..header.data_pool_offset() as usize];
         let rows = Row::new_list(&mut cursor, &header, columns.as_ref())?;
         let strings = unsafe { StringPoolFast::new_borrowed(&str_raw, &header)? };
         Ok(Self { alloc, header, columns, strings, rows })
@@ -54,9 +55,17 @@ impl HighTable<StringPoolFast> {
 }
 
 impl<S: StringPool> HighTable<S> {
-    pub fn get_columns(&self) -> &[Column] { self.columns.as_ref() }
-    pub fn get_strings(&self) -> &S { &self.strings }
-    pub fn get_rows(&self) -> &[Row] { &self.rows }
+    pub fn get_columns(&self) -> &[Column] {
+        self.columns.as_ref()
+    }
+    pub fn get_strings(&self) -> &S {
+        &self.strings
+    }
+    pub fn get_rows(&self) -> &[Row] {
+        &self.rows
+    }
     #[allow(dead_code)]
-    pub fn get_alloc(&self) -> &[u8] { &self.alloc }
+    pub fn get_alloc(&self) -> &[u8] {
+        &self.alloc
+    }
 }

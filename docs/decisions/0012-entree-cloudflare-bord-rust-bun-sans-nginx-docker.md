@@ -13,15 +13,15 @@ L'ADR 0009 retirait Cloudflare au profit de Garage et de WireGuard. Le propriét
 
 ## Décision
 
-| Couche | Choix | Remplace |
-| --- | --- | --- |
-| DNS, TLS public, CDN, objets | Cloudflare (DNS, Workers `ay-edge` et `shenron-cdn`, R2) | Garage pour le CDN |
-| Entrée vers l'origine | `cloudflared` (Go, binaire tiers, utilisé tel quel) | rien |
-| Proxy d'origine | `shenron-edge` (Rust, Pingora, un fichier TOML, rechargement par SIGHUP) | nginx dans Docker |
-| Applications | Bun (`apps/server`, `apps/bot`), binaire compilé | conteneurs `shenron-site` et `shenron-tv` |
-| Médias, yt-dlp | Python (`services/python-media`), sans équivalent Bun, Rust ou Go | rien |
-| Déploiement | `shenron-deployd` (Rust, manifeste signé, bascule atomique, retour arrière) | scp, ssh, `git pull` |
-| Supervision | systemd reste PID 1 (cgroups, redémarrage, limites) ; les unités sont livrées par `deployd` | unités posées à la main |
+| Couche                       | Choix                                                                                       | Remplace                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| DNS, TLS public, CDN, objets | Cloudflare (DNS, Workers `ay-edge` et `shenron-cdn`, R2)                                    | Garage pour le CDN                        |
+| Entrée vers l'origine        | `cloudflared` (Go, binaire tiers, utilisé tel quel)                                         | rien                                      |
+| Proxy d'origine              | `shenron-edge` (Rust, Pingora, un fichier TOML, rechargement par SIGHUP)                    | nginx dans Docker                         |
+| Applications                 | Bun (`apps/server`, `apps/bot`), binaire compilé                                            | conteneurs `shenron-site` et `shenron-tv` |
+| Médias, yt-dlp               | Python (`services/python-media`), sans équivalent Bun, Rust ou Go                           | rien                                      |
+| Déploiement                  | `shenron-deployd` (Rust, manifeste signé, bascule atomique, retour arrière)                 | scp, ssh, `git pull`                      |
+| Supervision                  | systemd reste PID 1 (cgroups, redémarrage, limites) ; les unités sont livrées par `deployd` | unités posées à la main                   |
 
 Go : aucun composant à écrire pour l'instant. `cloudflared` est un binaire Go consommé tel quel. Introduire Go sans besoin ajouterait une quatrième chaîne de build.
 

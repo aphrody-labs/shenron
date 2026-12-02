@@ -8,7 +8,7 @@
 [package]
 name = "shenron-site"
 description = "Public Dragon Ball FR web/desktop/mobile portal on Dioxus 0.8 + Blitz GPU + Axum 0.8 SSR (ADR 0010)."
-version = "1.4.6"
+version = "1.4.7"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
@@ -58,17 +58,14 @@ tracing-subscriber = { version = "0.3.22", features = ["env-filter", "fmt"], opt
 url = { version = "2.5.9", features = ["serde"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls-no-provider"] }
+reqwest = { version = "0.13.5", default-features = false, features = [
+  "json",
+  "rustls-no-provider",
+] }
 
 [features]
 default = []
-server = [
-  "dioxus/server",
-  "dep:axum",
-  "dep:tokio",
-  "dep:tracing-subscriber",
-  "dep:rustls",
-]
+server = ["dioxus/server", "dep:axum", "dep:tokio", "dep:tracing-subscriber", "dep:rustls"]
 web = ["dioxus/web"]
 native = ["dioxus/native"]
 

@@ -74,14 +74,20 @@ export const SYMBOLS = {
    *
    * `shenron_rag_search(query: cstr, limit: i32, kind: cstr) -> owned_str`, since ABI 1.
    */
-  shenron_rag_search: { args: [FFIType.cstring, FFIType.i32, FFIType.cstring], returns: FFIType.ptr },
+  shenron_rag_search: {
+    args: [FFIType.cstring, FFIType.i32, FFIType.cstring],
+    returns: FFIType.ptr,
+  },
   /**
    * Local corpus search: owned `LocalSearchResponse` JSON (a usage error is a
    * `CapturedResult` with code 64).
    *
    * `shenron_local_search(query: cstr, limit: i32, kind: cstr) -> owned_str`, since ABI 1.
    */
-  shenron_local_search: { args: [FFIType.cstring, FFIType.i32, FFIType.cstring], returns: FFIType.ptr },
+  shenron_local_search: {
+    args: [FFIType.cstring, FFIType.i32, FFIType.cstring],
+    returns: FFIType.ptr,
+  },
   /**
    * Serving RAG statistics: owned `CapturedResult` JSON whose stdout is the backend answer.
    *
@@ -157,7 +163,10 @@ export const SYMBOLS = {
    *
    * `shenron_rag_search_job(job: u64, query: cstr, limit: i32, kind: cstr) -> owned_str`, since ABI 2.
    */
-  shenron_rag_search_job: { args: [FFIType.u64, FFIType.cstring, FFIType.i32, FFIType.cstring], returns: FFIType.ptr },
+  shenron_rag_search_job: {
+    args: [FFIType.u64, FFIType.cstring, FFIType.i32, FFIType.cstring],
+    returns: FFIType.ptr,
+  },
   /**
    * Serving RAG statistics as a job: owned `JobOutcome<RagStats>` JSON.
    *
@@ -169,7 +178,10 @@ export const SYMBOLS = {
    *
    * `shenron_local_search_job(job: u64, query: cstr, limit: i32, kind: cstr) -> owned_str`, since ABI 2.
    */
-  shenron_local_search_job: { args: [FFIType.u64, FFIType.cstring, FFIType.i32, FFIType.cstring], returns: FFIType.ptr },
+  shenron_local_search_job: {
+    args: [FFIType.u64, FFIType.cstring, FFIType.i32, FFIType.cstring],
+    returns: FFIType.ptr,
+  },
   /**
    * Ask the persona as a job: owned `JobOutcome<CapturedResult>` JSON.
    *
@@ -213,7 +225,10 @@ export const SYMBOLS = {
    *
    * `shenron_memory_delete(db_path: cstr, agent_id: cstr, id: cstr) -> owned_str`, since ABI 3.
    */
-  shenron_memory_delete: { args: [FFIType.cstring, FFIType.cstring, FFIType.cstring], returns: FFIType.ptr },
+  shenron_memory_delete: {
+    args: [FFIType.cstring, FFIType.cstring, FFIType.cstring],
+    returns: FFIType.ptr,
+  },
   /**
    * Delete every memory of `agent_id`: owned `JobOutcome<number>` JSON (the count deleted).
    *

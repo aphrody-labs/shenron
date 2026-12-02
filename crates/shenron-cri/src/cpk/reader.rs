@@ -1,8 +1,3 @@
-use std::error::Error;
-use std::fmt::{Debug, Display, Formatter};
-use std::io::{Read, Seek, SeekFrom};
-use std::marker::PhantomData;
-use std::sync::atomic::{AtomicBool, Ordering};
 use crate::cpk::compress::layla::LaylaDecompressor;
 use crate::cpk::encrypt::data::{DummyDecryptor, FileDecryptor};
 use crate::cpk::file::CpkFile;
@@ -10,7 +5,12 @@ use crate::cpk::free_list::{FreeList, FreeListNode};
 use crate::cpk::header::{HighTable, TableContainer};
 use crate::schema::columns::{Column, ColumnFlag};
 use crate::schema::rows::{Row, RowValue};
-use crate::schema::strings::{ StringPool, StringPoolFast };
+use crate::schema::strings::{StringPool, StringPoolFast};
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter};
+use std::io::{Read, Seek, SeekFrom};
+use std::marker::PhantomData;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Debug)]
 pub enum CpkReaderError {
@@ -38,7 +38,7 @@ pub struct CpkReader<R: Read + Seek, E: FileDecryptor = DummyDecryptor> {
     toc_table: Option<HighTable<StringPoolFast>>,
     free_list: FreeList,
     decryption: PhantomData<E>,
-    lock: AtomicBool
+    lock: AtomicBool,
 }
 
 unsafe impl<R: Read + Seek, E: FileDecryptor> Send for CpkReader<R, E> {}
@@ -55,8 +55,15 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
 
     pub fn new_with_encryption(mut stream: R) -> Result<Self, Box<dyn Error>> {
         let start_pos = stream.stream_position()?;
-        Ok(Self { stream, start_pos, content_ofs: Self::DEFAULT_OFFSET, toc_table: None,
-            free_list: FreeList::new(), decryption: PhantomData::<E>, lock: AtomicBool::new(false) })
+        Ok(Self {
+            stream,
+            start_pos,
+            content_ofs: Self::DEFAULT_OFFSET,
+            toc_table: None,
+            free_list: FreeList::new(),
+            decryption: PhantomData::<E>,
+            lock: AtomicBool::new(false),
+        })
     }
 
     #[inline]
@@ -73,16 +80,19 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
         self.get_files_with_include(|_, _| true)
     }
 
-    pub fn get_files_with_include<F: Fn(&str, &str) -> bool>(&mut self, include: F) -> Result<Vec<CpkFile>, Box<dyn Error>> {
+    pub fn get_files_with_include<F: Fn(&str, &str) -> bool>(
+        &mut self,
+        include: F,
+    ) -> Result<Vec<CpkFile>, Box<dyn Error>> {
         self.stream.seek(SeekFrom::Start(self.start_pos))?;
         // Read CPK table to get offset to TOC and Content
-        let cpk_table = HighTable::<StringPoolFast>::new(
-            TableContainer::new(&mut self.stream)?)?;
+        let cpk_table = HighTable::<StringPoolFast>::new(TableContainer::new(&mut self.stream)?)?;
         let cpk_strs = cpk_table.get_strings();
-        let mut toc_offset= Self::DEFAULT_OFFSET;
-        for (col, row) in cpk_table.get_columns().iter()
-            .zip(cpk_table.get_rows()[0].iter()) {
-            if toc_offset != Self::DEFAULT_OFFSET && self.content_ofs != Self::DEFAULT_OFFSET { break; }
+        let mut toc_offset = Self::DEFAULT_OFFSET;
+        for (col, row) in cpk_table.get_columns().iter().zip(cpk_table.get_rows()[0].iter()) {
+            if toc_offset != Self::DEFAULT_OFFSET && self.content_ofs != Self::DEFAULT_OFFSET {
+                break;
+            }
             if col.get_value().get_flags().contains(ColumnFlag::NAME | ColumnFlag::ROW_STORAGE) {
                 if let RowValue::UInt64(v) = row {
                     if let Some(str) = cpk_strs.get_string(col.get_string_offset()) {
@@ -90,14 +100,18 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
                             "TocOffset" => toc_offset = *v,
                             // cache content offset for extract_file calls
                             "ContentOffset" => self.content_ofs = *v,
-                            _ => ()
+                            _ => (),
                         }
                     }
                 }
             }
         }
-        if toc_offset == Self::DEFAULT_OFFSET { return Err(Box::new(CpkReaderError::MissingTocOffset)) }
-        if self.content_ofs == Self::DEFAULT_OFFSET { return Err(Box::new(CpkReaderError::MissingContentOffset)) }
+        if toc_offset == Self::DEFAULT_OFFSET {
+            return Err(Box::new(CpkReaderError::MissingTocOffset));
+        }
+        if self.content_ofs == Self::DEFAULT_OFFSET {
+            return Err(Box::new(CpkReaderError::MissingContentOffset));
+        }
         // In some CPKs offsets are relative to TOC as opposed to ContentOffset in header.
         // This happens when TOC address is before ContentOffset.
         if toc_offset < self.content_ofs {
@@ -105,8 +119,8 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
         }
         // Read and cache TOC table
         self.stream.seek(SeekFrom::Start(toc_offset))?;
-        self.toc_table = Some(HighTable::<StringPoolFast>::new(
-            TableContainer::new(&mut self.stream)?)?);
+        self.toc_table =
+            Some(HighTable::<StringPoolFast>::new(TableContainer::new(&mut self.stream)?)?);
         let toc_table = self.toc_table.as_mut().unwrap();
         let toc_str = toc_table.get_strings();
         let toc_indices = TocTableIndices::new(toc_str, toc_table.get_columns());
@@ -115,7 +129,10 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
         let mut out = Vec::with_capacity(files.len());
         for file in files {
             let directory_name = file.cpk_get_directory_name(
-                &toc_col[toc_indices.dir_name], toc_str, toc_indices.dir_name)?;
+                &toc_col[toc_indices.dir_name],
+                toc_str,
+                toc_indices.dir_name,
+            )?;
             let file_name = file.cpk_get_file_name(toc_str, toc_indices.file_name)?;
             if !include(directory_name, file_name) {
                 continue;
@@ -124,12 +141,21 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
             let file_size = file.cpk_get_file_size(toc_indices.file_size)?;
             let extract_size = file.cpk_get_extract_size(toc_indices.extract_size)?;
             let user_string = file.cpk_get_user_string(
-                &toc_col[toc_indices.user_string], toc_str, toc_indices.user_string)?;
-            out.push(CpkFile::new(directory_name, file_name, file_offset, file_size, extract_size, user_string))
+                &toc_col[toc_indices.user_string],
+                toc_str,
+                toc_indices.user_string,
+            )?;
+            out.push(CpkFile::new(
+                directory_name,
+                file_name,
+                file_offset,
+                file_size,
+                extract_size,
+                user_string,
+            ))
         }
         Ok(out)
     }
-
 
     #[inline]
     pub fn extract_file(&self, file: &CpkFile) -> Result<FreeListNode, Box<dyn Error>> {
@@ -137,7 +163,9 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
     }
 
     fn extract_file_inner(&mut self, file: &CpkFile) -> Result<FreeListNode, Box<dyn Error>> {
-        if self.content_ofs == Self::DEFAULT_OFFSET { return Err(Box::new(CpkReaderError::GetFilesNotCalled)) }
+        if self.content_ofs == Self::DEFAULT_OFFSET {
+            return Err(Box::new(CpkReaderError::GetFilesNotCalled));
+        }
         self.acquire();
         self.stream.seek(SeekFrom::Start(self.content_ofs + file.file_offset()))?;
         let mut out = self.free_list.allocate(file.file_size() as usize);
@@ -148,47 +176,53 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
         }
         Ok(match LaylaDecompressor::is_compressed(out.as_slice()) {
             true => LaylaDecompressor::decompress(out.as_slice(), &mut self.free_list),
-            false => out
+            false => out,
         })
     }
 }
 
 impl Row {
-    pub(crate) fn cpk_get_file_name<'a, S: StringPool>(&'a self, string_pool: &'a S, col_index: usize)
-        -> Result<&'a str, Box<dyn Error>> {
+    pub(crate) fn cpk_get_file_name<'a, S: StringPool>(
+        &'a self,
+        string_pool: &'a S,
+        col_index: usize,
+    ) -> Result<&'a str, Box<dyn Error>> {
         match self[col_index] {
-            RowValue::String(ofs) => string_pool.get_string(ofs).map_or(
-                Err(Box::new(CpkReaderError::NoFileName)), |v| Ok(v)),
-            _ => Err(Box::new(CpkReaderError::NoFileName))
+            RowValue::String(ofs) => string_pool
+                .get_string(ofs)
+                .map_or(Err(Box::new(CpkReaderError::NoFileName)), |v| Ok(v)),
+            _ => Err(Box::new(CpkReaderError::NoFileName)),
         }
     }
 
     fn cpk_get_u32_value(&self, col_index: usize) -> Result<u32, Box<dyn Error>> {
         match self[col_index] {
             RowValue::UInt32(size) => Ok(size),
-            _ => Err(Box::new(CpkReaderError::NoFileName))
+            _ => Err(Box::new(CpkReaderError::NoFileName)),
         }
     }
 
-    pub(crate) fn cpk_get_file_size(&self, col_index: usize)
-        -> Result<u32, Box<dyn Error>> {
+    pub(crate) fn cpk_get_file_size(&self, col_index: usize) -> Result<u32, Box<dyn Error>> {
         self.cpk_get_u32_value(col_index)
     }
 
-    pub(crate) fn cpk_get_extract_size(&self, col_index: usize)
-        -> Result<u32, Box<dyn Error>> {
+    pub(crate) fn cpk_get_extract_size(&self, col_index: usize) -> Result<u32, Box<dyn Error>> {
         self.cpk_get_u32_value(col_index)
     }
 
     pub(crate) fn cpk_get_file_offset(&self, col_index: usize) -> Result<u64, Box<dyn Error>> {
         match self[col_index] {
             RowValue::UInt64(size) => Ok(size),
-            _ => Err(Box::new(CpkReaderError::NoFileName))
+            _ => Err(Box::new(CpkReaderError::NoFileName)),
         }
     }
 
-    pub(crate) fn cpk_get_string_may_default<'a, S: StringPool>(&'a self, column: &Column,
-        string_pool: &'a S, col_index: usize) -> Result<&'a str, Box<dyn Error>> {
+    pub(crate) fn cpk_get_string_may_default<'a, S: StringPool>(
+        &'a self,
+        column: &Column,
+        string_pool: &'a S,
+        col_index: usize,
+    ) -> Result<&'a str, Box<dyn Error>> {
         if let RowValue::String(ofs) = self[col_index] {
             if let Some(str) = string_pool.get_string(ofs) {
                 return Ok(str);
@@ -205,13 +239,21 @@ impl Row {
         Err(Box::new(CpkReaderError::NoFileName))
     }
 
-    pub(crate) fn cpk_get_directory_name<'a, S: StringPool>(&'a self, column: &Column,
-        string_pool: &'a S, col_index: usize) -> Result<&'a str, Box<dyn Error>> {
+    pub(crate) fn cpk_get_directory_name<'a, S: StringPool>(
+        &'a self,
+        column: &Column,
+        string_pool: &'a S,
+        col_index: usize,
+    ) -> Result<&'a str, Box<dyn Error>> {
         self.cpk_get_string_may_default(column, string_pool, col_index)
     }
 
-    pub(crate) fn cpk_get_user_string<'a, S: StringPool>(&'a self, column: &Column,
-        string_pool: &'a S, col_index: usize) -> Result<&'a str, Box<dyn Error>> {
+    pub(crate) fn cpk_get_user_string<'a, S: StringPool>(
+        &'a self,
+        column: &Column,
+        string_pool: &'a S,
+        col_index: usize,
+    ) -> Result<&'a str, Box<dyn Error>> {
         self.cpk_get_string_may_default(column, string_pool, col_index)
     }
 }
@@ -223,7 +265,7 @@ struct TocTableIndices {
     file_size: usize,
     extract_size: usize,
     file_offset: usize,
-    user_string: usize
+    user_string: usize,
 }
 
 impl TocTableIndices {
@@ -234,7 +276,7 @@ impl TocTableIndices {
             file_size: usize::MAX,
             extract_size: usize::MAX,
             file_offset: usize::MAX,
-            user_string: usize::MAX
+            user_string: usize::MAX,
         };
         for (i, c) in cols.iter().enumerate() {
             if let Some(s) = pool.get_string(c.get_string_offset()) {
@@ -245,7 +287,7 @@ impl TocTableIndices {
                     "ExtractSize" => inst.extract_size = i,
                     "FileOffset" => inst.file_offset = i,
                     "UserString" => inst.user_string = i,
-                    _ => ()
+                    _ => (),
                 }
             }
         }
@@ -255,12 +297,12 @@ impl TocTableIndices {
 
 #[cfg(test)]
 pub mod tests {
+    use crate::cpk::encrypt::p5r::P5RDecryptor;
+    use crate::cpk::reader::CpkReader;
     use std::collections::HashMap;
     use std::error::Error;
     use std::fs::File;
     use std::io::BufReader;
-    use crate::cpk::encrypt::p5r::P5RDecryptor;
-    use crate::cpk::reader::CpkReader;
 
     #[test]
     fn get_files_basic_table() -> Result<(), Box<dyn Error>> {
@@ -293,7 +335,8 @@ pub mod tests {
 
     #[test]
     fn get_files_encrypted_table() -> Result<(), Box<dyn Error>> {
-        let sample_path = "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData-Encrypted.cpk";
+        let sample_path =
+            "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData-Encrypted.cpk";
         if !std::fs::exists(sample_path)? {
             return Ok(());
         }
@@ -322,7 +365,8 @@ pub mod tests {
 
     #[test]
     fn extract_sample_image_uncompressed() -> Result<(), Box<dyn Error>> {
-        let sample_path = "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData-Encrypted.cpk";
+        let sample_path =
+            "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData-Encrypted.cpk";
         let expected_path = "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData/Image-NoCompression.jpg";
         if !std::fs::exists(sample_path)? || !std::fs::exists(expected_path)? {
             return Ok(());
@@ -337,7 +381,8 @@ pub mod tests {
 
     #[test]
     fn extract_sample_text_compressed() -> Result<(), Box<dyn Error>> {
-        let sample_path = "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData-Encrypted.cpk";
+        let sample_path =
+            "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData-Encrypted.cpk";
         let expected_path = "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/SampleData/Text-Compressed.txt";
         if !std::fs::exists(sample_path)? || !std::fs::exists(expected_path)? {
             return Ok(());
@@ -374,8 +419,9 @@ pub mod tests {
         if !std::fs::exists(sample_path)? || !std::fs::exists(expected_path)? {
             return Ok(());
         }
-        let mut reader = CpkReader::<_, P5RDecryptor>::new_with_encryption(
-            BufReader::new(File::open(sample_path)?))?;
+        let mut reader = CpkReader::<_, P5RDecryptor>::new_with_encryption(BufReader::new(
+            File::open(sample_path)?,
+        ))?;
         let files = reader.get_files()?;
         let mut file_lookup = HashMap::new();
         for file in &files {

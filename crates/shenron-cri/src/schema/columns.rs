@@ -1,13 +1,13 @@
+use crate::from_slice;
+use crate::schema::header::TableHeader;
+use crate::schema::rows::{Row, RowValue};
+use crate::utils::endianness::BigEndian;
+use crate::utils::slice::FromSlice;
+use bitflags::bitflags;
 use std::error::Error;
 use std::fmt::{Debug, Formatter};
 use std::io::{Read, Seek, SeekFrom};
 use std::mem::MaybeUninit;
-use bitflags::bitflags;
-use crate::from_slice;
-use crate::schema::header::TableHeader;
-use crate::schema::rows::{Row, RowValue};
-use crate::utils::slice::FromSlice;
-use crate::utils::endianness::BigEndian;
 
 bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,7 +45,7 @@ impl ColumnType {
             Self::UInt32 | Self::Int32 | Self::Single | Self::String => 4,
             Self::UInt64 | Self::Int64 | Self::Double | Self::Data => 8,
             Self::Guid => 16,
-            Self::None => unreachable!()
+            Self::None => unreachable!(),
         }
     }
 }
@@ -75,7 +75,7 @@ impl Debug for ColumnValue {
 pub struct Column {
     flag: ColumnValue,
     string_offset: u32,
-    default: Option<RowValue>
+    default: Option<RowValue>,
 }
 
 impl Column {
@@ -94,7 +94,10 @@ impl Column {
         self.default.as_ref()
     }
 
-    pub fn new_list<C: Read + Seek>(handle: &mut C, header: &TableHeader) -> Result<Vec<Self>, Box<dyn Error>> {
+    pub fn new_list<C: Read + Seek>(
+        handle: &mut C,
+        header: &TableHeader,
+    ) -> Result<Vec<Self>, Box<dyn Error>> {
         handle.seek(SeekFrom::Start(crate::schema::header::HEADER_SIZE as u64))?;
         let mut columns: Vec<Self> = Vec::with_capacity(header.column_count() as usize);
         let mut current: MaybeUninit<[u8; 5]> = MaybeUninit::uninit(); // maximum possible size for row
@@ -106,12 +109,16 @@ impl Column {
             let default = match flag.get_flags().contains(ColumnFlag::DEFAULT_VALUE) {
                 true => {
                     let ctype = flag.get_type();
-                    let slice = unsafe { std::slice::from_raw_parts_mut(
-                        default.as_mut_ptr() as *mut u8, ctype.get_size() as usize) };
+                    let slice = unsafe {
+                        std::slice::from_raw_parts_mut(
+                            default.as_mut_ptr() as *mut u8,
+                            ctype.get_size() as usize,
+                        )
+                    };
                     handle.read_exact(slice)?;
                     Some(Row::row_value(ctype, unsafe { default.assume_init_ref() }))
                 },
-                false => None
+                false => None,
             };
             columns.push(Self::new(flag, string_offset, default));
         }
@@ -121,13 +128,13 @@ impl Column {
 
 #[cfg(test)]
 pub mod tests {
+    use crate::schema::columns::{Column, ColumnFlag, ColumnType};
+    use crate::schema::header::{HEADER_SIZE, TableHeader};
+    use crate::schema::strings::{StringPool, StringPoolImpl};
     use std::error::Error;
     use std::fs::File;
     use std::io::{BufReader, Read};
     use std::mem::MaybeUninit;
-    use crate::schema::columns::{Column, ColumnFlag, ColumnType};
-    use crate::schema::header::{TableHeader, HEADER_SIZE};
-    use crate::schema::strings::{ StringPool, StringPoolImpl };
 
     #[test]
     fn read_columns_acb() -> Result<(), Box<dyn Error>> {

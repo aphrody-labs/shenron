@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # `shenron-site`
 
 Portail Dragon Ball FR multi-cible construit en Rust sur notre pile **Dioxus 0.8 (`0.8.0-alpha.3`) + Blitz (`2026.11.0`, `vello-hybrid`) + Axum `0.8.9` SSR** (ADR 0010).
@@ -19,14 +20,14 @@ Portail Dragon Ball FR multi-cible construit en Rust sur notre pile **Dioxus 0.8
 
 ## Variables d’environnement
 
-| Variable | Valeur par défaut | Rôle |
-| --- | --- | --- |
-| `SHENRON_SITE_ADDR` | `127.0.0.1:3010` | Adresse d’écoute du serveur Axum SSR |
-| `SHENRON_API_URL` | `http://127.0.0.1:3000` | Origine HTTP de l’API publique Shenron (`/api/v1/frames/live`, `/api/public/wiki/*`) |
-| `SHENRON_TV_URL` | `http://127.0.0.1:8793` | Origine HTTP du catalogue `shenron-tv` |
-| `SHENRON_SITE_ISRG_DIR` | *(désactivé)* | Répertoire de cache incrémental ISRG (`IncrementalRendererConfig`) |
-| `SHENRON_SITE_ISRG_TTL_SECS` | `60` | Durée de validité ISRG en secondes |
-| `RUST_LOG` | `shenron_site=info,warn` | Niveau de journalisation `tracing` |
+| Variable                     | Valeur par défaut        | Rôle                                                                                 |
+| ---------------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| `SHENRON_SITE_ADDR`          | `127.0.0.1:3010`         | Adresse d’écoute du serveur Axum SSR                                                 |
+| `SHENRON_API_URL`            | `http://127.0.0.1:3000`  | Origine HTTP de l’API publique Shenron (`/api/v1/frames/live`, `/api/public/wiki/*`) |
+| `SHENRON_TV_URL`             | `http://127.0.0.1:8793`  | Origine HTTP du catalogue `shenron-tv`                                               |
+| `SHENRON_SITE_ISRG_DIR`      | _(désactivé)_            | Répertoire de cache incrémental ISRG (`IncrementalRendererConfig`)                   |
+| `SHENRON_SITE_ISRG_TTL_SECS` | `60`                     | Durée de validité ISRG en secondes                                                   |
+| `RUST_LOG`                   | `shenron_site=info,warn` | Niveau de journalisation `tracing`                                                   |
 
 ## Développement local
 

@@ -70,10 +70,9 @@ impl StudioEngine {
     /// Execute a real BM25 search over the loaded Dragon Ball corpus and store the hits.
     pub fn search(&mut self, query: &str, limit: usize) -> &[LocalHit] {
         self.last_query = Some(query.to_owned());
-        self.hits = self.corpus.search(
-            query,
-            &LocalSearchOptions { limit: Some(limit.max(1)), ..Default::default() },
-        );
+        self.hits = self
+            .corpus
+            .search(query, &LocalSearchOptions { limit: Some(limit.max(1)), ..Default::default() });
         &self.hits
     }
 

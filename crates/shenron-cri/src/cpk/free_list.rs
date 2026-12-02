@@ -6,7 +6,7 @@ const SLAB_SIZE: usize = 64 * 1024 * 1024; // 64 MB
 const SLAB_ALIGNMENT: usize = 0x1000; // 4 KB (common page size)
 const BLOCK_SHIFT: usize = 0x12; // 256 KB
 
-static BIT_MASK_U8: [u32; 9] = [ 0x00, 0x01, 0x03, 0x07, 0x0f, 0x1f, 0x3f, 0x7f, 0xff ];
+static BIT_MASK_U8: [u32; 9] = [0x00, 0x01, 0x03, 0x07, 0x0f, 0x1f, 0x3f, 0x7f, 0xff];
 
 trait ListAllocationMethod {
     fn get_free_block_index(list: &FreeList, size: usize) -> usize;
@@ -18,14 +18,12 @@ impl ListAllocationMethod for BasicSlidingWindowAllocator {
         let mut start = 0;
         loop {
             let occupation = list.check_occupation(start, size);
-            if occupation == 0 { break; }
+            if occupation == 0 {
+                break;
+            }
             start += size;
         }
-        if start + size <= 255 {
-            start
-        } else {
-            usize::MAX
-        }
+        if start + size <= 255 { start } else { usize::MAX }
     }
 }
 
@@ -34,7 +32,7 @@ impl ListAllocationMethod for BasicSlidingWindowAllocator {
 pub struct FreeList {
     slab: *mut u8,
     used: [u64; 4], // 256 blocks in total, 256 KB each
-    lock: AtomicBool
+    lock: AtomicBool,
 }
 
 impl FreeList {
@@ -47,17 +45,13 @@ impl FreeList {
         Self {
             slab: unsafe { std::alloc::alloc(Self::get_layout_temp()) },
             used: [0; 4],
-            lock: AtomicBool::new(false)
+            lock: AtomicBool::new(false),
         }
     }
 
     #[allow(dead_code)]
     fn new_without_alloc() -> Self {
-        Self {
-            slab: std::ptr::null_mut(),
-            used: [0; 4],
-            lock: AtomicBool::new(false)
-        }
+        Self { slab: std::ptr::null_mut(), used: [0; 4], lock: AtomicBool::new(false) }
     }
 
     #[inline]
@@ -86,7 +80,9 @@ impl FreeList {
     }
 
     fn check_occupation(&self, start: usize, mut len: usize) -> u64 {
-        if Self::bit_bounds_check(start, len) { return 0; }
+        if Self::bit_bounds_check(start, len) {
+            return 0;
+        }
         let mut res = 0u64;
         len = len.min(64);
         let mut byte = unsafe { (self.used.as_ptr() as *mut u8).add(start >> 3) };
@@ -119,7 +115,9 @@ impl FreeList {
     }
 
     pub(crate) fn bit_on(&mut self, start: usize, mut len: usize) {
-        if Self::bit_bounds_check(start, len) { return; }
+        if Self::bit_bounds_check(start, len) {
+            return;
+        }
         let mut byte = unsafe { (self.used.as_ptr() as *mut u8).add(start >> 3) };
         let bit = start & 7;
         // Handle mid-bit start
@@ -149,7 +147,9 @@ impl FreeList {
     }
 
     pub(crate) fn bit_off(&mut self, start: usize, mut len: usize) {
-        if Self::bit_bounds_check(start, len) { return; }
+        if Self::bit_bounds_check(start, len) {
+            return;
+        }
         let mut byte = unsafe { (self.used.as_ptr() as *mut u8).add(start >> 3) };
         let bit = start & 7;
         // Handle mid-bit start
@@ -191,8 +191,7 @@ impl FreeList {
         self.bit_on(start, blocks);
         self.unacquire();
         let ptr = unsafe { self.slab.add(start << BLOCK_SHIFT) };
-        FreeListNode::new_managed(
-            ptr, size, unsafe { NonNull::new_unchecked(&raw mut *self) })
+        FreeListNode::new_managed(ptr, size, unsafe { NonNull::new_unchecked(&raw mut *self) })
     }
 
     pub(crate) fn deallocate(&mut self, p: &FreeListNode) {
@@ -215,11 +214,10 @@ impl Drop for FreeList {
 pub struct FreeListNode {
     ptr: *mut u8,
     size: usize,
-    owner: Option<NonNull<FreeList>>
+    owner: Option<NonNull<FreeList>>,
 }
 
 impl FreeListNode {
-
     fn get_layout_static(size: usize) -> Layout {
         unsafe { Layout::from_size_align_unchecked(size, 0x8) }
     }
@@ -302,8 +300,8 @@ impl Drop for FreeListNode {
 
 #[cfg(test)]
 pub mod tests {
-    use std::error::Error;
     use crate::cpk::free_list::FreeList;
+    use std::error::Error;
 
     #[test]
     fn used_bit_on() -> Result<(), Box<dyn Error>> {
@@ -339,7 +337,9 @@ pub mod tests {
         let mut start = 0;
         loop {
             let occ = list.check_occupation(start, 3);
-            if occ == 0 { break; }
+            if occ == 0 {
+                break;
+            }
             start += 3;
         }
         assert_eq!(start, 9);

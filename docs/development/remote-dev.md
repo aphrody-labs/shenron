@@ -2,15 +2,15 @@
 
 Le poste de travail reste un hôte d'édition : installation, portes et serveur de dev tournent sur l'hôte de build. `just remote` pilote `scripts/dev/remote-dev.ts` (défaut : `fr1`, variable `SHENRON_DEV_HOST` ; `--host auto` choisit le moins chargé parmi `SHENRON_DEV_HOSTS`, défaut `fr1,fr2`, la production n'étant jamais candidate).
 
-| Besoin | Commande |
-| --- | --- |
-| État de l'hôte (cœurs, charge, Bun, disque, espace de travail, serveur) | `just remote doctor` |
-| Envoyer l'arbre de travail (HEAD, modifications, fichiers non suivis) sur l'hôte | `just remote sync` |
-| Portes complètes : installation, typecheck, lint, tests | `just remote gates` |
-| Serveur Next de dev dans tmux sur l'hôte, redirigé vers `localhost` | `just remote dev` |
-| Boucle complète : portes puis serveur | `just remote up` |
-| Arrêter le serveur distant et la redirection | `just remote stop` |
-| Lancer une commande dans l'extraction distante | `just remote run -- <commande>` |
+| Besoin                                                                           | Commande                        |
+| -------------------------------------------------------------------------------- | ------------------------------- |
+| État de l'hôte (cœurs, charge, Bun, disque, espace de travail, serveur)          | `just remote doctor`            |
+| Envoyer l'arbre de travail (HEAD, modifications, fichiers non suivis) sur l'hôte | `just remote sync`              |
+| Portes complètes : installation, typecheck, lint, tests                          | `just remote gates`             |
+| Serveur Next de dev dans tmux sur l'hôte, redirigé vers `localhost`              | `just remote dev`               |
+| Boucle complète : portes puis serveur                                            | `just remote up`                |
+| Arrêter le serveur distant et la redirection                                     | `just remote stop`              |
+| Lancer une commande dans l'extraction distante                                   | `just remote run -- <commande>` |
 
 Boucle de correction en direct : modifier en local, `just remote sync`, le serveur de dev distant recharge à chaud, ouvrir la page redirigée, corriger. Chaque arbre de travail local a sa propre extraction distante (`--workspace`), donc plusieurs arbres ne s'écrasent pas.
 

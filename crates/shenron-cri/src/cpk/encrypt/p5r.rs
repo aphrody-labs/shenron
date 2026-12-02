@@ -14,26 +14,30 @@
 
 #[cfg(target_arch = "x86_64")]
 use core::arch::x86_64::{
-    __m256i, _mm256_loadu_si256, _mm256_xor_si256, _mm256_storeu_si256,
-    __m128i, _mm_loadu_si128, _mm_xor_si128, _mm_storeu_si128
+    __m128i, __m256i, _mm_loadu_si128, _mm_storeu_si128, _mm_xor_si128, _mm256_loadu_si256,
+    _mm256_storeu_si256, _mm256_xor_si256,
 };
 
 #[cfg(target_arch = "aarch64")]
-use core::arch::aarch64::{ uint8x16_t, vld1q_u8, vst1q_u8, veorq_u8 };
+use core::arch::aarch64::{uint8x16_t, veorq_u8, vld1q_u8, vst1q_u8};
 
-use std::ptr::{ read_unaligned, write_unaligned };
 use crate::cpk::encrypt::data::FileDecryptor;
 use crate::cpk::file::CpkFile;
+use std::ptr::{read_unaligned, write_unaligned};
 
 #[derive(Debug)]
 pub struct P5RDecryptor;
 
 impl FileDecryptor for P5RDecryptor {
-    fn is_encrypted(file: &CpkFile, _stream: &[u8]) -> bool { file.user_string() == "CRI_CFATTR:ENCRYPT" }
+    fn is_encrypted(file: &CpkFile, _stream: &[u8]) -> bool {
+        file.user_string() == "CRI_CFATTR:ENCRYPT"
+    }
     fn decrypt_in_place(input: &mut [u8]) {
         // Files shorter than 0x820 can't be "decrypted".
         // They aren't "encrypted" to begin with, even if they are marked with ENCRYPT user string
-        if input.len() <= 0x820 { return };
+        if input.len() <= 0x820 {
+            return;
+        };
         let input = &mut input[P5RDecryptor::ENCRYPTED_DATA_OFFSET..];
         if cfg!(target_arch = "x86_64") {
             if cfg!(target_feature = "avx2") {
@@ -65,8 +69,13 @@ impl P5RDecryptor {
         for i in 0..Self::NEXT_BLOCK_AVX2 {
             unsafe {
                 let v = _mm256_loadu_si256((input.as_ptr() as *const __m256i).add(i));
-                let n = _mm256_loadu_si256((input.as_ptr() as *const __m256i).add(i + Self::NEXT_BLOCK_AVX2));
-                _mm256_storeu_si256((input.as_mut_ptr() as *mut __m256i).add(i) as _, _mm256_xor_si256(v, n));
+                let n = _mm256_loadu_si256(
+                    (input.as_ptr() as *const __m256i).add(i + Self::NEXT_BLOCK_AVX2),
+                );
+                _mm256_storeu_si256(
+                    (input.as_mut_ptr() as *mut __m256i).add(i) as _,
+                    _mm256_xor_si256(v, n),
+                );
             }
         }
     }
@@ -81,8 +90,13 @@ impl P5RDecryptor {
         for i in 0..Self::NEXT_BLOCK_SSE3 {
             unsafe {
                 let v = _mm_loadu_si128((input.as_ptr() as *const __m128i).add(i));
-                let n = _mm_loadu_si128((input.as_ptr() as *const __m128i).add(i + Self::NEXT_BLOCK_SSE3));
-                _mm_storeu_si128((input.as_mut_ptr() as *mut __m128i).add(i) as _, _mm_xor_si128(v, n));
+                let n = _mm_loadu_si128(
+                    (input.as_ptr() as *const __m128i).add(i + Self::NEXT_BLOCK_SSE3),
+                );
+                _mm_storeu_si128(
+                    (input.as_mut_ptr() as *mut __m128i).add(i) as _,
+                    _mm_xor_si128(v, n),
+                );
             }
         }
     }
@@ -114,19 +128,24 @@ impl P5RDecryptor {
             // unsafe { *(input.as_ptr() as *mut u64).add(i)
             //     ^= *(input.as_ptr() as *const u64).add(i + Self::NEXT_BLOCK_U64); }
             // (LLVM generates the exact same assembly for this)
-            unsafe { write_unaligned((input.as_ptr() as *mut u64).add(i),
-                read_unaligned((input.as_ptr() as *mut u64).add(i)) ^
-                    read_unaligned((input.as_ptr() as *mut u64).add(i + Self::NEXT_BLOCK_U64))
-            )};
+            unsafe {
+                write_unaligned(
+                    (input.as_ptr() as *mut u64).add(i),
+                    read_unaligned((input.as_ptr() as *mut u64).add(i))
+                        ^ read_unaligned(
+                            (input.as_ptr() as *mut u64).add(i + Self::NEXT_BLOCK_U64),
+                        ),
+                )
+            };
         }
     }
 }
 
 #[cfg(test)]
 pub mod tests {
+    use crate::cpk::encrypt::p5r::P5RDecryptor;
     use std::error::Error;
     use std::ops::{Deref, DerefMut};
-    use crate::cpk::encrypt::p5r::P5RDecryptor;
 
     // #[repr(align(8))]
     #[derive(Debug, Clone)]
@@ -154,14 +173,26 @@ pub mod tests {
         let mut encrypted_avx2 = values.clone();
         let mut encrypted_sse3 = values.clone();
         let mut encrypted_u64 = values.clone();
-        P5RDecryptor::decrypt_in_place_avx2(&mut encrypted_avx2[P5RDecryptor::ENCRYPTED_DATA_OFFSET..]);
-        P5RDecryptor::decrypt_in_place_sse3(&mut encrypted_sse3[P5RDecryptor::ENCRYPTED_DATA_OFFSET..]);
-        P5RDecryptor::decrypt_in_place_u64(&mut encrypted_u64[P5RDecryptor::ENCRYPTED_DATA_OFFSET..]);
+        P5RDecryptor::decrypt_in_place_avx2(
+            &mut encrypted_avx2[P5RDecryptor::ENCRYPTED_DATA_OFFSET..],
+        );
+        P5RDecryptor::decrypt_in_place_sse3(
+            &mut encrypted_sse3[P5RDecryptor::ENCRYPTED_DATA_OFFSET..],
+        );
+        P5RDecryptor::decrypt_in_place_u64(
+            &mut encrypted_u64[P5RDecryptor::ENCRYPTED_DATA_OFFSET..],
+        );
         assert_eq!(&*encrypted_sse3, &*encrypted_avx2);
         assert_eq!(&*encrypted_u64, &*encrypted_avx2);
-        P5RDecryptor::decrypt_in_place_avx2(&mut encrypted_avx2[P5RDecryptor::ENCRYPTED_DATA_OFFSET..]);
-        P5RDecryptor::decrypt_in_place_sse3(&mut encrypted_sse3[P5RDecryptor::ENCRYPTED_DATA_OFFSET..]);
-        P5RDecryptor::decrypt_in_place_u64(&mut encrypted_u64[P5RDecryptor::ENCRYPTED_DATA_OFFSET..]);
+        P5RDecryptor::decrypt_in_place_avx2(
+            &mut encrypted_avx2[P5RDecryptor::ENCRYPTED_DATA_OFFSET..],
+        );
+        P5RDecryptor::decrypt_in_place_sse3(
+            &mut encrypted_sse3[P5RDecryptor::ENCRYPTED_DATA_OFFSET..],
+        );
+        P5RDecryptor::decrypt_in_place_u64(
+            &mut encrypted_u64[P5RDecryptor::ENCRYPTED_DATA_OFFSET..],
+        );
         assert_eq!(&*encrypted_avx2, &*values);
         assert_eq!(&*encrypted_sse3, &*values);
         assert_eq!(&*encrypted_u64, &*values);

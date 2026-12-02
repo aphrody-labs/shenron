@@ -60,14 +60,9 @@ pub async fn handle_bot_stats(State(state): State<AppState>, headers: HeaderMap)
         return denied;
     }
     let counts = state.store.catalog_counts().await;
-    let users = state
-        .store
-        .query_count("SELECT count(*)::bigint FROM bot.users", &[])
-        .await;
-    let shop_items = state
-        .store
-        .query_count("SELECT count(*)::bigint FROM bot.shop_items", &[])
-        .await;
+    let users = state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]).await;
+    let shop_items =
+        state.store.query_count("SELECT count(*)::bigint FROM bot.shop_items", &[]).await;
     Json(json!({
         "ok": true,
         "users": users,
@@ -115,7 +110,8 @@ pub async fn handle_bot_search(
         return denied;
     }
     let query = q.q.unwrap_or_default();
-    crate::v1::search_catalog_inner(&state, &query, q.category.as_deref(), q.limit.unwrap_or(20)).await
+    crate::v1::search_catalog_inner(&state, &query, q.category.as_deref(), q.limit.unwrap_or(20))
+        .await
 }
 
 /// `GET /api/internal/bot/settings/{guildId}`
@@ -143,10 +139,7 @@ pub async fn handle_bot_update_settings(
     }
     let raw = body.get("settings").unwrap_or(&body);
     let Some(obj) = raw.as_object() else {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Expected settings object" })),
-        )
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Expected settings object" })))
             .into_response();
     };
     let settings = save_guild_settings(&state, &guild_id, obj).await;
@@ -190,7 +183,9 @@ async fn save_guild_settings(
         for (k, v) in patch {
             let full_key = format!("{prefix}{k}");
             if v.is_null() {
-                let _ = client.execute("DELETE FROM bot.guild_settings WHERE key = $1", &[&full_key]).await;
+                let _ = client
+                    .execute("DELETE FROM bot.guild_settings WHERE key = $1", &[&full_key])
+                    .await;
             } else {
                 let val_str = match v {
                     Value::String(s) => s.clone(),
@@ -242,11 +237,7 @@ pub async fn handle_bot_rpc(
     if let Some(denied) = authorize_bot(&headers, &state) {
         return denied;
     }
-    let action = req
-        .action
-        .or(req.method)
-        .map(|s| s.trim().to_owned())
-        .unwrap_or_default();
+    let action = req.action.or(req.method).map(|s| s.trim().to_owned()).unwrap_or_default();
     if action.is_empty() {
         return (
             StatusCode::BAD_REQUEST,
@@ -286,10 +277,13 @@ fn param_i64(params: &Value, key: &str, default: i64) -> i64 {
 
 async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Result<Value, String> {
     match action {
-        "ping" => Ok(json!({ "pong": true, "runtime": "rust", "ts": chrono::Utc::now().to_rfc3339() })),
+        "ping" => {
+            Ok(json!({ "pong": true, "runtime": "rust", "ts": chrono::Utc::now().to_rfc3339() }))
+        },
         "stats" => {
             let counts = state.store.catalog_counts().await;
-            let users = state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]).await;
+            let users =
+                state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]).await;
             Ok(json!({ "users": users, "catalog": counts }))
         },
         "rag.search" => {
@@ -323,7 +317,8 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
             Ok(json!({ "guildId": gid, "settings": settings }))
         },
         "xp.getUser" | "xp.findUser" | "economy.getUser" | "economy.ensureUser" => {
-            let user_id = param_str(params, "userId").or_else(|| param_str(params, "id")).unwrap_or("");
+            let user_id =
+                param_str(params, "userId").or_else(|| param_str(params, "id")).unwrap_or("");
             if user_id.is_empty() {
                 return Err("userId is required".to_owned());
             }
@@ -374,7 +369,9 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
             Ok(guard.users.get(user_id).cloned().unwrap_or(Value::Null))
         },
         "xp.add" | "xp.set" => {
-            let user_id = param_str(params, "userId").or_else(|| param_str(params, "id")).ok_or("userId required")?;
+            let user_id = param_str(params, "userId")
+                .or_else(|| param_str(params, "id"))
+                .ok_or("userId required")?;
             let amount = param_i64(params, "amount", param_i64(params, "xp", 0));
             if let Ok(client) = state.store.pg_client().await {
                 let sql = if action == "xp.set" {
@@ -393,18 +390,22 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
                 }
             }
             let mut guard = state.bot_fallback.write().map_err(|_| "lock poisoned")?;
-            let entry = guard.users.entry(user_id.to_owned()).or_insert_with(|| json!({"id": user_id, "xp": 0, "zeni": 0}));
+            let entry = guard
+                .users
+                .entry(user_id.to_owned())
+                .or_insert_with(|| json!({"id": user_id, "xp": 0, "zeni": 0}));
             let cur = entry.get("xp").and_then(Value::as_i64).unwrap_or(0);
             let next = if action == "xp.set" { amount.max(0) } else { (cur + amount).max(0) };
             entry["xp"] = json!(next);
             Ok(entry.clone())
         },
         "economy.getBalance" => {
-            let user_id = param_str(params, "userId").or_else(|| param_str(params, "id")).ok_or("userId required")?;
+            let user_id = param_str(params, "userId")
+                .or_else(|| param_str(params, "id"))
+                .ok_or("userId required")?;
             if let Ok(client) = state.store.pg_client().await
-                && let Ok(Some(row)) = client
-                    .query_opt("SELECT zeni FROM bot.users WHERE id = $1", &[&user_id])
-                    .await
+                && let Ok(Some(row)) =
+                    client.query_opt("SELECT zeni FROM bot.users WHERE id = $1", &[&user_id]).await
             {
                 let bal: i64 = row.try_get(0).unwrap_or(0);
                 return Ok(json!({ "userId": user_id, "zeni": bal }));
@@ -418,8 +419,13 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
                 .unwrap_or(0);
             Ok(json!({ "userId": user_id, "zeni": bal }))
         },
-        "economy.creditZeni" | "economy.removeZeni" | "economy.removeZeniUpTo" | "economy.setZeni" => {
-            let user_id = param_str(params, "userId").or_else(|| param_str(params, "id")).ok_or("userId required")?;
+        "economy.creditZeni"
+        | "economy.removeZeni"
+        | "economy.removeZeniUpTo"
+        | "economy.setZeni" => {
+            let user_id = param_str(params, "userId")
+                .or_else(|| param_str(params, "id"))
+                .ok_or("userId required")?;
             let amount = param_i64(params, "amount", param_i64(params, "zeni", 0));
             if let Ok(client) = state.store.pg_client().await {
                 let sql = match action {
@@ -446,7 +452,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
                 }
             }
             let mut guard = state.bot_fallback.write().map_err(|_| "lock poisoned")?;
-            let entry = guard.users.entry(user_id.to_owned()).or_insert_with(|| json!({"id": user_id, "xp": 0, "zeni": 0}));
+            let entry = guard
+                .users
+                .entry(user_id.to_owned())
+                .or_insert_with(|| json!({"id": user_id, "xp": 0, "zeni": 0}));
             let cur = entry.get("zeni").and_then(Value::as_i64).unwrap_or(0);
             let next = match action {
                 "economy.setZeni" => amount.max(0),
@@ -475,13 +484,17 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
             Ok(json!([]))
         },
         "xp.totalUsers" => {
-            let total = state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]).await;
+            let total =
+                state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]).await;
             Ok(json!(total))
         },
         "economy.listShop" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(s) FROM bot.shop_items s ORDER BY price ASC", &[])
+                .query_json_rows(
+                    "SELECT row_to_json(s) FROM bot.shop_items s ORDER BY price ASC",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -533,7 +546,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "achievements.list" | "achievements.listEnabled" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(a) FROM bot.achievements a ORDER BY id ASC", &[])
+                .query_json_rows(
+                    "SELECT row_to_json(a) FROM bot.achievements a ORDER BY id ASC",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -541,7 +557,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "fusions.listAll" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(f) FROM bot.fusions f ORDER BY id DESC LIMIT 100", &[])
+                .query_json_rows(
+                    "SELECT row_to_json(f) FROM bot.fusions f ORDER BY id DESC LIMIT 100",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -549,7 +568,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "xp.getLevelRewards" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(l) FROM bot.level_rewards l ORDER BY level ASC", &[])
+                .query_json_rows(
+                    "SELECT row_to_json(l) FROM bot.level_rewards l ORDER BY level ASC",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -569,7 +591,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "xp.getRaceLevelRoles" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(r) FROM bot.race_level_roles r ORDER BY level ASC", &[])
+                .query_json_rows(
+                    "SELECT row_to_json(r) FROM bot.race_level_roles r ORDER BY level ASC",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -593,7 +618,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "admin.listReports" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(r) FROM bot.admin_reports r ORDER BY id DESC LIMIT 100", &[])
+                .query_json_rows(
+                    "SELECT row_to_json(r) FROM bot.admin_reports r ORDER BY id DESC LIMIT 100",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -601,7 +629,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "admin.listGoals" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(g) FROM bot.admin_goals g ORDER BY id DESC LIMIT 100", &[])
+                .query_json_rows(
+                    "SELECT row_to_json(g) FROM bot.admin_goals g ORDER BY id DESC LIMIT 100",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -625,7 +656,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "moderation.listExpiredJails" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(j) FROM bot.jails j WHERE released_at IS NULL", &[])
+                .query_json_rows(
+                    "SELECT row_to_json(j) FROM bot.jails j WHERE released_at IS NULL",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -633,7 +667,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "cardThemes.list" => {
             let rows = state
                 .store
-                .query_json_rows("SELECT row_to_json(c) FROM bot.card_themes c ORDER BY id ASC", &[])
+                .query_json_rows(
+                    "SELECT row_to_json(c) FROM bot.card_themes c ORDER BY id ASC",
+                    &[],
+                )
                 .await
                 .unwrap_or_default();
             Ok(json!(rows))
@@ -647,7 +684,10 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
             Ok(json!(rows))
         },
         "training.stats" => {
-            let evals = state.store.query_count("SELECT count(*)::bigint FROM bot.rag_eval_history", &[]).await;
+            let evals = state
+                .store
+                .query_count("SELECT count(*)::bigint FROM bot.rag_eval_history", &[])
+                .await;
             Ok(json!({ "evalRuns": evals, "feedback": 0 }))
         },
         // Generic persistent fallback for remaining write/stateful RPC mutations when running with PG or in-memory.

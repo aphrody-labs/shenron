@@ -149,8 +149,7 @@ fn quote_scalar(value: &str) -> String {
 #[must_use]
 pub fn upsert_scalars(content: &str, pairs: &[(&str, Option<&str>)]) -> String {
     let (fm, body) = split(content);
-    let mut lines: Vec<String> =
-        fm.map_or_default(|f| f.lines().map(str::to_string).collect());
+    let mut lines: Vec<String> = fm.map_or_default(|f| f.lines().map(str::to_string).collect());
     for (key, value) in pairs {
         let top_level_key = |line: &str| {
             !line.starts_with([' ', '\t'])

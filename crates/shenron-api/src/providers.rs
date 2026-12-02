@@ -63,7 +63,8 @@ pub struct SigV4Input<'a> {
 
 /// Sign an HTTP request with AWS Signature Version 4 (`AWS4-HMAC-SHA256`).
 pub fn sign_aws_sigv4(input: &SigV4Input<'_>) -> Result<SigV4SignedHeaders, String> {
-    let SigV4Input { method, url, region, service, access_key, secret_key, payload, amz_date } = *input;
+    let SigV4Input { method, url, region, service, access_key, secret_key, payload, amz_date } =
+        *input;
     if amz_date.len() < 8 {
         return Err("amz_date must be YYYYMMDDTHHMMSSZ".to_owned());
     }
@@ -78,27 +79,20 @@ pub fn sign_aws_sigv4(input: &SigV4Input<'_>) -> Result<SigV4SignedHeaders, Stri
         (None, _) => return Err("S3 URL missing host".to_owned()),
     };
 
-    let canonical_uri = if url.path().is_empty() {
-        "/".to_owned()
-    } else {
-        aws_uri_encode(url.path(), false)
-    };
+    let canonical_uri =
+        if url.path().is_empty() { "/".to_owned() } else { aws_uri_encode(url.path(), false) };
 
     let mut pairs: Vec<(String, String)> = url
         .query_pairs()
         .map(|(k, v)| (aws_uri_encode(&k, true), aws_uri_encode(&v, true)))
         .collect();
     pairs.sort();
-    let canonical_query = pairs
-        .into_iter()
-        .map(|(k, v)| format!("{k}={v}"))
-        .collect::<Vec<_>>()
-        .join("&");
+    let canonical_query =
+        pairs.into_iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("&");
 
     let payload_sha256 = sha256_hex(payload);
-    let canonical_headers = format!(
-        "host:{host}\nx-amz-content-sha256:{payload_sha256}\nx-amz-date:{amz_date}\n"
-    );
+    let canonical_headers =
+        format!("host:{host}\nx-amz-content-sha256:{payload_sha256}\nx-amz-date:{amz_date}\n");
     let signed_headers = "host;x-amz-content-sha256;x-amz-date";
     let canonical_request = format!(
         "{method}\n{canonical_uri}\n{canonical_query}\n{canonical_headers}\n{signed_headers}\n{payload_sha256}"
@@ -158,7 +152,10 @@ pub async fn execute_cloudflare(
 
     let mut path = req.path.trim().to_owned();
     if path.is_empty() {
-        return (400, json!({ "ok": false, "error": "path is required (e.g. /user/tokens/verify or /accounts/{account_id}/r2/buckets)" }));
+        return (
+            400,
+            json!({ "ok": false, "error": "path is required (e.g. /user/tokens/verify or /accounts/{account_id}/r2/buckets)" }),
+        );
     }
     if !path.starts_with('/') {
         path.insert(0, '/');
@@ -211,7 +208,8 @@ pub async fn execute_cloudflare(
         Ok(resp) => {
             let status = resp.status().as_u16();
             let text = resp.text().await.unwrap_or_default();
-            let data = serde_json::from_str::<Value>(&text).unwrap_or_else(|_| json!({ "raw": text }));
+            let data =
+                serde_json::from_str::<Value>(&text).unwrap_or_else(|_| json!({ "raw": text }));
             (
                 status,
                 json!({
@@ -254,11 +252,7 @@ fn default_list() -> String {
 }
 
 /// Execute a real AWS SigV4-signed S3 / Cloudflare R2 / Garage request using `ServerEnv`.
-pub async fn execute_s3(
-    http: &reqwest::Client,
-    env: &ServerEnv,
-    req: &S3Request,
-) -> (u16, Value) {
+pub async fn execute_s3(http: &reqwest::Client, env: &ServerEnv, req: &S3Request) -> (u16, Value) {
     let started = Instant::now();
     let (Some(endpoint), Some(access_key), Some(secret_key)) = (
         env.s3_endpoint.as_ref(),
@@ -294,12 +288,18 @@ pub async fn execute_s3(
         "list" => {
             let mut u = match url::Url::parse(&format!("{base}/{bucket}")) {
                 Ok(u) => u,
-                Err(err) => return (400, json!({ "ok": false, "error": format!("invalid S3 endpoint: {err}") })),
+                Err(err) => {
+                    return (
+                        400,
+                        json!({ "ok": false, "error": format!("invalid S3 endpoint: {err}") }),
+                    );
+                },
             };
             {
                 let mut pairs = u.query_pairs_mut();
                 pairs.append_pair("list-type", "2");
-                if let Some(prefix) = req.prefix.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+                if let Some(prefix) = req.prefix.as_deref().map(str::trim).filter(|s| !s.is_empty())
+                {
                     pairs.append_pair("prefix", prefix);
                 }
                 let max = req.max_keys.unwrap_or(100).clamp(1, 1000);
@@ -310,7 +310,10 @@ pub async fn execute_s3(
         "head" | "get" | "put" | "delete" => {
             let key = req.key.as_deref().map(str::trim).unwrap_or("").trim_start_matches('/');
             if key.is_empty() {
-                return (400, json!({ "ok": false, "error": format!("key is required for S3 op `{op}`") }));
+                return (
+                    400,
+                    json!({ "ok": false, "error": format!("key is required for S3 op `{op}`") }),
+                );
             }
             let encoded_key = aws_uri_encode(key, false);
             let m = match op.as_str() {
@@ -336,7 +339,9 @@ pub async fn execute_s3(
 
     let url = match url::Url::parse(&url_str) {
         Ok(u) => u,
-        Err(err) => return (400, json!({ "ok": false, "error": format!("invalid S3 URL: {err}") })),
+        Err(err) => {
+            return (400, json!({ "ok": false, "error": format!("invalid S3 URL: {err}") }));
+        },
     };
     let amz_date = Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
     let signed = match sign_aws_sigv4(&SigV4Input {
@@ -419,13 +424,23 @@ pub async fn execute_s3(
                 "latencyMs": started.elapsed().as_millis() as u64,
             });
             if let Some(obj) = out.as_object_mut() {
-                if op == "list" && let Ok(xml) = std::str::from_utf8(&bytes) {
+                if op == "list"
+                    && let Ok(xml) = std::str::from_utf8(&bytes)
+                {
                     obj.insert("keys".to_owned(), json!(extract_xml_tags(xml, "Key")));
-                    obj.insert("truncated".to_owned(), json!(xml.contains("<IsTruncated>true</IsTruncated>")));
-                } else if ct.contains("json") && let Ok(parsed) = serde_json::from_slice::<Value>(&bytes) {
+                    obj.insert(
+                        "truncated".to_owned(),
+                        json!(xml.contains("<IsTruncated>true</IsTruncated>")),
+                    );
+                } else if ct.contains("json")
+                    && let Ok(parsed) = serde_json::from_slice::<Value>(&bytes)
+                {
                     obj.insert("json".to_owned(), parsed);
                 } else if let Ok(text) = std::str::from_utf8(&bytes) {
-                    obj.insert("body".to_owned(), Value::String(text.chars().take(256_000).collect()));
+                    obj.insert(
+                        "body".to_owned(),
+                        Value::String(text.chars().take(256_000).collect()),
+                    );
                 } else {
                     obj.insert("encoding".to_owned(), Value::String("base64".to_owned()));
                     obj.insert(

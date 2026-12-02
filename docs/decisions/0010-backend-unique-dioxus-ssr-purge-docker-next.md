@@ -42,23 +42,23 @@ Deux décisions précédentes laissaient une ambiguïté bloquante sur le rendu 
 
 ## Tableau récapitulatif des composants
 
-| Domaine | Transition Bun 1.4.5 | Cible Rust (`aphrody-labs/wiki`) | Retiré |
-| --- | --- | --- | --- |
-| Site public (HTML / SEO / ARIA) | `apps/server` (Bun SSR) | `crates/shenron-site` (Dioxus 0.8 (`0.8.0-alpha.3` + Blitz `2026.11.0`) Fullstack SSR sur Axum `DioxusRouterExt`) | Next.js, Leptos |
-| Surfaces bureau et ateliers GPU | — | `gpui-kit` / Blitz (`shenron-desktop`, `shenron-studio`, `koharu-app`, `shenron-admin-ui`) | Tauri, CEF |
-| API et accès base de données | `apps/server` (`Bun.serve` + `Bun.SQL` + Drizzle + Zod/OpenAPI 3.1) | `shenron-api` (Axum + SQLx) | Accès DB direct dans le site ou le bot, `postgres-js` |
-| Bot Discord | `apps/bot` (client Gateway pur vers `SHENRON_API_URL`) | `crates/shenron-bot` (Twilight vers `SHENRON_API_URL`) | Serveur HTTP et SQL embarqués dans le bot |
-| Données et cache | PostgreSQL natif sous systemd + Redis 8 natif (`REDIS_URL` / `Bun.RedisClient`) + repli `MemoryCache` LRU 10k | PostgreSQL natif + Redis 8 / `moka` | PostgreSQL et Redis en conteneur Docker |
-| Déploiement et supervision | Binaires natifs `/opt/shenron/releases/<sha>` + lien `current` + unités systemd | `shenron-deployd` (manifestes signés ed25519) + unités systemd | Docker, Docker Compose, BuildKit, `docker-bake.hcl` |
+| Domaine                         | Transition Bun 1.4.5                                                                                          | Cible Rust (`aphrody-labs/wiki`)                                                                                  | Retiré                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Site public (HTML / SEO / ARIA) | `apps/server` (Bun SSR)                                                                                       | `crates/shenron-site` (Dioxus 0.8 (`0.8.0-alpha.3` + Blitz `2026.11.0`) Fullstack SSR sur Axum `DioxusRouterExt`) | Next.js, Leptos                                       |
+| Surfaces bureau et ateliers GPU | —                                                                                                             | `gpui-kit` / Blitz (`shenron-desktop`, `shenron-studio`, `koharu-app`, `shenron-admin-ui`)                        | Tauri, CEF                                            |
+| API et accès base de données    | `apps/server` (`Bun.serve` + `Bun.SQL` + Drizzle + Zod/OpenAPI 3.1)                                           | `shenron-api` (Axum + SQLx)                                                                                       | Accès DB direct dans le site ou le bot, `postgres-js` |
+| Bot Discord                     | `apps/bot` (client Gateway pur vers `SHENRON_API_URL`)                                                        | `crates/shenron-bot` (Twilight vers `SHENRON_API_URL`)                                                            | Serveur HTTP et SQL embarqués dans le bot             |
+| Données et cache                | PostgreSQL natif sous systemd + Redis 8 natif (`REDIS_URL` / `Bun.RedisClient`) + repli `MemoryCache` LRU 10k | PostgreSQL natif + Redis 8 / `moka`                                                                               | PostgreSQL et Redis en conteneur Docker               |
+| Déploiement et supervision      | Binaires natifs `/opt/shenron/releases/<sha>` + lien `current` + unités systemd                               | `shenron-deployd` (manifestes signés ed25519) + unités systemd                                                    | Docker, Docker Compose, BuildKit, `docker-bake.hcl`   |
 
 ## Options considérées
 
-| Option | Avantages | Inconvénients |
-| --- | --- | --- |
-| Dioxus 0.8 (`0.8.0-alpha.3` + Blitz `2026.11.0`) Fullstack SSR (web public) + `gpui-kit` / Blitz (surfaces GPU) + backend unique + systemd natif (retenue) | HTML5 W3C et ARIA natifs pour le SEO, performances GPU sur bureau, séparation stricte API/UI, fin des builds Docker de 39 minutes | Maintien de deux bibliothèques d’interface distinctes selon la nature de la surface (HTML public vs rendu GPU) |
-| Tout en `gpui-kit` WebGPU pour le site public | Un seul moteur d’interface | Absence de DOM HTML natif, SEO dégradé, incompatibilité avec les lecteurs d’écran et les navigateurs sans WebGPU |
-| Conserver Leptos pour le site public | Rendu HTML SSR en Rust | Contredit l’écosystème Dioxus déjà maîtrisé et réintroduit une troisième famille d’interface |
-| Conserver Docker sur `prd` | Isolation par conteneur déjà connue | Builds longs sur `fr1`, couche réseau/stockage superflue, maintenance Compose en double avec systemd |
+| Option                                                                                                                                                     | Avantages                                                                                                                         | Inconvénients                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Dioxus 0.8 (`0.8.0-alpha.3` + Blitz `2026.11.0`) Fullstack SSR (web public) + `gpui-kit` / Blitz (surfaces GPU) + backend unique + systemd natif (retenue) | HTML5 W3C et ARIA natifs pour le SEO, performances GPU sur bureau, séparation stricte API/UI, fin des builds Docker de 39 minutes | Maintien de deux bibliothèques d’interface distinctes selon la nature de la surface (HTML public vs rendu GPU)   |
+| Tout en `gpui-kit` WebGPU pour le site public                                                                                                              | Un seul moteur d’interface                                                                                                        | Absence de DOM HTML natif, SEO dégradé, incompatibilité avec les lecteurs d’écran et les navigateurs sans WebGPU |
+| Conserver Leptos pour le site public                                                                                                                       | Rendu HTML SSR en Rust                                                                                                            | Contredit l’écosystème Dioxus déjà maîtrisé et réintroduit une troisième famille d’interface                     |
+| Conserver Docker sur `prd`                                                                                                                                 | Isolation par conteneur déjà connue                                                                                               | Builds longs sur `fr1`, couche réseau/stockage superflue, maintenance Compose en double avec systemd             |
 
 ## Conséquences
 

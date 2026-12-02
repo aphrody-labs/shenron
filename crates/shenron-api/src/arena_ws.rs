@@ -691,7 +691,12 @@ fn start_pvp_room(
     enqueue_lobby_broadcast(inner, out);
 }
 
-async fn record_pvp_outcome(store: &BackendStore, winner_id: &str, loser_id: &str, completed: bool) {
+async fn record_pvp_outcome(
+    store: &BackendStore,
+    winner_id: &str,
+    loser_id: &str,
+    completed: bool,
+) {
     let Ok(client) = store.pg_client().await else {
         return;
     };
@@ -761,9 +766,8 @@ async fn serve_socket(
 ) {
     let (mut ws_tx, mut ws_rx) = socket.split();
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
-    let _ = tx.send(
-        json!({ "type": "connected", "discordId": initial_auth.discord_id }).to_string(),
-    );
+    let _ =
+        tx.send(json!({ "type": "connected", "discordId": initial_auth.discord_id }).to_string());
 
     let writer = tokio::spawn(async move {
         while let Some(text) = rx.recv().await {
@@ -848,7 +852,7 @@ async fn serve_socket(
                                 .to_owned();
                         }
                         enqueue_lobby_broadcast(&inner, &mut sends);
-                    }
+                    },
                     "quick_match" if !me.in_battle => {
                         if !inner.quick_queue.contains(&my_id) {
                             inner.quick_queue.push(my_id.clone());
@@ -864,14 +868,13 @@ async fn serve_socket(
                         if let Some(opp_id) = opponent {
                             start_pvp_room(&mut inner, &opp_id, &my_id, &mut sends);
                         } else {
-                            sends.push((tx.clone(), json!({ "type": "queue_waiting" }).to_string()));
+                            sends
+                                .push((tx.clone(), json!({ "type": "queue_waiting" }).to_string()));
                         }
-                    }
+                    },
                     "challenge" if !me.in_battle => {
-                        let target_id = msg
-                            .get("targetDiscordId")
-                            .and_then(Value::as_str)
-                            .unwrap_or("");
+                        let target_id =
+                            msg.get("targetDiscordId").and_then(Value::as_str).unwrap_or("");
                         let now = now_ms();
                         let valid_target = inner
                             .players
@@ -886,12 +889,9 @@ async fn serve_socket(
                                 if let Some(p) = inner.players.get_mut(&my_id) {
                                     p.last_challenge_sent_at = now;
                                 }
-                                inner.challenges.insert(
-                                    key,
-                                    PendingChallenge {
-                                        expires_at: now + 15_000,
-                                    },
-                                );
+                                inner
+                                    .challenges
+                                    .insert(key, PendingChallenge { expires_at: now + 15_000 });
                                 sends.push((
                                     target.tx,
                                     json!({
@@ -904,16 +904,11 @@ async fn serve_socket(
                                 ));
                             }
                         }
-                    }
+                    },
                     "challenge_response" => {
-                        let from_id = msg
-                            .get("fromDiscordId")
-                            .and_then(Value::as_str)
-                            .unwrap_or("");
-                        let accept = msg
-                            .get("accept")
-                            .and_then(Value::as_bool)
-                            .unwrap_or(false);
+                        let from_id =
+                            msg.get("fromDiscordId").and_then(Value::as_str).unwrap_or("");
+                        let accept = msg.get("accept").and_then(Value::as_bool).unwrap_or(false);
                         let key = format!("{from_id}->{my_id}");
                         if inner.challenges.remove(&key).is_some()
                             && let Some(challenger) = inner.players.get(from_id).cloned()
@@ -933,13 +928,14 @@ async fn serve_socket(
                                 ));
                             }
                         }
-                    }
+                    },
                     "pvp_input" if me.in_battle => {
                         if let Some(rid) = me.room_id
                             && let Some(room) = inner.rooms.get_mut(&rid)
                             && !room.finished
                             && let Some(raw_input) = msg.get("input")
-                            && let Ok(parsed) = serde_json::from_value::<PvpInputState>(raw_input.clone())
+                            && let Ok(parsed) =
+                                serde_json::from_value::<PvpInputState>(raw_input.clone())
                         {
                             if room.p1.discord_id == my_id {
                                 room.p1.input = parsed;
@@ -947,8 +943,8 @@ async fn serve_socket(
                                 room.p2.input = parsed;
                             }
                         }
-                    }
-                    _ => {}
+                    },
+                    _ => {},
                 }
             }
         }
@@ -964,16 +960,14 @@ async fn serve_socket(
     {
         let mut inner = state.arena.inner.lock().await;
         inner.quick_queue.retain(|id| id != &my_id);
-        let dead_room = inner
-            .players
-            .get(&my_id)
-            .filter(|p| p.in_battle)
-            .and_then(|p| p.room_id.clone());
+        let dead_room =
+            inner.players.get(&my_id).filter(|p| p.in_battle).and_then(|p| p.room_id.clone());
         if let Some(rid) = dead_room
             && let Some(room) = inner.rooms.get_mut(&rid)
             && !room.finished
         {
-            room.disconnect_deadline = Some((my_id.clone(), Instant::now() + Duration::from_secs(5)));
+            room.disconnect_deadline =
+                Some((my_id.clone(), Instant::now() + Duration::from_secs(5)));
         }
         inner.players.remove(&my_id);
         enqueue_lobby_broadcast(&inner, &mut close_sends);
@@ -987,8 +981,8 @@ async fn serve_socket(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
     use super::*;
+    use std::collections::HashSet;
 
     #[test]
     fn verifies_signed_arena_ws_tokens() {
@@ -1002,7 +996,8 @@ mod tests {
         });
         let encoded = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&payload).unwrap());
         let hmac_key = "unit-test-hmac-key";
-        let sig = URL_SAFE_NO_PAD.encode(hmac_sha256_bytes(hmac_key.as_bytes(), encoded.as_bytes()));
+        let sig =
+            URL_SAFE_NO_PAD.encode(hmac_sha256_bytes(hmac_key.as_bytes(), encoded.as_bytes()));
         let token = format!("{encoded}.{sig}");
 
         let parsed = verify_ws_token(&token, hmac_key, 1000).expect("valid token");

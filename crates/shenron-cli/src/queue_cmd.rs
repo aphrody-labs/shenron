@@ -214,13 +214,9 @@ impl JobQueue {
     pub fn claim_next(&self) -> Result<Option<QueueJob>> {
         let conn = self.connect()?;
         let mut stmt = conn
-            .prepare(
-                "SELECT id FROM control_jobs WHERE status = 'queued' ORDER BY id ASC LIMIT 1",
-            )
+            .prepare("SELECT id FROM control_jobs WHERE status = 'queued' ORDER BY id ASC LIMIT 1")
             .map_err(|err| miette!("prepare claim: {err}"))?;
-        let id_opt: Option<i64> = stmt
-            .query_row([], |row| row.get(0))
-            .ok();
+        let id_opt: Option<i64> = stmt.query_row([], |row| row.get(0)).ok();
         let Some(id) = id_opt else {
             return Ok(None);
         };
@@ -237,7 +233,14 @@ impl JobQueue {
         self.get(id)
     }
 
-    pub fn finish(&self, id: i64, ok: bool, exit_code: i32, output: &str, duration_ms: i64) -> Result<()> {
+    pub fn finish(
+        &self,
+        id: i64,
+        ok: bool,
+        exit_code: i32,
+        output: &str,
+        duration_ms: i64,
+    ) -> Result<()> {
         let conn = self.connect()?;
         let status = if ok { "succeeded" } else { "failed" };
         let finished = Utc::now().to_rfc3339();
@@ -284,11 +287,8 @@ impl JobQueue {
     /// Execute one claimed job asynchronously, serializing the `deploy` lane while running all
     /// other lanes concurrently.
     pub async fn execute_job(&self, job: QueueJob) {
-        let _deploy_guard = if job.lane == "deploy" {
-            Some(self.deploy_lock.lock().await)
-        } else {
-            None
-        };
+        let _deploy_guard =
+            if job.lane == "deploy" { Some(self.deploy_lock.lock().await) } else { None };
         let started = Instant::now();
         let outcome = dispatch_job_command(&job).await;
         let duration_ms = i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
@@ -341,7 +341,8 @@ fn row_to_job(row: &rusqlite::Row<'_>) -> Result<QueueJob> {
 }
 
 async fn dispatch_job_command(job: &QueueJob) -> Result<String> {
-    let payload: serde_json::Value = serde_json::from_str(&job.payload).unwrap_or_else(|_| serde_json::json!({}));
+    let payload: serde_json::Value =
+        serde_json::from_str(&job.payload).unwrap_or_else(|_| serde_json::json!({}));
     match job.kind.as_str() {
         "check" => {
             let root = std::env::current_dir().map_err(|e| miette!("cwd: {e}"))?;
@@ -385,40 +386,45 @@ async fn dispatch_job_command(job: &QueueJob) -> Result<String> {
         "deploy" | "ship" => {
             let apply = payload.get("apply").and_then(serde_json::Value::as_bool).unwrap_or(false);
             let local = payload.get("local").and_then(serde_json::Value::as_bool).unwrap_or(false);
-            let host = payload
-                .get("host")
-                .and_then(serde_json::Value::as_str)
-                .unwrap_or("prd")
-                .to_owned();
+            let host =
+                payload.get("host").and_then(serde_json::Value::as_str).unwrap_or("prd").to_owned();
             let lane = match payload.get("lane").and_then(serde_json::Value::as_str) {
                 Some("rust") => crate::deploy_cmd::DeployLane::Rust,
                 Some("site") => crate::deploy_cmd::DeployLane::Site,
                 Some("bot") => crate::deploy_cmd::DeployLane::Bot,
                 _ => crate::deploy_cmd::DeployLane::All,
             };
-            crate::deploy_cmd::run(crate::deploy_cmd::DeployAction::Ship(crate::deploy_cmd::ShipArgs {
-                host: host.clone(),
-                release_root: "/opt/shenron".to_owned(),
-                lane,
-                sha: None,
-                local,
-                apply,
-                json: true,
-            }))
+            crate::deploy_cmd::run(crate::deploy_cmd::DeployAction::Ship(
+                crate::deploy_cmd::ShipArgs {
+                    host: host.clone(),
+                    release_root: "/opt/shenron".to_owned(),
+                    lane,
+                    sha: None,
+                    local,
+                    apply,
+                    json: true,
+                },
+            ))
             .await?;
-            Ok(format!("deploy ship completed (host={host}, lane={}, apply={apply})", lane.as_str()))
+            Ok(format!(
+                "deploy ship completed (host={host}, lane={}, apply={apply})",
+                lane.as_str()
+            ))
         },
         "backup-pg" => {
-            let dry_run = payload.get("dry_run").and_then(serde_json::Value::as_bool).unwrap_or(true);
-            crate::ops_cmd::run(crate::ops_cmd::OpsAction::BackupPg(crate::ops_cmd::BackupPgArgs {
-                database_url: std::env::var("DATABASE_URL").ok(),
-                database: "shenron_site".to_owned(),
-                dest_dir: PathBuf::from("/var/backups/shenron"),
-                retention_days: 14,
-                analyze: true,
-                dry_run,
-                json: true,
-            }))
+            let dry_run =
+                payload.get("dry_run").and_then(serde_json::Value::as_bool).unwrap_or(true);
+            crate::ops_cmd::run(crate::ops_cmd::OpsAction::BackupPg(
+                crate::ops_cmd::BackupPgArgs {
+                    database_url: std::env::var("DATABASE_URL").ok(),
+                    database: "shenron_site".to_owned(),
+                    dest_dir: PathBuf::from("/var/backups/shenron"),
+                    retention_days: 14,
+                    analyze: true,
+                    dry_run,
+                    json: true,
+                },
+            ))
             .await?;
             Ok(format!("backup-pg completed (dry_run={dry_run})"))
         },
@@ -433,7 +439,10 @@ pub async fn run(action: QueueAction) -> Result<()> {
         QueueAction::Enqueue(args) => {
             let job = queue.enqueue(&args.kind, args.lane.as_deref(), &args.payload)?;
             if args.json {
-                println!("{}", serde_json::to_string_pretty(&job).map_err(|e| miette!("json: {e}"))?);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&job).map_err(|e| miette!("json: {e}"))?
+                );
             } else {
                 println!("enqueued job #{} ({}, lane={})", job.id, job.kind, job.lane);
             }
@@ -442,7 +451,10 @@ pub async fn run(action: QueueAction) -> Result<()> {
         QueueAction::List(args) => {
             let jobs = queue.list(args.limit)?;
             if args.json {
-                println!("{}", serde_json::to_string_pretty(&jobs).map_err(|e| miette!("json: {e}"))?);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&jobs).map_err(|e| miette!("json: {e}"))?
+                );
             } else {
                 for job in jobs {
                     println!(
@@ -483,11 +495,19 @@ pub async fn run(action: QueueAction) -> Result<()> {
         QueueAction::Stats { json } => {
             let stats = queue.stats()?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&stats).map_err(|e| miette!("json: {e}"))?);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&stats).map_err(|e| miette!("json: {e}"))?
+                );
             } else {
                 println!(
                     "queue ({}) queued={} running={} succeeded={} failed={} cancelled={}",
-                    stats.db_path, stats.queued, stats.running, stats.succeeded, stats.failed, stats.cancelled
+                    stats.db_path,
+                    stats.queued,
+                    stats.running,
+                    stats.succeeded,
+                    stats.failed,
+                    stats.cancelled
                 );
             }
             Ok(())

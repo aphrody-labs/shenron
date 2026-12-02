@@ -505,9 +505,10 @@ mod tests {
     /// Original LOD0 NSK dependencies, geometry only; no GPU or DDS decode is needed.
     #[test]
     fn real_conton_lod0_geometry_has_finite_attributes_when_provided() {
-        let (Ok(root), Ok(map)) =
-            (std::env::var("nie_dbxv2_reAL_STAGE_NSK_ROOT"), std::env::var("nie_dbxv2_reAL_BFLBN_FMP"))
-        else {
+        let (Ok(root), Ok(map)) = (
+            std::env::var("nie_dbxv2_reAL_STAGE_NSK_ROOT"),
+            std::env::var("nie_dbxv2_reAL_BFLBN_FMP"),
+        ) else {
             return;
         };
         let layout =

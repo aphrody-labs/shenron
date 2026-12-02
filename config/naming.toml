@@ -4,7 +4,7 @@ kind = "app"
 org = "aphrody-labs"
 
 [names]
-npm_scope = "@aphrody"      # workspace packages are @aphrody/shenron-<unit>
+npm_scope = "@aphrody" # workspace packages are @aphrody/shenron-<unit>
 crate_prefix = "shenron-"
 env_prefix = "SHENRON_"
 

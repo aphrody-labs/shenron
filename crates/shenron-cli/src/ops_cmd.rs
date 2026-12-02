@@ -298,13 +298,7 @@ fn run_backup_pg(args: BackupPgArgs) -> Result<()> {
         .map_err(|err| miette!("create_dir_all {}: {err}", args.dest_dir.display()))?;
     let tmp_path = PathBuf::from(format!("{}.tmp", out_path.display()));
     let status = Command::new("pg_dump")
-        .args([
-            "--format=custom",
-            "--compress=zstd",
-            "--no-owner",
-            "--no-privileges",
-            "--file",
-        ])
+        .args(["--format=custom", "--compress=zstd", "--no-owner", "--no-privileges", "--file"])
         .arg(&tmp_path)
         .arg(&target)
         .status()
@@ -325,8 +319,13 @@ fn run_backup_pg(args: BackupPgArgs) -> Result<()> {
     fs::rename(&tmp_path, &out_path).map_err(|err| miette!("rename dump: {err}"))?;
     let digest = sha256_file(&out_path)?;
     write_sha256_manifest(&out_path, &digest)?;
-    let pruned =
-        prune_old_backups(&args.dest_dir, &file_prefix, ".dump", args.retention_days, SystemTime::now())?;
+    let pruned = prune_old_backups(
+        &args.dest_dir,
+        &file_prefix,
+        ".dump",
+        args.retention_days,
+        SystemTime::now(),
+    )?;
 
     let mut analyzed = false;
     if args.analyze {
@@ -488,8 +487,11 @@ fn run_migrate(args: MigrateArgs) -> Result<()> {
          );",
         false,
     )?;
-    let last_raw =
-        run_psql(&target, "SELECT COALESCE(MAX(created_at), 0) FROM drizzle.__drizzle_migrations;", false)?;
+    let last_raw = run_psql(
+        &target,
+        "SELECT COALESCE(MAX(created_at), 0) FROM drizzle.__drizzle_migrations;",
+        false,
+    )?;
     let last: i64 = last_raw
         .parse()
         .map_err(|err| miette!("parse last migration timestamp `{last_raw}`: {err}"))?;
@@ -584,7 +586,9 @@ async fn probe_json(
             match resp.json::<serde_json::Value>().await {
                 Ok(body) => match validate(&body) {
                     Ok(detail) => VerifyCheck { name, url, ok: true, status: Some(status), detail },
-                    Err(detail) => VerifyCheck { name, url, ok: false, status: Some(status), detail },
+                    Err(detail) => {
+                        VerifyCheck { name, url, ok: false, status: Some(status), detail }
+                    },
                 },
                 Err(err) => VerifyCheck {
                     name,
@@ -721,11 +725,7 @@ async fn run_verify(args: VerifyArgs) -> Result<()> {
         }
     }
 
-    if all_ok {
-        Ok(())
-    } else {
-        Err(miette!("one or more live verification checks failed"))
-    }
+    if all_ok { Ok(()) } else { Err(miette!("one or more live verification checks failed")) }
 }
 
 #[cfg(test)]
@@ -735,7 +735,10 @@ mod tests {
     #[test]
     fn rejects_cloud_neon_url_for_local_pg_backup() {
         assert!(validate_local_pg_target(Some("postgres://u:p@ep-x.neon.tech/db")).is_err());
-        assert!(validate_local_pg_target(Some("postgres://postgres@127.0.0.1:5432/shenron_site")).is_ok());
+        assert!(
+            validate_local_pg_target(Some("postgres://postgres@127.0.0.1:5432/shenron_site"))
+                .is_ok()
+        );
         assert!(validate_local_pg_target(None).is_ok());
     }
 

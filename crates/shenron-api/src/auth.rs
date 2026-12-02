@@ -39,10 +39,7 @@ pub const ACTING_USER_SKEW_MS: i64 = 5 * 60 * 1000;
 /// Current UNIX epoch timestamp in milliseconds.
 #[must_use]
 pub fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
 /// Extract a token from `Authorization: Bearer <token>` (case-insensitive scheme) or `X-API-Key`.
@@ -55,11 +52,7 @@ pub fn extract_token(headers: &HeaderMap) -> Option<&str> {
     {
         return Some(tok);
     }
-    headers
-        .get("x-api-key")
-        .and_then(|v| v.to_str().ok())
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
+    headers.get("x-api-key").and_then(|v| v.to_str().ok()).map(str::trim).filter(|s| !s.is_empty())
 }
 
 /// Read a named cookie value from the `Cookie` header (percent-decoding when valid).
@@ -85,7 +78,12 @@ pub fn read_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
 
 /// Sign a `dbfr_admin` cookie value matching `packages/auth/src/tokens.ts#createAdminCookieCodec`.
 #[must_use]
-pub fn sign_admin_cookie(secret: &str, master_token: &str, now_ms_val: u64, ttl_ms: u64) -> Option<String> {
+pub fn sign_admin_cookie(
+    secret: &str,
+    master_token: &str,
+    now_ms_val: u64,
+    ttl_ms: u64,
+) -> Option<String> {
     if secret.trim().len() < ADMIN_COOKIE_MIN_SECRET_LENGTH || master_token.is_empty() {
         return None;
     }
@@ -186,13 +184,13 @@ pub fn authenticate_request(headers: &HeaderMap, env: &ServerEnv, now_ms_val: u6
     }
 
     // 3. Cloudflare Zero Trust Access Service Token
-    if let (Some(cfg_id), Some(cfg_secret)) = (
-        env.cf_access_client_id.as_ref(),
-        env.cf_access_client_secret.as_ref(),
-    ) && let (Some(req_id), Some(req_secret)) = (
-        headers.get("cf-access-client-id").and_then(|v| v.to_str().ok()).map(str::trim),
-        headers.get("cf-access-client-secret").and_then(|v| v.to_str().ok()).map(str::trim),
-    ) && constant_time_eq(req_id, &cfg_id.value)
+    if let (Some(cfg_id), Some(cfg_secret)) =
+        (env.cf_access_client_id.as_ref(), env.cf_access_client_secret.as_ref())
+        && let (Some(req_id), Some(req_secret)) = (
+            headers.get("cf-access-client-id").and_then(|v| v.to_str().ok()).map(str::trim),
+            headers.get("cf-access-client-secret").and_then(|v| v.to_str().ok()).map(str::trim),
+        )
+        && constant_time_eq(req_id, &cfg_id.value)
         && constant_time_eq(req_secret, &cfg_secret.value)
     {
         let has_jwt = headers.contains_key("cf-access-jwt-assertion");
@@ -219,11 +217,9 @@ pub fn authenticate_request(headers: &HeaderMap, env: &ServerEnv, now_ms_val: u6
 
 /// Require an admin identity (static admin Bearer, `dbfr_admin` HMAC cookie, or verified CF Access service token).
 pub fn require_admin(headers: &HeaderMap, env: &ServerEnv) -> Result<CallerAuth, Box<Response>> {
-    let any_admin_configured = env
-        .admin_token
-        .as_ref()
-        .is_some_and(|v| v.value.len() >= STATIC_BEARER_MIN_LENGTH)
-        || (env.cf_access_client_id.is_some() && env.cf_access_client_secret.is_some());
+    let any_admin_configured =
+        env.admin_token.as_ref().is_some_and(|v| v.value.len() >= STATIC_BEARER_MIN_LENGTH)
+            || (env.cf_access_client_id.is_some() && env.cf_access_client_secret.is_some());
     if !any_admin_configured {
         return Err(Box::new(
             (
@@ -259,14 +255,10 @@ pub fn require_admin(headers: &HeaderMap, env: &ServerEnv) -> Result<CallerAuth,
 
 /// Require a Bot API or Admin identity (`/api/internal/bot/*`).
 pub fn require_bot(headers: &HeaderMap, env: &ServerEnv) -> Result<CallerAuth, Box<Response>> {
-    let bot_configured = env
-        .bot_api_token
-        .as_ref()
-        .is_some_and(|v| v.value.len() >= STATIC_BEARER_MIN_LENGTH);
-    let admin_configured = env
-        .admin_token
-        .as_ref()
-        .is_some_and(|v| v.value.len() >= STATIC_BEARER_MIN_LENGTH);
+    let bot_configured =
+        env.bot_api_token.as_ref().is_some_and(|v| v.value.len() >= STATIC_BEARER_MIN_LENGTH);
+    let admin_configured =
+        env.admin_token.as_ref().is_some_and(|v| v.value.len() >= STATIC_BEARER_MIN_LENGTH);
     if !bot_configured && !admin_configured {
         return Err(Box::new(
             (
@@ -396,12 +388,7 @@ mod tests {
         // Master rotation immediately revokes issued cookies
         assert!(!verify_admin_cookie(&cookie, &secret, &rotated, now + 1000));
         // Expired cookie rejected
-        assert!(!verify_admin_cookie(
-            &cookie,
-            &secret,
-            &master,
-            now + ADMIN_COOKIE_TTL_MS + 1
-        ));
+        assert!(!verify_admin_cookie(&cookie, &secret, &master, now + ADMIN_COOKIE_TTL_MS + 1));
     }
 
     #[test]

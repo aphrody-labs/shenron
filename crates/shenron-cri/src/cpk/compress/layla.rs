@@ -45,14 +45,14 @@
 
 use crate::cpk::free_list::{FreeList, FreeListNode};
 use crate::from_slice;
-use crate::utils::slice::FromSlice;
 use crate::utils::endianness::LittleEndian;
+use crate::utils::slice::FromSlice;
 
 static LAYLA_HEADER_MAGIC: u64 = 0x414C59414C495243; // CRILAYLA
 
 static BIT_MASK: [u32; 16] = [
-    0x0000, 0x0001, 0x0003, 0x0007, 0x000f, 0x001f, 0x003f, 0x007f,
-    0x00ff, 0x01ff, 0x03ff, 0x07ff, 0x0fff, 0x1fff, 0x3fff, 0x7fff
+    0x0000, 0x0001, 0x0003, 0x0007, 0x000f, 0x001f, 0x003f, 0x007f, 0x00ff, 0x01ff, 0x03ff, 0x07ff,
+    0x0fff, 0x1fff, 0x3fff, 0x7fff,
 ];
 
 #[repr(C)]
@@ -60,7 +60,7 @@ static BIT_MASK: [u32; 16] = [
 pub struct LaylaHeader {
     magic: u64,
     uncompressed_size: u32,
-    uncompressed_header_offset: u32
+    uncompressed_header_offset: u32,
 }
 
 impl LaylaHeader {
@@ -72,7 +72,7 @@ impl LaylaHeader {
 #[derive(Debug)]
 pub struct LaylaDecompressorCursor {
     cdata: *const u8,
-    bits_left: usize
+    bits_left: usize,
 }
 
 impl LaylaDecompressorCursor {
@@ -80,9 +80,13 @@ impl LaylaDecompressorCursor {
         Self { cdata, bits_left }
     }
 
-    pub fn get_cdata(&self) -> *const u8 { self.cdata }
+    pub fn get_cdata(&self) -> *const u8 {
+        self.cdata
+    }
 
-    pub fn get_bits_left(&self) -> usize { self.bits_left }
+    pub fn get_bits_left(&self) -> usize {
+        self.bits_left
+    }
 
     #[inline]
     fn bit_mask(n: usize) -> u32 {
@@ -113,7 +117,9 @@ impl LaylaDecompressorCursor {
         self.bits_left = 8;
         // Read more from next byte.
         let bit_round = bits.min(self.bits_left);
-        res = (res << bit_round) | (((unsafe { *self.cdata } as u32) >> (self.bits_left - bit_round)) & Self::bit_mask(bit_round));
+        res = (res << bit_round)
+            | (((unsafe { *self.cdata } as u32) >> (self.bits_left - bit_round))
+                & Self::bit_mask(bit_round));
         bits -= bit_round;
         // It's possible, we might need 3 reads in some cases so we keep unrolling
         if bits == 0 {
@@ -124,7 +130,8 @@ impl LaylaDecompressorCursor {
         self.cdata = unsafe { self.cdata.sub(1) };
         self.bits_left = 8;
         // If there are more to read from next byte.
-        res = (res << bits) | (((unsafe { *self.cdata } as u32) >> (self.bits_left - bits)) & Self::bit_mask(bits));
+        res = (res << bits)
+            | (((unsafe { *self.cdata } as u32) >> (self.bits_left - bits)) & Self::bit_mask(bits));
         self.bits_left -= bits;
         res
     }
@@ -185,11 +192,15 @@ impl LaylaDecompressorCursor {
 
     pub fn read_max_8(&mut self, mut bits: usize) -> u8 {
         self.cdata = unsafe { self.cdata.sub((self.bits_left == 0) as usize) };
-        if self.bits_left == 0 { self.bits_left = 8; }
+        if self.bits_left == 0 {
+            self.bits_left = 8;
+        }
         let mut res = 0;
         for _ in 0..2 {
             let bit_round = bits.min(self.bits_left);
-            res = (res << bit_round) | ((unsafe { *self.cdata } >> (self.bits_left - bit_round)) & (Self::bit_mask(bit_round) as u8));
+            res = (res << bit_round)
+                | ((unsafe { *self.cdata } >> (self.bits_left - bit_round))
+                    & (Self::bit_mask(bit_round) as u8));
             bits -= bit_round;
             // Early return if n bits cover 1 byte
             if bits == 0 {
@@ -207,7 +218,7 @@ impl LaylaDecompressorCursor {
 pub(crate) struct LaylaDecompressorImpl<'a> {
     header: &'a LaylaHeader,
     input: &'a [u8],
-    output: &'a mut [u8]
+    output: &'a mut [u8],
 }
 
 impl<'a> LaylaDecompressorImpl<'a> {
@@ -223,18 +234,31 @@ impl<'a> LaylaDecompressorImpl<'a> {
 
     pub fn decompress(&mut self) {
         // Copy uncompressed 0x100 header (after compressed data) to start of file
-        let uncmp_data = unsafe { self.input.as_ptr().add(
-            self.header.uncompressed_header_offset as usize) };
-        unsafe { std::ptr::copy_nonoverlapping(uncmp_data, self.output.as_mut_ptr(), LaylaDecompressor::UNCOMPRESSED_DATA_SIZE) };
+        let uncmp_data =
+            unsafe { self.input.as_ptr().add(self.header.uncompressed_header_offset as usize) };
+        unsafe {
+            std::ptr::copy_nonoverlapping(
+                uncmp_data,
+                self.output.as_mut_ptr(),
+                LaylaDecompressor::UNCOMPRESSED_DATA_SIZE,
+            )
+        };
         // Pointer to which we're copying data to.
-        let (mut pwrite, pmin) = unsafe { (
-            self.output.as_mut_ptr()
-                .add(LaylaDecompressor::UNCOMPRESSED_DATA_SIZE + self.header.uncompressed_size as usize - 1),
-            self.output.as_ptr().add(LaylaDecompressor::UNCOMPRESSED_DATA_SIZE)) };
+        let (mut pwrite, pmin) = unsafe {
+            (
+                self.output.as_mut_ptr().add(
+                    LaylaDecompressor::UNCOMPRESSED_DATA_SIZE
+                        + self.header.uncompressed_size as usize
+                        - 1,
+                ),
+                self.output.as_ptr().add(LaylaDecompressor::UNCOMPRESSED_DATA_SIZE),
+            )
+        };
         // Bitstream State
         let mut cursor = LaylaDecompressorCursor::new(uncmp_data, 0);
         while pwrite as usize >= pmin as usize {
-            if cursor.read_1() { // Check for compression flag
+            if cursor.read_1() {
+                // Check for compression flag
                 let offset = cursor.read_13() as usize + Self::MIN_COPY_LENGTH;
                 let mut length = Self::MIN_COPY_LENGTH;
                 // Read variable fibonnaci length (unrolled).
@@ -250,7 +274,9 @@ impl<'a> LaylaDecompressorImpl<'a> {
                             loop {
                                 let this_level = cursor.read_8();
                                 length += this_level as usize;
-                                if this_level != u8::MAX { break; }
+                                if this_level != u8::MAX {
+                                    break;
+                                }
                             }
                         }
                     }
@@ -272,8 +298,12 @@ impl<'a> LaylaDecompressorImpl<'a> {
                     *(pwrite.sub(2)) = *(pwrite.sub(2).add(offset));
                 }
                 if length < Self::EXTRA_PIPELINE_LENGTH {
-                    unsafe { pwrite = pwrite.sub(Self::DEFAULT_PIPELINE_LENGTH); }
-                    if length == Self::DEFAULT_PIPELINE_LENGTH { continue; }
+                    unsafe {
+                        pwrite = pwrite.sub(Self::DEFAULT_PIPELINE_LENGTH);
+                    }
+                    if length == Self::DEFAULT_PIPELINE_LENGTH {
+                        continue;
+                    }
                     for _ in 0..length - Self::DEFAULT_PIPELINE_LENGTH {
                         unsafe {
                             *pwrite = *pwrite.add(offset);
@@ -318,9 +348,14 @@ impl LaylaDecompressor {
 
     pub fn decompress(input: &[u8], free_list: &mut FreeList) -> FreeListNode {
         let header = LaylaHeader::from_stream(input);
-        let mut result = free_list.allocate(header.uncompressed_size as usize + Self::UNCOMPRESSED_DATA_SIZE);
-        let cmp_slice = unsafe { std::slice::from_raw_parts(
-            input.as_ptr().add(size_of::<LaylaHeader>()), input.len() - size_of::<LaylaHeader>()) };
+        let mut result =
+            free_list.allocate(header.uncompressed_size as usize + Self::UNCOMPRESSED_DATA_SIZE);
+        let cmp_slice = unsafe {
+            std::slice::from_raw_parts(
+                input.as_ptr().add(size_of::<LaylaHeader>()),
+                input.len() - size_of::<LaylaHeader>(),
+            )
+        };
         let mut dcmp_impl = LaylaDecompressorImpl::new(header, cmp_slice, result.as_mut_slice());
         dcmp_impl.decompress();
         result
@@ -329,18 +364,17 @@ impl LaylaDecompressor {
 
 #[cfg(test)]
 pub mod tests {
+    use crate::cpk::compress::layla::{LaylaDecompressor, LaylaDecompressorCursor};
+    use crate::cpk::free_list::FreeList;
     use std::error::Error;
     use std::fs::File;
     use std::io::Read;
-    use crate::cpk::compress::layla::{LaylaDecompressor, LaylaDecompressorCursor};
-    use crate::cpk::free_list::FreeList;
 
     #[test]
     fn cursor_read_stream_1bit() -> Result<(), Box<dyn Error>> {
         let stream = 0xAAu8; // 0b10101010
         let expected_bools = [true, false, true, false, true, false, true, false];
-        let mut cursor = LaylaDecompressorCursor::new(
-            unsafe { (&raw const stream).add(1) }, 0);
+        let mut cursor = LaylaDecompressorCursor::new(unsafe { (&raw const stream).add(1) }, 0);
         let actual_bools = std::array::from_fn::<bool, 8, _>(|_| cursor.read_1());
         assert_eq!(expected_bools, actual_bools);
         Ok(())
@@ -351,14 +385,14 @@ pub mod tests {
         let stream = [0x93u8, 0x93]; // 0b10010011
         // normal path
         let expect_0offset = [2, 1, 0, 3, 2, 1, 0, 3];
-        let mut cursor = LaylaDecompressorCursor::new(
-            unsafe { stream.as_ptr().add(stream.len()) }, 0);
+        let mut cursor =
+            LaylaDecompressorCursor::new(unsafe { stream.as_ptr().add(stream.len()) }, 0);
         let actual = std::array::from_fn::<u8, 8, _>(|_| cursor.read_2());
         assert_eq!(expect_0offset, actual);
         // bits_left == 1 path
         let expect_7offset = [0, 2, 1, 3, 0, 2, 1];
-        let mut cursor = LaylaDecompressorCursor::new(
-            unsafe { stream.as_ptr().add(stream.len() - 1) }, 7);
+        let mut cursor =
+            LaylaDecompressorCursor::new(unsafe { stream.as_ptr().add(stream.len() - 1) }, 7);
         let actual = std::array::from_fn::<u8, 7, _>(|_| cursor.read_2());
         assert_eq!(expect_7offset, actual);
         Ok(())
@@ -370,14 +404,14 @@ pub mod tests {
         let stream = [0xcau8; 8]; // 0b11001010
         // byte aligned path
         let expect_0offset = [0xcau8; 8]; // lol
-        let mut cursor = LaylaDecompressorCursor::new(
-            unsafe { stream.as_ptr().add(stream.len()) }, 0);
+        let mut cursor =
+            LaylaDecompressorCursor::new(unsafe { stream.as_ptr().add(stream.len()) }, 0);
         let actual = std::array::from_fn::<u8, 8, _>(|_| cursor.read_8());
         assert_eq!(expect_0offset, actual);
         // unaligned path
         let expect_3offset = [0x59u8; 7];
-        let mut cursor = LaylaDecompressorCursor::new(
-            unsafe { stream.as_ptr().add(stream.len() - 1) }, 3);
+        let mut cursor =
+            LaylaDecompressorCursor::new(unsafe { stream.as_ptr().add(stream.len() - 1) }, 3);
         let actual = std::array::from_fn::<u8, 7, _>(|_| cursor.read_8());
         assert_eq!(expect_3offset, actual);
         Ok(())
@@ -391,19 +425,21 @@ pub mod tests {
 
     #[test]
     fn cursor_read_stream_13bit() -> Result<(), Box<dyn Error>> {
-        let stream = [ // Random sequence of bytes
-            0xcb, 0xa6, 0x69, 0x75, 0x4e, 0x32, 0xb1, 0xfb, 0x3b, 0x53, 0x7d, 0x38, 0x02, 0x7d, 0xd7, 0xe4, 0xed, 0xf0,
-            0xa5, 0x2f, 0x57, 0x6d, 0x3b, 0x2c, 0x0c, 0x77, 0x02, 0x9e, 0x45, 0x3d, 0x30, 0x35, 0x6e, 0xed, 0xa7, 0x8d,
-            0x5c, 0x91, 0x0c, 0xc9, 0x90, 0x59, 0x4d, 0x76, 0xe6, 0xe1, 0x68, 0x00, 0x03, 0x69, 0xd7, 0x3b, 0x41, 0xe4,
-            0x11, 0xd4, 0x7f, 0x60, 0x70u8
+        let stream = [
+            // Random sequence of bytes
+            0xcb, 0xa6, 0x69, 0x75, 0x4e, 0x32, 0xb1, 0xfb, 0x3b, 0x53, 0x7d, 0x38, 0x02, 0x7d,
+            0xd7, 0xe4, 0xed, 0xf0, 0xa5, 0x2f, 0x57, 0x6d, 0x3b, 0x2c, 0x0c, 0x77, 0x02, 0x9e,
+            0x45, 0x3d, 0x30, 0x35, 0x6e, 0xed, 0xa7, 0x8d, 0x5c, 0x91, 0x0c, 0xc9, 0x90, 0x59,
+            0x4d, 0x76, 0xe6, 0xe1, 0x68, 0x00, 0x03, 0x69, 0xd7, 0x3b, 0x41, 0xe4, 0x11, 0xd4,
+            0x7f, 0x60, 0x70u8,
         ];
         let expected = [
             3596, 511, 2568, 7748, 631, 5594, 2072, 104, 7228, 6617, 1708, 6412, 4633, 1111, 1133,
             2029, 3526, 5312, 7842, 6624, 1262, 779, 475, 3415, 1524, 6083, 5874, 3447, 6660, 3615,
-            2713, 7163, 5670, 2361, 6836, 6764u32
+            2713, 7163, 5670, 2361, 6836, 6764u32,
         ];
-        let mut cursor = LaylaDecompressorCursor::new(
-            unsafe { stream.as_ptr().add(stream.len()) }, 0);
+        let mut cursor =
+            LaylaDecompressorCursor::new(unsafe { stream.as_ptr().add(stream.len()) }, 0);
         let actual = std::array::from_fn::<u32, 36, _>(|_| cursor.read_13());
         assert_eq!(expected, actual);
         Ok(())
@@ -411,8 +447,10 @@ pub mod tests {
 
     #[test]
     fn layla_read_test() -> Result<(), Box<dyn Error>> {
-        let layla_table = "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/Compressed3dModel.crilayla";
-        let expected = "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/Uncompressed3DModel.dff";
+        let layla_table =
+            "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/Compressed3dModel.crilayla";
+        let expected =
+            "E:/PersonaMultiplayer/CriFsV2Lib/CriFsV2Lib.Tests/Assets/Uncompressed3DModel.dff";
         if !std::fs::exists(layla_table)? || !std::fs::exists(expected)? {
             return Ok(());
         }

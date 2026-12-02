@@ -3,8 +3,8 @@ use std::error::Error;
 use std::ffi::CStr;
 use std::io::{Read, Seek, SeekFrom};
 // use std::ptr::NonNull;
-use encoding_rs::SHIFT_JIS;
 use crate::schema::header::{StringEncoding, TableHeader};
+use encoding_rs::SHIFT_JIS;
 
 pub trait StringPool {
     fn get_string(&self, offset: u32) -> Option<&str>;
@@ -13,12 +13,14 @@ pub trait StringPool {
 #[derive(Debug)]
 pub struct StringPoolImpl {
     alloc: Vec<u8>,
-    encoding: StringEncoding
+    encoding: StringEncoding,
 }
 
 impl StringPoolImpl {
-    pub fn new<C: Read + Seek>(handle: &mut C, header: &TableHeader)
-        -> Result<Self, Box<dyn Error>> {
+    pub fn new<C: Read + Seek>(
+        handle: &mut C,
+        header: &TableHeader,
+    ) -> Result<Self, Box<dyn Error>> {
         let string_pool_offset = header.string_pool_offset();
         handle.seek(SeekFrom::Start(string_pool_offset as u64))?;
         let pool_length = (header.data_pool_offset() - string_pool_offset) as usize;
@@ -36,8 +38,9 @@ impl StringPool for StringPoolImpl {
         }
         match self.encoding {
             StringEncoding::ShiftJIS => panic!("StringPoolImpl does not support SHIFT-JIS"),
-            StringEncoding::UTF8 => Some(unsafe { CStr::from_ptr(
-                self.alloc.as_ptr().add(offset as usize) as _).to_str().unwrap() })
+            StringEncoding::UTF8 => Some(unsafe {
+                CStr::from_ptr(self.alloc.as_ptr().add(offset as usize) as _).to_str().unwrap()
+            }),
         }
     }
 }
@@ -50,8 +53,10 @@ impl StringPool for StringPoolImpl {
 pub struct StringPoolFast(HashMap<usize, String>);
 
 impl StringPoolFast {
-    pub fn new<C: Read + Seek>(handle: &mut C, header: &TableHeader)
-        -> Result<Self, Box<dyn Error>> {
+    pub fn new<C: Read + Seek>(
+        handle: &mut C,
+        header: &TableHeader,
+    ) -> Result<Self, Box<dyn Error>> {
         let string_pool_offset = header.string_pool_offset();
         handle.seek(SeekFrom::Start(string_pool_offset as u64))?;
         let pool_length = (header.data_pool_offset() - string_pool_offset) as usize;
@@ -62,7 +67,10 @@ impl StringPoolFast {
     }
 
     // Assumes that this slice begins at string_pool_offset
-    pub unsafe fn new_borrowed(stream: &[u8], header: &TableHeader) -> Result<Self, Box<dyn Error>> {
+    pub unsafe fn new_borrowed(
+        stream: &[u8],
+        header: &TableHeader,
+    ) -> Result<Self, Box<dyn Error>> {
         match header.encoding() {
             StringEncoding::ShiftJIS => Self::new_borrowed_shift_jis(stream),
             StringEncoding::UTF8 => Self::new_borrowed_utf8(stream),
@@ -103,12 +111,12 @@ impl StringPool for StringPoolFast {
 
 #[cfg(test)]
 pub mod tests {
+    use crate::schema::header::{HEADER_SIZE, TableHeader};
+    use crate::schema::strings::{StringPoolFast, StringPoolImpl};
     use std::error::Error;
     use std::fs::File;
-    use std::io::{BufReader, Read/* , Seek, SeekFrom*/};
+    use std::io::{BufReader, Read /* , Seek, SeekFrom*/};
     use std::mem::MaybeUninit;
-    use crate::schema::header::{TableHeader, HEADER_SIZE};
-    use crate::schema::strings::{StringPoolFast, StringPoolImpl};
 
     #[test]
     fn parse_strings_fastpool_utf8() -> Result<(), Box<dyn Error>> {

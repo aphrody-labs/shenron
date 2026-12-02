@@ -6,19 +6,19 @@ Base : `https://api.dragonballfr.com` (ou `https://dragonballfr.com`, backend na
 
 ## API native Rust `shenron-api` (`/api/v1`, v1.4.5)
 
-| Méthode & chemin | Paramètres | Renvoie |
-| --- | --- | --- |
-| `GET /api/v1/health` | — | État Rust `shenron-api`, PostgreSQL et cache Redis 8 / MemoryCache |
-| `GET /api/v1/series` | — | Catalogue des 9 séries Dragon Ball (`slug`, `titleNative`, `titleRomaji`, `langs`, `latestEpisodes`) |
-| `GET /api/v1/series/{slugOrCode}` | `q`, `limit`, `offset` | Métadonnées complètes de la série + liste paginée des épisodes |
-| `GET /api/v1/episodes/{slugOrId}` | — | Fiche canonique, sources vidéo/CDN, sous-titres et frise d’images |
-| `GET /api/v1/stream/episode/{slugOrId}` | `lang` (`vostfr`\|`vf`\|`vo`) | Proxy flux HLS/MP4 avec bascule récursive et repli R2 présigné (`X-Shenron-Stream-Provider`) |
-| `GET /api/v1/stream/movie/{slugOrId}` | `lang` | Proxy flux film avec bascule récursive |
-| `GET /api/v1/sources` | — | Sources canoniques indexées (`bot.db_sources`) + métriques de couverture temps réel |
-| `GET /api/v1/corpus/search` | `q` (requis), `kind`, `limit` | Recherche plein-texte dans le corpus RAG (`external_source_records`, `canon_references`, `databooks`) |
-| `GET /api/v1/search` | `q` (requis), `category`, `limit` | Recherche transverse épisodes, films, personnages, sagas, jeux et chronologie |
-| `GET\|POST /api/v1/ratings/{targetType}/{targetId}` | `episode`\|`movie`\|`game`\|`arc` | Notes communautaires (1–5 étoiles) persistées en PostgreSQL |
-| `GET\|POST /api/v1/comments/{targetKind}/{targetId}` | `post`\|`wiki`\|`databook`\|`tierlist`\|`comment` | Commentaires communautaires + `POST /api/v1/comments/{commentId}/react` |
+| Méthode & chemin                                     | Paramètres                                        | Renvoie                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/health`                                 | —                                                 | État Rust `shenron-api`, PostgreSQL et cache Redis 8 / MemoryCache                                    |
+| `GET /api/v1/series`                                 | —                                                 | Catalogue des 9 séries Dragon Ball (`slug`, `titleNative`, `titleRomaji`, `langs`, `latestEpisodes`)  |
+| `GET /api/v1/series/{slugOrCode}`                    | `q`, `limit`, `offset`                            | Métadonnées complètes de la série + liste paginée des épisodes                                        |
+| `GET /api/v1/episodes/{slugOrId}`                    | —                                                 | Fiche canonique, sources vidéo/CDN, sous-titres et frise d’images                                     |
+| `GET /api/v1/stream/episode/{slugOrId}`              | `lang` (`vostfr`\|`vf`\|`vo`)                     | Proxy flux HLS/MP4 avec bascule récursive et repli R2 présigné (`X-Shenron-Stream-Provider`)          |
+| `GET /api/v1/stream/movie/{slugOrId}`                | `lang`                                            | Proxy flux film avec bascule récursive                                                                |
+| `GET /api/v1/sources`                                | —                                                 | Sources canoniques indexées (`bot.db_sources`) + métriques de couverture temps réel                   |
+| `GET /api/v1/corpus/search`                          | `q` (requis), `kind`, `limit`                     | Recherche plein-texte dans le corpus RAG (`external_source_records`, `canon_references`, `databooks`) |
+| `GET /api/v1/search`                                 | `q` (requis), `category`, `limit`                 | Recherche transverse épisodes, films, personnages, sagas, jeux et chronologie                         |
+| `GET\|POST /api/v1/ratings/{targetType}/{targetId}`  | `episode`\|`movie`\|`game`\|`arc`                 | Notes communautaires (1–5 étoiles) persistées en PostgreSQL                                           |
+| `GET\|POST /api/v1/comments/{targetKind}/{targetId}` | `post`\|`wiki`\|`databook`\|`tierlist`\|`comment` | Commentaires communautaires + `POST /api/v1/comments/{commentId}/react`                               |
 
 ---
 

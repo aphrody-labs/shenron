@@ -8,24 +8,24 @@ Every file path below maps to a live module in `apps/site` or `packages/ui`.
 
 ## Component Directory Index
 
-| # | Component | Primary Screens | Live Code Path(s) |
-| --- | --- | --- | --- |
-| 1 | `GlobalHeader` | S01–S08 | `apps/site/src/components/SiteShell.tsx`, `SiteShellClient.tsx`, `packages/ui/src/navigation/ShellTopBar.tsx` |
-| 2 | `LanguageRail` | S01–S08 | `apps/site/src/components/LanguageSwitcher.tsx`, `apps/site/src/i18n/request.ts` |
-| 3 | `ThemeSwitcher` | S02, S03, S07 | `apps/site/src/components/tv/TvWatchView.tsx`, `apps/site/src/components/episodes/EpisodeThemeSwitcher.tsx`, `replica/design/themes-3modes.css` |
-| 4 | `CategoryChipStrip` | S01, S02, S03, S04, S06 | `apps/site/src/components/tv/TvWatchView.tsx`, `apps/site/src/components/wiki/WikiCategoryNav.tsx`, `packages/ui/src/public/Chip.tsx` |
-| 5 | `HeroShowcaseStage` | S01, S03, S06 | `apps/site/src/components/home/HomeHero.tsx`, `apps/site/src/components/stream/Billboard.tsx`, `apps/site/src/components/streaming/StreamingHero.tsx` |
-| 6 | `VideoStage120fps` | S02, S03 | `apps/site/src/components/tv/TvPlayer.tsx`, `apps/site/src/components/episodes/VideoPlayer.tsx`, `apps/site/src/components/episodes/HyperFramesPlayer.tsx` |
-| 7 | `SourceFailoverBar` | S02, S03 | `apps/site/src/components/tv/TvPlayer.tsx`, `apps/site/src/components/episodes/VideoLecteurs.tsx`, `apps/site/src/lib/tv-sources.ts` |
-| 8 | `SubtitleTrackMenu` | S02, S03 | `apps/site/src/components/tv/TvPlayer.tsx`, `apps/site/src/components/episodes/VideoTrackControls.tsx`, `apps/site/src/components/episodes/use-video-text-tracks.ts` |
-| 9 | `EpisodePlaylistRail` | S02 | `apps/site/src/components/tv/TvWatchView.tsx`, `apps/site/src/components/stream/StreamRail.tsx` |
-| 10 | `PosterCard2x3` | S01, S03, S04, S06, S07 | `apps/site/src/components/stream/PosterCard.tsx`, `apps/site/src/components/wiki/CharacterPosterCard.tsx`, `packages/ui/src/public/MangaCard.tsx` |
-| 11 | `EpisodeCard16x9` | S01, S02, S03 | `apps/site/src/components/stream/EpisodeCard.tsx`, `apps/site/src/components/episodes/EpisodesCatalogue.tsx`, `packages/ui/src/cinematic/AnimeMomentCard.tsx` |
-| 12 | `SplitShowcaseRow` | S01, S05, S06 | `apps/site/src/components/home/HomeBeerusFeature.tsx`, `apps/site/src/components/home/HomeSection.tsx`, `apps/site/src/components/home/DbsBeerusSpotlight.tsx` |
-| 13 | `RelatedBentoPanel` | S02, S03, S04, S07 | `apps/site/src/components/wiki/WikiSectionLinks.tsx`, `apps/site/src/components/wiki/WikiRelatedCharacters.tsx`, `packages/ui/src/components/card.tsx` |
-| 14 | `TimelineChronoTrack` | S03, S05 | `apps/site/src/components/wiki/AgeTimeline.tsx`, `apps/site/src/components/wiki/ChronologyTimeline.tsx`, `apps/site/src/components/episodes/EpisodeTimeline.tsx` |
-| 15 | `SearchCommandPalette` | S01–S08 | `apps/site/src/components/CommandPalette.tsx`, `apps/site/src/components/CommandMenu.tsx`, `packages/ui/src/public/CommandPalette.tsx`, `DragonRadarSearch.tsx` |
-| 16 | `StatusToast` | S01–S08 | `packages/ui/src/components/toast.tsx` |
+| #   | Component              | Primary Screens         | Live Code Path(s)                                                                                                                                                    |
+| --- | ---------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `GlobalHeader`         | S01–S08                 | `apps/site/src/components/SiteShell.tsx`, `SiteShellClient.tsx`, `packages/ui/src/navigation/ShellTopBar.tsx`                                                        |
+| 2   | `LanguageRail`         | S01–S08                 | `apps/site/src/components/LanguageSwitcher.tsx`, `apps/site/src/i18n/request.ts`                                                                                     |
+| 3   | `ThemeSwitcher`        | S02, S03, S07           | `apps/site/src/components/tv/TvWatchView.tsx`, `apps/site/src/components/episodes/EpisodeThemeSwitcher.tsx`, `replica/design/themes-3modes.css`                      |
+| 4   | `CategoryChipStrip`    | S01, S02, S03, S04, S06 | `apps/site/src/components/tv/TvWatchView.tsx`, `apps/site/src/components/wiki/WikiCategoryNav.tsx`, `packages/ui/src/public/Chip.tsx`                                |
+| 5   | `HeroShowcaseStage`    | S01, S03, S06           | `apps/site/src/components/home/HomeHero.tsx`, `apps/site/src/components/stream/Billboard.tsx`, `apps/site/src/components/streaming/StreamingHero.tsx`                |
+| 6   | `VideoStage120fps`     | S02, S03                | `apps/site/src/components/tv/TvPlayer.tsx`, `apps/site/src/components/episodes/VideoPlayer.tsx`, `apps/site/src/components/episodes/HyperFramesPlayer.tsx`           |
+| 7   | `SourceFailoverBar`    | S02, S03                | `apps/site/src/components/tv/TvPlayer.tsx`, `apps/site/src/components/episodes/VideoLecteurs.tsx`, `apps/site/src/lib/tv-sources.ts`                                 |
+| 8   | `SubtitleTrackMenu`    | S02, S03                | `apps/site/src/components/tv/TvPlayer.tsx`, `apps/site/src/components/episodes/VideoTrackControls.tsx`, `apps/site/src/components/episodes/use-video-text-tracks.ts` |
+| 9   | `EpisodePlaylistRail`  | S02                     | `apps/site/src/components/tv/TvWatchView.tsx`, `apps/site/src/components/stream/StreamRail.tsx`                                                                      |
+| 10  | `PosterCard2x3`        | S01, S03, S04, S06, S07 | `apps/site/src/components/stream/PosterCard.tsx`, `apps/site/src/components/wiki/CharacterPosterCard.tsx`, `packages/ui/src/public/MangaCard.tsx`                    |
+| 11  | `EpisodeCard16x9`      | S01, S02, S03           | `apps/site/src/components/stream/EpisodeCard.tsx`, `apps/site/src/components/episodes/EpisodesCatalogue.tsx`, `packages/ui/src/cinematic/AnimeMomentCard.tsx`        |
+| 12  | `SplitShowcaseRow`     | S01, S05, S06           | `apps/site/src/components/home/HomeBeerusFeature.tsx`, `apps/site/src/components/home/HomeSection.tsx`, `apps/site/src/components/home/DbsBeerusSpotlight.tsx`       |
+| 13  | `RelatedBentoPanel`    | S02, S03, S04, S07      | `apps/site/src/components/wiki/WikiSectionLinks.tsx`, `apps/site/src/components/wiki/WikiRelatedCharacters.tsx`, `packages/ui/src/components/card.tsx`               |
+| 14  | `TimelineChronoTrack`  | S03, S05                | `apps/site/src/components/wiki/AgeTimeline.tsx`, `apps/site/src/components/wiki/ChronologyTimeline.tsx`, `apps/site/src/components/episodes/EpisodeTimeline.tsx`     |
+| 15  | `SearchCommandPalette` | S01–S08                 | `apps/site/src/components/CommandPalette.tsx`, `apps/site/src/components/CommandMenu.tsx`, `packages/ui/src/public/CommandPalette.tsx`, `DragonRadarSearch.tsx`      |
+| 16  | `StatusToast`          | S01–S08                 | `packages/ui/src/components/toast.tsx`                                                                                                                               |
 
 ---
 
@@ -45,7 +45,7 @@ Every file path below maps to a live module in `apps/site` or `packages/ui`.
 
 ## 2. `LanguageRail`
 
-- **Purpose**: Persistent BCP 47 locale selector inspired by *Dragon Ball Super: Beerus* (`fr`, `en`, `ja`) backed by `next-intl` catalogues and `<link rel="alternate" hreflang="...">`.
+- **Purpose**: Persistent BCP 47 locale selector inspired by _Dragon Ball Super: Beerus_ (`fr`, `en`, `ja`) backed by `next-intl` catalogues and `<link rel="alternate" hreflang="...">`.
 - **Variants**:
   - `rail` (desktop): `50px` fixed vertical left rail with upright 2-letter codes (`FR` / `EN` / `JA`) and a `45deg` rotated `6px` gold diamond active indicator.
   - `compact` (mobile & inline header): horizontal segmented pill bar inside the header or mobile drawer.
@@ -88,7 +88,7 @@ Every file path below maps to a live module in `apps/site` or `packages/ui`.
 - **Variants**:
   - `discover-billboard` (S01): rotating or featured episode/drop backdrop, `2:3` crisp key poster inset on desktop right, title `<h1>` (`display` 54px/58px), concise 2-line synopsis, monochrome primary watch pill + secondary wiki pill.
   - `series-billboard` (S03): era-tinted radial glow, series title, episode count & source coverage badge, direct Watch Ep. 1 and Timeline CTAs.
-  - `beerus-carousel` (S01): multi-slide official *DBS: Beerus* showcase with `1px` antique gold frame and `45deg` diamond slide indicators.
+  - `beerus-carousel` (S01): multi-slide official _DBS: Beerus_ showcase with `1px` antique gold frame and `45deg` diamond slide indicators.
 - **States**: `loading` (21:9 shimmer skeleton with zero CLS), `hydrated`, `paused` (on hover/focus or `prefers-reduced-motion: reduce`), `image-fallback` (`assetMirrorUrl()` retry -> gradient fallback).
 - **Tokens**: aspect `21:9` (desktop) / `16:9` (mobile), radius `--sr-radius-lg` (`24px`), shadow `--sr-shadow-stage`, perimeter `1px solid rgba(237, 199, 96, 0.28)`, primary CTA `--sr-cta-primary` / `--sr-on-cta-primary`.
 - **Keyboard & ARIA**: `<section aria-roledescription="carousel">` (when multi-slide) with previous/next controls and pause toggle; single `<h1>` per page; decorative backdrop `alt=""` with `aria-hidden="true"`; CTA contrast >= 10:1.
@@ -184,7 +184,7 @@ Every file path below maps to a live module in `apps/site` or `packages/ui`.
 
 ## 12. `SplitShowcaseRow`
 
-- **Purpose**: Alternating 50/50 asymmetric editorial band inspired by *Bandai Namco Xenoverse 3* and *DeepMind Genie 4* for spotlighting arcs (*DBS: Beerus*), canon milestones, and flagship games (Budokai Tenkaichi 3, Dragon Pixel, Xenoverse 2).
+- **Purpose**: Alternating 50/50 asymmetric editorial band inspired by _Bandai Namco Xenoverse 3_ and _DeepMind Genie 4_ for spotlighting arcs (_DBS: Beerus_), canon milestones, and flagship games (Budokai Tenkaichi 3, Dragon Pixel, Xenoverse 2).
 - **Variants**:
   - `media-left` / `media-right`: `1fr 1fr` desktop grid (`>= 1024px`), stacking media-first on mobile (`< 1024px`).
   - `interactive-tabs`: paired with clickable feature/episode selector tabs that cross-fade the adjacent `16:9` visual stage.
@@ -197,7 +197,7 @@ Every file path below maps to a live module in `apps/site` or `packages/ui`.
 
 ## 13. `RelatedBentoPanel`
 
-- **Purpose**: Elevated `24px`-rounded obsidian bento container inspired by *DeepMind Genie 4* grouping cross-linked wiki entities (related episodes, characters, techniques, official sources, and previous/next episode navigation cards).
+- **Purpose**: Elevated `24px`-rounded obsidian bento container inspired by _DeepMind Genie 4_ grouping cross-linked wiki entities (related episodes, characters, techniques, official sources, and previous/next episode navigation cards).
 - **Variants**:
   - `two-column-list`: asymmetric 2-column hairline-divided directory list with tabular metadata on the right.
   - `nav-pair`: previous/next episode cards (`NavCard` on `/wiki/episodes/[id]`) linked to canonical `<id>-<slug>` URLs.

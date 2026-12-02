@@ -90,7 +90,9 @@ impl SemVer {
         match level {
             BumpLevel::Major => Self { major: self.major + 1, minor: 0, patch: 0 },
             BumpLevel::Minor => Self { major: self.major, minor: self.minor + 1, patch: 0 },
-            BumpLevel::Patch => Self { major: self.major, minor: self.minor, patch: self.patch + 1 },
+            BumpLevel::Patch => {
+                Self { major: self.major, minor: self.minor, patch: self.patch + 1 }
+            },
         }
     }
 
@@ -156,9 +158,7 @@ pub fn infer_bump_level(commit_messages: &[String]) -> BumpLevel {
     let mut level = BumpLevel::Patch;
     for msg in commit_messages {
         let first_line = msg.lines().next().unwrap_or("");
-        if msg.contains("BREAKING CHANGE")
-            || first_line.contains("!:")
-        {
+        if msg.contains("BREAKING CHANGE") || first_line.contains("!:") {
             return BumpLevel::Major;
         }
         if first_line.starts_with("feat:") || first_line.starts_with("feat(") {
@@ -210,8 +210,8 @@ pub fn inspect_or_bump(
     let cargo_path = root.join("Cargo.toml");
     let site_cargo_path = root.join("crates/shenron-site/Cargo.toml");
 
-    let pkg_raw =
-        fs::read_to_string(&pkg_path).map_err(|err| miette!("read {}: {err}", pkg_path.display()))?;
+    let pkg_raw = fs::read_to_string(&pkg_path)
+        .map_err(|err| miette!("read {}: {err}", pkg_path.display()))?;
     let pkg_json: serde_json::Value = serde_json::from_str(&pkg_raw)
         .map_err(|err| miette!("parse {}: {err}", pkg_path.display()))?;
     let pkg_ver = pkg_json
@@ -272,7 +272,11 @@ pub fn inspect_or_bump(
 
     Ok(VersionStatus {
         synchronized: if did_apply { true } else { synchronized },
-        package_json: if did_apply { next_ver.clone().unwrap_or(pkg_ver.clone()) } else { pkg_ver.clone() },
+        package_json: if did_apply {
+            next_ver.clone().unwrap_or(pkg_ver.clone())
+        } else {
+            pkg_ver.clone()
+        },
         cargo_workspace: if did_apply { next_ver.clone().unwrap_or(cargo_ver) } else { cargo_ver },
         shenron_site: if did_apply { next_ver.clone().or(site_ver) } else { site_ver },
         current: pkg_ver,
@@ -347,8 +351,11 @@ mod tests {
     fn synchronized_bump_updates_package_json_and_cargo_manifests_atomically() {
         let dir = tempfile::tempdir().expect("tempdir");
         fs::create_dir_all(dir.path().join("crates/shenron-site")).expect("mkdir");
-        fs::write(dir.path().join("package.json"), "{\n  \"name\": \"shenron\",\n  \"version\": \"1.4.5\"\n}\n")
-            .expect("write pkg");
+        fs::write(
+            dir.path().join("package.json"),
+            "{\n  \"name\": \"shenron\",\n  \"version\": \"1.4.5\"\n}\n",
+        )
+        .expect("write pkg");
         fs::write(
             dir.path().join("Cargo.toml"),
             "[workspace.package]\nversion = \"1.4.5\"\n[workspace.dependencies]\nshenron-cli = { path = \"crates/shenron-cli\", version = \"1.4.5\" }\n",
@@ -360,7 +367,8 @@ mod tests {
         )
         .expect("write site cargo");
 
-        let res = inspect_or_bump(dir.path(), Some(BumpLevel::Minor), None, false, true).expect("bump");
+        let res =
+            inspect_or_bump(dir.path(), Some(BumpLevel::Minor), None, false, true).expect("bump");
         assert!(res.applied);
         assert!(res.synchronized);
         assert_eq!(res.package_json, "1.5.0");

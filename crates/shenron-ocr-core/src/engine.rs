@@ -194,10 +194,8 @@ pub fn build_ocr_result(
     #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
     let mean_confidence = (conf_count > 0).then(|| (conf_sum / conf_count as f64) as f32);
 
-    let markdown = markdown_override
-        .map(|s| s.trim().to_owned())
-        .filter(|s| !s.is_empty())
-        .or_else(|| {
+    let markdown =
+        markdown_override.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty()).or_else(|| {
             let joined = blocks
                 .iter()
                 .map(|b| b.text.trim())
@@ -269,9 +267,9 @@ impl NativeOcrEngine {
                 Ok(Self { mode, ocr: Some(ocr), structure: None })
             },
             OcrPipelineMode::Structure => {
-                let structure = OARStructureBuilder::pp_structurev3()
-                    .build()
-                    .map_err(|err| OcrEngineError::Inference(format!("oar-structure init: {err}")))?;
+                let structure = OARStructureBuilder::pp_structurev3().build().map_err(|err| {
+                    OcrEngineError::Inference(format!("oar-structure init: {err}"))
+                })?;
                 Ok(Self { mode, ocr: None, structure: Some(structure) })
             },
             #[cfg(feature = "ocrs-fallback")]
@@ -488,8 +486,8 @@ mod tests {
 
     #[test]
     fn points_to_quad_handles_quad_and_arbitrary_polygon() {
-        let quad = points_to_quad(&[(1.0, 2.0), (10.0, 2.0), (10.0, 8.0), (1.0, 8.0)])
-            .expect("quad");
+        let quad =
+            points_to_quad(&[(1.0, 2.0), (10.0, 2.0), (10.0, 8.0), (1.0, 8.0)]).expect("quad");
         assert_eq!(quad, [[1.0, 2.0], [10.0, 2.0], [10.0, 8.0], [1.0, 8.0]]);
 
         let poly = points_to_quad(&[(2.0, 5.0), (12.0, 1.0), (6.0, 9.0)]).expect("bbox");

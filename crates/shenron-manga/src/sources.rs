@@ -105,9 +105,11 @@ mod tests {
 
     #[test]
     fn default_sources_include_jmanga_dbs_and_databook_freeze() {
-        assert!(DEFAULT_MANGA_SOURCES.iter().any(|s| {
-            s.id == "jmanga-dbs-ja-raw" && s.base_url.contains("chapter-101-raw")
-        }));
+        assert!(
+            DEFAULT_MANGA_SOURCES
+                .iter()
+                .any(|s| { s.id == "jmanga-dbs-ja-raw" && s.base_url.contains("chapter-101-raw") })
+        );
         let db = DEFAULT_MANGA_SOURCES
             .iter()
             .find(|s| s.id == "dbfr-cdn-databooks")

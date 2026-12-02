@@ -201,9 +201,7 @@ pub fn resolve_series_meta(raw: &str) -> Option<&'static SeriesMeta> {
 /// Convert a series code or slug to its canonical ASCII slug.
 #[must_use]
 pub fn series_slug_from_code(series: &str) -> String {
-    resolve_series_meta(series)
-        .map(|s| s.slug.to_owned())
-        .unwrap_or_else(|| slugify(series))
+    resolve_series_meta(series).map(|s| s.slug.to_owned()).unwrap_or_else(|| slugify(series))
 }
 
 /// Convert a series slug or alias into its canonical DB uppercase code.
@@ -250,9 +248,7 @@ pub fn slugify(input: &str) -> String {
 /// Accent hex color for a series aura badge.
 #[must_use]
 pub fn series_aura_color(series: Option<&str>) -> &'static str {
-    series
-        .and_then(resolve_series_meta)
-        .map_or("#edc760", |meta| meta.accent_hex)
+    series.and_then(resolve_series_meta).map_or("#edc760", |meta| meta.accent_hex)
 }
 
 #[cfg(test)]

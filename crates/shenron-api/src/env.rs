@@ -45,77 +45,41 @@ pub const ALIAS_DATABASE_URL: &[&str] = &["DATABASE_URL"];
 pub const ALIAS_REDIS_URL: &[&str] = &["REDIS_URL", "VALKEY_URL"];
 pub const ALIAS_SITE_UPSTREAM: &[&str] = &["SHENRON_SITE_UPSTREAM", "SITE_INTERNAL_URL"];
 pub const ALIAS_PUBLIC_API_URL: &[&str] = &["SHENRON_API_URL", "NEXT_PUBLIC_API_URL"];
-pub const ALIAS_ADMIN_TOKEN: &[&str] = &[
-    "SHENRON_ADMIN_TOKEN",
-    "API_ADMIN_TOKEN",
-    "SHENRON_API_ADMIN_TOKEN",
-];
+pub const ALIAS_ADMIN_TOKEN: &[&str] =
+    &["SHENRON_ADMIN_TOKEN", "API_ADMIN_TOKEN", "SHENRON_API_ADMIN_TOKEN"];
 pub const ALIAS_BOT_API_TOKEN: &[&str] = &["SHENRON_BOT_API_TOKEN", "BOT_API_TOKEN"];
 pub const ALIAS_ACTING_USER_SECRET: &[&str] = &["SHENRON_USER_SECRET", "API_USER_SECRET"];
 pub const ALIAS_BETTER_AUTH_SECRET: &[&str] = &["BETTER_AUTH_SECRET", "AUTH_SECRET"];
-pub const ALIAS_STREAM_PROXY_SECRET: &[&str] = &[
-    "SHENRON_STREAM_PROXY_SECRET",
-    "SHENRON_CSRF_SECRET",
-    "BETTER_AUTH_SECRET",
-    "AUTH_SECRET",
-];
+pub const ALIAS_STREAM_PROXY_SECRET: &[&str] =
+    &["SHENRON_STREAM_PROXY_SECRET", "SHENRON_CSRF_SECRET", "BETTER_AUTH_SECRET", "AUTH_SECRET"];
 pub const ALIAS_CF_API_TOKEN: &[&str] = &["CLOUDFLARE_API_TOKEN", "CF_API_TOKEN"];
-pub const ALIAS_CF_ACCOUNT_ID: &[&str] = &[
-    "CLOUDFLARE_ACCOUNT_ID",
-    "R2_ACCOUNT_ID",
-    "CF_ACCOUNT_ID",
-];
+pub const ALIAS_CF_ACCOUNT_ID: &[&str] =
+    &["CLOUDFLARE_ACCOUNT_ID", "R2_ACCOUNT_ID", "CF_ACCOUNT_ID"];
 pub const ALIAS_CF_ZONE_ID: &[&str] = &["CLOUDFLARE_ZONE_ID", "CF_ZONE_ID"];
-pub const ALIAS_S3_ENDPOINT: &[&str] = &[
-    "SHENRON_S3_ENDPOINT",
-    "GARAGE_S3_ENDPOINT",
-    "R2_ENDPOINT",
-    "S3_ENDPOINT",
-];
-pub const ALIAS_S3_REGION: &[&str] = &[
-    "SHENRON_S3_REGION",
-    "GARAGE_S3_REGION",
-    "R2_REGION",
-    "AWS_REGION",
-];
-pub const ALIAS_S3_BUCKET: &[&str] = &[
-    "SHENRON_S3_BUCKET",
-    "R2_BUCKET",
-    "GARAGE_BUCKET",
-    "S3_BUCKET",
-];
-pub const ALIAS_S3_ACCESS_KEY_ID: &[&str] = &[
-    "SHENRON_S3_ACCESS_KEY_ID",
-    "GARAGE_ACCESS_KEY_ID",
-    "R2_ACCESS_KEY_ID",
-    "AWS_ACCESS_KEY_ID",
-];
+pub const ALIAS_S3_ENDPOINT: &[&str] =
+    &["SHENRON_S3_ENDPOINT", "GARAGE_S3_ENDPOINT", "R2_ENDPOINT", "S3_ENDPOINT"];
+pub const ALIAS_S3_REGION: &[&str] =
+    &["SHENRON_S3_REGION", "GARAGE_S3_REGION", "R2_REGION", "AWS_REGION"];
+pub const ALIAS_S3_BUCKET: &[&str] =
+    &["SHENRON_S3_BUCKET", "R2_BUCKET", "GARAGE_BUCKET", "S3_BUCKET"];
+pub const ALIAS_S3_ACCESS_KEY_ID: &[&str] =
+    &["SHENRON_S3_ACCESS_KEY_ID", "GARAGE_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"];
 pub const ALIAS_S3_SECRET_ACCESS_KEY: &[&str] = &[
     "SHENRON_S3_SECRET_ACCESS_KEY",
     "GARAGE_SECRET_ACCESS_KEY",
     "R2_SECRET_ACCESS_KEY",
     "AWS_SECRET_ACCESS_KEY",
 ];
-pub const ALIAS_CDN_PUBLIC_URL: &[&str] = &[
-    "SHENRON_CDN_URL",
-    "NEXT_PUBLIC_CDN_URL",
-    "R2_PUBLIC_URL",
-];
+pub const ALIAS_CDN_PUBLIC_URL: &[&str] =
+    &["SHENRON_CDN_URL", "NEXT_PUBLIC_CDN_URL", "R2_PUBLIC_URL"];
 pub const ALIAS_GAMES_CDN_URL: &[&str] = &["SHENRON_GAMES_CDN_URL", "GAMES_CDN_URL"];
 pub const ALIAS_GEMINI_API_KEY: &[&str] = &["GEMINI_API_KEY", "GOOGLE_API_KEY"];
-pub const ALIAS_AI_CHAT_BASE_URL: &[&str] = &[
-    "SHENRON_AI_CHAT_BASE_URL",
-    "SHENRON_LOCAL_MODEL_URL",
-    "OPENAI_BASE_URL",
-];
-pub const ALIAS_CRUNCHYROLL_CLIENT_ID: &[&str] = &[
-    "CRUNCHYROLL_OAUTH_CLIENT_ID",
-    "CRUNCHYROLL_CLIENT_ID",
-];
-pub const ALIAS_CRUNCHYROLL_CLIENT_SECRET: &[&str] = &[
-    "CRUNCHYROLL_OAUTH_CLIENT_SECRET",
-    "CRUNCHYROLL_CLIENT_SECRET",
-];
+pub const ALIAS_AI_CHAT_BASE_URL: &[&str] =
+    &["SHENRON_AI_CHAT_BASE_URL", "SHENRON_LOCAL_MODEL_URL", "OPENAI_BASE_URL"];
+pub const ALIAS_CRUNCHYROLL_CLIENT_ID: &[&str] =
+    &["CRUNCHYROLL_OAUTH_CLIENT_ID", "CRUNCHYROLL_CLIENT_ID"];
+pub const ALIAS_CRUNCHYROLL_CLIENT_SECRET: &[&str] =
+    &["CRUNCHYROLL_OAUTH_CLIENT_SECRET", "CRUNCHYROLL_CLIENT_SECRET"];
 
 /// Alias groups whose members MUST hold identical values if more than one is set.
 const STRICT_ALIAS_GROUPS: &[(&str, &[&str])] = &[
@@ -327,18 +291,13 @@ impl ServerEnv {
             }
         });
 
-        let s3_region = env_first(source, ALIAS_S3_REGION)
-            .map(|v| v.value)
-            .unwrap_or_else(|| {
-                if s3_endpoint
-                    .as_ref()
-                    .is_some_and(|e| e.value.contains("r2.cloudflarestorage.com"))
-                {
-                    "auto".to_owned()
-                } else {
-                    "garage".to_owned()
-                }
-            });
+        let s3_region = env_first(source, ALIAS_S3_REGION).map(|v| v.value).unwrap_or_else(|| {
+            if s3_endpoint.as_ref().is_some_and(|e| e.value.contains("r2.cloudflarestorage.com")) {
+                "auto".to_owned()
+            } else {
+                "garage".to_owned()
+            }
+        });
 
         let cdn_public_url = env_first(source, ALIAS_CDN_PUBLIC_URL)
             .map(|v| v.value.trim_end_matches('/').to_owned())
@@ -425,7 +384,10 @@ impl ServerEnv {
         let lower = ep.value.to_ascii_lowercase();
         if lower.contains("r2.cloudflarestorage.com") {
             "cloudflare-r2"
-        } else if lower.contains("garage") || lower.contains(":3900") || lower.contains("10.200.77.") {
+        } else if lower.contains("garage")
+            || lower.contains(":3900")
+            || lower.contains("10.200.77.")
+        {
             "garage-s3"
         } else {
             "s3-compatible"

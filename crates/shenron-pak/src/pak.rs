@@ -4,7 +4,7 @@ use crate::{Compression, Error, PartialEntry};
 
 use super::ext::{ReadExt, WriteExt};
 use super::{Version, VersionMajor};
-use byteorder::{ReadBytesExt, WriteBytesExt, LE};
+use byteorder::{LE, ReadBytesExt, WriteBytesExt};
 use std::collections::BTreeMap;
 use std::io::{self, Read, Seek, Write};
 
@@ -30,10 +30,7 @@ impl Default for PakBuilder {
 
 impl PakBuilder {
     pub fn new() -> Self {
-        Self {
-            key: Default::default(),
-            allowed_compression: Default::default(),
-        }
+        Self { key: Default::default(), allowed_compression: Default::default() }
     }
     #[cfg(feature = "encryption")]
     pub fn key(mut self, key: aes::Aes256) -> Self {
@@ -108,11 +105,7 @@ impl Pak {
             encrypted_index: false,
             encryption_guid: None,
             compression: (if version.version_major() < VersionMajor::FNameBasedCompression {
-                vec![
-                    Some(Compression::Zlib),
-                    Some(Compression::Gzip),
-                    Some(Compression::Oodle),
-                ]
+                vec![Some(Compression::Zlib), Some(Compression::Gzip), Some(Compression::Oodle)]
             } else {
                 vec![]
             }),
@@ -128,10 +121,7 @@ pub(crate) struct Index {
 
 impl Index {
     fn new(path_hash_seed: Option<u64>) -> Self {
-        Index {
-            path_hash_seed,
-            ..Index::default()
-        }
+        Index { path_hash_seed, ..Index::default() }
     }
 
     fn entries(&self) -> &BTreeMap<String, super::entry::Entry> {
@@ -218,13 +208,9 @@ impl PakReader {
         writer: &mut W,
     ) -> Result<(), super::Error> {
         match self.pak.index.entries().get(path) {
-            Some(entry) => entry.read_file(
-                reader,
-                self.pak.version,
-                &self.pak.compression,
-                &self.key,
-                writer,
-            ),
+            Some(entry) => {
+                entry.read_file(reader, self.pak.version, &self.pak.compression, &self.key, writer)
+            },
             None => Err(super::Error::MissingEntry(path.to_owned())),
         }
     }
@@ -236,9 +222,8 @@ impl PakReader {
     pub fn used_compression(&self) -> Vec<Compression> {
         let mut used_compression = vec![0; self.pak.compression.len()];
         for entry in self.pak.index.entries.values() {
-            if let Some(count) = entry
-                .compression_slot
-                .and_then(|slot| used_compression.get_mut(slot as usize))
+            if let Some(count) =
+                entry.compression_slot.and_then(|slot| used_compression.get_mut(slot as usize))
             {
                 *count += 1;
             }
@@ -297,11 +282,7 @@ impl<W: Write + Seek> PakWriter<W> {
                 &mut self.writer,
                 self.pak.version,
                 &mut self.pak.compression,
-                if allow_compress {
-                    &self.allowed_compression
-                } else {
-                    &[]
-                },
+                if allow_compress { &self.allowed_compression } else { &[] },
                 data.as_ref(),
             )?,
         );
@@ -310,9 +291,7 @@ impl<W: Write + Seek> PakWriter<W> {
     }
 
     pub fn entry_builder(&self) -> EntryBuilder {
-        EntryBuilder {
-            allowed_compression: self.allowed_compression.clone(),
-        }
+        EntryBuilder { allowed_compression: self.allowed_compression.clone() }
     }
 
     pub fn write_entry<D: AsRef<[u8]>>(
@@ -328,11 +307,7 @@ impl<W: Write + Seek> PakWriter<W> {
             stream_position,
         )?;
 
-        entry.write(
-            &mut self.writer,
-            self.pak.version,
-            crate::entry::EntryLocation::Data,
-        )?;
+        entry.write(&mut self.writer, self.pak.version, crate::entry::EntryLocation::Data)?;
 
         self.pak.index.add_entry(path, entry);
         partial_entry.write_data(&mut self.writer)?;
@@ -363,11 +338,7 @@ impl EntryBuilder {
         compress: bool,
         data: D,
     ) -> Result<PartialEntry<D>, Error> {
-        let compression = if compress {
-            self.allowed_compression.as_slice()
-        } else {
-            &[]
-        };
+        let compression = if compress { self.allowed_compression.as_slice() } else { &[] };
         build_partial_entry(compression, data)
     }
 }
@@ -503,22 +474,14 @@ impl Pak {
                 }
             }
 
-            Index {
-                path_hash_seed: Some(path_hash_seed),
-                entries: entries_by_path,
-            }
+            Index { path_hash_seed: Some(path_hash_seed), entries: entries_by_path }
         } else {
             let mut entries = BTreeMap::new();
             for _ in 0..len {
-                entries.insert(
-                    index.read_string()?,
-                    super::entry::Entry::read(&mut index, version)?,
-                );
+                entries
+                    .insert(index.read_string()?, super::entry::Entry::read(&mut index, version)?);
             }
-            Index {
-                path_hash_seed: None,
-                entries,
-            }
+            Index { path_hash_seed: None, entries }
         };
 
         Ok(Pak {
@@ -548,11 +511,7 @@ impl Pak {
             index_writer.write_u32::<LE>(record_count)?;
             for (path, entry) in &self.index.entries {
                 index_writer.write_string(path)?;
-                entry.write(
-                    &mut index_writer,
-                    self.version,
-                    super::entry::EntryLocation::Index,
-                )?;
+                entry.write(&mut index_writer, self.version, super::entry::EntryLocation::Index)?;
             }
             None
         } else {
@@ -774,14 +733,8 @@ mod test {
 
     #[test]
     fn test_split_path_child() {
-        assert_eq!(
-            split_path_child("a/really/long/path"),
-            Some(("a/really/long/", "path"))
-        );
-        assert_eq!(
-            split_path_child("a/really/long/"),
-            Some(("a/really/", "long"))
-        );
+        assert_eq!(split_path_child("a/really/long/path"), Some(("a/really/long/", "path")));
+        assert_eq!(split_path_child("a/really/long/"), Some(("a/really/", "long")));
         assert_eq!(split_path_child("a"), Some(("/", "a")));
         assert_eq!(split_path_child("a//b"), Some(("a//", "b")));
         assert_eq!(split_path_child("a//"), Some(("a/", "")));
