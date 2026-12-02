@@ -8,7 +8,9 @@
  *    issued by `.cloudflare/cli/s3-profile.ts` under the Cloudflare API token
  *    (`CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_API_TOKEN_FILE`), scoped to those prefixes only and
  *    optionally cached in a root-only file until ten minutes before expiry.
- * 3. Otherwise an explicit s3-profile.ts JSON profile (`SHENRON_S3_PROFILE`).
+ * 3. Otherwise S3 keys derived from that API token itself (R2 accepts the token id as access key and the
+ *    SHA-256 of the token value as secret), with the permissions of the token.
+ * 4. Otherwise an explicit s3-profile.ts JSON profile (`SHENRON_S3_PROFILE`).
  *
  * Values are never printed; `describeS3` only says where the credentials came from.
  */
@@ -35,7 +37,7 @@ export interface S3Config {
   accessKeyId: string;
   secretAccessKey: string;
   sessionToken?: string;
-  source: "env" | "grant" | "profile";
+  source: "env" | "grant" | "token" | "profile";
 }
 
 type Env = Record<string, string | undefined>;
@@ -146,6 +148,32 @@ export async function s3FromGrant(
   return { ...profile, sessionToken: profile.sessionToken || undefined, source: "grant" };
 }
 
+/** S3 keys of the Cloudflare API token: token id as access key, SHA-256 of the token as secret. */
+export async function s3FromToken(env: Env = process.env): Promise<S3Config | undefined> {
+  const token =
+    env.CLOUDFLARE_API_TOKEN?.trim() || (await readToken(env.CLOUDFLARE_API_TOKEN_FILE?.trim()));
+  const target = await accountAndBucket(env);
+  if (!token || !target) return undefined;
+  const res = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${target.accountId}/tokens/verify`,
+    { headers: { authorization: `Bearer ${token}` } },
+  );
+  const body = (await res.json()) as {
+    success?: boolean;
+    result?: { id?: string; status?: string };
+  };
+  const id = body.result?.id;
+  if (!res.ok || !body.success || body.result?.status !== "active" || !id) return undefined;
+  return {
+    endpoint: `https://${target.accountId}.r2.cloudflarestorage.com`,
+    region: "auto",
+    bucket: target.bucket,
+    accessKeyId: id,
+    secretAccessKey: new Bun.CryptoHasher("sha256").update(token).digest("hex"),
+    source: "token",
+  };
+}
+
 export async function resolveS3(
   env: Env = process.env,
   grant?: S3Grant,
@@ -154,6 +182,8 @@ export async function resolveS3(
   if (fromEnv) return fromEnv;
   const fromGrant = grant ? await s3FromGrant(grant, env) : undefined;
   if (fromGrant) return fromGrant;
+  const fromToken = await s3FromToken(env).catch(() => undefined);
+  if (fromToken) return fromToken;
   const profile = env.SHENRON_S3_PROFILE?.trim();
   return profile ? await s3FromProfile(profile) : undefined;
 }
