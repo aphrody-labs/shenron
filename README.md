@@ -33,14 +33,21 @@ Un push sur `main` ou un tag `v*` déclenche [.github/workflows/shenron-ship.yml
 - **Audits & Triage GitHub** : [.github/workflows/auto-audit.yml](.github/workflows/auto-audit.yml) (audit quotidien → Issue dédupliquée), [.github/workflows/triage-and-automerge.yml](.github/workflows/triage-and-automerge.yml), [.github/renovate.json](.github/renovate.json).
 - **Contrats & Skills** : [AGENTS.md](AGENTS.md), [infra/README.md](infra/README.md), [.agents/skills/shenron-cluster-sync/SKILL.md](.agents/skills/shenron-cluster-sync/SKILL.md).
 
-## Commandes essentielles
+## CLI `shenron` & Déploiement
+
+Le binaire Rust unifié `shenron` (`crates/shenron-cli`) pilote le serveur (`shenron serve`), le serveur MCP (`shenron mcp`) et les déploiements Cloudflare Workers + `n3` (`shenron deploy`).
+
+- **Installation locale** : `cargo build -p shenron-cli && install -Dm755 target/debug/shenron ~/.local/bin/shenron` (ou `--release`).
+- **Installation sur `n3`** : `/usr/local/bin/shenron -> /opt/shenron/current/shenron` (géré par `shenron.service`).
 
 ```sh
-just install        # Dépendances Bun canary
-just hooks-install  # Active .githooks (gitleaks + bun fmt --staged)
-just ci             # Drift, typecheck, lint, tests
-just cf-check       # Tests + typecheck Worker Cloudflare & R2
-just prod-audit     # Parité i18n + manifeste deploy + contrats HTTP/JSON Hurl
+shenron deploy check                                       # Vérifie infra/environment.json & unités systemd
+shenron deploy cloudflare --target site --verify --apply   # Déploie shenron-site (Cloudflare Workers) + Hurl
+shenron deploy cloudflare --target all --verify --apply    # Déploie shenron-site + shenron-cdn
+shenron deploy bot --apply                                 # Déploie apps/bot sur n3 (shenron-bot.service)
+just install                                               # Dépendances Bun canary
+just hooks-install                                         # Active .githooks (gitleaks + bun fmt --staged)
+just ci                                                    # Drift, typecheck, lint, tests
 ```
 
 ## Licence
