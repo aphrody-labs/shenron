@@ -10,6 +10,11 @@ on:
       - "infra/systemd/**"
       - "infra/environment.json"
       - "scripts/build/**"
+      - "scripts/release/pull-server.ts"
+      - "scripts/release/server-manifest.ts"
+      - "scripts/release/s3.ts"
+      - ".cloudflare/cli/s3-profile.ts"
+      - ".cloudflare/cli/cloudflare-ops.ts"
       - "package.json"
       - "bun.lock"
       - "Cargo.toml"
@@ -36,8 +41,6 @@ permissions:
   contents: read
 
 env:
-  SHENRON_DEPLOY_HOST: n3
-  SHENRON_RELEASE_ROOT: /opt/shenron
   SHENRON_RUST_DIR: .
   SHENRON_WIKI_DIR: .
 
@@ -87,7 +90,7 @@ jobs:
           has_lane bot  && echo "bot=true"  >> "$GITHUB_OUTPUT" || echo "bot=false"  >> "$GITHUB_OUTPUT"
 
   deploy-rust:
-    name: Build & Deploy Rust backend (shenron.service on n3)
+    name: Build & Publish Rust backend (R2 -> shenron-pull on n3)
     needs: [plan]
     if: needs.plan.outputs.rust == 'true'
     runs-on: ubuntu-24.04
@@ -96,6 +99,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-cargo
       - name: Compile Rust unified backend & native artifacts
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64-v3
         run: |
           set -euo pipefail
           cargo build --release --target x86_64-unknown-linux-gnu -p shenron-cli --features selfhost -p shenron-mcp -p shenron-ffi -p koharu-library
@@ -103,117 +108,14 @@ jobs:
           "$BIN" bump --check --json
           "$BIN" deploy check --json
           "$BIN" deploy stage-native --triple x86_64-unknown-linux-gnu --profile release --out-dir dist/native
-      - name: Configure SSH for n3 (when N3_SSH_KEY is configured)
+      - uses: ./.github/actions/setup-bun
+      - name: Publish Rust lane to R2 (n3 pulls it through shenron-pull.timer)
         env:
-          N3_SSH_KEY: ${{ secrets.N3_SSH_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -n "$N3_SSH_KEY" ]; then
-            mkdir -p ~/.ssh && chmod 700 ~/.ssh
-            printf '%s\n' "$N3_SSH_KEY" > ~/.ssh/n3_ed25519
-            chmod 600 ~/.ssh/n3_ed25519
-            cat > ~/.ssh/config <<'SSHCFG'
-          Host n3
-            HostName 51.255.162.6
-            User ubuntu
-            IdentityFile ~/.ssh/n3_ed25519
-            StrictHostKeyChecking accept-new
-          SSHCFG
-            echo "HAS_N3_SSH=true" >> "$GITHUB_ENV"
-          fi
-      - name: Ship Rust lane atomically to n3 (independent symlink + auto-rollback)
-        if: env.HAS_N3_SSH == 'true'
-        run: |
-          set -euo pipefail
-          sha="${GITHUB_SHA}"
-          stage="$(mktemp -d)"
-          archive="/tmp/shenron-rust-${sha}.tar.gz"
-          trap 'rm -rf "$stage" "$archive" "${archive}.sha256"' EXIT
-
-          mkdir -p "$stage/infra/systemd" "$stage/native"
-          cp -a target/x86_64-unknown-linux-gnu/release/shenron "$stage/shenron"
-          for bin in shenron-mcp; do
-            [ -f "dist/native/${bin}" ] && cp -a "dist/native/${bin}" "$stage/${bin}"
-          done
-          for lib in libshenron_ffi.so koharu-sdk; do
-            [ -f "dist/native/${lib}" ] && cp -a "dist/native/${lib}" "$stage/native/${lib}"
-          done
-          cp -a infra/systemd/. "$stage/infra/systemd/"
-          printf '%s\n' "$sha" > "$stage/.revision"
-          chmod 0755 "$stage"
-          tar -C "$stage" -czf "$archive" .
-          sha256sum "$archive" > "${archive}.sha256"
-
-          timeout 120 scp -o BatchMode=yes "$archive" "${archive}.sha256" "${SHENRON_DEPLOY_HOST}:/tmp/"
-          timeout 180 ssh -o BatchMode=yes "$SHENRON_DEPLOY_HOST" bash -s -- "$sha" "$SHENRON_RELEASE_ROOT" <<'EOF'
-          set -euo pipefail
-          sha="$1"
-          root="$2"
-          archive="/tmp/shenron-rust-${sha}.tar.gz"
-          trap 'rm -f "$archive" "${archive}.sha256"' EXIT
-
-          mkdir -p /run/lock "${root}/lanes/rust"
-          exec 9>/run/lock/shenron-deploy.lock
-          flock -w 120 9
-
-          (cd /tmp && sha256sum -c "$(basename "$archive").sha256")
-          lane_dir="${root}/lanes/rust/${sha}"
-          mkdir -p "$lane_dir"
-          tar -xzf "$archive" -C "$lane_dir"
-          chmod 0755 "$lane_dir"
-
-          # Migrate legacy monolithic /opt/shenron/current symlink into a composite directory preserving untouched lanes.
-          if [ -L "${root}/current" ]; then
-            legacy="$(readlink -f "${root}/current")"
-            rm -f "${root}/current"
-            mkdir -p "${root}/current"
-            for keep in site shenron-bot share skia.linux-x64-gnu.node icudtl.dat; do
-              [ -e "${legacy}/${keep}" ] && ln -sfn "${legacy}/${keep}" "${root}/current/${keep}"
-            done
-          else
-            mkdir -p "${root}/current"
-          fi
-
-          if [ -L "${root}/lanes/rust/current" ]; then
-            ln -sfn "$(readlink -f "${root}/lanes/rust/current")" "${root}/lanes/rust/previous"
-          fi
-          ln -sfn "$lane_dir" "${root}/lanes/rust/current"
-
-          ln -sfn "${root}/lanes/rust/current/shenron" "${root}/current/shenron"
-          [ -f "${root}/lanes/rust/current/shenron-mcp" ] && ln -sfn "${root}/lanes/rust/current/shenron-mcp" "${root}/current/shenron-mcp"
-          ln -sfn "${root}/lanes/rust/current/native" "${root}/current/native"
-          mkdir -p "${root}/current/infra"
-          ln -sfn "${root}/lanes/rust/current/infra/systemd" "${root}/current/infra/systemd"
-
-          for unit in shenron.service shenron-control.service shenron-edge.service shenron-postgres-backup.service shenron-postgres-backup.timer; do
-            if [ -f "${root}/lanes/rust/current/infra/systemd/${unit}" ]; then
-              sudo install -m 0644 "${root}/lanes/rust/current/infra/systemd/${unit}" "/etc/systemd/system/${unit}"
-            fi
-          done
-          sudo systemctl daemon-reload
-          sudo systemctl disable --now shenron-server.service shenron-api.service >/dev/null 2>&1 || true
-          sudo systemctl enable --now shenron-postgres-backup.timer
-          sudo systemctl restart shenron.service
-          sudo systemctl restart shenron-control.service || true
-
-          healthy=0
-          for _ in $(seq 1 20); do
-            if curl -fsS --max-time 5 http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1 \
-              && curl -fsS --max-time 5 http://127.0.0.1:3000/api/local/health >/dev/null 2>&1; then
-              healthy=1
-              break
-            fi
-            sleep 1
-          done
-
-          if [ "$healthy" -ne 1 ]; then
-            echo "Rust backend health check failed; rolling back rust lane only" >&2
-            if [ -L "${root}/lanes/rust/previous" ]; then
-              ln -sfn "$(readlink -f "${root}/lanes/rust/previous")" "${root}/lanes/rust/current"
-              sudo systemctl restart shenron.service
-            fi
-            exit 1
-          fi
-          EOF
+          bun install --frozen-lockfile
+          bun scripts/release/publish-server.ts --lanes rust --skip-build --json
       - name: Automated post-deploy Rust contract verification
         run: ./target/x86_64-unknown-linux-gnu/release/shenron ops verify --json
 
@@ -243,7 +145,7 @@ jobs:
         run: hurl --test infra/hurl/shenron-health.hurl
 
   deploy-bot:
-    name: Build & Deploy Bun Discord Bot (shenron-bot.service on n3)
+    name: Build & Publish Bun Discord Bot (R2 -> shenron-pull on n3)
     needs: [plan]
     if: needs.plan.outputs.bot == 'true'
     runs-on: ubuntu-24.04
@@ -257,101 +159,11 @@ jobs:
           bun install --frozen-lockfile
           bun scripts/build/bot.ts --target linux-x64
           SHENRON_BOT_ASSETS_DIR="$PWD/dist/bot/linux-x64/share" dist/bot/linux-x64/shenron-bot --smoke
-      - name: Configure SSH for n3 (when N3_SSH_KEY is configured)
+      - name: Publish Bot lane to R2 (n3 pulls it through shenron-pull.timer)
         env:
-          N3_SSH_KEY: ${{ secrets.N3_SSH_KEY }}
-        run: |
-          if [ -n "$N3_SSH_KEY" ]; then
-            mkdir -p ~/.ssh && chmod 700 ~/.ssh
-            printf '%s\n' "$N3_SSH_KEY" > ~/.ssh/n3_ed25519
-            chmod 600 ~/.ssh/n3_ed25519
-            cat > ~/.ssh/config <<'SSHCFG'
-          Host n3
-            HostName 51.255.162.6
-            User ubuntu
-            IdentityFile ~/.ssh/n3_ed25519
-            StrictHostKeyChecking accept-new
-          SSHCFG
-            echo "HAS_N3_SSH=true" >> "$GITHUB_ENV"
-          fi
-      - name: Ship Bot lane atomically to n3 (independent symlink + auto-rollback)
-        if: env.HAS_N3_SSH == 'true'
-        run: |
-          set -euo pipefail
-          sha="${GITHUB_SHA}"
-          stage="$(mktemp -d)"
-          archive="/tmp/shenron-bot-${sha}.tar.gz"
-          trap 'rm -rf "$stage" "$archive" "${archive}.sha256"' EXIT
-
-          mkdir -p "$stage/infra/systemd"
-          cp -a dist/bot/linux-x64/. "$stage/"
-          cp -a infra/systemd/shenron-bot.service "$stage/infra/systemd/"
-          printf '%s\n' "$sha" > "$stage/.revision"
-          chmod 0755 "$stage"
-          tar -C "$stage" -czf "$archive" .
-          sha256sum "$archive" > "${archive}.sha256"
-
-          timeout 120 scp -o BatchMode=yes "$archive" "${archive}.sha256" "${SHENRON_DEPLOY_HOST}:/tmp/"
-          timeout 180 ssh -o BatchMode=yes "$SHENRON_DEPLOY_HOST" bash -s -- "$sha" "$SHENRON_RELEASE_ROOT" <<'EOF'
-          set -euo pipefail
-          sha="$1"
-          root="$2"
-          archive="/tmp/shenron-bot-${sha}.tar.gz"
-          trap 'rm -f "$archive" "${archive}.sha256"' EXIT
-
-          mkdir -p /run/lock "${root}/lanes/bot"
-          exec 9>/run/lock/shenron-deploy.lock
-          flock -w 120 9
-
-          (cd /tmp && sha256sum -c "$(basename "$archive").sha256")
-          lane_dir="${root}/lanes/bot/${sha}"
-          mkdir -p "$lane_dir"
-          tar -xzf "$archive" -C "$lane_dir"
-          chmod 0755 "$lane_dir"
-
-          if [ -L "${root}/current" ]; then
-            legacy="$(readlink -f "${root}/current")"
-            rm -f "${root}/current"
-            mkdir -p "${root}/current"
-            for keep in shenron shenron-mcp native deploy site; do
-              [ -e "${legacy}/${keep}" ] && ln -sfn "${legacy}/${keep}" "${root}/current/${keep}"
-            done
-          else
-            mkdir -p "${root}/current"
-          fi
-
-          if [ -L "${root}/lanes/bot/current" ]; then
-            ln -sfn "$(readlink -f "${root}/lanes/bot/current")" "${root}/lanes/bot/previous"
-          fi
-          ln -sfn "$lane_dir" "${root}/lanes/bot/current"
-          ln -sfn "${root}/lanes/bot/current/shenron-bot" "${root}/current/shenron-bot"
-          [ -d "${root}/lanes/bot/current/share" ] && ln -sfn "${root}/lanes/bot/current/share" "${root}/current/share"
-          for asset in skia.linux-x64-gnu.node icudtl.dat; do
-            [ -f "${root}/lanes/bot/current/${asset}" ] && ln -sfn "${root}/lanes/bot/current/${asset}" "${root}/current/${asset}"
-          done
-
-          sudo install -m 0644 "${root}/lanes/bot/current/infra/systemd/shenron-bot.service" /etc/systemd/system/shenron-bot.service
-          sudo systemctl daemon-reload
-          sudo systemctl restart shenron-bot.service
-
-          healthy=0
-          for _ in $(seq 1 15); do
-            if systemctl is-active --quiet shenron-bot.service; then
-              healthy=1
-              break
-            fi
-            sleep 1
-          done
-
-          if [ "$healthy" -ne 1 ]; then
-            echo "Bot service failed to stay active; rolling back bot lane only" >&2
-            if [ -L "${root}/lanes/bot/previous" ]; then
-              ln -sfn "$(readlink -f "${root}/lanes/bot/previous")" "${root}/lanes/bot/current"
-              sudo systemctl restart shenron-bot.service
-            fi
-            exit 1
-          fi
-          EOF
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bun scripts/release/publish-server.ts --lanes bot --skip-build --json
       - name: Notify Discord #ci-cd (optional)
         if: always() && env.DISCORD_TOKEN != ''
         env:
@@ -359,4 +171,4 @@ jobs:
         run: |
           bun scripts/ops/team-discord.ts post --optional --channel ci-cd \
             --title "deploy-prd (${{ job.status }})" \
-            --text "Commit \`${GITHUB_SHA::12}\` deployed on n3 via deploy-prd.yml (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" || true
+            --text "Commit \`${GITHUB_SHA::12}\` published to R2 for n3 (shenron-pull.timer) via deploy-prd.yml (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" || true

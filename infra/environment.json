@@ -2,7 +2,7 @@
   "$comment": "Single declarative definition of the Shenron Cloudflare + single-VPS (n3) build, deploy and production environment (ADR 0013), enforced in pure Rust by `shenron deploy check` and `shenron deploy plan` (crates/shenron-cli/src/deploy_cmd.rs).",
   "schema": 1,
   "primary": "native",
-  "primaryReason": "Public web UI (`apps/site`) and CDN (`shenron-cdn`) run on Cloudflare Workers + R2 + Hyperdrive; persistent services (`postgresql`, `shenron.service`, `shenron-bot.service`, `shenron-n3-tunnel.service`) run natively under systemd on the single kept OVH VPS (`n3`).",
+  "primaryReason": "Public web UI (`apps/site`) and CDN (`shenron-cdn`) run on Cloudflare Workers + R2 + Hyperdrive; persistent services (`postgresql`, `shenron.service`, `shenron-bot.service`, `shenron-n3-tunnel.service`) run natively under systemd on the single kept OVH VPS (`n3`), which pulls its releases from R2 (`shenron-pull.timer`, scripts/release/pull-server.ts); nothing deploys over SSH.",
   "hosts": {
     "cloudflare": {
       "workers": ["shenron-site", "shenron-cdn"],
@@ -89,7 +89,13 @@
       "infra/systemd/shenron-postgres-backup.timer": [
         "OnCalendar=",
         "Unit=shenron-postgres-backup.service"
-      ]
+      ],
+      "infra/systemd/shenron-pull.service": [
+        "User=root",
+        "ProtectSystem=strict",
+        "ExecStart=/opt/shenron/current/shenron-pull"
+      ],
+      "infra/systemd/shenron-pull.timer": ["OnUnitActiveSec=1min", "Unit=shenron-pull.service"]
     }
   },
   "caches": {
@@ -180,7 +186,12 @@
         "crates",
         "templates",
         "plugin",
-        "data/lexique-db-canonique.json"
+        "data/lexique-db-canonique.json",
+        "scripts/release/pull-server.ts",
+        "scripts/release/server-manifest.ts",
+        "scripts/release/s3.ts",
+        ".cloudflare/cli/s3-profile.ts",
+        ".cloudflare/cli/cloudflare-ops.ts"
       ],
       "outputs": ["target/x86_64-unknown-linux-gnu/release/shenron", "dist/native"],
       "services": ["backend"]

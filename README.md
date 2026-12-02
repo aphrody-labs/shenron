@@ -40,7 +40,7 @@ Le binaire Rust unifié `shenron` (`crates/shenron-cli`) pilote le serveur (`she
 shenron deploy check                                       # Vérifie infra/environment.json & unités systemd
 shenron deploy cloudflare --target site --verify --apply   # Déploie shenron-site (Cloudflare Workers) + Hurl
 shenron deploy cloudflare --target all --verify --apply    # Déploie shenron-site + shenron-cdn
-shenron deploy bot --apply                                 # Déploie apps/bot sur n3 (shenron-bot.service)
+bun scripts/release/publish-server.ts                      # Publie les lanes rust + bot sur R2 ; n3 les tire (shenron-pull.timer)
 just install                                               # Dépendances Bun canary
 just hooks-install                                         # Active .githooks (gitleaks + bun fmt --staged)
 just ci                                                    # Drift, typecheck, lint, tests

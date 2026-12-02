@@ -7,7 +7,7 @@ Scripts Bun et shell du dépôt. Le projet suit en continu le canal `canary` off
 - `audit/` : gardes statiques (`check-paths.ts`, `check-workspace-*.ts`, `workspace-policy.ts`, `source-readiness.ts`) et audits UI/UX.
 - `build/` : compilation et empaquetage (`server.ts`, `bot.ts`, `container.ts`, `local.ts`, `video-assets.ts`, `wiki-objects.ts`).
 - `data/` : bases et catalogues dérivés (`build-vfs.ts`, `build-dbxv2-*.ts`, `export-catalogues.ts`, `lexicon.ts`, `crawl-beerus-site.ts`).
-- Déploiement et infrastructure : **100 % Rust** dans le binaire unique `shenron` (`crates/shenron-cli/src/deploy_cmd.rs` & `ops_cmd.rs` : `shenron deploy check|plan|build|stage-native|ship|rollback|status|install-garage`, `shenron ops backup-pg|backup-sqlite|migrate|verify`). Plus aucun script Bash, PowerShell ou JS/TS dans `scripts/deploy/` ni `infra/garage/`.
+- Déploiement et infrastructure : **100 % Rust** dans le binaire unique `shenron` (`crates/shenron-cli/src/deploy_cmd.rs` & `ops_cmd.rs` : `shenron deploy check|plan|build|stage-native|cloudflare`, `shenron ops backup-pg|backup-sqlite|migrate|verify`) ; les lanes de `n3` sont publiées sur R2 par `release/publish-server.ts` et tirées par `n3` (`release/pull-server.ts`, `shenron-pull.timer`), sans SSH.
 - `design/` : polices, lettrage, wordmark, catalogue Toriyama, mascottes du wiki.
 - `dev/` : poste de développement (`start-prod-dev.ts`, `db-access.ts` : base de n3 par Cloudflare Access, `workstation.ts` : nettoyage et sauvegarde locale, `session-start.ts`).
 - `editorial/`, `i18n/` : audit des sources de databooks et contrat de complétude des catalogues `fr|en|ja` (`i18n/complete-contract.ts`).
@@ -28,6 +28,6 @@ just check          # bun check sur packages et scripts
 just lint           # oxlint
 just test           # tests des paquets Bun, puis des scripts
 just deploy-check   # portes de définition du déploiement
-just ship           # scripts/deploy/release.sh
+just publish-server # publication R2 des lanes n3 (--dry-run par défaut)
 just wasm-sync      # copie les wasm construits dans aphrody-labs/wiki (voir docs/development/rust.md)
 ```

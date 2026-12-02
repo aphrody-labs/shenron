@@ -14,14 +14,13 @@ Toute l'infrastructure de production Shenron est pilotée par les manifestes dé
 - `shenron deploy check` — vérifie `infra/environment.json`, les unités systemd, zéro Docker/shell résiduel et la classification Git.
 - `shenron deploy plan` — calcule les lanes modifiées (`rust`, `site`, `bot`) entre deux révisions.
 - `shenron deploy cloudflare [--target all|site|cdn] [--apply]` — déploie `shenron-site` et `shenron-cdn` depuis `infra/cloudflare.json` et valide avec `hurl --test infra/hurl/shenron-health.hurl`.
-- `shenron deploy bot [--apply]` — compile `apps/bot` via Bun et active `shenron-bot.service` sous `flock` sur `n3`.
-- `shenron deploy ship|rollback|status` — activation, retour arrière et statut des services systemd sur `n3`.
+- `n3` n'est jamais joint en SSH : `bun scripts/release/publish-server.ts` publie les lanes `rust` et `bot` sur R2 (`server/<sha>/`, puis `server/latest.json`), et `shenron-pull.timer` sur `n3` (`scripts/release/pull-server.ts`) les active sous `flock`, avec contrôle sha256, santé locale et retour arrière (`docs/operations/deploy.md`).
 
 ## Contenu de `infra/`
 
 - **`infra/cloudflare.json`** : manifeste unique Cloudflare Workers, R2, Hyperdrive, Tunnel et VPS `n3`.
 - **`infra/environment.json`** : définition des lanes, toolchains (`bun` canary + Rust) et invariants vérifiés par `shenron deploy check`.
 - **`infra/hurl/shenron-health.hurl`** : suite Hurl de vérification live (site, API v1, MCP, TV, CDN R2).
-- **`infra/systemd/`** : unités et timers systemd durcis pour `n3` (`shenron.service`, `shenron-bot.service`, `shenron-n3-tunnel.service`, `shenron-postgres-backup.timer`, `shenron-tv-sources-refresh.timer`).
+- **`infra/systemd/`** : unités et timers systemd durcis pour `n3` (`shenron.service`, `shenron-bot.service`, `shenron-n3-tunnel.service`, `shenron-pull.timer`, `shenron-postgres-backup.timer`, `shenron-tv-sources-refresh.timer`).
 - **`infra/sql/`** : migrations SQL versionnées et rollbacks.
 - **`infra/install/install.ps1`** : installateur Windows natif.

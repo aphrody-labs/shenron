@@ -69,7 +69,7 @@ enum Command {
         #[command(subcommand)]
         action: ops_cmd::OpsAction,
     },
-    /// Full-Rust infrastructure and deployment engine (check, plan, build, ship, rollback, status, install-garage).
+    /// Full-Rust infrastructure and deployment engine (check, plan, build, stage-native, cloudflare); n3 pulls its releases from R2.
     Deploy {
         #[command(subcommand)]
         action: deploy_cmd::DeployAction,
@@ -153,7 +153,7 @@ where
         #[cfg(feature = "serve")]
         Command::Edge(args) => serve_cmd::run_edge(args),
         Command::Ops { action } => ops_cmd::run(action).await,
-        Command::Deploy { action } => deploy_cmd::run(action).await,
+        Command::Deploy { action } => deploy_cmd::run(action),
         Command::Bump(args) => bump_cmd::run(args),
         Command::Queue { action } => queue_cmd::run(action).await,
         #[cfg(feature = "serve")]

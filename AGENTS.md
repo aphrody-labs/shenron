@@ -14,7 +14,7 @@ Platform behind dragonballfr.com. `CLAUDE.md` and `GEMINI.md` import this file.
 - Commit on `main` with `git commit -- <paths>`; never `git add -A`, stash or reset (shared tree). Run `gitleaks protect --staged` before committing. `git fetch`, push only when behind is 0.
 - Bun canary only, no version pin; no Node, npm, yarn or pnpm. Release version: root `package.json` (`shenron bump --check`).
 - Never bare `bun test` at the root: `bun test <path>`. Gates: `just check`, `just test`, `just deploy-check-fast`.
-- Deploy through `shenron deploy` or `.github/workflows/deploy-prd.yml`; verify with `hurl --test infra/hurl/shenron-health.hurl`. The production host is `n3`; no other VPS.
+- Deploy: Workers via `shenron deploy cloudflare`; `n3` pulls from R2 (`scripts/release/publish-server.ts` -> `shenron-pull.timer`), never SSH/scp. Verify with `hurl --test infra/hurl/shenron-health.hurl`. The production host is `n3`; no other VPS. No Python.
 - Frontends and the bot never open database connections.
 - Secrets never printed or committed; only `.env.example` is tracked. Fix generated files at their generator.
 - Code and comments in English, docs in French. User-facing text through i18n catalogues. No emoji, no AI attribution.

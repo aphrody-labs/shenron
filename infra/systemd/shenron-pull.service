@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+# Pull deploy of n3: reads server/latest.json from R2 and activates each changed lane (Rust, bot)
+# under /run/lock/shenron-deploy.lock, with sha256 verification, health gate and rollback.
+# Source: scripts/release/pull-server.ts, compiled by publish-server.ts into the Rust lane.
+# Triggered every minute by shenron-pull.timer; replaces every SSH/scp deploy path.
+[Unit]
+Description=Shenron pull deploy from R2 (server/latest.json)
+Documentation=https://github.com/aphrody-labs/shenron/blob/main/docs/operations/production.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0022
+Environment=SHENRON_RELEASE_ROOT=/opt/shenron
+Environment=SHENRON_PULL_CREDENTIAL_CACHE=/run/shenron-pull/s3.json
+# Either a dedicated read-only R2 key (SHENRON_S3_*) or the Cloudflare API token below, which
+# issues a one-hour read-only credential scoped to server/.
+EnvironmentFile=-/etc/shenron/pull.env
+EnvironmentFile=-/etc/shenron/cloudflare/s3-renew.env
+LoadCredential=api-token:/etc/shenron/cloudflare/api-token
+Environment=CLOUDFLARE_API_TOKEN_FILE=/run/credentials/shenron-pull.service/api-token
+RuntimeDirectory=shenron-pull
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+ExecStart=/opt/shenron/current/shenron-pull --json
+TimeoutStartSec=900
+
+# Hardening (root is required: lane swaps under /opt/shenron, units, systemctl restart)
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/shenron /etc/systemd/system /run/lock
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

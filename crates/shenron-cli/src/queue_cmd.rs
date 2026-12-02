@@ -18,7 +18,7 @@ use tokio::sync::{Mutex, Semaphore};
 
 #[derive(Debug, Subcommand)]
 pub enum QueueAction {
-    /// Enqueue a new job (`deploy`, `build`, `bump`, `backup-pg`, `migrate`, `verify`, `check`).
+    /// Enqueue a new job (`bump`, `backup-pg`, `verify`, `check`, `noop`); n3 deploys through `shenron-pull.timer`.
     Enqueue(EnqueueArgs),
     /// List recent jobs from the persistent queue.
     List(ListArgs),
@@ -35,7 +35,7 @@ pub enum QueueAction {
 
 #[derive(Debug, Args)]
 pub struct EnqueueArgs {
-    /// Job kind: `deploy`, `build`, `bump`, `backup-pg`, `migrate`, `verify`, `check`.
+    /// Job kind: `bump`, `backup-pg`, `verify`, `check`, `noop`.
     pub kind: String,
 
     /// Optional lane (`deploy` is serialized; `ops`, `build`, `verify` run in parallel).
@@ -163,7 +163,7 @@ impl JobQueue {
 
     pub fn enqueue(&self, kind: &str, lane: Option<&str>, payload: &str) -> Result<QueueJob> {
         let resolved_lane = lane.unwrap_or(match kind {
-            "deploy" | "ship" | "rollback" | "migrate" => "deploy",
+            "migrate" => "deploy",
             "build" => "build",
             _ => "ops",
         });
@@ -382,37 +382,6 @@ async fn dispatch_job_command(job: &QueueJob) -> Result<String> {
             }))
             .await?;
             Ok("live verification passed".to_owned())
-        },
-        "deploy" | "ship" => {
-            let apply = payload.get("apply").and_then(serde_json::Value::as_bool).unwrap_or(false);
-            let local = payload.get("local").and_then(serde_json::Value::as_bool).unwrap_or(false);
-            let host = payload
-                .get("host")
-                .and_then(serde_json::Value::as_str)
-                .unwrap_or(crate::deploy_cmd::DEFAULT_DEPLOY_HOST)
-                .to_owned();
-            let lane = match payload.get("lane").and_then(serde_json::Value::as_str) {
-                Some("rust") => crate::deploy_cmd::DeployLane::Rust,
-                Some("site") => crate::deploy_cmd::DeployLane::Site,
-                Some("bot") => crate::deploy_cmd::DeployLane::Bot,
-                _ => crate::deploy_cmd::DeployLane::All,
-            };
-            crate::deploy_cmd::run(crate::deploy_cmd::DeployAction::Ship(
-                crate::deploy_cmd::ShipArgs {
-                    host: host.clone(),
-                    release_root: crate::deploy_cmd::DEFAULT_RELEASE_ROOT.to_owned(),
-                    lane,
-                    sha: None,
-                    local,
-                    apply,
-                    json: true,
-                },
-            ))
-            .await?;
-            Ok(format!(
-                "deploy ship completed (host={host}, lane={}, apply={apply})",
-                lane.as_str()
-            ))
         },
         "backup-pg" => {
             let dry_run =

@@ -195,4 +195,37 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       readFileSync(join(REPO_ROOT, "crates", "shenron-cli", "src", "shenron_cmd.rs"), "utf8"),
     ).not.toContain("SHENRON_PY_ROOT");
   });
+  it("deploys n3 by pull from R2 only (no ssh/scp deploy path, no remote ship/rollback/status/bot/install-garage)", () => {
+    const deploy = readFileSync(
+      join(REPO_ROOT, "crates", "shenron-cli", "src", "deploy_cmd.rs"),
+      "utf8",
+    );
+    expect(deploy).not.toMatch(/Command::new\("(ssh|scp)"\)|InstallGarage|fn run_ship|fn run_bot/);
+    const workflow = readFileSync(
+      join(REPO_ROOT, ".github", "workflows", "deploy-prd.yml"),
+      "utf8",
+    );
+    expect(workflow).not.toMatch(/\bscp\b|\bssh\b|N3_SSH_KEY/);
+    expect(workflow).toContain("scripts/release/publish-server.ts");
+    for (const unit of ["shenron-pull.service", "shenron-pull.timer"]) {
+      expect(existsSync(join(REPO_ROOT, "infra", "systemd", unit))).toBe(true);
+    }
+    for (const script of [
+      ["scripts", "release", "ship-downloads.ts"],
+      ["scripts", "workflow-actions.ts"],
+      ["scripts", "dev", "start-prod-dev.ts"],
+      ["scripts", "dev", "session-start.ts"],
+      ["scripts", "ops", "crunchyroll-sync.ts"],
+      ["scripts", "ops", "web-engine.ts"],
+      ["scripts", "ops", "manga-pool-handoff.ts"],
+      ["scripts", "ops", "manga-publication-worker.ts"],
+      ["scripts", "ops", "lib", "bun-source-delivery.ts"],
+      ["packages", "db", "src", "stores", "cli.ts"],
+      ["apps", "site", "scripts", "audit-wiki-articles.ts"],
+    ]) {
+      expect(readFileSync(join(REPO_ROOT, ...script), "utf8")).not.toMatch(
+        /\[\s*"(ssh|scp|rsync)"\s*,|"infra",\s*"ssh"/,
+      );
+    }
+  });
 });

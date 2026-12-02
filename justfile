@@ -228,25 +228,14 @@ ops-migrate dir="apps/site/src/db/migrations" *args="":
 ops-verify *args="--json":
     cargo run --release -p shenron-cli -- ops verify {{ args }}
 
+# Publish the n3 lanes (rust, bot) to R2; n3 activates them through shenron-pull.timer.
 [group('deploy')]
-ship *args="":
-    cargo run --release -p shenron-cli -- deploy ship {{ args }}
+publish-server *args="--dry-run":
+    bun scripts/release/publish-server.ts {{ args }}
 
 [group('deploy')]
 deploy-cloudflare *args="":
     cargo run --release -p shenron-cli -- deploy cloudflare {{ args }}
-
-[group('deploy')]
-deploy-bot *args="":
-    cargo run --release -p shenron-cli -- deploy bot {{ args }}
-
-[group('deploy')]
-systemd-status host="n3":
-    cargo run --release -p shenron-cli -- deploy status --host "{{ host }}"
-
-[group('deploy')]
-systemd-rollback *args="":
-    cargo run --release -p shenron-cli -- deploy rollback {{ args }}
 
 [group('deploy')]
 cf-check:

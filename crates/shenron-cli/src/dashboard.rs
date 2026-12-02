@@ -577,8 +577,7 @@ pre{background:#0d0e11;border:1px solid var(--border);border-radius:12px;padding
     <div class="card" style="margin-top:16px">
       <div class="row"><strong>Zero-Block Auto-Deploy, Bump &amp; Ops Actions</strong><span class="sub">Isolé du site public — exécuté par le binaire unique <code>shenron</code></span></div>
       <div class="actions">
-        <button class="primary" onclick="enqueue('deploy',{apply:false})">Plan Auto-Deploy</button>
-        <button onclick="enqueue('check',{})">Deploy Check (Rust)</button>
+        <button class="primary" onclick="enqueue('check',{})">Deploy Check (Rust)</button>
         <button onclick="enqueue('verify',{})">Live Verify (API + TV)</button>
         <button onclick="enqueue('backup-pg',{dry_run:true})">Backup PG (Dry-Run)</button>
         <button onclick="triggerBump('patch',false)">Preview Bump Patch</button>

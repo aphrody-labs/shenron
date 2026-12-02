@@ -13,7 +13,7 @@ import {
 import { resolve, dirname, isAbsolute, relative, join } from "node:path";
 import { readToken, validateManifest, type Manifest } from "./cloudflare-ops";
 
-interface Profile {
+export interface Profile {
   endpoint: string;
   region: string;
   accessKeyId: string;
@@ -142,7 +142,7 @@ export async function projectConsumerProfile(profile: Profile, target: ConsumerP
     expiresAt: profile.expiresAt,
   };
 }
-export function grant(bucket: string, parentAccessKeyId: string) {
+export function grant(bucket: string, parentAccessKeyId: string): GrantSpec {
   if (!/^[a-f0-9]{32}$/.test(parentAccessKeyId) || !/^[a-z0-9][a-z0-9-]{1,62}$/.test(bucket))
     throw new Error("Invalid S3 grant identity");
   return {
@@ -191,6 +191,34 @@ async function api(path: string, token: string, body?: unknown) {
   if (!r.ok || !j.success)
     throw new Error(`Cloudflare HTTP ${r.status} codes ${j.errors?.map((e) => e.code).join(",")}`);
   return j.result;
+}
+export interface GrantSpec {
+  bucket: string;
+  parentAccessKeyId: string;
+  permission: "object-read-write" | "object-read-only";
+  ttlSeconds: number;
+  prefixes: string[];
+}
+/** Issues an R2 temporary credential under the API token for the grant built from its parent key id. */
+export async function issueTemporaryCredential(
+  m: Pick<Manifest, "accountId" | "bucket">,
+  token: string,
+  spec: (parentAccessKeyId: string) => GrantSpec,
+): Promise<Profile> {
+  const v = await api("/user/tokens/verify", token);
+  const g = spec(String(v.id));
+  const j = await api(`/accounts/${m.accountId}/r2/temp-access-credentials`, token, g);
+  return {
+    endpoint: `https://${m.accountId}.r2.cloudflarestorage.com`,
+    region: "auto",
+    accessKeyId: String(j.accessKeyId ?? ""),
+    secretAccessKey: String(j.secretAccessKey ?? ""),
+    sessionToken: String(j.sessionToken ?? ""),
+    bucket: m.bucket,
+    prefixes: g.prefixes,
+    permission: g.permission,
+    expiresAt: new Date(Date.now() + g.ttlSeconds * 1000).toISOString(),
+  };
 }
 async function atomic(path: string, text: string) {
   const tmp = path + ".next";
@@ -266,20 +294,7 @@ export async function run(args: string[]) {
       if (!p || Date.parse(p.expiresAt) - Date.now() < 600000) {
         const token = await readToken(process.env.CLOUDFLARE_API_TOKEN_FILE);
         if (!token) throw new Error("API credential unavailable");
-        const v = await api("/user/tokens/verify", token);
-        const g = grant(m.bucket, String(v.id));
-        const j = await api(`/accounts/${m.accountId}/r2/temp-access-credentials`, token, g);
-        p = {
-          endpoint: `https://${m.accountId}.r2.cloudflarestorage.com`,
-          region: "auto",
-          accessKeyId: String(j.accessKeyId ?? ""),
-          secretAccessKey: String(j.secretAccessKey ?? ""),
-          sessionToken: String(j.sessionToken ?? ""),
-          bucket: m.bucket,
-          prefixes: g.prefixes,
-          permission: g.permission,
-          expiresAt: new Date(Date.now() + g.ttlSeconds * 1000).toISOString(),
-        };
+        p = await issueTemporaryCredential(m, token, (parent) => grant(m.bucket, parent));
         validateProfile(p, m);
         await atomic(file, JSON.stringify(p));
         renewed = true;

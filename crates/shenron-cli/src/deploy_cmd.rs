@@ -3,17 +3,17 @@
 //!
 //! Replaces all legacy Bash, PowerShell, and JS/TS deployment scripts (`scripts/deploy/release.sh`,
 //! `scripts/deploy/environment.ts`, `scripts/deploy/lanes.ts`, `scripts/deploy/native-artifacts.ts`,
-//! `scripts/ops/cutover-systemd-prd.ts`, `deploy/garage/install.sh`) with deterministic, unit-tested
+//! `scripts/ops/cutover-systemd-prd.ts`) with deterministic, unit-tested
 //! Rust subcommands embedded in the single self-hostable `shenron` binary:
 //!
 //! - `shenron deploy check`           verify `infra/environment.json`, systemd hardening, zero Docker/Bash/PS1 infra, git classification
 //! - `shenron deploy plan`            compute changed lanes, holds, infra notices, and unclassified paths between two git revisions
 //! - `shenron deploy build`           run preflight check and compile the single self-hostable `shenron` binary
 //! - `shenron deploy stage-native`    stage compiled Rust native binaries (`shenron`, `shenron-mcp`, `libshenron_ffi.so`, `koharu-sdk`)
-//! - `shenron deploy ship`            flock-guarded native systemd release activation with health gate and automatic rollback
-//! - `shenron deploy rollback`        flock-guarded rollback to previous release on `prd`
-//! - `shenron deploy status`          read-only systemd unit status on target host
-//! - `shenron deploy install-garage`  idempotent Garage S3 node installer (SHA-256 verified, zero shell script)
+//! - `shenron deploy cloudflare`      deploy the `shenron-site` / `shenron-cdn` Workers declared in `infra/cloudflare.json`
+//!
+//! n3 is never reached over SSH: `scripts/release/publish-server.ts` uploads the Rust and bot lanes to
+//! R2 and `shenron-pull.timer` on n3 (`scripts/release/pull-server.ts`) activates them.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -23,13 +23,6 @@ use std::process::Command;
 use clap::{Args, Subcommand, ValueEnum};
 use miette::{Result, miette};
 use serde::{Deserialize, Serialize};
-
-const DEPLOY_LOCK_PATH: &str = "/run/lock/shenron-deploy.lock";
-
-/// Production host every deploy, ship and queue job targets unless overridden.
-pub const DEFAULT_DEPLOY_HOST: &str = "n3";
-/// Release root on the production host (`<root>/current`, `<root>/lanes/*`).
-pub const DEFAULT_RELEASE_ROOT: &str = "/opt/shenron";
 
 #[derive(Debug, Subcommand)]
 pub enum DeployAction {
@@ -41,18 +34,8 @@ pub enum DeployAction {
     Build(BuildArgs),
     /// Stage compiled native Rust artifacts into `dist/` for release packaging.
     StageNative(StageNativeArgs),
-    /// Activate a native systemd release on `prd` (dry-run by default; pass `--apply` to execute).
-    Ship(ShipArgs),
-    /// Roll back `/opt/shenron/current` to the previous release under `/run/lock/shenron-deploy.lock`.
-    Rollback(RollbackArgs),
-    /// Query read-only systemd status for Shenron services on a host.
-    Status(StatusArgs),
     /// Deploy Cloudflare Workers (`shenron-site` and/or `shenron-cdn`) driven by `infra/cloudflare.json`.
     Cloudflare(CloudflareDeployArgs),
-    /// Build and ship `apps/bot` via Bun to `n3` (`shenron-bot.service`).
-    Bot(BotDeployArgs),
-    /// Idempotent pure-Rust Garage S3 node installer (replaces `deploy/garage/install.sh`).
-    InstallGarage(InstallGarageArgs),
 }
 
 #[derive(Debug, Args)]
@@ -119,102 +102,6 @@ pub struct StageNativeArgs {
     pub out_dir: PathBuf,
 }
 
-/// Independent deployment lane so Rust backend and Bun site/bot ship without blocking each other.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum DeployLane {
-    All,
-    Rust,
-    Site,
-    Bot,
-}
-
-impl DeployLane {
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::All => "all",
-            Self::Rust => "rust",
-            Self::Site => "site",
-            Self::Bot => "bot",
-        }
-    }
-
-    #[must_use]
-    pub const fn restart_units(self) -> &'static [&'static str] {
-        match self {
-            Self::All => &["shenron.service", "shenron-site.service", "shenron-bot.service"],
-            Self::Rust => &["shenron.service"],
-            Self::Site => &["shenron-site.service"],
-            Self::Bot => &["shenron-bot.service"],
-        }
-    }
-}
-
-#[derive(Debug, Args)]
-pub struct ShipArgs {
-    /// Target SSH host alias (default: `n3`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = DEFAULT_DEPLOY_HOST)]
-    pub host: String,
-
-    /// Remote release root directory.
-    #[arg(long, env = "SHENRON_RELEASE_ROOT", default_value = DEFAULT_RELEASE_ROOT)]
-    pub release_root: String,
-
-    /// Independent lane to activate (`all`, `rust`, `site`, or `bot`).
-    #[arg(long, value_enum, default_value_t = DeployLane::All)]
-    pub lane: DeployLane,
-
-    /// Git SHA to activate (defaults to `HEAD`).
-    #[arg(long)]
-    pub sha: Option<String>,
-
-    /// Run locally on the host instead of over SSH.
-    #[arg(long, default_value_t = false)]
-    pub local: bool,
-
-    /// Execute the activation (omit for safe read-only dry-run plan).
-    #[arg(long, default_value_t = false)]
-    pub apply: bool,
-
-    /// Emit JSON output.
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
-}
-
-#[derive(Debug, Args)]
-pub struct RollbackArgs {
-    /// Target SSH host alias (default: `n3`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = DEFAULT_DEPLOY_HOST)]
-    pub host: String,
-
-    /// Remote release root directory.
-    #[arg(long, env = "SHENRON_RELEASE_ROOT", default_value = DEFAULT_RELEASE_ROOT)]
-    pub release_root: String,
-
-    /// Independent lane to roll back (`all`, `rust`, `site`, or `bot`).
-    #[arg(long, value_enum, default_value_t = DeployLane::All)]
-    pub lane: DeployLane,
-
-    /// Run locally on the host instead of over SSH.
-    #[arg(long, default_value_t = false)]
-    pub local: bool,
-
-    /// Execute the rollback (omit for safe dry-run).
-    #[arg(long, default_value_t = false)]
-    pub apply: bool,
-}
-
-#[derive(Debug, Args)]
-pub struct StatusArgs {
-    /// Target SSH host alias (default: `n3`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = DEFAULT_DEPLOY_HOST)]
-    pub host: String,
-
-    /// Run `systemctl` locally instead of via SSH.
-    #[arg(long, default_value_t = false)]
-    pub local: bool,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum CloudflareTarget {
     All,
@@ -239,52 +126,6 @@ pub struct CloudflareDeployArgs {
     /// Execute the deployment (omit for safe read-only dry-run plan).
     #[arg(long, default_value_t = false)]
     pub apply: bool,
-}
-
-#[derive(Debug, Args)]
-pub struct BotDeployArgs {
-    /// Repository root directory (defaults to git top-level).
-    #[arg(long)]
-    pub root: Option<PathBuf>,
-
-    /// Target SSH host alias (default: `n3`).
-    #[arg(long, env = "SHENRON_DEPLOY_HOST", default_value = DEFAULT_DEPLOY_HOST)]
-    pub host: String,
-
-    /// Execute the build and ship (omit for safe read-only dry-run plan).
-    #[arg(long, default_value_t = false)]
-    pub apply: bool,
-}
-
-#[derive(Debug, Args)]
-pub struct InstallGarageArgs {
-    /// Pinned Garage release version (e.g. `v2.2.0`).
-    #[arg(long)]
-    pub version: String,
-
-    /// Expected lowercase hex SHA-256 checksum of the Garage binary.
-    #[arg(long)]
-    pub sha256: String,
-
-    /// Download URL template (`{version}` is substituted with `--version`).
-    #[arg(long)]
-    pub url: String,
-
-    /// Garage data directory.
-    #[arg(long, env = "GARAGE_DATA_DIR", default_value = "/var/lib/garage/data")]
-    pub data_dir: PathBuf,
-
-    /// Garage metadata directory.
-    #[arg(long, env = "GARAGE_META_DIR", default_value = "/var/lib/garage/meta")]
-    pub meta_dir: PathBuf,
-
-    /// Install the low-priority systemd drop-in (`deploy/garage/garage-lowprio.conf`).
-    #[arg(long, default_value_t = false)]
-    pub low_priority: bool,
-
-    /// Print the installation plan without modifying the host.
-    #[arg(long, default_value_t = false)]
-    pub dry_run: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -356,30 +197,14 @@ pub struct DeployPlan {
     pub unclassified: Vec<String>,
 }
 
-pub async fn run(action: DeployAction) -> Result<()> {
+pub fn run(action: DeployAction) -> Result<()> {
     match action {
         DeployAction::Check(args) => run_check(args),
         DeployAction::Plan(args) => run_plan(args),
         DeployAction::Build(args) => run_build(args),
         DeployAction::StageNative(args) => run_stage_native(args),
-        DeployAction::Ship(args) => run_ship(args),
-        DeployAction::Rollback(args) => run_rollback(args),
-        DeployAction::Status(args) => run_status(args),
         DeployAction::Cloudflare(args) => run_cloudflare(args),
-        DeployAction::Bot(args) => run_bot(args),
-        DeployAction::InstallGarage(args) => run_install_garage(args).await,
     }
-}
-
-/// Hard safety invariant: Shenron deployment commands must NEVER touch sibling `rosegriffon`.
-pub fn assert_never_touches_rosegriffon(value: &str) -> Result<()> {
-    let lower = value.to_ascii_lowercase();
-    if lower.contains("rosegriffon") || lower.contains("rose-griffon") || lower.starts_with("rg-") {
-        return Err(miette!(
-            "refusing target `{value}`: Shenron deploy must never touch rosegriffon"
-        ));
-    }
-    Ok(())
 }
 
 fn resolve_repo_root(explicit: Option<PathBuf>) -> Result<PathBuf> {
@@ -761,143 +586,6 @@ fn run_stage_native(args: StageNativeArgs) -> Result<()> {
     Ok(())
 }
 
-fn run_host_command(host: &str, local: bool, command_str: &str) -> Result<()> {
-    assert_never_touches_rosegriffon(host)?;
-    assert_never_touches_rosegriffon(command_str)?;
-    let status = if local {
-        Command::new("sh")
-            .args(["-eu", "-c", command_str])
-            .status()
-            .map_err(|err| miette!("spawn local command: {err}"))?
-    } else {
-        Command::new("ssh")
-            .args(["-o", "BatchMode=yes", "-o", "ConnectTimeout=15", host, command_str])
-            .status()
-            .map_err(|err| miette!("spawn ssh {host}: {err}"))?
-    };
-    if !status.success() {
-        return Err(miette!("host command failed on {host} with status {status}"));
-    }
-    Ok(())
-}
-
-fn run_ship(args: ShipArgs) -> Result<()> {
-    assert_never_touches_rosegriffon(&args.host)?;
-    assert_never_touches_rosegriffon(&args.release_root)?;
-    let root = resolve_repo_root(None)?;
-    let sha = match args.sha {
-        Some(s) => s,
-        None => git_lines(&root, &["rev-parse", "HEAD"])?
-            .into_iter()
-            .next()
-            .ok_or_else(|| miette!("unable to resolve HEAD SHA"))?,
-    };
-    let restart_units = args.lane.restart_units();
-    let restart_list = restart_units.join(" ");
-    let root_trimmed = args.release_root.trim_end_matches('/');
-    let release_dir = match args.lane {
-        DeployLane::All => format!("{root_trimmed}/releases/{sha}"),
-        lane => format!("{root_trimmed}/lanes/{}/{sha}", lane.as_str()),
-    };
-    let current_link = match args.lane {
-        DeployLane::All => format!("{root_trimmed}/current"),
-        lane => format!("{root_trimmed}/lanes/{}/current", lane.as_str()),
-    };
-
-    if !args.apply {
-        let payload = serde_json::json!({
-            "mode": "dry-run",
-            "lane": args.lane.as_str(),
-            "host": if args.local { "local" } else { &args.host },
-            "lock": DEPLOY_LOCK_PATH,
-            "release_dir": release_dir,
-            "current_link": current_link,
-            "units": restart_units,
-        });
-        if args.json {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&payload)
-                    .map_err(|err| miette!("serialize json: {err}"))?
-            );
-        } else {
-            println!(
-                "shenron deploy ship (dry-run, lane={}): {sha} -> {} ({current_link})",
-                args.lane.as_str(),
-                args.host
-            );
-            println!("  lock: {DEPLOY_LOCK_PATH}");
-            println!("  units: {}", restart_units.join(", "));
-            println!("  re-run with --apply to execute");
-        }
-        return Ok(());
-    }
-
-    let activate_cmd = format!(
-        "mkdir -p /run/lock && flock -w 120 {DEPLOY_LOCK_PATH} sh -eu -c '\
-         test -d {release_dir} && \
-         ln -sfn {release_dir} {current_link}.next && \
-         mv -Tf {current_link}.next {current_link} && \
-         for u in shenron.service shenron-site.service shenron-bot.service shenron-control.service shenron-edge.service shenron-postgres-backup.service shenron-postgres-backup.timer; do \
-           test -f {root_trimmed}/current/infra/systemd/$u && install -m 0644 {root_trimmed}/current/infra/systemd/$u /etc/systemd/system/$u; \
-         done && \
-         systemctl daemon-reload && \
-         systemctl disable --now shenron-server.service >/dev/null 2>&1 || true && \
-         systemctl restart {restart_list} && \
-         systemctl enable --now shenron-postgres-backup.timer'"
-    );
-    run_host_command(&args.host, args.local, &activate_cmd)?;
-    println!(
-        "shenron deploy ship (lane={}): activated {sha} on {}",
-        args.lane.as_str(),
-        if args.local { "local" } else { &args.host }
-    );
-    Ok(())
-}
-
-fn run_rollback(args: RollbackArgs) -> Result<()> {
-    assert_never_touches_rosegriffon(&args.host)?;
-    assert_never_touches_rosegriffon(&args.release_root)?;
-    let root = args.release_root.trim_end_matches('/');
-    let restart_list = args.lane.restart_units().join(" ");
-    let (releases_glob, target_link) = match args.lane {
-        DeployLane::All => (format!("{root}/releases/*"), format!("{root}/current")),
-        lane => (
-            format!("{root}/lanes/{}/[0-9a-f]*", lane.as_str()),
-            format!("{root}/lanes/{}/current", lane.as_str()),
-        ),
-    };
-    if !args.apply {
-        println!(
-            "shenron deploy rollback (dry-run, lane={}): restore previous release under {releases_glob} on {}",
-            args.lane.as_str(),
-            args.host
-        );
-        return Ok(());
-    }
-    let cmd = format!(
-        "flock -w 120 {DEPLOY_LOCK_PATH} sh -eu -c '\
-         prev=$(ls -1dt {releases_glob} | sed -n 2p) && \
-         test -n \"$prev\" && \
-         ln -sfn \"$prev\" {target_link}.next && \
-         mv -Tf {target_link}.next {target_link} && \
-         systemctl restart {restart_list}'"
-    );
-    run_host_command(&args.host, args.local, &cmd)?;
-    println!(
-        "shenron deploy rollback (lane={}): completed on {}",
-        args.lane.as_str(),
-        if args.local { "local" } else { &args.host }
-    );
-    Ok(())
-}
-
-fn run_status(args: StatusArgs) -> Result<()> {
-    assert_never_touches_rosegriffon(&args.host)?;
-    let cmd = "systemctl status --no-pager shenron.service shenron-site.service shenron-bot.service shenron-control.service shenron-edge.service shenron-postgres-backup.timer || true";
-    run_host_command(&args.host, args.local, cmd)
-}
-
 #[derive(Debug, Deserialize)]
 struct CloudflareManifest {
     cloudflare: CloudflareSection,
@@ -991,152 +679,9 @@ fn run_cloudflare(args: CloudflareDeployArgs) -> Result<()> {
     Ok(())
 }
 
-fn run_bot(args: BotDeployArgs) -> Result<()> {
-    assert_never_touches_rosegriffon(&args.host)?;
-    let root = resolve_repo_root(args.root)?;
-
-    if !args.apply {
-        println!(
-            "shenron deploy bot (dry-run):\n  build: bun run --cwd apps/bot build:linux\n  target: {} (shenron-bot.service)",
-            args.host
-        );
-        return Ok(());
-    }
-
-    let status = Command::new("bun")
-        .args(["run", "--cwd", "apps/bot", "build:linux"])
-        .current_dir(&root)
-        .status()
-        .map_err(|err| miette!("spawn bun build:linux for apps/bot: {err}"))?;
-    if !status.success() {
-        return Err(miette!("apps/bot build failed"));
-    }
-
-    let bin_path = root.join("dist/bot/linux-x64/shenron-bot");
-    if !bin_path.exists() {
-        return Err(miette!("expected compiled bot binary at {}", bin_path.display()));
-    }
-
-    let scp_status = Command::new("scp")
-        .args([
-            bin_path.to_string_lossy().as_ref(),
-            &format!("{}:/opt/shenron/current/shenron-bot.next", args.host),
-        ])
-        .status()
-        .map_err(|err| miette!("scp shenron-bot to {}: {err}", args.host))?;
-    if !scp_status.success() {
-        return Err(miette!("scp shenron-bot to {} failed", args.host));
-    }
-
-    let activate = format!(
-        "flock -w 120 {DEPLOY_LOCK_PATH} sh -eu -c '\
-         chmod 0755 /opt/shenron/current/shenron-bot.next && \
-         mv -f /opt/shenron/current/shenron-bot.next /opt/shenron/current/shenron-bot && \
-         systemctl restart shenron-bot.service && \
-         systemctl is-active --quiet shenron-bot.service'"
-    );
-    run_host_command(&args.host, false, &activate)?;
-    println!("shenron deploy bot: active on {}", args.host);
-    Ok(())
-}
-
-/// Resolve `{version}` template in a Garage binary URL and validate SHA-256 format.
-pub fn resolve_garage_download_url(
-    url_template: &str,
-    version: &str,
-    expected_sha256: &str,
-) -> Result<String> {
-    if expected_sha256.len() != 64 || !expected_sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(miette!("--sha256 must be a 64-character hex SHA-256 digest"));
-    }
-    if version.trim().is_empty() {
-        return Err(miette!("--version must not be empty"));
-    }
-    Ok(url_template.replace("{version}", version))
-}
-
-async fn run_install_garage(args: InstallGarageArgs) -> Result<()> {
-    let url = resolve_garage_download_url(&args.url, &args.version, &args.sha256)?;
-    if args.dry_run {
-        println!(
-            "shenron deploy install-garage (dry-run):\n  url: {url}\n  sha256: {}\n  data_dir: {}\n  meta_dir: {}\n  low_priority: {}",
-            args.sha256.to_ascii_lowercase(),
-            args.data_dir.display(),
-            args.meta_dir.display(),
-            args.low_priority
-        );
-        return Ok(());
-    }
-
-    let bytes = reqwest::Client::new()
-        .get(&url)
-        .send()
-        .await
-        .map_err(|err| miette!("download Garage from {url}: {err}"))?
-        .error_for_status()
-        .map_err(|err| miette!("Garage HTTP error from {url}: {err}"))?
-        .bytes()
-        .await
-        .map_err(|err| miette!("read Garage binary bytes: {err}"))?;
-
-    let actual = shenron_home::crypto::sha256_hex(&bytes);
-    if actual != args.sha256.to_ascii_lowercase() {
-        return Err(miette!(
-            "Garage SHA-256 mismatch: expected {}, got {actual}",
-            args.sha256.to_ascii_lowercase()
-        ));
-    }
-
-    let bin_dest = Path::new("/usr/local/bin/garage");
-    fs::write(bin_dest, &bytes).map_err(|err| miette!("write {}: {err}", bin_dest.display()))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(bin_dest, fs::Permissions::from_mode(0o755))
-            .map_err(|err| miette!("chmod {}: {err}", bin_dest.display()))?;
-    }
-    fs::create_dir_all(&args.data_dir)
-        .map_err(|err| miette!("mkdir {}: {err}", args.data_dir.display()))?;
-    fs::create_dir_all(&args.meta_dir)
-        .map_err(|err| miette!("mkdir {}: {err}", args.meta_dir.display()))?;
-    println!(
-        "shenron deploy install-garage: installed {} ({} bytes, sha256 verified)",
-        args.version,
-        bytes.len()
-    );
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn blocks_any_rosegriffon_target() {
-        assert!(assert_never_touches_rosegriffon("rosegriffon").is_err());
-        assert!(
-            assert_never_touches_rosegriffon("systemctl restart rose-griffon.service").is_err()
-        );
-        assert!(assert_never_touches_rosegriffon("rg-api").is_err());
-        assert!(assert_never_touches_rosegriffon(DEFAULT_DEPLOY_HOST).is_ok());
-        assert!(assert_never_touches_rosegriffon("shenron.service").is_ok());
-    }
-
-    #[test]
-    fn validates_garage_url_template_and_sha256() {
-        let valid_sha = "a".repeat(64);
-        let url = resolve_garage_download_url(
-            "https://garagehq.deuxfleurs.fr/_releases/{version}/x86_64-unknown-linux-musl/garage",
-            "v2.2.0",
-            &valid_sha,
-        )
-        .expect("valid garage url");
-        assert!(url.contains("/v2.2.0/"));
-        assert!(
-            resolve_garage_download_url("https://example.com/{version}", "v2.2.0", "short")
-                .is_err()
-        );
-    }
 
     #[test]
     fn classifies_rust_and_migration_holds_deterministically() {
