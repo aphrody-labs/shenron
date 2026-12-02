@@ -5,7 +5,6 @@ use crate::utils::endianness::BigEndian;
 use crate::utils::slice::FromSlice;
 use std::error::Error;
 use std::io::{Read, Seek, SeekFrom};
-use std::mem::MaybeUninit;
 use std::ops::{Deref, DerefMut, Index};
 
 #[derive(Debug, PartialEq)]
@@ -104,7 +103,7 @@ impl Row {
         column_def: &[Column],
     ) -> Result<Self, Box<dyn Error>> {
         let mut column_data = vec![];
-        let mut field: MaybeUninit<[u8; 0x10]> = MaybeUninit::uninit();
+        let mut field = [0u8; 0x10];
         for c in column_def {
             let ctype = c.get_value().get_type();
             // Handle null objects
@@ -112,14 +111,9 @@ impl Row {
                 column_data.push(RowValue::None);
                 continue;
             }
-            let slice = unsafe {
-                std::slice::from_raw_parts_mut(
-                    field.as_mut_ptr() as *mut u8,
-                    ctype.get_size() as usize,
-                )
-            };
+            let slice = &mut field[..ctype.get_size() as usize];
             handle.read_exact(slice)?;
-            column_data.push(Self::row_value(ctype, unsafe { field.assume_init_ref() }));
+            column_data.push(Self::row_value(ctype, &field));
         }
         Ok(Self(column_data))
     }
@@ -141,8 +135,13 @@ impl Row {
                 offset: from_slice!(&slice[0..4], u32),
                 length: from_slice!(&slice[4..8], u32),
             }),
-            ColumnType::Guid => todo!(),
-            ColumnType::None => unreachable!(),
+            ColumnType::Guid => RowValue::Guid([
+                from_slice!(&slice[0..4], u32),
+                from_slice!(&slice[4..8], u32),
+                from_slice!(&slice[8..12], u32),
+                from_slice!(&slice[12..16], u32),
+            ]),
+            ColumnType::None => RowValue::None,
         }
     }
 }
@@ -163,7 +162,6 @@ pub mod tests {
     use std::error::Error;
     use std::fs::File;
     use std::io::{BufReader, Read, Seek, SeekFrom};
-    use std::mem::MaybeUninit;
 
     struct OffsetedLowCpkReader(File);
 
@@ -197,9 +195,8 @@ pub mod tests {
             return Ok(());
         }
         let mut handle = BufReader::new(File::open(target_table)?);
-        let mut header_serial: MaybeUninit<[u8; HEADER_SIZE]> = MaybeUninit::uninit();
-        handle.read_exact(unsafe { header_serial.assume_init_mut() })?;
-        let header_serial = unsafe { header_serial.assume_init() };
+        let mut header_serial = [0u8; HEADER_SIZE];
+        handle.read_exact(&mut header_serial)?;
         let header = TableHeader::new(&header_serial);
         let columns = Column::new_list(&mut handle, &header)?;
 
@@ -221,9 +218,8 @@ pub mod tests {
         }
         let mut handle = OffsetedLowCpkReader::new(File::open(target_table)?);
         handle.seek(SeekFrom::Start(0))?; // go to first table (this will actually go to 0x10)
-        let mut first_header: MaybeUninit<[u8; HEADER_SIZE]> = MaybeUninit::uninit();
-        handle.read_exact(unsafe { first_header.assume_init_mut() })?;
-        let first_header = unsafe { first_header.assume_init() };
+        let mut first_header = [0u8; HEADER_SIZE];
+        handle.read_exact(&mut first_header)?;
         let header = TableHeader::new(&first_header);
         let columns = Column::new_list(&mut handle, &header)?;
         let rows = Row::new_list(&mut handle, &header, &columns)?;
@@ -243,10 +239,9 @@ pub mod tests {
             return Ok(());
         }
         let mut handle = BufReader::new(File::open(path)?);
-        let mut header_serial: MaybeUninit<[u8; HEADER_SIZE]> = MaybeUninit::uninit();
+        let mut header_serial = [0u8; HEADER_SIZE];
         // Read the table header at 0x0 (ACB, ACF, AWB)
-        handle.read_exact(unsafe { header_serial.assume_init_mut() })?;
-        let header_serial = unsafe { header_serial.assume_init() };
+        handle.read_exact(&mut header_serial)?;
         let header = TableHeader::new(&header_serial);
         // Read columns/rows
         let columns = Column::new_list(&mut handle, &header)?;
@@ -256,25 +251,24 @@ pub mod tests {
         // find the column for "AcfMd5Hash"
         let mut acf_md5_hash: Option<usize> = None;
         for (i, c) in columns.iter().enumerate() {
-            if let Some(str) = string_pool.get_string(c.get_string_offset()) {
-                if str == "AcfMd5Hash" {
-                    acf_md5_hash = Some(i);
-                    break;
-                }
+            if let Some(str) = string_pool.get_string(c.get_string_offset())
+                && str == "AcfMd5Hash"
+            {
+                acf_md5_hash = Some(i);
+                break;
             }
         }
-        if let Some(acf_col) = acf_md5_hash {
-            if let RowValue::Data(hash) = &acb_row[acf_col] {
-                // read the ACF MD5 hash
-                handle.seek(SeekFrom::Start((header.data_pool_offset() + hash.offset) as u64))?;
-                let mut acf_md5 = Vec::with_capacity(hash.length as usize);
-                unsafe { acf_md5.set_len(acf_md5.capacity()) };
-                handle.read_exact(&mut acf_md5)?;
-                assert_eq!(
-                    acf_md5,
-                    &[236, 103, 97, 106, 90, 25, 172, 164, 161, 234, 209, 75, 242, 34, 227, 209]
-                );
-            }
+        if let Some(acf_col) = acf_md5_hash
+            && let RowValue::Data(hash) = &acb_row[acf_col]
+        {
+            // read the ACF MD5 hash
+            handle.seek(SeekFrom::Start((header.data_pool_offset() + hash.offset) as u64))?;
+            let mut acf_md5 = vec![0u8; hash.length as usize];
+            handle.read_exact(&mut acf_md5)?;
+            assert_eq!(
+                acf_md5,
+                &[236, 103, 97, 106, 90, 25, 172, 164, 161, 234, 209, 75, 242, 34, 227, 209]
+            );
         }
         Ok(())
     }

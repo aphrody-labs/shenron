@@ -67,7 +67,7 @@ impl ReaderBase {
         name: &str,
         table_columns: &mut HashMap<String, Table>,
     ) -> GenericResult<()> {
-        if let Some(tbl) = Self::create_table_inner(&header, name)? {
+        if let Some(tbl) = Self::create_table_inner(header, name)? {
             table_columns.insert(name.to_string(), tbl);
         }
         Ok(())

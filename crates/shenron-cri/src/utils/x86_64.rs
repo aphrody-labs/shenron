@@ -9,6 +9,9 @@ use core::arch::x86_64::{
 };
 
 /// Multiplies individual bytes for AVX registers.
+///
+/// # Safety
+/// The caller must ensure the running CPU supports AVX2.
 pub unsafe fn multiply_bytes_avx(a: __m256i, b: __m256i) -> __m256i {
     // Derived from https://stackoverflow.com/questions/8193601/sse-multiplication-16-x-uint8-t
     unsafe {
@@ -21,7 +24,10 @@ pub unsafe fn multiply_bytes_avx(a: __m256i, b: __m256i) -> __m256i {
     }
 }
 
-// Multiplies individual bytes for SSE registers.
+/// Multiplies individual bytes for SSE registers.
+///
+/// # Safety
+/// The caller must ensure the running CPU supports SSE2.
 pub unsafe fn multiply_bytes_sse(a: __m128i, b: __m128i) -> __m128i {
     // unpack and multiply
     unsafe {

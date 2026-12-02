@@ -37,7 +37,7 @@ impl From<u8> for StringEncoding {
 
 pub(crate) static HEADER_OFFSET: u32 = 0x8;
 pub static HEADER_SIZE: usize = 0x20;
-pub static HEADER_SIGNATURE: &'static str = "@UTF";
+pub static HEADER_SIGNATURE: &str = "@UTF";
 
 //pub(crate) struct TableHeader<'a> {
 pub struct TableHeader {
@@ -52,7 +52,9 @@ impl TableHeader {
     }
 
     pub fn signature(&self) -> [u8; 4] {
-        <[u8; 4]>::try_from(&unsafe { self.owner.as_ref() }[..4]).unwrap()
+        let mut signature = [0u8; 4];
+        signature.copy_from_slice(&unsafe { self.owner.as_ref() }[..4]);
+        signature
     }
 
     pub fn size(&self) -> u32 {
@@ -113,7 +115,6 @@ pub mod tests {
     use std::fs::File;
     use std::io::SeekFrom;
     use std::io::{Read, Seek};
-    use std::mem::MaybeUninit;
 
     #[test]
     fn read_header_acb() -> Result<(), Box<dyn Error>> {
@@ -158,9 +159,8 @@ pub mod tests {
         let mut handle = File::open(target_table)?;
         handle.seek(SeekFrom::Start(0x10))?; // go to first table
         // this CPK table is not encrypted so we can immediately use TableHeader
-        let mut first_header: MaybeUninit<[u8; HEADER_SIZE]> = MaybeUninit::uninit();
-        handle.read_exact(unsafe { first_header.assume_init_mut() })?;
-        let first_header = unsafe { first_header.assume_init() };
+        let mut first_header = [0u8; HEADER_SIZE];
+        handle.read_exact(&mut first_header)?;
         let header = TableHeader::new(&first_header);
         assert_eq!(252, header.rows_offset());
         assert_eq!(378, header.string_pool_offset());

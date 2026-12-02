@@ -86,23 +86,22 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
     ) -> Result<Vec<CpkFile>, Box<dyn Error>> {
         self.stream.seek(SeekFrom::Start(self.start_pos))?;
         // Read CPK table to get offset to TOC and Content
-        let cpk_table = HighTable::<StringPoolFast>::new(TableContainer::new(&mut self.stream)?)?;
+        let cpk_table = HighTable::<StringPoolFast>::new(TableContainer::read(&mut self.stream)?)?;
         let cpk_strs = cpk_table.get_strings();
         let mut toc_offset = Self::DEFAULT_OFFSET;
         for (col, row) in cpk_table.get_columns().iter().zip(cpk_table.get_rows()[0].iter()) {
             if toc_offset != Self::DEFAULT_OFFSET && self.content_ofs != Self::DEFAULT_OFFSET {
                 break;
             }
-            if col.get_value().get_flags().contains(ColumnFlag::NAME | ColumnFlag::ROW_STORAGE) {
-                if let RowValue::UInt64(v) = row {
-                    if let Some(str) = cpk_strs.get_string(col.get_string_offset()) {
-                        match str {
-                            "TocOffset" => toc_offset = *v,
-                            // cache content offset for extract_file calls
-                            "ContentOffset" => self.content_ofs = *v,
-                            _ => (),
-                        }
-                    }
+            if col.get_value().get_flags().contains(ColumnFlag::NAME | ColumnFlag::ROW_STORAGE)
+                && let RowValue::UInt64(v) = row
+                && let Some(str) = cpk_strs.get_string(col.get_string_offset())
+            {
+                match str {
+                    "TocOffset" => toc_offset = *v,
+                    // cache content offset for extract_file calls
+                    "ContentOffset" => self.content_ofs = *v,
+                    _ => (),
                 }
             }
         }
@@ -119,9 +118,9 @@ impl<R: Read + Seek, E: FileDecryptor> CpkReader<R, E> {
         }
         // Read and cache TOC table
         self.stream.seek(SeekFrom::Start(toc_offset))?;
-        self.toc_table =
-            Some(HighTable::<StringPoolFast>::new(TableContainer::new(&mut self.stream)?)?);
-        let toc_table = self.toc_table.as_mut().unwrap();
+        let toc_table = self
+            .toc_table
+            .insert(HighTable::<StringPoolFast>::new(TableContainer::read(&mut self.stream)?)?);
         let toc_str = toc_table.get_strings();
         let toc_indices = TocTableIndices::new(toc_str, toc_table.get_columns());
         let toc_col = toc_table.get_columns();
@@ -188,9 +187,9 @@ impl Row {
         col_index: usize,
     ) -> Result<&'a str, Box<dyn Error>> {
         match self[col_index] {
-            RowValue::String(ofs) => string_pool
-                .get_string(ofs)
-                .map_or(Err(Box::new(CpkReaderError::NoFileName)), |v| Ok(v)),
+            RowValue::String(ofs) => {
+                string_pool.get_string(ofs).ok_or(Box::new(CpkReaderError::NoFileName))
+            },
             _ => Err(Box::new(CpkReaderError::NoFileName)),
         }
     }
@@ -227,14 +226,12 @@ impl Row {
             if let Some(str) = string_pool.get_string(ofs) {
                 return Ok(str);
             }
-        } else if let RowValue::None = self[col_index] {
-            if let Some(def) = column.get_default_value() {
-                if let RowValue::String(ofs) = *def {
-                    if let Some(str) = string_pool.get_string(ofs) {
-                        return Ok(str);
-                    }
-                }
-            }
+        } else if let RowValue::None = self[col_index]
+            && let Some(def) = column.get_default_value()
+            && let RowValue::String(ofs) = *def
+            && let Some(str) = string_pool.get_string(ofs)
+        {
+            return Ok(str);
         }
         Err(Box::new(CpkReaderError::NoFileName))
     }
@@ -427,7 +424,7 @@ pub mod tests {
         for file in &files {
             file_lookup.insert(format!("{}/{}", file.directory(), file.file_name()), file);
         }
-        let joker_persona_5 = file_lookup.get("MODEL/CHARACTER/0001/C0001_002_00.GMD").unwrap();
+        let joker_persona_5 = &file_lookup["MODEL/CHARACTER/0001/C0001_002_00.GMD"];
         let joker_persona_5 = reader.extract_file(joker_persona_5)?;
         let expected = std::fs::read(expected_path)?;
         assert_eq!(joker_persona_5, expected);

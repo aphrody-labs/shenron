@@ -15,7 +15,7 @@ pub trait Bytes {
 
 impl Bytes for &[u8] {
     fn bytes(&self) -> &[u8] {
-        *self
+        self
     }
 }
 
@@ -84,7 +84,7 @@ impl<A: Bytes> HighTable<A, StringPoolFast> {
         let str_raw = &alloc.bytes()
             [header.string_pool_offset() as usize..header.data_pool_offset() as usize];
         let rows = Row::new_list(&mut cursor, &header, columns.as_ref())?;
-        let strings = unsafe { StringPoolFast::new_borrowed(&str_raw, &header)? };
+        let strings = StringPoolFast::new_borrowed(str_raw, &header)?;
         let indices = HashMap::from_iter(columns.iter().enumerate().filter_map(|(i, col)| {
             strings.get_string(col.get_string_offset()).map(|str| {
                 (
@@ -229,11 +229,9 @@ impl<A: Bytes, S: StringPool> HighTable<A, S> {
 
     pub fn get_string(&self, row: Option<&Row>, name: &str) -> Result<Option<&str>, TableError> {
         match row.map_or_else(|| self.get_value_header(name), |r| self.get_value(r, name)) {
-            Some(RowValue::String(v)) => self
-                .get_strings()
-                .get_string(*v)
-                .map(|v| Some(v))
-                .ok_or(TableError::CouldNotGetString(*v)),
+            Some(RowValue::String(v)) => {
+                self.get_strings().get_string(*v).map(Some).ok_or(TableError::CouldNotGetString(*v))
+            },
             Some(RowValue::None) => Ok(None),
             Some(v) => Err(TableError::field_wrong_type(name, v.get_column_type())),
             None => Err(TableError::field_missing(name)),
@@ -246,11 +244,9 @@ impl<A: Bytes, S: StringPool> HighTable<A, S> {
         name: &str,
     ) -> Result<Option<&str>, TableError> {
         match row.map_or_else(|| self.get_value_header(name), |r| self.get_value(r, name)) {
-            Some(RowValue::String(v)) => self
-                .get_strings()
-                .get_string(*v)
-                .map(|v| Some(v))
-                .ok_or(TableError::CouldNotGetString(*v)),
+            Some(RowValue::String(v)) => {
+                self.get_strings().get_string(*v).map(Some).ok_or(TableError::CouldNotGetString(*v))
+            },
             Some(RowValue::None) | None => Ok(None),
             Some(v) => Err(TableError::field_wrong_type(name, v.get_column_type())),
         }
@@ -282,7 +278,7 @@ impl<A: Bytes, S: StringPool> HighTable<A, S> {
 
     pub fn get_guid(&self, row: Option<&Row>, name: &str) -> Result<Option<[u32; 4]>, TableError> {
         match row.map_or_else(|| self.get_value_header(name), |r| self.get_value(r, name)) {
-            Some(RowValue::Guid(v)) => Ok(Some(v.clone())),
+            Some(RowValue::Guid(v)) => Ok(Some(*v)),
             Some(RowValue::None) => Ok(None),
             Some(v) => Err(TableError::field_wrong_type(name, v.get_column_type())),
             None => Err(TableError::field_missing(name)),
@@ -295,7 +291,7 @@ impl<A: Bytes, S: StringPool> HighTable<A, S> {
         name: &str,
     ) -> Result<Option<[u32; 4]>, TableError> {
         match row.map_or_else(|| self.get_value_header(name), |r| self.get_value(r, name)) {
-            Some(RowValue::Guid(v)) => Ok(Some(v.clone())),
+            Some(RowValue::Guid(v)) => Ok(Some(*v)),
             Some(RowValue::None) | None => Ok(None),
             Some(v) => Err(TableError::field_wrong_type(name, v.get_column_type())),
         }

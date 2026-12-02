@@ -1,4 +1,6 @@
-#![allow(clippy::all)]
+// The CriFsV2Lib port still carries raw-pointer decompression (layla), the free-list slab and the
+// table header views without per-block SAFETY notes; every other workspace lint applies.
+#![allow(clippy::undocumented_unsafe_blocks)]
 #[cfg(feature = "cpk")]
 pub mod cpk {
     pub mod compress {

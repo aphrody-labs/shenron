@@ -8,106 +8,37 @@ where
 }
 
 impl FromSlice for u8 {
-    #[cfg(not(feature = "dangerous"))]
     fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
         slice[offset]
     }
-
-    #[cfg(feature = "dangerous")]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        unsafe { *slice.as_ptr().add(offset) }
-    }
 }
 
-// Dangerous removes any bounds checking on the slice: this results in a single
-// mov + bswap at most
-
-impl FromSlice for u16 {
-    #[cfg(not(feature = "dangerous"))]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_u16(TryInto::<[u8; 2]>::try_into(&slice[offset..2 + offset]).unwrap())
-    }
-    #[cfg(feature = "dangerous")]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_u16(unsafe { *(slice.as_ptr().add(offset) as *const [u8; 2]) })
-    }
+/// Bounds-checked fixed-size read: panics on an out-of-range offset like slice indexing does.
+fn array_at<const N: usize>(slice: &[u8], offset: usize) -> [u8; N] {
+    let mut out = [0u8; N];
+    out.copy_from_slice(&slice[offset..offset + N]);
+    out
 }
 
-impl FromSlice for i16 {
-    #[cfg(not(feature = "dangerous"))]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_i16(TryInto::<[u8; 2]>::try_into(&slice[offset..2 + offset]).unwrap())
-    }
-    #[cfg(feature = "dangerous")]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_i16(unsafe { *(slice.as_ptr().add(offset) as *const [u8; 2]) })
-    }
+macro_rules! impl_from_slice {
+    ($($ty:ty => $get:ident),* $(,)?) => {$(
+        impl FromSlice for $ty {
+            fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
+                E::$get(array_at(slice, offset))
+            }
+        }
+    )*};
 }
 
-impl FromSlice for u32 {
-    #[cfg(not(feature = "dangerous"))]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_u32(TryInto::<[u8; 4]>::try_into(&slice[offset..4 + offset]).unwrap())
-    }
-    #[cfg(feature = "dangerous")]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_u32(unsafe { *(slice.as_ptr().add(offset) as *const [u8; 4]) })
-    }
-}
-
-impl FromSlice for i32 {
-    #[cfg(not(feature = "dangerous"))]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_i32(TryInto::<[u8; 4]>::try_into(&slice[offset..4 + offset]).unwrap())
-    }
-    #[cfg(feature = "dangerous")]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_i32(unsafe { *(slice.as_ptr().add(offset) as *const [u8; 4]) })
-    }
-}
-
-impl FromSlice for f32 {
-    #[cfg(not(feature = "dangerous"))]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_f32(TryInto::<[u8; 4]>::try_into(&slice[offset..4 + offset]).unwrap())
-    }
-    #[cfg(feature = "dangerous")]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_f32(unsafe { *(slice.as_ptr().add(offset) as *const [u8; 4]) })
-    }
-}
-
-impl FromSlice for u64 {
-    #[cfg(not(feature = "dangerous"))]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_u64(TryInto::<[u8; 8]>::try_into(&slice[offset..8 + offset]).unwrap())
-    }
-    #[cfg(feature = "dangerous")]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_u64(unsafe { *(slice.as_ptr().add(offset) as *const [u8; 8]) })
-    }
-}
-
-impl FromSlice for i64 {
-    #[cfg(not(feature = "dangerous"))]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_i64(TryInto::<[u8; 8]>::try_into(&slice[offset..8 + offset]).unwrap())
-    }
-    #[cfg(feature = "dangerous")]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_i64(unsafe { *(slice.as_ptr().add(offset) as *const [u8; 8]) })
-    }
-}
-
-impl FromSlice for f64 {
-    #[cfg(not(feature = "dangerous"))]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_f64(TryInto::<[u8; 8]>::try_into(&slice[offset..8 + offset]).unwrap())
-    }
-    #[cfg(feature = "dangerous")]
-    fn from_slice<E: Endianness>(slice: &[u8], offset: usize) -> Self {
-        E::get_f64(unsafe { *(slice.as_ptr().add(offset) as *const [u8; 8]) })
-    }
+impl_from_slice! {
+    u16 => get_u16,
+    i16 => get_i16,
+    u32 => get_u32,
+    i32 => get_i32,
+    f32 => get_f32,
+    u64 => get_u64,
+    i64 => get_i64,
+    f64 => get_f64,
 }
 
 #[macro_export]

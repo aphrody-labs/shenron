@@ -7,7 +7,6 @@ use bitflags::bitflags;
 use std::error::Error;
 use std::fmt::{Debug, Formatter};
 use std::io::{Read, Seek, SeekFrom};
-use std::mem::MaybeUninit;
 
 bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,23 +99,18 @@ impl Column {
     ) -> Result<Vec<Self>, Box<dyn Error>> {
         handle.seek(SeekFrom::Start(crate::schema::header::HEADER_SIZE as u64))?;
         let mut columns: Vec<Self> = Vec::with_capacity(header.column_count() as usize);
-        let mut current: MaybeUninit<[u8; 5]> = MaybeUninit::uninit(); // maximum possible size for row
-        let mut default: MaybeUninit<[u8; 0x10]> = MaybeUninit::uninit();
+        let mut current = [0u8; 5]; // maximum possible size for row
+        let mut default = [0u8; 0x10];
         for _ in 0..header.column_count() as usize {
-            handle.read_exact(unsafe { current.assume_init_mut() })?;
-            let flag = ColumnValue(from_slice!(unsafe { current.assume_init_ref() }, u8));
-            let string_offset = from_slice!(unsafe { current.assume_init_ref() }, u32, 0x1);
+            handle.read_exact(&mut current)?;
+            let flag = ColumnValue(from_slice!(&current, u8));
+            let string_offset = from_slice!(&current, u32, 0x1);
             let default = match flag.get_flags().contains(ColumnFlag::DEFAULT_VALUE) {
                 true => {
                     let ctype = flag.get_type();
-                    let slice = unsafe {
-                        std::slice::from_raw_parts_mut(
-                            default.as_mut_ptr() as *mut u8,
-                            ctype.get_size() as usize,
-                        )
-                    };
+                    let slice = &mut default[..ctype.get_size() as usize];
                     handle.read_exact(slice)?;
-                    Some(Row::row_value(ctype, unsafe { default.assume_init_ref() }))
+                    Some(Row::row_value(ctype, &default))
                 },
                 false => None,
             };
@@ -134,7 +128,6 @@ pub mod tests {
     use std::error::Error;
     use std::fs::File;
     use std::io::{BufReader, Read};
-    use std::mem::MaybeUninit;
 
     #[test]
     fn read_columns_acb() -> Result<(), Box<dyn Error>> {
@@ -143,9 +136,8 @@ pub mod tests {
             return Ok(());
         }
         let mut handle = BufReader::new(File::open(target_table)?);
-        let mut header_serial: MaybeUninit<[u8; HEADER_SIZE]> = MaybeUninit::uninit();
-        handle.read_exact(unsafe { header_serial.assume_init_mut() })?;
-        let header_serial = unsafe { header_serial.assume_init() };
+        let mut header_serial = [0u8; HEADER_SIZE];
+        handle.read_exact(&mut header_serial)?;
         let header = TableHeader::new(&header_serial);
         let columns = Column::new_list(&mut handle, &header)?;
         let string_pool = StringPoolImpl::new(&mut handle, &header)?;

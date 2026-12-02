@@ -8,19 +8,16 @@ use crate::utils::endianness::NativeEndian;
 use crate::utils::slice::FromSlice;
 use std::error::Error;
 use std::io::{Cursor, Read, Seek};
-use std::mem::MaybeUninit;
 
 #[derive(Debug)]
 pub struct TableContainer;
 
 impl TableContainer {
-    pub fn new<R: Read + Seek>(stream: &mut R) -> Result<Vec<u8>, Box<dyn Error>> {
-        let mut table_header: MaybeUninit<[u8; 0x10]> = MaybeUninit::uninit();
-        stream.read_exact(unsafe { table_header.assume_init_mut() })?;
-        let table_header = unsafe { table_header.assume_init() };
+    pub fn read<R: Read + Seek>(stream: &mut R) -> Result<Vec<u8>, Box<dyn Error>> {
+        let mut table_header = [0u8; 0x10];
+        stream.read_exact(&mut table_header)?;
         let size = from_slice!(&table_header, u32, NativeEndian, 0x8) as usize;
-        let mut table = Vec::with_capacity(size);
-        unsafe { table.set_len(table.capacity()) };
+        let mut table = vec![0u8; size];
         stream.read_exact(&mut table)?;
         if TableDecryptor::is_encrypted(&table) {
             TableDecryptor::decrypt_utf_in_place(&mut table);
@@ -49,7 +46,7 @@ impl HighTable<StringPoolFast> {
         let str_raw =
             &alloc[header.string_pool_offset() as usize..header.data_pool_offset() as usize];
         let rows = Row::new_list(&mut cursor, &header, columns.as_ref())?;
-        let strings = unsafe { StringPoolFast::new_borrowed(&str_raw, &header)? };
+        let strings = StringPoolFast::new_borrowed(str_raw, &header)?;
         Ok(Self { alloc, header, columns, strings, rows })
     }
 }

@@ -16,7 +16,7 @@ cpk_compression_layla = ["cpk"]
 cpk_encryption_p5r = ["cpk"]
 cpk_encryption_table = ["cpk"]
 cpk_full = ["cpk_compression_layla", "cpk_encryption_p5r", "cpk_encryption_table"]
-dangerous = []
 full_table = []
 
 [lints]
+workspace = true

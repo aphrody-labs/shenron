@@ -13,8 +13,6 @@ use core::arch::x86_64::{
     _mm_xor_si128, _mm256_lddqu_si256, _mm256_set1_epi8, _mm256_setr_epi8, _mm256_storeu_epi8,
     _mm256_xor_si256,
 };
-use std::error::Error;
-use std::ptr::copy_nonoverlapping;
 // TODO: Vectorized implementation for other architectures (ARM)
 
 #[derive(Debug)]
@@ -27,24 +25,13 @@ impl TableDecryptor {
     const ENCRYPT_MAGIC: u32 = 0x1F9EF3F5;
 
     pub fn is_encrypted(bytes: &[u8]) -> bool {
-        #[cfg(feature = "dangerous")]
-        {
-            from_slice!(bytes, u32, NativeEndian) == Self::ENCRYPT_MAGIC
-        }
-        #[cfg(not(feature = "dangerous"))]
-        {
-            Self::is_encrypted_non_dangerous(bytes).map_or(false, |v| v == Self::ENCRYPT_MAGIC)
-        }
-    }
-
-    #[cfg(not(feature = "dangerous"))]
-    fn is_encrypted_non_dangerous(bytes: &[u8]) -> Result<u32, Box<dyn Error>> {
-        Ok(from_slice!(bytes, u32, NativeEndian))
+        bytes
+            .get(..4)
+            .is_some_and(|magic| from_slice!(magic, u32, NativeEndian) == Self::ENCRYPT_MAGIC)
     }
 
     pub fn decrypt_utf(input: &[u8]) -> Vec<u8> {
-        let mut result = Vec::with_capacity(input.len());
-        unsafe { copy_nonoverlapping(input.as_ptr(), result.as_mut_ptr(), result.len()) };
+        let mut result = input.to_vec();
         Self::decrypt_utf_in_place(&mut result);
         result
     }
@@ -156,8 +143,8 @@ impl TableDecryptor {
 
     #[inline(always)]
     fn decrypt_in_place_u8(input: &mut [u8], start: usize, mut xor: i8) {
-        for i in start..input.len() {
-            input[i] ^= xor as u8;
+        for byte in &mut input[start..] {
+            *byte ^= xor as u8;
             xor = xor.wrapping_mul(21);
         }
     }
@@ -182,11 +169,11 @@ pub mod tests {
         let mut encrypt_handle = BufReader::new(File::open(encrypted)?);
         let mut encrypt_data = vec![];
         encrypt_handle.read_to_end(&mut encrypt_data)?;
-        assert_eq!(TableDecryptor::is_encrypted(&encrypt_data), true);
+        assert!(TableDecryptor::is_encrypted(&encrypt_data));
         let mut decrypt_handle = BufReader::new(File::open(decrypted)?);
         let mut decrypt_data = vec![];
         decrypt_handle.read_to_end(&mut decrypt_data)?;
-        assert_eq!(TableDecryptor::is_encrypted(&decrypt_data), false);
+        assert!(!TableDecryptor::is_encrypted(&decrypt_data));
         Ok(())
     }
 
