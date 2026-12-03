@@ -48,7 +48,6 @@
     "@sglkc/kuromoji": "catalog:",
     "@t3-oss/env-nextjs": "catalog:",
     "@tanstack/react-query": "catalog:",
-    "@tauri-apps/plugin-opener": "catalog:",
     "@tiptap/core": "catalog:",
     "@tiptap/extension-drag-handle": "catalog:",
     "@tiptap/extension-drag-handle-react": "catalog:",

@@ -2,7 +2,7 @@
   "name": "@aphrody/shenron-koharu",
   "version": "1.4.7",
   "private": false,
-  "description": "Koharu manga translation engine client for Shenron: typed IPC protocol, the koharu-sdk JSON Lines transport and the wasm canvas.",
+  "description": "Koharu manga translation engine client for Shenron: typed engine protocol, the koharu-sdk bridge transport and the wasm canvas.",
   "homepage": "https://dragonballfr.com",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -31,9 +31,6 @@
     "test": "bun test",
     "lint": "bun lint -c ../../.oxlintrc.json src --ignore-pattern src/protocol.ts --ignore-pattern src/wasm",
     "sync:wasm": "bun scripts/sync-wasm.ts"
-  },
-  "dependencies": {
-    "@tauri-apps/api": "catalog:"
   },
   "devDependencies": {
     "@aphrody/shenron-config": "workspace:*",

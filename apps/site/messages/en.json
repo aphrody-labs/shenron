@@ -2135,15 +2135,9 @@
     "breadcrumb": "Breadcrumb",
     "back": "Back",
     "home": "Home",
-    "windowMinimize": "Minimize",
-    "windowMaximize": "Maximize",
-    "windowRestore": "Restore",
-    "windowClose": "Close window",
     "brandLabel": "Dragon Ball France, home",
     "staff": "Closed sections (staff)",
     "backToSite": "Back to the site",
-    "desktop": "Desktop",
-    "desktopHint": "The desktop app: local corpus, editor, studio.",
     "journeys": {
       "decouvrir": "Discover",
       "encyclopedie": "Encyclopedia",
@@ -2770,11 +2764,6 @@
       },
       "desktopTitle": "Open the editor",
       "desktopText": "The editor opens in the Shenron desktop app, which ships the models and works offline. Translated pages then join the workshop.",
-      "desktopAuthButton": "Link my Discord account",
-      "desktopAuthOpening": "Opening sign-in…",
-      "desktopAuthWaiting": "Finish linking your account in the browser. Shenron Studio will update automatically.",
-      "desktopAuthRetry": "Reopen sign-in",
-      "desktopAuthError": "Could not start account linking. Check that the local Shenron server is responding, then try again.",
       "workshopLink": "See the translation progress",
       "webTitle": "Your Studio workspace",
       "webUnavailable": "The workspace is temporarily unavailable. Your projects are preserved.",
@@ -2843,8 +2832,6 @@
       "label": "Tools",
       "studioTitle": "Manga translation editor",
       "studioText": "Detection, OCR, translation, cleaning and PSD export of pages (Shenron Studio).",
-      "controlTitle": "Control panel",
-      "controlText": "Service health, corpus, local models and training.",
       "siteText": "The full public site (wiki, manga, databooks, news) in your browser."
     },
     "memory": {
@@ -2893,7 +2880,6 @@
       },
       "install": "Install",
       "importAdapter": "Import the Dragon Ball fine-tuned adapter (.gguf file)",
-      "chooseFile": "Choose the file…",
       "pathLabel": "Path of the adapter file",
       "pathPlaceholder": "/path/to/shenron-chat-v2.gguf",
       "importSubmit": "Import",
@@ -2921,12 +2907,6 @@
         "step2": "Then “Run anyway”.",
         "alt": "SmartScreen window: the “More info” link, then the “Run anyway” button."
       }
-    },
-    "titleBar": {
-      "title": "Shenron Studio",
-      "minimize": "Minimize",
-      "maximize": "Maximize or restore",
-      "close": "Close"
     }
   },
   "reportDialog": {

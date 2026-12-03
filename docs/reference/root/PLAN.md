@@ -84,8 +84,8 @@ du cadre et 23 tests de navigation/primitives passent. Chrome sur fixture confir
 filtre, recherche, Échap/focus et largeur 390 avec texte 200 %, sans débordement.
 Ce contrôle ne remplace pas le parcours admin authentifié en production.
 
-`koharu-library` reste l'unique état éditorial, derrière Tauri sur bureau et le
-même SDK sur le web. Le lot `71e79fc9` emballe le SDK et isole home, projets et
+`koharu-library` reste l'unique état éditorial, appelé en direct par `koharu-app`
+(GPUI Kit) sur bureau et par le même SDK sur le web. Le lot `71e79fc9` emballe le SDK et isole home, projets et
 service de credentials par identité authentifiée. Les deux tests Rust du namespace
 passent ; compilation SDK et smoke réel restent à terminer avant livraison.
 L'abonnement UI est découplé de l'installation ML implicite (`76b8fe03`) ; les
@@ -224,7 +224,7 @@ inventaire des corpus. La priorité et les onze lots ouverts sont dans
 
 1. **Hiérarchie des sources** : Le manga original et les déclarations d'Akira Toriyama priment toujours ; les databooks officiels font foi d'appui ; Fandom est strictement interdit.
 2. **Intégrité éditoriale & Gel** : Aucune écriture OCR/traduction pendant le gel des databooks. Toute suppression éditoriale est logique (`visible = false`) et auditée dans `wiki_revisions`.
-3. **Propriété des capacités** : Shenron fournit les capacités lourdes (socle ML `shenron-infer`, `shenron-rag`, `shenron-ocr`, `shenron-models`, `shenron-translate`, Tauri 3 `shenron-tauri*`, paquets `@aphrody/shenron-*`) : Shenron les consomme via crates Rust ou FFI, sans les copier ni les dupliquer.
+3. **Propriété des capacités** : Shenron fournit les capacités lourdes (socle ML `shenron-infer`, `shenron-rag`, `shenron-ocr`, `shenron-models`, `shenron-translate`, paquets `@aphrody/shenron-*`) : Shenron les consomme via crates Rust ou FFI, sans les copier ni les dupliquer.
 4. **Langues et interfaces** : Le code, les schémas et identifiants sont en anglais. La documentation (`docs/`) est exclusivement en français. Tout texte visible passe par les dictionnaires d'interface (`messages/{fr,en,ja}.json`).
 5. **Gates de livraison obligatoires** : Tout lot qualifié doit valider `bun run typecheck` (TS 7.0), `bun run lint` (oxlint, 0 erreur), `bun packages/api/scripts/openapi.ts --check`, et les tests du périmètre.
 
@@ -237,7 +237,7 @@ La cartographie native `shenron-graph` unifie les quatre couches de la plateform
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                          1. EXPÉRIENCE & UI SHENRON                         │
-│  Site Web (Next.js 16 M3)  │  Shenron Studio (Tauri 3 / CEF)  │  CLI Native │
+│  Site Web (Next.js 16 M3)  │  Shenron Studio (GPUI Kit)       │  CLI Native │
 └──────────────────────────────────────┬──────────────────────────────────────┘
                                        │ Protocole App-Server (JSON-RPC 2.0)
                                        │ + Responses API (/v1/responses)
@@ -274,7 +274,7 @@ La cartographie native `shenron-graph` unifie les quatre couches de la plateform
 | **SH-P1-002** | Contrats OpenAPI & Tokens M3           |    P1    |  [x]   | `openapi.ts --check` et `generate-tokens.ts --check` validés sans dérive.                                                                                                                                                                     |
 | **SH-P1-003** | Moteur RE Dragon Ball (`shenron-re`)   |    P1    |  [x]   | Parser CPK/CRILAYLA et extraction arborescente, formats Dimps (BDM/BAC/CUS/PUP/MSG/EMB), WASM/Bun, carte prototype ABI natif 5, export récursif MSG et extraction de texte par WASM validés (39 tests Rust du crate, 12 tests pipeline WASM). |
 | **SH-P1-004** | Entraînement continu `shenron-chat-v2` |    P1    |  [ ]   | Exécution itérative de `train-shenron-chat-loop.ts` avec monitoring GPU VRAM.                                                                                                                                                                 |
-| **SH-P1-005** | Signature & Packaging Studio Desktop   |    P1    |  [ ]   | Packaging NSIS, mise à jour automatique Tauri 3, détection CUDA native.                                                                                                                                                                       |
+| **SH-P1-005** | Signature & Packaging Studio Desktop   |    P1    |  [ ]   | Packaging NSIS, mise à jour automatique, détection CUDA native.                                                                                                                                                                               |
 
 ---
 

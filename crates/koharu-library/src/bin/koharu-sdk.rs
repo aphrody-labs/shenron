@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! `koharu-sdk`: the Koharu engine over JSON Lines on stdin/stdout, for Bun and every
-//! non-Tauri host (`shenron-server` relays `/api/local/koharu` to it).
+//! other host (`shenron-server` relays `/api/local/koharu` to it).
 //!
 //! Two request forms share the one [`Editor`] of the process:
 //!

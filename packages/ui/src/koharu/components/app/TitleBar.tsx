@@ -1,6 +1,5 @@
 "use client";
 
-import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   DEFAULT_DISCORD_INVITE,
   DEFAULT_PUBLIC_ORIGINS,
@@ -10,7 +9,7 @@ import { useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AboutDialog } from "./AboutDialog";
-import { useMacOS, WindowControls } from "./WindowChrome";
+import { openExternal } from "../../../external";
 import { call } from "../../lib/backend";
 import { selectableLayer } from "../../lib/geometry";
 import {
@@ -41,10 +40,9 @@ import {
 } from "../../internal/components/menubar";
 import { cn } from "../../../lib/utils";
 
-export function TitleBar({ windowControls = true }: { windowControls?: boolean } = {}) {
+export function TitleBar() {
   const { t } = useTranslation();
   const [aboutOpen, setAboutOpen] = useState(false);
-  const macOS = useMacOS();
   const project = useProject().data;
   const pagesQuery = usePages(Boolean(project));
   const pageQuery = usePage(Boolean(project));
@@ -69,24 +67,17 @@ export function TitleBar({ windowControls = true }: { windowControls?: boolean }
 
   return (
     <>
-      <header
-        data-tauri-drag-region="deep"
-        className="relative flex min-h-11 min-w-0 shrink-0 items-center bg-[var(--surface-titlebar)] text-[12px]"
-      >
-        {macOS ? (
-          <div className="w-[84px] shrink-0" />
-        ) : (
-          <div className="relative z-10 flex h-full w-10 shrink-0 items-center justify-center rounded-br-lg">
-            <img
-              className="pointer-events-none"
-              src="/icon.png"
-              alt={t("app.name")}
-              width={17}
-              height={17}
-              draggable={false}
-            />
-          </div>
-        )}
+      <header className="relative flex min-h-11 min-w-0 shrink-0 items-center bg-[var(--surface-titlebar)] text-[12px]">
+        <div className="relative z-10 flex h-full w-10 shrink-0 items-center justify-center rounded-br-lg">
+          <img
+            className="pointer-events-none"
+            src="/icon.png"
+            alt={t("app.name")}
+            width={17}
+            height={17}
+            draggable={false}
+          />
+        </div>
         <Menubar className="relative z-10 min-h-11 min-w-0 flex-1 gap-0 overflow-x-auto border-0 bg-transparent p-0 shadow-none lg:flex-none">
           <MenubarMenu>
             <MenubarTrigger>{t(titleBarMenuSections.file)}</MenubarTrigger>
@@ -247,14 +238,10 @@ export function TitleBar({ windowControls = true }: { windowControls?: boolean }
           <MenubarMenu>
             <MenubarTrigger>{t(titleBarMenuSections.help)}</MenubarTrigger>
             <MenubarContent>
-              <MenubarItem
-                onClick={() => void openUrl(DEFAULT_PUBLIC_ORIGINS.site).catch(() => undefined)}
-              >
+              <MenubarItem onClick={() => void openExternal(DEFAULT_PUBLIC_ORIGINS.site)}>
                 {t("menu.website")}
               </MenubarItem>
-              <MenubarItem
-                onClick={() => void openUrl(DEFAULT_DISCORD_INVITE).catch(() => undefined)}
-              >
+              <MenubarItem onClick={() => void openExternal(DEFAULT_DISCORD_INVITE)}>
                 {t("menu.discord")}
               </MenubarItem>
               <MenubarSeparator />
@@ -279,8 +266,6 @@ export function TitleBar({ windowControls = true }: { windowControls?: boolean }
             <span>{t("app.name")}</span>
           )}
         </div>
-
-        {windowControls && !macOS && <WindowControls />}
       </header>
       <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
     </>

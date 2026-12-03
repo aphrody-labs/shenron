@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 /**
- * The manga translation editor runs wherever its engine is local:
+ * The manga translation editor runs wherever an engine is reachable:
  *
- * - in Shenron Studio (Tauri), on the engine of the app process (Tauri IPC);
- * - in a browser on a site served by `shenron-server`, when `/api/local/health` reports the
- *   `koharu` group: the engine is a `koharu-sdk` child reached through `/api/local/koharu`.
- *
+ * - on a site served by `shenron-server`, when `/api/local/health` reports the `koharu`
+ *   group: the engine is a `koharu-sdk` child reached through `/api/local/koharu`;
  * - on the public site, an authenticated account owns an isolated engine through `/api/studio`.
  * The first paint shows the presentation; the editor is fetched once an engine is available.
  */
 import dynamic from "next/dynamic";
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { LocalHealthResponse } from "@aphrody/shenron-api/contract";
-import { isTauri } from "@aphrody/shenron-ui/studio/tauri-bridge";
 import { SignInDiscord } from "@/components/SignInDiscord";
 import { ShenronWebStudio, type StudioSource } from "@/components/studio/ShenronWebStudio";
 
@@ -22,9 +19,6 @@ const StudioDesktop = dynamic(() => import("./StudioDesktop"), { ssr: false });
 
 /** `LOCAL_HEALTH_PATH` of the contract (a type import keeps zod out of this bundle). */
 const LOCAL_HEALTH_PATH = "/api/local/health";
-
-const noSubscription = () => () => {};
-const notDesktop = () => false;
 
 /** `true` when the serving `shenron-server` has the editor engine (one probe per page). */
 async function localEngine(signal: AbortSignal): Promise<boolean> {
@@ -45,16 +39,10 @@ export function StudioEditor({
   fallback: ReactNode;
   source?: StudioSource | null;
 }) {
-  // The server and the hydration pass render the presentation; the client snapshot then
-  // switches to the editor inside Tauri. Being in Tauri never changes during a session.
-  const desktop = useSyncExternalStore(noSubscription, isTauri, notDesktop);
   const [bridge, setBridge] = useState<"local" | "hosted" | null>(null);
-  const [linked, setLinked] = useState<boolean | null>(null);
-  const [loginPending, setLoginPending] = useState(false);
   const [webStatus, setWebStatus] = useState<"signIn" | "unavailable" | null>(null);
 
   useEffect(() => {
-    if (desktop) return;
     const controller = new AbortController();
     void localEngine(controller.signal)
       .then(async (available) => {
@@ -86,62 +74,18 @@ export function StudioEditor({
         if (!controller.signal.aborted) setWebStatus("unavailable");
       });
     return () => controller.abort();
-  }, [desktop]);
+  }, []);
 
-  useEffect(() => {
-    if (!desktop) return;
-    const controller = new AbortController();
-    void fetch("/api/local/agent-home", { cache: "no-store", signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((home: { signedIn?: boolean } | null) => setLinked(home?.signedIn === true))
-      .catch(() => setLinked(false));
-    return () => controller.abort();
-  }, [desktop]);
-
-  useEffect(() => {
-    if (!desktop || !loginPending) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const checkLink = async () => {
-      try {
-        const response = await fetch("/api/local/agent-home", {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (response.ok) {
-          const home = (await response.json()) as { signedIn?: boolean };
-          if (home.signedIn === true) {
-            setLinked(true);
-            setLoginPending(false);
-            return;
-          }
-        }
-      } catch {
-        if (controller.signal.aborted) return;
-      }
-      if (!controller.signal.aborted) timer = setTimeout(checkLink, 1_000);
-    };
-    void checkLink();
-    return () => {
-      controller.abort();
-      if (timer) clearTimeout(timer);
-    };
-  }, [desktop, loginPending]);
-
-  const active = desktop || bridge;
   useEffect(() => {
     // The editor is about to open: stream and compile its canvas module meanwhile.
-    if (!active) return;
+    if (!bridge) return;
     void import("@aphrody/shenron-ui/koharu")
       .then((editor) => editor.preloadCanvasModule())
       .catch(() => undefined);
-  }, [active]);
+  }, [bridge]);
 
-  if (desktop && linked !== true)
-    return <DesktopAuthGate pending={loginPending} onPendingChange={setLoginPending} />;
-  if (desktop) return <StudioDesktop />;
   return bridge ? (
-    <StudioDesktop embedded />
+    <StudioDesktop />
   ) : (
     <div className="flex flex-col gap-6">
       <ShenronWebStudio source={source} />
@@ -173,56 +117,5 @@ function WebAccess({ status }: { status: "signIn" | "unavailable" }) {
         </SignInDiscord>
       )}
     </section>
-  );
-}
-
-function DesktopAuthGate({
-  pending,
-  onPendingChange,
-}: {
-  pending: boolean;
-  onPendingChange: (pending: boolean) => void;
-}) {
-  const t = useTranslations("library.studio");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  async function signIn() {
-    setLoading(true);
-    setError(false);
-    try {
-      const response = await fetch("/api/local/agent-home/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ open: true }),
-      });
-      if (!response.ok) throw new Error("Desktop account linking failed");
-      onPendingChange(true);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
-  return (
-    <main className="grid min-h-screen place-items-center bg-dbz-bg px-6 text-white">
-      <section className="max-w-xl space-y-5 rounded-2xl border border-dbz-orange/30 bg-dbz-card/80 p-8 text-center">
-        <h1 className="font-display text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-white/75">{t("desktopText")}</p>
-        {pending ? <output aria-live="polite">{t("desktopAuthWaiting")}</output> : null}
-        {error ? <p role="alert">{t("desktopAuthError")}</p> : null}
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => void signIn()}
-          className="min-h-11 rounded-xl bg-dbz-orange px-6 font-display font-bold text-black disabled:opacity-60"
-        >
-          {loading
-            ? t("desktopAuthOpening")
-            : pending
-              ? t("desktopAuthRetry")
-              : t("desktopAuthButton")}
-        </button>
-      </section>
-    </main>
   );
 }

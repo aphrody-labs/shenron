@@ -28,7 +28,7 @@ interface MarkdownProps {
   components?: Components;
   /**
    * Called on every link activation. Call `event.preventDefault()` to handle it yourself (e.g.
-   * open the system browser from a Tauri webview).
+   * route an internal link through the host router).
    */
   onLinkClick?: MarkdownLinkHandler;
   /** Replaces the link element entirely. */

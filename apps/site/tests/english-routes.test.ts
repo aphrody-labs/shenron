@@ -189,12 +189,11 @@ describe("anciennes adresses publiques : 308 de next.config", () => {
     expect(followRedirects("/atelier/traduction").hops).toBe(0);
     expect(followRedirects("/atelier").target).toBe("/workshop");
     // Shenron Studio : l'éditeur quitte son nom de code, le bureau passe en anglais, et
-    // `/studio` (désormais l'éditeur) ne redirige pas : le pilotage est `/desktop/control`.
+    // `/studio` (désormais l'éditeur) ne redirige pas.
     expect(followRedirects("/koharu").target).toBe("/studio");
     expect(followRedirects("/bureau").target).toBe("/desktop");
-    expect(followRedirects("/bureau/control?x=1").target).toBe("/desktop/control?x=1");
     expect(followRedirects("/studio").hops).toBe(0);
-    expect(followRedirects("/desktop/control").hops).toBe(0);
+    expect(followRedirects("/desktop").hops).toBe(0);
   });
 });
 

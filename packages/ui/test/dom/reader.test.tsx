@@ -1,25 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Lecteurs : mobile (gestes de la visionneuse), desktop (double page, raccourcis) et plein écran
-// Tauri simulé (mockIPC). Lancé par l'étape DOM de `bun run test` (happy-dom).
+// du navigateur. Lancé par l'étape DOM de `bun run test` (happy-dom).
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { useRef } from "react";
-import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-// Loaded up front: the hook's `import("@tauri-apps/api/window")` then resolves within `settle()`
-// instead of racing a first module load (5 Tauri tests failed in the full DOM run on a busy host).
-import "@tauri-apps/api/window";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import {
-  DatabookReader,
-  MangaReader,
-  ZOOM_IDENTITY,
-  clampZoom,
-  useTauriFullscreen,
-  zoomAround,
-} from "../../src/reader";
+import { DatabookReader, ZOOM_IDENTITY, clampZoom, zoomAround } from "../../src/reader";
 
-type Call = { cmd: string; payload: unknown };
-let calls: Call[] = [];
-let windowFullscreen = false;
 let desktop = false;
 
 class NoopObserver {
@@ -28,26 +13,7 @@ class NoopObserver {
   disconnect() {}
 }
 
-function simulateTauri({ refuse = false } = {}) {
-  mockWindows("main");
-  mockIPC((cmd, payload) => {
-    calls.push({ cmd, payload });
-    if (cmd === "plugin:window|is_fullscreen") return windowFullscreen;
-    if (cmd === "plugin:window|set_fullscreen") {
-      if (refuse) throw new Error("core:window:allow-set-fullscreen absent");
-      windowFullscreen = Boolean((payload as { value?: boolean }).value);
-      return null;
-    }
-    return null;
-  });
-}
-
-const fullscreenCalls = () =>
-  calls
-    .filter((call) => call.cmd === "plugin:window|set_fullscreen")
-    .map((call) => (call.payload as { value: boolean }).value);
-
-/** Laisse passer les imports dynamiques et les promesses IPC. */
+/** Laisse passer les promesses du plein écran. */
 async function settle() {
   for (let i = 0; i < 6; i++) await act(async () => Bun.sleep(0));
 }
@@ -55,8 +21,6 @@ async function settle() {
 let fullscreenElement: Element | null = null;
 
 beforeEach(() => {
-  calls = [];
-  windowFullscreen = false;
   desktop = false;
   fullscreenElement = null;
   Object.defineProperty(globalThis, "ResizeObserver", { value: NoopObserver, configurable: true });
@@ -78,8 +42,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  clearMocks();
-  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+  delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+  delete (HTMLElement.prototype as { requestFullscreen?: unknown }).requestFullscreen;
+  delete (document as { exitFullscreen?: unknown }).exitFullscreen;
 });
 
 const pages = [1, 2, 3, 4, 5].map((n) => ({
@@ -108,114 +73,6 @@ describe("zoom geometry", () => {
     // Point de l'image sous le doigt avant et après : (focus - t) / s.
     expect((focus.x - next.x) / next.scale).toBeCloseTo(focus.x);
     expect((focus.y - next.y) / next.scale).toBeCloseTo(focus.y);
-  });
-});
-
-describe("useTauriFullscreen", () => {
-  function Probe() {
-    const scope = useRef<HTMLDivElement>(null);
-    useTauriFullscreen(scope);
-    return (
-      <div ref={scope}>
-        <div data-testid="inner" />
-      </div>
-    );
-  }
-
-  test("Tauri: the window follows the DOM fullscreen of the scope, then is restored", async () => {
-    simulateTauri();
-    render(<Probe />);
-    fullscreenElement = screen.getByTestId("inner");
-    document.dispatchEvent(new Event("fullscreenchange"));
-    await settle();
-    expect(fullscreenCalls()).toEqual([true]);
-    fullscreenElement = null;
-    document.dispatchEvent(new Event("fullscreenchange"));
-    await settle();
-    expect(fullscreenCalls()).toEqual([true, false]);
-  });
-
-  test("Tauri: a window already fullscreen (F11) is left alone", async () => {
-    simulateTauri();
-    windowFullscreen = true;
-    render(<Probe />);
-    fullscreenElement = screen.getByTestId("inner");
-    document.dispatchEvent(new Event("fullscreenchange"));
-    await settle();
-    fullscreenElement = null;
-    document.dispatchEvent(new Event("fullscreenchange"));
-    await settle();
-    expect(fullscreenCalls()).toEqual([]);
-  });
-
-  test("Tauri: a delayed native entry is restored after reader disposal or DOM exit", async () => {
-    for (const dispose of [true, false]) {
-      calls = [];
-      let finish!: () => void;
-      mockWindows("main");
-      mockIPC((cmd, payload) => {
-        calls.push({ cmd, payload });
-        if (cmd === "plugin:window|is_fullscreen") return windowFullscreen;
-        if (cmd === "plugin:window|set_fullscreen") {
-          const enter = Boolean((payload as { value?: boolean }).value);
-          if (!enter) {
-            windowFullscreen = false;
-            return null;
-          }
-          return new Promise<null>((resolve) => {
-            finish = () => {
-              windowFullscreen = true;
-              resolve(null);
-            };
-          });
-        }
-        return null;
-      });
-      const { unmount } = render(<Probe />);
-      fullscreenElement = screen.getByTestId("inner");
-      document.dispatchEvent(new Event("fullscreenchange"));
-      await settle();
-      // Repeated notifications must not launch another native entry in flight.
-      document.dispatchEvent(new Event("fullscreenchange"));
-      if (dispose) unmount();
-      else {
-        fullscreenElement = null;
-        document.dispatchEvent(new Event("fullscreenchange"));
-      }
-      await settle();
-      finish();
-      await settle();
-      expect(fullscreenCalls()).toEqual([true, false]);
-      expect(windowFullscreen).toBe(false);
-      if (!dispose) unmount();
-      fullscreenElement = null;
-      await settle();
-    }
-  });
-
-  test("Tauri: elements outside the scope and a refused permission stay silent", async () => {
-    simulateTauri({ refuse: true });
-    render(<Probe />);
-    const outside = document.createElement("video");
-    document.body.append(outside);
-    fullscreenElement = outside;
-    document.dispatchEvent(new Event("fullscreenchange"));
-    await settle();
-    expect(fullscreenCalls()).toEqual([]);
-    fullscreenElement = screen.getByTestId("inner");
-    document.dispatchEvent(new Event("fullscreenchange"));
-    await settle();
-    // Tentée puis refusée : aucune exception ne remonte au lecteur.
-    expect(fullscreenCalls()).toEqual([true]);
-    outside.remove();
-  });
-
-  test("browser: nothing is sent", async () => {
-    render(<Probe />);
-    fullscreenElement = screen.getByTestId("inner");
-    document.dispatchEvent(new Event("fullscreenchange"));
-    await settle();
-    expect(calls).toEqual([]);
   });
 });
 
@@ -447,9 +304,25 @@ describe("DatabookReader on a desktop", () => {
     expect(screen.queryByRole("button", { name: "Activer le plein écran" })).toBeNull();
   });
 
-  test("Tauri: F pins the reader over the window and makes the window fullscreen; Escape leaves", async () => {
+  test("F enters the browser fullscreen of the reader; F again leaves it", async () => {
     desktop = true;
-    simulateTauri();
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: true });
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value() {
+        fullscreenElement = screen.getByTestId("databook-reader");
+        document.dispatchEvent(new Event("fullscreenchange"));
+        return Promise.resolve();
+      },
+    });
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      value() {
+        fullscreenElement = null;
+        document.dispatchEvent(new Event("fullscreenchange"));
+        return Promise.resolve();
+      },
+    });
     render(<DatabookReader pages={pages} title="Daizenshuu 2" />);
     await settle();
     const reader = screen.getByTestId("databook-reader");
@@ -458,25 +331,11 @@ describe("DatabookReader on a desktop", () => {
     button.focus();
     fireEvent.keyDown(button, { key: "f" });
     await settle();
-    expect(reader.hasAttribute("data-pinned-fullscreen")).toBe(true);
-    expect(fullscreenCalls()).toEqual([true]);
-    expect(within(reader).getByRole("button", { name: "Quitter le plein écran" })).toBeTruthy();
-    fireEvent.keyDown(window, { key: "Escape" });
+    expect(fullscreenElement).toBe(reader);
+    const exit = within(reader).getByRole("button", { name: "Quitter le plein écran" });
+    exit.focus();
+    fireEvent.keyDown(exit, { key: "f" });
     await settle();
-    expect(reader.hasAttribute("data-pinned-fullscreen")).toBe(false);
-    expect(fullscreenCalls()).toEqual([true, false]);
-  });
-});
-
-describe("MangaReader (M3) inside the Tauri window", () => {
-  test("its DOM fullscreen takes the whole native window", async () => {
-    simulateTauri();
-    render(<MangaReader pages={["/a.webp", "/b.webp"]} title="Chapitre 1" />);
-    const canonical = screen.getByTestId("manga-reader");
-    expect(canonical.closest('[data-shenron-reader="manga"]')).not.toBeNull();
-    fullscreenElement = canonical;
-    document.dispatchEvent(new Event("fullscreenchange"));
-    await settle();
-    expect(fullscreenCalls()).toEqual([true]);
+    expect(fullscreenElement).toBeNull();
   });
 });

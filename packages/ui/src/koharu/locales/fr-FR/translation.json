@@ -1,9 +1,7 @@
 {
   "about": {
     "author": "Auteur",
-    "description": "Outils de traduction de manga",
-    "unavailable": "Indisponible",
-    "version": "Version"
+    "description": "Outils de traduction de manga"
   },
   "activity": {
     "dismiss": "Fermer",
@@ -537,7 +535,6 @@
     "errorFailed": "Le moteur de l’éditeur est indisponible.",
     "errorTimeout": "Le moteur de l’éditeur ne répond pas.",
     "errorTitle": "Shenron Studio n’a pas pu démarrer",
-    "logs": "Journaux :",
     "opening": "Ouverture de Shenron Studio…",
     "retry": "Réessayer",
     "status": "Initialisation des moteurs locaux",
@@ -562,10 +559,7 @@
     "text": "Texte"
   },
   "window": {
-    "close": "Fermer",
-    "maximize": "Agrandir",
-    "minimize": "Réduire",
-    "restore": "Restaurer"
+    "close": "Fermer"
   },
   "atlasPreview": {
     "title": "Animation de cases",

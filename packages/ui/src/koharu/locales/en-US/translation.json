@@ -1,9 +1,7 @@
 {
   "about": {
     "author": "Author",
-    "description": "Manga translation tools",
-    "unavailable": "Unavailable",
-    "version": "Version"
+    "description": "Manga translation tools"
   },
   "activity": {
     "dismiss": "Dismiss",
@@ -537,7 +535,6 @@
     "errorFailed": "The editor engine is unavailable.",
     "errorTimeout": "The editor engine is not responding.",
     "errorTitle": "Shenron Studio could not start",
-    "logs": "Logs:",
     "opening": "Opening Shenron Studio…",
     "retry": "Retry",
     "status": "Initializing local runtimes",
@@ -562,10 +559,7 @@
     "text": "Text"
   },
   "window": {
-    "close": "Close",
-    "maximize": "Maximize",
-    "minimize": "Minimize",
-    "restore": "Restore"
+    "close": "Close"
   },
   "atlasPreview": {
     "title": "Panel animation",

@@ -1,7 +1,7 @@
 /* oxlint-disable import/no-named-as-default, eslint/no-shadow, unicorn/prefer-add-event-listener -- behavior-preserving legacy pattern, reviewed */
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { createElement, StrictMode } from "react";
-import { beforeEach, describe, expect, it, vi, mock } from "bun:test";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 
 import Providers from "@aphrody/shenron-ui/koharu/providers";
 import { call } from "@aphrody/shenron-ui/koharu/lib/backend";
@@ -13,17 +13,6 @@ import {
   type ProjectInfo,
   type StartupState,
 } from "@aphrody/shenron-koharu/protocol";
-
-mock.module("@tauri-apps/api/core", () => ({
-  Channel: class<T> {
-    onmessage: (payload: T) => void;
-
-    constructor(handler: (payload: T) => void) {
-      this.onmessage = handler;
-    }
-  },
-  invoke: vi.fn(),
-}));
 
 const preferences: Preferences = {
   pipeline: {
@@ -95,7 +84,7 @@ function ProjectProbe() {
   );
 }
 
-describe("Tauri runtime", () => {
+describe("engine runtime", () => {
   it("keeps the project unresolved until its backend query returns", async () => {
     const projectPending = deferred<ProjectInfo | null>();
     vi.spyOn(commands, "getProject").mockReturnValue(projectPending.promise);

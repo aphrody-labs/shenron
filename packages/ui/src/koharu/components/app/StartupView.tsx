@@ -4,48 +4,31 @@ import { LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useKoharuStore } from "../../lib/store";
-import { useMacOS, WindowControls } from "./WindowChrome";
-
-/** Where the desktop app writes its logs (tauri-plugin-log, app log dir). */
-function logDir(): string {
-  const id = "com.dragonballfr.shenron";
-  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
-  if (ua.includes("Windows")) return `%LOCALAPPDATA%\\${id}\\logs`;
-  if (ua.includes("Mac")) return `~/Library/Logs/${id}`;
-  return `~/.local/share/${id}/logs`;
-}
 
 export function StartupView({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation();
-  const macOS = useMacOS();
   const error = useKoharuStore((state) => state.startupError);
 
   return (
     <div
       className={`relative flex flex-col overflow-hidden bg-[var(--surface-titlebar)] text-foreground ${embedded ? "h-full min-h-0 w-full" : "h-screen w-screen"}`}
     >
-      <header
-        data-tauri-drag-region="deep"
-        className="grid h-10 shrink-0 grid-cols-[132px_1fr_132px] items-center border-b border-border/80 bg-[var(--surface-titlebar)] shadow-[var(--shadow-titlebar)]"
-      >
+      <header className="grid h-10 shrink-0 grid-cols-[132px_1fr_132px] items-center border-b border-border/80 bg-[var(--surface-titlebar)] shadow-[var(--shadow-titlebar)]">
         <div className="flex h-full items-center">
-          {!macOS && (
-            <div className="grid h-full w-10 place-items-center rounded-br-lg">
-              <img
-                className="pointer-events-none"
-                src="/icon.png"
-                alt=""
-                width={17}
-                height={17}
-                draggable={false}
-              />
-            </div>
-          )}
+          <div className="grid h-full w-10 place-items-center rounded-br-lg">
+            <img
+              className="pointer-events-none"
+              src="/icon.png"
+              alt=""
+              width={17}
+              height={17}
+              draggable={false}
+            />
+          </div>
         </div>
         <div className="grid h-full place-items-center text-[11px] text-muted-foreground select-none">
           {t("app.name")}
         </div>
-        {!macOS && <WindowControls />}
       </header>
 
       <main className="relative grid min-h-0 flex-1 place-items-center overflow-hidden bg-[var(--surface-canvas)]">
@@ -70,9 +53,6 @@ export function StartupView({ embedded = false }: { embedded?: boolean } = {}) {
                   {error}
                 </pre>
               )}
-              <p className="mx-auto mt-3 text-[12px] text-muted-foreground">
-                {t("startup.logs")} <code>{logDir()}</code>
-              </p>
               <button
                 type="button"
                 className="mt-6 rounded-md bg-primary px-4 py-2 text-[13px] font-medium text-primary-foreground"

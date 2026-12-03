@@ -4,7 +4,7 @@
  * Confirmation des actions destructives de l'administration.
  *
  * Remplace les `window.confirm()` (bloquants, non stylés, muets dans la
- * webview Tauri selon la plateforme) et les cinq modales `ConfirmDialog`
+ * selon le navigateur) et les cinq modales `ConfirmDialog`
  * recopiées page par page. Trois formes, une seule apparence :
  * - `ConfirmDialog` : contrôlée, pour un composant qui tient déjà l'état ;
  * - `useConfirm()` : `await confirm({…})` à la place de `window.confirm` ;

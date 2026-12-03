@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 /**
- * Start page of the desktop app (Shenron Studio): the chat with the local Dragon Ball model as
- * the main surface (`@aphrody/shenron-ui/chat` on the host API of shenron-server, same origin), then the
- * offline corpus search (/api/local/rag/search through the shenron-ffi engine), the manga
- * translation editor, the control panel and the public site (opened in the system browser).
+ * Local start page served by shenron-server: the chat with the local Dragon Ball model as the
+ * main surface (`@aphrody/shenron-ui/chat` on the host API of shenron-server, same origin), then
+ * the offline corpus search (/api/local/rag/search through the shenron-ffi engine), the manga
+ * translation editor and the public site (opened in a new tab).
  */
 import Link from "next/link";
 import { DiscordInviteFAB } from "@/components/DiscordInviteFAB";
@@ -22,9 +22,7 @@ import {
   type MemoryLabels,
   type ModelsLabels,
   ModelsPanel,
-  type PickAdapterPath,
 } from "@aphrody/shenron-ui/chat";
-import { isTauri, nativeOpenDialog } from "@aphrody/shenron-ui/studio/tauri-bridge";
 import {
   createDesktopChatTransport,
   createDesktopMemoryTransport,
@@ -32,6 +30,11 @@ import {
 } from "./desktop-chat-transport";
 
 const PUBLIC_SITE = "https://dragonballfr.com";
+
+/** New tab without opener: corpus hits carry site-relative paths (`/wiki/goku`). */
+function openInNewTab(url: string): void {
+  window.open(url, "_blank", "noopener,noreferrer");
+}
 
 interface LocalHit {
   rowid: string;
@@ -54,15 +57,6 @@ interface HostAiCatalog {
 /** The local health, as far as this page reads it (older servers have no `groups`). */
 type Health = Pick<LocalHealthResponse, "ok" | "version" | "profile" | "localRag"> &
   Partial<Pick<LocalHealthResponse, "localRagError" | "groups">>;
-
-async function openExternal(url: string): Promise<void> {
-  if (isTauri()) {
-    const { openUrl } = await import("@tauri-apps/plugin-opener");
-    await openUrl(url);
-  } else {
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-}
 
 function useChatLabels(): ChatLabels {
   const t = useTranslations("desktop.chat");
@@ -146,7 +140,6 @@ function useModelsLabels(locale: string): ModelsLabels {
       },
       install: t("install"),
       importAdapter: t("importAdapter"),
-      chooseFile: t("chooseFile"),
       pathLabel: t("pathLabel"),
       pathPlaceholder: t("pathPlaceholder"),
       importSubmit: t("importSubmit"),
@@ -163,13 +156,6 @@ function useModelsLabels(locale: string): ModelsLabels {
     [t, errors, locale],
   );
 }
-
-/** Native file dialog of Shenron Studio for the adapter; undefined outside Tauri. */
-const pickAdapterPath: PickAdapterPath = async () => {
-  const outcome = await nativeOpenDialog({ filters: [{ name: "GGUF", extensions: ["gguf"] }] });
-  if (outcome.status === "unavailable") return undefined;
-  return outcome.status === "picked" ? (outcome.value[0] ?? null) : null;
-};
 
 const MEMORY_TAGS = new Set(["profile", "preference", "remember"]);
 
@@ -206,8 +192,6 @@ export function DesktopHome() {
   const [memoryRefresh, setMemoryRefresh] = useState(0);
   const modelsLabels = useModelsLabels(locale);
   const [modelsKey, setModelsKey] = useState(0);
-  const [tauri, setTauri] = useState(false);
-  useEffect(() => setTauri(isTauri()), []);
   const [health, setHealth] = useState<Health | null>(null);
   const [offline, setOffline] = useState(false);
   const [query, setQuery] = useState("");
@@ -368,7 +352,7 @@ export function DesktopHome() {
                 offline ? "bg-red-500 shadow-red-500" : "bg-emerald-400 shadow-emerald-400"
               }`}
             />
-            {tauri ? "Shenron Studio Desktop" : "Web ↔ Desktop Bridge"}
+            Web ↔ Desktop Bridge
           </span>
           {health?.localRag ? (
             <span className="badge badge-success text-[10px]">RAG Local Actif</span>
@@ -385,7 +369,7 @@ export function DesktopHome() {
         labels={labels}
         chat={chatGroup}
         conversations={historyGroup}
-        onOpenLink={(url) => void openExternal(url)}
+        onOpenLink={openInNewTab}
         formatDate={formatDate}
         onTurnDone={(memory) => {
           if (memory && memory.stored > 0) setMemoryRefresh((n) => n + 1);
@@ -397,7 +381,6 @@ export function DesktopHome() {
         transport={modelsTransport}
         labels={modelsLabels}
         models={modelsGroup}
-        {...(tauri ? { pickAdapterPath } : {})}
         onChange={onModelsChange}
       />
 
@@ -493,7 +476,7 @@ export function DesktopHome() {
                   <button
                     type="button"
                     className="text-left font-semibold underline-offset-4 hover:underline"
-                    onClick={() => void openExternal(hit.url)}
+                    onClick={() => openInNewTab(hit.url)}
                   >
                     {hit.title}
                   </button>
@@ -506,7 +489,7 @@ export function DesktopHome() {
         ) : null}
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3" aria-label={t("tools.label")}>
+      <section className="grid gap-4 sm:grid-cols-2" aria-label={t("tools.label")}>
         <Link
           href="/studio"
           className="toriyama-panel group flex flex-col gap-2 p-6 transition-all hover:border-dbz-yellow hover:shadow-[3px_3px_0px_#000]"
@@ -516,19 +499,10 @@ export function DesktopHome() {
           </span>
           <span className="text-sm text-os/80">{t("tools.studioText")}</span>
         </Link>
-        <Link
-          href="/desktop/control"
-          className="toriyama-panel group flex flex-col gap-2 p-6 transition-all hover:border-dbz-yellow hover:shadow-[3px_3px_0px_#000]"
-        >
-          <span className="text-lg font-bold transition-colors group-hover:text-dbz-orange">
-            {t("tools.controlTitle")}
-          </span>
-          <span className="text-sm text-os/80">{t("tools.controlText")}</span>
-        </Link>
         <button
           type="button"
           className="toriyama-panel group flex flex-col gap-2 p-6 text-left transition-all hover:border-dbz-yellow hover:shadow-[3px_3px_0px_#000]"
-          onClick={() => void openExternal(PUBLIC_SITE)}
+          onClick={() => openInNewTab(PUBLIC_SITE)}
         >
           <span className="text-lg font-bold transition-colors group-hover:text-dbz-orange">
             dragonballfr.com

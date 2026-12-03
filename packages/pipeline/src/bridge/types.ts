@@ -1,16 +1,12 @@
 /**
- * Type definitions for the Shenron pipeline and Shenron IPC bridge (Tauri 2.0 / local web fallback).
+ * Type definitions for the Shenron pipeline and its HTTP bridge.
  */
 
 // ── Bridge Transport & Config ───────────────────────────────────────────────
 
-export type BridgeTransport = "tauri" | "http";
-
 export interface BridgeConfig {
-  /** URL de repli de l'API locale quand Tauri n'est pas injecté */
-  fallbackApiUrl?: string;
-  /** Forcer un mode de transport spécifique */
-  forcedTransport?: BridgeTransport;
+  /** Origine des routes HTTP du site (et de la recherche RAG quand elle est fournie). */
+  apiUrl?: string;
   /** Délai d'expiration des requêtes en millisecondes */
   timeoutMs?: number;
 }

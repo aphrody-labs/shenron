@@ -17,7 +17,6 @@ function render(siteStyle: boolean) {
       mobileAccount={<button aria-label="Compte" />}
       desktopAccount={<button aria-label="Compte desktop" />}
       siteStyle={siteStyle}
-      tauri={false}
       labels={SHELL_LABELS_FR}
       linkComponent="a"
     />,

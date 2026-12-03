@@ -229,6 +229,34 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     }
   });
 
+  it("keeps the retired desktop webview shell out of the tree (ADR 0008)", () => {
+    // Spelled in two halves so this guard does not match itself.
+    const retired = ["ta", "uri"].join("");
+    const grep = Bun.spawnSync(
+      [
+        "git",
+        "grep",
+        "-I",
+        "-i",
+        "-l",
+        "-e",
+        retired,
+        "--",
+        ".",
+        ":!docs/decisions/**",
+        ":!docs/development/learned-failure-modes.md",
+        // Third-party crates only: notify-rust pulls its Windows toast backend from that org.
+        ":!Cargo.lock",
+      ],
+      { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+    );
+    // `git grep` exits 1 when nothing matches; any other status is a failed search.
+    expect(grep.exitCode === 0 || grep.exitCode === 1).toBe(true);
+    expect(grep.stdout.toString().split("\n").filter(Boolean)).toEqual([]);
+    expect(existsSync(join(SITE_SRC, "app", "desktop", "control"))).toBe(false);
+    expect(existsSync(join(REPO_ROOT, "packages", "ui", "src", "studio"))).toBe(false);
+  });
+
   it("syncs secrets from declared names and never from the operator shell", () => {
     const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "infra", "cloudflare.json"), "utf8"));
     for (const worker of Object.values(manifest.cloudflare.workers) as { secrets?: unknown }[]) {

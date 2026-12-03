@@ -248,7 +248,7 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
                 title={<T k="mangaCatalog.editionsForWork" values={{ title: mediaWork.title }} />}
                 actions={
                   // Point d’entrée JSON du même inventaire : un lien interne ordinaire, pas un
-                  // nouvel onglet (sous Tauri, `target=_blank` ouvrirait une fenêtre orpheline).
+                  // nouvel onglet.
                   <a
                     href={`/api/wiki/media?slug=${encodeURIComponent(mediaWork.slug)}`}
                     className="inline-flex min-h-11 items-center text-sm font-semibold text-dbz-orange hover:underline"

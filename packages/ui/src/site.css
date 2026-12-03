@@ -4713,7 +4713,7 @@ html[data-consent-open] body {
   line-break: normal;
 }
 /* Public editorial shell: inspired by the official DBS site's quiet black, ivory,
-   gold rules and wide media rhythm. The application/Tauri shell keeps its sidebar. */
+   gold rules and wide media rhythm. The application shell keeps its sidebar. */
 [data-shell-variant="site"] {
   --background: var(--dbz-bg, #000000);
   --foreground: var(--dbz-os, #e8e6db);

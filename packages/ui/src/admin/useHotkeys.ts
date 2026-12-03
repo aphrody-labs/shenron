@@ -24,7 +24,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 /**
  * Nom canonique d'une frappe : `shift+?` devient `?`, `Escape` reste `Escape`.
  * Les modificateurs Ctrl/⌘/Alt rendent `null` — ces combinaisons appartiennent au
- * navigateur, au shell et à Tauri.
+ * navigateur et au shell.
  */
 export function hotkeyOf(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">) {
   if (event.ctrlKey || event.metaKey || event.altKey) return null;

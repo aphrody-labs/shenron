@@ -41,14 +41,6 @@ afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-test("compareVersions orders releases and pre-releases", async () => {
-  const { compareVersions } = await import("@/lib/releases");
-  expect(compareVersions("1.3.0", "1.4.0")).toBe(-1);
-  expect(compareVersions("1.10.0", "1.9.9")).toBe(1);
-  expect(compareVersions("1.4.0", "1.4.0")).toBe(0);
-  expect(compareVersions("1.4.0-rc.1", "1.4.0")).toBe(-1);
-});
-
 test("parseManifest rejects malformed manifests", async () => {
   const { parseManifest } = await import("@/lib/releases");
   expect(parseManifest({ version: "x", publishedAt: "2026-01-01", assets: [] })).toBeNull();

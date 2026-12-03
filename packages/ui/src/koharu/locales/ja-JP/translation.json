@@ -1,9 +1,7 @@
 {
   "about": {
     "author": "作者",
-    "description": "漫画翻訳ツール",
-    "unavailable": "利用不可",
-    "version": "バージョン"
+    "description": "漫画翻訳ツール"
   },
   "activity": {
     "dismiss": "閉じる",
@@ -537,7 +535,6 @@
     "errorFailed": "エディターエンジンを利用できません。",
     "errorTimeout": "エディターエンジンが応答しません。",
     "errorTitle": "Shenron Studio を起動できませんでした",
-    "logs": "ログ：",
     "opening": "Shenron Studioを起動中…",
     "retry": "再試行",
     "status": "ローカルランタイムを初期化しています",
@@ -562,10 +559,7 @@
     "text": "テキスト"
   },
   "window": {
-    "close": "閉じる",
-    "maximize": "最大化",
-    "minimize": "最小化",
-    "restore": "元のサイズに戻す"
+    "close": "閉じる"
   },
   "atlasPreview": {
     "title": "コマのアニメーション",

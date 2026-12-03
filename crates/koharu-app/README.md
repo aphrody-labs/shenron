@@ -1,6 +1,6 @@
 # koharu-app
 
-GPUI Kit workspace of the Koharu editing engine (`KoharuWorkspace`), without a Tauri IPC layer.
+GPUI Kit workspace of the Koharu editing engine (`KoharuWorkspace`), dispatching its commands in process.
 
 ## Development
 

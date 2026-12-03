@@ -1,4 +1,4 @@
-import { applyBunConfig, isTauriBuild } from "./config.js";
+import { applyBunConfig } from "./config.js";
 
 /**
  * Wraps a Next.js config for Bun: Turbopack root and file tracing at the workspace root, aliases and
@@ -10,8 +10,7 @@ import { applyBunConfig, isTauriBuild } from "./config.js";
  * @param {T} nextConfig a config object or a `(phase, ctx) => config` function
  * @param {{ alias?: Record<string, string>, dedupe?: string[], root?: string | false,
  *   transpileSources?: boolean, freezeBuildConfig?: boolean, projectDir?: string,
- *   reactCompiler?: boolean, typedRoutes?: boolean, cacheComponents?: boolean,
- *   tauri?: boolean | "auto" | { devHost?: string, devPort?: number, env?: Record<string, string> } }} [options]
+ *   reactCompiler?: boolean, typedRoutes?: boolean, cacheComponents?: boolean }} [options]
  * @returns {(phase: string, ctx: any) => Promise<any>}
  */
 function withBun(nextConfig, options = {}) {
@@ -25,4 +24,4 @@ function withBun(nextConfig, options = {}) {
   };
 }
 
-export { isTauriBuild, withBun };
+export { withBun };

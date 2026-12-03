@@ -12,7 +12,7 @@ import { useKoharuStore } from "../../lib/store";
 import { KoharuSurface } from "../../internal/surface";
 import { cn } from "../../../lib/utils";
 
-/** `embedded`: hosted inside another app (Shenron Studio) — fills its container, no window controls. */
+/** `embedded`: hosted inside another app (Shenron Studio) — fills its container. */
 export function KoharuApp({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation();
   const project = useProject().data;
@@ -40,7 +40,7 @@ export function KoharuApp({ embedded = false }: { embedded?: boolean } = {}) {
           editorOpen ? "bg-transparent" : "bg-[var(--surface-titlebar)]",
         )}
       >
-        <TitleBar windowControls={!embedded} />
+        <TitleBar />
         {settingsOpen ? (
           <SettingsPage />
         ) : project === undefined ? (

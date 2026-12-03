@@ -62,7 +62,7 @@ export interface ChatPanelProps {
   chat: ChatGroupStatus | null;
   /** `conversations` group of the local health; `null` while it is being checked. */
   conversations: ChatGroupStatus | null;
-  /** Opens a citation or a link of an answer (system browser in the desktop app). */
+  /** Opens a citation or a link of an answer (a new tab on the local start page). */
   onOpenLink?: (url: string) => void;
   /** Formats `updatedAt` of a conversation (locale of the host). */
   formatDate?: (iso: string) => string;
@@ -84,7 +84,7 @@ function clientId(prefix: string): string {
 
 /**
  * Routes a click on any link of the surface (answers rendered by `m3-ai` `Markdown`, citation
- * chips) to `onOpenLink`: in the desktop webview a plain navigation would leave the app.
+ * chips) to `onOpenLink`: a plain navigation would leave the chat.
  */
 function interceptLinks(onOpenLink?: (url: string) => void) {
   return (event: MouseEvent<HTMLElement>) => {

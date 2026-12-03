@@ -1,4 +1,4 @@
-﻿import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -8,16 +8,15 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StrictMode, type ReactNode } from "react";
-import { describe, expect, it, vi, mock } from "bun:test";
-import { hoisted } from "../hoisted";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "bun:test";
+import { stubGlobal, unstubAllGlobals } from "../hoisted";
 
 import {
   DEFAULT_DISCORD_INVITE,
   DEFAULT_PUBLIC_ORIGINS,
 } from "@aphrody/shenron-config/public-urls";
 import { TitleBar } from "@aphrody/shenron-ui/koharu/components/app/TitleBar";
-import { WindowControls } from "@aphrody/shenron-ui/koharu/components/app/WindowChrome";
 import { ActivityCenter } from "@aphrody/shenron-ui/koharu/components/editor/ActivityCenter";
 import { CanvasCommandBar } from "@aphrody/shenron-ui/koharu/components/editor/CanvasCommandBar";
 import { Inspector } from "@aphrody/shenron-ui/koharu/components/editor/Inspector";
@@ -46,21 +45,6 @@ import {
   type ProjectInfo,
 } from "@aphrody/shenron-koharu/protocol";
 import { TooltipProvider } from "@aphrody/shenron-ui/m3-primitives";
-
-const nativeWindow = hoisted(() => ({
-  close: vi.fn(async () => undefined),
-  isMaximized: vi.fn(async () => false),
-  minimize: vi.fn(async () => undefined),
-  onResized: vi.fn(async () => () => undefined),
-  startResizeDragging: vi.fn(async () => undefined),
-  toggleMaximize: vi.fn(async () => undefined),
-}));
-const nativeOpenUrl = hoisted(() => vi.fn(async () => undefined));
-const nativeGetVersion = hoisted(() => vi.fn(async () => "0.62.0"));
-
-mock.module("@tauri-apps/api/window", () => ({ getCurrentWindow: () => nativeWindow }));
-mock.module("@tauri-apps/api/app", () => ({ getVersion: nativeGetVersion }));
-mock.module("@tauri-apps/plugin-opener", () => ({ openUrl: nativeOpenUrl }));
 
 const emptyCredential = () => ({ configured: false, value: null, clear: false });
 
@@ -267,57 +251,6 @@ function SettingsNavigationHarness() {
 }
 
 describe("greenfield editor", () => {
-  it("registers one native resize listener in React strict mode", async () => {
-    const unlisten = vi.fn();
-    nativeWindow.onResized.mockClear();
-    nativeWindow.onResized.mockResolvedValueOnce(unlisten);
-
-    const view = render(
-      <StrictMode>
-        <WindowControls />
-      </StrictMode>,
-    );
-
-    await waitFor(() => expect(nativeWindow.onResized).toHaveBeenCalledTimes(1));
-    view.unmount();
-    await waitFor(() => expect(unlisten).toHaveBeenCalledTimes(1));
-  });
-
-  it("starts native resize dragging from every frameless window edge", () => {
-    nativeWindow.startResizeDragging.mockClear();
-    const view = render(<WindowControls />);
-    const directions = [
-      "North",
-      "South",
-      "East",
-      "West",
-      "NorthEast",
-      "NorthWest",
-      "SouthEast",
-      "SouthWest",
-    ];
-
-    for (const direction of directions) {
-      fireEvent.pointerDown(
-        view.container.querySelector(`[data-window-resize-handle="${direction}"]`)!,
-        { button: 0 },
-      );
-    }
-
-    expect(nativeWindow.startResizeDragging.mock.calls).toEqual(
-      directions.map((direction) => [direction]) as never,
-    );
-  });
-
-  it("removes resize handles while the window is maximized", async () => {
-    nativeWindow.isMaximized.mockResolvedValueOnce(true);
-    const view = render(<WindowControls />);
-
-    await waitFor(() =>
-      expect(view.container.querySelector("[data-window-resize-handle]") === null).toBe(true),
-    );
-  });
-
   it("shows import activity and prevents duplicate imports", async () => {
     const user = userEvent.setup();
     installProject();
@@ -439,26 +372,40 @@ describe("greenfield editor", () => {
     },
   );
 
-  it("opens the Shenron links of the Help menu through the Tauri opener plugin", async () => {
-    nativeOpenUrl.mockClear();
+  it("opens the Shenron links of the Help menu in a new tab", async () => {
+    const open = vi.fn();
+    stubGlobal("open", open);
     const user = userEvent.setup();
     render(<TitleBar />);
 
     await user.click(screen.getByRole("menuitem", { name: "Help" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Discord" }));
-    expect(nativeOpenUrl).toHaveBeenLastCalledWith(DEFAULT_DISCORD_INVITE);
+    await waitFor(() =>
+      expect(open).toHaveBeenLastCalledWith(
+        DEFAULT_DISCORD_INVITE,
+        "_blank",
+        "noopener,noreferrer",
+      ),
+    );
 
     await user.click(screen.getByRole("menuitem", { name: "Help" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Shenron website" }));
-    expect(nativeOpenUrl).toHaveBeenLastCalledWith(DEFAULT_PUBLIC_ORIGINS.site);
+    await waitFor(() =>
+      expect(open).toHaveBeenLastCalledWith(
+        new URL(DEFAULT_PUBLIC_ORIGINS.site).href,
+        "_blank",
+        "noopener,noreferrer",
+      ),
+    );
 
     // The upstream editor links are gone.
     await user.click(screen.getByRole("menuitem", { name: "Help" }));
     expect(await screen.findByRole("menuitem", { name: "About" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "GitHub" })).not.toBeInTheDocument();
+    unstubAllGlobals();
   });
 
-  it("shows the current version and author in About", async () => {
+  it("shows the product and its author in About", async () => {
     const user = userEvent.setup();
     render(<TitleBar />);
 
@@ -466,9 +413,7 @@ describe("greenfield editor", () => {
     await user.click(await screen.findByRole("menuitem", { name: "About" }));
 
     expect(await screen.findByRole("heading", { name: "Shenron Studio" })).toBeInTheDocument();
-    expect(await screen.findByText("0.62.0")).toBeInTheDocument();
     expect(screen.getByText("Mayo Takanashi")).toBeInTheDocument();
-    expect(nativeGetVersion).toHaveBeenCalledTimes(1);
   });
 
   it("shows how many pages are selected above the filter", async () => {

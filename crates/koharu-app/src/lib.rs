@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Shenron contributors
 #![forbid(unsafe_code)]
 
-//! Pure GPUI Kit Koharu manga translation workspace (zero Tauri / tauri-specta).
+//! Pure GPUI Kit Koharu manga translation workspace (commands dispatched in process).
 
 use gpui_kit::base::StyledExt;
 use gpui_kit::component::description_list::DescriptionList;
@@ -74,7 +74,7 @@ impl Render for KoharuWorkspace {
             )
             .child(
                 DescriptionList::new()
-                    .item("Engine", "koharu-library (direct Rust dispatch, zero Tauri)", 1)
+                    .item("Engine", "koharu-library (direct Rust dispatch)", 1)
                     .item("Registered Commands", preview, 2),
             )
     }
@@ -85,7 +85,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_command_is_dispatched_outside_tauri() {
+    fn every_command_is_dispatched_in_process() {
         let caps = KoharuCapabilities::inspect();
         assert!(!caps.commands.is_empty());
         assert!(!caps.version.is_empty());

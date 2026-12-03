@@ -85,16 +85,6 @@
     user-select: text;
   }
 
-  [data-koharu-ui] [data-tauri-drag-region] {
-    app-region: drag;
-  }
-
-  [data-koharu-ui]
-    [data-tauri-drag-region]
-    :is(button, a, input, select, textarea, [role="button"]) {
-    app-region: no-drag;
-  }
-
   [data-koharu-ui] ::selection {
     color: var(--md-sys-color-on-primary-container);
     background: var(--md-sys-color-primary-container);

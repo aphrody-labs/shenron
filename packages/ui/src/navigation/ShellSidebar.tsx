@@ -163,11 +163,7 @@ export function ShellSidebar({
       className="sticky top-0 z-40 hidden h-dvh w-[17rem] shrink-0 flex-col self-start border-r border-os/12 bg-dbz-bg pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex [html[data-shell-sidebar=collapsed]_&]:w-[4.5rem]"
       data-shell-navigation="sidebar"
     >
-      <div
-        data-tauri-drag-region
-        data-shell-sidebar-brand
-        className="flex h-14 shrink-0 items-center px-3"
-      >
+      <div data-shell-sidebar-brand className="flex h-14 shrink-0 items-center px-3">
         <Link
           href={brand.href}
           aria-label={brand.label}

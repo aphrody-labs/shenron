@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * `/api/local/koharu`: the manga translation editor of a browser on this server, relayed to a
- * `koharu-sdk` child (the engine of `koharu-library` over JSON Lines). Shenron Studio's own
- * window never comes here: it runs the same engine in process through Tauri IPC.
+ * `koharu-sdk` child (the engine of `koharu-library` over JSON Lines). An account on the
+ * public site reaches its own isolated engine through `/api/studio` instead.
  *
  *   GET  /api/local/koharu/events?session=<id>   server-sent events of the session's channels:
  *                                                `{ channel, message }`, then `{ channel, end }`

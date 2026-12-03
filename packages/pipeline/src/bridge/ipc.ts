@@ -1,9 +1,8 @@
 /**
- * Unified pipeline IPC client.
- * Routes operations to Tauri 2.0 Rust commands or fallback HTTP/REST endpoints.
+ * Pipeline bridge client: each operation is a request to the HTTP routes of the site
+ * (RAG search: the public route of the bot API).
  */
 
-import { isTauri, tauriInvoke } from "./tauri";
 import type {
   BridgeConfig,
   ChatMessage,
@@ -46,56 +45,19 @@ const RAG_SERVED_MODES: ReadonlySet<string> = new Set([
 
 export class DbuiBridge {
   private config: BridgeConfig;
-  private readonly explicitFallbackUrl: boolean;
+  private readonly explicitApiUrl: boolean;
 
   constructor(config: BridgeConfig = {}) {
-    this.explicitFallbackUrl = Boolean(config.fallbackApiUrl);
+    this.explicitApiUrl = Boolean(config.apiUrl);
     this.config = {
-      fallbackApiUrl: config.fallbackApiUrl || defaultSiteUrl(),
-      forcedTransport: config.forcedTransport,
+      apiUrl: config.apiUrl || defaultSiteUrl(),
       timeoutMs: config.timeoutMs || 30_000,
     };
   }
 
-  public get isTauriContainer(): boolean {
-    return (
-      this.config.forcedTransport === "tauri" ||
-      (this.config.forcedTransport !== "http" && isTauri())
-    );
-  }
-
   private async invokeCommand<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
-    if (this.isTauriContainer) {
-      try {
-        // 1. Tentative d'appel direct sur la commande
-        return await tauriInvoke<T>(cmd, args);
-      } catch (err) {
-        // 2. Si commande non trouvée, délégation via shenron_exec (shell universel Shenron App)
-        try {
-          const res = await tauriInvoke<{ code: number; stdout: string; stderr: string }>(
-            "shenron_exec",
-            {
-              args: [cmd, JSON.stringify(args)],
-            },
-          );
-          if (res && res.code === 0 && res.stdout) {
-            return JSON.parse(res.stdout) as T;
-          }
-        } catch {
-          // Poursuite vers le fallback HTTP
-        }
-        console.warn(`[PipelineBridge] Tauri invoke '${cmd}' failed, checking HTTP fallback:`, err);
-        if (this.config.forcedTransport === "tauri") throw err;
-      }
-    }
-
-    // HTTP Fallback
-    return this.fallbackHttp<T>(cmd, args);
-  }
-
-  private async fallbackHttp<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
-    if (cmd === "shenron_rag_search") return (await this.fallbackRagSearch(args)) as T;
-    const baseUrl = this.config.fallbackApiUrl?.replace(/\/$/, "") || "";
+    if (cmd === "shenron_rag_search") return (await this.ragSearch(args)) as T;
+    const baseUrl = this.config.apiUrl?.replace(/\/$/, "") || "";
     const endpointMap: Record<string, { method: "GET" | "POST"; path: string }> = {
       shenron_chat_send: { method: "POST", path: "/api/chat" },
       shenron_models: { method: "GET", path: "/api/models" },
@@ -148,7 +110,7 @@ export class DbuiBridge {
   }
 
   /** The owner of RAG search is the bot API (GET /api/public/rag/search?q=), not the site. */
-  private async fallbackRagSearch(args: Record<string, unknown>): Promise<RagSearchResult> {
+  private async ragSearch(args: Record<string, unknown>): Promise<RagSearchResult> {
     const mode = args.mode ?? "hybrid";
     if (mode === "dense" || mode === "lexical") {
       // The public route always serves hybrid: it ignores lexicalOnly and has no dense-only switch.
@@ -157,7 +119,7 @@ export class DbuiBridge {
       );
     }
     const query = String(args.query ?? "");
-    const base = this.explicitFallbackUrl ? this.config.fallbackApiUrl! : defaultBotApiUrl();
+    const base = this.explicitApiUrl ? this.config.apiUrl! : defaultBotApiUrl();
     const url = new URL("/api/public/rag/search", base);
     url.searchParams.set("q", query);
     url.searchParams.set("limit", String(args.limit ?? 6));

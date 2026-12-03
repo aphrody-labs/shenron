@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Readers: the databook reader is Shenron's (Dragon Ball editorial format); the generic manga
-// and collection readers stay in @aphrody/shenron-m3-reader. The manga reader is wrapped only to make
-// its fullscreen cover the whole desktop window under Tauri.
+// and collection readers stay in @aphrody/shenron-m3-reader.
 export { DatabookReader } from "./DatabookReader";
 export {
   MangaPage3D,
@@ -14,8 +13,7 @@ export type {
   DatabookReaderProps,
   ReaderTranscription,
 } from "./DatabookReader";
-export { CanonicalMangaReader, MangaReader } from "./MangaReader";
-export { CollectionReader } from "../m3/reader";
+export { CollectionReader, MangaReader } from "../m3/reader";
 export { useKoharuCanvasWarmup } from "./use-koharu-canvas";
 export type { KoharuCanvasWarmup } from "./use-koharu-canvas";
 export type {
@@ -24,12 +22,6 @@ export type {
   ReaderCollectionChapter,
   ReaderCollectionEdition,
 } from "../m3/reader";
-export {
-  TauriFullscreenSync,
-  isTauriWindowFullscreen,
-  setTauriWindowFullscreen,
-  useTauriFullscreen,
-} from "./use-tauri-fullscreen";
 export {
   IDENTITY as ZOOM_IDENTITY,
   ZOOM_MAX,

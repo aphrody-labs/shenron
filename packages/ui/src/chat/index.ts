@@ -15,6 +15,5 @@ export {
   type ModelsLabels,
   type ModelsPanelProps,
   type ModelsTransport,
-  type PickAdapterPath,
 } from "./ModelsPanel";
 export * from "./model";

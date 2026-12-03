@@ -7,9 +7,9 @@ import { serveSumsFile } from "@/lib/private-downloads";
 
 /**
  * Public releases: `SHENRON_RELEASES_DIR` holds the binaries flat, their `SHA256SUMS` and the
- * `latest.json` manifest written by `scripts/release/publish-downloads.ts`. The page `/download`,
- * `/api/releases/latest` and the updater endpoint read only that manifest, so a deploy of the
- * site never changes what is offered.
+ * `latest.json` manifest written by `scripts/release/publish-downloads.ts`. The page `/download`
+ * and `/api/releases/latest` read only that manifest, so a deploy of the site never changes what
+ * is offered.
  */
 
 export type ReleaseOs = "windows" | "linux";
@@ -99,24 +99,6 @@ export async function latestRelease(): Promise<ReleaseManifest | null> {
       return null;
     }
   }
-}
-
-/** `-1 | 0 | 1` for two release versions (pre-release sorts below its release). */
-export function compareVersions(a: string, b: string): number {
-  const split = (v: string) => {
-    const [core = "", pre] = v.split("-", 2);
-    return { nums: core.split(".").map(Number), pre };
-  };
-  const x = split(a);
-  const y = split(b);
-  for (let i = 0; i < 3; i++) {
-    const d = (x.nums[i] ?? 0) - (y.nums[i] ?? 0);
-    if (d !== 0) return d < 0 ? -1 : 1;
-  }
-  if (x.pre === y.pre) return 0;
-  if (x.pre === undefined) return 1;
-  if (y.pre === undefined) return -1;
-  return x.pre < y.pre ? -1 : 1;
 }
 
 /** Best guess of the visitor's platform from `User-Agent`; Linux is the fallback for the unknown. */

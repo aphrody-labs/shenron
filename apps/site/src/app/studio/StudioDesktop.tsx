@@ -5,7 +5,6 @@ import { Providers, type AtlasPreviewFactory } from "@aphrody/shenron-ui/koharu/
 import { openSpriteAtlas } from "@aphrody/shenron-engine/sprite-atlas";
 import { KoharuApp } from "@aphrody/shenron-ui/koharu/components/app/KoharuApp";
 import { useLangue } from "@/lib/i18n/client";
-import { DesktopStudioShell } from "./DesktopStudioShell";
 import { StudioCatalogueImport } from "@/components/studio/StudioCatalogueImport";
 
 const atlasRenderer: AtlasPreviewFactory = async (manifest, image, signal) => {
@@ -29,30 +28,24 @@ const atlasRenderer: AtlasPreviewFactory = async (manifest, image, signal) => {
 };
 
 /**
- * The full editor, loaded only where its engine is local (see `StudioEditor`). `embedded`: in
- * a browser tab, without the window controls of the desktop app. The editor speaks the locale
- * of the site.
+ * The full editor, loaded only once an engine is reachable (see `StudioEditor`), inside the
+ * page of the site. The editor speaks the locale of the site.
  */
-export default function StudioDesktop({ embedded = false }: { embedded?: boolean }) {
+export default function StudioDesktop() {
   const { locale } = useLangue();
-  const editor = (
+  return (
     <div
-      className={
-        embedded
-          ? "flex h-[calc(100dvh-8rem)] min-h-[440px] w-full min-w-0 overflow-hidden"
-          : "flex min-h-0 flex-1"
-      }
+      className="flex h-[calc(100dvh-8rem)] min-h-[440px] w-full min-w-0 overflow-hidden"
       data-koharu-host
     >
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
         <Providers locale={locale} embedded atlasRenderer={atlasRenderer}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {embedded && <StudioCatalogueImport />}
+            <StudioCatalogueImport />
             <KoharuApp embedded />
           </div>
         </Providers>
       </ThemeProvider>
     </div>
   );
-  return embedded ? editor : <DesktopStudioShell>{editor}</DesktopStudioShell>;
 }

@@ -2,24 +2,16 @@
 /**
  * Transport of the generated protocol (`./protocol` imports `invoke` and `Channel` from here).
  *
- * - In the Shenron desktop app (Tauri) both are Tauri IPC (`@tauri-apps/api/core`): the engine
- *   (`koharu-library`) runs in the app process.
- * - Elsewhere, on a site served by `shenron-server`, they speak its local bridge to a
- *   `koharu-sdk` child: each command is `POST /api/local/koharu/invoke`
+ * On a site served by `shenron-server` they speak its local bridge to a `koharu-sdk` child
+ * (hosted on the public site: `configureKoharuBridge("/api/studio", true)`): each command is `POST /api/local/koharu/invoke`
  *   (`{ command, args }`, session header), answered with `{ result }`, `{ error }` or the
  *   raw bytes of a byte result; channel values arrive on the server-sent events of
  *   `GET /api/local/koharu/events?session=<id>` as `{ channel, message }`, then
  *   `{ channel, end: true }`.
  *
- * Byte results (canvas packets, thumbnails, font samples) are `ArrayBuffer`s on both paths.
+ * Byte results (canvas packets, thumbnails, font samples) are `ArrayBuffer`s.
  * Runtime class `pure`: browser globals are reached through `globalThis` and guarded.
  */
-import {
-  Channel as TauriChannel,
-  SERIALIZE_TO_IPC_FN,
-  invoke as tauriInvoke,
-} from "@tauri-apps/api/core";
-
 /** Base path of the local bridge of `shenron-server`. */
 export const KOHARU_BRIDGE_PATH = "/api/local/koharu";
 /** Header carrying the session of the bridge's event stream. */
@@ -36,15 +28,6 @@ interface BridgeEvent {
 interface EventSourceLike {
   addEventListener(type: string, listener: (event: { data?: unknown }) => void): void;
   close(): void;
-}
-
-/** `true` inside the Tauri desktop app. */
-export function isTauriHost(): boolean {
-  const host = globalThis as {
-    __TAURI_INTERNALS__?: unknown;
-    __TAURI__?: { core?: unknown };
-  };
-  return Boolean(host.__TAURI_INTERNALS__ || host.__TAURI__?.core);
 }
 
 function sessionId(): string {
@@ -137,7 +120,7 @@ export class KoharuBridge {
 
   /** Import browser files through the authenticated hosted bridge, without opening a picker. */
   async importFiles<T = null>(files: readonly File[], signal?: AbortSignal): Promise<T> {
-    if (!this.browserFiles || isTauriHost())
+    if (!this.browserFiles)
       throw new Error("Studio file upload requires the hosted browser bridge");
     if (files.length === 0) return null as T;
     if (files.length > 100) throw new Error("Studio accepts at most 100 import files");
@@ -238,7 +221,7 @@ export async function importStudioFiles<T = null>(
   files: readonly File[],
   signal?: AbortSignal,
 ): Promise<T> {
-  if (!usesHostedStudio() || isTauriHost())
+  if (!usesHostedStudio())
     throw new Error("Studio catalogue import requires the hosted browser editor");
   return koharuBridge().importFiles<T>(files, signal);
 }
@@ -252,9 +235,8 @@ function browserDocument(): Document {
 const handlers = new WeakMap<object, (message: unknown) => void>();
 
 /**
- * A channel streaming values from the engine, as `Channel` of `@tauri-apps/api/core`: a Tauri
- * channel in the desktop app, a bridge channel elsewhere. It has no private member, so a
- * Tauri `Channel` is also accepted where the protocol expects one (inside Tauri only).
+ * A channel streaming values from the engine over the bridge event stream. It serializes to
+ * its IPC token (`__CHANNEL__:<id>`), which the engine dispatch resolves.
  */
 export class Channel<T = unknown> {
   readonly id: number;
@@ -262,9 +244,7 @@ export class Channel<T = unknown> {
   constructor(onmessage?: (message: T) => void) {
     handlers.set(this, (onmessage ?? (() => {})) as (message: unknown) => void);
     const receive = (message: unknown) => handlers.get(this)?.(message);
-    this.id = isTauriHost()
-      ? new TauriChannel<unknown>(receive).id
-      : koharuBridge().register(receive);
+    this.id = koharuBridge().register(receive);
   }
 
   get onmessage(): (message: T) => void {
@@ -275,16 +255,12 @@ export class Channel<T = unknown> {
     handlers.set(this, handler as (message: unknown) => void);
   }
 
-  [SERIALIZE_TO_IPC_FN](): string {
-    return `__CHANNEL__:${this.id}`;
-  }
-
   toJSON(): string {
-    return this[SERIALIZE_TO_IPC_FN]();
+    return `__CHANNEL__:${this.id}`;
   }
 }
 
-/** Run an engine command: Tauri IPC in the desktop app, the local bridge elsewhere. */
+/** Run an engine command through the bridge of this page. */
 export function invoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
-  return isTauriHost() ? tauriInvoke<T>(command, args) : koharuBridge().invoke<T>(command, args);
+  return koharuBridge().invoke<T>(command, args);
 }

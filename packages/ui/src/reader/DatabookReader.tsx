@@ -13,8 +13,7 @@
  *    Clic sur la planche → lightbox plein écran : pincement, double tap,
  *    glisser une planche agrandie, balayage pour tourner la page.
  *
- * Plein écran (touche F) : sous Tauri, la fenêtre native suit ; une WebView sans
- * plein écran d'élément épingle le lecteur sur toute la fenêtre.
+ * Plein écran (touche F) : plein écran d'élément du navigateur, offert quand il est disponible.
  *
  * Les pages sans image ni texte sont filtrées côté public (slots admin vides).
  * LTR par défaut. Affiche le `number` éditorial (pas seulement l'index).
@@ -68,7 +67,6 @@ import {
   virtualRowStyle,
 } from "./use-reader-core";
 import { ZOOM_MAX, usePinchZoom } from "./use-pinch-zoom";
-import { isTauri } from "../studio/tauri-bridge";
 
 export type DatabookReaderPage = {
   /** Numéro affiché (auto 1…N, modifiable côté admin). */
@@ -240,7 +238,7 @@ export function DatabookReader({
   useEffect(() => {
     if (selectedNumber !== undefined) onPageChange?.(selectedNumber);
   }, [selectedNumber, onPageChange]);
-  const { isFullscreen, pseudoFullscreen, toggleFullscreen } = useFullscreen(containerRef);
+  const { isFullscreen, toggleFullscreen } = useFullscreen(containerRef);
   /** Double page : seulement en paginé et à partir de `lg` (lisibilité mobile). */
   const isLarge = useMediaQuery(LARGE_SCREEN_QUERY);
   const [spread, setSpread] = useState(false);
@@ -276,15 +274,13 @@ export function DatabookReader({
     }
   }, [current, items, total]);
 
-  // Détection côté client uniquement (`document` absent au rendu serveur). Sous Tauri, le
-  // plein écran est toujours offert : la fenêtre native prend le relais de la WebView.
+  // Détection côté client uniquement (`document` absent au rendu serveur).
   const [fullscreenDispo, setFullscreenDispo] = useState(false);
   useEffect(() => {
     setFullscreenDispo(
-      isTauri() ||
-        (typeof document !== "undefined" &&
-          document.fullscreenEnabled &&
-          typeof containerRef.current?.requestFullscreen === "function"),
+      typeof document !== "undefined" &&
+        document.fullscreenEnabled &&
+        typeof containerRef.current?.requestFullscreen === "function",
     );
   }, []);
 
@@ -533,8 +529,7 @@ export function DatabookReader({
   return (
     <div
       ref={containerRef}
-      className="m3-reader m3-reader-container m3-reader-scroll flex h-[84svh] min-h-[460px] w-full min-w-0 flex-col overflow-hidden rounded-xl bg-[var(--reader-surface)] [contain:inline-size] [&:fullscreen]:h-screen [&:fullscreen]:min-h-screen [&:fullscreen]:rounded-none data-[pinned-fullscreen]:fixed data-[pinned-fullscreen]:inset-0 data-[pinned-fullscreen]:z-[90] data-[pinned-fullscreen]:h-dvh data-[pinned-fullscreen]:min-h-0 data-[pinned-fullscreen]:rounded-none"
-      data-pinned-fullscreen={pseudoFullscreen ? "" : undefined}
+      className="m3-reader m3-reader-container m3-reader-scroll flex h-[84svh] min-h-[460px] w-full min-w-0 flex-col overflow-hidden rounded-xl bg-[var(--reader-surface)] [contain:inline-size] [&:fullscreen]:h-screen [&:fullscreen]:min-h-screen [&:fullscreen]:rounded-none"
       data-spread={useSpread ? "" : undefined}
       data-databook-reader
       data-m3-component="DatabookReader"

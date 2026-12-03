@@ -9,15 +9,8 @@ describe("readers: generic ones shared with M3, the databook reader owned by She
   test("collection reader stays the canonical M3 implementation", () => {
     expect(shenron.CollectionReader).toBe(CollectionReader);
   });
-  test("manga reader is the canonical M3 one, only wrapped for the Tauri window", async () => {
-    expect(shenron.CanonicalMangaReader).toBe(M3MangaReader);
-    expect(shenron.MangaReader).not.toBe(M3MangaReader);
-    const source = await read("reader/MangaReader.tsx");
-    expect(source).toContain('from "../m3/reader"');
-    expect(source).toContain("useTauriFullscreen");
-    // Une enveloppe, pas une copie : aucun Swiper ni virtualiseur importé ou recopié
-    // (le commentaire de tête peut nommer Swiper, il décrit le lecteur enveloppé).
-    expect(source).not.toMatch(/from ["'](?:swiper|@tanstack\/react-virtual)|useVirtualizer\(/);
+  test("manga reader is the canonical M3 one", () => {
+    expect(shenron.MangaReader).toBe(M3MangaReader);
   });
   test("the databook reader is Shenron's own and carries its focus trap", async () => {
     expect(shenron.DatabookReader).toBe(DatabookReader);

@@ -55,7 +55,6 @@ function Harness({ siteStyle = false }: { siteStyle?: boolean } = {}) {
         sections={sections}
         tabs={[{ href: "/", label: "Home tab" }]}
         linkComponent={HarnessLink}
-        tauri={false}
       >
         <p data-testid="path">{pathname}</p>
         <HarnessLink href="/news">Latest news</HarnessLink>
@@ -72,7 +71,6 @@ describe("AppShell clicks", () => {
         brand={{ href: "/", label: "Home page", name: "Dragon Ball", mark: null }}
         sections={sections}
         tabs={[]}
-        tauri={false}
       >
         <h1>{pathname}</h1>
       </AppShell>

@@ -42,44 +42,43 @@ afterAll(() => server.stop(true));
 
 describe("@aphrody/shenron-pipeline — bridge HTTP", () => {
   it("retourne les réponses du serveur local", async () => {
-    const bridge = new DbuiBridge({ forcedTransport: "http", fallbackApiUrl: baseUrl });
+    const bridge = new DbuiBridge({ apiUrl: baseUrl });
     expect((await bridge.getModels())[0]?.id).toBe("fixture");
     expect((await bridge.sendPrompt({ prompt: "test" })).content).toBe("réponse locale");
   });
 
   it("échoue explicitement pour une route absente", async () => {
-    const bridge = new DbuiBridge({ forcedTransport: "http", fallbackApiUrl: baseUrl });
+    const bridge = new DbuiBridge({ apiUrl: baseUrl });
     await expect(bridge.getOcrOverview()).rejects.toThrow("HTTP 404");
     await expect(bridge.inspectPlate(1, 1)).rejects.toThrow("Commande bridge non configurée");
   });
 
   it("échoue explicitement quand le serveur est indisponible", async () => {
     const bridge = new DbuiBridge({
-      forcedTransport: "http",
-      fallbackApiUrl: "http://127.0.0.1:1",
+      apiUrl: "http://127.0.0.1:1",
       timeoutMs: 50,
     });
     await expect(bridge.getModels()).rejects.toThrow("Échec du bridge HTTP");
   });
 
   it("RAG: une erreur amont n'est jamais convertie en succès vide", async () => {
-    const bridge = new DbuiBridge({ forcedTransport: "http", fallbackApiUrl: baseUrl });
+    const bridge = new DbuiBridge({ apiUrl: baseUrl });
     await expect(bridge.searchRag("fail-upstream")).rejects.toThrow("index_unavailable");
   });
 
   it("RAG: un refus d'authentification est propagé", async () => {
-    const bridge = new DbuiBridge({ forcedTransport: "http", fallbackApiUrl: baseUrl });
+    const bridge = new DbuiBridge({ apiUrl: baseUrl });
     await expect(bridge.searchRag("Son Goku")).rejects.toThrow("HTTP 401");
   });
 
   it("RAG: les modes dense et lexical seuls sont refusés sans requête", async () => {
-    const bridge = new DbuiBridge({ forcedTransport: "http", fallbackApiUrl: baseUrl });
+    const bridge = new DbuiBridge({ apiUrl: baseUrl });
     await expect(bridge.searchRag("x", { mode: "dense" })).rejects.toThrow("dense");
     await expect(bridge.searchRag("x", { mode: "lexical" })).rejects.toThrow("lexical");
   });
 
   it("RAG: une réponse mal formée est rejetée explicitement", async () => {
-    const bridge = new DbuiBridge({ forcedTransport: "http", fallbackApiUrl: baseUrl });
+    const bridge = new DbuiBridge({ apiUrl: baseUrl });
     for (const [q, why] of [
       ["bad-body", "corps non objet"],
       ["bad-q", "q absent"],

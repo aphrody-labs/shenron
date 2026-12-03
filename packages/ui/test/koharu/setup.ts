@@ -27,18 +27,6 @@ mock.module("react-i18next", () => ({
   I18nextProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-mock.module("@tauri-apps/api/window", () => {
-  const window = {
-    close: vi.fn(async () => undefined),
-    isMaximized: vi.fn(async () => false),
-    minimize: vi.fn(async () => undefined),
-    onResized: vi.fn(async () => () => undefined),
-    startResizeDragging: vi.fn(async () => undefined),
-    toggleMaximize: vi.fn(async () => undefined),
-  };
-  return { getCurrentWindow: () => window };
-});
-
 class Observer {
   observe() {}
   unobserve() {}
@@ -68,38 +56,35 @@ Object.defineProperty(URL, "createObjectURL", {
 });
 Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), writable: true });
 
-let callbackId = 0;
-const tauriCallbacks = new Map<number, (payload: any) => void>();
-Object.defineProperty(window, "__TAURI_INTERNALS__", {
-  value: {
-    metadata: {
-      currentWindow: { label: "main" },
-      currentWebview: { label: "main" },
-    },
-    callbacks: tauriCallbacks,
-    transformCallback: (callback: (payload: any) => void) => {
-      const id = ++callbackId;
-      tauriCallbacks.set(id, callback);
-      return id;
-    },
-    // Return the protocol's empty values for unconfigured read commands. Query
-    // functions must never resolve undefined, even when a test does not care
-    // about the corresponding fixture.
-    invoke: vi.fn(async (command: string) => {
-      switch (command) {
-        case "get_project":
-        case "get_page":
-          return null;
-        case "get_pages":
-        case "get_fonts":
-          return [];
-        default:
-          return undefined;
-      }
-    }),
+// The engine transport: protocol commands resolve to the protocol's empty values for
+// unconfigured read commands (query functions must never resolve undefined, even when a test
+// does not care about the corresponding fixture); channels deliver what a test hands them.
+let channelId = 0;
+mock.module("@aphrody/shenron-koharu/transport", () => ({
+  Channel: class<T> {
+    readonly id = ++channelId;
+    onmessage: (message: T) => void;
+    constructor(onmessage?: (message: T) => void) {
+      // oxlint-disable-next-line unicorn/prefer-add-event-listener -- Protocol channels are not DOM event targets.
+      this.onmessage = onmessage ?? (() => undefined);
+    }
+    toJSON() {
+      return `__CHANNEL__:${this.id}`;
+    }
   },
-  writable: true,
-});
+  invoke: vi.fn(async (command: string) => {
+    switch (command) {
+      case "get_project":
+      case "get_page":
+        return null;
+      case "get_pages":
+      case "get_fonts":
+        return [];
+      default:
+        return undefined;
+    }
+  }),
+}));
 
 const initial = useKoharuStore.getState();
 beforeEach(() => {

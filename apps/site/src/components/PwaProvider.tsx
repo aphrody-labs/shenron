@@ -4,7 +4,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLangue } from "@/lib/i18n/client";
 import { pwaText } from "@/lib/pwa";
-import { isTauri } from "@aphrody/shenron-ui/studio/tauri-bridge";
 import { InstallDesktopIcon } from "@aphrody/shenron-ui/material-symbols";
 import { Rafraichir } from "@aphrody/shenron-ui/icones";
 import { resolveEpisodeTheme } from "@/lib/episode-theme";
@@ -70,10 +69,6 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     }
   };
   useEffect(() => {
-    if (isTauri()) {
-      setState((current) => ({ ...current, installed: true }));
-      return;
-    }
     // The offline worker can serve stale App Router chunks during local HMR and
     // make Next replace a page repeatedly. Keep PWA caching out of development
     // and remove any worker previously registered on this local origin.

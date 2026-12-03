@@ -148,7 +148,7 @@ for (const dossier of [marque]) {
 }
 
 /**
- * App de bureau (Tauri) : pastille arrondie pleine, lisible sur la barre des tâches
+ * App de bureau (Rust) : pastille arrondie pleine, lisible sur la barre des tâches
  * claire comme sombre. L’ICO Windows porte 16 → 256 px (explorateur, raccourcis,
  * installeur NSIS) ; les PNG servent Linux et l’icône de fenêtre.
  */

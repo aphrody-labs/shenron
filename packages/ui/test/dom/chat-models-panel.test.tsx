@@ -30,7 +30,6 @@ const labels: ModelsLabels = {
   },
   install: "Install",
   importAdapter: "Import the adapter",
-  chooseFile: "Choose the file",
   pathLabel: "Adapter path",
   pathPlaceholder: "/path",
   importSubmit: "Import",
@@ -266,34 +265,6 @@ describe("ModelsPanel", () => {
     expect(screen.queryByText(/Import failed/)).toBeNull();
   });
 
-  test("uses the native dialog when the host has one, the path field when it has none", async () => {
-    const t = transport();
-    const pick = mock(async () => "/home/me/shenron-chat-v2.gguf"); // paths:ok
-    render(
-      <ModelsPanel
-        transport={t}
-        labels={labels}
-        models={{ available: true }}
-        pickAdapterPath={pick}
-      />,
-    );
-    const choose = await screen.findByRole("button", { name: "Choose the file" });
-    await act(async () => fireEvent.click(choose));
-    expect(t.importAdapter).toHaveBeenCalledWith(base[0], "/home/me/shenron-chat-v2.gguf"); // paths:ok
-    cleanup();
-    render(
-      <ModelsPanel
-        transport={transport()}
-        labels={labels}
-        models={{ available: true }}
-        pickAdapterPath={async () => undefined}
-      />,
-    );
-    const fallback = await screen.findByRole("button", { name: "Choose the file" });
-    await act(async () => fireEvent.click(fallback));
-    expect(screen.getByLabelText("Adapter path")).toBeTruthy();
-  });
-
   test("an unavailable models group says why", () => {
     const t = transport();
     render(
@@ -356,24 +327,6 @@ test("a rejected adapter import releases controls and preserves the path for ret
   await act(async () => fireEvent.click(button));
   expect(screen.queryByText(labels.importFailed)).toBeNull();
   expect(input.value).toBe("");
-});
-
-test("a rejected native file dialog shows a localized error and remains retryable", async () => {
-  const pick = mock(async () => {
-    throw Error("private picker detail");
-  });
-  render(
-    <ModelsPanel
-      transport={transport()}
-      labels={labels}
-      models={{ available: true }}
-      pickAdapterPath={pick}
-    />,
-  );
-  const button = await screen.findByRole("button", { name: labels.chooseFile });
-  await act(async () => fireEvent.click(button));
-  expect(await screen.findByText(labels.importFailed)).toBeTruthy();
-  expect((button as HTMLButtonElement).disabled).toBe(false);
 });
 
 test("an old installation cannot mark a replacement transport as failed", async () => {

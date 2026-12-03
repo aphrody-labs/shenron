@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Export the open project's page results to Shenron as unreviewed manga candidates, through
 // the editor commands (`get_pages`, `get_page_result`, `get_page_source_sha256`) of the
-// engine the editor runs on (Tauri IPC or the local bridge).
+// engine the editor runs on (the local or hosted bridge).
 import { useEffect, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type PageSummary } from "@aphrody/shenron-koharu/protocol";
@@ -13,12 +13,6 @@ import {
 } from "@aphrody/shenron-pipeline/koharu";
 import { parseKoharuCandidateReceipt } from "../lib/export-receipt";
 import { ShenronAtlasPanel } from "./ShenronAtlasPanel";
-
-/** @deprecated Ignored: the panel speaks the editor commands. Kept while hosts still pass it. */
-export interface ShenronExportHost {
-  isTauri(): boolean;
-  invoke<T>(command: string, args: Record<string, unknown>): Promise<T | null>;
-}
 
 interface Binding {
   mangaPageId: string;
@@ -69,7 +63,7 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function ShenronExportPanel(_props: { host?: ShenronExportHost } = {}) {
+export function ShenronExportPanel() {
   const { t } = useTranslation();
   const [pages, setPages] = useState<PageSummary[]>([]);
   const [volumes, setVolumes] = useState<CatalogVolume[]>([]);

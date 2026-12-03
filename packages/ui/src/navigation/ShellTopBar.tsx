@@ -3,13 +3,11 @@
 /**
  * Barre du haut du shell : 56 px plus la zone sûre. Desktop : bascule de la barre latérale,
  * fil d'Ariane, recherche ⌘K, actions. Mobile : marque ou retour vers le maillon parent,
- * titre courant, recherche, compte. Sous Tauri, elle est la poignée de la fenêtre et porte
- * les contrôles de fenêtre quand la fenêtre n'a pas de décoration native.
+ * titre courant, recherche, compte.
  */
 import { useSyncExternalStore, type ReactNode } from "react";
 import { ChevronGauche, MaterialSymbol } from "../icones";
 import type { ShellBrand, ShellCrumb, ShellLabels, ShellLinkComponent } from "./AppShell";
-import { WindowControls, useUndecoratedWindow } from "./WindowControls";
 import { shellCrumbKey } from "./crumb-key";
 
 const ICON_BUTTON =
@@ -37,7 +35,6 @@ export function ShellTopBar({
   mobileAccount,
   desktopAccount,
   siteStyle,
-  tauri,
   labels,
   linkComponent: Link,
 }: {
@@ -53,12 +50,10 @@ export function ShellTopBar({
   mobileAccount?: ReactNode;
   desktopAccount?: ReactNode;
   siteStyle?: boolean;
-  tauri: boolean;
   labels: ShellLabels;
   linkComponent: ShellLinkComponent;
 }) {
   const shortcut = useModifierLabel();
-  const customChrome = useUndecoratedWindow(tauri);
   const current = trail.at(-1);
   // Maillon parent : le dernier lien qui n'est pas la page courante (bouton retour mobile).
   const parent = trail
@@ -68,14 +63,10 @@ export function ShellTopBar({
 
   return (
     <header
-      data-tauri-drag-region
       data-shell-header={siteStyle ? "site" : "app"}
       className="sticky top-0 z-40 border-b border-os/12 bg-dbz-bg/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150"
     >
-      <div
-        data-tauri-drag-region
-        className="flex h-14 items-center gap-1 pr-[max(env(safe-area-inset-right),0.5rem)] pl-[max(env(safe-area-inset-left),0.5rem)] lg:gap-2 lg:pl-3"
-      >
+      <div className="flex h-14 items-center gap-1 pr-[max(env(safe-area-inset-right),0.5rem)] pl-[max(env(safe-area-inset-left),0.5rem)] lg:gap-2 lg:pl-3">
         {siteStyle && (
           <Link
             data-shell-brand
@@ -145,7 +136,7 @@ export function ShellTopBar({
         {siteStyle && navigation}
 
         {/* Titre courant (mobile) / fil complet (desktop). */}
-        <div data-tauri-drag-region data-shell-title className="min-w-0 flex-1 px-1">
+        <div data-shell-title className="min-w-0 flex-1 px-1">
           {current && (
             <p className="truncate font-display text-[0.9375rem] font-semibold text-os lg:hidden">
               {current.label}
@@ -224,7 +215,6 @@ export function ShellTopBar({
           <div className="hidden shrink-0 lg:block">{desktopAccount}</div>
         )}
         {mobileAccount && <div className="shrink-0 lg:hidden">{mobileAccount}</div>}
-        {customChrome && <WindowControls labels={labels} />}
       </div>
     </header>
   );

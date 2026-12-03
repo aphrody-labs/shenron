@@ -17,9 +17,7 @@ const realEventSource = (globalThis as { EventSource?: unknown }).EventSource;
 afterEach(() => {
   configureKoharuBridge("/api/local/koharu");
   globalThis.fetch = realFetch;
-  delete (globalThis as { window?: unknown }).window;
   (globalThis as { EventSource?: unknown }).EventSource = realEventSource;
-  delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
 });
 
 describe("hosted catalogue file handoff", () => {
@@ -46,14 +44,11 @@ describe("hosted catalogue file handoff", () => {
     );
   });
 
-  test("refuses local and Tauri uploads instead of opening another transport", async () => {
+  test("refuses local uploads instead of opening another transport", async () => {
     const calls = fakeFetch(() => Response.json({ result: null }));
     const file = new File(["source"], "page.webp");
     await expect(importStudioFiles([file])).rejects.toThrow("hosted browser");
     await expect(new KoharuBridge().importFiles([file])).rejects.toThrow("hosted browser");
-    configureKoharuBridge("/api/studio", true);
-    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
-    await expect(importStudioFiles([file])).rejects.toThrow("hosted browser");
     expect(calls).toHaveLength(0);
   });
 
@@ -179,7 +174,7 @@ describe("the local bridge", () => {
   });
 });
 
-describe("outside Tauri", () => {
+describe("protocol channels", () => {
   test("channels and commands go through the page's bridge", async () => {
     (globalThis as { EventSource?: unknown }).EventSource = FakeEventSource;
     const calls = fakeFetch(() => Response.json({ result: null }));
@@ -195,37 +190,5 @@ describe("outside Tauri", () => {
     channel.onmessage = (value) => values.push(value * 10);
     FakeEventSource.last!.emit({ channel: channel.id, message: 2 });
     expect(values).toEqual([7, 20]);
-  });
-});
-
-describe("inside Tauri", () => {
-  test("commands and channels are Tauri IPC", async () => {
-    // @tauri-apps/api reaches Tauri through `window`.
-    (globalThis as { window?: unknown }).window = globalThis;
-    const invoked: { cmd: string; args: unknown }[] = [];
-    const callbacks = new Map<number, (message: unknown) => void>();
-    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {
-      transformCallback(callback: (message: unknown) => void) {
-        const id = callbacks.size + 100;
-        callbacks.set(id, callback);
-        return id;
-      },
-      unregisterCallback(id: number) {
-        callbacks.delete(id);
-      },
-      invoke(cmd: string, args: unknown) {
-        invoked.push({ cmd, args });
-        return Promise.resolve("ok");
-      },
-    };
-    const values: unknown[] = [];
-    const channel = new Channel<string>((value) => values.push(value));
-    expect(channel.id).toBe(100);
-    expect(channel.toJSON()).toBe("__CHANNEL__:100");
-    callbacks.get(100)!({ index: 0, message: "hello" });
-    expect(values).toEqual(["hello"]);
-
-    expect(await invoke<string>("get_project")).toBe("ok");
-    expect(invoked).toEqual([{ cmd: "get_project", args: {} }]);
   });
 });

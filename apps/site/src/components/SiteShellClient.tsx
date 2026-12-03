@@ -3,23 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Branchement du site sur la coque `@aphrody/shenron-ui/navigation/AppShell` : routeur Next (liens
- * préchargés à l'intention), langue, compte, palette ⌘K et application de bureau.
+ * préchargés à l'intention), langue, compte et palette ⌘K.
  *
  * Ce que le serveur ne peut pas savoir sans perdre le cache CDN se décide ici, après
- * l'hydratation : l'espace membre n'apparaît qu'une fois connecté, l'entrée « Bureau »
- * (`/desktop`) seulement dans la fenêtre Tauri. Aucune entrée d'administration : l'admin a
- * sa propre navigation (`AdminSidebar`), qui remplace celle-ci sous `/admin`.
+ * l'hydratation : l'espace membre n'apparaît qu'une fois connecté. Aucune entrée
+ * d'administration : l'admin a sa propre navigation (`AdminSidebar`), qui remplace celle-ci sous `/admin`.
  */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   AppShell,
   type ShellLabels,
@@ -36,11 +28,9 @@ import {
   Maison,
   MaisonPleine,
   PlancheManga,
-  Scouter,
   Tv,
 } from "@aphrody/shenron-ui/icones";
 import { KintoUn } from "@aphrody/shenron-ui/toriyama/KintoUn";
-import { isTauri } from "@aphrody/shenron-ui/studio/tauri-bridge";
 import { CommandMenu } from "@/components/CommandMenu";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { NavAuth } from "@/components/NavAuth";
@@ -74,7 +64,6 @@ const JOURNEY_ICONS: Partial<Record<Journey, ReactNode>> = {
 
 const TAB_ICONS: Record<string, { icon: ReactNode; activeIcon?: ReactNode }> = {
   "/": { icon: <Maison size={22} />, activeIcon: <MaisonPleine size={22} /> },
-  "/desktop": { icon: <Scouter size={22} /> },
   "/wiki": { icon: <DragonRadar size={22} /> },
   "https://tv.dragonballfr.com": { icon: <Tv size={22} /> },
   "/wiki/manga": { icon: <PlancheManga size={22} /> },
@@ -145,11 +134,8 @@ export function SiteShellClient({
   const me = useMe();
   const { dico } = useLangue();
   const rubrique = useRubrique();
-  const [desktop, setDesktop] = useState(false);
   const [armed, setArmed] = useState(false);
   const isTvHost = useSyncExternalStore(subscribeHost, readIsTvHost, serverFalse);
-
-  useEffect(() => setDesktop(isTauri()), []);
 
   const labels = useMemo<ShellLabels>(
     () => ({
@@ -164,10 +150,6 @@ export function SiteShellClient({
       breadcrumb: dico.shell.breadcrumb,
       back: dico.shell.back,
       home: dico.shell.home,
-      windowMinimize: dico.shell.windowMinimize,
-      windowMaximize: dico.shell.windowMaximize,
-      windowRestore: dico.shell.windowRestore,
-      windowClose: dico.shell.windowClose,
     }),
     [dico],
   );
@@ -183,35 +165,17 @@ export function SiteShellClient({
       icon: JOURNEY_ICONS[journey.key],
       items: journey.items.filter((item) => !item.member || me?.authenticated).map(translate),
     }));
-    if (desktop) {
-      const discover = out.find((section) => section.id === "decouvrir");
-      const desktopHome: ShellNavItem = {
-        href: "/desktop",
-        label: dico.shell.desktop,
-        description: dico.shell.desktopHint,
-      };
-      if (discover) discover.items = [desktopHome, ...discover.items];
-      else
-        out.unshift({
-          id: "decouvrir",
-          label: dico.shell.desktop,
-          items: [desktopHome],
-        });
-    }
     return out.filter((section) => section.items.length > 0);
-  }, [journeys, me, dico, rubrique, desktop]);
+  }, [journeys, me, dico, rubrique]);
 
   const tabs = useMemo<ShellNavItem[]>(
     () =>
       MOBILE_PRIMARY_DESTINATIONS.map((destination) => {
-        const href = desktop && destination.href === "/" ? "/desktop" : destination.href;
-        const label =
-          href === "/desktop"
-            ? dico.shell.desktop
-            : rubrique(href, { label: destination.label }).label;
+        const href = destination.href;
+        const label = rubrique(href, { label: destination.label }).label;
         return Object.assign({ href, label }, TAB_ICONS[href]);
       }),
-    [desktop, dico, rubrique],
+    [rubrique],
   );
 
   const effectivePathname = isTvHost
@@ -225,7 +189,7 @@ export function SiteShellClient({
       pathname={effectivePathname}
       siteStyle
       brand={{
-        href: desktop ? "/desktop" : isTvHost ? SITE_URL : "/",
+        href: isTvHost ? SITE_URL : "/",
         label: dico.shell.brandLabel,
         mark: <KintoUn hauteur={22} decorative />,
         // DRAGONBALL.FR logo (`packages/ui/assets/brand`); the link carries the accessible name.

@@ -183,7 +183,7 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://s4.anilist.co" />
         <link rel="dns-prefetch" href={DISCORD_CDN} />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
-        {/* Préférences du shell (barre latérale repliée, fenêtre Tauri) avant la première
+        {/* Préférences du shell (barre latérale repliée) avant la première
 				    peinture : sans elles, la barre se déplierait puis se replierait. */}
         <ShellBoot />
         <script dangerouslySetInnerHTML={{ __html: EPISODE_THEME_BOOT }} />
@@ -264,7 +264,7 @@ export default async function RootLayout({
             <T k="shell.skipToContent" />
           </a>
           {/* La coque unique : barre latérale (desktop), onglets et feuille (mobile),
-				    palette ⌘K, fil d'Ariane, barre de titre Tauri. Elle porte le `main#contenu`
+				    palette ⌘K, fil d'Ariane. Elle porte le `main#contenu`
 				    et le pied de page ; les onglets mobiles viennent après dans le DOM (ordre
 				    de tabulation : contenu, pied, puis navigation basse). */}
           <PwaProvider>

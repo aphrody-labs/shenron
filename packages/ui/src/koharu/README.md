@@ -15,7 +15,7 @@ lettrage, export PSD) vit ici, dans la couche UI unique de Shenron. Le site le m
   `preloadCanvasModule()` en lance le téléchargement avant l'ouverture de l'éditeur. Sans
   WebGPU, `createCanvas` rejette une `CanvasUnavailableError` (« WebGPU indisponible : … »)
   que `useCanvas` affiche telle quelle ; la perte du device reste remontée par son rappel.
-- Hors Tauri, `@aphrody/shenron-koharu/native` parle au même moteur par `koharu-sdk` en JSON Lines sur
+- `@aphrody/shenron-koharu/native` parle au même moteur par `koharu-sdk` en JSON Lines sur
   stdio ; c'est la voie de la chaîne éditoriale (`@aphrody/shenron-pipeline`), pas celle de l'éditeur.
 - `components/ShenronExportPanel.tsx` exporte vers la chaîne Shenron par
   `@aphrody/shenron-pipeline/koharu`. Le serveur local relaie cet envoi vers le vrai catalogue

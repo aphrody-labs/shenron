@@ -2135,15 +2135,9 @@
     "breadcrumb": "Fil d’Ariane",
     "back": "Retour",
     "home": "Accueil",
-    "windowMinimize": "Réduire",
-    "windowMaximize": "Agrandir",
-    "windowRestore": "Restaurer",
-    "windowClose": "Fermer la fenêtre",
     "brandLabel": "Dragon Ball France, accueil",
     "staff": "Rubriques fermées (staff)",
     "backToSite": "Retour au site",
-    "desktop": "Bureau",
-    "desktopHint": "L’application de bureau : corpus local, éditeur, studio.",
     "journeys": {
       "decouvrir": "Découvrir",
       "encyclopedie": "Encyclopédie",
@@ -2770,11 +2764,6 @@
       },
       "desktopTitle": "Ouvrir l'éditeur",
       "desktopText": "L'éditeur s'ouvre dans l'application de bureau Shenron, qui embarque les modèles et fonctionne hors ligne. Les planches traduites rejoignent ensuite l'atelier.",
-      "desktopAuthButton": "Lier mon compte Discord",
-      "desktopAuthOpening": "Ouverture de la connexion…",
-      "desktopAuthWaiting": "Terminez la connexion dans le navigateur. Shenron Studio se mettra à jour automatiquement.",
-      "desktopAuthRetry": "Rouvrir la connexion",
-      "desktopAuthError": "Impossible de démarrer la liaison du compte. Vérifiez que le serveur local Shenron répond, puis réessayez.",
       "workshopLink": "Voir l'avancement de la traduction",
       "webTitle": "Votre atelier Studio",
       "webUnavailable": "L’atelier est temporairement indisponible. Vos projets restent conservés.",
@@ -2843,8 +2832,6 @@
       "label": "Outils",
       "studioTitle": "Éditeur de traduction manga",
       "studioText": "Détection, OCR, traduction, nettoyage et export PSD des planches (Shenron Studio).",
-      "controlTitle": "Pilotage",
-      "controlText": "Santé des services, corpus, modèles locaux et entraînement.",
       "siteText": "Le site public complet (wiki, manga, databooks, actualités) dans votre navigateur."
     },
     "memory": {
@@ -2893,7 +2880,6 @@
       },
       "install": "Installer",
       "importAdapter": "Importer l’adaptateur fine-tuné Dragon Ball (fichier .gguf)",
-      "chooseFile": "Choisir le fichier…",
       "pathLabel": "Chemin du fichier de l’adaptateur",
       "pathPlaceholder": "/chemin/vers/shenron-chat-v2.gguf",
       "importSubmit": "Importer",
@@ -2921,12 +2907,6 @@
         "step2": "Puis sur « Exécuter quand même ».",
         "alt": "Fenêtre SmartScreen : le lien « Informations complémentaires » puis le bouton « Exécuter quand même »."
       }
-    },
-    "titleBar": {
-      "title": "Shenron Studio",
-      "minimize": "Réduire",
-      "maximize": "Agrandir ou restaurer",
-      "close": "Fermer"
     }
   },
   "reportDialog": {

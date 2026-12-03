@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 /**
- * AppShell — la coque unique de Shenron, sur le site comme dans la fenêtre Tauri.
+ * AppShell — la coque unique de Shenron, du site public à l'application.
  *
  * Le modèle est celui des applications les plus répandues en 2026 (bloc « sidebar » de
  * shadcn/ui, Linear, GitHub, Vercel) :
@@ -9,9 +9,7 @@
  * - desktop (≥ 1024 px) : barre latérale repliable en icônes pour l'application, navigation
  *   horizontale éditoriale pour le site ; les deux gardent la recherche ⌘K et les actions ;
  * - mobile : barre d'onglets en bas (4 destinations + « Plus ») et feuille glissante pour le
- *   reste, zones sûres (`env(safe-area-inset-*)`), cibles de 44 px ;
- * - Tauri : la barre du haut sert de poignée de fenêtre (`data-tauri-drag-region`) et porte
- *   les contrôles de fenêtre quand la fenêtre n'a pas de décoration native.
+ *   reste, zones sûres (`env(safe-area-inset-*)`), cibles de 44 px.
  *
  * Le shell ne lit ni session ni routeur : l'hôte lui donne le chemin courant, les sections,
  * le composant de lien et les libellés traduits. Une page peut lui confier son fil d'Ariane
@@ -30,7 +28,6 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { isTauri } from "../studio/tauri-bridge";
 import { SHELL_SIDEBAR_ATTR, SHELL_SIDEBAR_KEY } from "./ShellBoot";
 import { ShellSidebar } from "./ShellSidebar";
 import { ShellTabBar } from "./ShellTabBar";
@@ -103,10 +100,6 @@ export interface ShellLabels {
   breadcrumb: string;
   back: string;
   home: string;
-  windowMinimize: string;
-  windowMaximize: string;
-  windowRestore: string;
-  windowClose: string;
 }
 
 export const SHELL_LABELS_FR: ShellLabels = {
@@ -121,10 +114,6 @@ export const SHELL_LABELS_FR: ShellLabels = {
   breadcrumb: "Fil d'Ariane",
   back: "Retour",
   home: "Accueil",
-  windowMinimize: "Réduire",
-  windowMaximize: "Agrandir",
-  windowRestore: "Restaurer",
-  windowClose: "Fermer la fenêtre",
 };
 
 export interface AppShellProps {
@@ -151,8 +140,6 @@ export interface AppShellProps {
   renderCommand?: (state: { open: boolean; onOpenChange: (open: boolean) => void }) => ReactNode;
   /** Intention d'ouvrir la palette (survol, focus) : précharger son code. */
   onCommandIntent?: () => void;
-  /** Force la détection Tauri (tests, hôte qui le sait déjà). */
-  tauri?: boolean;
   /** Présentation éditoriale horizontale du site public; l'application conserve la coque latérale. */
   siteStyle?: boolean;
   children: ReactNode;
@@ -251,7 +238,6 @@ function subscribeSidebar(onChange: () => void) {
   };
 }
 const serverFalse = () => false;
-const subscribeRuntime = () => () => {};
 
 /** Le focus est-il dans un champ ou un éditeur riche (où ⌘B veut dire « gras ») ? */
 function editingText(target: EventTarget | null): boolean {
@@ -277,7 +263,6 @@ export function AppShell({
   footer,
   renderCommand,
   onCommandIntent,
-  tauri: forcedTauri,
   siteStyle = false,
   children,
 }: AppShellProps) {
@@ -289,13 +274,7 @@ export function AppShell({
   const setSheetOpen = useCallback((open: boolean) => setSheet({ pathname, open }), [pathname]);
   const [trails, setTrails] = useState<{ id: number; trail: readonly ShellCrumb[] }[]>([]);
   const [contextNavs, setContextNavs] = useState<{ id: number; nav: ShellContextNavValue }[]>([]);
-  const detectedTauri = useSyncExternalStore(subscribeRuntime, isTauri, serverFalse);
-  const tauri = forcedTauri ?? detectedTauri;
   const nextId = useRef(0);
-
-  useEffect(() => {
-    document.documentElement.toggleAttribute("data-tauri", tauri);
-  }, [tauri]);
 
   // CSS hides the mobile drawer on desktop; its modal state must close too,
   // otherwise focus and scroll remain trapped behind an invisible overlay.
@@ -400,7 +379,6 @@ export function AppShell({
       mobileAccount={mobileAccount}
       desktopAccount={desktopAccount ?? account}
       siteStyle={siteStyle}
-      tauri={tauri}
       labels={labels}
       linkComponent={linkComponent}
     />

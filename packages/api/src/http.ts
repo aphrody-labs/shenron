@@ -202,7 +202,7 @@ export function problemJson(
   return new Response(JSON.stringify(body), { status: safeStatus, headers });
 }
 
-/** Framework-agnostic Fetch API handler shape (Bun, Workers, Deno, Dioxus, Next, Tauri). */
+/** Framework-agnostic Fetch API handler shape (Bun, Workers, Deno, Next). */
 export interface FetchRouteHandlers {
   GET(request: Request): Promise<Response>;
   HEAD(request: Request): Promise<Response>;

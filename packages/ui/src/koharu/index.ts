@@ -6,7 +6,6 @@ export { KoharuApp } from "./components/app/KoharuApp";
 export { StartupView } from "./components/app/StartupView";
 export { TitleBar } from "./components/app/TitleBar";
 export { AboutDialog } from "./components/app/AboutDialog";
-export { WindowControls, useMacOS } from "./components/app/WindowChrome";
 
 // Editor components
 export { Editor } from "./components/editor/Editor";

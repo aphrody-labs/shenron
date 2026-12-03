@@ -14,7 +14,7 @@ pub fn definition<T: JsonSchema>(name: &str, description: &str) -> Tool {
     )
 }
 
-/// Project tools shared by the Tauri and headless agent hosts.
+/// Project tools shared by every agent host.
 pub fn definitions() -> Vec<Tool> {
     vec![
         definition::<InspectProject>(

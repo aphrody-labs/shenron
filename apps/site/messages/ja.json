@@ -2135,15 +2135,9 @@
     "breadcrumb": "パンくずリスト",
     "back": "戻る",
     "home": "ホーム",
-    "windowMinimize": "最小化",
-    "windowMaximize": "最大化",
-    "windowRestore": "元に戻す",
-    "windowClose": "ウィンドウを閉じる",
     "brandLabel": "ドラゴンボール・フランス ホーム",
     "staff": "非公開セクション（スタッフ）",
     "backToSite": "サイトに戻る",
-    "desktop": "デスクトップ",
-    "desktopHint": "デスクトップアプリ：ローカルコーパス、エディター、スタジオ。",
     "journeys": {
       "decouvrir": "見つける",
       "encyclopedie": "百科事典",
@@ -2770,11 +2764,6 @@
       },
       "desktopTitle": "エディタを開く",
       "desktopText": "エディタは、モデルを同梱しオフラインで動く Shenron デスクトップアプリで開きます。翻訳した原稿はその後、工房に加わります。",
-      "desktopAuthButton": "Discordアカウントを連携",
-      "desktopAuthOpening": "ログイン画面を開いています…",
-      "desktopAuthWaiting": "ブラウザーでアカウント連携を完了してください。Shenron Studio は自動的に更新されます。",
-      "desktopAuthRetry": "ログイン画面を再度開く",
-      "desktopAuthError": "アカウント連携を開始できませんでした。Shenron のローカルサーバーを確認して、もう一度お試しください。",
       "workshopLink": "翻訳の進捗を見る",
       "webTitle": "Studioワークスペース",
       "webUnavailable": "ワークスペースは一時的に利用できません。プロジェクトは保持されています。",
@@ -2843,8 +2832,6 @@
       "label": "ツール",
       "studioTitle": "漫画翻訳エディター",
       "studioText": "ページの検出・OCR・翻訳・クリーニング・PSD 書き出し（Shenron Studio）。",
-      "controlTitle": "管理画面",
-      "controlText": "サービスの状態、コーパス、ローカルモデル、学習。",
       "siteText": "公開サイトのすべて（Wiki・漫画・データブック・ニュース）をブラウザーで。"
     },
     "memory": {
@@ -2893,7 +2880,6 @@
       },
       "install": "インストール",
       "importAdapter": "ドラゴンボール用ファインチューニング済みアダプター（.gguf ファイル）を取り込む",
-      "chooseFile": "ファイルを選択…",
       "pathLabel": "アダプターファイルのパス",
       "pathPlaceholder": "/パス/shenron-chat-v2.gguf",
       "importSubmit": "取り込む",
@@ -2921,12 +2907,6 @@
         "step2": "続いて「実行」をクリックします。",
         "alt": "SmartScreen の画面：「詳細情報」リンク、続いて「実行」ボタン。"
       }
-    },
-    "titleBar": {
-      "title": "Shenron Studio",
-      "minimize": "最小化",
-      "maximize": "最大化／元に戻す",
-      "close": "閉じる"
     }
   },
   "reportDialog": {

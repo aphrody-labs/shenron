@@ -18,7 +18,7 @@ Six Chromium 153 captures are byte-identical before/after: manga, databook
 and collection at 1280×832 and 390×844. Fresh isolated browser contexts,
 synthetic page media, identical browser/fonts/viewport and blocked external
 requests. Collection selection also executes successfully. Zero page errors.
-This proves reader parity on these scenes, not every site page or native Tauri.
+This proves reader parity on these scenes, not every site page.
 
 | Reader / viewport | Before = after PNG SHA-256                                         |
 | ----------------- | ------------------------------------------------------------------ |

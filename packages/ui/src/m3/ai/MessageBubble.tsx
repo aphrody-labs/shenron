@@ -27,7 +27,7 @@ export interface MessageBubbleProps {
   /** The backend refused to answer: a refusal notice replaces an empty answer. */
   refusal?: boolean;
   onCitationSelect?: (citation: Citation) => void;
-  /** Link activation in the answer (e.g. open the system browser from Tauri). */
+  /** Link activation in the answer (e.g. route an internal link through the host router). */
   onLinkClick?: MarkdownLinkHandler;
 }
 

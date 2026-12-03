@@ -1,11 +1,10 @@
-﻿/* oxlint-disable react/set-state-in-effect, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
+/* oxlint-disable react/set-state-in-effect, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 /**
  * Material 3 panel of the chat models of this server: the state of each one (ready, loading,
  * downloading with its progress, installable, failed, unavailable), one-click install and the
- * import of the fine-tuned adapter (native file dialog when the host has one, a path field
- * otherwise). Transport, labels and the file picker are injected. Styles: `@aphrody/shenron-ui/chat.css`.
+ * import of the fine-tuned adapter through a path field. Transport and labels are injected. Styles: `@aphrody/shenron-ui/chat.css`.
  */
 import { Banner, Button } from "@aphrody/shenron-ui/m3-primitives";
 import { CircleAlert, Cpu, Globe } from "lucide-react";
@@ -58,7 +57,6 @@ export interface ModelsLabels {
   states: Record<ChatModelStateName, string>;
   install: string;
   importAdapter: string;
-  chooseFile: string;
   pathLabel: string;
   pathPlaceholder: string;
   importSubmit: string;
@@ -96,16 +94,11 @@ export function nextRateSample(
   return { received, at, rate };
 }
 
-/** Result of the host file picker: a path, `null` when cancelled, `undefined` when it has none. */
-export type PickAdapterPath = () => Promise<string | null | undefined>;
-
 export interface ModelsPanelProps {
   transport: ModelsTransport;
   labels: ModelsLabels;
   /** `models` group of the local health; `null` while it is being checked. */
   models: ChatGroupStatus | null;
-  /** Native file dialog of the desktop app; absent: a path field. */
-  pickAdapterPath?: PickAdapterPath;
   /** Polling period while a model downloads or loads (ms, default 2000). */
   pollMs?: number;
   /** Called after the list changed (e.g. so the chat refreshes its selector). */
@@ -119,7 +112,6 @@ export function ModelsPanel({
   transport,
   labels,
   models: group,
-  pickAdapterPath,
   pollMs = 2000,
   onChange,
   className,
@@ -127,7 +119,6 @@ export function ModelsPanel({
   const [models, setModels] = useState<ChatModelView[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [actionFailed, setActionFailed] = useState(false);
-  const [pathField, setPathField] = useState(!pickAdapterPath);
   const [path, setPath] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -266,25 +257,6 @@ export function ModelsPanel({
     } finally {
       finishAction(action);
     }
-  }
-
-  async function choose(model: ChatModelView) {
-    if (!pickAdapterPath) return setPathField(true);
-    const action = beginAction();
-    if (!action) return;
-    let picked: string | null | undefined;
-    try {
-      picked = await pickAdapterPath();
-      if (!isCurrentAction(action)) return;
-      if (picked === undefined) setPathField(true);
-    } catch {
-      if (isCurrentAction(action)) setImportError(labels.importFailed);
-      return;
-    } finally {
-      finishAction(action);
-    }
-    if (picked && action.session.active && requests.current === action.session)
-      await importFrom(model, picked);
   }
 
   function submitPath(event: FormEvent, model: ChatModelView) {
@@ -428,43 +400,31 @@ export function ModelsPanel({
                 {m.importUrl ? (
                   <div className="flex flex-col gap-2">
                     <p className="m-0 text-label-large">{labels.importAdapter}</p>
-                    {pickAdapterPath && !pathField ? (
-                      <Button
-                        variant="tonal"
-                        size="md"
-                        className="self-start"
+                    <form
+                      className="flex flex-col gap-2 sm:flex-row"
+                      onSubmit={(event) => submitPath(event, m)}
+                    >
+                      <label className="sr-only" htmlFor={`shenron-adapter-${m.id}`}>
+                        {labels.pathLabel}
+                      </label>
+                      <input
+                        id={`shenron-adapter-${m.id}`}
+                        className="h-10 flex-1 rounded-small border border-outline bg-transparent px-3 text-body-medium text-on-surface outline-none placeholder:text-on-surface-variant focus-visible:border-2 focus-visible:border-primary"
+                        value={path}
                         disabled={busy}
-                        onClick={() => void choose(m)}
+                        maxLength={1024}
+                        placeholder={labels.pathPlaceholder}
+                        onChange={(event) => setPath(event.target.value)}
+                      />
+                      <Button
+                        type="submit"
+                        variant="filled"
+                        size="md"
+                        disabled={busy || !path.trim()}
                       >
-                        {labels.chooseFile}
+                        {labels.importSubmit}
                       </Button>
-                    ) : (
-                      <form
-                        className="flex flex-col gap-2 sm:flex-row"
-                        onSubmit={(event) => submitPath(event, m)}
-                      >
-                        <label className="sr-only" htmlFor={`shenron-adapter-${m.id}`}>
-                          {labels.pathLabel}
-                        </label>
-                        <input
-                          id={`shenron-adapter-${m.id}`}
-                          className="h-10 flex-1 rounded-small border border-outline bg-transparent px-3 text-body-medium text-on-surface outline-none placeholder:text-on-surface-variant focus-visible:border-2 focus-visible:border-primary"
-                          value={path}
-                          disabled={busy}
-                          maxLength={1024}
-                          placeholder={labels.pathPlaceholder}
-                          onChange={(event) => setPath(event.target.value)}
-                        />
-                        <Button
-                          type="submit"
-                          variant="filled"
-                          size="md"
-                          disabled={busy || !path.trim()}
-                        >
-                          {labels.importSubmit}
-                        </Button>
-                      </form>
-                    )}
+                    </form>
                     {importError ? (
                       <p className="m-0 text-body-small text-error" role="alert">
                         {labels.importFailed}

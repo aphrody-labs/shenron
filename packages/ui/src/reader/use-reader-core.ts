@@ -1,7 +1,7 @@
 /* oxlint-disable react-hooks/exhaustive-deps -- behavior-preserving legacy pattern, reviewed */
 // SPDX-License-Identifier: Apache-2.0
 // Copied from @aphrody/shenron-m3-reader@3.3.4 (src/use-reader-core.ts); owned by @aphrody/shenron-ui since the Shenron extraction
-// (Tauri fullscreen, pinned fallback and media queries are Shenron additions).
+// (media queries are a Shenron addition).
 "use client";
 
 /**
@@ -19,12 +19,6 @@ import {
 } from "react";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import type { SwiperClass } from "swiper/react";
-import { isTauri } from "../studio/tauri-bridge";
-import {
-  isTauriWindowFullscreen,
-  setTauriWindowFullscreen,
-  useTauriFullscreen,
-} from "./use-tauri-fullscreen";
 
 export type ViewMode = "paged" | "vertical";
 
@@ -54,27 +48,12 @@ export const LARGE_SCREEN_QUERY = "(min-width: 1024px)";
 /**
  * Fullscreen state of this container. The toggle resolves false on native failure;
  * `fullscreenError` exposes that failure without rejecting a button's event handler.
- *
- * Under Tauri the native window follows the DOM fullscreen (`useTauriFullscreen`). A WebView
- * without element fullscreen still gets a full window: the container is pinned over the page
- * (`pseudoFullscreen`, Escape leaves it) while the window goes fullscreen natively.
  */
 export function useFullscreen(containerRef: RefObject<HTMLElement | null>) {
-  const [domFullscreen, setDomFullscreen] = useState(false);
-  const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState<Error | null>(null);
   const mounted = useRef(false);
   const operation = useRef(0);
-  const pseudo = useRef(false);
-  /** Vrai quand le plein écran épinglé a lui-même agrandi la fenêtre (à rendre en sortant). */
-  const ownsWindow = useRef(false);
-
-  useTauriFullscreen(containerRef);
-
-  const setPseudo = useCallback((value: boolean) => {
-    pseudo.current = value;
-    if (mounted.current) setPseudoFullscreen(value);
-  }, []);
 
   const toggleFullscreen = useCallback(async (): Promise<boolean> => {
     const el = containerRef.current;
@@ -82,12 +61,6 @@ export function useFullscreen(containerRef: RefObject<HTMLElement | null>) {
     const doc = el.ownerDocument;
     const current = ++operation.current;
     if (mounted.current) setFullscreenError(null);
-    if (pseudo.current) {
-      setPseudo(false);
-      if (ownsWindow.current) await setTauriWindowFullscreen(false);
-      ownsWindow.current = false;
-      return true;
-    }
     try {
       if (doc.fullscreenElement === el) {
         if (typeof doc.exitFullscreen !== "function")
@@ -100,33 +73,25 @@ export function useFullscreen(containerRef: RefObject<HTMLElement | null>) {
         await el.requestFullscreen();
       }
       if (mounted.current && current === operation.current) {
-        setDomFullscreen(
+        setIsFullscreen(
           Boolean(containerRef.current && doc.fullscreenElement === containerRef.current),
         );
       }
       return true;
     } catch (reason) {
-      if (isTauri() && doc.fullscreenElement !== el) {
-        const alreadyFull = await isTauriWindowFullscreen();
-        if (alreadyFull || (await setTauriWindowFullscreen(true))) {
-          ownsWindow.current = !alreadyFull;
-          setPseudo(true);
-          return true;
-        }
-      }
       if (mounted.current && current === operation.current) {
         setFullscreenError(reason instanceof Error ? reason : new Error(String(reason)));
       }
       return false;
     }
-  }, [containerRef, setPseudo]);
+  }, [containerRef]);
 
   useEffect(() => {
     const doc = containerRef.current?.ownerDocument;
     if (!doc) return;
     mounted.current = true;
     const onChange = () =>
-      setDomFullscreen(
+      setIsFullscreen(
         Boolean(containerRef.current && doc.fullscreenElement === containerRef.current),
       );
     onChange();
@@ -135,30 +100,10 @@ export function useFullscreen(containerRef: RefObject<HTMLElement | null>) {
       mounted.current = false;
       operation.current++;
       doc.removeEventListener("fullscreenchange", onChange);
-      if (pseudo.current && ownsWindow.current) void setTauriWindowFullscreen(false);
-      pseudo.current = false;
-      ownsWindow.current = false;
     };
   }, [containerRef]);
 
-  // Escape quitte le plein écran épinglé, sauf si une modale du lecteur le réclame d'abord.
-  useEffect(() => {
-    if (!pseudoFullscreen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (containerRef.current?.querySelector('[aria-modal="true"]')) return;
-      void toggleFullscreen();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pseudoFullscreen, containerRef, toggleFullscreen]);
-
-  return {
-    isFullscreen: domFullscreen || pseudoFullscreen,
-    pseudoFullscreen,
-    fullscreenError,
-    toggleFullscreen,
-  };
+  return { isFullscreen, fullscreenError, toggleFullscreen };
 }
 
 /** The Swiper instance and the two callbacks that keep `current` in step with it. */

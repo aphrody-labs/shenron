@@ -1,27 +1,13 @@
 /* oxlint-disable eslint/no-unused-vars -- behavior-preserving legacy pattern, reviewed */
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// The editor is Shenron Studio in a browser tab: no native window controls outside Tauri, the
-// site locale drives its language, no visible text names the internal code name, and the
-// engine channel never comes from the Tauri-only module.
+// The editor is Shenron Studio in a browser tab: no window buttons, the site locale drives its
+// language and no visible text names the internal code name.
 import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "bun:test";
 
 import { StartupView } from "@aphrody/shenron-ui/koharu/components/app/StartupView";
-import { WindowControls } from "@aphrody/shenron-ui/koharu/components/app/WindowChrome";
 import i18n, { editorLanguage, resources } from "@aphrody/shenron-ui/koharu/lib/i18n";
 import { useSiteLocale } from "@aphrody/shenron-ui/koharu/lib/site-locale";
-
-const host = window as unknown as { __TAURI_INTERNALS__?: unknown };
-
-function withoutTauri<T>(run: () => T): T {
-  const internals = host.__TAURI_INTERNALS__;
-  host.__TAURI_INTERNALS__ = undefined;
-  try {
-    return run();
-  } finally {
-    host.__TAURI_INTERNALS__ = internals;
-  }
-}
 
 function strings(value: object, prefix = ""): Array<[string, string]> {
   return Object.entries(value).flatMap(([key, item]) => {
@@ -32,28 +18,12 @@ function strings(value: object, prefix = ""): Array<[string, string]> {
 
 afterEach(cleanup);
 
-describe("window controls", () => {
-  it("renders the native controls inside Tauri", () => {
-    render(<WindowControls />);
-    expect(screen.getByRole("button", { name: "Minimize" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
-  });
-
-  it("renders nothing in a browser tab", () => {
-    withoutTauri(() => {
-      const view = render(<WindowControls />);
-      expect(view.container).toBeEmptyDOMElement();
-      expect(document.querySelector("[data-window-resize-handle]")).toBeNull();
-    });
-  });
-
-  it("opens the startup screen in a browser tab without window buttons", () => {
-    withoutTauri(() => {
-      render(<StartupView />);
-      expect(screen.getByRole("heading", { name: "Preparing Shenron Studio" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Minimize" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
-    });
+describe("startup screen", () => {
+  it("opens in a browser tab without window buttons", () => {
+    render(<StartupView />);
+    expect(screen.getByRole("heading", { name: "Preparing Shenron Studio" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Minimize" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
   });
 });
 
@@ -97,21 +67,5 @@ describe("product name", () => {
       expect(resources[language].translation.app.name).toBe("Shenron Studio");
     }
     expect(resources["fr-FR"].translation.languages["fr-FR"]).toBe("Français");
-  });
-
-  it("never takes the engine channel from the Tauri-only module", async () => {
-    const files = [
-      ...new Bun.Glob("src/koharu/**/*.{ts,tsx}").scanSync(
-        Bun.fileURLToPath(new URL("../../../", import.meta.url)),
-      ),
-    ];
-    const hits: string[] = [];
-    for (const file of files) {
-      const text = await Bun.file(new URL(`../../../${file}`, import.meta.url)).text();
-      if (/import\s*\{[^}]*\bChannel\b[^}]*\}\s*from\s*"@aphrody\/shenron-api\/core"/.test(text)) {
-        hits.push(file);
-      }
-    }
-    expect(hits).toEqual([]);
   });
 });
