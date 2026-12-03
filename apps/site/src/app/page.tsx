@@ -22,6 +22,7 @@ import type { BeerusFeature } from "@/components/home/HomeBeerusFeature";
 import { getEpisodesCached } from "@/lib/episodes-shared";
 import { DBS_BEERUS_SERIES_CODE } from "@/lib/episode-series-catalogue";
 import { isShenronEpisodeVideoURL } from "@/lib/episode-video-source";
+import { markdownToPlainText } from "@/lib/markdown-plain";
 
 /** Real-time 60s edge ISR; live community state refreshes immediately after hydration. */
 export const revalidate = 60;
@@ -146,7 +147,8 @@ async function getBeerusFeature(): Promise<BeerusFeature | null> {
           airDate: ep.air_date,
           image: ep.image || "/banners/dbs-beerus-2026.jpg",
           videoUrl: firstPartyVideoUrl,
-          synopsis: ep.synopsis ?? null,
+          // Synopses are editorial markdown; the hero renders them as a text node.
+          synopsis: ep.synopsis ? markdownToPlainText(ep.synopsis) : null,
           duration: ep.duration_sec,
         };
       })
