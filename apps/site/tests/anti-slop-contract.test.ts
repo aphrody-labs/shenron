@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SITE_SRC = join(import.meta.dir, "..", "src");
@@ -18,6 +27,147 @@ function walkTsx(dir: string, out: string[] = []): string[] {
     }
   }
   return out;
+}
+
+/** Props whose value the user reads or hears. */
+const VISIBLE_PROPS = new Set([
+  "aria-label",
+  "aria-description",
+  "aria-roledescription",
+  "aria-valuetext",
+  "aria-placeholder",
+  "title",
+  "placeholder",
+  "alt",
+  "label",
+]);
+
+/**
+ * Literal text in JSX under `paths` (tests excluded): text children and `{"…"}` / template children
+ * (oxlint `react/jsx-no-literals`), string literals of the props in `VISIBLE_PROPS` (the same rule's
+ * attribute spans), and string ternaries rendered as children (`{ok ? "Oui" : "Non"}`, which the rule
+ * does not see). Text without a letter (symbols, numbers) and the `allowed` brand names pass.
+ */
+function jsxTextLiterals(paths: string[], allowed: ReadonlySet<string>): string[] {
+  const configDir = mkdtempSync(join(tmpdir(), "jsx-literals-config-"));
+  const config = join(configDir, "oxlintrc.json");
+  writeFileSync(
+    config,
+    JSON.stringify({
+      plugins: ["react"],
+      categories: {
+        correctness: "off",
+        suspicious: "off",
+        pedantic: "off",
+        perf: "off",
+        style: "off",
+      },
+      rules: { "react/jsx-no-literals": ["error", { noStrings: true, noAttributeStrings: true }] },
+    }),
+  );
+  const ignored = [
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/*.test.tsx",
+    "**/*.spec.tsx",
+  ];
+  const lint = Bun.spawnSync(
+    [
+      join(REPO_ROOT, "node_modules", ".bin", "oxlint"),
+      "-c",
+      config,
+      "-f",
+      "json",
+      ...ignored.flatMap((pattern) => ["--ignore-pattern", pattern]),
+      ...paths,
+    ],
+    { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+  );
+  rmSync(configDir, { recursive: true, force: true });
+  const report = JSON.parse(lint.stdout.toString()) as {
+    diagnostics: {
+      message: string;
+      filename: string;
+      labels: { span: { offset: number; length: number; line: number } }[];
+    }[];
+  };
+  const hasLetter = /\p{L}/u;
+  /** Drops `${…}` substitutions (balanced braces) and HTML entities: only the literal part is text. */
+  const literalPart = (text: string) => {
+    let out = "";
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === "$" && text[i + 1] === "{") {
+        let depth = 0;
+        for (i++; i < text.length; i++) {
+          if (text[i] === "{") depth++;
+          else if (text[i] === "}" && --depth === 0) break;
+        }
+        out += " ";
+      } else out += text[i];
+    }
+    return out.replace(/&#?\w+;/g, " ");
+  };
+  const isText = (text: string) => {
+    const literal = literalPart(text).trim();
+    return hasLetter.test(literal) && !allowed.has(literal);
+  };
+  const hits: string[] = [];
+  const sources = new Map<string, Buffer>();
+  const read = (file: string) => {
+    const known = sources.get(file);
+    if (known) return known;
+    const bytes = readFileSync(file);
+    sources.set(file, bytes);
+    return bytes;
+  };
+  for (const diagnostic of report.diagnostics) {
+    const span = diagnostic.labels[0]?.span;
+    if (!span) continue;
+    const file = diagnostic.filename.startsWith("/")
+      ? diagnostic.filename
+      : join(REPO_ROOT, diagnostic.filename);
+    // oxc spans are UTF-8 byte offsets.
+    const raw = read(file)
+      .subarray(span.offset, span.offset + span.length)
+      .toString("utf8");
+    if (diagnostic.message.includes("attributes")) {
+      const attribute = /^([\w:-]+)\s*=\s*([\s\S]*)$/.exec(raw);
+      if (!attribute || !VISIBLE_PROPS.has(attribute[1]!)) continue;
+      const value = attribute[2]!
+        .replace(/^\{\s*|\s*\}$/g, "")
+        .replace(/^["'`]|["'`]$/g, "")
+        .trim();
+      if (isText(value)) hits.push(`${file}:${span.line}: ${raw}`);
+    } else {
+      const text = raw
+        .replace(/^\{\s*["'`]?|["'`]?\s*\}$/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (isText(text)) hits.push(`${file}:${span.line}: ${text}`);
+    }
+  }
+  // String ternaries rendered as children: `{cond ? "…" : "…"}` not preceded by `=` (a prop) or `$`.
+  const ternary =
+    /(?<![=$\w])\{[^{}:;]*?\?\s*(["'])((?:(?!\1).)*)\1\s*:\s*(["'])((?:(?!\3).)*)\3\s*\}/g;
+  const files = new Set<string>();
+  for (const path of paths) {
+    if (path.endsWith(".tsx")) files.add(path);
+    else
+      for (const file of new Bun.Glob("**/*.tsx").scanSync({ cwd: path, absolute: true }))
+        files.add(file);
+  }
+  for (const file of files) {
+    if (/\/(test|tests|__tests__)\//.test(file) || /\.(test|spec)\.tsx$/.test(file)) continue;
+    const text = readFileSync(file, "utf8");
+    for (const match of text.matchAll(ternary)) {
+      if (isText(match[2]!.trim()) || isText(match[4]!.trim())) {
+        const line = text.slice(0, match.index).split("\n").length;
+        hits.push(`${file}:${line}: ${match[0].replace(/\s+/g, " ")}`);
+      }
+    }
+  }
+  return hits.toSorted();
 }
 
 describe("Anti-slop & learned failure-mode contract (continuous self-improvement)", () => {
@@ -477,5 +627,111 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
 
     const manifest = JSON.parse(readFileSync(join(uiSrc, "..", "package.json"), "utf8"));
     expect(Object.keys(manifest.exports).filter((key) => key.includes("primitives"))).toEqual([]);
+  });
+
+  it("keeps user-facing text in the catalogues: no JSX text literal in apps/site/src or packages/ui/src", () => {
+    // Thousands of French (and some English) strings were written straight into JSX and into
+    // `aria-label` / `title` / `placeholder` / `alt` / `label`, so a reader who chose English or
+    // Japanese kept most of the interface in French. Text goes through the catalogues
+    // (`messages/{fr,en,ja}.json`); only brand and proper names, and symbols, stay literal.
+    const BRANDS = [
+      "Dragon Ball",
+      "Shenron",
+      "Discord",
+      "DBFR",
+      "DRAGONBALL.FR",
+      "dragonballfr.com",
+      "DBFR TV",
+      "DB",
+      "FR",
+      "TV",
+      "Shenron Core",
+      "Shenron Discord Bot",
+      "Shenron Studio",
+      "Shenron Video Studio",
+      "Tenkaichi Arena",
+      "Akira Toriyama",
+      "鳥山明",
+      "鳥山 明",
+      "Kazuhiko Torishima",
+      "Son Goku",
+      "Bandai Namco Entertainment",
+      "Kanzenban",
+      "Daizenshuu 2 — Story Guide",
+      "Daizenshuu 7 — Daijiten",
+      "Chōzenshū 1 — Story & World",
+      "Chōzenshū 4 — Super Encyclopedia",
+      "MAL",
+      "YouTube",
+      "Google Tag Manager",
+      "HyperFrames Remotion",
+      "Claude Code Agent",
+      "Gemini / AGY / Codex",
+      "YOLO Zero-HITL",
+      "Bun",
+      "WebGPU",
+      "Canvas 2D",
+      "JSON",
+      "CSV",
+      "Markdown",
+    ];
+    // Units, and protocol, format and metric abbreviations, read the same in every locale.
+    const SYMBOLS = [
+      "px",
+      "rem",
+      "HTTP",
+      "GET",
+      "URL",
+      "API",
+      "ABI",
+      "FFI",
+      "PNG",
+      "EUR",
+      "PWS",
+      "RTL",
+      "LTR",
+      "RAG",
+      "LLM",
+      "OCR",
+      "MRR",
+      "Recall@1",
+      "Recall@5",
+      "nDCG@10",
+    ];
+    const allowed = new Set([...BRANDS, ...SYMBOLS]);
+
+    // The guard catches a dummy literal in each form it covers, and lets brands and symbols through.
+    const dummyDir = mkdtempSync(join(tmpdir(), "jsx-literals-"));
+    try {
+      writeFileSync(
+        join(dummyDir, "Dummy.tsx"),
+        [
+          "export function Dummy({ ok, n }: { ok: boolean; n: number }) {",
+          "  return (",
+          '    <section aria-label="Section factice" className="flex gap-2" data-state="Ouvert">',
+          "      <p>Texte factice</p>",
+          '      <input placeholder={"Rechercher"} />',
+          '      {ok ? "Oui" : "Non"}',
+          '      <b>Dragon Ball</b> · {n} / 10 {" "} <abbr>HTTP</abbr> &laquo;',
+          "    </section>",
+          "  );",
+          "}",
+        ].join("\n"),
+      );
+      expect(
+        jsxTextLiterals([dummyDir], allowed).map((hit) => hit.slice(hit.indexOf("Dummy.tsx"))),
+      ).toEqual([
+        'Dummy.tsx:3: aria-label="Section factice"',
+        "Dummy.tsx:4: Texte factice",
+        'Dummy.tsx:5: placeholder={"Rechercher"}',
+        'Dummy.tsx:6: {ok ? "Oui" : "Non"}',
+      ]);
+    } finally {
+      rmSync(dummyDir, { recursive: true, force: true });
+    }
+
+    expect(jsxTextLiterals([SITE_SRC, join(REPO_ROOT, "packages", "ui", "src")], allowed)).toEqual(
+      [],
+    );
   });
 });
