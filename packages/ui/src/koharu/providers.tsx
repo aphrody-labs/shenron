@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -15,6 +15,7 @@ import {
   receiveStartupState,
   receiveJob,
   receiveResources,
+  notices,
   useKoharuStore,
 } from "./lib/store";
 import {
@@ -26,8 +27,11 @@ import {
   type ModelResources,
   type ProjectInfo,
 } from "@aphrody/shenron-koharu/protocol";
-import { Toaster } from "@aphrody/shenron-ui/m3-primitives";
-import { TooltipProvider } from "@aphrody/shenron-ui/m3-primitives";
+import { useTranslations } from "use-intl";
+
+import { Toaster } from "../components/toast";
+import { TooltipProvider } from "../components/tooltip";
+import { KoharuSurface } from "./internal/koharu-surface";
 import { AtlasPreviewContext, type AtlasPreviewFactory } from "./lib/atlas-preview";
 export type { AtlasPreviewFactory } from "./lib/atlas-preview";
 
@@ -131,12 +135,22 @@ export function Providers({
           <TooltipProvider delay={0}>
             <ClientOnly>
               <StartupBoundary embedded={embedded}>{children}</StartupBoundary>
-              <Toaster />
+              <EditorNotices />
             </ClientOnly>
           </TooltipProvider>
         </HostLocaleContext.Provider>
       </QueryClientProvider>
     </AtlasPreviewContext.Provider>
+  );
+}
+
+/** The store's notices (`notices`), on the editor's planche surface and portal layer. */
+function EditorNotices() {
+  const t = useTranslations("koharu");
+  return (
+    <KoharuSurface>
+      <Toaster toastManager={notices} closeLabel={t("common.close")} />
+    </KoharuSurface>
   );
 }
 

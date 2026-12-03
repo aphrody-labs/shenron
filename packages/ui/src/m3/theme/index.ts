@@ -7,8 +7,6 @@
 
 export { M3_PLATFORM_CONTRACT, platformState } from "../tokens/platform-contract";
 export type { M3PlatformState } from "../tokens/platform-contract";
-export { M3_UI_CATALOG, resolveM3Layer } from "./catalog";
-export type { M3UiLayer } from "./catalog";
 export {
   GEMINI_BRAND_COLORS,
   GEMINI_BRAND_GRADIENTS,

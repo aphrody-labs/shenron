@@ -12,8 +12,8 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "../../internal/components/input-group";
-import { ScrollArea } from "../../internal/components/scroll-area";
+} from "../../../components/input-group";
+import { ScrollArea } from "../../../components/scroll-area";
 
 export function ModelPicker({
   value,

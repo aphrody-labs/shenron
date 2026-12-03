@@ -55,7 +55,7 @@ import {
   DropdownMenuTrigger,
 } from "../../../components/dropdown-menu";
 import { Input } from "../../../components/input";
-import { ScrollArea } from "../../internal/components/scroll-area";
+import { ScrollArea } from "../../../components/scroll-area";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../../components/tooltip";
 import { cn } from "../../../lib/utils";
 

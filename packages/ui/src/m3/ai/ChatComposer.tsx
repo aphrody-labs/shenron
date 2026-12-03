@@ -1,9 +1,11 @@
-﻿// SPDX-License-Identifier: Apache-2.0 AND MIT
+// SPDX-License-Identifier: Apache-2.0 AND MIT
 // Derived from SpaceUI (SpaceUI), MIT, rebuilt on Material Design 3.
 
 "use client";
 
-import { CircleButton, Popover, SelectPill, usePopover } from "@aphrody/shenron-ui/m3-primitives";
+import { CircleButton } from "../../components/circle-button";
+import { Popover, PopoverPopup, PopoverTrigger } from "../../components/popover";
+import { SelectPill } from "../../components/select-pill";
 import { m3Durations, m3Easings } from "../motion";
 import { clsx } from "clsx";
 import { AnimatePresence, motion } from "motion/react";
@@ -13,7 +15,7 @@ import { type ChatLabels, resolveChatLabels } from "./chatLabels";
 import { ChatIcon } from "./chatIcons";
 import { focusRing } from "./internal";
 import { ModelSelector } from "./ModelSelector";
-import type { ModelOption } from "./types";
+import type { ModelOption, PopoverState } from "./types";
 
 export interface ChatComposerProps {
   /** Current draft text */
@@ -38,7 +40,7 @@ export interface ChatComposerProps {
     value: string;
     options: string[];
     onChange: (project: string) => void;
-    popover: ReturnType<typeof usePopover>;
+    popover: PopoverState;
   };
   /** Model selector config â€” omit to hide */
   modelSelector?: {
@@ -133,25 +135,23 @@ export function ChatComposer({
         <div className="mt-2 flex items-center justify-between gap-2">
           {projectSelector ? (
             <div className="w-[210px]">
-              <Popover.Root
+              <Popover
                 open={projectSelector.popover.open}
                 onOpenChange={projectSelector.popover.setOpen}
               >
-                <Popover.Trigger asChild>
-                  <SelectPill
-                    className="w-full"
-                    aria-haspopup="listbox"
-                    disabled={disabled}
-                    hideCaret
-                  >
-                    <span className="min-w-0 flex-1 truncate">{projectSelector.value}</span>
-                    <ChatIcon name="expand_more" size={18} />
-                  </SelectPill>
-                </Popover.Trigger>
-                <Popover.Content
+                <PopoverTrigger
+                  aria-haspopup="listbox"
+                  disabled={disabled}
+                  render={<SelectPill className="w-full" hideCaret />}
+                >
+                  <span className="min-w-0 flex-1 truncate">{projectSelector.value}</span>
+                  <ChatIcon name="expand_more" size={18} />
+                </PopoverTrigger>
+                <PopoverPopup
+                  variant="planche"
                   align="start"
                   sideOffset={8}
-                  className="min-w-[210px] overflow-hidden rounded-extra-small! py-2"
+                  className="w-auto min-w-[210px] gap-0 overflow-hidden p-0 py-2 rounded-extra-small!"
                 >
                   <div
                     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- M3 menu in a popover with icon rows; a native <select>/<datalist> cannot render it.
@@ -187,8 +187,8 @@ export function ChatComposer({
                       );
                     })}
                   </div>
-                </Popover.Content>
-              </Popover.Root>
+                </PopoverPopup>
+              </Popover>
             </div>
           ) : (
             <div />

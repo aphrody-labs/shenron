@@ -27,6 +27,9 @@ const badgeVariants = cva(
           "border border-green-500/90 bg-dbz-surface-scouter text-green-300 font-mono tracking-widest",
         capsule:
           "border-2 border-dbz-blue-light/70 bg-dbz-surface-capsule text-dbz-blue-light font-bold",
+        /** Flat semantic-token chip of the `planche` surface (the Koharu editor). */
+        planche:
+          "border border-border bg-muted font-medium tracking-normal text-muted-foreground normal-case active:translate-x-0 active:translate-y-0",
       },
     },
     defaultVariants: {

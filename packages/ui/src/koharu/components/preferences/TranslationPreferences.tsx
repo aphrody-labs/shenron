@@ -14,7 +14,7 @@ import type {
   ProviderPreference,
   TranslationConfig as TranslationSettings,
 } from "@aphrody/shenron-koharu/protocol";
-import { Badge } from "@aphrody/shenron-ui/m3-primitives";
+import { Badge } from "../../../components/badge";
 import { Popover, PopoverPopup, PopoverTrigger } from "../../../components/popover";
 import {
   Select,
@@ -171,7 +171,7 @@ function ModelLabel({
 }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[9px] font-medium">
+      <Badge variant="planche" className="shrink-0 bg-transparent px-1.5 py-0 text-[9px]">
         {providerName(providers, model.provider)}
       </Badge>
       <span className="truncate">

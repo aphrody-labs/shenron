@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
 
 import {
   checkNoEscapingImports,
@@ -8,39 +9,10 @@ import {
 } from "@aphrody/shenron-config/guards";
 
 const pkgDir = Bun.fileURLToPath(new URL("..", import.meta.url));
-const WRAPPERS = [
-  "accordion",
-  "alert-dialog",
-  "avatar",
-  "badge",
-  "button",
-  "card",
-  "checkbox",
-  "collapsible",
-  "dialog",
-  "dropdown-menu",
-  "input",
-  "label",
-  "pagination",
-  "popover",
-  "progress",
-  "radio-group",
-  "select",
-  "separator",
-  "slider",
-  "surface",
-  "switch",
-  "tabs",
-  "textarea",
-  "toast",
-  "toggle",
-  "tooltip",
-  "toriyama-badge",
-  "toriyama-panel",
-  "toriyama-progress",
-  "toriyama-slider",
-  "toriyama-speech-bubble",
-];
+// Every primitive of the kit (`src/components/*.tsx`) is reachable through the `./*` export.
+const WRAPPERS = readdirSync(new URL("../src/components", import.meta.url))
+  .filter((file) => file.endsWith(".tsx"))
+  .map((file) => file.slice(0, -".tsx".length));
 
 describe("@aphrody/shenron-ui portability", () => {
   test("every wrapper is exported with the react class", () => {

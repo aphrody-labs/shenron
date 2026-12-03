@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 
 import { NumberField, PreferenceRow, PreferenceSection } from "./PreferenceFields";
 import type { GenerationConfig } from "@aphrody/shenron-koharu/protocol";
-import { Switch } from "@aphrody/shenron-ui/m3-primitives";
+import { Switch } from "../../../components/switch";
 
 export function GenerationPreferences({
   value,

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { createElement } from "react";
 import { useTranslations } from "use-intl";
@@ -17,8 +17,7 @@ import type {
   ModelResources,
   PageSize,
 } from "@aphrody/shenron-koharu/protocol";
-// The editor mounts the @aphrody/shenron-ui/m3-primitives Toaster (providers.tsx): notices go straight to it.
-import { toast } from "@aphrody/shenron-ui/m3-primitives";
+import { createToastManager } from "../../components/toast";
 
 export type CanvasTool = "select" | "text" | "draw" | "eraser" | "color_picker" | "remove" | "pan";
 export const MIN_BRUSH_DIAMETER = 1;
@@ -192,8 +191,16 @@ function ActionFailed() {
   return useTranslations("koharu")("errors.actionFailed");
 }
 
+/** Editor notices: the kit `Toaster` mounted by `providers.tsx` renders what lands here. */
+export const notices = createToastManager();
+
 export function receiveError(message: string): void {
-  toast.error({ title: createElement(ActionFailed), body: message });
+  notices.add({
+    title: createElement(ActionFailed),
+    description: message,
+    type: "error",
+    priority: "high",
+  });
 }
 
 function canvasSnapshot(canvas: CanvasState) {

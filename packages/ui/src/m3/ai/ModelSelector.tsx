@@ -1,21 +1,17 @@
-﻿// SPDX-License-Identifier: Apache-2.0 AND MIT
+// SPDX-License-Identifier: Apache-2.0 AND MIT
 // Derived from SpaceUI (SpaceUI), MIT, rebuilt on Material Design 3.
 
 "use client";
 
-import {
-  Popover,
-  usePopover,
-  SelectPill,
-  type SelectPillProps,
-} from "@aphrody/shenron-ui/m3-primitives";
+import { Popover, PopoverPopup, PopoverTrigger } from "../../components/popover";
+import { SelectPill, type SelectPillProps } from "../../components/select-pill";
 import { clsx } from "clsx";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 
 import { type ChatLabels, formatLabel, resolveChatLabels } from "./chatLabels";
 import { ChatIcon } from "./chatIcons";
 import { focusRing } from "./internal";
-import type { ModelOption } from "./types";
+import type { ModelOption, PopoverState } from "./types";
 
 export interface ModelSelectorProps {
   /** Available models */
@@ -33,7 +29,7 @@ export interface ModelSelectorProps {
   /** SelectPill size */
   size?: SelectPillProps["size"];
   /** Controlled popover (optional) */
-  popover?: ReturnType<typeof usePopover>;
+  popover?: PopoverState;
   /** Additional trigger className */
   className?: string;
   /** Disabled state */
@@ -257,8 +253,8 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
     ref,
   ) => {
     const l = resolveChatLabels(labels);
-    const internalPopover = usePopover();
-    const popover = externalPopover ?? internalPopover;
+    const [internalOpen, setInternalOpen] = useState(false);
+    const popover = externalPopover ?? { open: internalOpen, setOpen: setInternalOpen };
     const [search, setSearch] = useState("");
 
     const selectedModel = models.find((m) => m.id === value);
@@ -266,34 +262,36 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
     const grouped = useMemo(() => groupModelsByProvider(models, search), [models, search]);
 
     return (
-      <Popover.Root
+      <Popover
         open={popover.open}
         onOpenChange={(open) => {
           popover.setOpen(open);
           if (!open) setSearch("");
         }}
       >
-        <Popover.Trigger asChild>
-          <SelectPill
-            ref={ref}
-            variant={variant}
-            size={size}
-            disabled={disabled}
-            aria-haspopup="listbox"
-            hideCaret
-            className={clsx("w-full", className)}
-          >
-            <span className="min-w-0 flex-1 truncate">
-              {selectedModel?.name ?? placeholder ?? l.selectModel}
-            </span>
-            <ChatIcon name="expand_more" size={18} />
-          </SelectPill>
-        </Popover.Trigger>
-        <Popover.Content
+        <PopoverTrigger
+          ref={ref}
+          disabled={disabled}
+          aria-haspopup="listbox"
+          render={
+            <SelectPill
+              variant={variant}
+              size={size}
+              hideCaret
+              className={clsx("w-full", className)}
+            />
+          }
+        >
+          <span className="min-w-0 flex-1 truncate">
+            {selectedModel?.name ?? placeholder ?? l.selectModel}
+          </span>
+          <ChatIcon name="expand_more" size={18} />
+        </PopoverTrigger>
+        <PopoverPopup
+          variant="planche"
           align="end"
           sideOffset={8}
-          style={{ width: 280 }}
-          className="overflow-hidden rounded-extra-small! py-2"
+          className="w-[280px] gap-0 overflow-hidden p-0 py-2 rounded-extra-small!"
         >
           {/* Search */}
           <ModelSearchField
@@ -315,8 +313,8 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
               }}
             />
           </div>
-        </Popover.Content>
-      </Popover.Root>
+        </PopoverPopup>
+      </Popover>
     );
   },
 );

@@ -210,3 +210,9 @@ export function pairTranscriptSteps(steps: TranscriptStep[]): TranscriptItem[] {
 
   return items;
 }
+
+/** Controlled open state of a selector popover (`open` + its setter). */
+export interface PopoverState {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}

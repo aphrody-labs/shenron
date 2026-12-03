@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Material 3 chat surface (`ChatPanel`, assembled on @aphrody/shenron-m3-ai and @aphrody/shenron-m3-primitives).
+/* Material 3 chat surface (`ChatPanel`, assembled on `m3/ai` and the kit in `components/`).
    Builds only the M3 Tailwind utilities those components use (no preflight: the site keeps its
    base styles) and the Dragon Ball M3 scheme: tonal spot from the gi orange seed #e78220
    (material color utilities 0.4), dark like the site.
@@ -11,9 +11,11 @@
 @import "../m3/theme/tailwind.css";
 
 @source "./";
-/* Only the m3-ai / m3-primitives modules the surface renders (the full sources weigh ~450 KB). */
+/* Only the m3/ai modules and the M3 kit parts the surface renders. The kit button and popover
+   paint with the site's semantic tokens: the site stylesheet (globals.css) already builds them. */
 @source "../m3/ai/{ChatComposer,MessageBubble,Markdown,ModelSelector,internal}.tsx";
-@source "../m3-primitives/{Banner,Button,CircleButton,Icon,Popover,SelectPill,base-ui}.tsx";
+@source "../components/{banner,circle-button,icon,select-pill}.tsx";
+@source "../lib/m3.tsx";
 
 :root,
 [data-shenron-chat] {

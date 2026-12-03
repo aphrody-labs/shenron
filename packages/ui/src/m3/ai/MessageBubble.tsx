@@ -1,9 +1,9 @@
-﻿// SPDX-License-Identifier: Apache-2.0 AND MIT
+// SPDX-License-Identifier: Apache-2.0 AND MIT
 // Derived from SpaceUI (SpaceUI), MIT, rebuilt on Material Design 3.
 
 "use client";
 
-import { CircleButton } from "@aphrody/shenron-ui/m3-primitives";
+import { CircleButton } from "../../components/circle-button";
 import { clsx } from "clsx";
 
 import { type ChatLabels, resolveChatLabels } from "./chatLabels";

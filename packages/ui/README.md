@@ -14,6 +14,7 @@ Les tests utilisent `bun test`. Lancer `test` avant tout commit qui touche ce do
 
 ## Règles du dossier
 
+- Une seule trousse de primitives : `src/components/<nom-en-kebab-case>.tsx`, importée par `@aphrody/shenron-ui/<nom>`. Un composant n’existe qu’une fois dans `src/`; les surfaces `toriyama` et `planche` passent par `SurfaceScope`.
 - `src/tokens.ts` se régénère avec `bun run --filter @aphrody/shenron-ui tokens`; `tokens:check` détecte l'écart.
 
 Règles générales: `AGENTS.md` à la racine.

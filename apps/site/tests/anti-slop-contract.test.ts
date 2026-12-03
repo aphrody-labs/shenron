@@ -407,4 +407,35 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     }
     expect(namespaces).toEqual([]);
   });
+
+  it("keeps one primitive set in packages/ui: src/components, kebab-case, no name twice", () => {
+    // Two sets once shipped the same 19 Base UI components (`components/*.tsx` and the Material 3
+    // `m3-primitives/*.tsx`), plus the editor's own `koharu/internal/components`; a fix landed in
+    // one copy only. Every primitive lives in `src/components`, imported as
+    // `@aphrody/shenron-ui/<name>`, and its name exists nowhere else in the package.
+    const uiSrc = join(REPO_ROOT, "packages", "ui", "src");
+    const kit = join(uiSrc, "components");
+    const normalize = (file: string) =>
+      file
+        .replace(/\.tsx$/, "")
+        .toLowerCase()
+        .replace(/[-_]/g, "");
+    const kitFiles = readdirSync(kit).filter((file) => file.endsWith(".tsx"));
+    expect(kitFiles.filter((file) => !/^[a-z0-9]+(-[a-z0-9]+)*\.tsx$/.test(file))).toEqual([]);
+    const names = new Set(kitFiles.map(normalize));
+    expect(names.size).toBe(kitFiles.length);
+
+    const twins: string[] = [];
+    for (const file of new Bun.Glob("**/*.tsx").scanSync({ cwd: uiSrc })) {
+      if (file.startsWith("components/")) continue;
+      const base = file.split("/").at(-1) ?? file;
+      if (names.has(normalize(base))) twins.push(file);
+    }
+    expect(twins).toEqual([]);
+    const entries = readdirSync(uiSrc, { recursive: true }) as string[];
+    expect(entries.filter((entry) => /primitives/i.test(entry))).toEqual([]);
+
+    const manifest = JSON.parse(readFileSync(join(uiSrc, "..", "package.json"), "utf8"));
+    expect(Object.keys(manifest.exports).filter((key) => key.includes("primitives"))).toEqual([]);
+  });
 });

@@ -9,6 +9,13 @@ import { SurfaceScope, useSurface } from "./surface";
 
 const ToastProvider = ToastPrimitive.Provider;
 
+/**
+ * A toast store living outside React (Base UI `createToastManager`): code without hooks (a
+ * zustand store, an event handler) calls `manager.add({ title, description })` and the
+ * `Toaster` mounted with that manager renders it.
+ */
+const createToastManager = ToastPrimitive.createToastManager;
+
 function ToastPortal(props: React.ComponentProps<typeof ToastPrimitive.Portal>) {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />;
 }
@@ -122,4 +129,46 @@ function ToastDescription({
   );
 }
 
-export { ToastProvider, ToastPortal, ToastViewport, ToastRoot, ToastTitle, ToastDescription };
+/** Every toast of the enclosing provider, each one a kit `ToastRoot` with its title and description. */
+function ToastList({ closeLabel }: { closeLabel?: string }) {
+  const { toasts } = ToastPrimitive.useToastManager();
+  return toasts.map((toast) => (
+    <ToastRoot key={toast.id} toast={toast} closeLabel={closeLabel}>
+      <div className="flex min-w-0 flex-col gap-1">
+        <ToastTitle />
+        <ToastDescription />
+      </div>
+    </ToastRoot>
+  ));
+}
+
+/**
+ * Provider, viewport and toast list in one mount: pass the `toastManager` from
+ * `createToastManager` to render toasts added from outside React.
+ */
+function Toaster({
+  closeLabel,
+  ...props
+}: Omit<React.ComponentProps<typeof ToastPrimitive.Provider>, "children"> & {
+  /** Localized accessible name of each toast's close button. */
+  closeLabel?: string;
+}) {
+  return (
+    <ToastProvider {...props}>
+      <ToastViewport>
+        <ToastList closeLabel={closeLabel} />
+      </ToastViewport>
+    </ToastProvider>
+  );
+}
+
+export {
+  createToastManager,
+  Toaster,
+  ToastProvider,
+  ToastPortal,
+  ToastViewport,
+  ToastRoot,
+  ToastTitle,
+  ToastDescription,
+};

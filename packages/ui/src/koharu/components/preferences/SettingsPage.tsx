@@ -22,7 +22,7 @@ import {
 } from "@aphrody/shenron-koharu/protocol";
 import { Button } from "../../../components/button";
 import { Input } from "../../../components/input";
-import { ScrollArea } from "../../internal/components/scroll-area";
+import { ScrollArea } from "../../../components/scroll-area";
 import {
   Select,
   SelectPopup,

@@ -8,7 +8,7 @@ import { useTranslations } from "use-intl";
 
 import { useFontPreview } from "../../lib/queries";
 import type { FontFamily, FontSource } from "@aphrody/shenron-koharu/protocol";
-import { Badge } from "@aphrody/shenron-ui/m3-primitives";
+import { Badge } from "../../../components/badge";
 import { Button } from "../../../components/button";
 import {
   DropdownMenu,
@@ -22,15 +22,15 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../../../components/dropdown-menu";
-import { Empty, EmptyTitle } from "../../internal/components/empty";
+import { Empty, EmptyTitle } from "../../../components/empty";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "../../internal/components/input-group";
+} from "../../../components/input-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../../../components/popover";
-import { ScrollArea } from "../../internal/components/scroll-area";
+import { ScrollArea } from "../../../components/scroll-area";
 import { Separator } from "../../../components/separator";
 import { cn } from "../../../lib/utils";
 
@@ -231,7 +231,9 @@ function FontFilterMenu({
       >
         <ListFilter />
         {activeFilterCount > 0 && (
-          <Badge className="h-3.5 min-w-3.5 px-1 text-[8px]">{activeFilterCount}</Badge>
+          <Badge variant="planche" className="h-3.5 min-w-3.5 px-1 text-[8px]">
+            {activeFilterCount}
+          </Badge>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuPopup align="end" sideOffset={6} className="w-40">

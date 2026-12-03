@@ -22,7 +22,7 @@ import {
 } from "../../../components/alert-dialog";
 import { Button } from "../../../components/button";
 import { Input } from "../../../components/input";
-import { ScrollArea } from "../../internal/components/scroll-area";
+import { ScrollArea } from "../../../components/scroll-area";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../../components/tooltip";
 
 export function StartView() {

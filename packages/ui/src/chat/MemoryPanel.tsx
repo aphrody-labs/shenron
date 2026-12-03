@@ -6,7 +6,8 @@
  * searchable, each fact deletable, and a two-step "forget everything". Transport, labels and
  * availability are injected (no fetch, no text). Styles: `@aphrody/shenron-ui/chat.css`.
  */
-import { Banner, Button } from "@aphrody/shenron-ui/m3-primitives";
+import { Banner } from "../components/banner";
+import { Button } from "../components/button";
 import { Brain, CircleAlert, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatGroupStatus } from "./model";
@@ -209,7 +210,7 @@ export function MemoryPanel({
             {confirming ? (
               <div className="flex gap-2">
                 <Button
-                  variant="text"
+                  variant="ghost"
                   size="lg"
                   disabled={busy}
                   onClick={() => setConfirming(false)}
@@ -217,9 +218,8 @@ export function MemoryPanel({
                   {labels.cancel}
                 </Button>
                 <Button
-                  variant="filled"
+                  variant="destructive"
                   size="lg"
-                  className="bg-error text-on-error"
                   disabled={busy}
                   onClick={() => void clear()}
                 >
@@ -228,7 +228,7 @@ export function MemoryPanel({
               </div>
             ) : (
               <Button
-                variant="outlined"
+                variant="outline"
                 size="lg"
                 disabled={busy || total === 0}
                 onClick={() => setConfirming(true)}

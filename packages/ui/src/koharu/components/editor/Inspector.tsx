@@ -62,8 +62,8 @@ import {
   NumberFieldGroup,
   NumberFieldIncrement,
   NumberFieldInput,
-} from "../../internal/components/number-field";
-import { ScrollArea } from "../../internal/components/scroll-area";
+} from "../../../components/number-field";
+import { ScrollArea } from "../../../components/scroll-area";
 import {
   Select,
   SelectPopup,

@@ -37,7 +37,7 @@ import {
   MenubarSubContent,
   MenubarSubTrigger,
   MenubarTrigger as UiMenubarTrigger,
-} from "../../internal/components/menubar";
+} from "../../../components/menubar";
 import { cn } from "../../../lib/utils";
 
 export function TitleBar() {

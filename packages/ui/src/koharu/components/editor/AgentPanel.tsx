@@ -16,9 +16,9 @@ import {
   type Reasoning,
   type RunId,
 } from "@aphrody/shenron-koharu/protocol";
-import { Badge } from "@aphrody/shenron-ui/m3-primitives";
+import { Badge } from "../../../components/badge";
 import { Button } from "../../../components/button";
-import { ScrollArea } from "../../internal/components/scroll-area";
+import { ScrollArea } from "../../../components/scroll-area";
 import {
   Select,
   SelectPopup,
@@ -221,8 +221,8 @@ export function AgentPanel() {
           />
           <div className="flex items-center justify-between gap-2 pt-1">
             <Badge
-              variant="outline"
-              className="h-5 max-w-44 truncate px-1.5 text-[9px] font-normal"
+              variant="planche"
+              className="h-5 max-w-44 truncate bg-transparent px-1.5 text-[9px] font-normal"
             >
               {selectedModel?.name ?? t("agent.automatic")}
             </Badge>

@@ -9,7 +9,7 @@ import { SettingsPage } from "../preferences/SettingsPage";
 import { StartView } from "../start/StartView";
 import { useProject } from "../../lib/queries";
 import { useKoharuStore } from "../../lib/store";
-import { KoharuSurface } from "../../internal/surface";
+import { KoharuSurface } from "../../internal/koharu-surface";
 import { cn } from "../../../lib/utils";
 
 /** `embedded`: hosted inside another app (Shenron Studio) — fills its container. */

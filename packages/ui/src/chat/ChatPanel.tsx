@@ -9,7 +9,8 @@
  * never fetches by itself and carries no text. Styles: `@aphrody/shenron-ui/chat.css`.
  */
 import { ChatComposer, MessageBubble } from "../m3/ai";
-import { Banner, Button } from "@aphrody/shenron-ui/m3-primitives";
+import { Banner } from "../components/banner";
+import { Button } from "../components/button";
 import { Brain, CircleAlert, ExternalLink, MessageSquare, Plus, X } from "lucide-react";
 import { type MouseEvent, useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { safeMarkdownHref } from "../markdown";
@@ -318,9 +319,7 @@ export function ChatPanel({
         aria-label={labels.conversations}
       >
         <Button
-          variant="filled"
           size="lg"
-          rounding="square"
           className="self-start"
           onClick={() => {
             openGeneration.current++;

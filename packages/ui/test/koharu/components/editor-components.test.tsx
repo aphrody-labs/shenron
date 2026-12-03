@@ -44,7 +44,7 @@ import {
   type Preferences,
   type ProjectInfo,
 } from "@aphrody/shenron-koharu/protocol";
-import { TooltipProvider } from "@aphrody/shenron-ui/m3-primitives";
+import { TooltipProvider } from "@aphrody/shenron-ui/tooltip";
 
 const emptyCredential = () => ({ configured: false, value: null, clear: false });
 

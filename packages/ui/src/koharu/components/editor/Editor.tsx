@@ -15,7 +15,7 @@ import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
-} from "../../internal/components/resizable";
+} from "../../../components/resizable";
 
 const compactQuery = "(max-width: 1023px)";
 function subscribeViewport(changed: () => void) {

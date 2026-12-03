@@ -1,11 +1,12 @@
-﻿// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The editor imports the shared @aphrody/shenron-ui kit directly under its planche scope: these tests
 // pin the hooks its stylesheet targets (`data-slot`, `data-koharu-ui-layer`), the semantic
 // surface it paints on the host M3 roles, and the keyboard behaviour.
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "bun:test";
-import { Toaster, TooltipProvider } from "@aphrody/shenron-ui/m3-primitives";
+import { Toaster } from "@aphrody/shenron-ui/toast";
+import { TooltipProvider } from "@aphrody/shenron-ui/tooltip";
 import type { ReactNode } from "react";
 
 import {
@@ -39,7 +40,7 @@ import {
   DropdownMenuTrigger,
 } from "@aphrody/shenron-ui/dropdown-menu";
 import { Input } from "@aphrody/shenron-ui/input";
-import { receiveError } from "@aphrody/shenron-ui/koharu/lib/store";
+import { notices, receiveError } from "@aphrody/shenron-ui/koharu/lib/store";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@aphrody/shenron-ui/popover";
 import {
   Select,
@@ -50,12 +51,8 @@ import {
 } from "@aphrody/shenron-ui/select";
 import { Slider } from "@aphrody/shenron-ui/slider";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@aphrody/shenron-ui/tooltip";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "../../../src/koharu/internal/components/input-group";
-import { KoharuSurface } from "../../../src/koharu/internal/surface";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "../../../src/components/input-group";
+import { KoharuSurface } from "../../../src/koharu/internal/koharu-surface";
 import { KoharuIntl, message } from "../intl";
 
 /** Renders inside the scope `KoharuApp` puts around the whole editor. */
@@ -372,16 +369,19 @@ describe("shared overlays in the editor", () => {
 
 describe("editor notices", () => {
   it("shows store errors in the toaster the editor mounts", async () => {
-    render(<Toaster />);
+    render(<Toaster toastManager={notices} />);
     act(() => receiveError("Disk full"));
 
-    expect(await screen.findByText(message("en", "errors.actionFailed"))).toBeInTheDocument();
-    expect(screen.getByText("Disk full")).toBeInTheDocument();
+    // Base UI repeats each notice in its live-region announcer: look for the toast parts.
+    const titles = await screen.findAllByText(message("en", "errors.actionFailed"));
+    expect(titles.some((node) => node.closest("[data-slot=toast-title]"))).toBe(true);
+    const bodies = screen.getAllByText("Disk full");
+    expect(bodies.some((node) => node.closest("[data-slot=toast-description]"))).toBe(true);
   });
 
   it("titles store errors in the locale of the host", async () => {
     expect(message("fr", "errors.actionFailed")).toBe("Impossible de terminer cette action");
-    render(<Toaster />, {
+    render(<Toaster toastManager={notices} />, {
       wrapper: ({ children }: { children: ReactNode }) => (
         <KoharuIntl locale="ja">{children}</KoharuIntl>
       ),

@@ -7,7 +7,7 @@ import { CanvasWorkspace } from "@aphrody/shenron-ui/koharu/components/editor/Ca
 import { pageKey, pagesKey, projectKey, queryClient } from "@aphrody/shenron-ui/koharu/lib/queries";
 import { useKoharuStore } from "@aphrody/shenron-ui/koharu/lib/store";
 import { commands, type Layer } from "@aphrody/shenron-koharu/protocol";
-import { TooltipProvider } from "@aphrody/shenron-ui/m3-primitives";
+import { TooltipProvider } from "@aphrody/shenron-ui/tooltip";
 
 const canvas = hoisted(() => ({
   resize: vi.fn(),

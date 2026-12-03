@@ -29,7 +29,7 @@ import {
   NumberFieldGroup,
   NumberFieldIncrement,
   NumberFieldInput,
-} from "../../internal/components/number-field";
+} from "../../../components/number-field";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../../../components/popover";
 import { Slider } from "../../../components/slider";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../../components/tooltip";

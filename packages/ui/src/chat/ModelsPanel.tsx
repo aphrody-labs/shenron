@@ -6,7 +6,8 @@
  * downloading with its progress, installable, failed, unavailable), one-click install and the
  * import of the fine-tuned adapter through a path field. Transport and labels are injected. Styles: `@aphrody/shenron-ui/chat.css`.
  */
-import { Banner, Button } from "@aphrody/shenron-ui/m3-primitives";
+import { Banner } from "../components/banner";
+import { Button } from "../components/button";
 import { CircleAlert, Cpu, Globe } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatGroupStatus } from "./model";
@@ -300,7 +301,7 @@ export function ModelsPanel({
         <Banner variant="error" showDot={false} icon={CircleAlert}>
           <p className="m-0">{labels.failed}</p>
           {failed ? (
-            <Button variant="text" disabled={busy} onClick={() => void load()}>
+            <Button variant="ghost" disabled={busy} onClick={() => void load()}>
               {labels.retry}
             </Button>
           ) : null}
@@ -387,8 +388,7 @@ export function ModelsPanel({
 
                 {m.installUrl ? (
                   <Button
-                    variant="filled"
-                    size="md"
+                    size="lg"
                     className="self-start"
                     disabled={busy}
                     onClick={() => void install(m)}
@@ -416,12 +416,7 @@ export function ModelsPanel({
                         placeholder={labels.pathPlaceholder}
                         onChange={(event) => setPath(event.target.value)}
                       />
-                      <Button
-                        type="submit"
-                        variant="filled"
-                        size="md"
-                        disabled={busy || !path.trim()}
-                      >
+                      <Button type="submit" size="lg" disabled={busy || !path.trim()}>
                         {labels.importSubmit}
                       </Button>
                     </form>

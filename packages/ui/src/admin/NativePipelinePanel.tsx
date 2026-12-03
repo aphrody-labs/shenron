@@ -1,7 +1,8 @@
 ﻿/* oxlint-disable jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
 // SPDX-License-Identifier: Apache-2.0
 "use client";
-import { Button, Banner } from "@aphrody/shenron-ui/m3-primitives";
+import { Banner } from "../components/banner";
+import { Button } from "../components/button";
 
 export interface NativePipelineSnapshot {
   native: {
@@ -74,10 +75,10 @@ export function NativePipelinePanel({
       <p className="text-sm text-muted-foreground">{labels.description}</p>
       {pending && <progress className="w-full" aria-label={labels.refresh} />}
       <div className="flex flex-wrap gap-3">
-        <Button variant="tonal" disabled={pending} onClick={onRefresh}>
+        <Button variant="secondary" disabled={pending} onClick={onRefresh}>
           {labels.refresh}
         </Button>
-        <Button variant="tonal" disabled={pending} onClick={onWasm}>
+        <Button variant="secondary" disabled={pending} onClick={onWasm}>
           {labels.wasm}
         </Button>
         {wasmState !== "idle" && (
@@ -106,7 +107,6 @@ export function NativePipelinePanel({
                 </p>
                 <code className="block break-all text-xs">{action.id}</code>
                 <Button
-                  variant="filled"
                   disabled={
                     pending ||
                     !action.available ||
@@ -129,7 +129,7 @@ export function NativePipelinePanel({
                 {job.host && <code>{job.host}</code>}
                 {job.remoteId && <code className="break-all text-xs">{job.remoteId}</code>}
                 {["submitting", "queued", "running"].includes(job.state) && (
-                  <Button variant="text" disabled={pending} onClick={() => onCancel(job.id)}>
+                  <Button variant="ghost" disabled={pending} onClick={() => onCancel(job.id)}>
                     {labels.cancel}
                   </Button>
                 )}
