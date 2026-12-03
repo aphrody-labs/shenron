@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { dbUniverse } from "@/lib/db-universe";
+import { CosmologyAtlas } from "@/components/wiki/CosmologyAtlas";
 import { LocationsGrid } from "@/components/wiki/LocationsGrid";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { ogMeta } from "@/lib/og";
@@ -46,6 +47,8 @@ export default async function LocationsIndexPage() {
           </div>
         </div>
       </div>
+
+      <CosmologyAtlas locations={locations} />
 
       <LocationsGrid locations={locations} />
     </WikiIndexPage>
