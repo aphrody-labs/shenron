@@ -122,5 +122,11 @@ export async function serveRelease(request: Request, name: string): Promise<Resp
     "cache-control": "public, max-age=300, stale-while-revalidate=3600",
   });
   if (local.status !== 404) return local;
-  return Response.redirect(assetUrl(name), 302);
+  // Only the files of the published release leave for the CDN; the manifest itself and any other
+  // name stay a 404 here instead of becoming a redirect to whatever the CDN holds under that name.
+  const release = await latestRelease();
+  if (name === "SHA256SUMS" || release?.assets.some((asset) => asset.name === name)) {
+    return Response.redirect(assetUrl(name), 302);
+  }
+  return local;
 }
