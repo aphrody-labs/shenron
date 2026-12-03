@@ -63,8 +63,8 @@ export interface CanonInspection {
   nature: string;
   toriyamaQuote?: { text: string; source: string; year?: number };
   referencesCount: number;
-  planchesCount: number;
-  fichesCount: number;
+  platesCount: number;
+  recordsCount: number;
   latencyMs: number;
   sources: string[];
 }
@@ -207,8 +207,8 @@ export class TrainingService {
       nature: String(item.nature ?? item.category ?? "œuvre"),
       toriyamaQuote: item.toriyamaQuote as CanonInspection["toriyamaQuote"],
       referencesCount: Array.isArray(item.references) ? item.references.length : 0,
-      planchesCount: Array.isArray(item.planches) ? item.planches.length : 0,
-      fichesCount: Array.isArray(item.fiches) ? item.fiches.length : 0,
+      platesCount: Array.isArray(item.plates) ? item.plates.length : 0,
+      recordsCount: Array.isArray(item.records) ? item.records.length : 0,
       latencyMs: Math.round(performance.now() - t0),
       sources: Array.isArray(item.sources) ? (item.sources as string[]) : [],
     };

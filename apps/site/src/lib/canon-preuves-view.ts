@@ -1,10 +1,16 @@
+import type { CanonAnalysisResult } from "@/lib/canon-engine";
 import type { CanonPreuves } from "@/lib/canon-preuves";
+
+/** A verdict of the canon engine as an API serves it: its provenance `origine` becomes `origin`. */
+export function canonVerdictView(result: CanonAnalysisResult) {
+  const { origine, ...verdict } = result;
+  return { ...verdict, origin: origine };
+}
 
 /**
  * The evidence behind a canon verdict as the API serves it: `plates` (databook plates with
- * their transcription and translation), `records` (wiki records) and `suggestions`, with the
- * former French names kept as deprecated duplicates until 1.4.0 (`planches`, `fiches`, and
- * `numero`, `texte`, `texteFr`, `verifiee`, `databookTitre`, `titre`, `extrait` on their items).
+ * their transcription and translation), `records` (wiki records) and `suggestions`, each value
+ * under its English name only.
  */
 export function canonEvidenceView(
   evidence: Pick<CanonPreuves, "planches" | "fiches" | "suggestions" | "mode" | "judgment">,
@@ -19,12 +25,6 @@ export function canonEvidenceView(
     verified: plate.verifiee,
     href: plate.href,
     score: plate.score,
-    // Former names, deprecated: removed in 1.4.0.
-    databookTitre: plate.databookTitre,
-    numero: plate.numero,
-    texte: plate.texte,
-    texteFr: plate.texteFr,
-    verifiee: plate.verifiee,
   }));
   const records = evidence.fiches.map((record) => ({
     kind: record.kind,
@@ -34,15 +34,10 @@ export function canonEvidenceView(
     score: record.score,
     image: record.image,
     nameJa: record.nameJa,
-    // Former names, deprecated: removed in 1.4.0.
-    titre: record.titre,
-    extrait: record.extrait,
   }));
   const suggestions = evidence.suggestions.map((suggestion) => ({
     title: suggestion.titre,
     href: suggestion.href,
-    // Former name, deprecated: removed in 1.4.0.
-    titre: suggestion.titre,
   }));
   return {
     ...(evidence.judgment ? { judgment: evidence.judgment } : {}),
@@ -50,8 +45,5 @@ export function canonEvidenceView(
     records,
     suggestions,
     mode: evidence.mode,
-    // Former names, deprecated: removed in 1.4.0.
-    planches: plates,
-    fiches: records,
   };
 }

@@ -1,11 +1,10 @@
 /**
- * JSON keys of the exposed APIs: English names, the former French names kept as deprecated
- * duplicates until version 1.4.0.
+ * JSON keys of the exposed APIs: each value travels under one name, the English one.
  *
- * Two parts. The route tests check each renamed response carries both spellings (the database,
- * session and storage modules are mocked: no real database and no real secret). The guard at the
- * end reads the sources of the routes and fails when a French key appears in a response without
- * being listed, one by one, in an allowlist.
+ * Two parts. The route tests check each renamed response carries its English names and none of
+ * the former French ones (the database, session and storage modules are mocked: no real database
+ * and no real secret). The guard at the end reads the sources of the routes and fails when a
+ * French key appears in a response, unless it is listed, with its reason, as an internal key.
  */
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -215,15 +214,13 @@ describe("/api/manga", () => {
 });
 
 describe("/api/admin/entities", () => {
-  test("answers entities[].name, with entites[].nom as a duplicate", async () => {
+  test("answers entities[].name only", async () => {
     const { GET } = await import("../src/app/api/admin/entities/route");
     const res = await GET(new Request("http://x/api/admin/entities?type=character&q=goku"));
-    const body = (await res.json()) as Record<string, any>;
-    expect(body.entities).toEqual([{ id: 1, name: "Son Goku", nom: "Son Goku" }]);
-    expect(body.entites).toEqual(body.entities);
+    expect(await res.json()).toEqual({ entities: [{ id: 1, name: "Son Goku" }] });
 
     const short = await GET(new Request("http://x/api/admin/entities?type=character&q=g"));
-    expect(await short.json()).toEqual({ entities: [], entites: [] });
+    expect(await short.json()).toEqual({ entities: [] });
   });
 });
 
@@ -235,13 +232,16 @@ async function call(query: string) {
 }
 
 describe("/api/databooks/:id/ocr-review", () => {
-  test("a plate without a scan answers noScan, with sansScan as a duplicate", async () => {
+  test("a plate without a scan answers noScan", async () => {
     const body = (await (await call("page=1")).json()) as Record<string, unknown>;
-    expect(body).toMatchObject({ id: 4, page: 1, noScan: true, planche: 1, sansScan: true });
-    expect(body.regions).toEqual([]);
+    expect(body).toEqual({ id: 4, page: 1, noScan: true, regions: [] });
   });
 
-  test("the regions read carry text and box, with texte and boite as duplicates", async () => {
+  test("the plate is named by page; the former planche parameter names nothing", async () => {
+    expect((await call("planche=1")).status).toBe(400);
+  });
+
+  test("the regions read carry text, score and box", async () => {
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async () =>
       Response.json({
@@ -252,34 +252,27 @@ describe("/api/databooks/:id/ocr-review", () => {
       })) as unknown as typeof fetch;
     try {
       const body = (await (await call("page=2")).json()) as Record<string, any>;
-      expect(body).toMatchObject({
+      expect(body).toEqual({
+        id: 4,
         page: 2,
+        regions: [{ text: "悟空", score: 0.9, box: [[0, 0]] }],
         text: "悟空",
         seconds: 1.5,
-        planche: 2,
-        texte: "悟空",
-        secondes: 1.5,
-      });
-      expect(body.regions[0]).toEqual({
-        text: "悟空",
-        score: 0.9,
-        box: [[0, 0]],
-        texte: "悟空",
-        boite: [[0, 0]],
+        cache: false,
       });
     } finally {
       globalThis.fetch = realFetch;
     }
   });
 
-  test("an unreachable service answers unavailable, with indisponible as a duplicate", async () => {
+  test("an unreachable service answers unavailable", async () => {
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async () => {
       throw new Error("down");
     }) as unknown as typeof fetch;
     try {
-      const body = (await (await call("planche=2")).json()) as Record<string, unknown>;
-      expect(body).toMatchObject({ unavailable: true, indisponible: true, page: 2, planche: 2 });
+      const body = (await (await call("page=2")).json()) as Record<string, unknown>;
+      expect(body).toEqual({ id: 4, page: 2, unavailable: true, detail: "down", regions: [] });
     } finally {
       globalThis.fetch = realFetch;
     }
@@ -302,23 +295,26 @@ describe("/api/databooks/:id/anomalies", () => {
     distance: 1,
   };
 
-  test("serves pages with read/expected and analysisPossible, the French fields as duplicates", async () => {
+  test("serves pages of findings with read and expected, and analysisPossible", async () => {
     anomalies = { total: 1, planches: { 3: [finding] } };
-    const body = (await (await callAnomalies()).json()) as Record<string, any>;
-    expect(body).toMatchObject({ id: 4, total: 1, analysisPossible: true, analysePossible: true });
-    expect(body.pages).toEqual({ "3": [{ ...finding, read: "ベジ-タ", expected: "ベジータ" }] });
-    // The former container keeps its former shape.
-    expect(body.planches).toEqual({ "3": [finding] });
+    expect(await (await callAnomalies()).json()).toEqual({
+      id: 4,
+      total: 1,
+      pages: {
+        "3": [
+          { read: "ベジ-タ", expected: "ベジータ", fr: "Végéta", kind: "character", distance: 1 },
+        ],
+      },
+      analysisPossible: true,
+    });
   });
 
   test("a databook that could not be analysed says so instead of reporting no finding", async () => {
-    const body = (await (await callAnomalies()).json()) as Record<string, any>;
-    expect(body).toMatchObject({
+    expect(await (await callAnomalies()).json()).toEqual({
+      id: 4,
       total: 0,
       pages: {},
-      planches: {},
       analysisPossible: false,
-      analysePossible: false,
     });
   });
 });
@@ -454,7 +450,7 @@ describe("/api/databooks/:id/pages (PATCH)", () => {
     );
   }
 
-  test("answers verified, totalPages and transcribedPages, the French names as duplicates", async () => {
+  test("answers verified, totalPages and transcribedPages", async () => {
     databook = BOOK_WITH_TEXT;
     const res = await patch({ number: 2, verified: true });
     expect(res.status).toBe(200);
@@ -465,15 +461,13 @@ describe("/api/databooks/:id/pages (PATCH)", () => {
       verified: true,
       totalPages: 2,
       transcribedPages: 1,
-      verifiee: true,
-      pagesTotal: 2,
-      pagesTranscrites: 1,
     });
   });
 
-  test("still reads the former verifiee flag, and refuses a flag that is not a boolean", async () => {
+  test("reads verified only, and refuses a flag that is not a boolean", async () => {
     databook = BOOK_WITH_TEXT;
-    expect((await patch({ number: 2, verifiee: false })).status).toBe(200);
+    // The former verifiee input names nothing: the request has nothing to write.
+    expect((await patch({ number: 2, verifiee: false })).status).toBe(400);
     const refused = await patch({ number: 2, verified: "yes" });
     expect(refused.status).toBe(400);
     expect(((await refused.json()) as { error: string }).error).toContain("verified");
@@ -511,41 +505,35 @@ describe("/api/databooks/:id/transcription (POST)", () => {
       unknownPages: 1,
       totalPages: 2,
       transcribedPages: 1,
-      deposees: 2,
-      ignorees: 2,
-      doublons: 0,
-      pagesInconnues: 1,
-      pagesTotal: 2,
-      pagesTranscrites: 1,
     });
   });
 });
 
 describe("/api/databooks/:id/texts (GET)", () => {
-  test("answers texts, with textes as a duplicate", async () => {
+  test("answers texts", async () => {
     indexedTexts = { "1": "悟空" };
     executeResults = [[{ ok: 1 }]];
     const { GET } = await import("../src/app/api/databooks/[id]/texts/route");
     const res = await GET(new Request("http://x/api/databooks/4/texts?pages=1"), {
       params: Promise.resolve({ id: "4" }),
     });
-    expect(await res.json()).toEqual({ texts: { "1": "悟空" }, textes: { "1": "悟空" } });
+    expect(await res.json()).toEqual({ texts: { "1": "悟空" } });
     const none = await GET(new Request("http://x/api/databooks/4/texts"), {
       params: Promise.resolve({ id: "4" }),
     });
-    expect(await none.json()).toEqual({ texts: {}, textes: {} });
+    expect(await none.json()).toEqual({ texts: {} });
   });
 });
 
 describe("a databook record", () => {
-  test("serves each page with verified next to the stored verifiee, and reads both on input", async () => {
+  test("serves each page with verified only; the stored jsonb key verifiee stays internal", async () => {
     const { databookView, normalizePages } = await import("../src/lib/databooks-rules");
     const view = databookView({ id: 4, pages: normalizePages(BOOK_WITH_TEXT.pages) });
-    expect(view.pages.map((p) => [p.verified, p.verifiee])).toEqual([
-      [false, false],
-      [true, true],
+    expect(view.pages).toEqual([
+      { number: 1, image: "a.jpg", text: "悟空", verified: false },
+      { number: 2, image: "b.jpg", text: null, verified: true },
     ]);
-    // A page sent as { verified: true } is stored as the flag verifiee.
+    // normalizePages reads the stored rows (key verifiee) and API input (verified) alike.
     expect(normalizePages([{ number: 3, verified: true }])[0]).toMatchObject({ verifiee: true });
     expect(normalizePages([{ number: 3, verifiee: true }])[0]).toMatchObject({ verifiee: true });
     expect(normalizePages([{ number: 3 }])[0]).toMatchObject({ verifiee: false });
@@ -554,35 +542,35 @@ describe("a databook record", () => {
 
 // --- timeline, canon evidence and admin status ------------------------------
 describe("/api/timeline", () => {
-  test("serves entries with rank, title, series, era and number, the French names as duplicates", async () => {
+  test("serves entries with rank, title, series, era and number", async () => {
     const { GET } = await import("../src/app/api/timeline/route");
     const body = (await (await GET(new Request("http://x/api/timeline"))).json()) as Record<
       string,
       any
     >;
-    expect(body).toMatchObject({ total: 1, timelineTotal: 1, totalFrise: 1 });
-    expect(body.entrees).toEqual(body.entries);
-    expect(body.entries[0]).toMatchObject({
+    expect(Object.keys(body).toSorted()).toEqual(
+      ["entries", "note", "source", "timelineTotal", "total"].toSorted(),
+    );
+    expect(body).toMatchObject({ total: 1, timelineTotal: 1 });
+    expect(body.entries[0]).toEqual({
       rank: 1,
+      kind: "episode",
+      id: 5,
       title: "Le réveil",
       titleJa: "目覚め",
       series: "DB",
       era: "DB",
       eraLabel: "Dragon Ball",
       number: 1,
-      rang: 1,
-      titre: "Le réveil",
-      titreJa: "目覚め",
-      serie: "DB",
-      ere: "DB",
-      ereLabel: "Dragon Ball",
-      numero: 1,
+      date: null,
+      href: "https://dragonballfr.com/wiki/episodes/5",
+      api: "https://dragonballfr.com/api/public/wiki/episodes/5",
     });
   });
 });
 
 describe("the evidence behind a canon verdict", () => {
-  test("serves plates, records and suggestions in English, the French names as duplicates", async () => {
+  test("serves plates, records and suggestions under English names only", async () => {
     const { canonEvidenceView } = await import("../src/lib/canon-preuves-view");
     const view = canonEvidenceView({
       planches: [
@@ -612,37 +600,53 @@ describe("the evidence behind a canon verdict", () => {
       suggestions: [{ titre: "Vegeta", href: "/wiki/canon?q=Vegeta" }],
       mode: "hybrid",
     });
-    expect(view.plates[0]).toMatchObject({
+    expect(Object.keys(view).toSorted()).toEqual(["mode", "plates", "records", "suggestions"]);
+    expect(view.plates[0]).toEqual({
+      databookId: 4,
       databookTitle: "Daizenshuu 1",
       number: 12,
+      image: "x.webp",
       text: "悟空",
       textFr: "Goku",
       verified: true,
-      databookTitre: "Daizenshuu 1",
-      numero: 12,
-      texte: "悟空",
-      texteFr: "Goku",
-      verifiee: true,
+      href: "/wiki/databooks/4#planche-12",
+      score: 0.9,
     });
-    expect(view.records[0]).toMatchObject({
+    expect(view.records[0]).toEqual({
+      kind: "character",
       title: "Son Goku",
       excerpt: "Un Saiyan",
-      titre: "Son Goku",
-      extrait: "Un Saiyan",
+      href: "/wiki/characters/1",
+      score: 1,
+      image: null,
+      nameJa: "孫悟空",
     });
-    expect(view.suggestions[0]).toEqual({
-      title: "Vegeta",
-      href: "/wiki/canon?q=Vegeta",
-      titre: "Vegeta",
-    });
-    expect(view.planches).toBe(view.plates);
-    expect(view.fiches).toBe(view.records);
+    expect(view.suggestions[0]).toEqual({ title: "Vegeta", href: "/wiki/canon?q=Vegeta" });
     expect(view.mode).toBe("hybrid");
+  });
+
+  test("serves the verdict's provenance as origin only", async () => {
+    const { canonVerdictView } = await import("../src/lib/canon-preuves-view");
+    const view = canonVerdictView({
+      tier: "CANON_SUPERVISE",
+      tierLabel: "Canon supervisé",
+      score: 85,
+      color: "#3b82f6",
+      verdict: "Canon supervisé",
+      explanation: "Broly (2018)",
+      sources: [],
+      matchedKeywords: ["broly"],
+      origine: "entry:broly",
+      nature: "verdict",
+      suggestions: [],
+    });
+    expect(view.origin).toBe("entry:broly");
+    expect(view).not.toHaveProperty("origine");
   });
 });
 
 describe("the corpus status of the admin APIs", () => {
-  test("serves the totals, pipelines and uploads in English, the French names as duplicates", async () => {
+  test("serves the totals, pipelines and uploads under English names only", async () => {
     const { localPipelinesView, progressTotalView, uploadStatusView, uploadSeriesView } =
       await import("../src/lib/admin-status-view");
     expect(
@@ -655,7 +659,7 @@ describe("the corpus status of the admin APIs", () => {
         fautives: 2,
         signes: 9000,
       }),
-    ).toMatchObject({
+    ).toEqual({
       books: 3,
       pages: 40,
       transcribed: 30,
@@ -663,10 +667,6 @@ describe("the corpus status of the admin APIs", () => {
       withImage: 38,
       faulty: 2,
       japaneseChars: 9000,
-      fiches: 3,
-      planches: 40,
-      transcrites: 30,
-      signes: 9000,
     });
 
     const generated = new Date("2026-10-05T10:00:00Z");
@@ -696,40 +696,37 @@ describe("the corpus status of the admin APIs", () => {
         lots: 2,
       },
     });
-    expect(local.databooks).toMatchObject({
+    expect(local.databooks).toEqual({
       state: "actif",
       generatedAt: generated,
+      lastActivity: null,
+      expected: 10,
+      images: 9,
       results: 8,
       texts: 7,
       remaining: 2,
       activeBatch: "lot-3",
-      gpu: {
-        name: "RTX",
-        memoryUsed: "1 Go",
-        memoryTotal: "8 Go",
-        utilization: "50 %",
-        nom: "RTX",
-      },
-      etat: "actif",
-      resultats: 8,
-      lotActif: "lot-3",
+      runnerPid: 42,
+      gpu: { name: "RTX", memoryUsed: "1 Go", memoryTotal: "8 Go", utilization: "50 %" },
     });
-    expect(local.manga).toMatchObject({
+    expect(local.manga).toEqual({
       state: "arrêté",
+      runId: "run-1",
+      generatedAt: generated,
+      pages: 100,
+      results: 90,
+      texts: 80,
+      remaining: 10,
       toReview: 4,
       batches: 2,
-      aRelire: 4,
-      lots: 2,
     });
 
     const entry = { serie: "DB", chapitres: 42, chapitresAvecPages: 42, planches: 8000 };
-    expect(uploadSeriesView(entry)).toMatchObject({
+    expect(uploadSeriesView(entry)).toEqual({
       series: "DB",
       chapters: 42,
       chaptersWithPages: 42,
       pages: 8000,
-      serie: "DB",
-      planches: 8000,
     });
     expect(
       uploadStatusView({
@@ -740,13 +737,13 @@ describe("the corpus status of the admin APIs", () => {
         ocrPlanches: 7900,
         ocrPlanchesAvecTexte: 7800,
       }),
-    ).toMatchObject({
+    ).toEqual({
+      series: [{ series: "DB", chapters: 42, chaptersWithPages: 42, pages: 8000 }],
       chapters: 42,
+      chaptersWithPages: 42,
       pages: 8000,
       ocrPages: 7900,
       ocrPagesWithText: 7800,
-      ocrPlanches: 7900,
-      series: [{ series: "DB", pages: 8000 }],
     });
   });
 });
@@ -760,13 +757,10 @@ describe("the corpus status of the admin APIs", () => {
 // those that look French. A key is French when it holds an accented letter or one of its words
 // (split on camelCase, snake_case and dashes) is in FRENCH_WORDS.
 //
-// A French key may stay only if it is listed below, for one of two reasons:
-//   - FORMER_NAMES: a deprecated duplicate of an English key, removed in 1.4.0 (REMOVAL_VERSION);
-//   - INTERNAL_KEYS: never part of a response (an internal object, or the stored data schema).
-// Anything else fails: name the key in English and, if clients depend on the old spelling, keep
-// the French one as a deprecated duplicate and list it in FORMER_NAMES.
-
-const REMOVAL_VERSION = "1.4.0";
+// A French key may stay only in INTERNAL_KEYS, with its reason: never part of a response (an
+// internal object, or the stored data schema). Anything else fails: name the key in English and
+// move every consumer in the same change. A response never carries a value twice, under a former
+// name next to the current one.
 
 /** French words that are not English words: a key holding one of them is French. */
 const FRENCH_WORDS = new Set(
@@ -1026,58 +1020,6 @@ function sourcesToScan(): string[] {
   ].toSorted();
 }
 
-/** Deprecated duplicates of an English key, served until REMOVAL_VERSION. */
-const FORMER_NAMES: Record<string, readonly string[]> = {
-  "apps/site/src/app/api/admin/ai/route.ts": ["preuves"],
-  "apps/site/src/app/api/admin/entities/route.ts": ["nom", "entites"],
-  "apps/site/src/app/api/canon/route.ts": [
-    "sourcesAdmises",
-    "sourcesInterdites",
-    "parProvenance",
-    "origine",
-  ],
-  "apps/site/src/app/api/databooks/[id]/anomalies/route.ts": ["planches", "analysePossible"],
-  "apps/site/src/app/api/databooks/[id]/ocr-review/route.ts": [
-    "texte",
-    "boite",
-    "planche",
-    "sansScan",
-    "indisponible",
-    "secondes",
-  ],
-  "apps/site/src/app/api/databooks/[id]/pages/route.ts": ["verifiee", "pagesTranscrites"],
-  "apps/site/src/app/api/databooks/[id]/texts/route.ts": ["textes"],
-  "apps/site/src/app/api/databooks/[id]/transcription/route.ts": [
-    "deposees",
-    "ignorees",
-    "doublons",
-    "pagesInconnues",
-    "pagesTranscrites",
-  ],
-  "apps/site/src/app/api/timeline/route.ts": [
-    "rang",
-    "titre",
-    "titreJa",
-    "serie",
-    "ere",
-    "ereLabel",
-    "numero",
-    "totalFrise",
-    "entrees",
-  ],
-  "apps/site/src/lib/canon-preuves-view.ts": [
-    "databookTitre",
-    "numero",
-    "texte",
-    "texteFr",
-    "verifiee",
-    "titre",
-    "extrait",
-    "planches",
-    "fiches",
-  ],
-};
-
 /** French keys that are not part of a response: internal objects and the stored data schema. */
 const INTERNAL_KEYS: Record<string, readonly string[]> = {
   // The page objects handed to the databook writer; `verifiee` is the stored jsonb key.
@@ -1098,13 +1040,6 @@ const INTERNAL_KEYS: Record<string, readonly string[]> = {
   ],
 };
 
-/**
- * French keys of a response that still have to be renamed, with a deprecated duplicate. They sit
- * in a file another agent held while the renames were made: rename them, keep the French name as
- * a deprecated duplicate, then move them to FORMER_NAMES.
- */
-const NOT_YET_RENAMED: Record<string, readonly string[]> = {};
-
 describe("guard: exposed JSON keys are English", () => {
   const frenchKeysByFile = new Map<string, Map<string, number>>();
   for (const file of sourcesToScan()) {
@@ -1114,35 +1049,22 @@ describe("guard: exposed JSON keys are English", () => {
     }
     if (keys.size > 0) frenchKeysByFile.set(file, keys);
   }
-  const allowed = (file: string) =>
-    new Set([
-      ...(FORMER_NAMES[file] ?? []),
-      ...(INTERNAL_KEYS[file] ?? []),
-      ...(NOT_YET_RENAMED[file] ?? []),
-    ]);
-
-  test("a French key in a response is listed as a deprecated former name or an internal key", () => {
+  test("a French key in a response source is an internal key, listed with its reason", () => {
     const unlisted: string[] = [];
     for (const [file, keys] of frenchKeysByFile) {
       for (const [key, line] of keys) {
-        if (!allowed(file).has(key)) unlisted.push(`${file}:${line} ${key}`);
+        if (!INTERNAL_KEYS[file]?.includes(key)) unlisted.push(`${file}:${line} ${key}`);
       }
     }
-    // Name the key in English; keep the French one only as a deprecated duplicate (removed in
-    // REMOVAL_VERSION) and list it in FORMER_NAMES, or in INTERNAL_KEYS if no client sees it.
-    expect(
-      unlisted,
-      `French keys to rename (duplicates are removed in ${REMOVAL_VERSION})`,
-    ).toEqual([]);
+    // Name the key in English and move every consumer; no French duplicate next to it.
+    expect(unlisted, "French keys in a response").toEqual([]);
   });
 
-  test("every listed French key is still in its file, so the lists shrink as the duplicates go", () => {
+  test("every listed internal key is still in its file, so the list only shrinks", () => {
     const stale: string[] = [];
-    for (const list of [FORMER_NAMES, INTERNAL_KEYS, NOT_YET_RENAMED]) {
-      for (const [file, keys] of Object.entries(list)) {
-        for (const key of keys) {
-          if (!frenchKeysByFile.get(file)?.has(key)) stale.push(`${file} ${key}`);
-        }
+    for (const [file, keys] of Object.entries(INTERNAL_KEYS)) {
+      for (const key of keys) {
+        if (!frenchKeysByFile.get(file)?.has(key)) stale.push(`${file} ${key}`);
       }
     }
     expect(stale).toEqual([]);
@@ -1150,12 +1072,24 @@ describe("guard: exposed JSON keys are English", () => {
 
   test("every listed file exists and is scanned", () => {
     const scanned = new Set(sourcesToScan());
-    const missing = [
-      ...Object.keys(FORMER_NAMES),
-      ...Object.keys(INTERNAL_KEYS),
-      ...Object.keys(NOT_YET_RENAMED),
-    ].filter((file) => !scanned.has(file));
-    expect(missing).toEqual([]);
+    expect(Object.keys(INTERNAL_KEYS).filter((file) => !scanned.has(file))).toEqual([]);
+  });
+
+  test("no response source announces a value it still serves under a former name", () => {
+    const announced: string[] = [];
+    for (const file of sourcesToScan()) {
+      const source = readFileSync(join(REPO_ROOT, file), "utf8");
+      for (const marker of [
+        /deprecated/i,
+        /déprécié/i,
+        /\bformer (?:french )?names?\b/i,
+        /1\.4\.0/,
+      ]) {
+        const line = source.split("\n").findIndex((text) => marker.test(text));
+        if (line >= 0) announced.push(`${file}:${line + 1} ${marker.source}`);
+      }
+    }
+    expect(announced).toEqual([]);
   });
 
   test("the scanner reads object literal keys and nothing else", () => {

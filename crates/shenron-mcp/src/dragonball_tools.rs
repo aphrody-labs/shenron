@@ -615,7 +615,7 @@ pub(crate) async fn manga_search(r: QueryLimitRequest) -> CallToolResult {
     )
 }
 
-/// Input of `dragonball.manga_volumes` (and its deprecated alias `dragonball.manga_tomes`).
+/// Input of `dragonball.manga_volumes`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub(crate) struct MangaVolumesRequest {
     #[schemars(
@@ -624,7 +624,7 @@ pub(crate) struct MangaVolumesRequest {
     #[serde(default)]
     pub series: Option<String>,
     #[schemars(description = "Volume: number (13 -> vol13) or OCR id (vol13, ch1407, t901)")]
-    #[serde(default, alias = "tome")]
+    #[serde(default)]
     pub volume: Option<Tome>,
 }
 
@@ -644,10 +644,8 @@ pub(crate) struct MangaPageRequest {
     #[schemars(description = "OCR series code (e.g. 'DB') as returned by manga_volumes")]
     pub series: String,
     #[schemars(description = "Volume: number (13 -> vol13) or OCR id (vol13, ch1407, t901)")]
-    #[serde(alias = "tome")]
     pub volume: Tome,
     #[schemars(description = "Page number")]
-    #[serde(alias = "planche")]
     pub page: u32,
 }
 
@@ -661,19 +659,18 @@ pub(crate) async fn manga_page(r: MangaPageRequest) -> CallToolResult {
     done(api_get(&path, vec![]).await)
 }
 
-/// Input of `dragonball.manga_chapter` (and its deprecated alias `dragonball.manga_chapitre`).
+/// Input of `dragonball.manga_chapter`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MangaChapterRequest {
     #[schemars(description = "Chapter id on the site")]
     pub chapter_id: u32,
     #[schemars(description = "Return transcriptions only (default: true)")]
-    #[serde(default, alias = "texteSeul")]
+    #[serde(default)]
     pub text_only: Option<bool>,
 }
 
-/// `legacy`: the deprecated alias also returns the page list under its old name `planches`.
-pub(crate) async fn manga_chapter(r: MangaChapterRequest, legacy: bool) -> CallToolResult {
+pub(crate) async fn manga_chapter(r: MangaChapterRequest) -> CallToolResult {
     let chapter = match site_get(&format!("/api/manga/chapter/{}", r.chapter_id), vec![]).await {
         Ok(v) => v,
         Err(e) => return err(e),
@@ -690,26 +687,18 @@ pub(crate) async fn manga_chapter(r: MangaChapterRequest, legacy: bool) -> CallT
             .flatten()
             .map(|p| json!({ "index": p.get("index"), "page": p.get("page"), "text": p.get("text"), "api": p.get("api") }))
             .collect();
-        if legacy {
-            let old: Vec<Value> = pages
-                .iter()
-                .map(|p| json!({ "index": p["index"], "planche": p["page"], "text": p["text"], "api": p["api"] }))
-                .collect();
-            obj.insert("planches".into(), Value::Array(old));
-        }
         obj.insert("pageList".into(), Value::Array(pages));
     }
     ok(chapter)
 }
 
-/// Input of `dragonball.manga_chapter_page` (and its deprecated alias `dragonball.manga_planche`).
+/// Input of `dragonball.manga_chapter_page`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MangaChapterPageRequest {
     #[schemars(description = "Chapter id on the site")]
     pub chapter_id: u32,
     #[schemars(description = "Rank of the page within the chapter (1 = first)")]
-    #[serde(alias = "planche")]
     pub page: u32,
 }
 
@@ -734,7 +723,6 @@ pub(crate) struct MangaScanlateRequest {
     #[schemars(description = "Identifiant du chapitre")]
     pub chapter_id: u32,
     #[schemars(description = "Rank of the page within the chapter (1 = first)")]
-    #[serde(alias = "planche")]
     pub page: u32,
     #[schemars(description = "Target language for the scanlation (default: 'fr')")]
     #[serde(default)]
@@ -752,8 +740,6 @@ pub(crate) async fn manga_scanlate(r: MangaScanlateRequest) -> CallToolResult {
             "status": "success",
             "chapterId": r.chapter_id,
             "page": r.page,
-            // Deprecated name of `page`.
-            "planche": r.page,
             "cdnUrl": record.cdn_url,
             "existingText": record.existing_text,
             "bubblesCount": res.bubbles.len(),
@@ -766,7 +752,7 @@ pub(crate) async fn manga_scanlate(r: MangaScanlateRequest) -> CallToolResult {
     }
 }
 
-/// Input of `dragonball.timeline` (and its deprecated alias `dragonball.chronologie`).
+/// Input of `dragonball.timeline`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub(crate) struct TimelineRequest {
     #[schemars(description = "Era to isolate (DB, DBZ, GT, Super, Daima, Manga)")]
@@ -777,36 +763,8 @@ pub(crate) struct TimelineRequest {
     pub kind: Option<String>,
 }
 
-/// `legacy`: the deprecated alias `dragonball.chronologie` keeps the French duplicates of the
-/// site answer, the current tool drops them (the whole timeline is a large answer).
-pub(crate) async fn timeline(r: TimelineRequest, legacy: bool) -> CallToolResult {
-    match site_get("/api/timeline", vec![("era", r.era), ("kind", r.kind)]).await {
-        Ok(mut response) => {
-            if !legacy {
-                drop_french_timeline_names(&mut response);
-            }
-            ok(response)
-        },
-        Err(e) => err(e),
-    }
-}
-
-/// Removes the deprecated French names from a `/api/timeline` answer that carries the English
-/// ones (`entries`); an answer from a site that predates the rename is left untouched.
-fn drop_french_timeline_names(response: &mut Value) {
-    let Some(object) = response.as_object_mut() else { return };
-    if !object.contains_key("entries") {
-        return;
-    }
-    object.remove("entrees");
-    object.remove("totalFrise");
-    if let Some(entries) = object.get_mut("entries").and_then(Value::as_array_mut) {
-        for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
-            for name in ["rang", "titre", "titreJa", "serie", "ere", "ereLabel", "numero"] {
-                entry.remove(name);
-            }
-        }
-    }
+pub(crate) async fn timeline(r: TimelineRequest) -> CallToolResult {
+    done(site_get("/api/timeline", vec![("era", r.era), ("kind", r.kind)]).await)
 }
 
 pub(crate) async fn bot_stats() -> CallToolResult {
@@ -949,7 +907,7 @@ pub(crate) fn extrait_autour(texte: &str, terme: &str) -> String {
     )
 }
 
-/// Input of `dragonball.databooks_plates` (and its deprecated alias `dragonball.databooks_planches`).
+/// Input of `dragonball.databooks_plates`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub(crate) struct DatabooksPlatesRequest {
     #[schemars(description = "Phrase to search for in the plate text")]
@@ -994,8 +952,6 @@ fn plate_hit(item: &Value, query: &str) -> Value {
     item.insert("url".into(), json!(format!("/wiki/databooks/{id}")));
     let excerpt = extrait_autour(full_text.as_ref().and_then(Value::as_str).unwrap_or(""), query);
     item.insert("excerpt".into(), json!(excerpt));
-    // Deprecated name of `excerpt`.
-    item.insert("extrait".into(), json!(excerpt));
     Value::Object(item)
 }
 
@@ -1023,8 +979,7 @@ pub(crate) async fn databooks_get(r: DatabooksGetRequest) -> CallToolResult {
 }
 
 /// The databook record of `databooks_get`: its plates capped at `cap`, with `pageCount`,
-/// `transcribedPages` and (when the plates are returned) `truncatedPages`. The former names
-/// `pagesTranscrites` and `pagesTronquees` stay as deprecated duplicates.
+/// `transcribedPages` and (when the plates are returned) `truncatedPages`.
 fn databook_detail(record: &Value, id: u32, include_pages: bool, cap: usize) -> Value {
     let mut record: Map<String, Value> = record.as_object().cloned().unwrap_or_default();
     let pages = record.remove("pages").and_then(|p| p.as_array().cloned()).unwrap_or_default();
@@ -1035,13 +990,9 @@ fn databook_detail(record: &Value, id: u32, include_pages: bool, cap: usize) -> 
     record.insert("url".into(), json!(format!("/wiki/databooks/{id}")));
     record.insert("pageCount".into(), json!(pages.len()));
     record.insert("transcribedPages".into(), json!(transcribed));
-    // Deprecated name of `transcribedPages`.
-    record.insert("pagesTranscrites".into(), json!(transcribed));
     if include_pages {
         let truncated = pages.len() > cap;
         record.insert("truncatedPages".into(), json!(truncated));
-        // Deprecated name of `truncatedPages`.
-        record.insert("pagesTronquees".into(), json!(truncated));
         record.insert("pages".into(), Value::Array(pages.into_iter().take(cap).collect()));
     }
     Value::Object(record)
@@ -1490,14 +1441,14 @@ mod tests {
         });
         let hit = plate_hit(&site, "Kamehameha");
         assert!(hit.get("text").is_none());
-        assert_eq!(hit["excerpt"], hit["extrait"]);
+        assert!(hit.get("extrait").is_none());
         assert!(hit["excerpt"].as_str().is_some_and(|e| e.contains("Kamehameha")));
         assert_eq!(hit["url"], "/wiki/databooks/4");
         assert_eq!(hit["title"], "Daizenshuu 1");
     }
 
     #[test]
-    fn databook_detail_serves_english_counters_with_the_french_ones_as_duplicates() {
+    fn databook_detail_serves_its_counters_under_english_names_only() {
         let record = json!({
             "id": 4, "title": "Daizenshuu 1",
             "pages": [
@@ -1510,46 +1461,21 @@ mod tests {
         assert_eq!(detail["url"], "/wiki/databooks/4");
         assert_eq!(detail["pageCount"], 3);
         assert_eq!(detail["transcribedPages"], 2);
-        assert_eq!(detail["pagesTranscrites"], detail["transcribedPages"]);
         assert_eq!(detail["truncatedPages"], true);
-        assert_eq!(detail["pagesTronquees"], detail["truncatedPages"]);
+        assert!(detail.get("pagesTranscrites").is_none() && detail.get("pagesTronquees").is_none());
         assert_eq!(detail["pages"].as_array().map(Vec::len), Some(2));
         assert_eq!(detail["title"], "Daizenshuu 1");
 
         // Within the cap nothing is truncated.
         let detail = databook_detail(&record, 4, true, 50);
         assert_eq!(detail["truncatedPages"], false);
-        assert_eq!(detail["pagesTronquees"], false);
         assert_eq!(detail["pages"].as_array().map(Vec::len), Some(3));
 
         // Without the plates: the counters only, no truncation flag, no `pages`.
         let detail = databook_detail(&record, 4, false, 2);
         assert_eq!(detail["transcribedPages"], 2);
         assert!(detail.get("pages").is_none());
-        assert!(detail.get("truncatedPages").is_none() && detail.get("pagesTronquees").is_none());
-    }
-
-    #[test]
-    fn the_current_timeline_tool_drops_the_french_duplicates() {
-        let site = json!({
-            "total": 1, "timelineTotal": 2, "totalFrise": 2,
-            "entries": [{ "rank": 2, "title": "Dragon Ball", "rang": 2, "titre": "Dragon Ball", "era": "DB", "ere": "DB" }],
-            "entrees": [{ "rank": 2, "rang": 2 }]
-        });
-        let mut current = site;
-        drop_french_timeline_names(&mut current);
-        assert!(current.get("entrees").is_none() && current.get("totalFrise").is_none());
-        assert_eq!(
-            current["entries"][0],
-            json!({ "rank": 2, "title": "Dragon Ball", "era": "DB" })
-        );
-        assert_eq!(current["timelineTotal"], 2);
-
-        // A site that predates the rename answers French names only: nothing to drop.
-        let mut old = json!({ "total": 1, "totalFrise": 2, "entrees": [{ "rang": 2 }] });
-        let before = old.clone();
-        drop_french_timeline_names(&mut old);
-        assert_eq!(old, before);
+        assert!(detail.get("truncatedPages").is_none());
     }
 
     #[test]

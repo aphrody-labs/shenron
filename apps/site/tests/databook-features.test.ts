@@ -131,16 +131,13 @@ describe("source features shipped", () => {
     expect(src).toContain("Agrandir");
   });
 
-  // `WikiAdminBar` n'est plus qu'un alias déprécié : les 9 fiches détail
-  // portent `WikiEditBar`, qui ajoute le bouton public « Proposer une
-  // correction » à côté des actions d'administration. Le test vérifie donc
-  // qu'UNE barre d'édition est câblée sur la bonne table, sans exiger le nom
-  // d'hier.
+  // Les fiches détail portent `WikiEditBar`, qui ajoute le bouton public
+  // « Proposer une correction » à côté des actions d'administration.
   test("fiche databook : barre d'édition câblée", async () => {
     const src = await Bun.file(
       new URL("../src/app/wiki/databooks/[id]/page.tsx", import.meta.url),
     ).text();
-    expect(src).toMatch(/Wiki(Edit|Admin)Bar/);
+    expect(src).toContain("<WikiEditBar");
     expect(src).toContain('table="db_databooks"');
   });
 

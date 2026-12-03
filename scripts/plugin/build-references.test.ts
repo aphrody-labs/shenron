@@ -112,7 +112,7 @@ describe("scripts embarqués", () => {
       const result = JSON.parse(
         lancer(["scripts/canon.js", "--json", query!], skill("dragon-ball-canon")).sortie,
       );
-      expect(result.verdict.origine).toBe("entry:" + id);
+      expect(result.verdict.origin).toBe("entry:" + id);
     }
   });
 
@@ -121,7 +121,7 @@ describe("scripts embarqués", () => {
       lancer(["scripts/canon.js", "--json", "Broly est-il canon ?"], skill("dragon-ball-canon"))
         .sortie,
     );
-    expect(broly.verdict.origine).toBe("entry:broly");
+    expect(broly.verdict.origin).toBe("entry:broly");
     expect(broly.statut).toBe("établi (instantané)");
     const ouvert = JSON.parse(
       lancer(
@@ -129,8 +129,29 @@ describe("scripts embarqués", () => {
         skill("dragon-ball-canon"),
       ).sortie,
     );
-    expect(ouvert.verdict.origine).toBe("fallback");
+    expect(ouvert.verdict.origin).toBe("fallback");
     expect(ouvert.statut).toBe("non établi");
+  });
+
+  test("canon.js speaks the English shape of /api/canon, one name per value", () => {
+    const answer = JSON.parse(
+      lancer(["scripts/canon.js", "--json", "Broly est-il canon ?"], skill("dragon-ball-canon"))
+        .sortie,
+    );
+    expect(answer).toMatchObject({ plates: [], records: [] });
+    for (const key of ["planches", "fiches"]) expect(answer).not.toHaveProperty(key);
+    expect(answer.verdict).not.toHaveProperty("origine");
+    for (const s of answer.suggestions)
+      expect(Object.keys(s).toSorted()).toEqual(["href", "title"]);
+    const doctrine = JSON.parse(
+      lancer(["scripts/canon.js", "--doctrine"], skill("dragon-ball-canon")).sortie,
+    );
+    expect(doctrine.stats).toEqual({ references: 0, byProvenance: {} });
+    for (const key of ["sourcesAdmises", "sourcesInterdites"])
+      expect(doctrine).not.toHaveProperty(key);
+    expect(Object.keys(doctrine.tiers[0]).toSorted()).toEqual(
+      ["color", "definition", "id", "includes", "label", "score", "shortLabel"].toSorted(),
+    );
   });
 
   test("lexique.js masque puis restaure sans jeton résiduel", async () => {

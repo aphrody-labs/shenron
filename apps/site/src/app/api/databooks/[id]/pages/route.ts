@@ -3,9 +3,7 @@
  *
  *   PATCH /api/databooks/:id/pages   { number, text?, verified? }   (admin connecté ou jeton)
  *
- * Réponse : `{ id, number, text, verified, totalPages, transcribedPages }`. Les anciens
- * noms (`verifiee` en entrée comme en sortie, `pagesTotal`, `pagesTranscrites`) restent
- * servis en doublon déprécié jusqu'à la version 1.4.0.
+ * Réponse : `{ id, number, text, verified, totalPages, transcribedPages }`.
  *
  * Le studio sait déjà écrire les pages, mais seulement en bloc : il renvoie le
  * tableau `pages` entier. Pour corriger une ligne dans un ouvrage de 362
@@ -17,7 +15,7 @@
  * dans un seul `UPDATE`, sur la seule planche visée. Les autres planches ne sont
  * jamais réécrites, donc jamais perdues.
  *
- * `verified` (ancien nom `verifiee`) acquitte la planche : les signatures mécaniques de défaut se
+ * `verified` acquitte la planche : les signatures mécaniques de défaut se
  * taisent pour elle. C'est le pendant indispensable d'un juge automatique — une
  * couverture qui ne porte que « 3月号 » et « COVER » est jugée « trop courte »
  * et « idéogrammes sans kana » alors que sa transcription est exacte, et rien
@@ -60,7 +58,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const id = parseDatabookId((await ctx.params).id);
   if (id === null) return Response.json({ error: "Fiche introuvable." }, { status: 404 });
 
-  let corps: { number?: unknown; text?: unknown; verified?: unknown; verifiee?: unknown };
+  let corps: { number?: unknown; text?: unknown; verified?: unknown };
   try {
     corps = (await req.json()) as typeof corps;
   } catch {
@@ -84,13 +82,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       ? null
       : (corps.text as string).trim().slice(0, TEXTE_MAX) || null;
 
-  // `verified`; the former `verifiee` is still read.
-  const verifiedInput = corps.verified !== undefined ? corps.verified : corps.verifiee;
-  const changeVerifiee = verifiedInput !== undefined;
-  if (changeVerifiee && typeof verifiedInput !== "boolean") {
+  const changeVerifiee = corps.verified !== undefined;
+  if (changeVerifiee && typeof corps.verified !== "boolean") {
     return Response.json({ error: "`verified` doit être un booléen." }, { status: 400 });
   }
-  const verifiee = verifiedInput === true;
+  const verifiee = corps.verified === true;
   if (!changeTexte && !changeVerifiee) {
     return Response.json(
       { error: "Rien à écrire : fournir `text` et/ou `verified`." },
@@ -186,9 +182,5 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     verified,
     totalPages: apres.pages.length,
     transcribedPages: transcribed,
-    // Former names, deprecated: removed in 1.4.0.
-    verifiee: verified,
-    pagesTotal: apres.pages.length,
-    pagesTranscrites: transcribed,
   });
 }

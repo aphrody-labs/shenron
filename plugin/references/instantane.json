@@ -16,9 +16,9 @@
       "date": "inconnue",
       "sources": {
         "scripts/plugin/src/canon-engine.ts": "d611bfc31d4762d0409c898062b13170b76bbc5eee518ac8fa7a30dfd63647f9",
-        "scripts/plugin/src/canon.ts": "acfd4e15e07733df831e1bb5d90d6769cdb772761c35023d34998c26e8c875a0"
+        "scripts/plugin/src/canon.ts": "f10eda999c5d220b81e3d9dcb964969dc5212bbf3470321f789776c34306920b"
       },
-      "sha256": "73d0de9d90ae9791daa5b2493859658eac12132170ff78b6b6db286490b0f705",
+      "sha256": "44d348762a58a8bc7614656e0da1607486b75734b9a4b3121461cfb1e9851d36",
       "paquet": true
     },
     "plugin/skills/dragon-ball-japonais/references/lexique-canonique.json": {

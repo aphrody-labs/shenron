@@ -410,8 +410,6 @@ fn page_edit_body(r: &DatabookPageEditRequest) -> Result<Value, &'static str> {
     }
     if let Some(verified) = r.verified {
         body["verified"] = json!(verified);
-        // Deprecated name of `verified`, still sent for a site that predates the rename.
-        body["verifiee"] = json!(verified);
     }
     Ok(body)
 }
@@ -445,8 +443,7 @@ pub(crate) async fn databook_anomalies(r: IdRequest) -> CallToolResult {
     .await
 }
 
-/// Input of `dragonball.databook_ocr_review` (and its deprecated alias
-/// `dragonball.databook_relecture_ocr`).
+/// Input of `dragonball.databook_ocr_review`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub(crate) struct OcrReviewRequest {
     #[schemars(description = "Databook id")]
@@ -472,7 +469,7 @@ pub(crate) async fn databook_ocr_review(r: OcrReviewRequest) -> CallToolResult {
 /// The editable site configuration documents.
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 pub(crate) enum ConfigName {
-    #[serde(rename = "timeline", alias = "chronologie")]
+    #[serde(rename = "timeline")]
     Timeline,
     #[serde(rename = "home")]
     Home,
@@ -502,9 +499,7 @@ impl ConfigName {
 /// Input of `dragonball.site_config_get`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub(crate) struct ConfigGetRequest {
-    #[schemars(
-        description = "Configuration: timeline (formerly chronologie, still accepted), home, canon, banner, theme or wiki-launch"
-    )]
+    #[schemars(description = "Configuration: timeline, home, canon, banner, theme or wiki-launch")]
     pub name: ConfigName,
 }
 
@@ -515,9 +510,7 @@ pub(crate) async fn site_config_get(r: ConfigGetRequest) -> CallToolResult {
 /// Input of `dragonball.site_config_put`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub(crate) struct ConfigPutRequest {
-    #[schemars(
-        description = "Configuration: timeline (formerly chronologie, still accepted), home, canon, banner, theme or wiki-launch"
-    )]
+    #[schemars(description = "Configuration: timeline, home, canon, banner, theme or wiki-launch")]
     pub name: ConfigName,
     #[schemars(description = "Patch document, in the shape returned by site_config_get")]
     pub config: Value,
@@ -871,7 +864,7 @@ mod tests {
         };
         let body = page_edit_body(&request(None, false, Some(true))).expect("body");
         assert_eq!(body["verified"], true);
-        assert_eq!(body["verifiee"], true);
+        assert!(body.get("verifiee").is_none());
         let body = page_edit_body(&request(Some("悟空"), false, None)).expect("body");
         assert_eq!(body["text"], "悟空");
         assert!(body.get("verified").is_none() && body.get("verifiee").is_none());
@@ -883,8 +876,7 @@ mod tests {
     #[test]
     fn config_names_map_to_real_routes() {
         assert_eq!(ConfigName::Timeline.path(), "/api/timeline-config");
-        let old: ConfigName = serde_json::from_str("\"chronologie\"").expect("old name");
-        assert_eq!(old.path(), "/api/timeline-config");
+        assert!(serde_json::from_str::<ConfigName>("\"chronologie\"").is_err());
         assert_eq!(ConfigName::WikiLaunch.path(), "/api/wiki-launch");
         let parsed: ConfigName = serde_json::from_str("\"wiki-launch\"").expect("name");
         assert_eq!(parsed.path(), "/api/wiki-launch");

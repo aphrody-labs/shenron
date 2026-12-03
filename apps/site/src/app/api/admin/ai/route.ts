@@ -7,7 +7,7 @@ import {
 } from "@/lib/canon-config";
 import { DEFAULT_CANON_CONFIG, analyzeCanon } from "@/lib/canon-engine";
 import { canonPreuves } from "@/lib/canon-preuves";
-import { canonEvidenceView } from "@/lib/canon-preuves-view";
+import { canonEvidenceView, canonVerdictView } from "@/lib/canon-preuves-view";
 import { chercherPlanches } from "@/lib/manga-api";
 import { sendAdminLabMessage } from "@/lib/admin-lab";
 import { collectIaCockpit, describeError, probeSource } from "@/lib/ia-cockpit";
@@ -134,11 +134,8 @@ export async function POST(req: Request) {
         rag,
         canon: canonVerdict
           ? {
-              ...canonVerdict,
-              origin: canonVerdict.origine,
-              evidence: canonRefs ? { ...canonRefs, ...canonEvidenceView(canonRefs) } : null,
-              // Former names, deprecated: removed in 1.4.0.
-              preuves: canonRefs,
+              ...canonVerdictView(canonVerdict),
+              evidence: canonRefs ? canonEvidenceView(canonRefs) : null,
             }
           : null,
         manga,

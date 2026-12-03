@@ -36,11 +36,11 @@ export { CANON_TIERS, isCanonTier, type CanonTier };
 interface CanonTierInfo {
   id: CanonTier;
   label: string;
-  court: string;
-  couleur: string;
+  shortLabel: string;
+  color: string;
   score: number;
   definition: string;
-  inclut: string[];
+  includes: string[];
 }
 
 export interface CanonReference {
@@ -55,22 +55,22 @@ export interface CanonReference {
   href: string | null;
 }
 
-interface CanonPlanche {
+interface CanonPlate {
   databookId: number;
-  databookTitre: string;
-  numero: number;
+  databookTitle: string;
+  number: number;
   image: string | null;
-  texte: string | null;
-  texteFr: string | null;
-  verifiee: boolean;
+  text: string | null;
+  textFr: string | null;
+  verified: boolean;
   href: string;
   score: number;
 }
 
-interface CanonFiche {
+interface CanonRecord {
   kind: string;
-  titre: string;
-  extrait: string;
+  title: string;
+  excerpt: string;
   href: string;
   score: number;
   image: string | null;
@@ -91,14 +91,14 @@ export interface CanonVerdict {
     sources: string[];
     matchedKeywords: string[];
     doctrine: string[];
-    origine: string;
+    origin: string;
     nature: "verdict" | "question" | "troll" | "empty";
     suggestions: string[];
   };
   references: CanonReference[];
-  planches: CanonPlanche[];
-  fiches: CanonFiche[];
-  suggestions: { titre: string; href: string }[];
+  plates: CanonPlate[];
+  records: CanonRecord[];
+  suggestions: { title: string; href: string }[];
   mode: string | null;
 }
 
@@ -115,11 +115,11 @@ export interface CanonDoctrine {
   intro: string;
   tiers: CanonTierInfo[];
   doctrine: string[];
-  sourcesAdmises: string[];
-  sourcesInterdites: string[];
+  admittedSources: string[];
+  forbiddenSources: string[];
   entries: CanonEntry[];
   heuristics: { id: string; label: string; tier: CanonTier }[];
-  stats: { references: number; parProvenance: Record<string, number> };
+  stats: { references: number; byProvenance: Record<string, number> };
 }
 
 export interface CanonReferencesPage {
@@ -328,7 +328,7 @@ export class CanonService {
   private embedDuJour(entree: CanonEntry, doctrine: CanonDoctrine, verdict: CanonVerdict | null) {
     const rang = doctrine.tiers.find((t) => t.id === entree.tier);
     const embed = new EmbedBuilder()
-      .setColor(couleurHex(rang?.couleur, entree.tier))
+      .setColor(couleurHex(rang?.color, entree.tier))
       .setAuthor({ name: "Canon du jour · dragonballfr.com" })
       .setTitle(`${EMOJI_RANG[entree.tier]} ${entree.title}`.slice(0, 256))
       .setURL(`${BASE}/wiki/canon?q=${encodeURIComponent(entree.title)}`)

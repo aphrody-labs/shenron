@@ -210,14 +210,12 @@ export function toolItems(
       return;
     }
     const r = node as Record<string, unknown>;
-    const title = [r.title, r.name, r.titre, r.label].find((v) => typeof v === "string") as
+    const title = [r.title, r.name, r.label].find((v) => typeof v === "string") as
       | string
       | undefined;
-    const url = [r.url, r.href, r.lien, r.readUrl].find((v) => typeof v === "string") as
-      | string
-      | undefined;
-    if (title && (url || typeof r.snippet === "string" || typeof r.extrait === "string")) {
-      const snippet = [r.snippet, r.extrait, r.text, r.texte, r.verdict, r.summary].find(
+    const url = [r.url, r.href, r.readUrl].find((v) => typeof v === "string") as string | undefined;
+    if (title && (url || typeof r.snippet === "string" || typeof r.excerpt === "string")) {
+      const snippet = [r.snippet, r.excerpt, r.text, r.verdict, r.summary].find(
         (v) => typeof v === "string",
       ) as string | undefined;
       out.push({

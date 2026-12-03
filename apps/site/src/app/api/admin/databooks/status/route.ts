@@ -12,9 +12,8 @@ export const dynamic = "force-dynamic";
 /**
  * Mesure courte, privée et sans cache pour la boucle live de l'admin.
  *
- * Response: `{ total, revisionKey, local, uploads }` with English names (`total.books`,
- * `local.databooks.state`, `uploads.chapters`…). The former French names stay as deprecated
- * duplicates until 1.4.0.
+ * Response: `{ total, revisionKey, local, uploads }` with English names only (`total.books`,
+ * `local.databooks.state`, `uploads.chapters`…).
  */
 export async function GET() {
   if (!(await isCurrentUserAdmin())) {

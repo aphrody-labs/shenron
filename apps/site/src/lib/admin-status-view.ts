@@ -8,9 +8,8 @@ import type { TranscriptionsOverview } from "@/lib/transcriptions-admin";
 
 /**
  * The corpus status the admin APIs serve (`/api/admin/databooks/status`,
- * `/api/admin/transcriptions`) with English names. Each view spreads the internal French-named
- * object first: its former names stay served as deprecated duplicates until 1.4.0, and the
- * English names are added next to them.
+ * `/api/admin/transcriptions`): each view names every field of the internal French-named
+ * object in English, and serves nothing else.
  */
 
 type DatabooksPipeline = NonNullable<EtatPipelinesLocaux["databooks"]>;
@@ -19,7 +18,6 @@ type MangaPipeline = NonNullable<EtatPipelinesLocaux["manga"]>;
 /** Totals of the databooks progression: `books`, `pages`, `transcribed`, … */
 export function progressTotalView(total: ProgressionGlobale["total"]) {
   return {
-    ...total,
     books: total.fiches,
     pages: total.planches,
     transcribed: total.transcrites,
@@ -32,16 +30,17 @@ export function progressTotalView(total: ProgressionGlobale["total"]) {
 
 function databooksPipelineView(pipeline: DatabooksPipeline) {
   return {
-    ...pipeline,
     state: pipeline.etat,
     generatedAt: pipeline.genereLe,
     lastActivity: pipeline.derniereActivite,
+    expected: pipeline.expected,
+    images: pipeline.images,
     results: pipeline.resultats,
     texts: pipeline.textes,
     remaining: pipeline.restant,
     activeBatch: pipeline.lotActif,
+    runnerPid: pipeline.runnerPid,
     gpu: pipeline.gpu && {
-      ...pipeline.gpu,
       name: pipeline.gpu.nom,
       memoryUsed: pipeline.gpu.memoireUtilisee,
       memoryTotal: pipeline.gpu.memoireTotale,
@@ -52,9 +51,10 @@ function databooksPipelineView(pipeline: DatabooksPipeline) {
 
 function mangaPipelineView(pipeline: MangaPipeline) {
   return {
-    ...pipeline,
     state: pipeline.etat,
+    runId: pipeline.runId,
     generatedAt: pipeline.genereLe,
+    pages: pipeline.pages,
     results: pipeline.resultats,
     texts: pipeline.textes,
     remaining: pipeline.restant,
@@ -74,7 +74,6 @@ export function localPipelinesView(local: EtatPipelinesLocaux) {
 /** One manga series of the upload status: `series`, `chapters`, `chaptersWithPages`, `pages`. */
 export function uploadSeriesView(entry: MangaUploadSerie) {
   return {
-    ...entry,
     series: entry.serie,
     chapters: entry.chapitres,
     chaptersWithPages: entry.chapitresAvecPages,
@@ -85,7 +84,6 @@ export function uploadSeriesView(entry: MangaUploadSerie) {
 /** What the manga upload published in PostgreSQL: `chapters`, `pages`, `ocrPages`, … */
 export function uploadStatusView(status: MangaUploadStatus) {
   return {
-    ...status,
     series: status.series.map(uploadSeriesView),
     chapters: status.chapitres,
     chaptersWithPages: status.chapitresAvecPages,

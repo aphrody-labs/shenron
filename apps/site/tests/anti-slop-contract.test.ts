@@ -346,6 +346,46 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(grep.stdout.toString().split("\n").filter(Boolean)).toEqual([]);
   });
 
+  it("announces no value served twice under a former name, as a payload field or an MCP tool", () => {
+    // Spelled in parts so this guard does not match itself. A payload, an MCP tool or a CLI
+    // command carries each value under its English name only; the former French name goes.
+    const phrases = [
+      ["deprecated", "duplicate"],
+      ["doublon", "déprécié"],
+      ["deprecated", "alias"],
+      ["alias", "déprécié"],
+      ["still", "accepted", "for"],
+    ].map((words) => words.join(" "));
+    const grep = Bun.spawnSync(
+      [
+        "git",
+        "grep",
+        "-I",
+        "-n",
+        "-i",
+        ...phrases.flatMap((phrase) => ["-e", phrase]),
+        "--",
+        "apps",
+        "crates",
+        "packages",
+        "plugin",
+        "scripts",
+        "docs",
+        ":!docs/development/learned-failure-modes.md",
+      ],
+      { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(grep.exitCode === 0 || grep.exitCode === 1).toBe(true);
+    expect(grep.stdout.toString().split("\n").filter(Boolean)).toEqual([]);
+
+    // The former French MCP tool names stay unregistered.
+    const mcp = readFileSync(join(REPO_ROOT, "crates", "shenron-mcp", "src", "lib.rs"), "utf8");
+    for (const name of ["chronologie", "manga_chapitre", "databooks_planches", "manga_tomes"]) {
+      expect(mcp).not.toContain(`name = "dragonball.${name}"`);
+    }
+    expect(mcp).not.toContain("async fn dbfr_textes(");
+  });
+
   it("syncs secrets from declared names and never from the operator shell", () => {
     const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "infra", "cloudflare.json"), "utf8"));
     for (const worker of Object.values(manifest.cloudflare.workers) as { secrets?: unknown }[]) {

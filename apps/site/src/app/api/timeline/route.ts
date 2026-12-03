@@ -14,9 +14,6 @@
  *
  * Response: `{ source, note, total, timelineTotal, entries }`, each entry being
  * `{ rank, kind, id, title, titleJa, series, era, eraLabel, number, date, href, api }`.
- * The former French names (`entrees`, `totalFrise`, and `rang`, `titre`, `titreJa`,
- * `serie`, `ere`, `ereLabel`, `numero` on each entry) stay as deprecated duplicates
- * until 1.4.0.
  */
 import { SITE_URL } from "@/lib/config";
 import { dbUniverse } from "@/lib/db-universe";
@@ -76,14 +73,6 @@ export async function GET(req: Request) {
             : it.kind === "episode"
               ? `${SITE_URL}/api/public/wiki/episodes/${it.id}`
               : `${SITE_URL}/api/public/wiki/movies/${it.id}`,
-        // Former names, deprecated: removed in 1.4.0.
-        rang: i + 1,
-        titre: it.title,
-        titreJa: it.titleJa,
-        serie: it.series,
-        ere: it.era,
-        ereLabel: eraLabel,
-        numero: it.number,
       };
     })
     .filter((e) => (era ? e.era.toLowerCase() === era.toLowerCase() : true))
@@ -96,9 +85,6 @@ export async function GET(req: Request) {
       total: entries.length,
       timelineTotal: ordered.length,
       entries,
-      // Former names, deprecated: removed in 1.4.0.
-      totalFrise: ordered.length,
-      entrees: entries,
     },
     {
       headers: {

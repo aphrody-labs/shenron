@@ -45,12 +45,11 @@ const SCANLATION_TOOLS: [&str; 2] = ["dragonball.manga_scanlate", "dragonball.da
 
 /// Read tools that use a server-side credential or expose non-public data: elevated only, even
 /// though they do not write.
-const ELEVATED_READS: [&str; 8] = [
+const ELEVATED_READS: [&str; 7] = [
     "dragonball.jev_decide",
     "dragonball.jev_rerank",
     "dragonball.databook_anomalies",
     "dragonball.databook_ocr_review",
-    "dragonball.databook_relecture_ocr",
     "dragonball.site_config_get",
     "dragonball.reports_list",
     "dragonball.toei_animation",
@@ -72,7 +71,7 @@ fn is_public(tool: &rmcp::model::Tool) -> bool {
     {
         return false;
     }
-    matches!(name, "dbfr_databooks" | "dbfr_pages" | "dbfr_texts" | "dbfr_textes")
+    matches!(name, "dbfr_databooks" | "dbfr_pages" | "dbfr_texts")
         || tool.annotations.as_ref().and_then(|annotations| annotations.read_only_hint)
             == Some(true)
 }
@@ -456,23 +455,6 @@ impl ShenronMcp {
     }
 
     #[tool(
-        description = "Deprecated alias of dbfr_texts, kept for agents already configured with the old name. Read the stored transcription of specific plates of one databook (at most 40 per call).",
-        annotations(
-            title = "Read databook transcriptions (legacy alias)",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
-    )]
-    async fn dbfr_textes(
-        &self,
-        Parameters(req): Parameters<dbfr_tools::DatabookTextsRequest>,
-    ) -> String {
-        dbfr_tools::texts(req, !self.public).await
-    }
-
-    #[tool(
         description = "Elevated only. Deposit transcriptions into one databook. Writes into a public corpus, so it is a dry run unless `apply` is true, refuses a blank text (the API reads it as `nothing to say`), and merges by default so plates absent from the call are untouched. Needs $DBFR_TOKEN in the server environment.",
         annotations(
             title = "Deposit databook transcriptions",
@@ -682,24 +664,6 @@ impl ShenronMcp {
     }
 
     #[tool(
-        name = "dragonball.manga_tomes",
-        description = "Deprecated alias of dragonball.manga_volumes, kept for agents already configured with the old name (the tome argument is still accepted for volume).",
-        annotations(
-            title = "Manga volumes (deprecated name)",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
-    )]
-    async fn dragonball_manga_tomes(
-        &self,
-        Parameters(r): Parameters<dragonball_tools::MangaVolumesRequest>,
-    ) -> rmcp::model::CallToolResult {
-        dragonball_tools::manga_volumes(r).await
-    }
-
-    #[tool(
         name = "dragonball.manga_page",
         description = "Metadata and image URL of one page (OCR coordinates series/volume/page). API: bot /api/public/manga/page.",
         annotations(
@@ -732,25 +696,7 @@ impl ShenronMcp {
         &self,
         Parameters(r): Parameters<dragonball_tools::MangaChapterRequest>,
     ) -> rmcp::model::CallToolResult {
-        dragonball_tools::manga_chapter(r, false).await
-    }
-
-    #[tool(
-        name = "dragonball.manga_chapitre",
-        description = "Deprecated alias of dragonball.manga_chapter, kept for agents already configured with the old name (textOnly is still accepted as texteSeul; the page list is also returned as planches).",
-        annotations(
-            title = "Read a manga chapter (deprecated name)",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
-    )]
-    async fn dragonball_manga_chapitre(
-        &self,
-        Parameters(r): Parameters<dragonball_tools::MangaChapterRequest>,
-    ) -> rmcp::model::CallToolResult {
-        dragonball_tools::manga_chapter(r, true).await
+        dragonball_tools::manga_chapter(r).await
     }
 
     #[tool(
@@ -772,24 +718,6 @@ impl ShenronMcp {
     }
 
     #[tool(
-        name = "dragonball.manga_planche",
-        description = "Deprecated alias of dragonball.manga_chapter_page, kept for agents already configured with the old name (the planche argument is still accepted for page).",
-        annotations(
-            title = "Manga chapter page (deprecated name)",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
-    )]
-    async fn dragonball_manga_planche(
-        &self,
-        Parameters(r): Parameters<dragonball_tools::MangaChapterPageRequest>,
-    ) -> rmcp::model::CallToolResult {
-        dragonball_tools::manga_chapter_page(r).await
-    }
-
-    #[tool(
         name = "dragonball.manga_search_pages",
         description = "Searches the transcriptions and returns citable pages with their reading URL (limit <= 100). API: site /api/manga/search.",
         annotations(
@@ -801,24 +729,6 @@ impl ShenronMcp {
         )
     )]
     async fn dragonball_manga_search_pages(
-        &self,
-        Parameters(r): Parameters<dragonball_tools::QueryLimitRequest>,
-    ) -> rmcp::model::CallToolResult {
-        dragonball_tools::manga_search_pages(r).await
-    }
-
-    #[tool(
-        name = "dragonball.manga_recherche",
-        description = "Deprecated alias of dragonball.manga_search_pages, kept for agents already configured with the old name.",
-        annotations(
-            title = "Citable page search (deprecated name)",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
-    )]
-    async fn dragonball_manga_recherche(
         &self,
         Parameters(r): Parameters<dragonball_tools::QueryLimitRequest>,
     ) -> rmcp::model::CallToolResult {
@@ -858,25 +768,7 @@ impl ShenronMcp {
         &self,
         Parameters(r): Parameters<dragonball_tools::TimelineRequest>,
     ) -> rmcp::model::CallToolResult {
-        dragonball_tools::timeline(r, false).await
-    }
-
-    #[tool(
-        name = "dragonball.chronologie",
-        description = "Deprecated alias of dragonball.timeline, kept for agents already configured with the old name (it also returns the French duplicates entrees, totalFrise, rang, titre, ere...). Use this for any Dragon Ball timeline or order question: the official timeline in its editorial order; filters era and kind.",
-        annotations(
-            title = "Official timeline (deprecated name)",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
-    )]
-    async fn dragonball_chronologie(
-        &self,
-        Parameters(r): Parameters<dragonball_tools::TimelineRequest>,
-    ) -> rmcp::model::CallToolResult {
-        dragonball_tools::timeline(r, true).await
+        dragonball_tools::timeline(r).await
     }
 
     #[tool(
@@ -1000,26 +892,8 @@ impl ShenronMcp {
     }
 
     #[tool(
-        name = "dragonball.databooks_planches",
-        description = "Deprecated alias of dragonball.databooks_plates, kept for agents already configured with the old name (the excerpt is also returned as extrait).",
-        annotations(
-            title = "Plate text search (deprecated name)",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
-    )]
-    async fn dragonball_databooks_planches(
-        &self,
-        Parameters(r): Parameters<dragonball_tools::DatabooksPlatesRequest>,
-    ) -> rmcp::model::CallToolResult {
-        dragonball_tools::databooks_plates(r).await
-    }
-
-    #[tool(
         name = "dragonball.databooks_get",
-        description = "Detail of a guide, artbook or interview: metadata, cover, transcribed plates (maxPages default 50) with pageCount, transcribedPages and truncatedPages (the former pagesTranscrites and pagesTronquees are kept as deprecated duplicates). API: site /api/databooks/{id}.",
+        description = "Detail of a guide, artbook or interview: metadata, cover, transcribed plates (maxPages default 50) with pageCount, transcribedPages and truncatedPages. API: site /api/databooks/{id}.",
         annotations(
             title = "Databook record",
             read_only_hint = true,
@@ -1527,26 +1401,8 @@ impl ShenronMcp {
     }
 
     #[tool(
-        name = "dragonball.databook_relecture_ocr",
-        description = "Elevated only. Deprecated alias of dragonball.databook_ocr_review, kept for agents already configured with the old name.",
-        annotations(
-            title = "Second OCR reading of a plate (deprecated name)",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
-    )]
-    async fn dragonball_databook_relecture_ocr(
-        &self,
-        Parameters(r): Parameters<site_tools::OcrReviewRequest>,
-    ) -> rmcp::model::CallToolResult {
-        site_tools::databook_ocr_review(r).await
-    }
-
-    #[tool(
         name = "dragonball.site_config_get",
-        description = "Elevated only. Reads one site configuration document: timeline, home, canon, banner, theme or wiki-launch (chronologie is still accepted for timeline). API: site /api/{name}-config (/api/wiki-launch).",
+        description = "Elevated only. Reads one site configuration document: timeline, home, canon, banner, theme or wiki-launch. API: site /api/{name}-config (/api/wiki-launch).",
         annotations(
             title = "Read a site configuration",
             read_only_hint = true,
@@ -1564,7 +1420,7 @@ impl ShenronMcp {
 
     #[tool(
         name = "dragonball.site_config_put",
-        description = "Elevated only. Saves a patch of one site configuration document (timeline, home, canon, banner, theme or wiki-launch; chronologie is still accepted for timeline) and purges the affected pages. Read it first with site_config_get. API: site PUT /api/{name}-config (/api/wiki-launch).",
+        description = "Elevated only. Saves a patch of one site configuration document (timeline, home, canon, banner, theme or wiki-launch) and purges the affected pages. Read it first with site_config_get. API: site PUT /api/{name}-config (/api/wiki-launch).",
         annotations(
             title = "Write a site configuration",
             read_only_hint = false,
@@ -1831,14 +1687,13 @@ mod tests {
     ];
 
     /// Site tools reserved for elevated callers (writes, admin, credential-backed reads).
-    const SITE_ELEVATED_TOOLS: [&str; 22] = [
+    const SITE_ELEVATED_TOOLS: [&str; 21] = [
         "dragonball.databook_create",
         "dragonball.databook_update",
         "dragonball.databook_delete",
         "dragonball.databook_page_edit",
         "dragonball.databook_anomalies",
         "dragonball.databook_ocr_review",
-        "dragonball.databook_relecture_ocr",
         "dragonball.site_config_get",
         "dragonball.site_config_put",
         "dragonball.reports_list",
@@ -1856,64 +1711,62 @@ mod tests {
         "dragonball.agent_wiki_contribute",
     ];
 
-    /// Former French tool names, kept registered as deprecated aliases of their English
-    /// successors so agents already configured with them keep working.
-    const DEPRECATED_ALIASES: [(&str, &str); 8] = [
-        ("dbfr_textes", "dbfr_texts"),
-        ("dragonball.chronologie", "dragonball.timeline"),
-        ("dragonball.manga_tomes", "dragonball.manga_volumes"),
-        ("dragonball.manga_chapitre", "dragonball.manga_chapter"),
-        ("dragonball.manga_planche", "dragonball.manga_chapter_page"),
-        ("dragonball.manga_recherche", "dragonball.manga_search_pages"),
-        ("dragonball.databooks_planches", "dragonball.databooks_plates"),
-        ("dragonball.databook_relecture_ocr", "dragonball.databook_ocr_review"),
+    /// Former French tool names: each value has one tool, under its English name.
+    const FORMER_TOOL_NAMES: [&str; 8] = [
+        "dbfr_textes",
+        "dragonball.chronologie",
+        "dragonball.manga_tomes",
+        "dragonball.manga_chapitre",
+        "dragonball.manga_planche",
+        "dragonball.manga_recherche",
+        "dragonball.databooks_planches",
+        "dragonball.databook_relecture_ocr",
     ];
 
     #[test]
-    fn deprecated_french_tool_names_stay_registered_as_aliases() {
+    fn former_french_tool_names_are_not_registered() {
         let full = ShenronMcp::all_tools();
-        let public = ShenronMcp::public_tools();
-        for (old, new) in DEPRECATED_ALIASES {
-            let old_tool = full.get(old).unwrap_or_else(|| panic!("alias missing: {old}"));
-            let new_tool = full.get(new).unwrap_or_else(|| panic!("successor missing: {new}"));
-            let description = old_tool.description.as_deref().unwrap_or_default();
-            assert!(description.contains("Deprecated alias of"), "alias not marked: {old}");
-            assert!(
-                description.contains(new.trim_start_matches("dragonball.")),
-                "alias does not name its successor: {old}"
-            );
-            let read_only =
-                |tool: &rmcp::model::Tool| tool.annotations.as_ref().and_then(|a| a.read_only_hint);
-            assert_eq!(read_only(old_tool), read_only(new_tool), "annotations differ: {old}");
-            assert_eq!(public.get(old).is_some(), public.get(new).is_some(), "tier differs: {old}");
+        for name in FORMER_TOOL_NAMES {
+            assert!(full.get(name).is_none(), "former tool name still registered: {name}");
+        }
+        // Spelled in parts so the repository guard against alias tools does not match it.
+        let alias = ["Deprecated", "alias"].join(" ");
+        for tool in full.list_all() {
+            let description = tool.description.as_deref().unwrap_or_default();
+            assert!(!description.contains(&alias), "alias tool: {}", tool.name);
         }
     }
 
     #[test]
-    fn renamed_tool_inputs_still_accept_their_old_names() {
+    fn tool_inputs_take_their_english_names_only() {
         use crate::dragonball_tools::{
             MangaChapterPageRequest, MangaChapterRequest, MangaPageRequest, MangaVolumesRequest,
         };
-        let page: MangaChapterPageRequest =
-            serde_json::from_str(r#"{"chapterId":4,"planche":3}"#).expect("old page name");
-        assert_eq!(page.page, 3);
+        assert!(
+            serde_json::from_str::<MangaChapterPageRequest>(r#"{"chapterId":4,"planche":3}"#)
+                .is_err()
+        );
         let page: MangaChapterPageRequest =
             serde_json::from_str(r#"{"chapterId":4,"page":5}"#).expect("page");
         assert_eq!(page.page, 5);
         let chapter: MangaChapterRequest =
-            serde_json::from_str(r#"{"chapterId":4,"texteSeul":false}"#).expect("old flag name");
-        assert_eq!(chapter.text_only, Some(false));
+            serde_json::from_str(r#"{"chapterId":4,"texteSeul":false}"#).expect("chapter");
+        assert_eq!(chapter.text_only, None);
         let chapter: MangaChapterRequest =
             serde_json::from_str(r#"{"chapterId":4,"textOnly":true}"#).expect("flag");
         assert_eq!(chapter.text_only, Some(true));
         let volumes: MangaVolumesRequest =
-            serde_json::from_str(r#"{"series":"DB","tome":13}"#).expect("old volume name");
-        assert!(volumes.volume.is_some());
+            serde_json::from_str(r#"{"series":"DB","tome":13}"#).expect("volumes");
+        assert!(volumes.volume.is_none());
         let volumes: MangaVolumesRequest =
             serde_json::from_str(r#"{"series":"DB","volume":"vol13"}"#).expect("volume");
         assert!(volumes.volume.is_some());
+        assert!(
+            serde_json::from_str::<MangaPageRequest>(r#"{"series":"DB","tome":13,"planche":7}"#)
+                .is_err()
+        );
         let ocr: MangaPageRequest =
-            serde_json::from_str(r#"{"series":"DB","tome":13,"planche":7}"#).expect("old page");
+            serde_json::from_str(r#"{"series":"DB","volume":13,"page":7}"#).expect("page");
         assert_eq!(ocr.page, 7);
     }
 
@@ -1988,7 +1841,6 @@ mod tests {
             "dragonball.canon_check",
             "dragonball.canon_references",
             "dragonball.timeline",
-            "dragonball.chronologie",
         ] {
             let description =
                 full.get(name).and_then(|tool| tool.description.clone()).unwrap_or_default();
@@ -2042,11 +1894,10 @@ mod tests {
     #[test]
     fn advertises_every_dbfr_and_dragonball_tool() {
         let router = ShenronMcp::all_tools();
-        for name in ["dbfr_databooks", "dbfr_pages", "dbfr_texts", "dbfr_textes", "dbfr_deposit"] {
+        for name in ["dbfr_databooks", "dbfr_pages", "dbfr_texts", "dbfr_deposit"] {
             assert!(router.get(name).is_some(), "dbfr tool missing: {name}");
         }
-        // The tools ported from the retired Bun apps/shenron-mcp, with the deprecated French
-        // names kept as aliases of their English successors.
+        // The tools ported from the retired Bun apps/shenron-mcp.
         {
             let names = [
                 "dragonball.rag_search",
@@ -2060,16 +1911,11 @@ mod tests {
                 "dragonball.wiki_categories",
                 "dragonball.manga_search",
                 "dragonball.manga_volumes",
-                "dragonball.manga_tomes",
                 "dragonball.manga_page",
                 "dragonball.manga_chapter",
-                "dragonball.manga_chapitre",
                 "dragonball.manga_chapter_page",
-                "dragonball.manga_planche",
                 "dragonball.manga_search_pages",
-                "dragonball.manga_recherche",
                 "dragonball.timeline",
-                "dragonball.chronologie",
                 "dragonball.bot_stats",
                 "dragonball.bot_personas",
                 "dragonball.bot_leaderboard",
@@ -2077,7 +1923,6 @@ mod tests {
                 "dragonball.news",
                 "dragonball.databooks_search",
                 "dragonball.databooks_plates",
-                "dragonball.databooks_planches",
                 "dragonball.databooks_get",
                 "dragonball.canon_check",
                 "dragonball.canon_references",

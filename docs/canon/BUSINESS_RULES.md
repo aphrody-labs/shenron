@@ -4,7 +4,7 @@ Fichier généré par la boucle d'extraction `code-modernization:modernize-extra
 
 Lecture de la priorité : le panneau P0 applique une grille financière et réglementaire qui ne s'applique pas à un wiki de fans ; 4 règles sont restées P0 et 90 portent une question pour un expert (champ « À confirmer »). Une règle P1 ou P2 ci-dessous reste une règle de comportement observable du verdict de canon.
 
-Bilan : 181 règles confirmées, 56 objets de données (voir [DATA_OBJECTS.md](DATA_OBJECTS.md)), 0 signalement d'injection dans les sources lues.
+Bilan : 179 règles confirmées, 56 objets de données (voir [DATA_OBJECTS.md](DATA_OBJECTS.md)), 0 signalement d'injection dans les sources lues.
 
 ## `apps/bot/scripts/ingest/seed-canon.ts` (2)
 
@@ -1486,42 +1486,18 @@ The AI judge sees only plates that have a Japanese transcription. It returns an 
 - Parameters: provider credentials come from env (TYPESAFE_API_KEY, SHENRON_LLAMA_*): <credential, masked, see canon-judgment.ts:35-38>
 - Edge cases: Translations (texteFr) are not sent, only the Japanese transcription
 
-## `apps/site/src/lib/canon-preuves-view.ts` (3)
+## `apps/site/src/lib/canon-preuves-view.ts` (1)
 
-### Canon evidence API view duplicates legacy French field names until 1.4.0
+### Evidence API view: English names only and optional judgment
 
-P2 · Policy · confiance High · `apps/site/src/lib/canon-preuves-view.ts:1-57; apps/site/src/app/api/canon/route.ts:99-101,138-139`
+P2 · Policy · confiance High · `apps/site/src/lib/canon-preuves-view.ts:1-49`
 
-The evidence API serves plates, records and suggestions under new English names while keeping the old French names as deprecated duplicates scheduled for removal in version 1.4.0; a judgment is included only when present.
-
-- Given: An evidence result with a judgment, plates and records
-- When: canonEvidenceView maps it
-- Then: Output has both databookTitle/databookTitre, number/numero, text/texte, verified/verifiee, title/titre, excerpt/extrait and planches/fiches aliases; judgment key is omitted when absent
-- Parameters: deprecation removal version 1.4.0
-- Edge cases: Aliases are the same arrays or values, not independent copies
-
-### Evidence API view with deprecated French aliases
-
-P2 · Policy · confiance High · `apps/site/src/lib/canon-preuves-view.ts:3-57`
-
-The canon API serves evidence under English names while keeping the former French field names as duplicates until version 1.4.0.
+The canon API serves the evidence behind a verdict under English names only, each value once, and includes the AI judgment only when one exists.
 
 - Given: A CanonPreuves object (planches, fiches, suggestions, mode, optional judgment)
 - When: canonEvidenceView builds the API response
-- Then: Output has plates, records, suggestions, mode (+ judgment only when present) with English fields; the former names (planches, fiches, numero, texte, texteFr, verifiee, databookTitre, titre, extrait) are duplicated and scheduled for removal in 1.4.0.
-- Parameters: deprecation removal version 1.4.0
-- Edge cases: judgment key omitted (not null) when absent
-
-### Evidence API view: dual naming and optional judgment
-
-P2 · Policy · confiance Medium · `apps/site/src/lib/canon-preuves-view.ts:9-57`
-
-The evidence response exposes English field names plus the former French names as deprecated duplicates until 1.4.0, and includes the AI judgment only when one exists.
-
-- Given: A canon evidence result with plates, records, suggestions and an optional judgment
-- When: The API serialises it
-- Then: plates/records/suggestions get English names while planches, fiches, numero, texte, texteFr, verifiee, databookTitre, titre and extrait stay as aliases; judgment key is present only when a judgment exists; mode is passed through.
-- Parameters: Deprecated aliases removed in version 1.4.0
+- Then: Output has plates (databookId, databookTitle, number, image, text, textFr, verified, href, score), records (kind, title, excerpt, href, score, image, nameJa), suggestions (title, href) and mode; no former French name is served next to them.
+- Edge cases: judgment key omitted (not null) when absent; canonVerdictView serves the engine's `origine` as `origin`
 
 ## `apps/site/src/lib/canon-preuves.ts` (8)
 

@@ -63,10 +63,8 @@ export function DatabookReader({ pages, title, bookId }: DatabookReaderProps) {
         signal,
       });
       if (!response.ok) throw new Error(`Transcription request failed: ${response.status}`);
-      // `texts`; the former `textes` is read from a server that predates the rename.
-      const body: { texts?: Record<string, string>; textes?: Record<string, string> } =
-        await response.json();
-      return body.texts ?? body.textes ?? {};
+      const body: { texts?: Record<string, string> } = await response.json();
+      return body.texts ?? {};
     },
     [bookId],
   );

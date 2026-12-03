@@ -2186,7 +2186,7 @@ function reponseApi(question) {
       sources: v.sources,
       matchedKeywords: v.matchedKeywords,
       doctrine: v.doctrineRules ?? [],
-      origine: v.origine,
+      origin: v.origine,
       nature: v.nature,
       suggestions: v.suggestions
     },
@@ -2201,11 +2201,11 @@ function reponseApi(question) {
       provenance: r.provenance,
       href: r.href ?? null
     })),
-    planches: [],
-    fiches: [],
-    suggestions: v.suggestions.map((titre) => ({
-      titre,
-      href: `/wiki/canon?q=${encodeURIComponent(titre)}`
+    plates: [],
+    records: [],
+    suggestions: v.suggestions.map((title) => ({
+      title,
+      href: `/wiki/canon?q=${encodeURIComponent(title)}`
     })),
     mode: null,
     statut: statut(v),
@@ -2216,10 +2216,18 @@ function doctrineApi() {
   const c = DEFAULT_CANON_CONFIG;
   return {
     intro: c.intro,
-    tiers: c.tiers,
+    tiers: c.tiers.map((tier) => ({
+      id: tier.id,
+      label: tier.label,
+      shortLabel: tier.court,
+      color: tier.couleur,
+      score: tier.score,
+      definition: tier.definition,
+      includes: tier.inclut
+    })),
     doctrine: c.doctrine,
-    sourcesAdmises: c.sourcesAdmises,
-    sourcesInterdites: c.sourcesInterdites,
+    admittedSources: c.sourcesAdmises,
+    forbiddenSources: c.sourcesInterdites,
     entries: c.entries.map((e) => ({
       id: e.id,
       title: e.title,
@@ -2229,20 +2237,20 @@ function doctrineApi() {
       verdict: e.verdict
     })),
     heuristics: c.heuristics.map((h) => ({ id: h.id, label: h.label, tier: h.tier })),
-    stats: { references: 0, parProvenance: {} },
+    stats: { references: 0, byProvenance: {} },
     instantane: { ...INSTANTANE, hors_ligne: true }
   };
 }
 function lisible(question) {
   const r = reponseApi(question);
   const v = r.verdict;
-  const tranche = v.origine.startsWith("entry:") || v.origine.startsWith("heuristic:");
+  const tranche = v.origin.startsWith("entry:") || v.origin.startsWith("heuristic:");
   const lignes = [
     `Question : ${r.question}`,
     `Statut : ${r.statut} \u2014 doctrine du d\xE9p\xF4t, r\xE9vision ${INSTANTANE.revision} (${INSTANTANE.date})`,
     tranche ? `Rang : ${v.tier} \u2014 ${v.tierLabel}` : `Rang : aucun rang \xE9tabli (${v.tierLabel} ; valeur de repli de l'API : ${v.tier})`,
     tranche ? `Score : ${v.score} (autorit\xE9 du rang ou du sujet, pas une probabilit\xE9)` : `Score : ${v.score} (repli, ne fonde rien)`,
-    `Origine : ${v.origine} (nature : ${v.nature})`,
+    `Origine : ${v.origin} (nature : ${v.nature})`,
     `Verdict : ${v.verdict}`,
     `Explication : ${v.explanation}`
   ];
@@ -2257,7 +2265,7 @@ function lisible(question) {
   if (v.tierDefinition)
     lignes.push(`D\xE9finition du rang : ${v.tierDefinition}`);
   if (r.suggestions.length) {
-    lignes.push("Sujets voisins :", ...r.suggestions.map((s) => `  - ${s.titre}`));
+    lignes.push("Sujets voisins :", ...r.suggestions.map((s) => `  - ${s.title}`));
   }
   lignes.push("R\xE9f\xE9rences du corpus, planches et fiches : non embarqu\xE9es (base du site).", `En ligne, si joignable : ${SITE}/api/canon?q=${encodeURIComponent(r.question)}`);
   return lignes.join(`

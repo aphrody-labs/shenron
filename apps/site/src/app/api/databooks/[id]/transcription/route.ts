@@ -20,9 +20,7 @@
  * `replace` remplace tout le tableau de pages : à réserver à une reprise complète.
  *
  * Réponse : `{ id, mode, deposited, ignored, duplicates, unknownPages, totalPages,
- * transcribedPages }`. Les anciens noms (`deposees`, `ignorees`, `doublons`,
- * `pagesInconnues`, `pagesTotal`, `pagesTranscrites`) restent servis en doublon
- * déprécié jusqu'à la version 1.4.0.
+ * transcribedPages }`.
  *
  * Chaque dépôt enregistre une révision (`public.wiki_revisions`), donc reste
  * consultable et réversible depuis /admin/wiki/history — une transcription
@@ -289,13 +287,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       unknownPages: inconnues,
       totalPages: apres.pages.length,
       transcribedPages: transcribed,
-      // Former names, deprecated: removed in 1.4.0.
-      deposees: textes.size,
-      ignorees,
-      doublons,
-      pagesInconnues: inconnues,
-      pagesTotal: apres.pages.length,
-      pagesTranscrites: transcribed,
     },
     { headers: CORS },
   );

@@ -68,7 +68,7 @@ export function reponseApi(question: string) {
       sources: v.sources,
       matchedKeywords: v.matchedKeywords,
       doctrine: v.doctrineRules ?? [],
-      origine: v.origine,
+      origin: v.origine,
       nature: v.nature,
       suggestions: v.suggestions,
     },
@@ -83,11 +83,11 @@ export function reponseApi(question: string) {
       provenance: r.provenance,
       href: r.href ?? null,
     })),
-    planches: [],
-    fiches: [],
-    suggestions: v.suggestions.map((titre) => ({
-      titre,
-      href: `/wiki/canon?q=${encodeURIComponent(titre)}`,
+    plates: [],
+    records: [],
+    suggestions: v.suggestions.map((title) => ({
+      title,
+      href: `/wiki/canon?q=${encodeURIComponent(title)}`,
     })),
     mode: null,
     statut: statut(v),
@@ -100,10 +100,18 @@ export function doctrineApi() {
   const c = DEFAULT_CANON_CONFIG;
   return {
     intro: c.intro,
-    tiers: c.tiers,
+    tiers: c.tiers.map((tier) => ({
+      id: tier.id,
+      label: tier.label,
+      shortLabel: tier.court,
+      color: tier.couleur,
+      score: tier.score,
+      definition: tier.definition,
+      includes: tier.inclut,
+    })),
     doctrine: c.doctrine,
-    sourcesAdmises: c.sourcesAdmises,
-    sourcesInterdites: c.sourcesInterdites,
+    admittedSources: c.sourcesAdmises,
+    forbiddenSources: c.sourcesInterdites,
     entries: c.entries.map((e) => ({
       id: e.id,
       title: e.title,
@@ -113,7 +121,7 @@ export function doctrineApi() {
       verdict: e.verdict,
     })),
     heuristics: c.heuristics.map((h) => ({ id: h.id, label: h.label, tier: h.tier })),
-    stats: { references: 0, parProvenance: {} },
+    stats: { references: 0, byProvenance: {} },
     instantane: { ...INSTANTANE, hors_ligne: true },
   };
 }
@@ -121,7 +129,7 @@ export function doctrineApi() {
 function lisible(question: string): string {
   const r = reponseApi(question);
   const v = r.verdict;
-  const tranche = v.origine.startsWith("entry:") || v.origine.startsWith("heuristic:");
+  const tranche = v.origin.startsWith("entry:") || v.origin.startsWith("heuristic:");
   const lignes = [
     `Question : ${r.question}`,
     `Statut : ${r.statut} — doctrine du dépôt, révision ${INSTANTANE.revision} (${INSTANTANE.date})`,
@@ -131,7 +139,7 @@ function lisible(question: string): string {
     tranche
       ? `Score : ${v.score} (autorité du rang ou du sujet, pas une probabilité)`
       : `Score : ${v.score} (repli, ne fonde rien)`,
-    `Origine : ${v.origine} (nature : ${v.nature})`,
+    `Origine : ${v.origin} (nature : ${v.nature})`,
     `Verdict : ${v.verdict}`,
     `Explication : ${v.explanation}`,
   ];
@@ -143,7 +151,7 @@ function lisible(question: string): string {
   if (v.matchedKeywords.length) lignes.push(`Mots-clés reconnus : ${v.matchedKeywords.join(", ")}`);
   if (v.tierDefinition) lignes.push(`Définition du rang : ${v.tierDefinition}`);
   if (r.suggestions.length) {
-    lignes.push("Sujets voisins :", ...r.suggestions.map((s) => `  - ${s.titre}`));
+    lignes.push("Sujets voisins :", ...r.suggestions.map((s) => `  - ${s.title}`));
   }
   lignes.push(
     "Références du corpus, planches et fiches : non embarquées (base du site).",

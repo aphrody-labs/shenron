@@ -5,11 +5,8 @@
  *   GET /api/canon                    → { intro, tiers, doctrine, admittedSources, forbiddenSources,
  *                                         entries, heuristics, stats }
  *
- * The former French names stay as deprecated duplicates until 1.4.0: `sourcesAdmises`,
- * `sourcesInterdites`, `stats.parProvenance`, `verdict.origine`, `planches` (now `plates`,
- * each plate with `numero`, `texte`, `texteFr`, `verifiee`, `databookTitre`), `fiches` (now
- * `records`, each with `titre` and `extrait`), `suggestions[].titre`, and `court`, `couleur`,
- * `inclut` on each tier (now `shortLabel`, `color`, `includes`).
+ * Each value travels under its English name only; each tier is
+ * `{ id, label, shortLabel, color, score, definition, includes }`.
  *
  * Lecture seule, CORS ouvert, sans authentification : c'est la surface que
  * consomment le MCP (`canon_check`), la skill du plugin et tout outil externe.
@@ -78,9 +75,12 @@ export async function GET(req: Request) {
       {
         intro: config.intro,
         tiers: config.tiers.map((tier) => ({
-          ...tier,
+          id: tier.id,
+          label: tier.label,
           shortLabel: tier.court,
           color: tier.couleur,
+          score: tier.score,
+          definition: tier.definition,
           includes: tier.inclut,
         })),
         doctrine: config.doctrine,
@@ -95,10 +95,7 @@ export async function GET(req: Request) {
           verdict: e.verdict,
         })),
         heuristics: config.heuristics.map((h) => ({ id: h.id, label: h.label, tier: h.tier })),
-        stats: { references: references.length, byProvenance, parProvenance: byProvenance },
-        // Former names, deprecated: removed in 1.4.0.
-        sourcesAdmises: config.sourcesAdmises,
-        sourcesInterdites: config.sourcesInterdites,
+        stats: { references: references.length, byProvenance },
       },
       { headers },
     );
@@ -135,8 +132,6 @@ export async function GET(req: Request) {
         origin: verdict.origine,
         nature: verdict.nature,
         suggestions: verdict.suggestions,
-        // Former name, deprecated: removed in 1.4.0.
-        origine: verdict.origine,
       },
       references: (verdict.references ?? []).map((r) => ({
         id: r.id,

@@ -6,8 +6,6 @@ import { isCurrentUserAdmin } from "@/lib/session";
  * (`/admin/db-universe/assets`). Lecture seule, réservée aux administrateurs.
  *
  * GET /api/admin/entities?type=character&q=goku → { entities: [{ id, name }] }
- *
- * The former fields (`entites`, `nom`) stay as deprecated duplicates until 1.4.0.
  */
 export const dynamic = "force-dynamic";
 
@@ -21,8 +19,8 @@ export async function GET(req: Request) {
   if (!TYPES_RATTACHABLES.includes(type)) {
     return Response.json({ error: `Type inconnu : ${type}` }, { status: 400 });
   }
-  if (q.trim().length < 2) return Response.json({ entities: [], entites: [] });
+  if (q.trim().length < 2) return Response.json({ entities: [] });
   const found = await chercheEntites(type, q);
-  const entities = found.map((e) => ({ id: e.id, name: e.nom, nom: e.nom }));
-  return Response.json({ entities, entites: entities });
+  const entities = found.map((e) => ({ id: e.id, name: e.nom }));
+  return Response.json({ entities });
 }

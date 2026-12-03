@@ -135,10 +135,10 @@ describe("API Canon (/api/canon) — Doctrine & Requêtes Vides", () => {
       expect(tier.definition).toBeString();
       expect(tier.includes).toBeArray();
       expect(tier.includes.length).toBeGreaterThan(0);
-      // The former French names stay served, as deprecated duplicates until 1.4.0.
-      expect(tier.court).toBe(tier.shortLabel);
-      expect(tier.couleur).toBe(tier.color);
-      expect(tier.inclut).toEqual(tier.includes);
+      // Each value under its English name only.
+      expect(Object.keys(tier).toSorted()).toEqual(
+        ["color", "definition", "id", "includes", "label", "score", "shortLabel"].toSorted(),
+      );
     }
 
     // Doctrine
@@ -150,8 +150,8 @@ describe("API Canon (/api/canon) — Doctrine & Requêtes Vides", () => {
     expect(data.admittedSources.length).toBeGreaterThan(0);
     expect(data.forbiddenSources).toBeArray();
     expect(data.forbiddenSources.length).toBeGreaterThan(0);
-    expect(data.sourcesAdmises).toEqual(data.admittedSources);
-    expect(data.sourcesInterdites).toEqual(data.forbiddenSources);
+    expect(data).not.toHaveProperty("sourcesAdmises");
+    expect(data).not.toHaveProperty("sourcesInterdites");
 
     // Sujets et règles
     expect(data.entries).toBeArray();
@@ -164,7 +164,7 @@ describe("API Canon (/api/canon) — Doctrine & Requêtes Vides", () => {
     expect(data.stats.references).toBeNumber();
     expect(data.stats.references).toBeGreaterThanOrEqual(0);
     expect(data.stats.byProvenance).toBeObject();
-    expect(data.stats.parProvenance).toEqual(data.stats.byProvenance);
+    expect(Object.keys(data.stats).toSorted()).toEqual(["byProvenance", "references"]);
   });
 
   test("GET /api/canon?q=   (espaces seuls) est traité comme requête vide", async () => {
@@ -190,11 +190,11 @@ describe("API Canon (/api/canon) — Requêtes Canoniques Claires", () => {
     expect(data.verdict.score).toBe(100);
     expect(data.verdict.nature).toBe("verdict");
     expect(data.verdict.origin).toBe("entry:goku-saiyan-kakarotto");
-    expect(data.verdict.origine).toBe(data.verdict.origin); // deprecated duplicate (1.4.0)
+    expect(data.verdict).not.toHaveProperty("origine");
     expect(data.plates).toBeArray();
-    expect(data.planches).toEqual(data.plates);
     expect(data.records).toBeArray();
-    expect(data.fiches).toEqual(data.records);
+    expect(data).not.toHaveProperty("planches");
+    expect(data).not.toHaveProperty("fiches");
     expect(data.verdict.sources).toContain("Manga Dragon Ball Tome 17 (Chapitre 195)");
     expect(data.verdict.toriyamaQuote).toBeDefined();
     expect(data.verdict.toriyamaQuote.text).toContain("Saiyan");

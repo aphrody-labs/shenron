@@ -27,10 +27,10 @@ verdict, explication, citation et sources.
 
 Statut à citer :
 
-- `origine: entry:<id>` → **établi (instantané)** : décision curée pour ce sujet (le moteur embarqué rend `origine` ; `/api/canon` rend `origin`, avec `origine` en alias déprécié jusqu'à la version 1.4.0).
-- `origine: heuristic:<id>` → **non établi** : rang seulement présumé par une
+- `origin: entry:<id>` → **établi (instantané)** : décision curée pour ce sujet.
+- `origin: heuristic:<id>` → **non établi** : rang seulement présumé par une
   famille de formulations ; le dire.
-- `origine: fallback` → **non établi** : la doctrine n'a pas tranché ; aucun rang à
+- `origin: fallback` → **non établi** : la doctrine n'a pas tranché ; aucun rang à
   inventer, le score de repli (50) ne fonde rien.
 - `troll:*` → hors des sources (crossover, invention, hors sujet).
 
@@ -39,14 +39,14 @@ Statut à citer :
 Si `dragonball_canon_check` (MCP) ou `GET https://dragonballfr.com/api/canon?q=…`
 répondent, ils ajoutent la doctrine de production (retouchable dans `/admin/canon`,
 donc parfois différente de l'instantané), le corpus de `references[]`, les planches
-et les fiches, qui ne sont pas embarqués. Un écart entre verdict vivant et
+(`plates[]`) et les fiches (`records[]`), qui ne sont pas embarqués. Un écart entre verdict vivant et
 instantané se signale, avec les deux origines. Preuves : `dragonball_canon_references`
 (`q`, `provenance`, `limit`, `offset`) ou `/api/canon/references`.
 [Champs et routes](../dragon-ball/references/api.md#canon-arbitre-de-canonicité).
 
 ## Règles
 
-- Si `entries[]` et `tiers[].includes` (ancien `inclut`) divergent, citer le verdict du sujet avec son
+- Si `entries[]` et `tiers[].includes` divergent, citer le verdict du sujet avec son
   origine et signaler l'écart sans décider soi-même.
 - `score` exprime l'autorité du rang ou du sujet, pas une probabilité ; chaque sujet
   porte son propre score. Une déclaration d'auteur est une pièce publiée, pas

@@ -3,8 +3,6 @@
  *
  *   GET /api/databooks/:id/texts?pages=12,13,14   → { texts: { "12": "…" } }
  *
- * L'ancien nom `textes` reste servi en doublon déprécié jusqu'à la version 1.4.0.
- *
  * Pourquoi cette route existe : la fiche publique envoyait au navigateur la
  * transcription des planches de l'ouvrage ENTIER, alors qu'on en lit une à la
  * fois. Mesuré le 2026-08-31 sur `/wiki/databooks/4` (Daizenshuu 7, 313
@@ -65,7 +63,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         .filter((v) => Number.isSafeInteger(v) && v > 0),
     ),
   ].slice(0, MAX_PAGES);
-  if (demandees.length === 0) return Response.json({ texts: {}, textes: {} });
+  if (demandees.length === 0) return Response.json({ texts: {} });
 
   // L'index Redis d'abord : il porte les mêmes transcriptions, tenues à jour à
   // chaque dépôt. Il rend `null` — jamais un lot partiel — dès qu'une planche
@@ -105,10 +103,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   return reponse(textes);
 }
 
-function reponse(textes: Record<string, string>) {
+function reponse(texts: Record<string, string>) {
   return Response.json(
-    // `textes`: former name of `texts`, deprecated until 1.4.0.
-    { texts: textes, textes },
+    { texts },
     {
       headers: {
         // Le corpus ne bouge qu'au rythme des dépôts de transcription ;

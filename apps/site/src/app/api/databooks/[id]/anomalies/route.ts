@@ -17,9 +17,7 @@
  * morphologique et un index de 464 819 graphies.
  *
  * Response: `{ id, total, pages, analysisPossible }`, where `pages` maps a plate
- * number to its findings `{ read, expected, fr, kind, distance }`. The former
- * French fields (`planches`, `analysePossible`, and `lu`/`attendu` on each finding)
- * stay as deprecated duplicates until 1.4.0.
+ * number to its findings `{ read, expected, fr, kind, distance }`.
  */
 import { isAdminUserOrToken } from "@/lib/admin-guard";
 import { getDatabook } from "@/lib/databooks";
@@ -48,9 +46,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     Object.entries(parPlanche).map(([plate, findings]) => [
       plate,
       findings.map((finding) => ({
-        ...finding,
         read: finding.lu,
         expected: finding.attendu,
+        fr: finding.fr,
+        kind: finding.kind,
+        distance: finding.distance,
       })),
     ]),
   );
@@ -64,9 +64,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     total,
     pages,
     analysisPossible,
-    // Former names, deprecated until 1.4.0.
-    planches: parPlanche,
-    analysePossible: analysisPossible,
   });
 }
 

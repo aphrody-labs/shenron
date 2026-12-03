@@ -192,7 +192,7 @@ pub(crate) async fn pages(req: DatabookPagesRequest, elevated: bool) -> String {
     .to_string()
 }
 
-/// Input schema for `dbfr_texts` (and its deprecated alias `dbfr_textes`).
+/// Input schema for `dbfr_texts`.
 #[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
 pub(crate) struct DatabookTextsRequest {
     /// Databook identifier.

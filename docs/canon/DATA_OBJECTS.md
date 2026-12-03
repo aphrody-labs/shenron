@@ -347,16 +347,15 @@ Types, énumérations et structures lus dans les mêmes fichiers que [BUSINESS_R
 
 ## canonEvidenceView output (API shape)
 
-`apps/site/src/lib/canon-preuves-view.ts:11`
+`apps/site/src/lib/canon-preuves-view.ts:15`
 
-| Champ             | Type                                                                                                                                | Note                      |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| plates            | {databookId,databookTitle,number,image,text,textFr,verified,href,score, + deprecated databookTitre,numero,texte,texteFr,verifiee}[] |                           |
-| records           | {kind,title,excerpt,href,score,image,nameJa, + deprecated titre,extrait}[]                                                          |                           |
-| suggestions       | {title,href, + deprecated titre}[]                                                                                                  |                           |
-| mode              | string\|null                                                                                                                        |                           |
-| judgment          | CanonJudgment?                                                                                                                      | spread only if present    |
-| planches / fiches | aliases of plates / records                                                                                                         | removal planned for 1.4.0 |
+| Champ       | Type                                                                      | Note                   |
+| ----------- | ------------------------------------------------------------------------- | ---------------------- |
+| plates      | {databookId,databookTitle,number,image,text,textFr,verified,href,score}[] |                        |
+| records     | {kind,title,excerpt,href,score,image,nameJa}[]                            |                        |
+| suggestions | {title,href}[]                                                            |                        |
+| mode        | string\|null                                                              |                        |
+| judgment    | CanonJudgment?                                                            | spread only if present |
 
 ## PublicCanonEvidence
 

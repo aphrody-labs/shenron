@@ -3,11 +3,8 @@
  *
  *   GET /api/databooks/:id/ocr-review?page=12   (admin connecté ou jeton)
  *
- * Ancienne adresse servie : `/api/databooks/:id/relecture-ocr?planche=12`.
  * Response: `page`, `noScan`, `unavailable`, `regions[].{text,score,box}`, `text`,
- * `seconds`, `cache`. The former French fields (`planche`, `sansScan`,
- * `indisponible`, `texte`, `secondes`, `regions[].{texte,boite}`) stay as
- * deprecated duplicates until 1.4.0.
+ * `seconds`, `cache`.
  *
  * Le corpus est transcrit par dots.ocr, un modèle de vision autorégressif.
  * Cette route en fournit une **seconde lecture par un moteur d'une autre
@@ -53,12 +50,9 @@ interface RegionLue {
   boite: Array<[number, number]> | null;
 }
 
-/**
- * A region in the route response: `text` and `box`, with `texte` and `boite`
- * as deprecated duplicates until 1.4.0.
- */
+/** A region in the route response: `text`, `score` and `box`. */
 function renderRegion(r: RegionLue) {
-  return { text: r.texte, score: r.score, box: r.boite, texte: r.texte, boite: r.boite };
+  return { text: r.texte, score: r.score, box: r.boite };
 }
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -69,8 +63,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const id = parseDatabookId((await ctx.params).id);
   if (id === null) return Response.json({ error: "Fiche introuvable." }, { status: 404 });
 
-  const query = new URL(req.url).searchParams;
-  const numero = Number(query.get("page") ?? query.get("planche"));
+  const numero = Number(new URL(req.url).searchParams.get("page"));
   if (!Number.isSafeInteger(numero) || numero <= 0) {
     return Response.json({ error: "Numéro de planche invalide." }, { status: 400 });
   }
@@ -88,9 +81,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       page: numero,
       noScan: true,
       regions: [],
-      // Former names, deprecated.
-      planche: numero,
-      sansScan: true,
     });
   }
 
@@ -121,9 +111,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         unavailable: true,
         detail: e instanceof Error ? e.message : String(e),
         regions: [],
-        // Former names, deprecated.
-        planche: numero,
-        indisponible: true,
       },
       { status: 200 },
     );
@@ -138,9 +125,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         unavailable: true,
         detail: detail.slice(0, 300),
         regions: [],
-        // Former names, deprecated.
-        planche: numero,
-        indisponible: true,
       },
       { status: 200 },
     );
@@ -160,9 +144,5 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     text: lu.texte,
     seconds: lu.secondes,
     cache: lu.cache,
-    // Former names, deprecated.
-    planche: numero,
-    texte: lu.texte,
-    secondes: lu.secondes,
   });
 }

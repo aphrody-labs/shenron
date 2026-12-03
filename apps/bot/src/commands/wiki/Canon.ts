@@ -34,7 +34,7 @@ import {
  *
  * Rien n'est généré : le verdict vient d'une doctrine éditée à la main et les
  * preuves de nos propres bases. Quand la doctrine ne sait pas, elle le dit
- * (`origine: fallback`) et la commande le dit aussi — c'est la promesse de la
+ * (`origin: fallback`) et la commande le dit aussi — c'est la promesse de la
  * page, on la tient ici mot pour mot.
  */
 
@@ -66,9 +66,9 @@ function barreScore(score: number): string {
 function embedVerdict(v: CanonVerdict): EmbedBuilder {
   const r = v.verdict;
   // `nature` came with the troll detector; an older API answers without it.
-  const nature = r.nature ?? (r.origine === "fallback" ? "question" : "verdict");
+  const nature = r.nature ?? (r.origin === "fallback" ? "question" : "verdict");
   const troll = nature === "troll";
-  const inconnu = r.origine === "fallback" || troll;
+  const inconnu = r.origin === "fallback" || troll;
   const badgeColor = inconnu ? 0x9ca3af : couleurHex(r.color, r.tier);
 
   const embed = new EmbedBuilder()
@@ -124,45 +124,45 @@ function embedVerdict(v: CanonVerdict): EmbedBuilder {
         ),
     });
   }
-  if (v.planches.length > 0) {
+  if (v.plates.length > 0) {
     embed.addFields({
       name: "📚 Planches de databooks associées",
-      value: v.planches
+      value: v.plates
         .slice(0, 3)
         .map(
           (p) =>
-            `• [${linkLabel(p.databookTitre, 60)}, planche ${p.numero}](${siteLink(p.href)})${p.verifiee ? " ✓" : ""}`,
+            `• [${linkLabel(p.databookTitle, 60)}, planche ${p.number}](${siteLink(p.href)})${p.verified ? " ✓" : ""}`,
         )
         .join("\n")
         .slice(0, 1024),
     });
-    const image = wikiAssetUrl(v.planches[0]!.image);
+    const image = wikiAssetUrl(v.plates[0]!.image);
     if (image) embed.setThumbnail(image);
   }
-  if (v.fiches.length > 0) {
+  if (v.records.length > 0) {
     embed.addFields({
       name: "🗂️ Fiches du wiki liées",
-      value: v.fiches
+      value: v.records
         .slice(0, 4)
         .map(
           (f) =>
-            `• [${linkLabel(f.titre, 60)}](${siteLink(f.href)})${f.nameJa ? ` (${f.nameJa})` : ""} — ${clip(f.extrait, 90)}`,
+            `• [${linkLabel(f.title, 60)}](${siteLink(f.href)})${f.nameJa ? ` (${f.nameJa})` : ""} — ${clip(f.excerpt, 90)}`,
         )
         .join("\n")
         .slice(0, 1024),
     });
-    // The entity's own picture, when the planches gave no thumbnail.
-    const portrait = v.fiches.find((f) => f.image)?.image ?? null;
+    // The entity's own picture, when the plates gave no thumbnail.
+    const portrait = v.records.find((f) => f.image)?.image ?? null;
     const image = portrait ? wikiAssetUrl(portrait) : null;
     if (image && !embed.data.thumbnail) embed.setThumbnail(image);
-    if (image && v.planches.length === 0) embed.setImage(image);
+    if (image && v.plates.length === 0) embed.setImage(image);
   }
   if ((v.suggestions?.length ?? 0) > 0) {
     embed.addFields({
       name: troll ? "⚖️ Sujets tranchés qui existent, eux" : "🔎 Sujets tranchés proches",
       value: v.suggestions
         .slice(0, 4)
-        .map((s) => `• [${linkLabel(s.titre, 70)}](${siteLink(s.href)})`)
+        .map((s) => `• [${linkLabel(s.title, 70)}](${siteLink(s.href)})`)
         .join("\n")
         .slice(0, 1024),
     });
@@ -175,9 +175,9 @@ function embedVerdict(v: CanonVerdict): EmbedBuilder {
   }
   const origine = troll
     ? "Hors des sources : rien n'est classé"
-    : r.origine.startsWith("entry:")
+    : r.origin.startsWith("entry:")
       ? "Sujet tranché par la doctrine"
-      : r.origine.startsWith("heuristic:")
+      : r.origin.startsWith("heuristic:")
         ? "Application de la règle générale"
         : "Hors doctrine : aucune extrapolation";
   embed.setFooter(
@@ -290,7 +290,7 @@ export class CanonCommands {
       embed.addFields({
         name: `${EMOJI_RANG[t.id]} ${t.label}`,
         value:
-          `${clip(t.definition, 600)}\n*Exemples : ${clip(t.inclut.slice(0, 6).join(" · "), 380)}*`.slice(
+          `${clip(t.definition, 600)}\n*Exemples : ${clip(t.includes.slice(0, 6).join(" · "), 380)}*`.slice(
             0,
             1024,
           ),
@@ -352,7 +352,7 @@ export class CanonCommands {
         .setColor(rang ? COULEURS_RANG[rang] : SHENRON_THEME.gold)
         .setAuthor(wikiAuthor("ARBITRAGES DOCTRINAUX"))
         .setTitle(
-          `⚖️ Sujets Tranchés${rang ? ` · ${d.tiers.find((t) => t.id === rang)?.court ?? rang}` : ""}`,
+          `⚖️ Sujets Tranchés${rang ? ` · ${d.tiers.find((t) => t.id === rang)?.shortLabel ?? rang}` : ""}`,
         )
         .setURL(`${SITE_URL}/wiki/canon`)
         .setDescription(

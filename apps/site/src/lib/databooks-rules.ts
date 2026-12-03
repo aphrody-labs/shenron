@@ -23,13 +23,15 @@ export interface DatabookPageInput {
   verifiee: boolean;
 }
 
-/** A page as the API serves it: `verified` next to the stored (and deprecated) `verifiee`. */
-export type DatabookPageView = DatabookPageInput & { verified: boolean };
+/** A page as the API serves it: the stored flag `verifiee` is served as `verified`. */
+export interface DatabookPageView {
+  number: number;
+  image: string | null;
+  text: string | null;
+  verified: boolean;
+}
 
-/**
- * A databook record as the API serves it: each page also carries `verified`, the English
- * name of the stored flag `verifiee` (kept as a deprecated duplicate until 1.4.0).
- */
+/** A databook record as the API serves it: each page in its English shape. */
 export function databookView<T extends { pages: DatabookPageInput[] }>(
   record: T,
 ): Omit<T, "pages"> & { pages: DatabookPageView[] } {
@@ -37,7 +39,12 @@ export function databookView<T extends { pages: DatabookPageInput[] }>(
   if (!Array.isArray(record.pages)) return record as never;
   return {
     ...record,
-    pages: record.pages.map((page) => ({ ...page, verified: page.verifiee })),
+    pages: record.pages.map((page) => ({
+      number: page.number,
+      image: page.image,
+      text: page.text,
+      verified: page.verifiee,
+    })),
   };
 }
 

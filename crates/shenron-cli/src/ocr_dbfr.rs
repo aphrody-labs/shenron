@@ -83,7 +83,6 @@ pub(crate) enum DbfrAction {
     /// Read the stored text of specific plates.
     ///
     /// Example: shenron dbfr texts 42 --pages 12,13,14
-    #[command(alias = "textes")]
     Texts {
         /// Databook identifier.
         id: u64,
@@ -475,10 +474,9 @@ async fn pages(id: u64, missing: bool, output: &crate::output::OutputOpts) -> mi
 async fn texts(id: u64, pages: &str, output: &crate::output::OutputOpts) -> miette::Result<()> {
     let json =
         get_json(&format!("/api/databooks/{id}/texts?pages={}", urlencode(pages)), false).await?;
-    // `texts` maps a plate number to its text; `textes` is the former name of that map.
+    // `texts` maps a plate number to its text.
     let mut plates: Vec<(u64, String)> = json
         .get("texts")
-        .or_else(|| json.get("textes"))
         .and_then(serde_json::Value::as_object)
         .map(|map| {
             map.iter()
