@@ -1,10 +1,7 @@
 /**
- * Framework-agnostic Better Auth building blocks shared by the Next site, the
- * Bun bot and the standalone API. Each app keeps its own `betterAuth()` call
- * (adapter, hooks, provider scopes differ); only invariants live here.
+ * Framework-agnostic Better Auth building blocks shared by the apps. The site holds the only
+ * `betterAuth()` instance; the invariants it and the bot rely on live here.
  */
-
-import { botTrustedOrigins, siteAllowedHosts } from "./origins";
 
 export {
   botTrustedOrigins,
@@ -12,24 +9,6 @@ export {
   siteTrustedOrigins,
   type OriginPolicyInput,
 } from "./origins";
-
-/**
- * Public origins allowed to call `/api/auth/*` (production values, S2).
- * @deprecated Use `botTrustedOrigins({ production })` or
- * `siteTrustedOrigins({ production })` from `@aphrody/shenron-auth/origins`.
- */
-export const SHENRON_TRUSTED_ORIGINS: readonly string[] = Object.freeze(
-  botTrustedOrigins({ production: true }),
-);
-
-/**
- * Hosts accepted by the dynamic `baseURL` of the site (production values, S2:
- * no wildcard, no `localhost`).
- * @deprecated Use `siteAllowedHosts({ production })` from `@aphrody/shenron-auth/origins`.
- */
-export const SHENRON_ALLOWED_HOSTS: readonly string[] = Object.freeze(
-  siteAllowedHosts({ production: true }),
-);
 
 export const SHENRON_CANONICAL_URL = "https://dragonballfr.com";
 export const AUTH_BASE_PATH = "/api/auth";

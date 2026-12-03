@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  SHENRON_ALLOWED_HOSTS,
-  SHENRON_TRUSTED_ORIGINS,
-  botTrustedOrigins as rootBotTrustedOrigins,
-} from "../src/index";
+import { botTrustedOrigins as rootBotTrustedOrigins } from "../src/index";
 import { botTrustedOrigins, siteAllowedHosts, siteTrustedOrigins } from "../src/origins";
 
 const production = { production: true } as const;
@@ -80,12 +76,7 @@ describe("S2 — origin policy", () => {
     ]);
   });
 
-  test("deprecated root constants are the production lists", () => {
-    expect([...SHENRON_ALLOWED_HOSTS]).toEqual(siteAllowedHosts(production));
-    expect([...SHENRON_TRUSTED_ORIGINS]).toEqual(botTrustedOrigins(production));
-    expect(SHENRON_ALLOWED_HOSTS).not.toContain("*.vercel.app");
-    expect(Object.isFrozen(SHENRON_ALLOWED_HOSTS)).toBe(true);
-    expect(Object.isFrozen(SHENRON_TRUSTED_ORIGINS)).toBe(true);
+  test("the package root re-exports the origin policy", () => {
     expect(rootBotTrustedOrigins).toBe(botTrustedOrigins);
   });
 });
