@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { usePage } from "../../lib/queries";
 import { useKoharuStore } from "../../lib/store";
@@ -11,7 +11,7 @@ interface StatusBarProps {
 }
 
 export function StatusBar({ onZoomChange }: StatusBarProps) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const page = usePage().data;
   const camera = useKoharuStore((state) => state.camera);
   const zoom = Math.round(camera.zoom * 100);

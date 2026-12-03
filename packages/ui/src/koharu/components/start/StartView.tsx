@@ -2,7 +2,7 @@
 
 import { Folder, FolderPlus, Plus, Settings, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { call } from "../../lib/backend";
 import { pageKey, pagesKey, projectKey, refresh } from "../../lib/queries";
@@ -26,7 +26,7 @@ import { ScrollArea } from "../../internal/components/scroll-area";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../../components/tooltip";
 
 export function StartView() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const setSettingsOpen = useKoharuStore((state) => state.setSettingsOpen);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [name, setName] = useState("");
@@ -257,7 +257,7 @@ export function StartView() {
           </AlertDialogMedia>
           <AlertDialogTitle>{t("start.deleteTitle")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t("start.deleteDescription", { name: projectToDelete })}
+            {t("start.deleteDescription", { name: projectToDelete ?? "" })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

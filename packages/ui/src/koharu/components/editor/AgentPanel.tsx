@@ -2,7 +2,7 @@
 
 import { Bot, CircleStop, LogOut, Send, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { call } from "../../lib/backend";
 import { pageKey, pagesKey, projectKey, refresh } from "../../lib/queries";
@@ -36,7 +36,7 @@ interface ConversationMessage {
 }
 
 export function AgentPanel() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [loginEvent, setLoginEvent] = useState<LoginEvent | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);

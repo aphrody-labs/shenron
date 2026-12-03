@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { createElement } from "react";
+import { useTranslations } from "use-intl";
 import { create } from "zustand";
 
 import type {
@@ -17,8 +19,6 @@ import type {
 } from "@aphrody/shenron-koharu/protocol";
 // The editor mounts the @aphrody/shenron-ui/m3-primitives Toaster (providers.tsx): notices go straight to it.
 import { toast } from "@aphrody/shenron-ui/m3-primitives";
-
-import i18n from "./i18n";
 
 export type CanvasTool = "select" | "text" | "draw" | "eraser" | "color_picker" | "remove" | "pan";
 export const MIN_BRUSH_DIAMETER = 1;
@@ -187,8 +187,13 @@ export function receiveResources(resources: ModelResources): void {
   useKoharuStore.setState({ resources });
 }
 
+/** The notice title, translated where the Toaster renders it: inside the host's `IntlProvider`. */
+function ActionFailed() {
+  return useTranslations("koharu")("errors.actionFailed");
+}
+
 export function receiveError(message: string): void {
-  toast.error({ title: i18n.t("errors.actionFailed"), body: message });
+  toast.error({ title: createElement(ActionFailed), body: message });
 }
 
 function canvasSnapshot(canvas: CanvasState) {

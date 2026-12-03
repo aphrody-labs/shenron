@@ -4,7 +4,7 @@
 import { Pipette, SquareSlash } from "lucide-react";
 import { useEffect, useState } from "react";
 import { HexColorInput, HexColorPicker } from "react-colorful";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { useColorSampling } from "./ColorSampling";
 import { Button } from "../../../components/button";
@@ -29,7 +29,7 @@ type ColorWellProps = {
 );
 
 export function ColorWell(props: ColorWellProps) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const { value, label, size = "default", disabled = false, allowTransparent = false } = props;
   const [draft, setDraft] = useState(value ?? "#000000");
   const [transparent, setTransparent] = useState(value === null);

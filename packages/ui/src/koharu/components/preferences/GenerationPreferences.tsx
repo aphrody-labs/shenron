@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { NumberField, PreferenceRow, PreferenceSection } from "./PreferenceFields";
 import type { GenerationConfig } from "@aphrody/shenron-koharu/protocol";
@@ -13,7 +13,7 @@ export function GenerationPreferences({
   value: GenerationConfig;
   onChange: (value: GenerationConfig) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const update = (changes: Partial<GenerationConfig>) => onChange({ ...value, ...changes });
   return (
     <PreferenceSection

@@ -12,7 +12,7 @@ import {
   Square,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { ModelPicker } from "../controls/ModelPicker";
 import { OutputPicker, type OutputDraft } from "../controls/OutputPicker";
@@ -44,7 +44,7 @@ export function InferenceControl({
   onRun: (scope: PipelineScope, stages: Stage[]) => void;
   disabled: boolean;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const scope = useKoharuStore((state) => state.processingScope);
   const stages = useKoharuStore((state) => state.processingStages);
   const setScope = useKoharuStore((state) => state.setProcessingScope);
@@ -103,7 +103,7 @@ function RuntimeSelector({
   onScopeChange: (scope: PipelineScope) => void;
   onStagesChange: (stages: Stage[]) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<SelectorView>("root");
   const [loadingModels, setLoadingModels] = useState(false);
@@ -390,7 +390,7 @@ function SelectorPanel({
   onBack: () => void;
   children: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   return (
     <div className="min-w-0 overflow-hidden">
       <div className="mb-1 flex h-7 items-center border-b border-border/60 px-0.5 pb-1">

@@ -3,7 +3,7 @@
 
 import { Eraser } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { PreferencePage, PreferenceRow, PreferenceSection, TextField } from "./PreferenceFields";
 import type {
@@ -32,7 +32,7 @@ export function ProviderPreferences({
   value: ProviderSettings;
   onChange: (value: ProviderSettings) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   return (
     <PreferencePage
       title={t("settings.providers.title")}
@@ -89,7 +89,7 @@ function CredentialField({
   value: CredentialInput;
   onChange: (value: CredentialInput) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const inputId = useId();
   const [draftValue, setDraftValue] = useState(value.value ?? "");
   useEffect(() => {

@@ -2,7 +2,7 @@
 
 import { useMutationState } from "@tanstack/react-query";
 import { CircleAlert, Download, LoaderCircle, Square, X } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { call } from "../../lib/backend";
 import { usePages } from "../../lib/queries";
@@ -15,7 +15,7 @@ import {
 import { Button } from "../../../components/button";
 
 export function ActivityCenter() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const jobs = useKoharuStore((state) => state.jobs);
   const downloads = useKoharuStore((state) => state.downloads);
   const activities = useMutationState({
@@ -78,7 +78,7 @@ export function ActivityCenter() {
 }
 
 function DownloadGroup({ downloads }: { downloads: DownloadState[] }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const hasKnownTotal = downloads.every((download) => download.total > 0);
   const percent = hasKnownTotal
     ? progress(
@@ -107,7 +107,7 @@ function DownloadGroup({ downloads }: { downloads: DownloadState[] }) {
 }
 
 function JobItem({ job }: { job: Job }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const dismiss = useKoharuStore((state) => state.dismissJob);
   // The pipeline reports which page it is on; the rail has already loaded the
   // labels, so this resolves from cache rather than fetching.
@@ -135,7 +135,9 @@ function JobItem({ job }: { job: Job }) {
         <div className="min-w-0">
           <span className="block truncate text-[12px] font-medium capitalize">
             {job.stage
-              ? t(`phase.${job.stage}`, { defaultValue: job.stage })
+              ? t.has(`phase.${job.stage}`)
+                ? t(`phase.${job.stage}`)
+                : job.stage
               : t("activity.processing")}
           </span>
         </div>
@@ -170,7 +172,7 @@ function JobItem({ job }: { job: Job }) {
 }
 
 function DownloadItem({ download }: { download: DownloadState }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const dismiss = useKoharuStore((state) => state.dismissDownload);
   if (download.state === "failed") {
     return (
@@ -199,7 +201,7 @@ function DownloadItem({ download }: { download: DownloadState }) {
 }
 
 function Failure({ message, onDismiss }: { message: string; onDismiss: () => void }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   return (
     <div className="grid grid-cols-[1rem_minmax(0,1fr)_2.25rem_1.5rem] items-start gap-x-2.5 border-b p-3 text-[11px] last:border-b-0">
       <CircleAlert className="mt-0.5 size-3.5 justify-self-center text-destructive" />
@@ -218,7 +220,7 @@ function Failure({ message, onDismiss }: { message: string; onDismiss: () => voi
 }
 
 function Progress({ value }: { value: number | null }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   return (
     <progress
       max={100}

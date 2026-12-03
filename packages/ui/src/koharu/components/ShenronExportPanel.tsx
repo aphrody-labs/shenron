@@ -3,7 +3,7 @@
 // the editor commands (`get_pages`, `get_page_result`, `get_page_source_sha256`) of the
 // engine the editor runs on (the local or hosted bridge).
 import { useEffect, useState, useCallback } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 import { commands, type PageSummary } from "@aphrody/shenron-koharu/protocol";
 import {
   mapNativeKoharuPageResult,
@@ -64,7 +64,7 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 }
 
 export function ShenronExportPanel() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [pages, setPages] = useState<PageSummary[]>([]);
   const [volumes, setVolumes] = useState<CatalogVolume[]>([]);
   const [catalogState, setCatalogState] = useState<CatalogState>("loading");

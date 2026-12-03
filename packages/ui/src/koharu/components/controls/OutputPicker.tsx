@@ -2,7 +2,7 @@
 
 import { ChevronLeft } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { orderedLanguageChoices } from "../../lib/translation";
 import type { LanguageChoice } from "@aphrody/shenron-koharu/protocol";
@@ -38,7 +38,7 @@ export function OutputPicker({
   onBack: () => void;
   onChange: (draft: OutputDraft) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [draft, setDraft] = useState<OutputDraft>({
     targetLanguage,
     instructions: instructions ?? "",

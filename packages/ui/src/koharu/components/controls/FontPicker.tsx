@@ -2,10 +2,9 @@
 "use client";
 
 import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
-import type { TFunction } from "i18next";
 import { ChevronDown, ListFilter, Search, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { useFontPreview } from "../../lib/queries";
 import type { FontFamily, FontSource } from "@aphrody/shenron-koharu/protocol";
@@ -65,7 +64,7 @@ export function FontPicker({
   placeholder?: string;
   onChange: (family: string) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<Filters>(emptyFilters);
@@ -213,7 +212,7 @@ function FontFilterMenu({
   onChange: (filters: Filters) => void;
   onClear: () => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
   return (
@@ -296,7 +295,7 @@ function FilterSubmenu({
   options: string[];
   onChange: (value: string) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger className="text-[11px]">{label}</DropdownMenuSubTrigger>
@@ -328,7 +327,7 @@ function FontResultSummary({
   activeFilterCount: number;
   onClear: () => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   return (
     <div className="flex h-6 items-center justify-between px-2 text-[9px] text-muted-foreground">
       <span>{t("fontPicker.fontCount", { count })}</span>
@@ -351,7 +350,7 @@ function FontList({
   value: string;
   onSelect: (family: string) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const list = useRef<HTMLDivElement>(null);
   const selectedIndex = families.findIndex(
     (family) => normalizeFontName(family.name) === normalizeFontName(value),
@@ -496,12 +495,18 @@ function formatMetadata(value: string): string {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function formatFacet(kind: "source" | "script" | "metadata", value: string, t: TFunction): string {
+function formatFacet(
+  kind: "source" | "script" | "metadata",
+  value: string,
+  t: ReturnType<typeof useTranslations<"koharu">>,
+): string {
   if (kind === "script") {
-    return t(`fontPicker.scripts.${value.toLowerCase()}`, { defaultValue: formatMetadata(value) });
+    const key = `fontPicker.scripts.${value.toLowerCase()}`;
+    return t.has(key) ? t(key) : formatMetadata(value);
   }
   if (kind === "source") {
-    return t(`fontPicker.sources.${value}`, { defaultValue: formatMetadata(value) });
+    const key = `fontPicker.sources.${value}`;
+    return t.has(key) ? t(key) : formatMetadata(value);
   }
   return formatMetadata(value);
 }

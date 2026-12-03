@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { ModelPicker } from "../controls/ModelPicker";
 import { GenerationPreferences } from "./GenerationPreferences";
@@ -38,7 +38,7 @@ export function TranslationPreferences({
   languages: LanguageChoice[];
   onChange: (value: TranslationSettings) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [modelOpen, setModelOpen] = useState(false);
   const selected =
     modelChoices.find((candidate) => modelKey(candidate) === modelKey(value.model)) ?? null;

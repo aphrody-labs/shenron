@@ -1,7 +1,7 @@
 "use client";
 
 import { Cpu, Gauge, HardDrive, MemoryStick } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { useKoharuStore } from "../../lib/store";
 import {
@@ -15,7 +15,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../../../components/toolt
 
 /** Native telemetry for the engine process and the accelerator used by models. */
 export function ResourceMonitor() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const resources = useKoharuStore((state) => state.resources);
   if (!resources) return null;
 

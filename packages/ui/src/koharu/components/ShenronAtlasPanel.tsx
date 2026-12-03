@@ -3,7 +3,7 @@
 
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 import { commands, type Page } from "@aphrody/shenron-koharu/protocol";
 import { Button } from "../../components/button";
 import { usePage } from "../lib/queries";
@@ -17,7 +17,7 @@ export function ShenronAtlasPanel() {
 }
 
 function ActivePageAtlas({ renderer }: { renderer: AtlasPreviewFactory }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const page = usePage().data;
   return page ? (
     <PageAtlas key={page.id} page={page} renderer={renderer} />
@@ -27,7 +27,7 @@ function ActivePageAtlas({ renderer }: { renderer: AtlasPreviewFactory }) {
 }
 
 function PageAtlas({ page, renderer }: { page: Page; renderer: AtlasPreviewFactory }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [manifestFile, setManifestFile] = useState<File | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [clip, setClip] = useState<AtlasPreview | null>(null);

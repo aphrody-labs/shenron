@@ -11,7 +11,7 @@ import {
   Sparkles,
   Type,
 } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { ColorWell } from "../controls/ColorWell";
 import { usePage } from "../../lib/queries";
@@ -45,7 +45,7 @@ const tools = [
 ] as const satisfies ReadonlyArray<readonly [CanvasTool, typeof MousePointer2]>;
 
 export function ToolBar() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const page = usePage().data;
   const active = useKoharuStore((state) => state.tool);
   const brush = useKoharuStore((state) => state.brush);
@@ -57,7 +57,7 @@ export function ToolBar() {
   return (
     <div
       role="toolbar"
-      aria-label={t("tools.toolbar") || "Barre d'outils"}
+      aria-label={t("tools.toolbar")}
       className="absolute right-3 bottom-3 left-3 z-20 flex min-w-0 flex-row overflow-x-auto rounded-2xl border border-border bg-[var(--surface-floating)] p-1 shadow-[var(--shadow-toolrail)] lg:top-3 lg:right-auto lg:bottom-auto lg:w-11 lg:flex-col lg:overflow-visible [&_button]:min-h-11 [&_button]:min-w-11 lg:[&_button]:min-h-9 lg:[&_button]:min-w-9"
     >
       <div className="flex shrink-0 flex-row items-center py-0.5 lg:flex-col">
@@ -108,7 +108,7 @@ export function ToolBar() {
 }
 
 function BrushSize({ value, onChange }: { value: number; onChange: (value: number) => void }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const roundedValue = Math.round(value);
   const page = usePage().data;
   const maxSize = maxBrushDiameter(page?.size ?? { width: 2048, height: 2048 });

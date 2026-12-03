@@ -1,7 +1,6 @@
 /* oxlint-disable react/exhaustive-effect-dependencies, react/set-state-in-effect, react/static-components, jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
 "use client";
 
-import type { TFunction } from "i18next";
 import {
   AlignCenter,
   AlignLeft,
@@ -23,7 +22,7 @@ import {
   Type,
 } from "lucide-react";
 import { type MouseEvent, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { ColorWell } from "../controls/ColorWell";
 import { CommitTextarea } from "../controls/CommitTextarea";
@@ -110,7 +109,7 @@ const defaultTypography: Typography = {
 };
 
 export function Inspector() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   return (
     <aside className="flex h-full min-h-0 flex-col bg-[var(--surface-panel)]">
       <div className="flex h-8 shrink-0 items-center gap-1.5 border-b border-border/80 px-2">
@@ -130,7 +129,7 @@ export function Inspector() {
 }
 
 function TypeInspector() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const borderWidthId = useId();
   const page = usePage().data;
   const selectedIds = useKoharuStore((state) => state.selectedLayers);
@@ -492,7 +491,7 @@ function displayedLayers(layers: Layer[], page: EntityId) {
 }
 
 function LayersInspector() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const page = usePage().data;
   const selected = useKoharuStore((state) => state.selectedLayers);
   const selectLayers = useKoharuStore((state) => state.selectLayers);
@@ -671,7 +670,7 @@ function LayerRow({
   reordering: boolean;
   onDelete?: () => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const name = localizedLayerName(layer, index, t);
   const detail = localizedLayerKind(layer, t);
   const Icon = layerIcon(layer);
@@ -771,7 +770,7 @@ function LayerRow({
 }
 
 function LayerEditor({ layer, onDelete }: { layer: Layer; onDelete?: () => void }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const name = localizedLayerName(layer, 0, t);
   const [opacity, setOpacity] = useState(layer.visibility.opacity * 100);
 
@@ -935,7 +934,7 @@ function FontSizeField({
   onChange: (value: number) => void;
   onAutoFit: () => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const id = useId();
   const [draft, setDraft] = useState<number | null>(value);
 
@@ -1048,7 +1047,11 @@ function layerIcon(layer: Layer): typeof Type {
   return ImageIcon;
 }
 
-function localizedLayerName(layer: Layer, index: number, t: TFunction): string {
+function localizedLayerName(
+  layer: Layer,
+  index: number,
+  t: ReturnType<typeof useTranslations<"koharu">>,
+): string {
   if (layer.type === "group" || layer.type === "raster") return layer.name;
   if (layer.type === "text") {
     const text = layer.content.translation?.text || layer.content.source?.text;
@@ -1058,12 +1061,13 @@ function localizedLayerName(layer: Layer, index: number, t: TFunction): string {
   return t("layers.imageName", { index: index + 1 });
 }
 
-function localizedLayerKind(layer: Layer, t: TFunction): string {
+function localizedLayerKind(layer: Layer, t: ReturnType<typeof useTranslations<"koharu">>): string {
   if (layer.type === "group") {
     return t(layer.role === "text" ? "layers.kinds.textGroup" : "layers.kinds.group");
   }
   if (layer.type === "raster") {
-    return t(`layers.kinds.${layer.kind}`, { defaultValue: layer.kind });
+    const key = `layers.kinds.${layer.kind}`;
+    return t.has(key) ? t(key) : layer.kind;
   }
   if (layer.type === "text") {
     const role = layer.content.role?.split(".").at(-1);

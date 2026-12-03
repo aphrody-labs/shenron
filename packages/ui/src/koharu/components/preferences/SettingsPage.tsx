@@ -3,7 +3,7 @@
 
 import { ArrowLeft, Monitor, Moon, Sun } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useLayoutEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { useLocale, useTranslations } from "use-intl";
 
 import { PipelinePreferences } from "./PipelinePreferences";
 import { PreferencePage, PreferenceRow, PreferenceSection } from "./PreferenceFields";
@@ -11,7 +11,7 @@ import { ProviderPreferences } from "./ProviderPreferences";
 import { TranslationPreferences } from "./TranslationPreferences";
 import { TypesettingPreferences } from "./TypesettingPreferences";
 import { refreshPreferences, refreshTranslationModels, savePreferences } from "../../lib/backend";
-import { supportedLanguages } from "../../lib/i18n";
+import { useHostLocales } from "../../lib/host-locale";
 import { receivePreferences, useKoharuStore, type ShortcutAction } from "../../lib/store";
 import { settingsTabs, type SettingsTab } from "../../navigation";
 import {
@@ -32,7 +32,7 @@ import {
 } from "../../../components/select";
 
 export function SettingsPage() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const open = useKoharuStore((state) => state.settingsOpen);
   const setOpen = useKoharuStore((state) => state.setSettingsOpen);
   const preferences = useKoharuStore((state) => state.preferences);
@@ -249,7 +249,9 @@ function useTheme(): { theme: string; setTheme: (next: "light" | "dark" | "syste
 
 function AppearancePreferences() {
   const { theme, setTheme } = useTheme();
-  const { t, i18n } = useTranslation();
+  const t = useTranslations("koharu");
+  const locale = useLocale();
+  const hostLocales = useHostLocales();
   const themes = [
     ["light", Sun],
     ["dark", Moon],
@@ -282,33 +284,36 @@ function AppearancePreferences() {
             ))}
           </div>
         </PreferenceRow>
-        <PreferenceRow title={t("settings.appearance.language")}>
-          <Select
-            value={i18n.language}
-            items={Object.fromEntries(
-              supportedLanguages.map((language) => [language, t(`languages.${language}`)]),
-            )}
-            onValueChange={(language) => language && i18n.changeLanguage(language)}
-          >
-            <SelectTrigger className="h-8 w-full text-[11px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {supportedLanguages.map((language) => (
-                <SelectItem key={language} value={language}>
-                  {t(`languages.${language}`)}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </PreferenceRow>
+        {hostLocales && (
+          <PreferenceRow title={t("settings.appearance.language")}>
+            <Select
+              value={locale}
+              items={Object.fromEntries(Object.entries(hostLocales.names))}
+              onValueChange={(code) => code && hostLocales.change(code)}
+            >
+              <SelectTrigger
+                aria-label={t("settings.appearance.language")}
+                className="h-8 w-full text-[11px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {Object.entries(hostLocales.names).map(([code, name]) => (
+                  <SelectItem key={code} value={code}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          </PreferenceRow>
+        )}
       </PreferenceSection>
     </PreferencePage>
   );
 }
 
 function ShortcutPreferences() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const shortcuts = useKoharuStore((state) => state.shortcuts);
   const setShortcut = useKoharuStore((state) => state.setShortcut);
   const actions: ShortcutAction[] = [
@@ -344,7 +349,7 @@ function ShortcutPreferences() {
 }
 
 function LoadingPreferences() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   return <p className="py-10 text-[12px] text-muted-foreground">{t("settings.loading")}</p>;
 }
 

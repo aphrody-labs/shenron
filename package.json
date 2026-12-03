@@ -73,9 +73,6 @@
       "drizzle-kit": "^0.31.11",
       "drizzle-orm": "^0.45.4",
       "howler": "^2.2.4",
-      "i18next": "^26.7.2",
-      "i18next-browser-languagedetector": "^8.3.0",
-      "i18next-localstorage-backend": "^4.3.3",
       "lucide-react": "^1.72.0",
       "marked": "^18.2.0",
       "mediabunny": "1.61.5",
@@ -91,7 +88,6 @@
       "react": "19.3.1",
       "react-colorful": "^5.8.1",
       "react-dom": "19.3.1",
-      "react-i18next": "^17.1.13",
       "react-markdown": "^10.1.0",
       "react-resizable-panels": "^4.21.0",
       "reflect-metadata": "^0.2.2",
@@ -115,6 +111,7 @@
       "tsyringe": "^4.10.0",
       "tw-animate-css": "^1.4.0",
       "typescript": "7.0.2",
+      "use-intl": "4.14.7",
       "zod": "4.6.7",
       "zustand": "^5.1.0"
     }
@@ -145,7 +142,8 @@
     "axios": "^1.20.0",
     "happy-dom": "^21.0.4",
     "qs": "^6.16.0",
-    "undici": "^7.30.1"
+    "undici": "^7.30.1",
+    "use-intl": "catalog:"
   },
   "engines": {
     "bun": ">=1.4.5"

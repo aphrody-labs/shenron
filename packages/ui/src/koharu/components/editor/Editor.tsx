@@ -2,7 +2,7 @@
 
 import { PanelsRightBottom, PanelLeft } from "lucide-react";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 import type { RightSidebarPanel } from "../../navigation";
 import { Button } from "../../../components/button";
 import { Dialog, DialogPopup, DialogTitle, DialogDescription } from "../../../components/dialog";
@@ -27,7 +27,7 @@ const compactViewport = () => window.matchMedia(compactQuery).matches;
 const desktopViewport = () => false;
 
 export function Editor() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const compact = useSyncExternalStore(subscribeViewport, compactViewport, desktopViewport);
   const [panel, setPanel] = useState<"pages" | "tools" | null>(null);
   const [activePanel, setActivePanel] = useState<RightSidebarPanel>("properties");

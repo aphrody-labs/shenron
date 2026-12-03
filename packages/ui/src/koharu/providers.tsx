@@ -2,13 +2,11 @@
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useRef, type ReactNode } from "react";
-import { I18nextProvider } from "react-i18next";
 
 import { StartupView } from "./components/app/StartupView";
 import { ClientOnly } from "./components/ClientOnly";
 import { refreshTranslationModels } from "./lib/backend";
-import i18n from "./lib/i18n";
-import { useSiteLocale } from "./lib/site-locale";
+import { HostLocaleContext, type HostLocales } from "./lib/host-locale";
 import { pageKey, pagesKey, projectKey, queryClient, refresh } from "./lib/queries";
 import {
   receiveCanvas,
@@ -36,19 +34,22 @@ export type { AtlasPreviewFactory } from "./lib/atlas-preview";
 /** How long the editor waits for the engine's startup state before showing an error. */
 const STARTUP_TIMEOUT_MS = 30_000;
 
-/** `locale`: the site locale (`fr | en | ja`) the editor speaks; unset, it keeps its detected language. */
+/**
+ * The editor runs under the host's `IntlProvider` (next-intl's `NextIntlClientProvider` on the
+ * site): it speaks the host locale with the `koharu` namespace of the host catalogue.
+ * `locales`: the locales the host offers and its switch, shown in the editor settings.
+ */
 export function Providers({
   children,
-  locale,
+  locales = null,
   embedded = false,
   atlasRenderer = null,
 }: {
   children: ReactNode;
-  locale?: string;
+  locales?: HostLocales | null;
   embedded?: boolean;
   atlasRenderer?: AtlasPreviewFactory | null;
 }) {
-  useSiteLocale(locale);
   const runtime = useRef({ active: false, bound: false });
 
   useEffect(() => {
@@ -113,15 +114,6 @@ export function Providers({
   }, []);
 
   useEffect(() => {
-    const setLanguage = (language: string) => {
-      document.documentElement.lang = language;
-    };
-    setLanguage(i18n.language);
-    i18n.on("languageChanged", setLanguage);
-    return () => i18n.off("languageChanged", setLanguage);
-  }, []);
-
-  useEffect(() => {
     if (embedded) return;
     // Prevent the host webview from applying browser zoom; keep Ctrl+wheel for app handlers.
     const preventViewportScaling = (event: WheelEvent) => {
@@ -135,14 +127,14 @@ export function Providers({
   return (
     <AtlasPreviewContext.Provider value={atlasRenderer}>
       <QueryClientProvider client={queryClient}>
-        <I18nextProvider i18n={i18n}>
+        <HostLocaleContext.Provider value={locales}>
           <TooltipProvider delay={0}>
             <ClientOnly>
               <StartupBoundary embedded={embedded}>{children}</StartupBoundary>
               <Toaster />
             </ClientOnly>
           </TooltipProvider>
-        </I18nextProvider>
+        </HostLocaleContext.Provider>
       </QueryClientProvider>
     </AtlasPreviewContext.Provider>
   );

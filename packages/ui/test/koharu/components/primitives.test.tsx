@@ -39,7 +39,6 @@ import {
   DropdownMenuTrigger,
 } from "@aphrody/shenron-ui/dropdown-menu";
 import { Input } from "@aphrody/shenron-ui/input";
-import i18n, { resources } from "@aphrody/shenron-ui/koharu/lib/i18n";
 import { receiveError } from "@aphrody/shenron-ui/koharu/lib/store";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@aphrody/shenron-ui/popover";
 import {
@@ -57,6 +56,7 @@ import {
   InputGroupInput,
 } from "../../../src/koharu/internal/components/input-group";
 import { KoharuSurface } from "../../../src/koharu/internal/surface";
+import { KoharuIntl, message } from "../intl";
 
 /** Renders inside the scope `KoharuApp` puts around the whole editor. */
 function renderInEditor(ui: ReactNode) {
@@ -372,34 +372,23 @@ describe("shared overlays in the editor", () => {
 
 describe("editor notices", () => {
   it("shows store errors in the toaster the editor mounts", async () => {
-    await i18n.changeLanguage("en-US");
     render(<Toaster />);
     act(() => receiveError("Disk full"));
 
-    expect(
-      await screen.findByText(resources["en-US"].translation.errors.actionFailed),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(message("en", "errors.actionFailed"))).toBeInTheDocument();
     expect(screen.getByText("Disk full")).toBeInTheDocument();
   });
 
-  it("titles store errors with the language of the editor, French by default", async () => {
-    const titles = Object.fromEntries(
-      Object.entries(resources).map(([language, resource]) => [
-        language,
-        resource.translation.errors.actionFailed,
-      ]),
-    );
-    expect(titles["fr-FR"]).toBe("Impossible de terminer cette action");
-    expect(titles["ja-JP"]).toBeTruthy();
-
-    const previous = i18n.language;
-    try {
-      await i18n.changeLanguage("ja-JP");
-      render(<Toaster />);
-      act(() => receiveError("Disk full"));
-      expect(await screen.findByText(titles["ja-JP"] as string)).toBeInTheDocument();
-    } finally {
-      await i18n.changeLanguage(previous);
-    }
+  it("titles store errors in the locale of the host", async () => {
+    expect(message("fr", "errors.actionFailed")).toBe("Impossible de terminer cette action");
+    render(<Toaster />, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <KoharuIntl locale="ja">{children}</KoharuIntl>
+      ),
+    });
+    act(() => receiveError("Disk full"));
+    // A notice is titled where it renders: every notice on screen follows the host locale.
+    expect(await screen.findAllByText(message("ja", "errors.actionFailed"))).not.toHaveLength(0);
+    expect(screen.queryByText(message("en", "errors.actionFailed"))).not.toBeInTheDocument();
   });
 });

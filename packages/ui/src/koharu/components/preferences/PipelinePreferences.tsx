@@ -1,7 +1,7 @@
 "use client";
 
 import { Eraser, FileText, Search } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import {
   defaultModel,
@@ -42,7 +42,7 @@ export function PipelinePreferences({
   value: PipelineConfig;
   onChange: (value: PipelineConfig) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   return (
     <PreferencePage
       title={t("settings.pipeline.title")}
@@ -108,7 +108,7 @@ function ModelOptions({
   model: PipelineModel;
   onChange: (model: PipelineModel) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   switch (model.model) {
     case "koharu-layout-rfdetr-seg-2xl":
       return (

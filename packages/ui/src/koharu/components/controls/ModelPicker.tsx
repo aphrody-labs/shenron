@@ -2,7 +2,7 @@
 
 import { Check, ChevronLeft, ChevronRight, HardDrive, LoaderCircle, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { modelKey, modelSelection, providerName } from "../../lib/translation";
 import type { Model, ModelSelection, ProviderPreference } from "@aphrody/shenron-koharu/protocol";
@@ -34,7 +34,7 @@ export function ModelPicker({
   onBack: () => void;
   onSelect: (model: ModelSelection) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [pendingKey, setPendingKey] = useState<string | null>(null);

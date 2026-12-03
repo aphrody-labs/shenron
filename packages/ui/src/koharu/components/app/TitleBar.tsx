@@ -6,7 +6,7 @@ import {
 } from "@aphrody/shenron-config/public-urls";
 import { FilePlus2, FolderOpen, LoaderCircle, Settings } from "lucide-react";
 import { useState, type ComponentProps } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { AboutDialog } from "./AboutDialog";
 import { openExternal } from "../../../external";
@@ -41,7 +41,7 @@ import {
 import { cn } from "../../../lib/utils";
 
 export function TitleBar() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [aboutOpen, setAboutOpen] = useState(false);
   const project = useProject().data;
   const pagesQuery = usePages(Boolean(project));

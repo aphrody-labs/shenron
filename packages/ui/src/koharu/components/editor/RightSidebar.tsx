@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { AgentPanel } from "./AgentPanel";
 import { PipelinePanel } from "./PipelinePanel";
@@ -14,7 +14,7 @@ export function RightSidebar({
   activePanel,
   onPanelChange,
 }: { activePanel?: RightSidebarPanel; onPanelChange?: (panel: RightSidebarPanel) => void } = {}) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [localPanel, setLocalPanel] = useState<RightSidebarPanel>("properties");
   const panel = activePanel ?? localPanel;
   const setPanel = onPanelChange ?? setLocalPanel;

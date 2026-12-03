@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import {
   Dialog,
@@ -19,7 +19,7 @@ export function AboutDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

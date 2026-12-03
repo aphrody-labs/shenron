@@ -3,9 +3,8 @@
  * Koharu i18n & Lexicon Harmonizer
  *
  * Ensures 100% key and canonical terminology parity across:
- * - apps/site (messages/fr.json, en.json, ja.json)
+ * - apps/site (messages/fr.json, en.json, ja.json; the Studio editor speaks their `koharu` namespace)
  * - apps/bot (src/locales/fr.json, en.json, ja.json)
- * - packages/ui (src/koharu/locales/{fr-FR,en-US,ja-JP}/translation.json)
  * - data/lexicon/terms.json (canonical Dragon Ball terminology)
  */
 
@@ -117,26 +116,11 @@ export async function runI18nAudit() {
     `[apps/bot] Total keys: ${botAudit.totalKeys} | Parity: ${botAudit.valid ? "OK (100%)" : "FAILED"}`,
   );
 
-  // 3. Koharu UI locales
-  const koharuFr = JSON.parse(
-    readFileSync(join(root, "packages/ui/src/koharu/locales/fr-FR/translation.json"), "utf-8"),
-  );
-  const koharuEn = JSON.parse(
-    readFileSync(join(root, "packages/ui/src/koharu/locales/en-US/translation.json"), "utf-8"),
-  );
-  const koharuJa = JSON.parse(
-    readFileSync(join(root, "packages/ui/src/koharu/locales/ja-JP/translation.json"), "utf-8"),
-  );
-  const koharuAudit = auditNamespaceParity("packages/ui/koharu", koharuFr, koharuEn, koharuJa);
-  console.log(
-    `[packages/ui/koharu] Total keys: ${koharuAudit.totalKeys} | Parity: ${koharuAudit.valid ? "OK (100%)" : "FAILED"}`,
-  );
-
-  // 4. Canonical terms
+  // 3. Canonical terms
   const terms = loadCanonicalTerms();
   console.log(`[data/lexicon] Canonical Dragon Ball terms indexed: ${terms.size}`);
 
-  const allValid = siteAudit.valid && botAudit.valid && koharuAudit.valid;
+  const allValid = siteAudit.valid && botAudit.valid;
   if (!allValid) {
     console.error("i18n audit failed with missing keys!");
     process.exit(1);

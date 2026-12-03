@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { TitleBar } from "./TitleBar";
 import { Editor } from "../editor/Editor";
@@ -14,7 +14,7 @@ import { cn } from "../../../lib/utils";
 
 /** `embedded`: hosted inside another app (Shenron Studio) — fills its container. */
 export function KoharuApp({ embedded = false }: { embedded?: boolean } = {}) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const project = useProject().data;
   const selectedPages = useKoharuStore((state) => state.selectedPages);
   const selectPages = useKoharuStore((state) => state.selectPages);

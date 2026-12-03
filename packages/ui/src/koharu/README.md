@@ -30,7 +30,7 @@ lettrage, export PSD) vit ici, dans la couche UI unique de Shenron. Le site le m
 
 `./koharu` (barrel), `./koharu/providers` (état et requêtes React), `./koharu/navigation`
 (onglets des réglages, panneaux latéraux, menus), `./koharu/components/*`, `./koharu/lib/*`,
-`./koharu/locales/*` (trois dictionnaires : `fr-FR` de référence, `en-US`, `ja-JP`) et `./koharu.css`. Les réglages du moteur passent par
+et `./koharu.css`. L'éditeur n'a ni catalogue ni langue propres : il parle la locale de l'hôte, lue dans son `IntlProvider` (`use-intl`, celui de next-intl sur le site), avec l'espace de noms `koharu` des catalogues du site (`apps/site/messages/{fr,en,ja}.json`). Les réglages du moteur passent par
 `components/preferences/SettingsPage.tsx` ; les primitives propres à l'éditeur restent
 internes (`internal/`).
 

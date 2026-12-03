@@ -1748,7 +1748,7 @@ describe("greenfield editor", () => {
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise);
     const { result } = renderHook(
-      () => useCommand(["rebuild-index"], command, "Rebuilding index…"),
+      () => useCommand(["rebuild-index"], command, "navigator.importing"),
       {
         wrapper: ({ children }) => (
           <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -1762,7 +1762,7 @@ describe("greenfield editor", () => {
       result.current.run("second", 3);
     });
     await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(2));
-    expect(screen.getAllByText("Rebuilding index…")).toHaveLength(2);
+    expect(screen.getAllByText("Importing pages…")).toHaveLength(2);
     expect(command).toHaveBeenNthCalledWith(1, "first", 2);
     expect(command).toHaveBeenNthCalledWith(2, "second", 3);
     expect(result.current.busy).toBe(true);

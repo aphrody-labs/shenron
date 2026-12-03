@@ -363,4 +363,48 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       /if: github\.event_name == 'workflow_dispatch'\n\s+run: bun \.cloudflare\/cli\/secrets-sync\.ts to-cloudflare --apply/,
     );
   });
+
+  it("keeps one i18n stack: the Studio editor speaks the site catalogues through use-intl", () => {
+    // Spelled in parts so this guard does not match itself.
+    const library = ["i18", "next"].join("");
+    const grep = Bun.spawnSync(
+      [
+        "git",
+        "grep",
+        "-I",
+        "-n",
+        "-E",
+        "-e",
+        `["'](react-)?${library}[-a-z/]*["']`,
+        "--",
+        "*.ts",
+        "*.tsx",
+        "*.json",
+        "bun.lock",
+      ],
+      { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(grep.exitCode === 0 || grep.exitCode === 1).toBe(true);
+    // No import, dependency or catalogue entry of the second stack.
+    expect(grep.stdout.toString().split("\n").filter(Boolean)).toEqual([]);
+
+    // The editor has no catalogue of its own: its messages are the `koharu` namespace of the
+    // site catalogues, read through the host IntlProvider.
+    const editor = join(REPO_ROOT, "packages", "ui", "src", "koharu");
+    expect(existsSync(join(editor, "locales"))).toBe(false);
+    for (const locale of ["fr", "en", "ja"]) {
+      const messages = JSON.parse(
+        readFileSync(join(import.meta.dir, "..", "messages", `${locale}.json`), "utf8"),
+      );
+      expect(typeof messages.koharu?.app?.name, locale).toBe("string");
+    }
+    const namespaces: string[] = [];
+    for (const file of new Bun.Glob("**/*.{ts,tsx}").scanSync({ cwd: editor })) {
+      const text = readFileSync(join(editor, file), "utf8");
+      for (const [call] of text.matchAll(/useTranslations\([^)]*\)/g)) {
+        if (call !== 'useTranslations("koharu")') namespaces.push(`${file}: ${call}`);
+      }
+    }
+    expect(namespaces).toEqual([]);
+  });
 });

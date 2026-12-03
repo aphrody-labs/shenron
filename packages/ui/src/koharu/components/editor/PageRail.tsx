@@ -13,7 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { ResourceMonitor } from "./ResourceMonitor";
 import { call } from "../../lib/backend";
@@ -68,7 +68,7 @@ interface IntentPrefetchState {
 }
 
 export function PageRail() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const pages = usePages().data ?? emptyPages;
   const active = usePage().data?.id ?? null;
   const selected = useKoharuStore((state) => state.selectedPages);
@@ -391,7 +391,7 @@ function PageImportMenu({
   importing: boolean;
   onImport: (source: PageImportSource) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const icon = importing ? (
     <LoaderCircle className="size-3.5 animate-spin" />
   ) : (
@@ -464,7 +464,7 @@ function PageItem({
   onDelete: () => void;
   onDrop: () => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
 
   return (
     <article
@@ -544,7 +544,7 @@ function PageItem({
 }
 
 function PageThumbnail({ page, asset, label }: { page: string; asset: string; label: string }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const [source, setSource] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
 

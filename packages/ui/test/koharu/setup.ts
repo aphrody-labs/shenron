@@ -1,6 +1,7 @@
 import * as matchers from "@testing-library/jest-dom/matchers";
 import { configure } from "@testing-library/react";
 import { afterEach, beforeEach, expect, mock, vi } from "bun:test";
+import { createElement } from "react";
 
 expect.extend(matchers);
 configure({ asyncUtilTimeout: process.platform === "win32" ? 10_000 : 1000 });
@@ -8,23 +9,27 @@ configure({ asyncUtilTimeout: process.platform === "win32" ? 10_000 : 1000 });
 import { queryClient } from "@aphrody/shenron-ui/koharu/lib/queries";
 import { defaultShortcuts, useKoharuStore } from "@aphrody/shenron-ui/koharu/lib/store";
 
-const actual = await import("react-i18next");
-const { createInstance } = await import("i18next");
-const { default: translations } =
-  await import("@aphrody/shenron-ui/koharu/locales/en-US/translation.json");
-const i18n = createInstance();
-await i18n.init({
-  resources: { "en-US": { translation: translations } },
-  lng: "en-US",
-  fallbackLng: "en-US",
-  interpolation: { escapeValue: false },
-});
+import { KoharuIntl } from "./intl";
 
-mock.module("react-i18next", () => ({
-  ...actual,
-  useTranslation: () => ({ t: i18n.t.bind(i18n), i18n }),
-  initReactI18next: { type: "3rdParty", init: () => undefined },
-  I18nextProvider: ({ children }: { children: React.ReactNode }) => children,
+// Every render runs under the host IntlProvider (English messages of the site catalogue), around
+// any wrapper the test brings; a test wrapper with its own KoharuIntl picks another locale.
+const testingLibrary = await import("@testing-library/react");
+// Bun patches the namespace of an already loaded module in place: keep the original functions.
+const { render, renderHook } = testingLibrary;
+type Wrapper = React.JSXElementConstructor<{ children: React.ReactNode }>;
+function withIntl(Inner?: Wrapper): Wrapper {
+  return function IntlWrapper({ children }) {
+    return createElement(KoharuIntl, null, Inner ? createElement(Inner, null, children) : children);
+  };
+}
+mock.module("@testing-library/react", () => ({
+  ...testingLibrary,
+  render: (ui: React.ReactNode, options?: Parameters<typeof render>[1]) =>
+    render(ui, { ...options, wrapper: withIntl(options?.wrapper) }),
+  renderHook: <Result, Props>(
+    hook: (props: Props) => Result,
+    options?: Parameters<typeof renderHook<Result, Props>>[1],
+  ) => renderHook(hook, { ...options, wrapper: withIntl(options?.wrapper) }),
 }));
 
 class Observer {

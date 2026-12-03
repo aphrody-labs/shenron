@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useLayoutEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { useColorSampling } from "../controls/ColorSampling";
 import { CanvasCommandBar } from "./CanvasCommandBar";
@@ -91,7 +91,7 @@ interface StrokeUpdate {
 }
 
 export function CanvasWorkspace() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const surface = useRef<HTMLDivElement>(null);
   const [canvasElement, setCanvasElement] = useState<HTMLCanvasElement | null>(null);
   const gesture = useRef<Gesture | null>(null);

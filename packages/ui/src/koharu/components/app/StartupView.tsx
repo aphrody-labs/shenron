@@ -1,12 +1,12 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { useKoharuStore } from "../../lib/store";
 
 export function StartupView({ embedded = false }: { embedded?: boolean } = {}) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const error = useKoharuStore((state) => state.startupError);
 
   return (

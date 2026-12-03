@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert, Cpu, Download, LoaderCircle, Square } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { call } from "../../lib/backend";
 import { useKoharuStore } from "../../lib/store";
@@ -11,7 +11,7 @@ import { ResourceMonitor } from "./ResourceMonitor";
 
 /** A single source of truth for native pipeline state and controls. */
 export function PipelinePanel() {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const jobs = useKoharuStore((state) => state.jobs);
   const downloads = useKoharuStore((state) => state.downloads);
   const visibleJobs = Object.values(jobs).filter(
@@ -85,7 +85,9 @@ export function PipelinePanel() {
                   )}
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {job.stage
-                      ? t(`phase.${job.stage}`, { defaultValue: job.stage })
+                      ? t.has(`phase.${job.stage}`)
+                        ? t(`phase.${job.stage}`)
+                        : job.stage
                       : t("activity.processing")}
                   </span>
                   {job.state === "running" ? (

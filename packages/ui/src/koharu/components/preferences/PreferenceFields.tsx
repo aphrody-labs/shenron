@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { Input } from "../../../components/input";
 
@@ -128,7 +128,7 @@ export function NumberField({
   step?: number;
   onChange: (value: number | null) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const id = useId();
   return (
     <label className="grid gap-1 text-[10px] text-muted-foreground">

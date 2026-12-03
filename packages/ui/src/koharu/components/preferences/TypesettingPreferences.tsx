@@ -2,7 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslations } from "use-intl";
 
 import { FontPicker } from "../controls/FontPicker";
 import { PreferencePage } from "./PreferenceFields";
@@ -17,7 +17,7 @@ export function TypesettingPreferences({
   value: TypesettingConfig;
   onChange: (value: TypesettingConfig) => void;
 }) {
-  const { t } = useTranslation();
+  const t = useTranslations("koharu");
   const fonts = useFonts();
   const families = fonts.data ?? [];
   const fontFamilies = useMemo(() => value.font_families ?? [], [value.font_families]);
