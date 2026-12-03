@@ -68,7 +68,8 @@ export function splitArticleSections(
     // H2 = exactement `## ` (pas `#`, pas `###`). Trailing `#` optionnels tolérés.
     const h2 = !inFence ? /^##[ \t]+(.+?)[ \t]*#*[ \t]*$/.exec(line) : null;
     if (h2) {
-      current = { label: h2[1].trim(), lines: [] };
+      const cleanLabel = h2[1].trim().replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+      current = { label: cleanLabel, lines: [] };
       blocks.push(current);
     } else if (current) {
       current.lines.push(line);

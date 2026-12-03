@@ -1,7 +1,7 @@
 import { hasEditorialDatabase } from "@/lib/prerender";
 import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { TrackView } from "@/components/TrackView";
-import { WikiSources } from "@/components/wiki/WikiArticle";
+import { WikiArticle, WikiSources } from "@/components/wiki/WikiArticle";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import { CategorizedAffiliates } from "@/components/wiki/CategorizedAffiliates";
 import { getShenronCharacterRelations, type CharacterRelationItem } from "@/lib/shenron";
@@ -11,9 +11,33 @@ import { WikiSectionsReader, type ReaderPanel } from "@/components/wiki/WikiSect
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterPortraitWithTransformations } from "@/components/wiki/CharacterPortraitWithTransformations";
 import { DEFAULT_POWER_SCALING_CONFIG } from "@/lib/canon-engine";
+import {
+  buildCharacterLiveVersionChoices,
+  classifyCharacterProfileBucket,
+  isTransformedCharacterForm,
+  mergeCharacterRelations,
+  normalizeCharacterVersionLabel,
+  resolveCharacterSagaOfficialReadings,
+} from "@/lib/character-page-helpers";
+import { resolveCharacterPwsProfile } from "@/lib/character-pws";
+import {
+  enrichSonGokuVariants,
+  isKidBuuCharacter,
+  KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS,
+  KID_BUU_SUPPLEMENTAL_RELATIONS,
+  KID_BUU_SUPPLEMENTAL_SOURCES,
+  KID_BUU_SUPPLEMENTAL_STATS,
+  KID_BUU_SUPPLEMENTAL_TECHNIQUES,
+} from "@/lib/character-saga-enrichment";
+import { PwsStatSection } from "@/components/wiki/PwsStatSection";
 import { ChevronDown, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { buildWikiContentPanels, normalizeCharacterProfileBody } from "@/lib/wiki-panels";
+import {
+  buildWikiContentPanels,
+  normalizeCharacterProfileBody,
+  type ContentPanel,
+} from "@/lib/wiki-panels";
+import { PWS_GROUP_NAME } from "@/lib/wiki-section-groups";
 import { TECH_SECTION_KEYS, TRANSFO_SECTION_KEYS } from "@/lib/wiki-article-sections";
 import {
   getShenronCharacter,
@@ -178,28 +202,7 @@ const GOKU_RELATION_PREVIEW: Array<
   slug,
 }));
 
-function normalizeVersionLabel(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/\bsaga\b/g, " ")
-    .replace(/[^a-z0-9]/g, "");
-}
-
-function isTransformedCharacterForm(value: string | null | undefined): boolean {
-  const form = value
-    ?.normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim();
-  return Boolean(
-    form &&
-    /super saiyan|super guerrier|\bssj\b|ultra instinct|instinct superieur|great ape|ozaru|kaio.?ken|kaioken|golden great ape|forme bestiale/i.test(
-      form,
-    ),
-  );
-}
+const normalizeVersionLabel = normalizeCharacterVersionLabel;
 
 const TRANSFORMATION_NAMES_JA: Record<string, string> = {
   "super-saiyan": "超サイヤ人",
@@ -495,43 +498,27 @@ export default async function CharacterPage({
   const locale = await getLocale();
   const versionT = getWikiCharacterVersionText(locale);
   const isGokuMainCharacter = normalizeVersionLabel(character.name) === "songoku";
+  const isKidBuu = isKidBuuCharacter(character);
+  const enrichedLoadedVariants = isGokuMainCharacter
+    ? enrichSonGokuVariants(loadedVariants)
+    : loadedVariants;
   const showcasePreview = shouldUseGokuShowcasePreview(preview);
   const requestedTimeline = Array.isArray(query.timeline) ? query.timeline[0] : query.timeline;
   const previewTimeline = resolveGokuPreviewTimeline(requestedTimeline);
   const previewChoices = isGokuMainCharacter
     ? getGokuPreviewTimelines(versionT, character.name)
     : [];
-  const liveTimelineChoices = (
-    continuities.length > 0
-      ? continuities.map(({ id, name, slug, label, isMain }) => ({ id, name, slug, label, isMain }))
-      : character.versions.map(({ id, name, slug }) => ({
-          id,
-          name,
-          slug,
-          label: null,
-          isMain: false,
-        }))
-  )
-    .filter(({ name, label }) => {
-      const identity = normalizeVersionLabel(`${name} ${label ?? ""}`);
-      return (
-        identity.includes("xeno") ||
-        identity.includes("jumpforce") ||
-        identity.includes("gokucc") ||
-        identity.includes("fusion")
-      );
-    })
-    .map(({ id, name, slug, label, isMain }) => {
-      const identity = normalizeVersionLabel(`${name} ${label ?? ""}`);
-      const displayName = identity.includes("xeno")
-        ? versionT("xenoGoku")
-        : identity.includes("jumpforce")
-          ? versionT("gokuJumpForce")
-          : identity.includes("gokucc")
-            ? versionT("gokuCc")
-            : versionT("gokuFusion");
-      return { id, name: displayName, slug, label: displayName, isMain, seriesGroup: undefined };
-    });
+  const liveTimelineChoices = buildCharacterLiveVersionChoices({
+    currentCharacter: { id: character.id, name: character.name, slug: character.slug },
+    continuities,
+    versions: character.versions,
+    gokuLabels: {
+      xenoGoku: versionT("xenoGoku"),
+      gokuCc: versionT("gokuCc"),
+      gokuFusion: versionT("gokuFusion"),
+      gokuJumpForce: versionT("gokuJumpForce"),
+    },
+  });
   const versionChoices = isGokuMainCharacter
     ? [
         ...(showcasePreview ? [] : getGokuSeriesTimelineChoices((key) => versionT(key))),
@@ -559,7 +546,7 @@ export default async function CharacterPage({
           character.techniques.map(({ technique: { id, name } }) => ({ technique: { id, name } })),
           versionT,
         )
-      : loadedVariants;
+      : enrichedLoadedVariants;
   const requestedSaga = Array.isArray(query.saga) ? query.saga[0] : query.saga;
   const sagaTimeline = requestedTimeline ?? "goku-db";
   const sagaVariants = isSummaryVersion
@@ -683,7 +670,7 @@ export default async function CharacterPage({
             ...getGokuSeriesTimelineChoices((key) => versionT(key)).map((timeline) => ({
               ...timeline,
               description: null,
-              sagas: filterGokuVariantsByTimeline(loadedVariants, timeline.seriesGroup!),
+              sagas: filterGokuVariantsByTimeline(enrichedLoadedVariants, timeline.seriesGroup!),
             })),
             ...liveTimelineChoices.map(async (continuity) => ({
               ...continuity,
@@ -727,10 +714,22 @@ export default async function CharacterPage({
   const relationRows = showcasePreview
     ? []
     : await getShenronCharacterRelations(character.id, activeVariant?.id);
-  const relations =
-    activeVariant && relationRows.some((relation) => relation.variantId === activeVariant.id)
-      ? relationRows.filter((relation) => relation.variantId === activeVariant.id)
-      : relationRows.filter((relation) => relation.variantId === null);
+  const mergedRelationRows = mergeCharacterRelations(relationRows, activeVariant?.id);
+  const relations = isKidBuu
+    ? (() => {
+        const existingNames = new Set(mergedRelationRows.map((r) => normalizeVersionLabel(r.name)));
+        const extras: CharacterRelationItem[] = KID_BUU_SUPPLEMENTAL_RELATIONS.filter(
+          (item) => !existingNames.has(normalizeVersionLabel(item.name)),
+        ).map((item, idx) => ({
+          ...item,
+          id: -9500 - idx,
+          characterId: character.id,
+          variantId: null,
+          relatedCharacterId: null,
+        }));
+        return [...mergedRelationRows, ...extras];
+      })()
+    : mergedRelationRows;
   // Use a saga portrait only when its editorial evidence explicitly covers the
   // image field; otherwise keep the character's approved portrait as fallback.
   const sagaImage = activeVariant
@@ -788,26 +787,92 @@ export default async function CharacterPage({
   // Pouvoirs et techniques, Transformations, Anecdotes…) + surcharges/ajouts
   // éditoriaux du studio (db_wiki_sections, ex. PWS). Zéro fabrication : on ne
   // fait que structurer du contenu déjà présent, tout rendu côté serveur.
-  const contentPanels = await buildWikiContentPanels({
-    entityType: "character",
-    entityId: character.id,
-    article: isSummaryVersion
-      ? (summaryArticle ?? character.article)
-      : activeVariant
-        ? activeVariant.article?.trim() ||
-          `## ${versionT("sagaHistoryHeading")}\n\n${versionT("sagaHistoryMissing")}`
-        : character.article,
-    description: isSummaryVersion
-      ? null
-      : activeVariant
-        ? activeVariant.summary
-        : character.description,
-    preferArticle: isSummaryVersion || Boolean(activeVariant),
-    articleTarget:
-      !isSummaryVersion && activeVariant
-        ? { table: "db_character_variants", rowId: activeVariant.id }
-        : undefined,
-  });
+  let contentPanels: ContentPanel[];
+  if (isSummaryVersion && !showcasePreview) {
+    const [articlePanels, dbPanels] = await Promise.all([
+      buildWikiContentPanels({
+        entityType: "character",
+        entityId: character.id,
+        article: character.article,
+        description: character.description,
+        preferArticle: true,
+        articleTarget: { table: "db_characters", rowId: character.id },
+      }),
+      buildWikiContentPanels({
+        entityType: "character",
+        entityId: character.id,
+        article: null,
+        description: null,
+        preferArticle: false,
+      }),
+    ]);
+    const existingKeys = new Set(articlePanels.map((panel) => panel.key));
+    const supplementalDbPanels = dbPanels.filter(
+      (panel) => panel.group === PWS_GROUP_NAME || !existingKeys.has(panel.key),
+    );
+    const summaryDirectoryBody = summaryArticle?.replace(/^##[ \t]+.+\n+/, "").trim() ?? "";
+    const summaryDirectoryPanel: ContentPanel[] = summaryDirectoryBody
+      ? [
+          {
+            key: "histoire-par-saga",
+            label: versionT("sagaHistoryHeading"),
+            accent: "orange",
+            origine: "article",
+            node: (
+              <div className="space-y-4">
+                {character.description?.trim() && (
+                  <div className="dbz-panel border-dbz-orange/25 bg-dbz-orange/[0.04] p-4 text-sm leading-relaxed text-white/85 sm:p-5">
+                    <WikiMarkdown body={character.description.trim()} />
+                  </div>
+                )}
+                <WikiArticle
+                  article={summaryDirectoryBody}
+                  heading={versionT("sagaHistoryHeading")}
+                  accent="orange"
+                />
+              </div>
+            ),
+          },
+        ]
+      : [];
+    contentPanels = [...summaryDirectoryPanel, ...articlePanels, ...supplementalDbPanels];
+  } else {
+    contentPanels = await buildWikiContentPanels({
+      entityType: "character",
+      entityId: character.id,
+      article: isSummaryVersion
+        ? (summaryArticle ?? character.article)
+        : activeVariant
+          ? activeVariant.article?.trim() ||
+            `## ${versionT("sagaHistoryHeading")}\n\n${versionT("sagaHistoryMissing")}`
+          : character.article,
+      description: isSummaryVersion
+        ? null
+        : activeVariant
+          ? activeVariant.summary
+          : character.description,
+      preferArticle: isSummaryVersion || Boolean(activeVariant),
+      articleTarget:
+        !isSummaryVersion && activeVariant
+          ? { table: "db_character_variants", rowId: activeVariant.id }
+          : undefined,
+    });
+  }
+
+  if (isKidBuu) {
+    const existingPanelKeys = new Set(contentPanels.map((panel) => panel.key));
+    for (const sec of KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS) {
+      if (existingPanelKeys.has(sec.key)) continue;
+      contentPanels.push({
+        key: sec.key,
+        label: sec.label,
+        accent: sec.accent,
+        group: versionT("anecdotes"),
+        origine: "article",
+        node: <WikiArticle article={sec.body} heading={sec.label} accent={sec.accent} />,
+      });
+    }
+  }
 
   // Galeries relationnelles (vignettes de transformations, fiches techniques).
   // `withHeading=false` quand on les fusionne dans une catégorie de l'article
@@ -1384,14 +1449,17 @@ export default async function CharacterPage({
               episodeSingle: versionT("episodeSingle", { number: "{number}" }),
             }}
             powerScalingNodes={activeSagaVariants.map((variant) => {
-              const versionSaga = normalizeVersionLabel(variant.sagaName);
-              const readings = DEFAULT_POWER_SCALING_CONFIG.officialBps.filter((reading) => {
-                const belongsToCharacter =
-                  reading.characterId === character.id ||
-                  (!reading.characterId &&
-                    normalizeVersionLabel(reading.character) ===
-                      normalizeVersionLabel(character.name));
-                return belongsToCharacter && normalizeVersionLabel(reading.saga) === versionSaga;
+              const hasSeparateFreezerSaga = enrichedLoadedVariants.some((item) => {
+                const token = normalizeVersionLabel(`${item.sagaName} ${item.sagaSlug}`);
+                return token.includes("freezer") || token.includes("frieza");
+              });
+              const readings = resolveCharacterSagaOfficialReadings({
+                characterId: character.id,
+                characterName: character.name,
+                variantSagaName: variant.sagaName,
+                variantSagaSlug: variant.sagaSlug,
+                hasSeparateFreezerSaga,
+                officialBps: DEFAULT_POWER_SCALING_CONFIG.officialBps,
               });
               if (readings.length === 0) return null;
               return (
@@ -1555,6 +1623,37 @@ export default async function CharacterPage({
                           </details>
                         );
                       })}
+                    </div>
+                  ) : isKidBuu ? (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {KID_BUU_SUPPLEMENTAL_TECHNIQUES.map((tech) => (
+                        <article
+                          key={tech.id}
+                          className="dbz-panel space-y-2 border-dbz-blue-light/20 p-4"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <h5 className="text-sm font-bold text-white">{tech.name}</h5>
+                            <span className="rounded-full border border-dbz-blue-light/25 bg-dbz-blue-light/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-blue-light">
+                              Canon
+                            </span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-white/75">
+                            {tech.description}
+                          </p>
+                          <p className="text-[11px] text-white/50">
+                            {tech.sourceUrl ? (
+                              <Link
+                                href={tech.sourceUrl}
+                                className="underline decoration-dbz-orange/40 underline-offset-2 hover:text-dbz-orange"
+                              >
+                                {tech.sourceLabel}
+                              </Link>
+                            ) : (
+                              tech.sourceLabel
+                            )}
+                          </p>
+                        </article>
+                      ))}
                     </div>
                   ) : (
                     <p className="text-sm text-white/55">{versionT("noTechniques")}</p>
@@ -1876,13 +1975,62 @@ export default async function CharacterPage({
     });
   }
 
+  const hasExistingPwsPanels = panels.some((panel) => panel.group === PWS_GROUP_NAME);
+  if (!hasExistingPwsPanels) {
+    const dynamicPws = resolveCharacterPwsProfile({
+      characterSlug: character.slug,
+      characterName: character.name,
+      variantSagaSlug: activeVariant?.sagaSlug,
+      variantSagaName: activeVariant?.sagaName,
+      variantSlug: activeVariant?.slug,
+    });
+    if (dynamicPws) {
+      panels.push({
+        key: "pws-saga-profile",
+        label: PWS_GROUP_NAME,
+        group: versionT("powersAndForms"),
+        accent: "red",
+        node: (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-dbz-orange/25 bg-dbz-orange/[0.06] px-4 py-3 text-xs font-semibold tracking-wide text-dbz-orange sm:text-sm">
+              PWS · {activeVariant ? activeVariant.sagaName : pageCharacterName} —{" "}
+              <span className="text-white/85">{dynamicPws.tierSummary}</span>
+            </div>
+            <div className="space-y-4">
+              {dynamicPws.entries.map((entry) => (
+                <PwsStatSection
+                  key={entry.key}
+                  label={entry.label}
+                  body={entry.body}
+                  accent={entry.accent}
+                />
+              ))}
+            </div>
+          </div>
+        ),
+      });
+    }
+  }
+
   const supplementalPanelKeys = new Set(["voix", "equipe-animation"]);
   const supplementalPanels = panels.filter(
     (panel) =>
       panel.group === versionT("anecdotes") ||
       supplementalPanelKeys.has(panel.key.toLocaleLowerCase()),
   );
-  const characterSources = internalWikiSources(character.articleSources);
+  const baseCharacterSources = internalWikiSources(character.articleSources);
+  const characterSources = isKidBuu
+    ? (() => {
+        const seenLabels = new Set(baseCharacterSources.map((s) => s.label));
+        const merged = [...baseCharacterSources];
+        for (const extra of KID_BUU_SUPPLEMENTAL_SOURCES) {
+          if (seenLabels.has(extra.label)) continue;
+          seenLabels.add(extra.label);
+          merged.push({ ...extra, n: merged.length + 1 });
+        }
+        return merged;
+      })()
+    : baseCharacterSources;
   const hasInlineSourceReferences = contentPanels.some((panel) =>
     /source|référence|reference/i.test(`${panel.key} ${panel.label}`),
   );
@@ -2004,16 +2152,9 @@ export default async function CharacterPage({
     additional: [],
   };
   for (const panel of panels) {
-    const key = `${panel.key} ${panel.label}`.toLocaleLowerCase();
-    const group = panel.group?.toLocaleLowerCase() ?? "";
-    let bucket: keyof typeof profileBuckets;
-    if (/histoire|history|chronolog|combat|fight/.test(key)) bucket = "history";
-    else if (/relation|famille|family|ennemi|enemy|ami|friend/.test(key)) bucket = "relations";
-    else if (
-      /pouvoir|power|forme|form|technique|transformation|absorption|\bpws\b/.test(`${key} ${group}`)
-    )
-      bucket = "powers";
-    else bucket = "additional";
+    const bucket = classifyCharacterProfileBucket(panel.key, panel.label, panel.group, {
+      isVariantArticle: !isSummaryVersion && Boolean(activeVariant),
+    });
     profileBuckets[bucket].push(
       <div key={panel.key} className="min-w-0">
         {panel.node}
@@ -2146,8 +2287,13 @@ export default async function CharacterPage({
             </span>
           </div>
         )}
-        {!activeVariant &&
-          character.stats?.map((st) => (
+        {(!activeVariant || isKidBuu) &&
+          (character.stats && character.stats.length > 0
+            ? character.stats
+            : isKidBuu
+              ? KID_BUU_SUPPLEMENTAL_STATS
+              : []
+          ).map((st) => (
             <div key={st.label} className="wiki-infobox-row">
               <span className="wiki-infobox-label">{st.label}</span>
               <span className="wiki-infobox-value font-mono text-dbz-yellow">{st.value}</span>
