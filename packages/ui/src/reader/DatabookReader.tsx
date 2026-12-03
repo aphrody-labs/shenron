@@ -32,6 +32,7 @@ import {
   useState,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useTranslations } from "use-intl";
 import { useFocusTrap } from "./use-focus-trap";
 import {
   BookOpen,
@@ -225,6 +226,8 @@ export function DatabookReader({
   preloadCount = 4,
   onPageChange,
 }: DatabookReaderProps): ReactElement {
+  const t = useTranslations("reader");
+  const tCommon = useTranslations("common");
   const containerRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const baseId = useId();
@@ -489,7 +492,7 @@ export function DatabookReader({
   if (total === 0) {
     return (
       <div className="m3-reader-frame flex min-h-[200px] items-center justify-center rounded-xl p-8 text-[18px] text-[var(--reader-on-surface)]/50">
-        Aucune page à afficher pour le moment.
+        {t("empty")}
       </div>
     );
   }
@@ -498,7 +501,7 @@ export function DatabookReader({
     <div className="flex h-full min-h-0 flex-col p-4 bg-[var(--reader-surface)] border-t lg:border-t-0 lg:border-l border-[var(--reader-outline)]">
       <div className="mb-2 shrink-0 flex items-center justify-between">
         <span className="m3-reader-badge bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-3 py-0.5 text-[18px] font-bold tabular-nums">
-          <span>Planche {currentNum}</span>
+          <span>{t("plate", { number: currentNum })}</span>
         </span>
         <span className="text-[18px] font-bold tabular-nums text-[var(--reader-on-surface)]/60">
           {current + 1} / {total}
@@ -515,11 +518,11 @@ export function DatabookReader({
           // La planche PORTE une transcription : dire « aucune description »
           // pendant qu'elle arrive ferait croire à une lacune du corpus.
           <p className="text-[18px] italic text-[var(--reader-on-surface)]/50">
-            Chargement de la transcription…
+            {t("transcriptionLoading")}
           </p>
         ) : (
           <p className="text-[18px] italic text-[var(--reader-on-surface)]/50">
-            Aucune description pour cette page.
+            {t("noDescription")}
           </p>
         )}
       </div>
@@ -543,11 +546,11 @@ export function DatabookReader({
           {title}
         </span>
         <span className="m3-reader-badge bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-3 py-0.5 text-[18px] font-bold tabular-nums sm:ml-auto">
-          <span>n° {currentNum}</span>
+          <span>{t("numberBadge", { number: currentNum })}</span>
         </span>
         <span
           className="text-[18px] tabular-nums text-[var(--reader-on-surface)]/70"
-          aria-label={`Planche ${Math.min(current + 1, total)} sur ${total}`}
+          aria-label={t("positionLabel", { position: Math.min(current + 1, total), total })}
         >
           {position}
         </span>
@@ -558,30 +561,30 @@ export function DatabookReader({
             className={mode === "vertical" ? "m3-reader-btn-active" : "m3-reader-btn"}
             onClick={() => setMode("vertical")}
             aria-pressed={mode === "vertical"}
-            aria-label="Mode vertical (planche + texte)"
-            title="Mode vertical (planche + texte)"
+            aria-label={t("verticalMode")}
+            title={t("verticalMode")}
           >
             <ScrollText size={14} aria-hidden />
-            <span className="hidden sm:inline">Défilement</span>
+            <span className="hidden sm:inline">{t("scroll")}</span>
           </button>
           <button
             type="button"
             className={mode === "paged" ? "m3-reader-btn-active" : "m3-reader-btn"}
             onClick={() => setMode("paged")}
             aria-pressed={mode === "paged"}
-            aria-label="Mode paginé"
-            title="Mode paginé"
+            aria-label={t("pagedMode")}
+            title={t("pagedMode")}
           >
             <BookOpen size={14} aria-hidden />
-            <span className="hidden sm:inline">Paginé</span>
+            <span className="hidden sm:inline">{t("paged")}</span>
           </button>
           <button
             type="button"
             className="m3-reader-btn"
             onClick={() => openLightbox()}
             disabled={!currentImage}
-            aria-label="Agrandir la planche"
-            title="Agrandir la planche"
+            aria-label={t("enlargePlate")}
+            title={t("enlargePlate")}
           >
             <ZoomIn size={14} aria-hidden />
           </button>
@@ -591,12 +594,12 @@ export function DatabookReader({
               className={useSpread ? "m3-reader-btn-active" : "m3-reader-btn"}
               onClick={() => setSpread((s) => !s)}
               aria-pressed={useSpread}
-              aria-label="Double page"
+              aria-label={t("doublePage")}
               aria-keyshortcuts="D"
-              title="Double page (D)"
+              title={t("doublePageShortcut")}
             >
               <Columns2 size={14} aria-hidden />
-              <span className="hidden xl:inline">Double</span>
+              <span className="hidden xl:inline">{t("double")}</span>
             </button>
           )}
           {fullscreenDispo && (
@@ -604,9 +607,9 @@ export function DatabookReader({
               type="button"
               className="m3-reader-btn"
               onClick={toggleFullscreen}
-              aria-label={isFullscreen ? "Quitter le plein écran" : "Activer le plein écran"}
+              aria-label={isFullscreen ? t("exitFullscreen") : t("enterFullscreen")}
               aria-keyshortcuts="F"
-              title={isFullscreen ? "Quitter le plein écran (F)" : "Plein écran (F)"}
+              title={isFullscreen ? t("exitFullscreenShortcut") : t("fullscreenShortcut")}
             >
               {isFullscreen ? (
                 <Minimize2 size={14} aria-hidden />
@@ -655,7 +658,7 @@ export function DatabookReader({
                           type="button"
                           className="group relative flex h-full w-full cursor-zoom-in items-center justify-center border-0 bg-transparent p-0"
                           onClick={() => openLightbox(i)}
-                          aria-label={`Agrandir la page ${item.number}`}
+                          aria-label={t("enlargePage", { number: item.number })}
                         >
                           <img
                             src={imageSrc(item.imageUrl, 1080)}
@@ -665,18 +668,18 @@ export function DatabookReader({
                             // avant le chargement (CLS, unsized-images) ; le vrai rapport prend le relais.
                             width={1080}
                             height={1620}
-                            alt={`${title} — page ${item.number}`}
+                            alt={t("pageAlt", { title, number: item.number })}
                             loading={Math.abs(i - current) <= 1 ? "eager" : "lazy"}
                             draggable={false}
                             className="max-h-full max-w-full object-contain transition-opacity group-hover:opacity-95"
                           />
                           <span className="pointer-events-none absolute right-3 bottom-3 rounded-full border border-[var(--reader-outline)] bg-[var(--reader-surface)] px-3 py-1 text-[18px] font-semibold text-[var(--reader-on-surface)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none">
-                            Agrandir
+                            {t("enlarge")}
                           </span>
                         </button>
                       ) : (
                         <div className="px-6 text-center text-[18px] text-[var(--reader-on-surface)]/50">
-                          Page {item.number} — pas d&apos;image
+                          {t("pageNoImage", { number: item.number })}
                         </div>
                       )}
                     </div>
@@ -686,7 +689,7 @@ export function DatabookReader({
 
               <button
                 type="button"
-                aria-label="Page précédente"
+                aria-label={t("previousPage")}
                 onClick={goPrevPage}
                 disabled={current <= 0}
                 className="absolute top-1/2 left-2 z-10 -translate-y-1/2 rounded-full border border-[var(--reader-outline)] bg-[var(--reader-surface)] p-3 text-[var(--reader-on-surface)] transition-colors hover:border-[var(--reader-accent)] hover:text-[var(--reader-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)] disabled:opacity-30"
@@ -695,7 +698,7 @@ export function DatabookReader({
               </button>
               <button
                 type="button"
-                aria-label="Page suivante"
+                aria-label={t("nextPage")}
                 onClick={goNextPage}
                 disabled={current >= total - 1}
                 className="absolute top-1/2 right-2 z-10 -translate-y-1/2 rounded-full border border-[var(--reader-outline)] bg-[var(--reader-surface)] p-3 text-[var(--reader-on-surface)] transition-colors hover:border-[var(--reader-accent)] hover:text-[var(--reader-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)] disabled:opacity-30"
@@ -734,7 +737,7 @@ export function DatabookReader({
             // obligatoire se bat avec ces remesures — elle produit des sauts au
             // moment où une planche entre dans la fenêtre.
             className="h-full w-full snap-y snap-proximity overflow-y-auto overflow-x-hidden overscroll-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--reader-focus,#fcf03a)]"
-            aria-label={`${title} — lecture verticale`}
+            aria-label={t("verticalReading", { title })}
           >
             <div
               style={{
@@ -756,14 +759,14 @@ export function DatabookReader({
                   >
                     <div className="group/planche mx-auto flex w-full max-w-3xl flex-col gap-3">
                       <span className="text-[18px] font-semibold tabular-nums text-[var(--reader-on-surface)]/70">
-                        Page {item.number}
+                        {t("page", { number: item.number })}
                       </span>
                       {item.imageUrl ? (
                         <button
                           type="button"
                           className="group relative w-full min-w-0 cursor-zoom-in rounded-sm border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)]"
                           onClick={() => openLightbox(vi.index)}
-                          aria-label={`Ouvrir la page ${item.number} en plein écran`}
+                          aria-label={t("openPageFullscreen", { number: item.number })}
                         >
                           <img
                             src={imageSrc(item.imageUrl, 1080)}
@@ -773,7 +776,7 @@ export function DatabookReader({
                             // avant le chargement (CLS, unsized-images) ; le vrai rapport prend le relais.
                             width={1080}
                             height={1620}
-                            alt={`${title} — page ${item.number}`}
+                            alt={t("pageAlt", { title, number: item.number })}
                             // Trois planches de part et d'autre chargées d'avance :
                             // avec une seule, tourner la page laissait un rectangle
                             // vide le temps du téléchargement d'un scan de 1 à 2 Mo.
@@ -788,12 +791,12 @@ export function DatabookReader({
                           {/* Appel au plein écran : au survol, au focus, et toujours au doigt. */}
                           <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--reader-outline)] bg-[var(--reader-surface)] px-3 py-1.5 text-[18px] font-semibold text-[var(--reader-on-surface)] opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none">
                             <ZoomIn size={12} aria-hidden />
-                            Plein écran
+                            {t("fullscreen")}
                           </span>
                         </button>
                       ) : (
                         <div className="flex min-h-[120px] items-center justify-center rounded border border-dashed border-white/10 bg-[var(--reader-surface)]/40 text-[18px] text-[var(--reader-on-surface)]/50">
-                          Pas d&apos;image pour cette page
+                          {t("noImageForPage")}
                         </div>
                       )}
                       {texteDe(item) ? (
@@ -828,8 +831,8 @@ export function DatabookReader({
                     ? "border-[var(--reader-focus,#fcf03a)]"
                     : "border-[var(--reader-outline)] hover:border-[var(--reader-on-surface)]/40"
                 }`}
-                title={`Page ${item.number}`}
-                aria-label={`Aller à la page ${item.number}`}
+                title={t("page", { number: item.number })}
+                aria-label={t("goToPage", { number: item.number })}
                 aria-current={current === idx ? "true" : undefined}
               >
                 {item.imageUrl ? (
@@ -843,7 +846,7 @@ export function DatabookReader({
                   />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center bg-[var(--reader-surface)] text-[18px] text-[var(--reader-on-surface)]/50">
-                    Texte
+                    {t("textThumb")}
                   </span>
                 )}
                 <span className="absolute inset-x-0 bottom-0 bg-[var(--reader-surface)] text-center text-[18px] font-semibold tabular-nums text-[var(--reader-on-surface)]">
@@ -874,7 +877,7 @@ export function DatabookReader({
             htmlFor={`${baseId}-goto`}
             className="text-[18px] font-semibold text-[var(--reader-on-surface)]"
           >
-            Aller à la planche n°
+            {t("jumpToPlateNumber")}
           </label>
           <input
             id={`${baseId}-goto`}
@@ -885,7 +888,7 @@ export function DatabookReader({
             className="min-h-11 w-20 rounded-lg border border-[var(--reader-outline)] bg-[var(--reader-surface)] px-2.5 py-1 text-center text-[18px] font-semibold tabular-nums text-[var(--reader-on-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)]"
           />
           <button type="submit" className="m3-reader-btn-active">
-            Aller
+            {t("go")}
           </button>
         </form>
       )}
@@ -901,7 +904,7 @@ export function DatabookReader({
           tabIndex={-1}
           role="dialog"
           aria-modal="true"
-          aria-label={`${title} — page ${currentNum} agrandie`}
+          aria-label={t("enlargedPage", { title, number: currentNum })}
           className="fixed inset-0 z-[100] flex flex-col bg-[var(--reader-surface)]/95"
           onClick={() => setLightbox(false)}
         >
@@ -910,12 +913,12 @@ export function DatabookReader({
               {title}
             </span>
             <span className="m3-reader-badge bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-3 py-0.5 text-[18px] font-bold tabular-nums">
-              <span>n° {currentNum}</span>
+              <span>{t("numberBadge", { number: currentNum })}</span>
             </span>
             <div
               className="ml-auto flex items-center gap-1.5"
               role="group"
-              aria-label="Zoom"
+              aria-label={t("zoom")}
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -923,9 +926,9 @@ export function DatabookReader({
                 className="m3-reader-btn"
                 onClick={zoomOut}
                 disabled={!visionneuse.zoomed}
-                aria-label="Dézoomer"
+                aria-label={t("zoomOut")}
                 aria-keyshortcuts="-"
-                title="Dézoomer (−)"
+                title={t("zoomOutShortcut")}
               >
                 <ZoomOut size={16} aria-hidden />
               </button>
@@ -940,9 +943,9 @@ export function DatabookReader({
                 className="m3-reader-btn"
                 onClick={zoomIn}
                 disabled={visionneuse.zoom.scale >= ZOOM_MAX}
-                aria-label="Zoomer"
+                aria-label={t("zoomIn")}
                 aria-keyshortcuts="+"
-                title="Zoomer (+)"
+                title={t("zoomInShortcut")}
               >
                 <ZoomIn size={16} aria-hidden />
               </button>
@@ -951,9 +954,9 @@ export function DatabookReader({
                 className="m3-reader-btn"
                 onClick={resetZoom}
                 disabled={!visionneuse.zoomed}
-                aria-label="Taille réelle de l'écran"
+                aria-label={t("fitScreen")}
                 aria-keyshortcuts="0"
-                title="Ajuster à l'écran (0)"
+                title={t("fitScreenShortcut")}
               >
                 <RotateCcw size={16} aria-hidden />
               </button>
@@ -964,7 +967,7 @@ export function DatabookReader({
                   e.stopPropagation();
                   setLightbox(false);
                 }}
-                aria-label="Fermer"
+                aria-label={tCommon("close")}
               >
                 <X size={16} aria-hidden />
               </button>
@@ -982,14 +985,14 @@ export function DatabookReader({
               src={currentImage}
               width={1080}
               height={1620}
-              alt={`${title} — page ${currentNum}`}
+              alt={t("pageAlt", { title, number: currentNum })}
               className="max-h-full max-w-full object-contain will-change-transform motion-safe:transition-transform motion-safe:duration-75"
               style={visionneuse.style}
               draggable={false}
             />
             <button
               type="button"
-              aria-label="Page précédente"
+              aria-label={t("previousPage")}
               onClick={() => goTo(current - 1)}
               disabled={current <= 0}
               className="absolute top-1/2 left-2 sm:left-4 -translate-y-1/2 rounded-full border border-[var(--reader-outline)] bg-[var(--reader-surface)] p-3 text-[var(--reader-on-surface)] transition-colors hover:bg-[var(--reader-accent)] hover:text-[var(--reader-on-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)] disabled:opacity-30"
@@ -998,7 +1001,7 @@ export function DatabookReader({
             </button>
             <button
               type="button"
-              aria-label="Page suivante"
+              aria-label={t("nextPage")}
               onClick={() => goTo(current + 1)}
               disabled={current >= total - 1}
               className="absolute top-1/2 right-2 sm:right-4 -translate-y-1/2 rounded-full border border-[var(--reader-outline)] bg-[var(--reader-surface)] p-3 text-[var(--reader-on-surface)] transition-colors hover:bg-[var(--reader-accent)] hover:text-[var(--reader-on-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)] disabled:opacity-30"

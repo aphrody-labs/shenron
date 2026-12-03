@@ -247,7 +247,8 @@
     "brandStream": "{brand} ストリーム",
     "frameStep": "{delta}コマ",
     "frameCount": "（{count}コマ）",
-    "rateOption": "{rate, number, ::.0#}倍"
+    "rateOption": "{rate, number, ::.0#}倍",
+    "standardPlayer": "標準プレーヤー"
   },
   "mangaCatalog": {
     "moreVolumes": "さらに{count}巻を表示",
@@ -359,6 +360,12 @@
         "nb": "モノクロ",
         "couleur": "カラー"
       }
+    },
+    "loadingVolumePages": "巻のページを読み込み中…",
+    "translation": {
+      "region": "フランス語訳",
+      "toggle": "フランス語訳",
+      "empty": "このページの翻訳はまだ公開されていません。"
     }
   },
   "nav": {
@@ -8473,5 +8480,70 @@
       "fallbackShort": "映画",
       "fallbackFull": "ドラゴンボール 劇場版"
     }
+  },
+  "reader": {
+    "empty": "表示できるページはまだありません。",
+    "plate": "ページ {number}",
+    "plateUpper": "ページ {number}",
+    "numberBadge": "No. {number}",
+    "numberBadgeCompact": "No.{number}",
+    "counter": "No.{number} · {position}/{total}",
+    "positionLabel": "{total}ページ中 {position}ページ目",
+    "transcriptionLoading": "書き起こしを読み込み中…",
+    "noDescription": "このページの説明はありません。",
+    "verticalMode": "縦読みモード（ページ＋テキスト）",
+    "scroll": "スクロール",
+    "pagedMode": "ページめくりモード",
+    "paged": "ページめくり",
+    "enlargePlate": "ページを拡大",
+    "doublePage": "見開き",
+    "doublePageShortcut": "見開き (D)",
+    "double": "見開き",
+    "enterFullscreen": "全画面にする",
+    "exitFullscreen": "全画面を終了",
+    "fullscreen": "全画面",
+    "fullscreenShortcut": "全画面 (F)",
+    "exitFullscreenShortcut": "全画面を終了 (F)",
+    "enlargePage": "{number}ページを拡大",
+    "pageAlt": "{title} — {number}ページ",
+    "enlarge": "拡大",
+    "pageNoImage": "{number}ページ — 画像なし",
+    "previousPage": "前のページ",
+    "nextPage": "次のページ",
+    "verticalReading": "{title} — 縦読み",
+    "page": "{number}ページ",
+    "openPageFullscreen": "{number}ページを全画面で開く",
+    "noImageForPage": "このページの画像はありません",
+    "goToPage": "{number}ページへ移動",
+    "textThumb": "テキスト",
+    "textThumbShort": "文",
+    "jumpToPlateNumber": "ページ番号へ移動",
+    "jumpToNumber": "番号へ移動",
+    "jumpToPlate": "ページへ移動",
+    "go": "移動",
+    "submitJump": "移動",
+    "enlargedPage": "{title} — {number}ページ（拡大）",
+    "zoom": "ズーム",
+    "zoomOut": "縮小",
+    "zoomOutShortcut": "縮小 (−)",
+    "zoomIn": "拡大",
+    "zoomInShortcut": "拡大 (+)",
+    "fitScreen": "画面サイズに合わせる",
+    "fitScreenShortcut": "画面に合わせる (0)",
+    "plateJson": "このページのJSON（画像＋書き起こし）",
+    "pagedReadingMode": "ページめくりで読む",
+    "verticalReadingMode": "縦読みで読む（ウェブトゥーン）",
+    "verticalModeWebtoon": "縦読みモード（ウェブトゥーン）",
+    "rtlLabel": "漫画の読み方向（右から左）",
+    "ltrLabel": "コミックの読み方向（左から右）",
+    "rtlTitle": "漫画方向（右→左）",
+    "ltrTitle": "コミック方向（左→右）",
+    "spreadLabel": "見開き表示（大画面）",
+    "spreadTitle": "見開き（大画面）",
+    "previousShort": "前へ",
+    "nextShort": "次へ",
+    "previousChapter": "前の話",
+    "nextChapter": "次の話",
+    "noPlates": "閲覧できるページはありません。"
   }
 }

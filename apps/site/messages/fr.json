@@ -247,7 +247,8 @@
     "brandStream": "{brand} STREAM",
     "frameStep": "{delta}F",
     "frameCount": "({count} F)",
-    "rateOption": "{rate, number, ::.0#}x"
+    "rateOption": "{rate, number, ::.0#}x",
+    "standardPlayer": "Lecteur Standard"
   },
   "mangaCatalog": {
     "moreVolumes": "Afficher {count} tomes de plus",
@@ -359,6 +360,12 @@
         "nb": "Noir & blanc",
         "couleur": "Couleur"
       }
+    },
+    "loadingVolumePages": "Chargement des planches du volume…",
+    "translation": {
+      "region": "Traduction française",
+      "toggle": "Traduction FR",
+      "empty": "Aucune traduction publiée pour cette planche."
     }
   },
   "nav": {
@@ -8473,5 +8480,70 @@
       "fallbackShort": "Films",
       "fallbackFull": "Film Dragon Ball"
     }
+  },
+  "reader": {
+    "empty": "Aucune page à afficher pour le moment.",
+    "plate": "Planche {number}",
+    "plateUpper": "PLANCHE {number}",
+    "numberBadge": "n° {number}",
+    "numberBadgeCompact": "n°{number}",
+    "counter": "n°{number} · {position}/{total}",
+    "positionLabel": "Planche {position} sur {total}",
+    "transcriptionLoading": "Chargement de la transcription…",
+    "noDescription": "Aucune description pour cette page.",
+    "verticalMode": "Mode vertical (planche + texte)",
+    "scroll": "Défilement",
+    "pagedMode": "Mode paginé",
+    "paged": "Paginé",
+    "enlargePlate": "Agrandir la planche",
+    "doublePage": "Double page",
+    "doublePageShortcut": "Double page (D)",
+    "double": "Double",
+    "enterFullscreen": "Activer le plein écran",
+    "exitFullscreen": "Quitter le plein écran",
+    "fullscreen": "Plein écran",
+    "fullscreenShortcut": "Plein écran (F)",
+    "exitFullscreenShortcut": "Quitter le plein écran (F)",
+    "enlargePage": "Agrandir la page {number}",
+    "pageAlt": "{title} — page {number}",
+    "enlarge": "Agrandir",
+    "pageNoImage": "Page {number} — pas d'image",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "verticalReading": "{title} — lecture verticale",
+    "page": "Page {number}",
+    "openPageFullscreen": "Ouvrir la page {number} en plein écran",
+    "noImageForPage": "Pas d'image pour cette page",
+    "goToPage": "Aller à la page {number}",
+    "textThumb": "Texte",
+    "textThumbShort": "txt",
+    "jumpToPlateNumber": "Aller à la planche n°",
+    "jumpToNumber": "Aller à n°",
+    "jumpToPlate": "Aller à la planche",
+    "go": "Aller",
+    "submitJump": "OK",
+    "enlargedPage": "{title} — page {number} agrandie",
+    "zoom": "Zoom",
+    "zoomOut": "Dézoomer",
+    "zoomOutShortcut": "Dézoomer (−)",
+    "zoomIn": "Zoomer",
+    "zoomInShortcut": "Zoomer (+)",
+    "fitScreen": "Taille réelle de l'écran",
+    "fitScreenShortcut": "Ajuster à l'écran (0)",
+    "plateJson": "Cette planche en JSON (image + transcription)",
+    "pagedReadingMode": "Mode de lecture paginé",
+    "verticalReadingMode": "Mode de lecture vertical (webtoon)",
+    "verticalModeWebtoon": "Mode vertical (webtoon)",
+    "rtlLabel": "Sens de lecture manga (droite vers gauche)",
+    "ltrLabel": "Sens de lecture BD (gauche vers droite)",
+    "rtlTitle": "Sens manga (droite→gauche)",
+    "ltrTitle": "Sens BD (gauche→droite)",
+    "spreadLabel": "Affichage double-page (grand écran)",
+    "spreadTitle": "Double-page (grand écran)",
+    "previousShort": "Préc.",
+    "nextShort": "Suiv.",
+    "previousChapter": "Chapitre précédent",
+    "nextChapter": "Chapitre suivant",
+    "noPlates": "Aucune planche disponible."
   }
 }

@@ -128,7 +128,7 @@ describe("source features shipped", () => {
     expect(src).toContain("lightbox");
     expect(src).toContain("cursor-zoom-in");
     expect(src).toContain("lg:flex-row");
-    expect(src).toContain("Agrandir");
+    expect(src).toContain('t("enlarge")');
   });
 
   // Les fiches détail portent `WikiEditBar`, qui ajoute le bouton public

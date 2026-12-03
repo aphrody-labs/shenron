@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { DatabookReader, ZOOM_IDENTITY, clampZoom, zoomAround } from "../../src/reader";
+import { siteIntlWrapper } from "../helpers/site-intl";
 
 let desktop = false;
 
@@ -88,6 +89,7 @@ describe("DatabookReader on a phone", () => {
         title="Guide"
         onPageChange={(number) => selected.push(number)}
       />,
+      { wrapper: siteIntlWrapper("fr") },
     );
     const reader = screen.getByTestId("databook-reader");
     expect(selected.at(-1)).toBe(7);
@@ -99,7 +101,9 @@ describe("DatabookReader on a phone", () => {
     expect(selected.at(-1)).toBe(42);
   });
   function openViewer() {
-    render(<DatabookReader pages={pages} title="Daizenshuu 2" />);
+    render(<DatabookReader pages={pages} title="Daizenshuu 2" />, {
+      wrapper: siteIntlWrapper("fr"),
+    });
     const reader = screen.getByTestId("databook-reader");
     fireEvent.click(within(reader).getByRole("button", { name: "Mode paginé" }));
     fireEvent.click(within(reader).getByRole("button", { name: "Agrandir la planche" }));
@@ -128,7 +132,9 @@ describe("DatabookReader on a phone", () => {
   ) => fireEvent[type](target, { pointerId: id, clientX: x, clientY: y, pointerType: "touch" });
 
   test("no double page and no hover-only hint: the enlarge hint shows to the finger", () => {
-    render(<DatabookReader pages={pages} title="Daizenshuu 2" />);
+    render(<DatabookReader pages={pages} title="Daizenshuu 2" />, {
+      wrapper: siteIntlWrapper("fr"),
+    });
     const reader = screen.getByTestId("databook-reader");
     fireEvent.click(within(reader).getByRole("button", { name: "Mode paginé" }));
     expect(within(reader).queryByRole("button", { name: "Double page" })).toBeNull();
@@ -267,6 +273,7 @@ describe("DatabookReader on a desktop", () => {
         </select>
         <DatabookReader pages={pages} title="Daizenshuu 2" />
       </>,
+      { wrapper: siteIntlWrapper("fr") },
     );
     const reader = screen.getByTestId("databook-reader");
     const mode = within(reader).getByRole("button", { name: "Mode paginé" });
@@ -280,7 +287,9 @@ describe("DatabookReader on a desktop", () => {
 
   test("double page on lg+, toggled by its button and by D, arrows turn two pages", () => {
     desktop = true;
-    render(<DatabookReader pages={pages} title="Daizenshuu 2" />);
+    render(<DatabookReader pages={pages} title="Daizenshuu 2" />, {
+      wrapper: siteIntlWrapper("fr"),
+    });
     const reader = screen.getByTestId("databook-reader");
     fireEvent.click(within(reader).getByRole("button", { name: "Mode paginé" }));
     const spread = within(reader).getByRole("button", { name: "Double page" });
@@ -300,7 +309,9 @@ describe("DatabookReader on a desktop", () => {
 
   test("browser without the Fullscreen API: no dead fullscreen button", () => {
     desktop = true;
-    render(<DatabookReader pages={pages} title="Daizenshuu 2" />);
+    render(<DatabookReader pages={pages} title="Daizenshuu 2" />, {
+      wrapper: siteIntlWrapper("fr"),
+    });
     expect(screen.queryByRole("button", { name: "Activer le plein écran" })).toBeNull();
   });
 
@@ -323,7 +334,9 @@ describe("DatabookReader on a desktop", () => {
         return Promise.resolve();
       },
     });
-    render(<DatabookReader pages={pages} title="Daizenshuu 2" />);
+    render(<DatabookReader pages={pages} title="Daizenshuu 2" />, {
+      wrapper: siteIntlWrapper("fr"),
+    });
     await settle();
     const reader = screen.getByTestId("databook-reader");
     const button = within(reader).getByRole("button", { name: "Activer le plein écran" });

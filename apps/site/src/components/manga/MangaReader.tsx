@@ -4,6 +4,7 @@ import "@aphrody/shenron-ui/reader-styles.css";
 import "@aphrody/shenron-ui/reader-dragon-ball.css";
 import { LoadingText } from "@/components/LoadingText";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { StudioSourceLink } from "@/components/studio/StudioSourceLink";
 import {
@@ -111,6 +112,7 @@ type TexteTraduit = {
 
 /** Bascule « Traduction FR » : bulles traduites publiées de la planche courante. */
 function TraductionFr({ chapterId, page }: { chapterId: number; page: number }) {
+  const t = useTranslations("mangaCatalog.translation");
   const [active, setActive] = useState(false);
   const [state, setState] = useState<{ key: string; texts: TexteTraduit[] | null } | null>(null);
   const key = `${chapterId}/${page}`;
@@ -129,14 +131,14 @@ function TraductionFr({ chapterId, page }: { chapterId: number; page: number }) 
   }, [active, chapterId, page, key, state?.key]);
   const texts = state?.key === key ? state.texts : null;
   return (
-    <section className="m3-reader__translation" aria-label="Traduction française">
+    <section className="m3-reader__translation" aria-label={t("region")}>
       <button
         type="button"
         aria-pressed={active}
         onClick={() => setActive((v) => !v)}
         className="m3-reader__translation-toggle"
       >
-        Traduction FR
+        {t("toggle")}
       </button>
       {active ? (
         texts === null ? (
@@ -144,14 +146,12 @@ function TraductionFr({ chapterId, page }: { chapterId: number; page: number }) 
             <LoadingText />
           </p>
         ) : texts.length === 0 ? (
-          <p className="m3-reader__translation-status">
-            Aucune traduction publiée pour cette planche.
-          </p>
+          <p className="m3-reader__translation-status">{t("empty")}</p>
         ) : (
           <ol className="m3-reader__translation-list">
-            {texts.map((t) => (
-              <li key={String(t.id)} lang="fr">
-                {t.translatedText}
+            {texts.map((text) => (
+              <li key={String(text.id)} lang="fr">
+                {text.translatedText}
               </li>
             ))}
           </ol>

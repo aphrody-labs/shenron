@@ -25,6 +25,7 @@ import {
 } from "react";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useTranslations } from "use-intl";
 import {
   BookOpen,
   ChevronLeft,
@@ -106,6 +107,7 @@ export function MangaReader({
   resolveMirrorUrl,
   renderChapterLink,
 }: MangaReaderProps): ReactElement {
+  const t = useTranslations("reader");
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [mode, setMode] = useState<ViewMode>("paged");
@@ -255,7 +257,7 @@ export function MangaReader({
             <a
               href={apiPlanche}
               className="hidden shrink-0 rounded border border-white/15 px-1.5 py-0.5 font-mono text-[18px] font-bold uppercase tracking-wider text-[var(--reader-on-surface)]/50 transition-colors hover:border-[var(--reader-accent)] hover:text-[var(--reader-accent)] sm:inline-block"
-              title="Cette planche en JSON (image + transcription)"
+              title={t("plateJson")}
             >
               API
             </a>
@@ -269,20 +271,20 @@ export function MangaReader({
             className={mode === "paged" ? "m3-reader-btn-active" : "m3-reader-btn"}
             onClick={() => setMode("paged")}
             aria-pressed={mode === "paged"}
-            aria-label="Mode de lecture paginé"
-            title="Mode paginé"
+            aria-label={t("pagedReadingMode")}
+            title={t("pagedMode")}
           >
-            <BookOpen size={13} aria-hidden /> Paginé
+            <BookOpen size={13} aria-hidden /> {t("paged")}
           </button>
           <button
             type="button"
             className={mode === "vertical" ? "m3-reader-btn-active" : "m3-reader-btn"}
             onClick={() => setMode("vertical")}
             aria-pressed={mode === "vertical"}
-            aria-label="Mode de lecture vertical (webtoon)"
-            title="Mode vertical (webtoon)"
+            aria-label={t("verticalReadingMode")}
+            title={t("verticalModeWebtoon")}
           >
-            <ScrollText size={13} aria-hidden /> Défilement
+            <ScrollText size={13} aria-hidden /> {t("scroll")}
           </button>
 
           {/* Toggle sens de lecture */}
@@ -290,12 +292,8 @@ export function MangaReader({
             type="button"
             className={dir === "rtl" ? "m3-reader-btn-active" : "m3-reader-btn"}
             onClick={() => setDir((d) => (d === "rtl" ? "ltr" : "rtl"))}
-            aria-label={
-              dir === "rtl"
-                ? "Sens de lecture manga (droite vers gauche)"
-                : "Sens de lecture BD (gauche vers droite)"
-            }
-            title={dir === "rtl" ? "Sens manga (droite→gauche)" : "Sens BD (gauche→droite)"}
+            aria-label={dir === "rtl" ? t("rtlLabel") : t("ltrLabel")}
+            title={dir === "rtl" ? t("rtlTitle") : t("ltrTitle")}
           >
             <MoveHorizontal size={13} aria-hidden />
             {dir === "rtl" ? "RTL" : "LTR"}
@@ -308,11 +306,11 @@ export function MangaReader({
             onClick={() => setSpread((s) => !s)}
             disabled={mode !== "paged" || !isLarge}
             aria-pressed={useSpread}
-            aria-label="Affichage double-page (grand écran)"
-            title="Double-page (grand écran)"
+            aria-label={t("spreadLabel")}
+            title={t("spreadTitle")}
           >
             {useSpread ? <Columns2 size={13} aria-hidden /> : <Square size={13} aria-hidden />}
-            Double
+            {t("double")}
           </button>
 
           {/* Plein écran */}
@@ -320,8 +318,8 @@ export function MangaReader({
             type="button"
             className="m3-reader-btn"
             onClick={toggleFullscreen}
-            aria-label={isFullscreen ? "Quitter le plein écran" : "Activer le plein écran"}
-            title={isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+            aria-label={isFullscreen ? t("exitFullscreen") : t("enterFullscreen")}
+            title={isFullscreen ? t("exitFullscreen") : t("fullscreen")}
           >
             {isFullscreen ? (
               <Minimize2 size={13} aria-hidden />
@@ -337,25 +335,25 @@ export function MangaReader({
                 href: prevHref,
                 children: (
                   <>
-                    <ChevronLeft size={13} aria-hidden /> Préc.
+                    <ChevronLeft size={13} aria-hidden /> {t("previousShort")}
                   </>
                 ),
                 className: "m3-reader-btn",
-                ariaLabel: "Chapitre précédent",
+                ariaLabel: t("previousChapter"),
               })
             ) : (
               <a
                 href={prevHref}
                 className="m3-reader-btn"
-                aria-label="Chapitre précédent"
-                title="Chapitre précédent"
+                aria-label={t("previousChapter")}
+                title={t("previousChapter")}
               >
-                <ChevronLeft size={13} aria-hidden /> Préc.
+                <ChevronLeft size={13} aria-hidden /> {t("previousShort")}
               </a>
             )
           ) : (
             <span className="m3-reader-btn pointer-events-none opacity-40">
-              <ChevronLeft size={13} aria-hidden /> Préc.
+              <ChevronLeft size={13} aria-hidden /> {t("previousShort")}
             </span>
           )}
           {nextHref ? (
@@ -364,25 +362,25 @@ export function MangaReader({
                 href: nextHref,
                 children: (
                   <>
-                    Suiv. <ChevronRight size={13} aria-hidden />
+                    {t("nextShort")} <ChevronRight size={13} aria-hidden />
                   </>
                 ),
                 className: "m3-reader-btn",
-                ariaLabel: "Chapitre suivant",
+                ariaLabel: t("nextChapter"),
               })
             ) : (
               <a
                 href={nextHref}
                 className="m3-reader-btn"
-                aria-label="Chapitre suivant"
-                title="Chapitre suivant"
+                aria-label={t("nextChapter")}
+                title={t("nextChapter")}
               >
-                Suiv. <ChevronRight size={13} aria-hidden />
+                {t("nextShort")} <ChevronRight size={13} aria-hidden />
               </a>
             )
           ) : (
             <span className="m3-reader-btn pointer-events-none opacity-40">
-              Suiv. <ChevronRight size={13} aria-hidden />
+              {t("nextShort")} <ChevronRight size={13} aria-hidden />
             </span>
           )}
         </div>
@@ -392,7 +390,7 @@ export function MangaReader({
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--reader-surface)]">
         {total === 0 ? (
           <div className="flex h-full items-center justify-center text-[18px] text-[var(--reader-on-surface)]">
-            Aucune planche disponible.
+            {t("noPlates")}
           </div>
         ) : mode === "paged" ? (
           <>
@@ -418,7 +416,7 @@ export function MangaReader({
                   <div className="swiper-zoom-container flex h-full w-full max-w-full items-center justify-center">
                     <img
                       src={url}
-                      alt={`${title} — page ${i + 1}`}
+                      alt={t("pageAlt", { title, number: i + 1 })}
                       loading={Math.abs(i - current) <= 1 ? "eager" : "lazy"}
                       draggable={false}
                       className="max-h-full max-w-full object-contain pointer-events-none select-none"
@@ -432,7 +430,7 @@ export function MangaReader({
             {/* Flèches de navigation (respectent le sens RTL/LTR). */}
             <button
               type="button"
-              aria-label="Page précédente"
+              aria-label={t("previousPage")}
               onClick={goPrevPage}
               className="absolute top-1/2 left-3 z-10 -translate-y-1/2 rounded-lg border-2 border-[var(--reader-outline)] bg-[var(--reader-surface)]/85 p-2.5 text-[var(--reader-accent)] shadow-[3px_3px_0px_#000] transition-all hover:bg-[var(--reader-accent)] hover:text-[var(--reader-on-accent)] hover:scale-105 active:translate-y-[calc(-50%+1px)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-accent)]"
             >
@@ -444,7 +442,7 @@ export function MangaReader({
             </button>
             <button
               type="button"
-              aria-label="Page suivante"
+              aria-label={t("nextPage")}
               onClick={goNextPage}
               className="absolute top-1/2 right-3 z-10 -translate-y-1/2 rounded-lg border-2 border-[var(--reader-outline)] bg-[var(--reader-surface)]/85 p-2.5 text-[var(--reader-accent)] shadow-[3px_3px_0px_#000] transition-all hover:bg-[var(--reader-accent)] hover:text-[var(--reader-on-accent)] hover:scale-105 active:translate-y-[calc(-50%+1px)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-accent)]"
             >
@@ -463,7 +461,7 @@ export function MangaReader({
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- zone de lecture défilable au clavier : aucun rôle interactif ne la décrit, retirer tabIndex rendrait le mode vertical inatteignable au clavier
             tabIndex={0}
             className="h-full w-full overflow-y-auto overflow-x-hidden m3-reader-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--reader-accent)]"
-            aria-label={`${title} — lecture verticale`}
+            aria-label={t("verticalReading", { title })}
           >
             <div
               style={{
@@ -482,7 +480,7 @@ export function MangaReader({
                 >
                   <img
                     src={urls[vi.index]}
-                    alt={`${title} — page ${vi.index + 1}`}
+                    alt={t("pageAlt", { title, number: vi.index + 1 })}
                     loading={Math.abs(vi.index - current) <= 1 ? "eager" : "lazy"}
                     draggable={false}
                     className="h-auto w-full max-w-3xl object-contain border-y md:border-2 border-[var(--reader-outline)]/40 shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
@@ -516,7 +514,7 @@ export function MangaReader({
               >
                 <img
                   src={url}
-                  alt={`Page ${idx + 1}`}
+                  alt={t("page", { number: idx + 1 })}
                   className="w-full h-full object-cover select-none pointer-events-none"
                   loading="lazy"
                 />
@@ -548,7 +546,7 @@ export function MangaReader({
             htmlFor={`${baseId}-goto`}
             className="text-[18px] font-black uppercase tracking-wider text-[var(--reader-on-surface)]"
           >
-            Aller à la planche
+            {t("jumpToPlate")}
           </label>
           <input
             id={`${baseId}-goto`}
@@ -564,7 +562,7 @@ export function MangaReader({
             / {total}
           </span>
           <button type="submit" className="m3-reader-btn-active !py-1 !px-3.5">
-            OK
+            {t("submitJump")}
           </button>
         </form>
       )}

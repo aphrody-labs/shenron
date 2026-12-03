@@ -247,7 +247,8 @@
     "brandStream": "{brand} STREAM",
     "frameStep": "{delta}F",
     "frameCount": "({count} F)",
-    "rateOption": "{rate, number, ::.0#}x"
+    "rateOption": "{rate, number, ::.0#}x",
+    "standardPlayer": "Standard player"
   },
   "mangaCatalog": {
     "moreVolumes": "Show {count} more volumes",
@@ -359,6 +360,12 @@
         "nb": "Black & white",
         "couleur": "Color"
       }
+    },
+    "loadingVolumePages": "Loading the volume's pages…",
+    "translation": {
+      "region": "French translation",
+      "toggle": "FR translation",
+      "empty": "No translation published for this page."
     }
   },
   "nav": {
@@ -8473,5 +8480,70 @@
       "fallbackShort": "Movies",
       "fallbackFull": "Dragon Ball movie"
     }
+  },
+  "reader": {
+    "empty": "No pages to show yet.",
+    "plate": "Page {number}",
+    "plateUpper": "PAGE {number}",
+    "numberBadge": "No. {number}",
+    "numberBadgeCompact": "No.{number}",
+    "counter": "No.{number} · {position}/{total}",
+    "positionLabel": "Page {position} of {total}",
+    "transcriptionLoading": "Loading transcription…",
+    "noDescription": "No description for this page.",
+    "verticalMode": "Vertical mode (page + text)",
+    "scroll": "Scroll",
+    "pagedMode": "Paged mode",
+    "paged": "Paged",
+    "enlargePlate": "Enlarge the page",
+    "doublePage": "Double page",
+    "doublePageShortcut": "Double page (D)",
+    "double": "Double",
+    "enterFullscreen": "Enter fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "fullscreen": "Fullscreen",
+    "fullscreenShortcut": "Fullscreen (F)",
+    "exitFullscreenShortcut": "Exit fullscreen (F)",
+    "enlargePage": "Enlarge page {number}",
+    "pageAlt": "{title} — page {number}",
+    "enlarge": "Enlarge",
+    "pageNoImage": "Page {number} — no image",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "verticalReading": "{title} — vertical reading",
+    "page": "Page {number}",
+    "openPageFullscreen": "Open page {number} in fullscreen",
+    "noImageForPage": "No image for this page",
+    "goToPage": "Go to page {number}",
+    "textThumb": "Text",
+    "textThumbShort": "txt",
+    "jumpToPlateNumber": "Go to page no.",
+    "jumpToNumber": "Go to no.",
+    "jumpToPlate": "Go to page",
+    "go": "Go",
+    "submitJump": "OK",
+    "enlargedPage": "{title} — page {number} enlarged",
+    "zoom": "Zoom",
+    "zoomOut": "Zoom out",
+    "zoomOutShortcut": "Zoom out (−)",
+    "zoomIn": "Zoom in",
+    "zoomInShortcut": "Zoom in (+)",
+    "fitScreen": "Fit to screen size",
+    "fitScreenShortcut": "Fit to screen (0)",
+    "plateJson": "This page as JSON (image + transcription)",
+    "pagedReadingMode": "Paged reading mode",
+    "verticalReadingMode": "Vertical reading mode (webtoon)",
+    "verticalModeWebtoon": "Vertical mode (webtoon)",
+    "rtlLabel": "Manga reading direction (right to left)",
+    "ltrLabel": "Comic reading direction (left to right)",
+    "rtlTitle": "Manga direction (right→left)",
+    "ltrTitle": "Comic direction (left→right)",
+    "spreadLabel": "Double-page view (large screen)",
+    "spreadTitle": "Double page (large screen)",
+    "previousShort": "Prev.",
+    "nextShort": "Next",
+    "previousChapter": "Previous chapter",
+    "nextChapter": "Next chapter",
+    "noPlates": "No pages available."
   }
 }

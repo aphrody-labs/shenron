@@ -18,6 +18,7 @@ import type React from "react";
 import type { ReactNode } from "react";
 import { type ReactElement, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useTranslations } from "use-intl";
 import { useFocusTrap } from "./use-focus-trap";
 import {
   BookOpen,
@@ -201,6 +202,8 @@ export function CaptionedReader({
   renderTranscription,
   preloadCount = 4,
 }: CaptionedReaderProps): ReactElement {
+  const t = useTranslations("reader");
+  const tCommon = useTranslations("common");
   const containerRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const baseId = useId();
@@ -358,17 +361,17 @@ export function CaptionedReader({
   // majoritairement verticaux pour ne pas voler un défilement.
   const toucheRef = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = useCallback((e: React.TouchEvent) => {
-    const t = e.touches[0];
-    toucheRef.current = t ? { x: t.clientX, y: t.clientY } : null;
+    const touch = e.touches[0];
+    toucheRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
   }, []);
   const onTouchEnd = useCallback(
     (e: React.TouchEvent) => {
       const depart = toucheRef.current;
       toucheRef.current = null;
-      const t = e.changedTouches[0];
-      if (!depart || !t) return;
-      const dx = t.clientX - depart.x;
-      const dy = t.clientY - depart.y;
+      const touch = e.changedTouches[0];
+      if (!depart || !touch) return;
+      const dx = touch.clientX - depart.x;
+      const dy = touch.clientY - depart.y;
       if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
       // `goTo` et non `setCurrent` : il fait suivre le Swiper sous-jacent,
       // sans quoi refermer la visionneuse laisserait la planche paginée sur
@@ -380,14 +383,16 @@ export function CaptionedReader({
 
   const currentItem = items[current];
   const currentNum = currentItem?.number ?? current + 1;
-  const counter = total ? `n°${currentNum} · ${Math.min(current + 1, total)}/${total}` : "0 / 0";
+  const counter = total
+    ? t("counter", { number: currentNum, position: Math.min(current + 1, total), total })
+    : "0 / 0";
   const currentText = texteDe(currentItem);
   const currentImage = currentItem?.imageUrl ?? null;
 
   if (total === 0) {
     return (
       <div className="m3-reader-frame flex min-h-[200px] items-center justify-center rounded-xl p-8 text-[18px] text-[var(--reader-on-surface)]/50">
-        Aucune page à afficher pour le moment.
+        {t("empty")}
       </div>
     );
   }
@@ -396,7 +401,7 @@ export function CaptionedReader({
     <div className="flex h-full min-h-0 flex-col p-4 bg-[var(--reader-surface)] border-t-2 lg:border-t-0 lg:border-l-2 border-[var(--reader-outline)]">
       <div className="mb-2 shrink-0 flex items-center justify-between">
         <span className="m3-reader-badge bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-2 py-0.5 text-[18px] font-black">
-          <span>PLANCHE {currentNum}</span>
+          <span>{t("plateUpper", { number: currentNum })}</span>
         </span>
         <span className="text-[18px] font-bold tabular-nums text-[var(--reader-on-surface)]/60">
           {current + 1} / {total}
@@ -413,11 +418,11 @@ export function CaptionedReader({
           // La planche PORTE une transcription : dire « aucune description »
           // pendant qu'elle arrive ferait croire à une lacune du corpus.
           <p className="text-[18px] italic text-[var(--reader-on-surface)]/50">
-            Chargement de la transcription…
+            {t("transcriptionLoading")}
           </p>
         ) : (
           <p className="text-[18px] italic text-[var(--reader-on-surface)]/50">
-            Aucune description pour cette page.
+            {t("noDescription")}
           </p>
         )}
       </div>
@@ -448,30 +453,30 @@ export function CaptionedReader({
             className={mode === "vertical" ? "m3-reader-btn-active" : "m3-reader-btn"}
             onClick={() => setMode("vertical")}
             aria-pressed={mode === "vertical"}
-            aria-label="Mode vertical (planche + texte)"
-            title="Mode vertical (planche + texte)"
+            aria-label={t("verticalMode")}
+            title={t("verticalMode")}
           >
             <ScrollText size={14} aria-hidden />
-            <span className="hidden sm:inline">Défilement</span>
+            <span className="hidden sm:inline">{t("scroll")}</span>
           </button>
           <button
             type="button"
             className={mode === "paged" ? "m3-reader-btn-active" : "m3-reader-btn"}
             onClick={() => setMode("paged")}
             aria-pressed={mode === "paged"}
-            aria-label="Mode paginé"
-            title="Mode paginé"
+            aria-label={t("pagedMode")}
+            title={t("pagedMode")}
           >
             <BookOpen size={14} aria-hidden />
-            <span className="hidden sm:inline">Paginé</span>
+            <span className="hidden sm:inline">{t("paged")}</span>
           </button>
           <button
             type="button"
             className="m3-reader-btn"
             onClick={() => openLightbox()}
             disabled={!currentImage}
-            aria-label="Agrandir la planche"
-            title="Agrandir la planche"
+            aria-label={t("enlargePlate")}
+            title={t("enlargePlate")}
           >
             <ZoomIn size={14} aria-hidden />
           </button>
@@ -480,8 +485,8 @@ export function CaptionedReader({
               type="button"
               className="m3-reader-btn"
               onClick={toggleFullscreen}
-              aria-label={isFullscreen ? "Quitter le plein écran" : "Activer le plein écran"}
-              title={isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+              aria-label={isFullscreen ? t("exitFullscreen") : t("enterFullscreen")}
+              title={isFullscreen ? t("exitFullscreen") : t("fullscreen")}
             >
               {isFullscreen ? (
                 <Minimize2 size={14} aria-hidden />
@@ -528,24 +533,24 @@ export function CaptionedReader({
                           type="button"
                           className="group relative flex h-full w-full cursor-zoom-in items-center justify-center border-0 bg-transparent p-0"
                           onClick={() => openLightbox(i)}
-                          aria-label={`Agrandir la page ${item.number}`}
+                          aria-label={t("enlargePage", { number: item.number })}
                         >
                           <img
                             src={imageSrc(item.imageUrl, 1080)}
                             srcSet={imageSrcSet(item.imageUrl, [828, 1080, 1920]) || undefined}
                             sizes="(min-width: 1024px) 900px, 100vw"
-                            alt={`${title} — page ${item.number}`}
+                            alt={t("pageAlt", { title, number: item.number })}
                             loading={Math.abs(i - current) <= 1 ? "eager" : "lazy"}
                             draggable={false}
                             className="max-h-full max-w-full object-contain transition-opacity group-hover:opacity-95"
                           />
                           <span className="pointer-events-none absolute right-3 bottom-3 rounded-md border border-white/15 bg-[var(--reader-surface)]/60 px-2 py-1 text-[18px] font-bold uppercase tracking-wider text-[var(--reader-on-surface)]/70 opacity-0 transition-opacity group-hover:opacity-100">
-                            Agrandir
+                            {t("enlarge")}
                           </span>
                         </button>
                       ) : (
                         <div className="px-6 text-center text-[18px] text-[var(--reader-on-surface)]/50">
-                          Page {item.number} — pas d&apos;image
+                          {t("pageNoImage", { number: item.number })}
                         </div>
                       )}
                     </div>
@@ -555,7 +560,7 @@ export function CaptionedReader({
 
               <button
                 type="button"
-                aria-label="Page précédente"
+                aria-label={t("previousPage")}
                 onClick={goPrevPage}
                 disabled={current <= 0}
                 className="absolute top-1/2 left-2 z-10 -translate-y-1/2 rounded-full border border-[var(--reader-outline)] bg-[var(--reader-surface)]/60 p-3 text-[var(--reader-on-surface)] transition-colors hover:border-[var(--reader-accent)] hover:text-[var(--reader-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-accent)] disabled:opacity-30"
@@ -564,7 +569,7 @@ export function CaptionedReader({
               </button>
               <button
                 type="button"
-                aria-label="Page suivante"
+                aria-label={t("nextPage")}
                 onClick={goNextPage}
                 disabled={current >= total - 1}
                 className="absolute top-1/2 right-2 z-10 -translate-y-1/2 rounded-full border border-[var(--reader-outline)] bg-[var(--reader-surface)]/60 p-3 text-[var(--reader-on-surface)] transition-colors hover:border-[var(--reader-accent)] hover:text-[var(--reader-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-accent)] disabled:opacity-30"
@@ -600,7 +605,7 @@ export function CaptionedReader({
             // obligatoire se bat avec ces remesures — elle produit des sauts au
             // moment où une planche entre dans la fenêtre.
             className="h-full w-full snap-y snap-proximity overflow-y-auto overflow-x-hidden overscroll-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--reader-accent)]"
-            aria-label={`${title} — lecture verticale`}
+            aria-label={t("verticalReading", { title })}
           >
             <div
               style={{
@@ -622,20 +627,20 @@ export function CaptionedReader({
                   >
                     <div className="group/planche mx-auto flex w-full max-w-3xl flex-col gap-3">
                       <span className="text-[18px] font-bold uppercase tracking-[0.2em] text-[var(--reader-accent)]/70">
-                        Page {item.number}
+                        {t("page", { number: item.number })}
                       </span>
                       {item.imageUrl ? (
                         <button
                           type="button"
                           className="group relative cursor-zoom-in border-0 bg-transparent p-0 text-left focus-visible:outline-none"
                           onClick={() => openLightbox(vi.index)}
-                          aria-label={`Ouvrir la page ${item.number} en plein écran`}
+                          aria-label={t("openPageFullscreen", { number: item.number })}
                         >
                           <img
                             src={imageSrc(item.imageUrl, 1080)}
                             srcSet={imageSrcSet(item.imageUrl, [828, 1080, 1920]) || undefined}
                             sizes="(min-width: 768px) 768px, 100vw"
-                            alt={`${title} — page ${item.number}`}
+                            alt={t("pageAlt", { title, number: item.number })}
                             // Trois planches de part et d'autre chargées d'avance :
                             // avec une seule, tourner la page laissait un rectangle
                             // vide le temps du téléchargement d'un scan de 1 à 2 Mo.
@@ -650,12 +655,12 @@ export function CaptionedReader({
                           {/* Appel au plein écran, révélé au survol de la planche. */}
                           <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-[var(--reader-surface)]/70 px-2.5 py-1.5 text-[18px] font-bold uppercase tracking-wider text-[var(--reader-on-surface)]/80 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
                             <ZoomIn size={12} aria-hidden />
-                            Plein écran
+                            {t("fullscreen")}
                           </span>
                         </button>
                       ) : (
                         <div className="flex min-h-[120px] items-center justify-center rounded border border-dashed border-white/10 bg-[var(--reader-surface)]/40 text-[18px] text-[var(--reader-on-surface)]/50">
-                          Pas d&apos;image pour cette page
+                          {t("noImageForPage")}
                         </div>
                       )}
                       {texteDe(item) ? (
@@ -691,8 +696,8 @@ export function CaptionedReader({
                     ? "scale-105 border-[var(--reader-accent)] shadow-[0_0_10px_rgba(255,178,0,0.4)]"
                     : "border-white/10 hover:border-white/30"
                 }`}
-                title={`Page ${item.number}`}
-                aria-label={`Aller à la page ${item.number}`}
+                title={t("page", { number: item.number })}
+                aria-label={t("goToPage", { number: item.number })}
                 aria-current={current === idx ? "true" : undefined}
               >
                 {item.imageUrl ? (
@@ -706,7 +711,7 @@ export function CaptionedReader({
                   />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-[18px] text-[var(--reader-on-surface)]/50">
-                    txt
+                    {t("textThumbShort")}
                   </span>
                 )}
                 <span className="absolute inset-x-0 bottom-0 bg-[var(--reader-surface)]/70 text-center font-mono text-[18px] font-bold text-[var(--reader-on-surface)]">
@@ -737,7 +742,7 @@ export function CaptionedReader({
             htmlFor={`${baseId}-goto`}
             className="text-[18px] font-black uppercase tracking-wider text-[var(--reader-on-surface)]"
           >
-            Aller à n°
+            {t("jumpToNumber")}
           </label>
           <input
             id={`${baseId}-goto`}
@@ -748,7 +753,7 @@ export function CaptionedReader({
             className="w-20 rounded-md border-2 border-[var(--reader-outline)] bg-[var(--reader-surface)] px-2.5 py-1 text-center text-[18px] font-extrabold tabular-nums text-[var(--reader-accent)] shadow-[2px_2px_0px_#000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-accent)]"
           />
           <button type="submit" className="m3-reader-btn-active !py-1 !px-3.5">
-            OK
+            {t("submitJump")}
           </button>
         </form>
       )}
@@ -766,7 +771,7 @@ export function CaptionedReader({
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- dialogue modal géré par useFocusTrap (aria-modal, piège de focus) ; <dialog> natif imposerait showModal()
           role="dialog"
           aria-modal="true"
-          aria-label={`${title} — page ${currentNum} agrandie`}
+          aria-label={t("enlargedPage", { title, number: currentNum })}
           className="fixed inset-0 z-[100] flex flex-col bg-[var(--reader-surface)]/95"
           onClick={() => setLightbox(false)}
         >
@@ -775,7 +780,7 @@ export function CaptionedReader({
               {title}
             </span>
             <span className="m3-reader-badge bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-2 py-0.5 text-[18px] font-black">
-              <span>n°{currentNum}</span>
+              <span>{t("numberBadgeCompact", { number: currentNum })}</span>
             </span>
             <button
               type="button"
@@ -784,7 +789,7 @@ export function CaptionedReader({
                 e.stopPropagation();
                 setLightbox(false);
               }}
-              aria-label="Fermer"
+              aria-label={tCommon("close")}
             >
               <X size={16} aria-hidden />
             </button>
@@ -798,13 +803,13 @@ export function CaptionedReader({
           >
             <img
               src={currentImage}
-              alt={`${title} — page ${currentNum}`}
+              alt={t("pageAlt", { title, number: currentNum })}
               className="max-h-full max-w-full object-contain"
               draggable={false}
             />
             <button
               type="button"
-              aria-label="Page précédente"
+              aria-label={t("previousPage")}
               onClick={() => goTo(current - 1)}
               disabled={current <= 0}
               className="absolute top-1/2 left-4 -translate-y-1/2 rounded-lg border-2 border-[var(--reader-outline)] bg-[var(--reader-surface)]/90 p-3 text-[var(--reader-accent)] shadow-[3px_3px_0px_#000] hover:bg-[var(--reader-accent)] hover:text-[var(--reader-on-accent)] transition-all disabled:opacity-30"
@@ -813,7 +818,7 @@ export function CaptionedReader({
             </button>
             <button
               type="button"
-              aria-label="Page suivante"
+              aria-label={t("nextPage")}
               onClick={() => goTo(current + 1)}
               disabled={current >= total - 1}
               className="absolute top-1/2 right-4 -translate-y-1/2 rounded-lg border-2 border-[var(--reader-outline)] bg-[var(--reader-surface)]/90 p-3 text-[var(--reader-accent)] shadow-[3px_3px_0px_#000] hover:bg-[var(--reader-accent)] hover:text-[var(--reader-on-accent)] transition-all disabled:opacity-30"

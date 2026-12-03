@@ -216,7 +216,7 @@ export function UnifiedVolumeReader({
           aria-live="polite"
           className="flex min-h-[320px] items-center justify-center rounded-xl border border-white/10 bg-zinc-950/60 p-8 text-sm text-zinc-300"
         >
-          Chargement des planches du volume…
+          {t("mangaCatalog.loadingVolumePages")}
         </output>
       ) : (
         <CollectionReader

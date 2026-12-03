@@ -370,7 +370,7 @@ export function VideoLecteurs({
                 : "bg-slate-800/60 border-slate-700 text-slate-400"
             }`}
           >
-            Lecteur Standard
+            {t("standardPlayer")}
           </button>
           <button
             type="button"
