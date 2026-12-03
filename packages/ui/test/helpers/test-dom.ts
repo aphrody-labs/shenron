@@ -67,6 +67,18 @@ export function rendreReseauNatif(): void {
   }
 }
 
-GlobalRegistrator.register();
+// La fenêtre simulée ne navigue jamais : un clic sur un vrai `<a target="_blank">` ouvrait une page
+// happy-dom qui téléchargeait l'URL externe (réseau réel dans un test unitaire, échec asynchrone
+// « Header overflow » attribué au fichier de test suivant).
+GlobalRegistrator.register({
+  settings: {
+    navigation: {
+      disableMainFrameNavigation: true,
+      disableChildFrameNavigation: true,
+      disableChildPageNavigation: true,
+      disableFallbackToSetURL: false,
+    },
+  },
+});
 
 rendreReseauNatif();

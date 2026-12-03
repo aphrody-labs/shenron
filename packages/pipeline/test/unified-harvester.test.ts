@@ -178,6 +178,8 @@ test("harvester SQLite WAL auto-resumes crashed leases, enforces per-host cap, a
       syncPostgres: false,
       exportRagCorpus: true,
       fetcher: mockFetch,
+      // Hermetic: never the developer's DATABASE_URL / REDIS_URL (real checkpoints, 10 s of timeouts).
+      env: {},
     });
 
     expect(report.crawl.fetchedOk).toBeGreaterThanOrEqual(2);
