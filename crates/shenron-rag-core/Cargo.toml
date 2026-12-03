@@ -23,3 +23,7 @@ serde_json = { workspace = true }
 syn = { version = "3.0.5", features = ["full", "extra-traits"] }
 text-splitter = { workspace = true }
 thiserror = { workspace = true }
+
+[package.metadata.cargo-machete]
+# Used outside what cargo-machete parses (macro expansion / generated bindings).
+ignored = ["proc-macro2"]

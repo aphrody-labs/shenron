@@ -12,7 +12,6 @@ repository.workspace = true
 gpui-kit = { workspace = true }
 image = { workspace = true, features = ["jpeg", "png", "webp"] }
 serde = { workspace = true }
-serde_json = { workspace = true }
 shenron-ocr-core = { workspace = true, features = ["sqlite"] }
 shenron-panels = { workspace = true }
 shenron-rag = { workspace = true }

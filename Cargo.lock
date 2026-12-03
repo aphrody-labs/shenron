@@ -11492,7 +11492,6 @@ dependencies = [
  "gpui-kit",
  "image",
  "serde",
- "serde_json",
  "shenron-ocr-core",
  "shenron-panels",
  "shenron-rag",
