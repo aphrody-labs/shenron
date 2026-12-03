@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+  setDefaultTimeout,
+} from "bun:test";
 import { mkdtemp, rm, chmod, lstat, mkdir, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -17,6 +25,9 @@ import {
 } from "./bun-source-pipeline";
 import type { ObjectStore } from "../../.cloudflare/cli/transfer";
 import type { ExternalCrawlRecord } from "@aphrody/shenron-pipeline/dragon-ball/crawl-ingest";
+
+// These tests run real SQLite/VFS work; under the whole suite in parallel they outlast the 5 s default.
+setDefaultTimeout(30_000);
 const roots: string[] = [];
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));

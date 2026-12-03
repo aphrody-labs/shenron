@@ -22,13 +22,25 @@ test("preserves isolated suites, quoted glob arguments and UI gate stages", () =
 test("discovers every current package gate and retains the scripts typecheck", async () => {
   const root = resolve(import.meta.dir, "../..");
   const commands = workspaceCommands(root, "typecheck");
+  // Every workspace package that declares a typecheck script has a gate, counted from the manifests
+  // themselves rather than from a number that goes stale when a package is added.
+  const manifest = await Bun.file(resolve(root, "package.json")).json();
+  const declared = new Set<string>();
+  for (const pattern of manifest.workspaces.packages as string[])
+    for await (const file of new Bun.Glob(`${pattern.replace(/\/\*$/, "/*")}/package.json`).scan({
+      cwd: root,
+    })) {
+      const pkg = await Bun.file(resolve(root, file)).json();
+      if (pkg.scripts?.typecheck) declared.add(pkg.name);
+    }
+  expect(declared.size).toBeGreaterThan(0);
   expect(
     new Set(
       commands
         .filter((command) => command.packageName !== "scripts")
         .map((command) => command.packageName),
-    ).size,
-  ).toBe(16);
+    ),
+  ).toEqual(declared);
   expect(commands.at(-1)?.args).toEqual(["bun", "check", "-p", "scripts"]);
   const solution = await Bun.file(resolve(root, "tsconfig.json")).json();
   const referenced = new Set(

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, test, setDefaultTimeout } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +11,9 @@ import {
   renderObservationProjection,
   type PrivateVectorOptions,
 } from "./agent-home-notes-index";
+
+// These tests run real SQLite/VFS work; under the whole suite in parallel they outlast the 5 s default.
+setDefaultTimeout(30_000);
 const roots: string[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
