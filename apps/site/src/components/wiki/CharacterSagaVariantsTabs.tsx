@@ -118,6 +118,7 @@ function safePrimaryUrl(value: string): string | null {
 export function CharacterSagaVariantsTabs({
   variants,
   overviewNode,
+  powerScalingNodes,
   characterName,
   transformationNodes,
   techniqueNodes,
@@ -278,6 +279,12 @@ export function CharacterSagaVariantsTabs({
                     </div>
                     {transformationNodes[variantIndex]}
                   </section>
+                )}
+
+                {powerScalingNodes[variantIndex] && (
+                  <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                    {powerScalingNodes[variantIndex]}
+                  </div>
                 )}
 
                 <div className="mt-6 border-t border-white/10 pt-5">

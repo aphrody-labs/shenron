@@ -395,12 +395,14 @@ export function resolveCharacterSagaOfficialReadings({
 /**
  * Routes a character content panel into one of the four agreed public tabs
  * ("history", "relations", "powers", "additional"), ensuring power-scaling
- * headings containing "niveaux de combat" land in "powers" rather than "history".
+ * headings containing "niveaux de combat" land in "powers" rather than "history",
+ * and saga-variant narrative sections land in "history" rather than "additional".
  */
 export function classifyCharacterProfileBucket(
   key: string,
   label: string,
   group?: string | null,
+  options?: { isVariantArticle?: boolean },
 ): "history" | "relations" | "powers" | "additional" {
   const identity = `${key} ${label}`.toLocaleLowerCase();
   const fullIdentity = `${identity} ${(group ?? "").toLocaleLowerCase()}`;
@@ -415,8 +417,56 @@ export function classifyCharacterProfileBucket(
   ) {
     return "powers";
   }
-  if (/histoire|history|chronolog|combat|fight/.test(identity)) {
+  if (
+    /anecdote|origine|origin|apparence|appearance|source|reference|référence|interprete|interprète|voix|staff|equipe|équipe|personnalit|personality|donnees|données|reperes|repères|parcours|trivia|informations?\s+compl/.test(
+      fullIdentity,
+    )
+  ) {
+    return "additional";
+  }
+  if (
+    /histoire|history|chronolog|combat|fight|role|rôle|voyage|tournoi|entrainement|entraînement|duel|bataille|temps\s+fort|progression|reincarnation|réincarnation|destruction|retour|naissance|enfance|arrivee|arrivée/.test(
+      identity,
+    )
+  ) {
+    return "history";
+  }
+  if (options?.isVariantArticle) {
     return "history";
   }
   return "additional";
+}
+/**
+ * Merges saga-scoped relations with continuity-wide (`variantId === null`)
+ * relations so a saga with e.g. 2 enemy rows still retains family and friends.
+ */
+export function mergeCharacterRelations<
+  T extends {
+    variantId: number | null;
+    category: string;
+    relatedCharacterId: number | null;
+    slug: string | null;
+    name: string;
+  },
+>(relationRows: readonly T[], activeVariantId: number | null | undefined): T[] {
+  const generalRows = relationRows.filter((r) => r.variantId === null);
+  if (!activeVariantId) return generalRows;
+
+  const variantRows = relationRows.filter((r) => r.variantId === activeVariantId);
+  if (variantRows.length === 0) return generalRows;
+
+  const seen = new Set(
+    variantRows.map(
+      (r) =>
+        `${r.category}:${r.relatedCharacterId ?? r.slug ?? normalizeCharacterVersionLabel(r.name)}`,
+    ),
+  );
+  const merged = [...variantRows];
+  for (const row of generalRows) {
+    const token = `${row.category}:${row.relatedCharacterId ?? row.slug ?? normalizeCharacterVersionLabel(row.name)}`;
+    if (seen.has(token)) continue;
+    seen.add(token);
+    merged.push(row);
+  }
+  return merged;
 }
