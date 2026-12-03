@@ -204,11 +204,15 @@ describe("fetchCachedImage : taille", () => {
     hugeSent = 0;
     const r = await fetchCachedImage(`${base}/huge-chunked`, { ...opts, maxBytes: 1000 });
     expect(r.status).toBe(502);
+    // The cancel reached the origin: once the chunks already in flight have landed, production
+    // stops, well short of the endless body the origin would otherwise stream.
+    let previous = -1;
+    for (let i = 0; i < 40 && hugeSent !== previous; i++) {
+      previous = hugeSent;
+      await Bun.sleep(50);
+    }
+    expect(hugeSent).toBe(previous);
     expect(hugeSent).toBeLessThan(1024 * 1024);
-    // The cancel reached the origin: nothing more is produced afterwards.
-    const settled = hugeSent;
-    await Bun.sleep(100);
-    expect(hugeSent).toBe(settled);
   });
 });
 

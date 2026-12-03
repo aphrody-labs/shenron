@@ -37,6 +37,7 @@ import {
   protegerTermes,
   restaurerJetons,
 } from "../src/lib/ja/traduction";
+import { testDatabaseUrl } from "./helpers/test-database";
 
 const LEX: LexiqueEntry[] = [
   // Ordre volontairement défavorable : le court AVANT le long.
@@ -280,12 +281,10 @@ describe("juge unique de dépôt", () => {
 // session de test et disparaît au ROLLBACK final.
 
 let sql: SQL | null = null;
-try {
+if (testDatabaseUrl) {
   const s = await connecte();
   await s`select 1`;
   sql = s;
-} catch {
-  sql = null;
 }
 afterAll(async () => {
   await sql?.close();

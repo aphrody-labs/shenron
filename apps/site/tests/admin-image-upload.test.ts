@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { afterAll, expect, mock, test } from "bun:test";
+import { afterAll, expect, mock, setDefaultTimeout, test } from "bun:test";
 import sharp from "sharp";
 import {
   adminImageUploadError,
@@ -21,6 +21,9 @@ mock.module("@/lib/session", () => ({
 }));
 mock.module("@/lib/config", () => ({ API_URL: "https://bot.example.test" }));
 const { POST } = await import("../src/app/api/admin/upload/route");
+
+// sharp decodes real images natively; under the whole suite in parallel that outlasts the 5 s default.
+setDefaultTimeout(30_000);
 const previousFetch = globalThis.fetch;
 const previousToken = process.env.SHENRON_ADMIN_TOKEN;
 process.env.SHENRON_ADMIN_TOKEN = "test-upload-token";

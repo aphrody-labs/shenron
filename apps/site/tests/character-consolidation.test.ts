@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { CHARACTER_MERGES, validateCharacterMerge } from "../src/lib/character-consolidation";
 import postgres from "postgres";
 import { consolidateCharacters } from "../scripts/consolide-personnages";
+import { testDatabaseUrl } from "./helpers/test-database";
 
 describe("character consolidation", () => {
   test("contains no repeated source or target", () => {
@@ -65,7 +66,7 @@ describe("character consolidation", () => {
   });
 });
 
-const dbUrl = process.env.DATABASE_URL?.trim();
+const dbUrl = testDatabaseUrl;
 
 test.skipIf(!dbUrl)(
   "executes atomically against disposable PostgreSQL tables",

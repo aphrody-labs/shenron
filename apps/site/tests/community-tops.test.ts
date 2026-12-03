@@ -8,6 +8,7 @@ import {
   bayesianScore,
   boardById,
 } from "../src/lib/community-tops";
+import { testDatabaseUrl } from "./helpers/test-database";
 
 describe("community tops catalog", () => {
   test("11 boards (Global + DB + DBZ + DBS + DBS Beerus + DBGT + Daima + Kai + arcs + jeux + films)", () => {
@@ -92,7 +93,7 @@ describe("source features", () => {
   });
 });
 
-const dbUrl = process.env.DATABASE_URL?.trim();
+const dbUrl = testDatabaseUrl;
 
 describe.skipIf(!dbUrl)("intégration community tops (SQL)", () => {
   test("notes agrégées par type existent et max 3 par série DBZ", async () => {

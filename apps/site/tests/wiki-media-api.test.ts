@@ -1,8 +1,9 @@
 import { describe, expect, it, mock } from "bun:test";
+import { testDatabaseUrl } from "./helpers/test-database";
 
 mock.module("server-only", () => ({}));
 
-const dbUrl = process.env.DATABASE_URL?.trim();
+const dbUrl = testDatabaseUrl;
 
 describe("Sprint 1 — Media Works & Editions API Integration", () => {
   it.skipIf(!dbUrl)(

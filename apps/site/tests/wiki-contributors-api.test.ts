@@ -3,10 +3,11 @@ import { describe, expect, mock, test } from "bun:test";
 mock.module("server-only", () => ({}));
 
 import { NextRequest } from "next/server";
+import { testDatabaseUrl } from "./helpers/test-database";
 
 const { GET, OPTIONS } = await import("../src/app/api/wiki/contributors/route");
 
-const dbUrl = process.env.DATABASE_URL?.trim();
+const dbUrl = testDatabaseUrl;
 
 describe("Sprint 4 — Contributors API & Facets Integration", () => {
   test("OPTIONS répond avec le statut 204 et les en-têtes CORS", () => {

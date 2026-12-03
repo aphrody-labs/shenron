@@ -14,9 +14,14 @@ test("a hanging report reaches its deadline and the next submission can succeed"
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    fetch: () => {
+    fetch: (req) => {
       requests++;
-      return requests === 1 ? new Promise<Response>(() => {}) : new Response(null, { status: 204 });
+      if (requests > 1) return new Response(null, { status: 204 });
+      // Hangs until the client gives up, then lets the connection go, so the next submission
+      // never waits behind a response that will never come.
+      return new Promise<Response>((resolve) =>
+        req.signal.addEventListener("abort", () => resolve(new Response(null, { status: 499 }))),
+      );
     },
   });
   const url = `http://127.0.0.1:${server.port}/api/reports`;
