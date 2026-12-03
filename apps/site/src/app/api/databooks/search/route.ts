@@ -18,9 +18,7 @@
  * `visible = true` sortent, sauf appel porteur d'un jeton valide.
  *
  * Response: `{ q, items: [{ databookId, title, category, cover, number, image,
- * text }], total, databookCount }`. The former French fields (`titre`,
- * `categorie`, `numero`, `texte` on each item, `fiches` at the top level) stay as
- * deprecated duplicates until 1.4.0.
+ * text, textFr, publishedAt }], total, databookCount }`.
  */
 import { NextResponse } from "next/server";
 import { hasValidApiToken, isAdminOrToken } from "@/lib/admin-guard";

@@ -8,7 +8,7 @@ import {
   getStoryChapters,
   createSpeechBubblePath,
   layoutText,
-  createWasmGameEngine,
+  createTypeScriptGameEngine,
 } from "../src";
 
 describe("@aphrody/shenron-engine — Unified Full-Stack Game Engine", () => {
@@ -109,8 +109,8 @@ describe("@aphrody/shenron-engine — Unified Full-Stack Game Engine", () => {
     expect(vertical[1].y).toBeGreaterThan(vertical[0].y);
   });
 
-  it("runs the WASM/TS bridge asynchronously", async () => {
-    const bridge = await createWasmGameEngine("trunks", "frieza", "namek", "versus");
+  it("runs the TypeScript bridge asynchronously", async () => {
+    const bridge = await createTypeScriptGameEngine("trunks", "frieza", "namek", "versus");
     expect(bridge.isMatchOver()).toBe(false);
 
     bridge.tick(

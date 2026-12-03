@@ -24,8 +24,6 @@ export async function GET(req: Request) {
       {
         error: "Paramètre `q` requis (2 caractères minimum).",
         example: "?q=kamehameha",
-        /** @deprecated Former name of `example`. */
-        exemple: "?q=kamehameha",
       },
       { status: 400, headers: CORS_MANGA },
     );
@@ -42,7 +40,7 @@ export async function GET(req: Request) {
   const surligner = params.get("surligner") === "true" || params.get("highlight") === "true";
 
   try {
-    const resultats = await chercherPlanches(q, {
+    const results = await chercherPlanches(q, {
       limit: Number.isFinite(limit) ? limit : 20,
       offset: Number.isFinite(offset) ? offset : undefined,
       page: Number.isFinite(page) ? page : undefined,
@@ -51,7 +49,7 @@ export async function GET(req: Request) {
       surligner,
     });
     return Response.json(
-      { q, count: resultats.length, results: resultats, resultats },
+      { q, count: results.length, results },
       { headers: { ...CORS_MANGA, "Cache-Control": "public, max-age=60, s-maxage=600" } },
     );
   } catch (e) {

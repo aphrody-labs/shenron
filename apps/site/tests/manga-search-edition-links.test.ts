@@ -46,8 +46,6 @@ test("SOSH API describes the mixed scan profile independently from reading varia
   expect((await chapitreApi(35001))?.edition).toEqual({
     language: "ja",
     colorization: "mixed",
-    langue: "ja",
-    colorisation: "mixte",
   });
 });
 

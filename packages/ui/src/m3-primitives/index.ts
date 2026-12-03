@@ -7,15 +7,7 @@ export { Button, buttonStyles, buttonStyles as buttonVariants } from "./Button";
 export type { ButtonProps, LinkButtonProps, ButtonBaseProps } from "./Button";
 
 // Input
-export {
-  Input,
-  SearchInput,
-  TextArea,
-  PasswordInput,
-  Label,
-  inputStyles,
-  inputSizes,
-} from "./Input";
+export { Input, TextArea, PasswordInput, Label, inputStyles, inputSizes } from "./Input";
 export type { InputProps, TextareaProps, InputBaseProps, LabelProps } from "./Input";
 
 // Checkbox

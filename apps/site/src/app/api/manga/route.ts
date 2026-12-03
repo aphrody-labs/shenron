@@ -24,12 +24,6 @@ export async function GET() {
     volumes: number;
     chapters: number;
     pages: number;
-    /** @deprecated Former name of `volumes`. */
-    tomes: number;
-    /** @deprecated Former name of `chapters`. */
-    chapitres: number;
-    /** @deprecated Former name of `pages`. */
-    planches: number;
   }> = [];
   let catalog: Array<{
     id: number;
@@ -42,53 +36,33 @@ export async function GET() {
     cover: string | null;
     url: string;
     readableHere: boolean;
-    /** @deprecated Former name of `number`. */
-    numero: number | null;
-    /** @deprecated Former name of `title`. */
-    titre: string | null;
-    /** @deprecated Former name of `titleJa`. */
-    titreJa: string | null;
-    /** @deprecated Former name of `publishedAt`. */
-    datePublication: number | null;
-    /** @deprecated Former name of `cover`. */
-    couverture: string | null;
-    /** @deprecated Former name of `readableHere`. */
-    lectureDisponibleIci: boolean;
   }> = [];
   let transcribed = 0;
   try {
     const rows = await db.execute<{
       series: string;
-      chapitres: number;
-      planches: number;
+      chapters: number;
+      pages: number;
     }>(sql`
 			SELECT series,
-			       count(*)::int AS chapitres,
+			       count(*)::int AS chapters,
 			       coalesce(sum(CASE WHEN jsonb_typeof(pages) = 'array'
-			                         THEN jsonb_array_length(pages) ELSE 0 END), 0)::int AS planches
+			                         THEN jsonb_array_length(pages) ELSE 0 END), 0)::int AS pages
 			FROM bot.db_manga_chapters
 			WHERE visible IS NOT false
 			GROUP BY series ORDER BY series
 		`);
-    const tomes = await db.execute<{ series: string; tomes: number }>(sql`
-			SELECT series, count(*)::int AS tomes FROM bot.db_manga_volumes
+    const volumeCounts = await db.execute<{ series: string; volumes: number }>(sql`
+			SELECT series, count(*)::int AS volumes FROM bot.db_manga_volumes
 			WHERE visible IS NOT false GROUP BY series
 		`);
-    const parSerie = new Map(tomes.map((t) => [t.series, Number(t.tomes)]));
-    series = rows.map((r) => {
-      const volumes = parSerie.get(r.series) ?? 0;
-      const chapters = Number(r.chapitres);
-      const pages = Number(r.planches);
-      return {
-        series: r.series,
-        volumes,
-        chapters,
-        pages,
-        tomes: volumes,
-        chapitres: chapters,
-        planches: pages,
-      };
-    });
+    const volumesBySeries = new Map(volumeCounts.map((t) => [t.series, Number(t.volumes)]));
+    series = rows.map((r) => ({
+      series: r.series,
+      volumes: volumesBySeries.get(r.series) ?? 0,
+      chapters: Number(r.chapters),
+      pages: Number(r.pages),
+    }));
     const catalogueRows = await db.execute<{
       id: number;
       series: string;
@@ -115,29 +89,18 @@ export async function GET() {
 			WHERE v.visible IS NOT FALSE
 			ORDER BY v.series, v.volume_number NULLS LAST, v.id
 		`);
-    catalog = catalogueRows.map((volume) => {
-      const number = volume.volume_number == null ? null : Number(volume.volume_number);
-      const publishedAt = volume.published_at == null ? null : Number(volume.published_at);
-      const readableHere = Boolean(volume.readable_here);
-      return {
-        id: Number(volume.id),
-        series: volume.series,
-        number,
-        title: volume.title,
-        titleJa: volume.title_ja,
-        publishedAt,
-        isbn: volume.isbn,
-        cover: volume.cover,
-        url: `${SITE_URL}/api/manga/volume/${volume.id}`,
-        readableHere,
-        numero: number,
-        titre: volume.title,
-        titreJa: volume.title_ja,
-        datePublication: publishedAt,
-        couverture: volume.cover,
-        lectureDisponibleIci: readableHere,
-      };
-    });
+    catalog = catalogueRows.map((volume) => ({
+      id: Number(volume.id),
+      series: volume.series,
+      number: volume.volume_number == null ? null : Number(volume.volume_number),
+      title: volume.title,
+      titleJa: volume.title_ja,
+      publishedAt: volume.published_at == null ? null : Number(volume.published_at),
+      isbn: volume.isbn,
+      cover: volume.cover,
+      url: `${SITE_URL}/api/manga/volume/${volume.id}`,
+      readableHere: Boolean(volume.readable_here),
+    }));
     const ocr = await db.execute<{ n: number }>(sql`
 			SELECT count(*)::int AS n FROM bot.db_manga_pages
 			WHERE nullif(btrim(text), '') IS NOT NULL
@@ -179,25 +142,8 @@ export async function GET() {
       series,
       catalog,
       transcribedPages: transcribed,
-      routes: {
-        ...routes,
-        // Former names, kept as deprecated duplicates until 1.4.0.
-        tome: routes.volume,
-        chapitre: routes.chapter,
-        planche: routes.page,
-        plancheImage: routes.pageImage,
-        plancheTexte: routes.pageText,
-        recherche: `${SITE_URL}/api/manga/search?q={texte}`,
-        chronologie: routes.timeline,
-        tomesLisibles: routes.readableVolumes,
-      },
+      routes,
       examples,
-      /** @deprecated Former names of the fields above. */
-      nom: name,
-      licence: license,
-      catalogue: catalog,
-      planchesTranscrites: transcribed,
-      exemples: examples,
       // Pas de champ `mcp` : `mcp.dragonballfr.com` a été retiré le 2026-09-25
       // (shenron-mcp fusionné dans les outils `shenron-mcp` dragonball.*, qui ne
       // sont pas exposés en HTTP public — cf. yolo

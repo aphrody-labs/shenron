@@ -49,16 +49,3 @@ export async function createTypeScriptGameEngine(
 ): Promise<IWasmGameEngine> {
   return new TypeScriptEngineBridge(p1, p2, arena, mode);
 }
-
-/**
- * Compatibility name for the TypeScript game bridge; it does not load WebAssembly.
- * @deprecated Use createTypeScriptGameEngine to state the actual backend explicitly.
- */
-export async function createWasmGameEngine(
-  p1: FighterId = "goku",
-  p2: FighterId = "vegeta",
-  arena: ArenaId = "paozu",
-  mode: GameMode = "versus",
-): Promise<IWasmGameEngine> {
-  return createTypeScriptGameEngine(p1, p2, arena, mode);
-}

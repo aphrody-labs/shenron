@@ -482,11 +482,7 @@ async function rythmeRecent(): Promise<{ jour: string; revisions: number }[]> {
   return lignes.map((l) => ({ jour: l.jour, revisions: Number(l.n) }));
 }
 
-/** Une planche qui répond à une recherche. */
-/**
- * A plate whose transcription contains the searched text. The French fields at
- * the bottom are the former names, served as deprecated duplicates until 1.4.0.
- */
+/** A plate whose transcription contains the searched text. */
 interface PlateHit {
   databookId: number;
   title: string;
@@ -501,14 +497,6 @@ interface PlateHit {
   textFr: string | null;
   /** Publication timestamp in seconds when available. */
   publishedAt: number | null;
-  /** @deprecated Former name of `title`. */
-  titre: string;
-  /** @deprecated Former name of `category`. */
-  categorie: string | null;
-  /** @deprecated Former name of `number`. */
-  numero: number;
-  /** @deprecated Former name of `text`. */
-  texte: string;
 }
 
 export interface PlateSearchResult {
@@ -517,8 +505,6 @@ export interface PlateSearchResult {
   total: number;
   /** Distinct databooks concerned. */
   databookCount: number;
-  /** @deprecated Former name of `databookCount`. */
-  fiches: number;
 }
 
 /**
@@ -545,7 +531,7 @@ export async function chercherDansPlanches(
   } = {},
 ): Promise<PlateSearchResult> {
   const cible = terme.trim();
-  if (!cible) return { items: [], total: 0, databookCount: 0, fiches: 0 };
+  if (!cible) return { items: [], total: 0, databookCount: 0 };
 
   const limit = Math.min(200, Math.max(1, opts.limit ?? 50));
   const motif = `%${escapeLike(cible)}%`;
@@ -618,29 +604,19 @@ export async function chercherDansPlanches(
 		LIMIT ${limit}
 	`);
 
-  const databookCount = rows.length > 0 ? Number(rows[0].databook_count) : 0;
   return {
-    items: rows.map((r) => {
-      const number = Number(r.plate_number);
-      const text = r.plate_text ?? "";
-      return {
-        databookId: Number(r.id),
-        title: r.title,
-        category: r.category,
-        cover: r.cover,
-        number,
-        image: r.image,
-        text,
-        textFr: r.plate_text_fr ?? null,
-        publishedAt: r.published_at != null ? Number(r.published_at) : null,
-        titre: r.title,
-        categorie: r.category,
-        numero: number,
-        texte: text,
-      };
-    }),
+    items: rows.map((r) => ({
+      databookId: Number(r.id),
+      title: r.title,
+      category: r.category,
+      cover: r.cover,
+      number: Number(r.plate_number),
+      image: r.image,
+      text: r.plate_text ?? "",
+      textFr: r.plate_text_fr ?? null,
+      publishedAt: r.published_at != null ? Number(r.published_at) : null,
+    })),
     total: rows.length > 0 ? Number(rows[0].total) : 0,
-    databookCount,
-    fiches: databookCount,
+    databookCount: rows.length > 0 ? Number(rows[0].databook_count) : 0,
   };
 }

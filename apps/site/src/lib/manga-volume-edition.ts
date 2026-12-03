@@ -20,10 +20,5 @@ export function mangaVolumeEdition(
         : fallback.colorisation === "mixte"
           ? "mixed"
           : "bw";
-  return {
-    language,
-    colorization,
-    langue: language,
-    colorisation: colorization === "color" ? "couleur" : colorization === "mixed" ? "mixte" : "nb",
-  };
+  return { language, colorization };
 }

@@ -16,7 +16,6 @@ import { createShenronCompute } from "@aphrody/shenron-pipeline/ai/shenron";
 import {
   requireAiHttpToken,
   requireAiHttpUrl,
-  requireEmbedBaseUrl,
   SHENRON_E5,
 } from "@aphrody/shenron-pipeline/ai/config";
 import type { EmbedKind } from "@aphrody/shenron-pipeline/ai/embeddings";
@@ -25,7 +24,6 @@ import type { EmbedKind } from "@aphrody/shenron-pipeline/ai/embeddings";
 export const SHENRON_EMBED_MODEL = SHENRON_E5.modelId;
 export const SHENRON_EMBED_DIMENSIONS = SHENRON_E5.dimensions;
 const DEFAULT_TIMEOUT_MS = 10_000;
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "[::1]", "localhost"]);
 
 export type ShenronEmbedKind = EmbedKind;
 
@@ -37,33 +35,6 @@ export interface ShenronEmbeddingsOptions {
   fetcher?: typeof fetch;
   /** Environment read for the defaults (`process.env` when omitted). */
   env?: Record<string, string | undefined>;
-}
-
-/**
- * @deprecated Direct embedder resolver, kept for exports and health probes
- * only: embeddings no longer use this address (see {@link ShenronEmbeddingsClient}).
- * E5 base URL (ending in `/v1`): the explicit option, else the resolver of
- * `@aphrody/shenron-pipeline/ai/config`. Throws on a missing, malformed or non-loopback address.
- */
-export function resolveShenronEmbeddingsBaseUrl(
-  options: { baseUrl?: string } = {},
-  env?: Record<string, string | undefined>,
-): URL {
-  if (options.baseUrl === undefined) return requireEmbedBaseUrl(env ?? process.env);
-  const url = new URL(options.baseUrl);
-  if (
-    url.protocol !== "http:" ||
-    !LOOPBACK_HOSTS.has(url.hostname) ||
-    url.username ||
-    url.password
-  ) {
-    throw new Error("Shenron embeddings URL must use loopback HTTP");
-  }
-  const path = url.pathname.replace(/\/+$/, "");
-  url.pathname = path.endsWith("/v1") ? path : `${path}/v1`;
-  url.search = "";
-  url.hash = "";
-  return url;
 }
 
 /**

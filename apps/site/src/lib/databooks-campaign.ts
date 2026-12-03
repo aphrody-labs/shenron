@@ -6,17 +6,7 @@ import { indexDatabook } from "@/lib/databooks-redis";
 /** How trustworthy the stored OCR of a work is, from its share of defective pages. */
 type SourceQuality = "sound" | "average" | "to-retranscribe";
 
-/** The French spelling of each quality, served in the deprecated `qualiteSource`. */
-const LEGACY_QUALITY: Record<SourceQuality, "saine" | "moyenne" | "a-retranscrire"> = {
-  sound: "saine",
-  average: "moyenne",
-  "to-retranscribe": "a-retranscrire",
-};
-
-/**
- * Translation queue status of one work. The French fields at the bottom are the
- * former names, served as deprecated duplicates until 1.4.0.
- */
+/** Translation queue status of one work. */
 interface CampaignWorkStatus {
   id: number;
   title: string;
@@ -29,28 +19,9 @@ interface CampaignWorkStatus {
   /** Japanese characters still to translate. */
   remainingJaChars: number;
   sourceQuality: SourceQuality;
-  /** @deprecated Former name of `title`. */
-  titre: string;
-  /** @deprecated Former name of `totalPages`. */
-  totalPlanches: number;
-  /** @deprecated Former name of `transcribed`. */
-  transcrites: number;
-  /** @deprecated Former name of `translated`. */
-  traduites: number;
-  /** @deprecated Former name of `faulty`. */
-  fautives: number;
-  /** @deprecated Former name of `remainingToTranslate`. */
-  resteATraduire: number;
-  /** @deprecated Former name of `remainingJaChars`. */
-  signesJaRestants: number;
-  /** @deprecated Former name of `sourceQuality` (`saine`, `moyenne` or `a-retranscrire`). */
-  qualiteSource: "saine" | "moyenne" | "a-retranscrire";
 }
 
-/**
- * Translation queue status of all the databooks. The French fields at the
- * bottom are the former names, served as deprecated duplicates until 1.4.0.
- */
+/** Translation queue status of all the databooks. */
 export interface CampaignStats {
   totalWorks: number;
   /** Works with at least one transcribed page left to translate. */
@@ -62,22 +33,6 @@ export interface CampaignStats {
   /** Japanese characters still to translate. */
   remainingJaChars: number;
   topWorks: CampaignWorkStatus[];
-  /** @deprecated Former name of `totalWorks`. */
-  totalOuvrages: number;
-  /** @deprecated Former name of `pendingWorks`. */
-  ouvragesEnAttente: number;
-  /** @deprecated Former name of `totalPages`. */
-  totalPlanches: number;
-  /** @deprecated Former name of `transcribedPages`. */
-  planchesTranscrites: number;
-  /** @deprecated Former name of `translatedPages`. */
-  planchesTraduites: number;
-  /** @deprecated Former name of `remainingToTranslate`. */
-  resteATraduire: number;
-  /** @deprecated Former name of `remainingJaChars`. */
-  signesJaRestants: number;
-  /** @deprecated Former name of `topWorks`. */
-  topOuvrages: CampaignWorkStatus[];
 }
 
 /**
@@ -171,18 +126,8 @@ export async function getCampaignStats(): Promise<CampaignStats> {
       remainingToTranslate: remaining,
       remainingJaChars: r.ja_chars_untranslated,
       sourceQuality,
-      titre: r.title,
-      totalPlanches: r.total_pages,
-      transcrites: r.transcribed,
-      traduites: r.translated,
-      fautives: r.faulty,
-      resteATraduire: remaining,
-      signesJaRestants: r.ja_chars_untranslated,
-      qualiteSource: LEGACY_QUALITY[sourceQuality],
     };
   });
-  const topWorks = works.slice(0, 50);
-
   return {
     totalWorks: rows.length,
     pendingWorks,
@@ -191,15 +136,7 @@ export async function getCampaignStats(): Promise<CampaignStats> {
     translatedPages,
     remainingToTranslate,
     remainingJaChars,
-    topWorks,
-    totalOuvrages: rows.length,
-    ouvragesEnAttente: pendingWorks,
-    totalPlanches: totalPages,
-    planchesTranscrites: transcribedPages,
-    planchesTraduites: translatedPages,
-    resteATraduire: remainingToTranslate,
-    signesJaRestants: remainingJaChars,
-    topOuvrages: topWorks,
+    topWorks: works.slice(0, 50),
   };
 }
 

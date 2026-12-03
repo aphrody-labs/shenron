@@ -69,11 +69,9 @@ export function overlayMangaChapter(
   const existing = snapshot.declaredSeries.find((row) => row.series === chapter.series);
   const volumeCount = volumes.filter((row) => row.series === chapter.series).length;
   const declaration = {
-    ...(existing ?? { series: chapter.series, volumes: volumeCount, tomes: volumeCount }),
+    ...(existing ?? { series: chapter.series, volumes: volumeCount }),
     chapters: count,
     pages,
-    chapitres: count,
-    planches: pages,
   };
   return {
     ...snapshot,

@@ -74,14 +74,8 @@ export interface SchemeOptions {
   /**
    * Contrast level in `[-1, 1]` (0 = standard, 0.5 = medium, 1 = maximum /
    * AAA-grade). Negative values reduce contrast below the M3 standard.
-   * Alias: `contrast` (legacy, same field).
    */
   contrastLevel?: number;
-  /**
-   * @deprecated Use `contrastLevel`. Kept for backwards compatibility.
-   * When both are provided, `contrastLevel` takes precedence.
-   */
-  contrast?: number;
   /**
    * MCU colour scheme variant (default: `"tonalSpot"`).
    * All variants produce the same ~47 `--md-sys-color-*` roles; only the
@@ -104,9 +98,9 @@ function kebab(role: string): string {
   return role.replace(/([A-Z])/g, "-$1").toLowerCase();
 }
 
-/** Resolve the effective contrast level, preferring `contrastLevel` over `contrast`. */
+/** Resolve the effective contrast level (0 when unset). */
 function resolveContrast(opts: SchemeOptions): number {
-  const contrast = opts.contrastLevel ?? opts.contrast ?? 0;
+  const contrast = opts.contrastLevel ?? 0;
   if (!Number.isFinite(contrast) || contrast < -1 || contrast > 1) {
     throw new RangeError("M3 contrast must be a finite number between -1 and 1");
   }
@@ -155,11 +149,8 @@ function buildScheme(
 /**
  * Resolve every M3 colour role for one mode from a seed colour.
  *
- * Backwards-compatible: calling `schemeFromSeed(hex)` or
- * `schemeFromSeed(hex, { dark, contrast })` still works exactly as before.
- *
  * @param seedHex Source colour, e.g. `"#6750A4"`.
- * @param opts    Optional: `dark`, `contrastLevel` (or legacy `contrast`), `variant`.
+ * @param opts    Optional: `dark`, `contrastLevel`, `variant`.
  * @returns `{ "--md-sys-color-primary": "#…", … }` (~47 roles).
  */
 export function schemeFromSeed(seedHex: string, opts: SchemeOptions = {}): ColorRoleMap {

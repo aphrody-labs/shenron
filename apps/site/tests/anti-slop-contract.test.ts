@@ -323,6 +323,29 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(deploy).toContain('"run", "deploy"]');
   });
 
+  it("serves each API value under one name: no deprecated field alias in apps/site/src/lib", () => {
+    // Spelled in parts so this guard does not match itself.
+    const tag = ["@", "deprecated"].join("");
+    const aliasComment = new RegExp(["Former", "names?", "of"].join("\\s+"), "i");
+    const hits: string[] = [];
+    for (const file of new Bun.Glob("**/*.{ts,tsx}").scanSync({ cwd: join(SITE_SRC, "lib") })) {
+      const lines = readFileSync(join(SITE_SRC, "lib", file), "utf8").split("\n");
+      lines.forEach((line, index) => {
+        if (line.includes(tag) || aliasComment.test(line)) hits.push(`lib/${file}:${index + 1}`);
+      });
+    }
+    // Rename every consumer in the same change and delete the old name instead.
+    expect(hits).toEqual([]);
+
+    // The same holds for the code of the whole repository (vendored trees are not tracked).
+    const grep = Bun.spawnSync(
+      ["git", "grep", "-I", "-n", "-e", tag, "-e", `#\\[${tag.slice(1)}`, "--", ".", ":!*.d.ts"],
+      { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(grep.exitCode === 0 || grep.exitCode === 1).toBe(true);
+    expect(grep.stdout.toString().split("\n").filter(Boolean)).toEqual([]);
+  });
+
   it("syncs secrets from declared names and never from the operator shell", () => {
     const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "infra", "cloudflare.json"), "utf8"));
     for (const worker of Object.values(manifest.cloudflare.workers) as { secrets?: unknown }[]) {

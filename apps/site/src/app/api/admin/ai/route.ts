@@ -122,10 +122,6 @@ export async function POST(req: Request) {
               page: p.page,
               excerpt: p.excerpt,
               score: p.score,
-              // Former names, deprecated until 1.4.0.
-              tome: p.tome,
-              planche: p.planche,
-              extrait: p.extrait,
             })),
         }),
       ]);

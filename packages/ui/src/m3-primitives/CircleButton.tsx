@@ -77,31 +77,20 @@ export interface CircleButtonProps
     VariantProps<typeof circleButtonStyles> {
   /** Material Symbols name, element or icon component (a Phosphor component still works). */
   icon?: IconSource | React.ElementType;
-  /** @deprecated Use variant="active" or variant="accent" instead */
-  active?: boolean;
-  /** @deprecated Use variant="accent" instead */
-  activeAccent?: boolean;
 }
 
 export const CircleButton = forwardRef<HTMLButtonElement, CircleButtonProps>(
-  (
-    { icon, active, activeAccent, variant, size, className, children, type = "button", ...props },
-    ref,
-  ) => {
-    // Resolve legacy active/activeAccent props to variant
-    const resolvedVariant =
-      variant ?? (active && activeAccent ? "accent" : active ? "active" : "default");
+  ({ icon, variant, size, className, children, type = "button", ...props }, ref) => {
     const iconSize = iconSizes[size ?? "md"];
-    const selected = resolvedVariant === "active" || resolvedVariant === "accent";
+    const selected = variant === "active" || variant === "accent";
 
     return (
       <button
         ref={ref}
         type={type}
-        aria-pressed={active !== undefined ? selected : undefined}
         className={clsx(
           circleButtonStyles({
-            variant: resolvedVariant,
+            variant,
             size,
           }),
           children && "w-auto gap-2 px-4",

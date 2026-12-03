@@ -64,25 +64,6 @@ export interface PlateSearch {
   databookCount: number;
 }
 
-/**
- * Raw answer of `/api/databooks/search`: English fields, with the former French
- * ones read as a fallback when the site predates the rename.
- */
-interface PlateSearchResponse {
-  items: Array<
-    Partial<Omit<PlateHit, "databookId">> & {
-      databookId: number;
-      titre?: string;
-      categorie?: string | null;
-      numero?: number;
-      texte?: string;
-    }
-  >;
-  total: number;
-  databookCount?: number;
-  fiches?: number;
-}
-
 const BASE = resolveSiteUrl(Bun.env);
 
 /** L'autocomplete Discord doit répondre en moins de 3 s — au-delà, autant abandonner. */
@@ -182,7 +163,7 @@ export class DatabooksService {
    * posé sur le PostgreSQL du site.
    */
   async searchPages(term: string, limit = 25): Promise<PlateSearch | null> {
-    const raw = await this.get<PlateSearchResponse>(
+    const raw = await this.get<PlateSearch>(
       `/api/databooks/search?q=${encodeURIComponent(term)}&limit=${Math.min(100, limit)}`,
     );
     if (!raw) return null;
@@ -193,15 +174,15 @@ export class DatabooksService {
         .filter((item) => !masquees.has(item.databookId))
         .map((item) => ({
           databookId: item.databookId,
-          title: item.title ?? item.titre ?? "",
-          category: item.category ?? item.categorie ?? null,
-          cover: item.cover ?? null,
-          number: item.number ?? item.numero ?? 0,
-          image: item.image ?? null,
-          text: item.text ?? item.texte ?? "",
+          title: item.title,
+          category: item.category,
+          cover: item.cover,
+          number: item.number,
+          image: item.image,
+          text: item.text,
         })),
       total: raw.total,
-      databookCount: raw.databookCount ?? raw.fiches ?? 0,
+      databookCount: raw.databookCount,
     };
   }
 }

@@ -683,18 +683,13 @@ pub(crate) async fn manga_chapter(r: MangaChapterRequest, legacy: bool) -> CallT
     }
     let mut chapter = chapter;
     if let Some(obj) = chapter.as_object_mut() {
-        // `pageList` since the English API; `planches` from a site that predates it.
-        let list = obj.get("pageList").or_else(|| obj.get("planches"));
-        let pages: Vec<Value> = list
+        let pages: Vec<Value> = obj
+            .get("pageList")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
-            .map(|p| {
-                let page = p.get("page").or_else(|| p.get("planche"));
-                json!({ "index": p.get("index"), "page": page, "text": p.get("text"), "api": p.get("api") })
-            })
+            .map(|p| json!({ "index": p.get("index"), "page": p.get("page"), "text": p.get("text"), "api": p.get("api") }))
             .collect();
-        obj.remove("planches");
         if legacy {
             let old: Vec<Value> = pages
                 .iter()
@@ -990,10 +985,8 @@ pub(crate) async fn databooks_plates(r: DatabooksPlatesRequest) -> CallToolResul
 /// One plate of the site search, with its full text replaced by an excerpt around `query`.
 fn plate_hit(item: &Value, query: &str) -> Value {
     let mut item: Map<String, Value> = item.as_object().cloned().unwrap_or_default();
-    // The full text travels as `text`, and as the deprecated `texte` on the same response:
-    // both are dropped, the excerpt replaces them.
-    let legacy_text = item.remove("texte");
-    let full_text = item.remove("text").or(legacy_text);
+    // The full text is dropped: the excerpt replaces it.
+    let full_text = item.remove("text");
     let id = item
         .get("databookId")
         .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned))
@@ -1490,25 +1483,17 @@ mod tests {
     }
 
     #[test]
-    fn plate_hits_drop_the_full_text_under_both_names() {
-        let both = json!({
-            "databookId": 4, "title": "Daizenshuu 1", "titre": "Daizenshuu 1",
-            "number": 12, "numero": 12, "text": "Son Goku lance un Kamehameha", "texte": "Son Goku lance un Kamehameha"
+    fn plate_hits_replace_the_full_text_with_an_excerpt() {
+        let site = json!({
+            "databookId": 4, "title": "Daizenshuu 1",
+            "number": 12, "text": "Son Goku lance un Kamehameha"
         });
-        let hit = plate_hit(&both, "Kamehameha");
-        assert!(hit.get("text").is_none() && hit.get("texte").is_none());
+        let hit = plate_hit(&site, "Kamehameha");
+        assert!(hit.get("text").is_none());
         assert_eq!(hit["excerpt"], hit["extrait"]);
         assert!(hit["excerpt"].as_str().is_some_and(|e| e.contains("Kamehameha")));
         assert_eq!(hit["url"], "/wiki/databooks/4");
         assert_eq!(hit["title"], "Daizenshuu 1");
-
-        // A site that predates the rename still answers `texte` only.
-        let old =
-            json!({ "databookId": "9", "titre": "Guide", "numero": 3, "texte": "Kamehameha" });
-        let hit = plate_hit(&old, "Kamehameha");
-        assert!(hit.get("texte").is_none());
-        assert_eq!(hit["excerpt"], "Kamehameha");
-        assert_eq!(hit["url"], "/wiki/databooks/9");
     }
 
     #[test]

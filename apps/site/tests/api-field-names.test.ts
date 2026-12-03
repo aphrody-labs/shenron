@@ -131,10 +131,10 @@ beforeEach(() => {
 });
 
 describe("/api/manga", () => {
-  test("the index carries the English fields and keeps the former ones as duplicates", async () => {
+  test("the index carries each value under its English name only", async () => {
     executeResults = [
-      [{ series: "DB", chapitres: 2, planches: 400 }],
-      [{ series: "DB", tomes: 42 }],
+      [{ series: "DB", chapters: 2, pages: 400 }],
+      [{ series: "DB", volumes: 42 }],
       [
         {
           id: 5,
@@ -153,35 +153,35 @@ describe("/api/manga", () => {
     const { GET } = await import("../src/app/api/manga/route");
     const body = (await (await GET()).json()) as Record<string, any>;
 
-    expect(body.name).toBe(body.nom);
-    expect(body.license).toBe(body.licence);
+    expect(Object.keys(body).toSorted()).toEqual(
+      [
+        "catalog",
+        "description",
+        "examples",
+        "license",
+        "name",
+        "routes",
+        "series",
+        "transcribedPages",
+      ].toSorted(),
+    );
     expect(body.transcribedPages).toBe(12);
-    expect(body.planchesTranscrites).toBe(12);
-    expect(body.series[0]).toMatchObject({
-      volumes: 42,
-      chapters: 2,
-      pages: 400,
-      tomes: 42,
-      chapitres: 2,
-      planches: 400,
-    });
-    expect(body.catalog[0]).toMatchObject({
+    expect(body.series[0]).toEqual({ series: "DB", volumes: 42, chapters: 2, pages: 400 });
+    expect(body.catalog[0]).toEqual({
+      id: 5,
+      series: "DB",
       number: 1,
       title: "Romance Dawn",
       titleJa: "ロマンス",
       publishedAt: 1000,
+      isbn: "x",
       cover: "c.webp",
+      url: "https://dragonballfr.com/api/manga/volume/5",
       readableHere: true,
-      numero: 1,
-      titre: "Romance Dawn",
-      titreJa: "ロマンス",
-      datePublication: 1000,
-      couverture: "c.webp",
-      lectureDisponibleIci: true,
     });
-    expect(body.catalogue).toEqual(body.catalog);
-    expect(Object.keys(body.routes)).toEqual(
-      expect.arrayContaining([
+    expect(Object.keys(body.routes).toSorted()).toEqual(
+      [
+        "coverage",
         "volume",
         "chapter",
         "page",
@@ -189,17 +189,9 @@ describe("/api/manga", () => {
         "pageText",
         "search",
         "timeline",
-        "tome",
-        "chapitre",
-        "planche",
-        "plancheImage",
-        "plancheTexte",
-        "recherche",
-        "chronologie",
-      ]),
+        "readableVolumes",
+      ].toSorted(),
     );
-    expect(body.routes.page).toBe(body.routes.planche);
-    expect(body.examples).toEqual(body.exemples);
   });
 
   test("a chapter exposes page, pageList, transcribed and the English edition", async () => {
@@ -209,19 +201,16 @@ describe("/api/manga", () => {
     expect(chapter).not.toBeNull();
     expect(chapter!.pages).toBe(2);
     expect(chapter!.transcribed).toBe(1);
-    expect(chapter!.transcrites).toBe(1);
-    expect(chapter!.pageList).toBe(chapter!.planches);
-    expect(chapter!.pageList[0]).toMatchObject({ index: 1, page: 1, planche: 1 });
-    expect(chapter!.edition).toEqual({
-      language: "fr",
-      colorization: "bw",
-      langue: "fr",
-      colorisation: "nb",
-    });
+    expect(chapter).not.toHaveProperty("transcrites");
+    expect(chapter).not.toHaveProperty("planches");
+    expect(chapter!.pageList[0]).toMatchObject({ index: 1, page: 1 });
+    expect(chapter!.pageList[0]).not.toHaveProperty("planche");
+    expect(chapter!.edition).toEqual({ language: "fr", colorization: "bw" });
 
     executeResults = [[{ planche: 1, text: "Kamehameha", lines: null, lang: "fr" }]];
     const page = await plancheApi(7, 1);
-    expect(page).toMatchObject({ index: 1, page: 1, planche: 1, total: 2 });
+    expect(page).toMatchObject({ index: 1, page: 1, total: 2 });
+    expect(page).not.toHaveProperty("planche");
   });
 });
 
@@ -335,7 +324,7 @@ describe("/api/databooks/:id/anomalies", () => {
 });
 
 describe("/api/databooks/search", () => {
-  test("each plate carries title, category, number and text, with the French fields as duplicates", async () => {
+  test("each plate carries title, category, number and text under one name each", async () => {
     executeResults = [
       [
         {
@@ -355,7 +344,7 @@ describe("/api/databooks/search", () => {
     const result = await chercherDansPlanches("かめはめ波");
     expect(result.total).toBe(3);
     expect(result.databookCount).toBe(2);
-    expect(result.fiches).toBe(2);
+    expect(result).not.toHaveProperty("fiches");
     expect(result.items[0]).toEqual({
       databookId: 4,
       title: "Daizenshuu 1",
@@ -366,17 +355,8 @@ describe("/api/databooks/search", () => {
       text: "悟空がかめはめ波を放つ",
       textFr: null,
       publishedAt: null,
-      titre: "Daizenshuu 1",
-      categorie: "guide",
-      numero: 12,
-      texte: "悟空がかめはめ波を放つ",
     });
-    expect(await chercherDansPlanches("  ")).toEqual({
-      items: [],
-      total: 0,
-      databookCount: 0,
-      fiches: 0,
-    });
+    expect(await chercherDansPlanches("  ")).toEqual({ items: [], total: 0, databookCount: 0 });
   });
 });
 
@@ -406,14 +386,15 @@ describe("/api/admin/databooks/campaign", () => {
     },
   ];
 
-  test("serves the English totals and works, with the French fields as duplicates", async () => {
+  test("serves the totals and works under their English names only", async () => {
     executeResults = [rows];
     const { GET } = await import("../src/app/api/admin/databooks/campaign/route");
     const res = await GET();
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, any>;
 
-    expect(body).toMatchObject({
+    const { topWorks, ...totals } = body;
+    expect(totals).toEqual({
       totalWorks: 2,
       pendingWorks: 1,
       totalPages: 15,
@@ -421,16 +402,8 @@ describe("/api/admin/databooks/campaign", () => {
       translatedPages: 8,
       remainingToTranslate: 5,
       remainingJaChars: 500,
-      totalOuvrages: 2,
-      ouvragesEnAttente: 1,
-      totalPlanches: 15,
-      planchesTranscrites: 13,
-      planchesTraduites: 8,
-      resteATraduire: 5,
-      signesJaRestants: 500,
     });
-    expect(body.topOuvrages).toEqual(body.topWorks);
-    expect(body.topWorks[0]).toEqual({
+    expect(topWorks[0]).toEqual({
       id: 1,
       title: "Daizenshuu 1",
       category: "guide",
@@ -441,26 +414,15 @@ describe("/api/admin/databooks/campaign", () => {
       remainingToTranslate: 5,
       remainingJaChars: 500,
       sourceQuality: "average",
-      titre: "Daizenshuu 1",
-      totalPlanches: 10,
-      transcrites: 8,
-      traduites: 3,
-      fautives: 2,
-      resteATraduire: 5,
-      signesJaRestants: 500,
-      qualiteSource: "moyenne",
     });
-    expect(body.topWorks[1]).toMatchObject({ sourceQuality: "sound", qualiteSource: "saine" });
+    expect(topWorks[1]).toMatchObject({ sourceQuality: "sound" });
   });
 
   test("a source with more than 30% of defective plates is flagged to retranscribe", async () => {
     executeResults = [[{ ...rows[0], faulty: 7 }]];
     const { getCampaignStats } = await import("../src/lib/databooks-campaign");
     const stats = await getCampaignStats();
-    expect(stats.topWorks[0]).toMatchObject({
-      sourceQuality: "to-retranscribe",
-      qualiteSource: "a-retranscrire",
-    });
+    expect(stats.topWorks[0]).toMatchObject({ sourceQuality: "to-retranscribe" });
   });
 
   test("refuses a caller that is not an admin", async () => {
@@ -1066,7 +1028,7 @@ function sourcesToScan(): string[] {
 
 /** Deprecated duplicates of an English key, served until REMOVAL_VERSION. */
 const FORMER_NAMES: Record<string, readonly string[]> = {
-  "apps/site/src/app/api/admin/ai/route.ts": ["tome", "planche", "extrait", "preuves"],
+  "apps/site/src/app/api/admin/ai/route.ts": ["preuves"],
   "apps/site/src/app/api/admin/entities/route.ts": ["nom", "entites"],
   "apps/site/src/app/api/canon/route.ts": [
     "sourcesAdmises",
@@ -1092,30 +1054,6 @@ const FORMER_NAMES: Record<string, readonly string[]> = {
     "pagesInconnues",
     "pagesTranscrites",
   ],
-  "apps/site/src/app/api/manga/route.ts": [
-    "tomes",
-    "chapitres",
-    "planches",
-    "numero",
-    "titre",
-    "titreJa",
-    "couverture",
-    "lectureDisponibleIci",
-    "tome",
-    "chapitre",
-    "planche",
-    "plancheImage",
-    "plancheTexte",
-    "recherche",
-    "chronologie",
-    "tomesLisibles",
-    "nom",
-    "licence",
-    "catalogue",
-    "planchesTranscrites",
-    "exemples",
-  ],
-  "apps/site/src/app/api/manga/search/route.ts": ["exemple", "tome", "resultats"],
   "apps/site/src/app/api/timeline/route.ts": [
     "rang",
     "titre",
@@ -1138,29 +1076,6 @@ const FORMER_NAMES: Record<string, readonly string[]> = {
     "planches",
     "fiches",
   ],
-  "apps/site/src/lib/databooks-campaign.ts": [
-    "titre",
-    "totalPlanches",
-    "transcrites",
-    "traduites",
-    "fautives",
-    "resteATraduire",
-    "signesJaRestants",
-    "qualiteSource",
-    "totalOuvrages",
-    "ouvragesEnAttente",
-    "planchesTranscrites",
-    "planchesTraduites",
-    "topOuvrages",
-  ],
-  "apps/site/src/lib/manga-api.ts": [
-    "tome",
-    "planche",
-    "transcrites",
-    "planches",
-    "extrait",
-    "rang",
-  ],
 };
 
 /** French keys that are not part of a response: internal objects and the stored data schema. */
@@ -1168,6 +1083,10 @@ const INTERNAL_KEYS: Record<string, readonly string[]> = {
   // The page objects handed to the databook writer; `verifiee` is the stored jsonb key.
   "apps/site/src/app/api/databooks/[id]/transcription/route.ts": ["verifiee"],
   "apps/site/src/lib/databooks-rules.ts": ["verifiee"],
+  // The OCR key of `bot.db_manga_pages` (stored columns `tome` and `planche`).
+  "apps/site/src/lib/manga-api.ts": ["tome", "planche"],
+  // The `tome` option of `chercherPlanches`, filled from the `volume` query parameter.
+  "apps/site/src/app/api/manga/search/route.ts": ["tome"],
   // The groups of the site map, in a text generator (not a JSON response).
   "apps/site/src/app/llms.txt/route.ts": [
     "decouvrir",

@@ -214,13 +214,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
 Input.displayName = "Input";
 
-/** @deprecated Use `SearchBar` instead. */
-export const SearchInput = forwardRef<HTMLInputElement, InputProps>((props, ref) => (
-  <Input {...props} ref={ref} icon="search" />
-));
-
-SearchInput.displayName = "SearchInput";
-
 export const TextArea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   (
     {

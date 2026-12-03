@@ -8,10 +8,7 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { ShenronComputeClient, shenronComputeFromChat } from "../../src/shenron/compute";
-import {
-  resolveShenronEmbeddingsBaseUrl,
-  ShenronEmbeddingsClient,
-} from "../../src/shenron/shenron-embeddings";
+import { ShenronEmbeddingsClient } from "../../src/shenron/shenron-embeddings";
 
 interface Recorded {
   method: string;
@@ -210,35 +207,6 @@ describe("facade defaults and call-time fetch", () => {
     await client.health();
     expect(calls).toHaveLength(1);
     expect(calls[0]?.path).toBe("/api/v1/shenron/health");
-  });
-
-  test("EMBED_URL is an origin, SHENRON_EMBED_BASE_URL a base, no default", () => {
-    expect(() => resolveShenronEmbeddingsBaseUrl({}, {})).toThrow(/SHENRON_AI_EMBED_BASE_URL/);
-    expect(
-      resolveShenronEmbeddingsBaseUrl(
-        {},
-        {
-          SHENRON_AI_EMBED_BASE_URL: "http://127.0.0.1:5018/v1",
-          EMBED_URL: "http://127.0.0.1:5017",
-        },
-      ).href,
-    ).toBe("http://127.0.0.1:5018/v1");
-    expect(resolveShenronEmbeddingsBaseUrl({}, { EMBED_URL: "http://127.0.0.1:5017" }).href).toBe(
-      "http://127.0.0.1:5017/v1",
-    );
-    expect(
-      resolveShenronEmbeddingsBaseUrl(
-        {},
-        {
-          EMBED_URL: "http://127.0.0.1:5017",
-          SHENRON_EMBED_BASE_URL: "http://localhost:9/v1/",
-        },
-      ).href,
-    ).toBe("http://localhost:9/v1");
-    expect(() => resolveShenronEmbeddingsBaseUrl({}, { EMBED_URL: "not a url" })).toThrow();
-    expect(() =>
-      resolveShenronEmbeddingsBaseUrl({ baseUrl: "https://gemini.google.com/v1" }),
-    ).toThrow("loopback");
   });
 });
 

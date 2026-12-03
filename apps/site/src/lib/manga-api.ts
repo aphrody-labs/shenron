@@ -43,8 +43,6 @@ export type PlancheApi = {
   index: number;
   /** Numéro imprimé/numérisé (nom de fichier), quand il diffère du rang. */
   page: number;
-  /** @deprecated Former name of `page`, kept as a duplicate until 1.4.0. */
-  planche: number;
   image: string;
   /** Texte OCR de la planche (`null` quand la transcription n'existe pas). */
   text: string | null;
@@ -61,15 +59,11 @@ export type PlancheApi = {
   api: string;
 };
 
-/** Edition of a series: language and colorization, with the former names as duplicates. */
+/** Edition of a series: language and colorization. */
 export type EditionApi = {
   language: string;
   /** Observed edition profile: `bw`, `color` or `mixed`. */
   colorization: string;
-  /** @deprecated Former name of `language`. */
-  langue: string;
-  /** @deprecated Former name of `colorization` (`nb`, `couleur` or `mixte`). */
-  colorisation: string;
 };
 
 export type ChapitreApi = {
@@ -84,16 +78,12 @@ export type ChapitreApi = {
   pages: number;
   /** Transcribed pages out of `pages` (0 when the OCR did not run). */
   transcribed: number;
-  /** @deprecated Former name of `transcribed`. */
-  transcrites: number;
   prev: number | null;
   next: number | null;
   href: string;
   api: string;
   /** The pages, in reading order. */
   pageList: PlancheApi[];
-  /** @deprecated Former name of `pageList`. */
-  planches: PlancheApi[];
 };
 
 /**
@@ -188,13 +178,12 @@ export async function chapitreApi(id: number): Promise<ChapitreApi | null> {
   }
   const ocr = await ocrDuChapitre(chapter);
 
-  const planches: PlancheApi[] = (chapter.pages ?? []).map((chemin, i) => {
+  const pageList: PlancheApi[] = (chapter.pages ?? []).map((chemin, i) => {
     const numero = numeroDePlanche(chemin, i);
     const t = ocr.get(numero) ?? null;
     return {
       index: i + 1,
       page: numero,
-      planche: numero,
       image: new URL(mangaReaderAssetUrl(chemin, chapter.sourceKind), SITE_URL).href,
       text: t?.text?.trim() ? t.text : null,
       lines: decodeLignes(t?.lines ?? null),
@@ -209,7 +198,7 @@ export async function chapitreApi(id: number): Promise<ChapitreApi | null> {
     };
   });
 
-  const transcribed = planches.filter((p) => p.text !== null).length;
+  const transcribed = pageList.filter((p) => p.text !== null).length;
   return {
     id: chapter.id,
     series: chapter.series,
@@ -218,15 +207,13 @@ export async function chapitreApi(id: number): Promise<ChapitreApi | null> {
     volume_id: chapter.volume_id,
     edition: editionDe(chapter.series, publication),
     readerExtent: mangaReaderExtent(chapter.reader_extent),
-    pages: planches.length,
+    pages: pageList.length,
     transcribed,
-    transcrites: transcribed,
     prev: chapter.prev,
     next: chapter.next,
     href: `${SITE_URL}/wiki/manga/${chapter.id}`,
     api: `${SITE_URL}/api/manga/chapter/${chapter.id}`,
-    pageList: planches,
-    planches,
+    pageList,
   };
 }
 
@@ -316,15 +303,9 @@ export type ResultatPlanche = {
   series: string;
   /** OCR volume key (`vol13`, `ch42`). */
   volume: string;
-  /** @deprecated Former name of `volume`. */
-  tome: string;
   /** Page number (the one of the file). */
   page: number;
-  /** @deprecated Former name of `page`. */
-  planche: number;
   excerpt: string;
-  /** @deprecated Former name of `excerpt`. */
-  extrait: string;
   snippet: string;
   chapter_id: number | null;
   href: string | null;
@@ -335,8 +316,6 @@ export type ResultatPlanche = {
   image: string | null;
   /** Rang de lecture dans le chapitre (adresse du lecteur), `null` si inconnu. */
   index: number | null;
-  /** @deprecated Former name of `index`. */
-  rang: number | null;
 };
 
 export type OptionsRecherchePlanches = {
@@ -437,10 +416,6 @@ export async function totalPlanchesPourRequete(
  * fréquence. L'ancienne version (`ILIKE` trié par tome) trouvait 3 planches
  * pour « kamehameha » et les rendait dans l'ordre de rangement, pas de
  * pertinence.
- *
- * The English fields (`volume`, `page`, `excerpt`, `index`) are the current form;
- * the former ones (`tome`, `planche`, `extrait`, `rang`) stay as deprecated
- * duplicates until 1.4.0.
  */
 export async function chercherPlanches(
   q: string,
@@ -622,11 +597,8 @@ export async function chercherPlanches(
     return {
       series: r.series,
       volume: r.tome,
-      tome: r.tome,
       page: numero,
-      planche: numero,
       excerpt,
-      extrait: excerpt,
       snippet: extraitSurligne,
       chapter_id: chapterId,
       href: chapterId && rang !== null ? `${SITE_URL}/wiki/manga/${chapterId}?page=${rang}` : null,
@@ -640,7 +612,6 @@ export async function chercherPlanches(
           ? new URL(mangaReaderAssetUrl(chap.pages[idx]!, chap.sourceKind), SITE_URL).href
           : null,
       index: rang,
-      rang,
     };
   });
 }

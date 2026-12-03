@@ -40,7 +40,6 @@ test("explicit Japanese SD full-color publication overrides the series fallback"
   expect(mangaVolumeEdition("DB_SD", sd)).toMatchObject({
     language: "ja",
     colorization: "color",
-    colorisation: "couleur",
   });
   expect(mangaVolumeEdition("DB_SD", null).colorization).toBe("bw");
 });
@@ -49,7 +48,6 @@ test("publication metadata preserves the mixed SOSH scan profile", () => {
     expect(mangaVolumeEdition("SOSH", volume)).toMatchObject({
       language: "ja",
       colorization: "mixed",
-      colorisation: "mixte",
     });
   }
 });
