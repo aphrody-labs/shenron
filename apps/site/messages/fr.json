@@ -4192,7 +4192,8 @@
     "errors": {
       "actionFailed": "Impossible de terminer cette action",
       "fatalTitle": "Shenron Studio ne peut pas continuer",
-      "tryAgain": "Réessayer"
+      "tryAgain": "Réessayer",
+      "eraserNeedsLayer": "Sélectionnez un calque de peinture ou de nettoyage avant d’utiliser la gomme."
     },
     "fontPicker": {
       "activeFilterCount": "{count, plural, one {{count} filtre actif} other {{count} filtres actifs}}",

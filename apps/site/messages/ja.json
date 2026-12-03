@@ -4192,7 +4192,8 @@
     "errors": {
       "actionFailed": "この操作を完了できませんでした",
       "fatalTitle": "Shenron Studioを続行できませんでした",
-      "tryAgain": "再試行"
+      "tryAgain": "再試行",
+      "eraserNeedsLayer": "消しゴムを使う前に、ペイントまたはクリーンアップのレイヤーを選択してください。"
     },
     "fontPicker": {
       "activeFilterCount": "{count, plural, other {有効なフィルター: {count}件}}",

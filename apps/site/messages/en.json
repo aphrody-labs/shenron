@@ -4192,7 +4192,8 @@
     "errors": {
       "actionFailed": "Could not complete that action",
       "fatalTitle": "Shenron Studio could not continue",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "eraserNeedsLayer": "Select a paint or cleanup layer before using the Eraser."
     },
     "fontPicker": {
       "activeFilterCount": "{count, plural, one {{count} active filter} other {{count} active filters}}",
