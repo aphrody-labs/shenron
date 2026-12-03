@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useVideoUIText } from "@/lib/video-ui-text";
 import { GDS_COLORS, GDS_ELEVATION, GdsChip } from "@aphrody/shenron-ui/gds";
 import {
@@ -33,6 +34,9 @@ export interface HyperFramesPlayerProps {
 }
 
 const EMPTY_SUBTITLES: Array<{ lang: string; label: string; src: string }> = [];
+/** Engine name shown in the header badge. */
+const HYPERFRAMES_BRAND = "HYPERFRAMES";
+const PLAYBACK_RATES = [0.25, 0.5, 1, 1.25, 1.5, 2] as const;
 
 export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
   src,
@@ -44,6 +48,8 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
   className = "",
 }) => {
   const t = useVideoUIText();
+  const tPlayback = useTranslations("mediaPlayback");
+  const tLanguages = useTranslations("catalog.archive.languages");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -177,7 +183,7 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
               color: GDS_COLORS.onSecondaryContainer,
             }}
           >
-            HYPERFRAMES STREAM
+            {tPlayback("brandStream", { brand: HYPERFRAMES_BRAND })}
           </span>
         </div>
 
@@ -192,7 +198,7 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
           </GdsChip>
           <GdsChip selected={ambientGlow} onSelectToggle={() => setAmbientGlow(!ambientGlow)}>
             <Layers className="w-3 h-3" />
-            Ambiance
+            {tPlayback("ambientGlow")}
           </GdsChip>
         </div>
       </div>
@@ -207,7 +213,7 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
           className="w-full h-full object-contain"
           onClick={togglePlay}
         >
-          <track kind="captions" srcLang="fr" label="Français" default />
+          <track kind="captions" srcLang="fr" label={tLanguages("fr")} default />
         </video>
 
         {/* Play Overlay Big Button when paused */}
@@ -290,7 +296,7 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
               className="p-1.5 rounded hover:bg-white/10 text-slate-300 font-mono text-xs flex items-center gap-1"
             >
               <SkipBack className="w-3.5 h-3.5" />
-              <span>-1F</span>
+              <span>{tPlayback("frameStep", { delta: "-1" })}</span>
             </button>
             <button
               type="button"
@@ -299,7 +305,7 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
               title={`${t("timelineNextFrame")} (>)`}
               className="p-1.5 rounded hover:bg-white/10 text-slate-300 font-mono text-xs flex items-center gap-1"
             >
-              <span>+1F</span>
+              <span>{tPlayback("frameStep", { delta: "+1" })}</span>
               <SkipForward className="w-3.5 h-3.5" />
             </button>
 
@@ -338,7 +344,9 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
                 {" "}
                 / {formatTimecodeSMPTE(totalFrames, initialFps)}
               </span>
-              <span className="text-slate-500 ml-2">({currentFrame} F)</span>
+              <span className="text-slate-500 ml-2">
+                {tPlayback("frameCount", { count: currentFrame })}
+              </span>
             </div>
           </div>
 
@@ -354,12 +362,11 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
               }}
               className="bg-slate-800 text-xs font-mono text-slate-200 rounded px-2 py-1 border border-slate-700 cursor-pointer"
             >
-              <option value="0.25">0.25x</option>
-              <option value="0.5">0.5x</option>
-              <option value="1">1.0x</option>
-              <option value="1.25">1.25x</option>
-              <option value="1.5">1.5x</option>
-              <option value="2">2.0x</option>
+              {PLAYBACK_RATES.map((rate) => (
+                <option key={rate} value={String(rate)}>
+                  {tPlayback("rateOption", { rate })}
+                </option>
+              ))}
             </select>
 
             {/* Subtitles Toggle */}
@@ -370,7 +377,7 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
                 onChange={(e) => setActiveSubtitle(e.target.value || null)}
                 className="bg-slate-800 text-xs text-slate-200 rounded px-2 py-1 border border-slate-700 cursor-pointer"
               >
-                <option value="">Sous-titres (Off)</option>
+                <option value="">{tPlayback("captionsOffOption")}</option>
                 {subtitles.map((s) => (
                   <option key={s.lang} value={s.lang}>
                     {s.label}

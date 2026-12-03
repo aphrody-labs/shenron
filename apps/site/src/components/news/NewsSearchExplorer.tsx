@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Bulle,
   Couches,
@@ -24,12 +25,15 @@ import {
   type NewsSourceKind,
 } from "@/lib/news-types";
 import { assetUrl } from "@/lib/assets";
+import { LOCALES_INFO } from "@/lib/i18n/types";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 type SortMode = "date-desc" | "date-asc" | "relevance";
 type HubTab = "news" | "discussions";
 
 const PAGE_SIZE = 12;
+/** Language filter options, in the order the select lists them. */
+const NEWS_LANGUAGES: readonly NewsLanguage[] = ["fr", "en", "ja"];
 
 const CATEGORY_ICONS: Record<NewsCategory, (p: ProprietesIcone) => ReactNode> = {
   games: Flamme,
@@ -62,6 +66,9 @@ export function NewsSearchExplorer({
   discussionsCount?: number;
   discussionsSlot?: ReactNode;
 }) {
+  const t = useTranslations("news.explorer");
+  const tc = useTranslations("common");
+  const tn = useTranslations("news");
   const [hubTab, setHubTab] = useState<HubTab>("news");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | NewsCategory>("all");
@@ -148,11 +155,11 @@ export function NewsSearchExplorer({
     if (trimmedQuery.length >= 2) {
       const tokens = norm(trimmedQuery)
         .split(/\s+/)
-        .filter((t) => t.length >= 2);
+        .filter((tok) => tok.length >= 2);
       if (tokens.length > 0) {
         return mergedInitial.filter((item) => {
           const hay = norm(`${item.title} ${item.excerpt} ${item.tags.join(" ")}`);
-          return tokens.every((t) => hay.includes(t));
+          return tokens.every((tok) => hay.includes(tok));
         });
       }
     }
@@ -230,7 +237,7 @@ export function NewsSearchExplorer({
       {discussionsSlot && (
         <div
           role="tablist"
-          aria-label="Sections du hub actualités"
+          aria-label={t("hubSections")}
           onKeyDown={onTablistKeyDown}
           className="mb-5 flex flex-wrap items-center gap-2 border-b border-white/10 pb-4"
         >
@@ -242,7 +249,7 @@ export function NewsSearchExplorer({
             className={`${pillBase} ${hubTab === "news" ? pillActive : pillIdle}`}
           >
             <Presse size={15} aria-hidden="true" />
-            <span>Actualités (Temps réel)</span>
+            <span>{t("tabNews")}</span>
             <span className="rounded bg-black/30 px-1.5 py-0.5 text-[10px] tabular-nums">
               {mergedInitial.length}
             </span>
@@ -255,7 +262,7 @@ export function NewsSearchExplorer({
             className={`${pillBase} ${hubTab === "discussions" ? pillActive : pillIdle}`}
           >
             <Bulle size={15} aria-hidden="true" />
-            <span>Discussions</span>
+            <span>{t("tabDiscussions")}</span>
             {discussionsCount > 0 && (
               <span className="rounded bg-black/30 px-1.5 py-0.5 text-[10px] tabular-nums">
                 {discussionsCount}
@@ -276,12 +283,9 @@ export function NewsSearchExplorer({
                 className="flex items-center gap-2 text-lg font-bold text-white sm:text-xl"
               >
                 <Presse size={20} className="text-dbz-orange" aria-hidden="true" />
-                <span>Rechercher dans les actualités Dragon Ball</span>
+                <span>{t("heading")}</span>
               </h2>
-              <p className="text-sm text-white/65">
-                Filtrez par jeux vidéo, figurines, sorties manga, anime, cartes ou événements
-                officiels (FR / EN / JA).
-              </p>
+              <p className="text-sm text-white/65">{t("intro")}</p>
             </div>
             <div className="flex items-center gap-3">
               <button
@@ -295,12 +299,10 @@ export function NewsSearchExplorer({
                   className={refreshingLive ? "animate-spin" : ""}
                   aria-hidden="true"
                 />
-                {refreshingLive ? "Actualisation…" : "Actualiser"}
+                {refreshingLive ? t("refreshing") : t("refresh")}
               </button>
               <span className="text-xs font-medium tabular-nums text-white/60">
-                {isSearching
-                  ? "Recherche en cours…"
-                  : `${filtered.length} actualité${filtered.length > 1 ? "s" : ""}`}
+                {isSearching ? t("searching") : t("count", { count: filtered.length })}
               </span>
             </div>
           </div>
@@ -309,7 +311,7 @@ export function NewsSearchExplorer({
           <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]">
             <div className="relative">
               <label htmlFor="news-search-input" className="sr-only">
-                Rechercher une actualité Dragon Ball
+                {t("searchLabel")}
               </label>
               <Recherche
                 size={16}
@@ -329,42 +331,44 @@ export function NewsSearchExplorer({
                     setSort("date-desc");
                   }
                 }}
-                placeholder="Rechercher un jeu, une figurine, un tome, un anime (ex : Sparking ZERO, Figuarts, DAIMA)…"
+                placeholder={t("searchPlaceholder")}
                 className="min-h-11 w-full rounded-xl border border-white/15 bg-black/40 py-2.5 pr-4 pl-10 text-sm text-white placeholder:text-white/40 focus:border-dbz-orange focus:outline-none"
               />
             </div>
 
             <select
-              aria-label="Filtrer par source"
+              aria-label={t("filterSource")}
               value={source}
               onChange={(e) => setSource(e.target.value as "all" | NewsSourceKind)}
               className="min-h-11 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-white focus:border-dbz-orange focus:outline-none"
             >
-              <option value="all">Toutes sources</option>
-              <option value="editorial">Rédaction DBFR</option>
-              <option value="external">Flux temps réel (FR / EN / JA)</option>
-              <option value="official">Bulletins officiels (WDBN)</option>
+              <option value="all">{t("sourceAll")}</option>
+              <option value="editorial">{t("sourceEditorial")}</option>
+              <option value="external">{t("sourceExternal")}</option>
+              <option value="official">{t("sourceOfficial")}</option>
             </select>
 
             <select
-              aria-label="Filtrer par langue"
+              aria-label={t("filterLanguage")}
               value={language}
               onChange={(e) => setLanguage(e.target.value as "all" | NewsLanguage)}
               className="min-h-11 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-white focus:border-dbz-orange focus:outline-none"
             >
-              <option value="all">Toutes langues</option>
-              <option value="fr">Français (FR)</option>
-              <option value="en">English (EN)</option>
-              <option value="ja">日本語 (JA)</option>
+              <option value="all">{t("languageAll")}</option>
+              {NEWS_LANGUAGES.map((code) => (
+                <option key={code} value={code}>
+                  {`${LOCALES_INFO[code].nativeName} (${code.toUpperCase()})`}
+                </option>
+              ))}
             </select>
 
             <select
-              aria-label="Filtrer par année"
+              aria-label={t("filterYear")}
               value={year}
               onChange={(e) => setYear(e.target.value)}
               className="min-h-11 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-white focus:border-dbz-orange focus:outline-none"
             >
-              <option value="all">Toutes années</option>
+              <option value="all">{t("yearAll")}</option>
               {availableYears.map((y) => (
                 <option key={y} value={String(y)}>
                   {y}
@@ -373,21 +377,21 @@ export function NewsSearchExplorer({
             </select>
 
             <select
-              aria-label="Trier les actualités"
+              aria-label={t("sortLabel")}
               value={sort}
               onChange={(e) => setSort(e.target.value as SortMode)}
               className="min-h-11 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-white focus:border-dbz-orange focus:outline-none"
             >
-              <option value="date-desc">Plus récentes</option>
-              <option value="date-asc">Plus anciennes</option>
-              {trimmedQuery.length >= 2 && <option value="relevance">Pertinence</option>}
+              <option value="date-desc">{t("sortNewest")}</option>
+              <option value="date-asc">{t("sortOldest")}</option>
+              {trimmedQuery.length >= 2 && <option value="relevance">{t("sortRelevance")}</option>}
             </select>
           </div>
 
           {/* Category tabs */}
           <div
             role="tablist"
-            aria-label="Catégories d'actualités"
+            aria-label={t("categoriesLabel")}
             onKeyDown={onTablistKeyDown}
             className="mt-4 flex flex-wrap gap-2"
           >
@@ -399,14 +403,13 @@ export function NewsSearchExplorer({
               className={`${pillBase} ${category === "all" ? pillActive : pillIdle}`}
             >
               <Presse size={14} aria-hidden="true" />
-              <span>Tout</span>
+              <span>{t("categoryAll")}</span>
               <span className="rounded bg-black/30 px-1.5 py-0.5 text-[10px] tabular-nums">
                 {basePool.length}
               </span>
             </button>
 
             {NEWS_CATEGORIES.map((cat) => {
-              const meta = NEWS_CATEGORY_META[cat];
               const Icon = CATEGORY_ICONS[cat];
               const active = category === cat;
               return (
@@ -416,11 +419,11 @@ export function NewsSearchExplorer({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setCategory(cat)}
-                  title={meta.description}
+                  title={tn(`categories.${cat}.description`)}
                   className={`${pillBase} ${active ? pillActive : pillIdle}`}
                 >
                   <Icon size={14} aria-hidden="true" />
-                  <span>{meta.label}</span>
+                  <span>{tn(`categories.${cat}.label`)}</span>
                   <span className="rounded bg-black/30 px-1.5 py-0.5 text-[10px] tabular-nums">
                     {categoryCounts[cat]}
                   </span>
@@ -432,11 +435,11 @@ export function NewsSearchExplorer({
           {/* Quick topic shortcuts */}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">
-              Raccourcis :
+              {t("shortcuts")}
             </span>
             {QUICK_NEWS_QUERIES.map((qItem) => (
               <button
-                key={qItem.label}
+                key={qItem.id}
                 type="button"
                 onClick={() => {
                   setQuery(qItem.query);
@@ -445,7 +448,7 @@ export function NewsSearchExplorer({
                 }}
                 className="cursor-pointer rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-white/75 transition-colors hover:border-dbz-orange/50 hover:text-white"
               >
-                {qItem.label}
+                {tn(`quickSearch.${qItem.id}`)}
               </button>
             ))}
             {hasActiveFilters && (
@@ -461,7 +464,7 @@ export function NewsSearchExplorer({
                 }}
                 className="ml-auto cursor-pointer rounded-md border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/20"
               >
-                Réinitialiser
+                {t("reset")}
               </button>
             )}
           </div>
@@ -469,12 +472,8 @@ export function NewsSearchExplorer({
           {/* Results grid */}
           {visible.length === 0 ? (
             <div className="mt-6 rounded-xl border border-white/10 bg-black/30 p-8 text-center">
-              <p className="text-sm font-medium text-white/80">
-                Aucune actualité ne correspond à ces critères.
-              </p>
-              <p className="mt-1 text-xs text-white/50">
-                Essayez un autre mot-clé ou réinitialisez les filtres de catégorie et d&apos;année.
-              </p>
+              <p className="text-sm font-medium text-white/80">{t("emptyTitle")}</p>
+              <p className="mt-1 text-xs text-white/50">{t("emptyHint")}</p>
             </div>
           ) : (
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -499,7 +498,7 @@ export function NewsSearchExplorer({
                     ) : (
                       <div className="flex aspect-video w-full items-center justify-center border-b border-white/10 bg-gradient-to-br from-dbz-orange/15 via-black/40 to-black/60 px-4 text-center">
                         <span className="text-xs font-bold uppercase tracking-widest text-white/40">
-                          {primaryMeta.label}
+                          {tn(`categories.${item.primaryCategory}.label`)}
                         </span>
                       </div>
                     )}
@@ -509,7 +508,7 @@ export function NewsSearchExplorer({
                         <span
                           className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${primaryMeta.badgeClass}`}
                         >
-                          {primaryMeta.shortLabel}
+                          {tn(`categories.${item.primaryCategory}.short`)}
                         </span>
                         <span className="rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white/80">
                           {(item.language ?? "fr").toUpperCase()}
@@ -519,7 +518,7 @@ export function NewsSearchExplorer({
                             key={extra}
                             className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-white/65"
                           >
-                            {NEWS_CATEGORY_META[extra].shortLabel}
+                            {tn(`categories.${extra}.short`)}
                           </span>
                         ))}
                         <span className="ml-auto text-[11px] text-white/45">
@@ -539,7 +538,7 @@ export function NewsSearchExplorer({
                         <span className="truncate">{item.sourceLabel}</span>
                         {item.hasVideo && (
                           <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/80">
-                            Vidéo
+                            {t("video")}
                           </span>
                         )}
                       </div>
@@ -580,10 +579,10 @@ export function NewsSearchExplorer({
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="min-h-10 cursor-pointer rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40 hover:border-dbz-orange/50"
               >
-                Précédent
+                {tc("previous")}
               </button>
               <span className="tabular-nums">
-                Page {safePage} / {totalPages}
+                {t("pageOf", { page: safePage, total: totalPages })}
               </span>
               <button
                 type="button"
@@ -591,7 +590,7 @@ export function NewsSearchExplorer({
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 className="min-h-10 cursor-pointer rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40 hover:border-dbz-orange/50"
               >
-                Suivant
+                {tc("next")}
               </button>
             </div>
           )}

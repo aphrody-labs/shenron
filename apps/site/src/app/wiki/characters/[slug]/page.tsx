@@ -57,7 +57,8 @@ import { capParams } from "@/lib/prerender";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { slugDeRace } from "@aphrody/shenron-config/races-alias";
 import { pickBestImage } from "@/lib/image-variants";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { T } from "@/components/T";
 import { getWikiCharacterVersionText } from "@/lib/wiki-character-version-messages";
 import { verifiedCharacterVariantImage } from "@/lib/wiki-image-evidence";
 import {
@@ -487,6 +488,7 @@ export default async function CharacterPage({
   ]);
   const locale = await getLocale();
   const versionT = getWikiCharacterVersionText(locale);
+  const t = await getTranslations("wiki.characterDetail");
   const isGokuMainCharacter = normalizeVersionLabel(character.name) === "songoku";
   const showcasePreview = shouldUseGokuShowcasePreview(preview);
   const requestedTimeline = Array.isArray(query.timeline) ? query.timeline[0] : query.timeline;
@@ -892,7 +894,7 @@ export default async function CharacterPage({
               {transfo.ki && (
                 <span className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-dbz-purple/25 bg-black/25 px-2.5 py-1 font-mono text-[11px] text-white/70">
                   <span className="size-1.5 rounded-full bg-dbz-purple" aria-hidden="true" />
-                  KI · {transfo.ki}
+                  {t("kiValue", { ki: transfo.ki })}
                 </span>
               )}
             </div>
@@ -907,7 +909,7 @@ export default async function CharacterPage({
       {withHeading && (
         <div className="flex items-center gap-6">
           <h2 className="font-saiyan text-2xl sm:text-4xl md:text-5xl text-dbz-orange uppercase tracking-widest">
-            TRANSFORMATIONS
+            {t("transformationsHeading")}
           </h2>
           <div className="h-px flex-1 bg-gradient-to-r from-dbz-orange/50 to-transparent" />
         </div>
@@ -921,7 +923,7 @@ export default async function CharacterPage({
       {withHeading && (
         <div className="flex items-center gap-6">
           <h2 className="font-saiyan text-2xl sm:text-4xl md:text-5xl text-dbz-blue-light uppercase tracking-widest">
-            TECHNIQUES & CAPACITÉS
+            {t("techniquesHeading")}
           </h2>
           <div className="h-px flex-1 bg-gradient-to-r from-dbz-blue-light/50 to-transparent" />
         </div>
@@ -937,7 +939,7 @@ export default async function CharacterPage({
                 {tech.name}
               </h3>
               <span className="scouter-text text-[10px] text-dbz-blue-light/60">
-                TECH_ID: {tech.id}
+                {t("techId", { id: tech.id })}
               </span>
             </div>
             {tech.description && (
@@ -950,7 +952,7 @@ export default async function CharacterPage({
                 href={`/wiki/techniques/${tech.slug}`}
                 className="text-[10px] font-bold text-dbz-blue-light hover:text-white uppercase tracking-widest transition-colors"
               >
-                Détails Technique →
+                {t("techniqueDetails")}
               </GatedWrap>
             </div>
           </div>
@@ -2011,11 +2013,13 @@ export default async function CharacterPage({
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[11px]">
                   <span className="text-white/50">
-                    Vainqueur :{" "}
-                    <strong className="text-white">{b.winnerName || "Indéterminé"}</strong>
+                    {t("battleWinner")}{" "}
+                    <strong className="text-white">
+                      {b.winnerName || t("battleWinnerUnknown")}
+                    </strong>
                   </span>
                   <span className="text-dbz-red font-bold group-hover:translate-x-1 transition-transform">
-                    Détails →
+                    {t("battleDetails")}
                   </span>
                 </div>
               </div>
@@ -2105,12 +2109,12 @@ export default async function CharacterPage({
       {/* Attributs structurés */}
       <div className="divide-y divide-white/[0.08]">
         <div className="wiki-infobox-row">
-          <span className="wiki-infobox-label">Nom officiel</span>
+          <span className="wiki-infobox-label">{t("officialName")}</span>
           <span className="wiki-infobox-value">{pageCharacterName}</span>
         </div>
         {pageCharacterNameJa && (
           <div className="wiki-infobox-row">
-            <span className="wiki-infobox-label">Japonais</span>
+            <span className="wiki-infobox-label">{t("japaneseName")}</span>
             <span lang="ja" className="wiki-infobox-value font-jp text-dbz-orange">
               {pageCharacterNameJa}
             </span>
@@ -2118,13 +2122,13 @@ export default async function CharacterPage({
         )}
         {character.nameRomaji && (
           <div className="wiki-infobox-row">
-            <span className="wiki-infobox-label">Romaji</span>
+            <span className="wiki-infobox-label">{t("romaji")}</span>
             <span className="wiki-infobox-value italic">{character.nameRomaji}</span>
           </div>
         )}
         {character.race && (
           <div className="wiki-infobox-row">
-            <span className="wiki-infobox-label">Race</span>
+            <span className="wiki-infobox-label">{t("race")}</span>
             <GatedWrap
               href={`/wiki/races/${slugDeRace(character.race, character.name)}`}
               className="wiki-infobox-value text-dbz-yellow underline decoration-dbz-yellow/30 underline-offset-4 hover:decoration-dbz-yellow"
@@ -2135,7 +2139,7 @@ export default async function CharacterPage({
         )}
         {pageAffiliation && (
           <div className="wiki-infobox-row">
-            <span className="wiki-infobox-label">Affiliation</span>
+            <span className="wiki-infobox-label">{t("affiliation")}</span>
             <span className="wiki-infobox-value">{pageAffiliation}</span>
           </div>
         )}
@@ -2149,13 +2153,13 @@ export default async function CharacterPage({
         )}
         {character.originPlanet && (
           <div className="wiki-infobox-row">
-            <span className="wiki-infobox-label">Planète</span>
+            <span className="wiki-infobox-label">{t("planet")}</span>
             <span className="wiki-infobox-value text-dbz-cyan">{character.originPlanet.name}</span>
           </div>
         )}
         {(activeVariant?.ki ?? character.ki) && (
           <div className="wiki-infobox-row">
-            <span className="wiki-infobox-label">Ki de base</span>
+            <span className="wiki-infobox-label">{t("baseKi")}</span>
             <span className="wiki-infobox-value font-mono text-dbz-orange">
               {activeVariant?.ki ?? character.ki}
             </span>
@@ -2163,7 +2167,7 @@ export default async function CharacterPage({
         )}
         {(activeVariant?.maxKi ?? character.maxKi) && (
           <div className="wiki-infobox-row">
-            <span className="wiki-infobox-label">Ki maximum</span>
+            <span className="wiki-infobox-label">{t("maxKi")}</span>
             <span className="wiki-infobox-value font-mono text-dbz-red">
               {activeVariant?.maxKi ?? character.maxKi}
             </span>
@@ -2193,7 +2197,14 @@ export default async function CharacterPage({
           image={heroImage}
         />
       }
-      crumbs={[{ label: "L'Univers", href: "/wiki/characters" }, { label: pageCharacterName }]}
+      crumbs={[
+        {
+          label: "L'Univers",
+          display: <T k="wiki.characterDetail.crumbUniverse" />,
+          href: "/wiki/characters",
+        },
+        { label: pageCharacterName },
+      ]}
       edit={{
         table: "db_characters",
         id: character.id,

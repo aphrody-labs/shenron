@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface GalleryImage {
   src: string;
@@ -9,6 +10,8 @@ interface GalleryImage {
 }
 
 export function FaqArticleContent({ html }: { html: string }) {
+  const t = useTranslations("faq.article");
+  const tCommon = useTranslations("common");
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [allImages, setAllImages] = useState<GalleryImage[]>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -47,21 +50,21 @@ export function FaqArticleContent({ html }: { html: string }) {
       bar.className =
         "mt-3 mb-1 flex items-center justify-between text-[11px] font-mono text-white/60";
       const label = document.createElement("span");
-      label.textContent = `Galerie (${figures.length} médias) · cliquer pour agrandir`;
+      label.textContent = t("gallery", { count: figures.length });
 
       const controls = document.createElement("div");
       controls.className = "flex items-center gap-1";
 
       const prevBtn = document.createElement("button");
       prevBtn.type = "button";
-      prevBtn.setAttribute("aria-label", "Défiler à gauche");
+      prevBtn.setAttribute("aria-label", t("scrollLeft"));
       prevBtn.className =
         "rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-xs text-white/80 hover:bg-white/15";
       prevBtn.textContent = "‹";
 
       const nextBtn = document.createElement("button");
       nextBtn.type = "button";
-      nextBtn.setAttribute("aria-label", "Défiler à droite");
+      nextBtn.setAttribute("aria-label", t("scrollRight"));
       nextBtn.className =
         "rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-xs text-white/80 hover:bg-white/15";
       nextBtn.textContent = "›";
@@ -86,13 +89,13 @@ export function FaqArticleContent({ html }: { html: string }) {
     const imgs = Array.from(root.querySelectorAll<HTMLImageElement>("img"));
     const collected: GalleryImage[] = imgs.map((img) => ({
       src: img.currentSrc || img.src,
-      alt: img.alt || "Image du dossier FAQ",
+      alt: img.alt || t("imageFallbackAlt"),
     }));
     setAllImages(collected);
 
     imgs.forEach((img, idx) => {
       img.classList.add("cursor-zoom-in", "transition-transform", "hover:scale-[1.02]");
-      img.title = "Cliquer pour agrandir";
+      img.title = t("clickToZoom");
       const onClick = (e: MouseEvent) => {
         e.preventDefault();
         setActiveIndex(idx);
@@ -104,7 +107,7 @@ export function FaqArticleContent({ html }: { html: string }) {
     return () => {
       for (const fn of cleanups) fn();
     };
-  }, [html]);
+  }, [html, t]);
 
   useEffect(() => {
     if (activeIndex === null) return;
@@ -132,12 +135,12 @@ export function FaqArticleContent({ html }: { html: string }) {
         <dialog
           open
           aria-modal="true"
-          aria-label="Aperçu de l'image"
+          aria-label={t("preview")}
           className="fixed inset-0 z-50 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center bg-transparent p-3 sm:p-6"
         >
           <button
             type="button"
-            aria-label="Fermer l'aperçu"
+            aria-label={t("closePreview")}
             onClick={() => setActiveIndex(null)}
             className="fixed inset-0 bg-black/90 backdrop-blur-sm cursor-default"
           />
@@ -151,11 +154,11 @@ export function FaqArticleContent({ html }: { html: string }) {
               <button
                 type="button"
                 onClick={() => setActiveIndex(null)}
-                aria-label="Fermer"
+                aria-label={tCommon("close")}
                 className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/70 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15"
               >
                 <X className="h-4 w-4" />
-                <span>Fermer</span>
+                <span>{tCommon("close")}</span>
               </button>
             </div>
 
@@ -163,7 +166,7 @@ export function FaqArticleContent({ html }: { html: string }) {
               {allImages.length > 1 && (
                 <button
                   type="button"
-                  aria-label="Image précédente"
+                  aria-label={t("previousImage")}
                   onClick={() =>
                     setActiveIndex((activeIndex - 1 + allImages.length) % allImages.length)
                   }
@@ -183,7 +186,7 @@ export function FaqArticleContent({ html }: { html: string }) {
               {allImages.length > 1 && (
                 <button
                   type="button"
-                  aria-label="Image suivante"
+                  aria-label={t("nextImage")}
                   onClick={() => setActiveIndex((activeIndex + 1) % allImages.length)}
                   className="absolute -right-2 sm:-right-12 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/80 text-white hover:bg-white/20"
                 >

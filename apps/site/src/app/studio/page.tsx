@@ -95,7 +95,7 @@ function StudioPresentation({ source }: { source: StudioSource | null }) {
             href="/studio/video"
             className="inline-flex min-h-11 items-center px-4 py-2 rounded-lg bg-dbz-orange hover:bg-amber-500 font-semibold text-zinc-950 transition motion-reduce:transition-none"
           >
-            Ouvrir Shenron Video Studio (FilmCraft NLE)
+            <T k="library.studio.videoStudioLink" />
           </Link>
         </div>
       </section>

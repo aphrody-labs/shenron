@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useMe } from "@/lib/use-me";
 import { Coeur } from "@aphrody/shenron-ui/icones";
 import { socialErrorMessage } from "@/lib/social-shared";
@@ -26,7 +27,7 @@ export function LikeButton({
   callbackURL,
   className = "",
   compact = false,
-  label = "J'aime",
+  label: labelProp,
 }: {
   /** Cible formatée : `post:<id>`, `wiki:<table>#<id>`… */
   target: string;
@@ -42,8 +43,11 @@ export function LikeButton({
   className?: string;
   /** Variante resserrée pour les fils de commentaires. */
   compact?: boolean;
+  /** Accessible name, already translated; defaults to the plain "like" label. */
   label?: string;
 }) {
+  const t = useTranslations("social");
+  const label = labelProp ?? t("like.label");
   const me = useMe();
   const [likes, setLikes] = useState(initialLikes ?? 0);
   const [liked, setLiked] = useState(false);
@@ -98,7 +102,7 @@ export function LikeButton({
       if (!res.ok || !json.ok) {
         setLikes(before.likes);
         setLiked(before.liked);
-        setError(socialErrorMessage(json.error));
+        setError(socialErrorMessage(json.error, t));
         return;
       }
       setLikes(json.likes ?? before.likes);
@@ -106,11 +110,11 @@ export function LikeButton({
     } catch {
       setLikes(before.likes);
       setLiked(before.liked);
-      setError("Réseau indisponible.");
+      setError(t("networkError"));
     } finally {
       setPending(false);
     }
-  }, [liked, likes, pending, target]);
+  }, [liked, likes, pending, target, t]);
 
   // Glyphe du jeu maison, jamais un caractère « ♥ » : DESIGN.md exclut les
   // symboles décoratifs de l'interface, et le rendu d'un dingbat dépend de la
@@ -136,11 +140,11 @@ export function LikeButton({
       <Link
         href={`/signin${callbackURL ? `?callbackURL=${encodeURIComponent(callbackURL)}` : ""}`}
         className={`${base} ${tone} ${className}`}
-        title="Connecte-toi pour aimer"
+        title={t("like.signInTitle")}
       >
         {heart}
         <span>{likes}</span>
-        {!compact && <span className="sr-only">{label} — connexion requise</span>}
+        {!compact && <span className="sr-only">{t("like.signInRequired", { label })}</span>}
       </Link>
     );
   }
@@ -152,7 +156,7 @@ export function LikeButton({
       disabled={pending || me === undefined}
       aria-pressed={liked}
       className={`${base} ${tone} ${className} disabled:opacity-60`}
-      title={error ?? (liked ? "Retirer mon j'aime" : label)}
+      title={error ?? (liked ? t("like.unlike") : label)}
     >
       {heart}
       <span>{likes}</span>

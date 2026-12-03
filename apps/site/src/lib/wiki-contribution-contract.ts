@@ -10,8 +10,11 @@
  * Client-safe par choix : le même contrat peut être affiché dans l'admin, servi
  * par l'API agents et vérifié sans base de données.
  */
+import { createTranslator } from "next-intl";
 import { CONTRIBUTABLE_COLUMNS } from "@/lib/contributions-shared";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
 import { WIKI_TABLE_SPECS } from "@/lib/wiki-tables";
+import editorialFr from "../../messages/wiki-editorial/fr.json";
 
 interface AgentContributableField {
   name: string;
@@ -28,6 +31,9 @@ export interface AgentWikiContributionTable {
 
 /** Tables et champs précis acceptés par POST /wiki/contributions. */
 export function getAgentWikiContributionContract(): AgentWikiContributionTable[] {
+  // Agents read the contract in the reference language.
+  const label = createTranslator({ locale: "fr", messages: editorialFr, namespace: "field" });
+  const hint = getReferenceTranslations("wiki.contributeDialog.fieldHints");
   return Object.entries(WIKI_TABLE_SPECS)
     .map(([table, spec]) => {
       const fields = spec.mutableColumns.flatMap((name) => {
@@ -36,8 +42,8 @@ export function getAgentWikiContributionContract(): AgentWikiContributionTable[]
         return [
           {
             name,
-            label: field.label,
-            hint: field.hint,
+            label: label(name as Parameters<typeof label>[0]),
+            hint: hint(name as Parameters<typeof hint>[0]),
             format: (field.long ? "markdown" : "text") as AgentContributableField["format"],
           },
         ];

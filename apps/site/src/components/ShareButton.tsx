@@ -13,6 +13,7 @@
  * au rendu serveur, qui n'a pas l'objet) pour ne pas diverger à l'hydratation.
  */
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Coche, Envoyer, Lien } from "@aphrody/shenron-ui/icones";
 import { toast } from "@/lib/toast";
 
@@ -22,7 +23,7 @@ export function ShareButton({
   /** Chemin relatif ; l'URL absolue est résolue au clic, côté navigateur. */
   path,
   className = "",
-  label = "Partager",
+  label: labelProp,
 }: {
   title: string;
   text?: string;
@@ -30,6 +31,8 @@ export function ShareButton({
   className?: string;
   label?: string;
 }) {
+  const t = useTranslations("kit.share");
+  const label = labelProp ?? t("label");
   const [canShare, setCanShare] = useState(false);
   const [copied, setCopied] = useState(false);
   /** Retour à l'état « Partager » après la confirmation de copie. */
@@ -64,14 +67,14 @@ export function ShareButton({
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast.success("Lien copié");
+      toast.success(t("copied"));
       if (retour.current) clearTimeout(retour.current);
       retour.current = setTimeout(() => {
         retour.current = null;
         setCopied(false);
       }, 1800);
     } catch {
-      toast.error("Copie impossible — le lien est dans la barre d'adresse.");
+      toast.error(t("copyFailed"));
     }
   };
 
@@ -81,14 +84,14 @@ export function ShareButton({
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${label} : ${title}`}
+      aria-label={t("ariaLabel", { label, title })}
       className={
         className ||
         "inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[13px] font-display font-semibold text-white/70 transition-colors hover:border-dbz-orange/50 hover:text-dbz-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange/60"
       }
     >
       <Icon className="h-4 w-4" aria-hidden />
-      {copied ? "Lien copié" : label}
+      {copied ? t("copied") : label}
     </button>
   );
 }

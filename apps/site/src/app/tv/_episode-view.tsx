@@ -19,6 +19,7 @@ import { ogMeta } from "@/lib/og";
 import { tvCanonicalUrl } from "@/lib/tv";
 import { tvSourcesForEpisode } from "@/lib/tv-sources";
 import { videoLanguages } from "@/lib/video-languages";
+import { T } from "@/components/T";
 
 const DEFAULT_TV_TITLE = "TV Dragon Ball — Lecteur Streaming Haute Définition";
 const DEFAULT_TV_DESCRIPTION =
@@ -168,7 +169,9 @@ export async function renderTvPage(options: {
   if (!ep) {
     return (
       <div className="min-h-screen bg-black text-white flex items-center justify-center p-8">
-        <h1 className="text-base font-normal">Le catalogue TV est en cours de synchronisation.</h1>
+        <h1 className="text-base font-normal">
+          <T k="episodePage.tvCatalogSyncing" />
+        </h1>
       </div>
     );
   }

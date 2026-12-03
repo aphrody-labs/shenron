@@ -245,7 +245,14 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
       />
       <DomainBar domain="wiki" />
       <Breadcrumbs
-        items={[{ label: "Databooks", href: "/wiki/databooks" }, { label: book.title }]}
+        items={[
+          {
+            label: "Databooks",
+            display: <T k="wiki.databooks.breadcrumb" />,
+            href: "/wiki/databooks",
+          },
+          { label: book.title },
+        ]}
       />
 
       <div className="mb-10">
@@ -289,14 +296,18 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
 
           <div className="mt-8 space-y-4 border-t border-white/10 pt-6 text-xs font-display">
             <div className="flex justify-between gap-4">
-              <span className="min-w-0 text-white/50">Catégorie</span>
+              <span className="min-w-0 text-white/50">
+                <T k="catalog.fields.category" />
+              </span>
               <span className="min-w-0 break-words text-right font-bold tracking-wide text-dbz-orange">
                 {category}
               </span>
             </div>
             {book.published_at && (
               <div className="flex justify-between gap-4">
-                <span className="min-w-0 text-white/50">Publication</span>
+                <span className="min-w-0 text-white/50">
+                  <T k="catalog.fields.publishedAt" />
+                </span>
                 <span className="min-w-0 text-right font-bold text-white">
                   {formatDate(book.published_at)}
                 </span>
@@ -304,7 +315,9 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
             )}
             {book.author && (
               <div className="flex justify-between gap-4">
-                <span className="min-w-0 text-white/50">Auteur</span>
+                <span className="min-w-0 text-white/50">
+                  <T k="catalog.fields.author" />
+                </span>
                 <span className="min-w-0 break-words text-right font-bold text-white">
                   {book.author}
                 </span>
@@ -322,7 +335,9 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
             )}
             {hasPages && (
               <div className="flex justify-between gap-4">
-                <span className="min-w-0 text-white/50">Pages</span>
+                <span className="min-w-0 text-white/50">
+                  <T k="catalog.fields.pageCount" />
+                </span>
                 <span className="min-w-0 text-right font-bold text-white">
                   {filledPages.length}
                 </span>
@@ -336,7 +351,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
                 className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-dbz-orange/40 bg-dbz-orange/10 px-4 py-2.5 text-sm font-bold uppercase tracking-widest text-dbz-orange transition-colors hover:bg-dbz-orange/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
               >
                 <LienExterne className="h-3.5 w-3.5" />
-                Source officielle
+                <T k="episodePage.officialSource" />
               </a>
             )}
           </div>
@@ -345,7 +360,13 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
         <div className="min-w-0 flex-1 space-y-8">
           <div>
             <span className="mb-3 inline-block rounded bg-dbz-orange/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
-              {isInterview ? "Interview" : "Databook"}
+              <T
+                k={
+                  isInterview
+                    ? "wiki.databooks.detail.kindInterview"
+                    : "wiki.databooks.detail.kindDatabook"
+                }
+              />
             </span>
             <h1 className="font-saiyan text-[clamp(1.75rem,7vw,2.25rem)] uppercase leading-tight tracking-wider text-white [overflow-wrap:anywhere] sm:text-5xl md:text-6xl">
               {book.title}
@@ -389,10 +410,10 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
               id="databook-page-reader-heading"
               className="font-saiyan text-2xl uppercase tracking-wider text-dbz-yellow sm:text-3xl"
             >
-              Pages
+              <T k="wiki.databooks.detail.pagesTitle" />
             </h2>
             <span className="hidden text-[11px] font-bold uppercase tracking-widest text-white/50 sm:inline">
-              Planche + description
+              <T k="wiki.databooks.detail.pagesHint" />
             </span>
           </div>
           {/* Les numéros éditoriaux exacts sont conservés (les slots vides

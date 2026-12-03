@@ -120,7 +120,7 @@ export function EpisodeCard({
           <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5">
             {durationMinutes !== null && (
               <span className="rounded bg-black/75 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-white/90 ring-1 ring-white/10 backdrop-blur-xs">
-                {durationMinutes} min
+                {t("durationMinutes", { minutes: durationMinutes })}
               </span>
             )}
             {hasVf && (

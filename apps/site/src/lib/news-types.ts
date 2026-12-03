@@ -11,79 +11,34 @@ export const NEWS_CATEGORIES: readonly NewsCategory[] = [
   "events",
 ] as const;
 
+/** Display metadata; the labels live in `news.categories.<id>.{label,short,description}`. */
 export interface NewsCategoryMeta {
   id: NewsCategory;
-  label: string;
-  shortLabel: string;
-  description: string;
   badgeClass: string;
-  quickQueries: string[];
 }
 
 export const NEWS_CATEGORY_META: Record<NewsCategory, NewsCategoryMeta> = {
-  games: {
-    id: "games",
-    label: "Jeux vidéo",
-    shortLabel: "Jeux",
-    description: "Sparking! ZERO, Xenoverse, Dokkan Battle, Legends, Kakarot, Super Divers…",
-    badgeClass: "border-sky-400/35 bg-sky-500/15 text-sky-200",
-    quickQueries: ["Sparking! ZERO", "Dokkan Battle", "Dragon Ball Legends", "Xenoverse"],
-  },
-  figures: {
-    id: "figures",
-    label: "Figurines & Merch",
-    shortLabel: "Figurines",
-    description: "S.H.Figuarts, Figuarts ZERO, Ichiban Kuji, Banpresto, Tamashii Nations…",
-    badgeClass: "border-amber-400/35 bg-amber-500/15 text-amber-200",
-    quickQueries: ["S.H.Figuarts", "Ichiban Kuji", "Figuarts ZERO", "Banpresto"],
-  },
-  manga: {
-    id: "manga",
-    label: "Sorties Manga",
-    shortLabel: "Manga",
-    description: "Chapitres Dragon Ball Super, tomes, V-Jump, Saikyo Jump, Toyotarō…",
-    badgeClass: "border-emerald-400/35 bg-emerald-500/15 text-emerald-200",
-    quickQueries: ["Dragon Ball Super", "V-Jump", "Toyotarō", "Tome"],
-  },
-  anime: {
-    id: "anime",
-    label: "Anime & Films",
-    shortLabel: "Anime",
-    description: "Dragon Ball DAIMA, films, Blu-ray/DVD, diffusions, seiyū et trailers…",
-    badgeClass: "border-rose-400/35 bg-rose-500/15 text-rose-200",
-    quickQueries: ["DAIMA", "Super Hero", "Broly", "Blu-ray"],
-  },
-  cards: {
-    id: "cards",
-    label: "Cartes & TCG",
-    shortLabel: "Cartes",
-    description: "Dragon Ball Super Card Game, Fusion World, Super Divers, Carddass…",
-    badgeClass: "border-violet-400/35 bg-violet-500/15 text-violet-200",
-    quickQueries: ["Fusion World", "Super Divers", "Card Game", "Booster"],
-  },
-  events: {
-    id: "events",
-    label: "Événements & Annonces",
-    shortLabel: "Événements",
-    description: "Battle Hour, Jump Festa, Genkidamatsuri, expositions et anniversaires…",
-    badgeClass: "border-dbz-orange/40 bg-dbz-orange/15 text-orange-200",
-    quickQueries: ["Battle Hour", "Jump Festa", "Anniversaire", "Genkidamatsuri"],
-  },
+  games: { id: "games", badgeClass: "border-sky-400/35 bg-sky-500/15 text-sky-200" },
+  figures: { id: "figures", badgeClass: "border-amber-400/35 bg-amber-500/15 text-amber-200" },
+  manga: { id: "manga", badgeClass: "border-emerald-400/35 bg-emerald-500/15 text-emerald-200" },
+  anime: { id: "anime", badgeClass: "border-rose-400/35 bg-rose-500/15 text-rose-200" },
+  cards: { id: "cards", badgeClass: "border-violet-400/35 bg-violet-500/15 text-violet-200" },
+  events: { id: "events", badgeClass: "border-dbz-orange/40 bg-dbz-orange/15 text-orange-200" },
 };
 
-export const QUICK_NEWS_QUERIES: Array<{ label: string; query: string; category?: NewsCategory }> =
-  [
-    { label: "Sparking! ZERO", query: "Sparking", category: "games" },
-    { label: "Dragon Ball DAIMA", query: "DAIMA", category: "anime" },
-    { label: "S.H.Figuarts", query: "Figuarts", category: "figures" },
-    { label: "Ichiban Kuji", query: "Ichiban Kuji", category: "figures" },
-    { label: "Dokkan Battle", query: "Dokkan", category: "games" },
-    { label: "DB Legends", query: "Legends", category: "games" },
-    { label: "Fusion World", query: "Fusion World", category: "cards" },
-    { label: "Super Divers", query: "Super Divers", category: "cards" },
-    { label: "Manga DBS", query: "Dragon Ball Super", category: "manga" },
-    { label: "Battle Hour", query: "Battle Hour", category: "events" },
-  ];
+/** Quick searches; the button labels live in `news.quickSearch.<id>`. */
+export const QUICK_NEWS_QUERIES: Array<{ id: string; query: string; category?: NewsCategory }> = [
+  { id: "sparkingZero", query: "Sparking", category: "games" },
+  { id: "daima", query: "DAIMA", category: "anime" },
+  { id: "figuarts", query: "Figuarts", category: "figures" },
+  { id: "ichibanKuji", query: "Ichiban Kuji", category: "figures" },
+  { id: "dokkan", query: "Dokkan", category: "games" },
+  { id: "legends", query: "Legends", category: "games" },
+  { id: "fusionWorld", query: "Fusion World", category: "cards" },
+  { id: "superDivers", query: "Super Divers", category: "cards" },
+  { id: "dbsManga", query: "Dragon Ball Super", category: "manga" },
+  { id: "battleHour", query: "Battle Hour", category: "events" },
+];
 
 const CATEGORY_PATTERNS: Array<{ category: NewsCategory; pattern: RegExp }> = [
   {

@@ -10,10 +10,11 @@ import { notFound } from "next/navigation";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { GatedWrap } from "@/components/GatedLink";
 import { RaceMembersGrid } from "@/components/wiki/RaceMembersGrid";
-import { getRaceLoreMeta } from "@/lib/races-lore";
+import { getRaceLoreMeta, RACE_CATEGORY_KEYS } from "@/lib/races-lore";
 import type { Metadata } from "next";
 import { ogMeta } from "@/lib/og";
 import { WikiCatalogueText } from "@/components/wiki/WikiCatalogueText";
+import { T } from "@/components/T";
 
 export const revalidate = 3600;
 
@@ -177,7 +178,14 @@ export default async function RaceDetailPage({ params }: { params: Promise<{ slu
           <WikiCatalogueText name="representativeArtwork" values={{ name: representative.name }} />
         )
       }
-      crumbs={[{ label: "Races & peuples", href: "/wiki/races" }, { label: race.name }]}
+      crumbs={[
+        {
+          label: "Races & peuples",
+          display: <T k="wiki.racesHub.crumb" />,
+          href: "/wiki/races",
+        },
+        { label: race.name },
+      ]}
       edit={{ table: "db_races", id: race.id, indexHref: "/wiki/races", label: race.name }}
       header={
         <WikiEntityHeader
@@ -185,7 +193,7 @@ export default async function RaceDetailPage({ params }: { params: Promise<{ slu
           nameJa={race.nameJa}
           chips={
             <span className={`font-saiyan text-xs tracking-[0.2em] uppercase ${theme.text}`}>
-              CLASSIFICATION BIOLOGIQUE
+              <T k="wiki.raceDetail.biologicalClassification" />
             </span>
           }
         />
@@ -197,7 +205,7 @@ export default async function RaceDetailPage({ params }: { params: Promise<{ slu
               className={`dbz-panel p-6 border ${theme.border} ${theme.glow} flex flex-col items-center text-center space-y-4`}
             >
               <p className={`text-xs font-bold ${theme.text} tracking-[0.18em] uppercase`}>
-                Monde d&apos;Origine
+                <T k="wiki.raceDetail.homeWorld" />
               </p>
 
               {race.homePlanet.image && (
@@ -234,10 +242,10 @@ export default async function RaceDetailPage({ params }: { params: Promise<{ slu
               <div className={`dbz-panel p-6 border ${theme.border} space-y-4`}>
                 <div>
                   <p className={`text-xs font-bold ${theme.text} tracking-[0.18em] uppercase`}>
-                    {lore.categoryLabel}
+                    <T k={`wiki.races.categories.${RACE_CATEGORY_KEYS[lore.category]}`} />
                   </p>
                   <h3 className="font-saiyan text-xl text-white tracking-wider mt-1">
-                    Traits &amp; Biologie
+                    <T k="wiki.raceDetail.traitsBiology" />
                   </h3>
                 </div>
                 <ul className="space-y-2 text-xs text-white/80">
@@ -252,7 +260,7 @@ export default async function RaceDetailPage({ params }: { params: Promise<{ slu
                 {lore.relatedTransformations && lore.relatedTransformations.length > 0 && (
                   <div className="pt-3 border-t border-white/10 space-y-2">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-white/50">
-                      Transformations &amp; Formes liées
+                      <T k="wiki.raceDetail.relatedTransformations" />
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {lore.relatedTransformations.map((tr) =>
@@ -283,14 +291,9 @@ export default async function RaceDetailPage({ params }: { params: Promise<{ slu
       }
     >
       {race.article ? (
-        <WikiArticle article={race.article} sources={race.articleSources} heading="Article" />
+        <WikiArticle article={race.article} sources={race.articleSources} />
       ) : !race.description ? (
-        <WikiFicheVide
-          table="db_races"
-          rowId={race.id}
-          label={race.name}
-          quoi="ses traits, son monde d'origine et ce que les sources en établissent"
-        />
+        <WikiFicheVide table="db_races" rowId={race.id} label={race.name} what="race" />
       ) : (
         <div
           className={`dbz-panel relative overflow-hidden p-5 sm:p-8 ${theme.border} ${theme.glow}`}

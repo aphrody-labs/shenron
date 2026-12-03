@@ -10,7 +10,8 @@
  * films, tri alternatif diffusion/titre, export de la liste officielle). Aucune
  * composition personnelle — l'édition vit exclusivement côté admin.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
   Coche,
@@ -27,9 +28,7 @@ import Image from "next/image";
 import { isEditableAsset } from "@/lib/images";
 import {
   ERA_ORDER,
-  ERA_LABELS,
   ERA_ACCENT,
-  SORT_LABELS,
   compareTimeline,
   toJSONExport,
   toCSVExport,
@@ -40,6 +39,9 @@ import {
   type ResolvedTimelineItem,
 } from "@aphrody/shenron-config/chronology";
 
+/** Rich-text tag for the highlighted count in `entriesShown`. */
+const strongWhite = (chunks: ReactNode) => <strong className="text-white">{chunks}</strong>;
+
 const yearOf = (sec: number | null) => (sec ? new Date(sec * 1000).getFullYear() : null);
 
 const SORTS: SortMode[] = ["era", "date", "title"];
@@ -48,6 +50,8 @@ const SORTS: SortMode[] = ["era", "date", "title"];
 const CHUNK = 150;
 
 export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] }) {
+  const t = useTranslations("wikiChronology.timeline");
+  const tEra = useTranslations("wikiChronology.eraLabels");
   const [eras, setEras] = useState<Set<Era>>(() => new Set(ERA_ORDER));
   const [showEpisodes, setShowEpisodes] = useState(true);
   const [showMovies, setShowMovies] = useState(true);
@@ -215,7 +219,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
         {/* Ères */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-display font-semibold uppercase tracking-[0.14em] text-white/50 mr-1">
-            Ères
+            {t("eras")}
           </span>
           {ERA_ORDER.filter((e) => (eraCounts.get(e) ?? 0) > 0).map((e) => {
             const on = eras.has(e);
@@ -237,7 +241,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: on ? "rgba(0,0,0,0.55)" : ERA_ACCENT[e] }}
                 />
-                {ERA_LABELS[e]}
+                {tEra(e)}
                 <span className={on ? "text-black/60" : "text-white/50"}>{eraCounts.get(e)}</span>
               </button>
             );
@@ -247,7 +251,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
             onClick={eras.size === ERA_ORDER.length ? noneEras : allEras}
             className="ml-auto inline-flex min-h-11 items-center px-1 text-[11px] text-white/50 hover:text-dbz-orange transition-colors"
           >
-            {eras.size === ERA_ORDER.length ? "Tout décocher" : "Tout cocher"}
+            {eras.size === ERA_ORDER.length ? t("uncheckAll") : t("checkAll")}
           </button>
         </div>
 
@@ -256,20 +260,20 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
           <div className="flex rounded-lg border border-dbz-border overflow-hidden">
             <TypeToggle
               icon={<Tv className="h-3.5 w-3.5" />}
-              label={`Épisodes ${totalEpisodes}`}
+              label={t("episodesToggle", { count: totalEpisodes })}
               on={showEpisodes}
               onClick={() => setShowEpisodes((v) => !v)}
             />
             <TypeToggle
               icon={<Film className="h-3.5 w-3.5" />}
-              label={`Films ${totalMovies}`}
+              label={t("moviesToggle", { count: totalMovies })}
               on={showMovies}
               onClick={() => setShowMovies((v) => !v)}
             />
             {totalManga > 0 && (
               <TypeToggle
                 icon={<Livre className="h-3.5 w-3.5" />}
-                label={`Manga ${totalManga}`}
+                label={t("mangaToggle", { count: totalManga })}
                 on={showManga}
                 onClick={() => setShowManga((v) => !v)}
               />
@@ -284,14 +288,14 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
               name="q"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              aria-label="Rechercher un titre dans la chronologie"
-              placeholder="Rechercher un titre…"
+              aria-label={t("searchLabel")}
+              placeholder={t("searchPlaceholder")}
               className="w-full h-9 pl-9 pr-3 rounded-lg bg-dbz-bg/70 border border-dbz-border focus:border-dbz-orange outline-none text-[13px] text-white placeholder:text-white/50"
             />
           </div>
 
           <label className="flex items-center gap-2 text-[12px] text-white/50">
-            Vue
+            {t("view")}
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortMode)}
@@ -299,7 +303,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
             >
               {SORTS.map((s) => (
                 <option key={s} value={s} className="bg-dbz-card">
-                  {SORT_LABELS[s]}
+                  {t(`sort.${s}`)}
                 </option>
               ))}
             </select>
@@ -309,16 +313,18 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
         {/* Export de la vue courante */}
         <div className="flex flex-wrap items-center gap-2 border-t border-dbz-border pt-3">
           <span className="text-[12px] text-white/50">
-            <strong className="text-white">{filtered.length}</strong> entrée
-            {filtered.length > 1 ? "s" : ""} affichée{filtered.length > 1 ? "s" : ""}
+            {t.rich("entriesShown", {
+              count: filtered.length,
+              strong: strongWhite,
+            })}
           </span>
           <span className="text-white/20">·</span>
-          <span className="text-[11px] text-white/50">Exporter :</span>
+          <span className="text-[11px] text-white/50">{t("export")}</span>
           <ExportBtn label="JSON" onClick={() => doExport("json")} />
           <ExportBtn label="CSV" onClick={() => doExport("csv")} />
           <ExportBtn label="Markdown" onClick={() => doExport("md")} />
           <ExportBtn
-            label={copied ? "Copié !" : "Copier"}
+            label={copied ? t("copied") : t("copy")}
             icon={copied ? <Coche className="h-3 w-3" /> : <Copie className="h-3 w-3" />}
             onClick={doCopy}
           />
@@ -327,19 +333,17 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
 
       {/* Frise */}
       {filtered.length === 0 ? (
-        <p className="dbz-panel py-12 text-center text-white/50">
-          Aucune entrée ne correspond aux filtres.
-        </p>
+        <p className="dbz-panel py-12 text-center text-white/50">{t("empty")}</p>
       ) : sort === "era" && !q.trim() ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-[11px] text-white/55 px-1">
-            <span>Cliquez sur une ère pour afficher ses épisodes, films et tomes.</span>
+            <span>{t("eraHint")}</span>
             <button
               type="button"
               onClick={toggleAllEraPanels}
               className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/75 hover:text-white transition-colors"
             >
-              {allOpen ? "Tout replier" : "Tout déplier"}
+              {allOpen ? t("collapseAll") : t("expandAll")}
             </button>
           </div>
           {activeErasInFiltered.map((era) => {
@@ -364,7 +368,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
                     manga={c.total - c.episodes - c.movies}
                   />
                   <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-mono text-white/70">
-                    {isOpen ? "▾ Masquer" : `▸ Voir (${list.length})`}
+                    {isOpen ? t("hide") : t("show", { count: list.length })}
                   </span>
                 </button>
                 {isOpen && (
@@ -392,7 +396,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
                 onClick={() => setLimit((n) => n + CHUNK)}
                 className="dbz-button-ghost !text-xs"
               >
-                Afficher {Math.min(CHUNK, filtered.length - visible.length)} entrées de plus
+                {t("showMore", { count: Math.min(CHUNK, filtered.length - visible.length) })}
                 <span className="ml-2 text-white/50">
                   {visible.length} / {filtered.length}
                 </span>
@@ -403,8 +407,7 @@ export function ChronologyTimeline({ items }: { items: ResolvedTimelineItem[] })
       )}
 
       <p className="text-[11px] text-white/50 text-center pt-2">
-        Chronologie officielle Dragon Ball France — {items.length} entrées, ordre validé par
-        l'équipe.
+        {t("footer", { count: items.length })}
       </p>
     </div>
   );
@@ -470,11 +473,13 @@ function EraHeader({
   movies: number;
   manga: number;
 }) {
+  const t = useTranslations("wikiChronology.timeline");
+  const tEra = useTranslations("wikiChronology.eraLabels");
   // Résumé compact : n'affiche que les natures présentes dans cette ère.
   const parts: string[] = [];
-  if (episodes) parts.push(`${episodes} ép`);
-  if (movies) parts.push(`${movies} film${movies > 1 ? "s" : ""}`);
-  if (manga) parts.push(`${manga} tome${manga > 1 ? "s" : ""}`);
+  if (episodes) parts.push(t("eraEpisodes", { count: episodes }));
+  if (movies) parts.push(t("eraMovies", { count: movies }));
+  if (manga) parts.push(t("eraVolumes", { count: manga }));
   return (
     <div className="flex flex-1 items-center gap-2.5 min-w-0">
       <span
@@ -485,7 +490,7 @@ function EraHeader({
         className="truncate font-saiyan text-lg sm:text-xl uppercase tracking-wide"
         style={{ color: ERA_ACCENT[era] }}
       >
-        {ERA_LABELS[era]}
+        {tEra(era)}
       </h2>
       <span className="shrink-0 text-[11px] text-white/50 font-mono">{parts.join(" · ")}</span>
     </div>
@@ -493,6 +498,8 @@ function EraHeader({
 }
 
 function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
+  const t = useTranslations("wikiChronology.timeline");
+  const tEra = useTranslations("wikiChronology.eraLabels");
   const isMovie = it.kind === "movie";
   const isManga = it.kind === "manga";
   const year = yearOf(it.date);
@@ -556,7 +563,7 @@ function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
           <span
             className="flex h-10 w-10 items-center justify-center rounded-full text-[12px] font-mono font-bold text-black"
             style={{ backgroundColor: accent }}
-            title={`${it.series} — épisode`}
+            title={t("episodeTitle", { series: it.series })}
           >
             {it.number ?? "?"}
           </span>
@@ -568,16 +575,16 @@ function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
         <div className="flex items-center gap-2">
           {isMovie && (
             <span className="rounded bg-dbz-orange px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black">
-              Film
+              {t("movieBadge")}
             </span>
           )}
           {isManga && (
             <span className="rounded bg-pink-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black">
-              Tome {it.number ?? "?"}
+              {t("volumeBadge", { number: it.number ?? "?" })}
             </span>
           )}
           <span className="truncate font-display font-semibold text-[14px] text-white group-hover:text-dbz-orange transition-colors">
-            {it.title || "(sans titre)"}
+            {it.title || t("untitled")}
           </span>
         </div>
         <div className="flex items-center gap-2 text-[11px] text-white/50">
@@ -585,15 +592,15 @@ function Row({ it, grouped }: { it: ResolvedTimelineItem; grouped: boolean }) {
             <span
               className="inline-flex items-center gap-1"
               style={{ color: accent }}
-              title={ERA_LABELS[it.era]}
+              title={tEra(it.era)}
             >
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} />
-              {ERA_LABELS[it.era]}
+              {tEra(it.era)}
             </span>
           )}
           {year && <span>{year}</span>}
-          {it.hasVf && <span className="text-namek">VF</span>}
-          {it.hasVostfr && <span className="text-dbz-blue-light">VOSTFR</span>}
+          {it.hasVf && <span className="text-namek">{t("vf")}</span>}
+          {it.hasVostfr && <span className="text-dbz-blue-light">{t("vostfr")}</span>}
         </div>
         {it.note && (
           <p className="mt-1 text-[11px] leading-snug text-white/55 italic border-l-2 border-dbz-yellow/40 pl-2">

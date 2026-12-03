@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 AND MIT
 // Derived from SpaceUI (SpaceUI), MIT, rebuilt on Material Design 3.
 // adapted from https://github.com/martyan/react-customizable-progressbar/
+"use client";
+
 import { clsx } from "clsx";
 import { useM3ReducedMotion } from "@aphrody/shenron-ui/m3/motion";
 import React, { type FunctionComponent, useEffect, useState } from "react";
+import { useTranslations } from "use-intl";
 
 // M3 circular progress: `primary` arc over a `secondary-container` track, 4 dp stroke. The color
 // props still override; left unset, the roles apply through the Tailwind `stroke-*` / `fill-*`
@@ -64,6 +67,7 @@ export const CircularProgress: FunctionComponent<CircularProgressProps> = ({
   children,
 }) => {
   const reduced = useM3ReducedMotion();
+  const t = useTranslations("kit.circularProgress");
   const [animationInitialized, setAnimationInitialized] = useState(false);
 
   useEffect(() => {
@@ -91,7 +95,7 @@ export const CircularProgress: FunctionComponent<CircularProgressProps> = ({
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- M3 circular determinate indicator renders SVG track and arc; a native <progress> cannot render them.
       role="progressbar"
-      aria-label="Progress"
+      aria-label={t("label")}
       data-m3-component="CircularProgress"
       aria-valuemin={0}
       aria-valuemax={100}

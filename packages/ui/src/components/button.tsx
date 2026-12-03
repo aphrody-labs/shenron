@@ -2,7 +2,7 @@
 
 /**
  * Bouton de la trousse `@aphrody/shenron-ui` (base-ui + cva + jetons sÃ©mantiques :
- * `bg-primary`, `ring`, `destructive`â€¦).
+ * `bg-primary`, `ring`, `destructive`…).
  *
  * Il sert les surfaces applicatives : l'Ã©diteur d'articles de l'admin
  * (`app/admin/posts/`), l'Ã©diteur de traduction Koharu (`src/koharu/`, oÃ¹ les

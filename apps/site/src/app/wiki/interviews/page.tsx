@@ -53,7 +53,7 @@ export default async function InterviewsPage() {
 
       <details className="mt-10 rounded-2xl border border-white/10 bg-black/30 p-4">
         <summary className="cursor-pointer text-sm font-semibold text-white/80 hover:text-orange-400">
-          Archives documentaires & citations extraites par ouvrage ({groups.length} documents)
+          <T k="wiki.interviews.archivesSummary" values={{ count: groups.length }} />
         </summary>
         <div className="mt-5">
           <InterviewsExplorer groups={groups} access={access} ragResults={rag?.results ?? []} />

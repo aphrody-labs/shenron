@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { BookOpen, Clock, Flame, History, Layers, Search, Swords, Trophy, X } from "lucide-react";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { assetUrl } from "@/lib/assets";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
+import { useTranslations } from "next-intl";
+import { DRAGON_BALL_TANKOBON } from "@aphrody/shenron-config/manga-catalogue";
 import type { Battle, Saga } from "@/lib/db-universe";
 import { markdownToPlainText } from "@/lib/markdown-plain";
 import {
@@ -26,14 +28,21 @@ export type ArcLite = {
 
 type HubView = "sagas" | "events" | "chronology";
 
-const SERIES_LABELS: Record<string, string> = {
-  DB: "Dragon Ball",
-  DBZ: "Dragon Ball Z",
-  DBGT: "Dragon Ball GT",
-  DBS: "Dragon Ball Super (anime)",
-  DBS_MANGA: "Dragon Ball Super (manga)",
-  DBS_MOVIE: "Films Dragon Ball Super",
-  DB_DAIMA: "Dragon Ball Daima",
+/** `<em>` tag renderer for `t.rich` (module level: stable across renders). */
+const richEm = (chunks: ReactNode) => <em>{chunks}</em>;
+
+/** Sections of Daizenshuu 2 (Story Guide): decisive battles of Final Battle, fights of All Battles. */
+const DAIZENSHUU_2 = { finalBattles: 7, allBattles: 187 } as const;
+
+/** Series code -> catalogue key under `wiki.sagas.hub.series`. */
+const SERIES_KEYS: Record<string, string> = {
+  DB: "db",
+  DBZ: "dbz",
+  DBGT: "dbgt",
+  DBS: "dbs",
+  DBS_MANGA: "dbsManga",
+  DBS_MOVIE: "dbsMovie",
+  DB_DAIMA: "dbDaima",
 };
 
 const SERIES_ORDER = ["DB", "DBZ", "DBGT", "DBS", "DBS_MANGA", "DBS_MOVIE", "DB_DAIMA"];
@@ -109,6 +118,12 @@ export function SagasEventsHub({
   timelineEvents: TimelineEventItem[];
   combatsHero?: string;
 }) {
+  const t = useTranslations("wiki.sagas.hub");
+  const tt = useTranslations("wikiTimeline");
+  const seriesLabel = (code: string) => {
+    const key = SERIES_KEYS[code];
+    return key ? t(`series.${key}`) : code;
+  };
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -187,9 +202,9 @@ export function SagasEventsHub({
         byId.get(b.saga_id)!.battles.push(b);
       }
     }
-    for (const t of tournaments) {
-      if (!t.saga) continue;
-      const needle = t.saga.toLowerCase();
+    for (const tournament of tournaments) {
+      if (!tournament.saga) continue;
+      const needle = tournament.saga.toLowerCase();
       let matchedId = sagaBySlugOrName.get(needle);
       if (!matchedId) {
         const found = sagas.find(
@@ -198,7 +213,7 @@ export function SagasEventsHub({
         matchedId = found?.id;
       }
       if (matchedId && byId.has(matchedId)) {
-        byId.get(matchedId)!.tournaments.push(t);
+        byId.get(matchedId)!.tournaments.push(tournament);
       }
     }
     return byId;
@@ -210,7 +225,6 @@ export function SagasEventsHub({
     return SERIES_ORDER.filter((s) => selectedSeries === "all" || selectedSeries === s)
       .map((s) => ({
         key: s,
-        label: SERIES_LABELS[s] ?? s,
         sagas: sagas
           .filter((sg) => sg.series === s)
           .filter((sg) => {
@@ -240,13 +254,13 @@ export function SagasEventsHub({
   const timelineByEra = useMemo(() => {
     const groups = new Map<string, TimelineEventItem[]>();
     for (const ev of timelineEvents) {
-      const era = ev.era || "Âges officiels";
+      const era = ev.era || t("officialAges");
       const list = groups.get(era) ?? [];
       list.push(ev);
       groups.set(era, list);
     }
     return [...groups.entries()];
-  }, [timelineEvents]);
+  }, [timelineEvents, t]);
 
   return (
     <div className="space-y-6">
@@ -254,30 +268,30 @@ export function SagasEventsHub({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
           <div className="text-[10px] font-bold uppercase tracking-wider text-white/45">
-            Sagas &amp; Arcs
+            {t("sagasAndArcs")}
           </div>
           <div className="mt-1 font-saiyan text-2xl text-dbz-orange">
             {sagas.length}{" "}
             <span className="font-sans text-xs font-semibold text-white/50">
-              · {arcs.length} arcs
+              · {t("arcsCount", { count: arcs.length })}
             </span>
           </div>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
           <div className="text-[10px] font-bold uppercase tracking-wider text-white/45">
-            Combats répertoriés
+            {t("battlesListed")}
           </div>
           <div className="mt-1 font-saiyan text-2xl text-white">{battles.length}</div>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
           <div className="text-[10px] font-bold uppercase tracking-wider text-white/45">
-            Tournois martiaux
+            {t("tournaments")}
           </div>
           <div className="mt-1 font-saiyan text-2xl text-amber-400">{tournaments.length}</div>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
           <div className="text-[10px] font-bold uppercase tracking-wider text-white/45">
-            Jalons chronologiques
+            {t("milestones")}
           </div>
           <div className="mt-1 font-saiyan text-2xl text-cyan-400">{timelineEvents.length}</div>
         </div>
@@ -286,7 +300,7 @@ export function SagasEventsHub({
       {/* Sélecteur d'espace unifié (Adventure History / Battle History / Chronologie) */}
       <div
         role="tablist"
-        aria-label="Modes d'exploration Sagas et Événements"
+        aria-label={t("modesLabel")}
         onKeyDown={onTablistKeyDown}
         className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-black/60 p-2 backdrop-blur-xl"
       >
@@ -302,7 +316,7 @@ export function SagasEventsHub({
           }`}
         >
           <Layers className="h-4 w-4" />
-          <span>Sagas &amp; Arcs</span>
+          <span>{t("sagasAndArcs")}</span>
           <span className="rounded-md bg-black/20 px-1.5 py-0.5 text-[10px]">{sagas.length}</span>
         </button>
 
@@ -318,7 +332,7 @@ export function SagasEventsHub({
           }`}
         >
           <Swords className="h-4 w-4" />
-          <span>Combats, Tournois &amp; Événements</span>
+          <span>{t("tabEvents")}</span>
           <span className="rounded-md bg-black/20 px-1.5 py-0.5 text-[10px]">
             {battles.length + tournaments.length}
           </span>
@@ -336,7 +350,7 @@ export function SagasEventsHub({
           }`}
         >
           <Clock className="h-4 w-4" />
-          <span>Chronologie &amp; Databooks</span>
+          <span>{t("tabChronology")}</span>
           <span className="rounded-md bg-black/20 px-1.5 py-0.5 text-[10px]">
             {timelineEvents.length}
           </span>
@@ -347,7 +361,7 @@ export function SagasEventsHub({
           className="ml-auto hidden md:inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-semibold text-white/75 hover:border-cyan-400/40 hover:text-white transition-colors"
         >
           <History className="h-3.5 w-3.5 text-cyan-400" />
-          <span>Frise complète (Âges) →</span>
+          <span>{t("fullTimeline")}</span>
         </Link>
       </div>
 
@@ -361,17 +375,17 @@ export function SagasEventsHub({
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
                 <input
                   type="search"
-                  aria-label="Rechercher une saga ou un arc narratif"
+                  aria-label={t("searchLabel")}
                   value={sagaQuery}
                   onChange={(e) => setSagaQuery(e.target.value)}
-                  placeholder="Filtrer une saga ou un arc (ex: Namek, Cell, Red Ribbon, Daima)..."
+                  placeholder={t("searchPlaceholder")}
                   className="w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-10 py-2.5 text-xs text-white placeholder-white/40 focus:border-dbz-orange focus:outline-none focus:ring-1 focus:ring-dbz-orange"
                 />
                 {sagaQuery && (
                   <button
                     type="button"
                     onClick={() => setSagaQuery("")}
-                    aria-label="Effacer"
+                    aria-label={tt("clear")}
                     className="absolute right-1 top-1/2 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-lg text-white/60 hover:text-white"
                   >
                     <X className="h-4 w-4" />
@@ -388,7 +402,7 @@ export function SagasEventsHub({
                       : "bg-white/5 text-white/65 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  Toutes ({sagas.length})
+                  {t("allCount", { count: sagas.length })}
                 </button>
                 {availableSeries.map((s) => (
                   <button
@@ -401,7 +415,7 @@ export function SagasEventsHub({
                         : "bg-white/5 text-white/65 hover:bg-white/10 hover:text-white"
                     }`}
                   >
-                    {SERIES_LABELS[s] ?? s}
+                    {seriesLabel(s)}
                   </button>
                 ))}
               </div>
@@ -414,7 +428,7 @@ export function SagasEventsHub({
               <div className="flex items-center gap-2">
                 <Flame className="h-4 w-4 text-amber-400" />
                 <h2 className="font-display text-sm font-bold uppercase tracking-wider text-amber-300">
-                  Daizenshuu 2 · Les 7 Batailles Finales (地球をかけた最終決戦)
+                  {t("finalBattlesTitle")}
                 </h2>
               </div>
               <button
@@ -422,7 +436,7 @@ export function SagasEventsHub({
                 onClick={() => switchView("events", { type: "battles", timeline: "manga-canon" })}
                 className="text-xs font-semibold text-amber-300 hover:text-white transition-colors"
               >
-                Voir tous les combats canon →
+                {t("allCanonBattles")}
               </button>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
@@ -436,7 +450,7 @@ export function SagasEventsHub({
                   className="group text-left rounded-xl border border-white/10 bg-black/40 p-3 transition-all hover:border-amber-400/50 hover:bg-amber-950/30"
                 >
                   <div className="flex items-center justify-between text-[10px] font-mono text-amber-400">
-                    <span>FINAL #{fb.num}</span>
+                    <span>{t("finalNumber", { num: fb.num })}</span>
                     <span className="font-jp text-white/40">{fb.titleJa}</span>
                   </div>
                   <div className="mt-1 text-xs font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-2">
@@ -451,15 +465,15 @@ export function SagasEventsHub({
           {/* Liste des sagas par série */}
           {bySeries.length === 0 ? (
             <div className="rounded-2xl border border-white/10 bg-black/40 p-10 text-center text-sm text-white/60">
-              Aucune saga ou arc ne correspond à « {sagaQuery} ».
+              {t("noMatch", { query: sagaQuery })}
             </div>
           ) : (
             bySeries.map((g) => (
               <section key={g.key} className="space-y-4">
                 <h2 className="font-display font-bold text-xl sm:text-2xl text-white border-b border-white/10 pb-2.5 flex items-baseline justify-between">
-                  <span>{g.label}</span>
+                  <span>{seriesLabel(g.key)}</span>
                   <span className="text-xs font-semibold text-white/50">
-                    {g.sagas.length} saga{g.sagas.length > 1 ? "s" : ""}
+                    {t("sagasCount", { count: g.sagas.length })}
                   </span>
                 </h2>
 
@@ -494,15 +508,15 @@ export function SagasEventsHub({
                             )}
                             <div className="flex-1 p-4 min-w-0">
                               <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-dbz-orange">
-                                <span>Saga {s.order_idx}</span>
+                                <span>{t("sagaNumber", { n: s.order_idx })}</span>
                                 {sagaArcs.length > 0 && (
                                   <span className="text-white/50">
-                                    · {sagaArcs.length} arc{sagaArcs.length > 1 ? "s" : ""}
+                                    · {t("arcsCount", { count: sagaArcs.length })}
                                   </span>
                                 )}
                                 {linkedCount > 0 && (
                                   <span className="text-amber-300">
-                                    · {linkedCount} événement{linkedCount > 1 ? "s" : ""}
+                                    · {t("eventsCount", { count: linkedCount })}
                                   </span>
                                 )}
                               </div>
@@ -524,7 +538,7 @@ export function SagasEventsHub({
                           {sagaArcs.length > 0 && (
                             <div className="border-t border-white/[0.06] px-4 py-2.5 flex flex-wrap items-center gap-1.5">
                               <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 mr-1">
-                                Arcs :
+                                {t("arcsLabel")}
                               </span>
                               {sagaArcs.map((a) => (
                                 <ClientGatedWrap
@@ -547,9 +561,9 @@ export function SagasEventsHub({
                         {linkedCount > 0 && (
                           <div className="border-t border-white/[0.06] bg-black/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              {linked.tournaments.slice(0, 2).map((t) => (
+                              {linked.tournaments.slice(0, 2).map((tournament) => (
                                 <button
-                                  key={`t-${t.id}`}
+                                  key={`t-${tournament.id}`}
                                   type="button"
                                   onClick={() =>
                                     switchView("events", { type: "tournaments", saga: s.slug })
@@ -557,7 +571,7 @@ export function SagasEventsHub({
                                   className="inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-950/30 px-2 py-0.5 text-[11px] text-amber-200 hover:border-amber-400 transition-colors"
                                 >
                                   <Trophy className="h-3 w-3 text-amber-400" />
-                                  <span className="truncate max-w-[160px]">{t.name}</span>
+                                  <span className="truncate max-w-[160px]">{tournament.name}</span>
                                 </button>
                               ))}
                               {linked.battles.slice(0, 3).map((b) => (
@@ -579,7 +593,7 @@ export function SagasEventsHub({
                               onClick={() => switchView("events", { saga: s.slug })}
                               className="text-[11px] font-semibold text-dbz-orange hover:text-white transition-colors ml-auto"
                             >
-                              Tous les événements ({linkedCount}) →
+                              {t("allEvents", { count: linkedCount })}
                             </button>
                           </div>
                         )}
@@ -600,25 +614,27 @@ export function SagasEventsHub({
             <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5">
               <img
                 src={combatsHero}
-                alt="Combats et tournois Dragon Ball"
+                alt={t("combatsHeroAlt")}
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
               />
               <div className="relative z-10 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 text-[11px]">
                 <div className="rounded-xl border border-amber-500/30 bg-black/60 p-3 backdrop-blur-sm">
-                  <div className="font-bold text-amber-300">📖 Canon Manga</div>
-                  <p className="mt-1 text-white/70">42 tomes originaux d&apos;Akira Toriyama.</p>
+                  <div className="font-bold text-amber-300">{t("canonMangaTitle")}</div>
+                  <p className="mt-1 text-white/70">
+                    {t("canonMangaText", { volumes: DRAGON_BALL_TANKOBON.volumes })}
+                  </p>
                 </div>
                 <div className="rounded-xl border border-blue-500/30 bg-black/60 p-3 backdrop-blur-sm">
-                  <div className="font-bold text-blue-300">📺 Toei Animation</div>
-                  <p className="mt-1 text-white/70">Séries TV (DB, DBZ, DBGT, DBS, Daima).</p>
+                  <div className="font-bold text-blue-300">{t("toeiTitle")}</div>
+                  <p className="mt-1 text-white/70">{t("toeiText")}</p>
                 </div>
                 <div className="rounded-xl border border-rose-500/30 bg-black/60 p-3 backdrop-blur-sm">
-                  <div className="font-bold text-rose-300">🎬 Films DBZ</div>
-                  <p className="mt-1 text-white/70">Longs-métrages cinéma hors-série.</p>
+                  <div className="font-bold text-rose-300">{t("moviesTitle")}</div>
+                  <p className="mt-1 text-white/70">{t("moviesText")}</p>
                 </div>
                 <div className="rounded-xl border border-purple-500/30 bg-black/60 p-3 backdrop-blur-sm">
-                  <div className="font-bold text-purple-300">⚡ Time Patrol</div>
-                  <p className="mt-1 text-white/70">Xenoverse &amp; Heroes (hors canon).</p>
+                  <div className="font-bold text-purple-300">{t("timePatrolTitle")}</div>
+                  <p className="mt-1 text-white/70">{t("timePatrolText")}</p>
                 </div>
               </div>
             </div>
@@ -644,7 +660,7 @@ export function SagasEventsHub({
               <div className="flex items-center gap-2">
                 <BookOpen className="h-4 w-4 text-dbz-orange" />
                 <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white">
-                  Architecture éditoriale inspirée des Databooks officiels
+                  {t("databooksTitle")}
                 </h2>
               </div>
               <ClientGatedWrap
@@ -652,36 +668,36 @@ export function SagasEventsHub({
                 href="/wiki/databooks"
                 className="text-xs font-semibold text-dbz-orange hover:text-white transition-colors"
               >
-                Ouvrir les Databooks →
+                {t("openDatabooks")}
               </ClientGatedWrap>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
                 <div className="font-bold text-amber-300">Daizenshuu 2 — Story Guide</div>
                 <p className="mt-1 text-[11px] text-white/65 leading-relaxed">
-                  Structure le récit en <em>Adventure History</em> (42 tomes), <em>Final Battle</em>{" "}
-                  (7 batailles décisives) et <em>All Battles</em> (187 combats).
+                  {t.rich("daizenshuu2Text", {
+                    volumes: DRAGON_BALL_TANKOBON.volumes,
+                    ...DAIZENSHUU_2,
+                    em: richEm,
+                  })}
                 </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
                 <div className="font-bold text-cyan-300">Daizenshuu 7 — Daijiten</div>
                 <p className="mt-1 text-[11px] text-white/65 leading-relaxed">
-                  Référentiel chronologique des Âges (Age), événements cosmiques et encyclopédie
-                  complète des termes.
+                  {t("daizenshuu7Text")}
                 </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-                <div className="font-bold text-orange-300">Chōzenshū 1 — Story &amp; World</div>
+                <div className="font-bold text-orange-300">Chōzenshū 1 — Story & World</div>
                 <p className="mt-1 text-[11px] text-white/65 leading-relaxed">
-                  Synthèse modernisée des guides d&apos;histoire et du monde avec la chronologie
-                  étendue.
+                  {t("chozenshu1Text")}
                 </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
                 <div className="font-bold text-purple-300">Chōzenshū 4 — Super Encyclopedia</div>
                 <p className="mt-1 text-[11px] text-white/65 leading-relaxed">
-                  Complète la datation officielle en Âges (mois et jours attestés) et les fiches
-                  d&apos;événements.
+                  {t("chozenshu4Text")}
                 </p>
               </div>
             </div>
@@ -696,7 +712,9 @@ export function SagasEventsHub({
               >
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <h3 className="font-display text-base font-bold text-white">{era}</h3>
-                  <span className="text-xs text-white/50">{items.length} repères</span>
+                  <span className="text-xs text-white/50">
+                    {t("milestonesCount", { count: items.length })}
+                  </span>
                 </div>
                 <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
                   {items.map((ev) => (
@@ -707,9 +725,11 @@ export function SagasEventsHub({
                     >
                       <div className="flex items-center justify-between text-[10px] font-mono">
                         <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 font-bold text-cyan-300">
-                          Age {ev.age_year}
+                          {t("ageNumber", { year: ev.age_year })}
                         </span>
-                        <span className="text-white/40">{ev.canon ? "Canon" : "Dérivé"}</span>
+                        <span className="text-white/40">
+                          {ev.canon ? tt("canonBadge") : tt("derivedBadge")}
+                        </span>
                       </div>
                       <div className="mt-1.5 text-xs font-bold text-white group-hover:text-cyan-300 transition-colors">
                         {ev.title}

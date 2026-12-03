@@ -29,6 +29,9 @@ import { EPISODE_THEME_BOOT } from "@/lib/episode-theme";
 import { PwaProvider } from "@/components/PwaProvider";
 
 // FAB Discord lazy : composant client gated par localStorage, jamais critical.
+/** Site map for LLM agents (llmstxt.org), linked from <head> and the HTTP `Link` header. */
+const LLMS_TXT = { title: "llms.txt", href: "/llms.txt" } as const;
+
 const DiscordInviteFAB = dynamic(() =>
   import("@/components/DiscordInviteFAB").then((m) => m.DiscordInviteFAB),
 );
@@ -204,8 +207,8 @@ export default async function RootLayout({
         />
         {/* Robots et agents IA : la carte du site pour les LLM et le serveur MCP. Rien de
             visible ; les mêmes liens partent en en-tête HTTP `Link` (next.config.ts). */}
-        <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
-        <link rel="describedby" type="text/plain" href="/llms.txt" />
+        <link rel="alternate" type="text/plain" title={LLMS_TXT.title} href={LLMS_TXT.href} />
+        <link rel="describedby" type="text/plain" href={LLMS_TXT.href} />
         <link rel="service-desc" type="application/json" href="/.well-known/mcp.json" />
         {/* Thème de design global surchargeant les tokens `--dbz-*` (voir globals.css). */}
         {themeCss && (
@@ -275,6 +278,8 @@ export default async function RootLayout({
           </PwaProvider>
           <DiscordInviteFAB />
           <ReportButton />
+          {/* Inside the provider: the consent banner reads its labels through useTranslations. */}
+          <ConsentGate />
         </LocaleProvider>
         {/* L'assistant flottant est retiré des pages publiques (2026-09-12).
 				    C'était un bouton rond à anneau dégradé, halo flou, survol qui
@@ -284,7 +289,6 @@ export default async function RootLayout({
 				    héros ») — et il annonçait sur chaque page, article compris, que le
 				    site répond par une IA. L'assistant reste disponible sur sa propre
 				    page, `/ask`, où c'est le sujet. */}
-        <ConsentGate />
       </body>
     </html>
   );

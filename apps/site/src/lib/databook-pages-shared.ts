@@ -34,15 +34,6 @@ export function estCiblePlanche(table: string, column: string): boolean {
   return table === "db_databooks" && numeroDePlanche(column) !== null;
 }
 
-/** Libellé et consigne du champ, pour la modale comme pour la page dédiée. */
-export function champPlanche(numero: number): { label: string; hint: string; long: boolean } {
-  return {
-    label: `Transcription de la planche ${numero}`,
-    hint: "Le texte japonais tel qu'il est imprimé sur le scan. Ne complétez jamais ce que l'image ne montre pas : une transcription partielle vaut mieux qu'une lecture plausible mais inventée.",
-    long: true,
-  };
-}
-
 /**
  * Préfixe de la TRADUCTION française d'une planche (`traduction#42`).
  *

@@ -64,6 +64,16 @@ export function KintoUn({
   );
 }
 
+/** Rocking cloud and speed trails of the loader, off under reduced motion. */
+const KINTO_UN_LOADER_CSS = `
+.kt-nuage{animation:kt-tangage 1.3s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes kt-tangage{0%,100%{transform:translateY(-6%) rotate(-2deg)}50%{transform:translateY(6%) rotate(2deg)}}
+.kt-trainees path{stroke-dasharray:14 26;animation:kt-file .9s linear infinite}
+.kt-trainees .kt-t2{animation-delay:-.3s}.kt-trainees .kt-t3{animation-delay:-.6s}
+@keyframes kt-file{to{stroke-dashoffset:-40}}
+@media (prefers-reduced-motion:reduce){.kt-nuage,.kt-trainees path{animation:none!important}}
+`;
+
 /**
  * Loader : le Kinto-un file vers la droite — un léger tangage, deux traînées
  * de vitesse qui défilent derrière lui. Région live par défaut (`role="status"`),
@@ -106,14 +116,7 @@ export function KintoUnLoader({
       <span className="kt-nuage inline-block" style={{ width: largeur, height: size }}>
         <KintoUn hauteur={size} decorative />
       </span>
-      <style>{`
-.kt-nuage{animation:kt-tangage 1.3s ease-in-out infinite;transform-origin:50% 60%}
-@keyframes kt-tangage{0%,100%{transform:translateY(-6%) rotate(-2deg)}50%{transform:translateY(6%) rotate(2deg)}}
-.kt-trainees path{stroke-dasharray:14 26;animation:kt-file .9s linear infinite}
-.kt-trainees .kt-t2{animation-delay:-.3s}.kt-trainees .kt-t3{animation-delay:-.6s}
-@keyframes kt-file{to{stroke-dashoffset:-40}}
-@media (prefers-reduced-motion:reduce){.kt-nuage,.kt-trainees path{animation:none!important}}
-`}</style>
+      <style>{KINTO_UN_LOADER_CSS}</style>
     </span>
   );
 }

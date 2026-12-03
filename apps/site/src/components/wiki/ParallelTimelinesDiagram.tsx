@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { PARALLEL_TIMELINES, type ParallelTimelineBranch } from "@/lib/timeline-chronology-data";
+import { useTranslations } from "next-intl";
 import { useT } from "@/components/T";
 import { SITE_URL } from "@/lib/config";
+
+/** Span of the main timeline shown on the trunk banner (from the creation of the world, still open). */
+const MAIN_TRUNK_AGES = { from: "-5M", until: 784 } as const;
 
 type GroupFilter = "all" | ParallelTimelineBranch["group"];
 
@@ -91,7 +95,7 @@ export function ParallelTimelinesDiagram({
               </div>
             </div>
             <span className="hidden sm:inline-block rounded-full border border-white/15 bg-black/40 px-2.5 py-0.5 font-mono text-[10px] text-white/70">
-              Âge -5M → 784+
+              {t("wikiTimeline.parallel.trunkRange", MAIN_TRUNK_AGES)}
             </span>
           </div>
 
@@ -237,7 +241,7 @@ export function ParallelTimelinesDiagram({
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-300 hover:text-white transition-colors pt-1"
                         >
                           <span>🎬</span>
-                          <span>Voir la fiche du film →</span>
+                          <span>{t("wikiTimeline.parallel.moviePage")}</span>
                         </a>
                       )}
                     </div>
@@ -376,6 +380,7 @@ const TIMELINE_MATRIX_ROWS: Array<{
 ];
 
 function Daizenshuu6MoviesStrip() {
+  const tParallel = useTranslations("wikiTimeline.parallel");
   const d6 = PARALLEL_TIMELINES.find((b) => b.id === "daizenshuu6-movies");
   const movies = d6?.chronologicalEvents ?? [];
   if (movies.length === 0) return null;
@@ -385,17 +390,13 @@ function Daizenshuu6MoviesStrip() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-orange-400">
-            Daizenshuu 6 &amp; Chōzenshū · Autre Dimension
+            {tParallel("moviesKicker")}
           </p>
           <h4 className="font-display text-base font-bold text-white">
-            Frise chronologique des Films hors trame principale ({movies.length} œuvres)
+            {tParallel("moviesTitle", { count: movies.length })}
           </h4>
         </div>
-        <p className="text-[11px] text-white/60 max-w-xl">
-          Note : Garlic Jr. (Âges 761 &amp; 763), La Revanche de Cooler (1er film, Âge 764) et
-          Bojack (Âge 767) figurent dans la frise principale ci-dessus selon le Chōzenshū 4 &amp;
-          Daizenshuu 7.
-        </p>
+        <p className="text-[11px] text-white/60 max-w-xl">{tParallel("moviesNote")}</p>
       </div>
 
       <div className="overflow-x-auto pb-2">
@@ -421,7 +422,7 @@ function Daizenshuu6MoviesStrip() {
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-300 hover:text-white pt-1.5 border-t border-white/10"
                 >
                   <span>🎬</span>
-                  <span>Voir le film →</span>
+                  <span>{tParallel("movieLink")}</span>
                 </a>
               )}
             </div>
@@ -433,38 +434,37 @@ function Daizenshuu6MoviesStrip() {
 }
 
 function FourTimelinesMatrix() {
+  const tParallel = useTranslations("wikiTimeline.parallel");
   return (
     <div className="rounded-xl border border-cyan-500/30 bg-black/45 p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
-            Chōzenshū 4 (pp. 28–29) · Paradoxes temporels
+            {tParallel("matrixKicker")}
           </p>
           <h4 className="font-display text-base font-bold text-white">
-            Tableau comparatif des 4 Lignes Temporelles (Arc Cyborgs &amp; Cell)
+            {tParallel("matrixTitle")}
           </h4>
         </div>
-        <span className="text-[11px] font-mono text-white/50">
-          Histoire 1 (Principale) · Histoire 2 (Trunks) · Histoire 3 (Cell) · Histoire 4
-        </span>
+        <span className="text-[11px] font-mono text-white/50">{tParallel("matrixLegend")}</span>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[780px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-white/15 text-[11px] uppercase tracking-wider">
-              <th className="py-2 pr-3 font-mono text-white/60 w-24">Âge</th>
+              <th className="py-2 pr-3 font-mono text-white/60 w-24">{tParallel("matrixAge")}</th>
               <th className="py-2 px-3 text-lime-300 bg-lime-500/10 rounded-tl-lg">
-                Timeline 1 (« Histoire 3 » · Cell)
+                {tParallel("matrixT1")}
               </th>
               <th className="py-2 px-3 text-purple-300 bg-purple-500/10">
-                Timeline 2 (« Histoire 4 » · Inconnue)
+                {tParallel("matrixT2")}
               </th>
               <th className="py-2 px-3 text-orange-300 bg-orange-500/15">
-                Timeline 3 (« Histoire 1 » · Principale)
+                {tParallel("matrixT3")}
               </th>
               <th className="py-2 px-3 text-sky-300 bg-sky-500/10 rounded-tr-lg">
-                Timeline 4 (« Histoire 2 » · Trunks)
+                {tParallel("matrixT4")}
               </th>
             </tr>
           </thead>

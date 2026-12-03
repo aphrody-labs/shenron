@@ -12,6 +12,8 @@ export interface ScouterHudOverlayProps extends Omit<SVGProps<SVGSVGElement>, "s
   size?: number | string;
   targetLocked?: boolean;
   title?: string;
+  /** Caption above the power readout, in the reader's language (none when omitted). */
+  powerLabel?: string;
   decorative?: boolean;
 }
 
@@ -40,6 +42,7 @@ export function ScouterHudOverlay({
   targetLocked = true,
   className = "",
   title,
+  powerLabel,
   decorative = false,
   ...props
 }: ScouterHudOverlayProps) {
@@ -95,9 +98,11 @@ export function ScouterHudOverlay({
 
       {/* Power Level Readout Display */}
       <g transform="translate(14, 28)">
-        <text x="0" y="0" fill={c.hud} fontSize="6" fontWeight="bold" letterSpacing="1">
-          BATTLE POWER
-        </text>
+        {powerLabel && (
+          <text x="0" y="0" fill={c.hud} fontSize="6" fontWeight="bold" letterSpacing="1">
+            {powerLabel}
+          </text>
+        )}
         <text x="0" y="12" fill={c.hud} fontSize="13" fontWeight="900" letterSpacing="1.5">
           {powerLevel}
         </text>

@@ -237,7 +237,17 @@
     "videoError": "動画を読み込めませんでした。",
     "videoReady": "動画の再生準備ができました。",
     "videoActionUnavailable": "現在、この操作は利用できません。",
-    "videoKeyboardHelp": "プレーヤーにフォーカス：スペース/Kで再生、J/Lで±10秒、矢印で±5秒、Mで消音、Cで字幕、Fで全画面、Pでピクチャーインピクチャー。"
+    "videoKeyboardHelp": "プレーヤーにフォーカス：スペース/Kで再生、J/Lで±10秒、矢印で±5秒、Mで消音、Cで字幕、Fで全画面、Pでピクチャーインピクチャー。",
+    "durationMinutes": "{minutes}分",
+    "fullEntry": "詳細ページ",
+    "ambientGlow": "アンビエント",
+    "captionsOffOption": "字幕（オフ）",
+    "streamUnavailable": "動画ストリームを利用できません",
+    "captionsOffBadge": "オフ",
+    "brandStream": "{brand} ストリーム",
+    "frameStep": "{delta}コマ",
+    "frameCount": "（{count}コマ）",
+    "rateOption": "{rate, number, ::.0#}倍"
   },
   "mangaCatalog": {
     "moreVolumes": "さらに{count}巻を表示",
@@ -251,7 +261,8 @@
       "submit": "検索",
       "error": "検索を一時的に利用できません。再試行してください。",
       "empty": "「{query}」のセリフは見つかりませんでした。",
-      "read": "このページを読む"
+      "read": "このページを読む",
+      "japaneseBadge": "日本語"
     },
     "isbn": "ISBN",
     "catalogueData": "目録データ（JSON）",
@@ -274,7 +285,81 @@
     "frenchColorScans": "フランス語カラー画像（scan-db）",
     "japaneseOriginalNotIndexed": "日本語オリジナル版フルカラー（未収録）",
     "japaneseOriginalCatalogueStatus": "日本語版フルカラー：集英社カタログでは紙版{printVolumes}巻・電子版{digitalVolumes}巻。全巻未収録",
-    "frenchBlackWhiteScans": "フランス語版・モノクロスキャン"
+    "frenchBlackWhiteScans": "フランス語版・モノクロスキャン",
+    "badge": {
+      "blackWhite": "白黒",
+      "mixed": "混在",
+      "readable": "閲覧可"
+    },
+    "library": {
+      "searchLabel": "巻や話を検索",
+      "searchPlaceholder": "例：第12巻、第317話、フリーザ、超サイヤ人...",
+      "colorization": "カラー",
+      "colorFilterLabel": "カラーで絞り込む",
+      "colorAll": "カラーと白黒",
+      "colorOnly": "カラーのみ",
+      "colorNone": "カラーなし（白黒）",
+      "language": "言語",
+      "languageFilterLabel": "言語で絞り込む",
+      "languageAll": "すべての言語",
+      "languageFr": "フランス語（FR）",
+      "languageJa": "日本語（JP）",
+      "display": "表示",
+      "otherEditions": "その他の版",
+      "otherEditionsSubtitle": "カタログの関連シリーズ",
+      "firstVolumeAlt": "{label} — 第1巻",
+      "firstVolume": "第1巻",
+      "volumeCount": "{count, plural, other {#巻}}",
+      "matchingChapters": "該当する話（{count}）",
+      "allChapters": "すべての話を見る →",
+      "chapterShort": "第{number}話",
+      "backToEditions": "← 版の一覧に戻る",
+      "availableVolumes": "{count, plural, other {#巻}}",
+      "closeDialog": "ウィンドウを閉じる",
+      "prepublication": "雑誌連載・公式スキャン",
+      "volumeRelease": "単行本の発売（{publisher}）",
+      "formatColorization": "判型とカラー",
+      "shelves": {
+        "dragon-ball": {
+          "title": "ドラゴンボール — 漫画の各版",
+          "subtitle": "仏語版・日本語版の単行本、完全版、総集編、フルカラー"
+        },
+        "dbz-anime-comics": {
+          "title": "ドラゴンボールZ & アニメコミックス",
+          "subtitle": "TVシリーズと映画をカラーで書籍化"
+        },
+        "dragon-ball-super": {
+          "title": "ドラゴンボール超",
+          "subtitle": "フランス語版と日本語版"
+        },
+        "spinoffs": {
+          "title": "スピンオフ・関連作品",
+          "subtitle": "ドラゴンボールSD、ジャコ、ネコマジン、ドラゴンボール外伝 ヤムチャ、Dr.スランプ、小説"
+        },
+        "sdbh": {
+          "title": "スーパードラゴンボールヒーローズ",
+          "subtitle": "プロモーション漫画の各編"
+        }
+      },
+      "colorBadge": "カラー"
+    },
+    "volumeChapters": {
+      "editionChoice": "読む版を選択",
+      "progressTitle": "読書の進み具合",
+      "progress": "{total}話中{read}話（{percent}%）",
+      "progressLabel": "この巻で読んだ話",
+      "chapterFallback": "第{number}話",
+      "read": "既読",
+      "readAction": "読む",
+      "noneReadable": "この巻の話はまだここでは読めません。<link>資料提供・編纂ページ</link>から情報源を報告してください。",
+      "pendingTitle": "接続待ちの情報源とページ",
+      "pendingNote": "これらの話はカタログを完成させるために保持されています。ページの確認と接続が済むまで「読む」リンクは表示されません。",
+      "toComplete": "未収録",
+      "edition": {
+        "nb": "モノクロ",
+        "couleur": "カラー"
+      }
+    }
   },
   "nav": {
     "wiki": "大百科事典",
@@ -367,7 +452,8 @@
       "onlineNow": "現在接続中です",
       "onlineCount": "{count} 戦士はサーバー上でオンラインです。",
       "noneOnline": "まだオンラインの戦士はいません。",
-      "onlinePill": "{count} オンライン"
+      "onlinePill": "{count} オンライン",
+      "xp": "{value} XP"
     },
     "universe": {
       "chapters": "章"
@@ -689,55 +775,122 @@
     "heroSelectionNoName": "おすすめ"
   },
   "legal": {
-    "eyebrow": "Mentions légales",
+    "eyebrow": "法的情報",
     "credits": {
-      "title": "Crédits & sources",
-      "rightsTitle": "Ayants droit",
-      "dataTitle": "Sources de données",
-      "dataLead": "Le contenu informatif (fiches personnages, planètes, dates d'épisodes, synopsis) est agrégé depuis des APIs publiques et des wikis communautaires :",
-      "techTitle": "Technologies",
-      "contactTitle": "Signaler un contenu / demande de retrait",
-      "contactDiscord": "Contacter sur Discord",
-      "readLicence": "Lire la licence"
+      "title": "クレジットと出典",
+      "rightsTitle": "権利者",
+      "dataTitle": "データの出典",
+      "dataLead": "情報コンテンツ（キャラクター紹介、惑星、エピソードの日付、あらすじ）は、公開 API とコミュニティ Wiki から集約しています：",
+      "techTitle": "使用技術",
+      "contactTitle": "コンテンツの報告・削除依頼",
+      "contactDiscord": "Discord で連絡する",
+      "readLicence": "ライセンスを読む",
+      "subtitle": "DBFR は、ボランティアが運営する<strong>非営利</strong>の<strong>フランス語圏ファンによるコミュニティサイト</strong>です。いかなる権利者とも提携していません。このページでは、使用しているコンテンツ、データ、技術の出典をすべて掲載しています。",
+      "rightsLead": "<strong>Dragon Ball、Dragon Ball Z、Dragon Ball Super、Dragon Ball Daima</strong>、およびそこから生まれたすべてのキャラクター、場所、技、グラフィック要素は、各権利者の独占的財産です。本サイトに掲載されているキャラクター画像、漫画のスキャン、アニメのスチル、公式アートワークはすべて、以下の権利者に帰属します：",
+      "roles": {
+        "toriyama": "漫画『ドラゴンボール』の原作者（1984年）",
+        "shueisha": "漫画の出版社（週刊少年ジャンプ、少年ジャンプ+）",
+        "toei": "アニメーション制作会社（ドラゴンボール、DBZ、DB超、DB DAIMA）",
+        "bandaiNamco": "公式ゲームの発売元（カカロット、Sparking! ZERO、ゼノバース）",
+        "viz": "英語圏の公式配給元"
+      },
+      "data": {
+        "dragonballApi": {
+          "desc": "キャラクター、惑星、変身 — Wiki の主要コーパス",
+          "license": "オープンソース（GitHub web0zz/dragon-ball-api）"
+        },
+        "jikan": {
+          "desc": "エピソードのメタデータ、日付、スタッフ",
+          "license": "公開 API、レート制限付きで自由に利用可"
+        },
+        "kitsu": {
+          "desc": "ポスターと多言語のあらすじ",
+          "license": "公開 JSON:API"
+        },
+        "anilist": {
+          "desc": "作品間の関係と放送スケジュール",
+          "license": "公開 GraphQL"
+        },
+        "bandaiNamco": {
+          "name": "Bandai Namco — 公開サイトマップ",
+          "desc": "公式商品ページへの外部リンク（複製は一切なし）",
+          "license": "公開されているリンクとタイトルのみ"
+        }
+      },
+      "contactText": "権利者の方で、コンテンツ（画像、引用、リンク）の削除をご希望の場合は、Discord サーバーまたはメールでご連絡ください。すべてのご依頼に{hours}時間以内に対応します。"
     }
   },
   "license": {
-    "title": "Licence & usage",
-    "subtitle": "DBFR (« le site ») est un site de fans communautaire à but non lucratif, dédié à la promotion francophone de l'œuvre Dragon Ball d'Akira Toriyama.",
-    "s1": "1. Statut du site",
-    "s2": "2. Propriété intellectuelle des œuvres",
-    "s2Original": "© Bird Studio / Akira Toriyama — œuvre originale (1984)",
-    "s2Manga": "© Shueisha — édition manga",
-    "s2Anime": "© Toei Animation — productions animées",
-    "s2Games": "© Bandai Namco Entertainment — jeux vidéo officiels",
-    "s3": "3. Contenu produit par DBFR",
-    "s4": "4. Contenu repris de sources tierces",
-    "s4Wikis": "Wikis de fans : source abandonnée",
-    "s4Api": "Données issues d'APIs publiques",
-    "s5": "5. Hébergement & données utilisateurs",
-    "s6": "6. Demande de retrait (DMCA / droit voisin)",
-    "s6Instructions": "Indiquez : l'URL du contenu litigieux, votre qualité (ayant droit / mandataire), et la nature de l'atteinte. Contact :",
-    "s6Email": "E-mail : à publier (utiliser Discord en attendant)",
-    "s7": "7. Modifications",
-    "s7Text": "Cette licence peut être amendée à tout moment. La version en vigueur est celle publiée sur cette page. Dernière révision : {date}.",
-    "askBefore": "Une question sur l'usage d'un contenu ? Notre canal",
-    "askAfter": "sur Discord répond sous 24h.",
-    "seeCredits": "Voir les crédits"
+    "title": "ライセンスと利用",
+    "subtitle": "DBFR（「本サイト」）は、鳥山明の『ドラゴンボール』をフランス語圏に広めることを目的とした、非営利のコミュニティファンサイトです。",
+    "s1": "1. 本サイトの位置づけ",
+    "s2": "2. 作品の知的財産権",
+    "s2Original": "© バード・スタジオ / 鳥山明 — 原作（1984年）",
+    "s2Manga": "© 集英社 — 漫画版",
+    "s2Anime": "© 東映アニメーション — アニメ作品",
+    "s2Games": "© バンダイナムコエンターテインメント — 公式ゲーム",
+    "s3": "3. DBFR が制作したコンテンツ",
+    "s4": "4. 第三者の情報源から引用したコンテンツ",
+    "s4Wikis": "ファン Wiki：利用を終了した情報源",
+    "s4Api": "公開 API から取得したデータ",
+    "s5": "5. ホスティングとユーザーデータ",
+    "s6": "6. 削除依頼（DMCA / 著作隣接権）",
+    "s6Instructions": "問題のコンテンツの URL、お客様の立場（権利者 / 代理人）、侵害の内容をお知らせください。連絡先：",
+    "s6Email": "メール：公開予定（それまでは Discord をご利用ください）",
+    "s7": "7. 変更",
+    "s7Text": "このライセンスは随時改定されることがあります。有効なのは本ページに掲載されている版です。最終改定日：{date}。",
+    "seeCredits": "クレジットを見る",
+    "s1Text": "DBFR は、フランス語圏の Dragon Ball ファンがボランティアで運営する非営利プロジェクトです。本サイトは<strong>関連グッズもサブスクリプションも販売しておらず</strong>、Dragon Ball のコンテンツを商用利用することもありません。ただし<strong>広告</strong>（Google AdSense）を表示しており、その収益はプロジェクトのホスティング、ドメイン名、帯域幅の費用にのみ充てられます。詳しくは<privacy>プライバシーポリシー</privacy>をご覧ください。公式ストア（Bandai Namco、dbz-store、Toei Shop）へのリンクはアフィリエイトではありません。",
+    "s1Affiliation": "本サイトは、Bird Studio、集英社、東映アニメーション、バンダイナムコエンターテインメント、その他 Dragon Ball フランチャイズの権利者とは<strong>一切提携しておらず、後援や承認も受けていません</strong>。",
+    "s2Text": "Dragon Ball、Dragon Ball Z、Dragon Ball Super、Dragon Ball GT、Dragon Ball Daima、Dragon Ball Heroes、およびそれらに関連するすべてのキャラクター、場所、技、変身、グラフィック要素は、各権利者の<strong>独占的財産</strong>です：",
+    "s2FairUse": "本サイトに掲載されている画像、スキャン、アニメのスチル、公式アートワーク、商標名は、オンライン百科事典と同様の枠組みで、<strong>純粋に情報提供および編集上の</strong>、百科事典的かつ非商用の目的で使用しています。",
+    "s3Text": "オリジナルの編集コンテンツ（ニュース記事、サガの要約、ランキング、アプリケーションコード）は、原則として <cc>Creative Commons BY-SA 4.0</cc> ライセンス（表示 + 継承）で公開しています。DBFR のクレジットを表示し、同じライセンスで再配布する限り、このコンテンツを転載、引用、改変できます。",
+    "s4WikisText": "DBFR はファン Wiki を編集上の情報源として使用していません。<em>dragonball.fandom.com</em> を参照していた出典は、Wiki の参考文献とボットのナレッジベースから削除しました。現在の項目は、漫画、公式のデータブックやガイド、出版社のカタログ、公開 API を出典としています。",
+    "s4WikisLegacy": "当時取り込んだ記事の一部は、一次資料に基づいて書き直している最中です。<cc>CC-BY-SA 3.0</cc> の Wiki に由来する箇所は、引き続きそのライセンスの対象となります。クレジット表示や削除が必要な箇所があればお知らせください。削除依頼として対応します（第6節）。",
+    "s4ApiText": "キャラクターと惑星の項目は、オープンソースの API <api>dragonball-api.com</api> に由来します。アニメと漫画のメタデータは Jikan、Kitsu、AniList（公開 API）に由来します。",
+    "s5Text": "本サイトは <ovh>OVHcloud</ovh> の専用サーバー（フランス、グラヴリーヌ）でホストされています。ログインには Discord OAuth（<discord>Discord Inc.</discord>）を使用しています。個人データが販売されることはありません。アカウントの削除は、Discord サーバーからいつでも依頼できます。処理の詳細（アクセス解析、広告、Cookie）は<privacy>プライバシーポリシー</privacy>に記載しています。",
+    "s6Text": "権利者の方で、DBFR に掲載されたコンテンツが権利を侵害しているとお考えの場合は、理由を添えたご依頼だけで<strong>{hours}時間以内</strong>に削除します。事前の法的手続きは必要ありません。",
+    "s6Discord": "Discord サーバー：<invite>discord.gg/dragonballfr</invite>（#admin チャンネル）",
+    "askAdmin": "コンテンツの利用についてご質問がありますか？Discord の <code>#admin</code> チャンネルが{hours}時間以内にお答えします。"
   },
   "privacy": {
-    "title": "Confidentialité",
-    "subtitle": "DBFR est un site de fans francophone. On collecte le strict nécessaire pour faire tourner le site, mesurer son audience et financer son hébergement par la publicité. Cette page dit exactement quoi, pourquoi, et comment refuser.",
-    "s1": "1. Qui est responsable du traitement",
-    "s2": "2. Navigation sans compte",
-    "s3": "3. Mesure d'audience",
-    "s4": "4. Publicité (Google AdSense)",
-    "s4Further": "Pour aller plus loin, indépendamment de nous :",
-    "s5": "5. Compte et connexion Discord",
-    "s5Text": "Si vous vous connectez avec Discord, nous recevons et conservons : votre identifiant Discord, votre pseudo, votre avatar, votre adresse e-mail et la liste des serveurs dont vous êtes membre (afin de vérifier votre appartenance au serveur DBFR et vos rôles). Ces données servent uniquement à faire fonctionner votre profil, votre progression (expérience, zénis, boutique) et les contenus réservés aux membres.",
-    "s6": "6. Cookies et traceurs utilisés",
-    "s7": "7. Vos droits",
-    "s8": "8. Mineurs",
-    "s9": "9. Modifications"
+    "title": "プライバシー",
+    "subtitle": "DBFR はフランス語圏のファンサイトです。サイトの運営、アクセス解析、そして広告によるホスティング費用の確保に必要な最小限の情報だけを収集しています。このページでは、何を、なぜ収集し、どうすれば拒否できるかを正確に説明します。",
+    "s1": "1. データ管理者",
+    "s2": "2. アカウントなしでの閲覧",
+    "s3": "3. アクセス解析",
+    "s4": "4. 広告（Google AdSense）",
+    "s4Further": "当サイトとは別に、さらに設定する場合：",
+    "s5": "5. アカウントと Discord ログイン",
+    "s5Text": "Discord でログインすると、Discord ID、ユーザー名、アバター、メールアドレス、参加しているサーバーの一覧（DBFR サーバーへの参加とロールを確認するため）を受け取り、保存します。これらのデータは、プロフィール、進行状況（経験値、ゼニー、ショップ）、メンバー限定コンテンツの提供にのみ使用されます。",
+    "s6": "6. 使用する Cookie とトラッカー",
+    "s7": "7. お客様の権利",
+    "s8": "8. 未成年者",
+    "s9": "9. 変更",
+    "s1Text": "DBFR（<strong>dragonballfr.com</strong>）は、Dragon Ball FR コミュニティのチームがボランティアで運営しています。サイトとデータベースはフランス（グラヴリーヌ）にある <ovh>OVHcloud</ovh> の専用サーバーでホストされており、アカウントデータが欧州連合の外に出ることはありません。ただし、第4節で説明する広告関連の処理は除きます。",
+    "s1Contact": "ご質問や権利行使のご請求は、<discord>DBFR の Discord サーバー</discord>の <code>#admin</code> チャンネルまでご連絡ください。",
+    "s2Text": "Wiki、エピソード、映画、漫画の閲覧に<strong>アカウントは不要</strong>です。その場合に処理されるデータは次のものだけです：",
+    "s2Logs": "サーバーの<strong>技術ログ</strong>（IPアドレス、リクエストされたページ、ブラウザ）。セキュリティと障害診断のため最長{days}日間保存されます。法的根拠：正当な利益。",
+    "s2Preferences": "厳密に必要な<strong>設定</strong>用 Cookie（テーマ、同意の選択）。お使いの端末に保存され、第三者に送信されることはありません。",
+    "s3Text": "アクセス解析（ページビュー、閲覧経路、人気コンテンツ）は、同意バナーで<strong>明示的に同意された後にのみ</strong>作動します。拒否してもサイトの機能が損なわれることはありません。",
+    "s3Telemetry": "<strong>内部テレメトリー</strong> — 当サイトのサーバー上の独自データベースに記録されます。IPアドレスは<strong>秘密のソルトでハッシュ化</strong>され（平文では保存されません）、訪問の区別には匿名の識別子が使われます。保存期間：{months}か月。",
+    "s3Google": "<strong>Google タグマネージャー / Google アナリティクス</strong> — 「アクセス解析」への同意がある場合にのみ、<consentMode>Google 同意モード v2</consentMode> を通じて作動します。同意がない場合、これらのタグは制限モードで読み込まれ、Cookie を一切書き込みません。",
+    "s4Text": "DBFR は無料であり、今後も無料です。ホスティング、ドメイン名、帯域幅の費用をまかなうため、サイトには <strong>Google AdSense</strong> が配信する広告が表示されます。具体的には：",
+    "s4Cookies": "Google は第三者配信事業者として、<strong>Cookie</strong> および類似の識別子を使用して本サイトに広告を配信します。",
+    "s4Partners": "Google が広告 Cookie を使用することにより、Google およびそのパートナーは、本サイト<strong>や他のサイト</strong>へのアクセス情報に基づいて広告を配信できます。",
+    "s4Consent": "欧州経済領域、英国、スイスでは、これらの処理は <strong>Google 認定の同意管理ツール</strong>（IAB TCF フレームワーク）で示された選択に従います。この選択は、バナー下部のリンクからバナーを再表示することでいつでも変更できます。",
+    "s4Refusal": "拒否した場合も広告は表示されますが、<strong>パーソナライズされない広告</strong>となり、閲覧履歴には基づかなくなります。",
+    "s4AdCenter": "Google 広告のカスタマイズを無効にする：<link>myadcenter.google.com</link>",
+    "s4PartnerSites": "Google が処理するデータの詳細：<link>「Google のサービスを使用するサイトやアプリから収集した情報の Google による使用」</link>",
+    "s4OptOut": "他の第三者広告ネットワークのオプトアウト：<aboutads>aboutads.info/choices</aboutads> および <youronline>youronlinechoices.com</youronline>",
+    "s5Retention": "これらのデータは<strong>販売されることも、広告主に提供されることもありません</strong>。アカウントが存在する間保存され、ご請求があれば削除されます。ご請求は Discord サーバーの <code>#admin</code> チャンネルで受け付けています。",
+    "s6Necessary": "<strong>必須</strong> — 認証セッション（Better Auth）、不正利用対策、同意の選択の記憶。サイトの動作に不可欠なため常に有効です。",
+    "s6Audience": "<strong>アクセス解析</strong> — 同意が必要です（第3節）。",
+    "s6Ads": "<strong>広告</strong> — Google およびそのパートナーが設定し、同意ツールでの選択に従います（第4節）。",
+    "s6Browser": "ブラウザの設定から Cookie をブロックまたは削除することもできます。また <em>Do Not Track</em> シグナルを有効にすると、アクセス解析は一切作動せず、バナーも表示されません。",
+    "s7Text": "GDPR に基づき、お客様はご自身のデータについて、アクセス、訂正、消去、処理の制限、異議申し立て、データポータビリティの権利を有します。ご請求は Discord サーバーの <code>#admin</code> チャンネルで受け付け、{days}日以内に対応します。また、<cnil>CNIL</cnil>（フランス情報処理・自由全国委員会）に苦情を申し立てることもできます。",
+    "s8Text": "本サイトは一般の利用者を対象としています。アカウントは Discord 経由で作成され、Discord の利用規約では最低年齢（{age}歳、国によってはそれ以上）が定められています。未成年者を対象とした広告は配信されず、広告ネットワークは成人向けコンテンツを受け付けません。",
+    "s9Text": "本ポリシーは、新しいサービスの追加などに伴い変更されることがあります。有効なのは本ページに掲載されている版です。<license>ライセンスとコンテンツの利用</license>および<credits>クレジットとソース</credits>もあわせてご覧ください。"
   },
   "profile": {
     "communityMissingTitle": "コミュニティプロフィールは未作成です",
@@ -786,8 +939,8 @@
       "episode": "エピソード",
       "movie": "映画",
       "game": "ゲーム",
-      "arc": "弓",
-      "other": "形状"
+      "arc": "編",
+      "other": "項目"
     },
     "ledgerTitle": "評価とレビュー",
     "ledgerLead": "このメンバーが付けたすべての評価を、作品ごとにレビュー本文と日時つきで表示します。公開台帳なのでランキングを検証できます。",
@@ -807,7 +960,70 @@
     "statZeni": "ゼニー",
     "statAchievements": "実績",
     "statItems": "アイテム",
-    "fusionWith": "✦ {name}とフュージョン"
+    "fusionWith": "✦ {name}とフュージョン",
+    "cardCustomizer": {
+      "caption": "公式カード",
+      "customize": "カードをカスタマイズ",
+      "cardAlt": "{username}のカード",
+      "generatedLive": "Shenron ボットがリアルタイムで生成 · 公式 1200×630 フォーマット",
+      "modalTitle": "カードのカスタマイズ",
+      "livePreview": "ライブプレビュー（Skia Engine）",
+      "previewRendering": "気を練っています…",
+      "previewAlt": "カードのプレビュー",
+      "summaryBackground": "背景：{value}",
+      "summaryBadge": "バッジ：{value}",
+      "summaryTitle": "称号：{value}",
+      "summaryColor": "カラー：{value}",
+      "summaryBanner": "バナー：{value}",
+      "none": "なし",
+      "defaultValue": "デフォルト",
+      "loadingItems": "アイテムとカタログを読み込み中…",
+      "tabCard": "カードテーマ（{count}）",
+      "tabBadge": "エンブレムバッジ",
+      "tabTitle": "称号",
+      "tabColor": "名前の色とオーラ",
+      "tabBanner": "プロフィールバナー",
+      "cardLead": "公式カードのテーマを選んでください。クリックするとすぐにプレビューできます。",
+      "selected": "選択中",
+      "owned": "所持",
+      "badgeLead": "師匠や流派への忠誠を示す紋章。名前の横に表示されます。",
+      "removeBadge": "バッジを外す",
+      "noneOption": "∅ なし",
+      "noBadge": "バッジなし",
+      "equipped": "装備中",
+      "equippedFeminine": "装備中",
+      "titleLead": "公式カードのユーザー名の上に刻まれる名誉の称号。",
+      "removeTitle": "称号を外す",
+      "noTitle": "∅ 称号なし",
+      "colorLead": "Discord での名前の色と、カードのオーラの色合い。",
+      "defaultColor": "デフォルトの色",
+      "themeColor": "テーマの色",
+      "shopLink": "ショップ↗",
+      "bannerLead": "プロフィールのヘッダーバナーと代わりの背景。",
+      "removeBanner": "バナーを外す",
+      "noBanner": "∅ バナーなし",
+      "defaultBanner": "デフォルトのバナー",
+      "bannerPlaceholder": "バナー",
+      "goToShop": "ショップでさらにアイテムを解放する",
+      "equipping": "装備中…",
+      "saveCard": "カードを保存",
+      "saved": "プロフィールカードを更新しました！",
+      "unequipFailed": "{slot}を外せませんでした：{reason}",
+      "equipFailed": "{slot}を装備できませんでした：{reason}",
+      "genericError": "エラー",
+      "networkError": "{slot}でネットワークエラー"
+    },
+    "commentKind": {
+      "post": "記事",
+      "wiki": "Wikiページ",
+      "databook": "データブック",
+      "tierlist": "ティアリスト",
+      "comment": "返信"
+    },
+    "ledgerNoSignals": "このアクティビティに自動検知されたシグナルはありません。",
+    "ledgerIntegrityTitle": "整合性チェック（スタッフ）",
+    "ledgerReply": "↳ 返信",
+    "badgesLabel": "ロールと称号"
   },
   "settings": {
     "eyebrow": "メンバーアカウント",
@@ -970,14 +1186,112 @@
       "statTranslated": "翻訳済み",
       "statTranslatedHint": "{percent} フランス語で",
       "toriyamaLink": "鳥山明のインタビューを見る",
-      "toriyamaAfter": "— インタビューは書籍カタログと作者ページから分けて掲載しています。"
+      "toriyamaAfter": "— インタビューは書籍カタログと作者ページから分けて掲載しています。",
+      "grid": {
+        "searchSectionLabel": "資料の検索とフィルター",
+        "title": "データブック資料室",
+        "worksCount": "{count} 冊",
+        "platesCount": "{count} 誌面",
+        "transcribedPct": "書き起こし済み {percent}",
+        "translatedPct": "仏訳済み {percent}",
+        "interviewsLink": "鳥山明インタビュー →",
+        "catalogSearchLabel": "書籍・著者・テーマで検索",
+        "clearBookSearch": "書籍の検索をクリア",
+        "plateSearchLabel": "誌面内の正確な引用・一節を検索",
+        "plateSearchPlaceholder": "完全一致の語句、仏語・日本語の引用、技、キャラクター…",
+        "clearPlateSearch": "引用の検索をクリア",
+        "examples": "例：",
+        "era": "時代",
+        "allEras": "全時代",
+        "range": "期間",
+        "yearFrom": "開始年",
+        "yearTo": "終了年",
+        "filterByCategory": "カテゴリーで絞り込む",
+        "filterByContent": "内容の状態で絞り込む",
+        "content": "内容",
+        "sortLabel": "書籍の並び替え",
+        "sortNewest": "新しい順",
+        "sortOldest": "古い順",
+        "sortPlates": "誌面の多い順",
+        "sortTitle": "タイトル順（A → Z）",
+        "reset": "リセット",
+        "plateResultsLabel": "誌面で見つかった一節",
+        "plateResultsTitle": "「{query}」を含む誌面の一節",
+        "plateResultsCount": "{works, plural, other {#冊}}・{plates, plural, other {#誌面}}",
+        "plateSearchError": "現在、誌面を検索できません。",
+        "noPassage": "書き起こし・翻訳済みの誌面に、この検索に一致する一節はありません。",
+        "noPassageInRange": "この期間の書き起こし・翻訳済みの誌面に、この検索に一致する一節はありません。",
+        "plateNumber": "誌面 {number}",
+        "langFr": "仏訳",
+        "langJa": "原文",
+        "resetFilters": "フィルターをリセット",
+        "cardLabel": "{category}：{title}"
+      },
+      "detail": {
+        "kindInterview": "インタビュー",
+        "kindDatabook": "データブック",
+        "pagesTitle": "ページ",
+        "pagesHint": "誌面＋解説"
+      }
     },
     "sagas": {
       "eyebrow": "百科事典・ストーリーガイド",
       "title": "サーガ・アーク・出来事",
       "lead": "ドラゴンボールの探求からダイマの魔界まで、{sagas} の物語、{arcs} のアーク、{events} 件の戦闘・大会・年表を 1 つのインデックスに統合。",
       "countOne": "{count} サーガ",
-      "countMany": "{count} 物語"
+      "countMany": "{count} 物語",
+      "loadingIndex": "サーガ・出来事の索引を読み込み中...",
+      "hub": {
+        "series": {
+          "db": "ドラゴンボール",
+          "dbz": "ドラゴンボールZ",
+          "dbgt": "ドラゴンボールGT",
+          "dbs": "ドラゴンボール超（アニメ）",
+          "dbsManga": "ドラゴンボール超（漫画）",
+          "dbsMovie": "ドラゴンボール超 劇場版",
+          "dbDaima": "ドラゴンボールDAIMA"
+        },
+        "officialAges": "公式エイジ",
+        "sagasAndArcs": "サーガ・アーク",
+        "arcsCount": "{count, plural, other {#アーク}}",
+        "battlesListed": "収録バトル",
+        "tournaments": "武道会",
+        "milestones": "年表の出来事",
+        "modesLabel": "サーガ・出来事の閲覧モード",
+        "tabEvents": "バトル・武道会・出来事",
+        "tabChronology": "年表・データブック",
+        "fullTimeline": "完全年表（エイジ）→",
+        "searchLabel": "サーガやストーリーアークを検索",
+        "searchPlaceholder": "サーガやアークで絞り込む（例：ナメック星、セル、レッドリボン、DAIMA）…",
+        "allCount": "すべて（{count}）",
+        "finalBattlesTitle": "大全集2 · 7つの最終決戦（地球をかけた最終決戦）",
+        "allCanonBattles": "正史のバトルをすべて見る →",
+        "finalNumber": "最終決戦 #{num}",
+        "noMatch": "「{query}」に一致するサーガやアークはありません。",
+        "sagasCount": "{count, plural, other {#サーガ}}",
+        "sagaNumber": "サーガ {n}",
+        "eventsCount": "{count, plural, other {#件の出来事}}",
+        "arcsLabel": "アーク：",
+        "allEvents": "すべての出来事（{count}）→",
+        "combatsHeroAlt": "ドラゴンボールのバトルと武道会",
+        "canonMangaTitle": "正史・漫画",
+        "canonMangaText": "鳥山明による原作全{volumes}巻。",
+        "toeiTitle": "東映アニメーション",
+        "toeiText": "TVシリーズ（DB、DBZ、DBGT、DBS、DAIMA）。",
+        "moviesTitle": "DBZ劇場版",
+        "moviesText": "本編とは独立した劇場長編。",
+        "timePatrolTitle": "タイムパトロール",
+        "timePatrolText": "ゼノバース・ヒーローズ（非正史）。",
+        "databooksTitle": "公式データブックに倣った編集構成",
+        "openDatabooks": "データブックを開く →",
+        "daizenshuu2Text": "物語を<em>Adventure History</em>（全{volumes}巻）、<em>Final Battle</em>（{finalBattles}つの決戦）、<em>All Battles</em>（{allBattles}戦）に分けて整理。",
+        "daizenshuu7Text": "エイジによる年表、宇宙規模の出来事、用語の完全な事典。",
+        "chozenshu1Text": "物語と世界のガイドを、拡張された年表とともに最新の形でまとめたもの。",
+        "chozenshu4Text": "エイジによる公式の年代（確認された月日）と出来事の項目を補完。",
+        "milestonesCount": "{count, plural, other {#件}}",
+        "ageNumber": "エイジ{year}"
+      },
+      "heroAlt": "ドラゴンボール公式バナー"
     },
     "episodes": {
       "unavailable": "エピソード ドラゴンボール",
@@ -1005,7 +1319,72 @@
       "canon": "正史を確認 →",
       "citations": "帰属引用{count}件。",
       "unavailable": "資料は登録済みですが、書き起こしはまだ利用できません。",
-      "source": "出典資料を見る →"
+      "source": "出典資料を見る →",
+      "archivesSummary": "資料アーカイブと書籍別の引用（{count}件の資料）",
+      "atlas": {
+        "statRecords": "項目",
+        "statJa": "日本語原文",
+        "statEn": "英語",
+        "statFr": "フランス語",
+        "statVideo": "動画あり",
+        "titleSearch": "タイトルまたは日付で検索",
+        "titlePlaceholder": "タイトル、媒体、日付（例：真武道会、2019年1月19日、2021-08）...",
+        "contentSearch": "インタビュー本文のキーワード",
+        "contentPlaceholder": "本文のキーワード（例：次元、ジャネンバ、身勝手の極意、フュージョン）...",
+        "yearFilter": "年で絞り込む",
+        "allYears": "すべての年",
+        "unknownDate": "日付未確認",
+        "monthFilter": "月で絞り込む",
+        "allMonths": "すべての月",
+        "staffFilter": "発言者・スタッフで絞り込む",
+        "allStaff": "すべての発言者",
+        "sourceFilter": "資料の種類で絞り込む",
+        "sort": "インタビューの並び替え",
+        "sortDateDesc": "新しい順",
+        "sortDateAsc": "古い順",
+        "sortJaFirst": "日本語原文を優先",
+        "sortTitle": "アルファベット順（FR）",
+        "roleFilter": "役割で絞り込む",
+        "onlyJa": "日本語原文のみ",
+        "onlyVideo": "動画のみ",
+        "reset": "リセット",
+        "results": "{shown} / {total} 件",
+        "resultsSearching": "{shown} / {total} 件 · 全文検索中…",
+        "emptyQuery": "この条件に該当するインタビューは見つかりません。",
+        "emptyFilters": "この絞り込みに一致するインタビューはありません。",
+        "badgeJa": "日",
+        "badgeEn": "英",
+        "badgeFr": "仏",
+        "badgeVideo": "動画",
+        "roles": {
+          "all": "すべて",
+          "auteur": "作者・漫画家",
+          "seiyu": "声優",
+          "animateur": "アニメーター・監督",
+          "editeur": "編集者",
+          "musique": "音楽・歌",
+          "autre": "スタッフ・ゲーム・その他"
+        },
+        "decades": {
+          "all": "すべての時代",
+          "1980s": "1980年代",
+          "1990s": "1990年代",
+          "2000s": "2000年代",
+          "2010s": "2010年代",
+          "2020s": "2020年代",
+          "unknown": "日付未確認"
+        },
+        "sources": {
+          "all": "すべての資料",
+          "databook": "データブック・公式ガイド",
+          "magazine": "雑誌・新聞",
+          "web": "公式サイト・ウェブ",
+          "video": "動画・テレビ・ポッドキャスト",
+          "manga": "単行本・特典",
+          "other": "音楽・ゲーム・その他"
+        },
+        "clear": "クリア"
+      }
     },
     "toriyama": {
       "breadcrumb": "鳥山明",
@@ -1115,7 +1494,10 @@
       "quoteSource": "引用出典",
       "seePlate": "誌面・原画を見る",
       "originalJa": "日本語原文",
-      "translationFr": "フランス語訳"
+      "translationFr": "フランス語訳",
+      "portraitAlt": "鳥山明によるキャラクターデザイン画",
+      "portraitCaption": "鳥山明（1955–2024）",
+      "portraitCredit": "バードスタジオ・© 集英社"
     },
     "canon": {
       "pageTitle": "ドラゴンボール正史（キャノン）判定 — 公式設定の検証",
@@ -1170,7 +1552,8 @@
       "mangaPlate": "{series}・{number}ページ",
       "inScenes": "アニメの中で",
       "inScenesLead": "各話のタイトルとあらすじから見つけた場面です。",
-      "relevance": "関連度 {score}"
+      "relevance": "関連度 {score}",
+      "plateAlt": "{title} 誌面 第{number}頁"
     },
     "contribuer": {
       "breadcrumb": "貢献する",
@@ -1387,7 +1770,9 @@
             "quoteText": "スピリットとは、つまり「気」のことだ。",
             "quoteSource": "漫画 ドラゴンボール超 第52話（ピバラ）"
           }
-        }
+        },
+        "spiritualTriad": "元気・勇気・正気",
+        "kiBonus": "+ 気"
       },
       "energyExplorer": {
         "kicker": "出典付き体系一覧",
@@ -1682,7 +2067,8 @@
       "scopeEarth": "地球・聖地",
       "factPrimaryGuideLabel": "基本資料",
       "factMacrocosmLabel": "マクロコスモス構造",
-      "factEarthGridLabel": "地球地図区分"
+      "factEarthGridLabel": "地球地図区分",
+      "sourceSketches": "鳥山明のスケッチ（大全集4 p.10）"
     },
     "itemsHub": {
       "eyebrow": "アイテム・技術",
@@ -1726,7 +2112,8 @@
         "sacredBody": "ポタラの合体は界王神には永続、人間同士では1時間（高出力消費で短縮）となります。",
         "biomedTitle": "急速回復と医療",
         "biomedBody": "仙豆やメディカルマシーンは重傷と体力を瞬時に回復させます。"
-      }
+      },
+      "sourceMachines": "メカ（大全集4 p.124–158）"
     },
     "itemDetail": {
       "sameCategoryHeading": "同じカテゴリー"
@@ -1741,7 +2128,1128 @@
       "fieldDebutAnime": "アニメ初登場",
       "fieldSourcesJump": "出典",
       "jumpToBottomSources": "ページ下部の出典を見る",
-      "sameRealmHeading": "同じ領域の他の場所"
+      "sameRealmHeading": "同じ領域の他の場所",
+      "gps": {
+        "sectionLabel": "3D次元GPSマップと宇宙のスケール",
+        "badge": "3D GPSホログラム",
+        "rotate": "3D回転",
+        "zoomOutLabel": "3Dホログラムを縮小",
+        "zoomOut": "縮小",
+        "zoomInLabel": "3Dホログラムを拡大",
+        "zoomIn": "拡大",
+        "resetView": "3D表示 100%",
+        "scales": "スケールと解釈：",
+        "scaleSelection": "スケールの選択",
+        "dragHint": "ドラッグで回転 · {zoom}%",
+        "step": "ステップ {step} / {total}",
+        "humanComparison": "3Dでの人間との比較",
+        "terrain": "性質・地形",
+        "access": "地球からのアクセス（3D）",
+        "keyPoints": "主なポイント（{name}）",
+        "sameStratum": "同じ階層（{stratum}）",
+        "legend": "次元3Dホログラムの凡例",
+        "canvasLabel": "{name}の位置を示すインタラクティブ3Dホログラム",
+        "hologram": {
+          "human3d": "3Dの人間",
+          "nameOneA": "{name}（1-A）",
+          "afterlifeKoyama": {
+            "d3Living": "D₃ · この世 ∞（3Dの人間）",
+            "d4Partition": "D₄ · 越えられない隔壁",
+            "d5Hierarchy": "D₅ · 階層（相即相入）",
+            "dnStack": "Dₙ … 無限の積み重ね",
+            "dInfinityPeak": "D∞ · 無限の階層の頂点",
+            "transcends": "D∞を超越",
+            "beyondInfinity": "D∞の外 · サイズ ∞"
+          },
+          "afterlifeDaizenshuu": {
+            "flatPlane": "平らになった3D+1平面（5-Dでは厚さ0）",
+            "axis5d": "5-D軸（SEG：時間の概念なし）",
+            "volume5d": "5-Dの体積 · あの世（∞）"
+          },
+          "afterlifeSober": {
+            "mortalUniverse": "この世の宇宙 = ∞",
+            "source": "大全集4 p.19–20",
+            "earthHuman": "地球（1.7 m）",
+            "sizeInfinite": "サイズ = ∞",
+            "heavenInfinite": "天国 = ∞",
+            "hellInfinite": "地獄 = ∞"
+          },
+          "divineKoyama": {
+            "d3Living": "D₃ · この世 ∞",
+            "dnHierarchy": "Dₙ … 無限の階層",
+            "dInfinityPeak": "D∞ · 階層の頂点",
+            "jump": "1-Aへの跳躍",
+            "otherWorld": "あの世（1-A）"
+          },
+          "divineStrata": {
+            "stratum1": "第1層 · この世 3D+1（∞）",
+            "stratum2": "第2層 · あの世（5-D）",
+            "stratum3": "第3層 · マクロコスモスの外殻",
+            "stratum4": "第4層 · 界王神界（6-D）"
+          },
+          "divineMacrocosm": {
+            "macrocosm": "U7マクロコスモス（∞ + ∞）",
+            "halves": "この世 ∞ | あの世 ∞",
+            "outerOrbit": "外周軌道（1/10）"
+          },
+          "livingInfinite": {
+            "infiniteSpace": "無限の空間（High 3-A · ∞）",
+            "infiniteGalaxies": "無数の銀河",
+            "finiteEarth": "地球（有限）"
+          },
+          "livingSpacetime": {
+            "space3d": "3D空間（∞）",
+            "timeAxis": "時間軸 T₁",
+            "otherWorldVeil": "あの世のヴェール"
+          },
+          "livingPlanet": {
+            "earth1g": "地球（1 G）",
+            "humans3d": "3Dの人間",
+            "lightYears": "光年"
+          },
+          "multiverseKoyama": {
+            "infiniteHierarchies": "12 × 無限の階層（D∞）",
+            "outsideRealities": "{universes}の現実の外",
+            "peakVoid": "1-A+の頂点 / 無"
+          },
+          "multiverse": {
+            "zenoPalace": "全王の宮殿",
+            "u7Earth": "U7（地球）",
+            "twelveUniverses": "全12宇宙",
+            "timeSpace": "時間と空間",
+            "arena": "カチカチン製の武舞台",
+            "timePillar": "時間の柱"
+          },
+          "pocket": {
+            "outerMacrocosms": "外側の{universes}のマクロコスモス（D∞）",
+            "primordialMakai": "原初の大魔界",
+            "rymusOrigin": "ライムスによる起源（1-A+）",
+            "plane3d": "3D平面（1 G · 1×）",
+            "door365": "365倍の扉",
+            "sealRift": "封印 / 裂け目"
+          },
+          "otherUniverse": {
+            "universe7": "第7宇宙（∞）",
+            "earth3d": "3Dの地球",
+            "wall": "宇宙間の隔壁",
+            "universe6": "第6宇宙（∞）"
+          },
+          "vertical": {
+            "ground": "地上0 m · 3Dの人間",
+            "karinTower": "カリン塔",
+            "lookout": "神様の神殿"
+          },
+          "terrestrial": {
+            "planetEarth": "惑星・地球（12,742 km）",
+            "northGalaxy": "北の銀河",
+            "humanScale": "3Dの人間（1.7 m · 1 G）"
+          }
+        },
+        "strata": {
+          "terrestrial": "地球（3D）",
+          "livingUniverse": "第7宇宙（3D）",
+          "otherUniverse": "別の宇宙",
+          "subDimensions": "異次元・魔界",
+          "afterlife": "あの世（4D）",
+          "divineMacrocosm": "界王神界・マクロコスモス",
+          "multiversePeak": "頂点・無"
+        },
+        "modes": {
+          "human": {
+            "label": "3Dの人間（1:1）",
+            "tierTag": "10-B · 1 G",
+            "summary": "人間と同じスケールで見た{name}：重力1 G、直線的な時間、メートル／キロメートル単位の距離。",
+            "visualCue": "目標を中心とした10 m -> 10 kmの計測円。"
+          },
+          "sectorDestruction": {
+            "label": "街 / 山",
+            "tierTag": "8-A -> 7-A",
+            "summary": "地域規模の破壊の基準（フライパン山へのかめはめ波、キングキャッスル、セルゲーム）。",
+            "visualCue": "地平線まで広がる気の衝撃波。"
+          },
+          "planetAnchor": {
+            "label": "惑星・地球への定位",
+            "tierTag": "5-B · 3Dの球体",
+            "summary": "北の銀河にある3Dの惑星ひとつの表面にとどまる。",
+            "visualCue": "区域を包む地球全体のリング。"
+          },
+          "planetary": {
+            "label": "惑星 / 銀河",
+            "tierTag": "5-B -> 3-C",
+            "summary": "この世の3D空間にある{name}：地球（1 G）と4つの銀河象限との直接比較。",
+            "visualCue": "有限の地球（12,742 km） -> 銀河。"
+          },
+          "infiniteSpace": {
+            "label": "無限の空間（大全集）",
+            "tierTag": "High 3-A (∞)",
+            "summary": "大全集4（p.19–20, 53）・大全集7（p.42）：無数の銀河を含む「光と闇の無限の空間」。",
+            "visualCue": "物理的な境界のない無限の広がり ∞。"
+          },
+          "spacetime": {
+            "label": "3D+1の連続体",
+            "tierTag": "Low 2-C",
+            "summary": "この世の宇宙全体 = 無限の空間（∞）+ 固有の時間軸T₁。あの世の隔壁の下にある。",
+            "visualCue": "あの世のヴェールの下の空間 ∞ + 時間 T₁。"
+          },
+          "twinPlanet": {
+            "label": "U6の惑星（3D）",
+            "tierTag": "5-B · U6の空間",
+            "summary": "現地の重力と3Dの人間スケールは第7宇宙の地球とほぼ同じ。",
+            "visualCue": "サダラ（第6宇宙）に焦点を当てた表示。"
+          },
+          "interUniversal": {
+            "label": "2つのマクロコスモス（2-C）",
+            "tierTag": "2-C · U7 ↔ U6",
+            "summary": "宇宙間の隔壁で隔てられた、完全かつ無限（∞）の双子の時空ふたつ。通れるのは天使とカイカイだけ。",
+            "visualCue": "隔壁で分かれた2つのマクロコスモス球。"
+          },
+          "makaiReverse": {
+            "label": "裏側の神秘（魔界）",
+            "tierTag": "3-A -> Low 2-C",
+            "summary": "超全集4（p.35）：「宇宙の裏側」にある三層の次元（3つの魔界）で、界王の目も届かない。",
+            "visualCue": "宇宙の裏側にある3つの魔界の層。"
+          },
+          "rymusCosmogony": {
+            "label": "ライムスの宇宙創成（5-D/6-D）",
+            "tierTag": "Low 1-C -> 1-C",
+            "summary": "ドラゴンボールDAIMA（第10話）：大魔界はライムス様が創った12の宇宙より前から存在する（ワープ様がつなぐ）。",
+            "visualCue": "{universes}のマクロコスモスを生み出す原初の起源。"
+          },
+          "rymusKoyama": {
+            "label": "小山解釈（1-A）",
+            "tierTag": "1-A以上",
+            "summary": "小山高生の枠組みでは、{universes}のマクロコスモスすべてを創ることでライムスの宇宙創成は無限の階層の外に置かれる。",
+            "visualCue": "次元の階層の外にある原初の源。"
+          },
+          "pocket": {
+            "label": "ポケット次元",
+            "tierTag": "3D+ · 孤立",
+            "summary": "{name}は人間の空間地図から切り離された飛び地。",
+            "summaryTimeChamber": "時間が365倍に引き伸ばされた独立空間（地球の1日 = 内部の1年）。重力10 Gで、果てしなく広がる。",
+            "visualCue": "ポケットを3Dの人間の平面から隔てる扉／裂け目。"
+          },
+          "separateSpacetime": {
+            "label": "独立した時空",
+            "tierTag": "Low 2-C",
+            "summary": "この次元を破る・破壊する（魔人ブウの叫び／スゴロク）ことは、固有の時空軸に影響を与える。",
+            "visualCue": "気で破られる自律した時空の泡。"
+          },
+          "afterlifeSober": {
+            "label": "無限の大きさ（控えめ）",
+            "tierTag": "High 3-A / Low 2-C",
+            "summary": "この世の宇宙 = ∞。天国と地獄はそれぞれ宇宙と同じ大きさ（大全集7 p.222、DBZ第269話）→ それらを含むあの世は必然的に無限（∞）。",
+            "visualCue": "直接比較：宇宙 ∞ = 天国 ∞ = 地獄 ∞ ⊂ あの世 ∞。"
+          },
+          "afterlifeDaizenshuu": {
+            "label": "上位の5-D（大全集）",
+            "tierTag": "Low 1-C · 4D/5D",
+            "summary": "大全集4 p.17（「次元を超越している」）・SEG p.59（「時間の概念がない」）：3D+1の時空を包み込む上位の次元平面。",
+            "visualCue": "R>F射影：無限の3D+1空間が5-D平面の下の断面になる。"
+          },
+          "afterlifeKoyama": {
+            "label": "無限の階層（小山）",
+            "tierTag": "1-A / Low Outer",
+            "summary": "小山高生：無限の次元の階層（無限の階層：D₃ → D₄ → … → D∞）が生者とあの世を隔てる。あの世はその無限すべての上に君臨する。",
+            "visualCue": "D₃ → D₄ → … → D∞の段階を越えた先、絶対的な頂点にあの世。"
+          },
+          "macrocosmContinuums": {
+            "label": "連続体（控えめ）",
+            "tierTag": "2-C · Multi-∞",
+            "summary": "無限かつ別個の3つの集合をまとめるマクロコスモス：この世（∞）、あの世（∞）、界王神界の軌道（球体の1/10）。",
+            "visualCue": "球体全体：この世の半球 ∞ + あの世の半球 ∞ + 外周軌道。"
+          },
+          "divine5d6d": {
+            "label": "5-D / 6-D（大全集）",
+            "tierTag": "Low 1-C -> 1-C",
+            "summary": "界王神界は（すでに超越的な）あの世を含む球体のさらに外側を周回する：もう一段上の次元（5-D / 6-D）。",
+            "visualCue": "積み重なる層：3D+1 → あの世（5-D） → 界王神界の軌道（6-D）。"
+          },
+          "divineKoyama": {
+            "label": "小山解釈（1-A+）",
+            "tierTag": "1-A以上",
+            "summary": "あの世がすでに無限の階層（D∞）の上に君臨しているなら、界王神界の外周軌道（界王でさえ行けない）はさらに質的に一段上からそれを見下ろす。",
+            "visualCue": "階層D∞ → あの世（1-A） → 外側の界王神界（1-A+）。"
+          },
+          "multiverse12": {
+            "label": "{universes}のマクロコスモス / 無 ∞",
+            "tierTag": "2-C / High 3-A",
+            "summaryZeno": "全王の宮殿は無限の{universes}のマクロコスモス（6組の双子）を見下ろす。",
+            "summaryVoid": "無の界は12の宇宙の外にある、時間も物質もない無限（∞）の広がり。",
+            "visualCue": "{universes}のマクロコスモス球 vs 時計のない無限の無。"
+          },
+          "multiverseDaizenshuu": {
+            "label": "6-D / 7-D（大全集）",
+            "tierTag": "1-C · 頂点",
+            "summary": "多次元の完全なマクロコスモス{universes}個（それぞれ3D+1、5-Dのあの世、6-Dの界王神界を含む）を見下ろす、または包み込む。",
+            "visualCue": "7つの次元層からなる完全な構造。"
+          },
+          "voidKoyama": {
+            "label": "小山解釈（1-A+）",
+            "tierTag": "1-A+ / 現実の外",
+            "summaryZeno": "無限の次元の階層{universes}個の上、絶対的な頂点に君臨する（小山）。",
+            "summaryVoid": "時間も空間もない存在論的な無。{universes}の無限の階層の外側にある。",
+            "visualCue": "{universes}の階層D∞の上にある絶対的な頂点。"
+          }
+        },
+        "terrestrial": {
+          "kameHouse": {
+            "sectorCode": "南部セクター · 海洋",
+            "terrain": "孤立した小島（≈ 40 m）",
+            "localRadius": "外洋上の局所半径 ~100 m",
+            "access": "船、筋斗雲または舞空術",
+            "focusTitle": "亀仙人の小島 — 海上の1:1基準点",
+            "focusDetail": "大海原の真ん中にある小さな島。宇宙規模へ上がる前に、純粋な3Dの人間スケール（家、ヤシの木、数十メートルの浜辺）を実感するのに最適。"
+          },
+          "kameTrainingIsland": {
+            "sectorCode": "南部セクター · 諸島",
+            "terrain": "修行の島",
+            "localRadius": "海岸線の周囲 ~8 km",
+            "access": "舞空術または船での渡航",
+            "focusTitle": "修行の島 — 3Dの鍛錬場",
+            "focusDetail": "重力1 Gのもとでの肉体修行（走り込み、配達、素手での畑仕事）に使われる島全体。通常の地上の法則がそのまま働く。"
+          },
+          "tenkaichiArena": {
+            "sectorCode": "パパイヤ島 · 南部",
+            "terrain": "天下一武道会の会場",
+            "localRadius": "パパイヤ島（~12 km） · 中央の武舞台",
+            "access": "飛行機 / 民間船",
+            "focusTitle": "武舞台とパパイヤ島 — 規定された決闘のスケール",
+            "focusDetail": "人間スケールの観客席に囲まれた正方形の石の武舞台。武舞台や会場から見える月の破壊が、初期の偉業を測る物差しになる。"
+          },
+          "penguinVillage": {
+            "sectorCode": "ペンギン島 · 南部",
+            "terrain": "海辺の小さな村",
+            "localRadius": "島の区域 ~6 km",
+            "access": "道路 / 空路",
+            "focusTitle": "ペンギン村 — 海辺のローカルスケール",
+            "focusDetail": "則巻博士の研究所がある1:1の人間スケールの地上の村。ドラゴンボールの地球に組み込まれている。"
+          },
+          "westCity": {
+            "sectorCode": "西部セクター · B-2",
+            "terrain": "ドーム建築の大都市",
+            "localRadius": "都市圏 ~45 km",
+            "access": "エアカー / 地下鉄 / 舞空術",
+            "focusTitle": "西の都 — 3Dの都市グリッド",
+            "focusDetail": "地球屈指の技術都市。カプセル型ドームの建物を基準に、街区・街（City）・大都市規模の攻撃を測ることができる。"
+          },
+          "capsuleCorp": {
+            "sectorCode": "西部 · C-2",
+            "terrain": "カプセルコーポレーションの敷地",
+            "localRadius": "私有キャンパス ~1.2 km",
+            "access": "市街地の道路 / 専用滑走路",
+            "focusTitle": "カプセルコーポレーション — 局所的な人工重力",
+            "focusDetail": "西の都（1 G）の中心にありながら、時空を変えずに300–450 Gに達する人工重力の修行室を備える。"
+          },
+          "kingCastle": {
+            "sectorCode": "中央の都",
+            "terrain": "王の城塞",
+            "localRadius": "王宮地区 ~4 km",
+            "access": "航空機 / 王の道",
+            "focusTitle": "キングキャッスル — 中央の都の中心",
+            "focusDetail": "地球の国王の居城。ピッコロ大魔王が都の区域ごと破壊した際の都市スケールの基準点（街／複数街区規模）。"
+          },
+          "gingerTown": {
+            "sectorCode": "B-3セクター · 郊外",
+            "terrain": "無人になった街（セル）",
+            "localRadius": "中規模の街 ~5 km",
+            "access": "道路 / 舞空術",
+            "focusTitle": "ジンジャータウン — 地球の中規模の街",
+            "focusDetail": "不完全体セル出現時の基準となる人間サイズの街（住民{gingerTownVictims, number}人の吸収、ピッコロとの対決）。"
+          },
+          "cellGameArena": {
+            "sectorCode": "北中部地方",
+            "terrain": "台地と40 mの武舞台",
+            "localRadius": "岩盤 + 衝撃波の半径",
+            "access": "舞空術（Z戦士） / ヘリ",
+            "focusTitle": "セルゲームの武舞台 — 平原の岩盤",
+            "focusDetail": "粉砕される前は人間スケールで切り出された岩盤。悟空、セル、悟飯の衝撃波は足元の地殻全体を脅かす。"
+          },
+          "jingleVillage": {
+            "sectorCode": "極北 · 極地",
+            "terrain": "雪のツンドラ",
+            "localRadius": "極地の谷 ~5 km",
+            "access": "そり / 飛行機 / 舞空術",
+            "focusTitle": "ジングル村 — 人間の極地前哨地",
+            "focusDetail": "マッスルタワーのふもとにある雪に覆われた小さな村。厳しいのは3Dの気候だけという地上の環境。"
+          },
+          "muscleTower": {
+            "sectorCode": "極北 · 要塞",
+            "terrain": "要塞化された塔（6階）",
+            "localRadius": "局所的な垂直要塞",
+            "access": "地上からの接近 / エレベーター",
+            "focusTitle": "マッスルタワー — 6階建ての垂直要塞",
+            "focusDetail": "6層の人工建造物（迷路、ブヨン、メタリック軍曹）。建物（Building）規模の力量を測る目安になる。"
+          },
+          "mountPaozu": {
+            "sectorCode": "東部 · パオズ山脈",
+            "terrain": "山岳地帯",
+            "localRadius": "谷と峰 ~25 km",
+            "access": "山道 / 筋斗雲",
+            "focusTitle": "パオズ山 — 田舎の谷と3Dの尾根",
+            "focusDetail": "孫悟空とその家族が暮らす自然豊かな山岳地帯。1:1の自然の基準（川、森、岩、地球の恐竜）。"
+          },
+          "mountFrypan": {
+            "sectorCode": "南東部 · 火山",
+            "terrain": "燃える山",
+            "localRadius": "山塊 ~3 km",
+            "access": "乗り物 / 筋斗雲",
+            "focusTitle": "フライパン山 — 亀仙人の最初のかめはめ波の基準",
+            "focusDetail": "亀仙人のかめはめ波一発で粉砕された岩山。人間スケールから山（Mountain）スケールへの最初の明確な飛躍。"
+          },
+          "redRibbonHq": {
+            "sectorCode": "西部セクター · 基地",
+            "terrain": "軍事施設",
+            "localRadius": "要塞化された基地 ~4 km",
+            "access": "軍用機 / 筋斗雲",
+            "focusTitle": "レッドリボン軍本部 — 地上の軍事基地",
+            "focusDetail": "通常兵器（戦車、ミサイル、警備兵）を備えた施設。壁／建物レベルの戦士が3Dの人間の軍隊をすべて上回ることを示す。"
+          },
+          "drGeroLab": {
+            "sectorCode": "北部 · 渓谷C-20",
+            "terrain": "地下壕",
+            "localRadius": "洞窟と地下 ~500 m",
+            "access": "秘匿された座標 / 舞空術",
+            "focusTitle": "ドクター・ゲロの研究所 — 地下の隠れ家",
+            "focusDetail": "山の岩盤に埋め込まれた地下壕。建物スケールでありながら、惑星を破壊できる人造人間が眠っている。"
+          },
+          "uranaiBabaPalace": {
+            "sectorCode": "西の砂漠",
+            "terrain": "孤立した宮殿と闘技場",
+            "localRadius": "砂漠の領地 ~2 km",
+            "access": "砂漠 / 閻魔大王の許可",
+            "focusTitle": "占いババの宮殿 — 魂へとつながる地上の中継地",
+            "focusDetail": "砂漠の真ん中にあるれっきとした地上の建物（人間スケール）だが、24時間だけ許可された死者の公式な通過点になっている。"
+          },
+          "karinHolyLand": {
+            "sectorCode": "地上 · 塔のふもと",
+            "terrain": "聖なる森（0 m）",
+            "localRadius": "森の平原 ~10 km",
+            "access": "道路 / 筋斗雲",
+            "focusTitle": "聖地カリン — 地上の基部（0 m）",
+            "focusDetail": "ウパが暮らす地上（0 m）の森。カリン塔と神様の神殿へ続く垂直の柱の、地上の起点。"
+          },
+          "karinTower": {
+            "sectorCode": "垂直軸 · 8,000 M",
+            "terrain": "成層圏の柱",
+            "access": "素手での登攀 / 筋斗雲"
+          },
+          "kamiLookout": {
+            "sectorCode": "成層圏 · 頂上",
+            "terrain": "浮遊する足場",
+            "access": "如意棒 / 高速の舞空術"
+          },
+          "fallback": {
+            "sectorCode": "地球 · ローカル3D",
+            "terrain": "地上の区域",
+            "localRadius": "1:1のローカルスケール（メートルからキロメートル）",
+            "access": "人間の交通手段または舞空術",
+            "focusTitle": "{name} — 地上の3D区域",
+            "focusDetail": "通常の地上の平面に直接位置する。距離、重力（1 G）、時間の測定はすべて人間と1:1のスケール。"
+          }
+        },
+        "planets": {
+          "namek": {
+            "sectorCode": "座標 9045-XY · U7",
+            "gravity": "≈ 1 G（太陽3つ）",
+            "terrain": "太陽3つ · 夜がない",
+            "secondary": "緑の水 · アジッサ",
+            "access": "ナメック星人の宇宙船（34日） / カプセル（6日）",
+            "spec": "3つの太陽に常に照らされている。重力は3Dの地球に近いが、人間のロケットでは届かない何光年も彼方にある。"
+          },
+          "newNamek": {
+            "sectorCode": "移住セクター · U7",
+            "gravity": "≈ 1 G",
+            "terrain": "ナメック星人の避難先（ポルンガ）",
+            "secondary": "帝国の星図の外",
+            "access": "瞬間移動（界王経由） / 宇宙船",
+            "spec": "フリーザの航路から遠く離れた場所にポルンガが用意した代わりの星。あまりに遠く、悟空は気で探すのに界王を頼らなければならない。"
+          },
+          "vegeta": {
+            "sectorCode": "サイヤ人の星 · 10 G",
+            "gravity": "10 G（地球の10倍）",
+            "terrain": "人間の10倍の重力",
+            "secondary": "周期的な満月",
+            "access": "サイヤ人のポッド / フリーザの宇宙船",
+            "spec": "地球の{gravityFactor}倍の重力。普通の3Dの人間は激しい修行なしでは自分の体重で押しつぶされてしまう。"
+          },
+          "yardrat": {
+            "sectorCode": "遠方セクター · U7",
+            "gravity": "≈ 1 G",
+            "terrain": "瞬間移動の故郷",
+            "secondary": "スピリットのコントロールの習得",
+            "access": "ギニューのポッド / 瞬間移動",
+            "spec": "悟空が瞬間移動を習得した遠い星。以後、3Dの何光年もの距離を一瞬で移動できるようになる。"
+          },
+          "vampa": {
+            "sectorCode": "小惑星帯の辺境 · U7",
+            "gravity": "過酷（> 1 G）",
+            "terrain": "砂漠の小惑星",
+            "secondary": "巨大生物と酸",
+            "access": "宇宙ポッド（緊急の移動）",
+            "spec": "第7宇宙の果てにある孤立した小惑星型の星。真水も文明もなく、ブロリーとパラガスにとって極限のサバイバルの地。"
+          },
+          "fallback": {
+            "sectorCode": "U7銀河セクター",
+            "gravity": "惑星（3D）",
+            "terrain": "U7の惑星",
+            "secondary": "第7宇宙",
+            "access": "宇宙船 / 瞬間移動",
+            "spec": "地球と同じ3D空間にある惑星だが、恒星間の距離で隔てられている。"
+          }
+        },
+        "afterlife": {
+          "overview": {
+            "mapTitle": "4D GPS断面図 · あの世",
+            "badge": "LVL 4 · 超越的な4D（上半球）",
+            "sectorCode": "あの世 · 無限の4D",
+            "gravity": "老化しない（4D）",
+            "access": "肉体の死 / カイカイ / 天使",
+            "terrain": "4Dの上半球",
+            "coreTitle": "あの世（4D）の全体構造",
+            "coreHuman": "生者の3D平面を超越している。普通の人間は死んで魂になったときにしか入れない。",
+            "coreDetail": "閻魔大王の館、その下の地獄、蛇の道（1,000,000 km）、4つの界王星、そして天国をまとめた世界。"
+          },
+          "enma": {
+            "mapTitle": "4D境界GPSマップ · 閻魔大王の館",
+            "badge": "LVL 4 · 3D -> 4Dの関所",
+            "sectorCode": "関所 · あの世",
+            "gravity": "1 G（裁きの間）",
+            "access": "死去 / 神の許可",
+            "terrain": "魂の振り分け所",
+            "coreTitle": "閻魔大王の関所 — 3Dと4Dの間のエアロック",
+            "coreHuman": "死後すべての人間の魂が最初にたどり着く場所。閻魔大王が天国か地獄か、あるいは蛇の道へ進むかを決める。",
+            "coreDetail": "生者の地球（占いババ／神様経由）と、蛇の道および台地の下の地獄を直接つなぐ。"
+          },
+          "snakeWay": {
+            "mapTitle": "4Dルート GPSマップ · 蛇の道（1,000,000 km）",
+            "badge": "LVL 4 · 1,000,000 KMの4Dの道のり",
+            "sectorCode": "道 · 10⁶ KM",
+            "gravity": "≈ 1 G（落ちると -> 地獄）",
+            "access": "閻魔大王の館から出発",
+            "terrain": "曲がりくねった100万kmの道",
+            "coreTitle": "雲の上を曲がりくねる1,000,000 kmの道",
+            "coreHuman": "地球およそ{snakeWayLaps}周分。DBZの序盤、悟空は走ったり飛んだりして渡りきるのに約6か月かかった。",
+            "coreDetail": "道から外れて黄色い雲の中へ落ちると、そのまま地獄行きで戻ることはできない。"
+          },
+          "kaio": {
+            "mapTitle": "4DローカルGPSマップ · 界王星（10 G）",
+            "badge": "LVL 4 · 4Dの10 G極小惑星",
+            "sectorCode": "北の界王 · 10 G",
+            "gravity": "10 G（地球の10倍）",
+            "access": "蛇の道の終点 / 瞬間移動",
+            "terrain": "半径~100 mの球体",
+            "coreTitle": "4Dにある重力10 Gの極小惑星（~100 m）",
+            "coreHuman": "重力が地球の{gravityFactor}倍でなければ、3Dの人間なら歩いて2分で一周できる。",
+            "coreDetail": "物理的には小さいが、4Dのあの世の中、100万kmの蛇の道の先に浮かんでいる。"
+          },
+          "heaven": {
+            "mapTitle": "4D頂上GPSマップ · 天国と大界王星",
+            "badge": "LVL 4 · あの世の頂上",
+            "sectorCode": "天国 · 大界王",
+            "gravity": "穏やか / 天上（4D）",
+            "access": "善良な魂 / 選ばれた戦士",
+            "terrain": "花に覆われた巨大な世界",
+            "coreTitle": "天国 — 宇宙ほどの大きさの大陸惑星",
+            "coreHuman": "公式ガイドによれば、天国だけで生者の宇宙と同じほど広く、あの世のドームの最上部に浮かんでいる。",
+            "coreDetail": "その上には大界王星があり、時代を超えた偉大な故人の英雄たちが修行している。"
+          },
+          "hell": {
+            "mapTitle": "4D深淵GPSマップ · 地獄",
+            "badge": "LVL 4 · あの世の最下層",
+            "sectorCode": "地獄 · 雲の下",
+            "gravity": "4D · 出口なし",
+            "access": "閻魔大王の判決 / 蛇の道からの転落",
+            "terrain": "血の海と針山",
+            "coreTitle": "地獄 — 雲海の下の低地",
+            "coreHuman": "3Dで生きる人間には見えず、行くこともできない。罪深い魂は黄色い雲の下に閉じ込められ、上がることはできない。",
+            "coreDetail": "4Dの上半球の最下部、この世を隔てるヴェールのすぐ上に位置する。"
+          }
+        },
+        "scenes": {
+          "vertical": {
+            "mapTitle": "GPS垂直断面図 · {name}",
+            "scaleBadge": "LVL 0 · 地球の垂直軸",
+            "gravity": "1 G（高所は空気が薄い）",
+            "humanRatio": "1:1（3D） · 大気の高層",
+            "zones": {
+              "ground": {
+                "step": "1. 人間の地面（0 m）",
+                "title": "聖地カリン — 3Dの人間の基部",
+                "human": "標高0 mには、濃い大気と重力1 Gのもとで普通の人間（ウパ、ボラ）が暮らしている。",
+                "detail": "超人的な登攀や如意棒なしでは、航空機を持たない人間がこの垂直の柱に登ることはできない。"
+              },
+              "karin": {
+                "step": "2. カリン塔",
+                "title": "カリン塔 — 雲の上の中間地点",
+                "human": "腕の力だけで塔を登ることが、最初の超人的な試練になる（登りきるのに数日かかる）。",
+                "detail": "地上と雲の層を結び、如意棒で神様の神殿へ向かう中継地点になる。"
+              },
+              "sanctuary": {
+                "stepHere": "3. 神殿（現在地）",
+                "step": "3. 神殿と扉",
+                "titleHere": "神様の神殿 — 成層圏の足場",
+                "title": "頂上 — 神殿と異次元への入口",
+                "human": "まだ地球の3D時空の中にある（超越してはいない）が、宇宙との境目に位置している。",
+                "detail": "精神と時の部屋（時間が365倍に引き伸ばされた3D+のポケット）への扉がある。"
+              }
+            },
+            "legend": {
+              "position": {
+                "label": "正確な位置（現在地）",
+                "description": "垂直軸上での{name}の正確な高さ"
+              },
+              "human": {
+                "label": "3Dの人間（地面0 m）",
+                "description": "柱のふもとにある地上の出発点"
+              },
+              "portal": {
+                "label": "精神と時の部屋の扉",
+                "description": "頂上からポケット次元へ通じる中継点"
+              }
+            }
+          },
+          "terrestrial": {
+            "mapTitle": "ローカルGPSマップ · {name}",
+            "scaleBadge": "LVL 0 · 1:1の人間スケール（3D）",
+            "gravity": "1 G（地球）",
+            "humanRatio": "1:1 · 人間を直接の基準に",
+            "zones": {
+              "human": {
+                "step": "1. 1:1の基準（3Dの人間）",
+                "title": "人間の計測円（1 m -> 100 m）",
+                "human": "3Dの人間の身長は~1.7 m。この場面はすべて、その体、視界、歩幅と正確に同じスケール。",
+                "detail": "普通に流れる直線的な時間（地球上どこでも1秒 = 1秒）と、一定の地球の重力1 G。"
+              },
+              "sector": {
+                "step": "2. 区域と地形"
+              },
+              "globe": {
+                "step": "3. 地球の地平線",
+                "title": "地球（12,742 km）への定位",
+                "human": "物語上の重要性はあっても、この場所は北の銀河にある3Dの惑星ひとつの表面にとどまる。",
+                "detail": "壁／建物／街／山／惑星の偉業を見分ける基準になる。"
+              }
+            },
+            "legend": {
+              "target": {
+                "label": "GPSの目標（現在地）",
+                "description": "区域内での{name}の正確な位置"
+              },
+              "human": {
+                "label": "3Dの人間の基準（1:1）",
+                "description": "物理的な基準：1 G / 直線的な時間"
+              },
+              "rings": {
+                "label": "計測円",
+                "description": "入れ子のスケール：100 m · 10 km · 地球の地平線"
+              }
+            }
+          },
+          "livingGalaxies": {
+            "mapTitle": "銀河GPSマップ · 4つの銀河（第7宇宙）",
+            "scaleBadge": "LVL 1 · 宇宙規模の3D（下半球）",
+            "gravity": "惑星により異なる（1 Gから10 G+）",
+            "access": "宇宙船 / ポッド / 瞬間移動",
+            "humanRatio": "同じ3D空間 · 人間の~10²¹倍の大きさ",
+            "sectorCode": "U7 · 4つの銀河",
+            "terrain": "この世の時空",
+            "zones": {
+              "earthRef": {
+                "step": "1. 地球（北の銀河）",
+                "title": "惑星・地球 — 北の銀河の小さな点",
+                "human": "3Dの人間が住む地球は北の銀河の端にある塵にすぎないが、まったく同じ3次元の空間を共有している。",
+                "detail": "この世の惑星はすべて、同じ3D+1の時空連続体の中に共存している。"
+              },
+              "fourGalaxies": {
+                "step": "2. 4つの銀河象限",
+                "title": "北・南・東・西の銀河",
+                "human": "距離は数千光年単位。超光速の宇宙船がなければ、人間にはまったく手が届かない。",
+                "detail": "各象限は界王（北・南・東・西）が管轄する。ナメック星、ベジータ、ヤードラット、バンパを含む。"
+              },
+              "scale": {
+                "step": "3. 球体の境界",
+                "title": "U7マクロコスモスの下側の壁",
+                "human": "3Dの泡の中では無限またはほぼ無限に広がるが、あの世の超越的な4D平面よりは厳密に下にある。",
+                "detail": "この半球全体を破壊することが宇宙規模3-Aの基準になる（時空全体ではLow 2-C）。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "この世（現在地）",
+                "description": "U7の4つの銀河をまとめた宇宙の円盤"
+              },
+              "earth": {
+                "label": "地球の基準点（3Dの人間）",
+                "description": "北の銀河にある人間の故郷の惑星"
+              },
+              "planets": {
+                "label": "U7の主要な惑星",
+                "description": "象限ごとに分布するナメック星、ベジータ、ヤードラット、バンパ"
+              }
+            }
+          },
+          "livingPlanet": {
+            "mapTitle": "惑星・銀河GPSマップ · {name}",
+            "scaleBadge": "LVL 1 · 惑星スケール（U7 3D）",
+            "humanRatio": "地球と同じ3D · {gravity}",
+            "zones": {
+              "humanEarth": {
+                "step": "1. 3Dの地球からの距離",
+                "title": "人間の地球からの恒星間の隔たり",
+                "human": "人間と同じ3D平面上にあるが、何千光年も離れている。人間の飛行機やロケットでは何千年もかかる。",
+                "detail": "公式の移動手段：{access}。"
+              },
+              "planetCore": {
+                "step": "2. {name}",
+                "title": "{name} — 物理と重力（{gravity}）",
+                "detail": "現地の環境：{terrain}（{secondary}）。"
+              },
+              "quadrant": {
+                "step": "3. 惑星 / 恒星の規模",
+                "title": "第7宇宙の象限への定位",
+                "human": "この惑星を破壊することは、重力と直径に応じて惑星（5-B）または大型惑星の偉業に相当する。",
+                "detail": "マクロコスモスの3Dの下半球の中にとどまる。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "{name}（現在地）",
+                "description": "目標の惑星（{gravity}）"
+              },
+              "earth": {
+                "label": "地球（1 Gの基準）",
+                "description": "3Dの人間の出発点"
+              },
+              "route": {
+                "label": "宇宙の航路 / 気",
+                "description": "宇宙船の航路または瞬間移動"
+              }
+            }
+          },
+          "otherUniverse": {
+            "mapTitle": "宇宙間GPSマップ · {name}（U6）",
+            "scaleBadge": "LVL 2 · 双子の宇宙（U7の外）",
+            "gravity": "≈ 1 G（U6のサイヤ人の故郷の星）",
+            "access": "天使のキューブ / カイカイ / 超ドラゴンボール",
+            "humanRatio": "双子の3D · 宇宙間の隔壁で隔てられている",
+            "sectorCode": "第6宇宙 · 双子",
+            "terrain": "U6のサイヤ人発祥の地",
+            "zones": {
+              "u7Earth": {
+                "step": "1. 第7宇宙（3Dの人間）",
+                "title": "第7宇宙 — 閉じ込められた人間の側",
+                "human": "第7宇宙の3Dの人間は、最高の宇宙船や瞬間移動を使っても第6宇宙を見ることも行くこともできない。",
+                "detail": "各宇宙はそれぞれ固有の時間軸を持つ、閉じた独立の時空を成している。"
+              },
+              "barrier": {
+                "step": "2. 宇宙間の隔壁",
+                "title": "2つのマクロコスモスを隔てる閉じた境界",
+                "human": "この隔壁を越えるには、神の移動手段（ウイス／ヴァドスのキューブ）か大規模な次元の歪みが必要。",
+                "detail": "第6宇宙と第7宇宙は双子の宇宙。起源となる種族（サイヤ人、ナメック星人）は同じだが歴史は異なる。"
+              },
+              "sadala": {
+                "step": "3. 惑星サダラ（現在地）",
+                "title": "惑星サダラ — 第6宇宙の側",
+                "human": "地表の重力とスケールは3Dの人間のままだが、ここまでの宇宙論的な跳躍は宇宙をまたぐ規模。",
+                "detail": "サダラが滅んだU7とは違い、第6宇宙のサダラは繁栄を続けている。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "{name}（現在地）",
+                "description": "第6宇宙にある目標の惑星"
+              },
+              "earth": {
+                "label": "地球（第7宇宙）",
+                "description": "人間の故郷である3Dの時空"
+              },
+              "barrier": {
+                "label": "宇宙間の隔壁",
+                "description": "2つの時空を隔てる障壁"
+              }
+            }
+          },
+          "timeChamber": {
+            "mapTitle": "次元GPSマップ · 精神と時の部屋",
+            "scaleBadge": "LVL 3 · 3D+のポケット（時間365倍）",
+            "gravity": "10 G · 気温 -40 °Cから+50 °C",
+            "access": "神様の神殿の扉",
+            "humanRatio": "地球の1日（3D） = 内部の1年（365.25倍）",
+            "sectorCode": "時間のポケット",
+            "terrain": "果てしない白い虚無",
+            "zones": {
+              "sanctuaryDoor": {
+                "step": "1. 神殿の扉（3D）",
+                "title": "地球側 — 神様の神殿（1 G、時間1倍）",
+                "human": "神殿にいる人間の視点では、部屋に入った戦士は数時間いなくなるだけ。",
+                "detail": "扉が内側から壊されると、次元の裂け目（魔人ブウ／ゴテンクスの叫び）を除いて、ポケットは永遠に孤立する。"
+              },
+              "portal": {
+                "step": "2. 次元のエアロック",
+                "title": "時間の引き伸ばしの境界（365倍）",
+                "human": "敷居を越えると体の時間が切り替わる：外の1分 = 中の約6時間、外の1日 = 中の1年。",
+                "detail": "第7宇宙から独立した時間軸を持つ、別の時空であることの直接の証拠。"
+              },
+              "whiteVoid": {
+                "step": "3. 白い広がり（現在地）",
+                "title": "精神と時の部屋 — 果てしない広がり（10 G）",
+                "human": "居住区域（重力1 G）の外では、10 Gの重力と薄い空気のもと、白い空間が惑星規模か無限にまで広がる。",
+                "detail": "ブウやベジータが部屋を破ったときの、ポケット次元（Pocket Reality）破壊のスケール。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "精神と時の部屋（現在地）",
+                "description": "孤立した時間のポケット（10 G、365倍）"
+              },
+              "sanctuary": {
+                "label": "神殿（時間1倍）",
+                "description": "扉の手前にある3Dの人間の基準点"
+              },
+              "portal": {
+                "label": "次元の扉",
+                "description": "空間を裂く叫びで壊されうる唯一の出入口"
+              }
+            }
+          },
+          "deadZone": {
+            "mapTitle": "次元GPSマップ · デッドゾーン（渦）",
+            "scaleBadge": "LVL 3 · 孤立した闇の渦",
+            "gravity": "極端な重力の吸引",
+            "access": "裂け目を開く（ガーリックJr.）",
+            "humanRatio": "人間の時空の外にある深淵のポケット",
+            "sectorCode": "渦 · デッドゾーン",
+            "terrain": "次元のブラックホール",
+            "zones": {
+              "earthSky": {
+                "step": "1. 地球からの裂け目",
+                "title": "神殿の空 / 吸い込まれる3Dの地球",
+                "human": "3Dの人間には、神殿の上空を引き裂く黒い渦として見える。",
+                "detail": "重力の深淵のように、3Dの物質や体を内側へ引き込む。"
+              },
+              "vortex": {
+                "step": "2. 吸い込みの渦（現在地）",
+                "title": "デッドゾーンの中心 — 闇のポケット",
+                "human": "通常の地上の幾何から切り離された暗い空間。普通に飛んだり泳いだりして抜け出せた者はいない。",
+                "detail": "扉の安定性を上回る爆発的な力か、呼び出した者の退場によってのみ閉じる。"
+              }
+            },
+            "legend": {
+              "core": {
+                "label": "デッドゾーンの中心",
+                "description": "封じられた重力のポケット"
+              },
+              "earth": {
+                "label": "3Dの地上平面",
+                "description": "吸い込まれる危険のある地表"
+              },
+              "abyss": {
+                "label": "次元の深淵",
+                "description": "一方通行の吸い込みの境界"
+              }
+            }
+          },
+          "sugoroku": {
+            "mapTitle": "次元GPSマップ · スゴロク空間",
+            "scaleBadge": "LVL 3 · 次元の外の隙間",
+            "gravity": "可変 / ゲームのルール",
+            "access": "テレポートの逸脱（瞬間移動 / カイカイ）",
+            "humanRatio": "次元の狭間を漂う · 3Dの地図の外",
+            "sectorCode": "隙間 · DBGT",
+            "terrain": "浮遊する宇宙の盤",
+            "zones": {
+              "drift": {
+                "step": "1. U7の外への漂流",
+                "title": "次元間テレポートの失敗",
+                "human": "どの3Dの地図にも存在しない場所。気やカイカイが2つの平面の間でそれたときに落ちてくる。",
+                "detail": "宇宙、あの世、パラレルな次元の間の隙間の虚空に浮かんでいる。"
+              },
+              "board": {
+                "step": "2. スゴロクの盤（現在地）",
+                "title": "宇宙のゲーム盤とかめはめ波による破壊",
+                "human": "次元の無に囲まれた有限の足場。超サイヤ人の悟空は脱出するためにゲーム空間そのものを破壊する。",
+                "detail": "次元間の空間を破壊した偉業として注目される例。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "スゴロク空間（現在地）",
+                "description": "通常の時空の外にある漂流区域"
+              },
+              "plane": {
+                "label": "通常の3D平面",
+                "description": "テレポートの本来の軌道"
+              },
+              "rift": {
+                "label": "出口の裂け目",
+                "description": "気の過負荷で開いた裂け目"
+              }
+            }
+          },
+          "makai": {
+            "mapTitle": "オカルトGPSマップ · 魔界（大魔界）",
+            "scaleBadge": "LVL 3 · 反転したオカルトの側面",
+            "gravity": "魔族の魔術とオカルトの法則",
+            "access": "魔界の門 / 魔術（ダーブラ、バビディ、ワープ）",
+            "humanRatio": "宇宙のオカルトの裏側 · 人間は行けない",
+            "sectorCode": "大魔界 · 裏側",
+            "terrain": "反転したオカルトの王国",
+            "zones": {
+              "upper": {
+                "step": "1. この世（3D）",
+                "title": "光あふれる表側（地球と宇宙）",
+                "human": "3Dの人間は宇宙の物質的な表側で暮らし、そのオカルトな裏側に気づくことはない。",
+                "detail": "普通の気の探知でも、外から魔界を探るのは難しい。"
+              },
+              "seal": {
+                "step": "2. 封印と魔術の境界",
+                "title": "2つの平面を隔てるオカルトの障壁",
+                "human": "この反転した平面を越えられるのは、魔導師、魔王（ダーブラ）、特定の門だけ。",
+                "detail": "DAIMAと公式ガイドでは、魔界は魔術が支配する独立した領域とされている。"
+              },
+              "makai": {
+                "step": "3. 大魔界（現在地）",
+                "title": "魔界 — 反転した平面",
+                "human": "地上の物理とは異なるオカルトの法則のもと、惑星、層、魔族の城塞を抱えている。",
+                "detail": "ダーブラ（魔界の王）が治める領域であり、強大な魔力の源。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "魔界（現在地）",
+                "description": "下側／並行するオカルトの側面"
+              },
+              "living": {
+                "label": "3Dのこの世",
+                "description": "魔界の上にある物質的な平面"
+              },
+              "border": {
+                "label": "オカルトの境界",
+                "description": "魔術や門でしか通れない通路"
+              }
+            }
+          },
+          "afterlife": {
+            "humanRatio": "4D · この世の3D平面の向こう側",
+            "zones": {
+              "mortalVeil": {
+                "step": "1. 3D -> 4Dのヴェール",
+                "title": "3Dの人間の上にある次元の境界",
+                "human": "3Dで生きる人間はこのヴェールの下にいる。ロケットでも宇宙旅行でも、この世からあの世へは行けない。",
+                "detail": "そこでは生者の時間が同じようには働かない（保たれた肉体は老いない）。"
+              },
+              "core": {
+                "step": "2. {name}（現在地）"
+              },
+              "macroContext": {
+                "step": "3. 4Dの規模",
+                "title": "4Dの上半球の中での位置",
+                "human": "あの世は無限で、生者の平面より次元的に上位だとされている（4D / Low 2-Cの基準）。",
+                "detail": "3D平面からこのヴェールを越える衝撃波（例：悟空SSJ3 / ビルス vs 悟空）は、パワースケーリングの重要な指標。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "{name}（現在地）",
+                "description": "4Dのあの世の中での正確な位置"
+              },
+              "humans": {
+                "label": "3Dの人間（ヴェールの下）",
+                "description": "死かテレポートなしでは行けない生者の下位平面"
+              },
+              "veil": {
+                "label": "3D / 4Dのヴェール",
+                "description": "この世 <-> あの世を隔てる次元の境界"
+              }
+            }
+          },
+          "kaioshin": {
+            "mapTitle": "神域GPSマップ · 界王神界（外周軌道）",
+            "scaleBadge": "LVL 5 · マクロコスモスの外の軌道",
+            "gravity": "神域の1 G（聖なる世界）",
+            "access": "カイカイ（界王神） / 天使のみ",
+            "humanRatio": "地球 + 4Dを含む球体全体の外",
+            "sectorCode": "界王神界 · 5D",
+            "terrain": "外側の金色の球体",
+            "zones": {
+              "globe": {
+                "step": "1. マクロコスモスの球体（3D+4D）",
+                "title": "第{homeUniverse}宇宙 + あの世の球体全体",
+                "human": "3Dの人間が知るすべて（地球、銀河）、そして4Dのあの世全体までもがこの球体の中に収まる。",
+                "detail": "3Dの人間にとって、この球体の外に出ることは文字どおり想像もできない。"
+              },
+              "orbit": {
+                "step": "2. 外周軌道（現在地）",
+                "title": "界王神界 — マクロコスモスの外を周回",
+                "human": "界王神界は聖なる月のように球体全体の周りを回る。通常の瞬間移動でさえ、神の座標固定なしでは難しい。",
+                "detail": "大全集7の図解では、マクロコスモスの球体の体積の約1/10にあたる。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "界王神界（現在地）",
+                "description": "U7の球体の外を回る金色の外周軌道"
+              },
+              "globe": {
+                "label": "マクロコスモスの球体",
+                "description": "この世（3D） + あの世（4D）を含む"
+              },
+              "earth": {
+                "label": "地球（3Dの人間）",
+                "description": "下半球の底にある極小の点"
+              }
+            }
+          },
+          "beerus": {
+            "mapTitle": "神域GPSマップ · 破壊神の星",
+            "scaleBadge": "LVL 5 · 破壊の聖域",
+            "gravity": "≈ 神域の1 G",
+            "access": "ウイスの杖（ワープ） / 神の瞬間移動",
+            "humanRatio": "深い神域の空間 · ウイスの移動（地球まで~35分）",
+            "sectorCode": "星雲 · ビルス",
+            "terrain": "星雲の中の大樹の宮殿",
+            "zones": {
+              "earthDistance": {
+                "step": "1. 3Dの地球からの距離",
+                "title": "ウイスの宇宙移動（神の速さで35分）",
+                "human": "宇宙最速の移動手段（ウイスの天使の杖）でも地球まで約{whisMinutes}分かかる。人間の技術ではまったく届かない。",
+                "detail": "マクロコスモスの中の、神のスケールで孤立した星雲にある。"
+              },
+              "treePlanet": {
+                "step": "2. ビルスの星（現在地）",
+                "title": "大樹の神殿と水の池",
+                "human": "超サイヤ人ゴッドの修行の場。ビルスの衝撃波はマクロコスモス全体を脅かす。",
+                "detail": "第7宇宙の破壊神と天使ウイスの住まい。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "ビルスの星（現在地）",
+                "description": "神の星雲に浮かぶ小惑星の神殿"
+              },
+              "earth": {
+                "label": "地球（3Dの人間）",
+                "description": "北の銀河にある遠い出発点"
+              },
+              "warp": {
+                "label": "ワープの道のり（ウイス）",
+                "description": "銀河を超える速さの神の通り道"
+              }
+            }
+          },
+          "macrocosm": {
+            "mapTitle": "構造GPSマップ · 第7宇宙のマクロコスモス",
+            "scaleBadge": "LVL 5 · 全体の器（3D + 4D + 5D）",
+            "gravity": "多層（1 G -> 超越）",
+            "access": "第7宇宙全体を含む",
+            "humanRatio": "層0、1、3、4と軌道5を100%含む",
+            "sectorCode": "U7マクロコスモス",
+            "terrain": "入れ子になった完全な球体",
+            "zones": {
+              "humanGrain": {
+                "step": "1. 3Dの人間という粒",
+                "title": "球体の一番下にある3Dの地球",
+                "human": "3Dの人間は、下半球の中の無限小の点にすぎない。",
+                "detail": "そのスケールは4つの銀河、4Dのヴェール、そして球体全体へと順に超えられていく。"
+              },
+              "twoHalves": {
+                "step": "2. 2つの半球 + 軌道",
+                "title": "この世（3D） + あの世（4D） + 界王神界",
+                "human": "ひとつのマクロコスモスが、複数の別々の時空連続体をひとつの球体にまとめている。",
+                "detail": "悟空SSGとビルスの拳の衝突が破壊しかけたのは、この構造全体。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "U7マクロコスモス（現在地）",
+                "description": "U7のすべての平面を包む外殻"
+              },
+              "hemispheres": {
+                "label": "入れ子の半球",
+                "description": "下 = 3Dの生者 · 上 = 4Dのあの世 · 軌道 = 界王神"
+              },
+              "earth": {
+                "label": "地球（3Dの人間）",
+                "description": "最下部にある微小な基準"
+              }
+            }
+          },
+          "zeno": {
+            "mapTitle": "マルチバースGPSマップ · 全王の宮殿（全12宇宙）",
+            "scaleBadge": "LVL 6 · 全12宇宙の絶対的な頂点",
+            "gravity": "絶対的 / 宇宙の外",
+            "access": "全王のボタン / カイカイ / ウイス + シン",
+            "humanRatio": "{universes}のマクロコスモスすべてを見下ろす",
+            "sectorCode": "頂点 · 全12宇宙",
+            "terrain": "クラゲ型の宮殿と{universes}の球",
+            "zones": {
+              "twelveOrbs": {
+                "step": "1. 12の宇宙の球",
+                "title": "下方を周回する{universes}のマクロコスモス",
+                "human": "下にある球はどれも、それだけでマクロコスモス全体（3Dの地球 + 銀河 + 4Dのあの世 + 界王神界）を含む。人間はそこでは見えない。",
+                "detail": "宇宙は合計が{pairSum}になる6組の双子を成す（{pairs}）。"
+              },
+              "jellyfish": {
+                "step": "2. 全王の宮殿（現在地）",
+                "title": "全階層の頂点にあるクラゲ型の宮殿",
+                "human": "{universes}の現実の上にあるこの玉座から、全王は宇宙ひとつ、あるいはマルチバース全体を一瞬で消し去れる。",
+                "detail": "普通の手段では行けない。ウイスでさえシンのカイカイか聖なるボタンを使う必要がある。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "全王の宮殿（現在地）",
+                "description": "{universes}の球の上にあるマルチバースの頂点"
+              },
+              "macrocosms": {
+                "label": "{universes}のマクロコスモス",
+                "description": "それぞれが宇宙ひとつを丸ごと含む（U1からU12）"
+              },
+              "earth": {
+                "label": "地球（U7の中）",
+                "description": "{universes}の球のひとつの中にある極小の点"
+              }
+            }
+          },
+          "void": {
+            "mapTitle": "現実外GPSマップ · 無の界と力の大会の武舞台",
+            "scaleBadge": "LVL 6 · 時間のない無（全12宇宙の外）",
+            "gravity": "戦士ごとに調整される重力",
+            "access": "大神官によるテレポートのみ",
+            "humanRatio": "時間と空間の外 · 3Dのない無限の無",
+            "sectorCode": "無 · U1–U12の外",
+            "terrain": "浮遊する武舞台 + 柱",
+            "zones": {
+              "outsideUniverses": {
+                "step": "1. 全12宇宙の外",
+                "title": "あらゆる空間地図の絶対的な外側",
+                "human": "3Dの人間は空間と時間の中で生きている。無の界には固有の時間も空間もなく、12の宇宙から離れている。",
+                "detail": "神々や戦士が宇宙を壊さずに全力を出せるよう、作られた（選ばれた）場所。"
+              },
+              "arena": {
+                "step": "2. 武舞台と中央の柱（現在地）",
+                "title": "無限の無に浮かぶカチカチン製の武舞台",
+                "human": "無限の虚空の中で、足場と時間の目安（{tournamentMinutes}タック／分）を与えるのは人工の武舞台だけ。",
+                "detail": "この無限の無を揺るがすこと（例：身勝手の極意の悟空）は、マルチバース／時間を超えた規模の偉業。"
+              }
+            },
+            "legend": {
+              "here": {
+                "label": "無の界の武舞台（現在地）",
+                "description": "無限の無の中心にある戦いの足場"
+              },
+              "pillar": {
+                "label": "時間の柱",
+                "description": "時間のない世界で{tournamentMinutes}分を数える"
+              },
+              "universes": {
+                "label": "全12宇宙（はるか遠く）",
+                "description": "完全に外側に残された3D/4Dの現実"
+              }
+            }
+          }
+        }
+      }
     },
     "presentationEmbedded": {
       "chroniclesHeading": "主な戦闘",
@@ -1761,7 +3269,573 @@
       "creatorOrUser": "考案者・使用者",
       "chapterNumber": "第{number}話",
       "episodeNumber": "第{number}話",
-      "gameCanonNoteHeading": "ゲーム作品の正史注記"
+      "gameCanonNoteHeading": "ゲーム作品の正史注記",
+      "techNumber": "技 #{id}"
+    },
+    "characterDetail": {
+      "kiValue": "気 · {ki}",
+      "transformationsHeading": "変身",
+      "techniquesHeading": "技・能力",
+      "techId": "技ID: {id}",
+      "techniqueDetails": "技の詳細 →",
+      "battleWinner": "勝者：",
+      "battleWinnerUnknown": "不明",
+      "battleDetails": "詳細 →",
+      "officialName": "正式名",
+      "japaneseName": "日本語名",
+      "romaji": "ローマ字",
+      "race": "種族",
+      "affiliation": "所属",
+      "planet": "出身惑星",
+      "baseKi": "基本の気",
+      "maxKi": "最大の気",
+      "crumbUniverse": "世界観"
+    },
+    "contributorDetail": {
+      "categories": {
+        "author": "原作者・漫画家",
+        "editorial_staff": "集英社編集者（ジャンプ）",
+        "scenario": "東映 脚本家",
+        "animation": "作画監督・キャラクターデザイン",
+        "voice": "声優",
+        "music": "作曲家・音楽家",
+        "publisher": "出版社・スタジオ",
+        "other": "スタッフ・協力者"
+      },
+      "voiceRole": "声：{role}",
+      "majorFigure": "主要人物",
+      "present": "現在",
+      "affiliationHeading": "所属",
+      "jobCategory": "職種",
+      "birthDate": "生年月日",
+      "deathDate": "没年月日",
+      "dataSource": "データ出典",
+      "dataSourceValue": "集英社／東映アニメーション 編集アーカイブ",
+      "aboutAuthorHeading": "原作者について",
+      "aboutAuthorText": "鳥山明の発言や完全なアンソロジーは専用ページでご覧いただけます。",
+      "toriyamaAnthology": "鳥山明アンソロジー",
+      "biographyHeading": "経歴と主な役割",
+      "biographyMissing": "検証済みの解説を準備中です。",
+      "anecdoteHeading": "制作エピソード・証言",
+      "creditsHeading": "公式クレジット・参加作品（{count}）",
+      "creditScope": "範囲：{scope}",
+      "crumbStaff": "スタッフ・クリエイター"
+    },
+    "races": {
+      "knownMembers": "主な種族メンバー（{count}）",
+      "filterMembers": "メンバーを絞り込む…",
+      "noMemberMatch": "「{query}」に一致するメンバーはいません。",
+      "showAllMembers": "すべてのメンバーを表示（{count}）",
+      "categories": {
+        "all": "すべての種族",
+        "mortal": "人間界の種族と戦士",
+        "divine": "神々と階級",
+        "demonDragon": "魔族と龍"
+      },
+      "searchPlaceholder": "種族や特徴を検索…",
+      "noRaceMatch": "この検索に一致する種族はありません。",
+      "warriorCount": "{count, plural, other {#人の戦士}}",
+      "members": "メンバー",
+      "noMembers": "登録メンバーなし"
+    },
+    "transformationDetail": {
+      "fieldCharacter": "キャラクター",
+      "fieldKiRequired": "必要な気",
+      "relatedForms": "関連する形態",
+      "pendingFormTitle": "この形態の記事はまだありません",
+      "power": "パワー：{value}",
+      "source": "出典：{source}",
+      "noArticle": "この変身の百科記事はまだ書かれていません。"
+    },
+    "sections": {
+      "fixThisPart": "この部分を修正",
+      "notWritten": "この部分はまだ書かれていません。",
+      "writeSection": "「{label}」を書く",
+      "pwsEmpty": "パワースケーリングの項目は未記入です — スタジオ（PWSパック）で編集できます。",
+      "viewEntry": "項目を見る →"
+    },
+    "interviewDetail": {
+      "chip": "インタビュー • {publication}",
+      "chipWithYear": "インタビュー • {publication}（{year}）",
+      "factSheet": "基本情報",
+      "publication": "掲載誌",
+      "date": "日付",
+      "format": "形式",
+      "participants": "出演者",
+      "topics": "テーマ",
+      "languages": "対応言語",
+      "languageJa": "日本語原文",
+      "languageEn": "英語",
+      "languageFr": "フランス語",
+      "originalSources": "原典",
+      "related": "関連インタビュー",
+      "reader": {
+        "imageAlt": "インタビューの図版",
+        "summary": "概要と背景",
+        "videoHosted": "Dragon Ball FR で配信中の動画",
+        "videoEmbedded": "動画インタビュー（埋め込みプレーヤー）",
+        "subtitlesFr": "フランス語",
+        "subtitlesJa": "日本語",
+        "fullText": "インタビュー全文",
+        "readingLanguage": "表示言語",
+        "tabFr": "フランス語",
+        "tabJa": "日本語（原文）",
+        "tabJaUnavailable": "日本語（原文）— 未収録",
+        "tabEn": "英語",
+        "tabCompare": "並べて比較",
+        "frPending": "フランス語訳は現在整理中です。",
+        "jaUnavailable": "この印刷物・放送資料の日本語原文全体は、公開されている資料では自由に閲覧できません。<strong>フランス語</strong>または<strong>英語</strong>のタブと、横に記載した原典をご覧ください。",
+        "enUnavailable": "英語版はありません。",
+        "unavailable": "未収録"
+      }
+    },
+    "staff": {
+      "eyebrow": "百科事典・制作アーカイブ",
+      "title": "ドラゴンボールの作り手たち",
+      "lead": "物語に命を吹き込んだ創造主、職人、伝説の声。鳥山明から少年ジャンプの編集者、東映アニメーションの脚本家、交響的な作曲家まで。",
+      "breadcrumb": "ドラゴンボールの作り手たち（スタッフ・クリエイター）",
+      "teamTitle": "制作スタッフとクリエイター",
+      "teamLead": "鳥山明を導いた編集者、東映の脚本家、才能あふれるアニメーター、伝説の声優、そして作曲家たち。",
+      "voicesTitle": "声優名鑑",
+      "voicesHint": "日本語版・フランス語版の全キャスト",
+      "musicTitle": "ディスコグラフィー・OST",
+      "musicHint": "主題歌とバトル音楽",
+      "toriyamaHint": "アンソロジーと確認済みの発言",
+      "spotlight": {
+        "label": "注目の人物：鳥山明",
+        "kicker": "注目の人物 · 作者にして創造主",
+        "lifespan": "1955 — 2024（日本・名古屋）",
+        "bio": "先見の明を持つ創作者、天才漫画家、そしてドラゴンボール神話の唯一無二の設計者。<em>週刊少年ジャンプ</em>で連載された全{volumes}巻{chapters}話で、武道の成長物語を再発明し、現代の世界的な少年漫画の型を築いた。",
+        "mangaLabel": "原作漫画",
+        "mangaValue": "全{volumes}巻 · {chapters}話",
+        "studioLabel": "個人スタジオ",
+        "editorLabel": "発掘した編集者",
+        "awardLabel": "受章",
+        "awardValue": "芸術文化勲章（2019年）",
+        "quote": "「自分が好きで楽しいと思うものを描いていただけで、読者が少しでも楽しんでくれればと思っていました。僕にとって漫画は、純粋な娯楽であるべきものでした。」",
+        "quoteSource": "— 鳥山明（大全集 1）",
+        "cta": "完全な経歴と鳥山明アンソロジーを見る",
+        "ctaHint": "鳥山明の言葉をそのまま引用 · /wiki/toriyama",
+        "studioValue": "バードスタジオ（1983年）"
+      },
+      "heroAlt": "ドラゴンボールの制作原稿とアーカイブ"
+    },
+    "mangaVolume": {
+      "crumbManga": "漫画",
+      "coverAlt": "第{number}巻の表紙",
+      "seriesLabel": "シリーズ",
+      "publicationLabel": "出版日",
+      "sourceLabel": "出典",
+      "shueishaCatalogue": "集英社カタログ",
+      "editionsListed": "掲載版：",
+      "editionGlenat": "Glénat 仏語版（42巻）",
+      "editionTankobon": "単行本（日本）",
+      "readerLabel": "巻リーダー",
+      "chapterContents": "収録話一覧",
+      "apiLegendReadable": "{chapters}話、{pages}ページ",
+      "apiLegendMetadata": "巻のメタデータ",
+      "apiVariantChapter": "話",
+      "apiVariantFirstPage": "1ページ目",
+      "pagerLabel": "巻のナビゲーション",
+      "previousVolume": "前の巻",
+      "nextVolume": "次の巻"
+    },
+    "characterGrid": {
+      "searchLabel": "キャラクターを検索",
+      "searchPlaceholder": "キャラクターを検索…",
+      "searchPlaceholderVersions": "キャラクターまたは物語…",
+      "facetRace": "種族",
+      "facetTechniques": "必殺技",
+      "facetArcs": "編",
+      "sortLabel": "キャラクターの並び替え",
+      "sortRichness": "情報が充実している順",
+      "sortAlpha": "名前順",
+      "viewLabel": "表示",
+      "viewCards": "項目",
+      "viewVersions": "バージョン",
+      "resultVersions": "{shown} / {total} バージョン",
+      "resultCharacters": "{shown} / {total} キャラクター",
+      "unitVersions": "バージョン",
+      "unitCharacters": "キャラクター",
+      "loadingVersions": "バージョンを読み込み中…",
+      "versionsError": "バージョンを読み込めませんでした。",
+      "retry": "再試行",
+      "emptyVersionsQuery": "「{query}」に一致するバージョンはありません。",
+      "emptyVersionsFilters": "この条件に一致するバージョンはありません。",
+      "emptyCharactersQuery": "「{query}」に一致するキャラクターはありません。",
+      "emptyCharactersFilters": "この条件に一致するキャラクターはありません。"
+    },
+    "tools": {
+      "categoryModding": "Mod制作・リバースエンジニアリング",
+      "categoryShader": "シェーダー・グラフィックス",
+      "categoryApi": "API・データ",
+      "categoryUtility": "ユーティリティ・その他",
+      "shortModding": "Mod",
+      "shortShader": "シェーダー",
+      "shortApi": "API",
+      "shortUtility": "ユーティリティ",
+      "archived": "アーカイブ済み",
+      "archivedTitle": "GitHubで読み取り専用としてアーカイブされたリポジトリ",
+      "dormant": "{year}年から更新なし",
+      "dormantTitle": "最終更新：{year}年",
+      "author": "作者：{author}",
+      "viewOnGithub": "GitHubで見る →",
+      "heroAlt": "ドラゴンボールのコミュニティツール"
+    },
+    "racesHub": {
+      "title": "種族・民族",
+      "crumb": "種族・民族",
+      "lead": "ドラゴンボールの世界に登録された{count}の種族。出身惑星、生物学的特徴、主な代表者を紹介します。",
+      "heroAlt": "ドラゴンボールの種族"
+    },
+    "raceDetail": {
+      "biologicalClassification": "生物分類",
+      "homeWorld": "出身惑星",
+      "traitsBiology": "特徴と生態",
+      "relatedTransformations": "関連する変身・形態"
+    },
+    "sagaDetail": {
+      "breadcrumb": "サーガ・アーク",
+      "sagaNumber": "サーガ {n}",
+      "battlesTitle": "バトル・天下一武道会など（{count}）",
+      "exploreIndex": "一覧で見る →",
+      "tournament": "大会",
+      "canon": "正史",
+      "nonCanon": "番外編",
+      "winner": "勝者：",
+      "location": "場所：{location}",
+      "outcome": "結果：",
+      "refVolume": "第{n}巻",
+      "refChapter": "第{n}話",
+      "refChapters": "第{from}–{to}話",
+      "refEpisode": "第{n}話",
+      "refEpisodes": "第{from}–{to}話",
+      "arcsTitle": "ストーリーアーク（{count}）",
+      "arcSequence": "アーク順：{n}",
+      "charactersTitle": "キャラクター（{count}）",
+      "charactersNote": "このサーガに当たる漫画のページとエピソードのあらすじで名前が確認されたキャラクターを、言及の多い順に並べています。言及は登場を意味しません。",
+      "characterPlates": "{count}ページ",
+      "characterSynopses": "あらすじ {count}件",
+      "episodesTitle": "エピソード（{count}）",
+      "episodesNote": "サーガの範囲（{series} {from}〜{to}）から算出。アニメは漫画とは異なり、一部はアニメオリジナルの回です。",
+      "exploration": "探索",
+      "seeEpisodes": "エピソードを見る",
+      "characters": "キャラクター"
+    },
+    "arcDetail": {
+      "chip": "ストーリーアーク {order}",
+      "episodesHeading": "このアークのエピソード（{count}）",
+      "whereHeading": "読む・観る",
+      "perimeterIntro": "このアークにはまだ本文がありません。データベースに正確な区切りがないため、このアークを含むサガ<saga></saga>の範囲を示します。サガはアークより広く、アークの代わりにはなりません。",
+      "mangaVolumes": "漫画の巻（{count}）",
+      "sagaEpisodes": "エピソード（{count}）"
+    },
+    "musicHub": {
+      "title": "音楽・主題歌・サウンドトラック",
+      "lead": "菊池俊輔の勇ましいトランペットから、影山ヒロノブのロックの熱気、Zeddの現代的な楽曲まで、ドラゴンボールのディスコグラフィーを体感しよう。",
+      "introTitle": "公式ディスコグラフィー・音楽テーマ",
+      "introBody": "各項目には歌手、作曲者、作詞者、年、放送範囲をまとめています。埋め込みクリップは公式チャンネルのものだけです。それ以外の曲は、偽の音源を避けるため直接検索へのリンクを用意しています。",
+      "heroAlt": "ドラゴンボールZの戦士たち"
+    },
+    "dragonsHub": {
+      "title": "神龍たちと願いの記録",
+      "lead": "多元宇宙の5体の神龍と、叶えられた{count}件の正史の願いの歴史的記録。ルール、神の言葉による聖なる呪文、そして宇宙への影響。",
+      "crumb": "神龍と願い",
+      "law": "<strong>ドラゴンボールの掟：</strong>もともとナメック星の龍族と龍神ザラマによって作られた聖なる玉は、変えることのできない掟に従います。どの龍も、自らの創造主の精神力を超える奇跡は起こせません。"
+    },
+    "gameDetail": {
+      "releaseDate": "発売日",
+      "developer": "開発",
+      "publisher": "販売",
+      "platforms": "プラットフォーム",
+      "description": "概要",
+      "playableCharacters": "プレイアブルキャラクター（{count}）",
+      "officialPage": "バンダイナムコ公式ページ"
+    },
+    "games": {
+      "quickSearch": "人気:",
+      "showMore": "さらに表示（残り {count} 件）"
+    },
+    "mangaChapter": {
+      "subtitle": "{count, plural, other {#ページ}}、日本式の右から左への読み方。",
+      "readBlackWhite": "白黒で読む",
+      "readColor": "カラーで読む",
+      "apiLegend": "{count, plural, other {#ページ}}を1枚ずつ取得可能",
+      "apiVariantText": "テキスト",
+      "apiVariantImage": "画像"
+    },
+    "charactersHub": {
+      "unavailableTitle": "ドラゴンボールの登場人物",
+      "eyebrow": "百科事典",
+      "title": "登場人物",
+      "lead": "{count}件の項目。物語の主人公から一話限りの人物まで。",
+      "dragonsTitle": "神龍たち",
+      "dragonsStandfirst": "神龍とその呼び出しのルールも登場人物百科の一部です。",
+      "dragonsLink": "神龍と願い",
+      "createdBy": "創造者：{creator}",
+      "heroAlt": "ドラゴンボールのキャラクター"
+    },
+    "techniqueFamilies": {
+      "title": "技の系統と武術流派の系譜",
+      "intro": "技を系統ごとに紹介：世代を超えて受け継がれるかめはめ波の進化、ベジータ王子の技の数々、そして名門流派の秘伝の武術。",
+      "empty": "この絞り込みに該当する技はありません。",
+      "technique": "技",
+      "viewEntry": "詳細を見る →",
+      "families": {
+        "kamehameha": {
+          "name": "かめはめ波の系譜と派生技",
+          "school": "亀仙流（亀仙人）",
+          "description": "ドラゴンボールを象徴する技。亀仙人が{roshiYears}年の修行の末に編み出し、孫悟空、悟飯、クリリン、ヤムチャらが磨き上げ、数多くの強力な派生技が生まれた。",
+          "badge": "収録された派生技"
+        },
+        "saiyanRoyal": {
+          "name": "サイヤ王家の技の系譜（ベジータ）",
+          "school": "サイヤ人王家の系譜",
+          "description": "サイヤ人の王子の破壊的な技の数々：地球で放ったギャリック砲から、惑星の地殻をも貫くファイナルフラッシュまで。ビッグバンアタック、ガンマバーストフラッシュも含む。",
+          "badge": "王子の技"
+        },
+        "kaio": {
+          "name": "界王様の神聖な教え",
+          "school": "あの世（北の界王）",
+          "description": "孫悟空に授けられた宇宙の武術：体に大きな負担をかけて気を倍増させる界王拳と、自然や生き物の生命エネルギーを集める元気玉。",
+          "badge": "気の神技"
+        },
+        "demonNamek": {
+          "name": "魔族とナメック星人の系譜（ピッコロ／悟飯）",
+          "school": "魔族とナメック星の戦士",
+          "description": "ピッコロと悟飯の貫通力に優れた集中攻撃：鎧をも貫く恐るべき魔貫光殺砲、幼い悟飯が受け継いだ魔閃光、そして激烈光弾。",
+          "badge": "貫通系の技"
+        },
+        "craneSchool": {
+          "name": "鶴仙流",
+          "school": "鶴仙人の道場（天津飯・餃子）",
+          "description": "亀仙流の宿敵：必殺のどどん波、舞空術、そして生命エネルギーと引き換えに遥かに強い敵をも押し返す恐るべき気功砲。",
+          "badge": "ライバル流派"
+        },
+        "freezerLineage": {
+          "name": "フリーザ一族の系譜（コルド一族）",
+          "school": "フリーザ軍",
+          "description": "惑星を滅ぼす残虐な技：指先から放つデスビーム、惑星ベジータを灰にしたスーパーノヴァ、そしてデスボール。",
+          "badge": "宇宙規模の殲滅"
+        }
+      }
+    },
+    "transformations": {
+      "charts": {
+        "familySaiyan": "サイヤ人の系譜",
+        "familyDivine": "神の気・究極",
+        "familyFusion": "合体・形態",
+        "familyOther": "その他・派生",
+        "sectionLabel": "変身の内訳と出典",
+        "eyebrow": "分析アトラス · {count}件",
+        "title": "内訳と出典",
+        "formsCount": "収録形態 {count}種",
+        "originTitle": "収録内容の出典",
+        "fullySourced": "100% 出典あり",
+        "mangaTitle": "原作漫画：{count}",
+        "superTitle": "ドラゴンボール超・劇場版：{count}",
+        "derivedTitle": "GT・SDBH・ゲーム：{count}",
+        "mangaShort": "DB原作",
+        "superShort": "超・劇場版",
+        "derivedShort": "GT・ゲーム",
+        "familyTitle": "系譜別の内訳",
+        "footnote": "各項目では、物語、図解付きの仕組みと派生形態、バトルと使用者、そして漫画・アニメ・ガイドからの出典付き引用を紹介しています。"
+      },
+      "catalogue": {
+        "filterAll": "すべて",
+        "intro": "漫画と公式データブックをもとに記録した{count}種の変身・形態 — 系譜で絞り込むか、各項目の詳細をご覧ください。",
+        "formsShown": "{shown} / {total} 形態"
+      },
+      "telemetry": {
+        "sectionLabel": "戦闘力の時間推移と進化の系譜",
+        "title": "目安と進化の系譜",
+        "multiplier": "倍率 / 気：",
+        "curveTitle": "戦闘力 / 時間の推移",
+        "peak": "ピーク：",
+        "graphLabel": "{name}の前後における戦闘力の時間推移グラフ",
+        "power": "戦闘力",
+        "before": "変身前（基本）",
+        "trigger": "発動",
+        "after": "変身後（時間 →）",
+        "lineagePosition": "進化の系譜における位置"
+      }
+    },
+    "staffExplorer": {
+      "tiers": {
+        "all": {
+          "label": "スタッフ・キャスト全員",
+          "badge": "全体"
+        },
+        "editorial": {
+          "label": "1. 編集・権利",
+          "badge": "ジャンプ / 集英社"
+        },
+        "production": {
+          "label": "2. アニメーション・演出・音楽",
+          "badge": "東映アニメーション"
+        },
+        "voiceJa": {
+          "label": "3. 日本語声優（オリジナル）",
+          "badge": "日本"
+        },
+        "voiceFr": {
+          "label": "4. フランス語吹替",
+          "badge": "フランス"
+        },
+        "voiceEn": {
+          "label": "5. 英語吹替",
+          "badge": "アメリカ"
+        },
+        "voiceIntl": {
+          "label": "6. 海外吹替",
+          "badge": "世界"
+        }
+      },
+      "eras": {
+        "all": "すべての時代",
+        "db": "ドラゴンボール（1986-1989）",
+        "dbz": "ドラゴンボールZ（1989-1996）",
+        "gt": "ドラゴンボールGT（1996-1997）",
+        "dbs": "ドラゴンボール超（2015-2018）",
+        "daima": "ドラゴンボールDAIMA（{since}+）"
+      },
+      "studios": {
+        "all": "すべてのスタジオ・団体",
+        "birdStudio": "バードスタジオ",
+        "shueisha": "集英社（ジャンプ）",
+        "toei": "東映アニメーション",
+        "cct": "カプセルコーポレーション・トーキョー",
+        "audioDub": "吹替スタジオ"
+      },
+      "title": "制作者とキャストの体系",
+      "shown": "{shown} / {total} 人を表示中",
+      "searchLabel": "スタッフ・キャストを検索",
+      "searchPlaceholder": "名前、キャラクター、作品で検索（例：野沢、悟空、ブロリー）…",
+      "filterEra": "時代で絞り込む",
+      "filterStudio": "スタジオで絞り込む",
+      "empty": "選択した条件に一致する人物はいません。",
+      "portraitAlt": "{name}の肖像",
+      "anecdote": "制作エピソード：",
+      "keyCharacters": "主な担当キャラクター",
+      "keyWorks": "主な作品・実績",
+      "viewDetail": "詳細を見る →"
+    },
+    "adminActions": {
+      "hideConfirm": "「{label}」を公開サイトから非表示にしますか？\n\n引き続き編集でき、/admin/visibility から再表示できます。",
+      "thisEntry": "この項目",
+      "hideFailed": "非表示にできませんでした。",
+      "badge": "管理者",
+      "edit": "編集・セクション",
+      "hiding": "非表示にしています…",
+      "hide": "非表示",
+      "manageVisibility": "表示設定を管理"
+    },
+    "article": {
+      "heading": "記事",
+      "sourcesFooter": "出典・参考文献 //",
+      "sourcesTitle": "出典・参考文献",
+      "refCount": "{count}件",
+      "kinds": {
+        "manga": "漫画",
+        "dbfrBase": "DBFRデータベース",
+        "episode": "エピソード",
+        "movie": "映画",
+        "game": "ゲーム",
+        "databook": "データブック",
+        "dbfrSource": "DBFR出典"
+      }
+    },
+    "contributeDialog": {
+      "statsLabel": "ステータス",
+      "statsHint": "1行に1項目、「項目名：値」の形式で入力してください。項目名は自由です — 「気」のほか「体力」「射程」「血液型」なども使えます。行を削除するとその項目も削除されます。",
+      "loadFailed": "現在のテキストを読み込めませんでした。",
+      "unchanged": "テキストが現在のものと同じです — 提案する内容がありません。",
+      "empty": "提案するテキストが空です。内容を削除したい場合は、コメントで説明してください。",
+      "signInRequired": "修正を提案するにはDiscordでログインしてください。",
+      "rateLimited": "一度に多くの提案が送信されました — しばらくしてから再度お試しください。",
+      "sendFailed": "送信に失敗しました。しばらくしてから再度お試しください。",
+      "dialogLabel": "修正を提案 — {field}",
+      "fix": "修正",
+      "propose": "修正を提案",
+      "sent": "提案を送信しました。",
+      "sentText": "現在レビュー中です。採用されると、wikiの履歴に<strong>あなたの名前</strong>で変更が記録されます。",
+      "membersOnly": "修正はログインしたメンバーのみ行えます — あなたの貢献をクレジットし、返信するためです。",
+      "restricted": "wikiのこの部分の修正は、現在レビューチームのみが行えます。",
+      "restrictedHint": "誤りの報告はいつでもできます：ページ下部のボタンからモデレーターに伝えられます。",
+      "loadingText": "現在のテキストを読み込み中…",
+      "textLabel": "正しいテキスト",
+      "textHint": "既存のテキストを直接編集してください。公開前にすべてレビューされます。",
+      "sourcesLabel": "出典",
+      "sourcesPlaceholder": "例：17巻、42ページ — または大全集7、118ページ",
+      "sourcesHint": "wikiは漫画とデータブックをもとに書かれています。出典付きの修正ははるかに早く採用されます。",
+      "commentLabel": "レビュアーへのひとこと（任意）",
+      "commentPlaceholder": "何が間違っていたか、何を変えたか…",
+      "hedgeWarning": "テキストに推測的な表現（「おそらく」「たぶん」など）が含まれています。wikiは出典に書かれていることだけを記述します：表現を和らげるより、その文を削除してください。",
+      "noChangeYet": "まだ変更はありません",
+      "reviewedBeforePublishing": "公開前にレビューされます",
+      "sending": "送信中…",
+      "send": "提案を送信",
+      "howToContribute": "貢献の方法は？",
+      "pageTranscriptionLabel": "{number} ページの書き起こし",
+      "pageTranscriptionHint": "スキャンに印刷されているとおりの日本語テキストです。画像に写っていない部分は決して補わないでください。もっともらしい創作の読みより、不完全な書き起こしのほうが価値があります。",
+      "fieldHints": {
+        "article": "項目の長文(Markdown)。`## …` の見出しが項目のタブになります。",
+        "description": "項目の冒頭に表示される短い要約です。",
+        "synopsis": "エピソードまたは映画のあらすじです。",
+        "body": "セクションの本文(Markdown)です。",
+        "summary": "このバージョンのキャラクターの要約です。",
+        "note": "この登場に付けられた注記です。",
+        "biography": "声優の略歴(出典付き)です。",
+        "rulesSummary": "漫画で述べられているとおりの大会ルールです。",
+        "climaxSummary": "戦いの結末。漫画のページまたはエピソードを添えてください。",
+        "rules": "龍の呼び出しと願いのルールです。",
+        "nameJa": "データブックに印刷されているとおりの日本語表記です。",
+        "nameRomaji": "日本語名のローマ字表記です。",
+        "titleJa": "印刷された日本語タイトルです。",
+        "titleRomaji": "タイトルのローマ字表記です。"
+      }
+    },
+    "emptyEntry": {
+      "defaultWhat": "その物語、役割、出典に書かれていること",
+      "title": "この項目は記事を待っています",
+      "bodyNamed": "<strong>{label}</strong>にはまだ本文がありません：{what}。手元に単行本やデータブックがあれば、あなたが書くことができます — レビュアーが公開し、ページにはあなたの名前が残ります。",
+      "bodyUnnamed": "この項目にはまだ本文がありません：{what}。手元に単行本やデータブックがあれば、あなたが書くことができます — レビュアーが公開し、ページにはあなたの名前が残ります。",
+      "writeFirst": "最初の記事を書く",
+      "howItWorks": "仕組みは？",
+      "what": {
+        "race": "その特徴、出身の世界、出典から確かめられること",
+        "item": "その仕組み、バリエーション、登場場面",
+        "location": "宇宙観における位置、そのルール、そこで起きる出来事",
+        "technique": "誰が使うのか、どのような仕組みか、どの誌面に登場するか"
+      }
+    },
+    "ragArchives": {
+      "title": "AI検索アーカイブ",
+      "source": "出典：{host}",
+      "open": "見る",
+      "relevance": {
+        "veryRelevant": "関連度：高",
+        "relevant": "関連あり",
+        "context": "参考"
+      },
+      "kinds": {
+        "character": "キャラクター",
+        "planet": "惑星",
+        "location": "場所",
+        "item": "アイテム",
+        "movie": "映画",
+        "game": "ゲーム",
+        "episode": "エピソード",
+        "chapter": "話",
+        "volume": "巻",
+        "battle": "バトル",
+        "tournament": "武道会",
+        "soundtrack": "音楽",
+        "voiceActor": "声優",
+        "news": "ニュース",
+        "dragon": "龍",
+        "timeline": "年表"
+      }
     }
   },
   "kit": {
@@ -1794,6 +3868,76 @@
         "voice": "声優やクレジット",
         "music": "楽曲や主題歌"
       }
+    },
+    "favorite": {
+      "add": "「{title}」をお気に入りに追加",
+      "remove": "「{title}」をお気に入りから削除",
+      "on": "お気に入り済み",
+      "off": "お気に入り",
+      "added": "お気に入りに追加しました",
+      "removed": "お気に入りから削除しました",
+      "syncHint": "ログインすると他の端末でも確認できます。"
+    },
+    "share": {
+      "label": "共有",
+      "ariaLabel": "{label}：{title}",
+      "copied": "リンクをコピーしました",
+      "copyFailed": "コピーできませんでした。リンクはアドレスバーにあります。"
+    },
+    "gated": {
+      "closedTitle": "このセクションはまだ公開されていません",
+      "closedBadge": "非公開"
+    },
+    "media": {
+      "loadingSection": "セクションを読み込み中",
+      "loadingDetail": "ページを読み込み中",
+      "pause": "一時停止",
+      "playAnimation": "アニメーションを再生"
+    },
+    "circularProgress": {
+      "label": "進捗"
+    },
+    "loader": {
+      "label": "読み込み中"
+    },
+    "numberStepper": {
+      "decrease": "減らす",
+      "increase": "増やす"
+    },
+    "searchBar": {
+      "clear": "検索をクリア",
+      "placeholder": "検索…"
+    },
+    "tabBar": {
+      "openTabs": "開いているタブ",
+      "closeTab": "タブを閉じる"
+    },
+    "toriyamaSlider": {
+      "dragonBallStars": "ドラゴンボールの星",
+      "battlePower": "戦闘力",
+      "powerValue": "戦闘力: {value}"
+    },
+    "filterDropdown": {
+      "placeholder": "絞り込む…",
+      "ariaLabel": "{label}を絞り込む",
+      "empty": "選択肢はありません。",
+      "clearAll": "すべて解除"
+    },
+    "stars": {
+      "label": "評価",
+      "valueLabel": "{label}：5点中{value}点",
+      "star": "{count, plural, other {星#つ}}",
+      "notRated": "まだ評価されていません",
+      "ratingCount": "{count, plural, other {#件の評価}}"
+    },
+    "apiAccess": {
+      "title": "APIアクセス",
+      "copy": "{label}のcurlコマンドをコピー",
+      "entry": "キー不要で自由に読み取れます。エントリーポイント：<link>{path}</link>。"
+    },
+    "withShortcut": "{label}（{key}）",
+    "keys": {
+      "ctrl": "Ctrl"
     }
   },
   "wikiUi": {
@@ -1857,7 +4001,17 @@
       "chapter": "話",
       "episode": "話",
       "granted": "成就",
-      "empty": "条件に一致する願いはありません。"
+      "empty": "条件に一致する願いはありません。",
+      "categoryImageAlt": "龍カテゴリーのイメージ",
+      "ballsCount": "ドラゴンボール{count}個（{diameter}）",
+      "radar": "レーダー"
+    },
+    "zoomableImage": {
+      "enlarged": "拡大画像"
+    },
+    "citation": {
+      "pages": "{title}（p.{from}–{to}）",
+      "page": "{title} p.{page}"
     }
   },
   "wikiTimeline": {
@@ -1940,7 +4094,117 @@
       "majin-buu": "魔人ブウ・ダイマ編（エイジ774〜775）",
       "super-dieux": "神々の時代 — ドラゴンボール超（エイジ778〜783）",
       "fin-manga": "原作完結・ドラゴンボールGT（エイジ784〜889）"
-    }
+    },
+    "canvas": {
+      "branches": {
+        "main": {
+          "label": "メインライン（第7宇宙・正史）",
+          "ageRange": "エイジ749 → 784",
+          "description": "ドラゴンボール、ドラゴンボールZ、ドラゴンボールDAIMA、ドラゴンボール超、原作漫画。"
+        },
+        "future": {
+          "label": "未来トランクスのライン",
+          "ageRange": "エイジ766 → 796",
+          "description": "人造人間17号・18号、未来トランクス、ゴクウブラック、ザマス。"
+        },
+        "cell": {
+          "label": "セルとタイムマシンのライン",
+          "ageRange": "エイジ763 → 788",
+          "description": "エイジ763へ旅立つ前の完全体セルの元のタイムライン。"
+        },
+        "gt": {
+          "label": "ドラゴンボールGTのライン",
+          "ageRange": "エイジ789 → 889",
+          "description": "究極のドラゴンボール、ベビー、超17号、邪悪龍。"
+        },
+        "movies": {
+          "label": "パラレル次元 · 劇場版、OVA、その他",
+          "ageRange": "本線外・スペシャル",
+          "description": "劇場版、OVA、TVスペシャル、ドラゴンボールヒーローズ、派生作品。"
+        }
+      },
+      "age": "エイジ{year}",
+      "month": "{month}月",
+      "vf": "仏語吹替",
+      "vostfr": "仏語字幕",
+      "worksCount": "{count}作品",
+      "sagaArcsMedia": "{arcs}アーク · {media}メディア",
+      "mediaCount": "{count}メディア",
+      "batch": "グループ{n}",
+      "episodesShort": "{count}話",
+      "moviesCount": "{count}本の映画",
+      "volumesCount": "{count}巻",
+      "milestonesCount": "{count}件の出来事",
+      "nodesCount": "{count}ノード",
+      "entriesCount": "{count}件",
+      "rootLabel": "ドラゴンボール・マルチバース · 全シリーズ・全タイムライン",
+      "rootSubtitle": "{works}作品 · {sagas}サーガ · エイジの出来事{ages}件",
+      "badges": {
+        "branch": "タイムライン",
+        "era": "シリーズ",
+        "saga": "サーガ",
+        "arc": "アーク",
+        "episode": "エピソード",
+        "movie": "映画",
+        "manga": "漫画",
+        "age": "エイジ"
+      },
+      "dive": "▸ 掘り下げる（{count}）",
+      "sectionLabel": "リアルタイム再帰型インタラクティブ年表",
+      "liveClock": "リアルタイムキャンバス · {time}",
+      "live": "リアルタイムキャンバス",
+      "summary": "5つのタイムライン · 全シリーズ · {count}ノード表示中",
+      "zoomIn": "キャンバスを拡大",
+      "zoomInTitle": "ズーム +",
+      "zoomOut": "キャンバスを縮小",
+      "zoomOutTitle": "ズーム -",
+      "resetView": "キャンバスの表示をリセット",
+      "center": "中央に戻す",
+      "parentLevel": "上の階層へ",
+      "searchLabel": "すべてのタイムラインとシリーズを検索",
+      "searchPlaceholder": "サーガ、エピソード、映画、巻、エイジで絞り込む…",
+      "allTimelines": "すべてのタイムライン",
+      "allLicenses": "すべてのシリーズ",
+      "breadcrumbLabel": "年表の階層パンくずリスト",
+      "layerSagas": "サーガ（{count}）",
+      "layerAges": "超全集4 · エイジ（{count}）",
+      "layerMedia": "作品（{count}）",
+      "canvasLabel": "ドラゴンボール年表のインタラクティブキャンバス — クリックでタイムライン・シリーズ・サーガを掘り下げ、ドラッグで移動、ホイールでズーム",
+      "controlsHint": "ドラッグ：移動 · ホイール：ズーム（{zoom}%） · クリック：階層を掘り下げる",
+      "explore": "探索（{count}）",
+      "open": "開く",
+      "sagasLayerLabel": "連動するサーガ・バトル・アーク",
+      "sagasLayerTitle": "サーガ・バトル・アーク",
+      "sagasAtlas": "サーガ総覧",
+      "agesLayerLabel": "超全集4・大全集7の公式年表",
+      "agesLayerTitle": "公式年表 · 超全集4・大全集7",
+      "canon": "正史",
+      "nonCanon": "非正史",
+      "source": "出典：{source}",
+      "mediaLayerLabel": "連動する作品の図解カタログ",
+      "mediaLayerTitle": "作品総カタログ（エピソード・映画・漫画）",
+      "episodeNumber": "第{n}話",
+      "volumeNumber": "{n}巻",
+      "movie": "映画"
+    },
+    "parallel": {
+      "trunkRange": "エイジ {from} → {until}+",
+      "moviePage": "映画の項目を見る →",
+      "moviesKicker": "大全集6・超全集 · 別次元",
+      "moviesTitle": "本編の流れの外にある劇場版の年表（{count}作品）",
+      "moviesNote": "注：ガーリックJr.（エイジ761・763）、とびっきりの最強対最強（劇場版、エイジ764）、ボージャック（エイジ767）は、超全集4と大全集7に従い上のメイン年表に掲載しています。",
+      "movieLink": "映画を見る →",
+      "matrixKicker": "超全集4（pp. 28–29）· 時間のパラドックス",
+      "matrixTitle": "4つのタイムライン比較表（人造人間・セル編）",
+      "matrixLegend": "歴史1（本編）· 歴史2（トランクス）· 歴史3（セル）· 歴史4",
+      "matrixAge": "エイジ",
+      "matrixT1": "タイムライン1（「歴史3」· セル）",
+      "matrixT2": "タイムライン2（「歴史4」· 不明）",
+      "matrixT3": "タイムライン3（「歴史1」· 本編）",
+      "matrixT4": "タイムライン4（「歴史2」· トランクス）"
+    },
+    "scrollLeft": "左へスクロール",
+    "scrollRight": "右へスクロール"
   },
   "wikiChronology": {
     "kicker": "継続性アトラス",
@@ -1957,7 +4221,53 @@
     "allSagas": "すべてのサーガ →",
     "openSaga": "サーガを開く →",
     "documentation": "資料",
-    "referenceBooks": "参照資料"
+    "referenceBooks": "参照資料",
+    "timeline": {
+      "eras": "時代",
+      "checkAll": "すべて選択",
+      "uncheckAll": "すべて解除",
+      "episodesToggle": "エピソード {count}",
+      "moviesToggle": "映画 {count}",
+      "mangaToggle": "漫画 {count}",
+      "searchLabel": "年表内のタイトルを検索",
+      "searchPlaceholder": "タイトルを検索…",
+      "view": "表示",
+      "sort": {
+        "era": "公式年表順",
+        "date": "放送・公開順",
+        "title": "タイトル順（A→Z）"
+      },
+      "entriesShown": "{count, plural, other {<strong>#</strong>件を表示}}",
+      "export": "書き出し：",
+      "copied": "コピーしました",
+      "copy": "コピー",
+      "empty": "条件に一致する項目はありません。",
+      "eraHint": "時代をクリックすると、そのエピソード・映画・単行本を表示します。",
+      "collapseAll": "すべて折りたたむ",
+      "expandAll": "すべて展開",
+      "hide": "▾ 閉じる",
+      "show": "▸ 表示（{count}）",
+      "showMore": "{count, plural, other {さらに#件表示}}",
+      "footer": "Dragon Ball France 公式年表 — 全{count}件、順序はチームが確認済み。",
+      "eraEpisodes": "{count}話",
+      "eraMovies": "{count, plural, other {映画#本}}",
+      "eraVolumes": "{count, plural, other {#巻}}",
+      "episodeTitle": "{series} — エピソード",
+      "movieBadge": "映画",
+      "volumeBadge": "第{number}巻",
+      "untitled": "（無題）",
+      "vf": "仏語吹替",
+      "vostfr": "仏語字幕"
+    },
+    "eraLabels": {
+      "DB": "ドラゴンボール",
+      "DBZ": "ドラゴンボールZ",
+      "GT": "ドラゴンボールGT",
+      "Super": "ドラゴンボール超",
+      "Daima": "ドラゴンボールDAIMA",
+      "Manga": "漫画",
+      "Autre": "その他"
+    }
   },
   "wikiPower": {
     "doctrine": "公式ドクトリン",
@@ -1970,7 +4280,54 @@
     "canonSource": "正史出典",
     "multipliers": "正史形態の倍率（大全集7・SEG）",
     "kiriTitle": "キリによるエネルギー測定（バビディ）",
-    "yakonNote": "光を飲み込める"
+    "yakonNote": "光を飲み込める",
+    "table": {
+      "sources": {
+        "all": "すべての出典",
+        "scouterManga": "漫画（スカウター・台詞）",
+        "daizenshuu7": "大全集7",
+        "segStory": "超エキサイティングガイド",
+        "vJump": "Vジャンプ",
+        "wsj1989": "週刊少年ジャンプ（1989年）",
+        "pamphletCarddass": "カードダス解説書",
+        "gameSbtk": "DBZ: スカウターバトル（SBTK）",
+        "gameSagas": "DBZ: Sagas",
+        "animeSpecial": "TVスペシャル",
+        "kiriBabidi": "キリ単位（バビディ）",
+        "estimation": "発言・目安",
+        "databook": "データブック",
+        "manga": "漫画"
+      },
+      "oozaruLabel": "大猿",
+      "oozaruValue": "倍率 ×10",
+      "oozaruText": "満月のブルーツ波がサイヤ人の尻尾を刺激し、素の力を10倍にする（ベジータ 18,000 → 180,000）。",
+      "kaiokenLabel": "界王拳",
+      "kaiokenValue": "倍率 ×2〜×20",
+      "kaiokenText": "基本の気をそのまま倍増させる。ナメック星では界王拳×20まで高められた（悟空 300万 → 6000万、対フリーザ戦）。",
+      "ssj1Label": "超サイヤ人1",
+      "ssj1Value": "倍率 ×50",
+      "ssj1Text": "基本の力を50倍にする（大全集7・鳥山明：ナメック星で基本300万 → 1億5000万）。",
+      "ssj23Label": "超サイヤ人2・3",
+      "ssj23Value": "×100と×400",
+      "ssj23Text": "超エキサイティングガイド：超サイヤ人2は超サイヤ人1の2倍（基本の×100）、超サイヤ人3は超サイヤ人2の4倍（基本の×400）。",
+      "kiriValue": "1キリ ≈ 50,000 BP",
+      "kiriText": "バビディの魔術装置：ヤコン＝800キリ、悟空（超サイヤ人）＝最低3,000キリ。キリの尺度は厳密に線形ではないため、BPへの換算は目安にすぎない。",
+      "searchLabel": "戦闘力を検索",
+      "searchPlaceholder": "キャラクター、形態、数値で検索（例：悟空、150,000,000、ラディッツ）…",
+      "sort": "並べ替え：{order, select, desc {強い順 ↓} other {弱い順 ↑}}",
+      "tableLabel": "戦闘力一覧表",
+      "colWarrior": "戦士・形態",
+      "colPeriod": "時期 / サーガ",
+      "colBattlePower": "戦闘力",
+      "colDevice": "測定手段・出典",
+      "colContext": "状況・引用",
+      "classicSaga": "初期サーガ",
+      "unfathomableTitle": "計り知れない力（数値の尺度外）",
+      "kiriScaleTitle": "キリ尺度：{value} / {max} キリ",
+      "logScaleTitle": "厳密な対数尺度（最大 {max}）",
+      "measure": "測定",
+      "empty": "フィルターに一致する戦闘力はありません。"
+    }
   },
   "common": {
     "search": "スカウター検索",
@@ -2002,7 +4359,9 @@
     "totalResults": "件の検索結果",
     "noResults": "該当する項目は見つかりませんでした",
     "readMore": "続きを読む",
-    "signInOtherMethods": "その他のログイン方法"
+    "signInOtherMethods": "その他のログイン方法",
+    "byAuthor": "執筆：{name}",
+    "readingTime": "{minutes}分で読めます"
   },
   "communaute": {
     "news": {
@@ -2011,10 +4370,98 @@
       "standfirst": "アニメの放送、漫画の新章、映画、イベント、そしてコミュニティによる分析。",
       "viewFeed": "フィード",
       "rss": "RSSフィード",
-      "toc": "目次"
+      "toc": "目次",
+      "discussionsTitle": "コミュニティの最新ディスカッション",
+      "discussionsLead": "ニュースやWikiの項目に寄せられた最近のコメント。",
+      "discussionsAll": "すべてのディスカッション",
+      "discussionsEmpty": "最近のディスカッションはまだありません。記事を開いて会話を始めましょう。",
+      "discussions": "ディスカッション",
+      "pageNumber": "{page}ページ",
+      "writeArticle": "記事を書く",
+      "editArticle": "この記事を編集",
+      "editorialCount": "編集部の記事 {count, plural, other {{count}件}}",
+      "liveFeeds": "リアルタイムフィード {count}件（FR/EN/JA）",
+      "officialNews": "公式ニュース {count}件",
+      "articleCount": "{count, plural, other {{count}件の記事}}",
+      "recentArticles": "最近の記事",
+      "badgeArticle": "記事",
+      "badgeFeatured": "注目",
+      "firstComment": "最初のコメントを書こう",
+      "themes": "テーマ",
+      "likeArticle": "この記事にいいね",
+      "discussionCount": "ディスカッションに{count, plural, other {{count}件のメッセージ}}",
+      "discussionEmpty": "まだメッセージはありません。下でディスカッションを始めよう。",
+      "readNext": "次に読む",
+      "tocLabel": "記事の目次",
+      "readingProgress": "読書の進み具合",
+      "feedTitle": "コミュニティのディスカッション",
+      "feedStandfirst": "ドラゴンボールのニュースやWikiについて、メンバーが交わした最新のコメントとやり取り。",
+      "feedLive": "ニュース（リアルタイム）",
+      "rssTitle": "記事のRSSフィード",
+      "feedEmptyTitle": "ディスカッションはまだありません",
+      "feedEmptyDescription": "ニュースやWikiに投稿されたコメントがここに表示されます。",
+      "seeNews": "ニュースを見る",
+      "themeStandfirst": "「{tag}」に分類されたすべての記事を新しい順に表示しています。"
     },
     "sources": {
-      "newTab": "（新しいタブで開きます）"
+      "newTab": "（新しいタブで開きます）",
+      "breadcrumb": "Shenron のソース",
+      "kicker": "出典付きの収集",
+      "title": "Shenron を支えるソース",
+      "standfirst": "すべてのソースをここで索引化・分類しています：出版物、参考資料、アーカイブ、百科事典、統計、メディア。テキストは出典に帰属したままです。正史かどうかは別の判断であり、検索のフィルターにはなりません。",
+      "volumeLabel": "収集量",
+      "entriesCollected": "収集済み {count} 件",
+      "httpProfile": "HTTP / 静的プロファイル",
+      "documentsSynced": "同期済みドキュメント {count} 件",
+      "newsReady": "公開準備済みのニュース {count} 件",
+      "primaryTitle": "一次ソース",
+      "primary": {
+        "news": "ニュースと出版物",
+        "episodes": "エピソードとあらすじ",
+        "mangaStats": "漫画のランキングと統計",
+        "toriyama": "経歴と歴史的な節目"
+      },
+      "primaryFallback": "Shenron のパイプラインで収集・検証されたデータ。",
+      "openShenronPage": "Shenron のページを開く",
+      "primarySource": "一次ソース",
+      "engineKicker": "検索エンジン",
+      "engineTitle": "すべての収集データを検索",
+      "engineStandfirst": "各結果は分類と元のリンクを保持しています。検索エンジンから除外されるソースはありません。",
+      "searchLabel": "ソースを検索",
+      "searchPlaceholder": "悟空、DAIMA、鳥山、天下一武道会…",
+      "kindLabel": "ソースの分類",
+      "allKinds": "すべての分類",
+      "kinds": {
+        "publisher": "出版社",
+        "reference": "参考資料",
+        "archive": "アーカイブ",
+        "wayback": "ウェブアーカイブ",
+        "encyclopedia": "百科事典",
+        "statistics": "統計",
+        "media": "メディア"
+      },
+      "externalSource": "外部ソース",
+      "campaign": "収集：{name}",
+      "fetchedOn": "取得日：{date}",
+      "record": "詳細",
+      "original": "元ページ",
+      "noMatch": "この条件に一致するソースはありません。",
+      "syncing": "同期中です。取り込みが完了しだい、ここにデータが表示されます。",
+      "resultCount": "{count} 件の結果",
+      "methodTitle": "方法と出典",
+      "methodText": "各ドキュメントは元の URL と収集処理に紐づいています。あらすじ、統計、アーカイブ、外部ページは出典付きのドキュメントのままです。正史は別の編集情報であり、検索エンジンへの掲載には影響しません。",
+      "detail": {
+        "breadcrumb": "Dragon Ball のソース",
+        "collectedOn": "収集日：{date}",
+        "openOriginal": "元のソースを開く",
+        "excerptTitle": "収集した抜粋",
+        "noExcerpt": "このドキュメントには利用可能なテキストの抜粋がありません。",
+        "provenanceTitle": "出典",
+        "provenanceText": "このページは出典付きの索引用コピーです。元のソースに代わるものではなく、それ単独で正史かどうかを決めるものでもありません。",
+        "campaign": "キャンペーン：{name}",
+        "allSources": "すべてのソース"
+      },
+      "pagination": "出典のページ送り"
     },
     "jeux": {
       "2048": {
@@ -2120,7 +4567,161 @@
       "zeniCol": "ゼニー",
       "reviewsCol": "レビュー",
       "commentsCol": "コメント",
-      "ratingsCol": "評価"
+      "ratingsCol": "評価",
+      "topsHeading": "コミュニティのトップ10",
+      "topsIntro": "エピソード、映画、ゲームをみんなの評価でランキング。お気に入りを評価して、トップ10入りさせよう。",
+      "topsTotalVotes": "{count, plural, other {合計#票。}}",
+      "allRankings": "すべてのランキング",
+      "pickTop": "トップ10を選ぶ",
+      "topRatersTitle": "サイトのトップ評価者",
+      "topRatersSubtitle": "エピソード、映画、ゲーム、アークのページに付けられた評価。同点の場合は書かれたレビューの数で決まります。",
+      "topRatersEmpty": "まだ評価はありません — 最初の一人になろう。",
+      "topZeniTitle": "ゼニー長者ランキング",
+      "topZeniSubtitle": "Discordサーバーで最もお金持ちなメンバー。ゼニーはアクティビティ、ゲーム、ショップで獲得できます。",
+      "topZeniEmpty": "金庫は空っぽです：ボットから何も返ってきませんでした。",
+      "page": {
+        "arbitrate": "コンテストを審査",
+        "title": "ランキングと表彰台",
+        "subtitle": "サーバーの戦士の殿堂、コンテストのチャンピオン、そしてメンバーが選ぶ作品トップ3。",
+        "anchorsLabel": "ランキングへ移動",
+        "anchorWarriors": "戦士の殿堂",
+        "anchorRaters": "評価数トップ",
+        "anchorZeni": "ゼニートップ",
+        "intro": "殿堂はDiscordサーバーでのXPと活動を集計します。作品トップ3（エピソード、映画、ゲーム、編）はメンバーの評価でリアルタイムに順位が変わります。",
+        "votesOne": "これまでに{count}票が集まりました。",
+        "votesMany": "これまでに{count}票が集まりました。",
+        "warriorFallback": "戦士 #{id}",
+        "warriorsStandfirst": "Discordサーバーで最も活発な3人の戦士。XPはチャットで獲得できます。",
+        "championsTitle": "コミュニティのチャンピオン",
+        "championsStandfirst": "2つのメンバーランキング：最も多くの項目を評価・コメントした人と、Discordで最も多くのゼニーを集めた人。プロフィールは評価やレビューも含めてすべて公開です。",
+        "worksTitle": "作品の表彰台",
+        "worksStandfirst": "エピソード、映画、ゲーム、編をシリーズごとに。空いている枠は評価して手に入れよう。",
+        "ctaTitle": "お気に入りを押し上げよう",
+        "ctaText": "Discordでログインし、エピソード、映画、ゲームのページを開いて、星1〜5で評価しよう。すべての一票が大切です。",
+        "rateEpisode": "エピソードを評価",
+        "rateMovie": "映画を評価",
+        "rateGame": "ゲームを評価"
+      },
+      "leaderboard": {
+        "eyebrow": "Discordコミュニティ",
+        "title": "戦士ランキング",
+        "subtitle": "戦士トップ{count} · {metric, select, zeni {ゼニー} other {XP}}（{period, select, month {今月} other {累計}}）",
+        "filtersLabel": "ランキングの絞り込み",
+        "topXp": "XPトップ",
+        "topZeni": "ゼニートップ",
+        "general": "累計",
+        "thisMonth": "今月",
+        "crossLinks": "Wikiを支えるメンバーをお探しですか？ <raters>サイトの評価数トップ</raters> · <zeni>ゼニー長者トップ</zeni>",
+        "explainMonth": "今月1日以降に獲得した{metric, select, zeni {ゼニー} other {XP}}のランキングです。月間集計は獲得の記録開始とともに始まります。",
+        "explainGeneral": "サーバーのアクティブなアカウントの累計{metric, select, zeni {ゼニー} other {XP}}ランキングです。",
+        "empty": "まだデータがありません。チャットしてからまた来てね！",
+        "warriorCol": "戦士",
+        "levelShort": "Lv",
+        "zeniShort": "ゼニー",
+        "warriorFallback": "戦士 {id}"
+      },
+      "boards": {
+        "global": {
+          "label": "総合",
+          "title": "総合トップ{limit} — サイト全体",
+          "teaser": "エピソード、映画、ゲーム、編：Dragon Ball FR 全体で最も評価の高い作品。"
+        },
+        "episodes-db": {
+          "label": "DB",
+          "title": "エピソード トップ{limit} — ドラゴンボール",
+          "teaser": "天下一武道会、ピラフ、ピッコロ… すべての始まりとなった名作。"
+        },
+        "episodes-dbz": {
+          "label": "DBZ",
+          "title": "エピソード トップ{limit} — ドラゴンボールZ",
+          "teaser": "お気に入りのバトルを評価して表彰台へ押し上げよう。"
+        },
+        "episodes-dbs": {
+          "label": "DB超",
+          "title": "エピソード トップ{limit} — ドラゴンボール超",
+          "teaser": "力の大会、ゴクウブラック、ブロリー… 投票を制するのは？"
+        },
+        "episodes-dbs-beerus": {
+          "label": "DB超 ビルス",
+          "title": "エピソード トップ{limit} — ドラゴンボール超：ビルス",
+          "teaser": "新シリーズ — お気に入りのエピソードに投票しよう。"
+        },
+        "episodes-gt": {
+          "label": "DBGT",
+          "title": "エピソード トップ{limit} — ドラゴンボールGT",
+          "teaser": "ベビー、超17号、邪悪龍 — コミュニティのランキング。"
+        },
+        "episodes-daima": {
+          "label": "DAIMA",
+          "title": "エピソード トップ{limit} — ドラゴンボールDAIMA",
+          "teaser": "新たな冒険 — お気に入りのエピソードを上位へ。"
+        },
+        "episodes-kai": {
+          "label": "改",
+          "title": "エピソード トップ{limit} — ドラゴンボール改",
+          "teaser": "リマスター版 — 熱い編に投票しよう。"
+        },
+        "arcs": {
+          "label": "編",
+          "title": "編 トップ{limit}",
+          "teaser": "ナメック星、セル、魔人ブウ… コミュニティで最も評価の高い編。"
+        },
+        "games": {
+          "label": "ゲーム",
+          "title": "ゲーム トップ{limit}",
+          "teaser": "Sparking! ZERO、カカロット、ファイターズ… DBFR プレイヤーの表彰台。"
+        },
+        "movies": {
+          "label": "映画",
+          "title": "映画 トップ{limit}",
+          "teaser": "ブロリー、スーパーヒーロー、復活の「F」 — 劇場版を評価しよう。"
+        }
+      },
+      "entry": {
+        "episodeTitle": "第{number}話",
+        "episodeNumbered": "{series} · 第{number}話",
+        "episode": "エピソード",
+        "movie": "映画",
+        "game": "ゲーム",
+        "arcOrder": "編 · {order}番目",
+        "arcOrderJa": "編 · {order}番目 · {nameJa}",
+        "arc": "編"
+      },
+      "rankBadgeDetail": "{board}：5点中{average}、{count, plural, other {#件の評価}}"
+    },
+    "ratings": {
+      "loadError": "評価を読み込めませんでした。",
+      "unavailable": "評価を表示できません",
+      "seeRatings": "評価とレビューを見る",
+      "average": "平均",
+      "count": "{count, plural, other {#件の評価}}",
+      "tablistLabel": "評価とレビュー",
+      "reviewsTab": "レビュー",
+      "heading": "コミュニティの評価",
+      "intro": "{target, select, game {このゲーム} arc {このアーク} other {このページ}}を5つ星で評価しよう。コメントは任意です。レビューは隣のタブに表示されます。",
+      "yourRating": "あなたの評価",
+      "commentLabel": "コメント <optional>（任意）</optional>",
+      "commentPlaceholder": "短いレビュー…",
+      "removeMine": "評価を取り消す",
+      "sending": "送信中…",
+      "update": "更新する",
+      "publish": "評価を投稿",
+      "saved": "保存しました！",
+      "signInPrompt": "{target, select, game {このゲーム} arc {このアーク} other {このページ}}を評価するにはDiscordでログインしてください。",
+      "signInCta": "Discordでログイン",
+      "deleteAdmin": "評価を削除（管理者）",
+      "deleteMine": "自分のレビューを削除",
+      "noCommentsYet": "まだコメント付きの評価はありません。<strong>評価する</strong>タブで最初のレビューを書こう。",
+      "noReviews": "まだレビューはありません。<tab>評価する</tab>タブを開いてランキングを始めよう。",
+      "errorScore": "1〜5の星で評価を選んでください。",
+      "errorSignIn": "評価するにはDiscordでログインしてください。",
+      "errorRateLimit": "評価の連続投稿が多すぎます。しばらくしてから再試行してください。",
+      "errorTooLong": "コメントが長すぎます。",
+      "errorSend": "送信に失敗しました。",
+      "errorNetwork": "ネットワークエラー。",
+      "errorDelete": "削除できませんでした。",
+      "arcsCount": "{count, plural, other {アーク全体で合計#件の評価}}",
+      "arcsNone": "アークを評価して、このサーガの平均を出そう"
     }
   },
   "shell": {
@@ -2620,6 +5221,29 @@
         "title": "管理者アクセス",
         "description": "Discord を使わず、トークンでログインする。"
       }
+    },
+    "wikiPageForm": {
+      "title": "タイトル",
+      "titlePlaceholder": "例：悟空 サイヤ人",
+      "category": "カテゴリー",
+      "selectCategory": "— 選択 —",
+      "order": "順序",
+      "bodyPlaceholder": "ページを書いてください…「/」でブロックを挿入できます。",
+      "bodyLabel": "wikiページの内容",
+      "previewEmpty": "ここにプレビューが表示されます…"
+    },
+    "tierlistNew": {
+      "heading": "公式ティアリスト",
+      "intro": "まずカードのプールを選んでください。カードはDragon Ball FRのWikiから取得されます。エディターで自分の画像をアップロードすることもできます。",
+      "fullPool": "全カード",
+      "fullPoolHint": "イラストのあるWikiの全キャラクター（最大{max}枚）。",
+      "unknownTemplate": "不明なテンプレートです。<restart>やり直す</restart>",
+      "editorIntro": "カードをドラッグまたはタップしてティアに配置し、キュレーションを設定してから保存してください。",
+      "poolUnavailable": "このテーマのカードプールは利用できません。",
+      "changePool": "← プールを変更"
+    },
+    "tierlists": {
+      "backToModeration": "← モデレーションに戻る"
     }
   },
   "accueil": {
@@ -2669,6 +5293,15 @@
         "pfc": "気の技で戦うじゃんけん。",
         "morpion": "ボットより先に X を三つ並べよう。",
         "bingo": "隠された戦闘力を十回のスキャンで見つけよう。"
+      },
+      "videoGamesTitle": "ビデオゲーム",
+      "videoGamesSubtitle": "ドラゴンボールのゲームカタログ：作品情報、機種、開発会社、アーカイブ。",
+      "hubs": {
+        "catalogue": {
+          "name": "ドラゴンボール ゲームカタログ",
+          "description": "ドラゴンボールのビデオゲームを網羅したデータベース：作品情報、機種、開発会社、CDNのパッケージ画像、Steamアーカイブ。",
+          "action": "見てみる"
+        }
       }
     }
   },
@@ -2730,6 +5363,15 @@
         },
         "catalogue": "目録（メタデータ）",
         "bxc": "BXC キャンペーン"
+      },
+      "review": {
+        "eyebrow": "校正",
+        "progress": "{done}/{total} 誌面を文字起こし済み · {percent}%",
+        "empty": "誌面がありません",
+        "studioHint": "メタデータ、表紙、説明、スロット管理",
+        "studio": "スタジオ",
+        "public": "公開ページ",
+        "emptyHint": "ページのスロットはスキャンと一緒に<link>スタジオ</link>で作成します。"
       }
     },
     "studio": {
@@ -2768,7 +5410,8 @@
       "webTitle": "Studioワークスペース",
       "webUnavailable": "ワークスペースは一時的に利用できません。プロジェクトは保持されています。",
       "webSignIn": "Studioを開く",
-      "webText": "ログインして個人プロジェクトを作成し、ページを読み込んで翻訳ツールを利用できます。"
+      "webText": "ログインして個人プロジェクトを作成し、ページを読み込んで翻訳ツールを利用できます。",
+      "videoStudioLink": "Shenron Video Studio（FilmCraft NLE）を開く"
     }
   },
   "desktop": {
@@ -2887,7 +5530,8 @@
       "importFailed": "取り込みに失敗しました",
       "progressKnown": "{received} / {total}",
       "eta": "残り約 {minutes} 分",
-      "progressUnknown": "{received} 受信"
+      "progressUnknown": "{received} 受信",
+      "agentStatus": "{agent}：{status}"
     },
     "download": {
       "title": "Shenron Studio をダウンロード",
@@ -3384,6 +6028,15 @@
       "mangaChapters": "登録された話",
       "episodes": "登録されたエピソード",
       "characters": "キャラクターの項目"
+    },
+    "coverage": {
+      "title": "コンテンツの状況と DBFR 資料",
+      "complete": "完了",
+      "missing": "未完了 {count} 件",
+      "readable": "（実際に閲覧できる内容あり）。",
+      "viewAvailable": "閲覧できるものを見る →",
+      "viewMissing": "未完了のものを見る →",
+      "volumeRule": "いずれかの版が読める巻を集計しています。"
     }
   },
   "canonEditorSync": {
@@ -3463,7 +6116,8 @@
     "synopsis": "あらすじ",
     "timelineAction": "タイムラインとGIF",
     "firstBroadcast": "初放送",
-    "inSeries": "{series}のエピソード"
+    "inSeries": "{series}のエピソード",
+    "tvCatalogSyncing": "TVカタログを同期しています。"
   },
   "StudioSource": {
     "import": "プロジェクトを作成してインポート",
@@ -3848,11 +6502,34 @@
       "facetSearch": "{title}を絞り込む…",
       "facetSearchLabel": "{title}内を検索",
       "noOption": "選択肢がありません。"
-    }
+    },
+    "categoriesNavLabel": "百科事典のカテゴリー"
   },
   "studioVideo": {
     "auraIntensity": "紫のオーラの強さ",
-    "timelinePosition": "タイムライン位置"
+    "timelinePosition": "タイムライン位置",
+    "backToStudio": "スタジオに戻る",
+    "untitled": "無題",
+    "source": "ソース：{source}",
+    "crawlWeb": "Webをクロール",
+    "exportNle": "NLE用JSONを書き出す",
+    "catalogEpisodes": "カタログのエピソード（{count}）",
+    "episodeLabel": "{series} · 第{number}話",
+    "timeCalibration": "タイム調整",
+    "brightnessHalo": "明るさ / ハロー",
+    "timecode": "タイムコード",
+    "seconds": "{seconds}秒",
+    "displays": "表示",
+    "chromaticHalo": "確認用カラーハロー",
+    "frameAlt": "エピソードのキャプチャ",
+    "loadingCatalog": "カタログを読み込み中…",
+    "mediaCounts": "キャプチャ{frames}件 · GIF{gifs}件",
+    "pause": "一時停止",
+    "playTimecode": "タイムコードを再生",
+    "duration": "長さ：{duration}",
+    "frameNumberAlt": "キャプチャ {n}",
+    "syncDone": "リアルタイム同期が完了しました（{sources}）",
+    "nleExported": "NLEマニフェストを書き出しました（エピソード{id}）"
   },
   "monetization": {
     "loadError": "収益化データを読み込めませんでした。",
@@ -4004,7 +6681,8 @@
       "hidePassword": "パスワードを隠す",
       "magicLinkNeedsEmail": "ログインリンクを受け取るメールアドレスを入力してください。",
       "signupError": "アカウントを作成できませんでした。入力内容を確認するか、登録済みのアドレスならログインしてください。",
-      "working": "ログイン中…"
+      "working": "ログイン中…",
+      "modeLabel": "ログイン方法"
     },
     "consent": {
       "eyebrow": "Shenron 認証",
@@ -4077,6 +6755,11 @@
     "watchlist": {
       "empty": "ウォッチリストは空です。エピソードや映画のページから追加してください。",
       "resumeAt": "{time}から再開"
+    },
+    "rails": {
+      "movies": "観たい映画",
+      "manga": "原作漫画",
+      "databooks": "ガイドとデータブック"
     }
   },
   "faq": {
@@ -4112,7 +6795,26 @@
     "questionBadge": "質問",
     "dossierBadge": "解説記事",
     "askedAnonymously": "匿名の質問",
-    "askedBy": "質問者: {name}"
+    "askedBy": "質問者: {name}",
+    "edit": "編集",
+    "article": {
+      "gallery": "ギャラリー（{count}件）・クリックで拡大",
+      "scrollLeft": "左へスクロール",
+      "scrollRight": "右へスクロール",
+      "imageFallbackAlt": "FAQ解説記事の画像",
+      "clickToZoom": "クリックで拡大",
+      "preview": "画像プレビュー",
+      "closePreview": "プレビューを閉じる",
+      "previousImage": "前の画像",
+      "nextImage": "次の画像"
+    },
+    "editPost": "このFAQ投稿を編集",
+    "breadcrumb": "公開FAQ",
+    "communityQuestion": "コミュニティからの質問",
+    "anonymousMember": "匿名メンバー",
+    "askedByMember": "質問者: メンバー",
+    "allFaq": "FAQ一覧",
+    "readAlso": "FAQのほかの記事"
   },
   "koharu": {
     "about": {
@@ -4642,7 +7344,8 @@
       "title": "Shenron Studio を準備しています"
     },
     "status": {
-      "zoom": "ズーム"
+      "zoom": "ズーム",
+      "pageSize": "{width} × {height} px"
     },
     "tools": {
       "brushSize": "ブラシサイズ",
@@ -4685,6 +7388,1090 @@
       "pages": "ページ",
       "tools": "ツール",
       "description": "このパネルでプロジェクトのページとツールを使用できます。"
+    },
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "del": "Del"
+    }
+  },
+  "statsPage": {
+    "eyebrow": "数字で見るサイト",
+    "title": "統計",
+    "subtitle": "Discordボットとサイトのアクセス状況を、リアルタイムかつ匿名で。",
+    "discordCommunity": "Discordコミュニティ",
+    "botUnreachable": "ボットに接続できません",
+    "zeniCirculating": "流通しているゼニー",
+    "shopItems": "ショップのアイテム",
+    "inventoryItems": "インベントリのアイテム",
+    "siteActivity": "サイトのアクティビティ",
+    "siteActivityLead": "Dragon Ball Franceのウェブアクセス状況を、匿名（IPアドレスは一切保存しません）かつリアルタイムで。",
+    "visitorsThisMonth": "今月の訪問者",
+    "pageviewsThisMonth": "今月のページビュー",
+    "visitorsAllTime": "累計訪問者",
+    "popularPages": "よく見られているページ",
+    "views": "{views}ビュー",
+    "footer": "リアルタイム更新 · 匿名化データ（GDPR）"
+  },
+  "social": {
+    "networkError": "ネットワークに接続できません。",
+    "comments": {
+      "title": "ディスカッション",
+      "eyebrow": "参加する",
+      "sort": "並べ替え",
+      "sortRecent": "新しい順",
+      "sortOldest": "古い順",
+      "sortPopular": "いいねが多い順",
+      "loadError": "ディスカッションを読み込めませんでした。",
+      "placeholder": "感想を書き込もう…",
+      "signInPrompt": "ディスカッションに参加するにはDiscordでログインしてください。",
+      "loading": "ディスカッションを読み込み中…",
+      "empty": "まだ誰も書き込んでいません。最初の一言をどうぞ。",
+      "replyPlaceholder": "{name} さんに返信…",
+      "showReplies": "{count, plural, other {#件の返信を表示}}",
+      "pagination": "コメントのページ",
+      "previousPage": "← 前へ",
+      "nextPage": "次へ →",
+      "pageOf": "{page} / {pages} ページ",
+      "remaining": "プレーンテキスト · 残り{count}文字",
+      "sending": "送信中…",
+      "publish": "投稿する",
+      "automatedTitle": "自動メッセージ",
+      "automatedBadge": "自動",
+      "pinnedBadge": "固定",
+      "edited": "編集済み",
+      "editPlaceholder": "メッセージを修正",
+      "reply": "返信",
+      "edit": "編集",
+      "delete": "削除",
+      "pin": "固定する",
+      "unpin": "固定を解除",
+      "hide": "非表示にする",
+      "restore": "再表示する"
+    },
+    "like": {
+      "label": "いいね",
+      "signInTitle": "ログインしていいねする",
+      "signInRequired": "{label} — ログインが必要です",
+      "unlike": "いいねを取り消す"
+    },
+    "participation": {
+      "likeNamed": "{name} にいいね",
+      "likeEntry": "この項目にいいね",
+      "contributeTitle": "モデレーターが確認する修正を提案する",
+      "messageCount": "{count, plural, other {#件のメッセージ}}",
+      "openThread": "この項目のディスカッションを始めよう",
+      "threadBelow": "質問や矛盾点は？ディスカッションはすぐ下にあります。"
+    },
+    "errors": {
+      "auth_required": "参加するにはログインしてください。",
+      "body_empty": "コメントが空です。",
+      "body_too_long": "長すぎます（最大{max}文字）。",
+      "target_unknown": "このコンテンツは存在しないか、公開されていません。",
+      "not_found": "コメントが見つかりません。",
+      "forbidden": "この操作は許可されていません。",
+      "rate_limited": "連続投稿が多すぎます — 1分ほど待ってください。",
+      "parent_invalid": "返信先のコメントはもう存在しません。",
+      "depth_exceeded": "返信できるのはコメントのみで、返信への返信はできません。",
+      "unknown": "エラーが発生しました。"
+    }
+  },
+  "richEditor": {
+    "placeholder": "書き始めましょう…「/」と入力するとブロックを挿入できます。",
+    "ariaLabel": "コンテンツエディター",
+    "roundTripWarning": "リッチ表示ではこの内容を正確に再現できません — 保存する前にソースモードで確認してください。",
+    "modes": {
+      "rich": "編集",
+      "source": "ソース",
+      "preview": "プレビュー"
+    },
+    "exitFullscreen": "全画面を終了",
+    "noPreview": "プレビューはありません。",
+    "sourcePlaceholder": "Markdown と HTML…",
+    "insertBlock": "ブロックを挿入",
+    "toolbar": {
+      "insert": "挿入",
+      "format": "書式",
+      "searchBlockPlaceholder": "ブロックを検索…",
+      "searchBlockLabel": "挿入するブロックを検索",
+      "noBlockMatch": "一致するブロックはありません。"
+    },
+    "status": {
+      "stats": "{words, plural, other {#語}} · {characters}文字 · 約{minutes}分で読めます",
+      "dirty": "未保存の変更があります",
+      "saving": "保存中…",
+      "savedAt": "{time}に下書きを保存しました",
+      "saved": "下書きを保存しました",
+      "error": "サーバーに接続できません — ローカルのコピーを保持しています",
+      "recovery": "{date}の{origin, select, local {ローカルの} other {保存済みの}}下書きが、この内容より新しくなっています。",
+      "restoreDraft": "下書きを復元",
+      "dismiss": "無視"
+    },
+    "link": {
+      "title": "リンク",
+      "remove": "削除",
+      "apply": "適用",
+      "displayText": "表示テキスト",
+      "displayTextPlaceholder": "孫悟空のページを見る",
+      "address": "アドレス",
+      "addressHint": "サイト内のページ（/wiki/…）または完全なアドレス。"
+    },
+    "image": {
+      "titleFigure": "画像",
+      "titleGallery": "画像ギャラリー",
+      "titleBanner": "バナー",
+      "insertUrl": "アドレスを挿入",
+      "uploading": "アップロード中…",
+      "pickFromDevice": "端末から選択",
+      "formats": "PNG、JPEG、WebP、GIF · 画像をテキストにドラッグすることもできます",
+      "urlLabel": "…またはオンライン画像のアドレス",
+      "alt": "代替テキスト",
+      "altHint": "スクリーンリーダーと検索エンジンのために画像を説明します。",
+      "altPlaceholder": "フリーザと対峙する超サイヤ人の孫悟空",
+      "size": "サイズ",
+      "sizeLabel": "画像のサイズ",
+      "placement": "配置",
+      "placementLabel": "画像の配置",
+      "sizes": {
+        "sm": "小",
+        "md": "中",
+        "lg": "大",
+        "full": "全幅"
+      },
+      "placements": {
+        "left": "左",
+        "center": "中央",
+        "right": "右"
+      }
+    },
+    "embed": {
+      "title": "動画",
+      "insert": "挿入",
+      "url": "動画のアドレス",
+      "urlHint": "YouTube（watch、short、youtu.be）、Dailymotion、または埋め込み可能なプレーヤー。"
+    },
+    "ki": {
+      "title": "戦闘力",
+      "context": "状況",
+      "contextHint": "この数値が対応するサーガや場面。",
+      "contextPlaceholder": "サイヤ人編",
+      "value": "気の数値",
+      "help": "バッジはカーソル位置に挿入されます — 戦闘力の段階ごとに繰り返してください。"
+    },
+    "button": {
+      "title": "ボタン",
+      "label": "ラベル",
+      "labelPlaceholder": "サーガを読む",
+      "destination": "リンク先"
+    },
+    "color": {
+      "title": "色",
+      "reset": "リセット",
+      "done": "完了",
+      "textColor": "文字色",
+      "textSwatch": "文字：{color}",
+      "highlight": "ハイライト",
+      "highlightSwatch": "{color}でハイライト",
+      "custom": "カスタムカラー",
+      "customPicker": "カスタムカラーを選択",
+      "applyToText": "文字に適用",
+      "highlightAction": "ハイライト",
+      "palette": {
+        "gold": "サイヤ人ゴールド",
+        "orange": "亀仙流オレンジ",
+        "red": "赤",
+        "blue": "気のブルー",
+        "green": "ナメック星グリーン",
+        "violet": "紫",
+        "pink": "ピンク",
+        "white": "白",
+        "grey": "グレー"
+      }
+    },
+    "table": {
+      "title": "表",
+      "rowAbove": "上に行を追加",
+      "rowBelow": "下に行を追加",
+      "columnLeft": "左に列を追加",
+      "columnRight": "右に列を追加",
+      "mergeSplit": "結合 / 分割",
+      "toggleHeader": "見出し行の切り替え",
+      "deleteRow": "行を削除",
+      "deleteColumn": "列を削除",
+      "deleteTable": "表を削除"
+    },
+    "find": {
+      "title": "検索と置換",
+      "replace": "置換",
+      "replaceAll": "すべて置換（{count}）",
+      "search": "検索",
+      "searchPlaceholder": "検索するテキスト",
+      "replaceWith": "置換後",
+      "replacePlaceholder": "新しいテキスト",
+      "position": "{current} / {total}",
+      "none": "一致なし"
+    },
+    "shortcuts": {
+      "title": "キーボードショートカット",
+      "keyShift": "Shift",
+      "keySpace": "スペース",
+      "bold": "太字",
+      "italic": "斜体",
+      "underline": "下線",
+      "strike": "取り消し線",
+      "inlineCode": "インラインコード",
+      "link": "リンクを挿入",
+      "heading": "見出し（レベル2、3、4）",
+      "lists": "番号付き / 箇条書きリスト",
+      "undo": "元に戻す",
+      "redo": "やり直す",
+      "find": "検索と置換",
+      "thisList": "この一覧",
+      "slashMenu": "クイック挿入メニュー（行頭で）",
+      "markdownHeading": "見出し — ライブ Markdown",
+      "bulletList": "箇条書きリスト",
+      "quote": "引用",
+      "codeBlock": "コードブロック"
+    },
+    "groups": {
+      "history": "履歴",
+      "structure": "構成",
+      "format": "書式",
+      "color": "色",
+      "alignment": "配置",
+      "lists": "リストとブロック",
+      "media": "メディア",
+      "layout": "レイアウト",
+      "universe": "ドラゴンボールの世界",
+      "tools": "ツール"
+    },
+    "actions": {
+      "undo": "元に戻す",
+      "redo": "やり直す",
+      "paragraph": "段落",
+      "h2": "セクション見出し",
+      "h3": "小見出し",
+      "h4": "下位見出し",
+      "bold": "太字",
+      "italic": "斜体",
+      "underline": "下線",
+      "strike": "取り消し線",
+      "highlight": "ハイライト",
+      "subscript": "下付き",
+      "superscript": "上付き",
+      "code": "インラインコード",
+      "clearFormat": "書式をクリア",
+      "color": "文字色",
+      "alignLeft": "左揃え",
+      "alignCenter": "中央揃え",
+      "alignRight": "右揃え",
+      "alignJustify": "両端揃え",
+      "bulletList": "箇条書きリスト",
+      "orderedList": "番号付きリスト",
+      "blockquote": "引用",
+      "codeBlock": "コードブロック",
+      "hr": "区切り線",
+      "link": "リンク",
+      "unlink": "リンクを解除",
+      "image": "画像",
+      "gallery": "ギャラリー",
+      "banner": "バナー",
+      "embed": "動画",
+      "table": "表",
+      "tableDelete": "表を削除",
+      "calloutInfo": "情報ボックス",
+      "calloutSuccess": "成功ボックス",
+      "calloutWarn": "注意ボックス",
+      "calloutDanger": "危険ボックス",
+      "calloutNeutral": "標準ボックス",
+      "columns2": "2列",
+      "columns3": "3列",
+      "details": "折りたたみセクション",
+      "spacer": "余白",
+      "ki": "戦闘力",
+      "actionButton": "ボタン",
+      "find": "検索 / 置換",
+      "source": "ソースコード",
+      "preview": "プレビュー",
+      "fullscreen": "全画面",
+      "shortcuts": "キーボードショートカット",
+      "textStyleReset": "色をリセット"
+    },
+    "actionHints": {
+      "paragraph": "本文テキスト",
+      "h2": "本文中の大見出し",
+      "hr": "水平線",
+      "image": "端末またはURLから",
+      "gallery": "複数の画像をグリッドで",
+      "banner": "タイトル付きの背景画像",
+      "embed": "YouTubeまたは埋め込みプレーヤー",
+      "table": "データのグリッド",
+      "callout": "目を引くカラーブロック",
+      "details": "名前を自由に付けられる、ページ上で折りたたまれたカテゴリー",
+      "spacer": "縦方向の余白",
+      "ki": "状況付きの気のバッジ",
+      "actionButton": "強調されたリンク"
+    },
+    "upload": {
+      "notImage": "このファイルは画像ではありません。",
+      "failedStatus": "アップロードに失敗しました（{status}）。",
+      "failed": "アップロードに失敗しました。"
+    },
+    "newSectionTitle": "新しいセクション"
+  },
+  "news": {
+    "explorer": {
+      "hubSections": "ニュースハブのセクション",
+      "tabNews": "ニュース（リアルタイム）",
+      "tabDiscussions": "ディスカッション",
+      "heading": "ドラゴンボールのニュースを検索",
+      "intro": "ゲーム、フィギュア、漫画の新刊、アニメ、カード、公式イベントで絞り込めます（FR / EN / JA）。",
+      "refreshing": "更新中…",
+      "refresh": "更新",
+      "searching": "検索中…",
+      "count": "{count, plural, other {#件のニュース}}",
+      "searchLabel": "ドラゴンボールのニュースを検索",
+      "searchPlaceholder": "ゲーム、フィギュア、単行本、アニメを検索（例：Sparking ZERO、Figuarts、DAIMA）…",
+      "filterSource": "ソースで絞り込む",
+      "sourceAll": "すべてのソース",
+      "sourceEditorial": "DBFR編集部",
+      "sourceExternal": "リアルタイムフィード（FR / EN / JA）",
+      "sourceOfficial": "公式ニュース（WDBN）",
+      "filterLanguage": "言語で絞り込む",
+      "languageAll": "すべての言語",
+      "filterYear": "年で絞り込む",
+      "yearAll": "すべての年",
+      "sortLabel": "ニュースの並び順",
+      "sortNewest": "新しい順",
+      "sortOldest": "古い順",
+      "sortRelevance": "関連度順",
+      "categoriesLabel": "ニュースのカテゴリー",
+      "categoryAll": "すべて",
+      "shortcuts": "ショートカット：",
+      "reset": "リセット",
+      "emptyTitle": "条件に一致するニュースはありません。",
+      "emptyHint": "別のキーワードを試すか、カテゴリーと年の絞り込みをリセットしてください。",
+      "video": "動画",
+      "pageOf": "{page} / {total} ページ"
+    },
+    "official": {
+      "sourceLabel": "出典：",
+      "officialSources": "公式ソース",
+      "sameCategory": "同じカテゴリー"
+    },
+    "categories": {
+      "games": {
+        "label": "ゲーム",
+        "short": "ゲーム",
+        "description": "Sparking! ZERO、ゼノバース、ドッカンバトル、レジェンズ、カカロット、スーパーダイバーズ…"
+      },
+      "figures": {
+        "label": "フィギュア・グッズ",
+        "short": "フィギュア",
+        "description": "S.H.Figuarts、フィギュアーツZERO、一番くじ、バンプレスト、魂ネイションズ…"
+      },
+      "manga": {
+        "label": "漫画の新刊",
+        "short": "漫画",
+        "description": "ドラゴンボール超の各話、単行本、Vジャンプ、最強ジャンプ、とよたろう…"
+      },
+      "anime": {
+        "label": "アニメ・映画",
+        "short": "アニメ",
+        "description": "ドラゴンボールDAIMA、映画、Blu-ray/DVD、放送、声優、予告編…"
+      },
+      "cards": {
+        "label": "カード・TCG",
+        "short": "カード",
+        "description": "ドラゴンボール超カードゲーム、フュージョンワールド、スーパーダイバーズ、カードダス…"
+      },
+      "events": {
+        "label": "イベント・告知",
+        "short": "イベント",
+        "description": "バトルアワー、ジャンプフェスタ、元気玉祭り、展示会、周年記念…"
+      }
+    },
+    "quickSearch": {
+      "sparkingZero": "Sparking! ZERO",
+      "daima": "ドラゴンボールDAIMA",
+      "figuarts": "S.H.Figuarts",
+      "ichibanKuji": "一番くじ",
+      "dokkan": "ドッカンバトル",
+      "legends": "レジェンズ",
+      "fusionWorld": "フュージョンワールド",
+      "superDivers": "スーパーダイバーズ",
+      "dbsManga": "ドラゴンボール超（漫画）",
+      "battleHour": "バトルアワー"
+    }
+  },
+  "games": {
+    "arena": {
+      "stats": "百科事典の戦士{fighters}人 · アリーナ{stages}か所 · 原作の技{techniques}種",
+      "modeDuel": "1対1デュエル",
+      "modeStory": "ストーリーモード / ボスレイド",
+      "modeTournament": "天下一武道会",
+      "modeTraining": "修行",
+      "modeWebgpu": "WebGPU 3D アリーナ",
+      "soundOn": "サウンドをオン",
+      "soundOff": "サウンドをオフ",
+      "soundOnTitle": "効果音をオンにする",
+      "soundOffTitle": "効果音をオフにする",
+      "muted": "ミュート",
+      "sfx": "効果音",
+      "wins": "{count, plural, other {#勝}}",
+      "storyHeading": "ストーリーモード — ボスレイド（{cleared}/{total} 撃破）",
+      "stage": "ステージ{step}",
+      "bossKi": "気：{power}",
+      "p1Slot": "1P：{name}",
+      "opponentSlot": "対戦相手：{name}",
+      "filterLabel": "戦士または種族で絞り込む",
+      "filterPlaceholder": "戦士または種族で絞り込む…",
+      "tagP1": "1P",
+      "tagBoss": "ボス",
+      "tagCpu": "CPU",
+      "player1": "プレイヤー1",
+      "bossNumber": "ボス#{n}",
+      "opponent": "対戦相手",
+      "stagesHeading": "バトルアリーナ（{count}）",
+      "challenge": "{boss}に挑む",
+      "launch": "バトル開始",
+      "controls": "A/D または ←/→ 移動 · Z/J 格闘 · X/K 気弾 · C/L 必殺技 · E 気溜め · T 変身 · スペース 瞬間移動",
+      "combo": "{count} HIT",
+      "kiValue": "気 {value}",
+      "round": "第{round}回戦",
+      "bossProgress": "ボス {step}/7",
+      "clashPush": "押し返せ！（{balance}%）",
+      "victory": "{name}の勝利！",
+      "nextBoss": "次のボス（{name}）",
+      "nextRound": "次の試合（第{round}回戦）",
+      "rematch": "再戦",
+      "changeFighter": "戦士を変更",
+      "actionMelee": "格闘 (J)",
+      "actionBlast": "気功波 (K)",
+      "ultimateFallback": "必殺技",
+      "actionCharge": "気を溜める (E)",
+      "actionTransform": "変身 (T)",
+      "actionVanish": "瞬間移動 (スペース)",
+      "backToRoster": "戦士選択に戻る",
+      "formBase": "通常",
+      "bannerFight": "ファイト！",
+      "bannerBossRaid": "ボスレイド {step}/7 — {boss}！",
+      "bannerClashP1": "{name}が押し合いを制した！",
+      "bannerClashP2": "{name}がアリーナを呑み込む！",
+      "bannerBeamClash": "気功波の押し合い！連打 [J / スペース / クリック]！"
+    }
+  },
+  "tierlists": {
+    "eyebrow": "ティアリスト",
+    "title": "ティアリスト",
+    "community": "コミュニティ",
+    "indexSubtitle": "ドラゴンボールの世界をランク付けしよう — コミュニティが作成・共有",
+    "createMine": "ティアリストを作る",
+    "mine": "マイティアリスト",
+    "emptyTitle": "まだティアリストはありません。",
+    "emptyText": "ドラゴンボールの世界を最初にランク付けしよう！",
+    "officialBadge": "公式",
+    "featuredBadge": "★ ピックアップ",
+    "byAuthor": "作成：{author}",
+    "byAnonymous": "作成：とあるサイヤ人",
+    "anonymousAuthor": "とあるサイヤ人",
+    "byline": "作成：<strong>{author}</strong> · {count, plural, other {#枚のカードをランク付け}}",
+    "officialList": "公式ティアリスト",
+    "featured": "★ ピックアップ",
+    "backToAll": "← すべてのティアリスト",
+    "createOwn": "自分も作る",
+    "create": "ティアリストを作る",
+    "pickTheme": "テーマを選んで始めよう。",
+    "cardsSource": "カードはDragon Ball FRのWikiから取得しています。",
+    "yourRanking": "あなたのランキング",
+    "poolUnavailable": "このテーマの画像プールは利用できません。後でもう一度お試しください。",
+    "changeTheme": "← テーマを変更",
+    "mineSubtitle": "自分のランキングを管理・削除できます。",
+    "all": "すべてのティアリスト",
+    "ogKicker": "ティアリスト · Dragon Ball FR",
+    "ogTitleFallback": "ドラゴンボール ティアリスト",
+    "ogCommunityAuthor": "コミュニティ",
+    "ogByline": "作成：{author} · {count, plural, other {#枚のカードをランク付け}}",
+    "like": {
+      "label": "いいね"
+    },
+    "manager": {
+      "empty": "まだティアリストがありません。<link>最初のひとつを作る</link>。",
+      "deleteError": "削除できませんでした。",
+      "confirmDelete": "本当に削除？",
+      "delete": "削除"
+    },
+    "editor": {
+      "defaultCardLabel": "カード",
+      "cardNameRequired": "カードに名前を付けてください（または画像を追加）。",
+      "imageTooLarge": "画像が大きすぎます（最大4MB）。",
+      "uploadError": "アップロードに失敗しました。",
+      "uploadNetworkError": "ネットワークに接続できず、アップロードできません。",
+      "httpsUrlRequired": "https の画像URLを貼り付けてください。",
+      "titleRequired": "ティアリストにタイトルを付けてください。",
+      "placeOneCard": "少なくとも1枚のカードをティアに置いてください。",
+      "saveErrorRetry": "保存に失敗しました。もう一度お試しください。",
+      "saveError": "保存に失敗しました。",
+      "networkErrorRetry": "ネットワークに接続できません。もう一度お試しください。",
+      "titleLabel": "ティアリストのタイトル",
+      "descriptionLabel": "ティアリストの説明（任意）",
+      "descriptionPlaceholder": "説明（任意）",
+      "instructions": "カードを選んでからティアをタップして配置します。キーボードではカードでEnter、続けてティアのラベルでEnter。パソコンではドラッグでも置けます。",
+      "cardSelected": "カードを選択中：ティアをタップしてください。",
+      "placeInTier": "選択したカードをティア{tier}に置く",
+      "returnToPool": "選択したカードを控えに戻す",
+      "pool": "控え · {count}",
+      "addImage": "+ 画像を追加",
+      "newCardName": "新しいカードの名前",
+      "newCardNamePlaceholder": "カード名（例：ゴジータブルー）",
+      "newCardImage": "新しいカードの画像",
+      "uploading": "アップロード中…",
+      "imageUrlLabel": "カード画像のURL",
+      "imageUrlPlaceholder": "…または画像URLを貼り付け",
+      "addTextCard": "+ テキストカードを追加（画像なし）",
+      "searchLabel": "カードの控えから検索",
+      "searchPlaceholder": "カードを検索…",
+      "customCategory": "自分の追加分",
+      "otherCategory": "その他",
+      "allPlaced": "すべてのカードを配置しました。",
+      "addOwnCards": "「+ 画像を追加」ボタンで自分のカードを追加できます。",
+      "noMatch": "この絞り込みに合うカードはありません。",
+      "curation": "キュレーション",
+      "official": "公式",
+      "featured": "注目",
+      "published": "公開",
+      "saving": "保存中…",
+      "update": "ティアリストを更新",
+      "create": "ティアリストを作成",
+      "publish": "ティアリストを公開",
+      "reset": "リセット"
+    },
+    "templates": {
+      "characters": {
+        "title": "ドラゴンボールのキャラクター",
+        "description": "シリーズ全体のヒーロー、神、悪役をランク付けしよう。"
+      },
+      "saiyans": {
+        "title": "サイヤ人",
+        "description": "宇宙一誇り高い種族の戦士たちを並べよう。"
+      },
+      "allCharacters": {
+        "title": "全宇宙（上級者向け）",
+        "description": "イラスト付きキャラクターの全プール。こだわり派向け。"
+      },
+      "blank": {
+        "title": "自由なティアリスト",
+        "description": "白紙から始めて、自分の画像を追加しよう（アップロードまたは URL）。"
+      }
+    }
+  },
+  "mangaReview": {
+    "eyebrow": "漫画",
+    "title": "翻訳のレビュー",
+    "pending": "{count, plural, other {#件}}の提案が保留中です。",
+    "empty": "現在レビューするものはありません。",
+    "proposal": "提案 {id} · ページ {page} · {count, plural, other {#個の吹き出し}}",
+    "approve": "承認",
+    "reject": "却下",
+    "botUnavailable": "ボットを利用できません（{status}）。",
+    "botUnreachable": "ボットに接続できません。"
+  },
+  "shop": {
+    "title": "神龍ショップ",
+    "closed": "ショップはメンテナンス中です。",
+    "kicker": "カプセルコーポレーション · 神龍の売り場",
+    "lead": "バナー、カラー、称号、バッジをサイト上で直接購入・装備できます。価格はサーバーの経済に連動します。作中と同じく、天下一武道会の賞金も50万から148万Ƶに上がりました。",
+    "signInToBuy": "購入するにはDiscordでログインしてください。",
+    "balanceUnavailable": "現在、残高を表示できません。",
+    "balanceLoading": "残高を読み込み中…",
+    "yourBalance": "あなたの残高",
+    "signIn": "ログイン",
+    "retry": "再試行",
+    "priceIndex": "物価指数",
+    "change7d": "7日間で{change} %",
+    "ceiling": "上限：×{ceiling}（作中の武道会インフレ）。",
+    "pricesStable": "価格は安定しています：インフレは無効です。",
+    "frozen": "<strong>獲得が凍結されています。</strong>不正対策システムが確認のため、ゼニーの獲得を一時停止しました。購入は引き続き可能です。異議がある場合はサーバーでチケットを作成してください。",
+    "ursafTitle": "URSAF · サイヤ人およびその他不正者徴収連合",
+    "ursafCollected": "徴収済み：{amount}",
+    "ursafNotice": "{amount}の通知 · 税率 {rate} %",
+    "ursafFootnote": "通知は異常と判定された獲得分のみが対象です。異議申し立て：スタッフへのチケット。",
+    "canonTitle": "作中でのゼニーの価値",
+    "parity": "鳥山明によれば 1 Ƶ ≈ 1円",
+    "previewEyebrow": "ライブプレビュー",
+    "previewTitle": {
+      "card": "カードテーマのプレビュー",
+      "banner": "バナーのプレビュー",
+      "title": "プロフィール称号のプレビュー",
+      "badge": "エンブレムバッジのプレビュー",
+      "color": "チャットでの表示"
+    },
+    "previewCardStats": "レベル 42 · 1,480,000 Ƶ",
+    "badgeHint": "プロフィールカードとメンバーIDに表示される公式記章。",
+    "titleEquipped": "カードに装備された称号",
+    "titleHint": "公式プレイヤーカードのユーザー名のすぐ上に表示されます。",
+    "quoted": "「{name}」",
+    "previewLevel": "· Lv. 42",
+    "previewChatMeta": "Dragon Ball France · たった今",
+    "colorSample": "<strong>{name}</strong>を使ったメッセージの見た目です。",
+    "selection": "選択中",
+    "descriptionFallback": "DBFRコミュニティのコスメアイテム。",
+    "filterLabel": "ショップを絞り込む",
+    "filterAll": "すべて",
+    "searchLabel": "アイテムを検索",
+    "searchPlaceholder": "アイテムを検索…",
+    "type": {
+      "card": "カード",
+      "badge": "バッジ",
+      "color": "カラー",
+      "title": "称号",
+      "banner": "バナー"
+    },
+    "section": {
+      "card": "カード（{count}）",
+      "badge": "バッジ（{count}）",
+      "color": "カラー（{count}）",
+      "title": "称号（{count}）",
+      "banner": "バナー（{count}）"
+    },
+    "previewItem": "{name}をプレビュー",
+    "purchaseUnavailable": "購入できません",
+    "signInRequired": "ログインが必要です",
+    "unequipItem": "{name}を外す",
+    "equipped": "装備中",
+    "unequip": "外す",
+    "equip": "装備する",
+    "buy": "購入",
+    "insufficient": "残高不足",
+    "networkError": "ネットワークエラー。",
+    "bought": "購入しました！装備できます。",
+    "buyFailed": "購入できませんでした。",
+    "equipDone": "装備しました。",
+    "equipFailed": "装備できませんでした。",
+    "unequipDone": "外しました：デフォルトの見た目に戻りました。",
+    "unequipFailed": "外せませんでした。",
+    "priceToday": "本日の価格",
+    "cardTheme": "カードテーマ",
+    "themeTag": "テーマ",
+    "warriorTitle": "戦士の称号",
+    "nameColor": "名前の色"
+  },
+  "consent": {
+    "regionLabel": "プライバシー設定",
+    "title": "アクセス解析",
+    "short": "匿名化された計測で、IPアドレスは保存しません。<link>詳しく見る</link>",
+    "long": "Wikiの改善とおすすめの提案のために、匿名化されたアクセス解析を利用しています。生のIPアドレスは保存しません。拒否しても、サイトの主な機能はそのまま使えます。",
+    "accept": "同意する",
+    "decline": "拒否する"
+  },
+  "pagination": {
+    "previous": "前のページ",
+    "next": "次のページ",
+    "range": "{start}–{end}件目 / 全{total}{unit}",
+    "unit": "件",
+    "nav": "ページ送り",
+    "page": "{page}ページ"
+  },
+  "webStudio": {
+    "ready": "Shenron Studio 120 FPSモードで準備完了",
+    "pageLoaded": "{page}ページを読み込みました。",
+    "bubbleSelected": "吹き出し{order}を選択: {text}",
+    "retouchApplied": "キャンバスにレタッチを適用しました。",
+    "announce": {
+      "select": "選択ツール",
+      "pan": "移動ツール",
+      "text": "テキスト・吹き出しツール",
+      "brush": "レタッチブラシツール",
+      "inpaint": "インペイント修復ツール",
+      "eraser": "消しゴムツール",
+      "pipette": "スポイトツール"
+    },
+    "zoomReset": "表示を100%にリセットしました",
+    "fullscreenOn": "120 FPS全画面モードをオンにしました",
+    "fullscreenOff": "全画面モードをオフにしました",
+    "copied": "テキストをクリップボードにコピーしました。",
+    "editorLabel": "Shenron Studio WebGPU 120 FPSエディター",
+    "chapterPlate": "第{id}話 — {page}ページ",
+    "databookPlate": "データブック {id} — {page}ページ",
+    "performance": "パフォーマンス: 毎秒{fps}フレーム",
+    "previousPlate": "前のページ",
+    "nextPlate": "次のページ",
+    "exitFullscreen": "全画面を終了",
+    "fullscreen": "全画面 120 FPS (F)",
+    "fullscreenTitle": "全画面 (Fキー)",
+    "toolbar": "Shenron Studio WebGPU 120 FPSツールバー",
+    "tools": {
+      "select": "選択 (V)",
+      "pan": "移動 / パン (H または Space)",
+      "text": "OCRテキスト吹き出し (T)",
+      "brush": "レタッチブラシ (B)",
+      "inpaint": "インペイント修復 (I)",
+      "eraser": "消しゴム (E)"
+    },
+    "hideBubbles": "吹き出しを隠す (L)",
+    "showBubbles": "吹き出しを表示 (L)",
+    "toggleBubbles": "吹き出しの表示を切り替え (L)",
+    "resetZoom": "ズームを100%にリセット (0)",
+    "resetZoomTitle": "ズームをリセット (0)",
+    "zoomOut": "縮小 (-)",
+    "zoomIn": "拡大 (+)",
+    "bubbleNumber": "吹き出し #{order}",
+    "closeInspector": "インスペクターを閉じる",
+    "japaneseLabel": "日本語 (OCR原文)",
+    "copyJapanese": "日本語をコピー",
+    "frenchLabel": "フランス語訳 (Koharu Lexicon)",
+    "harmonized": "ドラゴンボール正典用語集に合わせて翻訳を統一しました。",
+    "harmonize": "用語集で統一",
+    "viewEntry": "項目を見る",
+    "activeTool": "使用中のツール: <strong>{tool}</strong>",
+    "zoomStatus": "ズーム: <strong>{percent}%</strong>",
+    "bubblesDetected": "検出された吹き出し: <strong>{count}</strong>",
+    "shortcuts": "ショートカット:",
+    "telemetry": "{fps} FPS（{frameTime, number, ::unit/millisecond unit-width-narrow}）"
+  },
+  "commands": {
+    "eyebrow": "ボットのライブカタログ",
+    "title": "コマンド",
+    "subtitle": "スラッシュコマンド {total} 件 · ボットのライブカタログ · ペルソナ {personas} 体",
+    "syncNote": "この一覧は、神龍が実際に登録しているコマンドと自動で同期されます。",
+    "all": "すべて（{total}）",
+    "searchLabel": "コマンドを検索",
+    "searchPlaceholder": "コマンドを検索...",
+    "emptyPersona": "<name>{persona}</name>はコマンドを公開していません。このペルソナは呼び出されることなく、サーバー（メッセージ、インタラクション、監査）を監視・記録します。<link>すべてのコマンドを見る</link>。",
+    "emptySearch": "この検索に一致するコマンドはありません。<link>すべて表示</link>。",
+    "optionCount": "オプション {count}",
+    "noDescription": "（説明なし）",
+    "options": "オプション"
+  },
+  "canvasShowcase": {
+    "eyebrow": "Shenron 統合グラフィックエンジン",
+    "tabKi": "気のオーラとパーティクル",
+    "tabManga": "漫画ページと吹き出し",
+    "navigationHint": "ドラッグで移動・ホイールでズーム",
+    "kiTheme": "気のテーマ：",
+    "bubbleStyle": "手続き型吹き出し：",
+    "bubbleShout": "叫び（戦闘）",
+    "bubbleNormal": "セリフ",
+    "bubbleThought": "心の声",
+    "backendLabel": "GPUバックエンド：",
+    "backendAria": "GPUバックエンド",
+    "backendAuto": "自動（WebGPU ➜ 2D）",
+    "backendWebgpu": "ハードウェア WebGPU",
+    "backendCanvas2d": "汎用 Canvas 2D",
+    "sampleNormal": "これで終わりだ、フリーザ！",
+    "sampleThought": "あいつの気がまだ上がっていく…",
+    "sampleThought2": "地球を守らなければ…",
+    "scanCommandExample": "{command} @メンバー"
+  },
+  "about": {
+    "eyebrow": "私たちについて",
+    "title": "DBFR アライアンス",
+    "lead": "フランス語圏の Dragon Ball の拠り所：漫画とデータブックに基づく百科事典、Discord ボット、そしてその両方を書き上げるコミュニティ。",
+    "archivesTitle": "Shenron のアーカイブ",
+    "archivesText": "キャラクター、技、サガ、映画、漫画、ゲームまで、シリーズのあらゆる側面を網羅した厳密なデータベース。",
+    "exploreBase": "データベースを見る",
+    "ecosystemTitle": "テーマ別エコシステム",
+    "ecosystemText": "作品世界の人物（ビルス、ウイス、神龍など）を体現する6体のバーチャルなガーディアンが、コミュニティを盛り上げ、見守ります。",
+    "seeGuardians": "ガーディアンを見る",
+    "communityTitle": "コミュニティ",
+    "communityText": "毎日 Discord で語り合い、クイズに参加し、エピソードを評価し、Wiki を充実させるファンたち。",
+    "philosophyBadge": "私たちの理念",
+    "philosophyTitle": "世代を超えてファンをつなぐ",
+    "philosophyGenerations": "90年代にフランスの「Club Dorothée」で作品に出会った方も、『ドラゴンボール改』で知った方も、『ドラゴンボール超』や『ドラゴンボールDAIMA』を追いかけている方も、みなさん歓迎します。",
+    "philosophyRespect": "敬意をもって厳密に語り合える、鳥山明の原作に忠実な場を目指しています。",
+    "canonTitle": "正史への厳密さ",
+    "canonText": "すべての項目と情報は、漫画全{volumes}巻と公式ガイドを出典としています。",
+    "sharingTitle": "助け合いと共有",
+    "sharingText": "メンバーの校閲と投稿に開かれた共同編集のドキュメント。",
+    "researchTitle": "調査と出典の明示",
+    "researchText": "原作の台詞やページをすぐに見つけられる索引・閲覧ツール。",
+    "ctaTitle": "作品世界を探検する準備はできましたか？",
+    "ctaText": "Discord でコミュニティに参加するか、百科事典に飛び込んでみましょう。",
+    "exploreEncyclopedia": "百科事典を見る"
+  },
+  "favoritesPage": {
+    "eyebrow": "あなたのスペース",
+    "title": "お気に入り",
+    "subtitle": "取っておいたもの。この端末に保存されています。ログインするとどこでも利用できます。",
+    "kindEpisode": "エピソード",
+    "kindMovie": "映画",
+    "kindChapter": "章",
+    "kindDatabook": "データブック",
+    "kindCharacter": "キャラクター",
+    "kindSaga": "サーガ",
+    "kindGame": "ゲーム",
+    "emptyTitle": "お気に入りはまだありません。",
+    "emptyDescription": "エピソード、映画、章のページにあるハートを押すと、ここに追加されます。",
+    "browseEpisodes": "エピソードを探す",
+    "randomEntry": "ランダムな記事",
+    "count": "{count, plural, other {{count}件のお気に入り}}",
+    "statusSynced": "アカウントと同期済み",
+    "statusDevice": "この端末に保存",
+    "remove": "「{title}」をお気に入りから外す"
+  },
+  "ogImage": {
+    "kicker": "フランス語圏のポータル",
+    "tagline": "エピソード、映画、漫画、ニュース。ドラゴンボールの世界をフランス語で。"
+  },
+  "ask": {
+    "connected": "オラクル接続中",
+    "title": "神々の評議会",
+    "intro": "第7宇宙で最も賢く強大な存在たちに質問しましょう。その答えはWikiの聖なるアーカイブに基づいています。",
+    "chooseOracle": "オラクルを選ぶ",
+    "suggested": "おすすめの質問",
+    "clear": "会話を消去",
+    "reset": "リセット",
+    "ragHybrid": "ハイブリッドRAG + リランク · 参照ソース {count} 件",
+    "ragLexical": "語彙RAG · 参照ソース {count} 件",
+    "typing": "返答を作成中",
+    "inputLabel": "ドラゴンボールの世界についての質問",
+    "send": "質問する",
+    "sourcesTitle": "参照したソース",
+    "sourcesEmpty": "設定に関する質問をすると、オラクルが参照したRAGドキュメントがリアルタイムで表示されます。",
+    "mode": "モード: {mode}",
+    "documents": "{count} 件のドキュメント",
+    "kindCharacter": "キャラ",
+    "sourceNumber": "ソース #{n}",
+    "noAnswer": "この問いには神々でさえ沈黙しています...",
+    "error": "宇宙の乱れが神の感覚を妨げています。少し経ってからもう一度質問してください。",
+    "personas": {
+      "whis": {
+        "role": "天使・師匠",
+        "placeholder": "ウイスに質問しましょう、若き弟子よ...",
+        "welcome": "おやおや！こんにちは、若き弟子よ。あなたの精神修行を導くため、第7宇宙のアーカイブを集めておきました。今日はどんなことが気になりますか？",
+        "suggestion1": "孫悟空はどうやって超サイヤ人になったの？",
+        "suggestion2": "大神官とは誰？",
+        "suggestion3": "身勝手の極意と我儘の極意の違いは？"
+      },
+      "beerus": {
+        "role": "破壊神",
+        "placeholder": "ビルスに話しかける...手短にな！",
+        "welcome": "むむ？また取るに足らない人間がボクの昼寝を邪魔しに来たか。手短にしないと、お前の銀河ごと破壊するぞ！プリンを持っているなら、今が出しどきだ。",
+        "suggestion1": "破壊の力とは？",
+        "suggestion2": "孫悟空とビルス、どちらが強い？",
+        "suggestion3": "ビルスの星はどこにある？"
+      },
+      "shenron": {
+        "role": "聖なる龍",
+        "placeholder": "願いを言え、人間よ...",
+        "welcome": "我は神龍。お前は7つのドラゴンボールを集めた。問いを述べよ、人間よ。急げ、我が力には限りがあり、時間も限られている！",
+        "suggestion1": "ドラゴンボールはどうやって作られたの？",
+        "suggestion2": "神龍を生み出したのは誰？",
+        "suggestion3": "神龍の願いにはどんな限界がある？"
+      },
+      "grandpretre": {
+        "role": "全宇宙の最高指導者",
+        "placeholder": "大神官に話しかける、旅人よ...",
+        "welcome": "ごきげんよう。全王様より、この次元の知識を見守るよう仰せつかっております。真理の探求について、恐れずにお話しください。",
+        "suggestion1": "全王とは誰？",
+        "suggestion2": "宇宙は全部でいくつある？",
+        "suggestion3": "大神官の役割は？"
+      },
+      "kaio": {
+        "role": "北の界王",
+        "placeholder": "界王様にダジャレを聞かせる...",
+        "welcome": "ほっほー！よく来たな！蛇の道を渡ってわしに会いに来たのか？面白いダジャレを聞かせてくれ。それとも秘伝の技について何でも聞いてくれ！",
+        "suggestion1": "元気玉とは？",
+        "suggestion2": "界王拳について教えて？",
+        "suggestion3": "ダジャレを言って！"
+      },
+      "enma": {
+        "role": "魂の裁判官",
+        "placeholder": "どの記録を調べたい？",
+        "welcome": "静かに！今日は魂の書類が山ほどあって判を押さねばならんし、フリーザがまた地獄で暴れておる！手短に頼む、無駄にする時間はないのだ。",
+        "suggestion1": "悪人の魂は死後どこへ行く？",
+        "suggestion2": "ラディッツの記録はどうなった？",
+        "suggestion3": "閻魔大王の裁判はどう行われる？"
+      }
+    }
+  },
+  "personas": {
+    "eyebrow": "Shenron ボット",
+    "title": "6体のガーディアン",
+    "subtitle": "6つの役割、ひとつの Gateway クライアント。それぞれのガーディアンがボットの機能をひとつずつ担います。",
+    "roles": {
+      "shenron": "管理 · 設定 · API",
+      "beerus": "モデレーション · 制裁",
+      "whis": "ヘルプ · チケット · Wiki",
+      "grandPretre": "ログ · 監視",
+      "enma": "裁判 · 拘留",
+      "kaio": "ゲーム · 経済 · XP"
+    },
+    "statCommands": "コマンド",
+    "statObservation": "監視",
+    "statGuilds": "サーバー",
+    "discover": "詳しく見る",
+    "statPing": "応答速度"
+  },
+  "comingSoon": {
+    "badge": "ベータ · 段階的に公開中",
+    "title": "非公開のセクション",
+    "lead": "{section}は現在非公開です。公開中のページはこちら：",
+    "backHome": "ホームに戻る",
+    "seeTimeline": "正史年表を見る",
+    "sections": {
+      "characters": "登場人物",
+      "locations": "場所",
+      "sagas": "サガ",
+      "races": "種族",
+      "transformations": "変身",
+      "techniques": "技",
+      "games": "ゲーム",
+      "wikiSearch": "Wiki 検索",
+      "wiki": "Wiki のこの部分",
+      "tierlists": "格付け表",
+      "fallback": "このセクション"
+    }
+  },
+  "siteMap": {
+    "title": "サイトマップ",
+    "standfirst": "サイトのすべてのコンテンツを、目的別にまとめました。準備中のセクションは表示されません。以下のリンクはすべて実在するページにつながっています。",
+    "memberBadge": "メンバー"
+  },
+  "tv": {
+    "frameHome": "DBFR TV ホーム",
+    "moviesAndOvas": "映画・OVA",
+    "subNavLabel": "DBFR TV ナビゲーション",
+    "searchCatalogLabel": "ドラゴンボールのカタログを検索",
+    "searchCatalogTitle": "カタログを検索",
+    "searchAction": "検索",
+    "theme": {
+      "neutral": "ニュートラルテーマ",
+      "goku": "悟空 SSGテーマ",
+      "beerus": "ビルステーマ"
+    },
+    "brandHome": "Shenron TV — ホーム",
+    "topNavLabel": "Shenron TV ナビゲーション",
+    "searchLabel": "エピソード・映画・サーガを検索 (Ctrl+K)",
+    "searchPlaceholder": "エピソードや映画を検索…",
+    "portalNavLabel": "Dragon Ball FR ポータル",
+    "portal": "ポータル",
+    "searchShortLabel": "検索 (Ctrl+K)",
+    "mobileNavLabel": "Shenron TV モバイルナビゲーション",
+    "searchTab": "検索",
+    "movieNavigation": "映画ナビゲーション",
+    "timeline": {
+      "title": "総合年表",
+      "syncing": "年表を同期しています。",
+      "viewEpisodes": "エピソードを見る",
+      "viewMovies": "映画を見る",
+      "eyebrow": "公式年表",
+      "lead": "ドラゴンボール、Z、GT、超、DAIMAのすべてのエピソード・映画・重要な日付を公式の視聴順で。",
+      "episodesCount": "{count, plural, other {#話}}",
+      "moviesCount": "{count, plural, other {#本の映画}}",
+      "ageEventsCount": "{count, plural, other {エイジの出来事 #件}}"
+    },
+    "movies": {
+      "featured": "注目の作品",
+      "watch": "見る",
+      "filterLabel": "映画を絞り込む",
+      "categoriesLabel": "映画のカテゴリー",
+      "searchPlaceholder": "映画や年で検索…",
+      "searchLabel": "映画を検索",
+      "clearSearch": "検索をクリア",
+      "noResults": "この検索に合う映画はありません。",
+      "viewInTimeline": "{title}を年表で見る"
+    },
+    "player": {
+      "failover": "ソースを利用できません · {name}に切り替えます",
+      "captionsOffFeedback": "字幕オフ",
+      "frameCaptured": "フレーム {seconds}秒",
+      "frameBlocked": "キャプチャ不可 (CORS)",
+      "clipSaved": "クリップ {seconds}秒 (3秒)",
+      "clipRecording": "録画中 3秒クリップ…",
+      "clipBlocked": "クリップ不可 (CORS)",
+      "floatingTitle": "{series} · 第{number}話 — {title}",
+      "captionsLabel": "CC — 字幕 (c)",
+      "captionsTitle": "字幕 (c)",
+      "captionsMenu": "字幕の選択",
+      "ambientMode": "アンビエントモード",
+      "ambientLighting": "アンビエントライト",
+      "captureFrame": "現在のフレームをキャプチャ (PNG)",
+      "clipRecordingLabel": "3秒クリップを録画中",
+      "captureClip": "アニメーションクリップ / GIFをキャプチャ (3秒)",
+      "sourcesLegend": "再生ソース",
+      "sources": "ソース"
+    },
+    "watch": {
+      "mediaSessionTitle": "第{number}話 — {title}",
+      "moviesForSeries": "映画 · {series}",
+      "era": "{era}時代",
+      "nextIn": "次のエピソードまで",
+      "countdown": "{seconds}秒 · 第{number}話",
+      "playNow": "今すぐ再生",
+      "episodeNumber": "第{number}話",
+      "sourceCount": "{count, plural, other {#件のソース}}",
+      "refreshLive": "ライブフィードを更新",
+      "refreshLiveTitle": "60秒ごとに自動同期 · クリックで更新",
+      "liveFeedAt": "自動フィード · {time}",
+      "liveFeed": "自動フィード",
+      "inMyList": "マイリストに追加済み",
+      "myList": "マイリスト",
+      "shareLabel": "エピソードを共有",
+      "linkCopied": "リンクをコピーしました",
+      "share": "共有",
+      "prevNextLabel": "前後のエピソード",
+      "previousEpisode": "前のエピソード · #{number}",
+      "nextEpisode": "次のエピソード · #{number}",
+      "mediaLabel": "エピソードの場面写真とGIF",
+      "mediaHeading": "エピソードのキャプチャとGIF",
+      "captureCount": "{count, plural, other {キャプチャ #枚}}",
+      "gifCount": "GIF {count}件",
+      "gifAlt": "アニメーションクリップ {seconds}秒",
+      "gifBadge": "GIF · {seconds}秒",
+      "frameAlt": "場面写真 {number}",
+      "seriesNav": "ドラゴンボールシリーズ",
+      "episodeListLabel": "{series}のエピソード一覧",
+      "autoplayNext": "次を自動再生",
+      "audioFilter": "音声トラックで絞り込み",
+      "firstEpisode": "第1話へ",
+      "lastEpisode": "最終話へ",
+      "sortAscendingLabel": "1–N — エピソードの順序を反転",
+      "sortDescendingLabel": "N–1 — エピソードの順序を反転",
+      "filterLabel": "話数またはタイトルでエピソードを絞り込む",
+      "filterPlaceholder": "話数またはタイトルで絞り込み…",
+      "clearFilter": "絞り込みをクリア",
+      "noEpisodes": "このリストに視聴可能なエピソードはありません。",
+      "noMatch": "「{query}」に一致するエピソードはありません。",
+      "resetFilter": "絞り込みをリセット",
+      "nowPlaying": "再生中"
+    },
+    "movieKinds": {
+      "film": "映画",
+      "ova": "OVA",
+      "tvSpecial": "TVスペシャル"
+    },
+    "movieSeries": {
+      "DB_MOVIE": {
+        "short": "ドラゴンボール",
+        "full": "ドラゴンボール 劇場版"
+      },
+      "DBZ_MOVIE": {
+        "short": "ドラゴンボールZ",
+        "full": "ドラゴンボールZ 劇場版"
+      },
+      "DBS_MOVIE": {
+        "short": "ドラゴンボール超",
+        "full": "ドラゴンボール超 劇場版"
+      },
+      "DB_DAIMA_MOVIE": {
+        "short": "ドラゴンボールDAIMA",
+        "full": "DAIMA 劇場版"
+      },
+      "DBZ_OVA": {
+        "short": "OVA",
+        "full": "ドラゴンボールZ OVA"
+      },
+      "DBZ_SPECIAL": {
+        "short": "Z TVスペシャル",
+        "full": "ドラゴンボールZ TVスペシャル"
+      },
+      "DBGT_SPECIAL": {
+        "short": "GT TVスペシャル",
+        "full": "ドラゴンボールGT TVスペシャル"
+      },
+      "fallbackShort": "映画",
+      "fallbackFull": "ドラゴンボール 劇場版"
     }
   }
 }

@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { DragonBall } from "@aphrody/shenron-ui/icones";
 import { resolveTvHref, type TvSection, type TvSubNavCounts } from "@/lib/tv";
@@ -29,6 +30,7 @@ export interface TvPageFrameProps {
  * the unified DRAGONBALL.FR AppShell.
  */
 export function TvPageFrame({ active, counts, headerAction, children }: TvPageFrameProps) {
+  const t = useTranslations("tv");
   const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
   const activeTheme = TV_THEME_CONFIG[themeMode];
@@ -50,7 +52,7 @@ export function TvPageFrame({ active, counts, headerAction, children }: TvPageFr
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href={resolveTvHref(isTvHost, "/")}
-              aria-label="Accueil DBFR TV"
+              aria-label={t("frameHome")}
               className="inline-flex min-h-10 items-center gap-2 rounded-full px-2 text-sm font-bold tracking-tight text-white transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
             >
               <span

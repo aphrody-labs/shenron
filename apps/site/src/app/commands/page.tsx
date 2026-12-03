@@ -1,10 +1,11 @@
 /* oxlint-disable react/no-array-index-key -- legacy UI kept as-is (behavior-preserving lint pass) */
 import { PageShell } from "@/components/kit";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { ogMeta } from "@/lib/og";
 import { getShenronCommands, getShenronPersonas } from "@/lib/shenron";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
+import { T } from "@/components/T";
+import { CommandSearch, CommandsEmpty } from "./CommandsClient";
 
 export const metadata: Metadata = {
   title: "Toutes les commandes du bot",
@@ -70,14 +71,13 @@ export default async function CommandsPage({
   return (
     <PageShell width="default">
       <PageHeader
-        eyebrow="Catalogue live du bot"
-        title="Commandes"
+        eyebrow={<T k="commands.eyebrow" />}
+        title={<T k="commands.title" />}
         className="mb-10"
-        subtitle={`${total} commandes slash · catalogue live du bot · ${personas.length} personas`}
+        subtitle={<T k="commands.subtitle" values={{ total, personas: personas.length }} />}
       />
       <p className="mx-auto -mt-6 mb-8 max-w-xl text-center text-xs text-white/40">
-        Cette liste est synchronisée automatiquement avec les commandes réellement enregistrées par
-        Shenron.
+        <T k="commands.syncNote" />
       </p>
 
       {/* Persona filter pills */}
@@ -90,7 +90,7 @@ export default async function CommandsPage({
               : "border-dbz-border text-dbz-blue-light hover:border-dbz-orange"
           }`}
         >
-          TOUTES ({total})
+          <T k="commands.all" values={{ total }} />
         </a>
         {personas.map((p) => (
           <a
@@ -117,16 +117,7 @@ export default async function CommandsPage({
       </div>
 
       {/* Search */}
-      <form className="mb-8 max-w-md mx-auto">
-        {filterPersona && <input type="hidden" name="persona" value={filterPersona} />}
-        <input
-          name="q"
-          defaultValue={query}
-          aria-label="Rechercher une commande"
-          placeholder="Rechercher une commande..."
-          className="w-full p-3 bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange outline-none text-white"
-        />
-      </form>
+      <CommandSearch persona={filterPersona} query={query} />
 
       {/* Commands grid */}
       <div className="space-y-12">
@@ -137,33 +128,11 @@ export default async function CommandsPage({
           // journaliser). Or c'est précisément là que le bouton « Découvrir »
           // de /personas envoie le visiteur.
           <p className="dbz-panel px-6 py-12 text-center text-white/60">
-            {filterPersona && !query ? (
-              <>
-                <span className="font-display font-bold text-white">
-                  {PERSONA_LABELS[filterPersona] ?? filterPersona}
-                </span>{" "}
-                n'expose aucune commande : ce persona observe et journalise le serveur (messages,
-                interactions, audit) sans jamais être invoqué.{" "}
-                <Link
-                  href="/commands"
-                  className="text-dbz-orange underline-offset-2 hover:underline"
-                >
-                  Voir toutes les commandes
-                </Link>
-                .
-              </>
-            ) : (
-              <>
-                Aucune commande ne correspond à cette recherche.{" "}
-                <Link
-                  href="/commands"
-                  className="text-dbz-orange underline-offset-2 hover:underline"
-                >
-                  Tout afficher
-                </Link>
-                .
-              </>
-            )}
+            <CommandsEmpty
+              personaLabel={
+                filterPersona && !query ? (PERSONA_LABELS[filterPersona] ?? filterPersona) : null
+              }
+            />
           </p>
         )}
         {Object.entries(commands)
@@ -195,19 +164,21 @@ export default async function CommandsPage({
                         </code>
                         {c.options && c.options.length > 0 && (
                           <span className="text-[10px] text-gray-500 uppercase">
-                            {c.options.length} opt
+                            <T k="commands.optionCount" values={{ count: c.options.length }} />
                           </span>
                         )}
                       </div>
                       <p className="text-xs text-gray-300 leading-snug">
                         {c.description || (
-                          <span className="italic text-gray-600">(sans description)</span>
+                          <span className="italic text-gray-600">
+                            <T k="commands.noDescription" />
+                          </span>
                         )}
                       </p>
                       {c.options && c.options.length > 0 && (
                         <details className="mt-2">
                           <summary className="text-[10px] text-dbz-blue-light cursor-pointer hover:text-dbz-orange uppercase tracking-widest">
-                            Options
+                            <T k="commands.options" />
                           </summary>
                           <ul className="mt-1 space-y-1">
                             {c.options.slice(0, 8).map((o, i) => (

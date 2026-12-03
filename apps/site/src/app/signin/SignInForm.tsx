@@ -188,7 +188,7 @@ export default function SignInForm({ googleEnabled, emailSendingEnabled }: Props
 
         <div
           role="tablist"
-          aria-label="Mode d’authentification"
+          aria-label={t("auth.signin.modeLabel")}
           onKeyDown={onTablistKeyDown}
           className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-dbz-border bg-dbz-bg p-1"
         >

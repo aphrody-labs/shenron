@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { PageShell } from "@/components/kit";
 import dynamic from "next/dynamic";
 import { SITE_URL } from "@/lib/config";
@@ -46,21 +47,12 @@ const PERSONAS = {
     name: "Whis",
     avatar: "/assets/personas/whis.png", // fallback local avatar
     icon: "🥋",
-    role: "Ange-Guide & Mentor",
     accentColor: "from-cyan-400 to-amber-300",
     shadowColor: "shadow-cyan-500/10",
     glowBg: "rgba(34, 211, 238, 0.12)",
     borderColor: "border-cyan-500/20",
     bubbleBg: "bg-cyan-500/10 border-cyan-500/20 text-cyan-100",
     textColor: "text-cyan-300",
-    placeholder: "Posez votre question à Whis, jeune disciple...",
-    welcome:
-      "Oh oh ! Bonjour, jeune disciple. J'ai réuni les archives de l'Univers 7 pour guider votre entraînement spirituel. Quelle curiosité s'empare de vous aujourd'hui ?",
-    suggestions: [
-      "Comment Goku a-t-il atteint le Super Saiyan ?",
-      "Qui est le Grand Prêtre ?",
-      "Quelle est la différence entre l'Ultra Instinct et l'Ultra Ego ?",
-    ],
     kiColor: 0x22d3ee,
     kiAccent: 0xfcd34d,
     density: 0.8,
@@ -70,21 +62,12 @@ const PERSONAS = {
     name: "Beerus",
     avatar: "/assets/personas/beerus.png",
     icon: "🪐",
-    role: "Dieu de la Destruction",
     accentColor: "from-violet-600 to-amber-400",
     shadowColor: "shadow-violet-500/10",
     glowBg: "rgba(139, 92, 246, 0.12)",
     borderColor: "border-violet-500/25",
     bubbleBg: "bg-violet-500/10 border-violet-500/20 text-violet-100",
     textColor: "text-violet-300",
-    placeholder: "Parlez à Beerus... Soyez bref !",
-    welcome:
-      "Mmmh ? Encore un mortel insignifiant qui vient troubler ma sieste. Sois bref ou je pulvérise ton quadrant ! Et si tu as du pudding, c'est le moment.",
-    suggestions: [
-      "Quel est le pouvoir du Hakaï ?",
-      "Qui est le plus fort entre Goku et Beerus ?",
-      "Où se trouve la planète de Beerus ?",
-    ],
     kiColor: 0xa855f7,
     kiAccent: 0xec4899,
     density: 1.2,
@@ -94,21 +77,12 @@ const PERSONAS = {
     name: "Shenron",
     avatar: "/assets/personas/shenron.png",
     icon: "🐉",
-    role: "Dragon Sacré",
     accentColor: "from-emerald-500 to-amber-400",
     shadowColor: "shadow-emerald-500/10",
     glowBg: "rgba(16, 185, 129, 0.12)",
     borderColor: "border-emerald-500/20",
     bubbleBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-200",
     textColor: "text-emerald-300",
-    placeholder: "Exprimez votre vœu, mortel...",
-    welcome:
-      "Je suis Shenron. Tu as rassemblé les sept Dragon Balls. Formule ta question, mortel. Hâte-toi, ma puissance a des limites et mon temps est compté !",
-    suggestions: [
-      "Comment ont été créées les Dragon Balls ?",
-      "Qui est le créateur du dragon Shenron ?",
-      "Quelles sont les limites des vœux de Shenron ?",
-    ],
     kiColor: 0x10b981,
     kiAccent: 0xf59e0b,
     density: 0.9,
@@ -118,21 +92,12 @@ const PERSONAS = {
     name: "Grand Prêtre",
     avatar: "/assets/personas/grandpretre.png",
     icon: "😇",
-    role: "Guide Suprême des Univers",
     accentColor: "from-sky-300 to-blue-600",
     shadowColor: "shadow-sky-500/10",
     glowBg: "rgba(125, 211, 252, 0.12)",
     borderColor: "border-sky-500/20",
     bubbleBg: "bg-sky-500/10 border-sky-500/20 text-sky-100",
     textColor: "text-sky-300",
-    placeholder: "Adressez-vous au Grand Prêtre, voyageur...",
-    welcome:
-      "Salutations. Sa Majesté le Roi de Tout m'a chargé d'observer les connaissances de cette dimension. Parlez de vos quêtes de vérité sans crainte.",
-    suggestions: [
-      "Qui est le Roi de Tout (Zeno) ?",
-      "Combien y a-t-il d'univers au total ?",
-      "Quel est le rôle du Grand Prêtre ?",
-    ],
     kiColor: 0x7dd3fc,
     kiAccent: 0x2563eb,
     density: 0.7,
@@ -142,21 +107,12 @@ const PERSONAS = {
     name: "Maître Kaïo",
     avatar: "/assets/personas/kaio.png",
     icon: "🐒",
-    role: "Roi Kaï du Nord",
     accentColor: "from-emerald-400 to-sky-400",
     shadowColor: "shadow-emerald-500/10",
     glowBg: "rgba(52, 211, 153, 0.12)",
     borderColor: "border-emerald-500/20",
     bubbleBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-100",
     textColor: "text-emerald-300",
-    placeholder: "Raconte une blague à Maître Kaïo...",
-    welcome:
-      "Ohoho ! Salut mon grand ! Tu as réussi à traverser le chemin du serpent pour venir me voir ? Raconte-moi une bonne blague, ou demande-moi tout sur les techniques secrètes !",
-    suggestions: [
-      "Qu'est-ce que le Genkidama ?",
-      "Peux-tu m'expliquer le Kaio-ken ?",
-      "Raconte-moi une blague !",
-    ],
     kiColor: 0x34d399,
     kiAccent: 0x38bdf8,
     density: 0.9,
@@ -166,21 +122,12 @@ const PERSONAS = {
     name: "Enma Daïō",
     avatar: "/assets/personas/enma.png",
     icon: "👹",
-    role: "Juge des Âmes",
     accentColor: "from-red-500 to-amber-600",
     shadowColor: "shadow-red-500/10",
     glowBg: "rgba(239, 68, 68, 0.12)",
     borderColor: "border-red-500/20",
     bubbleBg: "bg-red-500/10 border-red-500/20 text-red-100",
     textColor: "text-red-300",
-    placeholder: "Quel dossier voulez-vous consulter ?",
-    welcome:
-      "Silence ! J'ai une montagne de dossiers d'âmes à tamponner aujourd'hui et Freezer recommence à s'agiter en enfer ! Soyez bref, je n'ai pas de temps à perdre.",
-    suggestions: [
-      "Où vont les âmes des méchants après la mort ?",
-      "Que s'est-il passé avec le dossier de Raditz ?",
-      "Comment fonctionne le tribunal d'Enma ?",
-    ],
     kiColor: 0xef4444,
     kiAccent: 0xd97706,
     density: 1.1,
@@ -189,7 +136,11 @@ const PERSONAS = {
 
 type PersonaId = keyof typeof PERSONAS;
 
+/** Suggested questions per oracle: `ask.personas.<id>.suggestion1..3`. */
+const SUGGESTION_KEYS = ["suggestion1", "suggestion2", "suggestion3"] as const;
+
 export default function AskPage() {
+  const t = useTranslations("ask");
   const [persona, setPersona] = useState<PersonaId>("whis");
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -199,6 +150,10 @@ export default function AskPage() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatTheme = PERSONAS[persona];
+  const personaRole = t(`personas.${persona}.role`);
+  // The welcome message is stored without text and translated at render time,
+  // so switching language does not wipe the conversation.
+  const welcomeText = t(`personas.${persona}.welcome`);
 
   /**
    * Numéro de la conversation en cours. Changer d'oracle (ou réinitialiser)
@@ -215,12 +170,12 @@ export default function AskPage() {
       {
         id: "welcome",
         role: "assistant",
-        content: chatTheme.welcome,
+        content: "",
       },
     ]);
     setActiveSources([]);
     setSearchMode("");
-  }, [persona, chatTheme.welcome]);
+  }, [persona]);
 
   // Question passée en URL (`/ask?q=…`) — c'est la sortie « poser la question »
   // de la palette ⌘K. Elle est REPORTÉE dans le champ de saisie, une seule fois ;
@@ -278,7 +233,7 @@ export default function AskPage() {
       // La conversation a changé pendant l'attente → la réponse ne concerne
       // plus l'oracle affiché : on la jette au lieu de l'afficher sous lui.
       if (conversation.current !== conversationEnvoi) return;
-      const botResponse = data.answer || "Même les dieux restent muets sur cette question...";
+      const botResponse = data.answer || t("noAnswer");
 
       // La colonne « Sources consultées » décrit la DERNIÈRE réponse. Ne la
       // remplir que lorsqu'il y a des extraits laissait ceux de la question
@@ -307,8 +262,7 @@ export default function AskPage() {
         {
           id: `err-${Date.now()}`,
           role: "assistant",
-          content:
-            "Une perturbation cosmique bloque mes sens divins. Veuillez me reposer votre question dans un instant.",
+          content: t("error"),
         },
       ]);
     } finally {
@@ -329,7 +283,7 @@ export default function AskPage() {
       {
         id: "welcome",
         role: "assistant",
-        content: chatTheme.welcome,
+        content: "",
       },
     ]);
     setActiveSources([]);
@@ -372,22 +326,17 @@ export default function AskPage() {
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="w-5 h-5 text-dbz-orange animate-pulse" />
               <span className="scouter-text text-xs text-dbz-orange font-bold">
-                ORACLE CONNECTÉ
+                {t("connected")}
               </span>
             </div>
-            <h1 className="text-3xl font-saiyan tracking-widest text-white mb-2">
-              CONSEIL DES DIEUX
-            </h1>
-            <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-              Interrogez les entités les plus sages et puissantes de l'Univers 7. Leurs réponses
-              s'appuient sur les archives sacrées du wiki.
-            </p>
+            <h1 className="text-3xl font-saiyan tracking-widest text-white mb-2">{t("title")}</h1>
+            <p className="text-xs text-zinc-400 leading-relaxed font-sans">{t("intro")}</p>
           </div>
 
           {/* Sélecteur */}
           <div className="dbz-panel p-4 bg-dbz-card/40 border border-white/5 backdrop-blur-md">
             <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-400 font-bold mb-3 px-2 font-display">
-              Choisir l'Oracle
+              {t("chooseOracle")}
             </h2>
             <div className="flex flex-col gap-2">
               {(Object.keys(PERSONAS) as PersonaId[]).map((pId) => {
@@ -416,7 +365,7 @@ export default function AskPage() {
                       <p
                         className={`text-[10px] truncate uppercase tracking-wider ${isSelected ? "text-black/70" : "text-zinc-500"}`}
                       >
-                        {p.role}
+                        {t(`personas.${pId}.role`)}
                       </p>
                     </div>
                   </button>
@@ -430,11 +379,11 @@ export default function AskPage() {
             <div className="flex items-center gap-2 mb-4">
               <HelpCircle className="w-4 h-4 text-dbz-orange" />
               <h3 className="text-xs uppercase tracking-[0.2em] text-zinc-300 font-bold font-display">
-                Questions suggérées
+                {t("suggested")}
               </h3>
             </div>
             <div className="flex flex-col gap-3 flex-1">
-              {chatTheme.suggestions.map((sug, i) => (
+              {SUGGESTION_KEYS.map((k) => t(`personas.${persona}.${k}`)).map((sug, i) => (
                 <button
                   key={i}
                   onClick={() => handleSend(sug)}
@@ -463,7 +412,7 @@ export default function AskPage() {
                   {chatTheme.name}
                 </h2>
                 <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
-                  {chatTheme.role}
+                  {personaRole}
                 </p>
               </div>
             </div>
@@ -474,12 +423,12 @@ export default function AskPage() {
               // Le libellé disparaît sous 640 px : sans `aria-label`, le bouton
               // n'avait plus aucun nom accessible sur mobile. `cible-44` porte
               // la zone tactile à 44 px sans grossir le dessin.
-              aria-label="Effacer la conversation"
+              aria-label={t("clear")}
               className="cible-44 p-2 rounded-lg bg-white/5 border border-white/5 hover:border-white/10 text-zinc-400 hover:text-white transition-all text-xs flex items-center gap-1.5 font-display"
-              title="Effacer la conversation"
+              title={t("clear")}
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Réinitialiser</span>
+              <span className="hidden sm:inline">{t("reset")}</span>
             </button>
           </div>
 
@@ -506,14 +455,15 @@ export default function AskPage() {
                         : `${chatTheme.bubbleBg} border rounded-tl-none`
                     }`}
                   >
-                    {msg.content}
+                    {msg.id === "welcome" ? welcomeText : msg.content}
                   </div>
                   {msg.hits && msg.hits.length > 0 && (
                     <div className="flex items-center gap-1 px-1 mt-1 text-[9px] text-zinc-500">
                       <BookOpen className="w-3 h-3 text-dbz-orange/60" />
                       <span>
-                        RAG {msg.mode === "hybrid+rerank" ? "hybride + rerank" : "lexical"} ·{" "}
-                        {msg.hits.length} sources consultées
+                        {t(msg.mode === "hybrid+rerank" ? "ragHybrid" : "ragLexical", {
+                          count: msg.hits.length,
+                        })}
                       </span>
                     </div>
                   )}
@@ -527,7 +477,7 @@ export default function AskPage() {
                   {chatTheme.icon}
                 </div>
                 <output
-                  aria-label="Rédaction en cours"
+                  aria-label={t("typing")}
                   className={`p-4 rounded-2xl border rounded-tl-none ${chatTheme.bubbleBg} flex items-center gap-1.5`}
                 >
                   <span
@@ -560,8 +510,8 @@ export default function AskPage() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              aria-label="Votre question sur l'univers Dragon Ball"
-              placeholder={chatTheme.placeholder}
+              aria-label={t("inputLabel")}
+              placeholder={t(`personas.${persona}.placeholder`)}
               disabled={isLoading}
               className="flex-1 bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-dbz-orange/50 transition-all font-sans"
             />
@@ -570,7 +520,7 @@ export default function AskPage() {
               disabled={isLoading || !input.trim()}
               className={`h-11 px-5 rounded-xl bg-gradient-to-r ${chatTheme.accentColor} text-black font-bold text-sm flex items-center gap-2 hover:scale-[1.03] active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none shadow-lg`}
             >
-              <span className="hidden sm:inline">Interroger</span>
+              <span className="hidden sm:inline">{t("send")}</span>
               <Send className="w-4 h-4" />
             </button>
           </form>
@@ -582,24 +532,23 @@ export default function AskPage() {
             <div className="flex items-center gap-2 mb-4">
               <BookOpen className="w-5 h-5 text-dbz-orange" />
               <h3 className="text-xs uppercase tracking-[0.2em] text-zinc-300 font-bold font-display">
-                Sources consultées
+                {t("sourcesTitle")}
               </h3>
             </div>
 
             {activeSources.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center p-6 border border-dashed border-white/5 rounded-2xl bg-black/20">
                 <Compass className="w-8 h-8 text-zinc-600 mb-3" />
-                <p className="text-xs text-zinc-500 font-sans">
-                  Posez une question lore pour voir les documents RAG consultés par l'Oracle en
-                  temps réel.
-                </p>
+                <p className="text-xs text-zinc-500 font-sans">{t("sourcesEmpty")}</p>
               </div>
             ) : (
               <div className="flex flex-col gap-3 flex-1 overflow-y-auto max-h-[520px] scrollbar-thin">
                 <div className="flex items-center justify-between text-[10px] text-zinc-500 border-b border-white/5 pb-2">
-                  <span>MODE: {searchMode.toUpperCase()}</span>
+                  <span>{t("mode", { mode: searchMode.toUpperCase() })}</span>
                   <span>
-                    {activeSources.filter((s) => s.kind !== "page_context").length} DOCUMENTS
+                    {t("documents", {
+                      count: activeSources.filter((s) => s.kind !== "page_context").length,
+                    })}
                   </span>
                 </div>
 
@@ -628,10 +577,10 @@ export default function AskPage() {
                       >
                         <div className="flex items-center justify-between mb-1.5">
                           <span className="text-[9px] uppercase tracking-wider text-dbz-orange font-bold font-display bg-dbz-orange/10 px-2 py-0.5 rounded border border-dbz-orange/20">
-                            {src.kind === "character" ? "Perso" : src.kind}
+                            {src.kind === "character" ? t("kindCharacter") : src.kind}
                           </span>
                           <span className="text-[9px] text-zinc-500 font-sans">
-                            Source #{i + 1}
+                            {t("sourceNumber", { n: i + 1 })}
                           </span>
                         </div>
                         <h4 className="text-xs font-bold text-white group-hover:text-dbz-orange transition-colors truncate">

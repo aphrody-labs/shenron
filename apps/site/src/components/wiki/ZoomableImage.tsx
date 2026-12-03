@@ -4,6 +4,7 @@
 import { useCallback, useRef, useState, type ImgHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { useFocusTrap } from "@aphrody/shenron-ui/use-focus-trap";
+import { useTranslations } from "next-intl";
 
 /**
  * Image de contenu wiki cliquable → ouvre une lightbox plein écran (zoom).
@@ -20,6 +21,8 @@ export function ZoomableImage({
   className,
   ...rest
 }: ImgHTMLAttributes<HTMLImageElement>) {
+  const t = useTranslations("wikiUi.zoomableImage");
+  const tc = useTranslations("common");
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
 
@@ -30,7 +33,7 @@ export function ZoomableImage({
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(panelRef, open, close);
 
-  const label = typeof alt === "string" && alt ? alt : "Image agrandie";
+  const label = typeof alt === "string" && alt ? alt : t("enlarged");
 
   return (
     <>
@@ -73,7 +76,7 @@ export function ZoomableImage({
             <button
               type="button"
               className="wiki-lightbox__close"
-              aria-label="Fermer"
+              aria-label={tc("close")}
               onClick={close}
             >
               ×

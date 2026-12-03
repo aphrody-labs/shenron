@@ -3,6 +3,9 @@
 import { useTranslations } from "next-intl";
 import { sdbhOfficialSourceUrl } from "@/lib/sdbh-official-sources";
 
+/** Platform hosting the official episodes. */
+const PLATFORM = "YouTube";
+
 type SourceEpisode = {
   id: number | string;
   number_in_series?: number | null;
@@ -38,11 +41,11 @@ export function OfficialEpisodeSourceLinks({ episodes }: { episodes: readonly So
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${title} · YouTube`}
+              aria-label={`${title} · ${PLATFORM}`}
               className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm font-semibold text-white/80 underline decoration-white/30 underline-offset-4 transition-colors hover:border-dbz-orange/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
             >
               <span className="min-w-0 truncate">{title}</span>
-              <span className="shrink-0 text-xs text-white/55">YouTube ↗</span>
+              <span className="shrink-0 text-xs text-white/55">{PLATFORM} ↗</span>
             </a>
           </li>
         ))}

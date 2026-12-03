@@ -4,6 +4,7 @@ import { ogMeta } from "@/lib/og";
 import { getShenronPersonas } from "@/lib/shenron";
 import Link from "next/link";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
+import { T, TUnit } from "@/components/T";
 
 export const metadata: Metadata = {
   title: "Les six personas du bot",
@@ -20,14 +21,8 @@ export const metadata: Metadata = {
 
 export const revalidate = 30;
 
-const PERSONA_ROLES: Record<string, string> = {
-  shenron: "Admin · configuration · API",
-  beerus: "Modération · sanctions",
-  whis: "Aide · tickets · wiki",
-  grandPretre: "Logs · observation",
-  enma: "Tribunal · jail",
-  kaio: "Jeux · économie · XP",
-};
+/** Personas whose role line exists under `personas.roles`. */
+const PERSONA_ROLES = new Set(["shenron", "beerus", "whis", "grandPretre", "enma", "kaio"]);
 
 export default async function PersonasPage() {
   const personas = await getShenronPersonas();
@@ -35,14 +30,13 @@ export default async function PersonasPage() {
   return (
     <PageShell width="default">
       <PageHeader
-        eyebrow="Le bot Shenron"
-        title="Les six gardiens"
-        subtitle="Six rôles, un seul client Gateway. Chaque gardien tient une fonction du bot."
+        eyebrow={<T k="personas.eyebrow" />}
+        title={<T k="personas.title" />}
+        subtitle={<T k="personas.subtitle" />}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {personas.map((p) => {
-          const role = PERSONA_ROLES[p.id] ?? "";
           return (
             <article
               key={p.id}
@@ -59,7 +53,7 @@ export default async function PersonasPage() {
                 <div className="flex-1">
                   <h2 className="text-3xl font-saiyan text-dbz-yellow">{p.name}</h2>
                   <p className="text-xs font-bold text-dbz-blue-light uppercase tracking-widest mt-1">
-                    {role}
+                    {PERSONA_ROLES.has(p.id) ? <T k={`personas.roles.${p.id}`} /> : null}
                   </p>
                 </div>
                 <div
@@ -77,21 +71,31 @@ export default async function PersonasPage() {
                     {p.commandCount > 0 ? p.commandCount : "—"}
                   </div>
                   <div className="text-gray-500 uppercase">
-                    {p.commandCount > 0 ? "cmds" : "observation"}
+                    {p.commandCount > 0 ? (
+                      <T k="personas.statCommands" />
+                    ) : (
+                      <T k="personas.statObservation" />
+                    )}
                   </div>
                 </div>
                 <div>
-                  <div className="font-saiyan text-2xl text-dbz-yellow">{p.wsPing}</div>
-                  <div className="text-gray-500 uppercase">ms</div>
+                  <div className="font-saiyan text-2xl text-dbz-yellow">
+                    <TUnit value={p.wsPing} unit="millisecond" />
+                  </div>
+                  <div className="text-gray-500 uppercase">
+                    <T k="personas.statPing" />
+                  </div>
                 </div>
                 <div>
                   <div className="font-saiyan text-2xl text-dbz-blue-light">{p.guildCount}</div>
-                  <div className="text-gray-500 uppercase">guild</div>
+                  <div className="text-gray-500 uppercase">
+                    <T k="personas.statGuilds" />
+                  </div>
                 </div>
               </div>
 
               <Link href={`/commands?persona=${p.id}`} className="mt-4 dbz-button text-center">
-                DÉCOUVRIR
+                <T k="personas.discover" />
               </Link>
             </article>
           );

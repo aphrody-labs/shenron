@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Sommaire d'un article, en deux présentations d'une même liste :
  *
@@ -9,10 +11,12 @@
  *  - **desktop** (`ArticleTocRail`) : la colonne collante à côté du texte, le
  *    schéma liste-détail des grands écrans.
  *
- * Server component.
+ * Client leaf: the cached page cannot read the locale, and the `nav` needs its
+ * accessible name as a translated string. The list is still rendered into the
+ * cached HTML by the server.
  */
+import { useTranslations } from "next-intl";
 import type { PostHeading } from "@/lib/posts";
-import { T } from "@/components/T";
 
 function TocList({ headings }: { headings: readonly PostHeading[] }) {
   return (
@@ -34,11 +38,12 @@ function TocList({ headings }: { headings: readonly PostHeading[] }) {
 
 /** Sommaire repliable, au-dessus du corps — masqué à partir de `lg`. */
 export function ArticleTocDisclosure({ headings }: { headings: readonly PostHeading[] }) {
+  const t = useTranslations("communaute.news");
   return (
     <details className="ed-no-print group mb-10 rounded-lg border border-white/12 px-4 lg:hidden">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinto-lumiere [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-3 text-[0.9375rem] font-semibold text-[color:var(--ed-ink)]">
-          <T k="communaute.news.toc" />
+          {t("toc")}
           <span className="text-[0.8125rem] font-normal tabular-nums text-[color:var(--ed-ink-muted)]">
             {headings.length}
           </span>
@@ -50,7 +55,7 @@ export function ArticleTocDisclosure({ headings }: { headings: readonly PostHead
           ▾
         </span>
       </summary>
-      <nav aria-label="Sommaire de l'article" className="pb-4">
+      <nav aria-label={t("tocLabel")} className="pb-4">
         <TocList headings={headings} />
       </nav>
     </details>
@@ -59,13 +64,14 @@ export function ArticleTocDisclosure({ headings }: { headings: readonly PostHead
 
 /** Colonne collante du sommaire — visible à partir de `lg`. */
 export function ArticleTocRail({ headings }: { headings: readonly PostHeading[] }) {
+  const t = useTranslations("communaute.news");
   return (
     <aside className="ed-no-print hidden lg:block">
       <div className="sticky top-24">
         <p className="border-b border-[color:var(--ed-rule)] pb-2 text-[0.9375rem] font-semibold text-[color:var(--ed-ink)]">
-          <T k="communaute.news.toc" />
+          {t("toc")}
         </p>
-        <nav aria-label="Sommaire de l'article" className="mt-3">
+        <nav aria-label={t("tocLabel")} className="mt-3">
           <TocList headings={headings} />
         </nav>
       </div>

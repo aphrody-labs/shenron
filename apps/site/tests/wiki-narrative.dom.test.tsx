@@ -3,6 +3,8 @@ import "./dom-preload";
 import { afterEach, expect, mock, test } from "bun:test";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../messages/fr.json";
 import type { Battle } from "../src/lib/db-universe";
 
 mock.module("next/navigation", () => ({
@@ -39,26 +41,28 @@ test("form filters keep article navigation and never replace a missing form with
   root = createRoot(container);
   await act(async () =>
     root!.render(
-      <TransformationsCatalogue
-        groups={[
-          {
-            name: "Super Saiyan",
-            image: null,
-            ki: null,
-            members: [{ id: 1, slug: "goku", name: "Goku", image: "/artwork/base.png" }],
-            ficheId: 1,
-            ficheSlug: "super-saiyan",
-          },
-          {
-            name: "Forme illustrée",
-            image: "/artwork/form.png",
-            ki: null,
-            members: [],
-            ficheId: null,
-            ficheSlug: null,
-          },
-        ]}
-      />,
+      <NextIntlClientProvider locale="fr" messages={messages} timeZone="Europe/Paris">
+        <TransformationsCatalogue
+          groups={[
+            {
+              name: "Super Saiyan",
+              image: null,
+              ki: null,
+              members: [{ id: 1, slug: "goku", name: "Goku", image: "/artwork/base.png" }],
+              ficheId: 1,
+              ficheSlug: "super-saiyan",
+            },
+            {
+              name: "Forme illustrée",
+              image: "/artwork/form.png",
+              ki: null,
+              members: [],
+              ficheId: null,
+              ficheSlug: null,
+            },
+          ]}
+        />
+      </NextIntlClientProvider>,
     ),
   );
   expect(container.querySelectorAll('a[href^="/wiki/"]')).toHaveLength(2);

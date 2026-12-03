@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Activity, GitBranch, Zap } from "lucide-react";
 import type { AuraThemeStyle } from "@/lib/transformations-lore";
+import { T } from "@/components/T";
 
 function norm(s: string): string {
   return s
@@ -397,15 +398,20 @@ export function TransformationTelemetry({
 
   return (
     <section
-      aria-label="Courbe puissance-temps et lignée évolutive"
+      aria-labelledby="transformation-telemetry-label"
       className={`wiki-content-card border ${aura.border} ${aura.glow} space-y-5`}
     >
+      {/* Server component on a cached page: the accessible names are rendered
+          through <T> so they follow the reader's language after hydration. */}
+      <span id="transformation-telemetry-label" className="sr-only">
+        <T k="wiki.transformations.telemetry.sectionLabel" />
+      </span>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
         <div className="flex items-center gap-3">
           <div className={`h-6 w-1.5 rounded-full ${aura.bar}`} />
           <div>
             <h2 className="font-saiyan text-xl sm:text-2xl text-white tracking-wider">
-              REPÈRES &amp; LIGNÉE ÉVOLUTIVE
+              <T k="wiki.transformations.telemetry.title" />
             </h2>
             <p className="text-[11px] text-white/55">{curve.scaleNote}</p>
           </div>
@@ -414,7 +420,7 @@ export function TransformationTelemetry({
           <div className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2">
             <Zap className="h-3.5 w-3.5 text-amber-300 shrink-0" aria-hidden />
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">
-              Multiplicateur / Ki :
+              <T k="wiki.transformations.telemetry.multiplier" />
             </span>
             <span className="font-scouter text-xs sm:text-sm font-extrabold text-amber-300">
               {ki}
@@ -428,10 +434,11 @@ export function TransformationTelemetry({
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-[0.16em] text-amber-300">
             <Activity className="h-3.5 w-3.5" aria-hidden />
-            Courbe Puissance / Temps
+            <T k="wiki.transformations.telemetry.curveTitle" />
           </span>
           <span className="font-scouter text-xs font-bold text-white/80">
-            Pic : <span className="text-amber-300">{curve.peakLabel}</span>
+            <T k="wiki.transformations.telemetry.peak" />{" "}
+            <span className="text-amber-300">{curve.peakLabel}</span>
           </span>
         </div>
 
@@ -440,8 +447,11 @@ export function TransformationTelemetry({
             viewBox="0 0 560 208"
             className="w-full h-auto max-h-60"
             role="img"
-            aria-label={`Graphique gradué puissance en fonction du temps avant et après ${name}`}
+            aria-labelledby="transformation-telemetry-graph-title"
           >
+            <title id="transformation-telemetry-graph-title">
+              <T k="wiki.transformations.telemetry.graphLabel" values={{ name }} />
+            </title>
             <defs>
               <linearGradient id="powerAreaGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="rgb(245, 158, 11)" stopOpacity="0.42" />
@@ -505,7 +515,7 @@ export function TransformationTelemetry({
               textAnchor="middle"
               className="fill-white/60 text-[9.5px] font-bold uppercase tracking-widest"
             >
-              Puissance
+              <T k="wiki.transformations.telemetry.power" />
             </text>
 
             {/* Ligne verticale de déclenchement (t = 0) */}
@@ -543,7 +553,7 @@ export function TransformationTelemetry({
 
             {/* Labels axe X (Temps) */}
             <text x="150" y="185" textAnchor="middle" className="fill-white/55 text-[9.5px]">
-              Avant (Base)
+              <T k="wiki.transformations.telemetry.before" />
             </text>
             <text
               x={triggerX}
@@ -551,7 +561,7 @@ export function TransformationTelemetry({
               textAnchor="middle"
               className="fill-dbz-orange text-[9.5px] font-bold"
             >
-              Déclenchement
+              <T k="wiki.transformations.telemetry.trigger" />
             </text>
             <text
               x="434"
@@ -559,7 +569,7 @@ export function TransformationTelemetry({
               textAnchor="middle"
               className="fill-white/75 text-[9.5px] font-medium"
             >
-              Après transformation (Temps →)
+              <T k="wiki.transformations.telemetry.after" />
             </text>
           </svg>
         </div>
@@ -574,7 +584,7 @@ export function TransformationTelemetry({
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/55">
             <GitBranch className="h-3.5 w-3.5 text-dbz-orange" aria-hidden />
-            Position dans la lignée évolutive
+            <T k="wiki.transformations.telemetry.lineagePosition" />
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {chain.map((node, idx) => (

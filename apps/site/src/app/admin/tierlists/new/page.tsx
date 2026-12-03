@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { TierlistEditor } from "@/components/tierlist/TierlistEditor";
 import { requireAdmin } from "@/lib/session";
 import {
@@ -9,6 +10,7 @@ import {
   getTierlistPool,
   getTierlistTemplate,
 } from "@/lib/tierlists";
+import { MAX_ITEMS } from "@/lib/tierlist-input";
 import { saveOfficialTierlist } from "../_actions";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ export default async function NewOfficialTierlistPage({
   searchParams: Promise<{ template?: string }>;
 }) {
   await requireAdmin();
+  const t = await getTranslations("admin");
+  const tTierlists = await getTranslations("tierlists");
   const sp = await searchParams;
   const key = sp.template;
 
@@ -31,30 +35,31 @@ export default async function NewOfficialTierlistPage({
     return (
       <div className="w-full max-w-4xl mx-auto space-y-6">
         <div>
-          <h1 className="text-4xl font-saiyan text-dbz-orange">TIER LIST OFFICIELLE</h1>
-          <p className="text-sm text-white/50 mt-1">
-            Choisis un pool de cartes pour commencer. Les cartes viennent du wiki Dragon Ball FR ;
-            tu pourras aussi uploader tes propres images dans l'éditeur.
-          </p>
+          <h1 className="text-4xl font-saiyan text-dbz-orange">{t("tierlistNew.heading")}</h1>
+          <p className="text-sm text-white/50 mt-1">{t("tierlistNew.intro")}</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Link
             href={`/admin/tierlists/new?template=${ALL_KEY}`}
             className="dbz-panel block p-5 transition-colors hover:border-dbz-orange/60"
           >
-            <h2 className="text-lg font-bold text-white">Pool complet</h2>
+            <h2 className="text-lg font-bold text-white">{t("tierlistNew.fullPool")}</h2>
             <p className="mt-1 text-[13px] text-white/55">
-              Tous les personnages du wiki avec illustration (jusqu'à 400 cartes).
+              {t("tierlistNew.fullPoolHint", { max: MAX_ITEMS })}
             </p>
           </Link>
-          {TIERLIST_TEMPLATES.map((t) => (
+          {TIERLIST_TEMPLATES.map((template) => (
             <Link
-              key={t.key}
-              href={`/admin/tierlists/new?template=${t.key}`}
+              key={template.key}
+              href={`/admin/tierlists/new?template=${template.key}`}
               className="dbz-panel block p-5 transition-colors hover:border-dbz-orange/60"
             >
-              <h2 className="text-lg font-bold text-white">{t.title}</h2>
-              <p className="mt-1 text-[13px] text-white/55">{t.description}</p>
+              <h2 className="text-lg font-bold text-white">
+                {tTierlists(`templates.${template.messageKey}.title`)}
+              </h2>
+              <p className="mt-1 text-[13px] text-white/55">
+                {tTierlists(`templates.${template.messageKey}.description`)}
+              </p>
             </Link>
           ))}
         </div>
@@ -62,7 +67,7 @@ export default async function NewOfficialTierlistPage({
           href="/admin/tierlists"
           className="inline-block text-sm text-white/50 hover:text-white/80"
         >
-          ← Retour à la modération
+          {t("tierlists.backToModeration")}
         </Link>
       </div>
     );
@@ -75,10 +80,13 @@ export default async function NewOfficialTierlistPage({
     return (
       <div className="w-full max-w-4xl mx-auto">
         <div className="dbz-panel p-8 text-center text-white/60">
-          Template inconnu.{" "}
-          <Link href="/admin/tierlists/new" className="text-dbz-orange hover:underline">
-            Recommencer
-          </Link>
+          {t.rich("tierlistNew.unknownTemplate", {
+            restart: (chunks) => (
+              <Link href="/admin/tierlists/new" className="text-dbz-orange hover:underline">
+                {chunks}
+              </Link>
+            ),
+          })}
         </div>
       </div>
     );
@@ -86,21 +94,21 @@ export default async function NewOfficialTierlistPage({
 
   const pool = isAll ? await getAdminCharacterPool() : await getTierlistPool(tpl!.key);
   const allowEmpty = isAll ? false : tpl!.source === "none";
-  const defaultTitle = isAll ? "Tier list officielle" : tpl!.title;
+  const defaultTitle = isAll
+    ? tTierlists("officialList")
+    : tTierlists(`templates.${tpl!.messageKey}.title`);
   const templateKey = isAll ? null : tpl!.key;
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6">
       <div>
         <h1 className="text-3xl font-saiyan text-dbz-orange">{defaultTitle.toUpperCase()}</h1>
-        <p className="text-sm text-white/50 mt-1">
-          Glisse/tape les cartes dans les tiers, règle la curation, puis enregistre.
-        </p>
+        <p className="text-sm text-white/50 mt-1">{t("tierlistNew.editorIntro")}</p>
       </div>
 
       {pool.length === 0 && !allowEmpty ? (
         <div className="dbz-panel p-8 text-center text-white/60">
-          Pool de cartes indisponible pour ce thème.
+          {t("tierlistNew.poolUnavailable")}
         </div>
       ) : (
         <TierlistEditor
@@ -120,7 +128,7 @@ export default async function NewOfficialTierlistPage({
         href="/admin/tierlists/new"
         className="inline-block text-sm text-white/50 hover:text-white/80"
       >
-        ← Changer de pool
+        {t("tierlistNew.changePool")}
       </Link>
     </div>
   );

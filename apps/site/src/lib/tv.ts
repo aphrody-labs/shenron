@@ -37,8 +37,7 @@ export interface TvMovieCard {
   title: string;
   titleJa?: string | null;
   series: string;
-  seriesLabel: string;
-  kindLabel: string;
+  kind: TvMovieKind;
   year: number | null;
   durationMin: number | null;
   synopsis?: string | null;
@@ -57,39 +56,39 @@ export const TV_MOVIE_SERIES_ORDER: readonly string[] = [
   "DBZ_OVA",
 ];
 
-const MOVIE_SERIES_META: Readonly<
-  Record<string, { shortLabel: string; fullLabel: string; kindLabel: string }>
-> = {
-  DB_MOVIE: { shortLabel: "Dragon Ball", fullLabel: "Film Dragon Ball", kindLabel: "Film" },
-  DBZ_MOVIE: { shortLabel: "Dragon Ball Z", fullLabel: "Film Dragon Ball Z", kindLabel: "Film" },
-  DBS_MOVIE: {
-    shortLabel: "Dragon Ball Super",
-    fullLabel: "Film Dragon Ball Super",
-    kindLabel: "Film",
-  },
-  DB_DAIMA_MOVIE: { shortLabel: "Dragon Ball Daima", fullLabel: "Film Daima", kindLabel: "Film" },
-  DBZ_OVA: { shortLabel: "OVA", fullLabel: "OVA Dragon Ball Z", kindLabel: "OVA" },
-  DBZ_SPECIAL: {
-    shortLabel: "Téléfilms Z",
-    fullLabel: "Téléfilm Dragon Ball Z",
-    kindLabel: "Téléfilm",
-  },
-  DBGT_SPECIAL: {
-    shortLabel: "Téléfilms GT",
-    fullLabel: "Téléfilm Dragon Ball GT",
-    kindLabel: "Téléfilm",
-  },
+export type TvMovieKind = "film" | "ova" | "tvSpecial";
+
+/**
+ * Kind of each known movie series. Labels live in the catalogue:
+ * `tv.movieKinds.<kind>` and `tv.movieSeries.<series>.{short,full}`.
+ */
+const MOVIE_SERIES_KIND: Readonly<Record<string, TvMovieKind>> = {
+  DB_MOVIE: "film",
+  DBZ_MOVIE: "film",
+  DBS_MOVIE: "film",
+  DB_DAIMA_MOVIE: "film",
+  DBZ_OVA: "ova",
+  DBZ_SPECIAL: "tvSpecial",
+  DBGT_SPECIAL: "tvSpecial",
 };
 
-export function tvMovieSeriesLabel(series: string | null | undefined, full = false): string {
-  const key = series ?? "";
-  const meta = MOVIE_SERIES_META[key];
-  if (meta) return full ? meta.fullLabel : meta.shortLabel;
-  return full ? "Film Dragon Ball" : (series ?? "Films").replace(/_/g, " ");
+/** Translator of the `tv` namespace (`useTranslations` / `getTranslations`). */
+type TvTranslate = (key: string) => string;
+
+export function tvMovieSeriesLabel(
+  series: string | null | undefined,
+  t: TvTranslate,
+  full = false,
+): string {
+  if (series && Object.hasOwn(MOVIE_SERIES_KIND, series)) {
+    return t(`movieSeries.${series}.${full ? "full" : "short"}`);
+  }
+  if (full) return t("movieSeries.fallbackFull");
+  return series ? series.replace(/_/g, " ") : t("movieSeries.fallbackShort");
 }
 
-export function tvMovieKindLabel(series: string | null | undefined): string {
-  return MOVIE_SERIES_META[series ?? ""]?.kindLabel ?? "Film";
+export function tvMovieKind(series: string | null | undefined): TvMovieKind {
+  return MOVIE_SERIES_KIND[series ?? ""] ?? "film";
 }
 
 export function tvMovieSeriesRank(series: string): number {

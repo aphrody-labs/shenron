@@ -4,6 +4,8 @@
  */
 "use client";
 
+import { useTranslations } from "use-intl";
+
 type StarsProps = {
   /** Valeur 0–5 (peut être fractionnaire pour la moyenne). */
   value: number;
@@ -58,9 +60,11 @@ export function Stars({
   hover = null,
   onHover,
   onSelect,
-  label = "Note",
+  label,
   className = "",
 }: StarsProps) {
+  const t = useTranslations("kit.stars");
+  const name = label ?? t("label");
   const display = hover != null ? hover : value;
   const sz = SIZE[size];
 
@@ -70,8 +74,11 @@ export function Stars({
       role={interactive ? "radiogroup" : "img"}
       aria-label={
         interactive
-          ? label
-          : `${label} : ${value > 0 ? value.toFixed(1).replace(/\.0$/, "") : "—"} sur 5`
+          ? name
+          : t("valueLabel", {
+              label: name,
+              value: value > 0 ? value.toFixed(1).replace(/\.0$/, "") : "—",
+            })
       }
     >
       {[1, 2, 3, 4, 5].map((n) => {
@@ -85,7 +92,7 @@ export function Stars({
             type="button"
             role="radio"
             aria-checked={Math.round(value) === n}
-            aria-label={`${n} étoile${n > 1 ? "s" : ""}`}
+            aria-label={t("star", { count: n })}
             // Le dessin garde sa taille (`sz` reste sur l'icône) mais la zone
             // cliquable monte à 44 px : à 28 px, une étoile était hors de
             // portée du pouce. On élargit la boîte plutôt que d'employer
@@ -116,19 +123,20 @@ export function RatingBadge({
   count: number;
   className?: string;
 }) {
+  const t = useTranslations("kit.stars");
   if (count <= 0) {
     return (
       <span
         className={`inline-flex items-center gap-1 text-[11px] font-display tracking-wide text-white/50 ${className}`}
       >
-        <span className="text-white/25">★</span> Pas encore noté
+        <span className="text-white/25">★</span> {t("notRated")}
       </span>
     );
   }
   return (
     <span
       className={`inline-flex items-center gap-1.5 text-[12px] font-display font-semibold text-dbz-orange ${className}`}
-      title={`${count} note${count > 1 ? "s" : ""}`}
+      title={t("ratingCount", { count })}
     >
       <span aria-hidden>★</span>
       <span className="tabular-nums text-white">{average.toFixed(1)}</span>

@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Coeur } from "@aphrody/shenron-ui/icones";
 import { assetUrl } from "@/lib/assets";
 import { useMe } from "@/lib/use-me";
@@ -14,17 +15,17 @@ import {
   type Favorite,
 } from "@/lib/favorites";
 
-const KIND_LABEL: Record<Favorite["kind"], string> = {
-  episode: "Épisode",
-  movie: "Film",
-  chapter: "Chapitre",
-  databook: "Databook",
-  character: "Personnage",
-  saga: "Saga",
-  game: "Jeu",
-};
-
 export function FavoritesList() {
+  const t = useTranslations("favoritesPage");
+  const kindLabel: Record<Favorite["kind"], string> = {
+    episode: t("kindEpisode"),
+    movie: t("kindMovie"),
+    chapter: t("kindChapter"),
+    databook: t("kindDatabook"),
+    character: t("kindCharacter"),
+    saga: t("kindSaga"),
+    game: t("kindGame"),
+  };
   const me = useMe();
   // `null` = pas encore lu. Distingué de « lu, et vide » pour ne pas faire
   // clignoter l'état vide avant l'hydratation.
@@ -55,16 +56,14 @@ export function FavoritesList() {
     return (
       <div className="rounded-xl border border-white/[0.08] bg-dbz-card/50 px-6 py-16 text-center">
         <Coeur className="mx-auto h-8 w-8 text-white/50" aria-hidden />
-        <p className="mt-4 text-white/70">Aucun favori pour l&apos;instant.</p>
-        <p className="mt-2 text-[14px] text-white/50">
-          Le cœur présent sur les fiches d&apos;épisode, de film et de chapitre les range ici.
-        </p>
+        <p className="mt-4 text-white/70">{t("emptyTitle")}</p>
+        <p className="mt-2 text-[14px] text-white/50">{t("emptyDescription")}</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link href="/wiki/episodes" className="dbz-button !text-xs">
-            Parcourir les épisodes
+            {t("browseEpisodes")}
           </Link>
           <Link href="/wiki/random" className="dbz-button-ghost !text-xs">
-            Une fiche au hasard
+            {t("randomEntry")}
           </Link>
         </div>
       </div>
@@ -74,8 +73,9 @@ export function FavoritesList() {
   return (
     <>
       <p className="mb-4 text-[13px] text-white/50">
-        {items.length} favori{items.length > 1 ? "s" : ""}
-        {me?.authenticated ? " · synchronisés avec ton compte" : " · sur cet appareil"}
+        {t("count", { count: items.length })}
+        {" · "}
+        {me?.authenticated ? t("statusSynced") : t("statusDevice")}
       </p>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((f) => (
@@ -94,14 +94,14 @@ export function FavoritesList() {
                   />
                 ) : (
                   <div className="grid h-full w-full place-items-center text-[11px] uppercase tracking-widest text-white/50">
-                    {KIND_LABEL[f.kind]}
+                    {kindLabel[f.kind]}
                   </div>
                 )}
               </div>
               <div className="min-w-0 flex-1 py-3 pr-10">
                 <p className="truncate text-[14px] font-semibold text-white">{f.title}</p>
                 <p className="mt-1 truncate text-[12px] text-white/50">
-                  {f.caption ?? KIND_LABEL[f.kind]}
+                  {f.caption ?? kindLabel[f.kind]}
                 </p>
               </div>
             </Link>
@@ -117,7 +117,7 @@ export function FavoritesList() {
                   caption: f.caption,
                 })
               }
-              aria-label={`Retirer « ${f.title} » des favoris`}
+              aria-label={t("remove", { title: f.title })}
               // 32 px au dessin : `.cible-44` étend la zone tactile à 44 px
               // par pseudo-élément, sans grossir le cœur ni bouger la carte.
               className="cible-44 absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-dbz-orange transition-colors hover:bg-white/[0.08]"

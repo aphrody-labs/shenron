@@ -21,6 +21,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Chip, ChipRow, SocialCounts } from "@/components/kit";
+import { TUnit } from "@/components/T";
 import type { FeedEntry, FeedKind } from "@/lib/feed";
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR", {
@@ -76,7 +77,9 @@ function FeedMeta({ entry }: { entry: FeedEntry }) {
         {when(entry.at)}
       </time>
       {entry.readingMinutes !== null && (
-        <span className="text-white/60">{entry.readingMinutes} min</span>
+        <span className="text-white/60">
+          <TUnit value={entry.readingMinutes} unit="minute" />
+        </span>
       )}
     </p>
   );

@@ -11,6 +11,7 @@
  *  - Diaporama par zones, comparaison directe aux humains en 3D et légende dédiée
  */
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -56,7 +57,9 @@ export function LocationDimensionalGps({
   current: GpsLocationPeer;
   allLocations: readonly GpsLocationPeer[];
 }) {
-  const blueprint = useMemo(() => buildLocationScaleBlueprint(current), [current]);
+  const t = useTranslations("wiki.locationDetail.gps");
+  const tCommon = useTranslations("common");
+  const blueprint = useMemo(() => buildLocationScaleBlueprint(current, t), [current, t]);
   const [stepIndex, setStepIndex] = useState<number>(0);
   const [scaleModeId, setScaleModeId] = useState<string>(blueprint.scaleModes[0]?.id ?? "");
   const [camera, setCamera] = useState<HologramCameraState>(DEFAULT_CAMERA);
@@ -99,7 +102,7 @@ export function LocationDimensionalGps({
 
   return (
     <section
-      aria-label="Carte GPS dimensionnelle 3D et échelle cosmologique"
+      aria-label={t("sectionLabel")}
       className="relative mt-8 overflow-hidden rounded-2xl border border-dbz-orange/45 bg-gradient-to-b from-[#0b0f18] via-[#060911] to-black p-4 shadow-2xl shadow-black/75 sm:p-6"
     >
       <div
@@ -113,7 +116,7 @@ export function LocationDimensionalGps({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-dbz-orange/50 bg-dbz-orange/15 px-2.5 py-0.5 font-scouter text-[10px] font-bold uppercase tracking-widest text-dbz-orange">
               <Radar className="h-3 w-3" />
-              Hologramme GPS 3D
+              {t("badge")}
             </span>
             <span
               className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${blueprint.stratum.badgeClass}`}
@@ -138,7 +141,7 @@ export function LocationDimensionalGps({
             }`}
           >
             <RotateCw className="h-3.5 w-3.5" />
-            Rotation 3D
+            {t("rotate")}
           </button>
           <button
             type="button"
@@ -146,11 +149,11 @@ export function LocationDimensionalGps({
               patchCamera({ zoom: Math.max(0.7, Number((camera.zoom - 0.2).toFixed(2))) })
             }
             disabled={camera.zoom <= 0.7}
-            aria-label="Dézoomer l'hologramme 3D"
+            aria-label={t("zoomOutLabel")}
             className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/80 transition-colors hover:border-dbz-orange/50 hover:text-white disabled:opacity-40"
           >
             <ZoomOut className="h-3.5 w-3.5" />
-            Dézoomer
+            {t("zoomOut")}
           </button>
           <button
             type="button"
@@ -158,11 +161,11 @@ export function LocationDimensionalGps({
               patchCamera({ zoom: Math.min(1.9, Number((camera.zoom + 0.2).toFixed(2))) })
             }
             disabled={camera.zoom >= 1.9}
-            aria-label="Zoomer l'hologramme 3D"
+            aria-label={t("zoomInLabel")}
             className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/80 transition-colors hover:border-dbz-orange/50 hover:text-white disabled:opacity-40"
           >
             <ZoomIn className="h-3.5 w-3.5" />
-            Zoomer
+            {t("zoomIn")}
           </button>
           <button
             type="button"
@@ -170,7 +173,7 @@ export function LocationDimensionalGps({
             className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-dbz-orange/55 bg-dbz-orange/15 px-2.5 py-1 text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange/25"
           >
             <Crosshair className="h-3.5 w-3.5" />
-            Vue 3D 100%
+            {t("resetView")}
           </button>
         </div>
       </div>
@@ -182,9 +185,9 @@ export function LocationDimensionalGps({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/85 px-3.5 py-2.5">
             <span className="inline-flex items-center gap-1.5 font-scouter text-[10px] font-bold uppercase tracking-wider text-amber-300">
               <Gauge className="h-3.5 w-3.5 text-dbz-orange" />
-              Scales &amp; Lectures :
+              {t("scales")}
             </span>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sélection du scale">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("scaleSelection")}>
               {blueprint.scaleModes.map((mode) => {
                 const isSelected = mode.id === activeScaleMode.id;
                 return (
@@ -225,7 +228,7 @@ export function LocationDimensionalGps({
               </span>
               <span className="inline-flex items-center gap-1 rounded border border-emerald-400/35 bg-black/80 px-2 py-0.5 text-emerald-300 backdrop-blur">
                 <Move className="h-3 w-3" />
-                GLISSER POUR PIVOTER · {Math.round(camera.zoom * 100)}%
+                {t("dragHint", { zoom: Math.round(camera.zoom * 100) })}
               </span>
             </div>
 
@@ -267,7 +270,7 @@ export function LocationDimensionalGps({
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-dbz-orange">
                 <Layers className="h-3.5 w-3.5" />
-                Étape {stepIndex + 1} / {blueprint.focusZones.length}
+                {t("step", { step: stepIndex + 1, total: blueprint.focusZones.length })}
               </span>
               <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-white/80">
                 {blueprint.gravityLabel}
@@ -279,7 +282,7 @@ export function LocationDimensionalGps({
             <div className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3">
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
                 <User className="h-3.5 w-3.5" />
-                Par rapport aux humains en 3D
+                {t("humanComparison")}
               </div>
               <p className="mt-1 text-xs leading-relaxed text-zinc-100">
                 {activeZone.humanComparison}
@@ -291,13 +294,13 @@ export function LocationDimensionalGps({
             <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-3 text-[11px]">
               <div className="rounded-lg bg-black/45 px-2.5 py-1.5">
                 <span className="block text-[9px] uppercase tracking-wider text-white/50">
-                  Nature / Terrain
+                  {t("terrain")}
                 </span>
                 <span className="font-semibold text-zinc-100">{blueprint.terrainTag}</span>
               </div>
               <div className="rounded-lg bg-black/45 px-2.5 py-1.5">
                 <span className="block text-[9px] uppercase tracking-wider text-white/50">
-                  Accès depuis Terre 3D
+                  {t("access")}
                 </span>
                 <span className="font-semibold text-zinc-100">{blueprint.accessLabel}</span>
               </div>
@@ -311,7 +314,7 @@ export function LocationDimensionalGps({
                 className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white/85 transition-colors hover:border-dbz-orange/50 disabled:opacity-35"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
-                Précédent
+                {tCommon("previous")}
               </button>
               <button
                 type="button"
@@ -319,7 +322,7 @@ export function LocationDimensionalGps({
                 disabled={stepIndex >= blueprint.focusZones.length - 1}
                 className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-dbz-orange/50 bg-dbz-orange/15 px-3 py-1.5 text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange/25 disabled:opacity-35"
               >
-                Suivant
+                {tCommon("next")}
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -327,7 +330,7 @@ export function LocationDimensionalGps({
 
           <div className="rounded-xl border border-white/10 bg-black/50 p-3">
             <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-white/60">
-              <span>Points clés ({current.name})</span>
+              <span>{t("keyPoints", { name: current.name })}</span>
               <span>{blueprint.humanRatioLabel}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -355,7 +358,7 @@ export function LocationDimensionalGps({
             <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
               <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/75">
                 <MapPin className="h-3.5 w-3.5 text-dbz-orange" />
-                Même palier ({blueprint.stratum.shortLabel})
+                {t("sameStratum", { stratum: t(`strata.${blueprint.stratum.labelKey}`) })}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {sameStratumPeers.map((peer) => (
@@ -377,7 +380,7 @@ export function LocationDimensionalGps({
       <div className="mt-5 rounded-xl border border-white/10 bg-black/55 p-3.5">
         <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/80">
           <Sparkles className="h-3.5 w-3.5 text-dbz-orange" />
-          Légende de l&apos;hologramme 3D dimensionnel
+          {t("legend")}
         </div>
         <div className="grid gap-2.5 sm:grid-cols-3">
           {blueprint.legendItems.map((item) => (

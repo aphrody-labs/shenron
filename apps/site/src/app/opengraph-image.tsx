@@ -1,4 +1,6 @@
 import { ImageResponse } from "next/og";
+import { createTranslator } from "next-intl";
+import { getDictionary } from "@/lib/i18n";
 import { svgIllustration } from "@aphrody/shenron-ui/toriyama-svg/kinto-un";
 import { DRAGONBALLFR_LOGO_SIZE, DRAGONBALLFR_LOGO_SVG } from "@/lib/dragonballfr-logo.generated";
 
@@ -18,6 +20,8 @@ export default function OpengraphImage() {
   // données et le rend tel quel, ce qui évite de redessiner la géométrie ici.
   const nuage = `data:image/svg+xml;base64,${Buffer.from(svgIllustration()).toString("base64")}`;
   const logo = `data:image/svg+xml;base64,${Buffer.from(DRAGONBALLFR_LOGO_SVG).toString("base64")}`;
+  // The share card is one cached image in the reference language.
+  const t = createTranslator({ locale: "fr", messages: getDictionary("fr"), namespace: "ogImage" });
   return new ImageResponse(
     <div
       style={{
@@ -54,7 +58,7 @@ export default function OpengraphImage() {
           marginBottom: 22,
         }}
       >
-        Le portail francophone
+        {t("kicker")}
       </div>
 
       <img
@@ -73,7 +77,7 @@ export default function OpengraphImage() {
           maxWidth: 760,
         }}
       >
-        Épisodes, films, manga &amp; actualités — l&apos;univers Dragon Ball en français.
+        {t("tagline")}
       </div>
       <div
         style={{

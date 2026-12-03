@@ -8,21 +8,22 @@ import { CHARACTER_CANONICAL_SLUGS } from "@/lib/wiki-slugs";
 import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 /* oxlint-disable jsx-a11y/no-noninteractive-tabindex -- the table scroller is focusable for horizontal keyboard scrolling */
 
-const SOURCE_LABELS: Record<string, string> = {
-  ALL: "Toutes les sources",
-  scouter_manga: "Manga (Scouter & Dialogues)",
-  daizenshuu_7: "Daizenshuu 7",
-  seg_story: "Super Exciting Guide",
-  v_jump: "V-Jump",
-  wsj_1989: "Weekly Shōnen Jump (1989)",
-  pamphlet_carddass: "Pamphlet Carddass",
-  game_sbtk: "DBZ: Scouter Battle (SBTK)",
-  game_sagas: "DBZ: Sagas",
-  anime_special: "TV Special",
-  kiri_babidi: "Unités Kiri (Babidi)",
-  estimation: "Déclarations & Repères",
-  databook: "Databook",
-  manga: "Manga",
+/** Source kind -> catalogue key under `wikiPower.table.sources`. */
+const SOURCE_KEYS: Record<string, string> = {
+  ALL: "all",
+  scouter_manga: "scouterManga",
+  daizenshuu_7: "daizenshuu7",
+  seg_story: "segStory",
+  v_jump: "vJump",
+  wsj_1989: "wsj1989",
+  pamphlet_carddass: "pamphletCarddass",
+  game_sbtk: "gameSbtk",
+  game_sagas: "gameSagas",
+  anime_special: "animeSpecial",
+  kiri_babidi: "kiriBabidi",
+  estimation: "estimation",
+  databook: "databook",
+  manga: "manga",
 };
 
 export type PowerLevelRow = PowerLevel & { image?: string | null };
@@ -54,6 +55,11 @@ export function PowerLevelsTable({
   access?: AccessSnapshot | null;
 }) {
   const t = useTranslations("wikiExplorer.list");
+  const tp = useTranslations("wikiPower.table");
+  const sourceLabel = (kind: string) => {
+    const key = SOURCE_KEYS[kind];
+    return key ? tp(`sources.${key}`) : kind;
+  };
   const ouvert = (href: string) => !access || isPathPublic(href, access);
   const [query, setQuery] = useState("");
   const [sourceFilter, setSourceFilter] = useState("ALL");
@@ -116,66 +122,51 @@ export function PowerLevelsTable({
         <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex flex-col justify-between">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-              Ôzaru (Singe Géant)
+              {tp("oozaruLabel")}
             </div>
-            <div className="text-lg font-extrabold text-white mt-1">Multiplicateur ×10</div>
+            <div className="text-lg font-extrabold text-white mt-1">{tp("oozaruValue")}</div>
           </div>
-          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">
-            L&apos;onde Blutz de la pleine lune stimule la queue saiyenne et décuple la force brute
-            (Vegeta 18 000 → 180 000).
-          </p>
+          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">{tp("oozaruText")}</p>
         </div>
 
         <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex flex-col justify-between">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-red-400">
-              Technique Kaioken
+              {tp("kaiokenLabel")}
             </div>
-            <div className="text-lg font-extrabold text-white mt-1">Multiplicateur ×2 à ×20</div>
+            <div className="text-lg font-extrabold text-white mt-1">{tp("kaiokenValue")}</div>
           </div>
-          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">
-            Multiplie directement le ki de base. Poussé jusqu&apos;au Kaioken ×20 sur Namek (Goku 3M
-            → 60M face à Freeza).
-          </p>
+          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">{tp("kaiokenText")}</p>
         </div>
 
         <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex flex-col justify-between">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-yellow-400">
-              Super Saiyan 1
+              {tp("ssj1Label")}
             </div>
-            <div className="text-lg font-extrabold text-white mt-1">Multiplicateur ×50</div>
+            <div className="text-lg font-extrabold text-white mt-1">{tp("ssj1Value")}</div>
           </div>
-          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">
-            Multiplie la force de base par 50 (Daizenshuu 7 & Toriyama : base 3M → 150M sur Namek).
-          </p>
+          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">{tp("ssj1Text")}</p>
         </div>
 
         <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex flex-col justify-between">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-              Super Saiyan 2 & 3
+              {tp("ssj23Label")}
             </div>
-            <div className="text-lg font-extrabold text-white mt-1">×100 et ×400</div>
+            <div className="text-lg font-extrabold text-white mt-1">{tp("ssj23Value")}</div>
           </div>
-          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">
-            Super Exciting Guide : le SSJ2 double le SSJ1 (×100 de base), le SSJ3 quadruple le SSJ2
-            (×400 de base).
-          </p>
+          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">{tp("ssj23Text")}</p>
         </div>
 
         <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex flex-col justify-between">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-purple-400">
-              Unités Kiri (Babidi)
+              {tp("sources.kiriBabidi")}
             </div>
-            <div className="text-lg font-extrabold text-white mt-1">1 Kiri ≈ 50 000 BP</div>
+            <div className="text-lg font-extrabold text-white mt-1">{tp("kiriValue")}</div>
           </div>
-          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">
-            Dispositif magique de Babidi : Yakon = 800 Kiri ; Goku SSJ = 3 000 Kiri au minimum. La
-            conversion en BP reste indicative, l&apos;échelle Kiri n&apos;étant pas strictement
-            linéaire.
-          </p>
+          <p className="text-[11px] text-white/50 mt-2 leading-relaxed">{tp("kiriText")}</p>
         </div>
       </div>
 
@@ -184,10 +175,10 @@ export function PowerLevelsTable({
         <div className="relative flex-1">
           <input
             type="search"
-            aria-label="Rechercher un niveau de puissance"
+            aria-label={tp("searchLabel")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un personnage, une forme, un chiffre (ex: Goku, 150 000 000, Raditz)..."
+            placeholder={tp("searchPlaceholder")}
             className="min-h-11 w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 pr-16 text-sm text-white placeholder-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-400"
           />
           {query && (
@@ -203,7 +194,7 @@ export function PowerLevelsTable({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {Object.entries(SOURCE_LABELS).map(([k, label]) => (
+          {Object.keys(SOURCE_KEYS).map((k) => (
             <button
               key={k}
               type="button"
@@ -215,7 +206,7 @@ export function PowerLevelsTable({
                   : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
-              {label}
+              {sourceLabel(k)}
             </button>
           ))}
 
@@ -225,7 +216,7 @@ export function PowerLevelsTable({
             onClick={() => setSortBy(sortBy === "desc" ? "asc" : "desc")}
             className="min-h-11 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-white/80 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
           >
-            Tri : {sortBy === "desc" ? "Plus fort ↓" : "Plus faible ↑"}
+            {tp("sort", { order: sortBy })}
           </button>
         </div>
       </div>
@@ -233,17 +224,17 @@ export function PowerLevelsTable({
       {/* Tableau des Battle Powers */}
       <section
         className="max-w-full overflow-x-auto rounded-xl border border-white/10 bg-white/[0.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
-        aria-label="Tableau des niveaux de puissance"
+        aria-label={tp("tableLabel")}
         tabIndex={0}
       >
         <table className="w-full min-w-[44rem] text-left text-sm text-white/80 md:min-w-[60rem]">
           <thead className="border-b border-white/10 bg-white/[0.04] text-xs uppercase tracking-wider text-white/50">
             <tr>
-              <th className="px-4 py-3">Guerrier & Forme</th>
-              <th className="px-4 py-3">Période / Saga</th>
-              <th className="px-4 py-3 text-right">Battle Power</th>
-              <th className="px-4 py-3">Dispositif & Source</th>
-              <th className="px-4 py-3 hidden md:table-cell">Contexte & Citation</th>
+              <th className="px-4 py-3">{tp("colWarrior")}</th>
+              <th className="px-4 py-3">{tp("colPeriod")}</th>
+              <th className="px-4 py-3 text-right">{tp("colBattlePower")}</th>
+              <th className="px-4 py-3">{tp("colDevice")}</th>
+              <th className="px-4 py-3 hidden md:table-cell">{tp("colContext")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -303,7 +294,7 @@ export function PowerLevelsTable({
                     </div>
                   </td>
                   <td className="px-4 py-3.5 text-xs text-white/70">
-                    {p.saga_name ?? "Saga classique"}
+                    {p.saga_name ?? tp("classicSaga")}
                   </td>
                   <td className="px-4 py-3.5 text-right font-mono font-bold">
                     <div
@@ -320,10 +311,12 @@ export function PowerLevelsTable({
                         className="ml-auto mt-1.5 h-1.5 w-32 overflow-hidden rounded-full bg-white/10"
                         title={
                           isUnfathomable
-                            ? "Puissance insondable (hors échelle numérique)"
+                            ? tp("unfathomableTitle")
                             : isKiri
-                              ? `Échelle Kiri : ${p.battle_power} / ${maxKiri} Kiri`
-                              : `Échelle logarithmique exacte (max ${Math.pow(10, maxLogBp).toLocaleString("fr-FR")})`
+                              ? tp("kiriScaleTitle", { value: p.battle_power ?? 0, max: maxKiri })
+                              : tp("logScaleTitle", {
+                                  max: Math.pow(10, maxLogBp).toLocaleString("fr-FR"),
+                                })
                         }
                       >
                         <div
@@ -342,7 +335,7 @@ export function PowerLevelsTable({
                   <td className="px-4 py-3.5 text-xs">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-medium text-white/85">
-                        {p.scouter_device ?? "Mesure"}
+                        {p.scouter_device ?? tp("measure")}
                       </span>
                       <span
                         className={
@@ -351,7 +344,7 @@ export function PowerLevelsTable({
                             : "rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] text-white/65"
                         }
                       >
-                        {SOURCE_LABELS[p.source_kind] ?? p.source_kind}
+                        {sourceLabel(p.source_kind)}
                       </span>
                     </div>
                     {p.source_page && (
@@ -368,9 +361,7 @@ export function PowerLevelsTable({
         </table>
 
         {filtered.length === 0 && (
-          <div className="p-8 text-center text-white/50 text-xs">
-            Aucun niveau de puissance ne correspond à votre filtre.
-          </div>
+          <div className="p-8 text-center text-white/50 text-xs">{tp("empty")}</div>
         )}
       </section>
     </div>

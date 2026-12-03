@@ -5,6 +5,7 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { TierlistView } from "@/components/tierlist/TierlistView";
 import { getLikeCountsFor, listTierlists } from "@/lib/tierlists";
 import { ogMeta } from "@/lib/og";
+import { T } from "@/components/T";
 
 export const revalidate = 30;
 
@@ -31,9 +32,9 @@ export default async function TierlistsPage() {
       <DomainBar domain="tierlists" className="mb-6" />
 
       <PageHeader
-        eyebrow="Communauté"
-        title="Tierlists"
-        subtitle="Classe l'univers Dragon Ball — créées et partagées par la communauté"
+        eyebrow={<T k="tierlists.community" />}
+        title={<T k="tierlists.title" />}
+        subtitle={<T k="tierlists.indexSubtitle" />}
       />
 
       <div className="mb-10 flex flex-wrap justify-center gap-4">
@@ -41,22 +42,24 @@ export default async function TierlistsPage() {
           href="/tierlists/new"
           className="rounded-lg bg-dbz-orange px-6 py-3 text-sm font-bold uppercase tracking-wide text-black transition-opacity hover:opacity-90"
         >
-          Créer ma tierlist
+          <T k="tierlists.createMine" />
         </Link>
         <Link
           href="/tierlists/mine"
           className="rounded-lg border border-white/15 px-6 py-3 text-sm font-bold uppercase tracking-wide text-white/80 transition-colors hover:border-white/40"
         >
-          Mes tierlists
+          <T k="tierlists.mine" />
         </Link>
       </div>
 
       {lists.length === 0 ? (
         <div className="dbz-panel p-8 text-center">
           <p className="text-2xl font-saiyan uppercase text-dbz-orange">
-            Aucune tierlist pour l'instant.
+            <T k="tierlists.emptyTitle" />
           </p>
-          <p className="mt-2 text-white/60">Sois le premier à classer l'univers Dragon Ball !</p>
+          <p className="mt-2 text-white/60">
+            <T k="tierlists.emptyText" />
+          </p>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2">
@@ -71,18 +74,22 @@ export default async function TierlistsPage() {
                   <div className="mb-1 flex flex-wrap items-center gap-1.5">
                     {tl.official && (
                       <span className="rounded bg-dbz-yellow/20 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-yellow border border-dbz-yellow/40">
-                        Officiel
+                        <T k="tierlists.officialBadge" />
                       </span>
                     )}
                     {tl.featured && (
                       <span className="rounded bg-dbz-orange/20 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-orange border border-dbz-orange/40">
-                        ★ En avant
+                        <T k="tierlists.featuredBadge" />
                       </span>
                     )}
                   </div>
                   <h2 className="truncate text-lg font-bold text-white">{tl.title}</h2>
                   <p className="text-[12px] text-white/50">
-                    par {tl.author?.username ?? "un Saiyan"}
+                    {tl.author?.username != null ? (
+                      <T k="tierlists.byAuthor" values={{ author: tl.author.username }} />
+                    ) : (
+                      <T k="tierlists.byAnonymous" />
+                    )}
                   </p>
                 </div>
                 {(likeCounts[tl.id] ?? 0) > 0 && (

@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import type { BreadcrumbList, WithContext } from "schema-dts";
-import { ShellTrail } from "@aphrody/shenron-ui/navigation/AppShell";
+import { BreadcrumbTrail } from "@/components/BreadcrumbTrail";
+import { T } from "@/components/T";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/config";
+import { DEFAULT_LOCALE, getDictionary } from "@/lib/i18n";
 import { isPathPublic } from "@aphrody/shenron-config/wiki-launch";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 
@@ -43,9 +45,11 @@ export async function Breadcrumbs({
   // On garde le maillon (le chemin reste lisible) mais on retire sa cible : il
   // devient un simple repère, exactement comme la page courante.
   const cfg = await getLaunchConfig().catch(() => null);
-  const brut: Crumb[] = [{ label: "Accueil", href: "/" }, ...items];
+  // The JSON-LD name of the root crumb is the reference-language catalogue value.
+  const home = getDictionary(DEFAULT_LOCALE).shell.home;
+  const brut: Crumb[] = [{ label: home, display: <T k="shell.home" />, href: "/" }, ...items];
   const trail: Crumb[] = brut.map((c) =>
-    c.href && cfg && !isPathPublic(c.href, cfg) ? { label: c.label } : c,
+    c.href && cfg && !isPathPublic(c.href, cfg) ? { label: c.label, display: c.display } : c,
   );
 
   const schema: WithContext<BreadcrumbList> = {
@@ -64,9 +68,8 @@ export async function Breadcrumbs({
   return (
     <>
       <JsonLd data={schema} />
-      <ShellTrail
+      <BreadcrumbTrail
         items={trail.map((c) => ({ label: c.display ?? c.label, href: c.href }))}
-        label="Fil d'Ariane"
         className={className}
       />
     </>

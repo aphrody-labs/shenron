@@ -11,6 +11,7 @@
  * les commandes Discord.
  */
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { ShenronEditor } from "@/components/editor";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
@@ -35,6 +36,7 @@ export function WikiEditor({
   submitLabel: string;
   defaultCategoryId?: string;
 }) {
+  const t = useTranslations("admin.wikiPageForm");
   const idTitre = useId();
   const idCategorie = useId();
   const idOrdre = useId();
@@ -48,7 +50,7 @@ export function WikiEditor({
             htmlFor={idTitre}
             className="mb-2 block text-xs uppercase tracking-widest text-dbz-blue-light"
           >
-            Titre
+            {t("title")}
           </label>
           <input
             id={idTitre}
@@ -56,7 +58,7 @@ export function WikiEditor({
             required
             defaultValue={initial?.title}
             className="w-full border-2 border-dbz-border bg-dbz-bg p-3 font-bold text-white outline-none focus:border-dbz-orange focus-visible:ring-2 focus-visible:ring-dbz-orange/60"
-            placeholder="Ex: Goku Saiyan"
+            placeholder={t("titlePlaceholder")}
           />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -65,7 +67,7 @@ export function WikiEditor({
               htmlFor={idCategorie}
               className="mb-2 block text-xs uppercase tracking-widest text-dbz-blue-light"
             >
-              Catégorie
+              {t("category")}
             </label>
             <select
               id={idCategorie}
@@ -74,7 +76,7 @@ export function WikiEditor({
               defaultValue={initial?.categoryId ?? defaultCategoryId ?? ""}
               className="w-full border-2 border-dbz-border bg-dbz-bg p-3 text-white outline-none focus:border-dbz-orange focus-visible:ring-2 focus-visible:ring-dbz-orange/60"
             >
-              <option value="">— Sélectionner —</option>
+              <option value="">{t("selectCategory")}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -87,7 +89,7 @@ export function WikiEditor({
               htmlFor={idOrdre}
               className="mb-2 block text-xs uppercase tracking-widest text-dbz-blue-light"
             >
-              Ordre
+              {t("order")}
             </label>
             <input
               id={idOrdre}
@@ -112,15 +114,15 @@ export function WikiEditor({
         uploadSubdir="pages"
         autosaveKey={`wiki-page:${initial?.title ? initial.title : "nouvelle"}`}
         autosaveLabel={initial?.title}
-        placeholder="Racontez la page… tapez « / » pour insérer un bloc."
+        placeholder={t("bodyPlaceholder")}
         minHeight="28rem"
         maxHeight="70vh"
-        ariaLabel="Contenu de la page wiki"
+        ariaLabel={t("bodyLabel")}
         renderPreview={(source) =>
           source.trim() ? (
             <WikiMarkdown body={source} />
           ) : (
-            <p className="italic text-gray-600">L&apos;aperçu s&apos;affiche ici…</p>
+            <p className="italic text-gray-600">{t("previewEmpty")}</p>
           )
         }
       />

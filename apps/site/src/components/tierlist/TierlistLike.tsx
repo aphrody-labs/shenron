@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 /**
  * Bouton « j'aime » d'une tierlist (îlot client → la page détail reste cachée).
@@ -10,6 +11,7 @@ import { useRouter } from "next/navigation";
  * connexion Discord.
  */
 export function TierlistLike({ tierlistId }: { tierlistId: string }) {
+  const t = useTranslations("tierlists.like");
   const router = useRouter();
   const [count, setCount] = useState<number | null>(null);
   const [liked, setLiked] = useState(false);
@@ -66,7 +68,7 @@ export function TierlistLike({ tierlistId }: { tierlistId: string }) {
     >
       <Heart size={16} fill={liked ? "currentColor" : "none"} aria-hidden="true" />
       <span>{count ?? "…"}</span>
-      <span className="text-white/50">j'aime</span>
+      <span className="text-white/50">{t("label")}</span>
     </button>
   );
 }

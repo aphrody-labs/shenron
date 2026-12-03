@@ -26,8 +26,8 @@ function Panel({
 }: {
   id: string;
   kanji: string;
-  title: string;
-  subtitle: string;
+  title: ReactNode;
+  subtitle: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -66,15 +66,17 @@ export function TopRatersBoard({ rows }: { rows: ContributorRow[] }) {
     <Panel
       id="noteurs"
       kanji="評"
-      title="Top noteurs du site"
-      subtitle="Notes déposées sur les fiches épisodes, films, jeux et arcs. Départage aux avis rédigés."
+      title={<T k="communaute.classements.topRatersTitle" />}
+      subtitle={<T k="communaute.classements.topRatersSubtitle" />}
     >
       {rows.length === 0 ? (
-        <EmptyBoard>Aucune note enregistrée pour l&apos;instant — sois le premier.</EmptyBoard>
+        <EmptyBoard>
+          <T k="communaute.classements.topRatersEmpty" />
+        </EmptyBoard>
       ) : (
         <RankTable
           className="mt-3"
-          caption="Top noteurs du site"
+          caption={<T k="communaute.classements.topRatersTitle" />}
           metrics={[
             { key: "reviews", label: <T k="communaute.classements.reviewsCol" /> },
             { key: "comments", label: <T k="communaute.classements.commentsCol" /> },
@@ -105,15 +107,17 @@ export function TopZeniBoard({ rows }: { rows: LeaderboardEntry[] }) {
     <Panel
       id="zeni"
       kanji="銭"
-      title="Top fortunes en Zénis"
-      subtitle="Les plus riches du serveur Discord. Les Zénis se gagnent en activité, jeux et boutique."
+      title={<T k="communaute.classements.topZeniTitle" />}
+      subtitle={<T k="communaute.classements.topZeniSubtitle" />}
     >
       {rows.length === 0 ? (
-        <EmptyBoard>Le coffre est vide : le bot n&apos;a rien renvoyé.</EmptyBoard>
+        <EmptyBoard>
+          <T k="communaute.classements.topZeniEmpty" />
+        </EmptyBoard>
       ) : (
         <RankTable
           className="mt-3"
-          caption="Top fortunes en Zénis"
+          caption={<T k="communaute.classements.topZeniTitle" />}
           metrics={[
             { key: "level", label: <T k="communaute.classements.levelCol" /> },
             { key: "zeni", label: <T k="communaute.classements.zeniCol" />, primary: true },
@@ -122,7 +126,12 @@ export function TopZeniBoard({ rows }: { rows: LeaderboardEntry[] }) {
             id: e.discordId,
             rank: e.rank || i + 1,
             href: `/profile/${e.discordId}`,
-            name: e.username ?? `Guerrier #${e.discordId.slice(-4)}`,
+            name: e.username ?? (
+              <T
+                k="communaute.classements.page.warriorFallback"
+                values={{ id: e.discordId.slice(-4) }}
+              />
+            ),
             avatar: e.avatarUrl,
             discordId: e.discordId,
             values: { level: e.level, zeni: formatZeni(e.zeni) },

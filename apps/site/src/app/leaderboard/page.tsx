@@ -1,11 +1,13 @@
 import { PageShell } from "@/components/kit";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { getShenronLeaderboard } from "@/lib/shenron";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { ogMeta } from "@/lib/og";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { Avatar } from "@/components/Avatar";
+import { getTranslations } from "next-intl/server";
 
 export const metadata: Metadata = {
   title: "Classement",
@@ -20,6 +22,21 @@ export const metadata: Metadata = {
 
 export const revalidate = 60;
 
+/** Size of the board. */
+const LIMIT = 100;
+
+/** Rich-text tags of `communaute.classements.leaderboard.crossLinks`. */
+const ratersLink = (chunks: ReactNode) => (
+  <Link href="/rankings#noteurs" className="font-semibold text-dbz-orange hover:underline">
+    {chunks}
+  </Link>
+);
+const zeniLink = (chunks: ReactNode) => (
+  <Link href="/rankings#zeni" className="font-semibold text-amber-300 hover:underline">
+    {chunks}
+  </Link>
+);
+
 export default async function LeaderboardPage({
   searchParams,
 }: {
@@ -28,19 +45,20 @@ export default async function LeaderboardPage({
   const query = await searchParams;
   const metric = query.metric === "zeni" ? "zeni" : "xp";
   const period = query.period === "month" ? "month" : "general";
-  const entries = await getShenronLeaderboard(100, true, 60, metric, period);
-  const scoreLabel = metric === "zeni" ? "Zéni" : "XP";
-  const periodLabel = period === "month" ? "ce mois-ci" : "depuis le début";
+  const entries = await getShenronLeaderboard(LIMIT, true, 60, metric, period);
+  // The route already renders per request (it reads `searchParams`), so reading
+  // the locale cookie here does not cost a cached document.
+  const t = await getTranslations("communaute.classements");
 
   return (
     <PageShell width="prose">
       <PageHeader
-        eyebrow="Communauté Discord"
-        title="Classement des guerriers"
-        subtitle={`Top 100 guerriers · ${scoreLabel} ${periodLabel}`}
+        eyebrow={t("leaderboard.eyebrow")}
+        title={t("leaderboard.title")}
+        subtitle={t("leaderboard.subtitle", { count: LIMIT, metric, period })}
       />
 
-      <div className="mb-8 flex flex-wrap gap-2" aria-label="Filtres du classement">
+      <div className="mb-8 flex flex-wrap gap-2" aria-label={t("leaderboard.filtersLabel")}>
         {(["xp", "zeni"] as const).map((m) => (
           <Link
             key={m}
@@ -48,7 +66,7 @@ export default async function LeaderboardPage({
             aria-current={metric === m ? "page" : undefined}
             className={`rounded-lg border px-4 py-2 text-sm font-bold transition-colors ${metric === m ? "border-dbz-orange bg-dbz-orange/15 text-dbz-orange" : "border-dbz-border text-white/65 hover:border-dbz-orange/50 hover:text-white"}`}
           >
-            {m === "xp" ? "Top XP" : "Top zéni"}
+            {m === "xp" ? t("leaderboard.topXp") : t("leaderboard.topZeni")}
           </Link>
         ))}
         <span className="mx-1 hidden self-center text-white/25 sm:inline">·</span>
@@ -59,31 +77,22 @@ export default async function LeaderboardPage({
             aria-current={period === p ? "page" : undefined}
             className={`rounded-lg border px-4 py-2 text-sm transition-colors ${period === p ? "border-dbz-blue-light bg-dbz-blue-light/15 text-white" : "border-dbz-border text-white/65 hover:border-dbz-blue-light/50 hover:text-white"}`}
           >
-            {p === "general" ? "Général" : "Ce mois-ci"}
+            {p === "general" ? t("leaderboard.general") : t("leaderboard.thisMonth")}
           </Link>
         ))}
       </div>
       <p className="mb-4 text-sm text-white/55">
-        Tu cherches les membres qui font vivre le wiki ?{" "}
-        <Link href="/rankings#noteurs" className="font-semibold text-dbz-orange hover:underline">
-          Top noteurs du site
-        </Link>{" "}
-        ·{" "}
-        <Link href="/rankings#zeni" className="font-semibold text-amber-300 hover:underline">
-          Top fortunes en Zénis
-        </Link>
+        {t.rich("leaderboard.crossLinks", { raters: ratersLink, zeni: zeniLink })}
       </p>
       <p className="mb-6 text-sm text-white/55">
         {period === "month"
-          ? `Classement des ${scoreLabel.toLowerCase()} gagnés depuis le 1er jour du mois. Le suivi mensuel commence avec l'enregistrement des gains.`
-          : `Classement ${scoreLabel.toLowerCase()} cumulé sur les comptes actifs du serveur.`}
+          ? t("leaderboard.explainMonth", { metric })
+          : t("leaderboard.explainGeneral", { metric })}
       </p>
 
       {entries.length === 0 ? (
         <div className="dbz-panel p-8 text-center">
-          <p className="text-2xl font-saiyan text-dbz-orange uppercase">
-            Aucune donnée encore. Reviens après avoir discuté !
-          </p>
+          <p className="text-2xl font-saiyan text-dbz-orange uppercase">{t("leaderboard.empty")}</p>
         </div>
       ) : (
         <div className="dbz-panel overflow-hidden">
@@ -91,19 +100,19 @@ export default async function LeaderboardPage({
             <thead className="bg-dbz-border/50 border-b-2 border-dbz-border">
               <tr>
                 <th className="p-4 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                  Rang
+                  {t("rankCol")}
                 </th>
                 <th className="p-4 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                  Guerrier
+                  {t("leaderboard.warriorCol")}
                 </th>
                 <th className="p-4 text-right text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                  Niv
+                  {t("leaderboard.levelShort")}
                 </th>
                 <th className="p-4 text-right text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                  XP
+                  {t("xpCol")}
                 </th>
                 <th className="hidden md:table-cell p-4 text-right text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                  Zéni
+                  {t("leaderboard.zeniShort")}
                 </th>
               </tr>
             </thead>
@@ -139,7 +148,8 @@ export default async function LeaderboardPage({
                         />
                       )}
                       <span className="font-bold text-white group-hover:text-dbz-orange transition-colors">
-                        {e.username ?? `Guerrier ${e.discordId.slice(-4)}`}
+                        {e.username ??
+                          t("leaderboard.warriorFallback", { id: e.discordId.slice(-4) })}
                       </span>
                     </a>
                   </td>

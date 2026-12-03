@@ -71,6 +71,16 @@ const ACTIVATION_TAGS = new Set(["BUTTON", "A", "SUMMARY"]);
 const DIRECT_STALL_FAILOVER_MS = 8_000;
 const EMBED_LOAD_FAILOVER_MS = 10_000;
 const FAILOVER_TOAST_DURATION_MS = 3_500;
+/** Single-key player shortcuts (YouTube layout); the labels show them in parentheses. */
+const PLAYER_KEYS = {
+  play: "k",
+  backward: "j",
+  forward: "l",
+  mute: "m",
+  fullscreen: "f",
+  theater: "t",
+  captions: "c",
+} as const;
 
 /** Returns the next untried source index in circular order, or -1 if every source has failed. */
 export function findNextHealthySourceIndex(
@@ -128,6 +138,9 @@ export function TvPlayer({
   onEnded,
 }: TvPlayerProps) {
   const t = useTranslations("mediaPlayback");
+  const tPlayer = useTranslations("tv.player");
+  const tKit = useTranslations("kit");
+  const withKey = (label: string, key: string) => tKit("withShortcut", { label, key });
   const ui = useVideoUIText();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -227,11 +240,11 @@ export function TvPlayer({
       clearStallTimer();
       clearIframeTimer();
       setWaiting(false);
-      showFailoverToast(`Source indisponible · bascule vers ${nextSource.name}`);
+      showFailoverToast(tPlayer("failover", { name: nextSource.name }));
       setActiveSourceIndex(nextIdx);
       return true;
     },
-    [sources, clearStallTimer, clearIframeTimer, showFailoverToast],
+    [sources, clearStallTimer, clearIframeTimer, showFailoverToast, tPlayer],
   );
 
   const armStallFailover = useCallback(() => {
@@ -423,10 +436,10 @@ export function TvPlayer({
       applySubtitleTrack(lang);
       const label = lang
         ? (subtitles.find((sub) => sub.srcLang === lang)?.label ?? lang.toUpperCase())
-        : "CC Off";
+        : tPlayer("captionsOffFeedback");
       triggerFeedback(label);
     },
-    [applySubtitleTrack, subtitles, triggerFeedback],
+    [applySubtitleTrack, subtitles, triggerFeedback, tPlayer],
   );
 
   const toggleSubtitles = useCallback(() => {
@@ -500,11 +513,11 @@ export function TvPlayer({
       a.href = url;
       a.download = `${safeTitle || "shenron-tv"}-${stamp}s.png`;
       a.click();
-      triggerFeedback(`Frame ${stamp}s`);
+      triggerFeedback(tPlayer("frameCaptured", { seconds: stamp }));
     } catch {
-      triggerFeedback("Capture CORS");
+      triggerFeedback(tPlayer("frameBlocked"));
     }
-  }, [title, triggerFeedback]);
+  }, [title, triggerFeedback, tPlayer]);
 
   const captureClip = useCallback(() => {
     const video = videoRef.current;
@@ -564,11 +577,11 @@ export function TvPlayer({
         a.download = `${safeTitle || "shenron-tv"}-${stamp}s-clip.webm`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        triggerFeedback(`Clip ${stamp}s (3s)`);
+        triggerFeedback(tPlayer("clipSaved", { seconds: stamp }));
       };
 
       setIsRecordingClip(true);
-      triggerFeedback("REC Clip 3s…");
+      triggerFeedback(tPlayer("clipRecording"));
       draw();
       recorder.start();
       setTimeout(() => {
@@ -576,9 +589,9 @@ export function TvPlayer({
       }, 3000);
     } catch {
       setIsRecordingClip(false);
-      triggerFeedback("Clip CORS");
+      triggerFeedback(tPlayer("clipBlocked"));
     }
-  }, [isRecordingClip, title, triggerFeedback]);
+  }, [isRecordingClip, title, triggerFeedback, tPlayer]);
 
   // YouTube standard keyboard shortcuts
   useEffect(() => {
@@ -586,13 +599,13 @@ export function TvPlayer({
       if (!isPlayerShortcut(e)) return;
 
       const key = e.key.toLowerCase();
-      if (key === " " || key === "k") {
+      if (key === " " || key === PLAYER_KEYS.play) {
         e.preventDefault();
         togglePlay();
-      } else if (key === "j") {
+      } else if (key === PLAYER_KEYS.backward) {
         e.preventDefault();
         seekRelative(-10);
-      } else if (key === "l") {
+      } else if (key === PLAYER_KEYS.forward) {
         e.preventDefault();
         seekRelative(10);
       } else if (key === "arrowleft") {
@@ -601,16 +614,16 @@ export function TvPlayer({
       } else if (key === "arrowright") {
         e.preventDefault();
         seekRelative(5);
-      } else if (key === "m") {
+      } else if (key === PLAYER_KEYS.mute) {
         e.preventDefault();
         toggleMute();
-      } else if (key === "f") {
+      } else if (key === PLAYER_KEYS.fullscreen) {
         e.preventDefault();
         toggleFullscreen();
-      } else if (key === "t") {
+      } else if (key === PLAYER_KEYS.theater) {
         e.preventDefault();
         toggleTheater();
-      } else if (key === "c" && subtitles.length > 0) {
+      } else if (key === PLAYER_KEYS.captions && subtitles.length > 0) {
         e.preventDefault();
         toggleSubtitles();
       } else if (key >= "0" && key <= "9") {
@@ -847,7 +860,7 @@ export function TvPlayer({
             }`}
           >
             <h2 className="text-[#F1F1F1] text-sm md:text-base font-medium truncate max-w-2xl">
-              {seriesTitle} · Épisode {episodeNumber} — {title}
+              {tPlayer("floatingTitle", { series: seriesTitle, number: episodeNumber, title })}
             </h2>
           </div>
         )}
@@ -931,8 +944,8 @@ export function TvPlayer({
                   type="button"
                   onClick={togglePlay}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-                  aria-label={`${isPlaying ? t("pause") : t("play")} (k)`}
-                  title={`${isPlaying ? t("pause") : t("play")} (k)`}
+                  aria-label={withKey(isPlaying ? t("pause") : t("play"), PLAYER_KEYS.play)}
+                  title={withKey(isPlaying ? t("pause") : t("play"), PLAYER_KEYS.play)}
                 >
                   {isPlaying ? (
                     <Pause size={20} fill="currentColor" aria-hidden="true" />
@@ -946,8 +959,8 @@ export function TvPlayer({
                   type="button"
                   onClick={() => seekRelative(-10)}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-                  aria-label={`${ui("backward")} (j)`}
-                  title={`${ui("backwardShort")} (j)`}
+                  aria-label={withKey(ui("backward"), PLAYER_KEYS.backward)}
+                  title={withKey(ui("backwardShort"), PLAYER_KEYS.backward)}
                 >
                   <RotateCcw size={18} aria-hidden="true" />
                 </button>
@@ -957,8 +970,8 @@ export function TvPlayer({
                   type="button"
                   onClick={() => seekRelative(10)}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-                  aria-label={`${ui("forward")} (l)`}
-                  title={`${ui("forwardShort")} (l)`}
+                  aria-label={withKey(ui("forward"), PLAYER_KEYS.forward)}
+                  title={withKey(ui("forwardShort"), PLAYER_KEYS.forward)}
                 >
                   <RotateCw size={18} aria-hidden="true" />
                 </button>
@@ -991,8 +1004,14 @@ export function TvPlayer({
                     type="button"
                     onClick={toggleMute}
                     className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-                    aria-label={`${isMuted || volume === 0 ? t("unmute") : t("mute")} (m)`}
-                    title={`${isMuted || volume === 0 ? t("unmute") : t("mute")} (m)`}
+                    aria-label={withKey(
+                      isMuted || volume === 0 ? t("unmute") : t("mute"),
+                      PLAYER_KEYS.mute,
+                    )}
+                    title={withKey(
+                      isMuted || volume === 0 ? t("unmute") : t("mute"),
+                      PLAYER_KEYS.mute,
+                    )}
                   >
                     {isMuted || volume === 0 ? (
                       <VolumeX size={18} aria-hidden="true" />
@@ -1039,10 +1058,10 @@ export function TvPlayer({
                           ? "text-[#FF2791] bg-[#1A1A24]/90 border border-[#FF0033]/50"
                           : "text-[#A1A1B3] hover:text-[#F8FAFC]"
                       }`}
-                      aria-label="CC — Sous-titres (c)"
+                      aria-label={tPlayer("captionsLabel")}
                       aria-haspopup="menu"
                       aria-expanded={showSubtitleMenu}
-                      title="Sous-titres (c)"
+                      title={tPlayer("captionsTitle")}
                     >
                       <Subtitles size={16} aria-hidden="true" />
                       {activeSubtitleLang && (
@@ -1055,7 +1074,7 @@ export function TvPlayer({
                     {showSubtitleMenu && (
                       <div
                         role="menu"
-                        aria-label="Sélection des sous-titres"
+                        aria-label={tPlayer("captionsMenu")}
                         className="absolute bottom-full right-0 mb-2 min-w-[160px] bg-[#121218]/95 backdrop-blur-md border border-[#272733] rounded-lg shadow-2xl py-1 z-30"
                       >
                         <button
@@ -1069,8 +1088,10 @@ export function TvPlayer({
                               : "text-[#A1A1B3] hover:text-[#F8FAFC] hover:bg-[#1A1A24]"
                           }`}
                         >
-                          <span>Désactivés</span>
-                          <span className="text-[11px] font-mono uppercase">Off</span>
+                          <span>{t("captionsOff")}</span>
+                          <span className="text-[11px] font-mono uppercase">
+                            {t("captionsOffBadge")}
+                          </span>
                         </button>
                         {subtitles.map((sub) => {
                           const isSelected = activeSubtitleLang === sub.srcLang;
@@ -1107,8 +1128,8 @@ export function TvPlayer({
                     ambientMode ? "text-[#FF2791]" : "text-[#A1A1B3] hover:text-[#F8FAFC]"
                   }`}
                   aria-pressed={ambientMode}
-                  aria-label="Mode ambiant"
-                  title="Éclairage ambiant"
+                  aria-label={tPlayer("ambientMode")}
+                  title={tPlayer("ambientLighting")}
                 >
                   <Sparkles size={17} aria-hidden="true" />
                 </button>
@@ -1118,8 +1139,8 @@ export function TvPlayer({
                   type="button"
                   onClick={captureFrame}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-                  aria-label="Capturer la frame actuelle (PNG)"
-                  title="Capturer la frame actuelle (PNG)"
+                  aria-label={tPlayer("captureFrame")}
+                  title={tPlayer("captureFrame")}
                 >
                   <Camera size={18} aria-hidden="true" />
                 </button>
@@ -1133,11 +1154,9 @@ export function TvPlayer({
                     isRecordingClip ? "text-[#FF0033] animate-pulse" : "hover:text-[#FF2791]"
                   }`}
                   aria-label={
-                    isRecordingClip
-                      ? "Enregistrement du clip 3s en cours"
-                      : "Capturer un extrait animé / GIF (3s)"
+                    isRecordingClip ? tPlayer("clipRecordingLabel") : tPlayer("captureClip")
                   }
-                  title="Capturer un extrait animé / GIF (3s)"
+                  title={tPlayer("captureClip")}
                 >
                   <Clapperboard size={18} aria-hidden="true" />
                 </button>
@@ -1164,8 +1183,11 @@ export function TvPlayer({
                   type="button"
                   onClick={toggleTheater}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-                  aria-label={`${isTheater ? t("exitTheater") : t("theater")} (t)`}
-                  title={`${isTheater ? t("exitTheater") : t("theater")} (t)`}
+                  aria-label={withKey(
+                    isTheater ? t("exitTheater") : t("theater"),
+                    PLAYER_KEYS.theater,
+                  )}
+                  title={withKey(isTheater ? t("exitTheater") : t("theater"), PLAYER_KEYS.theater)}
                 >
                   <RectangleHorizontal size={18} aria-hidden="true" />
                 </button>
@@ -1175,8 +1197,8 @@ export function TvPlayer({
                   type="button"
                   onClick={toggleFullscreen}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-[#FF2791] transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-                  aria-label={`${t("fullscreen")} (f)`}
-                  title={`${t("fullscreen")} (f)`}
+                  aria-label={withKey(t("fullscreen"), PLAYER_KEYS.fullscreen)}
+                  title={withKey(t("fullscreen"), PLAYER_KEYS.fullscreen)}
                 >
                   {isFullscreen ? (
                     <Minimize2 size={18} aria-hidden="true" />
@@ -1196,9 +1218,9 @@ export function TvPlayer({
           data-tv-sources
           className="m-0 flex flex-wrap items-center gap-2 rounded-xl border-0 bg-[#181818] px-3 py-2 ring-1 ring-white/[0.07]"
         >
-          <legend className="sr-only">Sources de lecture</legend>
+          <legend className="sr-only">{tPlayer("sourcesLegend")}</legend>
           <span aria-hidden="true" className="text-xs font-medium text-[#A1A1AA] mr-1">
-            Sources
+            {tPlayer("sources")}
           </span>
           {sources.map((src, idx) => {
             const isFailed = failedIndices.has(idx);

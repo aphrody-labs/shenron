@@ -45,16 +45,14 @@ import { VieStage } from "@aphrody/shenron-ui/vie/VieStage";
 import { AdUnit } from "@/components/ads/AdUnit";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { FeedStream } from "@/components/feed/FeedStream";
+import { CardGrid, Chip, ChipRow, LinkPager } from "@/components/kit";
+import { T, TUnit } from "@/components/T";
 import {
-  CardGrid,
-  Chip,
-  ChipRow,
-  DomainBar,
-  LinkPager,
-  MangaCard,
-  SocialCounts,
-} from "@/components/kit";
-import { T } from "@/components/T";
+  EditorialTally,
+  NewsCard,
+  NewsDomainBar,
+  NewsSocialCounts,
+} from "@/app/news/NewsClientParts";
 
 const POSTS_PER_PAGE = 12;
 /** Événements du fil montrés à côté de l'index (aperçu, pas la liste complète). */
@@ -192,14 +190,14 @@ export async function JournalIndex({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 id="fil-discussions" className="text-lg font-bold text-white sm:text-xl">
-            Dernières discussions de la communauté
+            <T k="communaute.news.discussionsTitle" />
           </h2>
           <p className="text-sm text-white/65">
-            Commentaires récents sur les actualités et les fiches du wiki.
+            <T k="communaute.news.discussionsLead" />
           </p>
         </div>
         <Link href={feedHref("discussions")} className="toriyama-btn-secondary text-[0.75rem]!">
-          Toutes les discussions
+          <T k="communaute.news.discussionsAll" />
         </Link>
       </div>
       <div className="mt-6">
@@ -207,7 +205,7 @@ export async function JournalIndex({
           <FeedStream entries={discussions} compact />
         ) : (
           <p className="rounded-xl border border-white/10 bg-black/30 p-6 text-sm text-white/65">
-            Aucune discussion récente pour le moment. Ouvrez un article pour lancer l&apos;échange.
+            <T k="communaute.news.discussionsEmpty" />
           </p>
         )}
       </div>
@@ -219,18 +217,21 @@ export async function JournalIndex({
       <Breadcrumbs
         className="mb-6"
         items={[
-          { label: "Actualités", href: "/news" },
-          ...(page > 1 ? [{ label: `Page ${page}` }] : []),
+          { label: "Actualités", display: <T k="communaute.news.title" />, href: "/news" },
+          ...(page > 1
+            ? [
+                {
+                  label: `Page ${page}`,
+                  display: <T k="communaute.news.pageNumber" values={{ page }} />,
+                },
+              ]
+            : []),
         ]}
       />
 
       {/* Pont staff → back-office : un rédacteur qui relit l'index ouvre l'écran
 			    de gestion sans repasser par la sidebar d'administration. */}
-      <DomainBar
-        domain="news"
-        className="mb-6"
-        actions={[{ href: "/admin/posts/new", label: "Écrire un article" }]}
-      />
+      <NewsDomainBar domain="news" className="mb-6" href="/admin/posts/new" action="writeArticle" />
 
       {/* Bannière de rubrique : une image d'en-tête DANS la colonne, décorative
 			    (le titre de page reste le `h1` ci-dessous, un seul par page). */}
@@ -258,7 +259,7 @@ export async function JournalIndex({
           actions={
             <>
               <Link href={feedHref("discussions")} className="toriyama-btn text-[0.75rem]!">
-                Discussions
+                <T k="communaute.news.discussions" />
               </Link>
               <a href="/news/rss.xml" className="toriyama-btn-secondary text-[0.75rem]!">
                 <T k="communaute.news.rss" />
@@ -269,10 +270,11 @@ export async function JournalIndex({
       </VieStage>
 
       <p className="mt-4 text-sm tabular-nums text-white/55">
-        {totalCount} article{totalCount > 1 ? "s" : ""} de la rédaction
-        {liveExternalItems.length > 0 &&
-          ` · ${liveExternalItems.length} flux temps réel (FR/EN/JA)`}
-        {officialItems.length > 0 && ` · ${officialItems.length} actualités officielles`}
+        <EditorialTally
+          total={totalCount}
+          live={liveExternalItems.length}
+          official={officialItems.length}
+        />
       </p>
 
       {page === 1 && initialSearchItems.length > 0 && (
@@ -304,7 +306,7 @@ export async function JournalIndex({
         ) : page === 1 || rows.length === 0 ? null : (
           <section aria-labelledby="articles-recents" className="min-w-0">
             <h2 id="articles-recents" className="sr-only">
-              Articles récents
+              <T k="communaute.news.recentArticles" />
             </h2>
             {lead && (
               <LeadArticle
@@ -317,11 +319,11 @@ export async function JournalIndex({
             {rest.length > 0 && (
               <CardGrid columns={3} className={lead ? "mt-8 sm:mt-10" : ""}>
                 {rest.map((post) => (
-                  <MangaCard
+                  <NewsCard
                     key={post.id}
                     href={`/news/${post.slug}`}
                     title={post.title}
-                    badge="Article"
+                    badge="article"
                     excerpt={post.excerpt}
                     image={post.cover}
                     imageAlt={post.coverAlt}
@@ -334,11 +336,13 @@ export async function JournalIndex({
                             {dateCourte(post.publishedAt)}
                           </time>
                         )}
-                        <span>{post.readingMinutes} min</span>
+                        <span>
+                          <TUnit value={post.readingMinutes} unit="minute" />
+                        </span>
                       </>
                     }
                     footer={
-                      <SocialCounters
+                      <NewsSocialCounts
                         likes={likes.get(post.id) ?? 0}
                         comments={comments.get(post.id) ?? 0}
                       />
@@ -381,13 +385,6 @@ type PostRow = {
   author: { username: string; avatar: string | null } | null;
 };
 
-/** Compteurs de la carte — `SocialCounts` du kit, avec le même texte vide. */
-function SocialCounters({ likes, comments }: { likes: number; comments: number }) {
-  return (
-    <SocialCounts likes={likes} comments={comments} emptyLabel="Premier commentaire à écrire" />
-  );
-}
-
 /** La une : carte large, vignette prioritaire (c'est l'image LCP de la page). */
 function LeadArticle({
   post,
@@ -399,10 +396,10 @@ function LeadArticle({
   comments: number;
 }) {
   return (
-    <MangaCard
+    <NewsCard
       href={`/news/${post.slug}`}
       title={post.title}
-      badge="À la une"
+      badge="featured"
       excerpt={post.excerpt}
       image={post.cover}
       imageAlt={post.coverAlt}
@@ -416,10 +413,12 @@ function LeadArticle({
           {post.publishedAt && (
             <time dateTime={post.publishedAt.toISOString()}>{dateLongue(post.publishedAt)}</time>
           )}
-          <span>{post.readingMinutes} min</span>
+          <span>
+            <TUnit value={post.readingMinutes} unit="minute" />
+          </span>
         </>
       }
-      footer={<SocialCounters likes={likes} comments={comments} />}
+      footer={<NewsSocialCounts likes={likes} comments={comments} />}
     />
   );
 }

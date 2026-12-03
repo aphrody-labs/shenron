@@ -12,12 +12,11 @@
  * indexable, sans saut de mise en page), et seules les interactions passent par
  * les îlots clients. La page hôte reste cacheable — aucune session n'est lue.
  */
-import Link from "next/link";
 import { listComments, reactionState } from "@/lib/social";
 import { wikiTargetId, formatTarget, type SocialKind } from "@/lib/social-shared";
 import { isContributableColumn } from "@/lib/contributions-shared";
 import { CommentThread } from "@/components/social/CommentThread";
-import { LikeButton } from "@/components/social/LikeButton";
+import { EntityParticipationBar } from "@/components/social/EntityParticipationBar";
 
 export async function EntityParticipation({
   kind,
@@ -88,40 +87,20 @@ export async function EntityParticipation({
 
   return (
     <section className={`mt-14 border-t-2 border-white/12 pt-8 ${className}`} id="participer">
-      <div className="flex flex-wrap items-center gap-4">
-        <LikeButton
-          target={target}
-          initialLikes={reactions?.likes}
-          callbackURL={path}
-          label={label ? `J'aime ${label}` : "J'aime cette fiche"}
-        />
-        {contributeHref && (
-          <Link
-            href={contributeHref}
-            className="toriyama-btn-secondary !text-[0.75rem]"
-            title="Proposer une correction relue par la modération"
-          >
-            Proposer une correction
-          </Link>
-        )}
-        <p className="text-[0.8125rem] text-white/45">
-          {/* Sans préchargement, le compteur est celui du fil lui-même, affiché
-					    dans son propre en-tête : en annoncer un autre ici risquerait de
-					    le contredire. */}
-          {thread
-            ? thread.total > 0
-              ? `${thread.total} message${thread.total > 1 ? "s" : ""}`
-              : "Ouvre la discussion sur cette fiche"
-            : "Une question, une incohérence ? La discussion est juste en dessous."}
-        </p>
-      </div>
+      <EntityParticipationBar
+        target={target}
+        initialLikes={reactions?.likes}
+        path={path}
+        name={label}
+        contributeHref={contributeHref}
+        total={thread ? thread.total : null}
+      />
 
       <CommentThread
         className="mt-10"
         target={target}
         initial={thread ?? undefined}
         callbackURL={path}
-        title="Discussion"
       />
     </section>
   );

@@ -4,6 +4,10 @@ import { PageHero } from "@/components/PageHero";
 import Link from "next/link";
 import { Bouclier, Bulle, Etincelle, Groupe, Livre, Recompense } from "@aphrody/shenron-ui/icones";
 import { DISCORD_INVITE } from "@/lib/config";
+import { T } from "@/components/T";
+
+/** The original manga runs to 42 volumes: a fact of the work, kept out of the catalogue. */
+const MANGA_VOLUMES = 42;
 
 export const metadata = {
   title: "À propos",
@@ -16,9 +20,9 @@ export default function AboutPage() {
   return (
     <>
       <PageHero
-        eyebrow="Qui sommes-nous ?"
-        title="L'alliance DBFR"
-        lead="Le sanctuaire francophone de Dragon Ball : une encyclopédie tenue sur le manga et les databooks, un bot Discord, et la communauté qui écrit les deux."
+        eyebrow={<T k="about.eyebrow" />}
+        title={<T k="about.title" />}
+        lead={<T k="about.lead" />}
       />
       <PageShell width="narrow" rhythm="loose" className="space-y-20">
         {/* Les Piliers */}
@@ -29,18 +33,17 @@ export default function AboutPage() {
                 <Livre className="w-6 h-6" />
               </div>
               <h2 className="text-xl font-display font-bold text-white group-hover:text-dbz-orange transition-colors">
-                Archives de Shenron
+                <T k="about.archivesTitle" />
               </h2>
               <p className="text-sm text-zinc-400 font-sans leading-relaxed">
-                Une base de données exhaustive et rigoureuse sur tous les aspects de la saga :
-                personnages, techniques, sagas, films, mangas et jeux vidéo.
+                <T k="about.archivesText" />
               </p>
             </div>
             <Link
               href="/wiki"
               className="text-xs font-bold text-dbz-orange uppercase tracking-wider mt-6 inline-flex min-h-6 items-center gap-1"
             >
-              Explorer la base →
+              <T k="about.exploreBase" /> →
             </Link>
           </div>
 
@@ -50,18 +53,17 @@ export default function AboutPage() {
                 <Etincelle className="w-6 h-6" />
               </div>
               <h2 className="text-xl font-display font-bold text-white group-hover:text-amber-300 transition-colors">
-                Écosystème Thématique
+                <T k="about.ecosystemTitle" />
               </h2>
               <p className="text-sm text-white/80 font-sans leading-relaxed">
-                Six gardiens virtuels incarnant les figures de l&apos;univers (Beerus, Whis,
-                Shenron, etc.) pour animer et veiller sur la communauté.
+                <T k="about.ecosystemText" />
               </p>
             </div>
             <Link
               href="/personas"
               className="text-xs font-bold text-amber-300 uppercase tracking-wider mt-6 inline-flex min-h-6 items-center gap-1 hover:underline"
             >
-              Consulter les Gardiens →
+              <T k="about.seeGuardians" /> →
             </Link>
           </div>
 
@@ -71,11 +73,10 @@ export default function AboutPage() {
                 <Groupe className="w-6 h-6" />
               </div>
               <h2 className="text-xl font-display font-bold text-white group-hover:text-cyan-300 transition-colors">
-                La Communauté
+                <T k="about.communityTitle" />
               </h2>
               <p className="text-sm text-white/80 font-sans leading-relaxed">
-                Des passionnés qui échangent chaque jour sur Discord, participent aux quiz, notent
-                les épisodes et enrichissent le wiki.
+                <T k="about.communityText" />
               </p>
             </div>
             <a
@@ -84,7 +85,7 @@ export default function AboutPage() {
               rel="noopener noreferrer"
               className="text-xs font-bold text-cyan-300 uppercase tracking-wider mt-6 inline-flex min-h-6 items-center gap-1 hover:underline"
             >
-              Rejoindre le serveur →
+              <T k="home.joinServer" /> →
             </a>
           </div>
         </section>
@@ -95,19 +96,16 @@ export default function AboutPage() {
             <div className="space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-dbz-orange/30 bg-dbz-orange/15 text-dbz-orange text-xs font-display font-semibold uppercase tracking-wider">
                 <Recompense className="w-3.5 h-3.5" />
-                Notre Philosophie
+                <T k="about.philosophyBadge" />
               </div>
               <h2 className="text-3xl font-display font-bold text-white">
-                Unir les générations de passionnés
+                <T k="about.philosophyTitle" />
               </h2>
               <p className="text-sm text-white/80 font-sans leading-relaxed">
-                Que vous ayez découvert l&apos;œuvre dans le Club Dorothée des années 90, avec
-                Dragon Ball Z Kai, ou que vous suiviez les publications de Dragon Ball Super et
-                Daima, vous êtes les bienvenus.
+                <T k="about.philosophyGenerations" />
               </p>
               <p className="text-sm text-white/80 font-sans leading-relaxed">
-                Nous œuvrons pour un espace d&apos;échange respectueux, rigoureux et fidèle à
-                l&apos;œuvre originale d&apos;Akira Toriyama.
+                <T k="about.philosophyRespect" />
               </p>
             </div>
 
@@ -118,10 +116,11 @@ export default function AboutPage() {
                   <Bouclier className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-display font-bold text-white">Rigueur Canonique</h3>
+                  <h3 className="text-sm font-display font-bold text-white">
+                    <T k="about.canonTitle" />
+                  </h3>
                   <p className="text-xs text-white/75 font-sans mt-0.5">
-                    Toutes nos fiches et informations sont sourcées depuis les 42 tomes du manga et
-                    les guides officiels.
+                    <T k="about.canonText" values={{ volumes: MANGA_VOLUMES }} />
                   </p>
                 </div>
               </div>
@@ -130,10 +129,11 @@ export default function AboutPage() {
                   <Bulle className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-display font-bold text-white">Entraide & Partage</h3>
+                  <h3 className="text-sm font-display font-bold text-white">
+                    <T k="about.sharingTitle" />
+                  </h3>
                   <p className="text-xs text-white/75 font-sans mt-0.5">
-                    Une documentation collaborative ouverte aux relectures et aux contributions des
-                    membres.
+                    <T k="about.sharingText" />
                   </p>
                 </div>
               </div>
@@ -143,11 +143,10 @@ export default function AboutPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-display font-bold text-white">
-                    Recherche & Preuves Documentées
+                    <T k="about.researchTitle" />
                   </h3>
                   <p className="text-xs text-white/75 font-sans mt-0.5">
-                    Outils d&apos;indexation et de consultation pour retrouver instantanément les
-                    citations et planches originales.
+                    <T k="about.researchText" />
                   </p>
                 </div>
               </div>
@@ -158,10 +157,10 @@ export default function AboutPage() {
         {/* Appel à l'action */}
         <section className="text-center space-y-6 max-w-xl mx-auto py-8">
           <h3 className="text-2xl font-display font-bold text-white">
-            Prêt à explorer l&apos;univers ?
+            <T k="about.ctaTitle" />
           </h3>
           <p className="text-sm text-white/80 font-sans leading-relaxed">
-            Rejoignez la communauté sur Discord ou plongez directement dans l&apos;encyclopédie.
+            <T k="about.ctaText" />
           </p>
           <div className="flex justify-center gap-4">
             <a
@@ -170,13 +169,13 @@ export default function AboutPage() {
               rel="noopener noreferrer"
               className="px-6 py-2.5 rounded-xl bg-dbz-orange hover:bg-white text-black font-display font-bold text-xs tracking-wider uppercase transition-all hover:scale-105 active:scale-98 shadow-lg shadow-dbz-orange/20"
             >
-              Rejoindre le Discord
+              <T k="footer.joinDiscord" />
             </a>
             <Link
               href="/wiki"
               className="px-6 py-2.5 rounded-xl border border-white/15 hover:border-white/30 text-white font-display font-bold text-xs tracking-wider uppercase transition-all hover:scale-105 active:scale-98 bg-white/5"
             >
-              Explorer l&apos;Encyclopédie
+              <T k="about.exploreEncyclopedia" />
             </Link>
           </div>
         </section>

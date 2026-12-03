@@ -4,6 +4,10 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import type { Metadata } from "next";
 import { DISCORD_INVITE } from "@/lib/config";
 import { T } from "@/components/T";
+import { CreditsRightsLead, CreditsSubtitle } from "./CreditsText";
+
+/** The takedown delay is a commitment: it lives here, not in the catalogue. */
+const TAKEDOWN_HOURS = 48;
 
 export const metadata: Metadata = {
   title: "Crédits & sources",
@@ -15,60 +19,55 @@ export const metadata: Metadata = {
 const RIGHTS_HOLDERS = [
   {
     name: "Akira Toriyama / Bird Studio",
-    role: "Auteur original du manga Dragon Ball (1984)",
+    role: "toriyama",
     link: "https://www.bird-studio.com/",
   },
   {
     name: "Shueisha",
-    role: "Éditeur du manga (Weekly Shōnen Jump, Shōnen Jump+)",
+    role: "shueisha",
     link: "https://www.shueisha.co.jp/",
   },
   {
     name: "Toei Animation",
-    role: "Studio d'animation (Dragon Ball, DBZ, DB Super, DB Daima)",
+    role: "toei",
     link: "https://corp.toei-anim.co.jp/en/",
   },
   {
     name: "Bandai Namco Entertainment",
-    role: "Éditeur jeux vidéo officiels (Kakarot, Sparking! ZERO, Xenoverse)",
+    role: "bandaiNamco",
     link: "https://en.bandainamcoent.eu/dragon-ball",
   },
   {
     name: "Viz Media",
-    role: "Distributeur officiel anglophone",
+    role: "viz",
     link: "https://www.viz.com/dragon-ball-super",
   },
 ];
 
 const DATA_SOURCES = [
   {
+    key: "dragonballApi",
     name: "dragonball-api.com",
-    desc: "Personnages, planètes, transformations — corpus principal du wiki",
-    license: "Open-source (GitHub web0zz/dragon-ball-api)",
     link: "https://dragonball-api.com/",
   },
   {
+    key: "jikan",
     name: "Jikan (MyAnimeList scraper)",
-    desc: "Métadonnées épisodes, dates, staff",
-    license: "API publique, libre d'usage avec rate-limit",
     link: "https://jikan.moe/",
   },
   {
+    key: "kitsu",
     name: "Kitsu",
-    desc: "Posters et synopsis multilingues",
-    license: "API publique JSON:API",
     link: "https://kitsu.io/",
   },
   {
+    key: "anilist",
     name: "AniList",
-    desc: "Relations entre médias et calendriers",
-    license: "GraphQL public",
     link: "https://anilist.co/",
   },
   {
-    name: "Bandai Namco — sitemaps publics",
-    desc: "Liens sortants vers les pages produits officielles (jamais de copie)",
-    license: "Liens et titres publics uniquement",
+    key: "bandaiNamco",
+    name: <T k="legal.credits.data.bandaiNamco.name" />,
     link: "https://en.bandainamcoent.eu/dragon-ball",
   },
 ];
@@ -94,13 +93,7 @@ export default function CreditsPage() {
       <PageHeader
         eyebrow={<T k="legal.eyebrow" />}
         title={<T k="legal.credits.title" />}
-        subtitle={
-          <>
-            DBFR est un site <strong>communautaire de fans francophones</strong>, édité bénévolement
-            et <strong>sans but lucratif</strong>. Il n'est affilié à aucun ayant droit. Cette page
-            liste toutes les sources de contenu, données et technologies utilisées.
-          </>
-        }
+        subtitle={<CreditsSubtitle />}
       />
 
       <section className="mb-16">
@@ -108,12 +101,7 @@ export default function CreditsPage() {
           <T k="legal.credits.rightsTitle" />
         </h2>
         <p className="text-[15px] text-white/65 leading-relaxed mb-6">
-          <strong className="text-white">
-            Dragon Ball, Dragon Ball Z, Dragon Ball Super, Dragon Ball Daima
-          </strong>{" "}
-          et l'ensemble des personnages, lieux, attaques et éléments graphiques qui en sont issus
-          sont la propriété exclusive de leurs ayants droit. Toutes les images de personnages, scans
-          manga, stills anime et artworks officiels présents sur ce site restent la propriété de :
+          <CreditsRightsLead />
         </p>
         <ul className="grid gap-3">
           {RIGHTS_HOLDERS.map((r) => (
@@ -130,7 +118,9 @@ export default function CreditsPage() {
                 >
                   {r.name}
                 </a>
-                <p className="text-[14px] text-white/65 mt-1">{r.role}</p>
+                <p className="text-[14px] text-white/65 mt-1">
+                  <T k={`legal.credits.roles.${r.role}`} />
+                </p>
               </div>
             </li>
           ))}
@@ -146,7 +136,7 @@ export default function CreditsPage() {
         </p>
         <ul className="grid gap-3">
           {DATA_SOURCES.map((s) => (
-            <li key={s.name} className="p-5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
+            <li key={s.key} className="p-5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div className="flex-1">
                   <a
@@ -157,10 +147,12 @@ export default function CreditsPage() {
                   >
                     {s.name}
                   </a>
-                  <p className="text-[14px] text-white/65 mt-1">{s.desc}</p>
+                  <p className="text-[14px] text-white/65 mt-1">
+                    <T k={`legal.credits.data.${s.key}.desc`} />
+                  </p>
                 </div>
                 <span className="text-[11px] font-display font-semibold tracking-[0.12em] uppercase text-dbz-orange shrink-0">
-                  {s.license}
+                  <T k={`legal.credits.data.${s.key}.license`} />
                 </span>
               </div>
             </li>
@@ -195,12 +187,7 @@ export default function CreditsPage() {
           <T k="legal.credits.contactTitle" />
         </h2>
         <p className="text-[15px] text-white/80 leading-relaxed mb-4">
-          {/* Le délai de 48 heures reste écrit ici : le dictionnaire refuse un
-					    nombre suivi d'un pluriel (garde anti-compteur des messages), et on
-					    ne réécrit pas un engagement de retrait pour contourner un test. */}
-          Si vous représentez un ayant droit et souhaitez voir un contenu retiré (image, citation,
-          lien), contactez-nous via le serveur Discord ou par e-mail. Nous traitons toute demande
-          sous 48 heures.
+          <T k="legal.credits.contactText" values={{ hours: TAKEDOWN_HOURS }} />
         </p>
         <div className="flex flex-wrap gap-3">
           <a

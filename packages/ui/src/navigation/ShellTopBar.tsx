@@ -116,7 +116,7 @@ export function ShellTopBar({
           type="button"
           onClick={onToggleSidebar}
           aria-label={collapsed ? labels.expandSidebar : labels.collapseSidebar}
-          title={`${collapsed ? labels.expandSidebar : labels.collapseSidebar} (Ctrl+B)`}
+          title={collapsed ? labels.expandSidebarTitle : labels.collapseSidebarTitle}
           className={`${ICON_BUTTON} hidden lg:grid`}
         >
           <svg

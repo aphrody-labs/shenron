@@ -70,38 +70,41 @@ export function StudioVideoWorkspace() {
     };
   }, []);
 
-  const loadEpisodeMedia = useCallback(async (epId: number, forceCrawl = false) => {
-    setCrawling(forceCrawl);
-    try {
-      const endpoint = forceCrawl ? "/api/v1/crawl/enrich" : `/api/v1/tv/enrichment/${epId}`;
-      const res = await fetch(
-        endpoint,
-        forceCrawl
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ kind: "episode", id: epId, force: true }),
-            }
-          : undefined,
-      );
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        frames?: StudioFrameItem[];
-        gifs?: StudioGifItem[];
-        source?: string;
-        crawledFrom?: string[];
-      };
-      setFrames(Array.isArray(data.frames) ? data.frames : []);
-      setGifs(Array.isArray(data.gifs) ? data.gifs : []);
-      setSourceTag(data.source ?? "postgres");
-      if (forceCrawl) {
-        const sources = data.crawledFrom?.length ? data.crawledFrom.join(", ") : data.source;
-        setStatusNotice(`Synchronisation temps réel effectuée (${sources})`);
+  const loadEpisodeMedia = useCallback(
+    async (epId: number, forceCrawl = false) => {
+      setCrawling(forceCrawl);
+      try {
+        const endpoint = forceCrawl ? "/api/v1/crawl/enrich" : `/api/v1/tv/enrichment/${epId}`;
+        const res = await fetch(
+          endpoint,
+          forceCrawl
+            ? {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ kind: "episode", id: epId, force: true }),
+              }
+            : undefined,
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          frames?: StudioFrameItem[];
+          gifs?: StudioGifItem[];
+          source?: string;
+          crawledFrom?: string[];
+        };
+        setFrames(Array.isArray(data.frames) ? data.frames : []);
+        setGifs(Array.isArray(data.gifs) ? data.gifs : []);
+        setSourceTag(data.source ?? "postgres");
+        if (forceCrawl) {
+          const sources = data.crawledFrom?.length ? data.crawledFrom.join(", ") : data.source;
+          setStatusNotice(t("syncDone", { sources: sources ?? "" }));
+        }
+      } finally {
+        setCrawling(false);
       }
-    } finally {
-      setCrawling(false);
-    }
-  }, []);
+    },
+    [t],
+  );
 
   useEffect(() => {
     if (selectedId === null) return;
@@ -165,7 +168,7 @@ export function StudioVideoWorkspace() {
     a.download = `shotlist-ep-${activeEpisode.id}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setStatusNotice(`Manifeste NLE exporté (épisode ${activeEpisode.id})`);
+    setStatusNotice(t("nleExported", { id: activeEpisode.id }));
   };
 
   return (
@@ -174,7 +177,7 @@ export function StudioVideoWorkspace() {
         <div className="flex items-center gap-4">
           <Link
             href="/studio"
-            aria-label="Retour au studio"
+            aria-label={t("backToStudio")}
             className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -186,7 +189,7 @@ export function StudioVideoWorkspace() {
               {activeEpisode && (
                 <span className="text-xs text-amber-300 font-mono font-normal ml-2 tabular-nums">
                   {activeEpisode.series} #{activeEpisode.numberInSeries ?? activeEpisode.id} —{" "}
-                  {activeEpisode.title ?? "Sans titre"}
+                  {activeEpisode.title ?? t("untitled")}
                 </span>
               )}
             </h1>
@@ -203,7 +206,7 @@ export function StudioVideoWorkspace() {
             </output>
           )}
           <span className="text-xs font-mono px-2.5 py-1 rounded bg-zinc-900 border border-zinc-700 text-zinc-300">
-            Source : {sourceTag}
+            {t("source", { source: sourceTag })}
           </span>
           <button
             type="button"
@@ -212,7 +215,7 @@ export function StudioVideoWorkspace() {
             className="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-semibold transition motion-reduce:transition-none disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${crawling ? "animate-spin" : ""}`} />
-            Crawler web
+            {t("crawlWeb")}
           </button>
           <button
             type="button"
@@ -221,7 +224,7 @@ export function StudioVideoWorkspace() {
             className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-dbz-orange hover:bg-amber-500 text-zinc-950 font-semibold text-sm transition motion-reduce:transition-none disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
-            Exporter JSON NLE
+            {t("exportNle")}
           </button>
         </div>
       </header>
@@ -230,7 +233,7 @@ export function StudioVideoWorkspace() {
         <aside className="lg:w-80 border-b lg:border-b-0 lg:border-r border-zinc-800 bg-zinc-900/50 p-4 flex flex-col gap-5 overflow-y-auto max-h-[65vh]">
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-3 flex items-center gap-2">
-              <Film className="w-3.5 h-3.5" /> Épisodes du catalogue ({episodes.length})
+              <Film className="w-3.5 h-3.5" /> {t("catalogEpisodes", { count: episodes.length })}
             </h2>
             <div className="space-y-2">
               {episodes.map((ep) => (
@@ -249,9 +252,9 @@ export function StudioVideoWorkspace() {
                   }`}
                 >
                   <div className="font-semibold truncate">
-                    {ep.series} · Ép. {ep.numberInSeries ?? ep.id}
+                    {t("episodeLabel", { series: ep.series, number: ep.numberInSeries ?? ep.id })}
                   </div>
-                  <div className="opacity-75 truncate mt-0.5">{ep.title ?? "Sans titre"}</div>
+                  <div className="opacity-75 truncate mt-0.5">{ep.title ?? t("untitled")}</div>
                 </button>
               ))}
             </div>
@@ -259,12 +262,12 @@ export function StudioVideoWorkspace() {
 
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-3 flex items-center gap-2">
-              <Sliders className="w-3.5 h-3.5" /> Calibrage temporel
+              <Sliders className="w-3.5 h-3.5" /> {t("timeCalibration")}
             </h2>
             <div className="space-y-3 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800">
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-zinc-400">Luminosité / Halo</span>
+                  <span className="text-zinc-400">{t("brightnessHalo")}</span>
                   <span className="font-mono text-amber-300 tabular-nums">{auraIntensity}%</span>
                 </div>
                 <input
@@ -279,8 +282,10 @@ export function StudioVideoWorkspace() {
               </div>
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-zinc-400">Timecode</span>
-                  <span className="font-mono text-amber-300 tabular-nums">{currentSeconds}s</span>
+                  <span className="text-zinc-400">{t("timecode")}</span>
+                  <span className="font-mono text-amber-300 tabular-nums">
+                    {t("seconds", { seconds: currentSeconds })}
+                  </span>
                 </div>
                 <input
                   type="range"
@@ -297,7 +302,7 @@ export function StudioVideoWorkspace() {
 
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-2">
-              <Layers className="w-3.5 h-3.5" /> Affichages
+              <Layers className="w-3.5 h-3.5" /> {t("displays")}
             </h2>
             <label className="min-h-[44px] flex items-center gap-2 text-xs text-zinc-300 cursor-pointer px-2.5 py-2 rounded bg-zinc-800/40 hover:bg-zinc-800/70">
               <input
@@ -306,7 +311,7 @@ export function StudioVideoWorkspace() {
                 onChange={(e) => setShowOverlay(e.target.checked)}
                 className="accent-amber-500"
               />
-              <span>Halo chromatique de contrôle</span>
+              <span>{t("chromaticHalo")}</span>
             </label>
           </div>
         </aside>
@@ -323,31 +328,31 @@ export function StudioVideoWorkspace() {
             {previewUrl ? (
               <img
                 src={previewUrl}
-                alt={currentFrame?.caption ?? activeEpisode?.title ?? "Capture épisode"}
+                alt={currentFrame?.caption ?? activeEpisode?.title ?? t("frameAlt")}
                 className="w-full h-full object-contain"
               />
             ) : (
-              <output className="text-sm text-zinc-400">Chargement du catalogue…</output>
+              <output className="text-sm text-zinc-400">{t("loadingCatalog")}</output>
             )}
             <div className="absolute top-4 left-4 px-3 py-1.5 rounded-lg bg-black/75 border border-white/10 font-mono text-xs text-amber-300 tabular-nums">
               {formatTimecode(currentSeconds)}
             </div>
             <div className="absolute top-4 right-4 px-2.5 py-1 rounded bg-black/75 border border-white/10 font-mono text-xs text-zinc-300 tabular-nums">
-              {frames.length} captures · {gifs.length} GIFs
+              {t("mediaCounts", { frames: frames.length, gifs: gifs.length })}
             </div>
           </div>
 
           <div className="flex items-center gap-4">
             <button
               type="button"
-              aria-label={isPlaying ? "Mettre en pause" : "Lire le timecode"}
+              aria-label={isPlaying ? t("pause") : t("playTimecode")}
               onClick={() => setIsPlaying(!isPlaying)}
               className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-3 rounded-full bg-dbz-orange hover:bg-amber-500 text-zinc-950 transition motion-reduce:transition-none"
             >
               {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
             </button>
             <span className="text-xs font-mono text-zinc-400 tabular-nums">
-              Durée : {formatTimecode(maxDuration)}
+              {t("duration", { duration: formatTimecode(maxDuration) })}
             </span>
           </div>
 
@@ -366,7 +371,7 @@ export function StudioVideoWorkspace() {
                 >
                   <img
                     src={frame.url}
-                    alt={frame.caption ?? `Capture ${i + 1}`}
+                    alt={frame.caption ?? t("frameNumberAlt", { n: i + 1 })}
                     className="h-full w-full object-cover"
                   />
                 </button>

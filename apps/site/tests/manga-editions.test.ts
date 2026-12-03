@@ -10,7 +10,6 @@ import {
   hasMixedColorization,
   EDITION_PAR_SERIE,
   langueDe,
-  libelleEdition,
   libelleSerie,
   serieOeuvre,
 } from "../src/lib/manga-editions";
@@ -73,10 +72,6 @@ describe("codes d'édition", () => {
     for (const code of CODES_EDITION) expect(decodeEdition(code)).not.toBeNull();
     expect(decodeEdition("fr")).toBeNull();
     expect(decodeEdition("en-nb")).toBeNull();
-  });
-
-  test("le libellé nomme les deux dimensions", () => {
-    expect(libelleEdition("ja-couleur")).toBe("Japonais · Couleur");
   });
 });
 

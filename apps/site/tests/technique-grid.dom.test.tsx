@@ -3,6 +3,9 @@ import { expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
+import fr from "../messages/fr.json";
 import { TechniqueGrid, type TechniqueCard } from "../src/components/wiki/TechniqueGrid";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
@@ -31,8 +34,16 @@ const techniques: TechniqueCard[] = [
 const access: AccessSnapshot = { openKeys: ["techniques"] };
 const props = { techniques, access, libelles: { beam: "Rayon", blast: "Explosion" } };
 
+/** The grid renders under the site provider (closed links translate their badge). */
+const render = (node: ReactNode) =>
+  renderToStaticMarkup(
+    <NextIntlClientProvider locale="fr" messages={fr} timeZone="Europe/Paris">
+      {node}
+    </NextIntlClientProvider>,
+  );
+
 test("technique catalogue starts with searchable cards and honest missing artwork", () => {
-  const html = renderToStaticMarkup(<TechniqueGrid {...props} />);
+  const html = render(<TechniqueGrid {...props} />);
   expect(html).toContain("Rechercher une technique");
   expect(html).toContain('href="/wiki/techniques/kamehameha"');
   expect(html).toContain("Illustration à documenter");
@@ -56,7 +67,7 @@ test("technique messages have full French, English and Japanese key coverage", a
 });
 
 test("closed technique access never emits an unusable detail link", () => {
-  const html = renderToStaticMarkup(<TechniqueGrid {...props} access={{ openKeys: [] }} />);
+  const html = render(<TechniqueGrid {...props} access={{ openKeys: [] }} />);
   expect(html).not.toContain('href="/wiki/techniques/');
   expect(html).toContain('aria-disabled="true"');
 });

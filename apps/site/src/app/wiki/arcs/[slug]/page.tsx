@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import { ogMeta } from "@/lib/og";
 import { hasEditorialDatabase } from "@/lib/prerender";
 import { WikiNarrativeText } from "@/components/wiki/WikiNarrativeText";
+import { ArcPerimeterIntro } from "./ArcPerimeterIntro";
 
 export const revalidate = 3600;
 
@@ -76,8 +77,12 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
         saga?.image && <WikiNarrativeText name="sagaArtwork" values={{ name: saga.name }} />
       }
       crumbs={[
-        { label: "Sagas & arcs", href: "/wiki/sagas" },
-        { label: "Arcs", href: "/wiki/arcs" },
+        {
+          label: "Sagas & arcs",
+          display: <T k="wiki.sagaDetail.breadcrumb" />,
+          href: "/wiki/sagas",
+        },
+        { label: "Arcs", display: <T k="catalog.categories.arcs" />, href: "/wiki/arcs" },
         { label: arc.name },
       ]}
       edit={{ table: "db_arcs", id: arc.id, indexHref: "/wiki/sagas", label: arc.name }}
@@ -87,7 +92,7 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
           nameJa={arc.name_ja}
           chips={
             <span className="font-saiyan text-xs tracking-[0.2em] uppercase text-dbz-orange">
-              ARC NARRATIF {arc.order_idx}
+              <T k="wiki.arcDetail.chip" values={{ order: arc.order_idx }} />
             </span>
           }
         >
@@ -108,7 +113,7 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
     >
       {arc.article && (
         <div className="wiki-content-card mb-16">
-          <WikiArticle article={arc.article} sources={arc.article_sources} heading="Article" />
+          <WikiArticle article={arc.article} sources={arc.article_sources} />
         </div>
       )}
 
@@ -120,7 +125,7 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
         <section className="mb-20">
           <div className="flex items-center gap-6 mb-10">
             <h2 className="font-saiyan text-3xl text-white uppercase tracking-widest">
-              Épisodes de l&apos;Arc ({episodes.length})
+              <T k="wiki.arcDetail.episodesHeading" values={{ count: episodes.length }} />
             </h2>
             <div className="h-px flex-1 bg-gradient-to-r from-white/20 to-transparent" />
           </div>
@@ -186,29 +191,30 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
         <section className="mb-20">
           <div className="mb-6 flex items-center gap-6">
             <h2 className="font-saiyan text-3xl text-white uppercase tracking-widest">
-              Où le lire, où le voir
+              <T k="wiki.arcDetail.whereHeading" />
             </h2>
             <div className="h-px flex-1 bg-gradient-to-r from-white/20 to-transparent" />
           </div>
           <p className="mb-8 max-w-2xl text-[13px] leading-relaxed text-white/45">
-            Cet arc n&apos;a pas encore de texte. Faute d&apos;un découpage propre en base, voici le
-            périmètre de la saga{" "}
             {/* `GatedLink` et non `Link` : si la rubrique Sagas est refermée
 						    depuis /admin/launch, ce lien enverrait le visiteur sur une
 						    page qui le renvoie aussitôt vers /coming-soon. */}
-            <GatedLink
-              href={`/wiki/sagas/${saga.slug}`}
-              className="font-semibold text-dbz-orange hover:text-white transition-colors"
-            >
-              {saga.name}
-            </GatedLink>
-            , dont il fait partie — il la déborde donc en largeur, et ne la remplace pas.
+            <ArcPerimeterIntro
+              sagaLink={
+                <GatedLink
+                  href={`/wiki/sagas/${saga.slug}`}
+                  className="font-semibold text-dbz-orange hover:text-white transition-colors"
+                >
+                  {saga.name}
+                </GatedLink>
+              }
+            />
           </p>
 
           {sagaVolumes.length > 0 && (
             <div className="mb-10">
               <p className="mb-4 font-display text-[11px] font-bold uppercase tracking-[0.25em] text-white/50">
-                Tomes du manga ({sagaVolumes.length})
+                <T k="wiki.arcDetail.mangaVolumes" values={{ count: sagaVolumes.length }} />
               </p>
               <div className="flex flex-wrap gap-2">
                 {sagaVolumes.map((v) => (
@@ -217,7 +223,10 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
                     href={`/wiki/manga/volume/${v.id}`}
                     className="inline-flex min-h-11 items-center rounded-full border border-white/[0.12] bg-white/[0.04] px-4 py-2.5 text-[13px] font-display font-semibold text-white/80 transition-colors hover:border-dbz-orange/60 hover:text-white"
                   >
-                    Tome {v.volume_number}
+                    <T
+                      k="mangaCatalog.dialogue.volume"
+                      values={{ number: String(v.volume_number) }}
+                    />
                   </Link>
                 ))}
               </div>
@@ -227,7 +236,7 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
           {sagaEpisodes.length > 0 && (
             <div>
               <p className="mb-4 font-display text-[11px] font-bold uppercase tracking-[0.25em] text-white/50">
-                Épisodes ({sagaEpisodes.length})
+                <T k="wiki.arcDetail.sagaEpisodes" values={{ count: sagaEpisodes.length }} />
               </p>
               <div className="flex flex-wrap gap-2">
                 {sagaEpisodes.map((ep) => (
@@ -252,12 +261,7 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
 
       {/* Notes & avis — dernier bloc */}
       <div className="mb-20">
-        <EntityRating
-          targetType="arc"
-          targetId={arc.id}
-          signinCallback={`/wiki/arcs/${slug}`}
-          label="cet arc"
-        />
+        <EntityRating targetType="arc" targetId={arc.id} signinCallback={`/wiki/arcs/${slug}`} />
       </div>
       <EntityParticipation
         kind="wiki"

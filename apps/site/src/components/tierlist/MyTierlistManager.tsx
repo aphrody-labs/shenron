@@ -1,9 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { TierlistView } from "./TierlistView";
 import type { TierlistTier } from "@/db/schema";
+
+const newTierlistLink = (chunks: ReactNode) => (
+  <Link href="/tierlists/new" className="font-bold text-dbz-orange hover:underline">
+    {chunks}
+  </Link>
+);
 
 export interface MyTierlistItem {
   id: string;
@@ -17,6 +24,8 @@ export interface MyTierlistItem {
  * clics, sans `window.confirm`). Appelle DELETE /api/tierlists/[id].
  */
 export function MyTierlistManager({ initial }: { initial: MyTierlistItem[] }) {
+  const t = useTranslations("tierlists.manager");
+  const tSocial = useTranslations("social");
   const [items, setItems] = useState(initial);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -32,13 +41,13 @@ export function MyTierlistManager({ initial }: { initial: MyTierlistItem[] }) {
     try {
       const res = await fetch(`/api/tierlists/${id}`, { method: "DELETE" });
       if (res.ok) {
-        setItems((prev) => prev.filter((t) => t.id !== id));
+        setItems((prev) => prev.filter((item) => item.id !== id));
       } else {
         const d = await res.json().catch(() => ({}));
-        setError(d?.error ?? "Échec de la suppression.");
+        setError(d?.error ?? t("deleteError"));
       }
     } catch {
-      setError("Réseau indisponible.");
+      setError(tSocial("networkError"));
     }
     setBusy(null);
     setConfirmId(null);
@@ -46,13 +55,7 @@ export function MyTierlistManager({ initial }: { initial: MyTierlistItem[] }) {
 
   if (items.length === 0) {
     return (
-      <p className="text-center text-white/55">
-        Tu n'as pas encore de tierlist.{" "}
-        <Link href="/tierlists/new" className="font-bold text-dbz-orange hover:underline">
-          Créer la première
-        </Link>
-        .
-      </p>
+      <p className="text-center text-white/55">{t.rich("empty", { link: newTierlistLink })}</p>
     );
   }
 
@@ -60,29 +63,29 @@ export function MyTierlistManager({ initial }: { initial: MyTierlistItem[] }) {
     <>
       {error && <p className="mb-4 text-center text-[13px] font-semibold text-rose-400">{error}</p>}
       <div className="grid gap-6 sm:grid-cols-2">
-        {items.map((t) => (
-          <div key={t.id} className="dbz-panel p-4">
+        {items.map((item) => (
+          <div key={item.id} className="dbz-panel p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <Link
-                href={`/tierlists/${t.slug}`}
+                href={`/tierlists/${item.slug}`}
                 className="truncate text-lg font-bold text-white hover:text-dbz-orange"
               >
-                {t.title}
+                {item.title}
               </Link>
               <button
                 type="button"
-                onClick={() => remove(t.id)}
-                disabled={busy === t.id}
+                onClick={() => remove(item.id)}
+                disabled={busy === item.id}
                 className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                  confirmId === t.id
+                  confirmId === item.id
                     ? "bg-rose-500 text-white"
                     : "text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
                 }`}
               >
-                {busy === t.id ? "…" : confirmId === t.id ? "Confirmer ?" : "Supprimer"}
+                {busy === item.id ? "…" : confirmId === item.id ? t("confirmDelete") : t("delete")}
               </button>
             </div>
-            <TierlistView tiers={t.tiers} compact />
+            <TierlistView tiers={item.tiers} compact />
           </div>
         ))}
       </div>

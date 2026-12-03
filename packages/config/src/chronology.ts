@@ -94,12 +94,6 @@ const KIND_EMOJI: Record<TimelineKind, string> = { episode: "📺", movie: "🎬
 
 export type SortMode = "era" | "date" | "title";
 
-export const SORT_LABELS: Record<SortMode, string> = {
-  era: "Chronologie officielle",
-  date: "Diffusion / sortie",
-  title: "Titre (A→Z)",
-};
-
 /** Clé stable d'une entrée (identique côté public, admin et config). */
 export const timelineKey = (it: { kind: TimelineKind; id: number }): string =>
   `${it.kind}:${it.id}`;

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { dbUniverse } from "@/lib/db-universe";
 import { assetUrl } from "@/lib/assets";
@@ -38,6 +39,7 @@ export default async function EpisodeEmbedPage({ params }: { params: Promise<{ i
     (ep.players ?? []).find((p: { embedUrl?: string }) => p.embedUrl?.endsWith(".mp4"))?.embedUrl;
 
   const poster = ep.image ? assetUrl(ep.image) : undefined;
+  const t = await getTranslations("mediaPlayback");
 
   return (
     <div className="fixed inset-0 w-screen h-screen bg-black flex items-center justify-center overflow-hidden m-0 p-0">
@@ -53,7 +55,7 @@ export default async function EpisodeEmbedPage({ params }: { params: Promise<{ i
         </div>
       ) : (
         <div className="text-zinc-500 text-sm font-mono flex items-center justify-center h-full">
-          Flux vidéo non disponible
+          {t("streamUnavailable")}
         </div>
       )}
     </div>

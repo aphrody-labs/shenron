@@ -10,6 +10,7 @@ import { wikiSourceUrl } from "@/lib/wiki-ai-draft";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { WikiDiscoveryCard } from "@/components/wiki/WikiDiscoveryCard";
 import { WikiResearchForm, WikiResearchText } from "@/components/wiki/WikiResearchText";
+import { getTranslations } from "next-intl/server";
 import styles from "@/components/wiki/wiki-research.module.css";
 
 export const dynamic = "force-dynamic";
@@ -94,6 +95,7 @@ export default async function SearchPage({
     query.length >= 2 ? searchExternalSources({ q: query, limit: 9 }).catch(() => null) : null,
   ]);
   const sections = results ? buildWikiSearchSections(results, access) : [];
+  const tWiki = await getTranslations("wiki");
   const total = sections.reduce((count, section) => count + section.entries.length, 0);
   const passages = (rag?.results ?? []).flatMap((hit) => {
     const url = wikiSourceUrl(hit.url);
@@ -124,7 +126,7 @@ export default async function SearchPage({
             <WikiResearchText name="results" values={{ count: total }} />
           </p>
           {sections.length > 0 && (
-            <nav className={styles.jumpLinks} aria-label="Wiki">
+            <nav className={styles.jumpLinks} aria-label={tWiki("breadcrumb")}>
               {sections.map((section) => (
                 <a key={section.key} href={`#${section.key}`}>
                   <WikiResearchText group={section.key} />

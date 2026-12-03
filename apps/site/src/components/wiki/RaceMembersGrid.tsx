@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
@@ -21,6 +22,7 @@ export function RaceMembersGrid({
   members: RaceMemberItem[];
   access?: AccessSnapshot | null;
 }) {
+  const t = useTranslations("wiki.races");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
 
@@ -48,7 +50,7 @@ export function RaceMembersGrid({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-6 flex-1">
           <h2 className="font-saiyan text-2xl sm:text-4xl text-white uppercase tracking-widest">
-            Représentants Connus ({members.length})
+            {t("knownMembers", { count: members.length })}
           </h2>
           <div className="h-px flex-1 bg-gradient-to-r from-white/20 to-transparent hidden sm:block" />
         </div>
@@ -60,7 +62,7 @@ export function RaceMembersGrid({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filtrer les membres…"
+              placeholder={t("filterMembers")}
               className="w-full rounded-xl border border-white/10 bg-zinc-950/70 py-2 pl-9 pr-3 text-xs text-white placeholder:text-white/40 focus:border-dbz-orange/70 focus:outline-none"
             />
           </label>
@@ -68,7 +70,7 @@ export function RaceMembersGrid({
       </div>
 
       {visible.length === 0 ? (
-        <p className="text-sm text-white/60">Aucun représentant ne correspond à « {query} ».</p>
+        <p className="text-sm text-white/60">{t("noMemberMatch", { query })}</p>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
           {visible.map((char, idx) => (
@@ -109,7 +111,7 @@ export function RaceMembersGrid({
             onClick={() => setShowAll(true)}
             className="rounded-xl border border-dbz-orange/40 bg-dbz-orange/10 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-dbz-orange transition-colors hover:bg-dbz-orange/20"
           >
-            Afficher tous les membres ({filtered.length})
+            {t("showAllMembers", { count: filtered.length })}
           </button>
         </div>
       )}

@@ -4,13 +4,7 @@ import { dbUniverse } from "@/lib/db-universe";
 import { assetUrl } from "@/lib/assets";
 import { langBadges, stripSourceTags } from "@/lib/media";
 import { ogMeta } from "@/lib/og";
-import {
-  sortTvMovies,
-  tvCanonicalUrl,
-  tvMovieKindLabel,
-  tvMovieSeriesLabel,
-  type TvMovieCard,
-} from "@/lib/tv";
+import { sortTvMovies, tvCanonicalUrl, tvMovieKind, type TvMovieCard } from "@/lib/tv";
 import { TvMoviesView } from "@/components/tv/TvMoviesView";
 
 export const revalidate = 3600;
@@ -43,8 +37,7 @@ export default async function TvMoviesPage() {
         title: m.title,
         titleJa: m.title_ja,
         series: m.series ?? "DBZ_MOVIE",
-        seriesLabel: tvMovieSeriesLabel(m.series),
-        kindLabel: tvMovieKindLabel(m.series),
+        kind: tvMovieKind(m.series),
         year: m.release_date ? new Date(m.release_date * 1000).getFullYear() : null,
         durationMin: m.duration_min ?? null,
         synopsis: stripSourceTags(m.synopsis),
@@ -57,7 +50,7 @@ export default async function TvMoviesPage() {
 
   const featured =
     movies
-      .filter((m) => m.year !== null && m.kindLabel === "Film")
+      .filter((m) => m.year !== null && m.kind === "film")
       .toSorted((a, b) => (b.year ?? 0) - (a.year ?? 0))[0] ??
     movies[0] ??
     null;

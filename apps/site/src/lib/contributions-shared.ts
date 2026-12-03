@@ -11,64 +11,27 @@
  * proposition acceptée trop vite — le faire colonne par colonne, jamais en bloc.
  */
 
-/** Colonnes proposables, avec leur libellé humain et ce qu'on en attend. */
-export const CONTRIBUTABLE_COLUMNS: Record<string, { label: string; hint: string; long: boolean }> =
-  {
-    article: {
-      label: "Article",
-      hint: "Le texte long de la fiche, en markdown. Les titres `## …` deviennent les onglets de la fiche.",
-      long: true,
-    },
-    description: {
-      label: "Description",
-      hint: "Le résumé court affiché en tête de fiche.",
-      long: true,
-    },
-    synopsis: { label: "Synopsis", hint: "Le résumé de l'épisode ou du film.", long: true },
-    body: {
-      label: "Contenu de la section",
-      hint: "Le corps de la section, en markdown.",
-      long: true,
-    },
-    summary: { label: "Résumé", hint: "Le résumé de cette version du personnage.", long: true },
-    note: { label: "Note", hint: "La note attachée à cette apparition.", long: true },
-    biography: {
-      label: "Biographie",
-      hint: "La biographie du comédien ou de la comédienne, sourcée.",
-      long: true,
-    },
-    rulesSummary: {
-      label: "Règles",
-      hint: "Les règles du tournoi, telles que le manga les énonce.",
-      long: true,
-    },
-    climaxSummary: {
-      label: "Dénouement",
-      hint: "Le dénouement du combat, avec la planche ou l'épisode.",
-      long: true,
-    },
-    rules: {
-      label: "Règles",
-      hint: "Les règles d'invocation et de vœux du dragon.",
-      long: true,
-    },
-    nameJa: {
-      label: "Nom japonais",
-      hint: "La graphie japonaise, telle qu'elle est imprimée dans le databook.",
-      long: false,
-    },
-    nameRomaji: {
-      label: "Nom en rōmaji",
-      hint: "La transcription latine du nom japonais.",
-      long: false,
-    },
-    titleJa: { label: "Titre japonais", hint: "Le titre japonais imprimé.", long: false },
-    titleRomaji: {
-      label: "Titre en rōmaji",
-      hint: "La transcription latine du titre.",
-      long: false,
-    },
-  };
+/**
+ * Columns open to proposals, and their format (`long`: multi-line markdown).
+ * Label: `field.<column>` in messages/wiki-editorial; hint:
+ * `wiki.contributeDialog.fieldHints.<column>` in messages/<locale>.json.
+ */
+export const CONTRIBUTABLE_COLUMNS: Record<string, { long: boolean }> = {
+  article: { long: true },
+  description: { long: true },
+  synopsis: { long: true },
+  body: { long: true },
+  summary: { long: true },
+  note: { long: true },
+  biography: { long: true },
+  rulesSummary: { long: true },
+  climaxSummary: { long: true },
+  rules: { long: true },
+  nameJa: { long: false },
+  nameRomaji: { long: false },
+  titleJa: { long: false },
+  titleRomaji: { long: false },
+};
 
 /** Une colonne est-elle ouverte aux propositions de la communauté ? */
 export function isContributableColumn(col: string): boolean {
@@ -103,11 +66,3 @@ export type ContributionStatusKey =
   | "rejected"
   | "superseded"
   | "withdrawn";
-
-export const CONTRIBUTION_STATUS_LABELS: Record<ContributionStatusKey, string> = {
-  pending: "En attente",
-  accepted: "Acceptée",
-  rejected: "Refusée",
-  superseded: "Obsolète",
-  withdrawn: "Retirée",
-};

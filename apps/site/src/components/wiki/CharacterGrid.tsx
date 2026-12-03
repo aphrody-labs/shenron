@@ -2,6 +2,7 @@
 /* oxlint-disable react/set-state-in-effect -- reviewed: legacy patterns, behavior preserved */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Pagination } from "@/components/kit/Pagination";
 import { CharacterCardGrid, CharacterPosterCard } from "@/components/wiki/CharacterPosterCard";
 import {
@@ -90,6 +91,7 @@ export function CharacterGrid({
   // « fiches » = une carte par personnage (défaut) ; « versions » = une carte
   // par couple personnage × saga. Le choix est dans l'URL (`?view=versions`, ancien `?vue=` encore lu)
   // pour qu'une liste de versions se partage.
+  const t = useTranslations("wiki.characterGrid");
   const [vue, setVue] = useState<"fiches" | "versions">("fiches");
   /**
    * État repris de l'URL (`?view=versions&p=3`), lu au PREMIER RENDU.
@@ -204,7 +206,7 @@ export function CharacterGrid({
       if (raceSet && (!c.race || !raceSet.has(c.race))) return false;
       if (techSet) {
         const ct = charTechniques[String(c.id)];
-        if (!ct || !ct.some((t) => techSet.has(t))) return false;
+        if (!ct || !ct.some((tech) => techSet.has(tech))) return false;
       }
       if (arcSet) {
         const ca = charArcs[String(c.id)];
@@ -231,7 +233,7 @@ export function CharacterGrid({
       if (raceSet && (!v.race || !raceSet.has(v.race))) return false;
       if (techSet) {
         const ct = charTechniques[String(v.characterId)];
-        if (!ct || !ct.some((t) => techSet.has(t))) return false;
+        if (!ct || !ct.some((tech) => techSet.has(tech))) return false;
       }
       if (arcSet) {
         const ca = charArcs[String(v.characterId)];
@@ -321,7 +323,7 @@ export function CharacterGrid({
     setTechniques([]);
     setArcs([]);
   };
-  const unite = vue === "versions" ? "versions" : "personnages";
+  const unite = vue === "versions" ? t("unitVersions") : t("unitCharacters");
 
   return (
     <WikiListLayout
@@ -329,20 +331,30 @@ export function CharacterGrid({
         <WikiSearchField
           value={query}
           onChange={setQuery}
-          label="Rechercher un personnage"
-          placeholder={vue === "versions" ? "Personnage ou saga…" : "Rechercher un personnage…"}
+          label={t("searchLabel")}
+          placeholder={vue === "versions" ? t("searchPlaceholderVersions") : t("searchPlaceholder")}
         />
       }
       filters={
         <>
-          <WikiFacet title="Race" options={raceOptions} selected={races} onChange={setRaces} />
           <WikiFacet
-            title="Techniques"
+            title={t("facetRace")}
+            options={raceOptions}
+            selected={races}
+            onChange={setRaces}
+          />
+          <WikiFacet
+            title={t("facetTechniques")}
             options={techniqueOptions}
             selected={techniques}
             onChange={setTechniques}
           />
-          <WikiFacet title="Arcs" options={arcOptions} selected={arcs} onChange={setArcs} />
+          <WikiFacet
+            title={t("facetArcs")}
+            options={arcOptions}
+            selected={arcs}
+            onChange={setArcs}
+          />
         </>
       }
       activeCount={activeCount}
@@ -353,22 +365,22 @@ export function CharacterGrid({
 					    cherche un nom précis ». Trier par race ou par ki ferait doublon
 					    avec les filtres, qui répondent déjà mieux. */}
           <WikiSegmented
-            label="Trier les personnages"
+            label={t("sortLabel")}
             value={tri}
             onChange={setTri}
             options={[
-              ["richesse", "Les mieux documentés"],
-              ["alpha", "A → Z"],
+              ["richesse", t("sortRichness")],
+              ["alpha", t("sortAlpha")],
             ]}
           />
           {nbVariants > 0 && (
             <WikiSegmented
-              label="Affichage"
+              label={t("viewLabel")}
               value={vue}
               onChange={setVue}
               options={[
-                ["fiches", "Fiches"],
-                ["versions", "Versions"],
+                ["fiches", t("viewCards")],
+                ["versions", t("viewVersions")],
               ]}
             />
           )}
@@ -377,29 +389,34 @@ export function CharacterGrid({
       resultCount={vue === "versions" ? versionsFiltrees.length : filtered.length}
       resultLabel={
         vue === "versions"
-          ? `${versionsFiltrees.length} / ${nbVariants} versions`
-          : `${filtered.length} / ${characters.length} personnages`
+          ? t("resultVersions", { shown: versionsFiltrees.length, total: nbVariants })
+          : t("resultCharacters", { shown: filtered.length, total: characters.length })
       }
     >
       {vue === "versions" && (etatVersions === "vierge" || etatVersions === "chargement") ? (
-        <p className="py-20 text-center text-sm text-white/55">Chargement des versions…</p>
+        <p className="py-20 text-center text-sm text-white/55">{t("loadingVersions")}</p>
       ) : vue === "versions" && etatVersions === "erreur" ? (
         // Un échec réseau ne doit pas se déguiser en « aucun résultat » : le
         // lecteur croirait la rubrique vide et n'aurait aucun moyen de réessayer.
         <div className="py-20 text-center">
-          <p className="text-sm text-white/60">Les versions n&apos;ont pas pu être chargées.</p>
+          <p className="text-sm text-white/60">{t("versionsError")}</p>
           <button
             type="button"
             onClick={() => setEtatVersions("vierge")}
             className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-dbz-orange/60 bg-dbz-orange/10 px-5 font-display text-[13px] font-semibold text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
           >
-            Réessayer
+            {t("retry")}
           </button>
         </div>
       ) : liste.length === 0 ? (
         <p className="py-20 text-center text-white/60">
-          {vue === "versions" ? "Aucune version ne correspond" : "Aucun personnage ne correspond"}{" "}
-          {query ? `à « ${query} »` : "à ces filtres"}.
+          {vue === "versions"
+            ? query
+              ? t("emptyVersionsQuery", { query })
+              : t("emptyVersionsFilters")
+            : query
+              ? t("emptyCharactersQuery", { query })
+              : t("emptyCharactersFilters")}
         </p>
       ) : vue === "versions" ? (
         <CharacterCardGrid dense>

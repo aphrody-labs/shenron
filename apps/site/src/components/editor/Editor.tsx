@@ -26,6 +26,7 @@ import { DragHandle } from "@tiptap/extension-drag-handle-react";
 import { FileHandler } from "@tiptap/extension-file-handler";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { Eye, FileCode2, GripVertical, Minimize2, PenLine } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { EMPTY_DOC, buildExtensions, type PresetName } from "./schema";
 import { actionsFor, insertActionsFor, type ActionCtx, type EditorDialogs } from "./commands";
@@ -137,7 +138,7 @@ export function ShenronEditor({
   onChangeMarkdown,
   onChangeDoc,
   preset = format === "doc" ? "article" : "wiki",
-  placeholder = "Commencez à écrire… tapez « / » pour insérer un bloc.",
+  placeholder: placeholderProp,
   uploadSubdir = "inline",
   uploadEndpoint,
   autosaveKey,
@@ -149,14 +150,17 @@ export function ShenronEditor({
   renderPreview,
   modes,
   className,
-  ariaLabel = "Éditeur de contenu",
+  ariaLabel: ariaLabelProp,
   contentClass,
   surfaceClass,
   compact = false,
 }: ShenronEditorProps) {
+  const t = useTranslations("richEditor");
+  const placeholder = placeholderProp ?? t("placeholder");
+  const ariaLabel = ariaLabelProp ?? t("ariaLabel");
   const extensions = useMemo(() => buildExtensions(preset), [preset]);
-  const actions = useMemo(() => actionsFor(preset), [preset]);
-  const insertActions = useMemo(() => insertActionsFor(preset), [preset]);
+  const actions = useMemo(() => actionsFor(preset, t), [preset, t]);
+  const insertActions = useMemo(() => insertActionsFor(preset, t), [preset, t]);
 
   /* ---- Vues disponibles -------------------------------------------------- */
   const availableModes = useMemo<EditorMode[]>(() => {
@@ -295,15 +299,11 @@ export function ShenronEditor({
   );
 
   /* ---- Fidélité de l'aller-retour markdown ------------------------------- */
-  const [roundTripWarning, setRoundTripWarning] = useState<string | null>(null);
+  const [roundTripUnfaithful, setRoundTripUnfaithful] = useState(false);
   useEffect(() => {
     if (format !== "markdown" || !initialSource.trim()) return;
     const report = roundTripReport(initialSource, extensions);
-    setRoundTripWarning(
-      report.faithful
-        ? null
-        : "La vue riche ne restitue pas ce contenu à l'identique — relisez en mode Source avant d'enregistrer.",
-    );
+    setRoundTripUnfaithful(!report.faithful);
   }, [extensions, format, initialSource]);
 
   /* ---- Boîtes de dialogue ------------------------------------------------ */
@@ -452,7 +452,7 @@ export function ShenronEditor({
               {m === "rich" && <PenLine className="size-3.5" />}
               {m === "source" && <FileCode2 className="size-3.5" />}
               {m === "preview" && <Eye className="size-3.5" />}
-              {m === "rich" ? "Édition" : m === "source" ? "Source" : "Aperçu"}
+              {t(`modes.${m}`)}
             </button>
           ))}
           {fullscreen && (
@@ -462,7 +462,7 @@ export function ShenronEditor({
               className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-white/55 hover:bg-white/5 hover:text-white"
             >
               <Minimize2 className="size-3.5" />
-              Quitter le plein écran
+              {t("exitFullscreen")}
             </button>
           )}
         </div>
@@ -480,7 +480,7 @@ export function ShenronEditor({
 
       {mode === "rich" && !readOnly && (
         <DesktopToolbar
-          actions={compact ? actions.filter((a) => a.group !== "outils") : actions}
+          actions={compact ? actions.filter((a) => a.group !== "tools") : actions}
           state={actionState}
           ctx={ctx}
           onInsert={() => setDialog("insert")}
@@ -548,9 +548,7 @@ export function ShenronEditor({
       {mode === "preview" && (
         <div className="overflow-y-auto px-4 py-6 sm:px-8" style={{ minHeight, maxHeight }}>
           <div className="mx-auto w-full" style={{ maxWidth: "var(--ed-measure, 46rem)" }}>
-            {renderPreview?.(source) ?? (
-              <p className="italic text-white/45">Aucun aperçu disponible.</p>
-            )}
+            {renderPreview?.(source) ?? <p className="italic text-white/45">{t("noPreview")}</p>}
           </div>
         </div>
       )}
@@ -560,7 +558,7 @@ export function ShenronEditor({
         characters={stats.characters}
         status={autosave.status}
         savedAt={autosave.savedAt}
-        warning={roundTripWarning}
+        warning={roundTripUnfaithful ? t("roundTripWarning") : null}
       />
 
       {/* ---- Barre mobile + feuilles ----------------------------------- */}

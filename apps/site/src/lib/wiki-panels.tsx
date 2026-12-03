@@ -34,6 +34,7 @@ import { WikiSectionLinks } from "@/components/wiki/WikiSectionLinks";
 import { PwsStatSection } from "@/components/wiki/PwsStatSection";
 import Link from "next/link";
 import { Crayon } from "@aphrody/shenron-ui/icones";
+import { T } from "@/components/T";
 import { normalizeWikiSectionGroups, PWS_GROUP_NAME } from "@/lib/wiki-section-groups";
 import type { ReaderPanel } from "@/components/wiki/WikiSectionsReader";
 import { tableForSectionEntity } from "@/lib/wiki-entity-model";
@@ -273,7 +274,7 @@ function LienCorriger({ cible }: { cible: { table?: string; rowId: number; colum
       href={`/wiki/corrections?${params}`}
       className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-white/30 transition-colors hover:text-dbz-orange"
     >
-      <Crayon className="h-3 w-3" /> Corriger cette partie
+      <Crayon className="h-3 w-3" /> <T k="wiki.sections.fixThisPart" />
     </Link>
   );
 }
@@ -289,14 +290,14 @@ function SectionAEcrire({
     <div className="space-y-3">
       <h2 className="font-saiyan text-2xl text-white">{label}</h2>
       <p className="text-sm leading-relaxed text-white/45">
-        Cette partie n&apos;est pas encore écrite.
+        <T k="wiki.sections.notWritten" />
       </p>
       {cible.table ? (
         <Link
           href={`/wiki/corrections?${new URLSearchParams({ table: cible.table, row: String(cible.rowId), col: cible.column })}`}
           className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-white/65 transition-colors hover:border-dbz-orange/50 hover:text-white"
         >
-          <Crayon className="h-3.5 w-3.5" /> Écrire «&nbsp;{label}&nbsp;»
+          <Crayon className="h-3.5 w-3.5" /> <T k="wiki.sections.writeSection" values={{ label }} />
         </Link>
       ) : null}
     </div>

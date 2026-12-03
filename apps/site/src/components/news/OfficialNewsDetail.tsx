@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { T } from "@/components/T";
 import { InterviewDetailView } from "@/components/wiki/InterviewDetailView";
 import type { OfficialNewsRecord } from "@/lib/news-catalog";
 import { NEWS_CATEGORY_META } from "@/lib/news-types";
+import { getDictionary } from "@/lib/i18n";
 import { assetUrl } from "@/lib/assets";
 
 export function OfficialNewsDetail({
@@ -15,7 +17,6 @@ export function OfficialNewsDetail({
   related: OfficialNewsRecord[];
 }) {
   const title = item.titleFr || item.titleEn;
-  const primaryMeta = NEWS_CATEGORY_META[item.primaryCategory];
   const imgSrc = item.image
     ? item.image.startsWith("http")
       ? item.image
@@ -27,8 +28,13 @@ export function OfficialNewsDetail({
       <Breadcrumbs
         className="mb-6"
         items={[
-          { label: "Actualités", href: "/news" },
-          { label: primaryMeta.label, href: "/news" },
+          { label: "Actualités", display: <T k="home.news.index.title" />, href: "/news" },
+          {
+            // Reference-language label for the JSON-LD trail; `display` follows the reader.
+            label: getDictionary("fr").news.categories[item.primaryCategory].label,
+            display: <T k={`news.categories.${item.primaryCategory}.label`} />,
+            href: "/news",
+          },
           { label: title },
         ]}
       />
@@ -42,7 +48,7 @@ export function OfficialNewsDetail({
                 key={cat}
                 className={`rounded-md border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide ${meta.badgeClass}`}
               >
-                {meta.label}
+                <T k={`news.categories.${cat}.label`} />
               </span>
             );
           })}
@@ -58,7 +64,8 @@ export function OfficialNewsDetail({
         {item.titleJa && <p className="text-sm text-white/50">{item.titleJa}</p>}
 
         <p className="text-sm text-white/70">
-          Source : <span className="font-semibold text-white/90">{item.publication}</span>
+          <T k="news.official.sourceLabel" />{" "}
+          <span className="font-semibold text-white/90">{item.publication}</span>
         </p>
       </header>
 
@@ -77,7 +84,7 @@ export function OfficialNewsDetail({
           {item.sources.length > 0 && (
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
               <h2 className="text-xs font-bold uppercase tracking-wider text-white/55">
-                Sources officielles
+                <T k="news.official.officialSources" />
               </h2>
               <ul className="mt-3 space-y-2 text-xs">
                 {item.sources.map((src, idx) => (
@@ -103,7 +110,7 @@ export function OfficialNewsDetail({
           {related.length > 0 && (
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
               <h2 className="text-xs font-bold uppercase tracking-wider text-white/55">
-                Dans la même catégorie
+                <T k="news.official.sameCategory" />
               </h2>
               <ul className="mt-3 space-y-3">
                 {related.map((other) => (

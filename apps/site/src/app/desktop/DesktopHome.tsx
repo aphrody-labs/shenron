@@ -30,6 +30,8 @@ import {
 } from "./desktop-chat-transport";
 
 const PUBLIC_SITE = "https://dragonballfr.com";
+/** Agent bundled with the Shenron desktop host. */
+const CODEX_AGENT = "Codex";
 
 /** New tab without opener: corpus hits carry site-relative paths (`/wiki/goku`). */
 function openInNewTab(url: string): void {
@@ -409,16 +411,23 @@ export function DesktopHome() {
         {hostCatalog ? (
           <div className="flex flex-wrap gap-2 text-sm" aria-label={t("models.agentsLabel")}>
             <span className="capsule-badge">
-              Codex: {hostCatalog.agents.shenronCodex ? t("models.installed") : t("models.missing")}
+              {t("models.agentStatus", {
+                agent: CODEX_AGENT,
+                status: hostCatalog.agents.shenronCodex
+                  ? t("models.installed")
+                  : t("models.missing"),
+              })}
             </span>
             {(["claude", "agy", "agy cli", "antigravity"] as const).map((id) => (
               <span key={id} className="capsule-badge">
-                {id}:{" "}
-                {hostCatalog.agents.installed.some(
-                  (agent) => agent.id === id || agent.id === id.replace(" ", ""),
-                )
-                  ? t("models.installed")
-                  : t("models.missing")}
+                {t("models.agentStatus", {
+                  agent: id,
+                  status: hostCatalog.agents.installed.some(
+                    (agent) => agent.id === id || agent.id === id.replace(" ", ""),
+                  )
+                    ? t("models.installed")
+                    : t("models.missing"),
+                })}
               </span>
             ))}
           </div>

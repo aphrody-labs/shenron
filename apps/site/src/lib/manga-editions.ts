@@ -148,24 +148,6 @@ export function editionCompleteDe(chapitre: ChapitreEdition): CodeEdition {
   return codeEdition(langueDe(chapitre), editionDe(chapitre));
 }
 
-/** Libellés de colorisation, pour les sélecteurs et les intitulés. */
-export const LIBELLE_EDITION: Record<Edition, string> = {
-  nb: "Noir & blanc",
-  couleur: "Couleur",
-};
-
-const LIBELLE_LANGUE: Record<Langue, string> = {
-  fr: "Français",
-  ja: "Japonais",
-};
-
-/** Libellé complet d'une édition : « Français · Couleur ». */
-export function libelleEdition(code: CodeEdition): string {
-  const decode = decodeEdition(code);
-  if (!decode) return code;
-  return `${LIBELLE_LANGUE[decode.langue]} · ${LIBELLE_EDITION[decode.colorisation]}`;
-}
-
 /**
  * Les éditions RÉELLEMENT publiées par l'éditeur, par œuvre.
  *

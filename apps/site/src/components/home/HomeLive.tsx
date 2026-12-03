@@ -254,7 +254,9 @@ export function HomePantheon({
                   {t("home.pantheon.level", { level: m.level })}
                 </span>
               </span>
-              <span className="shrink-0 text-sm tabular-nums text-os/80">{nf.format(m.xp)} XP</span>
+              <span className="shrink-0 text-sm tabular-nums text-os/80">
+                {t("home.pantheon.xp", { value: nf.format(m.xp) })}
+              </span>
             </li>
           ))}
         </ol>

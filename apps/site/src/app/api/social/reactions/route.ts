@@ -8,6 +8,7 @@
  * doit pas déclencher douze requêtes. Le GET est `no-store` parce que la réponse
  * contient l'état du membre — jamais cacheable, même une seconde.
  */
+import { getTranslations } from "next-intl/server";
 import { getSessionUser } from "@/lib/session";
 import { createMemoryRateLimiter } from "@/lib/memory-rate-limit";
 import {
@@ -32,9 +33,10 @@ const toggleLimit = createMemoryRateLimiter({
 /** Plafond de cibles par lecture groupée — borne la requête SQL. */
 const MAX_TARGETS = 40;
 
-function fail(code: string, status: number): Response {
+async function fail(code: string, status: number): Promise<Response> {
+  const t = await getTranslations("social");
   return Response.json(
-    { ok: false, error: code, message: socialErrorMessage(code) },
+    { ok: false, error: code, message: socialErrorMessage(code, t) },
     { status, headers: NO_STORE },
   );
 }

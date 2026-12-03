@@ -13,6 +13,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
 import { EditorView } from "@codemirror/view";
 import CodeMirror, { oneDark } from "@uiw/react-codemirror";
+import { useTranslations } from "next-intl";
 
 const CM_EXTENSIONS = [
   markdown({ base: markdownLanguage, codeLanguages: languages }),
@@ -30,6 +31,7 @@ export function SourceView({
   height?: string;
   readOnly?: boolean;
 }) {
+  const t = useTranslations("richEditor");
   return (
     <CodeMirror
       value={value}
@@ -39,7 +41,7 @@ export function SourceView({
       height={height}
       readOnly={readOnly}
       basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: true }}
-      placeholder="Markdown et HTML…"
+      placeholder={t("sourcePlaceholder")}
       className="overflow-hidden text-[13px]"
     />
   );

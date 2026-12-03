@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 AND MIT
 // Derived from SpaceUI (SpaceUI), MIT, rebuilt on Material Design 3.
+"use client";
+
 import { clsx } from "clsx";
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
 
 import { Icon } from "./icon";
 
@@ -46,6 +49,7 @@ const NumberStepper = forwardRef<HTMLDivElement, NumberStepperProps>(
     },
     ref,
   ) => {
+    const t = useTranslations("kit.numberStepper");
     const [editing, setEditing] = useState(false);
     const [inputValue, setInputValue] = useState("");
     const inputRef = useRef<HTMLInputElement>(null);
@@ -120,7 +124,7 @@ const NumberStepper = forwardRef<HTMLDivElement, NumberStepperProps>(
         >
           <button
             type="button"
-            aria-label="Decrease"
+            aria-label={t("decrease")}
             onClick={handleDecrement}
             disabled={disabled || value <= min}
             className={iconButton}
@@ -157,7 +161,7 @@ const NumberStepper = forwardRef<HTMLDivElement, NumberStepperProps>(
           )}
           <button
             type="button"
-            aria-label="Increase"
+            aria-label={t("increase")}
             onClick={handleIncrement}
             disabled={disabled || (max !== undefined && value >= max)}
             className={iconButton}

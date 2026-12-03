@@ -3,21 +3,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { PageShell } from "@/components/kit";
+import { T } from "@/components/T";
+import { CATALOG_SOURCE_KINDS } from "@/lib/catalog-source-query";
 import { externalSourceUrlFromId, readExternalSource } from "@/lib/external-source-catalog";
 import { ogMeta } from "@/lib/og";
 import { markdownToPlainText } from "@/lib/markdown-plain";
 
 export const revalidate = 300;
 
-const KIND_LABEL: Record<string, string> = {
-  publisher: "Éditeur",
-  reference: "Référence",
-  archive: "Archive",
-  wayback: "Archive web",
-  encyclopedia: "Encyclopédie",
-  statistics: "Statistiques",
-  media: "Média",
-};
+/** A known classification reads from `communaute.sources.kinds`; any other value shows as stored. */
+function KindLabel({ kind }: { kind: string }) {
+  return (CATALOG_SOURCE_KINDS as readonly string[]).includes(kind) ? (
+    <T k={`communaute.sources.kinds.${kind}`} />
+  ) : (
+    kind
+  );
+}
 
 function hostOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
@@ -70,14 +71,18 @@ export default async function ExternalSourcePage({
       <Breadcrumbs
         className="mb-8"
         items={[
-          { label: "Sources Dragon Ball", href: "/sources/dragon-ball" },
+          {
+            label: "Sources Dragon Ball",
+            display: <T k="communaute.sources.detail.breadcrumb" />,
+            href: "/sources/dragon-ball",
+          },
           { label: source.title },
         ]}
       />
       <article className="mx-auto max-w-4xl">
         <header className="rounded-2xl border border-dbz-orange/30 bg-[radial-gradient(circle_at_90%_0%,rgba(243,132,24,.18),transparent_35%),rgba(255,255,255,.03)] p-6 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[.22em] text-dbz-orange">
-            {KIND_LABEL[source.kind] ?? source.kind} · {hostOf(source.url)}
+            <KindLabel kind={source.kind} /> · {hostOf(source.url)}
           </p>
           <h1 className="mt-3 font-display text-3xl font-bold leading-tight text-white sm:text-5xl">
             {source.title}
@@ -87,7 +92,10 @@ export default async function ExternalSourcePage({
               HTTP {source.httpStatus}
             </span>
             <span className="rounded-full border border-white/15 px-3 py-1">
-              Collectée le {formatFetchedAt(source.fetchedAt)}
+              <T
+                k="communaute.sources.detail.collectedOn"
+                values={{ date: formatFetchedAt(source.fetchedAt) }}
+              />
             </span>
           </div>
           <a
@@ -96,26 +104,29 @@ export default async function ExternalSourcePage({
             rel="noreferrer"
             className="mt-6 inline-flex rounded-lg bg-dbz-orange px-4 py-2 text-sm font-bold text-black transition hover:bg-dbz-yellow"
           >
-            Ouvrir la source originale ↗
+            <T k="communaute.sources.detail.openOriginal" /> ↗
           </a>
         </header>
 
         <section className="mt-8 rounded-2xl border border-white/10 bg-white/[.03] p-6">
-          <h2 className="font-display text-xl font-bold text-white">Extrait collecté</h2>
+          <h2 className="font-display text-xl font-bold text-white">
+            <T k="communaute.sources.detail.excerptTitle" />
+          </h2>
           <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-white/70">
-            {source.excerpt || "Le document ne contient pas d’extrait textuel exploitable."}
+            {source.excerpt || <T k="communaute.sources.detail.noExcerpt" />}
           </p>
         </section>
 
         <section className="mt-6 rounded-2xl border border-white/10 bg-white/[.03] p-6 text-sm text-white/65">
-          <h2 className="font-display text-xl font-bold text-white">Provenance</h2>
+          <h2 className="font-display text-xl font-bold text-white">
+            <T k="communaute.sources.detail.provenanceTitle" />
+          </h2>
           <p className="mt-3 leading-6">
-            Cette page présente une copie d’index attribuée. Elle ne remplace pas la source
-            originale et ne constitue pas, à elle seule, une décision de canonicité.
+            <T k="communaute.sources.detail.provenanceText" />
           </p>
           {provenance ? (
             <p className="mt-3 break-all font-mono text-xs text-white/40">
-              Campagne : {provenance}
+              <T k="communaute.sources.detail.campaign" values={{ name: provenance }} />
             </p>
           ) : null}
         </section>
@@ -123,7 +134,7 @@ export default async function ExternalSourcePage({
           href="/sources/dragon-ball"
           className="mt-8 inline-flex text-sm font-semibold text-dbz-orange hover:text-white"
         >
-          ← Toutes les sources
+          ← <T k="communaute.sources.detail.allSources" />
         </Link>
       </article>
     </PageShell>

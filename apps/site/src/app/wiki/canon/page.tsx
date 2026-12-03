@@ -35,6 +35,7 @@ const scenesEnCache = unstable_cache((q: string) => chercherScenes(q, 6), ["cano
 import { getCanonConfig } from "@/lib/canon-config";
 import type { CanonConfig, CanonReference } from "@/lib/canon-engine";
 import { T } from "@/components/T";
+import { getTranslations } from "next-intl/server";
 import { PublicCorpusStats } from "@/components/wiki/PublicCorpusStats";
 import { getPublicCorpusStats } from "@/lib/public-corpus-stats";
 
@@ -739,15 +740,16 @@ function Citation({
  * Une planche = l'image scannée, le japonais tel qu'il est imprimé, et la
  * traduction quand elle est passée en relecture.
  */
-function Planche({ planche: p }: { planche: PlanchePreuve }) {
+async function Planche({ planche: p }: { planche: PlanchePreuve }) {
   const src = assetUrl(p.image);
+  const t = await getTranslations("wiki.canon");
   return (
     <article className="overflow-hidden rounded-xl border border-white/15 bg-white/[0.03] sm:flex">
       {src && (
         <Link href={p.href} className="block shrink-0 sm:w-[180px]">
           <Image
             src={src}
-            alt={`${p.databookTitre} — planche ${p.numero}`}
+            alt={t("plateAlt", { title: p.databookTitre, number: String(p.numero) })}
             width={360}
             height={520}
             sizes="(min-width: 640px) 180px, 100vw"

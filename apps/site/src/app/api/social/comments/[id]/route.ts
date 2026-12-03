@@ -10,6 +10,7 @@
  * c'est `lib/social.ts` qui tranche qui a le droit de quoi, à un seul endroit.
  * Deux routes auraient signifié deux contrôles de droits à tenir synchrones.
  */
+import { getTranslations } from "next-intl/server";
 import { getCurrentUser } from "@/lib/session";
 import {
   editComment,
@@ -27,9 +28,10 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 const MODERATION_ACTIONS = new Set(["hide", "restore", "pin", "unpin"]);
 
-function fail(code: string, status: number): Response {
+async function fail(code: string, status: number): Promise<Response> {
+  const t = await getTranslations("social");
   return Response.json(
-    { ok: false, error: code, message: socialErrorMessage(code) },
+    { ok: false, error: code, message: socialErrorMessage(code, t) },
     { status, headers: NO_STORE },
   );
 }

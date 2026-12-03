@@ -13,7 +13,12 @@
  * et la hiérarchie infinie de Takao Koyama (D₃ → … → D∞ → 1-A).
  */
 import { useEffect, useRef } from "react";
-import type { LocationScaleBlueprint, LocationScaleMode } from "@/lib/location-cosmology";
+import { useTranslations } from "next-intl";
+import {
+  UNIVERSE_COUNT,
+  type LocationScaleBlueprint,
+  type LocationScaleMode,
+} from "@/lib/location-cosmology";
 
 interface Vec3 {
   x: number;
@@ -50,6 +55,8 @@ export function Hologram3dCanvas({
   camera: HologramCameraState;
   onCameraChange: (next: Partial<HologramCameraState>) => void;
 }) {
+  const tGps = useTranslations("wiki.locationDetail.gps");
+  const tHolo = useTranslations("wiki.locationDetail.gps.hologram");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
   const camRef = useRef(camera);
@@ -529,31 +536,31 @@ export function Hologram3dCanvas({
           const stack = [
             {
               y: -125,
-              label: "D₃ · Monde Vivant ∞ (Humains 3D)",
+              label: tHolo("afterlifeKoyama.d3Living"),
               color: "#10b981",
               fill: "rgba(16,185,129,0.16)",
             },
             {
               y: -90,
-              label: "D₄ · Cloison infranchissable",
+              label: tHolo("afterlifeKoyama.d4Partition"),
               color: "#38bdf8",
               fill: "rgba(56,189,248,0.15)",
             },
             {
               y: -55,
-              label: "D₅ · Hiérarchie (相即相入)",
+              label: tHolo("afterlifeKoyama.d5Hierarchy"),
               color: "#60a5fa",
               fill: "rgba(96,165,250,0.15)",
             },
             {
               y: -20,
-              label: "Dₙ … Empilement infini",
+              label: tHolo("afterlifeKoyama.dnStack"),
               color: "#818cf8",
               fill: "rgba(129,140,248,0.16)",
             },
             {
               y: 15,
-              label: "D∞ · Sommet hiérarchie infinie (無限の階層)",
+              label: tHolo("afterlifeKoyama.dInfinityPeak"),
               color: "#a78bfa",
               fill: "rgba(167,139,250,0.18)",
             },
@@ -587,7 +594,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "TRANSCENDE D∞",
+            tHolo("afterlifeKoyama.transcends"),
           );
           addSphere3D(
             cmds,
@@ -600,8 +607,8 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            `${currentName} (1-A)`,
-            "Hors D∞ · Taille ∞",
+            tHolo("nameOneA", { name: currentName }),
+            tHolo("afterlifeKoyama.beyondInfinity"),
           );
           addDragonBallBeacon(
             cmds,
@@ -628,7 +635,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Plan 3D+1 aplati (0 épaisseur en 5-D)",
+            tHolo("afterlifeDaizenshuu.flatPlane"),
           );
           addCube3D(
             cmds,
@@ -641,7 +648,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Humain 3D",
+            tHolo("human3d"),
           );
           addBeam3D(
             cmds,
@@ -666,7 +673,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Axe 5-D (SEG : sans temps)",
+            tHolo("afterlifeDaizenshuu.axis5d"),
           );
           addCube3D(
             cmds,
@@ -691,7 +698,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Volume 5-D · Autre Monde (∞)",
+            tHolo("afterlifeDaizenshuu.volume5d"),
           );
           addDragonBallBeacon(
             cmds,
@@ -731,8 +738,8 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Univers Mortel = ∞",
-            "Daizenshuu 4 pl. 19–20",
+            tHolo("afterlifeSober.mortalUniverse"),
+            tHolo("afterlifeSober.source"),
           );
           addCube3D(
             cmds,
@@ -745,7 +752,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Terre (1,7 m)",
+            tHolo("afterlifeSober.earthHuman"),
           );
 
           addBeam3D(
@@ -759,7 +766,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Taille = ∞",
+            tHolo("afterlifeSober.sizeInfinite"),
           );
 
           addSphere3D(
@@ -785,7 +792,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Paradis = ∞",
+            tHolo("afterlifeSober.heavenInfinite"),
           );
           addSphere3D(
             cmds,
@@ -798,7 +805,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Enfer = ∞",
+            tHolo("afterlifeSober.hellInfinite"),
           );
           addDragonBallBeacon(
             cmds,
@@ -816,9 +823,9 @@ export function Hologram3dCanvas({
         const isKaioshin = kind === "divine-kaioshin";
         if (modeId === "divine-koyama") {
           const stack = [
-            { y: -120, label: "D₃ · Vivants ∞", color: "#10b981" },
-            { y: -78, label: "Dₙ … Hiérarchie infinie", color: "#38bdf8" },
-            { y: -36, label: "D∞ · Sommet hiérarchie", color: "#818cf8" },
+            { y: -120, label: tHolo("divineKoyama.d3Living"), color: "#10b981" },
+            { y: -78, label: tHolo("divineKoyama.dnHierarchy"), color: "#38bdf8" },
+            { y: -36, label: tHolo("divineKoyama.dInfinityPeak"), color: "#818cf8" },
           ];
           for (const s of stack)
             addPlane3D(
@@ -847,7 +854,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Saut 1-A",
+            tHolo("divineKoyama.jump"),
           );
           addSphere3D(
             cmds,
@@ -860,7 +867,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Autre Monde (1-A)",
+            tHolo("divineKoyama.otherWorld"),
           );
           addSphere3D(
             cmds,
@@ -900,7 +907,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Strate 1 · Vivants 3D+1 (∞)",
+            tHolo("divineStrata.stratum1"),
           );
           addPlane3D(
             cmds,
@@ -915,7 +922,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Strate 2 · Autre Monde (5-D)",
+            tHolo("divineStrata.stratum2"),
           );
           addPlane3D(
             cmds,
@@ -930,7 +937,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Strate 3 · Enveloppe Macrocosme",
+            tHolo("divineStrata.stratum3"),
           );
           addSphere3D(
             cmds,
@@ -943,7 +950,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Strate 4 · Kaiōshinkai (6-D)",
+            tHolo("divineStrata.stratum4"),
           );
           addDragonBallBeacon(
             cmds,
@@ -968,8 +975,8 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Macrocosme U7 (∞ + ∞)",
-            "Vivant ∞ | Autre Monde ∞",
+            tHolo("divineMacrocosm.macrocosm"),
+            tHolo("divineMacrocosm.halves"),
             true,
           );
           addBeam3D(
@@ -996,7 +1003,7 @@ export function Hologram3dCanvas({
             cw,
             ch,
             "Kaiōshinkai",
-            "Orbite externe (1/10e)",
+            tHolo("divineMacrocosm.outerOrbit"),
           );
           addDragonBallBeacon(
             cmds,
@@ -1041,8 +1048,8 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Espace Infini (High 3-A · ∞)",
-            "Galaxies en nombre infini",
+            tHolo("livingInfinite.infiniteSpace"),
+            tHolo("livingInfinite.infiniteGalaxies"),
           );
           addCube3D(
             cmds,
@@ -1055,7 +1062,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Terre (finie)",
+            tHolo("livingInfinite.finiteEarth"),
           );
           addDragonBallBeacon(
             cmds,
@@ -1082,7 +1089,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Espace 3D (∞)",
+            tHolo("livingSpacetime.space3d"),
           );
           addBeam3D(
             cmds,
@@ -1095,7 +1102,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Axe Temporel T₁",
+            tHolo("livingSpacetime.timeAxis"),
           );
           addPlane3D(
             cmds,
@@ -1110,7 +1117,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Voile de l'Autre Monde",
+            tHolo("livingSpacetime.otherWorldVeil"),
           );
           addDragonBallBeacon(
             cmds,
@@ -1135,8 +1142,8 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Terre (1 G)",
-            "Humains 3D",
+            tHolo("livingPlanet.earth1g"),
+            tHolo("livingPlanet.humans3d"),
           );
           addBeam3D(
             cmds,
@@ -1149,7 +1156,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Années-lumière",
+            tHolo("livingPlanet.lightYears"),
           );
           addSphere3D(
             cmds,
@@ -1230,7 +1237,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "12 × Hiérarchies infinies (D∞)",
+            tHolo("multiverseKoyama.infiniteHierarchies"),
           );
           addBeam3D(
             cmds,
@@ -1243,7 +1250,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Hors 12 Réalités",
+            tHolo("multiverseKoyama.outsideRealities", { universes: UNIVERSE_COUNT }),
           );
           addSphere3D(
             cmds,
@@ -1257,7 +1264,7 @@ export function Hologram3dCanvas({
             cw,
             ch,
             currentName,
-            "Sommet 1-A+ / Néant",
+            tHolo("multiverseKoyama.peakVoid"),
           );
           addDragonBallBeacon(
             cmds,
@@ -1282,10 +1289,10 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Palais de Zeno",
+            tHolo("multiverse.zenoPalace"),
           );
-          for (let i = 0; i < 12; i++) {
-            const ang = (i / 12) * Math.PI * 2 + time * 0.25;
+          for (let i = 0; i < UNIVERSE_COUNT; i++) {
+            const ang = (i / UNIVERSE_COUNT) * Math.PI * 2 + time * 0.25;
             const r = 135;
             const px = Math.cos(ang) * r;
             const pz = Math.sin(ang) * r;
@@ -1301,13 +1308,13 @@ export function Hologram3dCanvas({
               currentZoom,
               cw,
               ch,
-              isU7 ? "U7 (Terre)" : `U${i + 1}`,
+              isU7 ? tHolo("multiverse.u7Earth") : `U${i + 1}`,
             );
           }
           addDragonBallBeacon(
             cmds,
             { x: 0, y: 98, z: 0 },
-            "Palais de Zeno",
+            tHolo("multiverse.zenoPalace"),
             currentYaw,
             currentPitch,
             currentZoom,
@@ -1327,8 +1334,8 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "12 Univers",
-            "Temps & Espace",
+            tHolo("multiverse.twelveUniverses"),
+            tHolo("multiverse.timeSpace"),
           );
           addPlane3D(
             cmds,
@@ -1343,7 +1350,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Arène Kachi Katchin",
+            tHolo("multiverse.arena"),
           );
           addBeam3D(
             cmds,
@@ -1356,7 +1363,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Pilier du Temps",
+            tHolo("multiverse.timePillar"),
           );
           addDragonBallBeacon(
             cmds,
@@ -1389,7 +1396,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "12 Macrocosmes externes (D∞)",
+            tHolo("pocket.outerMacrocosms", { universes: UNIVERSE_COUNT }),
           );
           addSphere3D(
             cmds,
@@ -1402,8 +1409,8 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Dai Makai Primordial",
-            "Origine par Rymus (1-A+)",
+            tHolo("pocket.primordialMakai"),
+            tHolo("pocket.rymusOrigin"),
           );
           addDragonBallBeacon(
             cmds,
@@ -1428,7 +1435,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Plan 3D (1 G · 1×)",
+            tHolo("pocket.plane3d"),
           );
           addBeam3D(
             cmds,
@@ -1441,7 +1448,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            kind === "pocket-time-chamber" ? "Porte 365×" : "Sceau / Faille",
+            kind === "pocket-time-chamber" ? tHolo("pocket.door365") : tHolo("pocket.sealRift"),
           );
           addPlane3D(
             cmds,
@@ -1495,8 +1502,8 @@ export function Hologram3dCanvas({
           currentZoom,
           cw,
           ch,
-          "Univers 7 (∞)",
-          "Terre 3D",
+          tHolo("otherUniverse.universe7"),
+          tHolo("otherUniverse.earth3d"),
         );
         addPlane3D(
           cmds,
@@ -1511,7 +1518,7 @@ export function Hologram3dCanvas({
           currentZoom,
           cw,
           ch,
-          "Paroi Inter-Univers",
+          tHolo("otherUniverse.wall"),
         );
         addSphere3D(
           cmds,
@@ -1524,7 +1531,7 @@ export function Hologram3dCanvas({
           currentZoom,
           cw,
           ch,
-          "Univers 6 (∞)",
+          tHolo("otherUniverse.universe6"),
           currentName,
         );
         addDragonBallBeacon(
@@ -1552,7 +1559,7 @@ export function Hologram3dCanvas({
           currentZoom,
           cw,
           ch,
-          "Sol 0 m · Humains 3D",
+          tHolo("vertical.ground"),
         );
         addBeam3D(
           cmds,
@@ -1577,7 +1584,7 @@ export function Hologram3dCanvas({
           currentZoom,
           cw,
           ch,
-          "Tour Karin",
+          tHolo("vertical.karinTower"),
         );
         addBeam3D(
           cmds,
@@ -1605,7 +1612,7 @@ export function Hologram3dCanvas({
           currentZoom,
           cw,
           ch,
-          "Sanctuaire de Dieu",
+          tHolo("vertical.lookout"),
         );
         addDragonBallBeacon(
           cmds,
@@ -1632,8 +1639,8 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Planète Terre (12 742 km)",
-            "Dans Galaxie Nord",
+            tHolo("terrestrial.planetEarth"),
+            tHolo("terrestrial.northGalaxy"),
           );
           addDragonBallBeacon(
             cmds,
@@ -1672,7 +1679,7 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            "Humain 3D (1,7 m · 1 G)",
+            tHolo("terrestrial.humanScale"),
           );
           addCube3D(
             cmds,
@@ -1709,13 +1716,13 @@ export function Hologram3dCanvas({
 
     rafId = requestAnimationFrame(renderFrame);
     return () => cancelAnimationFrame(rafId);
-  }, [blueprint, activeScaleMode, currentName, currentSlug]);
+  }, [blueprint, activeScaleMode, currentName, currentSlug, tHolo]);
 
   return (
     <canvas
       ref={canvasRef}
       role="img"
-      aria-label={`Hologramme 3D interactif situant ${currentName}`}
+      aria-label={tGps("canvasLabel", { name: currentName })}
       className="h-[345px] w-full cursor-grab select-none active:cursor-grabbing sm:h-[415px]"
       onPointerDown={(e) => {
         dragRef.current = {

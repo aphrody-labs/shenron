@@ -17,8 +17,8 @@ import Link from "next/link";
 import { FlecheGauche } from "@aphrody/shenron-ui/icones";
 import type { Metadata } from "next";
 import { WikiContribute } from "@/components/wiki/WikiContribute";
-import { CONTRIBUTABLE_COLUMNS } from "@/lib/contributions-shared";
-import { champPlanche, estCiblePlanche, numeroDePlanche } from "@/lib/databook-pages-shared";
+import { isContributableColumn } from "@/lib/contributions-shared";
+import { estCiblePlanche, numeroDePlanche } from "@/lib/databook-pages-shared";
 import { estCibleStats } from "@/lib/stats-personnage";
 import { WIKI_TABLE_SPECS } from "@/lib/wiki-tables";
 import { sanitizeInternalPath } from "@aphrody/shenron-config/favorites";
@@ -61,18 +61,11 @@ export default async function PageCorriger({
   // comme dans le circuit de dépôt.
   const planche = estCiblePlanche(table, col) ? numeroDePlanche(col) : null;
   const stats = estCibleStats(table, col);
-  const champ =
-    planche !== null
-      ? champPlanche(planche)
-      : stats
-        ? {
-            label: "Statistiques",
-            hint: "Une mesure par ligne, sous la forme « Intitulé : valeur ». Les intitulés sont libres : rien n'oblige à parler de ki.",
-            long: true,
-          }
-        : CONTRIBUTABLE_COLUMNS[col];
   const valide = Boolean(
-    row && champ && (planche !== null || stats || (spec && spec.mutableColumns.includes(col))),
+    row &&
+    (planche !== null ||
+      stats ||
+      (isContributableColumn(col) && spec && spec.mutableColumns.includes(col))),
   );
 
   return (

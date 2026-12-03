@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { API_URL } from "@/lib/config";
 import { getProfileCardUrl } from "@/lib/assets";
 import { isCanvasMemberId } from "@/lib/canvas-preview";
 import { useCanvasUIText } from "@/lib/canvas-ui-text";
+
+/** Discord slash commands that render each card. */
+const BOT_COMMANDS = { profile: "/eprofil", scan: "/scan" } as const;
+/** Storage layout of the NASA backgrounds the bot composes onto the cards. */
+const BACKGROUND_PATH_PATTERN = "assets/backgrounds/{theme}/{slug}.jpg";
 
 export function CanvasPageHeader() {
   const t = useCanvasUIText();
@@ -50,6 +56,7 @@ function SelectedCanvasImage({ src, alt }: { src: string; alt: string }) {
 
 export function CanvasPublicExamples() {
   const t = useCanvasUIText();
+  const tShowcase = useTranslations("canvasShowcase");
   const [member, setMember] = useState("");
   const [selected, setSelected] = useState<{ id: string; request: number } | null>(null);
   const valid = isCanvasMemberId(member.trim());
@@ -126,7 +133,11 @@ export function CanvasPublicExamples() {
                   <div>
                     <dt className="text-muted-foreground">{t("command")}</dt>
                     <dd>
-                      <code>{kind === "profile" ? "/eprofil" : "/scan @membre"}</code>
+                      <code>
+                        {kind === "profile"
+                          ? BOT_COMMANDS.profile
+                          : tShowcase("scanCommandExample", { command: BOT_COMMANDS.scan })}
+                      </code>
                     </dd>
                   </div>
                 </dl>
@@ -139,7 +150,7 @@ export function CanvasPublicExamples() {
         <h2 className="mb-2 text-xl font-bold">{t("backgrounds")}</h2>
         <p className="text-sm text-muted-foreground">{t("backgroundDescription")}</p>
         <code className="mt-3 block break-all text-xs text-muted-foreground">
-          assets/backgrounds/{"{theme}"}/{"{slug}"}.jpg
+          {BACKGROUND_PATH_PATTERN}
         </code>
       </div>
     </section>

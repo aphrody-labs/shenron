@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import {
   BookMarked,
@@ -31,15 +32,16 @@ import { resolveTvHref } from "@/lib/tv";
 import { useTvHost } from "./TvSubNav";
 
 const THEME_ORDER: readonly TvThemeMode[] = ["neutral", "goku", "beerus"];
+/** Key chord of the search palette, shown in the search button. */
+const SEARCH_SHORTCUT = "⌘K";
 
 const THEME_OPTIONS: ReadonlyArray<{
   mode: TvThemeMode;
-  label: string;
   Icon: typeof Moon;
 }> = [
-  { mode: "neutral", label: "Thème Neutre", Icon: Moon },
-  { mode: "goku", label: "Thème Goku SSG", Icon: Flame },
-  { mode: "beerus", label: "Thème Beerus", Icon: Sparkles },
+  { mode: "neutral", Icon: Moon },
+  { mode: "goku", Icon: Flame },
+  { mode: "beerus", Icon: Sparkles },
 ];
 
 export interface TvTopAppBarProps {
@@ -54,6 +56,9 @@ export interface TvTopAppBarProps {
  * centered search trigger, and cross-platform safe-area mobile tabs.
  */
 export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopAppBarProps) {
+  const t = useTranslations("tv");
+  const tCategories = useTranslations("categories");
+  const tNav = useTranslations("nav");
   const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
 
@@ -78,21 +83,21 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
     {
       id: "episodes",
       href: tvLink(""),
-      label: "Épisodes",
+      label: tCategories("episodes.label"),
       active: isEpisodes,
       Icon: Tv,
     },
     {
       id: "movies",
       href: tvLink("/movies"),
-      label: "Films & OAV",
+      label: t("moviesAndOvas"),
       active: isMovies,
       Icon: Clapperboard,
     },
     {
       id: "timeline",
       href: tvLink("/timeline"),
-      label: "Chronologie",
+      label: tCategories("chronologie.label"),
       active: isTimeline,
       Icon: History,
     },
@@ -102,19 +107,19 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
     {
       id: "wiki",
       href: `${siteBase}/wiki`,
-      label: "Wiki",
+      label: tNav("wiki"),
       Icon: BookOpen,
     },
     {
       id: "manga",
       href: `${siteBase}/wiki/manga`,
-      label: "Manga",
+      label: tCategories("manga.label"),
       Icon: BookMarked,
     },
     {
       id: "games",
       href: `${siteBase}/games`,
-      label: "Jeux",
+      label: tCategories("jeux.label"),
       Icon: Gamepad2,
     },
   ] as const;
@@ -124,6 +129,7 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
   const activeThemeOption =
     THEME_OPTIONS.find((opt) => opt.mode === themeMode) ?? THEME_OPTIONS[0]!;
   const ActiveThemeIcon = activeThemeOption.Icon;
+  const activeThemeLabel = t(`theme.${activeThemeOption.mode}`);
   const cycleTheme = () => {
     const idx = THEME_ORDER.indexOf(themeMode);
     const next = THEME_ORDER[(idx + 1) % THEME_ORDER.length] ?? "neutral";
@@ -146,7 +152,7 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
           <div className="flex min-w-0 items-center gap-3 lg:gap-5">
             <Link
               href={homeHref}
-              aria-label="Shenron TV — Accueil"
+              aria-label={t("brandHome")}
               className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-2 text-foreground transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
             >
               <DragonBall stars={4} size={26} />
@@ -161,7 +167,7 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
               </span>
             </Link>
 
-            <nav aria-label="Navigation Shenron TV" className="hidden items-center gap-1 md:flex">
+            <nav aria-label={t("topNavLabel")} className="hidden items-center gap-1 md:flex">
               {tvNavItems.map(({ id, href, label, active, Icon }) => (
                 <Link
                   key={id}
@@ -193,22 +199,22 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
               onClick={onOpenSearch}
               onPointerEnter={onSearchIntent}
               onFocus={onSearchIntent}
-              aria-label="Rechercher un épisode, un film ou une saga (Ctrl+K)"
+              aria-label={t("searchLabel")}
               className="hidden h-10 min-w-[200px] max-w-md flex-1 items-center justify-between gap-3 rounded-full border border-white/[0.12] bg-white/[0.06] px-4 text-sm text-[#A1A1AA] transition-colors hover:border-white/[0.22] hover:bg-white/[0.1] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 lg:flex"
             >
               <span className="inline-flex items-center gap-2.5 truncate">
                 <Search size={16} aria-hidden="true" />
-                <span className="truncate">Rechercher un épisode, un film…</span>
+                <span className="truncate">{t("searchPlaceholder")}</span>
               </span>
               <kbd className="rounded border border-white/[0.15] bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-[#D4D4D8]">
-                ⌘K
+                {SEARCH_SHORTCUT}
               </kbd>
             </button>
           )}
 
           {/* Right: Portal Links, Theme, Language, Account */}
           <div className="flex shrink-0 items-center gap-1.5">
-            <nav aria-label="Portail Dragon Ball FR" className="hidden items-center gap-1 xl:flex">
+            <nav aria-label={t("portalNavLabel")} className="hidden items-center gap-1 xl:flex">
               {portalNavItems.map(({ id, href, label, Icon }) =>
                 isTvHost ? (
                   <a
@@ -235,7 +241,7 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
                   href={portalHref}
                   className="ml-1 inline-flex min-h-9 items-center rounded-full border border-white/[0.12] px-3 text-xs font-medium text-[#D4D4D8] transition-colors hover:bg-white/[0.08] hover:text-white"
                 >
-                  Portail
+                  {t("portal")}
                 </a>
               )}
             </nav>
@@ -246,7 +252,7 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
                 onClick={onOpenSearch}
                 onPointerEnter={onSearchIntent}
                 onFocus={onSearchIntent}
-                aria-label="Rechercher (Ctrl+K)"
+                aria-label={t("searchShortLabel")}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#D4D4D8] transition-colors hover:bg-white/[0.09] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 lg:hidden"
               >
                 <Search size={18} strokeWidth={2} aria-hidden="true" />
@@ -256,8 +262,8 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
             <button
               type="button"
               onClick={cycleTheme}
-              aria-label={activeThemeOption.label}
-              title={activeThemeOption.label}
+              aria-label={activeThemeLabel}
+              title={activeThemeLabel}
               style={{
                 backgroundColor: `${activeTheme.accent}22`,
                 color: activeTheme.accent,
@@ -276,7 +282,7 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
 
       {/* Native Cross-Platform Mobile Bottom Tab Bar (YouTube / Crunchyroll App Feel) */}
       <nav
-        aria-label="Navigation mobile Shenron TV"
+        aria-label={t("mobileNavLabel")}
         style={{
           backgroundColor: `${activeTheme.bg}f2`,
           borderColor: activeTheme.border,
@@ -304,7 +310,7 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
             className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#A1A1AA] transition-colors hover:text-white"
           >
             <Search size={20} strokeWidth={1.8} aria-hidden="true" />
-            <span className="truncate">Recherche</span>
+            <span className="truncate">{t("searchTab")}</span>
           </button>
         ) : (
           <a
@@ -312,7 +318,7 @@ export function TvTopAppBar({ pathname, onOpenSearch, onSearchIntent }: TvTopApp
             className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#A1A1AA] transition-colors hover:text-white"
           >
             <BookOpen size={20} strokeWidth={1.8} aria-hidden="true" />
-            <span className="truncate">Portail</span>
+            <span className="truncate">{t("portal")}</span>
           </a>
         )}
       </nav>

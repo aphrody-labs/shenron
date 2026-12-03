@@ -28,6 +28,9 @@ type Props = {
  */
 type Avis = { texte: string; erreur: boolean };
 
+/** Shape of the expected avatar URL, shown as the field placeholder. */
+const IMAGE_URL_PLACEHOLDER = "https://…";
+
 /** Champ de saisie : 48 px de haut, filet 1 px, focus orange. */
 const FIELD =
   "mt-2 min-h-12 w-full rounded-xl border border-white/15 bg-black/30 px-4 text-base text-white outline-none focus:border-dbz-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinto-lumiere";
@@ -202,7 +205,7 @@ export default function AccountSettings({ initial }: Props) {
             maxLength={500}
             value={image}
             onChange={(event) => setImage(event.target.value)}
-            placeholder="https://…"
+            placeholder={IMAGE_URL_PLACEHOLDER}
             className={FIELD}
           />
         </label>

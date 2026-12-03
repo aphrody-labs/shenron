@@ -10,6 +10,7 @@ import {
   getTierlistTemplate,
 } from "@/lib/tierlists";
 import { requireUser } from "@/lib/session";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -26,31 +27,30 @@ export default async function CreerTierlistPage({
   await requireUser("/tierlists/new");
   const sp = await searchParams;
   const tpl = sp.template ? getTierlistTemplate(sp.template) : undefined;
+  const t = await getTranslations("tierlists");
 
   // Étape 1 — choix du template (pool d'images).
   if (!tpl) {
     return (
       <PageShell width="prose">
-        <PageHeader
-          eyebrow="Tierlists"
-          title="Créer une tierlist"
-          subtitle="Choisis un thème pour commencer."
-        />
+        <PageHeader eyebrow={t("eyebrow")} title={t("create")} subtitle={t("pickTheme")} />
         <div className="grid gap-4 sm:grid-cols-2">
-          {TIERLIST_TEMPLATES.map((t) => (
+          {TIERLIST_TEMPLATES.map((template) => (
             <Link
-              key={t.key}
-              href={`/tierlists/new?template=${t.key}`}
+              key={template.key}
+              href={`/tierlists/new?template=${template.key}`}
               className="dbz-panel block p-5 transition-colors hover:border-dbz-orange/60"
             >
-              <h2 className="text-lg font-bold text-white">{t.title}</h2>
-              <p className="mt-1 text-[13px] text-white/55">{t.description}</p>
+              <h2 className="text-lg font-bold text-white">
+                {t(`templates.${template.messageKey}.title`)}
+              </h2>
+              <p className="mt-1 text-[13px] text-white/55">
+                {t(`templates.${template.messageKey}.description`)}
+              </p>
             </Link>
           ))}
         </div>
-        <p className="mt-8 text-center text-[13px] text-white/50">
-          Les cartes proviennent du wiki Dragon Ball FR.
-        </p>
+        <p className="mt-8 text-center text-[13px] text-white/50">{t("cardsSource")}</p>
       </PageShell>
     );
   }
@@ -62,15 +62,18 @@ export default async function CreerTierlistPage({
 
   return (
     <PageShell width="narrow">
-      <PageHeader eyebrow="Tierlists" title="Ton classement" subtitle={tpl.title} size="md" />
+      <PageHeader
+        eyebrow={t("eyebrow")}
+        title={t("yourRanking")}
+        subtitle={t(`templates.${tpl.messageKey}.title`)}
+        size="md"
+      />
       {pool.length === 0 && !allowEmpty ? (
-        <div className="dbz-panel p-8 text-center text-white/60">
-          Pool d'images indisponible pour ce thème. Réessaie plus tard.
-        </div>
+        <div className="dbz-panel p-8 text-center text-white/60">{t("poolUnavailable")}</div>
       ) : (
         <TierlistEditor
           templateKey={tpl.key}
-          defaultTitle={tpl.title}
+          defaultTitle={t(`templates.${tpl.messageKey}.title`)}
           defaultDescription=""
           pool={pool}
           initialTiers={emptyTiers()}
@@ -78,7 +81,7 @@ export default async function CreerTierlistPage({
       )}
       <p className="mt-6 text-center text-[13px] text-white/50">
         <Link href="/tierlists/new" className="hover:text-white/70">
-          ← Changer de thème
+          {t("changeTheme")}
         </Link>
       </p>
     </PageShell>

@@ -199,21 +199,33 @@ export async function ItemsAtlas({ items }: { items: readonly Item[] }) {
               href="/wiki/databooks/4?page=169"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-3.5 py-2 font-mono text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
             >
-              <span>Daizenshuu 7 (p. 169–216)</span>
+              <span>
+                <T
+                  k="wikiUi.citation.pages"
+                  values={{ title: "Daizenshuu 7", from: 169, to: 216 }}
+                />
+              </span>
               <span aria-hidden>→</span>
             </GatedLink>
             <GatedLink
               href="/wiki/databooks/19?page=177"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 font-mono text-xs text-white/80 transition-colors hover:border-dbz-blue/50 hover:text-white"
             >
-              <span>Chōzenshū 4 (p. 177–232)</span>
+              <span>
+                <T
+                  k="wikiUi.citation.pages"
+                  values={{ title: "Chōzenshū 4", from: 177, to: 232 }}
+                />
+              </span>
               <span aria-hidden>→</span>
             </GatedLink>
             <GatedLink
               href="/wiki/databooks/3?page=124"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 font-mono text-xs text-white/80 transition-colors hover:border-dbz-blue/50 hover:text-white"
             >
-              <span>Machines D4 (p. 124–158)</span>
+              <span>
+                <T k="wiki.itemsHub.sourceMachines" />
+              </span>
               <span aria-hidden>→</span>
             </GatedLink>
           </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { Crayon, LienExterne } from "@aphrody/shenron-ui/icones";
@@ -69,42 +70,52 @@ export default async function RelecturePage({
     verifiee: p.verifiee === true,
   }));
   const transcrites = planches.filter((p) => p.texte.trim().length > 0).length;
+  const tw = await getTranslations("library.workshop");
+  const t = await getTranslations("library.workshop.review");
 
   return (
     <PageShell width="wide" rhythm="tight">
       <Breadcrumbs
         className="mb-4"
         items={[
-          { label: "Transcription et traduction", href: "/workshop" },
-          { label: "Transcription", href: "/workshop/transcription" },
+          { label: "Transcription et traduction", display: tw("breadcrumb"), href: "/workshop" },
+          {
+            label: "Transcription",
+            display: tw("tabs.transcription"),
+            href: "/workshop/transcription",
+          },
           { label: fiche.title },
         ]}
       />
       <PageHeader
         className="mb-6"
-        eyebrow="Relecture"
+        eyebrow={t("eyebrow")}
         title={fiche.title}
         subtitle={
           planches.length > 0
-            ? `${transcrites}/${planches.length} planches transcrites · ${Math.round((transcrites / planches.length) * 100)} %`
-            : "Aucune planche"
+            ? t("progress", {
+                done: transcrites,
+                total: planches.length,
+                percent: Math.round((transcrites / planches.length) * 100),
+              })
+            : t("empty")
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/admin/wiki/studio/db_databooks/${fiche.id}`}
               className="btn btn-ghost h-9 px-3 text-xs"
-              title="Métadonnées, couverture, description, gestion des slots"
+              title={t("studioHint")}
             >
               <Crayon className="h-3.5 w-3.5" />
-              Studio
+              {t("studio")}
             </Link>
             <GatedLink
               href={`/wiki/databooks/${fiche.id}`}
               className="btn btn-ghost h-9 px-3 text-xs"
             >
               <LienExterne className="h-3.5 w-3.5" />
-              Public
+              {t("public")}
             </GatedLink>
           </div>
         }
@@ -114,16 +125,18 @@ export default async function RelecturePage({
 
       {planches.length === 0 ? (
         <div className="dbz-panel p-12 text-center">
-          <p className="mb-1 font-saiyan text-xl uppercase text-white/50">Aucune planche</p>
+          <p className="mb-1 font-saiyan text-xl uppercase text-white/50">{t("empty")}</p>
           <p className="text-sm text-white/50">
-            Les slots de pages se créent dans le{" "}
-            <Link
-              href={`/admin/wiki/studio/db_databooks/${fiche.id}`}
-              className="text-dbz-orange hover:underline"
-            >
-              studio
-            </Link>
-            , avec les scans.
+            {t.rich("emptyHint", {
+              link: (chunks) => (
+                <Link
+                  href={`/admin/wiki/studio/db_databooks/${fiche.id}`}
+                  className="text-dbz-orange hover:underline"
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         </div>
       ) : (

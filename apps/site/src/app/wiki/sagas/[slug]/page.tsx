@@ -1,7 +1,7 @@
 import { T } from "@/components/T";
 import { hasEditorialDatabase } from "@/lib/prerender";
 import { EntityParticipation } from "@/components/social/EntityParticipation";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import { WikiArticle } from "@/components/wiki/WikiArticle";
 import { WikiEntitySections } from "@/components/wiki/WikiEntitySections";
@@ -29,6 +29,7 @@ import { getEpisodesCached } from "@/lib/episodes-shared";
 import { getDictionary } from "@/lib/i18n";
 import { mergeEnrichedBattles, mergeEnrichedTournaments } from "@/lib/sagas-battles-enrichment";
 import type { ArcLite } from "@/components/wiki/SagasEventsHub";
+import { SagaEpisodesNote } from "./_episodes-note";
 
 export const revalidate = 3600;
 
@@ -139,7 +140,14 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
       entity={saga.name}
       source="db_sagas"
       jsonLd={jsonLdData}
-      crumbs={[{ label: "Sagas & arcs", href: "/wiki/sagas" }, { label: saga.name }]}
+      crumbs={[
+        {
+          label: "Sagas & arcs",
+          display: <T k="wiki.sagaDetail.breadcrumb" />,
+          href: "/wiki/sagas",
+        },
+        { label: saga.name },
+      ]}
       edit={{ table: "db_sagas", id: saga.id, indexHref: "/wiki/sagas", label: saga.name }}
       header={
         <WikiEntityHeader
@@ -147,7 +155,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
           nameJa={saga.name_ja}
           chips={
             <span className="font-saiyan text-xs tracking-[0.2em] uppercase text-dbz-orange">
-              {seriesLabel} · SAGA {saga.order_idx}
+              {seriesLabel} · <T k="wiki.sagaDetail.sagaNumber" values={{ n: saga.order_idx }} />
             </span>
           }
         >
@@ -166,15 +174,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
             )}
 
             <div className="mt-6 w-full max-w-xl">
-              <AggregateRatingBanner
-                average={sagaAvg.average}
-                count={sagaAvg.count}
-                subtitle={
-                  sagaAvg.count > 0
-                    ? `${sagaAvg.count} note${sagaAvg.count > 1 ? "s" : ""} cumulées sur les arcs`
-                    : "Note les arcs pour faire remonter la moyenne de la saga"
-                }
-              />
+              <AggregateRatingBanner average={sagaAvg.average} count={sagaAvg.count} />
             </div>
           </div>
         </WikiEntityHeader>
@@ -182,7 +182,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
     >
       {saga.article && (
         <div className="wiki-content-card mb-16">
-          <WikiArticle article={saga.article} sources={saga.article_sources} heading="Article" />
+          <WikiArticle article={saga.article} sources={saga.article_sources} />
         </div>
       )}
 
@@ -213,11 +213,17 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
       </div>
 
       {(sagaBattles.length > 0 || sagaTournaments.length > 0) && (
-        <section className="mb-20" aria-label="Combats et tournois de la saga">
+        <section className="mb-20" aria-labelledby="saga-battles-heading">
           <div className="flex items-center justify-between gap-4 mb-8">
             <div className="flex items-center gap-6 flex-1">
-              <h2 className="font-saiyan text-3xl text-white uppercase tracking-widest">
-                Combats &amp; Tournois ({sagaBattles.length + sagaTournaments.length})
+              <h2
+                id="saga-battles-heading"
+                className="font-saiyan text-3xl text-white uppercase tracking-widest"
+              >
+                <T
+                  k="wiki.sagaDetail.battlesTitle"
+                  values={{ count: sagaBattles.length + sagaTournaments.length }}
+                />
               </h2>
               <div className="h-px flex-1 bg-gradient-to-r from-white/20 to-transparent" />
             </div>
@@ -225,7 +231,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
               href={`/wiki/sagas?view=events&saga=${saga.slug}`}
               className="text-xs font-semibold text-dbz-orange hover:text-white transition-colors shrink-0"
             >
-              Explorer dans l&apos;index →
+              <T k="wiki.sagaDetail.exploreIndex" />
             </Link>
           </div>
 
@@ -237,8 +243,12 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
                   className="dbz-panel p-5 border-l-4 border-l-amber-400 bg-amber-950/15"
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-amber-300 font-bold">
-                    <span>Tournoi</span>
-                    <span>{t.canon ? "Canon" : "Hors-série"}</span>
+                    <span>
+                      <T k="wiki.sagaDetail.tournament" />
+                    </span>
+                    <span>
+                      <T k={t.canon ? "wiki.sagaDetail.canon" : "wiki.sagaDetail.nonCanon"} />
+                    </span>
                   </div>
                   <h3 className="mt-1 font-display text-lg font-bold text-white">{t.name}</h3>
                   {t.name_ja && <p className="font-jp text-xs text-white/45">{t.name_ja}</p>}
@@ -248,10 +258,15 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
                   <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-white/60">
                     {t.winner_name && (
                       <span>
-                        Vainqueur : <strong className="text-amber-300">{t.winner_name}</strong>
+                        <T k="wiki.sagaDetail.winner" />{" "}
+                        <strong className="text-amber-300">{t.winner_name}</strong>
                       </span>
                     )}
-                    {t.location && <span>Lieu : {t.location}</span>}
+                    {t.location && (
+                      <span>
+                        <T k="wiki.sagaDetail.location" values={{ location: t.location }} />
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}
@@ -268,24 +283,51 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider">
                       <span className={b.canon ? "text-emerald-400" : "text-purple-300"}>
-                        {b.canon ? "Canon" : "Hors-série"}
+                        <T k={b.canon ? "wiki.sagaDetail.canon" : "wiki.sagaDetail.nonCanon"} />
                       </span>
                       <span className="text-white/45">
-                        {[
-                          b.manga_volume_start ? `Tome ${b.manga_volume_start}` : null,
-                          b.manga_chapter_start
-                            ? b.manga_chapter_end && b.manga_chapter_end !== b.manga_chapter_start
-                              ? `Ch. ${b.manga_chapter_start}–${b.manga_chapter_end}`
-                              : `Ch. ${b.manga_chapter_start}`
-                            : null,
-                          b.episode_start
-                            ? b.episode_end && b.episode_end !== b.episode_start
-                              ? `Ép. ${b.episode_start}–${b.episode_end}`
-                              : `Ép. ${b.episode_start}`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        {(
+                          [
+                            b.manga_volume_start
+                              ? {
+                                  k: "wiki.sagaDetail.refVolume",
+                                  values: { n: b.manga_volume_start },
+                                }
+                              : null,
+                            b.manga_chapter_start
+                              ? b.manga_chapter_end && b.manga_chapter_end !== b.manga_chapter_start
+                                ? {
+                                    k: "wiki.sagaDetail.refChapters",
+                                    values: {
+                                      from: b.manga_chapter_start,
+                                      to: b.manga_chapter_end,
+                                    },
+                                  }
+                                : {
+                                    k: "wiki.sagaDetail.refChapter",
+                                    values: { n: b.manga_chapter_start },
+                                  }
+                              : null,
+                            b.episode_start
+                              ? b.episode_end && b.episode_end !== b.episode_start
+                                ? {
+                                    k: "wiki.sagaDetail.refEpisodes",
+                                    values: { from: b.episode_start, to: b.episode_end },
+                                  }
+                                : {
+                                    k: "wiki.sagaDetail.refEpisode",
+                                    values: { n: b.episode_start },
+                                  }
+                              : null,
+                          ] as ({ k: string; values: Record<string, number> } | null)[]
+                        )
+                          .filter((ref) => ref !== null)
+                          .map((ref, i) => (
+                            <Fragment key={ref.k}>
+                              {i > 0 ? " · " : null}
+                              <T k={ref.k} values={ref.values} />
+                            </Fragment>
+                          ))}
                       </span>
                     </div>
                     <h3 className="mt-1.5 font-display text-base font-bold text-white">
@@ -301,7 +343,8 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
                   <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/55">
                     {b.winner_name && (
                       <span>
-                        Issue : <strong className="text-dbz-orange">{b.winner_name}</strong>
+                        <T k="wiki.sagaDetail.outcome" />{" "}
+                        <strong className="text-dbz-orange">{b.winner_name}</strong>
                       </span>
                     )}
                     {b.location && <span>{b.location}</span>}
@@ -317,7 +360,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
         <section className="mb-20">
           <div className="flex items-center gap-6 mb-10">
             <h2 className="font-saiyan text-3xl text-white uppercase tracking-widest">
-              Arcs Narratifs ({arcs.length})
+              <T k="wiki.sagaDetail.arcsTitle" values={{ count: arcs.length }} />
             </h2>
             <div className="h-px flex-1 bg-gradient-to-r from-white/20 to-transparent" />
           </div>
@@ -333,7 +376,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
                 <div className="flex justify-between items-start">
                   <div>
                     <p className="scouter-text text-xs text-dbz-orange mb-2">
-                      ARC_SEQUENCE: {a.order_idx}
+                      <T k="wiki.sagaDetail.arcSequence" values={{ n: a.order_idx }} />
                     </p>
                     <h3 className="font-display font-bold text-xl text-white group-hover:text-dbz-orange transition-colors">
                       {a.name}
@@ -364,7 +407,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
         <section className="mb-20">
           <div className="flex items-center gap-6 mb-6">
             <h2 className="font-saiyan text-3xl text-white uppercase tracking-widest">
-              Personnages ({personnages.length})
+              <T k="wiki.sagaDetail.charactersTitle" values={{ count: personnages.length }} />
             </h2>
             <div className="h-px flex-1 bg-gradient-to-r from-white/20 to-transparent" />
           </div>
@@ -372,9 +415,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
 					    manga : un personnage mort peut y être nommé pendant des tomes.
 					    L'annoncer vaut mieux que de laisser lire « qui combat ici ». */}
           <p className="mb-8 max-w-3xl text-sm text-white/50">
-            Personnages dont le nom est relevé dans les planches du manga et les résumés
-            d&apos;épisode couvrant cette saga, du plus cité au moins cité. Une citation n&apos;est
-            pas une apparition.
+            <T k="wiki.sagaDetail.charactersNote" />
           </p>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
             {personnages.map((p) => (
@@ -399,12 +440,13 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
                 </p>
                 {(p.planches || p.synopsis) && (
                   <p className="mt-1 text-[10px] tabular-nums uppercase tracking-widest text-white/40">
-                    {[
-                      p.planches ? `${p.planches} planches` : null,
-                      p.synopsis ? `${p.synopsis} résumés` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    {p.planches ? (
+                      <T k="wiki.sagaDetail.characterPlates" values={{ count: p.planches }} />
+                    ) : null}
+                    {p.planches && p.synopsis ? " · " : null}
+                    {p.synopsis ? (
+                      <T k="wiki.sagaDetail.characterSynopses" values={{ count: p.synopsis }} />
+                    ) : null}
                   </p>
                 )}
               </GatedWrap>
@@ -426,24 +468,16 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
         <section className="mb-16">
           <div className="mb-8 flex items-center gap-6">
             <h2 className="font-saiyan text-3xl text-white uppercase tracking-widest">
-              Épisodes ({saga.episodes.length})
+              <T k="wiki.sagaDetail.episodesTitle" values={{ count: saga.episodes.length }} />
             </h2>
             <div className="h-px flex-1 bg-gradient-to-r from-white/20 to-transparent" />
           </div>
           <p className="mb-6 max-w-2xl text-[13px] leading-relaxed text-white/45">
-            Relevé sur les bornes de la saga ({seriesLabel}{" "}
-            {saga.episodes[0]!.number_in_series === null ? (
-              <T k="mediaPlayback.numberUnverified" />
-            ) : (
-              `#${saga.episodes[0]!.number_in_series}`
-            )}
-            {" à "}
-            {saga.episodes.at(-1)!.number_in_series === null ? (
-              <T k="mediaPlayback.numberUnverified" />
-            ) : (
-              saga.episodes.at(-1)!.number_in_series
-            )}
-            ). L&apos;anime n&apos;est pas le manga : certains de ces épisodes sont du remplissage.
+            <SagaEpisodesNote
+              series={seriesLabel}
+              first={saga.episodes[0]!.number_in_series}
+              last={saga.episodes.at(-1)!.number_in_series}
+            />
           </p>
           <div className="flex flex-wrap gap-2">
             {saga.episodes.map((ep) => (
@@ -465,13 +499,15 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
       )}
 
       <section className="dbz-panel p-10 border-t-4 border-t-dbz-orange bg-dbz-card/30">
-        <h2 className="font-saiyan text-3xl text-white mb-6 tracking-widest">EXPLORATION</h2>
+        <h2 className="font-saiyan text-3xl text-white mb-6 tracking-widest">
+          <T k="wiki.sagaDetail.exploration" />
+        </h2>
         <div className="flex flex-wrap gap-4">
           <Link href={`/wiki/episodes/series/${saga.series}`} className="dbz-button">
-            VOIR LES ÉPISODES
+            <T k="wiki.sagaDetail.seeEpisodes" />
           </Link>
           <GatedLink href="/wiki/characters" className="dbz-button-ghost">
-            PERSONNAGES
+            <T k="wiki.sagaDetail.characters" />
           </GatedLink>
         </div>
       </section>

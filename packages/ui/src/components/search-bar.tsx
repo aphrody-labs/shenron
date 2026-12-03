@@ -4,6 +4,7 @@
 
 import { clsx } from "clsx";
 import { forwardRef, useState } from "react";
+import { useTranslations } from "use-intl";
 
 import { Icon } from "./icon";
 
@@ -31,13 +32,11 @@ const containerSizes = {
 } as const;
 
 export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
-  (
-    { value, onChange, onClear, className, placeholder = "Search...", size = "md", ...props },
-    ref,
-  ) => {
+  ({ value, onChange, onClear, className, placeholder, size = "md", ...props }, ref) => {
     const [internalValue, setInternalValue] = useState("");
     const currentValue = value !== undefined ? value : internalValue;
     const dense = size !== "md";
+    const t = useTranslations("kit.searchBar");
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const newValue = e.target.value;
@@ -77,7 +76,7 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
           type="text"
           value={currentValue}
           onChange={handleChange}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("placeholder")}
           className={clsx(
             "relative min-w-0 flex-1 border-0 bg-transparent p-0 outline-hidden",
             dense ? "text-body-medium" : "text-body-large",
@@ -90,7 +89,7 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
           <button
             type="button"
             onClick={handleClear}
-            aria-label="Clear Search"
+            aria-label={t("clear")}
             className={clsx(
               "relative -mr-1 inline-flex shrink-0 items-center justify-center rounded-full text-on-surface-variant outline-hidden",
               "transition-colors duration-200 ease-standard hover:bg-on-surface-variant/8 active:bg-on-surface-variant/10",

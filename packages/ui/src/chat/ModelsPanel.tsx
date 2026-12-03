@@ -376,7 +376,7 @@ export function ModelsPanel({
                         const left = labels.eta
                           ? etaSeconds(samples.get(m.id), m.progress.total)
                           : null;
-                        return left !== null && labels.eta ? ` Â· ${labels.eta(left)}` : null;
+                        return left !== null && labels.eta ? ` · ${labels.eta(left)}` : null;
                       })()}
                     </p>
                   </div>

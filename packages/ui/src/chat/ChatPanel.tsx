@@ -3,7 +3,7 @@
 "use client";
 /**
  * Material 3 chat surface of Shenron Studio (list-detail canonical layout): the Shenron
- * assembly around `@aphrody/shenron-m3-ai` (`MessageBubble`, `ChatComposer`) â€” persisted
+ * assembly around `@aphrody/shenron-m3-ai` (`MessageBubble`, `ChatComposer`) — persisted
  * conversations in a side pane, the streamed thread with its numbered citations, the
  * availability of the model. Transport, labels and availability are injected: the component
  * never fetches by itself and carries no text. Styles: `@aphrody/shenron-ui/chat.css`.

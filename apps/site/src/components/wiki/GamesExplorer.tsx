@@ -1,6 +1,7 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import { assetMirrorUrl, DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
@@ -85,6 +86,7 @@ export function GamesExplorer({
   navigation?: ReactNode;
 }) {
   const { locale } = useLangue();
+  const tGames = useTranslations("wiki.games");
   const messages = dictionaries[locale];
   const t = (key: keyof typeof fr, values?: Record<string, string | number>) =>
     messages[key].replace(/\{(\w+)\}/g, (match, name: string) => String(values?.[name] ?? match));
@@ -232,9 +234,7 @@ export function GamesExplorer({
                 )}
               </div>
               <div className={styles.searchSuggestions}>
-                <span>
-                  {locale === "en" ? "Popular:" : locale === "ja" ? "人気:" : "Accès rapide :"}
-                </span>
+                <span>{tGames("quickSearch")}</span>
                 {QUICK_SEARCH_CHIPS.map((chip) => (
                   <button key={chip} type="button" onClick={() => update({ query: chip, page: 1 })}>
                     {chip}
@@ -413,13 +413,7 @@ export function GamesExplorer({
               onClick={loadMore}
               aria-label={t("next")}
             >
-              <span>
-                {locale === "en"
-                  ? `Show more (${remainingCount} left)`
-                  : locale === "ja"
-                    ? `さらに表示（残り ${remainingCount} 件）`
-                    : `Afficher la suite (${remainingCount} restants)`}
-              </span>
+              <span>{tGames("showMore", { count: remainingCount })}</span>
               <ChevronDown size={20} aria-hidden="true" />
             </button>
             <span className={styles.loadMoreCount}>

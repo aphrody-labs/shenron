@@ -86,24 +86,34 @@ export const SOCIAL_KIND_LABELS: Record<SocialKind, string> = {
   comment: "Commentaire",
 };
 
-/** Message d'erreur normalisé — le même texte côté client et côté serveur. */
-const SOCIAL_ERRORS = {
-  auth_required: "Connecte-toi pour participer.",
-  body_empty: "Le commentaire est vide.",
-  body_too_long: `Trop long (maximum ${COMMENT_MAX} caractères).`,
-  target_unknown: "Ce contenu n'existe pas ou n'est pas public.",
-  not_found: "Commentaire introuvable.",
-  forbidden: "Action réservée.",
-  rate_limited: "Trop de messages d'affilée — laisse passer une minute.",
-  parent_invalid: "Le commentaire auquel tu réponds n'existe plus.",
-  depth_exceeded: "On ne répond qu'à un commentaire, pas à une réponse.",
-} as const;
+/** API error codes that have a message in `social.errors.<code>`. */
+const SOCIAL_ERROR_CODES = [
+  "auth_required",
+  "body_empty",
+  "body_too_long",
+  "target_unknown",
+  "not_found",
+  "forbidden",
+  "rate_limited",
+  "parent_invalid",
+  "depth_exceeded",
+] as const;
 
-type SocialErrorCode = keyof typeof SOCIAL_ERRORS;
+type SocialErrorCode = (typeof SOCIAL_ERROR_CODES)[number];
 
-export function socialErrorMessage(code: string | null | undefined): string {
-  if (code && code in SOCIAL_ERRORS) return SOCIAL_ERRORS[code as SocialErrorCode];
-  return "Une erreur est survenue.";
+function isSocialErrorCode(code: string): code is SocialErrorCode {
+  return (SOCIAL_ERROR_CODES as readonly string[]).includes(code);
+}
+
+/**
+ * Normalised error message, the same on client and server: `t` is a translator
+ * of the `social` namespace (`useTranslations` / `getTranslations`).
+ */
+export function socialErrorMessage(
+  code: string | null | undefined,
+  t: (key: string, values: { max: number }) => string,
+): string {
+  return t(`errors.${code && isSocialErrorCode(code) ? code : "unknown"}`, { max: COMMENT_MAX });
 }
 
 /** Vue publique d'un commentaire — forme identique en SSR et via l'API. */

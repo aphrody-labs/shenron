@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 /**
  * Filet de progression de lecture, en haut de l'article.
@@ -15,6 +16,7 @@ import { useEffect, useState } from "react";
  * session dans le rendu » de CLAUDE.md).
  */
 export function ReadingProgress() {
+  const t = useTranslations("communaute.news");
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function ReadingProgress() {
     <div
       className="ed-no-print pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top,0px)] z-50 h-[3px] bg-transparent"
       role="progressbar"
-      aria-label="Progression de lecture"
+      aria-label={t("readingProgress")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(progress * 100)}

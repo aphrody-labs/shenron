@@ -10,6 +10,7 @@ import { WikiDetailPage } from "@/components/wiki/WikiDetailPage";
 import { WikiSectionsReader } from "@/components/wiki/WikiSectionsReader";
 import { GatedWrap } from "@/components/GatedLink";
 import { T } from "@/components/T";
+import { PendingFormItem } from "./_pending-form";
 import { TrackView } from "@/components/TrackView";
 import { assetUrl } from "@/lib/db-universe";
 import { getShenronTransformation, getTransformationsAvecArticle } from "@/lib/shenron";
@@ -113,7 +114,11 @@ export default async function TransformationPage({
         />
       }
       crumbs={[
-        { label: "Transformations & Formes", href: "/wiki/transformations" },
+        {
+          label: "Transformations & Formes",
+          display: <T k="categories.transformations.label" />,
+          href: "/wiki/transformations",
+        },
         { label: displayName },
       ]}
       edit={{
@@ -154,7 +159,9 @@ export default async function TransformationPage({
                 </tr>
                 {t.character && (
                   <tr className="wiki-infobox-row">
-                    <th className="wiki-infobox-label">Personnage</th>
+                    <th className="wiki-infobox-label">
+                      <T k="wiki.transformationDetail.fieldCharacter" />
+                    </th>
                     <td className="wiki-infobox-value">
                       <GatedWrap
                         href={`/wiki/characters/${t.character.slug}`}
@@ -167,7 +174,9 @@ export default async function TransformationPage({
                 )}
                 {t.ki && (
                   <tr className="wiki-infobox-row">
-                    <th className="wiki-infobox-label">Ki Requis</th>
+                    <th className="wiki-infobox-label">
+                      <T k="wiki.transformationDetail.fieldKiRequired" />
+                    </th>
                     <td className="wiki-infobox-value font-scouter text-dbz-orange font-bold">
                       {t.ki}
                     </td>
@@ -181,7 +190,7 @@ export default async function TransformationPage({
             <div className={`wiki-content-card space-y-4 border ${aura.border}`}>
               <h3 className="font-saiyan text-sm uppercase tracking-wider text-white flex items-center gap-2">
                 <span className={`w-1.5 h-3.5 ${aura.bar} inline-block rounded-full`} />
-                Formes associées
+                <T k="wiki.transformationDetail.relatedForms" />
               </h3>
               <ul className="grid grid-cols-1 gap-2">
                 {t.voisines.map((v) =>
@@ -207,10 +216,9 @@ export default async function TransformationPage({
                       </GatedWrap>
                     </li>
                   ) : (
-                    <li
+                    <PendingFormItem
                       key={v.id}
                       className="flex items-center gap-3 rounded-xl border border-white/5 bg-black/25 p-2 text-xs text-white/45"
-                      title="Cette forme n'a pas encore d'article"
                     >
                       {v.image && (
                         <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/5 bg-zinc-900 opacity-60">
@@ -223,7 +231,7 @@ export default async function TransformationPage({
                         </div>
                       )}
                       <span className="truncate">{formatTransformationDisplayName(v.name)}</span>
-                    </li>
+                    </PendingFormItem>
                   ),
                 )}
               </ul>
@@ -290,7 +298,10 @@ export default async function TransformationPage({
 
                         {item.multiplier && (
                           <p className="font-scouter text-xs font-bold text-amber-300">
-                            Puissance : {item.multiplier}
+                            <T
+                              k="wiki.transformationDetail.power"
+                              values={{ value: item.multiplier }}
+                            />
                           </p>
                         )}
 
@@ -312,7 +323,10 @@ export default async function TransformationPage({
                         )}
 
                         <p className="pt-1.5 border-t border-white/10 text-[10px] text-white/50">
-                          Source : {item.source}
+                          <T
+                            k="wiki.transformationDetail.source"
+                            values={{ source: item.source }}
+                          />
                         </p>
                       </div>
                     </div>
@@ -349,7 +363,7 @@ export default async function TransformationPage({
                 mergedPanels[0]!.node
               ) : (
                 <div className="wiki-content-card text-center py-12 text-sm italic text-white/50">
-                  Cette transformation n&apos;a pas encore d&apos;article encyclopédique rédigé.
+                  <T k="wiki.transformationDetail.noArticle" />
                 </div>
               )}
               {!attached && supplementBlock && (

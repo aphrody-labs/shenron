@@ -96,8 +96,8 @@ describe("Sprint 1 — Media Works & Editions API Integration", () => {
     const volumeContent = await Bun.file(
       new URL("../src/app/wiki/manga/volume/[id]/page.tsx", import.meta.url),
     ).text();
-    expect(volumeContent).toContain("Éditions répertoriées :");
-    expect(volumeContent).toContain("Glénat FR (42)");
+    expect(volumeContent).toContain('t("editionsListed")');
+    expect(volumeContent).toContain('t("editionGlenat")');
     expect(volumeContent).toContain("mangaCatalog.japaneseOriginalCatalogueStatus");
   });
 });

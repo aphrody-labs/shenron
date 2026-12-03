@@ -28,7 +28,6 @@ import {
 } from "lucide-react";
 import {
   ERA_ACCENT,
-  ERA_LABELS,
   ERA_ORDER,
   eraOf,
   type Era,
@@ -38,64 +37,28 @@ import type { TimelineAtlas, TimelineEvent } from "@aphrody/shenron-api/contract
 import { SITE_URL } from "@/lib/config";
 import { resolveTvHref } from "@/lib/tv";
 import { useTvHost } from "@/components/tv/TvSubNav";
+import { useTranslations } from "next-intl";
 
 export type TimelineBranchId = "main" | "future" | "cell" | "gt" | "movies";
 
+/** Label, age range and description live in `wikiTimeline.canvas.branches.<id>`. */
 interface BranchMeta {
   id: TimelineBranchId;
-  label: string;
-  ageRange: string;
   color: string;
   forkFrom?: TimelineBranchId;
   forkAge?: number;
-  description: string;
 }
 
 const TIMELINE_BRANCHES: BranchMeta[] = [
-  {
-    id: "main",
-    label: "Ligne Principale (Canon Univers 7)",
-    ageRange: "Âge 749 → 784",
-    color: "#FF7A1A",
-    description: "Dragon Ball, Dragon Ball Z, Dragon Ball Daima, Dragon Ball Super & Manga.",
-  },
-  {
-    id: "future",
-    label: "Ligne Futur de Trunks",
-    ageRange: "Âge 766 → 796",
-    color: "#38BDF8",
-    forkFrom: "main",
-    forkAge: 766,
-    description: "Cyborgs C-17 & C-18, Trunks du Futur, Goku Black & Zamasu.",
-  },
-  {
-    id: "cell",
-    label: "Ligne Cell & Machine Temporelle",
-    ageRange: "Âge 763 → 788",
-    color: "#10B981",
-    forkFrom: "future",
-    forkAge: 785,
-    description: "Timeline d’origine de Cell Parfait avant son voyage vers l’Âge 763.",
-  },
-  {
-    id: "gt",
-    label: "Ligne Dragon Ball GT",
-    ageRange: "Âge 789 → 889",
-    color: "#84CC16",
-    forkFrom: "main",
-    forkAge: 789,
-    description: "Dragon Balls aux étoiles noires, Baby, Super C-17 et Dragons Maléfiques.",
-  },
-  {
-    id: "movies",
-    label: "Dimensions Parallèles · Films, OAV & Autres",
-    ageRange: "Hors-ligne & Spéciaux",
-    color: "#C084FC",
-    forkFrom: "main",
-    forkAge: 762,
-    description: "Films cinéma, OAV, TV Specials, Dragon Ball Heroes et contenus dérivés.",
-  },
+  { id: "main", color: "#FF7A1A" },
+  { id: "future", color: "#38BDF8", forkFrom: "main", forkAge: 766 },
+  { id: "cell", color: "#10B981", forkFrom: "future", forkAge: 785 },
+  { id: "gt", color: "#84CC16", forkFrom: "main", forkAge: 789 },
+  { id: "movies", color: "#C084FC", forkFrom: "main", forkAge: 762 },
 ];
+
+type CanvasTranslator = ReturnType<typeof useTranslations<"wikiTimeline.canvas">>;
+type EraTranslator = ReturnType<typeof useTranslations<"wikiChronology.eraLabels">>;
 
 export interface RecursiveNode {
   id: string;
@@ -206,6 +169,8 @@ function buildRecursiveTree(
   selectedEra: Era | "all",
   searchQuery: string,
   isTvHost: boolean,
+  t: CanvasTranslator,
+  tEra: EraTranslator,
 ): RecursiveNode {
   const q = searchQuery.trim().toLowerCase();
   const matchesQuery = (text: string) => !q || text.toLowerCase().includes(q);
@@ -225,7 +190,7 @@ function buildRecursiveTree(
     const branchItems = mediaItems.filter((it) => {
       if (classifyBranch(it) !== branch.id) return false;
       if (selectedEra !== "all" && it.era !== selectedEra) return false;
-      return matchesQuery(`${it.title} ${it.series} ${ERA_LABELS[it.era]} ${it.number ?? ""}`);
+      return matchesQuery(`${it.title} ${it.series} ${tEra(it.era)} ${it.number ?? ""}`);
     });
 
     const branchEvents = ageEvents.filter((ev) => {
@@ -262,7 +227,7 @@ function buildRecursiveTree(
           const itemNodes: RecursiveNode[] = assignedItems.map((it) => ({
             id: `item-${it.kind}-${it.id}`,
             label: it.number !== null ? `#${it.number} ${it.title}` : it.title,
-            subtitle: `${it.series}${it.hasVf ? " · VF" : ""}${it.hasVostfr ? " · VOSTFR" : ""}`,
+            subtitle: `${it.series}${it.hasVf ? ` · ${t("vf")}` : ""}${it.hasVostfr ? ` · ${t("vostfr")}` : ""}`,
             kind: it.kind,
             branchId: branch.id,
             era,
@@ -283,7 +248,7 @@ function buildRecursiveTree(
               sagaChildren.push({
                 id: `arc-${arc.id}`,
                 label: arc.name,
-                subtitle: `${arcItems.length} œuvres`,
+                subtitle: t("worksCount", { count: arcItems.length }),
                 kind: "arc",
                 branchId: branch.id,
                 era,
@@ -303,8 +268,8 @@ function buildRecursiveTree(
             label: sg.name,
             subtitle:
               sagaArcs.length > 0
-                ? `${sagaArcs.length} arcs · ${assignedItems.length} médias`
-                : `${assignedItems.length} médias`,
+                ? t("sagaArcsMedia", { arcs: sagaArcs.length, media: assignedItems.length })
+                : t("mediaCount", { count: assignedItems.length }),
             kind: "saga",
             branchId: branch.id,
             era,
@@ -324,12 +289,12 @@ function buildRecursiveTree(
             const last = slice[slice.length - 1]!;
             const rangeLabel =
               first.number !== null && last.number !== null
-                ? `${ERA_LABELS[era]} · #${first.number}–#${last.number}`
-                : `${ERA_LABELS[era]} · Lot ${Math.floor(i / 24) + 1}`;
+                ? `${tEra(era)} · #${first.number}–#${last.number}`
+                : `${tEra(era)} · ${t("batch", { n: Math.floor(i / 24) + 1 })}`;
             eraChildren.push({
               id: `chunk-${branch.id}-${era}-${i}`,
               label: rangeLabel,
-              subtitle: `${slice.length} œuvres`,
+              subtitle: t("worksCount", { count: slice.length }),
               kind: "saga",
               branchId: branch.id,
               era,
@@ -339,7 +304,7 @@ function buildRecursiveTree(
               children: slice.map((it) => ({
                 id: `item-${it.kind}-${it.id}`,
                 label: it.number !== null ? `#${it.number} ${it.title}` : it.title,
-                subtitle: `${it.series}${it.hasVf ? " · VF" : ""}${it.hasVostfr ? " · VOSTFR" : ""}`,
+                subtitle: `${it.series}${it.hasVf ? ` · ${t("vf")}` : ""}${it.hasVostfr ? ` · ${t("vostfr")}` : ""}`,
                 kind: it.kind,
                 branchId: branch.id,
                 era,
@@ -358,7 +323,7 @@ function buildRecursiveTree(
             eraChildren.push({
               id: `item-${it.kind}-${it.id}`,
               label: it.number !== null ? `#${it.number} ${it.title}` : it.title,
-              subtitle: `${it.series}${it.hasVf ? " · VF" : ""}${it.hasVostfr ? " · VOSTFR" : ""}`,
+              subtitle: `${it.series}${it.hasVf ? ` · ${t("vf")}` : ""}${it.hasVostfr ? ` · ${t("vostfr")}` : ""}`,
               kind: it.kind,
               branchId: branch.id,
               era,
@@ -378,13 +343,13 @@ function buildRecursiveTree(
       for (const ev of eraEvents) {
         eraChildren.push({
           id: `age-${ev.id}`,
-          label: `Âge ${ev.age_year} · ${ev.title}`,
+          label: `${t("age", { year: ev.age_year })} · ${ev.title}`,
           subtitle: ev.description.slice(0, 90),
           kind: "age",
           branchId: branch.id,
           era,
           color: branch.color,
-          ageLabel: `Âge ${ev.age_year}`,
+          ageLabel: t("age", { year: ev.age_year }),
           count: 1,
           children: [],
         });
@@ -394,15 +359,15 @@ function buildRecursiveTree(
       const mvCount = eraItems.filter((i) => i.kind === "movie").length;
       const mgCount = eraItems.filter((i) => i.kind === "manga").length;
       const parts: string[] = [];
-      if (epCount) parts.push(`${epCount} ép`);
-      if (mvCount) parts.push(`${mvCount} films`);
-      if (mgCount) parts.push(`${mgCount} tomes`);
-      if (eraEvents.length) parts.push(`${eraEvents.length} repères`);
+      if (epCount) parts.push(t("episodesShort", { count: epCount }));
+      if (mvCount) parts.push(t("moviesCount", { count: mvCount }));
+      if (mgCount) parts.push(t("volumesCount", { count: mgCount }));
+      if (eraEvents.length) parts.push(t("milestonesCount", { count: eraEvents.length }));
 
       eraNodes.push({
         id: `era-${branch.id}-${era}`,
-        label: ERA_LABELS[era],
-        subtitle: parts.join(" · ") || `${eraChildren.length} nœuds`,
+        label: tEra(era),
+        subtitle: parts.join(" · ") || t("nodesCount", { count: eraChildren.length }),
         kind: "era",
         branchId: branch.id,
         era,
@@ -417,23 +382,23 @@ function buildRecursiveTree(
     if (eraNodes.length === 0 && !q && selectedEra === "all") {
       const branchMilestones: RecursiveNode[] = branchEvents.map((ev) => ({
         id: `age-${ev.id}`,
-        label: `Âge ${ev.age_year} · ${ev.title}`,
+        label: `${t("age", { year: ev.age_year })} · ${ev.title}`,
         subtitle: ev.description.slice(0, 90),
         kind: "age",
         branchId: branch.id,
         color: branch.color,
-        ageLabel: `Âge ${ev.age_year}`,
+        ageLabel: t("age", { year: ev.age_year }),
         count: 1,
         children: [],
       }));
       eraNodes.push({
         id: `lore-${branch.id}`,
-        label: branch.label,
-        subtitle: branch.description,
+        label: t(`branches.${branch.id}.label`),
+        subtitle: t(`branches.${branch.id}.description`),
         kind: "saga",
         branchId: branch.id,
         color: branch.color,
-        ageLabel: branch.ageRange,
+        ageLabel: t(`branches.${branch.id}.ageRange`),
         count: Math.max(1, branchMilestones.length),
         children: branchMilestones,
       });
@@ -444,12 +409,12 @@ function buildRecursiveTree(
     const totalBranchCount = eraNodes.reduce((acc, n) => acc + n.count, 0);
     branchNodes.push({
       id: `branch-${branch.id}`,
-      label: branch.label,
-      subtitle: `${branch.ageRange} · ${totalBranchCount} entrées`,
+      label: t(`branches.${branch.id}.label`),
+      subtitle: `${t(`branches.${branch.id}.ageRange`)} · ${t("entriesCount", { count: totalBranchCount })}`,
       kind: "branch",
       branchId: branch.id,
       color: branch.color,
-      ageLabel: branch.ageRange,
+      ageLabel: t(`branches.${branch.id}.ageRange`),
       image: eraNodes.find((n) => n.image)?.image ?? null,
       count: totalBranchCount,
       children: eraNodes,
@@ -458,8 +423,12 @@ function buildRecursiveTree(
 
   return {
     id: "multiverse-root",
-    label: "Multivers Dragon Ball · Toutes Licences & Timelines",
-    subtitle: `${mediaItems.length} œuvres · ${sagas.length} sagas · ${ageEvents.length} repères Âge`,
+    label: t("rootLabel"),
+    subtitle: t("rootSubtitle", {
+      works: mediaItems.length,
+      sagas: sagas.length,
+      ages: ageEvents.length,
+    }),
     kind: "root",
     branchId: "main",
     color: "#FF7A1A",
@@ -512,6 +481,8 @@ export function RecursiveTimelineCanvas({
   arcs: TimelineAtlas["arcs"];
 }) {
   const isTvHost = useTvHost();
+  const t = useTranslations("wikiTimeline.canvas");
+  const tEra = useTranslations("wikiChronology.eraLabels");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement | "loading" | "error">>(new Map());
@@ -583,8 +554,21 @@ export function RecursiveTimelineCanvas({
         selectedEra,
         searchQuery,
         isTvHost,
+        t,
+        tEra,
       ),
-    [mediaItems, ageEvents, sagas, arcs, selectedBranch, selectedEra, searchQuery, isTvHost],
+    [
+      mediaItems,
+      ageEvents,
+      sagas,
+      arcs,
+      selectedBranch,
+      selectedEra,
+      searchQuery,
+      isTvHost,
+      t,
+      tEra,
+    ],
   );
 
   // Resolve current recursive node + breadcrumb stack
@@ -629,7 +613,7 @@ export function RecursiveTimelineCanvas({
     const filteredMedia = mediaItems.filter((it) => {
       if (activeBranch !== "all" && classifyBranch(it) !== activeBranch) return false;
       if (activeEra !== "all" && it.era !== activeEra) return false;
-      return matches(`${it.title} ${it.series} ${ERA_LABELS[it.era]} ${it.number ?? ""}`);
+      return matches(`${it.title} ${it.series} ${tEra(it.era)} ${it.number ?? ""}`);
     });
 
     return {
@@ -638,7 +622,17 @@ export function RecursiveTimelineCanvas({
       syncedMedia: filteredMedia,
       arcsBySagaMap: aMap,
     };
-  }, [arcs, ageEvents, currentNode, mediaItems, sagas, searchQuery, selectedBranch, selectedEra]);
+  }, [
+    arcs,
+    ageEvents,
+    currentNode,
+    mediaItems,
+    sagas,
+    searchQuery,
+    selectedBranch,
+    selectedEra,
+    tEra,
+  ]);
 
   const resetCamera = useCallback(() => {
     setCamera({ x: 32, y: 28, zoom: 1 });
@@ -927,20 +921,20 @@ export function RecursiveTimelineCanvas({
         const badge =
           r.node.ageLabel ??
           (r.node.kind === "branch"
-            ? "TIMELINE"
+            ? t("badges.branch")
             : r.node.kind === "era"
-              ? "LICENCE"
+              ? t("badges.era")
               : r.node.kind === "saga"
-                ? "SAGA"
+                ? t("badges.saga")
                 : r.node.kind === "arc"
-                  ? "ARC"
+                  ? t("badges.arc")
                   : r.node.kind === "episode"
-                    ? "ÉPISODE"
+                    ? t("badges.episode")
                     : r.node.kind === "movie"
-                      ? "FILM"
+                      ? t("badges.movie")
                       : r.node.kind === "manga"
-                        ? "MANGA"
-                        : "ÂGE");
+                        ? t("badges.manga")
+                        : t("badges.age"));
         ctx.fillText(truncateText(ctx, badge.toUpperCase(), maxTextW), textX, r.y + 24);
 
         // Title
@@ -958,7 +952,7 @@ export function RecursiveTimelineCanvas({
           ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
           ctx.fillStyle = isHovered ? "#FFFFFF" : "rgba(255,255,255,0.55)";
           ctx.fillText(
-            truncateText(ctx, `▸ Plonger (${r.node.children.length})`, maxTextW),
+            truncateText(ctx, t("dive", { count: r.node.children.length }), maxTextW),
             textX,
             r.y + r.h - 14,
           );
@@ -976,7 +970,7 @@ export function RecursiveTimelineCanvas({
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [camera, currentNode, ensureImage, hoveredId, inspectedNode]);
+  }, [camera, currentNode, ensureImage, hoveredId, inspectedNode, t]);
 
   // Hit-testing helper
   const hitTest = useCallback(
@@ -1061,10 +1055,7 @@ export function RecursiveTimelineCanvas({
   };
 
   return (
-    <section
-      aria-label="Frise chronologique interactive récursive temps réel"
-      className="flex flex-col gap-4"
-    >
+    <section aria-label={t("sectionLabel")} className="flex flex-col gap-4">
       {/* Top Control Strip: Real-time badge + Branch Filter + License Filter + Search */}
       <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#11131E] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1072,14 +1063,12 @@ export function RecursiveTimelineCanvas({
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
               <Radio size={12} className="animate-pulse" aria-hidden="true" />
               <span className="tabular-nums">
-                {liveClock ? `Canvas temps réel · ${liveClock}` : "Canvas temps réel"}
+                {liveClock ? t("liveClock", { time: liveClock }) : t("live")}
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-[11px] font-medium text-white/75">
               <GitBranch size={12} aria-hidden="true" />
-              <span>
-                5 timelines · Toutes licences · {currentNode.children.length} nœuds affichés
-              </span>
+              <span>{t("summary", { count: currentNode.children.length })}</span>
             </span>
           </div>
 
@@ -1088,8 +1077,8 @@ export function RecursiveTimelineCanvas({
               type="button"
               onClick={() => setCamera((c) => ({ ...c, zoom: Math.min(2.4, c.zoom * 1.2) }))}
               className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white"
-              aria-label="Zoomer sur le canvas"
-              title="Zoom +"
+              aria-label={t("zoomIn")}
+              title={t("zoomInTitle")}
             >
               <ZoomIn size={15} aria-hidden="true" />
             </button>
@@ -1097,8 +1086,8 @@ export function RecursiveTimelineCanvas({
               type="button"
               onClick={() => setCamera((c) => ({ ...c, zoom: Math.max(0.45, c.zoom / 1.2) }))}
               className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white"
-              aria-label="Dézoomer sur le canvas"
-              title="Zoom -"
+              aria-label={t("zoomOut")}
+              title={t("zoomOutTitle")}
             >
               <ZoomOut size={15} aria-hidden="true" />
             </button>
@@ -1106,10 +1095,10 @@ export function RecursiveTimelineCanvas({
               type="button"
               onClick={resetCamera}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white"
-              aria-label="Réinitialiser la vue du canvas"
+              aria-label={t("resetView")}
             >
               <RotateCcw size={14} aria-hidden="true" />
-              <span>Centrer</span>
+              <span>{t("center")}</span>
             </button>
             {pathIds.length > 0 && (
               <button
@@ -1118,7 +1107,7 @@ export function RecursiveTimelineCanvas({
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-orange-600 px-3 text-xs font-semibold text-white hover:bg-orange-500"
               >
                 <ArrowUpLeft size={14} aria-hidden="true" />
-                <span>Niveau parent</span>
+                <span>{t("parentLevel")}</span>
               </button>
             )}
           </div>
@@ -1127,7 +1116,7 @@ export function RecursiveTimelineCanvas({
         {/* Filters Row */}
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
           <label htmlFor="canvas-timeline-search" className="relative md:col-span-4">
-            <span className="sr-only">Rechercher dans toutes les timelines et licences</span>
+            <span className="sr-only">{t("searchLabel")}</span>
             <Search
               size={14}
               aria-hidden="true"
@@ -1142,7 +1131,7 @@ export function RecursiveTimelineCanvas({
                 setSearchQuery(e.target.value);
                 setPathIds([]);
               }}
-              placeholder="Filtrer saga, épisode, film, tome, Âge…"
+              placeholder={t("searchPlaceholder")}
               className="min-h-10 w-full rounded-lg border border-white/10 bg-black/40 pl-9 pr-3 text-xs text-white placeholder:text-white/45 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500"
             />
           </label>
@@ -1161,7 +1150,7 @@ export function RecursiveTimelineCanvas({
                   : "bg-white/5 text-white/75 hover:bg-white/10"
               }`}
             >
-              Toutes timelines
+              {t("allTimelines")}
             </button>
             {TIMELINE_BRANCHES.map((b) => (
               <button
@@ -1182,7 +1171,7 @@ export function RecursiveTimelineCanvas({
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: b.color }}
                 />
-                <span>{b.label.split("·")[0]?.trim()}</span>
+                <span>{t(`branches.${b.id}.label`).split("·")[0]?.trim()}</span>
               </button>
             ))}
           </div>
@@ -1202,7 +1191,7 @@ export function RecursiveTimelineCanvas({
                 : "bg-white/5 text-white/70 hover:bg-white/10"
             }`}
           >
-            Toutes licences
+            {t("allLicenses")}
           </button>
           {ERA_ORDER.map((era) => (
             <button
@@ -1223,7 +1212,7 @@ export function RecursiveTimelineCanvas({
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: ERA_ACCENT[era] }}
               />
-              <span>{ERA_LABELS[era]}</span>
+              <span>{tEra(era)}</span>
             </button>
           ))}
         </div>
@@ -1231,7 +1220,7 @@ export function RecursiveTimelineCanvas({
         {/* Recursive Breadcrumb + Unified Layer Toggles (zero duplicate tabs) */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
           <nav
-            aria-label="Fil d’Ariane récursif de la frise"
+            aria-label={t("breadcrumbLabel")}
             className="flex flex-wrap items-center gap-1 text-xs"
           >
             {breadcrumbs.map((crumb, idx) => (
@@ -1264,7 +1253,7 @@ export function RecursiveTimelineCanvas({
               }`}
             >
               <Swords size={12} aria-hidden="true" />
-              <span>Sagas ({syncedSagas.length})</span>
+              <span>{t("layerSagas", { count: syncedSagas.length })}</span>
             </button>
             <button
               type="button"
@@ -1277,7 +1266,7 @@ export function RecursiveTimelineCanvas({
               }`}
             >
               <Clock size={12} aria-hidden="true" />
-              <span>Chōzenshū 4 · Âges ({syncedAges.length})</span>
+              <span>{t("layerAges", { count: syncedAges.length })}</span>
             </button>
             <button
               type="button"
@@ -1290,7 +1279,7 @@ export function RecursiveTimelineCanvas({
               }`}
             >
               <Tv size={12} aria-hidden="true" />
-              <span>Œuvres ({syncedMedia.length})</span>
+              <span>{t("layerMedia", { count: syncedMedia.length })}</span>
             </button>
           </div>
         </div>
@@ -1312,12 +1301,11 @@ export function RecursiveTimelineCanvas({
           }}
           onWheel={handleWheel}
           className="block h-[540px] w-full touch-none cursor-grab active:cursor-grabbing"
-          aria-label="Canvas interactif de la chronologie Dragon Ball — cliquer pour plonger dans une timeline, licence ou saga, glisser pour déplacer, molette pour zoomer"
+          aria-label={t("canvasLabel")}
         />
 
         <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-black/75 px-3 py-1.5 text-[11px] text-white/75 backdrop-blur-md ring-1 ring-white/10">
-          Glisser : déplacer · Molette : zoomer ({Math.round(camera.zoom * 100)}%) · Clic : plonger
-          récursivement
+          {t("controlsHint", { zoom: Math.round(camera.zoom * 100) })}
         </div>
       </div>
 
@@ -1353,12 +1341,12 @@ export function RecursiveTimelineCanvas({
                 </span>
                 {inspectedNode.hasVf && (
                   <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-white">
-                    VF
+                    {t("vf")}
                   </span>
                 )}
                 {inspectedNode.hasVostfr && (
                   <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-white">
-                    VOSTFR
+                    {t("vostfr")}
                   </span>
                 )}
               </div>
@@ -1376,7 +1364,7 @@ export function RecursiveTimelineCanvas({
                 onClick={() => diveInto(inspectedNode)}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-xs font-semibold text-white hover:bg-white/20"
               >
-                <span>Explorer ({inspectedNode.children.length})</span>
+                <span>{t("explore", { count: inspectedNode.children.length })}</span>
                 <ChevronRight size={14} aria-hidden="true" />
               </button>
             )}
@@ -1385,7 +1373,7 @@ export function RecursiveTimelineCanvas({
                 href={inspectedNode.href}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-orange-600 px-4 text-xs font-semibold text-white hover:bg-orange-500"
               >
-                <span>Ouvrir</span>
+                <span>{t("open")}</span>
                 <ExternalLink size={13} aria-hidden="true" />
               </a>
             )}
@@ -1396,13 +1384,13 @@ export function RecursiveTimelineCanvas({
       {/* Fused Synchronized Layer 1: Sagas, Combats & Arcs */}
       {showLayerSagas && syncedSagas.length > 0 && (
         <section
-          aria-label="Sagas, Combats et Arcs synchronisés"
+          aria-label={t("sagasLayerLabel")}
           className="space-y-3 rounded-2xl border border-white/10 bg-[#11131E] p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
               <Swords size={15} className="text-orange-400" aria-hidden="true" />
-              <span>Sagas, Combats &amp; Arcs</span>
+              <span>{t("sagasLayerTitle")}</span>
               <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-mono text-white/75">
                 {syncedSagas.length}
               </span>
@@ -1411,7 +1399,7 @@ export function RecursiveTimelineCanvas({
               href={`${SITE_URL}/wiki/sagas`}
               className="inline-flex items-center gap-1 text-xs font-medium text-orange-300 hover:text-orange-200"
             >
-              <span>Atlas complet des sagas</span>
+              <span>{t("sagasAtlas")}</span>
               <ExternalLink size={12} aria-hidden="true" />
             </a>
           </div>
@@ -1443,7 +1431,7 @@ export function RecursiveTimelineCanvas({
                       className="absolute left-2 top-2 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase text-black"
                       style={{ backgroundColor: ERA_ACCENT[sgEra] }}
                     >
-                      {ERA_LABELS[sgEra]}
+                      {tEra(sgEra)}
                     </span>
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 p-3">
@@ -1478,13 +1466,13 @@ export function RecursiveTimelineCanvas({
       {/* Fused Synchronized Layer 2: Chronologie Officielle Chōzenshū 4 & Daizenshuu 7 (Âges) */}
       {showLayerAges && syncedAges.length > 0 && (
         <section
-          aria-label="Repères officiels Chōzenshū 4 et Daizenshuu 7"
+          aria-label={t("agesLayerLabel")}
           className="space-y-3 rounded-2xl border border-white/10 bg-[#11131E] p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
               <Clock size={15} className="text-sky-400" aria-hidden="true" />
-              <span>Repères Officiels · Chōzenshū 4 &amp; Daizenshuu 7</span>
+              <span>{t("agesLayerTitle")}</span>
               <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-mono text-white/75">
                 {syncedAges.length}
               </span>
@@ -1499,8 +1487,8 @@ export function RecursiveTimelineCanvas({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded bg-sky-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-300">
-                    Âge {ev.age_year}
-                    {ev.age_month ? ` · M${ev.age_month}` : ""}
+                    {t("age", { year: ev.age_year })}
+                    {ev.age_month ? ` · ${t("month", { month: ev.age_month })}` : ""}
                   </span>
                   <span
                     className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
@@ -1509,14 +1497,14 @@ export function RecursiveTimelineCanvas({
                         : "bg-purple-500/15 text-purple-300"
                     }`}
                   >
-                    {ev.canon ? "Canon" : "Hors-canon"}
+                    {ev.canon ? t("canon") : t("nonCanon")}
                   </span>
                 </div>
                 <h3 className="text-xs font-bold text-white">{ev.title}</h3>
                 <p className="text-[11px] leading-relaxed text-white/70">{ev.description}</p>
                 {ev.source_ref && (
                   <span className="mt-auto pt-1 text-[10px] font-mono text-white/45">
-                    Source : {ev.source_ref}
+                    {t("source", { source: ev.source_ref })}
                   </span>
                 )}
               </article>
@@ -1528,13 +1516,13 @@ export function RecursiveTimelineCanvas({
       {/* Fused Synchronized Layer 3: Catalogue Illustré Complet des Œuvres (Épisodes, Films & Manga) */}
       {showLayerMedia && syncedMedia.length > 0 && (
         <section
-          aria-label="Catalogue illustré complet synchronisé des œuvres"
+          aria-label={t("mediaLayerLabel")}
           className="space-y-3 rounded-2xl border border-white/10 bg-[#11131E] p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
               <Tv size={15} className="text-emerald-400" aria-hidden="true" />
-              <span>Catalogue Complet des Œuvres (Épisodes, Films &amp; Manga)</span>
+              <span>{t("mediaLayerTitle")}</span>
               <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-mono text-white/75 tabular-nums">
                 {syncedMedia.length}
               </span>
@@ -1572,11 +1560,11 @@ export function RecursiveTimelineCanvas({
                     style={{ backgroundColor: ERA_ACCENT[item.era] }}
                   >
                     {item.kind === "episode" && item.number !== null
-                      ? `Ép. ${item.number}`
+                      ? t("episodeNumber", { n: item.number })
                       : item.kind === "manga" && item.number !== null
-                        ? `T.${item.number}`
+                        ? t("volumeNumber", { n: item.number })
                         : item.kind === "movie"
-                          ? "Film"
+                          ? t("movie")
                           : item.series}
                   </span>
                 </div>
@@ -1585,10 +1573,12 @@ export function RecursiveTimelineCanvas({
                     {item.title}
                   </h3>
                   <div className="mt-auto flex flex-wrap items-center gap-1 pt-1 text-[9px] font-mono text-white/60">
-                    <span>{ERA_LABELS[item.era]}</span>
-                    {item.hasVf && <span className="rounded bg-white/10 px-1 text-white">VF</span>}
+                    <span>{tEra(item.era)}</span>
+                    {item.hasVf && (
+                      <span className="rounded bg-white/10 px-1 text-white">{t("vf")}</span>
+                    )}
                     {item.hasVostfr && (
-                      <span className="rounded bg-white/10 px-1 text-white">VOSTFR</span>
+                      <span className="rounded bg-white/10 px-1 text-white">{t("vostfr")}</span>
                     )}
                   </div>
                 </div>

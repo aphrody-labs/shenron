@@ -17,6 +17,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageShell, SectionHeading, Stack } from "@/components/kit";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { T } from "@/components/T";
 import { buildSiteMap } from "@/lib/site-map";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
@@ -45,13 +46,16 @@ export default async function PlanDuSitePage() {
 
   return (
     <PageShell rhythm="loose">
-      <Breadcrumbs className="mb-8" items={[{ label: "Plan du site" }]} />
+      <Breadcrumbs
+        className="mb-8"
+        items={[{ label: "Plan du site", display: <T k="siteMap.title" /> }]}
+      />
 
       <SectionHeading
         level={1}
         kicker="Dragon Ball France"
-        title="Plan du site"
-        standfirst="Tout ce que contient le site, regroupé par ce que tu viens y chercher. Les rubriques encore en préparation n'apparaissent pas : chaque lien ci-dessous mène à une page réelle."
+        title={<T k="siteMap.title" />}
+        standfirst={<T k="siteMap.standfirst" />}
       />
 
       <Stack className="mt-12">
@@ -76,7 +80,7 @@ export default async function PlanDuSitePage() {
                       </span>
                       {item.audience === "member" && (
                         <span className="font-display text-[0.625rem] uppercase tracking-[0.1em] text-white/35">
-                          membre
+                          <T k="siteMap.memberBadge" />
                         </span>
                       )}
                     </span>

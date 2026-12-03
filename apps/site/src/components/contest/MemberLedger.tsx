@@ -35,19 +35,19 @@ const SIGNAL_TONE: Record<CheatSignal["level"], string> = {
   alert: "border-red-500/60 bg-red-500/10 text-red-200",
 };
 
-const KIND_LABEL: Record<string, string> = {
-  post: "Article",
-  wiki: "Fiche wiki",
-  databook: "Databook",
-  tierlist: "Tier list",
-  comment: "Réponse",
+const KIND_KEY: Record<string, string> = {
+  post: "profile.commentKind.post",
+  wiki: "profile.commentKind.wiki",
+  databook: "profile.commentKind.databook",
+  tierlist: "profile.commentKind.tierlist",
+  comment: "profile.commentKind.comment",
 };
 
 /** Note d’une ligne : les étoiles du site, et le chiffre écrit à côté. */
 function Score({ score }: { score: number }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <Stars value={score} size="sm" label="Note" />
+      <Stars value={score} size="sm" />
       <span aria-hidden className="text-[0.75rem] font-bold tabular-nums text-white/70">
         {score}/5
       </span>
@@ -85,7 +85,7 @@ export function CheatSignals({ signals }: { signals: CheatSignal[] }) {
   if (signals.length === 0) {
     return (
       <p className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">
-        Aucun signal automatique sur cette activité.
+        <T k="profile.ledgerNoSignals" />
       </p>
     );
   }
@@ -140,7 +140,7 @@ export function MemberLedger({
       {showSignals && (
         <div className="mt-5">
           <h3 className="mb-2 text-sm font-semibold text-white/75">
-            Contrôle d&apos;intégrité (staff)
+            <T k="profile.ledgerIntegrityTitle" />
           </h3>
           <CheatSignals signals={data.signals} />
         </div>
@@ -228,10 +228,14 @@ export function MemberLedger({
               <li key={c.id} className="py-2.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-white/40">
                   <span className="rounded border border-white/15 px-1.5 py-0.5">
-                    {KIND_LABEL[c.kind] ?? c.kind}
+                    {KIND_KEY[c.kind] ? <T k={KIND_KEY[c.kind]!} /> : c.kind}
                   </span>
                   <span>{dateFmt(c.createdAt)}</span>
-                  {c.isReply && <span className="text-white/30">↳ réponse</span>}
+                  {c.isReply && (
+                    <span className="text-white/30">
+                      <T k="profile.ledgerReply" />
+                    </span>
+                  )}
                   {c.status !== "visible" && (
                     <span className="rounded border border-red-500/40 px-1.5 py-0.5 text-red-300">
                       {c.status}

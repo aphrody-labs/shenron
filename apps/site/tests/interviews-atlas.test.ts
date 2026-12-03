@@ -49,7 +49,7 @@ describe("InterviewsAtlas & Fiches /wiki/interviews/[slug]", () => {
 
   test("La page fiche affiche les sources originales et utilise WikiDetailPage", () => {
     expect(slugPageContent).toContain("WikiDetailPage");
-    expect(slugPageContent).toContain("Sources originales");
+    expect(slugPageContent).toContain("wiki.interviewDetail.originalSources");
     expect(slugPageContent).toContain("generateStaticParams");
   });
 

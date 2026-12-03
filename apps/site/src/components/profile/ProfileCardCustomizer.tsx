@@ -4,6 +4,7 @@
 import { type MouseEvent, useCallback, useEffect, useState } from "react";
 import { Chargement, Coche, Crayon, Croix, Etincelle, Sac } from "@aphrody/shenron-ui/icones";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { nowMs } from "@/lib/clock";
 
@@ -30,6 +31,9 @@ interface ShopCatalogItem {
   roleColor?: string;
   meta?: Record<string, unknown>;
 }
+
+/** Decorative kanji in front of each customizer tab (and the badge placeholder). */
+const TAB_GLYPHS = { card: "札", badge: "章", title: "号", color: "色", banner: "旗" } as const;
 
 const DEFAULT_CARD_THEMES = [
   {
@@ -103,6 +107,9 @@ export function ProfileCardCustomizer({
   initialCardUrl: string;
   isOwner: boolean;
 }) {
+  const t = useTranslations("profile.cardCustomizer");
+  const tCommon = useTranslations("common");
+  const tProfile = useTranslations("profile");
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"card" | "badge" | "title" | "color" | "banner">(
     "card",
@@ -232,7 +239,9 @@ export function ProfileCardCustomizer({
             });
             if (!res.ok) {
               const err = await res.json().catch(() => ({}));
-              errors.push(`Échec retrait ${slot}: ${err.error || err.reason || "Erreur"}`);
+              errors.push(
+                t("unequipFailed", { slot, reason: err.error || err.reason || t("genericError") }),
+              );
             }
           } else {
             // Équipement
@@ -243,11 +252,13 @@ export function ProfileCardCustomizer({
             });
             if (!res.ok) {
               const err = await res.json().catch(() => ({}));
-              errors.push(`Échec équipement ${slot}: ${err.error || err.reason || "Erreur"}`);
+              errors.push(
+                t("equipFailed", { slot, reason: err.error || err.reason || t("genericError") }),
+              );
             }
           }
         } catch {
-          errors.push(`Erreur réseau sur ${slot}`);
+          errors.push(t("networkError", { slot }));
         }
       }
     }
@@ -256,7 +267,7 @@ export function ProfileCardCustomizer({
 
     if (errors.length === 0) {
       setCurrentEquipped({ ...draftEquipped });
-      setStatusMsg({ ok: true, text: "Ta carte de profil a été mise à jour avec succès !" });
+      setStatusMsg({ ok: true, text: t("saved") });
       // Mettre à jour l'image de la carte principale
       const newTs = Date.now();
       setCardUrl(`/api/public/profile/${discordId}/card.png?v=${newTs}`);
@@ -283,7 +294,7 @@ export function ProfileCardCustomizer({
     <figure className="relative rounded-2xl border border-white/10 bg-black/25 p-3 md:p-4">
       <div className="mb-3 flex items-center justify-between">
         <figcaption className="font-scouter text-[11px] uppercase tracking-[.18em] text-white/55">
-          Carte officielle
+          {t("caption")}
         </figcaption>
         <div className="flex items-center gap-3">
           {isOwner && (
@@ -293,7 +304,7 @@ export function ProfileCardCustomizer({
               className="inline-flex items-center gap-1.5 rounded-full border border-dbz-orange/60 bg-dbz-orange/15 px-3 py-1 text-xs font-semibold text-dbz-orange transition hover:border-yellow-300 hover:bg-dbz-orange/25 hover:text-yellow-200"
             >
               <Crayon className="h-3 w-3" />
-              Personnaliser ma carte
+              {t("customize")}
             </button>
           )}
           <a
@@ -302,7 +313,7 @@ export function ProfileCardCustomizer({
             rel="noopener noreferrer"
             className="text-xs text-dbz-orange hover:text-yellow-200"
           >
-            PNG ↗
+            PNG <span aria-hidden>↗</span>
           </a>
         </div>
       </div>
@@ -311,7 +322,7 @@ export function ProfileCardCustomizer({
       <div className="relative overflow-hidden rounded-xl border border-dbz-orange/20">
         <img
           src={cardUrl}
-          alt={`Carte de ${username}`}
+          alt={t("cardAlt", { username })}
           width="1200"
           height="630"
           fetchPriority="high"
@@ -319,9 +330,7 @@ export function ProfileCardCustomizer({
         />
       </div>
 
-      <p className="mt-3 text-center text-xs text-white/40">
-        Générée en direct par le bot Shenron · format officiel 1200×630
-      </p>
+      <p className="mt-3 text-center text-xs text-white/40">{t("generatedLive")}</p>
 
       {/* MODAL / ÉDITEUR INTERACTIF COMPLET */}
       {isOpen && isOwner && (
@@ -331,13 +340,13 @@ export function ProfileCardCustomizer({
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div className="flex items-center gap-2">
                 <Etincelle className="h-5 w-5 text-dbz-orange" />
-                <h2 className="font-saiyan text-2xl text-white">Personnalisation de ta Carte</h2>
+                <h2 className="font-saiyan text-2xl text-white">{t("modalTitle")}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white transition"
-                aria-label="Fermer"
+                aria-label={tCommon("close")}
               >
                 <Croix className="h-4 w-4" />
               </button>
@@ -349,12 +358,12 @@ export function ProfileCardCustomizer({
               <div className="rounded-xl border border-white/10 bg-black/50 p-3 sm:p-4">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-[10px] uppercase tracking-widest text-dbz-orange font-scouter">
-                    Aperçu en direct (Skia Engine)
+                    {t("livePreview")}
                   </span>
                   {previewLoading && (
                     <span className="flex items-center gap-1 text-[11px] text-zinc-400">
                       <Chargement className="h-3 w-3 animate-spin text-dbz-orange" />
-                      Rendu du ki en cours…
+                      {t("previewRendering")}
                     </span>
                   )}
                 </div>
@@ -362,7 +371,7 @@ export function ProfileCardCustomizer({
                 <div className="relative aspect-[1000/360] w-full overflow-hidden rounded-lg border border-dbz-orange/30 bg-black">
                   <img
                     src={getLivePreviewUrl()}
-                    alt="Aperçu carte"
+                    alt={t("previewAlt")}
                     onLoad={() => setPreviewLoading(false)}
                     className="h-full w-full object-cover"
                   />
@@ -371,20 +380,20 @@ export function ProfileCardCustomizer({
                 {/* Résumé des éléments sélectionnés */}
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-amber-200">
-                    Fond : {draftEquipped.card || "DB Classic"}
+                    {t("summaryBackground", { value: draftEquipped.card || "DB Classic" })}
                   </span>
                   <span className="rounded-md border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-1 text-fuchsia-200">
-                    Badge : {draftEquipped.badge || "Aucun"}
+                    {t("summaryBadge", { value: draftEquipped.badge || t("none") })}
                   </span>
                   <span className="rounded-md border border-purple-500/30 bg-purple-500/10 px-2 py-1 text-purple-200">
-                    Titre : {draftEquipped.title || "Aucun"}
+                    {t("summaryTitle", { value: draftEquipped.title || t("none") })}
                   </span>
                   <span className="rounded-md border border-blue-500/30 bg-blue-500/10 px-2 py-1 text-blue-200">
-                    Couleur : {draftEquipped.color || "Défaut"}
+                    {t("summaryColor", { value: draftEquipped.color || t("defaultValue") })}
                   </span>
                   {draftEquipped.banner && (
                     <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-emerald-200">
-                      Bannière : {draftEquipped.banner}
+                      {t("summaryBanner", { value: draftEquipped.banner })}
                     </span>
                   )}
                 </div>
@@ -408,7 +417,7 @@ export function ProfileCardCustomizer({
               {loading && (
                 <div className="flex items-center justify-center gap-2 py-3 rounded-lg border border-white/5 bg-black/30 text-xs text-zinc-400">
                   <Chargement className="h-4 w-4 animate-spin text-dbz-orange" />
-                  Chargement de tes objets et du catalogue…
+                  {t("loadingItems")}
                 </div>
               )}
 
@@ -423,7 +432,7 @@ export function ProfileCardCustomizer({
                       : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
                   }`}
                 >
-                  札 Thème de Carte ({DEFAULT_CARD_THEMES.length})
+                  {TAB_GLYPHS.card} {t("tabCard", { count: DEFAULT_CARD_THEMES.length })}
                 </button>
                 <button
                   type="button"
@@ -434,7 +443,7 @@ export function ProfileCardCustomizer({
                       : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
                   }`}
                 >
-                  章 Badge d&apos;Emblème
+                  {TAB_GLYPHS.badge} {t("tabBadge")}
                 </button>
                 <button
                   type="button"
@@ -445,7 +454,7 @@ export function ProfileCardCustomizer({
                       : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
                   }`}
                 >
-                  号 Titre Honorifique
+                  {TAB_GLYPHS.title} {t("tabTitle")}
                 </button>
                 <button
                   type="button"
@@ -456,7 +465,7 @@ export function ProfileCardCustomizer({
                       : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
                   }`}
                 >
-                  色 Couleur de Pseudo & Aura
+                  {TAB_GLYPHS.color} {t("tabColor")}
                 </button>
                 <button
                   type="button"
@@ -467,7 +476,7 @@ export function ProfileCardCustomizer({
                       : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
                   }`}
                 >
-                  旗 Bannière de Profil
+                  {TAB_GLYPHS.banner} {t("tabBanner")}
                 </button>
               </div>
 
@@ -476,10 +485,7 @@ export function ProfileCardCustomizer({
               {/* --- THÈMES DE CARTE --- */}
               {activeTab === "card" && (
                 <div className="space-y-3">
-                  <p className="text-xs text-zinc-400">
-                    Sélectionne le thème visuel de ta carte officielle. Clique pour prévisualiser
-                    instantanément.
-                  </p>
+                  <p className="text-xs text-zinc-400">{t("cardLead")}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     {DEFAULT_CARD_THEMES.map((theme) => {
                       const owned = isOwned("card", theme.key) || isOwned("card", theme.id);
@@ -518,17 +524,17 @@ export function ProfileCardCustomizer({
                           <div className="mt-2 flex items-center justify-between text-xs">
                             {isSelected ? (
                               <span className="flex items-center gap-1 font-bold text-amber-400 text-[11px]">
-                                <Coche className="h-3 w-3" /> Sélectionné
+                                <Coche className="h-3 w-3" /> {t("selected")}
                               </span>
                             ) : owned ? (
-                              <span className="text-zinc-400 text-[11px]">Possédé</span>
+                              <span className="text-zinc-400 text-[11px]">{t("owned")}</span>
                             ) : (
                               <Link
                                 href="/shop"
                                 onClick={(e: MouseEvent<HTMLAnchorElement>) => e.stopPropagation()}
                                 className="text-dbz-orange hover:underline text-[10px]"
                               >
-                                Boutique ↗
+                                {tProfile("shop")}
                               </Link>
                             )}
                           </div>
@@ -543,17 +549,14 @@ export function ProfileCardCustomizer({
               {activeTab === "badge" && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs text-zinc-400">
-                      L&apos;insigne de ton maître ou de ton allégeance martiale, affiché à côté de
-                      ton nom.
-                    </p>
+                    <p className="text-xs text-zinc-400">{t("badgeLead")}</p>
                     {draftEquipped.badge && (
                       <button
                         type="button"
                         onClick={() => handleSelectDraft("badge", null)}
                         className="text-xs text-red-400 hover:text-red-300 underline"
                       >
-                        Retirer le badge
+                        {t("removeBadge")}
                       </button>
                     )}
                   </div>
@@ -569,9 +572,9 @@ export function ProfileCardCustomizer({
                       }`}
                     >
                       <div className="flex h-16 items-center justify-center text-zinc-500 text-sm">
-                        ∅ Aucun
+                        {t("noneOption")}
                       </div>
-                      <p className="text-xs font-semibold text-white">Sans badge</p>
+                      <p className="text-xs font-semibold text-white">{t("noBadge")}</p>
                     </div>
 
                     {/* Badges du catalogue ou de l'inventaire */}
@@ -601,7 +604,9 @@ export function ProfileCardCustomizer({
                                 className="h-12 w-12 object-contain"
                               />
                             ) : (
-                              <span className="font-saiyan text-3xl text-fuchsia-400">章</span>
+                              <span className="font-saiyan text-3xl text-fuchsia-400">
+                                {TAB_GLYPHS.badge}
+                              </span>
                             )}
                           </div>
                           <p className="text-xs font-semibold text-white truncate mt-1">
@@ -609,9 +614,11 @@ export function ProfileCardCustomizer({
                           </p>
                           <div className="mt-1">
                             {isSelected ? (
-                              <span className="text-[10px] font-bold text-fuchsia-400">Équipé</span>
+                              <span className="text-[10px] font-bold text-fuchsia-400">
+                                {t("equipped")}
+                              </span>
                             ) : owned ? (
-                              <span className="text-[10px] text-zinc-400">Possédé</span>
+                              <span className="text-[10px] text-zinc-400">{t("owned")}</span>
                             ) : (
                               <Link
                                 href="/shop"
@@ -632,16 +639,14 @@ export function ProfileCardCustomizer({
               {activeTab === "title" && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs text-zinc-400">
-                      Titre de prestige gravé sur ta carte officielle au-dessus de ton pseudo.
-                    </p>
+                    <p className="text-xs text-zinc-400">{t("titleLead")}</p>
                     {draftEquipped.title && (
                       <button
                         type="button"
                         onClick={() => handleSelectDraft("title", null)}
                         className="text-xs text-red-400 hover:text-red-300 underline"
                       >
-                        Retirer le titre
+                        {t("removeTitle")}
                       </button>
                     )}
                   </div>
@@ -656,9 +661,7 @@ export function ProfileCardCustomizer({
                           : "border-white/10 bg-black/40 hover:border-white/25"
                       }`}
                     >
-                      <p className="text-xs font-semibold text-zinc-400">
-                        ∅ Aucun titre honorifique
-                      </p>
+                      <p className="text-xs font-semibold text-zinc-400">{t("noTitle")}</p>
                     </div>
 
                     {/* Titres du catalogue */}
@@ -685,9 +688,9 @@ export function ProfileCardCustomizer({
                           </p>
                           <div className="mt-1.5 flex items-center justify-between text-[10px]">
                             {isSelected ? (
-                              <span className="font-bold text-purple-300">Équipé</span>
+                              <span className="font-bold text-purple-300">{t("equipped")}</span>
                             ) : owned ? (
-                              <span className="text-zinc-400">Possédé</span>
+                              <span className="text-zinc-400">{t("owned")}</span>
                             ) : (
                               <Link
                                 href="/shop"
@@ -708,16 +711,14 @@ export function ProfileCardCustomizer({
               {activeTab === "color" && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs text-zinc-400">
-                      Couleur attribuée à ton nom dans Discord et teinte de l&apos;aura de ta carte.
-                    </p>
+                    <p className="text-xs text-zinc-400">{t("colorLead")}</p>
                     {draftEquipped.color && (
                       <button
                         type="button"
                         onClick={() => handleSelectDraft("color", null)}
                         className="text-xs text-red-400 hover:text-red-300 underline"
                       >
-                        Couleur par défaut
+                        {t("defaultColor")}
                       </button>
                     )}
                   </div>
@@ -732,7 +733,7 @@ export function ProfileCardCustomizer({
                       }`}
                     >
                       <span className="h-4 w-4 rounded-full border border-white/30 bg-zinc-700" />
-                      <span className="text-xs font-semibold text-white">Couleur du Thème</span>
+                      <span className="text-xs font-semibold text-white">{t("themeColor")}</span>
                     </div>
 
                     {catalogByType("color").map((col) => {
@@ -770,7 +771,7 @@ export function ProfileCardCustomizer({
                                 href="/shop"
                                 className="text-[10px] text-dbz-orange hover:underline shrink-0"
                               >
-                                Shop ↗
+                                {t("shopLink")}
                               </Link>
                             )
                           )}
@@ -785,16 +786,14 @@ export function ProfileCardCustomizer({
               {activeTab === "banner" && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs text-zinc-400">
-                      Bannière d&apos;en-tête de ton profil et fond alternatif.
-                    </p>
+                    <p className="text-xs text-zinc-400">{t("bannerLead")}</p>
                     {draftEquipped.banner && (
                       <button
                         type="button"
                         onClick={() => handleSelectDraft("banner", null)}
                         className="text-xs text-red-400 hover:text-red-300 underline"
                       >
-                        Retirer la bannière
+                        {t("removeBanner")}
                       </button>
                     )}
                   </div>
@@ -809,9 +808,9 @@ export function ProfileCardCustomizer({
                       }`}
                     >
                       <div className="aspect-[3/1] flex items-center justify-center text-xs text-zinc-500 bg-black/50 rounded-lg mb-1.5">
-                        ∅ Aucune bannière
+                        {t("noBanner")}
                       </div>
-                      <span className="text-xs font-semibold text-white">Bannière par défaut</span>
+                      <span className="text-xs font-semibold text-white">{t("defaultBanner")}</span>
                     </div>
 
                     {catalogByType("banner").map((ban) => {
@@ -841,7 +840,7 @@ export function ProfileCardCustomizer({
                               />
                             ) : (
                               <div className="h-full flex items-center justify-center text-xs text-zinc-600">
-                                Bannière
+                                {t("bannerPlaceholder")}
                               </div>
                             )}
                           </div>
@@ -851,7 +850,7 @@ export function ProfileCardCustomizer({
                             </span>
                             {isSelected ? (
                               <span className="text-emerald-400 font-bold text-[10px]">
-                                Équipée
+                                {t("equippedFeminine")}
                               </span>
                             ) : (
                               !owned && (
@@ -859,7 +858,7 @@ export function ProfileCardCustomizer({
                                   href="/shop"
                                   className="text-dbz-orange hover:underline text-[10px]"
                                 >
-                                  Shop ↗
+                                  {t("shopLink")}
                                 </Link>
                               )
                             )}
@@ -879,7 +878,7 @@ export function ProfileCardCustomizer({
                 className="inline-flex items-center gap-1.5 text-xs text-dbz-orange hover:text-yellow-200"
               >
                 <Sac className="h-3.5 w-3.5" />
-                Aller à la Boutique pour débloquer plus d&apos;objets
+                {t("goToShop")}
               </Link>
 
               <div className="flex items-center gap-2">
@@ -891,7 +890,7 @@ export function ProfileCardCustomizer({
                   }}
                   className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-white/70 hover:bg-white/10 hover:text-white transition"
                 >
-                  Annuler
+                  {tCommon("cancel")}
                 </button>
                 <button
                   type="button"
@@ -902,12 +901,12 @@ export function ProfileCardCustomizer({
                   {saving ? (
                     <>
                       <Chargement className="h-3.5 w-3.5 animate-spin" />
-                      Équipement en cours…
+                      {t("equipping")}
                     </>
                   ) : (
                     <>
                       <Coche className="h-3.5 w-3.5" />
-                      Enregistrer ma carte
+                      {t("saveCard")}
                     </>
                   )}
                 </button>

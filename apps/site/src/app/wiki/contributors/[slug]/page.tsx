@@ -16,6 +16,8 @@ import {
   Quote,
 } from "lucide-react";
 import { ANECDOTES_MAP, dateStringOf, yearOf } from "@/lib/unified-staff-catalog";
+import { T } from "@/components/T";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
 
 export const revalidate = 3600;
 
@@ -93,7 +95,7 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
       spotlight_rank: null,
       credits: parsedRoles.map((r: any, idx: number) => ({
         id: idx + 1,
-        role: `Voix : ${r.characterName}${r.notes ? ` (${r.notes})` : ""}`,
+        role: `${r.characterName}${r.notes ? ` (${r.notes})` : ""}`,
         credit_scope: r.series || "Dragon Ball",
         work_id: null,
         character_id: null,
@@ -105,50 +107,45 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
     };
   }
 
-  const categoryLabels: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
+  const categoryLabels: Record<string, { icon: React.ReactNode; color: string }> = {
     author: {
-      label: "Auteur & Mangaka",
       icon: <BookOpen aria-hidden="true" className="h-4 w-4" />,
       color: "border-orange-500/30 bg-orange-950/60 text-orange-400",
     },
     editorial_staff: {
-      label: "Éditeur Shueisha (Jump)",
       icon: <Building2 aria-hidden="true" className="h-4 w-4" />,
       color: "border-blue-500/30 bg-blue-950/60 text-blue-400",
     },
     scenario: {
-      label: "Scénariste Toei",
       icon: <Film aria-hidden="true" className="h-4 w-4" />,
       color: "border-purple-500/30 bg-purple-950/60 text-purple-400",
     },
     animation: {
-      label: "Directeur Animation & Chara-design",
       icon: <Film aria-hidden="true" className="h-4 w-4" />,
       color: "border-emerald-500/30 bg-emerald-950/60 text-emerald-400",
     },
     voice: {
-      label: "Comédien & Seiyū",
       icon: <Mic aria-hidden="true" className="h-4 w-4" />,
       color: "border-rose-500/30 bg-rose-950/60 text-rose-400",
     },
     music: {
-      label: "Compositeur & Musicien",
       icon: <Music aria-hidden="true" className="h-4 w-4" />,
       color: "border-amber-500/30 bg-amber-950/60 text-amber-400",
     },
     publisher: {
-      label: "Maison d'Édition / Studio",
       icon: <Building2 aria-hidden="true" className="h-4 w-4" />,
       color: "border-cyan-500/30 bg-cyan-950/60 text-cyan-400",
     },
     other: {
-      label: "Staff & Contributeur",
       icon: <Award aria-hidden="true" className="h-4 w-4" />,
       color: "border-white/20 bg-white/5 text-white/80",
     },
   };
 
-  const catMeta = categoryLabels[contributor.category] || categoryLabels.other!;
+  const catKey = contributor.category in categoryLabels ? contributor.category : "other";
+  const catMeta = categoryLabels[catKey]!;
+  const catLabel = <T k={`wiki.contributorDetail.categories.${catKey}`} />;
+  const referenceT = getReferenceTranslations("wiki.contributorDetail");
   const birthDateStr = dateStringOf(contributor.birth_date);
   const deathDateStr = dateStringOf(contributor.death_date);
   const birthYear = yearOf(contributor.birth_date);
@@ -159,7 +156,7 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
     "@type": "Person",
     name: contributor.name,
     alternateName: [contributor.name_ja, contributor.name_romaji].filter(Boolean),
-    jobTitle: catMeta.label,
+    jobTitle: referenceT(`categories.${catKey}` as Parameters<typeof referenceT>[0]),
     description: contributor.biography_fr,
     birthDate: birthDateStr,
     deathDate: deathDateStr,
@@ -174,7 +171,14 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
       }
       imageAlt={contributor.name}
       jsonLd={jsonLd as never}
-      crumbs={[{ label: "Staff & Créateurs", href: "/wiki/staff" }, { label: contributor.name }]}
+      crumbs={[
+        {
+          label: "Staff & Créateurs",
+          display: <T k="wiki.contributorDetail.crumbStaff" />,
+          href: "/wiki/staff",
+        },
+        { label: contributor.name },
+      ]}
       contributeKey="kit.contribute.what.character"
       header={
         <WikiEntityHeader
@@ -187,11 +191,12 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold uppercase tracking-wider ${catMeta.color}`}
               >
                 {catMeta.icon}
-                <span>{catMeta.label}</span>
+                <span>{catLabel}</span>
               </span>
               {contributor.spotlight_rank !== null && (
                 <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-950/60 px-2.5 py-1 text-xs font-bold text-amber-300">
-                  <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" /> Personnalité Majeure
+                  <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />{" "}
+                  <T k="wiki.contributorDetail.majorFigure" />
                 </span>
               )}
             </>
@@ -201,7 +206,7 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
             <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-white/60">
               <span className="inline-flex items-center gap-1 font-mono text-white/50">
                 <Calendar aria-hidden="true" className="h-3.5 w-3.5" />
-                {birthYear ?? "???"} — {deathYear ?? "Présent"}
+                {birthYear ?? "???"} — {deathYear ?? <T k="wiki.contributorDetail.present" />}
               </span>
             </div>
           )}
@@ -232,45 +237,54 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
           )}
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-md space-y-4">
             <h3 className="text-sm font-bold uppercase tracking-wider text-white/75">
-              Rattachement Institutionnel
+              <T k="wiki.contributorDetail.affiliationHeading" />
             </h3>
             <div>
-              <div className="text-xs text-white/65">Catégorie Métier</div>
-              <div className="text-sm font-semibold text-white">{catMeta.label}</div>
+              <div className="text-xs text-white/65">
+                <T k="wiki.contributorDetail.jobCategory" />
+              </div>
+              <div className="text-sm font-semibold text-white">{catLabel}</div>
             </div>
             {birthDateStr && (
               <div>
-                <div className="text-xs text-white/65">Date de Naissance</div>
+                <div className="text-xs text-white/65">
+                  <T k="wiki.contributorDetail.birthDate" />
+                </div>
                 <div className="text-sm font-mono text-white/80">{birthDateStr}</div>
               </div>
             )}
             {deathDateStr && (
               <div>
-                <div className="text-xs text-white/65">Date de Décès</div>
+                <div className="text-xs text-white/65">
+                  <T k="wiki.contributorDetail.deathDate" />
+                </div>
                 <div className="text-sm font-mono text-white/80">{deathDateStr}</div>
               </div>
             )}
             <div>
-              <div className="text-xs text-white/65">Source des Données</div>
+              <div className="text-xs text-white/65">
+                <T k="wiki.contributorDetail.dataSource" />
+              </div>
               <div className="text-sm leading-relaxed text-white/75">
-                Archives éditoriales Shūeisha / Toei Animation
+                <T k="wiki.contributorDetail.dataSourceValue" />
               </div>
             </div>
           </div>
 
           <div className="rounded-2xl border border-orange-500/20 bg-orange-950/20 p-5 backdrop-blur-md">
             <div className="text-xs font-bold text-orange-300">
-              À propos de l&apos;auteur démiurge
+              <T k="wiki.contributorDetail.aboutAuthorHeading" />
             </div>
             <p className="mt-1 text-sm leading-relaxed text-orange-100/90">
-              Pour consulter les déclarations textuelles et l&apos;anthologie complète d&apos;Akira
-              Toriyama, rendez-vous sur l&apos;espace dédié.
+              <T k="wiki.contributorDetail.aboutAuthorText" />
             </p>
             <Link
               href="/wiki/toriyama"
               className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold text-white transition-colors hover:text-orange-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange motion-reduce:transition-none"
             >
-              <span>Anthologie Toriyama</span>
+              <span>
+                <T k="wiki.contributorDetail.toriyamaAnthology" />
+              </span>
               <span aria-hidden="true">→</span>
             </Link>
           </div>
@@ -279,10 +293,10 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
     >
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-md space-y-4">
         <h2 className="text-sm font-bold uppercase tracking-wider text-orange-400">
-          Notice Biographique &amp; Rôle Clé
+          <T k="wiki.contributorDetail.biographyHeading" />
         </h2>
         <p className="text-sm leading-relaxed text-white/80 whitespace-pre-line">
-          {contributor.biography_fr ?? "Notice encyclopédique en cours de documentation vérifiée."}
+          {contributor.biography_fr ?? <T k="wiki.contributorDetail.biographyMissing" />}
         </p>
       </div>
 
@@ -291,7 +305,9 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
         <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-6 backdrop-blur-md space-y-3">
           <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
             <Quote aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-400" />
-            <span>Anecdote de Production &amp; Témoignage</span>
+            <span>
+              <T k="wiki.contributorDetail.anecdoteHeading" />
+            </span>
           </div>
           <p className="text-sm leading-relaxed text-amber-200/90 italic">
             &laquo; {ANECDOTES_MAP[slug]} &raquo;
@@ -303,15 +319,24 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
       {contributor.credits.length > 0 && (
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-md space-y-4">
           <h2 className="text-sm font-bold uppercase tracking-wider text-amber-400">
-            Crédits &amp; Contributions Officielles ({contributor.credits.length})
+            <T
+              k="wiki.contributorDetail.creditsHeading"
+              values={{ count: contributor.credits.length }}
+            />
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {contributor.credits.map((cr) => (
               <div key={cr.id} className="rounded-xl border border-white/10 bg-black/40 p-3.5">
                 <div className="text-xs font-bold uppercase tracking-wider text-white/65">
-                  Portée : {cr.credit_scope}
+                  <T k="wiki.contributorDetail.creditScope" values={{ scope: cr.credit_scope }} />
                 </div>
-                <div className="mt-1 break-words text-sm font-bold text-white">{cr.role}</div>
+                <div className="mt-1 break-words text-sm font-bold text-white">
+                  {voiceActor ? (
+                    <T k="wiki.contributorDetail.voiceRole" values={{ role: cr.role }} />
+                  ) : (
+                    cr.role
+                  )}
+                </div>
               </div>
             ))}
           </div>

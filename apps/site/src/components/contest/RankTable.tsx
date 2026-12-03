@@ -32,7 +32,8 @@ export type RankRow = {
   id: string;
   rank: number;
   href: string;
-  name: string;
+  /** Member name, or a translated fallback node when the member has none. */
+  name: ReactNode;
   avatar: string | null;
   /** Identifiant Discord : repli sur l'avatar Discord par défaut. */
   discordId?: string | null;

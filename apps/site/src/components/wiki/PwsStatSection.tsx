@@ -2,6 +2,7 @@
  * Rendu d'une sous-catégorie PWS (power scaling) — carte scouter dédiée.
  * Utilisé sur les fiches personnage pour le bloc power scaling.
  */
+import { T } from "@/components/T";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import {
   normalizeSectionAccent,
@@ -48,7 +49,7 @@ export function PwsStatSection({
 
         {!trimmed ? (
           <p className="text-sm italic text-white/50">
-            Section power scaling à compléter — éditable dans le studio (Pack PWS).
+            <T k="wiki.sections.pwsEmpty" />
           </p>
         ) : shortStat ? (
           <p

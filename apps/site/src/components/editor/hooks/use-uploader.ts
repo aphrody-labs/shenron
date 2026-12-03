@@ -8,11 +8,13 @@
  * l'affichage. Stocker une URL absolue figerait le domaine du CDN dans le texte.
  */
 import { useCallback, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { compressImageForUpload } from "@/lib/image-compress";
 
 export type UploadResult = { path: string };
 
 export function useUploader(subdir: string, endpoint = "/api/admin/upload") {
+  const t = useTranslations("richEditor.upload");
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export function useUploader(subdir: string, endpoint = "/api/admin/upload") {
   const upload = useCallback(
     async (file: File): Promise<UploadResult | null> => {
       if (!file.type.startsWith("image/")) {
-        setError("Ce fichier n'est pas une image.");
+        setError(t("notImage"));
         return null;
       }
       inflight.current += 1;
@@ -34,17 +36,18 @@ export function useUploader(subdir: string, endpoint = "/api/admin/upload") {
         body.append("subdir", subdir);
         const res = await fetch(endpoint, { method: "POST", body, credentials: "same-origin" });
         const data = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
-        if (!res.ok || !data.path) throw new Error(data.error ?? `Envoi échoué (${res.status}).`);
+        if (!res.ok || !data.path)
+          throw new Error(data.error ?? t("failedStatus", { status: res.status }));
         return { path: data.path };
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Envoi échoué.");
+        setError(e instanceof Error ? e.message : t("failed"));
         return null;
       } finally {
         inflight.current -= 1;
         if (inflight.current === 0) setUploading(false);
       }
     },
-    [endpoint, subdir],
+    [endpoint, subdir, t],
   );
 
   /** Envoie plusieurs fichiers en série (ordre d'insertion préservé). */

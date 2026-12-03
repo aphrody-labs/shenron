@@ -8,7 +8,9 @@ import { describe, expect, mock, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
 import { DEFAULT_LAUNCH_CONFIG } from "@aphrody/shenron-config/wiki-launch-config";
+import { getDictionary } from "../src/lib/i18n";
 
 const SRC = join(import.meta.dir, "..", "src");
 
@@ -54,7 +56,11 @@ mock.module("@/lib/db-universe", () => ({
 }));
 
 const { default: JeuxPage } = await import("../src/app/games/page");
-const jeuxHtml = renderToStaticMarkup(await JeuxPage());
+const jeuxHtml = renderToStaticMarkup(
+  <NextIntlClientProvider locale="fr" messages={getDictionary("fr")} timeZone="Europe/Paris">
+    {await JeuxPage()}
+  </NextIntlClientProvider>,
+);
 
 describe("index /games", () => {
   const html = jeuxHtml;

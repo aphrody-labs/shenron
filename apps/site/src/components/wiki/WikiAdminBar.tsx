@@ -15,6 +15,7 @@
 import { Bouclier, Crayon, OeilBarre } from "@aphrody/shenron-ui/icones";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { apiAt } from "@/lib/admin-api";
 import { useMe } from "@/lib/use-me";
 
@@ -31,6 +32,7 @@ export function WikiAdminActions({
   /** Nom de l'entité (confirmation de masquage). */
   label?: string;
 }) {
+  const t = useTranslations("wiki.adminActions");
   const me = useMe();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -42,9 +44,7 @@ export function WikiAdminActions({
 
   async function hide() {
     if (busy) return;
-    const ok = window.confirm(
-      `Masquer « ${label ?? "cette fiche"} » du site public ?\n\nElle restera modifiable et réaffichable depuis /admin/visibility.`,
-    );
+    const ok = window.confirm(t("hideConfirm", { label: label ?? t("thisEntry") }));
     if (!ok) return;
     setBusy(true);
     setErr(null);
@@ -52,7 +52,7 @@ export function WikiAdminActions({
       await apiAt("/api/wiki-admin").post(`/${table}?as=visibility`, { id, visible: false });
       router.push(indexHref);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Échec du masquage.");
+      setErr(e instanceof Error ? e.message : t("hideFailed"));
       setBusy(false);
     }
   }
@@ -60,13 +60,13 @@ export function WikiAdminActions({
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dbz-orange/30 bg-dbz-orange/[0.06] px-3 py-2 text-xs">
       <span className="flex items-center gap-1.5 font-bold uppercase tracking-widest text-dbz-orange/80">
-        <Bouclier className="h-3.5 w-3.5" /> Admin
+        <Bouclier className="h-3.5 w-3.5" /> {t("badge")}
       </span>
       <a
         href={studioHref}
         className="inline-flex items-center gap-1.5 rounded border border-white/15 bg-white/[0.03] px-3 py-1.5 font-semibold text-white/80 transition-colors hover:border-dbz-orange/60 hover:text-white"
       >
-        <Crayon className="h-3.5 w-3.5" /> Modifier &amp; sections
+        <Crayon className="h-3.5 w-3.5" /> {t("edit")}
       </a>
       <button
         type="button"
@@ -74,13 +74,13 @@ export function WikiAdminActions({
         disabled={busy}
         className="inline-flex items-center gap-1.5 rounded border border-white/15 bg-white/[0.03] px-3 py-1.5 font-semibold text-white/80 transition-colors hover:border-dbz-red/60 hover:text-dbz-red disabled:opacity-50"
       >
-        <OeilBarre className="h-3.5 w-3.5" /> {busy ? "Masquage…" : "Masquer"}
+        <OeilBarre className="h-3.5 w-3.5" /> {busy ? t("hiding") : t("hide")}
       </button>
       <a
         href="/admin/visibility"
         className="text-white/50 underline-offset-2 transition-colors hover:text-white/70 hover:underline"
       >
-        Gérer la visibilité
+        {t("manageVisibility")}
       </a>
       {err && <span className="text-dbz-red">{err}</span>}
     </div>

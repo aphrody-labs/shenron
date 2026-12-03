@@ -33,7 +33,7 @@ export function StatusBar({ onZoomChange }: StatusBarProps) {
       <div className="flex-1" />
       {page && (
         <span className="min-w-0 truncate tabular-nums">
-          {page.size.width} × {page.size.height} px
+          {t("status.pageSize", { width: page.size.width, height: page.size.height })}
         </span>
       )}
     </footer>

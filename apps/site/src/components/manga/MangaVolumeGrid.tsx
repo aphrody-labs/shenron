@@ -15,6 +15,7 @@ import {
   libelleSerie,
 } from "@/lib/manga-editions";
 import { useT } from "@/components/T";
+import { useTranslations } from "next-intl";
 import { useMangaUIText } from "@/lib/manga-ui-text";
 import { VignetteTome } from "@/components/manga/VignetteTome";
 import { MangaPreviewBadge } from "@/components/manga/MangaPreviewNotice";
@@ -95,6 +96,7 @@ const CONTROL =
 
 function MangaChapterCard({ chapter }: { chapter: LibraryChapter }) {
   const t = useMangaUIText();
+  const tBadge = useTranslations("mangaCatalog.badge");
   const title = chapter.title ?? t("chapter", { number: chapter.chapter_number });
   const image = chapter.cover ?? chapter.pages?.[0];
   const editionMeta = EDITION_PAR_SERIE[chapter.series];
@@ -138,7 +140,7 @@ function MangaChapterCard({ chapter }: { chapter: LibraryChapter }) {
                 : "border border-white/20 bg-zinc-900/90 text-white/90"
           }`}
         >
-          {isColor ? t("color") : isMixte ? "Mixte" : "N&B"}
+          {isColor ? t("color") : isMixte ? tBadge("mixed") : tBadge("blackWhite")}
         </span>
         <span
           className={`absolute top-1.5 right-1.5 rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
@@ -182,6 +184,8 @@ export function MangaVolumeGrid({
 }: MangaVolumeGridProps) {
   const ui = useMangaUIText();
   const t = useT();
+  const tLib = useTranslations("mangaCatalog.library");
+  const tBadge = useTranslations("mangaCatalog.badge");
   const search = useSyncExternalStore(
     subscribeLibraryHistory,
     librarySearchSnapshot,
@@ -350,7 +354,12 @@ export function MangaVolumeGrid({
         });
       }
       if (cards.length > 0) {
-        sections.push({ id: group.id, title: group.title, subtitle: group.subtitle, cards });
+        sections.push({
+          id: group.id,
+          title: tLib(`shelves.${group.id}.title`),
+          subtitle: tLib(`shelves.${group.id}.subtitle`),
+          cards,
+        });
       }
     }
 
@@ -371,14 +380,14 @@ export function MangaVolumeGrid({
     if (extraCards.length > 0) {
       sections.push({
         id: "others",
-        title: "Autres éditions",
-        subtitle: "Séries complémentaires du catalogue",
+        title: tLib("otherEditions"),
+        subtitle: tLib("otherEditionsSubtitle"),
         cards: extraCards,
       });
     }
     return sections;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [volumes, colorVolumes, collections]);
+  }, [volumes, colorVolumes, collections, tLib]);
 
   const isShelfMode =
     view === "volumes" &&
@@ -519,7 +528,7 @@ export function MangaVolumeGrid({
       <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md md:grid-cols-12">
         <label htmlFor="manga-search" className="min-w-0 md:col-span-6">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-white/60">
-            Rechercher un tome ou un chapitre
+            {tLib("searchLabel")}
           </span>
           <input
             id="manga-search"
@@ -527,7 +536,7 @@ export function MangaVolumeGrid({
             type="search"
             aria-label={ui("search")}
             value={query}
-            placeholder="Ex : Tome 12, Chapitre 317, Freezer, Super Saiyan..."
+            placeholder={tLib("searchPlaceholder")}
             onChange={(event) => update({ query: event.target.value })}
             className={`${CONTROL} w-full`}
           />
@@ -535,43 +544,43 @@ export function MangaVolumeGrid({
 
         <label htmlFor="manga-color-filter" className="min-w-0 md:col-span-2">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-white/60">
-            Colorisation
+            {tLib("colorization")}
           </span>
           <select
             id="manga-color-filter"
             name="color"
-            aria-label="Filtrer par colorisation"
+            aria-label={tLib("colorFilterLabel")}
             value={colorFilter}
             onChange={(e) => setColorFilter(e.target.value as "all" | "color" | "nb")}
             className={`${CONTROL} w-full`}
           >
-            <option value="all">Couleur &amp; N&amp;B</option>
-            <option value="color">Couleur uniquement</option>
-            <option value="nb">Sans couleur (N&amp;B)</option>
+            <option value="all">{tLib("colorAll")}</option>
+            <option value="color">{tLib("colorOnly")}</option>
+            <option value="nb">{tLib("colorNone")}</option>
           </select>
         </label>
 
         <label htmlFor="manga-lang-filter" className="min-w-0 md:col-span-2">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-white/60">
-            Langue
+            {tLib("language")}
           </span>
           <select
             id="manga-lang-filter"
             name="lang"
-            aria-label="Filtrer par langue"
+            aria-label={tLib("languageFilterLabel")}
             value={langFilter}
             onChange={(e) => setLangFilter(e.target.value as "all" | "fr" | "ja")}
             className={`${CONTROL} w-full`}
           >
-            <option value="all">Toutes langues</option>
-            <option value="fr">Français (FR)</option>
-            <option value="ja">Japonais (JP)</option>
+            <option value="all">{tLib("languageAll")}</option>
+            <option value="fr">{tLib("languageFr")}</option>
+            <option value="ja">{tLib("languageJa")}</option>
           </select>
         </label>
 
         <div className="min-w-0 md:col-span-2">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-white/60">
-            Affichage
+            {tLib("display")}
           </span>
           <div className="grid grid-cols-2 gap-1">
             {(["volumes", "chapters"] as const).map((value) => (
@@ -635,7 +644,7 @@ export function MangaVolumeGrid({
                             unoptimized
                             onError={() => setBrokenCovers((prev) => ({ ...prev, [series]: true }))}
                             src={coverSrc}
-                            alt={`${label} — Tome 1`}
+                            alt={tLib("firstVolumeAlt", { label })}
                             fill
                             sizes="(max-width: 640px) 45vw, 14vw"
                             priority={idx < 7}
@@ -659,11 +668,15 @@ export function MangaVolumeGrid({
                                   : "border border-white/20 bg-zinc-900/90 text-white/95"
                             }`}
                           >
-                            {isColorSeries ? "Couleur" : isMixed ? "Mixte" : "N&B"}
+                            {isColorSeries
+                              ? ui("color")
+                              : isMixed
+                                ? tBadge("mixed")
+                                : tBadge("blackWhite")}
                           </span>
                           {hasExtraColor && (
                             <span className="rounded bg-fuchsia-500/90 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
-                              + Couleur
+                              + {ui("color")}
                             </span>
                           )}
                         </div>
@@ -678,10 +691,10 @@ export function MangaVolumeGrid({
 
                         <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1">
                           <span className="rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-dbz-orange backdrop-blur-sm">
-                            Tome 1
+                            {tLib("firstVolume")}
                           </span>
                           <span className="rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white/90 backdrop-blur-sm">
-                            {count} {count > 1 ? "tomes" : "tome"}
+                            {tLib("volumeCount", { count })}
                           </span>
                         </div>
                       </div>
@@ -706,7 +719,7 @@ export function MangaVolumeGrid({
             <div className="rounded-xl border border-dbz-orange/30 bg-dbz-orange/[0.05] p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-dbz-orange">
-                  Chapitres correspondants ({filteredChapters.length})
+                  {tLib("matchingChapters", { count: filteredChapters.length })}
                 </span>
                 {filteredChapters.length > quickChapters.length && (
                   <button
@@ -714,7 +727,7 @@ export function MangaVolumeGrid({
                     onClick={() => update({ view: "chapters" })}
                     className="text-xs font-semibold text-dbz-orange hover:underline"
                   >
-                    Voir tous les chapitres →
+                    {tLib("allChapters")}
                   </button>
                 )}
               </div>
@@ -725,11 +738,13 @@ export function MangaVolumeGrid({
                     href={`/wiki/manga/${ch.id}`}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white hover:border-dbz-orange hover:text-dbz-orange"
                   >
-                    <span className="font-bold text-dbz-orange">Ch.{ch.chapter_number}</span>
+                    <span className="font-bold text-dbz-orange">
+                      {tLib("chapterShort", { number: ch.chapter_number })}
+                    </span>
                     <span className="max-w-44 truncate">{ch.title ?? libelleSerie(ch.series)}</span>
                     {estChapitreCouleur(ch) && (
                       <span className="rounded bg-fuchsia-500/90 px-1 text-[9px] font-black text-white">
-                        C
+                        {tLib("colorBadge")}
                       </span>
                     )}
                   </Link>
@@ -756,7 +771,7 @@ export function MangaVolumeGrid({
                 }}
                 className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white/80 hover:border-dbz-orange hover:text-white"
               >
-                ← Retour aux éditions
+                {tLib("backToEditions")}
               </button>
             </div>
             {pagination}
@@ -839,12 +854,12 @@ export function MangaVolumeGrid({
                   {collectionLabel(selected)}
                 </h2>
                 <p className="mt-0.5 text-xs text-white/65">
-                  {modalVolumes.length} {modalVolumes.length > 1 ? "tomes disponibles" : "tome"}
+                  {tLib("availableVolumes", { count: modalVolumes.length })}
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="Fermer la fenêtre"
+                aria-label={tLib("closeDialog")}
                 onClick={() => update({ collection: "all" })}
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-base font-bold text-white/80 hover:border-dbz-orange hover:text-white"
               >
@@ -857,7 +872,7 @@ export function MangaVolumeGrid({
                 <div className="grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3.5 text-xs sm:grid-cols-3">
                   <div>
                     <span className="block text-[10px] font-bold uppercase tracking-wider text-white/50">
-                      Prépublication / Scans officiels
+                      {tLib("prepublication")}
                     </span>
                     <span className="mt-0.5 block text-white/90">
                       {modalReleaseInfo.magazineScanDates}
@@ -865,7 +880,7 @@ export function MangaVolumeGrid({
                   </div>
                   <div>
                     <span className="block text-[10px] font-bold uppercase tracking-wider text-white/50">
-                      Sortie des volumes ({modalReleaseInfo.publisher})
+                      {tLib("volumeRelease", { publisher: modalReleaseInfo.publisher })}
                     </span>
                     <span className="mt-0.5 block text-white/90">
                       {modalReleaseInfo.volumeEditionDates}
@@ -873,7 +888,7 @@ export function MangaVolumeGrid({
                   </div>
                   <div>
                     <span className="block text-[10px] font-bold uppercase tracking-wider text-white/50">
-                      Format &amp; Colorisation
+                      {tLib("formatColorization")}
                     </span>
                     <span className="mt-0.5 block text-white/90">
                       {modalReleaseInfo.colorSummary}

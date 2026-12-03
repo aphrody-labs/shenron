@@ -6,3 +6,9 @@ export const JAPANESE_FULL_COLOR_CATALOGUE = Object.freeze({
   printVolumes: 32,
   digitalVolumes: 42,
 });
+
+/** Original Dragon Ball tankobon edition (Shueisha, Jump Comics): volumes and chapters. */
+export const DRAGON_BALL_TANKOBON = Object.freeze({
+  volumes: 42,
+  chapters: 519,
+});

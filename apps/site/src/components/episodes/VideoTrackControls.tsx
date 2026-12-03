@@ -7,6 +7,9 @@ import { VideoSelect } from "./VideoSelect";
 import type { VideoTextTrack } from "./use-video-text-tracks";
 import styles from "./VideoTrackControls.module.css";
 
+/** Keyboard shortcut that toggles the captions (handled by the player). */
+const CAPTIONS_KEY = "C";
+
 interface CaptionProps {
   textTracks: VideoTextTrack[];
   caption: number;
@@ -19,6 +22,7 @@ export function VideoCaptionToggle({
   onToggle,
 }: CaptionProps & { onToggle: () => void }) {
   const t = useTranslations("mediaPlayback");
+  const tKit = useTranslations("kit");
   if (!textTracks.length) return null;
   return (
     <button
@@ -26,7 +30,10 @@ export function VideoCaptionToggle({
       className={styles.toggle}
       aria-label={t("captions")}
       aria-pressed={caption !== -1}
-      title={`${t("captions")} · ${textTracks.find((track) => track.index === caption)?.label ?? t("captionsOff")} (C)`}
+      title={tKit("withShortcut", {
+        label: `${t("captions")} · ${textTracks.find((track) => track.index === caption)?.label ?? t("captionsOff")}`,
+        key: CAPTIONS_KEY,
+      })}
       onClick={onToggle}
     >
       <Captions size={22} aria-hidden="true" />

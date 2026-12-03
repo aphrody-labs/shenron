@@ -173,7 +173,7 @@ export function MangaDialogueSearch() {
                 </span>
                 {hasCjk(r.snippet) && (
                   <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-white/70">
-                    JP
+                    {t("mangaCatalog.dialogue.japaneseBadge")}
                   </span>
                 )}
               </div>

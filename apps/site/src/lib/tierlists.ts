@@ -5,6 +5,7 @@ import { escapeLike } from "@aphrody/shenron-db/repos/wiki";
 import { db } from "@/lib/db";
 import { tierlists, tierlistVotes, type TierlistItem, type TierlistTier } from "@/db/schema";
 import { botCharacters } from "@/db/bot-schema";
+import { MAX_ITEMS } from "@/lib/tierlist-input";
 
 export type { TierlistItem, TierlistTier };
 
@@ -16,9 +17,10 @@ export type { TierlistItem, TierlistTier };
  */
 
 export interface TierlistTemplate {
+  /** Stable id, stored on the tierlist (`templateKey`) and used in `?template=`. */
   key: string;
-  title: string;
-  description: string;
+  /** Title and description: `tierlists.templates.<messageKey>.{title,description}`. */
+  messageKey: "characters" | "saiyans" | "allCharacters" | "blank";
   /** Source du pool d'images : personnages du wiki, ou `none` (page blanche). */
   source: "characters" | "none";
   /** Filtre optionnel sur la race (ex: Saiyans). */
@@ -30,30 +32,26 @@ export interface TierlistTemplate {
 export const TIERLIST_TEMPLATES: TierlistTemplate[] = [
   {
     key: "personnages",
-    title: "Personnages Dragon Ball",
-    description: "Classe les héros, dieux et vilains de toute la saga.",
+    messageKey: "characters",
     source: "characters",
     limit: 60,
   },
   {
     key: "saiyans",
-    title: "Les Saiyans",
-    description: "Range les guerriers de la race la plus fière de l'univers.",
+    messageKey: "saiyans",
     source: "characters",
     race: /saiyan|saïen|saiyen|saïan/i,
     limit: 40,
   },
   {
     key: "personnages-all",
-    title: "Tout l'univers (avancé)",
-    description: "Le pool complet des personnages avec illustration. Pour les puristes.",
+    messageKey: "allCharacters",
     source: "characters",
     limit: 150,
   },
   {
     key: "libre",
-    title: "Tierlist libre",
-    description: "Pars d'une page blanche et ajoute tes propres images (upload ou URL).",
+    messageKey: "blank",
     source: "none",
   },
 ];
@@ -175,7 +173,7 @@ export async function createTierlist(input: CreateTierlistInput): Promise<{ slug
  * Pool complet des personnages du wiki (avec illustration), pour bâtir une tier
  * list **officielle** côté admin : pas de filtre de template, cap généreux.
  */
-export async function getAdminCharacterPool(limit = 400): Promise<TierlistItem[]> {
+export async function getAdminCharacterPool(limit = MAX_ITEMS): Promise<TierlistItem[]> {
   try {
     const rows = await db
       .select({

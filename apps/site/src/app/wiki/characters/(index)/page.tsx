@@ -1,6 +1,7 @@
 // Keep the index loader scoped to the catalogue, not streamed detail routes.
 // SPDX-License-Identifier: Apache-2.0
 import { GatedLink } from "@/components/GatedLink";
+import { T } from "@/components/T";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { Shenron } from "@aphrody/shenron-ui/icones";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
@@ -65,7 +66,7 @@ export default async function PersonnagesPage() {
     ]);
   } catch (error) {
     console.error("[wiki/characters] data unavailable", error);
-    return <SectionUnavailable title="Personnages Dragon Ball" />;
+    return <SectionUnavailable title={<T k="wiki.charactersHub.unavailableTitle" />} />;
   }
 
   // Classement « les mieux documentés d'abord ». Sans lui, la grille servait les
@@ -96,12 +97,12 @@ export default async function PersonnagesPage() {
 
   return (
     <WikiIndexPage
-      eyebrow="Encyclopédie"
-      title="Personnages"
-      lead={`${allowedCharacters.length} fiches, des héros du récit aux figures d'un seul chapitre.`}
+      eyebrow={<T k="wiki.charactersHub.eyebrow" />}
+      title={<T k="wiki.charactersHub.title" />}
+      lead={<T k="wiki.charactersHub.lead" values={{ count: allowedCharacters.length }} />}
       image={heroImage}
-      imageAlt="Personnages Dragon Ball"
-      crumbs={[{ label: "Personnages" }]}
+      imageAltKey="wiki.charactersHub.heroAlt"
+      crumbs={[{ label: "Personnages", display: <T k="wiki.charactersHub.title" /> }]}
       category="characters"
       contributeKey="kit.contribute.what.character"
     >
@@ -115,14 +116,14 @@ export default async function PersonnagesPage() {
         <section aria-labelledby="dragons-personnages" className="space-y-6">
           <SectionHeading
             id="dragons-personnages"
-            title="Dragons sacrés"
-            standfirst="Ces personnages et leurs règles d'invocation font partie de l'encyclopédie des personnages."
+            title={<T k="wiki.charactersHub.dragonsTitle" />}
+            standfirst={<T k="wiki.charactersHub.dragonsStandfirst" />}
             actions={
               <GatedLink
                 href="/wiki/dragons"
                 className="inline-flex min-h-11 items-center rounded-xl border border-white/[0.12] px-4 text-[13px] font-semibold text-white/80 transition-colors hover:border-dbz-orange/60 hover:text-white"
               >
-                Dragons et vœux
+                <T k="wiki.charactersHub.dragonsLink" />
               </GatedLink>
             }
           />
@@ -153,7 +154,9 @@ export default async function PersonnagesPage() {
                     </p>
                   )}
                   {dragon.creator && (
-                    <p className="mt-1 text-xs text-white/60">Créé par {dragon.creator}</p>
+                    <p className="mt-1 text-xs text-white/60">
+                      <T k="wiki.charactersHub.createdBy" values={{ creator: dragon.creator }} />
+                    </p>
                   )}
                 </div>
               </li>

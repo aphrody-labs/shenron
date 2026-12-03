@@ -322,10 +322,14 @@ function MemberHero({
             {(languages.hasVf || languages.hasVostfr) && (
               <ul className="flex gap-2">
                 {languages.hasVf && (
-                  <li className="rounded-md border border-white/30 px-2 py-0.5 text-xs">VF</li>
+                  <li className="rounded-md border border-white/30 px-2 py-0.5 text-xs">
+                    <T k="mediaPlayback.vf" />
+                  </li>
                 )}
                 {languages.hasVostfr && (
-                  <li className="rounded-md border border-white/30 px-2 py-0.5 text-xs">VOSTFR</li>
+                  <li className="rounded-md border border-white/30 px-2 py-0.5 text-xs">
+                    <T k="mediaPlayback.vostfr" />
+                  </li>
                 )}
               </ul>
             )}

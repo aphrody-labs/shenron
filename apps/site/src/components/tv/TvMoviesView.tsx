@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { eraOf } from "@aphrody/shenron-config/chronology";
 import {
@@ -13,7 +14,7 @@ import {
   Lecture,
   Recherche,
 } from "@aphrody/shenron-ui/icones";
-import { resolveTvHref, type TvMovieCard } from "@/lib/tv";
+import { resolveTvHref, tvMovieSeriesLabel, type TvMovieCard } from "@/lib/tv";
 import {
   TV_THEME_CONFIG,
   readStoredTvTheme,
@@ -36,6 +37,12 @@ const readSeriesSearchParam = () =>
 const serverNull = () => null;
 
 export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
+  const t = useTranslations("tv.movies");
+  const tCommon = useTranslations("common");
+  const tMedia = useTranslations("mediaPlayback");
+  const tCategories = useTranslations("categories");
+  const tTv = useTranslations("tv");
+  const seriesLabel = (series: string) => tvMovieSeriesLabel(series, tTv);
   const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
   const activeTheme = TV_THEME_CONFIG[themeMode];
@@ -53,10 +60,11 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
     for (const m of movies) {
       const existing = seen.get(m.series);
       if (existing) existing.count += 1;
-      else seen.set(m.series, { code: m.series, label: m.seriesLabel, count: 1 });
+      else
+        seen.set(m.series, { code: m.series, label: tvMovieSeriesLabel(m.series, tTv), count: 1 });
     }
-    return [{ code: "all", label: "Tous", count: movies.length }, ...seen.values()];
-  }, [movies]);
+    return [{ code: "all", label: tCommon("filterAll"), count: movies.length }, ...seen.values()];
+  }, [movies, tCommon, tTv]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -66,11 +74,11 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
       return (
         m.title.toLowerCase().includes(needle) ||
         (m.titleJa?.toLowerCase().includes(needle) ?? false) ||
-        m.seriesLabel.toLowerCase().includes(needle) ||
+        tvMovieSeriesLabel(m.series, tTv).toLowerCase().includes(needle) ||
         (m.year !== null && String(m.year).includes(needle))
       );
     });
-  }, [movies, query, selectedSeries]);
+  }, [movies, query, selectedSeries, tTv]);
 
   const timelineHrefForSeries = (series: string) => {
     const era = eraOf(series);
@@ -95,7 +103,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
           <div className="flex flex-col gap-3">
             <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#E4E4E7]">
               <Flamme size={13} style={{ color: activeTheme.accent }} aria-hidden="true" />
-              <span>À l’affiche</span>
+              <span>{t("featured")}</span>
             </div>
             <h1
               id="tv-movies-hero-title"
@@ -117,13 +125,13 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                 className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium text-[#F8F9FC]"
               >
                 <Film size={12} aria-hidden="true" />
-                {featured.seriesLabel}
+                {seriesLabel(featured.series)}
               </span>
               {featured.year && <span>{featured.year}</span>}
               {featured.durationMin && (
                 <span className="inline-flex items-center gap-1">
                   <Horloge size={13} aria-hidden="true" />
-                  {featured.durationMin} min
+                  {tMedia("durationMinutes", { minutes: featured.durationMin })}
                 </span>
               )}
               {featured.hasVf && (
@@ -131,12 +139,12 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                   style={{ color: activeTheme.accent, borderColor: activeTheme.border }}
                   className="rounded border bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] font-semibold"
                 >
-                  VF
+                  {tMedia("vf")}
                 </span>
               )}
               {featured.hasVostfr && (
                 <span className="rounded bg-white/[0.08] px-2 py-0.5 font-mono text-[11px] font-medium text-[#F8F9FC]">
-                  VOSTFR
+                  {tMedia("vostfr")}
                 </span>
               )}
             </div>
@@ -152,7 +160,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                 className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-sm transition-transform hover:scale-[1.02] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
               >
                 <Lecture size={16} aria-hidden="true" />
-                <span>Regarder</span>
+                <span>{t("watch")}</span>
               </Link>
               <Link
                 href={timelineHrefForSeries(featured.series)}
@@ -163,7 +171,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium text-[#F8F9FC] transition-colors hover:brightness-125 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
               >
                 <Historique size={15} aria-hidden="true" />
-                <span>Chronologie</span>
+                <span>{tCategories("chronologie.label")}</span>
               </Link>
             </div>
           </div>
@@ -185,11 +193,11 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
       )}
 
       {/* Filter & Search Toolbar */}
-      <section aria-label="Filtrer les films" className="flex flex-col gap-3">
+      <section aria-label={t("filterLabel")} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <fieldset
             className="flex flex-wrap items-center gap-2 border-0 p-0"
-            aria-label="Catégories de films"
+            aria-label={t("categoriesLabel")}
           >
             {categories.map((cat) => {
               const active = selectedSeries === cat.code;
@@ -238,8 +246,8 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un film, une année…"
-              aria-label="Rechercher un film"
+              placeholder={t("searchPlaceholder")}
+              aria-label={t("searchLabel")}
               style={{
                 backgroundColor: activeTheme.surface,
                 borderColor: activeTheme.border,
@@ -250,7 +258,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                aria-label="Effacer la recherche"
+                aria-label={t("clearSearch")}
                 className="absolute right-1 inline-flex h-9 w-9 items-center justify-center rounded-full text-[#A1A1AA] hover:text-white"
               >
                 <Croix size={15} aria-hidden="true" />
@@ -269,7 +277,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
           }}
           className="rounded-2xl border p-8 text-center"
         >
-          <p className="text-sm text-[#A1A1AA]">Aucun film ne correspond à cette recherche.</p>
+          <p className="text-sm text-[#A1A1AA]">{t("noResults")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
@@ -302,11 +310,15 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                     </div>
                   )}
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2.5 pb-2 pt-8 text-[11px] font-medium text-white tabular-nums">
-                    <span>{movie.year ?? movie.kindLabel}</span>
+                    <span>{movie.year ?? tTv(`movieKinds.${movie.kind}`)}</span>
                     <span className="flex items-center gap-1">
-                      {movie.hasVf && <span className="rounded bg-black/75 px-1.5 py-0.5">VF</span>}
+                      {movie.hasVf && (
+                        <span className="rounded bg-black/75 px-1.5 py-0.5">{tMedia("vf")}</span>
+                      )}
                       {movie.hasVostfr && (
-                        <span className="rounded bg-black/75 px-1.5 py-0.5">VOSTFR</span>
+                        <span className="rounded bg-black/75 px-1.5 py-0.5">
+                          {tMedia("vostfr")}
+                        </span>
                       )}
                     </span>
                   </div>
@@ -319,8 +331,10 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                     {movie.title}
                   </Link>
                   <p className="text-xs text-[#A1A1AA] tabular-nums">
-                    {movie.seriesLabel}
-                    {movie.durationMin ? ` · ${movie.durationMin} min` : ""}
+                    {seriesLabel(movie.series)}
+                    {movie.durationMin
+                      ? ` · ${tMedia("durationMinutes", { minutes: movie.durationMin })}`
+                      : ""}
                   </p>
                   <div className="mt-auto flex items-center gap-1.5 pt-1">
                     <Link
@@ -329,12 +343,12 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                       className="inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
                     >
                       <Lecture size={12} aria-hidden="true" />
-                      <span>Regarder</span>
+                      <span>{t("watch")}</span>
                     </Link>
                     <Link
                       href={chronoHref}
-                      aria-label={`Voir ${movie.title} dans la chronologie`}
-                      title="Chronologie"
+                      aria-label={t("viewInTimeline", { title: movie.title })}
+                      title={tCategories("chronologie.label")}
                       style={{
                         backgroundColor: activeTheme.elevated,
                         borderColor: activeTheme.border,
@@ -342,7 +356,9 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                       className="inline-flex min-h-8 items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium text-[#D4D4D8] transition-colors hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
                     >
                       <Historique size={12} aria-hidden="true" />
-                      <span className="sr-only sm:not-sr-only">Chronologie</span>
+                      <span className="sr-only sm:not-sr-only">
+                        {tCategories("chronologie.label")}
+                      </span>
                     </Link>
                   </div>
                 </div>

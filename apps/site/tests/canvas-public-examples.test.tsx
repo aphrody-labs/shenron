@@ -6,10 +6,15 @@ import { CanvasPublicExamples } from "../src/components/site/CanvasPublicExample
 import fr from "../messages/canvas-ui/fr.json";
 import en from "../messages/canvas-ui/en.json";
 import ja from "../messages/canvas-ui/ja.json";
+import siteFr from "../messages/fr.json";
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
+
+const SITE_MESSAGES = { fr: siteFr, en: siteEn, ja: siteJa } as const;
 
 test("public canvas examples do not load an arbitrary member and preserve both API cards", () => {
   const html = renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={{}}>
+    <NextIntlClientProvider locale="fr" messages={siteFr}>
       <CanvasPublicExamples />
     </NextIntlClientProvider>,
   );
@@ -28,7 +33,10 @@ test("canvas states and descriptions are translated in every supported locale", 
     expect(Object.keys(dictionary).toSorted()).toEqual(Object.keys(fr).toSorted());
     expect(Object.values(dictionary).every((value) => value.trim().length > 0)).toBe(true);
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale={locale} messages={{}}>
+      <NextIntlClientProvider
+        locale={locale}
+        messages={SITE_MESSAGES[locale as keyof typeof SITE_MESSAGES]}
+      >
         <CanvasPublicExamples />
       </NextIntlClientProvider>,
     );

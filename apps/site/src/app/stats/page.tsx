@@ -41,47 +41,51 @@ export default async function StatsPage() {
   return (
     <PageShell width="narrow">
       <PageHeader
-        eyebrow="Le site en chiffres"
-        title="Statistiques"
-        subtitle="Le bot Discord et l'audience du site, en direct et anonymisés."
+        eyebrow={<T k="statsPage.eyebrow" />}
+        title={<T k="statsPage.title" />}
+        subtitle={<T k="statsPage.subtitle" />}
       />
 
       {/* --- Communauté du bot Discord --- */}
-      <h2 className="font-saiyan text-2xl text-dbz-orange uppercase mb-5">Communauté Discord</h2>
+      <h2 className="font-saiyan text-2xl text-dbz-orange uppercase mb-5">
+        <T k="statsPage.discordCommunity" />
+      </h2>
       {!stats || stats.users === 0 ? (
         <div className="dbz-panel p-8 text-center">
-          <p className="text-2xl font-saiyan text-red-500 uppercase">Bot inaccessible</p>
+          <p className="text-2xl font-saiyan text-red-500 uppercase">
+            <T k="statsPage.botUnreachable" />
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <StatCard
-            label="Guerriers"
+            label={<T k="home.community.warriors" />}
             value={stats.users.toLocaleString("fr-FR")}
             color="text-dbz-orange"
           />
           <StatCard
-            label="XP cumulé"
+            label={<T k="home.community.totalXp" />}
             value={stats.totalXp.toLocaleString("fr-FR")}
             color="text-dbz-yellow"
           />
           <StatCard
-            label="Zéni circulant"
+            label={<T k="statsPage.zeniCirculating" />}
             value={stats.totalZeni.toLocaleString("fr-FR")}
             suffix="Ƶ"
             color="text-dbz-yellow"
           />
           <StatCard
-            label="Succès débloqués"
+            label={<T k="home.community.achievements" />}
             value={stats.achievementsUnlocked.toLocaleString("fr-FR")}
             color="text-dbz-blue-light"
           />
           <StatCard
-            label="Items boutique"
+            label={<T k="statsPage.shopItems" />}
             value={stats.shopItems.toLocaleString("fr-FR")}
             color="text-dbz-orange"
           />
           <StatCard
-            label="Items inventaires"
+            label={<T k="statsPage.inventoryItems" />}
             value={stats.inventoryItems.toLocaleString("fr-FR")}
             color="text-dbz-blue-light"
           />
@@ -95,26 +99,26 @@ export default async function StatsPage() {
 
       {/* --- Activité du site (audience web, anonymisée) --- */}
       <h2 className="font-saiyan text-2xl text-dbz-orange uppercase mt-14 mb-2">
-        Activité du site
+        <T k="statsPage.siteActivity" />
       </h2>
       <p className="text-sm text-white/50 mb-5">
-        L'audience web de Dragon Ball France, anonymisée (jamais d'adresse IP) et en direct.
+        <T k="statsPage.siteActivityLead" />
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <AudienceTile
           icon={<Groupe className="h-5 w-5" />}
           value={nf.format(activity.visitorsThisMonth)}
-          label="Visiteurs ce mois"
+          label={<T k="statsPage.visitorsThisMonth" />}
         />
         <AudienceTile
           icon={<Oeil className="h-5 w-5" />}
           value={nf.format(activity.pageviewsThisMonth)}
-          label="Pages vues ce mois"
+          label={<T k="statsPage.pageviewsThisMonth" />}
         />
         <AudienceTile
           icon={<Tendance className="h-5 w-5" />}
           value={nf.format(activity.visitorsAllTime)}
-          label="Visiteurs au total"
+          label={<T k="statsPage.visitorsAllTime" />}
         />
       </div>
 
@@ -123,7 +127,7 @@ export default async function StatsPage() {
         <section className="mt-10">
           <h3 className="font-saiyan text-xl text-dbz-yellow uppercase mb-4 flex items-center gap-2">
             <Etincelle className="h-5 w-5 text-dbz-orange" />
-            Pages les plus explorées
+            <T k="statsPage.popularPages" />
           </h3>
           <ol className="space-y-2">
             {activity.popularPages.map((p, i) => (
@@ -147,7 +151,7 @@ export default async function StatsPage() {
                     </span>
                   </div>
                   <span className="shrink-0 font-mono text-sm text-white/50">
-                    {nf.format(p.views)} vues
+                    <T k="statsPage.views" values={{ views: nf.format(p.views) }} />
                   </span>
                 </Link>
               </li>
@@ -157,7 +161,7 @@ export default async function StatsPage() {
       )}
 
       <footer className="mt-12 text-center text-xs text-gray-500 uppercase tracking-widest">
-        Mise à jour en temps réel · données anonymisées (RGPD)
+        <T k="statsPage.footer" />
       </footer>
     </PageShell>
   );
@@ -169,7 +173,7 @@ function StatCard({
   suffix,
   color,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: string | number;
   suffix?: string;
   color: string;
@@ -192,7 +196,7 @@ function AudienceTile({
 }: {
   icon: React.ReactNode;
   value: string;
-  label: string;
+  label: React.ReactNode;
 }) {
   return (
     <div className="dbz-panel px-5 py-6 text-center">

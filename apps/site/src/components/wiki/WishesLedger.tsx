@@ -65,7 +65,7 @@ export function WishesLedger({
                     <img
                       src={assetUrl(d.image ?? fallbackImage)}
                       decoding="async"
-                      alt={d.image ? d.name : "Visuel de la catégorie dragons"}
+                      alt={d.image ? d.name : t("wikiUi.wishes.categoryImageAlt")}
                       loading="lazy"
                       className={
                         d.image
@@ -110,16 +110,20 @@ export function WishesLedger({
                   </div>
                   <div>
                     <strong className="text-white/40">{t("wikiUi.wishes.balls")} :</strong>{" "}
-                    {d.balls_count} Dragon Balls ({d.balls_diameter}) •{" "}
+                    {t("wikiUi.wishes.ballsCount", {
+                      count: d.balls_count,
+                      diameter: d.balls_diameter ?? "",
+                    })}{" "}
+                    •{" "}
                     {ouvert("/wiki/items/dragon-radar") ? (
                       <Link
                         href="/wiki/items/dragon-radar"
                         className="text-amber-400/80 hover:underline"
                       >
-                        Radar
+                        {t("wikiUi.wishes.radar")}
                       </Link>
                     ) : (
-                      <span className="text-amber-400/80">Radar</span>
+                      <span className="text-amber-400/80">{t("wikiUi.wishes.radar")}</span>
                     )}
                   </div>
                   <div>

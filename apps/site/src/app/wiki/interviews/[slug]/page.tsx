@@ -7,6 +7,7 @@ import { InterviewDetailView } from "@/components/wiki/InterviewDetailView";
 import { getAllInterviews, getInterviewBySlug } from "@/lib/interviews-catalog";
 import { assetUrl } from "@/lib/assets";
 import { ogMeta } from "@/lib/og";
+import { T } from "@/components/T";
 import migratedInterviewSlugs from "@/data/news/migrated-interview-slugs.json";
 
 const MIGRATED_INTERVIEW_SLUGS = new Set<string>(migratedInterviewSlugs);
@@ -66,7 +67,14 @@ export default async function InterviewDetailPage({ params }: InterviewDetailPag
     <WikiDetailPage
       entity={displayTitle}
       source="interviews_catalog"
-      crumbs={[{ label: "Interviews", href: "/wiki/interviews" }, { label: displayTitle }]}
+      crumbs={[
+        {
+          label: "Interviews",
+          display: <T k="wiki.editorialNav.interviews" />,
+          href: "/wiki/interviews",
+        },
+        { label: displayTitle },
+      ]}
       header={
         <WikiEntityHeader
           name={displayTitle}
@@ -74,7 +82,14 @@ export default async function InterviewDetailPage({ params }: InterviewDetailPag
           nameRomaji={interview.titleEn !== displayTitle ? interview.titleEn : null}
           chips={
             <span className="font-saiyan text-xs tracking-[0.2em] uppercase text-dbz-orange">
-              {`Interview • ${interview.publication}${interview.year ? ` (${interview.year})` : ""}`}
+              {interview.year ? (
+                <T
+                  k="wiki.interviewDetail.chipWithYear"
+                  values={{ publication: interview.publication, year: interview.year }}
+                />
+              ) : (
+                <T k="wiki.interviewDetail.chip" values={{ publication: interview.publication }} />
+              )}
             </span>
           }
         />
@@ -94,29 +109,37 @@ export default async function InterviewDetailPage({ params }: InterviewDetailPag
           )}
 
           <h3 className="text-xs font-bold uppercase tracking-wider text-white/50">
-            Fiche Technique
+            <T k="wiki.interviewDetail.factSheet" />
           </h3>
 
           <div>
-            <div className="text-xs text-white/60">Publication</div>
+            <div className="text-xs text-white/60">
+              <T k="wiki.interviewDetail.publication" />
+            </div>
             <div className="text-sm font-semibold text-white">{interview.publication}</div>
           </div>
 
           {interview.date && (
             <div>
-              <div className="text-xs text-white/60">Date</div>
+              <div className="text-xs text-white/60">
+                <T k="wiki.interviewDetail.date" />
+              </div>
               <div className="text-sm text-white/90">{interview.date}</div>
             </div>
           )}
 
           <div>
-            <div className="text-xs text-white/60">Format</div>
+            <div className="text-xs text-white/60">
+              <T k="wiki.interviewDetail.format" />
+            </div>
             <div className="text-sm text-orange-300">{interview.publicationType}</div>
           </div>
 
           {interview.participants.length > 0 && (
             <div>
-              <div className="text-xs text-white/60 mb-1">Intervenants</div>
+              <div className="text-xs text-white/60 mb-1">
+                <T k="wiki.interviewDetail.participants" />
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {interview.participants.map((p) => (
                   <span
@@ -132,7 +155,9 @@ export default async function InterviewDetailPage({ params }: InterviewDetailPag
 
           {interview.topics.length > 0 && (
             <div>
-              <div className="text-xs text-white/60 mb-1">Thèmes</div>
+              <div className="text-xs text-white/60 mb-1">
+                <T k="wiki.interviewDetail.topics" />
+              </div>
               <div className="flex flex-wrap gap-1">
                 {interview.topics.map((t) => (
                   <span
@@ -147,21 +172,23 @@ export default async function InterviewDetailPage({ params }: InterviewDetailPag
           )}
 
           <div>
-            <div className="text-xs text-white/60 mb-1">Langues disponibles</div>
+            <div className="text-xs text-white/60 mb-1">
+              <T k="wiki.interviewDetail.languages" />
+            </div>
             <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
               {interview.hasJa && (
                 <span className="rounded bg-amber-500/20 px-2 py-0.5 text-amber-300 border border-amber-500/30">
-                  🇯🇵 VO Japonaise
+                  🇯🇵 <T k="wiki.interviewDetail.languageJa" />
                 </span>
               )}
               {interview.hasEn && (
                 <span className="rounded bg-sky-500/20 px-2 py-0.5 text-sky-300 border border-sky-500/30">
-                  🇬🇧 Anglais
+                  🇬🇧 <T k="wiki.interviewDetail.languageEn" />
                 </span>
               )}
               {interview.hasFr && (
                 <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-300 border border-emerald-500/30">
-                  🇫🇷 Français
+                  🇫🇷 <T k="wiki.interviewDetail.languageFr" />
                 </span>
               )}
             </div>
@@ -170,7 +197,7 @@ export default async function InterviewDetailPage({ params }: InterviewDetailPag
           {interview.sources.length > 0 && (
             <div className="border-t border-white/10 pt-3">
               <div className="text-xs font-bold uppercase tracking-wider text-white/60 mb-2">
-                Sources originales
+                <T k="wiki.interviewDetail.originalSources" />
               </div>
               <ul className="space-y-2 text-xs">
                 {interview.sources.map((src) => (
@@ -209,7 +236,7 @@ export default async function InterviewDetailPage({ params }: InterviewDetailPag
       {related.length > 0 && (
         <div className="space-y-4 pt-4 border-t border-white/10">
           <h2 className="text-base font-bold uppercase tracking-wider text-orange-400">
-            Entretiens associés
+            <T k="wiki.interviewDetail.related" />
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {related.map((peer) => (

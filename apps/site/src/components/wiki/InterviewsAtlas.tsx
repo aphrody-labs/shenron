@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import type {
   InterviewDecade,
@@ -12,50 +13,44 @@ import { assetUrl } from "@/lib/assets";
 
 type SortMode = "date-desc" | "date-asc" | "title-asc" | "ja-first";
 
-const ROLE_LABELS: Record<"all" | InterviewRole, string> = {
-  all: "Tout",
-  auteur: "Auteur & Mangaka",
-  seiyu: "Doubleurs (Seiyū)",
-  animateur: "Animateurs & Réalisateurs",
-  editeur: "Éditeurs",
-  musique: "Musique & Chants",
-  autre: "Staff, Jeux & Divers",
-};
+const ROLES = [
+  "all",
+  "auteur",
+  "seiyu",
+  "animateur",
+  "editeur",
+  "musique",
+  "autre",
+] as const satisfies ReadonlyArray<"all" | InterviewRole>;
 
-const DECADE_LABELS: Record<"all" | InterviewDecade, string> = {
-  all: "Toutes époques",
-  "1980s": "Années 80",
-  "1990s": "Années 90",
-  "2000s": "Années 2000",
-  "2010s": "Années 2010",
-  "2020s": "Années 2020",
-  unknown: "Date à préciser",
-};
+const DECADES = [
+  "all",
+  "1980s",
+  "1990s",
+  "2000s",
+  "2010s",
+  "2020s",
+  "unknown",
+] as const satisfies ReadonlyArray<"all" | InterviewDecade>;
 
-const SOURCE_CATEGORY_LABELS: Record<"all" | InterviewSourceCategory, string> = {
-  all: "Tous types de source",
-  databook: "Databook & Guide officiel",
-  magazine: "Magazine & Presse",
-  web: "Site officiel & Web",
-  video: "Vidéo, TV & Podcast",
-  manga: "Tome Manga & Bonus",
-  other: "Musique, Jeux & Divers",
-};
+const SOURCE_CATEGORIES = [
+  "all",
+  "databook",
+  "magazine",
+  "web",
+  "video",
+  "manga",
+  "other",
+] as const satisfies ReadonlyArray<"all" | InterviewSourceCategory>;
 
-const MONTH_NAMES = [
-  "Janvier",
-  "Février",
-  "Mars",
-  "Avril",
-  "Mai",
-  "Juin",
-  "Juillet",
-  "Août",
-  "Septembre",
-  "Octobre",
-  "Novembre",
-  "Décembre",
-];
+const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
+
+/** Month name from the platform calendar data (`fr` for the search haystack, the reader's locale for display). */
+function monthName(locale: string, month: number): string {
+  return new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(2000, month - 1, 1)),
+  );
+}
 
 const tabBtn =
   "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors";
@@ -76,10 +71,12 @@ function formattedIsoVariants(item: InterviewIndexEntry): string {
   const y = String(item.year);
   if (!item.month) return y;
   const mm = String(item.month).padStart(2, "0");
-  return `${y}-${mm} ${mm}/${y} ${MONTH_NAMES[item.month - 1]} ${y}`;
+  return `${y}-${mm} ${mm}/${y} ${monthName("fr", item.month)} ${y}`;
 }
 
 export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntry[] }) {
+  const t = useTranslations("wiki.interviews.atlas");
+  const locale = useLocale();
   const [titleQuery, setTitleQuery] = useState("");
   const [contentQuery, setContentQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | InterviewRole>("all");
@@ -235,11 +232,11 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
             `${item.publication} ${item.participants.map((p) => p.name).join(" ")} ${item.topics.join(" ")}`,
           );
           const combined = `${titleHay} ${dateHay} ${metaHay}`;
-          if (!titleTokens.every((t) => combined.includes(t))) return null;
-          for (const t of titleTokens) {
-            if (titleHay.includes(t)) score += 12;
-            if (dateHay.includes(t)) score += 8;
-            if (metaHay.includes(t)) score += 4;
+          if (!titleTokens.every((token) => combined.includes(token))) return null;
+          for (const token of titleTokens) {
+            if (titleHay.includes(token)) score += 12;
+            if (dateHay.includes(token)) score += 8;
+            if (metaHay.includes(token)) score += 4;
           }
         }
 
@@ -309,23 +306,31 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
       {/* Statistiques compactes */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-white/50">Fiches</div>
+          <div className="text-[10px] uppercase tracking-wider text-white/50">
+            {t("statRecords")}
+          </div>
           <div className="mt-0.5 text-xl font-black text-white">{stats.total}</div>
         </div>
         <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-amber-300/80">VO Japonaise</div>
+          <div className="text-[10px] uppercase tracking-wider text-amber-300/80">
+            {t("statJa")}
+          </div>
           <div className="mt-0.5 text-xl font-black text-amber-300">{stats.ja}</div>
         </div>
         <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-sky-300/80">Anglais</div>
+          <div className="text-[10px] uppercase tracking-wider text-sky-300/80">{t("statEn")}</div>
           <div className="mt-0.5 text-xl font-black text-sky-300">{stats.en}</div>
         </div>
         <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-emerald-300/80">Français</div>
+          <div className="text-[10px] uppercase tracking-wider text-emerald-300/80">
+            {t("statFr")}
+          </div>
           <div className="mt-0.5 text-xl font-black text-emerald-300">{stats.fr}</div>
         </div>
         <div className="col-span-2 sm:col-span-1 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-3">
-          <div className="text-[10px] uppercase tracking-wider text-rose-300/80">Avec Vidéo</div>
+          <div className="text-[10px] uppercase tracking-wider text-rose-300/80">
+            {t("statVideo")}
+          </div>
           <div className="mt-0.5 text-xl font-black text-rose-300">{stats.yt}</div>
         </div>
       </div>
@@ -335,16 +340,16 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="relative min-w-0">
             <label htmlFor="interview-title-search" className="sr-only">
-              Rechercher par titre ou date
+              {t("titleSearch")}
             </label>
             <input
               id="interview-title-search"
               type="search"
               enterKeyHint="search"
-              aria-label="Rechercher par titre ou date"
+              aria-label={t("titleSearch")}
               value={titleQuery}
               onChange={(e) => setTitleQuery(e.target.value)}
-              placeholder="Titre, support ou date (ex : Shin Budokai, 19 janvier 2019, 2021-08)..."
+              placeholder={t("titlePlaceholder")}
               className="min-h-11 w-full rounded-lg border border-dbz-border bg-dbz-bg px-3.5 py-2 pr-14 text-sm text-white placeholder-white/45 focus:border-dbz-orange focus:outline-none"
             />
             {titleQuery && (
@@ -353,23 +358,23 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
                 onClick={() => setTitleQuery("")}
                 className="absolute right-3 top-3 text-xs text-white/50 hover:text-white"
               >
-                Effacer
+                {t("clear")}
               </button>
             )}
           </div>
 
           <div className="relative min-w-0">
             <label htmlFor="interview-content-search" className="sr-only">
-              Mot-clé dans le contenu de l&apos;interview
+              {t("contentSearch")}
             </label>
             <input
               id="interview-content-search"
               type="search"
               enterKeyHint="search"
-              aria-label="Mot-clé dans le contenu de l'interview"
+              aria-label={t("contentSearch")}
               value={contentQuery}
               onChange={(e) => setContentQuery(e.target.value)}
-              placeholder="Mot-clé dans le texte (ex : dimension, Janemba, Ultra Instinct, fusion)..."
+              placeholder={t("contentPlaceholder")}
               className="min-h-11 w-full rounded-lg border border-dbz-border bg-dbz-bg px-3.5 py-2 pr-14 text-sm text-white placeholder-white/45 focus:border-dbz-orange focus:outline-none"
             />
             {contentQuery && (
@@ -378,7 +383,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
                 onClick={() => setContentQuery("")}
                 className="absolute right-3 top-3 text-xs text-white/50 hover:text-white"
               >
-                Effacer
+                {t("clear")}
               </button>
             )}
           </div>
@@ -387,41 +392,44 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
         {/* Sélecteurs précis : Année, Mois, Staff, Type de source, Tri */}
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           <select
-            aria-label="Filtrer par année précise"
+            aria-label={t("yearFilter")}
             value={yearFilter}
             onChange={(e) => setYearFilter(e.target.value)}
             className="min-h-10 rounded-lg border border-dbz-border bg-dbz-bg px-3 py-2 text-xs text-white focus:border-dbz-orange focus:outline-none"
           >
-            <option value="all">Toutes les années</option>
+            <option value="all">{t("allYears")}</option>
             {availableYears.map(([y, c]) => (
               <option key={y} value={String(y)}>
                 {y} ({c})
               </option>
             ))}
-            <option value="unknown">Date à préciser</option>
+            <option value="unknown">{t("unknownDate")}</option>
           </select>
 
           <select
-            aria-label="Filtrer par mois précis"
+            aria-label={t("monthFilter")}
             value={monthFilter}
             onChange={(e) => setMonthFilter(e.target.value)}
             className="min-h-10 rounded-lg border border-dbz-border bg-dbz-bg px-3 py-2 text-xs text-white focus:border-dbz-orange focus:outline-none"
           >
-            <option value="all">Tous les mois</option>
-            {MONTH_NAMES.map((name, idx) => (
-              <option key={name} value={String(idx + 1)}>
-                {name}
-              </option>
-            ))}
+            <option value="all">{t("allMonths")}</option>
+            {MONTHS.map((month) => {
+              const name = monthName(locale, month);
+              return (
+                <option key={month} value={String(month)}>
+                  {name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)}
+                </option>
+              );
+            })}
           </select>
 
           <select
-            aria-label="Filtrer par intervenant / staff"
+            aria-label={t("staffFilter")}
             value={staffFilter}
             onChange={(e) => setStaffFilter(e.target.value)}
             className="min-h-10 rounded-lg border border-dbz-border bg-dbz-bg px-3 py-2 text-xs text-white focus:border-dbz-orange focus:outline-none"
           >
-            <option value="all">Tous les intervenants</option>
+            <option value="all">{t("allStaff")}</option>
             {availableStaff.map(([name, c]) => (
               <option key={name} value={name}>
                 {name} ({c})
@@ -430,30 +438,28 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
           </select>
 
           <select
-            aria-label="Filtrer par type de source"
+            aria-label={t("sourceFilter")}
             value={sourceCatFilter}
             onChange={(e) => setSourceCatFilter(e.target.value as "all" | InterviewSourceCategory)}
             className="min-h-10 rounded-lg border border-dbz-border bg-dbz-bg px-3 py-2 text-xs text-white focus:border-dbz-orange focus:outline-none"
           >
-            {(Object.keys(SOURCE_CATEGORY_LABELS) as Array<"all" | InterviewSourceCategory>).map(
-              (cat) => (
-                <option key={cat} value={cat}>
-                  {SOURCE_CATEGORY_LABELS[cat]}
-                </option>
-              ),
-            )}
+            {SOURCE_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {t(`sources.${cat}`)}
+              </option>
+            ))}
           </select>
 
           <select
-            aria-label="Trier les interviews"
+            aria-label={t("sort")}
             value={sortMode}
             onChange={(e) => setSortMode(e.target.value as SortMode)}
             className="min-h-10 rounded-lg border border-dbz-border bg-dbz-bg px-3 py-2 text-xs text-white focus:border-dbz-orange focus:outline-none"
           >
-            <option value="date-desc">Plus récentes d&apos;abord</option>
-            <option value="date-asc">Plus anciennes d&apos;abord</option>
-            <option value="ja-first">VO japonaise d&apos;abord</option>
-            <option value="title-asc">Ordre alphabétique (FR)</option>
+            <option value="date-desc">{t("sortDateDesc")}</option>
+            <option value="date-asc">{t("sortDateAsc")}</option>
+            <option value="ja-first">{t("sortJaFirst")}</option>
+            <option value="title-asc">{t("sortTitle")}</option>
           </select>
         </div>
 
@@ -461,16 +467,16 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
         <div
           className="-mx-1 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]"
           role="group"
-          aria-label="Filtrer par rôle"
+          aria-label={t("roleFilter")}
         >
-          {(Object.keys(ROLE_LABELS) as Array<"all" | InterviewRole>).map((r) => (
+          {ROLES.map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRoleFilter(r)}
               className={`${tabBtn} ${roleFilter === r ? tabActive : tabIdle}`}
             >
-              {ROLE_LABELS[r]}
+              {t(`roles.${r}`)}
             </button>
           ))}
         </div>
@@ -478,7 +484,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
         {/* Boutons rapides par décennie + options VO/Vidéo */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            {(Object.keys(DECADE_LABELS) as Array<"all" | InterviewDecade>).map((d) => (
+            {DECADES.map((d) => (
               <button
                 key={d}
                 type="button"
@@ -489,7 +495,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
                     : "border-white/10 bg-white/[0.02] text-white/60 hover:text-white"
                 }`}
               >
-                {DECADE_LABELS[d]}
+                {t(`decades.${d}`)}
               </button>
             ))}
 
@@ -502,7 +508,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
                   : "border-white/10 bg-white/[0.02] text-white/60 hover:text-white"
               }`}
             >
-              VO Japonaise uniquement
+              {t("onlyJa")}
             </button>
 
             <button
@@ -514,7 +520,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
                   : "border-white/10 bg-white/[0.02] text-white/60 hover:text-white"
               }`}
             >
-              Vidéos uniquement
+              {t("onlyVideo")}
             </button>
 
             {hasActiveFilters && (
@@ -523,7 +529,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
                 onClick={resetAllFilters}
                 className="rounded-md border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-white/75 hover:border-dbz-orange/50 hover:text-white"
               >
-                Réinitialiser
+                {t("reset")}
               </button>
             )}
           </div>
@@ -532,8 +538,9 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
             aria-live="polite"
             className="text-[11px] tabular-nums uppercase tracking-wider text-dbz-orange/85"
           >
-            {filtered.length} / {interviews.length} fiches
-            {isSearchingText ? " · recherche texte intégral…" : ""}
+            {isSearchingText
+              ? t("resultsSearching", { shown: filtered.length, total: interviews.length })
+              : t("results", { shown: filtered.length, total: interviews.length })}
           </p>
         </div>
       </div>
@@ -541,9 +548,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
       {/* Grille inspirée des couvertures Databooks */}
       {filtered.length === 0 ? (
         <p className="py-12 text-center text-sm italic text-white/50">
-          {titleQuery.trim() || contentQuery.trim()
-            ? "Aucune interview trouvée pour ces critères."
-            : "Aucune interview ne correspond à ces filtres."}
+          {titleQuery.trim() || contentQuery.trim() ? t("emptyQuery") : t("emptyFilters")}
         </p>
       ) : (
         <div className="reveal-grid grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
@@ -573,21 +578,29 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
                 )}
 
                 <span className="absolute left-1.5 top-1.5 z-20 max-w-[85%] truncate rounded bg-black/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-orange backdrop-blur">
-                  {ROLE_LABELS[item.primaryRole]}
+                  {t(`roles.${item.primaryRole}`)}
                 </span>
 
                 <div className="absolute bottom-1.5 left-1.5 z-20 flex flex-wrap gap-1 text-[9px] font-bold uppercase">
                   {item.hasJa && (
-                    <span className="rounded bg-amber-400/90 px-1.5 py-0.5 text-black">JA</span>
+                    <span className="rounded bg-amber-400/90 px-1.5 py-0.5 text-black">
+                      {t("badgeJa")}
+                    </span>
                   )}
                   {item.hasEn && (
-                    <span className="rounded bg-sky-400/90 px-1.5 py-0.5 text-black">EN</span>
+                    <span className="rounded bg-sky-400/90 px-1.5 py-0.5 text-black">
+                      {t("badgeEn")}
+                    </span>
                   )}
                   {item.hasFr && (
-                    <span className="rounded bg-emerald-400/90 px-1.5 py-0.5 text-black">FR</span>
+                    <span className="rounded bg-emerald-400/90 px-1.5 py-0.5 text-black">
+                      {t("badgeFr")}
+                    </span>
                   )}
                   {(item.youtubeUrl || item.localVideoUrl) && (
-                    <span className="rounded bg-rose-500/95 px-1.5 py-0.5 text-white">▶ Vidéo</span>
+                    <span className="rounded bg-rose-500/95 px-1.5 py-0.5 text-white">
+                      {t("badgeVideo")}
+                    </span>
                   )}
                 </div>
               </div>
@@ -602,7 +615,7 @@ export function InterviewsAtlas({ interviews }: { interviews: InterviewIndexEntr
                   </p>
                 )}
                 <p className="mt-0.5 truncate text-[11px] text-white/55">
-                  {item.date ?? (item.year ? String(item.year) : "Date à préciser")} ·{" "}
+                  {item.date ?? (item.year ? String(item.year) : t("unknownDate"))} ·{" "}
                   {item.publication}
                 </p>
                 {snippet && (

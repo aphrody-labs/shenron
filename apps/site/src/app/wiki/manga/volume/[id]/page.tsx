@@ -28,6 +28,7 @@ import { AccesApi } from "@/components/manga/AccesApi";
 import { SITE_URL } from "@/lib/config";
 import { LienExterne } from "@aphrody/shenron-ui/icones";
 import { T } from "@/components/T";
+import { getTranslations } from "next-intl/server";
 
 import { langueDe, LIBELLE_SERIE } from "@/lib/manga-editions";
 
@@ -100,6 +101,9 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
   const numero = idDeFiche(id);
   const volume = numero === null ? null : await mangaData.mangaVolume(numero);
   if (!volume) notFound();
+  const t = await getTranslations("wiki.mangaVolume");
+  const tCatalog = await getTranslations("mangaCatalog");
+  const volumeLabel = (n: number | null) => tCatalog("dialogue.volume", { number: String(n) });
 
   const siblingVols = (await mangaData.mangaVolumes(volume.series))?.volumes ?? [];
   const { prev: prevVolume, next: nextVolume } = mangaVolumeNeighbors(volume, siblingVols);
@@ -147,13 +151,14 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
   };
 
   const serie = LIBELLE_SERIE[volume.series] ?? volume.series;
+  const titreAffiche = volume.title?.trim() || volumeLabel(volume.volume_number);
   const pager = (v: typeof prevVolume, label: string) =>
     v
       ? {
           href: `/wiki/manga/volume/${v.id}`,
           label,
-          title: v.title?.trim() || `Tome ${v.volume_number}`,
-          meta: `Tome ${v.volume_number}`,
+          title: v.title?.trim() || volumeLabel(v.volume_number),
+          meta: volumeLabel(v.volume_number),
           image: v.cover,
         }
       : null;
@@ -166,15 +171,15 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
         <Breadcrumbs
           className="mb-4"
           items={[
-            { label: "Manga", href: "/wiki/manga" },
-            { label: `Tome ${volume.volume_number}` },
+            { label: t("crumbManga"), href: "/wiki/manga" },
+            { label: volumeLabel(volume.volume_number) },
           ]}
         />
         <PageHeader
           size="md"
           className="mb-8"
           eyebrow={serie}
-          title={<MediaTitle title={titre} titleJa={volume.title_ja} />}
+          title={<MediaTitle title={titreAffiche} titleJa={volume.title_ja} />}
         />
 
         <div className="grid min-w-0 gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12">
@@ -186,7 +191,7 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
                 {volume.cover ? (
                   <Image
                     src={assetUrl(volume.cover)}
-                    alt={`Couverture du tome ${volume.volume_number}`}
+                    alt={t("coverAlt", { number: volume.volume_number })}
                     width={300}
                     height={450}
                     sizes="(min-width: 1024px) 260px, 220px"
@@ -211,26 +216,26 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
 
             <MediaFacts
               facts={[
-                { label: "Série", value: serie },
+                { label: t("seriesLabel"), value: serie },
                 volume.published_at && {
-                  label: "Publication",
+                  label: t("publicationLabel"),
                   value: new Date(volume.published_at * 1000).toLocaleDateString("fr-FR", {
                     year: "numeric",
                     month: "long",
                   }),
                 },
                 volume.isbn && {
-                  label: "ISBN",
+                  label: tCatalog("isbn"),
                   value: <span className="font-mono break-all">{volume.isbn}</span>,
                 },
                 volume.source_url && {
-                  label: "Source",
+                  label: t("sourceLabel"),
                   value: (
                     <ExternalLink
                       href={volume.source_url}
                       className="inline-flex min-h-11 items-center gap-1 text-dbz-orange hover:text-white"
                     >
-                      Catalogue Shueisha{" "}
+                      {t("shueishaCatalogue")}{" "}
                       <LienExterne className="h-3 w-3 shrink-0" aria-hidden="true" />
                     </ExternalLink>
                   ),
@@ -240,10 +245,10 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
 
             {volume.series === "DB" && (
               <div className="space-y-2">
-                <p className="text-[13px] text-white/55">Éditions répertoriées :</p>
+                <p className="text-[13px] text-white/55">{t("editionsListed")}</p>
                 <ul className="flex flex-wrap gap-1.5 text-[12px] font-semibold">
                   <li className="rounded-md border border-dbz-orange/30 bg-dbz-orange/10 px-2 py-1 text-dbz-orange">
-                    Glénat FR (42)
+                    {t("editionGlenat")}
                   </li>
                   <li className="rounded-md border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-1 text-fuchsia-200">
                     <T
@@ -252,7 +257,7 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
                     />
                   </li>
                   <li className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-white/70">
-                    Tankōbon JA
+                    {t("editionTankobon")}
                   </li>
                   <li className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-white/70">
                     Kanzenban
@@ -270,7 +275,7 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
                 le squelette — ni `<h1>`, ni sommaire. La frontière limite le rendu client
                 au lecteur. */}
             {planchesTotal > 0 && (
-              <section aria-label="Lecteur du tome" className="min-w-0">
+              <section aria-label={t("readerLabel")} className="min-w-0">
                 <Suspense
                   fallback={
                     <div className="aspect-[2/3] w-full max-w-md animate-pulse rounded-xl bg-white/[0.04]" />
@@ -281,8 +286,8 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
               </section>
             )}
 
-            <section aria-label="Sommaire des chapitres" className="space-y-5">
-              <SectionHeading level={2} title="Sommaire des chapitres" />
+            <section aria-label={t("chapterContents")} className="space-y-5">
+              <SectionHeading level={2} title={t("chapterContents")} />
               <VolumeChaptersList chapters={volume.chapters} />
             </section>
 
@@ -290,18 +295,21 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
               chemin={`/api/manga/volume/${volume.id}`}
               legende={
                 planchesTotal > 0
-                  ? `${chapitresLisibles.length} chapitres, ${planchesTotal} planches`
-                  : "métadonnées du tome"
+                  ? t("apiLegendReadable", {
+                      chapters: chapitresLisibles.length,
+                      pages: planchesTotal,
+                    })
+                  : t("apiLegendMetadata")
               }
               variantes={
                 chapitresLisibles[0]
                   ? [
                       {
-                        label: "Chapitre",
+                        label: t("apiVariantChapter"),
                         chemin: `/api/manga/chapter/${chapitresLisibles[0].id}`,
                       },
                       {
-                        label: "Planche 1",
+                        label: t("apiVariantFirstPage"),
                         chemin: `/api/manga/chapter/${chapitresLisibles[0].id}/pages/1`,
                       },
                     ]
@@ -310,10 +318,10 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
             />
 
             <MediaPager
-              ariaLabel="Navigation entre tomes"
+              ariaLabel={t("pagerLabel")}
               ratio="poster"
-              prev={pager(prevVolume, "Tome précédent")}
-              next={pager(nextVolume, "Tome suivant")}
+              prev={pager(prevVolume, t("previousVolume"))}
+              next={pager(nextVolume, t("nextVolume"))}
             />
           </div>
         </div>

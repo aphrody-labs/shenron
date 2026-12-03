@@ -1,17 +1,13 @@
 "use client";
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, react/set-state-in-effect -- reviewed: legacy patterns, behavior preserved */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Coche, Livre, Palette } from "@aphrody/shenron-ui/icones";
 import { readerAssetUrl } from "@/lib/reader-assets";
 import { API_ORIGIN, CDN_ORIGIN, SITE_URL } from "@/lib/config";
-import {
-  colorisationDemandee,
-  editionDe,
-  LIBELLE_EDITION,
-  type Edition,
-} from "@/lib/manga-editions";
+import { colorisationDemandee, editionDe, type Edition } from "@/lib/manga-editions";
 import { Etoile } from "@aphrody/shenron-ui/toriyama/MotifsCouverture";
 import { MangaPreviewBadge, type MangaReaderExtent } from "./MangaPreviewNotice";
 
@@ -25,11 +21,21 @@ interface Chapter {
   reader_extent?: MangaReaderExtent;
 }
 
+/** Rich-text tag of `mangaCatalog.volumeChapters.noneReadable`. */
+function contributeLink(chunks: ReactNode) {
+  return (
+    <Link href="/wiki/contribute" className="text-dbz-orange hover:text-white">
+      {chunks}
+    </Link>
+  );
+}
+
 interface VolumeChaptersListProps {
   chapters: Chapter[];
 }
 
 export function VolumeChaptersList({ chapters }: VolumeChaptersListProps) {
+  const t = useTranslations("mangaCatalog.volumeChapters");
   const [readChapterIds, setReadChapterIds] = useState<number[]>([]);
   const [edition, setEdition] = useState<Edition | null>(null);
 
@@ -81,7 +87,7 @@ export function VolumeChaptersList({ chapters }: VolumeChaptersListProps) {
     <div className="space-y-6">
       {/* Sélecteur d'édition : n'apparaît que si le tome existe dans les deux. */}
       {editionsPresentes.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Choisir l'édition à lire">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("editionChoice")}>
           {editionsPresentes.map((e) => {
             const actif = e === editionActive;
             const Icone = e === "couleur" ? Palette : Livre;
@@ -100,7 +106,7 @@ export function VolumeChaptersList({ chapters }: VolumeChaptersListProps) {
                 }`}
               >
                 <Icone className="h-4 w-4" aria-hidden="true" />
-                {LIBELLE_EDITION[e]}
+                {t(`edition.${e}`)}
                 <span className="text-[12px] opacity-70 tabular-nums">{parEdition[e].length}</span>
               </button>
             );
@@ -112,10 +118,13 @@ export function VolumeChaptersList({ chapters }: VolumeChaptersListProps) {
       {progressChapters.length > 0 && (
         <div className="space-y-2 rounded-xl border border-white/12 p-4">
           <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="font-semibold text-white/80">Progression de lecture</span>
+            <span className="font-semibold text-white/80">{t("progressTitle")}</span>
             <span className="tabular-nums text-white/70">
-              {readReadableChapters.length} sur {progressChapters.length} chapitres (
-              {progressPercent} %)
+              {t("progress", {
+                read: readReadableChapters.length,
+                total: progressChapters.length,
+                percent: progressPercent,
+              })}
             </span>
           </div>
           <div
@@ -124,7 +133,7 @@ export function VolumeChaptersList({ chapters }: VolumeChaptersListProps) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progressPercent}
-            aria-label="Chapitres lus dans ce tome"
+            aria-label={t("progressLabel")}
           >
             <div
               className="h-full bg-dbz-orange transition-[width] duration-500 ease-out"
@@ -160,7 +169,7 @@ export function VolumeChaptersList({ chapters }: VolumeChaptersListProps) {
                   <Etoile taille={10} className="text-[var(--color-logo-rouge)] shrink-0" />
                   <span className="min-w-0">
                     <span className="block truncate">
-                      {ch.title || `Chapitre ${ch.chapter_number}`}
+                      {ch.title || t("chapterFallback", { number: ch.chapter_number })}
                     </span>
                     {ch.reader_extent?.kind === "preview" && (
                       <MangaPreviewBadge count={ch.pages?.length ?? 0} />
@@ -168,25 +177,19 @@ export function VolumeChaptersList({ chapters }: VolumeChaptersListProps) {
                   </span>
                   {isRead && (
                     <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-emerald-400 font-bold bg-emerald-500/15 px-1.5 py-0.5 rounded border border-emerald-500/40">
-                      <Coche className="w-2.5 h-2.5" /> Lu
+                      <Coche className="w-2.5 h-2.5" /> {t("read")}
                     </span>
                   )}
                 </p>
               </div>
               <span className="shrink-0 rounded-full bg-dbz-orange px-3.5 py-1.5 text-[13px] font-bold text-black">
-                Lire
+                {t("readAction")}
               </span>
             </Link>
           );
         })}
         {readableChapters.length === 0 && (
-          <p className="text-white/60">
-            Les chapitres de ce tome ne sont pas encore lisibles ici. Signale une source depuis{" "}
-            <Link href="/wiki/contribute" className="text-dbz-orange hover:text-white">
-              la page Contribuer
-            </Link>
-            .
-          </p>
+          <p className="text-white/60">{t.rich("noneReadable", { link: contributeLink })}</p>
         )}
       </div>
 
@@ -197,15 +200,12 @@ export function VolumeChaptersList({ chapters }: VolumeChaptersListProps) {
               id="indexed-chapters-title"
               className="font-display text-sm font-bold text-white/70"
             >
-              Sources et planches à raccorder
+              {t("pendingTitle")}
             </h3>
             <span className="text-[12px] text-white/45">{chapitresEnCoursIndexation.length}</span>
             <div className="h-px flex-1 bg-white/10" />
           </div>
-          <p className="text-xs leading-relaxed text-white/50">
-            Ces chapitres sont conservés pour la complétion du catalogue ; ils ne reçoivent aucun
-            lien « Lire » tant que leurs planches n’ont pas été vérifiées et raccordées.
-          </p>
+          <p className="text-xs leading-relaxed text-white/50">{t("pendingNote")}</p>
           <div className="grid gap-2">
             {chapitresEnCoursIndexation.map((ch) => (
               <div
@@ -214,9 +214,9 @@ export function VolumeChaptersList({ chapters }: VolumeChaptersListProps) {
               >
                 <span className="min-w-0 truncate font-display font-semibold text-white/75">
                   <span className="mr-2 tabular-nums">#{ch.chapter_number}</span>
-                  {ch.title || `Chapitre ${ch.chapter_number}`}
+                  {ch.title || t("chapterFallback", { number: ch.chapter_number })}
                 </span>
-                <span className="shrink-0 text-[12px] text-white/40">À compléter</span>
+                <span className="shrink-0 text-[12px] text-white/40">{t("toComplete")}</span>
               </div>
             ))}
           </div>

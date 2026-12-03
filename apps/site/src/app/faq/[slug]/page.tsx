@@ -10,7 +10,8 @@ import { JsonLd } from "@/components/JsonLd";
 import { ShareButton } from "@/components/ShareButton";
 import { CommentThread } from "@/components/social/CommentThread";
 import { LikeButton } from "@/components/social/LikeButton";
-import { DomainBar } from "@/components/kit";
+import { T, TUnit } from "@/components/T";
+import { NewsDomainBar } from "@/app/news/NewsClientParts";
 import { FaqAdminEditButton } from "@/components/faq/FaqAdminEditButton";
 import { FaqArticleContent } from "@/components/faq/FaqArticleContent";
 import { ArticleTocDisclosure, ArticleTocRail } from "@/app/news/[slug]/ArticleToc";
@@ -154,15 +155,19 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
       <ReadingProgress />
 
       <PageShell rhythm="tight" className="font-sans">
-        <DomainBar
+        <NewsDomainBar
           domain="news"
           className="ed-no-print mb-6"
-          actions={[{ href: `/admin/faq/${post.id}`, label: "Éditer ce post FAQ" }]}
+          href={`/admin/faq/${post.id}`}
+          action="editFaq"
         />
 
         <Breadcrumbs
           className="ed-no-print mb-8"
-          items={[{ label: "FAQ publique", href: "/faq" }, { label: post.title }]}
+          items={[
+            { label: "FAQ publique", display: <T k="faq.breadcrumb" />, href: "/faq" },
+            { label: post.title },
+          ]}
         />
 
         <div
@@ -185,13 +190,17 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
               )}
 
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-[color:var(--ed-rule)] py-3 text-[0.875rem] tabular-nums text-[color:var(--ed-ink-muted)]">
-                <span>Par {post.author?.username ?? "Shenron"}</span>
+                <span>
+                  <T k="common.byAuthor" values={{ name: post.author?.username ?? "Shenron" }} />
+                </span>
                 {post.publishedAt && (
                   <time dateTime={post.publishedAt.toISOString()}>
                     {dateLongue(post.publishedAt)}
                   </time>
                 )}
-                <span>{post.readingMinutes} min de lecture</span>
+                <span>
+                  <T k="common.readingTime" values={{ minutes: post.readingMinutes }} />
+                </span>
                 <div className="ml-auto flex items-center gap-2">
                   <FaqAdminEditButton postId={post.id} />
                   <LikeButton target={`faq:${post.id}`} initialLikes={reactions.likes} />
@@ -220,16 +229,18 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-dbz-orange">
                   <span className="inline-flex items-center gap-1.5">
                     <HelpCircle className="h-4 w-4" />
-                    Question de la communauté
+                    <T k="faq.communityQuestion" />
                   </span>
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium normal-case text-white/65">
                     {post.question.anonymous ? (
                       <>
                         <EyeOff className="h-3.5 w-3.5" />
-                        Membre anonyme
+                        <T k="faq.anonymousMember" />
                       </>
+                    ) : post.question.askerName != null ? (
+                      <T k="faq.askedBy" values={{ name: post.question.askerName }} />
                     ) : (
-                      <>Posée par {post.question.askerName ?? "un membre"}</>
+                      <T k="faq.askedByMember" />
                     )}
                   </span>
                 </div>
@@ -282,7 +293,7 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
                 className={`inline-flex items-center gap-2 text-sm text-white/70 hover:text-dbz-orange ${FOCUS}`}
               >
                 <ArrowLeft className="h-4 w-4" />
-                Toutes les FAQ
+                <T k="faq.allFaq" />
               </Link>
             </div>
 
@@ -294,7 +305,9 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
             {/* Autres réponses FAQ */}
             {related.length > 0 && (
               <section className="ed-no-print mt-14 border-t border-[color:var(--ed-rule)] pt-8">
-                <h2 className="text-lg font-bold text-white">À lire aussi dans la FAQ</h2>
+                <h2 className="text-lg font-bold text-white">
+                  <T k="faq.readAlso" />
+                </h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-3">
                   {related.map((r) => {
                     const thumb = assetUrl(r.cover);
@@ -320,8 +333,8 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
                             {r.title}
                           </p>
                           <p className="mt-1 text-xs text-white/45">
-                            {r.publishedAt ? dateCourte(r.publishedAt) : ""} · {r.readingMinutes}{" "}
-                            min
+                            {r.publishedAt ? dateCourte(r.publishedAt) : ""} ·{" "}
+                            <TUnit value={r.readingMinutes} unit="minute" />
                           </p>
                         </div>
                       </Link>

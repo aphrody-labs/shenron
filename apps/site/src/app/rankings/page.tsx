@@ -4,7 +4,6 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { Trophee } from "@aphrody/shenron-ui/icones";
-import { DomainBar } from "@/components/kit";
 import { GatedLink } from "@/components/GatedLink";
 import { Avatar } from "@/components/Avatar";
 import { T } from "@/components/T";
@@ -14,11 +13,11 @@ import { CommunityTopsFull } from "@/components/ratings/CommunityTops";
 import { Podium, PodiumCard, RANK_META, type PodiumRank } from "@/components/ratings/Podium";
 import { TopRatersBoard, TopZeniBoard } from "@/components/contest/ContestBoards";
 import { getCommunityTops } from "@/lib/community-tops-data";
-import { COMMUNITY_TOP_BOARDS } from "@/lib/community-tops";
 import { getShenronLeaderboard, type LeaderboardEntry } from "@/lib/shenron";
 import { getTopRaters, type ContributorRow } from "@/lib/contributors";
 import { ogMeta } from "@/lib/og";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
+import { RankingsAnchorNav, RankingsDomainBar } from "./RankingsNav";
 
 export const revalidate = 60;
 
@@ -38,18 +37,12 @@ export const metadata: Metadata = {
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinto-lumiere";
 
-/** Ancres de la page : barre qui défile sur mobile, colonne collante dès `xl`. */
-const ANCHORS = [
-  { id: "guerriers", label: "Panthéon des guerriers" },
-  { id: "noteurs", label: "Top noteurs" },
-  { id: "zeni", label: "Top Zénis" },
-  ...COMMUNITY_TOP_BOARDS.map((b) => ({ id: b.id, label: b.label })),
-];
-
 /** Une marche du Panthéon : le guerrier, son niveau, son XP. */
 function WarriorStep({ entry, rank }: { entry: LeaderboardEntry | undefined; rank: PodiumRank }) {
   if (!entry) return null;
-  const name = entry.username ?? `Guerrier #${entry.discordId.slice(-4)}`;
+  const name = entry.username ?? (
+    <T k="communaute.classements.page.warriorFallback" values={{ id: entry.discordId.slice(-4) }} />
+  );
   return (
     <PodiumCard rank={rank} href={`/profile/${entry.discordId}`}>
       <div className="flex flex-col gap-2 px-3 pb-3 pt-10">
@@ -110,58 +103,46 @@ export default async function ClassementsPage() {
   return (
     <PageShell width="wide" rhythm="tight">
       {/* Pont staff → gestion des classements, invisible pour les visiteurs. */}
-      <DomainBar
-        domain="rankings"
-        actions={[{ href: "/admin/contests", label: "Arbitrer le concours" }]}
-        className="mb-6"
-      />
+      <RankingsDomainBar className="mb-6" />
 
       <PageHeader
-        title="Classements et podiums"
-        subtitle="Le Panthéon des guerriers du serveur, les champions du concours et les Top 3 des œuvres, classés par les membres."
+        title={<T k="communaute.classements.page.title" />}
+        subtitle={<T k="communaute.classements.page.subtitle" />}
         art="spheres"
         className="mb-8"
       />
 
       <div className="xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-10">
-        <nav aria-label="Aller à un classement" className="mb-10 xl:mb-0">
-          <ul className="-mx-[var(--shell-pad,1.5rem)] flex gap-2 overflow-x-auto px-[var(--shell-pad,1.5rem)] pb-1 [scrollbar-width:none] xl:sticky xl:top-24 xl:mx-0 xl:flex-col xl:gap-1 xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden">
-            {ANCHORS.map((a) => (
-              <li key={a.id} className="shrink-0">
-                <a
-                  href={`#${a.id}`}
-                  className={`inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm text-white/75 transition-colors hover:border-white/40 hover:text-white xl:flex xl:rounded-lg xl:border-transparent xl:px-3 ${FOCUS}`}
-                >
-                  {a.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <RankingsAnchorNav focusClassName={FOCUS} />
 
         <div className="min-w-0 space-y-14">
           <p className="max-w-3xl text-[0.9375rem] leading-relaxed text-white/70">
-            Le Panthéon suit l&apos;XP et l&apos;activité du serveur Discord. Les Top 3 des œuvres
-            (épisodes, films, jeux et arcs) se classent en direct avec les notes des membres.
+            <T k="communaute.classements.page.intro" />
             {data.globalVotes > 0 && (
               <>
                 {" "}
-                Déjà {data.globalVotes} vote{data.globalVotes > 1 ? "s" : ""} enregistré
-                {data.globalVotes > 1 ? "s" : ""}.
+                <T
+                  k={
+                    data.globalVotes > 1
+                      ? "communaute.classements.page.votesMany"
+                      : "communaute.classements.page.votesOne"
+                  }
+                  values={{ count: data.globalVotes }}
+                />
               </>
             )}
           </p>
 
           <section id="guerriers" className="scroll-mt-24 space-y-6">
             <SectionHeading
-              title="Panthéon des guerriers"
-              standfirst="Les trois combattants les plus actifs du serveur Discord. L'XP se gagne en discutant."
+              title={<T k="communaute.classements.page.anchorWarriors" />}
+              standfirst={<T k="communaute.classements.page.warriorsStandfirst" />}
               actions={
                 <Link
                   href="/leaderboard"
                   className={`inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition-colors hover:border-white/50 ${FOCUS}`}
                 >
-                  Classement complet
+                  <T k="vie.cta.fullBoard" />
                 </Link>
               }
             />
@@ -177,8 +158,8 @@ export default async function ClassementsPage() {
           <section aria-labelledby="concours-titre" className="space-y-6">
             <SectionHeading
               id="concours-titre"
-              title="Champions de la communauté"
-              standfirst="Deux classements de membres : celui qui note et commente le plus de fiches, et celui qui amasse le plus de Zénis sur Discord. Chaque profil est public, notes et avis compris."
+              title={<T k="communaute.classements.page.championsTitle" />}
+              standfirst={<T k="communaute.classements.page.championsStandfirst" />}
             />
             <div className="grid gap-6 lg:grid-cols-2">
               <TopRatersBoard rows={raters} />
@@ -190,38 +171,37 @@ export default async function ClassementsPage() {
 
           <section className="space-y-6">
             <SectionHeading
-              title="Podiums des œuvres"
-              standfirst="Épisodes, films, jeux et arcs, série par série. Une place libre se prend en notant."
+              title={<T k="communaute.classements.page.worksTitle" />}
+              standfirst={<T k="communaute.classements.page.worksStandfirst" />}
             />
             <CommunityTopsFull data={data} />
           </section>
 
           <section className="rounded-lg border border-white/12 p-5 sm:p-7">
             <h2 className="text-[clamp(1.25rem,1.1rem+0.8vw,1.625rem)] font-[850] leading-tight tracking-[-0.02em] text-white">
-              Fais monter tes favoris
+              <T k="communaute.classements.page.ctaTitle" />
             </h2>
             <p className="mt-2 max-w-xl text-sm text-white/65">
-              Connecte-toi avec Discord, ouvre une fiche épisode, film ou jeu, et donne ta note de 1
-              à 5 étoiles. Chaque vote compte.
+              <T k="communaute.classements.page.ctaText" />
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 href="/wiki/episodes"
                 className={`inline-flex min-h-11 items-center rounded-full bg-dbz-orange px-5 text-sm font-bold text-black transition-colors hover:bg-white ${FOCUS}`}
               >
-                Noter un épisode
+                <T k="communaute.classements.page.rateEpisode" />
               </Link>
               <Link
                 href="/wiki/movies"
                 className={`inline-flex min-h-11 items-center rounded-full border border-white/20 px-5 text-sm font-semibold text-white hover:border-white/50 ${FOCUS}`}
               >
-                Noter un film
+                <T k="communaute.classements.page.rateMovie" />
               </Link>
               <GatedLink
                 href="/wiki/games"
                 className={`inline-flex min-h-11 items-center rounded-full border border-white/20 px-5 text-sm font-semibold text-white hover:border-white/50 ${FOCUS}`}
               >
-                Noter un jeu
+                <T k="communaute.classements.page.rateGame" />
               </GatedLink>
             </div>
           </section>

@@ -13,7 +13,9 @@ import { publicPostFilter } from "@/lib/posts";
 import { countCommentsBatch, reactionCounts } from "@/lib/social";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
-import { CardGrid, MangaCard, SocialCounts } from "@/components/kit";
+import { CardGrid, MangaCard } from "@/components/kit";
+import { T, TUnit } from "@/components/T";
+import { ArticleCount, NewsSocialCounts } from "@/app/news/NewsClientParts";
 
 export const revalidate = 300;
 
@@ -129,8 +131,8 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
       <Breadcrumbs
         className="mb-8"
         items={[
-          { label: "Actualités", href: "/news" },
-          { label: "Thèmes", href: "/news" },
+          { label: "Actualités", display: <T k="communaute.news.title" />, href: "/news" },
+          { label: "Thèmes", display: <T k="communaute.news.themes" />, href: "/news" },
           { label },
         ]}
       />
@@ -140,16 +142,16 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
       <SectionHeading
         level={1}
         title={label}
-        standfirst={`Tous les articles classés sous « ${label} », du plus récent au plus ancien.`}
+        standfirst={<T k="communaute.news.themeStandfirst" values={{ tag: label }} />}
         actions={
           <Link href="/news" className="toriyama-btn-secondary !text-[0.75rem]">
-            Toutes les actualités
+            <T k="home.news.all" />
           </Link>
         }
       />
 
       <p className="mt-4 text-sm tabular-nums text-white/55">
-        {rows.length} article{rows.length > 1 ? "s" : ""}
+        <ArticleCount count={rows.length} />
       </p>
 
       <CardGrid className="mt-10">
@@ -170,14 +172,15 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
                     {dateCourte(post.publishedAt)}
                   </time>
                 )}
-                <span>{post.readingMinutes} min</span>
+                <span>
+                  <TUnit value={post.readingMinutes} unit="minute" />
+                </span>
               </>
             }
             footer={
-              <SocialCounts
+              <NewsSocialCounts
                 likes={likes.get(post.id) ?? 0}
                 comments={comments.get(post.id) ?? 0}
-                emptyLabel="Premier commentaire à écrire"
               />
             }
           />

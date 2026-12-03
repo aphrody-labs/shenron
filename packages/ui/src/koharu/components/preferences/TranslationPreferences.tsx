@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -176,7 +176,7 @@ function ModelLabel({
       </Badge>
       <span className="truncate">
         {model.name}
-        {quantization && <span className="text-muted-foreground"> Â· {quantization}</span>}
+        {quantization && <span className="text-muted-foreground"> · {quantization}</span>}
       </span>
     </span>
   );

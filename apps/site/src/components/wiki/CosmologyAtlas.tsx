@@ -178,14 +178,18 @@ export function CosmologyAtlas({ locations }: { locations: readonly Location[] }
               href="/wiki/databooks/3?page=71"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-3.5 py-2 font-mono text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
             >
-              <span>Daizenshuu 4 (p. 71–72)</span>
+              <span>
+                <T k="wikiUi.citation.pages" values={{ title: "Daizenshuu 4", from: 71, to: 72 }} />
+              </span>
               <span aria-hidden>→</span>
             </GatedLink>
             <GatedLink
               href="/wiki/databooks/3?page=10"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 font-mono text-xs text-white/80 transition-colors hover:border-dbz-blue/50 hover:text-white"
             >
-              <span>Croquis Toriyama (D4 p. 10)</span>
+              <span>
+                <T k="wiki.locationsHub.sourceSketches" />
+              </span>
               <span aria-hidden>→</span>
             </GatedLink>
           </div>

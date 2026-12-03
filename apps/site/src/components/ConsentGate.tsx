@@ -16,6 +16,7 @@
  * Îlot client léger : aucune dépendance lourde, monté en bas de page.
  */
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { SITE_URL } from "@/lib/config";
 import { getConsent, setConsent, setConsentFromCmp } from "@/lib/consent";
 import { afterInteractionOrIdle } from "@/lib/deferred-third-party";
@@ -62,6 +63,7 @@ function isDoNotTrack(): boolean {
 }
 
 export function ConsentGate() {
+  const t = useTranslations("consent");
   const [visible, setVisible] = useState(false);
   /** Le panneau lui-même : sa hauteur mesurée alimente `--consent-h`. */
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -208,7 +210,7 @@ export function ConsentGate() {
       // `dialog` non modal fait chercher aux lecteurs d'écran une fermeture
       // qui n'existe pas.
       role="region"
-      aria-label="Préférences de confidentialité"
+      aria-label={t("regionLabel")}
       aria-live="polite"
       // Mobile : ancré au ras du bas, pleine largeur, hauteur réservée par
       // `--consent-h` (cf. l'effet ci-dessus) → il ne recouvre plus rien.
@@ -223,34 +225,33 @@ export function ConsentGate() {
 			    tient sur deux lignes et renvoie au détail pour qui le veut. */}
       <div className="dbz-panel border-2 border-dbz-orange/40 bg-dbz-card/95 p-3 shadow-2xl backdrop-blur-sm md:p-5">
         <p className="mb-1 font-display text-sm font-bold uppercase tracking-widest text-white md:mb-2">
-          Mesure d'audience
+          {t("title")}
         </p>
         <p className="mb-3 font-sans text-xs leading-relaxed text-white/70 md:mb-4">
           <span className="md:hidden">
-            Mesure anonymisée, aucune adresse IP conservée.{" "}
-            <a
-              href={`${SITE_URL}/privacy`}
-              className="underline underline-offset-2 hover:text-white"
-            >
-              En savoir plus
-            </a>
+            {t.rich("short", {
+              link: (chunks) => (
+                <a
+                  href={`${SITE_URL}/privacy`}
+                  className="underline underline-offset-2 hover:text-white"
+                >
+                  {chunks}
+                </a>
+              ),
+            })}
           </span>
-          <span className="hidden md:inline">
-            On utilise une mesure d'audience anonymisée pour améliorer le wiki et te proposer des
-            recommandations pertinentes. Aucune adresse IP brute n'est conservée. Tu peux refuser :
-            l'essentiel du site fonctionne sans.
-          </span>
+          <span className="hidden md:inline">{t("long")}</span>
         </p>
         <div className="flex gap-3">
           <button type="button" onClick={accept} className="dbz-button !py-2 !px-4 !text-xs flex-1">
-            Accepter
+            {t("accept")}
           </button>
           <button
             type="button"
             onClick={decline}
             className="!py-2 !px-4 text-xs font-bold uppercase tracking-widest text-white/60 hover:text-white border border-dbz-border hover:border-white/40 transition-colors flex-1"
           >
-            Refuser
+            {t("decline")}
           </button>
         </div>
       </div>

@@ -13,8 +13,9 @@ import { Extension } from "@tiptap/core";
 import Suggestion from "@tiptap/suggestion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 
-import { GROUP_LABEL, matchAction, type EditorAction, type EditorDialogs } from "../commands";
+import { matchAction, type EditorAction, type EditorDialogs } from "../commands";
 import { cn } from "@aphrody/shenron-ui/lib/utils";
 
 export type SlashState = {
@@ -93,6 +94,7 @@ export function SlashMenu({
   state: SlashState | null;
   keyRef: { current: ((event: KeyboardEvent) => boolean) | null };
 }) {
+  const t = useTranslations("richEditor");
   const [index, setIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -155,13 +157,13 @@ export function SlashMenu({
     <div
       ref={listRef}
       role="listbox"
-      aria-label="Insérer un bloc"
+      aria-label={t("insertBlock")}
       style={style}
       className="fixed z-[130] overflow-y-auto overscroll-contain rounded-xl border border-white/12 bg-dbz-card/98 p-1.5 shadow-2xl backdrop-blur"
     >
       {state.items.map((item, i) => {
-        const header = GROUP_LABEL[item.group] !== lastGroup ? GROUP_LABEL[item.group] : null;
-        lastGroup = GROUP_LABEL[item.group];
+        const header = item.groupLabel !== lastGroup ? item.groupLabel : null;
+        lastGroup = item.groupLabel;
         return (
           <div key={item.id}>
             {header && (

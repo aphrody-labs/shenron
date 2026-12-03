@@ -159,42 +159,31 @@ export const SERIES_RELEASE_DATES: Record<string, SeriesReleaseInfo> = {
   },
 };
 
+/** A shelf; its title and subtitle live in `mangaCatalog.library.shelves.<id>`. */
 export interface MangaShelfGroup {
   id: string;
-  title: string;
-  subtitle: string;
   series: readonly string[];
 }
 
 export const MANGA_SHELF_GROUPS: readonly MangaShelfGroup[] = [
   {
     id: "dragon-ball",
-    title: "Dragon Ball — Éditions du manga",
-    subtitle: "Tankōbon FR & JP, Kanzenban (Perfect Edition), Sōshūhen et Full Color",
     series: ["DB", "DBJP", "DBKZ", "SOSH", "color"],
   },
   {
     id: "dbz-anime-comics",
-    title: "Dragon Ball Z & Anime Comics",
-    subtitle: "Séries TV et films adaptés en albums couleur",
     series: ["DBZ_ANIME_COMICS", "DB_MOVIES", "DBGT_ANIME_COMICS", "DBS_ANIME_COMICS"],
   },
   {
     id: "dragon-ball-super",
-    title: "Dragon Ball Super",
-    subtitle: "Éditions française et japonaise",
     series: ["DBS", "DBSJP"],
   },
   {
     id: "spinoffs",
-    title: "Spin-offs & Œuvres associées",
-    subtitle: "Dragon Ball SD, Jaco, Nekomajin, Gaiden Yamcha, Dr. Slump et romans",
     series: ["DB_SD", "JACO", "NEKOMAJIN", "DB_GAIDEN_YAMCHA", "ARALE", "DB_LIGHT_NOVELS"],
   },
   {
     id: "sdbh",
-    title: "Super Dragon Ball Heroes",
-    subtitle: "Arcs du manga promotionnel",
     series: [
       "SDBH_DARK_DEMON_REALM",
       "SDBH_UNIVERSE",

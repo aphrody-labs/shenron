@@ -35,6 +35,7 @@ import { GatedLink } from "@/components/GatedLink";
 import { isPathPublic } from "@aphrody/shenron-config/wiki-launch";
 import { ogMeta } from "@/lib/og";
 import { T } from "@/components/T";
+import { QuoteSourceChip, ToriyamaPortrait } from "./_localized";
 import { WikiResearchText } from "@/components/wiki/WikiResearchText";
 import researchStyles from "@/components/wiki/wiki-research.module.css";
 import { assetUrl } from "@/lib/assets";
@@ -217,7 +218,13 @@ export default async function ToriyamaPage() {
           <WikiResearchText name="sourceDossier" />
         </Link>
       </div>
-      <nav aria-label="Parcours éditorial" className="mb-8 flex flex-wrap gap-2 text-sm">
+      <nav
+        aria-labelledby="toriyama-editorial-navigation"
+        className="mb-8 flex flex-wrap gap-2 text-sm"
+      >
+        <span id="toriyama-editorial-navigation" className="sr-only">
+          <T k="wiki.editorialNav.label" />
+        </span>
         <Link
           className="rounded-lg border border-dbz-orange/40 bg-dbz-orange/10 px-3 py-2 text-dbz-orange"
           href="/wiki/toriyama"
@@ -244,7 +251,9 @@ export default async function ToriyamaPage() {
           <div className="flex-1 space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-dbz-orange/40 bg-dbz-orange/10 px-3.5 py-1 text-[0.8125rem] font-medium text-dbz-orange">
               <span className="inline-block h-2 w-2 rounded-full bg-dbz-orange" />
-              <span>鳥山明 · 1955-2024</span>
+              <span>
+                <span lang="ja">鳥山明</span> · 1955-2024
+              </span>
             </div>
 
             <h1 className="font-title text-3xl text-white sm:text-5xl">Akira Toriyama</h1>
@@ -281,21 +290,14 @@ export default async function ToriyamaPage() {
           {/* Author portrait card with historic photo */}
           <div className="relative shrink-0 self-center md:self-auto">
             <div className="relative overflow-hidden rounded-xl border border-dbz-border bg-dbz-card p-1">
-              <img
-                src="/sprites/harvest/SSJ_Blue_Goku_and_Vegeta_design_sheet_by_Akira_Toriyama.jpg"
-                alt="Planche de character design par Akira Toriyama"
-                width={176}
-                height={224}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                className="h-56 w-44 rounded-lg object-cover sm:h-64 sm:w-52"
-              />
+              <ToriyamaPortrait className="h-56 w-44 rounded-lg object-cover sm:h-64 sm:w-52" />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-3 text-center">
                 <p className="text-[0.6875rem] font-medium text-[var(--wiki-muted)]">
-                  Akira Toriyama (1955–2024)
+                  <T k="wiki.toriyama.portraitCaption" />
                 </p>
-                <p className="text-[0.625rem] text-[var(--wiki-muted)]">Bird Studio · © Shūeisha</p>
+                <p className="text-[0.625rem] text-[var(--wiki-muted)]">
+                  <T k="wiki.toriyama.portraitCredit" />
+                </p>
               </div>
             </div>
           </div>
@@ -672,9 +674,7 @@ function WordCard({
       )}
 
       <ChipRow className="mt-4">
-        <Chip tone="quiet" title="Source de la citation">
-          {word.source}
-        </Chip>
+        <QuoteSourceChip>{word.source}</QuoteSourceChip>
         {compact && (
           <Chip href={`#src-${slugifyAnchor(word.document)}`} tone="quiet">
             {prettyDocument(word.document)}

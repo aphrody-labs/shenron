@@ -11,6 +11,7 @@ import {
 } from "@/components/wiki/RacesCatalogueClient";
 import { getRaceLoreMeta } from "@/lib/races-lore";
 import type { Metadata } from "next";
+import { T } from "@/components/T";
 
 export const revalidate = 3600;
 
@@ -140,7 +141,6 @@ export default async function RacesPage() {
       nameJa: race.nameJa ?? null,
       description: race.description ?? null,
       category: lore.category,
-      categoryLabel: lore.categoryLabel,
       traits: lore.traits,
       memberCount: raceChars.length,
       avatars: raceChars
@@ -153,12 +153,12 @@ export default async function RacesPage() {
 
   return (
     <WikiIndexPage
-      eyebrow="Encyclopédie"
-      title="Races & Peuples"
-      lead={`${races.length} races répertoriées dans l'univers Dragon Ball. Découvrez leurs planètes d'origine, leurs traits biologiques et leurs principaux représentants.`}
+      eyebrow={<T k="wikiExplorer.home" />}
+      title={<T k="wiki.racesHub.title" />}
+      lead={<T k="wiki.racesHub.lead" values={{ count: races.length }} />}
       image={heroImage}
-      imageAlt="Races Dragon Ball"
-      crumbs={[{ label: "Races & peuples" }]}
+      imageAltKey="wiki.racesHub.heroAlt"
+      crumbs={[{ label: "Races & peuples", display: <T k="wiki.racesHub.crumb" /> }]}
       category="races"
       contributeKey="kit.contribute.what.race"
     >

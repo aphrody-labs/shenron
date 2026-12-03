@@ -520,6 +520,8 @@ function ratingHref(type: string, id: string) {
 
 /** Couleur de repli d'un rôle Discord sans couleur. */
 const ROLE_NEUTRAL = "rgba(255,255,255,.55)";
+/** Decorative brush kanji of the contributor badge (aria-hidden). */
+const CONTRIBUTOR_GLYPH = "筆";
 
 /**
  * Rôle Discord le plus haut et badge « Contributeur ».
@@ -536,38 +538,45 @@ function ProfileBadges({
   contributions: number;
 }) {
   if (!topRole && contributions <= 0) return null;
+  // The list's accessible name comes from a hidden node: `<T>` renders text,
+  // not an attribute string.
   return (
-    <ul className="mt-3 flex flex-wrap items-center gap-2" aria-label="Rôle et distinctions">
-      {topRole && (
-        <li
-          className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold"
-          style={{
-            borderColor: topRole.color ?? ROLE_NEUTRAL,
-            color: topRole.color ?? ROLE_NEUTRAL,
-          }}
-        >
-          <span
-            aria-hidden
-            className="h-2 w-2 rounded-full"
-            style={{ background: topRole.color ?? ROLE_NEUTRAL }}
-          />
-          <span className="sr-only">
-            <T k="profile.topRoleLabel" />{" "}
-          </span>
-          {topRole.name}
-        </li>
-      )}
-      {contributions > 0 && (
-        <li className="inline-flex items-center gap-1.5 rounded-full border border-dbz-yellow/60 bg-dbz-yellow/10 px-3 py-1 text-xs font-bold text-dbz-yellow">
-          <span aria-hidden className="font-saiyan text-[11px]">
-            筆
-          </span>
-          <T k="profile.contributorBadge" />
-          <span className="font-normal text-dbz-yellow/70">
-            · <T k="profile.contributorCount" values={{ count: contributions }} />
-          </span>
-        </li>
-      )}
-    </ul>
+    <>
+      <span id="profile-badges-label" hidden>
+        <T k="profile.badgesLabel" />
+      </span>
+      <ul className="mt-3 flex flex-wrap items-center gap-2" aria-labelledby="profile-badges-label">
+        {topRole && (
+          <li
+            className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold"
+            style={{
+              borderColor: topRole.color ?? ROLE_NEUTRAL,
+              color: topRole.color ?? ROLE_NEUTRAL,
+            }}
+          >
+            <span
+              aria-hidden
+              className="h-2 w-2 rounded-full"
+              style={{ background: topRole.color ?? ROLE_NEUTRAL }}
+            />
+            <span className="sr-only">
+              <T k="profile.topRoleLabel" />{" "}
+            </span>
+            {topRole.name}
+          </li>
+        )}
+        {contributions > 0 && (
+          <li className="inline-flex items-center gap-1.5 rounded-full border border-dbz-yellow/60 bg-dbz-yellow/10 px-3 py-1 text-xs font-bold text-dbz-yellow">
+            <span aria-hidden className="font-saiyan text-[11px]">
+              {CONTRIBUTOR_GLYPH}
+            </span>
+            <T k="profile.contributorBadge" />
+            <span className="font-normal text-dbz-yellow/70">
+              · <T k="profile.contributorCount" values={{ count: contributions }} />
+            </span>
+          </li>
+        )}
+      </ul>
+    </>
   );
 }

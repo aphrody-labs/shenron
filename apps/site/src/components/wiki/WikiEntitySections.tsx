@@ -17,6 +17,7 @@ import { WikiSectionLinks } from "@/components/wiki/WikiSectionLinks";
 import { WikiSectionsReader, type ReaderPanel } from "@/components/wiki/WikiSectionsReader";
 import Link from "next/link";
 import { Crayon } from "@aphrody/shenron-ui/icones";
+import { T } from "@/components/T";
 
 export async function WikiEntitySections({
   entityType,
@@ -61,7 +62,7 @@ export async function WikiEntitySections({
             href={`/wiki/corrections?table=db_wiki_sections&row=${s.id}&col=body`}
             className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-white/30 transition-colors hover:text-dbz-orange"
           >
-            <Crayon className="h-3 w-3" /> Corriger cette partie
+            <Crayon className="h-3 w-3" /> <T k="wiki.sections.fixThisPart" />
           </Link>
         </div>
       </div>

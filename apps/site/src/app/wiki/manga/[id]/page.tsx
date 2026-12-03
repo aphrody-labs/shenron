@@ -23,6 +23,7 @@ import { readingLabel, readingTitle } from "@/lib/manga-reader-title";
 import type { ComicStory, WithContext } from "schema-dts";
 
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -120,6 +121,7 @@ export default async function MangaReaderPage({ params }: { params: Promise<{ id
 
   const serie = libelleSerie(chapter.series ?? "");
   const generique = isGenericTitle(chapter.title);
+  const tr = await getTranslations("wiki");
 
   return (
     // `min-w-0` : le carrousel paginé du lecteur (Swiper) impose sinon sa largeur
@@ -135,7 +137,10 @@ export default async function MangaReaderPage({ params }: { params: Promise<{ id
       />
       <Breadcrumbs
         className="mb-4"
-        items={[{ label: "Manga", href: "/wiki/manga" }, { label: readingLabel(chapter) }]}
+        items={[
+          { label: "Manga", display: tr("mangaVolume.crumbManga"), href: "/wiki/manga" },
+          { label: readingLabel(chapter) },
+        ]}
       />
       <PageHeader
         size="md"
@@ -150,9 +155,7 @@ export default async function MangaReaderPage({ params }: { params: Promise<{ id
             chapter.title
           )
         }
-        subtitle={
-          planches > 0 ? `${planches} planches, lecture japonaise (de droite à gauche).` : undefined
-        }
+        subtitle={planches > 0 ? tr("mangaChapter.subtitle", { count: planches }) : undefined}
       />
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <FavoriteButton
@@ -182,7 +185,7 @@ export default async function MangaReaderPage({ params }: { params: Promise<{ id
               ) : (
                 <Palette className="h-4 w-4" aria-hidden="true" />
               )}
-              {couleur ? "Lire en noir et blanc" : "Lire en couleur"}
+              {couleur ? tr("mangaChapter.readBlackWhite") : tr("mangaChapter.readColor")}
             </Link>
           )}
       </div>
@@ -204,12 +207,18 @@ export default async function MangaReaderPage({ params }: { params: Promise<{ id
       <AccesApi
         className="mt-8"
         chemin={`/api/manga/chapter/${chapter.id}`}
-        legende={`${planches} planches adressables une à une`}
+        legende={tr("mangaChapter.apiLegend", { count: planches })}
         variantes={[
-          { label: "Texte", chemin: `/api/manga/chapter/${chapter.id}?format=text` },
-          { label: "Planche 1", chemin: `/api/manga/chapter/${chapter.id}/pages/1` },
           {
-            label: "Image",
+            label: tr("mangaChapter.apiVariantText"),
+            chemin: `/api/manga/chapter/${chapter.id}?format=text`,
+          },
+          {
+            label: tr("mangaVolume.apiVariantFirstPage"),
+            chemin: `/api/manga/chapter/${chapter.id}/pages/1`,
+          },
+          {
+            label: tr("mangaChapter.apiVariantImage"),
             chemin: `/api/manga/chapter/${chapter.id}/pages/1?format=image`,
           },
         ]}

@@ -4,6 +4,7 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { FavoritesList } from "./FavoritesList";
 import { UserNav } from "@/components/user/UserNav";
+import { T } from "@/components/T";
 
 /**
  * `/favorites` — la liste personnelle, rendue **entièrement côté client**.
@@ -25,12 +26,15 @@ export default function FavorisPage() {
   return (
     <PageShell width="default">
       <UserNav />
-      <Breadcrumbs className="mb-8" items={[{ label: "Mes favoris" }]} />
+      <Breadcrumbs
+        className="mb-8"
+        items={[{ label: "Mes favoris", display: <T k="favoritesPage.title" /> }]}
+      />
       <PageHeader
-        eyebrow="Ton espace"
-        title="Mes favoris"
+        eyebrow={<T k="favoritesPage.eyebrow" />}
+        title={<T k="favoritesPage.title" />}
         className="mb-10"
-        subtitle="Ce que tu as mis de côté. Conservé sur cet appareil — connecte-toi pour le retrouver partout."
+        subtitle={<T k="favoritesPage.subtitle" />}
       />
       <FavoritesList />
     </PageShell>

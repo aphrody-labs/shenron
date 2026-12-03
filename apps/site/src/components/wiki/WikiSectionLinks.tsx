@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import type { WikiSectionLink } from "@/db/bot-schema";
+import { T } from "@/components/T";
 
 export function WikiSectionLinks({ links }: { links: WikiSectionLink[] }) {
   if (!links || links.length === 0) return null;
@@ -40,7 +41,7 @@ export function WikiSectionLinks({ links }: { links: WikiSectionLink[] }) {
               </p>
             )}
             <span className="mt-1 inline-block text-xs font-semibold uppercase tracking-wide text-dbz-blue-light/80">
-              Voir la fiche →
+              <T k="wiki.sections.viewEntry" />
             </span>
           </div>
         </Link>

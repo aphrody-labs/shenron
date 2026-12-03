@@ -92,6 +92,10 @@ export interface ShellLabels {
   sidebar: string;
   collapseSidebar: string;
   expandSidebar: string;
+  /** Tooltip of the toggle when the sidebar is open: the action and its keyboard shortcut. */
+  collapseSidebarTitle: string;
+  /** Tooltip of the toggle when the sidebar is collapsed: the action and its keyboard shortcut. */
+  expandSidebarTitle: string;
   primaryNav: string;
   more: string;
   moreTitle: string;
@@ -106,6 +110,8 @@ export const SHELL_LABELS_FR: ShellLabels = {
   sidebar: "Navigation du site",
   collapseSidebar: "Replier la barre latérale",
   expandSidebar: "Déplier la barre latérale",
+  collapseSidebarTitle: "Replier la barre latérale (Ctrl+B)",
+  expandSidebarTitle: "Déplier la barre latérale (Ctrl+B)",
   primaryNav: "Navigation principale",
   more: "Plus",
   moreTitle: "Toutes les rubriques",

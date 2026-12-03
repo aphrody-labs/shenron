@@ -100,6 +100,7 @@ export function KiComponentDiagram({
   access?: AccessSnapshot | null;
 }) {
   const t = useTranslations("wiki.kiEncyclopedia");
+  const tCite = useTranslations("wikiUi.citation");
   const [selectedId, setSelectedId] = useState<ComponentId>("genki");
   const active = DIAGRAM_NODES.find((n) => n.id === selectedId) ?? DIAGRAM_NODES[0];
 
@@ -123,7 +124,7 @@ export function KiComponentDiagram({
             href="/wiki/databooks/9?page=92"
             className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-4 py-2 font-mono text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
           >
-            <span>Super Exciting Guide p. 92</span>
+            <span>{tCite("page", { title: "Super Exciting Guide", page: 92 })}</span>
             <span aria-hidden>-&gt;</span>
           </ClientGatedWrap>
         </div>
@@ -217,7 +218,7 @@ export function KiComponentDiagram({
               fontSize="9"
               fontFamily="monospace"
             >
-              GENKI · YŪKI · SHŌKI
+              {t("diagram.spiritualTriad")}
             </text>
 
             {DIAGRAM_NODES.map((node) => {
@@ -279,7 +280,7 @@ export function KiComponentDiagram({
               <span className="font-bold uppercase tracking-wider text-white/85">
                 {t("diagram.physicalWallLabel")}
               </span>
-              <span className="font-bold text-dbz-orange">+ KI (気)</span>
+              <span className="font-bold text-dbz-orange">{t("diagram.kiBonus")}</span>
             </div>
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/5">
               <div

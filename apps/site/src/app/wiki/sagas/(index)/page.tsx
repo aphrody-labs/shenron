@@ -54,7 +54,7 @@ export default async function SagasPage() {
         />
       }
       image={sagasHero}
-      imageAlt="Bannière officielle Dragon Ball"
+      imageAltKey="wiki.sagas.heroAlt"
       crumbs={[{ label: "Sagas & événements", display: <T k="wiki.sagas.title" /> }]}
       category="sagas"
       contributeKey="kit.contribute.what.saga"
@@ -62,7 +62,7 @@ export default async function SagasPage() {
       <Suspense
         fallback={
           <div className="p-8 text-center text-xs text-white/50">
-            Chargement de l&apos;index Sagas &amp; Événements...
+            <T k="wiki.sagas.loadingIndex" />
           </div>
         }
       >

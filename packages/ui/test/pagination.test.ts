@@ -65,6 +65,7 @@ describe("Pagination (@aphrody/shenron-ui/pagination)", () => {
       range: "{start}–{end} sur {total} {unit}",
       unit: "résultats",
       nav: "Pagination",
+      page: "Page {page}",
     });
     expect(BEFORE.p6).toContain("h-11 min-w-11");
   });

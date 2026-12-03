@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowUpRight } from "lucide-react";
 import { useLangue } from "@/lib/i18n/client";
 import { wikiNarrativeMessages } from "@/lib/wiki-narrative-messages";
@@ -28,12 +29,13 @@ export type TransformationCatalogueGroup = {
 
 type SummaryFilter = "all" | "saiyan" | "divine" | "fusion_size" | "other";
 
-const SUMMARY_FILTERS: Array<{ value: SummaryFilter; label: string }> = [
-  { value: "all", label: "Tout" },
-  { value: "saiyan", label: "Lignée Saiyan" },
-  { value: "divine", label: "Ki Divin & Suprême" },
-  { value: "fusion_size", label: "Fusions & Formes" },
-  { value: "other", label: "Autres & Dérivés" },
+/** `key` is relative to the `wiki.transformations` namespace. */
+const SUMMARY_FILTERS: Array<{ value: SummaryFilter; key: string }> = [
+  { value: "all", key: "catalogue.filterAll" },
+  { value: "saiyan", key: "charts.familySaiyan" },
+  { value: "divine", key: "charts.familyDivine" },
+  { value: "fusion_size", key: "charts.familyFusion" },
+  { value: "other", key: "charts.familyOther" },
 ];
 
 export function TransformationsCatalogue({ groups }: { groups: TransformationCatalogueGroup[] }) {
@@ -42,6 +44,7 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
   const [family, setFamily] = useState<SummaryFilter>("all");
   const { locale } = useLangue();
   const t = wikiNarrativeMessages(locale);
+  const tt = useTranslations("wiki.transformations");
 
   const filtered = useMemo(() => {
     const value = query.trim().toLocaleLowerCase();
@@ -76,13 +79,12 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
           <div>
             <h2 className={styles.sectionTitle}>{t("allForms")}</h2>
             <p className="mt-1 text-xs text-white/65">
-              {groups.length} transformations et formes documentées à partir du manga et des
-              databooks officiels — filtrez par lignée ou explorez chaque fiche détaillée.
+              {tt("catalogue.intro", { count: groups.length })}
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <span className="rounded-xl border border-amber-400/30 bg-black/50 px-3.5 py-2 font-scouter text-xs font-bold text-amber-300">
-              {filtered.length} / {groups.length} FORMES
+              {tt("catalogue.formsShown", { shown: filtered.length, total: groups.length })}
             </span>
           </div>
         </div>
@@ -101,7 +103,7 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
                     : "border-white/10 bg-black/40 text-white/65 hover:border-white/25 hover:text-white"
                 }`}
               >
-                {f.label}
+                {tt(f.key)}
               </button>
             );
           })}

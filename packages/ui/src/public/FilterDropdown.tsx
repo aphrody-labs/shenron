@@ -4,6 +4,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
 
 export type FilterOption = { value: string; label: string; count?: number };
 
@@ -29,6 +30,7 @@ export function FilterDropdown({
   searchable?: boolean;
   align?: "left" | "right";
 }) {
+  const t = useTranslations("kit.filterDropdown");
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -114,14 +116,14 @@ export function FilterDropdown({
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Filtrer…"
-              aria-label={`Filtrer ${label}`}
+              placeholder={t("placeholder")}
+              aria-label={t("ariaLabel", { label })}
               className="mb-2 w-full h-9 px-3 rounded-lg bg-white/[0.05] border border-white/[0.1] text-white text-[13px] placeholder:text-white/50 focus:outline-none focus:border-dbz-orange/60"
             />
           )}
           <div className="max-h-72 overflow-y-auto pr-1 space-y-0.5 [scrollbar-width:thin]">
             {shown.length === 0 ? (
-              <p className="px-2.5 py-3 text-[12px] text-white/50">Aucune option.</p>
+              <p className="px-2.5 py-3 text-[12px] text-white/50">{t("empty")}</p>
             ) : (
               shown.map((o) => {
                 const on = selected.includes(o.value);
@@ -171,7 +173,7 @@ export function FilterDropdown({
               onClick={() => onChange([])}
               className="mt-1 w-full text-center text-[11px] uppercase tracking-widest font-bold text-white/50 hover:text-dbz-orange py-1.5 transition-colors"
             >
-              Tout effacer
+              {t("clearAll")}
             </button>
           )}
         </div>

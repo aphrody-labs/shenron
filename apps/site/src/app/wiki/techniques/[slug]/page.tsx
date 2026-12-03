@@ -187,7 +187,7 @@ export default async function TechniqueDetailPage({
           chips={
             <>
               <span className="font-scouter text-xs uppercase tracking-widest px-3 py-1 rounded bg-black/60 border border-dbz-blue/40 text-dbz-blue-light shadow-[2px_2px_0px_#000]">
-                TECH #{tech.id}
+                <T k="wiki.techniqueDetail.techNumber" values={{ id: tech.id }} />
               </span>
               <span className="font-saiyan text-xs uppercase tracking-widest px-3 py-1 rounded bg-dbz-orange/20 border border-dbz-orange/50 text-dbz-orange shadow-[2px_2px_0px_#000]">
                 {libelleType(tech.type)}
@@ -326,7 +326,7 @@ export default async function TechniqueDetailPage({
               table="db_techniques"
               rowId={tech.id}
               label={tech.name}
-              quoi="qui l'emploie, comment elle fonctionne et dans quelle planche elle apparaît"
+              what="technique"
             />
           </div>
         )}

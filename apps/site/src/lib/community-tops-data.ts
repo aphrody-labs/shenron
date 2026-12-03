@@ -69,12 +69,6 @@ function rankEntries(candidates: Omit<CommunityTopEntry, "rank">[]): CommunityTo
     .map((e, i) => ({ ...e, rank: i + 1 }));
 }
 
-function epLabel(series: string | null, num: number | null): string {
-  const s = (series ?? "").replace(/_/g, " ");
-  if (num != null && Number.isFinite(num)) return `${s} · Ép. ${num}`;
-  return s || "Épisode";
-}
-
 type EpisodeCandidate = Omit<CommunityTopEntry, "rank"> & { series: string };
 
 async function loadEpisodeCandidates(aggs: Map<string, AggRow>): Promise<EpisodeCandidate[]> {
@@ -99,8 +93,13 @@ async function loadEpisodeCandidates(aggs: Map<string, AggRow>): Promise<Episode
     candidates.push({
       id: String(e.id),
       series: e.series ?? "",
-      title: e.title?.trim() || `Épisode ${e.numberInSeries ?? e.id}`,
-      subtitle: epLabel(e.series, e.numberInSeries),
+      title: e.title?.trim() ?? "",
+      subtitle: {
+        kind: "episode",
+        series: (e.series ?? "").replace(/_/g, " "),
+        number:
+          e.numberInSeries != null && Number.isFinite(e.numberInSeries) ? e.numberInSeries : null,
+      },
       image: e.image,
       href: `/wiki/episodes/${e.id}`,
       average: agg.average,
@@ -148,7 +147,7 @@ async function loadMovieCandidates(
     candidates.push({
       id: String(m.id),
       title: m.title,
-      subtitle: m.series?.replace(/_/g, " ") ?? "Film",
+      subtitle: { kind: "movie", series: m.series?.replace(/_/g, " ") ?? null },
       image: m.poster,
       href: `/wiki/movies/${m.slug}`,
       average: agg.average,
@@ -183,7 +182,7 @@ async function loadGameCandidates(
     candidates.push({
       id: String(g.id),
       title: g.title,
-      subtitle: g.platforms?.trim() || "Jeu vidéo",
+      subtitle: { kind: "game", platforms: g.platforms?.trim() || null },
       image: g.cover,
       href: `/wiki/games/${g.slug}`,
       average: agg.average,
@@ -218,10 +217,7 @@ async function loadArcCandidates(
     candidates.push({
       id: String(a.id),
       title: a.name,
-      subtitle:
-        a.orderIdx != null
-          ? `Arc · ordre ${a.orderIdx}${a.nameJa ? ` · ${a.nameJa}` : ""}`
-          : (a.nameJa ?? "Arc narratif"),
+      subtitle: { kind: "arc", order: a.orderIdx ?? null, nameJa: a.nameJa ?? null },
       image: null,
       href: `/wiki/arcs/${a.slug}`,
       average: agg.average,
@@ -321,7 +317,7 @@ async function loadCommunityTops(minEntryVotes = 0): Promise<CommunityTopsPayloa
  *
  * Ne throw jamais.
  */
-export const getCommunityTops = unstable_cache(loadCommunityTops, ["community-tops-v3"], {
+export const getCommunityTops = unstable_cache(loadCommunityTops, ["community-tops-v4"], {
   revalidate: 300,
   tags: ["community-tops"],
 });
@@ -345,8 +341,6 @@ export async function getCommunityRankFor(
     const info: CommunityRankInfo = {
       rank: entry.rank as 1 | 2 | 3,
       boardId: board.def.id,
-      boardLabel: board.def.label,
-      boardTitle: board.def.title,
       average: entry.average,
       count: entry.count,
       href: `/rankings#${board.def.id}`,
@@ -363,6 +357,6 @@ export async function getCommunityRankFor(
  */
 export const getHomeCommunityTops = unstable_cache(
   () => loadCommunityTops(HOME_TOPS_MIN_ENTRY_VOTES),
-  ["community-tops-home-v2"],
+  ["community-tops-home-v3"],
   { revalidate: 300, tags: ["community-tops"] },
 );

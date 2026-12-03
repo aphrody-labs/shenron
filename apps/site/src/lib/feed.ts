@@ -31,9 +31,8 @@ import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { contentComments, posts, users, wikiContributions, wikiRevisions } from "@/db/schema";
 import { publicPostFilter } from "@/lib/posts";
-import { listeModifications } from "@/lib/wiki-modifications";
+import { contributableColumnLabel, listeModifications } from "@/lib/wiki-modifications";
 import { countCommentsBatch, reactionCounts } from "@/lib/social";
-import { CONTRIBUTABLE_COLUMNS } from "@/lib/contributions-shared";
 import { assetUrl } from "@/lib/assets";
 
 const FEED_KINDS = ["article", "wiki", "contribution", "discussion"] as const;
@@ -227,7 +226,7 @@ async function contributionEntries(limit: number): Promise<FeedEntry[]> {
     actor: r.authorName,
     actorAvatar: null,
     image: null,
-    fields: [CONTRIBUTABLE_COLUMNS[r.columnName]?.label ?? r.columnName],
+    fields: [contributableColumnLabel(r.columnName) ?? r.columnName],
     likes: 0,
     comments: 0,
     readingMinutes: null,

@@ -24,10 +24,11 @@
 import { Chargement, CocheCercle, Crayon, Croix } from "@aphrody/shenron-ui/icones";
 import { useFocusTrap } from "@aphrody/shenron-ui/use-focus-trap";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { SignInDiscord } from "@/components/SignInDiscord";
 import { PlainField } from "@/components/editor/PlainField";
-import { champPlanche, numeroDePlanche } from "@/lib/databook-pages-shared";
+import { numeroDePlanche } from "@/lib/databook-pages-shared";
 import {
   CONTRIBUTION_COMMENT_MAX,
   CONTRIBUTION_MAX,
@@ -36,8 +37,12 @@ import {
   TOURNURES_NON_SOURCEES,
 } from "@/lib/contributions-shared";
 import { useMe } from "@/lib/use-me";
+import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
 
 type Phase = "loading" | "idle" | "sending" | "done" | "error";
+
+/** `<strong>` tag renderer for `t.rich` (module level: stable across renders). */
+const richStrong = (chunks: ReactNode) => <strong className="text-white/70">{chunks}</strong>;
 
 export interface WikiContributeProps {
   table: string;
@@ -74,6 +79,9 @@ export function WikiContribute({
   compact = false,
   labelBouton,
 }: WikiContributeProps) {
+  const t = useTranslations("wiki.contributeDialog");
+  const tc = useTranslations("common");
+  const tField = useWikiEditorialText();
   const me = useMe();
   const pathname = usePathname();
   const idTexte = useId();
@@ -93,14 +101,24 @@ export function WikiContribute({
   const planche = numeroDePlanche(column);
   const champ =
     planche !== null
-      ? champPlanche(planche)
+      ? {
+          label: t("pageTranscriptionLabel", { number: planche }),
+          hint: t("pageTranscriptionHint"),
+          long: true,
+        }
       : column === "stats"
         ? {
-            label: "Statistiques",
-            hint: "Une mesure par ligne, sous la forme « Intitulé : valeur ». Les intitulés sont libres — « Ki », mais aussi « Santé », « Portée » ou « Groupe sanguin ». Une ligne retirée retire la mesure.",
+            label: t("statsLabel"),
+            hint: t("statsHint"),
             long: true,
           }
-        : CONTRIBUTABLE_COLUMNS[column];
+        : Object.hasOwn(CONTRIBUTABLE_COLUMNS, column)
+          ? {
+              label: tField(`field.${column}`),
+              hint: t(`fieldHints.${column}`),
+              long: CONTRIBUTABLE_COLUMNS[column]!.long,
+            }
+          : null;
 
   // Focus gardé dans la modale, Échap pour fermer, focus rendu au bouton à la fermeture.
   const panneau = useRef<HTMLDivElement>(null);
@@ -152,7 +170,7 @@ export function WikiContribute({
         }
         if (!r.ok) {
           setPhase("error");
-          setErr("Impossible de charger le texte actuel.");
+          setErr(t("loadFailed"));
           return;
         }
         setOrigine(data.value ?? "");
@@ -163,12 +181,12 @@ export function WikiContribute({
       .catch(() => {
         if (annule) return;
         setPhase("error");
-        setErr("Impossible de charger le texte actuel.");
+        setErr(t("loadFailed"));
       });
     return () => {
       annule = true;
     };
-  }, [open, table, rowId, column]);
+  }, [open, table, rowId, column, t]);
 
   if (!champ || !column) return null;
 
@@ -178,11 +196,11 @@ export function WikiContribute({
   async function envoyer() {
     if (phase === "sending") return;
     if (inchange) {
-      setErr("Le texte est identique à l'actuel — rien à proposer.");
+      setErr(t("unchanged"));
       return;
     }
     if (!texte.trim()) {
-      setErr("Le texte proposé est vide. Pour retirer un contenu, explique-le en commentaire.");
+      setErr(t("empty"));
       return;
     }
     setPhase("sending");
@@ -210,14 +228,14 @@ export function WikiContribute({
       setPhase("error");
       setErr(
         res.status === 401
-          ? "Connecte-toi avec Discord pour proposer une correction."
+          ? t("signInRequired")
           : res.status === 429
-            ? "Tu as déposé beaucoup de propositions d'un coup — réessaie dans un moment."
-            : (data.message ?? "L'envoi a échoué. Réessaie dans un instant."),
+            ? t("rateLimited")
+            : (data.message ?? t("sendFailed")),
       );
     } catch {
       setPhase("error");
-      setErr("L'envoi a échoué. Réessaie dans un instant.");
+      setErr(t("sendFailed"));
     }
   }
 
@@ -226,9 +244,9 @@ export function WikiContribute({
       type="button"
       onClick={() => setOpen(true)}
       className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-white/35 transition-colors hover:text-dbz-orange"
-      title={`Proposer une correction — ${champ.label}`}
+      title={t("dialogLabel", { field: champ.label })}
     >
-      <Crayon className="h-3 w-3" /> Corriger
+      <Crayon className="h-3 w-3" /> {t("fix")}
     </button>
   ) : (
     <button
@@ -237,7 +255,7 @@ export function WikiContribute({
       className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/12 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-white/65 transition-colors hover:border-dbz-orange/50 hover:text-white"
     >
       <Crayon className="h-3.5 w-3.5" />
-      {labelBouton ?? "Proposer une correction"}
+      {labelBouton ?? t("propose")}
     </button>
   );
 
@@ -252,7 +270,7 @@ export function WikiContribute({
         className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm focus:outline-none sm:items-center sm:p-4"
         role="dialog"
         aria-modal="true"
-        aria-label={`Proposer une correction — ${champ.label}`}
+        aria-label={t("dialogLabel", { field: champ.label })}
         onClick={(e) => {
           if (e.target === e.currentTarget && phase !== "sending") setOpen(false);
         }}
@@ -271,7 +289,7 @@ export function WikiContribute({
               onClick={() => setOpen(false)}
               disabled={phase === "sending"}
               className="shrink-0 rounded p-1 text-white/40 transition-colors hover:text-white disabled:opacity-40"
-              aria-label="Fermer"
+              aria-label={tc("close")}
             >
               <Croix className="h-4 w-4" />
             </button>
@@ -280,48 +298,40 @@ export function WikiContribute({
           {phase === "done" ? (
             <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
               <CocheCercle className="h-9 w-9 text-emerald-400" />
-              <p className="text-sm font-semibold text-white">Proposition envoyée.</p>
+              <p className="text-sm font-semibold text-white">{t("sent")}</p>
               <p className="max-w-sm text-xs leading-relaxed text-white/50">
-                Elle passe en relecture. Si elle est retenue, la modification portera{" "}
-                <strong className="text-white/70">ton nom</strong> dans l&apos;historique du wiki.
+                {t.rich("sentText", { strong: richStrong })}
               </p>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="mt-2 rounded-lg border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition-colors hover:border-dbz-orange/50 hover:text-white"
               >
-                Fermer
+                {tc("close")}
               </button>
             </div>
           ) : !me?.authenticated ? (
             <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
-              <p className="max-w-sm text-sm leading-relaxed text-white/60">
-                Les corrections sont ouvertes aux membres connectés — c&apos;est ce qui permet de
-                créditer ton travail et de te répondre.
-              </p>
-              <SignInDiscord>Se connecter avec Discord</SignInDiscord>
+              <p className="max-w-sm text-sm leading-relaxed text-white/60">{t("membersOnly")}</p>
+              <SignInDiscord>{tc("signInDiscord")}</SignInDiscord>
             </div>
           ) : autorise === false ? (
             <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <p className="max-w-sm text-sm leading-relaxed text-white/60">
-                Les corrections de cette partie du wiki sont réservées à une équipe de relecture
-                pour le moment.
-              </p>
+              <p className="max-w-sm text-sm leading-relaxed text-white/60">{t("restricted")}</p>
               <p className="max-w-sm text-[12px] leading-relaxed text-white/40">
-                Vous pouvez toujours signaler une erreur : le bouton en bas de page transmet votre
-                remarque aux modérateurs.
+                {t("restrictedHint")}
               </p>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="mt-1 rounded-lg border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition-colors hover:border-dbz-orange/50 hover:text-white"
               >
-                Fermer
+                {tc("close")}
               </button>
             </div>
           ) : phase === "loading" || autorise === null ? (
             <div className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-white/45">
-              <Chargement className="h-4 w-4 animate-spin" /> Chargement du texte actuel…
+              <Chargement className="h-4 w-4 animate-spin" /> {t("loadingText")}
             </div>
           ) : (
             <>
@@ -329,8 +339,7 @@ export function WikiContribute({
                 {columns.length > 1 ? (
                   <div className="mb-4 flex flex-wrap gap-1.5">
                     {columns.map((c) => {
-                      const def = CONTRIBUTABLE_COLUMNS[c];
-                      if (!def) return null;
+                      if (!Object.hasOwn(CONTRIBUTABLE_COLUMNS, c)) return null;
                       const actif = c === column;
                       return (
                         <button
@@ -344,7 +353,7 @@ export function WikiContribute({
                               : "rounded-full border border-white/12 px-3 py-1.5 text-[11px] font-semibold text-white/55 transition-colors hover:border-white/30 hover:text-white/80"
                           }
                         >
-                          {def.label}
+                          {tField(`field.${c}`)}
                         </button>
                       );
                     })}
@@ -353,7 +362,7 @@ export function WikiContribute({
 
                 <PlainField
                   name={idTexte}
-                  label="Le texte tel qu'il devrait être"
+                  label={t("textLabel")}
                   value={texte}
                   onChange={setTexte}
                   maxLength={CONTRIBUTION_MAX}
@@ -361,41 +370,39 @@ export function WikiContribute({
                   maxRows={champ.long ? 24 : 4}
                   monospace={champ.long}
                   draftKey={`contrib:${table}:${rowId}:${column}`}
-                  hint="Modifie directement le texte existant. Tout est relu avant publication."
+                  hint={t("textHint")}
                 />
 
                 <div className="mt-4">
                   <PlainField
                     name="sources"
-                    label="Tes sources"
+                    label={t("sourcesLabel")}
                     value={sources}
                     onChange={setSources}
                     maxLength={CONTRIBUTION_SOURCES_MAX}
                     minRows={2}
                     maxRows={4}
-                    placeholder="Ex. : tome 17, planche 42 — ou Daizenshuu 7, page 118"
-                    hint="Le wiki se rédige sur le manga et les databooks. Une correction sourcée est acceptée bien plus vite."
+                    placeholder={t("sourcesPlaceholder")}
+                    hint={t("sourcesHint")}
                   />
                 </div>
 
                 <div className="mt-4">
                   <PlainField
                     name="commentaire"
-                    label="Un mot pour le relecteur (facultatif)"
+                    label={t("commentLabel")}
                     value={commentaire}
                     onChange={setCommentaire}
                     maxLength={CONTRIBUTION_COMMENT_MAX}
                     minRows={2}
                     maxRows={5}
-                    placeholder="Ce qui clochait, ce que tu as changé…"
+                    placeholder={t("commentPlaceholder")}
                   />
                 </div>
 
                 {alerteTournure ? (
                   <p className="mt-3 rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-3 py-2 text-xs leading-relaxed text-amber-200/80">
-                    Ton texte contient une tournure d&apos;hypothèse («&nbsp;probablement&nbsp;»,
-                    «&nbsp;sans doute&nbsp;»…). Le wiki n&apos;affirme que ce qu&apos;une source
-                    dit&nbsp;: mieux vaut retirer la phrase que la nuancer.
+                    {t("hedgeWarning")}
                   </p>
                 ) : null}
 
@@ -408,7 +415,7 @@ export function WikiContribute({
 
               <footer className="flex items-center justify-between gap-3 border-t border-white/8 px-5 py-3">
                 <span className="text-[11px] text-white/35">
-                  {inchange ? "Aucune modification pour l'instant" : "Relu avant publication"}
+                  {inchange ? t("noChangeYet") : t("reviewedBeforePublishing")}
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -417,7 +424,7 @@ export function WikiContribute({
                     disabled={phase === "sending"}
                     className="rounded-lg px-3 py-2 text-xs font-semibold text-white/50 transition-colors hover:text-white/80 disabled:opacity-40"
                   >
-                    Annuler
+                    {tc("cancel")}
                   </button>
                   <button
                     type="button"
@@ -427,10 +434,10 @@ export function WikiContribute({
                   >
                     {phase === "sending" ? (
                       <>
-                        <Chargement className="h-3.5 w-3.5 animate-spin" /> Envoi…
+                        <Chargement className="h-3.5 w-3.5 animate-spin" /> {t("sending")}
                       </>
                     ) : (
-                      "Envoyer la proposition"
+                      t("send")
                     )}
                   </button>
                 </div>

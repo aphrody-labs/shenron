@@ -1,10 +1,14 @@
 /* oxlint-disable react/no-array-index-key -- legacy UI kept as-is (behavior-preserving lint pass) */
 import { ImageResponse } from "next/og";
+import { createTranslator } from "next-intl";
+import { getDictionary } from "@/lib/i18n";
 import { getTierlistBySlug } from "@/lib/tierlists";
 
 export const alt = "Tierlist Dragon Ball France";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+/** Address printed at the bottom of the card. */
+const TIERLISTS_ADDRESS = "dragonballfr.com/tierlists";
 
 /**
  * OG image dynamique d'une tierlist (preview Discord/Twitter au partage).
@@ -14,11 +18,16 @@ export const contentType = "image/png";
 export default async function TierlistOG({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const tl = await getTierlistBySlug(slug).catch(() => null);
+  const t = createTranslator({
+    locale: "fr",
+    messages: getDictionary("fr"),
+    namespace: "tierlists",
+  });
 
-  const title = tl?.title ?? "Tierlist Dragon Ball";
-  const author = tl?.author?.username ?? "la communauté";
+  const title = tl?.title ?? t("ogTitleFallback");
+  const author = tl?.author?.username ?? t("ogCommunityAuthor");
   const tiers = (tl?.tiers ?? []).slice(0, 6);
-  const total = tiers.reduce((n, t) => n + t.items.length, 0);
+  const total = tiers.reduce((n, tier) => n + tier.items.length, 0);
 
   return new ImageResponse(
     <div
@@ -44,7 +53,7 @@ export default async function TierlistOG({ params }: { params: Promise<{ slug: s
           fontWeight: 700,
         }}
       >
-        Tierlist · Dragon Ball FR
+        {t("ogKicker")}
       </div>
 
       <div
@@ -61,13 +70,13 @@ export default async function TierlistOG({ params }: { params: Promise<{ slug: s
       </div>
 
       <div style={{ display: "flex", fontSize: 28, color: "rgba(255,255,255,0.6)", marginTop: 12 }}>
-        par {author} · {total} carte{total > 1 ? "s" : ""} classée{total > 1 ? "s" : ""}
+        {t("ogByline", { author, count: total })}
       </div>
 
       {/* Structure des tiers */}
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 34, flex: 1 }}>
-        {tiers.map((t) => (
-          <div key={t.id} style={{ display: "flex", alignItems: "center", height: 58 }}>
+        {tiers.map((tier) => (
+          <div key={tier.id} style={{ display: "flex", alignItems: "center", height: 58 }}>
             <div
               style={{
                 display: "flex",
@@ -76,23 +85,23 @@ export default async function TierlistOG({ params }: { params: Promise<{ slug: s
                 width: 64,
                 height: 58,
                 borderRadius: 8,
-                background: t.color,
+                background: tier.color,
                 color: "rgba(0,0,0,0.85)",
                 fontSize: 30,
                 fontWeight: 900,
               }}
             >
-              {t.label}
+              {tier.label}
             </div>
             <div style={{ display: "flex", gap: 6, marginLeft: 12, flexWrap: "nowrap" }}>
-              {Array.from({ length: Math.min(t.items.length, 16) }).map((_, i) => (
+              {Array.from({ length: Math.min(tier.items.length, 16) }).map((_, i) => (
                 <div
                   key={i}
                   style={{
                     width: 42,
                     height: 42,
                     borderRadius: 6,
-                    background: t.color,
+                    background: tier.color,
                     opacity: 0.42,
                   }}
                 />
@@ -103,7 +112,7 @@ export default async function TierlistOG({ params }: { params: Promise<{ slug: s
       </div>
 
       <div style={{ display: "flex", fontSize: 26, color: "rgba(255,255,255,0.5)" }}>
-        dragonballfr.com/tierlists
+        {TIERLISTS_ADDRESS}
       </div>
     </div>,
     size,

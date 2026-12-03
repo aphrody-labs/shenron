@@ -23,6 +23,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useMe } from "@/lib/use-me";
 import { PlainField } from "@/components/editor/PlainField";
 import { LikeButton } from "@/components/social/LikeButton";
@@ -36,11 +37,11 @@ import {
 } from "@/lib/social-shared";
 import { Avatar } from "@/components/Avatar";
 
-const SORT_LABELS: Record<CommentSort, string> = {
-  recent: "Plus récents",
-  ancien: "Plus anciens",
-  populaire: "Plus aimés",
-};
+const SORT_KEYS = {
+  recent: "sortRecent",
+  ancien: "sortOldest",
+  populaire: "sortPopular",
+} as const satisfies Record<CommentSort, string>;
 
 import { formatIsoDateTimeFr as formatDate } from "@/lib/format-date";
 
@@ -56,7 +57,7 @@ export function CommentThread({
   target,
   initial,
   callbackURL,
-  title = "Discussion",
+  title,
   className = "",
 }: {
   /** Cible formatée : `post:<id>`, `wiki:<table>#<id>`, `databook:<id>`… */
@@ -68,6 +69,9 @@ export function CommentThread({
   title?: string;
   className?: string;
 }) {
+  const t = useTranslations("social.comments");
+  const tSocial = useTranslations("social");
+  const tCommon = useTranslations("common");
   const me = useMe();
   const [sort, setSort] = useState<CommentSort>(initial?.sort ?? "recent");
   const [page, setPage] = useState(initial?.page ?? 1);
@@ -91,18 +95,18 @@ export function CommentThread({
         );
         const json = (await res.json()) as CommentPage & { ok?: boolean; error?: string };
         if (!res.ok || !json.ok) {
-          setError(socialErrorMessage(json.error));
+          setError(socialErrorMessage(json.error, tSocial));
           return;
         }
         setData(json);
         setExpanded({});
       } catch {
-        setError("Impossible de charger la discussion.");
+        setError(t("loadError"));
       } finally {
         setLoading(false);
       }
     },
-    [target],
+    [target, t, tSocial],
   );
 
   // Rechargement à chaque changement de tri ou de page. La page initiale rendue
@@ -141,7 +145,7 @@ export function CommentThread({
     });
     const json = (await res.json()) as { ok?: boolean; error?: string };
     if (!res.ok || !json.ok) {
-      setError(socialErrorMessage(json.error));
+      setError(socialErrorMessage(json.error, tSocial));
       return false;
     }
     setError(null);
@@ -174,13 +178,13 @@ export function CommentThread({
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
-        setError(socialErrorMessage(json.error));
+        setError(socialErrorMessage(json.error, tSocial));
         return null;
       }
       setError(null);
       return json;
     } catch {
-      setError("Réseau indisponible.");
+      setError(tSocial("networkError"));
       return null;
     }
   }
@@ -199,7 +203,7 @@ export function CommentThread({
       const json = (await res.json()) as { ok?: boolean; replies?: CommentView[] };
       if (json.ok && json.replies) setExpanded((m) => ({ ...m, [id]: json.replies! }));
     } catch {
-      setError("Réseau indisponible.");
+      setError(tSocial("networkError"));
     }
   }
 
@@ -208,15 +212,15 @@ export function CommentThread({
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-white/12 pb-4">
         <div>
           <p className="font-display text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-dbz-orange">
-            Participer
+            {t("eyebrow")}
           </p>
           <h2 className="mt-1.5 font-title text-[clamp(1.375rem,1.2rem+1vw,1.75rem)] text-white">
-            {title} <span className="text-white/40">· {total}</span>
+            {title ?? t("title")} <span className="text-white/40">· {total}</span>
           </h2>
         </div>
         {total > 1 && (
           <label className="flex items-center gap-2 text-[0.8125rem] text-white/55">
-            <span>Trier</span>
+            <span>{t("sort")}</span>
             <select
               value={sort}
               onChange={(e) => {
@@ -227,7 +231,7 @@ export function CommentThread({
             >
               {COMMENT_SORTS.map((s) => (
                 <option key={s} value={s} className="bg-neutral-900">
-                  {SORT_LABELS[s]}
+                  {t(SORT_KEYS[s])}
                 </option>
               ))}
             </select>
@@ -244,17 +248,15 @@ export function CommentThread({
           />
         ) : authed ? (
           <Composer
-            placeholder="Partage ton avis…"
+            placeholder={t("placeholder")}
             draftKey={`comment:${target}`}
             onSubmit={(body) => submitComment(body, null)}
           />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dbz-orange/40 bg-dbz-orange/[0.07] p-5">
-            <p className="text-[0.9375rem] text-white/85">
-              Connecte-toi avec Discord pour participer à la discussion.
-            </p>
+            <p className="text-[0.9375rem] text-white/85">{t("signInPrompt")}</p>
             <Link href={signinHref} className="toriyama-btn !text-[0.75rem]">
-              Connexion
+              {tCommon("signIn")}
             </Link>
           </div>
         )}
@@ -267,11 +269,9 @@ export function CommentThread({
       )}
 
       {loading && comments.length === 0 ? (
-        <p className="mt-8 text-[0.875rem] text-white/45">Chargement de la discussion…</p>
+        <p className="mt-8 text-[0.875rem] text-white/45">{t("loading")}</p>
       ) : comments.length === 0 ? (
-        <p className="mt-8 text-[0.9375rem] text-white/55">
-          Personne n&apos;a encore réagi. Ouvre la discussion.
-        </p>
+        <p className="mt-8 text-[0.9375rem] text-white/55">{t("empty")}</p>
       ) : (
         <ul className="mt-8 space-y-6">
           {comments.map((c) => (
@@ -296,7 +296,7 @@ export function CommentThread({
               {replyTo === c.id && authed && (
                 <div className="mt-4 border-l-2 border-dbz-orange/40 pl-4">
                   <Composer
-                    placeholder={`Répondre à ${c.authorName}…`}
+                    placeholder={t("replyPlaceholder", { name: c.authorName })}
                     draftKey={`reply:${c.id}`}
                     compact
                     onSubmit={(body) => submitComment(body, c.id)}
@@ -330,7 +330,7 @@ export function CommentThread({
                   onClick={() => void loadReplies(c.id)}
                   className="ml-4 mt-3 text-[0.8125rem] text-dbz-orange underline-offset-4 hover:underline"
                 >
-                  Voir les {c.replyCount} réponses
+                  {t("showReplies", { count: c.replyCount })}
                 </button>
               )}
             </li>
@@ -340,7 +340,7 @@ export function CommentThread({
 
       {pages > 1 && (
         <nav
-          aria-label="Pagination des commentaires"
+          aria-label={t("pagination")}
           className="mt-8 flex items-center justify-between gap-4 border-t-2 border-white/12 pt-5 font-display text-[0.75rem] uppercase tracking-[0.1em] text-white/55"
         >
           <button
@@ -349,18 +349,16 @@ export function CommentThread({
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             className="min-h-11 transition-colors hover:text-white disabled:opacity-30"
           >
-            ← Précédents
+            {t("previousPage")}
           </button>
-          <span className="tabular-nums">
-            Page {page} / {pages}
-          </span>
+          <span className="tabular-nums">{t("pageOf", { page, pages })}</span>
           <button
             type="button"
             disabled={page >= pages || loading}
             onClick={() => setPage((p) => Math.min(pages, p + 1))}
             className="min-h-11 transition-colors hover:text-white disabled:opacity-30"
           >
-            Suivants →
+            {t("nextPage")}
           </button>
         </nav>
       )}
@@ -384,6 +382,8 @@ function Composer({
   onSubmit: (body: string) => Promise<boolean>;
   onCancel?: () => void;
 }) {
+  const t = useTranslations("social.comments");
+  const tCommon = useTranslations("common");
   const [value, setValue] = useState(initialValue);
   const [pending, setPending] = useState(false);
 
@@ -423,7 +423,7 @@ function Composer({
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-[0.6875rem] uppercase tracking-[0.08em] text-white/40">
-          Texte simple · {COMMENT_MAX - value.length} caractères restants
+          {t("remaining", { count: COMMENT_MAX - value.length })}
         </span>
         <div className="flex items-center gap-3">
           {onCancel && (
@@ -432,7 +432,7 @@ function Composer({
               onClick={onCancel}
               className="min-h-11 text-[0.75rem] uppercase tracking-[0.08em] text-white/55 hover:text-white"
             >
-              Annuler
+              {tCommon("cancel")}
             </button>
           )}
           <button
@@ -441,7 +441,7 @@ function Composer({
             disabled={pending || value.trim().length === 0}
             className="toriyama-btn !text-[0.75rem] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {pending ? "Envoi…" : "Publier"}
+            {pending ? t("sending") : t("publish")}
           </button>
         </div>
       </div>
@@ -472,6 +472,8 @@ function CommentCard({
   onReply?: () => void;
   replyOpen?: boolean;
 }) {
+  const t = useTranslations("social.comments");
+  const tCommon = useTranslations("common");
   return (
     <article className={comment.hidden ? "opacity-55" : undefined}>
       <header className="flex flex-wrap items-center gap-2.5 text-[0.8125rem] text-white/55">
@@ -495,24 +497,24 @@ function CommentCard({
         {comment.agentName && (
           <span
             className="rounded border border-white/20 px-1.5 font-display text-[0.625rem] uppercase tracking-[0.08em] text-white/55"
-            title="Message automatique"
+            title={t("automatedTitle")}
           >
-            auto
+            {t("automatedBadge")}
           </span>
         )}
         {comment.pinned && (
           <span className="border border-dbz-orange/50 px-1.5 font-display text-[0.625rem] uppercase tracking-[0.08em] text-dbz-orange">
-            épinglé
+            {t("pinnedBadge")}
           </span>
         )}
         <time dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>
-        {comment.edited && <span className="text-white/35">· modifié</span>}
+        {comment.edited && <span className="text-white/35">· {t("edited")}</span>}
       </header>
 
       {editing ? (
         <div className="mt-3">
           <Composer
-            placeholder="Corriger mon message"
+            placeholder={t("editPlaceholder")}
             initialValue={comment.body}
             compact
             onSubmit={onSaveEdit}
@@ -530,16 +532,16 @@ function CommentCard({
           <LikeButton target={`comment:${comment.id}`} initialLikes={comment.likes} compact />
           {onReply && (
             <button type="button" onClick={onReply} className="min-h-11 hover:text-white">
-              {replyOpen ? "Fermer" : "Répondre"}
+              {replyOpen ? tCommon("close") : t("reply")}
             </button>
           )}
           {comment.mine && (
             <>
               <button type="button" onClick={onEdit} className="min-h-11 hover:text-white">
-                Modifier
+                {t("edit")}
               </button>
               <button type="button" onClick={onRemove} className="min-h-11 hover:text-red-300">
-                Supprimer
+                {t("delete")}
               </button>
             </>
           )}
@@ -550,14 +552,14 @@ function CommentCard({
                 onClick={() => onModerate(comment.pinned ? "unpin" : "pin")}
                 className="min-h-11 hover:text-dbz-orange"
               >
-                {comment.pinned ? "Désépingler" : "Épingler"}
+                {comment.pinned ? t("unpin") : t("pin")}
               </button>
               <button
                 type="button"
                 onClick={() => onModerate("hide")}
                 className="min-h-11 hover:text-red-300"
               >
-                Masquer
+                {t("hide")}
               </button>
             </>
           )}
@@ -570,7 +572,7 @@ function CommentCard({
           onClick={() => onModerate("restore")}
           className="mt-3 min-h-11 text-[0.8125rem] text-white/55 hover:text-white"
         >
-          Rétablir
+          {t("restore")}
         </button>
       )}
     </article>

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/session";
 import { moderateComment, SocialError } from "@/lib/social";
 import { socialErrorMessage } from "@/lib/social-shared";
@@ -13,7 +14,8 @@ import { socialErrorMessage } from "@/lib/social-shared";
  * choses : exiger les droits (`requireAdmin`) et purger le cache de l'écran.
  */
 
-export type ModerationResult = { ok: true } | { ok: false; error: string };
+/** Without `error`, the queue shows its own generic failure message. */
+export type ModerationResult = { ok: true } | { ok: false; error?: string };
 
 export async function hideCommentAction(id: string): Promise<ModerationResult> {
   return run(id, "hide");
@@ -42,9 +44,11 @@ async function run(
     revalidatePath("/admin/moderation/comments");
     return { ok: true };
   } catch (err) {
-    if (err instanceof SocialError) return { ok: false, error: socialErrorMessage(err.code) };
+    if (err instanceof SocialError) {
+      return { ok: false, error: socialErrorMessage(err.code, await getTranslations("social")) };
+    }
     console.error("[admin] modération commentaire", err);
-    return { ok: false, error: "Action impossible." };
+    return { ok: false };
   }
 }
 

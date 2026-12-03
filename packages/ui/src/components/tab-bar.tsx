@@ -6,6 +6,7 @@
 import { m3Durations, m3Easings, useM3ReducedMotion } from "@aphrody/shenron-ui/m3/motion";
 import { clsx } from "clsx";
 import { forwardRef } from "react";
+import { useTranslations } from "use-intl";
 import { LayoutGroup, motion } from "motion/react";
 
 import { Icon } from "./icon";
@@ -60,30 +61,33 @@ function handleTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
 
 /** M3 primary tabs on `surface`, with the `outline-variant` bottom divider. */
 export const TabBar = forwardRef<HTMLDivElement, TabBarProps>(
-  ({ layoutId = "tab-bar", trailing, className, children, ...props }, ref) => (
-    <div
-      ref={ref}
-      data-m3-component="TabBar"
-      className={clsx(
-        "flex h-10 shrink-0 items-stretch gap-1 border-b border-outline-variant bg-surface",
-        className,
-      )}
-      {...props}
-    >
-      <LayoutGroup id={layoutId}>
-        <div
-          role="tablist"
-          aria-label="Open tabs"
-          tabIndex={-1}
-          onKeyDown={handleTabKeyDown}
-          className="flex min-w-0 flex-1 items-stretch"
-        >
-          {children}
-        </div>
-      </LayoutGroup>
-      {trailing && <div className="flex items-center">{trailing}</div>}
-    </div>
-  ),
+  ({ layoutId = "tab-bar", trailing, className, children, ...props }, ref) => {
+    const t = useTranslations("kit.tabBar");
+    return (
+      <div
+        ref={ref}
+        data-m3-component="TabBar"
+        className={clsx(
+          "flex h-10 shrink-0 items-stretch gap-1 border-b border-outline-variant bg-surface",
+          className,
+        )}
+        {...props}
+      >
+        <LayoutGroup id={layoutId}>
+          <div
+            role="tablist"
+            aria-label={t("openTabs")}
+            tabIndex={-1}
+            onKeyDown={handleTabKeyDown}
+            className="flex min-w-0 flex-1 items-stretch"
+          >
+            {children}
+          </div>
+        </LayoutGroup>
+        {trailing && <div className="flex items-center">{trailing}</div>}
+      </div>
+    );
+  },
 );
 
 TabBar.displayName = "TabBar";
@@ -114,6 +118,7 @@ export const TabBarItem = forwardRef<HTMLButtonElement, TabBarItemProps>(
   ({ active, label, onClose, closable, closeIcon, className, ...props }, ref) => {
     const reduced = useM3ReducedMotion();
     const showClose = closable ?? !!onClose;
+    const t = useTranslations("kit.tabBar");
 
     return (
       <div
@@ -153,7 +158,7 @@ export const TabBarItem = forwardRef<HTMLButtonElement, TabBarItemProps>(
         {showClose && active && (
           <button
             type="button"
-            aria-label="Close tab"
+            aria-label={t("closeTab")}
             onClick={(e) => {
               e.stopPropagation();
               onClose?.();
@@ -164,7 +169,7 @@ export const TabBarItem = forwardRef<HTMLButtonElement, TabBarItemProps>(
               "hover:bg-on-surface/8 hover:text-on-surface active:bg-on-surface/10",
               m3FocusRing,
             )}
-            title="Close tab"
+            title={t("closeTab")}
           >
             {closeIcon ?? <Icon name="close" size={16} />}
           </button>

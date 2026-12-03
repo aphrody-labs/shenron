@@ -22,7 +22,9 @@ import { pagesVisibles } from "@aphrody/shenron-ui/lib/page-window";
 /** Numéros à afficher, `null` = ellipse (`pageWindow` de `@aphrody/shenron-ui`). */
 export { pagesVisibles };
 
-const CLES = ["previous", "next", "range"] as const satisfies ReadonlyArray<keyof PaginationLabels>;
+const CLES = ["previous", "next", "range", "page", "nav"] as const satisfies ReadonlyArray<
+  keyof PaginationLabels
+>;
 
 export function Pagination({
   page,

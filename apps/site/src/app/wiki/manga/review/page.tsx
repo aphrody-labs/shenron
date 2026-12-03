@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 import { botAdmin, BotAdminError } from "@/lib/bot-admin";
 import { requireAdmin } from "@/lib/session";
+import { getTranslations } from "next-intl/server";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 
@@ -60,8 +61,9 @@ async function chargerCandidats(): Promise<{ candidats: Candidat[]; erreur: stri
     const candidats = body.data ?? [];
     return { candidats, erreur: null };
   } catch (e) {
+    const t = await getTranslations("mangaReview");
     const erreur =
-      e instanceof BotAdminError ? `Bot indisponible (${e.status}).` : "Bot injoignable.";
+      e instanceof BotAdminError ? t("botUnavailable", { status: e.status }) : t("botUnreachable");
     return { candidats: [], erreur };
   }
 }
@@ -69,15 +71,16 @@ async function chargerCandidats(): Promise<{ candidats: Candidat[]; erreur: stri
 export default async function RevueTraductionsPage() {
   await requireAdmin();
   const { candidats, erreur } = await chargerCandidats();
+  const t = await getTranslations("mangaReview");
 
   return (
     <PageShell rhythm="tight">
       <PageHeader
         size="md"
         className="mb-6"
-        eyebrow="Manga"
-        title="Relecture des traductions"
-        subtitle={`${candidats.length} proposition${candidats.length > 1 ? "s" : ""} en attente.`}
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        subtitle={t("pending", { count: candidats.length })}
       />
       {erreur ? (
         <p role="alert" className="mt-4 rounded border border-red-500/40 p-3 text-sm">
@@ -85,14 +88,13 @@ export default async function RevueTraductionsPage() {
         </p>
       ) : null}
       {!erreur && candidats.length === 0 ? (
-        <p className="mt-6 text-sm opacity-70">Rien à relire pour le moment.</p>
+        <p className="mt-6 text-sm opacity-70">{t("empty")}</p>
       ) : null}
       <ul className="mt-6 space-y-4">
         {candidats.map((c) => (
           <li key={String(c.id)} className="rounded-xl border border-white/10 p-4">
             <div className="mb-2 text-xs opacity-60">
-              Proposition {String(c.id)}
-              {` · page ${c.pageId} · ${c.pairs.length} bulle${c.pairs.length > 1 ? "s" : ""}`}
+              {t("proposal", { id: String(c.id), page: c.pageId, count: c.pairs.length })}
             </div>
             <ol className="space-y-2">
               {c.pairs.map((paire) => (
@@ -114,7 +116,7 @@ export default async function RevueTraductionsPage() {
                 value="approve"
                 className="min-h-11 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white"
               >
-                Approuver
+                {t("approve")}
               </button>
               <button
                 type="submit"
@@ -122,7 +124,7 @@ export default async function RevueTraductionsPage() {
                 value="reject"
                 className="min-h-11 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white"
               >
-                Rejeter
+                {t("reject")}
               </button>
             </form>
           </li>

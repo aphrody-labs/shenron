@@ -28,6 +28,7 @@ export function WikiIndexPage({
   lead,
   image,
   imageAlt,
+  imageAltKey,
   crumbs,
   category,
   note,
@@ -43,6 +44,8 @@ export function WikiIndexPage({
   /** Hero image: omit for the typographic hero. */
   image?: string;
   imageAlt?: string;
+  /** Catalogue key of the hero alt text (`PageHero`), for cached pages. */
+  imageAltKey?: string;
   /** Page path under the home (the title is the last crumb). */
   crumbs: Crumb[];
   /** Key of the current section in the sibling tabs (`WikiCategoryNav`); omit for no tabs. */
@@ -59,7 +62,14 @@ export function WikiIndexPage({
   return (
     <div>
       {jsonLd && <JsonLd data={jsonLd} />}
-      <PageHero eyebrow={eyebrow} title={title} lead={lead} image={image} imageAlt={imageAlt} />
+      <PageHero
+        eyebrow={eyebrow}
+        title={title}
+        lead={lead}
+        image={image}
+        imageAlt={imageAlt}
+        imageAltKey={imageAltKey}
+      />
       <WikiPageShell adminBar crumbs={crumbs} category={category} actions={actions} width={width}>
         {note && (
           <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-xs leading-relaxed text-amber-200/80">

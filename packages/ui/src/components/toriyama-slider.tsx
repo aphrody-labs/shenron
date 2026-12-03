@@ -6,6 +6,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "use-intl";
 import { DragonBallSphere, type DragonBallStarsCount } from "../toriyama/DragonBallSphere";
 
 export interface ToriyamaSliderProps {
@@ -31,6 +32,7 @@ export function ToriyamaSlider({
   label,
   className = "",
 }: ToriyamaSliderProps) {
+  const t = useTranslations("kit.toriyamaSlider");
   const [internalValue, setInternalValue] = useState(defaultValue);
   const isControlled = controlledValue !== undefined;
   const currentValue = isControlled ? controlledValue : internalValue;
@@ -56,7 +58,7 @@ export function ToriyamaSlider({
         <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider text-[var(--color-muted-foreground)]">
           <span>{label}</span>
           <span className="font-mono text-sm text-[var(--color-toriyama-orange)]">
-            {mode === "dragonball" ? `${stars} ★` : `BP: ${safeValue}`}
+            {mode === "dragonball" ? `${stars} ★` : t("powerValue", { value: safeValue })}
           </span>
         </div>
       )}
@@ -98,9 +100,7 @@ export function ToriyamaSlider({
           step={safeStep}
           value={safeValue}
           onChange={handleChange}
-          aria-label={
-            label ?? (mode === "dragonball" ? "Étoiles Dragon Ball" : "Puissance de combat")
-          }
+          aria-label={label ?? (mode === "dragonball" ? t("dragonBallStars") : t("battlePower"))}
           className="absolute w-full h-8 opacity-0 cursor-pointer"
         />
       </div>

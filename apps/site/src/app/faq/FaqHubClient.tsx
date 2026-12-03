@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { FaqSort, PublicFaqSummary } from "@/lib/faq";
 import { assetUrl } from "@/lib/assets";
+import { TUnit } from "@/components/T";
 
 const QUESTION_CATEGORIES = [
   "Canon",
@@ -441,7 +442,7 @@ export function FaqHubClient({
                   <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-3 text-xs tabular-nums text-white/50">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5" />
-                      {item.readingMinutes} min
+                      <TUnit value={item.readingMinutes} unit="minute" />
                     </span>
                     <div className="flex items-center gap-3">
                       <span className="inline-flex items-center gap-1">

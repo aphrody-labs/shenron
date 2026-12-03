@@ -3,6 +3,8 @@
 /* oxlint-disable react/exhaustive-effect-dependencies, jsx-a11y/no-noninteractive-element-to-interactive-role */
 
 import {
+  Fragment,
+  type ReactNode,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
@@ -12,6 +14,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Brush,
   Check,
@@ -30,6 +33,15 @@ import {
   ZoomOut,
   Zap,
 } from "lucide-react";
+
+/** Rich-text tags of the status ribbon, hoisted so they are not recreated per render. */
+/** Tool keys listed in the status bar (select, pan, text, brush, fullscreen). */
+const STATUS_SHORTCUT_KEYS = ["V", "H", "T", "B", "F"] as const;
+
+const ribbonValue = (chunks: ReactNode) => <strong className="text-zinc-200">{chunks}</strong>;
+const ribbonTool = (chunks: ReactNode) => (
+  <strong className="text-zinc-200 capitalize">{chunks}</strong>
+);
 
 export type StudioSource = {
   kind: "chapter" | "databook";
@@ -101,6 +113,7 @@ export function ShenronWebStudio({
 }: {
   source?: StudioSource | null;
 }) {
+  const t = useTranslations("webStudio");
   const activeSource = source ?? { kind: "chapter", id: 1421, page: 1 };
   const [currentPage, setCurrentPage] = useState(activeSource.page);
 
@@ -134,9 +147,7 @@ export function ShenronWebStudio({
   );
 
   // Accessibility live readout
-  const [liveAnnouncement, setLiveAnnouncement] = useState<string>(
-    "Shenron Studio prêt en mode 120 FPS",
-  );
+  const [liveAnnouncement, setLiveAnnouncement] = useState<string>(() => t("ready"));
 
   // DOM Refs
   const containerRef = useRef<HTMLDivElement>(null);
@@ -187,7 +198,7 @@ export function ShenronWebStudio({
     img.onload = () => {
       scanImageRef.current = img;
       setImageLoaded(true);
-      setLiveAnnouncement(`Planche ${currentPage} chargée avec succès.`);
+      setLiveAnnouncement(t("pageLoaded", { page: currentPage }));
     };
     img.onerror = () => {
       // Fallback procedural visual plate for Chapter 1421 Page 1
@@ -195,7 +206,7 @@ export function ShenronWebStudio({
       setImageLoaded(true);
     };
     img.src = src;
-  }, [activeSource.id, activeSource.kind, currentPage]);
+  }, [activeSource.id, activeSource.kind, currentPage, t]);
 
   // 120 FPS High Refresh Animation & Render Loop
   useEffect(() => {
@@ -407,7 +418,7 @@ export function ShenronWebStudio({
       });
       if (hit) {
         setSelectedBubbleId(hit.id);
-        setLiveAnnouncement(`Bulle ${hit.order} sélectionnée : ${hit.french}`);
+        setLiveAnnouncement(t("bubbleSelected", { order: hit.order, text: hit.french }));
       } else {
         setSelectedBubbleId(null);
       }
@@ -461,7 +472,7 @@ export function ShenronWebStudio({
     if (currentStroke) {
       setStrokes((prev) => [...prev, currentStroke]);
       setCurrentStroke(null);
-      setLiveAnnouncement("Retouche appliquée au canevas.");
+      setLiveAnnouncement(t("retouchApplied"));
     }
   };
 
@@ -473,41 +484,44 @@ export function ShenronWebStudio({
   };
 
   // Keyboard Shortcuts (HUI UX & A11y)
-  const handleKeyDown = useCallback((e: KeyboardEvent | ReactKeyboardEvent) => {
-    const key = e.key.toLowerCase();
-    if (key === "v") {
-      setActiveTool("select");
-      setLiveAnnouncement("Outil Sélection");
-    } else if (key === "h") {
-      setActiveTool("pan");
-      setLiveAnnouncement("Outil Déplacement");
-    } else if (key === "t") {
-      setActiveTool("text");
-      setLiveAnnouncement("Outil Texte & Bulles");
-    } else if (key === "b") {
-      setActiveTool("brush");
-      setLiveAnnouncement("Outil Pinceau Retouche");
-    } else if (key === "i") {
-      setActiveTool("inpaint");
-      setLiveAnnouncement("Outil Inpainting Nettoyage");
-    } else if (key === "e") {
-      setActiveTool("eraser");
-      setLiveAnnouncement("Outil Gomme");
-    } else if (key === "c") {
-      setActiveTool("pipette");
-      setLiveAnnouncement("Outil Pipette");
-    } else if (key === "f") {
-      toggleFullscreen();
-    } else if (key === "0") {
-      setZoom(1);
-      setPan({ x: 0, y: 0 });
-      setLiveAnnouncement("Ajustement 100% réinitialisé");
-    } else if (key === "+" || key === "=") {
-      setZoom((z) => Math.min(5, Number((z * 1.2).toFixed(2))));
-    } else if (key === "-") {
-      setZoom((z) => Math.max(0.2, Number((z * 0.8).toFixed(2))));
-    }
-  }, []);
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent | ReactKeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if (key === "v") {
+        setActiveTool("select");
+        setLiveAnnouncement(t("announce.select"));
+      } else if (key === "h") {
+        setActiveTool("pan");
+        setLiveAnnouncement(t("announce.pan"));
+      } else if (key === "t") {
+        setActiveTool("text");
+        setLiveAnnouncement(t("announce.text"));
+      } else if (key === "b") {
+        setActiveTool("brush");
+        setLiveAnnouncement(t("announce.brush"));
+      } else if (key === "i") {
+        setActiveTool("inpaint");
+        setLiveAnnouncement(t("announce.inpaint"));
+      } else if (key === "e") {
+        setActiveTool("eraser");
+        setLiveAnnouncement(t("announce.eraser"));
+      } else if (key === "c") {
+        setActiveTool("pipette");
+        setLiveAnnouncement(t("announce.pipette"));
+      } else if (key === "f") {
+        toggleFullscreen();
+      } else if (key === "0") {
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+        setLiveAnnouncement(t("zoomReset"));
+      } else if (key === "+" || key === "=") {
+        setZoom((z) => Math.min(5, Number((z * 1.2).toFixed(2))));
+      } else if (key === "-") {
+        setZoom((z) => Math.max(0.2, Number((z * 0.8).toFixed(2))));
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     const onGlobalKey = (e: KeyboardEvent) => {
@@ -529,13 +543,13 @@ export function ShenronWebStudio({
         void containerRef.current.requestFullscreen().catch(() => {});
       }
       setIsFullscreen(true);
-      setLiveAnnouncement("Mode plein écran 120 FPS activé");
+      setLiveAnnouncement(t("fullscreenOn"));
     } else {
       if (document.exitFullscreen) {
         void document.exitFullscreen().catch(() => {});
       }
       setIsFullscreen(false);
-      setLiveAnnouncement("Mode plein écran désactivé");
+      setLiveAnnouncement(t("fullscreenOff"));
     }
   };
 
@@ -543,7 +557,7 @@ export function ShenronWebStudio({
     void navigator.clipboard.writeText(text);
     setCopiedText(text);
     setTimeout(() => setCopiedText(null), 2000);
-    setLiveAnnouncement("Texte copié dans le presse-papier.");
+    setLiveAnnouncement(t("copied"));
   };
 
   const selectedBubble = bubbles.find((b) => b.id === selectedBubbleId);
@@ -551,7 +565,7 @@ export function ShenronWebStudio({
   return (
     <section
       ref={containerRef}
-      aria-label="Shenron Studio Éditeur WebGPU 120 FPS"
+      aria-label={t("editorLabel")}
       className={
         isFullscreen
           ? "fixed inset-0 z-50 flex h-screen w-screen flex-col overflow-hidden bg-zinc-950 text-white select-none"
@@ -566,27 +580,26 @@ export function ShenronWebStudio({
       {/* Top Studio Control Bar */}
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-zinc-800/80 bg-zinc-900/80 px-4 backdrop-blur-md">
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 font-display text-sm font-bold tracking-wider text-dbz-orange">
+          <span className="flex items-center gap-1.5 font-display text-sm font-bold uppercase tracking-wider text-dbz-orange">
             <Zap className="size-4 fill-dbz-orange text-dbz-orange animate-pulse" />
-            SHENRON STUDIO
+            Shenron Studio
           </span>
           <span className="text-zinc-600">/</span>
           <span className="text-xs font-medium text-zinc-300">
             {activeSource.kind === "chapter"
-              ? `Chapitre ${activeSource.id}`
-              : `Databook ${activeSource.id}`}{" "}
-            — Planche {currentPage}
+              ? t("chapterPlate", { id: activeSource.id, page: currentPage })
+              : t("databookPlate", { id: activeSource.id, page: currentPage })}
           </span>
         </div>
 
         {/* Telemetry Badge (120 FPS & Hardware Status) */}
         <div className="flex items-center gap-2">
           <output
-            aria-label={`Performance : ${fps} images par seconde`}
+            aria-label={t("performance", { fps })}
             className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-mono font-semibold text-emerald-400"
           >
             <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
-            {fps} FPS ({frameTimeMs}ms)
+            {t("telemetry", { fps, frameTime: frameTimeMs })}
           </output>
 
           <span
@@ -602,7 +615,7 @@ export function ShenronWebStudio({
               type="button"
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              aria-label="Planche précédente"
+              aria-label={t("previousPlate")}
               className="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-zinc-700/60 bg-zinc-800/50 text-xs text-zinc-300 hover:bg-zinc-700 hover:text-white disabled:opacity-30"
             >
               ◀
@@ -611,7 +624,7 @@ export function ShenronWebStudio({
             <button
               type="button"
               onClick={() => setCurrentPage((p) => p + 1)}
-              aria-label="Planche suivante"
+              aria-label={t("nextPlate")}
               className="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-zinc-700/60 bg-zinc-800/50 text-xs text-zinc-300 hover:bg-zinc-700 hover:text-white"
             >
               ▶
@@ -622,8 +635,8 @@ export function ShenronWebStudio({
           <button
             type="button"
             onClick={toggleFullscreen}
-            aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran 120 FPS (F)"}
-            title="Plein écran (Touche F)"
+            aria-label={isFullscreen ? t("exitFullscreen") : t("fullscreen")}
+            title={t("fullscreenTitle")}
             className="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-300 hover:border-dbz-orange hover:bg-dbz-orange/20 hover:text-white"
           >
             {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -636,14 +649,14 @@ export function ShenronWebStudio({
         {/* Desktop Minimal Slidebar / Toolrail */}
         <aside
           role="toolbar"
-          aria-label="Barre d'outils Shenron Studio WebGPU 120 FPS"
+          aria-label={t("toolbar")}
           className="absolute top-4 left-4 z-30 flex flex-col gap-1 rounded-2xl border border-zinc-800/90 bg-zinc-900/90 p-1.5 shadow-2xl backdrop-blur-xl"
         >
           <button
             type="button"
-            aria-label="Sélectionner (V)"
+            aria-label={t("tools.select")}
             aria-pressed={activeTool === "select"}
-            title="Sélectionner (V)"
+            title={t("tools.select")}
             onClick={() => setActiveTool("select")}
             className={`flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-all ${
               activeTool === "select"
@@ -656,9 +669,9 @@ export function ShenronWebStudio({
 
           <button
             type="button"
-            aria-label="Déplacement / Pan (H ou Espace)"
+            aria-label={t("tools.pan")}
             aria-pressed={activeTool === "pan"}
-            title="Déplacement / Pan (H ou Espace)"
+            title={t("tools.pan")}
             onClick={() => setActiveTool("pan")}
             className={`flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-all ${
               activeTool === "pan"
@@ -671,9 +684,9 @@ export function ShenronWebStudio({
 
           <button
             type="button"
-            aria-label="Bulles de texte OCR (T)"
+            aria-label={t("tools.text")}
             aria-pressed={activeTool === "text"}
-            title="Bulles de texte OCR (T)"
+            title={t("tools.text")}
             onClick={() => setActiveTool("text")}
             className={`flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-all ${
               activeTool === "text"
@@ -686,9 +699,9 @@ export function ShenronWebStudio({
 
           <button
             type="button"
-            aria-label="Pinceau Retouche (B)"
+            aria-label={t("tools.brush")}
             aria-pressed={activeTool === "brush"}
-            title="Pinceau Retouche (B)"
+            title={t("tools.brush")}
             onClick={() => setActiveTool("brush")}
             className={`flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-all ${
               activeTool === "brush"
@@ -701,9 +714,9 @@ export function ShenronWebStudio({
 
           <button
             type="button"
-            aria-label="Inpainting Nettoyage (I)"
+            aria-label={t("tools.inpaint")}
             aria-pressed={activeTool === "inpaint"}
-            title="Inpainting Nettoyage (I)"
+            title={t("tools.inpaint")}
             onClick={() => setActiveTool("inpaint")}
             className={`flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-all ${
               activeTool === "inpaint"
@@ -716,9 +729,9 @@ export function ShenronWebStudio({
 
           <button
             type="button"
-            aria-label="Gomme (E)"
+            aria-label={t("tools.eraser")}
             aria-pressed={activeTool === "eraser"}
-            title="Gomme (E)"
+            title={t("tools.eraser")}
             onClick={() => setActiveTool("eraser")}
             className={`flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-all ${
               activeTool === "eraser"
@@ -734,8 +747,8 @@ export function ShenronWebStudio({
           {/* Toggle Overlay Visibility */}
           <button
             type="button"
-            aria-label={showOverlays ? "Masquer les bulles (L)" : "Afficher les bulles (L)"}
-            title="Basculer l'affichage des bulles (L)"
+            aria-label={showOverlays ? t("hideBubbles") : t("showBubbles")}
+            title={t("toggleBubbles")}
             onClick={() => setShowOverlays((s) => !s)}
             className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-zinc-400 hover:bg-zinc-800 hover:text-white"
           >
@@ -745,8 +758,8 @@ export function ShenronWebStudio({
           {/* Reset Zoom */}
           <button
             type="button"
-            aria-label="Réinitialiser zoom 100% (0)"
-            title="Réinitialiser zoom (0)"
+            aria-label={t("resetZoom")}
+            title={t("resetZoomTitle")}
             onClick={() => {
               setZoom(1);
               setPan({ x: 0, y: 0 });
@@ -762,7 +775,7 @@ export function ShenronWebStudio({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(0.2, Number((z * 0.85).toFixed(2))))}
-            aria-label="Dézoomer (-)"
+            aria-label={t("zoomOut")}
             className="flex min-h-9 min-w-9 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-white"
           >
             <ZoomOut className="size-4" />
@@ -773,7 +786,7 @@ export function ShenronWebStudio({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(5, Number((z * 1.15).toFixed(2))))}
-            aria-label="Zoomer (+)"
+            aria-label={t("zoomIn")}
             className="flex min-h-9 min-w-9 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-white"
           >
             <ZoomIn className="size-4" />
@@ -808,12 +821,12 @@ export function ShenronWebStudio({
                 <span className="flex size-5 items-center justify-center rounded-full bg-dbz-orange text-black font-bold text-[10px]">
                   {selectedBubble.order}
                 </span>
-                Bulle #{selectedBubble.order}
+                {t("bubbleNumber", { order: selectedBubble.order })}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedBubbleId(null)}
-                aria-label="Fermer l'inspecteur"
+                aria-label={t("closeInspector")}
                 className="text-zinc-400 hover:text-white"
               >
                 ✕
@@ -826,7 +839,7 @@ export function ShenronWebStudio({
                   htmlFor="bubble-ocr-text"
                   className="text-[11px] font-semibold text-zinc-400"
                 >
-                  Japonais (OCR Original)
+                  {t("japaneseLabel")}
                 </label>
                 <div
                   id="bubble-ocr-text"
@@ -837,7 +850,7 @@ export function ShenronWebStudio({
                   <button
                     type="button"
                     onClick={() => copyToClipboard(selectedBubble.japanese)}
-                    aria-label="Copier le japonais"
+                    aria-label={t("copyJapanese")}
                     className="ml-2 text-zinc-400 hover:text-white"
                   >
                     {copiedText === selectedBubble.japanese ? (
@@ -851,7 +864,7 @@ export function ShenronWebStudio({
 
               <div>
                 <label htmlFor="bubble-fr-text" className="text-[11px] font-semibold text-zinc-400">
-                  Traduction Française (Koharu Lexicon)
+                  {t("frenchLabel")}
                 </label>
                 <textarea
                   id="bubble-fr-text"
@@ -871,19 +884,17 @@ export function ShenronWebStudio({
                 <button
                   type="button"
                   onClick={() => {
-                    setLiveAnnouncement(
-                      "Traduction harmonisée avec le lexique canonique Dragon Ball.",
-                    );
+                    setLiveAnnouncement(t("harmonized"));
                   }}
                   className="flex-1 rounded-xl bg-dbz-orange py-2 text-center text-xs font-bold text-black transition hover:bg-orange-400"
                 >
-                  Harmoniser Lexique
+                  {t("harmonize")}
                 </button>
                 <Link
                   href={`/wiki/manga/${activeSource.id}?page=${currentPage}`}
                   className="rounded-xl border border-zinc-700 px-3 py-2 text-center text-xs font-medium text-zinc-300 hover:bg-zinc-800"
                 >
-                  Voir Fiche
+                  {t("viewEntry")}
                 </Link>
               </div>
             </div>
@@ -895,33 +906,35 @@ export function ShenronWebStudio({
       <footer className="flex h-8 shrink-0 items-center justify-between border-t border-zinc-800/80 bg-zinc-900/80 px-4 text-[11px] text-zinc-400">
         <div className="flex items-center gap-4">
           <span>
-            Outil actif: <strong className="text-zinc-200 capitalize">{activeTool}</strong>
+            {t.rich("activeTool", {
+              tool: activeTool,
+              strong: ribbonTool,
+            })}
           </span>
           <span>
-            Zoom: <strong className="text-zinc-200">{Math.round(zoom * 100)}%</strong>
+            {t.rich("zoomStatus", {
+              percent: Math.round(zoom * 100),
+              strong: ribbonValue,
+            })}
           </span>
           <span>
-            Bulles détectées: <strong className="text-zinc-200">{bubbles.length}</strong>
+            {t.rich("bubblesDetected", {
+              count: bubbles.length,
+              strong: ribbonValue,
+            })}
           </span>
         </div>
         <div className="flex items-center gap-3">
           <span>
-            Raccourcis:{" "}
-            <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[10px] text-zinc-300">
-              V
-            </kbd>{" "}
-            <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[10px] text-zinc-300">
-              H
-            </kbd>{" "}
-            <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[10px] text-zinc-300">
-              T
-            </kbd>{" "}
-            <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[10px] text-zinc-300">
-              B
-            </kbd>{" "}
-            <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[10px] text-zinc-300">
-              F
-            </kbd>
+            {t("shortcuts")}
+            {STATUS_SHORTCUT_KEYS.map((key) => (
+              <Fragment key={key}>
+                {" "}
+                <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[10px] text-zinc-300">
+                  {key}
+                </kbd>
+              </Fragment>
+            ))}
           </span>
         </div>
       </footer>

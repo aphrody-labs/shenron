@@ -1,24 +1,16 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // The editor speaks the `koharu` namespace of the site catalogues under the host's IntlProvider:
-// the tests provide exactly that, with the real messages of each site locale. A missing message
-// or a malformed one fails the test instead of rendering a fallback.
+// the tests provide exactly that, with the real messages of each site locale (`../helpers/site-intl`).
 import type { ReactNode } from "react";
-import { IntlProvider, type IntlError } from "use-intl";
+import { type Catalogue, SiteIntl, type SiteLocale, siteCatalogue } from "../helpers/site-intl";
 
-export type Catalogue = { readonly [key: string]: string | Catalogue };
-export type SiteLocale = "fr" | "en" | "ja";
-
-/** The site catalogues are the only source of the editor's messages (read, not imported: the package stays portable). */
-async function namespace(locale: SiteLocale): Promise<Catalogue> {
-  const url = new URL(`../../../../apps/site/messages/${locale}.json`, import.meta.url);
-  return ((await Bun.file(url).json()) as { koharu: Catalogue }).koharu;
-}
+export type { Catalogue, SiteLocale };
 
 /** The `koharu` namespace of each site locale, French (the reference) first. */
 export const koharuCatalogue: Record<SiteLocale, Catalogue> = {
-  fr: await namespace("fr"),
-  en: await namespace("en"),
-  ja: await namespace("ja"),
+  fr: siteCatalogue.fr.koharu as Catalogue,
+  en: siteCatalogue.en.koharu as Catalogue,
+  ja: siteCatalogue.ja.koharu as Catalogue,
 };
 
 /** The message at `key` (dotted path) in the `koharu` namespace of `locale`. */
@@ -40,10 +32,6 @@ const providerMessages = {
   ja: { koharu: koharuCatalogue.ja },
 };
 
-function fail(error: IntlError): never {
-  throw error;
-}
-
 export function KoharuIntl({
   locale = "en",
   children,
@@ -52,13 +40,8 @@ export function KoharuIntl({
   children: ReactNode;
 }) {
   return (
-    <IntlProvider
-      locale={locale}
-      messages={providerMessages[locale]}
-      timeZone="Europe/Paris"
-      onError={fail}
-    >
+    <SiteIntl locale={locale} messages={providerMessages[locale]}>
       {children}
-    </IntlProvider>
+    </SiteIntl>
   );
 }

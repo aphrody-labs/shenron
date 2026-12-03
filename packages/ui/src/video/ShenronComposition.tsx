@@ -36,8 +36,15 @@ export function ShenronComposition({ plan, frame }: { plan: CompositionPlan; fra
         padding: plan.request.width * 0.06,
       }}
     >
-      <div style={{ fontSize: plan.request.width * 0.02, color: "#FCF03A", letterSpacing: 2 }}>
-        SHENRON
+      <div
+        style={{
+          fontSize: plan.request.width * 0.02,
+          color: "#FCF03A",
+          letterSpacing: 2,
+          textTransform: "uppercase",
+        }}
+      >
+        Shenron
       </div>
       <h1 style={{ fontSize: plan.request.width * 0.046, margin: "20px 0" }}>
         {plan.labels.title}

@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/T";
 import { useLangue } from "@/lib/i18n/client";
+import { LOCALES_INFO } from "@/lib/i18n/types";
 import styles from "./CanonExplorer.module.css";
 
 import { CANON_EXAMPLES } from "@/lib/canon-examples";
@@ -75,9 +76,11 @@ export function CanonExplorer({ initialQuery }: { initialQuery: string }) {
             value={locale}
             onChange={(event) => changerLangue(event.target.value as "fr" | "en" | "ja")}
           >
-            <option value="fr">Français</option>
-            <option value="en">English</option>
-            <option value="ja">日本語</option>
+            {(["fr", "en", "ja"] as const).map((code) => (
+              <option value={code} key={code}>
+                {LOCALES_INFO[code].nativeName}
+              </option>
+            ))}
           </select>
         </label>
       </div>

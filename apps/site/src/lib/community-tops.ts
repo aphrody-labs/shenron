@@ -26,14 +26,12 @@ type CommunityTopBoardId =
   | "games"
   | "movies";
 
+/**
+ * A board; its short label (tabs), full title and teaser live in
+ * `communaute.classements.boards.<id>.{label,title,teaser}`.
+ */
 export type CommunityTopBoardDef = {
   id: CommunityTopBoardId;
-  /** Libellé court (tabs). */
-  label: string;
-  /** Titre complet (podium + top 10). */
-  title: string;
-  /** Sous-titre d'incitation. */
-  teaser: string;
   kind: CommunityTopBoardKind;
   /** Codes `db_episodes.series` (vide = tous / N/A pour global-game-movie-arc). */
   series: readonly string[];
@@ -53,9 +51,6 @@ export type CommunityTopBoardDef = {
 export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   {
     id: "global",
-    label: "Global",
-    title: "Top 10 global — Tout le site",
-    teaser: "Épisodes, films, jeux et arcs : les œuvres les mieux notées de tout Dragon Ball FR.",
     kind: "global",
     series: [],
     browseHref: "/wiki",
@@ -64,9 +59,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "episodes-db",
-    label: "DB",
-    title: "Top 10 épisodes — Dragon Ball",
-    teaser: "Tournois, Pilaf, Piccolo… le classique qui a tout lancé.",
     kind: "episode",
     series: ["DB"],
     browseHref: "/wiki/episodes/series/DB",
@@ -75,9 +67,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "episodes-dbz",
-    label: "DBZ",
-    title: "Top 10 épisodes — Dragon Ball Z",
-    teaser: "Note tes combats préférés pour les propulser sur le podium.",
     kind: "episode",
     series: ["DBZ"],
     browseHref: "/wiki/episodes/series/DBZ",
@@ -86,9 +75,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "episodes-dbs",
-    label: "DBS",
-    title: "Top 10 épisodes — Dragon Ball Super",
-    teaser: "Tournoi du Pouvoir, Goku Black, Broly… qui gagne le vote ?",
     kind: "episode",
     series: ["DBS"],
     browseHref: "/wiki/episodes/series/DBS",
@@ -97,9 +83,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "episodes-dbs-beerus",
-    label: "DBS Beerus",
-    title: "Top 10 épisodes — Dragon Ball Super: Beerus",
-    teaser: "La nouvelle série — vote pour tes épisodes préférés.",
     kind: "episode",
     series: ["DBS_BEERUS"],
     browseHref: "/wiki/episodes/series/DBS_BEERUS",
@@ -108,9 +91,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "episodes-gt",
-    label: "DBGT",
-    title: "Top 10 épisodes — Dragon Ball GT",
-    teaser: "Baby, Super 17, dragons maléfiques — le ranking de la communauté.",
     kind: "episode",
     series: ["DBGT"],
     browseHref: "/wiki/episodes/series/DBGT",
@@ -119,9 +99,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "episodes-daima",
-    label: "Daima",
-    title: "Top 10 épisodes — Dragon Ball Daima",
-    teaser: "La nouvelle aventure — fais monter ton épisode préféré.",
     kind: "episode",
     series: ["DB_DAIMA"],
     browseHref: "/wiki/episodes/series/DB_DAIMA",
@@ -130,9 +107,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "episodes-kai",
-    label: "Kai",
-    title: "Top 10 épisodes — Dragon Ball Z Kai",
-    teaser: "La version remasterisée — vote pour les arcs qui claquent.",
     kind: "episode",
     series: ["DBZ_KAI", "DBZ_KAI_FINAL"],
     browseHref: "/wiki/episodes/series/DBZ_KAI",
@@ -141,9 +115,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "arcs",
-    label: "Arcs",
-    title: "Top 10 arcs narratifs",
-    teaser: "Namek, Cell, Boo… les arcs les mieux notés de la communauté.",
     kind: "arc",
     series: [],
     browseHref: "/wiki/sagas",
@@ -152,9 +123,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "games",
-    label: "Jeux",
-    title: "Top 10 jeux vidéo",
-    teaser: "Sparking ZERO, Kakarot, FighterZ… le podium des joueurs DBFR.",
     kind: "game",
     series: [],
     browseHref: "/wiki/games",
@@ -163,9 +131,6 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
   {
     id: "movies",
-    label: "Films",
-    title: "Top 10 films",
-    teaser: "Broly, Super Hero, La Résurrection de F — note les longs-métrages.",
     kind: "movie",
     series: [],
     browseHref: "/wiki/movies",
@@ -174,11 +139,19 @@ export const COMMUNITY_TOP_BOARDS: readonly CommunityTopBoardDef[] = [
   },
 ] as const;
 
+/** Subtitle parts; the view composes the text (`communaute.classements.entry.*`). */
+export type CommunityTopSubtitle =
+  | { kind: "episode"; series: string; number: number | null }
+  | { kind: "movie"; series: string | null }
+  | { kind: "game"; platforms: string | null }
+  | { kind: "arc"; order: number | null; nameJa: string | null };
+
 export type CommunityTopEntry = {
   rank: number;
   id: string;
+  /** Empty for an untitled episode: the view shows its number. */
   title: string;
-  subtitle: string | null;
+  subtitle: CommunityTopSubtitle;
   image: string | null;
   href: string;
   average: number;
@@ -207,8 +180,6 @@ export type CommunityTopsPayload = {
 export type CommunityRankInfo = {
   rank: 1 | 2 | 3;
   boardId: CommunityTopBoardId;
-  boardLabel: string;
-  boardTitle: string;
   average: number;
   count: number;
   href: string;

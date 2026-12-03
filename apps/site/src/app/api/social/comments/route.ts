@@ -12,6 +12,7 @@
  * Un agent n'écrit PAS par cette route : il passe par `/api/agent/v1/comments`
  * avec sa clé et sa portée `comment`. Deux portes, deux contrôles distincts.
  */
+import { getTranslations } from "next-intl/server";
 import { getSessionUser } from "@/lib/session";
 import { createMemoryRateLimiter } from "@/lib/memory-rate-limit";
 import { createComment, listComments, SocialError } from "@/lib/social";
@@ -36,9 +37,10 @@ const writeLimit = createMemoryRateLimiter({
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
-function fail(code: string, status: number): Response {
+async function fail(code: string, status: number): Promise<Response> {
+  const t = await getTranslations("social");
   return Response.json(
-    { ok: false, error: code, message: socialErrorMessage(code) },
+    { ok: false, error: code, message: socialErrorMessage(code, t) },
     { status, headers: NO_STORE },
   );
 }

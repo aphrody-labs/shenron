@@ -4,6 +4,7 @@
 
 import { clsx } from "clsx";
 import { useM3ReducedMotion } from "@aphrody/shenron-ui/m3/motion";
+import { useTranslations } from "use-intl";
 
 // M3 circular indeterminate indicator: a 4-unit primary arc on a 48-unit box.
 // Reduced motion retains a static half-circle; CSS cannot stop SVG SMIL animation.
@@ -15,11 +16,12 @@ const EMPHASIZED = "0.2 0 0 1";
 
 export function Loader(props: { className?: string; color?: string }) {
   const reduced = useM3ReducedMotion();
+  const t = useTranslations("kit.loader");
   return (
     <svg
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the progress indicator renders an SVG arc
       role="progressbar"
-      aria-label="Loading"
+      aria-label={t("label")}
       viewBox="0 0 48 48"
       fill="none"
       className={clsx("size-7", props.color === undefined && "text-primary", props.className)}

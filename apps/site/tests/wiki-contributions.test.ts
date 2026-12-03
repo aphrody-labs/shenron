@@ -13,6 +13,8 @@ import {
   TOURNURES_NON_SOURCEES,
 } from "../src/lib/contributions-shared";
 import { WIKI_TABLE_SPECS } from "../src/lib/wiki-tables";
+import editorialFr from "../messages/wiki-editorial/fr.json";
+import fr from "../messages/fr.json";
 
 describe("champs ouverts à la contribution", () => {
   test("n'ouvre que du texte éditorial", () => {
@@ -41,9 +43,11 @@ describe("champs ouverts à la contribution", () => {
   });
 
   test("chaque champ ouvert porte un libellé et une consigne", () => {
-    for (const [col, def] of Object.entries(CONTRIBUTABLE_COLUMNS)) {
-      expect(def.label.length, `libellé manquant pour ${col}`).toBeGreaterThan(0);
-      expect(def.hint.length, `consigne manquante pour ${col}`).toBeGreaterThan(10);
+    const labels: Record<string, string> = editorialFr.field;
+    const hints: Record<string, string> = fr.wiki.contributeDialog.fieldHints;
+    for (const col of Object.keys(CONTRIBUTABLE_COLUMNS)) {
+      expect(labels[col]?.length ?? 0, `libellé manquant pour ${col}`).toBeGreaterThan(0);
+      expect(hints[col]?.length ?? 0, `consigne manquante pour ${col}`).toBeGreaterThan(10);
     }
   });
 

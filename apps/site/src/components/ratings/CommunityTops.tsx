@@ -9,10 +9,16 @@
  */
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Etoile, Trophee } from "@aphrody/shenron-ui/icones";
 import { T } from "@/components/T";
 import { WikiImg } from "@/components/wiki/WikiImg";
-import type { CommunityTopBoard, CommunityTopsPayload } from "@/lib/community-tops";
+import {
+  COMMUNITY_TOP_LIMIT,
+  type CommunityTopBoard,
+  type CommunityTopEntry,
+  type CommunityTopsPayload,
+} from "@/lib/community-tops";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
 import { Podium, PodiumCard, PodiumEmpty, type PodiumRank } from "./Podium";
 
@@ -21,6 +27,33 @@ export { PODIUM_ORDER } from "./Podium";
 
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinto-lumiere";
+
+/** Title and subtitle of an entry, composed in the reader's language. */
+function useEntryText(): (entry: CommunityTopEntry) => { title: string; subtitle: string } {
+  const t = useTranslations("communaute.classements.entry");
+  const subtitleText = (sub: CommunityTopEntry["subtitle"]): string => {
+    switch (sub.kind) {
+      case "episode":
+        return sub.number != null
+          ? t("episodeNumbered", { series: sub.series, number: sub.number })
+          : sub.series || t("episode");
+      case "movie":
+        return sub.series ?? t("movie");
+      case "game":
+        return sub.platforms ?? t("game");
+      case "arc":
+        if (sub.order == null) return sub.nameJa ?? t("arc");
+        return sub.nameJa
+          ? t("arcOrderJa", { order: sub.order, nameJa: sub.nameJa })
+          : t("arcOrder", { order: sub.order });
+    }
+  };
+  return (entry) => {
+    const sub = entry.subtitle;
+    const number = sub.kind === "episode" && sub.number != null ? sub.number : entry.id;
+    return { title: entry.title || t("episodeTitle", { number }), subtitle: subtitleText(sub) };
+  };
+}
 
 function TopEntryCard({
   board,
@@ -31,9 +64,11 @@ function TopEntryCard({
   rank: PodiumRank;
   compact: boolean;
 }) {
+  const entryText = useEntryText();
   const entry = board.entries.find((e) => e.rank === rank);
   // On the home (`compact`), an open spot is not drawn: no empty podium step on the page.
   if (!entry) return compact ? null : <PodiumEmpty rank={rank} href={board.def.browseHref} />;
+  const text = entryText(entry);
 
   return (
     <PodiumCard rank={rank} href={entry.href}>
@@ -63,11 +98,9 @@ function TopEntryCard({
             rank === 1 ? "text-sm sm:text-base" : "text-xs sm:text-sm"
           }`}
         >
-          {entry.title}
+          {text.title}
         </p>
-        {entry.subtitle && (
-          <p className="line-clamp-1 text-[0.6875rem] text-white/55">{entry.subtitle}</p>
-        )}
+        <p className="line-clamp-1 text-[0.6875rem] text-white/55">{text.subtitle}</p>
         <p className="border-t border-white/12 pt-1 text-[0.6875rem] tabular-nums text-white/60">
           <T
             k={
@@ -84,6 +117,7 @@ function TopEntryCard({
 }
 
 function TopRunnerUpRow({ entry }: { entry: CommunityTopBoard["entries"][number] }) {
+  const text = useEntryText()(entry);
   return (
     <li>
       <Link
@@ -110,11 +144,9 @@ function TopRunnerUpRow({ entry }: { entry: CommunityTopBoard["entries"][number]
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-white group-hover:text-dbz-orange">
-            {entry.title}
+            {text.title}
           </p>
-          {entry.subtitle && (
-            <p className="truncate text-[0.75rem] text-white/55">{entry.subtitle}</p>
-          )}
+          <p className="truncate text-[0.75rem] text-white/55">{text.subtitle}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-0.5 text-right tabular-nums">
           <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
@@ -138,6 +170,7 @@ function TopRunnerUpRow({ entry }: { entry: CommunityTopBoard["entries"][number]
 }
 
 function BoardPodium({ board, compact }: { board: CommunityTopBoard; compact: boolean }) {
+  const tb = useTranslations("communaute.classements.boards");
   const top3 = board.entries.filter((e) => e.rank <= 3);
   const rest = board.entries.filter((e) => e.rank > 3);
   const free = Math.max(0, 3 - top3.length);
@@ -151,9 +184,9 @@ function BoardPodium({ board, compact }: { board: CommunityTopBoard; compact: bo
           >
             {board.def.kanji}
           </span>
-          <span>{board.def.title}</span>
+          <span>{tb(`${board.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })}</span>
         </h3>
-        <p className="mt-1.5 max-w-xl text-sm text-white/65">{board.def.teaser}</p>
+        <p className="mt-1.5 max-w-xl text-sm text-white/65">{tb(`${board.def.id}.teaser`)}</p>
         {board.ratedCount > 0 ? (
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] tabular-nums text-white/60">
             <li>
@@ -240,6 +273,7 @@ export function CommunityTops({
   compact?: boolean;
   showHeader?: boolean;
 }) {
+  const t = useTranslations("communaute.classements");
   const boards = data.boards;
   const baseId = useId();
   const firstWithVotes = boards.findIndex((b) => b.entries.length > 0);
@@ -260,24 +294,18 @@ export function CommunityTops({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-[clamp(1.5rem,1.2rem+1.2vw,2rem)] font-[850] leading-tight tracking-[-0.02em] text-white">
-              Les Top 10 de la communauté
+              {t("topsHeading")}
             </h2>
             <p className="mt-1 max-w-2xl text-sm text-white/65">
-              Épisodes, films et jeux classés par vos notes. Note ton favori pour le faire entrer —
-              ou rester — dans le top 10.
-              {data.globalVotes > 0 && (
-                <>
-                  {" "}
-                  {data.globalVotes} vote{data.globalVotes > 1 ? "s" : ""} au total.
-                </>
-              )}
+              {t("topsIntro")}
+              {data.globalVotes > 0 && <> {t("topsTotalVotes", { count: data.globalVotes })}</>}
             </p>
           </div>
           <Link
             href="/rankings"
             className={`inline-flex min-h-11 items-center text-sm font-semibold text-dbz-orange underline-offset-4 hover:underline ${FOCUS}`}
           >
-            Tous les classements
+            {t("allRankings")}
           </Link>
         </div>
       )}
@@ -288,7 +316,7 @@ export function CommunityTops({
         tabIndex={0}
         className="-mx-[var(--shell-pad,1.5rem)] flex gap-2 overflow-x-auto px-[var(--shell-pad,1.5rem)] pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
         role="tablist"
-        aria-label="Choisir un top 10"
+        aria-label={t("pickTop")}
         onKeyDown={onTablistKeyDown}
       >
         {boards.map((b) => {
@@ -312,7 +340,7 @@ export function CommunityTops({
               <span aria-hidden className="font-jp text-xs text-white/60">
                 {b.def.kanji}
               </span>
-              <span>{b.def.label}</span>
+              <span>{t(`boards.${b.def.id}.label`)}</span>
               {b.entries.length > 0 && (
                 <span className="text-[0.75rem] font-bold tabular-nums text-white/70">
                   ★ {b.entries[0]?.average.toFixed(1)}

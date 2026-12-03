@@ -6,6 +6,8 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { TierlistView } from "@/components/tierlist/TierlistView";
 import { TierlistLike } from "@/components/tierlist/TierlistLike";
+import { TierlistByline } from "@/components/tierlist/TierlistByline";
+import { T } from "@/components/T";
 import { getTierlistBySlug, listTierlists } from "@/lib/tierlists";
 import { ogMeta } from "@/lib/og";
 
@@ -49,26 +51,21 @@ export default async function TierlistPage({ params }: { params: Promise<{ slug:
   return (
     <PageShell width="narrow">
       <PageHeader
-        eyebrow="Tierlist"
+        eyebrow={<T k="tierlists.eyebrow" />}
         title={tl.title}
-        subtitle={
-          <>
-            par <strong className="text-white/80">{tl.author?.username ?? "un Saiyan"}</strong> ·{" "}
-            {totalItems} carte{totalItems > 1 ? "s" : ""} classée{totalItems > 1 ? "s" : ""}
-          </>
-        }
+        subtitle={<TierlistByline author={tl.author?.username ?? null} count={totalItems} />}
       />
 
       {(tl.official || tl.featured) && (
         <div className="mb-4 flex flex-wrap justify-center gap-2">
           {tl.official && (
             <span className="rounded-full bg-dbz-yellow/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-yellow border border-dbz-yellow/40">
-              Tier list officielle
+              <T k="tierlists.officialList" />
             </span>
           )}
           {tl.featured && (
             <span className="rounded-full bg-dbz-orange/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-orange border border-dbz-orange/40">
-              ★ Mise en avant
+              <T k="tierlists.featured" />
             </span>
           )}
         </div>
@@ -86,13 +83,13 @@ export default async function TierlistPage({ params }: { params: Promise<{ slug:
 
       <div className="mt-8 flex justify-center gap-4">
         <Link href="/tierlists" className="text-sm text-white/55 hover:text-white/90">
-          ← Toutes les tierlists
+          <T k="tierlists.backToAll" />
         </Link>
         <Link
           href="/tierlists/new"
           className="rounded-lg bg-dbz-orange px-4 py-2 text-sm font-bold text-black transition-opacity hover:opacity-90"
         >
-          Créer la mienne
+          <T k="tierlists.createOwn" />
         </Link>
       </div>
     </PageShell>

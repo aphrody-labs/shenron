@@ -20,8 +20,8 @@ import { assetUrl } from "@/lib/assets";
 import { headingsFromHtml, publicPostFilter } from "@/lib/posts";
 import { listComments, reactionState } from "@/lib/social";
 import { CommentThread } from "@/components/social/CommentThread";
-import { LikeButton } from "@/components/social/LikeButton";
-import { DomainBar } from "@/components/kit";
+import { T } from "@/components/T";
+import { ArticleLikeBar, NewsDomainBar } from "@/app/news/NewsClientParts";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { OfficialNewsDetail } from "@/components/news/OfficialNewsDetail";
 import { getAllOfficialNewsRecords, getOfficialNewsBySlug } from "@/lib/news-catalog";
@@ -257,16 +257,17 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 			    qu'aux citations, filet écaille à gauche : le style signale la source. */}
       <PageShell rhythm="tight" className="font-sans">
         {/* Pont staff → édition de CET article, sans repasser par la sidebar. */}
-        <DomainBar
+        <NewsDomainBar
           domain="news"
           className="ed-no-print mb-6"
-          actions={[{ href: `/admin/posts/${post.id}`, label: "Éditer cet article" }]}
+          href={`/admin/posts/${post.id}`}
+          action="editArticle"
         />
 
         <Breadcrumbs
           className="ed-no-print mb-8"
           items={[
-            { label: "Actualités", href: "/news" },
+            { label: "Actualités", display: <T k="communaute.news.title" />, href: "/news" },
             ...(firstTag ? [{ label: firstTag, href: tagHref(firstTag) }] : []),
             { label: post.title },
           ]}
@@ -300,13 +301,19 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                     {firstTag}
                   </Link>
                 )}
-                {post.author?.username && <span>Par {post.author.username}</span>}
+                {post.author?.username && (
+                  <span>
+                    <T k="common.byAuthor" values={{ name: post.author.username }} />
+                  </span>
+                )}
                 {post.publishedAt && (
                   <time dateTime={post.publishedAt.toISOString()}>
                     {dateLongue(post.publishedAt)}
                   </time>
                 )}
-                <span>{post.readingMinutes} min de lecture</span>
+                <span>
+                  <T k="common.readingTime" values={{ minutes: post.readingMinutes }} />
+                </span>
               </div>
             </header>
 
@@ -354,7 +361,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               {post.tags?.length > 0 && (
                 <div className="ed-no-print mt-12 border-t border-[color:var(--ed-rule)] pt-6">
                   <h2 className="text-[0.9375rem] font-semibold text-[color:var(--ed-ink)]">
-                    Thèmes
+                    <T k="communaute.news.themes" />
                   </h2>
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {post.tags.map((tag) => (
@@ -378,17 +385,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 							    droits du lecteur) passe par `/api/social/*`, ce qui laisse la
 							    page statique/ISR cacheable par le CDN. */}
               <div className="ed-no-print mt-12 flex flex-wrap items-center gap-4 border-t border-[color:var(--ed-rule)] pt-8">
-                <LikeButton
+                <ArticleLikeBar
                   target={`post:${post.id}`}
                   initialLikes={likes}
                   callbackURL={`/news/${post.slug}`}
-                  label="J'aime cet article"
+                  total={thread.total}
                 />
-                <span className="text-[0.875rem] tabular-nums text-[color:var(--ed-ink-muted)]">
-                  {thread.total > 0
-                    ? `${thread.total} message${thread.total > 1 ? "s" : ""} dans la discussion`
-                    : "Aucun message pour l'instant : lance la discussion ci-dessous."}
-                </span>
               </div>
 
               <CommentThread
@@ -396,7 +398,6 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 target={`post:${post.id}`}
                 initial={thread}
                 callbackURL={`/news/${post.slug}`}
-                title="Discussion"
               />
             </article>
           </div>
@@ -415,7 +416,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               id="a-lire-ensuite"
               className="text-[1.375rem] font-[850] tracking-[-0.02em] text-[color:var(--ed-ink)]"
             >
-              À lire ensuite
+              <T k="communaute.news.readNext" />
             </h2>
             <ul className="mt-6 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((p) => (
@@ -452,7 +453,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                         {dateCourte(p.publishedAt)}
                       </time>
                     )}
-                    <span>{p.readingMinutes} min de lecture</span>
+                    <span>
+                      <T k="common.readingTime" values={{ minutes: p.readingMinutes }} />
+                    </span>
                   </p>
                 </li>
               ))}

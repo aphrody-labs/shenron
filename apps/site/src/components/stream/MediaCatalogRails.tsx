@@ -1,4 +1,5 @@
 /* oxlint-disable react/no-object-type-as-default-prop -- reviewed: legacy patterns, behavior preserved */
+import { useTranslations } from "next-intl";
 import { EpisodeCard } from "@/components/stream/EpisodeCard";
 import { PosterCard } from "@/components/stream/PosterCard";
 import { StreamRow } from "@/components/stream/StreamRow";
@@ -49,13 +50,16 @@ export function MediaCatalogRails({
   headingLevel?: 2 | 3;
   visible?: Partial<Record<keyof MediaCatalog, boolean>>;
 }) {
+  const t = useTranslations("home.bestof");
+  const tRails = useTranslations("stream.rails");
+  const tMedia = useTranslations("mediaPlayback");
   return (
     <>
       {visible.episodes !== false &&
         (!access || isPathPublic("/wiki/episodes", access)) &&
         catalog.episodes.length > 0 && (
           <StreamRow
-            title="Épisodes à découvrir"
+            title={t("episodes.title")}
             seeAllHref="/wiki/episodes"
             headingLevel={headingLevel}
           >
@@ -66,7 +70,9 @@ export function MediaCatalogRails({
                   key={episode.id}
                   href={`/wiki/episodes/${episode.id}`}
                   number={episode.number}
-                  title={episode.title || `Épisode ${episode.number ?? episode.id}`}
+                  title={
+                    episode.title || t("episodeNumber", { number: episode.number ?? episode.id })
+                  }
                   titleJa={episode.titleJa}
                   image={episode.image}
                   year={yearOf(episode.airDate)}
@@ -82,7 +88,7 @@ export function MediaCatalogRails({
       {visible.movies !== false &&
         (!access || isPathPublic("/wiki/movies", access)) &&
         catalog.movies.length > 0 && (
-          <StreamRow title="Films à voir" seeAllHref="/wiki/movies" headingLevel={headingLevel}>
+          <StreamRow title={tRails("movies")} seeAllHref="/wiki/movies" headingLevel={headingLevel}>
             {catalog.movies.map((movie) => {
               const languages = languageBadges(movie.players);
               return (
@@ -93,11 +99,13 @@ export function MediaCatalogRails({
                   titleJa={movie.titleJa}
                   poster={movie.poster}
                   year={yearOf(movie.releaseDate)}
-                  meta={movie.duration ? `${movie.duration} min` : null}
+                  meta={
+                    movie.duration ? tMedia("durationMinutes", { minutes: movie.duration }) : null
+                  }
                   hasVf={languages.hasVf}
                   hasVostfr={languages.hasVostfr}
                   hasVost={languages.hasVost}
-                  badge="Film"
+                  badge={t("badgeMovie")}
                 />
               );
             })}
@@ -106,17 +114,21 @@ export function MediaCatalogRails({
       {visible.manga !== false &&
         (!access || isPathPublic("/wiki/manga", access)) &&
         catalog.manga.length > 0 && (
-          <StreamRow title="Manga" seeAllHref="/wiki/manga" headingLevel={headingLevel}>
+          <StreamRow title={tRails("manga")} seeAllHref="/wiki/manga" headingLevel={headingLevel}>
             {catalog.manga.map((volume) => (
               <PosterCard
                 key={volume.id}
                 href={`/wiki/manga/volume/${volume.id}`}
-                title={volume.title || `Tome ${volume.number ?? volume.id}`}
+                title={volume.title || t("volumeNumber", { number: volume.number ?? volume.id })}
                 titleJa={volume.titleJa}
                 poster={volume.cover}
                 year={yearOf(volume.publishedAt)}
                 meta={seriesLabel(volume.series)}
-                badge={volume.number != null ? `Tome ${volume.number}` : "Manga"}
+                badge={
+                  volume.number != null
+                    ? t("volumeNumber", { number: volume.number })
+                    : t("badgeManga")
+                }
                 action="read"
               />
             ))}
@@ -126,7 +138,7 @@ export function MediaCatalogRails({
         (!access || isPathPublic("/wiki/databooks", access)) &&
         catalog.databooks.length > 0 && (
           <StreamRow
-            title="Guides et databooks"
+            title={tRails("databooks")}
             seeAllHref="/wiki/databooks"
             headingLevel={headingLevel}
           >
@@ -139,7 +151,7 @@ export function MediaCatalogRails({
                 poster={book.cover}
                 year={yearOf(book.publishedAt)}
                 meta={book.category}
-                badge={book.kind === "interview" ? "Interview" : "Databook"}
+                badge={book.kind === "interview" ? t("badgeInterview") : t("badgeDatabook")}
                 action="read"
               />
             ))}

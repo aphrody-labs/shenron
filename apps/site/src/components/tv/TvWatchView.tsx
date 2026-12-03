@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useId, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { ArrowUpDown, Bookmark, BookmarkCheck, Share2 } from "lucide-react";
 import { eraOf } from "@aphrody/shenron-config/chronology";
 import {
@@ -31,6 +32,8 @@ import {
 const AUTOPLAY_STORAGE_KEY = "shenron:tv:autoplay";
 const EMPTY_FRAMES: TvEpisodeMediaFrame[] = [];
 const EMPTY_GIFS: TvEpisodeGifItem[] = [];
+/** Range notation shown on the sort toggle (first to last, last to first). */
+const SORT_RANGE = { asc: "1–N", desc: "N–1" } as const;
 
 function normalizeFilterText(value: string): string {
   return value
@@ -122,6 +125,9 @@ export function TvWatchView({
   seriesTabs,
   canonicalUrl,
 }: TvWatchViewProps) {
+  const t = useTranslations("tv.watch");
+  const tCommon = useTranslations("common");
+  const tCategories = useTranslations("categories");
   const router = useRouter();
   const isTvHost = useTvHost();
   const [isTheater, setIsTheater] = useState(false);
@@ -301,7 +307,7 @@ export function TvWatchView({
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: `Épisode ${episodeNumber} — ${episodeTitle}`,
+        title: t("mediaSessionTitle", { number: episodeNumber, title: episodeTitle }),
         artist: seriesTitle,
         album: "Shenron TV",
         artwork: poster ? [{ src: poster, sizes: "512x512", type: "image/jpeg" }] : [],
@@ -317,7 +323,7 @@ export function TvWatchView({
     } catch {
       // Ignore Media Session errors on unsupported platforms
     }
-  }, [episodeNumber, episodeTitle, seriesTitle, poster, prevEp, nextEp, router]);
+  }, [episodeNumber, episodeTitle, seriesTitle, poster, prevEp, nextEp, router, t]);
 
   const handleVideoEnded = () => {
     if (autoplayEnabled && nextEp) {
@@ -377,7 +383,11 @@ export function TvWatchView({
             className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#E4E4E7] transition-all hover:brightness-125 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
           >
             <Film size={14} style={{ color: activeTheme.accent }} aria-hidden="true" />
-            <span>{activeSeriesTab ? `Films · ${activeSeriesTab.label}` : "Films"}</span>
+            <span>
+              {activeSeriesTab
+                ? t("moviesForSeries", { series: activeSeriesTab.label })
+                : tCategories("films.label")}
+            </span>
           </Link>
           <Link
             href={seriesTimelineHref}
@@ -388,7 +398,11 @@ export function TvWatchView({
             className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#E4E4E7] transition-all hover:brightness-125 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
           >
             <Historique size={14} style={{ color: activeTheme.accent }} aria-hidden="true" />
-            <span>{seriesEra && seriesEra !== "Autre" ? `Ère ${seriesEra}` : "Chronologie"}</span>
+            <span>
+              {seriesEra && seriesEra !== "Autre"
+                ? t("era", { era: seriesEra })
+                : tCategories("chronologie.label")}
+            </span>
           </Link>
         </>
       }
@@ -404,9 +418,9 @@ export function TvWatchView({
           className="fixed bottom-6 right-6 z-50 border p-4 rounded-xl flex flex-wrap items-center gap-4 shadow-2xl"
         >
           <div className="flex flex-col">
-            <span className="text-xs text-[#A1A1AA]">Épisode suivant dans</span>
+            <span className="text-xs text-[#A1A1AA]">{t("nextIn")}</span>
             <span className="text-base font-semibold text-[#F1F1F1] tabular-nums">
-              {autoplayCountdown}s · Épisode {nextEp.number}
+              {t("countdown", { seconds: autoplayCountdown, number: nextEp.number })}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -415,7 +429,7 @@ export function TvWatchView({
               onClick={() => setAutoplayCountdown(null)}
               className="min-h-[44px] px-4 text-xs font-medium text-[#D4D4D8] hover:text-white bg-white/10 hover:bg-white/15 rounded-full transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
             >
-              Annuler
+              {tCommon("cancel")}
             </button>
             <button
               type="button"
@@ -427,7 +441,7 @@ export function TvWatchView({
               className="min-h-[44px] px-4 text-xs font-semibold rounded-full inline-flex items-center gap-1.5 transition-opacity hover:opacity-90 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
             >
               <Lecture size={14} aria-hidden="true" />
-              <span>Lire maintenant</span>
+              <span>{t("playNow")}</span>
             </button>
           </div>
         </output>
@@ -613,6 +627,7 @@ function EpisodeDetailsSection({
   nextEp,
   activeTheme,
 }: EpisodeDetailsSectionProps) {
+  const t = useTranslations("tv.watch");
   const isTvHost = useTvHost();
   return (
     <section className="flex flex-col gap-4">
@@ -630,7 +645,7 @@ function EpisodeDetailsSection({
           <div className="flex flex-wrap items-center gap-2 text-sm text-[#A1A1AA]">
             <span className="font-medium text-[#F1F1F1]">{seriesTitle}</span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums">Épisode {episodeNumber}</span>
+            <span className="tabular-nums">{t("episodeNumber", { number: episodeNumber })}</span>
             {airDate && (
               <>
                 <span aria-hidden="true">·</span>
@@ -645,9 +660,7 @@ function EpisodeDetailsSection({
             {sourceCount > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="tabular-nums">
-                  {sourceCount} {sourceCount > 1 ? "sources" : "source"}
-                </span>
+                <span className="tabular-nums">{t("sourceCount", { count: sourceCount })}</span>
               </>
             )}
           </div>
@@ -659,8 +672,8 @@ function EpisodeDetailsSection({
                 onClick={onRefreshLive}
                 disabled={isRefreshingLive}
                 className="min-h-[44px] bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-                aria-label="Actualiser le flux en direct"
-                title="Synchronisation auto 60s · Cliquer pour actualiser"
+                aria-label={t("refreshLive")}
+                title={t("refreshLiveTitle")}
               >
                 <span
                   aria-hidden="true"
@@ -672,7 +685,7 @@ function EpisodeDetailsSection({
                   className={isRefreshingLive ? "animate-spin" : ""}
                 />
                 <span className="tabular-nums">
-                  {lastLiveSyncAt ? `Flux auto · ${lastLiveSyncAt}` : "Flux auto"}
+                  {lastLiveSyncAt ? t("liveFeedAt", { time: lastLiveSyncAt }) : t("liveFeed")}
                 </span>
               </button>
             )}
@@ -691,20 +704,20 @@ function EpisodeDetailsSection({
               ) : (
                 <Bookmark size={15} aria-hidden="true" />
               )}
-              <span>{inWatchlist ? "Dans ma liste" : "Ma liste"}</span>
+              <span>{inWatchlist ? t("inMyList") : t("myList")}</span>
             </button>
             <button
               type="button"
               onClick={handleShare}
               className="min-h-[44px] bg-white/[0.08] hover:bg-white/[0.15] text-[#F1F1F1] text-xs font-medium px-3.5 rounded-full inline-flex items-center gap-2 transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-              aria-label="Partager l’épisode"
+              aria-label={t("shareLabel")}
             >
               {copied ? (
                 <Coche size={15} aria-hidden="true" />
               ) : (
                 <Share2 size={15} aria-hidden="true" />
               )}
-              <span>{copied ? "Lien copié" : "Partager"}</span>
+              <span>{copied ? t("linkCopied") : t("share")}</span>
             </button>
           </div>
         </div>
@@ -725,10 +738,7 @@ function EpisodeDetailsSection({
 
       {/* Crunchyroll-style Prev / Next Episode Visual Navigation Cards */}
       {(prevEp || nextEp) && (
-        <nav
-          aria-label="Épisode précédent et suivant"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        >
+        <nav aria-label={t("prevNextLabel")} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {prevEp ? (
             <Link
               href={resolveTvHref(isTvHost, prevEp.href.replace(/^\/tv/, ""))}
@@ -754,7 +764,7 @@ function EpisodeDetailsSection({
               <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA]">
                   <ChevronGauche size={14} aria-hidden="true" />
-                  Épisode précédent · #{prevEp.number}
+                  {t("previousEpisode", { number: prevEp.number })}
                 </span>
                 <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-[#F8F9FC]">
                   {prevEp.title}
@@ -778,7 +788,7 @@ function EpisodeDetailsSection({
                   style={{ color: activeTheme.accent }}
                   className="inline-flex items-center justify-end gap-1 text-xs font-medium"
                 >
-                  Épisode suivant · #{nextEp.number}
+                  {t("nextEpisode", { number: nextEp.number })}
                   <ChevronDroite size={14} aria-hidden="true" />
                 </span>
                 <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-[#F8F9FC]">
@@ -806,7 +816,7 @@ function EpisodeDetailsSection({
       {/* Real-time Complementary Media: Extracted Episode Frames & Qualified GIFs */}
       {(frames.length > 0 || gifs.length > 0) && (
         <section
-          aria-label="Photogrammes et séquences GIF de l’épisode"
+          aria-label={t("mediaLabel")}
           style={{
             backgroundColor: activeTheme.surface,
             borderColor: activeTheme.border,
@@ -815,11 +825,11 @@ function EpisodeDetailsSection({
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[#E4E4E7]">
-              Captures et GIFs de l’épisode
+              {t("mediaHeading")}
             </h2>
             <span className="text-[11px] text-[#A1A1AA] tabular-nums">
-              {frames.length} {frames.length > 1 ? "captures" : "capture"}
-              {gifs.length > 0 ? ` · ${gifs.length} GIF` : ""}
+              {t("captureCount", { count: frames.length })}
+              {gifs.length > 0 ? ` · ${t("gifCount", { count: gifs.length })}` : ""}
               {enrichmentSource ? ` · ${enrichmentSource}` : ""}
             </span>
           </div>
@@ -835,12 +845,12 @@ function EpisodeDetailsSection({
               >
                 <img
                   src={gif.gifUrl}
-                  alt={`Extrait animé ${Math.round(gif.startSeconds)}s`}
+                  alt={t("gifAlt", { seconds: Math.round(gif.startSeconds) })}
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform motion-reduce:transition-none group-hover:scale-[1.03]"
                 />
                 <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-mono text-white tabular-nums">
-                  GIF · {Math.round(gif.startSeconds)}s
+                  {t("gifBadge", { seconds: Math.round(gif.startSeconds) })}
                 </span>
               </a>
             ))}
@@ -857,7 +867,7 @@ function EpisodeDetailsSection({
                 >
                   <img
                     src={frame.url}
-                    alt={frame.caption ?? `Photogramme ${index + 1}`}
+                    alt={frame.caption ?? t("frameAlt", { number: index + 1 })}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform motion-reduce:transition-none group-hover:scale-[1.03]"
                   />
@@ -883,10 +893,11 @@ function SeriesSwitcherTabs({
   seriesTabs: TvSeriesTab[];
   activeTheme: TvThemeConfig;
 }) {
+  const t = useTranslations("tv.watch");
   const isTvHost = useTvHost();
   return (
     <nav
-      aria-label="Séries Dragon Ball"
+      aria-label={t("seriesNav")}
       className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {seriesTabs.map((tab) => (
@@ -944,6 +955,9 @@ function EpisodePlaylistSection({
   onSelectEpisode,
   activeTheme,
 }: EpisodePlaylistSectionProps) {
+  const t = useTranslations("tv.watch");
+  const tCommon = useTranslations("common");
+  const tMedia = useTranslations("mediaPlayback");
   const filterInputId = useId();
   const [audioFilter, setAudioFilter] = useState<"all" | "vostfr" | "vf">("all");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -963,7 +977,7 @@ function EpisodePlaylistSection({
 
   return (
     <section
-      aria-label={`Liste des épisodes de ${seriesTitle}`}
+      aria-label={t("episodeListLabel", { series: seriesTitle })}
       style={{
         backgroundColor: activeTheme.surface,
         borderColor: activeTheme.border,
@@ -992,7 +1006,7 @@ function EpisodePlaylistSection({
           onClick={onToggleAutoplay}
           className="min-h-[44px] inline-flex items-center gap-2 px-2 rounded-lg text-xs font-medium text-[#A1A1AA] hover:text-[#F1F1F1] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] shrink-0"
         >
-          <span>Autoplay suivant</span>
+          <span>{t("autoplayNext")}</span>
           <span
             aria-hidden="true"
             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors motion-reduce:transition-none ${
@@ -1012,12 +1026,12 @@ function EpisodePlaylistSection({
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-white/[0.08]">
           {hasAudioMeta && (
             <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
-              <legend className="sr-only">Filtre piste audio</legend>
+              <legend className="sr-only">{t("audioFilter")}</legend>
               {(
                 [
-                  { id: "all", label: "Tous" },
-                  { id: "vostfr", label: "VOSTFR" },
-                  { id: "vf", label: "VF" },
+                  { id: "all", label: tCommon("filterAll") },
+                  { id: "vostfr", label: tMedia("vostfr") },
+                  { id: "vf", label: tMedia("vf") },
                 ] as const
               ).map((option) => (
                 <button
@@ -1043,7 +1057,7 @@ function EpisodePlaylistSection({
                 onClick={() => onSelectEpisode(firstEpisodeHref)}
                 className="min-h-[44px] inline-flex items-center px-3 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-xs text-[#E4E4E7] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
               >
-                Premier EP
+                {t("firstEpisode")}
               </button>
             )}
             {lastEpisodeHref && (
@@ -1052,7 +1066,7 @@ function EpisodePlaylistSection({
                 onClick={() => onSelectEpisode(lastEpisodeHref)}
                 className="min-h-[44px] inline-flex items-center px-3 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-xs text-[#E4E4E7] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
               >
-                Dernier EP
+                {t("lastEpisode")}
               </button>
             )}
             <button
@@ -1060,14 +1074,10 @@ function EpisodePlaylistSection({
               aria-pressed={sortOrder === "desc"}
               onClick={() => setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))}
               className="min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-xs text-[#E4E4E7] tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
-              aria-label={
-                sortOrder === "asc"
-                  ? "1–N — Inverser l’ordre des épisodes"
-                  : "N–1 — Inverser l’ordre des épisodes"
-              }
+              aria-label={sortOrder === "asc" ? t("sortAscendingLabel") : t("sortDescendingLabel")}
             >
               <ArrowUpDown size={14} aria-hidden="true" className="shrink-0" />
-              <span>{sortOrder === "asc" ? "1–N" : "N–1"}</span>
+              <span>{SORT_RANGE[sortOrder]}</span>
             </button>
           </div>
         </div>
@@ -1076,7 +1086,7 @@ function EpisodePlaylistSection({
       {showFilter && (
         <div className="px-3 py-2.5 border-b border-white/[0.08]">
           <label htmlFor={filterInputId} className="sr-only">
-            Filtrer les épisodes par numéro ou titre
+            {t("filterLabel")}
           </label>
           <div className="relative flex items-center">
             <Recherche
@@ -1096,8 +1106,8 @@ function EpisodePlaylistSection({
                 }
               }}
               name="q"
-              placeholder="Filtrer par numéro ou titre…"
-              aria-label="Filtrer les épisodes par numéro ou titre"
+              placeholder={t("filterPlaceholder")}
+              aria-label={t("filterLabel")}
               autoComplete="off"
               spellCheck={false}
               style={{
@@ -1110,7 +1120,7 @@ function EpisodePlaylistSection({
               <button
                 type="button"
                 onClick={() => onFilterQueryChange("")}
-                aria-label="Effacer le filtre"
+                aria-label={t("clearFilter")}
                 className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-md text-[#A1A1AA] hover:text-[#F1F1F1] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
               >
                 <Croix size={14} aria-hidden="true" />
@@ -1121,18 +1131,16 @@ function EpisodePlaylistSection({
       )}
 
       {episodesList.length === 0 ? (
-        <p className="p-4 text-sm text-[#A1A1AA]">Aucun épisode disponible dans cette liste.</p>
+        <p className="p-4 text-sm text-[#A1A1AA]">{t("noEpisodes")}</p>
       ) : filteredEpisodes.length === 0 ? (
         <output aria-live="polite" className="p-4 flex flex-col items-start gap-2.5">
-          <p className="text-sm text-[#A1A1AA]">
-            Aucun épisode ne correspond à « {filterQuery.trim()} ».
-          </p>
+          <p className="text-sm text-[#A1A1AA]">{t("noMatch", { query: filterQuery.trim() })}</p>
           <button
             type="button"
             onClick={() => onFilterQueryChange("")}
             className="min-h-[44px] rounded-full bg-white/[0.08] hover:bg-white/[0.14] px-4 text-xs font-medium text-[#F1F1F1] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
           >
-            Réinitialiser le filtre
+            {t("resetFilter")}
           </button>
         </output>
       ) : (
@@ -1164,14 +1172,16 @@ function EpisodePlaylistSection({
                     style={{ backgroundColor: activeTheme.accent, color: "#0F0F0F" }}
                     className="absolute top-1 left-1 text-[11px] font-semibold px-1.5 py-0.5 rounded"
                   >
-                    En cours
+                    {t("nowPlaying")}
                   </span>
                 )}
               </div>
 
               {/* Episode Meta */}
               <div className="flex flex-col justify-center min-w-0 pr-1 gap-0.5">
-                <span className="text-xs text-[#A1A1AA] tabular-nums">Épisode {ep.number}</span>
+                <span className="text-xs text-[#A1A1AA] tabular-nums">
+                  {t("episodeNumber", { number: ep.number })}
+                </span>
                 <h3 className="text-sm font-medium text-[#F1F1F1] line-clamp-2 leading-snug">
                   {ep.title}
                 </h3>

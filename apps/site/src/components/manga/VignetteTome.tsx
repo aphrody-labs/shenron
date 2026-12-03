@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { mangaLibraryImageUrl } from "@/lib/manga-library-image";
 import { CadreCase, PastilleTome } from "@aphrody/shenron-ui/toriyama/MotifsCouverture";
+import { useTranslations } from "next-intl";
 import { useMangaUIText } from "@/lib/manga-ui-text";
 import { EDITION_PAR_SERIE, libelleSerie } from "@/lib/manga-editions";
 import { formatVolumeReleaseDate } from "@/lib/manga-release-dates";
@@ -54,6 +55,7 @@ export function VignetteTome({
   compact?: boolean;
 }) {
   const t = useMangaUIText();
+  const tBadge = useTranslations("mangaCatalog.badge");
   const [brokenCover, setBrokenCover] = useState<string | null>(null);
   const titre = volume.title ?? t("volume", { number: volume.volumeNumber });
   const editionMeta = volume.series ? EDITION_PAR_SERIE[volume.series] : undefined;
@@ -114,12 +116,12 @@ export function VignetteTome({
               )}
               {colorKind === "nb" && (
                 <span className="rounded border border-white/25 bg-zinc-900/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/90">
-                  N&amp;B
+                  {tBadge("blackWhite")}
                 </span>
               )}
               {colorKind === "mixte" && (
                 <span className="rounded bg-amber-400/95 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-black shadow">
-                  Mixte
+                  {tBadge("mixed")}
                 </span>
               )}
               {hasColorVariant && colorKind === "nb" && (
@@ -142,7 +144,7 @@ export function VignetteTome({
             <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-1.5 p-2">
               {status === "available" ? (
                 <span className="rounded bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold uppercase text-black">
-                  Lisible
+                  {tBadge("readable")}
                 </span>
               ) : status === "to-complete" ? (
                 <span className="rounded bg-black/80 px-1.5 py-0.5 text-[9px] font-semibold text-white/75">

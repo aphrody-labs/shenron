@@ -336,12 +336,7 @@ export default async function LocationDetailPage({
           </>
         ) : (
           <div className="wiki-content-card">
-            <WikiFicheVide
-              table="db_locations"
-              rowId={loc.id}
-              label={loc.name}
-              quoi="sa situation cosmologique, ses règles et les événements qui s'y déroulent"
-            />
+            <WikiFicheVide table="db_locations" rowId={loc.id} label={loc.name} what="location" />
           </div>
         )}
         {panelsWithGps.length > 1 && scalePanelIndex < 0 && gpsNode}

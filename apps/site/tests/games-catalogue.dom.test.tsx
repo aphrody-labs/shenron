@@ -6,12 +6,24 @@ import type { Game } from "../src/lib/db-universe";
 import fr from "../messages/games-catalogue/fr.json";
 import en from "../messages/games-catalogue/en.json";
 import ja from "../messages/games-catalogue/ja.json";
+import siteFr from "../messages/fr.json";
+import type { ReactNode } from "react";
 
 // React DOM must load after the DOM globals exist: its event system probes `window` once at
 // module evaluation, and static CommonJS imports are evaluated before this file's preload.
 const { createRoot } = await import("react-dom/client");
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { GamesExplorer } = await import("../src/components/wiki/GamesExplorer");
+const { NextIntlClientProvider } = await import("next-intl");
+
+/** The site catalogue provider the app wraps every client component in. */
+function SiteIntl({ children }: { children: ReactNode }) {
+  return (
+    <NextIntlClientProvider locale="fr" messages={siteFr} timeZone="UTC">
+      {children}
+    </NextIntlClientProvider>
+  );
+}
 
 const games: Game[] = Array.from({ length: 49 }, (_, index) => ({
   id: index + 1,
@@ -71,7 +83,13 @@ async function mounted(
   document.body.append(container);
   const root = createRoot(container);
   try {
-    await act(async () => root.render(<GamesExplorer {...props} ratings={{}} />));
+    await act(async () =>
+      root.render(
+        <SiteIntl>
+          <GamesExplorer {...props} ratings={{}} />
+        </SiteIntl>,
+      ),
+    );
     await check(container);
   } finally {
     await act(async () => root.unmount());
@@ -82,7 +100,11 @@ async function mounted(
 }
 
 test("SSR keeps the first page bounded and exposes truthful accessible navigation", () => {
-  const html = renderToStaticMarkup(<GamesExplorer games={games} ratings={{}} />);
+  const html = renderToStaticMarkup(
+    <SiteIntl>
+      <GamesExplorer games={games} ratings={{}} />
+    </SiteIntl>,
+  );
   expect(html.match(/<article\b/g)).toHaveLength(28);
   expect(html).toContain('href="/wiki/games/game-49"');
   expect(html).not.toContain('href="/wiki/games/game-21"');
@@ -97,7 +119,11 @@ test("SSR keeps the first page bounded and exposes truthful accessible navigatio
 
 test("the catalogue hero uses documented game covers as its featured artwork", () => {
   const game = { ...games[0]!, cover: "./assets/ext/db_games/1.png" };
-  const html = renderToStaticMarkup(<GamesExplorer games={[game]} ratings={{}} />);
+  const html = renderToStaticMarkup(
+    <SiteIntl>
+      <GamesExplorer games={[game]} ratings={{}} />
+    </SiteIntl>,
+  );
   expect(html).toContain('aria-hidden="true"');
   expect(html.match(/<img\b/g)).toHaveLength(2);
   expect(html).toContain("db_games%2F1.png");

@@ -23,7 +23,19 @@ import "server-only";
 import { desc, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { wikiRevisions } from "@/db/schema";
-import { CONTRIBUTABLE_COLUMNS } from "@/lib/contributions-shared";
+import { createTranslator } from "next-intl";
+import { isContributableColumn } from "@/lib/contributions-shared";
+import editorialFr from "../../messages/wiki-editorial/fr.json";
+
+// The feed is cached and rendered in the reference language.
+const fieldLabelFr = createTranslator({ locale: "fr", messages: editorialFr, namespace: "field" });
+
+/** Reference-language label of a contributable column; `null` for any other column. */
+export function contributableColumnLabel(col: string): string | null {
+  return isContributableColumn(col)
+    ? fieldLabelFr(col as Parameters<typeof fieldLabelFr>[0])
+    : null;
+}
 
 /** Tables ayant une page publique, avec de quoi en construire l'URL. */
 const RUBRIQUES: Record<string, { rubrique: string; prefixe: string; cle: "id" | "slug" }> = {
@@ -54,7 +66,8 @@ export interface Modification {
 
 /** Libellé humain d'une colonne ; `null` pour ce qu'on ne montre pas. */
 function libelleChamp(col: string): string | null {
-  if (col in CONTRIBUTABLE_COLUMNS) return CONTRIBUTABLE_COLUMNS[col]!.label;
+  const contributable = contributableColumnLabel(col);
+  if (contributable) return contributable;
   if (col === "articleSources") return null; // conséquence d'une écriture, pas un fait
   if (col === "visible") return null;
   if (col === "image" || col === "cover" || col === "poster") return "Illustration";

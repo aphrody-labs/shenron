@@ -35,6 +35,7 @@
  */
 
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 export type AnimatedMediaKind = "video" | "image";
 
@@ -83,6 +84,7 @@ export function AnimatedMedia({
   style,
   onPlayStateChange,
 }: AnimatedMediaProps) {
+  const t = useTranslations("kit.media");
   const resolvedKind = detectKind(src, kind);
   const showControls = controls ?? resolvedKind === "video";
   const containerRef = useRef<HTMLDivElement>(null);
@@ -198,7 +200,7 @@ export function AnimatedMedia({
         <button
           type="button"
           onClick={toggle}
-          aria-label={playing ? "Mettre en pause" : "Lire l'animation"}
+          aria-label={playing ? t("pause") : t("playAnimation")}
           className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors hover:bg-black/20 focus-visible:bg-black/20 focus-visible:outline-none"
         >
           <span

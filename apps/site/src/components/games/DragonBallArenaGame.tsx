@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Gamepad2, Swords, Volume2, VolumeX } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Bouclier,
   DragonBall,
@@ -133,6 +134,8 @@ interface BeamClashState {
 }
 
 const ARENA_W = 1280;
+/** Key shown on the ultimate button (the handler also accepts "c"). */
+const ULTIMATE_KEY = "L";
 const ARENA_H = 620;
 const GROUND_Y = 536;
 const FIGHTER_W = 152;
@@ -153,6 +156,8 @@ export function DragonBallArenaGame({
   storyStages = EMPTY_STORY_STAGES,
   gpuManifest,
 }: DragonBallArenaProps) {
+  const t = useTranslations("games.arena");
+  const tKit = useTranslations("kit");
   const [mode, setMode] = useState<GameMode>("duel");
   const [phase, setPhase] = useState<ScreenPhase>("select");
   const [query, setQuery] = useState("");
@@ -172,11 +177,11 @@ export function DragonBallArenaGame({
     p1Hp: 100,
     p1Ki: 40,
     p1Combo: 0,
-    p1Form: "Base",
+    p1Form: t("formBase"),
     p2Hp: 100,
     p2Ki: 40,
     p2Combo: 0,
-    p2Form: "Base",
+    p2Form: t("formBase"),
     timer: 99,
     banner: "",
     clashActive: false,
@@ -316,8 +321,11 @@ export function DragonBallArenaGame({
     let hudSync = 0;
     let bannerText =
       mode === "story" && currentStoryBoss
-        ? `BOSS RAID ${currentStoryBoss.step}/7 — ${currentStoryBoss.bossName.toUpperCase()} !`
-        : "COMBAT !";
+        ? t("bannerBossRaid", {
+            step: currentStoryBoss.step,
+            boss: currentStoryBoss.bossName.toUpperCase(),
+          })
+        : t("bannerFight");
     let bannerTimer = 1.8;
     let ended = false;
     let raf = 0;
@@ -371,7 +379,7 @@ export function DragonBallArenaGame({
       fightersState[1].vx = 0;
       fightersState[1].vy = 0;
       fightersState[1].ultimateTimer = 4.8;
-      bannerText = "DUEL DE VAGUES ! MARTÈLEZ [J / ESPACE / CLIC] !";
+      bannerText = t("bannerBeamClash");
       bannerTimer = 4.6;
       speedLinesTimer = 4.8;
       shake = 18;
@@ -533,7 +541,7 @@ export function DragonBallArenaGame({
       keysRef.current.add(k);
       if (k === "j" || k === "z") queueAction("melee");
       if (k === "k" || k === "x") queueAction("blast");
-      if (k === "l" || k === "c") queueAction("ultimate");
+      if (k === ULTIMATE_KEY.toLowerCase() || k === "c") queueAction("ultimate");
       if (k === "t" || k === "shift") queueAction("transform");
       if (k === "e") queueAction("charge");
       if (k === " ") {
@@ -821,8 +829,8 @@ export function DragonBallArenaGame({
             flashAlpha = 0.8;
             speedLinesTimer = 1.1;
             bannerText = p1WinsClash
-              ? `${a0.fighter.name.toUpperCase()} REMPORTE LE DUEL DE VAGUES !`
-              : `${a1.fighter.name.toUpperCase()} SUBMERGE L'ARÈNE !`;
+              ? t("bannerClashP1", { name: a0.fighter.name.toUpperCase() })
+              : t("bannerClashP2", { name: a1.fighter.name.toUpperCase() });
             bannerTimer = 2.0;
             spawnCrater(loser.x, 150, p1WinsClash ? beamClash.p1Color : beamClash.p2Color);
             spawnSparks(loser.x, loser.y - 110, "#ffffff", 48);
@@ -1127,8 +1135,8 @@ export function DragonBallArenaGame({
         }
         // Horizontal depth bands
         for (let r = 1; r <= 6; r += 1) {
-          const t = (r / 6) ** 1.55;
-          const ry = horizonY + t * (ARENA_H - horizonY);
+          const depth = (r / 6) ** 1.55;
+          const ry = horizonY + depth * (ARENA_H - horizonY);
           ctx.beginPath();
           ctx.moveTo(0, ry);
           ctx.lineTo(ARENA_W, ry);
@@ -1286,12 +1294,16 @@ export function DragonBallArenaGame({
           p1Ki: Math.round(a0.ki),
           p1Combo: a0.combo,
           p1Form:
-            a0.formIndex >= 0 ? (a0.fighter.transformations[a0.formIndex] ?? "Super") : "Base",
+            a0.formIndex >= 0
+              ? (a0.fighter.transformations[a0.formIndex] ?? "Super")
+              : t("formBase"),
           p2Hp: Math.round((a1.hp / a1.maxHp) * 100),
           p2Ki: Math.round(a1.ki),
           p2Combo: a1.combo,
           p2Form:
-            a1.formIndex >= 0 ? (a1.fighter.transformations[a1.formIndex] ?? "Super") : "Base",
+            a1.formIndex >= 0
+              ? (a1.fighter.transformations[a1.formIndex] ?? "Super")
+              : t("formBase"),
           timer: Math.ceil(clock),
           banner: bannerTimer > 0 ? bannerText : "",
           clashActive: beamClash.active,
@@ -1308,7 +1320,7 @@ export function DragonBallArenaGame({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [currentStoryBoss, mode, p1, p2, phase, queueAction, tournamentRound]);
+  }, [currentStoryBoss, mode, p1, p2, phase, queueAction, t, tournamentRound]);
 
   const startFight = (selectedMode?: GameMode) => {
     const nextMode = selectedMode ?? mode;
@@ -1345,11 +1357,14 @@ export function DragonBallArenaGame({
           <DragonBall size={30} className="shrink-0 text-dbz-orange" aria-hidden="true" />
           <div>
             <h1 className="font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
-              Tenkaichi Arena — Dragon Ball
+              Tenkaichi Arena{" — "}Dragon Ball
             </h1>
             <p className="mt-0.5 text-sm text-white/70">
-              {fighters.length} combattants de l&apos;encyclopédie · {stages.length} arènes ·{" "}
-              {techniques.length} techniques canoniques
+              {t("stats", {
+                fighters: fighters.length,
+                stages: stages.length,
+                techniques: techniques.length,
+              })}
             </p>
           </div>
         </div>
@@ -1357,11 +1372,11 @@ export function DragonBallArenaGame({
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: "duel", label: "Duel 1v1", Icon: Swords },
-              { id: "story", label: "Mode Histoire / Boss Raid", Icon: Scouter },
-              { id: "tournament", label: "Tournoi Tenkaichi", Icon: Trophee },
-              { id: "training", label: "Entraînement", Icon: Flamme },
-              { id: "webgpu", label: "Arène WebGPU 3D", Icon: Gamepad2 },
+              { id: "duel", label: t("modeDuel"), Icon: Swords },
+              { id: "story", label: t("modeStory"), Icon: Scouter },
+              { id: "tournament", label: t("modeTournament"), Icon: Trophee },
+              { id: "training", label: t("modeTraining"), Icon: Flamme },
+              { id: "webgpu", label: t("modeWebgpu"), Icon: Gamepad2 },
             ] as const
           ).map(({ id, label, Icon }) => {
             const active = mode === id;
@@ -1389,8 +1404,8 @@ export function DragonBallArenaGame({
           <button
             type="button"
             onClick={() => setMuted((m) => !m)}
-            aria-label={muted ? "Activer le son" : "Couper le son"}
-            title={muted ? "Activer le son SFX" : "Couper le son SFX"}
+            aria-label={muted ? t("soundOn") : t("soundOff")}
+            title={muted ? t("soundOnTitle") : t("soundOffTitle")}
             className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs font-bold text-white/75 hover:border-white/25 hover:text-white"
           >
             {muted ? (
@@ -1398,13 +1413,13 @@ export function DragonBallArenaGame({
             ) : (
               <Volume2 size={15} className="text-dbz-gold" aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">{muted ? "Muet" : "SFX"}</span>
+            <span className="hidden sm:inline">{muted ? t("muted") : t("sfx")}</span>
           </button>
 
           {wins > 0 && (
             <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-dbz-gold/40 bg-dbz-gold/10 px-3 text-xs font-bold text-dbz-gold">
               <Trophee size={14} aria-hidden="true" />
-              {wins} victoire{wins > 1 ? "s" : ""}
+              {t("wins", { count: wins })}
             </span>
           )}
         </div>
@@ -1423,11 +1438,11 @@ export function DragonBallArenaGame({
                 <div className="flex items-center gap-2">
                   <Scouter size={18} className="text-dbz-gold" aria-hidden="true" />
                   <h2 className="font-display text-base font-black uppercase tracking-wide text-white">
-                    Mode Histoire — Boss Raid ({storyCleared.length}/{storyStages.length} vaincus)
+                    {t("storyHeading", { cleared: storyCleared.length, total: storyStages.length })}
                   </h2>
                 </div>
                 <span className="text-xs text-white/65">
-                  Raditz → Vegeta → Freezer → Cell → Majin Boo → Beerus → Broly
+                  {storyStages.map((boss) => boss.bossName).join(" → ")}
                 </span>
               </div>
 
@@ -1449,7 +1464,7 @@ export function DragonBallArenaGame({
                       }`}
                     >
                       <div className="flex items-center justify-between text-[10px] font-black uppercase">
-                        <span className="text-white/60">Étape {boss.step}</span>
+                        <span className="text-white/60">{t("stage", { step: boss.step })}</span>
                         {cleared ? (
                           <Trophee size={13} className="text-dbz-gold" aria-hidden="true" />
                         ) : (
@@ -1469,7 +1484,9 @@ export function DragonBallArenaGame({
                       <p className="mt-1.5 truncate text-xs font-black text-white">
                         {boss.bossName}
                       </p>
-                      <p className="truncate text-[10px] text-dbz-gold">Ki : {boss.powerLabel}</p>
+                      <p className="truncate text-[10px] text-dbz-gold">
+                        {t("bossKi", { power: boss.powerLabel })}
+                      </p>
                     </button>
                   );
                 })}
@@ -1491,7 +1508,7 @@ export function DragonBallArenaGame({
                         : "border-white/10 text-white/65"
                     }`}
                   >
-                    J1 : {p1?.name}
+                    {t("p1Slot", { name: p1?.name ?? "" })}
                   </button>
                   {mode !== "story" && (
                     <button
@@ -1503,7 +1520,7 @@ export function DragonBallArenaGame({
                           : "border-white/10 text-white/65"
                       }`}
                     >
-                      Adversaire : {p2?.name}
+                      {t("opponentSlot", { name: p2?.name ?? "" })}
                     </button>
                   )}
                 </div>
@@ -1515,10 +1532,10 @@ export function DragonBallArenaGame({
                   />
                   <input
                     type="search"
-                    aria-label="Filtrer un guerrier ou une race"
+                    aria-label={t("filterLabel")}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Filtrer un guerrier ou une race…"
+                    placeholder={t("filterPlaceholder")}
                     className="min-h-10 w-full rounded-xl border border-white/15 bg-black/40 pl-9 pr-3 text-xs text-white placeholder:text-white/40 focus:border-dbz-orange focus:outline-none"
                   />
                 </div>
@@ -1557,7 +1574,7 @@ export function DragonBallArenaGame({
                               isP1 ? "bg-dbz-orange text-black" : "bg-violet-500 text-white"
                             }`}
                           >
-                            {isP1 ? "J1" : mode === "story" ? "BOSS" : "CPU"}
+                            {isP1 ? t("tagP1") : mode === "story" ? t("tagBoss") : t("tagCpu")}
                           </span>
                         )}
                       </div>
@@ -1576,9 +1593,10 @@ export function DragonBallArenaGame({
               {p1 && p2 && (
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: "Joueur 1", f: p1, accent: "border-dbz-orange/50" },
+                    { label: t("player1"), f: p1, accent: "border-dbz-orange/50" },
                     {
-                      label: mode === "story" ? `Boss #${storyIndex + 1}` : "Adversaire",
+                      label:
+                        mode === "story" ? t("bossNumber", { n: storyIndex + 1 }) : t("opponent"),
                       f: p2,
                       accent: "border-violet-400/50",
                     },
@@ -1606,7 +1624,7 @@ export function DragonBallArenaGame({
 
               <div>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-white/60">
-                  Arène de combat ({stages.length})
+                  {t("stagesHeading", { count: stages.length })}
                 </h2>
                 <div className="mt-2 grid max-h-44 grid-cols-2 gap-2 overflow-y-auto pr-1">
                   {stages.map((st) => {
@@ -1651,13 +1669,10 @@ export function DragonBallArenaGame({
               >
                 <Flamme size={18} aria-hidden="true" />
                 {mode === "story" && currentStoryBoss
-                  ? `Défier ${currentStoryBoss.bossName}`
-                  : "Lancer le combat"}
+                  ? t("challenge", { boss: currentStoryBoss.bossName })
+                  : t("launch")}
               </button>
-              <p className="text-center text-[11px] text-white/55">
-                Q/D ou ←/→ bouger · Z/J mêlée · X/K Ki · C/L Ultime · E Charge · T Transfo · Espace
-                Téléportation
-              </p>
+              <p className="text-center text-[11px] text-white/55">{t("controls")}</p>
             </aside>
           </div>
         </div>
@@ -1672,7 +1687,7 @@ export function DragonBallArenaGame({
                   {p1?.name} <span className="text-dbz-gold">({hud.p1Form})</span>
                 </span>
                 <span className="tabular-nums">
-                  {hud.p1Combo > 1 ? `${hud.p1Combo} HIT · ` : ""}
+                  {hud.p1Combo > 1 ? `${t("combo", { count: hud.p1Combo })} · ` : ""}
                   {hud.p1Hp}%
                 </span>
               </div>
@@ -1690,7 +1705,7 @@ export function DragonBallArenaGame({
                   />
                 </div>
                 <span className="text-[11px] font-bold tabular-nums text-sky-300">
-                  KI {hud.p1Ki}
+                  {t("kiValue", { value: hud.p1Ki })}
                 </span>
               </div>
             </div>
@@ -1701,12 +1716,12 @@ export function DragonBallArenaGame({
               </div>
               {mode === "tournament" && (
                 <p className="mt-1 text-[10px] font-bold uppercase text-dbz-gold">
-                  Manche {tournamentRound}
+                  {t("round", { round: tournamentRound })}
                 </p>
               )}
               {mode === "story" && currentStoryBoss && (
                 <p className="mt-1 text-[10px] font-bold uppercase text-dbz-orange">
-                  Boss {currentStoryBoss.step}/7
+                  {t("bossProgress", { step: currentStoryBoss.step })}
                 </p>
               )}
             </div>
@@ -1726,7 +1741,7 @@ export function DragonBallArenaGame({
               </div>
               <div className="mt-1.5 flex items-center gap-2">
                 <span className="text-[11px] font-bold tabular-nums text-violet-300">
-                  KI {hud.p2Ki}
+                  {t("kiValue", { value: hud.p2Ki })}
                 </span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
                   <div
@@ -1772,7 +1787,7 @@ export function DragonBallArenaGame({
                   className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-dbz-gold px-6 text-xs font-black uppercase tracking-wider text-black shadow-2xl active:scale-95"
                 >
                   <Eclair size={16} aria-hidden="true" />
-                  POUSSER LA VAGUE ! ({hud.clashBalance}%)
+                  {t("clashPush", { balance: hud.clashBalance })}
                 </button>
               </div>
             )}
@@ -1781,7 +1796,7 @@ export function DragonBallArenaGame({
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/78 p-6 text-center backdrop-blur-sm">
                 <Trophee size={52} className="text-dbz-gold" aria-hidden="true" />
                 <h2 className="font-display text-3xl font-black uppercase text-white">
-                  Victoire de {winnerName} !
+                  {t("victory", { name: winnerName ?? "" })}
                 </h2>
                 <div className="flex flex-wrap justify-center gap-3">
                   {mode === "story" && playerWon && storyIndex < storyStages.length - 1 && (
@@ -1791,7 +1806,7 @@ export function DragonBallArenaGame({
                       className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-dbz-orange px-5 text-sm font-black text-black"
                     >
                       <Scouter size={16} aria-hidden="true" />
-                      Boss suivant ({storyStages[storyIndex + 1]?.bossName})
+                      {t("nextBoss", { name: storyStages[storyIndex + 1]?.bossName ?? "" })}
                     </button>
                   )}
                   {mode === "tournament" && playerWon && (
@@ -1801,7 +1816,7 @@ export function DragonBallArenaGame({
                       className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-dbz-orange px-5 text-sm font-black text-black"
                     >
                       <Swords size={16} aria-hidden="true" />
-                      Combat suivant (Manche {tournamentRound + 1})
+                      {t("nextRound", { round: tournamentRound + 1 })}
                     </button>
                   )}
                   <button
@@ -1810,14 +1825,14 @@ export function DragonBallArenaGame({
                     className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 text-sm font-bold text-white"
                   >
                     <Reinitialiser size={16} aria-hidden="true" />
-                    Revanche
+                    {t("rematch")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPhase("select")}
                     className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-black/50 px-5 text-sm font-bold text-white/80"
                   >
-                    Changer de combattant
+                    {t("changeFighter")}
                   </button>
                 </div>
               </div>
@@ -1832,42 +1847,46 @@ export function DragonBallArenaGame({
                 onClick={() => queueAction("melee")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 text-xs font-bold text-white hover:border-dbz-orange"
               >
-                <Swords size={15} aria-hidden="true" /> Mêlée (J)
+                <Swords size={15} aria-hidden="true" /> {t("actionMelee")}
               </button>
               <button
                 type="button"
                 onClick={() => queueAction("blast")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 px-4 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
               >
-                <Eclair size={15} aria-hidden="true" /> Kikoha (K)
+                <Eclair size={15} aria-hidden="true" /> {t("actionBlast")}
               </button>
               <button
                 type="button"
                 onClick={() => queueAction("ultimate")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-dbz-orange/50 bg-dbz-orange/20 px-4 text-xs font-black text-dbz-gold hover:bg-dbz-orange/30"
               >
-                <Flamme size={15} aria-hidden="true" /> {p1?.ultimate ?? "Ultime"} (L)
+                <Flamme size={15} aria-hidden="true" />{" "}
+                {tKit("withShortcut", {
+                  label: p1?.ultimate ?? t("ultimateFallback"),
+                  key: ULTIMATE_KEY,
+                })}
               </button>
               <button
                 type="button"
                 onClick={() => queueAction("charge")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
               >
-                <DragonBall size={15} aria-hidden="true" /> Charger Ki (E)
+                <DragonBall size={15} aria-hidden="true" /> {t("actionCharge")}
               </button>
               <button
                 type="button"
                 onClick={() => queueAction("transform")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-dbz-gold/45 bg-dbz-gold/15 px-4 text-xs font-bold text-dbz-gold hover:bg-dbz-gold/25"
               >
-                <Etincelle size={15} aria-hidden="true" /> Transformation (T)
+                <Etincelle size={15} aria-hidden="true" /> {t("actionTransform")}
               </button>
               <button
                 type="button"
                 onClick={() => queueAction("vanish")}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-4 text-xs font-bold text-white/80 hover:text-white"
               >
-                <Bouclier size={15} aria-hidden="true" /> Téléportation (Espace)
+                <Bouclier size={15} aria-hidden="true" /> {t("actionVanish")}
               </button>
             </div>
             <button
@@ -1875,7 +1894,7 @@ export function DragonBallArenaGame({
               onClick={() => setPhase("select")}
               className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 px-3.5 text-xs font-semibold text-white/75 hover:text-white"
             >
-              Retour au roster
+              {t("backToRoster")}
             </button>
           </div>
         </div>

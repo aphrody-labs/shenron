@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { RACE_CATEGORY_LABELS, type RaceCategory } from "@/lib/races-lore";
+import { useTranslations } from "next-intl";
+import { RACE_CATEGORY_KEYS, type RaceCategory } from "@/lib/races-lore";
 
 export interface RaceCatalogueCardItem {
   id: number;
@@ -12,7 +13,6 @@ export interface RaceCatalogueCardItem {
   nameJa: string | null;
   description: string | null;
   category: RaceCategory;
-  categoryLabel: string;
   traits: string[];
   memberCount: number;
   avatars: Array<{ id: number; name: string; imageUrl: string }>;
@@ -26,11 +26,12 @@ export interface RaceCatalogueCardItem {
   };
 }
 
-const CATEGORY_FILTERS: Array<{ value: "all" | RaceCategory; label: string }> = [
-  { value: "all", label: "Toutes les races" },
-  { value: "mortal", label: RACE_CATEGORY_LABELS.mortal },
-  { value: "divine", label: RACE_CATEGORY_LABELS.divine },
-  { value: "demon_dragon", label: RACE_CATEGORY_LABELS.demon_dragon },
+const CATEGORY_FILTERS: Array<{ value: "all" | RaceCategory; key: string }> = [
+  { value: "all", key: "all" },
+  ...(Object.keys(RACE_CATEGORY_KEYS) as RaceCategory[]).map((value) => ({
+    value,
+    key: RACE_CATEGORY_KEYS[value],
+  })),
 ];
 
 export function RacesCatalogueClient({
@@ -40,6 +41,7 @@ export function RacesCatalogueClient({
   races: RaceCatalogueCardItem[];
   heroImage?: string;
 }) {
+  const t = useTranslations("wiki.races");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | RaceCategory>("all");
 
@@ -59,8 +61,8 @@ export function RacesCatalogueClient({
         .toLowerCase()
         .includes(q);
       if (inName) return true;
-      return r.traits.some((t) =>
-        t
+      return r.traits.some((trait) =>
+        trait
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
           .toLowerCase()
@@ -88,7 +90,7 @@ export function RacesCatalogueClient({
                     : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white"
                 }`}
               >
-                {f.label}
+                {t(`categories.${f.key}`)}
               </button>
             );
           })}
@@ -100,7 +102,7 @@ export function RacesCatalogueClient({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher une race ou un trait…"
+            placeholder={t("searchPlaceholder")}
             className="w-full rounded-xl border border-white/10 bg-black/50 py-2 pl-9 pr-3 text-xs text-white placeholder:text-white/40 focus:border-dbz-orange/70 focus:outline-none"
           />
         </label>
@@ -108,7 +110,7 @@ export function RacesCatalogueClient({
 
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-white/10 bg-zinc-950/40 p-8 text-center text-sm text-white/60">
-          Aucune race ne correspond à cette recherche.
+          {t("noRaceMatch")}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -143,7 +145,7 @@ export function RacesCatalogueClient({
                 <header className="flex justify-between items-start gap-2">
                   <div className="min-w-0">
                     <span className="inline-block text-[10px] font-bold uppercase tracking-widest text-white/45 mb-1">
-                      {race.categoryLabel}
+                      {t(`categories.${RACE_CATEGORY_KEYS[race.category]}`)}
                     </span>
                     <h2
                       className={`break-words text-2xl sm:text-3xl font-saiyan tracking-wider leading-tight ${race.theme.text} mb-1`}
@@ -157,7 +159,7 @@ export function RacesCatalogueClient({
                   <span
                     className={`inline-flex shrink-0 min-h-8 items-center rounded border px-2.5 py-1 text-xs font-bold uppercase tracking-wider ${race.theme.badge}`}
                   >
-                    {race.memberCount} Guerrier{race.memberCount > 1 ? "s" : ""}
+                    {t("warriorCount", { count: race.memberCount })}
                   </span>
                 </header>
 
@@ -209,12 +211,12 @@ export function RacesCatalogueClient({
                       )}
                     </div>
                     <span className="text-xs font-bold text-white/55 group-hover:text-white/70 transition-colors uppercase tracking-wider font-sans">
-                      Membres
+                      {t("members")}
                     </span>
                   </div>
                 ) : (
                   <span className="text-xs font-bold text-white/55 uppercase tracking-wider font-sans">
-                    Aucun membre répertorié
+                    {t("noMembers")}
                   </span>
                 )}
                 <span

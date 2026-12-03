@@ -17,12 +17,14 @@
  */
 import { type MouseEvent, type PointerEvent, useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Croix } from "@aphrody/shenron-ui/icones";
 import { useFocusTrap } from "@aphrody/shenron-ui/use-focus-trap";
 
 export function Modal({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const tCommon = useTranslations("common");
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(true);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -75,7 +77,7 @@ export function Modal({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={close}
-              aria-label="Fermer"
+              aria-label={tCommon("close")}
               className="absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur transition-colors hover:border-dbz-orange hover:bg-dbz-orange hover:text-black"
             >
               <Croix className="h-5 w-5" />

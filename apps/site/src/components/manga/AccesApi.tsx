@@ -9,7 +9,7 @@ export type AccesApiProps = {
   className?: string;
 };
 
-/** Shenron French vocabulary adapter for the portable API-access card. */
+/** The portable API-access card pointed at the manga API (labels come from `kit.apiAccess`). */
 export function AccesApi({ chemin, legende, variantes, className }: AccesApiProps) {
   return (
     <ApiAccess
@@ -18,11 +18,6 @@ export function AccesApi({ chemin, legende, variantes, className }: AccesApiProp
       variants={variantes?.map(({ label, chemin: path }) => ({ label, path }))}
       entryPath="/api/manga"
       className={className}
-      labels={{
-        title: "Accès API",
-        copy: "Copier la commande curl pour",
-        entry: "Lecture ouverte, sans clé. Point d'entrée :",
-      }}
     />
   );
 }

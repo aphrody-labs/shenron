@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { isPathPublic } from "@aphrody/shenron-config/wiki-launch";
+import { ClosedTarget } from "@/components/GatedClientLink";
 
 /**
  * Lien qui **refuse de mener à une impasse**.
@@ -50,16 +51,12 @@ export async function GatedLink({
   }
 
   return (
-    <span
+    <ClosedTarget
+      variant="inline"
       className={closedClassName ?? `${className} cursor-default opacity-60`}
-      title="Cette section n'est pas ouverte"
-      aria-disabled="true"
     >
       {children}
-      <span className="ml-1.5 align-middle rounded-full border border-white/15 px-1.5 py-px text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50">
-        fermée
-      </span>
-    </span>
+    </ClosedTarget>
   );
 }
 
@@ -93,16 +90,12 @@ export async function GatedWrap({
   // Même raison que dans `ClientGatedWrap` : une carte inerte doit DIRE qu'elle
   // est inerte, sinon le clic sans effet passe pour un bug.
   return (
-    <div
+    <ClosedTarget
+      variant="card"
       className={`${className} relative cursor-not-allowed opacity-70`}
       style={style}
-      title="Cette section n'est pas ouverte"
-      aria-disabled="true"
     >
       {children}
-      <span className="pointer-events-none absolute right-1.5 top-1.5 z-40 rounded-full border border-white/20 bg-black/75 px-1.5 py-px text-[11px] font-semibold uppercase tracking-[0.12em] text-white/70 backdrop-blur-sm">
-        fermée
-      </span>
-    </div>
+    </ClosedTarget>
   );
 }

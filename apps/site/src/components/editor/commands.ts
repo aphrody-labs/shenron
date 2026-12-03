@@ -59,30 +59,18 @@ import {
 import { EDITOR_PRESETS, type PresetName } from "./schema";
 import type { CalloutKind } from "./nodes/blocks";
 
+/** Group ids; the labels live in `richEditor.groups.<group>`. */
 export type ActionGroup =
-  | "historique"
+  | "history"
   | "structure"
   | "format"
-  | "couleur"
-  | "alignement"
-  | "listes"
+  | "color"
+  | "alignment"
+  | "lists"
   | "media"
-  | "mise-en-page"
-  | "univers"
-  | "outils";
-
-export const GROUP_LABEL: Record<ActionGroup, string> = {
-  historique: "Historique",
-  structure: "Structure",
-  format: "Mise en forme",
-  couleur: "Couleur",
-  alignement: "Alignement",
-  listes: "Listes & blocs",
-  media: "Médias",
-  "mise-en-page": "Mise en page",
-  univers: "Univers Dragon Ball",
-  outils: "Outils",
-};
+  | "layout"
+  | "universe"
+  | "tools";
 
 /** Boîtes de dialogue pilotées par l'éditeur (ouvertes par les actions). */
 export type EditorDialogs = {
@@ -104,11 +92,25 @@ export type EditorDialogs = {
 
 export type ActionCtx = { editor: Editor; ui: EditorDialogs };
 
+/** Translator scoped to the `richEditor` namespace. */
+export type EditorTranslate = (key: string) => string;
+
+/**
+ * Action as declared here: ids only. The label lives in `richEditor.actions.<id>`,
+ * the optional hint in `richEditor.actionHints.<hint>`; `actionsFor` resolves them.
+ */
+type ActionDef = Omit<EditorAction, "label" | "hint" | "groupLabel" | "run"> & {
+  /** Key of the short phrase shown in the insert menu. */
+  hint?: string;
+  run: (ctx: ActionCtx, t: EditorTranslate) => void;
+};
+
 export type EditorAction = {
   id: string;
   label: string;
   /** Phrase courte affichée dans le menu d'insertion. */
   hint?: string;
+  groupLabel: string;
   icon: React.ComponentType<{ className?: string }>;
   group: ActionGroup;
   /** Mots-clés supplémentaires pour la recherche du menu « / ». */
@@ -126,32 +128,30 @@ export type EditorAction = {
   isDisabled?: (editor: Editor) => boolean;
 };
 
-const CALLOUTS: { kind: CalloutKind; label: string }[] = [
-  { kind: "info", label: "Encadré info" },
-  { kind: "success", label: "Encadré succès" },
-  { kind: "warn", label: "Encadré attention" },
-  { kind: "danger", label: "Encadré danger" },
-  { kind: "neutral", label: "Encadré neutre" },
+const CALLOUTS: { kind: CalloutKind; id: string }[] = [
+  { kind: "info", id: "calloutInfo" },
+  { kind: "success", id: "calloutSuccess" },
+  { kind: "warn", id: "calloutWarn" },
+  { kind: "danger", id: "calloutDanger" },
+  { kind: "neutral", id: "calloutNeutral" },
 ];
 
 /** Toutes les actions connues, dans l'ordre d'affichage de la barre d'outils. */
-const ALL_ACTIONS: EditorAction[] = [
+const ALL_ACTIONS: ActionDef[] = [
   /* ---- Historique ------------------------------------------------------- */
   {
     id: "undo",
-    label: "Annuler",
     icon: Undo2,
-    group: "historique",
+    group: "history",
     shortcut: "Ctrl+Z",
     run: ({ editor }) => editor.chain().focus().undo().run(),
     isDisabled: (e) => !e.can().undo(),
   },
   {
     id: "redo",
-    label: "Rétablir",
     icon: Redo2,
-    group: "historique",
-    shortcut: "Ctrl+Maj+Z",
+    group: "history",
+    shortcut: "Ctrl+Shift+Z",
     run: ({ editor }) => editor.chain().focus().redo().run(),
     isDisabled: (e) => !e.can().redo(),
   },
@@ -159,22 +159,20 @@ const ALL_ACTIONS: EditorAction[] = [
   /* ---- Structure -------------------------------------------------------- */
   {
     id: "paragraph",
-    label: "Paragraphe",
     icon: Pilcrow,
     group: "structure",
-    hint: "Texte courant",
+    hint: "paragraph",
     insert: true,
     run: ({ editor }) => editor.chain().focus().setParagraph().run(),
     isActive: (e) => e.isActive("paragraph"),
   },
   {
     id: "h2",
-    label: "Titre de section",
     icon: Heading2,
     group: "structure",
     requires: "headings",
     shortcut: "Ctrl+Alt+2",
-    hint: "Grand titre dans le corps",
+    hint: "h2",
     insert: true,
     essential: true,
     run: ({ editor }) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
@@ -182,7 +180,6 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "h3",
-    label: "Sous-titre",
     icon: Heading3,
     group: "structure",
     requires: "headings",
@@ -193,7 +190,6 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "h4",
-    label: "Titre mineur",
     icon: Heading4,
     group: "structure",
     requires: "headings",
@@ -206,7 +202,6 @@ const ALL_ACTIONS: EditorAction[] = [
   /* ---- Mise en forme ---------------------------------------------------- */
   {
     id: "bold",
-    label: "Gras",
     icon: Bold,
     group: "format",
     shortcut: "Ctrl+B",
@@ -216,7 +211,6 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "italic",
-    label: "Italique",
     icon: Italic,
     group: "format",
     shortcut: "Ctrl+I",
@@ -226,7 +220,6 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "underline",
-    label: "Souligné",
     icon: UnderlineIcon,
     group: "format",
     shortcut: "Ctrl+U",
@@ -235,16 +228,14 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "strike",
-    label: "Barré",
     icon: Strikethrough,
     group: "format",
-    shortcut: "Ctrl+Maj+S",
+    shortcut: "Ctrl+Shift+S",
     run: ({ editor }) => editor.chain().focus().toggleStrike().run(),
     isActive: (e) => e.isActive("strike"),
   },
   {
     id: "highlight",
-    label: "Surligné",
     icon: Highlighter,
     group: "format",
     requires: "typography",
@@ -253,7 +244,6 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "subscript",
-    label: "Indice",
     icon: SubIcon,
     group: "format",
     requires: "typography",
@@ -262,7 +252,6 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "superscript",
-    label: "Exposant",
     icon: SupIcon,
     group: "format",
     requires: "typography",
@@ -271,7 +260,6 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "code",
-    label: "Code en ligne",
     icon: Code,
     group: "format",
     requires: "code",
@@ -280,8 +268,7 @@ const ALL_ACTIONS: EditorAction[] = [
     isActive: (e) => e.isActive("code"),
   },
   {
-    id: "clear-format",
-    label: "Effacer la mise en forme",
+    id: "clearFormat",
     icon: RemoveFormatting,
     group: "format",
     run: ({ editor }) => editor.chain().focus().unsetAllMarks().clearNodes().run(),
@@ -290,9 +277,8 @@ const ALL_ACTIONS: EditorAction[] = [
   /* ---- Couleur ---------------------------------------------------------- */
   {
     id: "color",
-    label: "Couleur du texte",
     icon: Palette,
-    group: "couleur",
+    group: "color",
     requires: "typography",
     run: ({ ui }) => ui.color(),
     isActive: (e) => e.isActive("textStyle"),
@@ -300,37 +286,33 @@ const ALL_ACTIONS: EditorAction[] = [
 
   /* ---- Alignement ------------------------------------------------------- */
   {
-    id: "align-left",
-    label: "Aligner à gauche",
+    id: "alignLeft",
     icon: AlignLeft,
-    group: "alignement",
+    group: "alignment",
     requires: "typography",
     run: ({ editor }) => editor.chain().focus().setTextAlign("left").run(),
     isActive: (e) => e.isActive({ textAlign: "left" }),
   },
   {
-    id: "align-center",
-    label: "Centrer",
+    id: "alignCenter",
     icon: AlignCenter,
-    group: "alignement",
+    group: "alignment",
     requires: "typography",
     run: ({ editor }) => editor.chain().focus().setTextAlign("center").run(),
     isActive: (e) => e.isActive({ textAlign: "center" }),
   },
   {
-    id: "align-right",
-    label: "Aligner à droite",
+    id: "alignRight",
     icon: AlignRight,
-    group: "alignement",
+    group: "alignment",
     requires: "typography",
     run: ({ editor }) => editor.chain().focus().setTextAlign("right").run(),
     isActive: (e) => e.isActive({ textAlign: "right" }),
   },
   {
-    id: "align-justify",
-    label: "Justifier",
+    id: "alignJustify",
     icon: AlignJustify,
-    group: "alignement",
+    group: "alignment",
     requires: "typography",
     run: ({ editor }) => editor.chain().focus().setTextAlign("justify").run(),
     isActive: (e) => e.isActive({ textAlign: "justify" }),
@@ -338,40 +320,36 @@ const ALL_ACTIONS: EditorAction[] = [
 
   /* ---- Listes & blocs --------------------------------------------------- */
   {
-    id: "bullet-list",
-    label: "Liste à puces",
+    id: "bulletList",
     icon: List,
-    group: "listes",
-    shortcut: "Ctrl+Maj+8",
+    group: "lists",
+    shortcut: "Ctrl+Shift+8",
     insert: true,
     essential: true,
     run: ({ editor }) => editor.chain().focus().toggleBulletList().run(),
     isActive: (e) => e.isActive("bulletList"),
   },
   {
-    id: "ordered-list",
-    label: "Liste numérotée",
+    id: "orderedList",
     icon: ListOrdered,
-    group: "listes",
-    shortcut: "Ctrl+Maj+7",
+    group: "lists",
+    shortcut: "Ctrl+Shift+7",
     insert: true,
     run: ({ editor }) => editor.chain().focus().toggleOrderedList().run(),
     isActive: (e) => e.isActive("orderedList"),
   },
   {
     id: "blockquote",
-    label: "Citation",
     icon: Quote,
-    group: "listes",
+    group: "lists",
     insert: true,
     run: ({ editor }) => editor.chain().focus().toggleBlockquote().run(),
     isActive: (e) => e.isActive("blockquote"),
   },
   {
-    id: "code-block",
-    label: "Bloc de code",
+    id: "codeBlock",
     icon: Code2,
-    group: "listes",
+    group: "lists",
     requires: "code",
     insert: true,
     run: ({ editor }) => editor.chain().focus().toggleCodeBlock().run(),
@@ -379,18 +357,16 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "hr",
-    label: "Séparateur",
     icon: Minus,
-    group: "listes",
+    group: "lists",
     insert: true,
-    hint: "Trait horizontal",
+    hint: "hr",
     run: ({ editor }) => editor.chain().focus().setHorizontalRule().run(),
   },
 
   /* ---- Liens & médias --------------------------------------------------- */
   {
     id: "link",
-    label: "Lien",
     icon: Link2,
     group: "media",
     shortcut: "Ctrl+K",
@@ -400,7 +376,6 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "unlink",
-    label: "Retirer le lien",
     icon: Link2Off,
     group: "media",
     run: ({ editor }) => editor.chain().focus().extendMarkRange("link").unsetLink().run(),
@@ -408,52 +383,47 @@ const ALL_ACTIONS: EditorAction[] = [
   },
   {
     id: "image",
-    label: "Image",
     icon: ImagePlus,
     group: "media",
     requires: "media",
-    hint: "Depuis l'appareil ou une URL",
+    hint: "image",
     insert: true,
     essential: true,
     run: ({ ui }) => ui.image(),
   },
   {
     id: "gallery",
-    label: "Galerie",
     icon: Images,
     group: "media",
     requires: "media",
-    hint: "Plusieurs images en grille",
+    hint: "gallery",
     insert: true,
     run: ({ ui }) => ui.gallery(),
   },
   {
     id: "banner",
-    label: "Bannière",
     icon: PanelTop,
     group: "media",
     requires: "media",
-    hint: "Image de fond avec titre",
+    hint: "banner",
     insert: true,
     run: ({ ui }) => ui.banner(),
   },
   {
     id: "embed",
-    label: "Vidéo",
     icon: MonitorPlay,
     group: "media",
     requires: "media",
-    hint: "YouTube ou lecteur intégré",
+    hint: "embed",
     insert: true,
     run: ({ ui }) => ui.embed(),
   },
   {
     id: "table",
-    label: "Tableau",
     icon: TableIcon,
     group: "media",
     requires: "tables",
-    hint: "Grille de données",
+    hint: "table",
     insert: true,
     run: ({ editor, ui }) => {
       if (editor.isActive("table")) ui.table();
@@ -462,8 +432,7 @@ const ALL_ACTIONS: EditorAction[] = [
     isActive: (e) => e.isActive("table"),
   },
   {
-    id: "table-delete",
-    label: "Supprimer le tableau",
+    id: "tableDelete",
     icon: Trash2,
     group: "media",
     requires: "tables",
@@ -472,134 +441,124 @@ const ALL_ACTIONS: EditorAction[] = [
   },
 
   /* ---- Mise en page ----------------------------------------------------- */
-  ...CALLOUTS.map<EditorAction>(({ kind, label }) => ({
-    id: `callout-${kind}`,
-    label,
+  ...CALLOUTS.map<ActionDef>(({ kind, id }) => ({
+    id,
     icon: Info,
-    group: "mise-en-page",
+    group: "layout",
     requires: "layout",
     insert: true,
-    hint: "Bloc coloré qui attire l'œil",
+    hint: "callout",
     keywords: ["encadré", "callout", "alerte", kind],
     run: ({ editor }) => editor.chain().focus().toggleCallout(kind).run(),
     isActive: (e) => e.isActive("callout", { kind }),
   })),
   {
-    id: "columns-2",
-    label: "2 colonnes",
+    id: "columns2",
     icon: Columns2,
-    group: "mise-en-page",
+    group: "layout",
     requires: "layout",
     insert: true,
     run: ({ editor }) => editor.chain().focus().insertColumns(2).run(),
   },
   {
-    id: "columns-3",
-    label: "3 colonnes",
+    id: "columns3",
     icon: Columns3,
-    group: "mise-en-page",
+    group: "layout",
     requires: "layout",
     insert: true,
     run: ({ editor }) => editor.chain().focus().insertColumns(3).run(),
   },
   {
     id: "details",
-    label: "Section repliable",
     icon: ListTree,
-    group: "mise-en-page",
+    group: "layout",
     requires: "layout",
     insert: true,
-    hint: "Catégorie au nom libre, repliée sur la page",
+    hint: "details",
     keywords: ["accordéon", "details", "catégorie", "spoiler"],
-    run: ({ editor }) => editor.chain().focus().insertDetailsSection("Nouvelle section").run(),
+    run: ({ editor }, t) => editor.chain().focus().insertDetailsSection(t("newSectionTitle")).run(),
   },
   {
     id: "spacer",
-    label: "Espace",
     icon: SeparatorHorizontal,
-    group: "mise-en-page",
+    group: "layout",
     requires: "layout",
     insert: true,
-    hint: "Respiration verticale",
+    hint: "spacer",
     run: ({ editor }) => editor.chain().focus().insertSpacer(48).run(),
   },
 
   /* ---- Univers ---------------------------------------------------------- */
   {
     id: "ki",
-    label: "Niveau de puissance",
     icon: Gauge,
-    group: "univers",
+    group: "universe",
     requires: "universe",
     insert: true,
-    hint: "Badge Ki avec son contexte",
+    hint: "ki",
     keywords: ["ki", "puissance", "power level"],
     run: ({ ui }) => ui.ki(),
   },
   {
-    id: "action-button",
-    label: "Bouton",
+    id: "actionButton",
     icon: MousePointerClick,
-    group: "univers",
+    group: "universe",
     requires: "universe",
     insert: true,
-    hint: "Lien mis en avant",
+    hint: "actionButton",
     run: ({ ui }) => ui.button(),
   },
 
   /* ---- Outils ----------------------------------------------------------- */
   {
     id: "find",
-    label: "Rechercher / remplacer",
     icon: Search,
-    group: "outils",
+    group: "tools",
     shortcut: "Ctrl+F",
     run: ({ ui }) => ui.find(),
   },
   {
     id: "source",
-    label: "Code source",
     icon: FileCode2,
-    group: "outils",
+    group: "tools",
     run: ({ ui }) => ui.source(),
   },
   {
     id: "preview",
-    label: "Aperçu",
     icon: Eye,
-    group: "outils",
+    group: "tools",
     run: ({ ui }) => ui.preview(),
   },
   {
     id: "fullscreen",
-    label: "Plein écran",
     icon: Maximize2,
-    group: "outils",
+    group: "tools",
     shortcut: "F11",
     run: ({ ui }) => ui.fullscreen(),
   },
   {
     id: "shortcuts",
-    label: "Raccourcis clavier",
     icon: Keyboard,
-    group: "outils",
+    group: "tools",
     shortcut: "Ctrl+/",
     run: ({ ui }) => ui.shortcuts(),
   },
   {
-    id: "text-style-reset",
-    label: "Réinitialiser la couleur",
+    id: "textStyleReset",
     icon: Baseline,
-    group: "couleur",
+    group: "color",
     requires: "typography",
     run: ({ editor }) => editor.chain().focus().unsetColor().unsetHighlight().run(),
   },
 ];
 
-/** Actions réellement disponibles pour un preset donné. */
-export function actionsFor(preset: PresetName): EditorAction[] {
+/**
+ * Actions available for a preset, with their labels resolved by `t`
+ * (`useTranslations("richEditor")`).
+ */
+export function actionsFor(preset: PresetName, t: EditorTranslate): EditorAction[] {
   const p = EDITOR_PRESETS[preset];
-  return ALL_ACTIONS.filter((a) => {
+  const available = ALL_ACTIONS.filter((a) => {
     switch (a.requires) {
       case "headings":
         return p.headings.length > 0;
@@ -619,11 +578,20 @@ export function actionsFor(preset: PresetName): EditorAction[] {
         return true;
     }
   });
+  return available.map(({ hint, run, ...def }) => ({
+    ...def,
+    label: t(`actions.${def.id}`),
+    hint: hint ? t(`actionHints.${hint}`) : undefined,
+    groupLabel: t(`groups.${def.group}`),
+    // Declared with the `Shift` token; shown with the reader's key name.
+    shortcut: def.shortcut?.replace("Shift", t("shortcuts.keyShift")),
+    run: (ctx) => run(ctx, t),
+  }));
 }
 
 /** Sous-ensemble proposé dans le menu « / » et la feuille d'insertion mobile. */
-export function insertActionsFor(preset: PresetName): EditorAction[] {
-  return actionsFor(preset).filter((a) => a.insert);
+export function insertActionsFor(preset: PresetName, t: EditorTranslate): EditorAction[] {
+  return actionsFor(preset, t).filter((a) => a.insert);
 }
 
 /** Recherche floue simple (libellé + mots-clés + groupe). */
@@ -634,12 +602,7 @@ export function matchAction(action: EditorAction, query: string): boolean {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
   if (!q) return true;
-  const hay = [
-    action.label,
-    action.hint ?? "",
-    GROUP_LABEL[action.group],
-    ...(action.keywords ?? []),
-  ]
+  const hay = [action.label, action.hint ?? "", action.groupLabel, ...(action.keywords ?? [])]
     .join(" ")
     .toLowerCase()
     .normalize("NFD")

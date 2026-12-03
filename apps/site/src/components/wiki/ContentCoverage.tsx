@@ -55,9 +55,9 @@ function Metric({ metric }: { metric: CoverageMetric }) {
           ) : missing === null ? (
             <T k="corpusStats.unavailable" />
           ) : complete ? (
-            "Complet"
+            <T k="corpusStats.coverage.complete" />
           ) : (
-            `${missing} à compléter`
+            <T k="corpusStats.coverage.missing" values={{ count: missing }} />
           )}
         </span>
       </div>
@@ -82,7 +82,10 @@ function Metric({ metric }: { metric: CoverageMetric }) {
             <T k="corpusStats.recordScope" />
           </>
         ) : (
-          " avec du contenu réellement consultable."
+          <>
+            {" "}
+            <T k="corpusStats.coverage.readable" />
+          </>
         )}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -90,14 +93,14 @@ function Metric({ metric }: { metric: CoverageMetric }) {
           href={metric.availableHref}
           className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 font-display text-xs font-semibold text-white/80 transition-colors hover:border-dbz-orange/60 hover:text-dbz-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange/60"
         >
-          Voir les disponibles →
+          <T k="corpusStats.coverage.viewAvailable" />
         </Link>
         {missing !== null && missing > 0 && metric.missingHref && (
           <Link
             href={metric.missingHref}
             className="inline-flex min-h-11 items-center rounded-full border border-dbz-orange/30 px-4 font-display text-xs font-semibold text-dbz-orange transition-colors hover:border-dbz-orange hover:bg-dbz-orange/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange/60"
           >
-            À compléter →
+            <T k="corpusStats.coverage.viewMissing" />
           </Link>
         )}
       </div>
@@ -122,7 +125,7 @@ export function ContentCoverage({
         <div className="flex items-center gap-3">
           <Livre className="h-5 w-5 text-dbz-orange" aria-hidden="true" />
           <h2 id="wiki-coverage-title" className="font-saiyan text-2xl tracking-widest text-white">
-            État du contenu &amp; Corpus DBFR
+            <T k="corpusStats.coverage.title" />
           </h2>
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/55">
@@ -135,7 +138,7 @@ export function ContentCoverage({
           <Metric metric={manga} />
           <div className="mt-2 flex items-center gap-2 text-[11px] text-white/35">
             <Bibliotheque className="h-3.5 w-3.5" aria-hidden="true" />
-            Un tome compte dès qu&apos;une de ses éditions est lisible.
+            <T k="corpusStats.coverage.volumeRule" />
           </div>
         </div>
         {canon && <Metric metric={canon} />}

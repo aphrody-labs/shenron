@@ -34,6 +34,8 @@ export type PaginationLabels = {
   unit: string;
   /** Nom accessible de la région de navigation. */
   nav: string;
+  /** Nom accessible d'un numéro de page. Jeton : `{page}`. */
+  page: string;
 };
 
 export const DEFAULT_PAGINATION_LABELS: PaginationLabels = {
@@ -42,10 +44,11 @@ export const DEFAULT_PAGINATION_LABELS: PaginationLabels = {
   range: "{start}–{end} sur {total} {unit}",
   unit: "résultats",
   nav: "Pagination",
+  page: "Page {page}",
 };
 
-function formatRange(template: string, values: Record<string, string>): string {
-  return template.replace(/\{(start|end|total|unit)\}/g, (_, k: string) => values[k] ?? "");
+function formatLabel(template: string, values: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 }
 
 export function Pagination({
@@ -119,7 +122,7 @@ export function Pagination({
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
       <p className="font-scouter text-xs tabular-nums text-white/70">
-        {formatRange(l.range, {
+        {formatLabel(l.range, {
           start: nf.format(debut),
           end: nf.format(fin),
           total: nf.format(total),
@@ -159,7 +162,7 @@ export function Pagination({
                 ref={n === page ? boutonCourantRef : undefined}
                 onClick={() => aller(n)}
                 aria-current={n === page ? "page" : undefined}
-                aria-label={`Page ${n}`}
+                aria-label={formatLabel(l.page, { page: String(n) })}
                 className={`${btn} tabular-nums ${
                   n === page
                     ? "bg-dbz-orange text-black"

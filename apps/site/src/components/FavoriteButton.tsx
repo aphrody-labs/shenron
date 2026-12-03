@@ -11,6 +11,7 @@
  * pendant le rendu produirait une divergence d'hydratation.
  */
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Coeur } from "@aphrody/shenron-ui/icones";
 import { toast } from "@/lib/toast";
 import { useMe } from "@/lib/use-me";
@@ -39,6 +40,7 @@ export function FavoriteButton({
   caption?: string | null;
   className?: string;
 }) {
+  const t = useTranslations("kit.favorite");
   const me = useMe();
   const key = String(id);
   const [on, setOn] = useState(false);
@@ -57,10 +59,8 @@ export function FavoriteButton({
   const onClick = () => {
     const next = toggleFavorite({ kind, id: key, title, href, image, caption });
     setOn(next);
-    toast.success(next ? "Ajouté à tes favoris" : "Retiré de tes favoris", {
-      description: me?.authenticated
-        ? undefined
-        : "Connecte-toi pour les retrouver sur tes autres appareils.",
+    toast.success(next ? t("added") : t("removed"), {
+      description: me?.authenticated ? undefined : t("syncHint"),
     });
   };
 
@@ -69,7 +69,7 @@ export function FavoriteButton({
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      aria-label={on ? `Retirer « ${title} » des favoris` : `Ajouter « ${title} » aux favoris`}
+      aria-label={on ? t("remove", { title }) : t("add", { title })}
       className={
         className ||
         `inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-display font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange/60 ${
@@ -80,7 +80,7 @@ export function FavoriteButton({
       }
     >
       <Coeur className="h-4 w-4" aria-hidden fill={on ? "currentColor" : "none"} />
-      {on ? "En favori" : "Favori"}
+      {on ? t("on") : t("off")}
     </button>
   );
 }

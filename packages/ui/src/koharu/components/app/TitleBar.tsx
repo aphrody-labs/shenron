@@ -40,6 +40,12 @@ import {
 } from "../../../components/menubar";
 import { cn } from "../../../lib/utils";
 
+/** Letter keys of the edit menu shortcuts (key tokens, not language). */
+const UNDO_KEY = "Z";
+const SELECT_ALL_KEY = "A";
+/** Joins the keys of a chord as the menu shows them ("Ctrl+Z"). */
+const chord = (...keys: string[]) => keys.join("+");
+
 export function TitleBar() {
   const t = useTranslations("koharu");
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -147,7 +153,7 @@ export function TitleBar() {
                 }
               >
                 {t("menu.undo")}
-                <MenubarShortcut>Ctrl+Z</MenubarShortcut>
+                <MenubarShortcut>{chord(t("keys.ctrl"), UNDO_KEY)}</MenubarShortcut>
               </MenubarItem>
               <MenubarItem
                 disabled={!project?.can_redo}
@@ -158,7 +164,9 @@ export function TitleBar() {
                 }
               >
                 {t("menu.redo")}
-                <MenubarShortcut>Ctrl+Shift+Z</MenubarShortcut>
+                <MenubarShortcut>
+                  {chord(t("keys.ctrl"), t("keys.shift"), UNDO_KEY)}
+                </MenubarShortcut>
               </MenubarItem>
               <MenubarSeparator />
               <MenubarItem
@@ -168,7 +176,7 @@ export function TitleBar() {
                 }
               >
                 {t("menu.selectAllLayers")}
-                <MenubarShortcut>Ctrl+A</MenubarShortcut>
+                <MenubarShortcut>{chord(t("keys.ctrl"), SELECT_ALL_KEY)}</MenubarShortcut>
               </MenubarItem>
               <MenubarItem
                 disabled={selectedLayers.length === 0}
@@ -180,7 +188,7 @@ export function TitleBar() {
                 }
               >
                 {t("menu.delete")}
-                <MenubarShortcut>Del</MenubarShortcut>
+                <MenubarShortcut>{t("keys.del")}</MenubarShortcut>
               </MenubarItem>
             </MenubarContent>
           </MenubarMenu>

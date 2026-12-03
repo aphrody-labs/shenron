@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { Film, Historique, Recherche, Tv } from "@aphrody/shenron-ui/icones";
 import { SITE_URL } from "@/lib/config";
@@ -34,6 +35,8 @@ export interface TvSubNavProps {
 }
 
 export function TvSubNav({ active, counts, showSearchJump = true, bare = false }: TvSubNavProps) {
+  const t = useTranslations("tv");
+  const tCategories = useTranslations("categories");
   const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
   const activeTheme = TV_THEME_CONFIG[themeMode];
@@ -42,21 +45,21 @@ export function TvSubNav({ active, counts, showSearchJump = true, bare = false }
     {
       id: "episodes" as const,
       href: resolveTvHref(isTvHost, "/"),
-      label: "Épisodes",
+      label: tCategories("episodes.label"),
       count: counts?.episodes,
       Icon: Tv,
     },
     {
       id: "movies" as const,
       href: resolveTvHref(isTvHost, "/movies"),
-      label: "Films & OAV",
+      label: t("moviesAndOvas"),
       count: counts?.movies,
       Icon: Film,
     },
     {
       id: "timeline" as const,
       href: resolveTvHref(isTvHost, "/timeline"),
-      label: "Chronologie",
+      label: tCategories("chronologie.label"),
       count: counts?.timeline,
       Icon: Historique,
     },
@@ -66,7 +69,7 @@ export function TvSubNav({ active, counts, showSearchJump = true, bare = false }
 
   return (
     <nav
-      aria-label="Navigation DBFR TV"
+      aria-label={t("subNavLabel")}
       className={
         bare
           ? "flex flex-wrap items-center gap-2"
@@ -114,8 +117,8 @@ export function TvSubNav({ active, counts, showSearchJump = true, bare = false }
       {showSearchJump && (
         <Link
           href={searchHref}
-          aria-label="Rechercher dans le catalogue Dragon Ball"
-          title="Rechercher dans le catalogue"
+          aria-label={t("searchCatalogLabel")}
+          title={t("searchCatalogTitle")}
           style={{
             backgroundColor: activeTheme.surface,
             borderColor: activeTheme.border,
@@ -123,7 +126,7 @@ export function TvSubNav({ active, counts, showSearchJump = true, bare = false }
           className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#D4D4D8] transition-all hover:brightness-125 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
         >
           <Recherche size={15} aria-hidden="true" />
-          <span className="hidden sm:inline">Rechercher</span>
+          <span className="hidden sm:inline">{t("searchAction")}</span>
         </Link>
       )}
     </nav>

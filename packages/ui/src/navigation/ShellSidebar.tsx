@@ -199,7 +199,7 @@ export function ShellSidebar({
           onClick={onToggle}
           aria-expanded={!collapsed}
           aria-label={collapsed ? labels.expandSidebar : labels.collapseSidebar}
-          title={`${collapsed ? labels.expandSidebar : labels.collapseSidebar} (Ctrl+B)`}
+          title={collapsed ? labels.expandSidebarTitle : labels.collapseSidebarTitle}
           className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-2.5 text-[0.8125rem] text-os/50 transition-colors hover:bg-os/[0.05] hover:text-os ${FOCUS}`}
         >
           <ChevronGauche

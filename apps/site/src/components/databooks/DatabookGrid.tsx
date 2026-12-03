@@ -10,7 +10,7 @@
  * - Filtrage par catégorie unifiée, état du contenu et tri
  */
 import { useEffect, useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Calendar, Quote, RotateCcw, Search, Sparkles, X } from "lucide-react";
 import { Pagination } from "@/components/kit/Pagination";
 import { wikiMediaCatalogueMessages } from "@/lib/wiki-media-catalogue-messages";
@@ -79,7 +79,7 @@ interface PlateSearchHit {
 
 interface PlateSearchState {
   loading: boolean;
-  error: string | null;
+  error: boolean;
   items: PlateSearchHit[];
   total: number;
   databookCount: number;
@@ -115,8 +115,9 @@ const FILTER_TABS: FilterTab[] = [
   })),
 ];
 
-const ERA_PRESETS: Array<{ key: string; label: string; sub: string; from: string; to: string }> = [
-  { key: "all", label: "Toutes époques", sub: "1985–2026", from: "", to: "" },
+/** Year ranges are their own label; the open range ("all") is labelled through the catalogue. */
+const ERA_PRESETS: Array<{ key: string; label?: string; sub: string; from: string; to: string }> = [
+  { key: "all", sub: "1985–2026", from: "", to: "" },
   { key: "classic", label: "1985–1995", sub: "Manga & DBZ", from: "1985", to: "1995" },
   { key: "daizenshuu", label: "1996–2007", sub: "Daizenshuu & GT", from: "1996", to: "2007" },
   { key: "revival", label: "2008–2017", sub: "BoG & Super", from: "2008", to: "2017" },
@@ -194,6 +195,7 @@ export function DatabookGrid({
 }) {
   const locale = useLocale();
   const text = useMemo(() => wikiMediaCatalogueMessages(locale), [locale]);
+  const t = useTranslations("wiki.databooks.grid");
   const [filter, setFilter] = useState<string>("all");
   const [q, setQ] = useState("");
   const [plateQuery, setPlateQuery] = useState("");
@@ -203,7 +205,7 @@ export function DatabookGrid({
   const [contentFilter, setContentFilter] = useState<ContentFilter>("all");
   const [plateState, setPlateState] = useState<PlateSearchState>({
     loading: false,
-    error: null,
+    error: false,
     items: [],
     total: 0,
     databookCount: 0,
@@ -235,13 +237,13 @@ export function DatabookGrid({
   useEffect(() => {
     const trimmed = plateQuery.trim();
     if (trimmed.length < 2) {
-      setPlateState({ loading: false, error: null, items: [], total: 0, databookCount: 0 });
+      setPlateState({ loading: false, error: false, items: [], total: 0, databookCount: 0 });
       return;
     }
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setPlateState((prev) => ({ ...prev, loading: true, error: null }));
+      setPlateState((prev) => ({ ...prev, loading: true, error: false }));
       try {
         const params = new URLSearchParams({ q: trimmed, limit: "40" });
         if (fromBound !== null) params.set("from", String(fromBound));
@@ -259,7 +261,7 @@ export function DatabookGrid({
         };
         setPlateState({
           loading: false,
-          error: null,
+          error: false,
           items: data.items ?? [],
           total: data.total ?? 0,
           databookCount: data.databookCount ?? 0,
@@ -268,7 +270,7 @@ export function DatabookGrid({
         if ((err as { name?: string })?.name === "AbortError") return;
         setPlateState({
           loading: false,
-          error: "Impossible d'interroger les planches pour le moment.",
+          error: true,
           items: [],
           total: 0,
           databookCount: 0,
@@ -282,7 +284,7 @@ export function DatabookGrid({
     };
   }, [plateQuery, fromBound, toBound, filter]);
 
-  const activeTab = FILTER_TABS.find((t) => t.key === filter) ?? FILTER_TABS[0]!;
+  const activeTab = FILTER_TABS.find((tab) => tab.key === filter) ?? FILTER_TABS[0]!;
 
   // Compteurs par catégorie (sur l'ensemble du catalogue)
   const categoryCounts = useMemo(() => {
@@ -371,7 +373,7 @@ export function DatabookGrid({
     <div className="space-y-8">
       {/* Centre de recherche des archives */}
       <section
-        aria-label="Recherche et filtres des archives"
+        aria-label={t("searchSectionLabel")}
         className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-dbz-card/85 to-zinc-950/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-md sm:p-6"
       >
         <div
@@ -384,23 +386,23 @@ export function DatabookGrid({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="font-saiyan text-2xl uppercase tracking-wide text-white sm:text-3xl">
-                Archives Databooks
+                {t("title")}
               </h1>
               <span className="text-xs font-medium text-white/55">
-                {stats ? `${stats.works} ouvrages` : `${items.length} ouvrages`} · 1985–2026
+                {t("worksCount", { count: stats ? stats.works : items.length })} · 1985–2026
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
               {stats && (
                 <div className="flex flex-wrap items-center gap-1.5 text-white/60">
                   <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 tabular-nums">
-                    {stats.plates} planches
+                    {t("platesCount", { count: stats.plates })}
                   </span>
                   <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 tabular-nums">
-                    {stats.transcribedPct} transcrites
+                    {t("transcribedPct", { percent: stats.transcribedPct })}
                   </span>
                   <span className="rounded-md border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 tabular-nums text-emerald-300">
-                    {stats.translatedPct} VF
+                    {t("translatedPct", { percent: stats.translatedPct })}
                   </span>
                 </div>
               )}
@@ -409,7 +411,7 @@ export function DatabookGrid({
                 href="/wiki/interviews"
                 className="inline-flex items-center gap-1 rounded-md border border-dbz-orange/35 bg-dbz-orange/10 px-2.5 py-0.5 font-semibold text-dbz-orange transition-colors hover:bg-dbz-orange/20"
               >
-                Interviews Toriyama →
+                {t("interviewsLink")}
               </ClientGatedWrap>
             </div>
           </div>
@@ -423,7 +425,7 @@ export function DatabookGrid({
                 className="flex items-center gap-2 font-scouter text-[11px] uppercase tracking-wider text-white/70"
               >
                 <DragonRadar className="h-3.5 w-3.5 text-dbz-orange" />
-                Rechercher un ouvrage, auteur ou sujet
+                {t("catalogSearchLabel")}
               </label>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
@@ -440,7 +442,7 @@ export function DatabookGrid({
                   <button
                     type="button"
                     onClick={() => setQ("")}
-                    aria-label="Effacer la recherche d'ouvrage"
+                    aria-label={t("clearBookSearch")}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 hover:bg-white/10 hover:text-white"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -456,7 +458,7 @@ export function DatabookGrid({
                 className="flex items-center gap-2 font-scouter text-[11px] uppercase tracking-wider text-dbz-yellow/90"
               >
                 <Quote className="h-3.5 w-3.5 text-dbz-yellow" />
-                Citation précise ou passage dans les planches
+                {t("plateSearchLabel")}
               </label>
               <div className="relative">
                 <Sparkles className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-dbz-yellow/60" />
@@ -465,7 +467,7 @@ export function DatabookGrid({
                   type="search"
                   enterKeyHint="search"
                   className="min-h-11 w-full rounded-xl border border-dbz-yellow/25 bg-black/50 py-2.5 pl-10 pr-9 text-sm text-white placeholder:text-white/35 transition-colors focus:border-dbz-yellow focus:bg-black/70 focus:outline-none"
-                  placeholder="Mot exact, citation FR/JP, technique, personnage…"
+                  placeholder={t("plateSearchPlaceholder")}
                   value={plateQuery}
                   onChange={(e) => setPlateQuery(e.target.value)}
                 />
@@ -473,7 +475,7 @@ export function DatabookGrid({
                   <button
                     type="button"
                     onClick={() => setPlateQuery("")}
-                    aria-label="Effacer la recherche de citation"
+                    aria-label={t("clearPlateSearch")}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 hover:bg-white/10 hover:text-white"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -482,7 +484,7 @@ export function DatabookGrid({
               </div>
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <span className="text-[10px] uppercase tracking-wider text-white/40">
-                  Exemples :
+                  {t("examples")}
                 </span>
                 {QUOTE_SUGGESTIONS.map((term) => (
                   <button
@@ -503,7 +505,7 @@ export function DatabookGrid({
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 inline-flex items-center gap-1.5 font-scouter text-[10px] uppercase tracking-wider text-white/50">
                 <Calendar className="h-3.5 w-3.5 text-dbz-orange" />
-                Époque
+                {t("era")}
               </span>
               {ERA_PRESETS.map((era) => {
                 const active = activeEraKey === era.key;
@@ -522,7 +524,9 @@ export function DatabookGrid({
                         : "border-white/10 bg-white/[0.02] text-white/60 hover:border-white/25 hover:text-white"
                     }`}
                   >
-                    <span className="block text-xs font-semibold leading-tight">{era.label}</span>
+                    <span className="block text-xs font-semibold leading-tight">
+                      {era.label ?? t("allEras")}
+                    </span>
                     <span className="block text-[10px] text-white/45">{era.sub}</span>
                   </button>
                 );
@@ -531,10 +535,10 @@ export function DatabookGrid({
 
             <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-2.5 sm:border-t-0 sm:pt-0">
               <span className="font-scouter text-[10px] uppercase tracking-wider text-white/50">
-                Tranche
+                {t("range")}
               </span>
               <label className="sr-only" htmlFor="databook-year-from">
-                Année de début
+                {t("yearFrom")}
               </label>
               <input
                 id="databook-year-from"
@@ -549,7 +553,7 @@ export function DatabookGrid({
               />
               <span className="text-xs text-white/40">→</span>
               <label className="sr-only" htmlFor="databook-year-to">
-                Année de fin
+                {t("yearTo")}
               </label>
               <input
                 id="databook-year-to"
@@ -569,27 +573,27 @@ export function DatabookGrid({
           <div
             className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 scrollbar-thin sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
             role="group"
-            aria-label="Filtrer par catégorie"
+            aria-label={t("filterByCategory")}
           >
-            {FILTER_TABS.map((t) => {
-              const Icon = t.icon;
-              const active = filter === t.key;
-              const count = categoryCounts[t.key] ?? 0;
+            {FILTER_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = filter === tab.key;
+              const count = categoryCounts[tab.key] ?? 0;
               return (
                 <button
-                  key={t.key}
+                  key={tab.key}
                   type="button"
-                  onClick={() => setFilter(t.key)}
+                  onClick={() => setFilter(tab.key)}
                   aria-pressed={active}
                   className={`${pillBase} ${active ? pillActive : pillIdle}`}
                 >
                   {Icon && <Icon className="h-3.5 w-3.5 text-dbz-orange" aria-hidden />}
                   <span>
-                    {t.key === "all"
+                    {tab.key === "all"
                       ? text("allBooks")
-                      : t.key === "Autre"
+                      : tab.key === "Autre"
                         ? text("otherCategory")
-                        : t.label}
+                        : tab.label}
                   </span>
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
@@ -608,10 +612,10 @@ export function DatabookGrid({
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="group"
-              aria-label="Filtrer par état du contenu"
+              aria-label={t("filterByContent")}
             >
               <span className="mr-1 font-scouter text-[10px] uppercase tracking-wider text-white/45">
-                Contenu
+                {t("content")}
               </span>
               {(
                 [
@@ -638,7 +642,7 @@ export function DatabookGrid({
               <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1">
                 <Tendance size={14} className="shrink-0 text-dbz-orange" />
                 <label className="sr-only" htmlFor="databook-sort">
-                  Trier les ouvrages
+                  {t("sortLabel")}
                 </label>
                 <select
                   id="databook-sort"
@@ -647,16 +651,16 @@ export function DatabookGrid({
                   className="bg-transparent text-xs font-semibold text-white focus:outline-none"
                 >
                   <option value="desc" className="bg-zinc-900">
-                    Plus récents
+                    {t("sortNewest")}
                   </option>
                   <option value="asc" className="bg-zinc-900">
-                    Plus anciens
+                    {t("sortOldest")}
                   </option>
                   <option value="pages" className="bg-zinc-900">
-                    Plus de planches
+                    {t("sortPlates")}
                   </option>
                   <option value="title" className="bg-zinc-900">
-                    Titre A → Z
+                    {t("sortTitle")}
                   </option>
                 </select>
               </div>
@@ -668,7 +672,7 @@ export function DatabookGrid({
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/75 transition-colors hover:border-dbz-orange/50 hover:text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Réinitialiser
+                  {t("reset")}
                 </button>
               )}
 
@@ -687,20 +691,22 @@ export function DatabookGrid({
       {showPlateResults && (
         <section
           aria-live="polite"
-          aria-label="Passages trouvés dans les planches"
+          aria-label={t("plateResultsLabel")}
           className="rounded-2xl border border-dbz-yellow/25 bg-gradient-to-b from-dbz-yellow/[0.06] to-zinc-950/90 p-4 sm:p-6"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Quote className="h-4 w-4 text-dbz-yellow" />
               <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white sm:text-base">
-                Passages dans les planches pour « {plateQuery.trim()} »
+                {t("plateResultsTitle", { query: plateQuery.trim() })}
               </h2>
             </div>
             {!plateState.loading && !plateState.error && (
               <span className="rounded-full border border-dbz-yellow/30 bg-dbz-yellow/10 px-3 py-0.5 text-xs font-semibold tabular-nums text-dbz-yellow">
-                {plateState.total} planche{plateState.total > 1 ? "s" : ""} dans{" "}
-                {plateState.databookCount} ouvrage{plateState.databookCount > 1 ? "s" : ""}
+                {t("plateResultsCount", {
+                  plates: plateState.total,
+                  works: plateState.databookCount,
+                })}
               </span>
             )}
           </div>
@@ -716,12 +722,11 @@ export function DatabookGrid({
             </div>
           ) : plateState.error ? (
             <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
-              {plateState.error}
+              {t("plateSearchError")}
             </p>
           ) : plateState.items.length === 0 ? (
             <p className="py-6 text-center text-sm text-white/55">
-              Aucun passage trouvé dans les planches transcrites ou traduites pour cette recherche
-              {fromBound !== null || toBound !== null ? " sur cette tranche de dates" : ""}.
+              {fromBound !== null || toBound !== null ? t("noPassageInRange") : t("noPassage")}
             </p>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
@@ -754,7 +759,7 @@ export function DatabookGrid({
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="rounded bg-dbz-orange/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange">
-                          Planche {hit.number}
+                          {t("plateNumber", { number: hit.number })}
                         </span>
                         {hit.category && (
                           <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-white/65">
@@ -765,7 +770,7 @@ export function DatabookGrid({
                           <span className="font-scouter text-[10px] text-white/50">{year}</span>
                         )}
                         <span className="ml-auto text-[10px] uppercase tracking-wider text-white/40">
-                          {lang === "fr" ? "VF" : "JP"}
+                          {lang === "fr" ? t("langFr") : t("langJa")}
                         </span>
                       </div>
                       <p className="truncate font-display text-sm font-semibold text-white group-hover:text-dbz-yellow">
@@ -805,7 +810,7 @@ export function DatabookGrid({
               className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-dbz-orange/50 bg-dbz-orange/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-dbz-orange transition-colors hover:bg-dbz-orange/20"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Réinitialiser les filtres
+              {t("resetFilters")}
             </button>
           )}
         </div>
@@ -821,7 +826,7 @@ export function DatabookGrid({
                 key={d.id}
                 href={`/wiki/databooks/${d.id}`}
                 transitionTypes={["nav-forward"]}
-                aria-label={`${cat} : ${d.title}`}
+                aria-label={t("cardLabel", { category: cat, title: d.title })}
                 className="group block min-w-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg"
               >
                 <div className="ki-card relative aspect-[2/3] overflow-hidden rounded-xl bg-dbz-card shadow-lg ring-1 ring-white/10 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:ring-dbz-orange/70 group-hover:shadow-[0_14px_30px_-10px_rgba(255,140,0,0.35)]">

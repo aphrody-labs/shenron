@@ -10,8 +10,16 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/Avatar";
-import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { Bulle, Chargement, ChevronBas, Corbeille, Etoile } from "@aphrody/shenron-ui/icones";
 import { useMe } from "@/lib/use-me";
 import { RatingBadge, Stars } from "@aphrody/shenron-ui/public/Stars";
@@ -53,13 +61,19 @@ type SharedProps = {
   targetId: string | number;
   /** Chemin pour le callback après login Discord. */
   signinCallback: string;
-  /** Titre court pour l'UI (ex. « ce jeu »). */
-  label?: string;
   className?: string;
 };
 
 const COMMENT_MAX = 800;
 const ANCHOR_ID = "notes";
+
+/** Rich-text tags of the rating messages that close over nothing. */
+const optionalTag = (chunks: ReactNode) => (
+  <span className="font-normal text-muted-foreground">{chunks}</span>
+);
+const strongTag = (chunks: ReactNode) => (
+  <strong className="text-muted-foreground">{chunks}</strong>
+);
 
 /**
  * État partagé par fiche.
@@ -117,6 +131,7 @@ function chargerNotes(
 function useRatingState(targetType: RatingTargetType, targetId: string | number) {
   const id = String(targetId);
   const cle = `${targetType}:${id}`;
+  const t = useTranslations("communaute.ratings");
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const subscribe = useCallback(
     (notify: AbonneNotes) => {
@@ -141,9 +156,9 @@ function useRatingState(targetType: RatingTargetType, targetId: string | number)
   const load = useCallback(async () => {
     setLoadErr(null);
     if (!(await chargerNotes(cle, targetType, id))) {
-      setLoadErr("Impossible de charger les notes.");
+      setLoadErr(t("loadError"));
     }
-  }, [cle, targetType, id]);
+  }, [cle, targetType, id, t]);
 
   // The server snapshot remains empty to preserve hydration parity.
   useEffect(() => {
@@ -152,13 +167,13 @@ function useRatingState(targetType: RatingTargetType, targetId: string | number)
     void chargerNotes(cle, targetType, id).then((frais) => {
       // Un échec de rafraîchissement ne doit pas effacer une valeur déjà à
       // l'écran : on n'affiche l'erreur que si on n'a rien à montrer.
-      if (vivant && !frais && !connu) setLoadErr("Impossible de charger les notes.");
+      if (vivant && !frais && !connu) setLoadErr(t("loadError"));
       return undefined;
     });
     return () => {
       vivant = false;
     };
-  }, [cle, targetType, id]);
+  }, [cle, targetType, id, t]);
 
   return { id, state, setState: publier, load, loadErr: state ? null : loadErr };
 }
@@ -178,12 +193,14 @@ export function EntityRatingSummary({
   targetId: string | number;
   className?: string;
 }) {
+  const t = useTranslations("communaute.ratings");
+  const tc = useTranslations("communaute.classements");
   const { state, loadErr } = useRatingState(targetType, targetId);
   const summary = state?.summary ?? { average: 0, count: 0 };
 
   if (loadErr) {
     return (
-      <span className={`text-[12px] text-muted-foreground ${className}`}>Notes indisponibles</span>
+      <span className={`text-[12px] text-muted-foreground ${className}`}>{t("unavailable")}</span>
     );
   }
 
@@ -200,16 +217,16 @@ export function EntityRatingSummary({
     <a
       href={`#${ANCHOR_ID}`}
       className={`group inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card text-card-foreground px-3 py-1.5 transition-colors hover:border-primary/50 hover:bg-primary/10 ${className}`}
-      title="Voir les notes et avis"
+      title={t("seeRatings")}
     >
       {summary.count > 0 ? (
         <>
-          <Stars value={summary.average} size="sm" label="Moyenne" />
+          <Stars value={summary.average} size="sm" label={t("average")} />
           <span className="text-sm font-bold tabular-nums text-foreground">
             {summary.average.toFixed(1)}
           </span>
           <span className="text-[0.75rem] tabular-nums text-muted-foreground">
-            {summary.count} note{summary.count > 1 ? "s" : ""}
+            {t("count", { count: summary.count })}
           </span>
         </>
       ) : (
@@ -218,7 +235,7 @@ export function EntityRatingSummary({
             ★
           </span>
           <span className="text-[0.8125rem] font-semibold text-muted-foreground group-hover:text-primary">
-            Noter
+            {tc("rateCta")}
           </span>
         </>
       )}
@@ -242,9 +259,10 @@ export function EntityRating({
   targetType,
   targetId,
   signinCallback,
-  label = "cette fiche",
   className = "",
 }: SharedProps) {
+  const t = useTranslations("communaute.ratings");
+  const tc = useTranslations("communaute.classements");
   const me = useMe();
   const { id, state, setState, load, loadErr } = useRatingState(targetType, targetId);
   const [hover, setHover] = useState<number | null>(null);
@@ -278,7 +296,7 @@ export function EntityRating({
   async function submit(score: number, comment: string) {
     if (saving) return;
     if (score < 1 || score > 5) {
-      setSaveErr("Choisis une note entre 1 et 5 étoiles.");
+      setSaveErr(t("errorScore"));
       return;
     }
     setSaving(true);
@@ -297,18 +315,16 @@ export function EntityRating({
         }),
       });
       if (res.status === 401) {
-        setSaveErr("Connecte-toi avec Discord pour noter.");
+        setSaveErr(t("errorSignIn"));
         return;
       }
       if (res.status === 429) {
-        setSaveErr("Trop de notes d'affilée. Réessaie dans un moment.");
+        setSaveErr(t("errorRateLimit"));
         return;
       }
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        setSaveErr(
-          body?.error === "comment_too_long" ? "Commentaire trop long." : "Échec de l'envoi.",
-        );
+        setSaveErr(body?.error === "comment_too_long" ? t("errorTooLong") : t("errorSend"));
         return;
       }
       const data = (await res.json()) as Partial<State>;
@@ -320,7 +336,7 @@ export function EntityRating({
       setSaveOk(true);
       window.setTimeout(() => setSaveOk(false), 2000);
     } catch {
-      setSaveErr("Erreur réseau.");
+      setSaveErr(t("errorNetwork"));
     } finally {
       setSaving(false);
     }
@@ -338,7 +354,7 @@ export function EntityRating({
         body: JSON.stringify({ mode }),
       });
       if (!res.ok) {
-        setSaveErr("Suppression impossible.");
+        setSaveErr(t("errorDelete"));
         return;
       }
       const data = (await res.json()) as State;
@@ -352,7 +368,7 @@ export function EntityRating({
         await load();
       }
     } catch {
-      setSaveErr("Erreur réseau.");
+      setSaveErr(t("errorNetwork"));
     } finally {
       setDeletingId(null);
     }
@@ -381,7 +397,7 @@ export function EntityRating({
           tabIndex={0}
           className="flex flex-wrap items-end gap-1"
           role="tablist"
-          aria-label="Notes et avis"
+          aria-label={t("tablistLabel")}
           onKeyDown={onTablistKeyDown}
         >
           <button
@@ -395,7 +411,7 @@ export function EntityRating({
             className={`${tabBtn} ${tab === "rate" ? tabActive : tabIdle}`}
           >
             <Etoile className="h-3.5 w-3.5 text-primary" aria-hidden />
-            Noter
+            {tc("rateCta")}
           </button>
           <button
             type="button"
@@ -408,7 +424,7 @@ export function EntityRating({
             className={`${tabBtn} ${tab === "reviews" ? tabActive : tabIdle}`}
           >
             <Bulle className="h-3.5 w-3.5" aria-hidden />
-            Avis
+            {t("reviewsTab")}
             {reviewCount > 0 && (
               <span className="rounded bg-muted px-1.5 text-[11px] tabular-nums text-primary">
                 {reviewCount}
@@ -421,7 +437,7 @@ export function EntityRating({
           {state ? (
             <>
               <span className="sr-only" id={`${baseId}-heading`}>
-                Notes de la communauté
+                {t("heading")}
               </span>
               <RatingBadge average={summary.average} count={summary.count} />
             </>
@@ -446,8 +462,7 @@ export function EntityRating({
             className="space-y-4"
           >
             <p className="text-[13px] text-muted-foreground">
-              Note {label} sur 5 étoiles. Commentaire facultatif — les avis s&apos;affichent dans
-              l&apos;onglet voisin.
+              {t("intro", { target: targetType })}
             </p>
 
             {!authReady ? (
@@ -456,7 +471,7 @@ export function EntityRating({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-[0.8125rem] font-semibold text-muted-foreground">
-                    Ta note
+                    {t("yourRating")}
                   </span>
                   <Stars
                     value={draftScore}
@@ -468,7 +483,7 @@ export function EntityRating({
                       setDraftScore(n);
                       void submit(n, draftComment);
                     }}
-                    label="Ta note"
+                    label={t("yourRating")}
                   />
                   {draftScore > 0 && (
                     <span className="text-[13px] tabular-nums text-muted-foreground">
@@ -482,8 +497,7 @@ export function EntityRating({
                     htmlFor={`rating-comment-${id}`}
                     className="mb-1.5 block text-[0.8125rem] font-semibold text-muted-foreground"
                   >
-                    Commentaire{" "}
-                    <span className="font-normal text-muted-foreground">(optionnel)</span>
+                    {t.rich("commentLabel", { optional: optionalTag })}
                   </label>
                   <PlainField
                     id={`rating-comment-${id}`}
@@ -492,7 +506,7 @@ export function EntityRating({
                     minRows={2}
                     maxRows={6}
                     maxLength={COMMENT_MAX}
-                    placeholder="Un avis court…"
+                    placeholder={t("commentPlaceholder")}
                   />
                   <div className="mt-1 flex justify-end text-[11px] text-muted-foreground">
                     {state?.mine && (
@@ -507,7 +521,7 @@ export function EntityRating({
                         onClick={() => void remove(state.mine!.id, "full")}
                         disabled={deletingId === state.mine.id}
                       >
-                        Retirer ma note
+                        {t("removeMine")}
                       </button>
                     )}
                   </div>
@@ -523,28 +537,28 @@ export function EntityRating({
                     {saving ? (
                       <>
                         <Chargement className="mr-2 h-3.5 w-3.5 animate-spin" />
-                        Envoi…
+                        {t("sending")}
                       </>
                     ) : state?.mine ? (
-                      "Mettre à jour"
+                      t("update")
                     ) : (
-                      "Publier ma note"
+                      t("publish")
                     )}
                   </button>
-                  {saveOk && <span className="text-[13px] text-emerald-400">Enregistré !</span>}
+                  {saveOk && <span className="text-[13px] text-emerald-400">{t("saved")}</span>}
                   {saveErr && <span className="text-[13px] text-red-400">{saveErr}</span>}
                 </div>
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/25 bg-primary/10 px-4 py-3">
                 <p className="text-[13px] text-foreground">
-                  Connecte-toi avec Discord pour noter {label}.
+                  {t("signInPrompt", { target: targetType })}
                 </p>
                 <Link
                   href={`/signin?callbackURL=${encodeURIComponent(signinCallback)}`}
                   className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-primary px-5 font-display text-[0.8125rem] font-bold text-primary-foreground transition-colors hover:bg-primary/90"
                 >
-                  Connexion Discord
+                  {t("signInCta")}
                 </Link>
               </div>
             )}
@@ -583,10 +597,8 @@ export function EntityRating({
                         {canDelete && (
                           <button
                             type="button"
-                            title={me?.isAdmin ? "Supprimer la note (admin)" : "Supprimer mon avis"}
-                            aria-label={
-                              me?.isAdmin ? "Supprimer la note (admin)" : "Supprimer mon avis"
-                            }
+                            title={me?.isAdmin ? t("deleteAdmin") : t("deleteMine")}
+                            aria-label={me?.isAdmin ? t("deleteAdmin") : t("deleteMine")}
                             onClick={() => void remove(c.id, "full")}
                             disabled={deletingId === c.id}
                             // 28 px au dessin : `.cible-44` porte la zone tactile à
@@ -611,20 +623,21 @@ export function EntityRating({
               </ul>
             ) : summary.count > 0 ? (
               <p className="py-4 text-center text-[13px] text-muted-foreground">
-                Des notes sans commentaire pour l&apos;instant — sois le premier à laisser un avis
-                dans l&apos;onglet <strong className="text-muted-foreground">Noter</strong>.
+                {t.rich("noCommentsYet", { strong: strongTag })}
               </p>
             ) : (
               <p className="py-4 text-center text-[13px] text-muted-foreground">
-                Aucun avis pour l&apos;instant. Ouvre l&apos;onglet{" "}
-                <button
-                  type="button"
-                  onClick={() => setTab("rate")}
-                  className="cible-44 font-semibold text-primary hover:underline"
-                >
-                  Noter
-                </button>{" "}
-                pour lancer le classement.
+                {t.rich("noReviews", {
+                  tab: (chunks) => (
+                    <button
+                      type="button"
+                      onClick={() => setTab("rate")}
+                      className="cible-44 font-semibold text-primary hover:underline"
+                    >
+                      {chunks}
+                    </button>
+                  ),
+                })}
               </p>
             )}
           </div>
@@ -638,29 +651,25 @@ export function EntityRating({
 export function AggregateRatingBanner({
   average,
   count,
-  subtitle,
   className = "",
 }: {
   average: number;
   count: number;
-  subtitle?: string;
   className?: string;
 }) {
+  const t = useTranslations("communaute.ratings");
   return (
     <div
       className={`inline-flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted px-4 py-3 ${className}`}
     >
-      <Stars value={average} size="md" label="Moyenne" />
+      <Stars value={average} size="md" label={t("average")} />
       <div>
         <p className="font-display text-lg font-bold tabular-nums leading-none text-foreground">
           {count > 0 ? average.toFixed(1) : "—"}
           <span className="text-sm font-normal text-muted-foreground"> / 5</span>
         </p>
         <p className="mt-0.5 text-[11px] text-muted-foreground">
-          {subtitle ??
-            (count > 0
-              ? `${count} note${count > 1 ? "s" : ""} sur les arcs`
-              : "Aucune note sur les arcs")}
+          {count > 0 ? t("arcsCount", { count }) : t("arcsNone")}
         </p>
       </div>
     </div>

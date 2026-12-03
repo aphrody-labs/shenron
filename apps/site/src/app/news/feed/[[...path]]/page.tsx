@@ -22,6 +22,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { FeedStream } from "@/components/feed/FeedStream";
+import { T } from "@/components/T";
+import { FeedRssLink } from "@/app/news/NewsClientParts";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { EmptyState, LinkPager, StatTiles } from "@/components/kit";
@@ -103,28 +105,33 @@ export default async function FeedPage({ params }: { params: Promise<{ path?: st
       <Breadcrumbs
         className="mb-8"
         items={[
-          { label: "Actualités", href: "/news" },
-          { label: "Discussions", href: "/news/feed/discussions" },
-          ...(page > 1 ? [{ label: `Page ${page}` }] : []),
+          { label: "Actualités", display: <T k="communaute.news.title" />, href: "/news" },
+          {
+            label: "Discussions",
+            display: <T k="communaute.news.discussions" />,
+            href: "/news/feed/discussions",
+          },
+          ...(page > 1
+            ? [
+                {
+                  label: `Page ${page}`,
+                  display: <T k="communaute.news.pageNumber" values={{ page }} />,
+                },
+              ]
+            : []),
         ]}
       />
 
       <SectionHeading
         level={1}
-        title="Discussions de la communauté"
-        standfirst="Les derniers commentaires et échanges des membres sur les actualités et le wiki Dragon Ball."
+        title={<T k="communaute.news.feedTitle" />}
+        standfirst={<T k="communaute.news.feedStandfirst" />}
         actions={
           <>
             <Link href="/news" className="toriyama-btn !text-[0.75rem]">
-              Actualités (Temps réel)
+              <T k="communaute.news.feedLive" />
             </Link>
-            <a
-              href="/news/rss.xml"
-              className="toriyama-btn-secondary !text-[0.75rem]"
-              title="Flux RSS des articles"
-            >
-              Flux RSS
-            </a>
+            <FeedRssLink />
           </>
         }
       />
@@ -133,8 +140,12 @@ export default async function FeedPage({ params }: { params: Promise<{ path?: st
         <StatTiles
           className="mt-8"
           items={[
-            { label: "Discussions", value: counters.discussions, href: feedHref("discussions") },
-            { label: "Actualités", value: counters.articles, href: "/news" },
+            {
+              label: <T k="communaute.news.discussions" />,
+              value: counters.discussions,
+              href: feedHref("discussions"),
+            },
+            { label: <T k="communaute.news.title" />, value: counters.articles, href: "/news" },
           ]}
         />
       )}
@@ -142,12 +153,12 @@ export default async function FeedPage({ params }: { params: Promise<{ path?: st
       <div className="mt-8">
         {data.entries.length === 0 ? (
           <EmptyState
-            title="Aucune discussion pour l'instant"
-            description="Les commentaires publiés sur les actualités et le wiki apparaîtront ici."
+            title={<T k="communaute.news.feedEmptyTitle" />}
+            description={<T k="communaute.news.feedEmptyDescription" />}
             actions={[
-              { href: "/news", label: "Voir les actualités" },
-              { href: "/wiki", label: "Explorer le wiki" },
-              { href: DISCORD_INVITE, label: "Rejoindre le Discord", external: true },
+              { href: "/news", label: <T k="communaute.news.seeNews" /> },
+              { href: "/wiki", label: <T k="vie.cta.exploreWiki" /> },
+              { href: DISCORD_INVITE, label: <T k="vie.cta.joinDiscord" />, external: true },
             ]}
           />
         ) : (

@@ -5,6 +5,8 @@ import { pageHero } from "@/lib/banner-config";
 import { SectionUnavailable } from "@/components/wiki/SectionUnavailable";
 import type { Metadata } from "next";
 import { nowMs } from "@/lib/clock";
+import { T } from "@/components/T";
+import { ToolMaintenanceBadge } from "./_maintenance-badge";
 
 export const revalidate = 3600;
 
@@ -18,13 +20,13 @@ export const metadata: Metadata = {
 export default async function ToolsPage() {
   const data = await dbUniverse.tools();
   const tools = data?.tools ?? [];
-  if (tools.length === 0) return <SectionUnavailable title="Outils & Modding" />;
+  if (tools.length === 0) return <SectionUnavailable title={<T k="categories.tools.label" />} />;
 
   const categories = {
-    modding: "Modding & Reverse Engineering",
-    shader: "Shaders & Graphismes",
-    api: "APIs & Données",
-    utility: "Utilitaires & Divers",
+    modding: "wiki.tools.categoryModding",
+    shader: "wiki.tools.categoryShader",
+    api: "wiki.tools.categoryApi",
+    utility: "wiki.tools.categoryUtility",
   } as const;
 
   /**
@@ -34,10 +36,10 @@ export default async function ToolsPage() {
    * juste sous un titre de rubrique qui disait déjà la même chose en français.
    */
   const CATEGORY_SHORT: Record<string, string> = {
-    modding: "Modding",
-    shader: "Shader",
-    api: "API",
-    utility: "Utilitaire",
+    modding: "wiki.tools.shortModding",
+    shader: "wiki.tools.shortShader",
+    api: "wiki.tools.shortApi",
+    utility: "wiki.tools.shortUtility",
   };
 
   /**
@@ -61,31 +63,31 @@ export default async function ToolsPage() {
    */
   const TROIS_ANS_MS = 3 * 365 * 24 * 3600 * 1000;
   const etat = (tool: { archived: boolean; pushed_at: number | null }) => {
-    if (tool.archived)
-      return { texte: "Archivé", titre: "Dépôt archivé en lecture seule sur GitHub" };
+    if (tool.archived) return { archived: true as const };
     if (tool.pushed_at && nowMs() - tool.pushed_at > TROIS_ANS_MS) {
-      const annee = new Date(tool.pushed_at).getFullYear();
-      return { texte: `Dormant depuis ${annee}`, titre: `Dernière modification en ${annee}` };
+      return { archived: false as const, year: new Date(tool.pushed_at).getFullYear() };
     }
     return null;
   };
 
   return (
     <WikiIndexPage
-      eyebrow="Communauté"
-      title="Outils & Modding"
+      eyebrow={<T k="nav.communaute" />}
+      title={<T k="categories.tools.label" />}
       image={await pageHero("tools")}
-      imageAlt="Outils communautaires Dragon Ball"
-      crumbs={[{ label: "Outils & Modding" }]}
+      imageAltKey="wiki.tools.heroAlt"
+      crumbs={[{ label: "Outils & Modding", display: <T k="categories.tools.label" /> }]}
     >
-      {Object.entries(categories).map(([key, label]) => {
+      {Object.entries(categories).map(([key, labelKey]) => {
         const catTools = tools.filter((t) => t.category === key);
         if (catTools.length === 0) return null;
 
         return (
           <section key={key} className="reveal-up">
             <div className="flex items-center gap-6 mb-10">
-              <h2 className="font-saiyan text-3xl text-white uppercase tracking-widest">{label}</h2>
+              <h2 className="font-saiyan text-3xl text-white uppercase tracking-widest">
+                <T k={labelKey} />
+              </h2>
               <span className="scouter-text shrink-0 text-sm text-dbz-orange/70">
                 {catTools.length}
               </span>
@@ -116,16 +118,14 @@ export default async function ToolsPage() {
                       </span>
                     </div>
                     <p className="text-[10px] font-bold text-white/50 uppercase tracking-widest mb-3">
-                      Auteur : {tool.author}
+                      <T k="wiki.tools.author" values={{ author: tool.author ?? "" }} />
                       {langue(tool.language) ? ` · ${langue(tool.language)}` : ""}
                     </p>
                     {etat(tool) && (
-                      <p
-                        title={etat(tool)?.titre}
+                      <ToolMaintenanceBadge
+                        {...etat(tool)!}
                         className="mb-3 inline-block rounded border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-300/90"
-                      >
-                        {etat(tool)?.texte}
-                      </p>
+                      />
                     )}
                     <p className="text-gray-400 text-sm font-sans leading-relaxed line-clamp-3">
                       {tool.description}
@@ -133,10 +133,14 @@ export default async function ToolsPage() {
                   </div>
                   <div className="mt-6 pt-4 border-t border-white/5 flex justify-between items-center">
                     <span className="text-[9px] font-bold text-dbz-orange/60 uppercase tracking-widest">
-                      {CATEGORY_SHORT[tool.category ?? ""] ?? tool.category}
+                      {CATEGORY_SHORT[tool.category ?? ""] ? (
+                        <T k={CATEGORY_SHORT[tool.category ?? ""]!} />
+                      ) : (
+                        tool.category
+                      )}
                     </span>
                     <span className="text-dbz-orange group-hover:translate-x-1 transition-transform">
-                      VOIR SUR GITHUB →
+                      <T k="wiki.tools.viewOnGithub" />
                     </span>
                   </div>
                 </a>

@@ -14,14 +14,9 @@
 import { useMemo, useState } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import { ChevronDown, Plus, Search, Type } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import {
-  GROUP_LABEL,
-  matchAction,
-  type ActionCtx,
-  type ActionGroup,
-  type EditorAction,
-} from "../commands";
+import { matchAction, type ActionCtx, type ActionGroup, type EditorAction } from "../commands";
 import { EditorPanel, ToolButton, ToolGroup, panelInputClass } from "./primitives";
 import { cn } from "@aphrody/shenron-ui/lib/utils";
 
@@ -70,6 +65,7 @@ export function DesktopToolbar({
   onInsert: () => void;
   extra?: React.ReactNode;
 }) {
+  const t = useTranslations("richEditor.toolbar");
   const render = (list: EditorAction[]) =>
     list.map((a) => (
       <ToolButton
@@ -85,11 +81,11 @@ export function DesktopToolbar({
 
   return (
     <div className="sticky top-0 z-20 hidden flex-wrap items-center gap-y-1 border-b border-white/10 bg-dbz-card/95 px-2 py-1.5 backdrop-blur md:flex">
-      <ToolGroup>{render(group(actions, "historique"))}</ToolGroup>
+      <ToolGroup>{render(group(actions, "history"))}</ToolGroup>
       <ToolGroup>{render(group(actions, "structure"))}</ToolGroup>
       <ToolGroup>{render(group(actions, "format"))}</ToolGroup>
-      <ToolGroup>{render(group(actions, "couleur", "alignement"))}</ToolGroup>
-      <ToolGroup>{render(group(actions, "listes"))}</ToolGroup>
+      <ToolGroup>{render(group(actions, "color", "alignment"))}</ToolGroup>
+      <ToolGroup>{render(group(actions, "lists"))}</ToolGroup>
       <ToolGroup>{render(group(actions, "media"))}</ToolGroup>
       <ToolGroup>
         <button
@@ -99,12 +95,12 @@ export function DesktopToolbar({
           className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
         >
           <Plus className="size-4" />
-          Insérer
+          {t("insert")}
           <ChevronDown className="size-3 opacity-60" />
         </button>
       </ToolGroup>
       <div className="ml-auto flex items-center gap-0.5">
-        {render(group(actions, "outils"))}
+        {render(group(actions, "tools"))}
         {extra}
       </div>
     </div>
@@ -132,6 +128,7 @@ export function MobileToolbar({
   keyboardOffset: number;
   visible: boolean;
 }) {
+  const t = useTranslations("richEditor");
   const essentials = actions.filter((a) => a.essential);
   const undo = actions.find((a) => a.id === "undo");
   const redo = actions.find((a) => a.id === "redo");
@@ -149,13 +146,13 @@ export function MobileToolbar({
         type="button"
         onMouseDown={(e) => e.preventDefault()}
         onClick={onInsert}
-        aria-label="Insérer un bloc"
+        aria-label={t("insertBlock")}
         className="grid size-11 shrink-0 place-items-center rounded-xl bg-dbz-orange text-black"
       >
         <Plus className="size-5" />
       </button>
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <ToolButton icon={Type} label="Mise en forme" onClick={onFormat} />
+        <ToolButton icon={Type} label={t("toolbar.format")} onClick={onFormat} />
         {essentials.map((a) => (
           <ToolButton
             key={a.id}
@@ -196,7 +193,7 @@ export function InsertSheet({
   onClose,
   actions,
   ctx,
-  title = "Insérer",
+  title,
   searchable = true,
 }: {
   open: boolean;
@@ -206,6 +203,7 @@ export function InsertSheet({
   title?: string;
   searchable?: boolean;
 }) {
+  const t = useTranslations("richEditor.toolbar");
   const [query, setQuery] = useState("");
   const filtered = useMemo(() => actions.filter((a) => matchAction(a, query)), [actions, query]);
 
@@ -220,26 +218,26 @@ export function InsertSheet({
   }, [filtered]);
 
   return (
-    <EditorPanel title={title} open={open} onClose={onClose} wide>
+    <EditorPanel title={title ?? t("insert")} open={open} onClose={onClose} wide>
       {searchable && (
         <div className="relative mb-3">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/40" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Chercher un bloc…"
-            aria-label="Chercher un bloc à insérer"
+            placeholder={t("searchBlockPlaceholder")}
+            aria-label={t("searchBlockLabel")}
             className={cn(panelInputClass, "pl-9")}
           />
         </div>
       )}
       {groups.length === 0 && (
-        <p className="py-6 text-center text-[13px] text-white/45">Aucun bloc ne correspond.</p>
+        <p className="py-6 text-center text-[13px] text-white/45">{t("noBlockMatch")}</p>
       )}
       {groups.map(([name, list]) => (
         <section key={name} className="mb-4 last:mb-0">
           <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/40">
-            {GROUP_LABEL[name]}
+            {list[0]?.groupLabel}
           </h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {list.map((a) => (
@@ -281,7 +279,8 @@ export function FormatSheet({
   state: ActionState;
   ctx: ActionCtx;
 }) {
-  const shown = group(actions, "structure", "format", "alignement", "couleur", "listes");
+  const t = useTranslations("richEditor.toolbar");
+  const shown = group(actions, "structure", "format", "alignment", "color", "lists");
   const groups = useMemo(() => {
     const map = new Map<ActionGroup, EditorAction[]>();
     for (const a of shown) {
@@ -293,11 +292,11 @@ export function FormatSheet({
   }, [shown]);
 
   return (
-    <EditorPanel title="Mise en forme" open={open} onClose={onClose} wide>
+    <EditorPanel title={t("format")} open={open} onClose={onClose} wide>
       {groups.map(([name, list]) => (
         <section key={name} className="mb-4 last:mb-0">
           <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/40">
-            {GROUP_LABEL[name]}
+            {list[0]?.groupLabel}
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {list.map((a) => (

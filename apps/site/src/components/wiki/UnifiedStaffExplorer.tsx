@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Search,
   X,
@@ -54,40 +55,38 @@ export interface UnifiedStaffExplorerProps {
   initialTier?: StaffTier;
 }
 
-const TIER_TABS: Array<{ id: StaffTier; label: string; badge: string; icon: any }> = [
-  { id: "all", label: "Tout le Staff & Casting", badge: "Global", icon: Users },
-  { id: "editorial", label: "1. Éditorial & Droits", badge: "Jump / Shueisha", icon: BookOpen },
-  {
-    id: "production",
-    label: "2. Animation, Réalisation & OST",
-    badge: "Toei Animation",
-    icon: Clapperboard,
-  },
-  { id: "voice_ja", label: "3. Seiyū Japonais (VO)", badge: "Japon", icon: Mic },
-  { id: "voice_fr", label: "4. Voix Françaises (VF)", badge: "France", icon: Mic },
-  { id: "voice_en", label: "5. Voix Anglaises (VA)", badge: "USA", icon: Mic },
-  { id: "voice_intl", label: "6. Doublages Internationaux", badge: "Monde", icon: Globe },
+/** `key` points to `wiki.staffExplorer.tiers.<key>.{label,badge}`. */
+const TIER_TABS: Array<{ id: StaffTier; key: string; icon: any }> = [
+  { id: "all", key: "all", icon: Users },
+  { id: "editorial", key: "editorial", icon: BookOpen },
+  { id: "production", key: "production", icon: Clapperboard },
+  { id: "voice_ja", key: "voiceJa", icon: Mic },
+  { id: "voice_fr", key: "voiceFr", icon: Mic },
+  { id: "voice_en", key: "voiceEn", icon: Mic },
+  { id: "voice_intl", key: "voiceIntl", icon: Globe },
 ];
 
-const ERA_FILTERS: Array<{ id: StaffEra; label: string }> = [
-  { id: "all", label: "Toutes les ères" },
-  { id: "db", label: "Dragon Ball (1986-1989)" },
-  { id: "dbz", label: "Dragon Ball Z (1989-1996)" },
-  { id: "gt", label: "Dragon Ball GT (1996-1997)" },
-  { id: "dbs", label: "Dragon Ball Super (2015-2018)" },
-  { id: "daima", label: "Dragon Ball Daima (2024+)" },
+/** Era filters; `since` is the first air year of a series still running. */
+const ERA_FILTERS: Array<{ id: StaffEra; key: string; since?: number }> = [
+  { id: "all", key: "all" },
+  { id: "db", key: "db" },
+  { id: "dbz", key: "dbz" },
+  { id: "gt", key: "gt" },
+  { id: "dbs", key: "dbs" },
+  { id: "daima", key: "daima", since: 2024 },
 ];
 
-const STUDIO_FILTERS: Array<{ id: StaffStudio; label: string }> = [
-  { id: "all", label: "Tous les studios & entités" },
-  { id: "bird_studio", label: "Bird Studio" },
-  { id: "shueisha", label: "Shueisha (Jump)" },
-  { id: "toei", label: "Toei Animation" },
-  { id: "cct", label: "Capsule Corp Tokyo" },
-  { id: "audio_dub", label: "Plateaux de Doublage" },
+const STUDIO_FILTERS: Array<{ id: StaffStudio; key: string }> = [
+  { id: "all", key: "all" },
+  { id: "bird_studio", key: "birdStudio" },
+  { id: "shueisha", key: "shueisha" },
+  { id: "toei", key: "toei" },
+  { id: "cct", key: "cct" },
+  { id: "audio_dub", key: "audioDub" },
 ];
 
 export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaffExplorerProps) {
+  const t = useTranslations("wiki.staffExplorer");
   const [activeTier, setActiveTier] = useState<StaffTier>(initialTier);
   const [selectedEra, setSelectedEra] = useState<StaffEra>("all");
   const [selectedStudio, setSelectedStudio] = useState<StaffStudio>("all");
@@ -146,11 +145,11 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-orange-400" />
             <h3 className="font-saiyan text-lg sm:text-xl text-white tracking-wide">
-              HIÉRARCHIE DES CRÉATEURS &amp; CASTING
+              {t("title")}
             </h3>
           </div>
           <div className="text-xs text-white/50 font-mono">
-            {filtered.length} / {items.length} contributeurs affichés
+            {t("shown", { shown: filtered.length, total: items.length })}
           </div>
         </div>
 
@@ -181,10 +180,10 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
                   </span>
                 </div>
                 <span className="text-xs font-bold leading-tight line-clamp-2 mt-1">
-                  {tab.label}
+                  {t(`tiers.${tab.key}.label`)}
                 </span>
                 <span className="text-[10px] text-white/40 uppercase tracking-wider">
-                  {tab.badge}
+                  {t(`tiers.${tab.key}.badge`)}
                 </span>
               </button>
             );
@@ -198,10 +197,10 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
             <input
               type="search"
-              aria-label="Rechercher dans le staff ou casting"
+              aria-label={t("searchLabel")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher par nom, personnage, œuvre (ex: Nozawa, Goku, Broly)..."
+              placeholder={t("searchPlaceholder")}
               className="w-full rounded-xl border border-white/10 bg-white/5 pl-9 pr-8 py-2.5 text-xs text-white placeholder-white/40 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
             />
             {searchQuery && (
@@ -218,14 +217,16 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
           {/* Filtre par Ère */}
           <div className="relative">
             <select
-              aria-label="Filtrer par ère"
+              aria-label={t("filterEra")}
               value={selectedEra}
               onChange={(e) => setSelectedEra(e.target.value as StaffEra)}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/90 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 appearance-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] cursor-pointer"
             >
               {ERA_FILTERS.map((era) => (
                 <option key={era.id} value={era.id} className="bg-neutral-900 text-white">
-                  {era.label}
+                  {era.since === undefined
+                    ? t(`eras.${era.key}`)
+                    : t(`eras.${era.key}`, { since: era.since })}
                 </option>
               ))}
             </select>
@@ -234,14 +235,14 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
           {/* Filtre par Studio / Entité */}
           <div className="relative">
             <select
-              aria-label="Filtrer par studio"
+              aria-label={t("filterStudio")}
               value={selectedStudio}
               onChange={(e) => setSelectedStudio(e.target.value as StaffStudio)}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/90 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 appearance-none cursor-pointer"
             >
               {STUDIO_FILTERS.map((st) => (
                 <option key={st.id} value={st.id} className="bg-neutral-900 text-white">
-                  {st.label}
+                  {t(`studios.${st.key}`)}
                 </option>
               ))}
             </select>
@@ -252,7 +253,7 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
       {/* Grille des fiches du Staff & Casting */}
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 p-12 text-center text-sm text-white/50">
-          Aucun contributeur ne correspond aux filtres sélectionnés.
+          {t("empty")}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -280,7 +281,7 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
                       width={48}
                       height={48}
                       decoding="async"
-                      alt={`Portrait de ${item.nameFr}`}
+                      alt={t("portraitAlt", { name: item.nameFr })}
                       loading="lazy"
                       className="h-12 w-12 shrink-0 rounded-full border border-orange-400/40 object-cover bg-black/40"
                     />
@@ -325,7 +326,7 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
                   <div className="mt-3 rounded-xl border border-amber-500/20 bg-amber-950/20 p-2.5 text-[11px] leading-relaxed text-amber-200/90 flex gap-2">
                     <Quote className="h-3.5 w-3.5 shrink-0 text-amber-400 mt-0.5" />
                     <div>
-                      <span className="font-bold text-amber-300">Anecdote de production : </span>
+                      <span className="font-bold text-amber-300">{t("anecdote")} </span>
                       <span>{item.anecdote}</span>
                     </div>
                   </div>
@@ -335,7 +336,7 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
                 {item.roles && item.roles.length > 0 && (
                   <div className="mt-3 space-y-1">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">
-                      Personnages Clés Incarnés
+                      {t("keyCharacters")}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {item.roles.map((r, idx) => (
@@ -354,7 +355,7 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
                 {item.keyWorks.length > 0 && (
                   <div className="mt-3 space-y-1">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">
-                      Œuvres &amp; Réalisations Majeures
+                      {t("keyWorks")}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {item.keyWorks.map((work, idx) => (
@@ -377,7 +378,7 @@ export function UnifiedStaffExplorer({ items, initialTier = "all" }: UnifiedStaf
                     href={item.wikiLink}
                     className="font-semibold text-orange-400 hover:text-white transition-colors inline-flex items-center gap-1"
                   >
-                    Consulter la fiche détaillée →
+                    {t("viewDetail")}
                   </Link>
                 </div>
               )}

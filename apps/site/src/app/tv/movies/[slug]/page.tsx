@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { supportsPlaybackVariant } from "@aphrody/shenron-api/contract";
 import { dbUniverse, assetUrl } from "@/lib/db-universe";
 import { hlsMasterUrl } from "@/lib/assets";
@@ -24,7 +25,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const m = await dbUniverse.movie(slug);
   if (!m) notFound();
-  const rawDescription = stripSourceTags(m.synopsis) ?? `${tvMovieSeriesLabel(m.series, true)}.`;
+  // Metadata stays in the reference language (cached document, indexing).
+  const tRef = await getTranslations({ locale: "fr", namespace: "tv" });
+  const rawDescription =
+    stripSourceTags(m.synopsis) ?? `${tvMovieSeriesLabel(m.series, tRef, true)}.`;
   const description =
     rawDescription.length > 160 ? `${rawDescription.slice(0, 157).trimEnd()}…` : rawDescription;
   return {
@@ -54,7 +58,7 @@ export default async function TvMovieDetailPage({ params }: { params: Promise<{ 
   const synopsis = stripSourceTags(m.synopsis);
   const year = m.release_date ? new Date(m.release_date * 1000).getFullYear() : null;
   const poster = m.poster ? assetUrl(m.poster) : undefined;
-  const seriesLabel = tvMovieSeriesLabel(m.series, true);
+  const seriesLabel = tvMovieSeriesLabel(m.series, await getTranslations("tv"), true);
 
   const sources = tvSourcesForMovie(m);
   if (

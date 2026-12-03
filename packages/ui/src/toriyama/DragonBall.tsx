@@ -135,6 +135,9 @@ export function DragonBall({
   );
 }
 
+/** Spin keyframes of the loader, off under reduced motion. */
+const DRAGON_BALL_LOADER_CSS = `@keyframes db-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.inline-block[style*="db-spin"]{animation:none!important}}`;
+
 /**
  * Loader animé : une Dragon Ball qui tourne (état de chargement).
  *
@@ -164,7 +167,7 @@ export function DragonBallLoader({
 			    sans cela, le lecteur d'écran enchaînait avec le nom de l'illustration.
 			    Même parti pris que `KintoUnLoader`. */}
       <DragonBall stars={stars} size={size} decorative />
-      <style>{`@keyframes db-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.inline-block[style*="db-spin"]{animation:none!important}}`}</style>
+      <style>{DRAGON_BALL_LOADER_CSS}</style>
     </span>
   );
 }

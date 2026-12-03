@@ -17,13 +17,14 @@ import {
   type SectionAccent,
 } from "@/lib/wiki-section-accents";
 import { WikiMarkdown } from "./WikiMarkdown";
+import { T } from "@/components/T";
 
-/** Libellé court du type de source (kind RAG → étiquette FR). */
-function kindLabel(kind: string): string {
+/** Catalogue key of the short source-type label (RAG kind → `wiki.article.kinds.*`). */
+function kindLabelKey(kind: string): string {
   switch (kind) {
     case "manga_chapter":
     case "manga_volume":
-      return "Manga";
+      return "wiki.article.kinds.manga";
     case "character":
     case "technique":
     case "transformation":
@@ -32,30 +33,31 @@ function kindLabel(kind: string): string {
     case "saga":
     case "arc":
     case "race":
-      return "Base DBFR";
+      return "wiki.article.kinds.dbfrBase";
     case "episode":
-      return "Épisode";
+      return "wiki.article.kinds.episode";
     case "movie":
-      return "Film";
+      return "wiki.article.kinds.movie";
     case "game":
-      return "Jeu";
+      return "wiki.article.kinds.game";
     case "databook":
     case "databooks":
-      return "Databook";
+      return "wiki.article.kinds.databook";
     default:
-      return "Source DBFR";
+      return "wiki.article.kinds.dbfrSource";
   }
 }
 
 export function WikiArticle({
   article,
   sources,
-  heading = "Article",
+  heading,
   accent = "orange",
   children,
 }: {
   article: string;
   sources?: WikiSource[] | null;
+  /** Section title; omitted → the generic "Article" label, empty string → no title. */
   heading?: string;
   /** Couleur d'accent du bandeau (orange par défaut, varie par type d'entité). */
   accent?: SectionAccent;
@@ -69,12 +71,12 @@ export function WikiArticle({
     <section className="reveal-up" style={{ animationDelay: "0.45s" }}>
       <div className="wiki-content-card">
         <div className={`absolute top-0 left-0 w-1.5 h-full ${style.bar}`} />
-        {heading.trim() && (
+        {(heading === undefined || heading.trim()) && (
           <div className="flex items-center gap-6 mb-8">
             <h2
               className={`${style.text} font-sans font-extrabold text-2xl sm:text-3xl md:text-4xl uppercase tracking-wider`}
             >
-              {heading}
+              {heading ?? <T k="wiki.article.heading" />}
             </h2>
             <div className={`h-0.5 flex-1 bg-gradient-to-r ${style.line} to-transparent`} />
           </div>
@@ -89,7 +91,7 @@ export function WikiArticle({
         {cited.length > 0 && (
           <footer className="mt-10 pt-6 border-t-2 border-black/80">
             <h3 className="text-xs font-black text-dbz-orange uppercase tracking-widest mb-4 font-mono">
-              SOURCES & RÉFÉRENCES //
+              <T k="wiki.article.sourcesFooter" />
             </h3>
             <SourceList cited={cited} accentClass={style.text} />
           </footer>
@@ -119,14 +121,14 @@ function SourceList({
             >
               {s.label}
               <span className="ml-2 text-[10px] uppercase tracking-widest text-dbz-blue-light/80">
-                {kindLabel(s.kind)}
+                <T k={kindLabelKey(s.kind)} />
               </span>
             </Link>
           ) : (
             <span className="break-words">
               {s.label}
               <span className="ml-2 text-[10px] uppercase tracking-widest text-white/50">
-                {kindLabel(s.kind)}
+                <T k={kindLabelKey(s.kind)} />
               </span>
             </span>
           )}
@@ -155,10 +157,10 @@ export function WikiSources({
     <section className="dbz-panel p-6 sm:p-8">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-[10px] font-bold text-white/50 uppercase tracking-[0.3em]">
-          Sources & références
+          <T k="wiki.article.sourcesTitle" />
         </h2>
         <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-white/55">
-          {cited.length} réf.
+          <T k="wiki.article.refCount" values={{ count: cited.length }} />
         </span>
       </div>
       <SourceList cited={cited} accentClass={style.text} />

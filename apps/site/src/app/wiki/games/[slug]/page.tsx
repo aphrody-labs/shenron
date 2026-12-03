@@ -8,6 +8,7 @@ import { dbUniverse, assetUrl } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { GatedWrap } from "@/components/GatedLink";
+import { T } from "@/components/T";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -73,7 +74,14 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       entity={g.title}
       source="db_games"
       jsonLd={jsonLdData}
-      crumbs={[{ label: "Jeux vidéo", href: "/wiki/games" }, { label: g.title }]}
+      crumbs={[
+        {
+          label: "Jeux vidéo",
+          display: <T k="accueil.games.videoGamesTitle" />,
+          href: "/wiki/games",
+        },
+        { label: g.title },
+      ]}
       edit={{ table: "db_games", id: g.id, indexHref: "/wiki/games", label: g.title }}
       header={
         <WikiEntityHeader
@@ -109,7 +117,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
             {g.release_date && (
               <div>
                 <dt className="font-display font-semibold text-[11px] tracking-[0.16em] uppercase text-white/50 mb-1.5">
-                  Date de sortie
+                  <T k="wiki.gameDetail.releaseDate" />
                 </dt>
                 <dd className="text-white text-[15px]">
                   {new Date(g.release_date * 1000).toLocaleDateString("fr-FR", {
@@ -123,7 +131,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
             {g.developer && (
               <div>
                 <dt className="font-display font-semibold text-[11px] tracking-[0.16em] uppercase text-white/50 mb-1.5">
-                  Développeur
+                  <T k="wiki.gameDetail.developer" />
                 </dt>
                 <dd className="text-white text-[15px]">{g.developer}</dd>
               </div>
@@ -131,7 +139,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
             {g.publisher && (
               <div>
                 <dt className="font-display font-semibold text-[11px] tracking-[0.16em] uppercase text-white/50 mb-1.5">
-                  Éditeur
+                  <T k="wiki.gameDetail.publisher" />
                 </dt>
                 <dd className="text-white text-[15px]">{g.publisher}</dd>
               </div>
@@ -139,7 +147,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
             {platforms.length > 0 && (
               <div>
                 <dt className="font-display font-semibold text-[11px] tracking-[0.16em] uppercase text-white/50 mb-1.5">
-                  Plateformes
+                  <T k="wiki.gameDetail.platforms" />
                 </dt>
                 <dd className="flex flex-wrap gap-1.5">
                   {platforms.map((p) => (
@@ -160,7 +168,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       {g.description && (
         <section className="mb-12">
           <h2 className="font-display font-bold text-[20px] text-white border-b border-white/10 pb-2 mb-4">
-            Description
+            <T k="wiki.gameDetail.description" />
           </h2>
           <div className="prose prose-invert max-w-none wiki-content">
             <WikiMarkdown body={g.description} />
@@ -173,7 +181,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       {g.characters && g.characters.length > 0 && (
         <section className="mb-12">
           <h2 className="font-display font-bold text-[20px] text-white border-b border-white/10 pb-2 mb-4">
-            Personnages jouables ({g.characters.length})
+            <T k="wiki.gameDetail.playableCharacters" values={{ count: g.characters.length }} />
           </h2>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
             {g.characters.map((c) => (
@@ -209,18 +217,13 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
           rel="noopener noreferrer"
           className="inline-flex items-center h-12 px-6 rounded-full bg-dbz-orange hover:bg-white text-black font-display font-bold text-[13px] tracking-[0.10em] uppercase transition-colors"
         >
-          Page officielle Bandai Namco
+          <T k="wiki.gameDetail.officialPage" />
         </a>
       )}
 
       {/* Notes & avis — dernier bloc */}
       <div className="mt-16">
-        <EntityRating
-          targetType="game"
-          targetId={g.id}
-          signinCallback={`/wiki/games/${slug}`}
-          label="ce jeu"
-        />
+        <EntityRating targetType="game" targetId={g.id} signinCallback={`/wiki/games/${slug}`} />
       </div>
       <EntityParticipation
         kind="wiki"

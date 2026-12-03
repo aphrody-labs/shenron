@@ -16,6 +16,7 @@ import {
   searchExternalSources,
 } from "@/lib/external-source-catalog";
 import { ogMeta } from "@/lib/og";
+import { SourcesSearchForm } from "./SourcesSearchForm";
 
 // La provenance est alimentée par les campagnes de collecte en cours : cinq minutes
 // gardent le coût des lectures PG borné tout en évitant une page figée pendant
@@ -72,11 +73,11 @@ function firstTitle(value: JsonValue | null): string | null {
   return null;
 }
 
-function sourceHost(url: string): string {
+function sourceHost(url: string): string | null {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
-    return "source externe";
+    return null;
   }
 }
 
@@ -90,15 +91,14 @@ function provenanceLabel(provenance: Record<string, unknown>): string | null {
   return crawlSource.split("/").filter(Boolean).at(-2) ?? null;
 }
 
-const KIND_LABEL: Record<string, string> = {
-  publisher: "Éditeur",
-  reference: "Référence",
-  archive: "Archive",
-  wayback: "Archive web",
-  encyclopedia: "Encyclopédie",
-  statistics: "Statistiques",
-  media: "Média",
-};
+/** A known classification reads from `communaute.sources.kinds`; any other value shows as stored. */
+function KindLabel({ kind }: { kind: string }) {
+  return (EXTERNAL_SOURCE_KINDS as readonly string[]).includes(kind) ? (
+    <T k={`communaute.sources.kinds.${kind}`} />
+  ) : (
+    kind
+  );
+}
 
 function safeExternalUrl(value: string): string | null {
   try {
@@ -113,7 +113,7 @@ const SOURCES = [
   {
     key: "web-a",
     label: "Collecte Web A",
-    kind: "Actualités et publications",
+    kind: "news",
     url: "https://dragon-ball-official.com/",
     href: "/news",
     file: "db_official_news.json",
@@ -122,7 +122,7 @@ const SOURCES = [
   {
     key: "toei",
     label: "Toei Animation",
-    kind: "Épisodes et synopsis",
+    kind: "episodes",
     url: "https://lineup.toei-anim.co.jp/ja/search/list.php?type=search&val=ドラゴンボール",
     href: "/wiki/episodes",
     file: "toei_episodes_classic.json",
@@ -131,7 +131,7 @@ const SOURCES = [
   {
     key: "jajanken",
     label: "Jajanken / Weekly Shōnen Jump",
-    kind: "Classements et statistiques manga",
+    kind: "mangaStats",
     url: "https://www.jajanken.net/sakuhins/QvL0By28NV",
     href: "/wiki/manga",
     file: "jajanken_jump_stats.json",
@@ -140,7 +140,7 @@ const SOURCES = [
   {
     key: "toriyama",
     label: "Canon — Akira Toriyama",
-    kind: "Biographies et repères historiques",
+    kind: "toriyama",
     url: "https://ja.wikipedia.org/wiki/鳥山明",
     href: "/wiki/toriyama",
     file: "toriyama_archives.json",
@@ -208,28 +208,42 @@ export default async function DragonBallSourcesPage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <Breadcrumbs
         className="mb-6"
-        items={[{ label: "Sources Dragon Ball", display: "Sources Shenron" }]}
+        items={[{ label: "Sources Dragon Ball", display: <T k="communaute.sources.breadcrumb" /> }]}
       />
 
       <SectionHeading
         level={1}
-        kicker="Collecte attribuée"
-        title="Les sources qui nourrissent Shenron"
-        standfirst="Toutes les sources sont indexées et classifiées ici : publications, références, archives, encyclopédies, statistiques et médias. Les textes restent attribués à leur origine ; le canon est un jugement séparé, jamais un filtre de recherche."
+        kicker={<T k="communaute.sources.kicker" />}
+        title={<T k="communaute.sources.title" />}
+        standfirst={<T k="communaute.sources.standfirst" />}
       />
-      <ul className="mt-5 flex flex-wrap gap-2 text-xs text-white/55" aria-label="Volume collecté">
+      <span id="sources-volume" hidden>
+        <T k="communaute.sources.volumeLabel" />
+      </span>
+      <ul
+        className="mt-5 flex flex-wrap gap-2 text-xs text-white/55"
+        aria-labelledby="sources-volume"
+      >
         <li className="rounded-full border border-white/10 px-3 py-1">
-          {totalRows.toLocaleString("fr-FR")} entrées collectées
+          <T
+            k="communaute.sources.entriesCollected"
+            values={{ count: totalRows.toLocaleString("fr-FR") }}
+          />
         </li>
-        <li className="rounded-full border border-white/10 px-3 py-1">profil HTTP / statique</li>
+        <li className="rounded-full border border-white/10 px-3 py-1">
+          <T k="communaute.sources.httpProfile" />
+        </li>
         {sourceCatalog.total > 0 && (
           <li className="rounded-full border border-dbz-orange/30 bg-dbz-orange/10 px-3 py-1 text-dbz-orange">
-            {sourceCatalog.total.toLocaleString("fr-FR")} documents synchronisés
+            <T
+              k="communaute.sources.documentsSynced"
+              values={{ count: sourceCatalog.total.toLocaleString("fr-FR") }}
+            />
           </li>
         )}
         {Array.isArray(feed) && (
           <li className="rounded-full border border-white/10 px-3 py-1">
-            {feed.length} actus prêtes à publier
+            <T k="communaute.sources.newsReady" values={{ count: feed.length }} />
           </li>
         )}
       </ul>
@@ -243,7 +257,7 @@ export default async function DragonBallSourcesPage({
             id="sources-premieres"
             className="mb-4 font-display text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-white/50"
           >
-            Sources premières
+            <T k="communaute.sources.primaryTitle" />
           </h2>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
             {datasets.map(({ source, data }) => {
@@ -253,7 +267,7 @@ export default async function DragonBallSourcesPage({
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/50">
-                        {source.kind}
+                        <T k={`communaute.sources.primary.${source.kind}`} />
                       </p>
                       <h3 className="mt-2 text-lg font-bold text-white">{source.label}</h3>
                     </div>
@@ -262,21 +276,21 @@ export default async function DragonBallSourcesPage({
                     </span>
                   </div>
                   <p className="mt-3 text-sm text-white/65">
-                    {firstTitle(data) ?? "Données collectées et vérifiées par le pipeline Shenron."}
+                    {firstTitle(data) ?? <T k="communaute.sources.primaryFallback" />}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2 text-xs">
                     <Link
                       href={source.href}
                       className="inline-flex min-h-11 items-center rounded-lg bg-white/10 px-3 font-semibold text-white hover:bg-white/20"
                     >
-                      Ouvrir la page Shenron
+                      <T k="communaute.sources.openShenronPage" />
                     </Link>
                     <ExternalLink
                       href={source.url}
                       newTabHint={<T k="communaute.sources.newTab" />}
                       className="inline-flex min-h-11 items-center rounded-lg border border-white/15 px-3 text-white/70 hover:text-white"
                     >
-                      Source première ↗
+                      <T k="communaute.sources.primarySource" /> ↗
                     </ExternalLink>
                   </div>
                 </article>
@@ -288,45 +302,11 @@ export default async function DragonBallSourcesPage({
         <section aria-labelledby="sources-live-title" className="min-w-0">
           <SectionHeading
             id="sources-live-title"
-            kicker="Moteur de recherche"
-            title="Rechercher dans toutes les collectes"
-            standfirst="Chaque résultat garde sa classification et son lien d’origine. Aucune source n’est écartée du moteur."
+            kicker={<T k="communaute.sources.engineKicker" />}
+            title={<T k="communaute.sources.engineTitle" />}
+            standfirst={<T k="communaute.sources.engineStandfirst" />}
           />
-          <form
-            method="GET"
-            className="mt-5 grid gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-[1fr_12rem] lg:grid-cols-[1fr_12rem_auto]"
-          >
-            <label className="sr-only" htmlFor="sources-query">
-              Rechercher dans les sources
-            </label>
-            <input
-              id="sources-query"
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder="Goku, Daima, Toriyama, tournoi…"
-              className="min-h-11 w-full rounded-lg border border-white/15 bg-black/20 px-3 text-base text-white outline-none placeholder:text-white/35 focus:border-dbz-orange sm:text-sm"
-            />
-            <select
-              name="kind"
-              defaultValue={kind}
-              aria-label="Classification de source"
-              className="min-h-11 rounded-lg border border-white/15 bg-black/20 px-3 text-base text-white outline-none focus:border-dbz-orange sm:text-sm"
-            >
-              <option value="">Toutes les classifications</option>
-              {EXTERNAL_SOURCE_KINDS.map((value) => (
-                <option key={value} value={value}>
-                  {KIND_LABEL[value] ?? value}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              className="min-h-11 rounded-lg bg-dbz-orange px-5 text-sm font-bold text-black transition hover:bg-dbz-yellow sm:col-span-2 lg:col-span-1"
-            >
-              Rechercher
-            </button>
-          </form>
+          <SourcesSearchForm q={q} kind={kind} />
           {sourceCatalog.records.length > 0 ? (
             <ul className="mt-5 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
               {sourceCatalog.records.map((record) => {
@@ -338,7 +318,8 @@ export default async function DragonBallSourcesPage({
                     className="flex flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-dbz-orange/45"
                   >
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-dbz-orange">
-                      {sourceHost(record.url)} · {KIND_LABEL[record.kind] ?? record.kind}
+                      {sourceHost(record.url) ?? <T k="communaute.sources.externalSource" />} ·{" "}
+                      <KindLabel kind={record.kind} />
                     </p>
                     <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-white">
                       <Link href={externalSourceHref(record.url)} className="hover:text-dbz-orange">
@@ -352,17 +333,22 @@ export default async function DragonBallSourcesPage({
                     ) : null}
                     {collecte ? (
                       <p className="mt-2 truncate text-[11px] text-white/40">
-                        Collecte : {collecte}
+                        <T k="communaute.sources.campaign" values={{ name: collecte }} />
                       </p>
                     ) : null}
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-3 text-xs text-white/45">
-                      <span>Relevée le {formatFetchedAt(record.fetchedAt)}</span>
+                      <span>
+                        <T
+                          k="communaute.sources.fetchedOn"
+                          values={{ date: formatFetchedAt(record.fetchedAt) }}
+                        />
+                      </span>
                       <span className="flex shrink-0 gap-1">
                         <Link
                           href={externalSourceHref(record.url)}
                           className="inline-flex min-h-11 items-center px-2 font-semibold text-white/70 hover:text-dbz-orange"
                         >
-                          Fiche
+                          <T k="communaute.sources.record" />
                         </Link>
                         {original ? (
                           <ExternalLink
@@ -370,7 +356,7 @@ export default async function DragonBallSourcesPage({
                             newTabHint={<T k="communaute.sources.newTab" />}
                             className="inline-flex min-h-11 items-center px-2 font-semibold text-white/70 hover:text-dbz-orange"
                           >
-                            Original ↗
+                            <T k="communaute.sources.original" /> ↗
                           </ExternalLink>
                         ) : null}
                       </span>
@@ -381,22 +367,27 @@ export default async function DragonBallSourcesPage({
             </ul>
           ) : (
             <p className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm leading-6 text-white/60">
-              {q || kind
-                ? "Aucune source ne correspond à ces filtres."
-                : "La synchronisation est en cours. Les données apparaîtront ici dès leur ingestion."}
+              {q || kind ? (
+                <T k="communaute.sources.noMatch" />
+              ) : (
+                <T k="communaute.sources.syncing" />
+              )}
             </p>
           )}
           {sourceCatalog.total > pageSize && (
             <>
               <p className="mt-5 text-sm text-white/55">
-                {sourceCatalog.total.toLocaleString("fr-FR")} résultats
+                <T
+                  k="communaute.sources.resultCount"
+                  values={{ count: sourceCatalog.total.toLocaleString("fr-FR") }}
+                />
               </p>
               <LinkPager
                 className="mt-3"
                 page={page}
                 pages={pageCount}
                 href={pageHref}
-                ariaLabel="Pagination des sources"
+                ariaLabel={<T k="communaute.sources.pagination" />}
               />
             </>
           )}
@@ -404,11 +395,11 @@ export default async function DragonBallSourcesPage({
       </div>
 
       <section className="mt-10 rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-white/65">
-        <h2 className="font-semibold text-white">Méthode et provenance</h2>
+        <h2 className="font-semibold text-white">
+          <T k="communaute.sources.methodTitle" />
+        </h2>
         <p className="mt-2 max-w-[70ch] leading-6">
-          Chaque document est relié à son URL d’origine et à sa collecte. Les synopsis,
-          statistiques, archives et pages externes restent des documents attribués ; le canon est
-          une information éditoriale séparée, sans effet sur leur présence dans le moteur.
+          <T k="communaute.sources.methodText" />
         </p>
       </section>
     </PageShell>

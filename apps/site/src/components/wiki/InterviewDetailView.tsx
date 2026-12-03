@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import type { InterviewRecord } from "@/lib/interview-types";
 import { assetUrl } from "@/lib/assets";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 type LangTab = "fr" | "ja" | "en" | "compare";
+
+const strong = (chunks: ReactNode) => <strong>{chunks}</strong>;
 
 function getYouTubeEmbedId(url: string | null): string | null {
   if (!url) return null;
@@ -17,6 +20,7 @@ function getYouTubeEmbedId(url: string | null): string | null {
 }
 
 function FormattedInterviewText({ text, lang }: { text: string; lang: "fr" | "en" | "ja" }) {
+  const t = useTranslations("wiki.interviewDetail.reader");
   const blocks = text.split(/\n{2,}/).filter((b) => b.trim().length > 0);
   return (
     <div className={`space-y-4 leading-relaxed text-white/85 ${lang === "ja" ? "font-sans" : ""}`}>
@@ -36,7 +40,7 @@ function FormattedInterviewText({ text, lang }: { text: string; lang: "fr" | "en
         }
         const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
         if (imgMatch) {
-          const alt = imgMatch[1]?.trim() || "Illustration de l'entretien";
+          const alt = imgMatch[1]?.trim() || t("imageAlt");
           const rawUrl = imgMatch[2].trim();
           const src = rawUrl.startsWith("http") ? rawUrl : assetUrl(rawUrl);
           return (
@@ -86,6 +90,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
       : interview.textEn
         ? "en"
         : "fr";
+  const t = useTranslations("wiki.interviewDetail.reader");
   const [activeTab, setActiveTab] = useState<LangTab>(defaultTab);
   const ytId = getYouTubeEmbedId(interview.youtubeUrl);
 
@@ -95,7 +100,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
       {(interview.summaryFr || interview.summaryEn) && (
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5 sm:p-6 backdrop-blur-md">
           <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-orange-400">
-            Présentation & Contexte
+            {t("summary")}
           </h2>
           <p className="text-sm sm:text-base leading-relaxed text-white/85">
             {interview.summaryFr || interview.summaryEn}
@@ -109,9 +114,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
-                {interview.localVideoUrl
-                  ? "▶ Vidéo hébergée sur Dragon Ball FR"
-                  : "▶ Entretien Vidéo (Lecteur intégré)"}
+                {interview.localVideoUrl ? t("videoHosted") : t("videoEmbedded")}
               </span>
               <h2 className="text-base font-bold text-white mt-0.5">
                 {interview.titleFr || interview.titleEn}
@@ -132,14 +135,14 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
                   kind="subtitles"
                   src={`/api/interviews/subtitles/${interview.slug}/fr`}
                   srcLang="fr"
-                  label="Français"
+                  label={t("subtitlesFr")}
                   default
                 />
                 <track
                   kind="subtitles"
                   src={`/api/interviews/subtitles/${interview.slug}/ja`}
                   srcLang="ja"
-                  label="日本語 (Japonais)"
+                  label={t("subtitlesJa")}
                 />
               </video>
             </div>
@@ -163,12 +166,12 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
       <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <h2 className="text-base font-semibold uppercase tracking-wider text-orange-400">
-            Contenu intégral de l'entretien
+            {t("fullText")}
           </h2>
           <div
             className="flex flex-wrap gap-1.5"
             role="tablist"
-            aria-label="Langue de lecture"
+            aria-label={t("readingLanguage")}
             onKeyDown={onTablistKeyDown}
           >
             <button
@@ -182,7 +185,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
                   : "bg-white/5 text-white/70 hover:bg-white/10"
               }`}
             >
-              🇫🇷 Français
+              🇫🇷 {t("tabFr")}
             </button>
             <button
               type="button"
@@ -195,7 +198,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
                   : "bg-white/5 text-white/70 hover:bg-white/10"
               }`}
             >
-              🇯🇵 Japonais (VO){!interview.textJa ? " — indisponible" : ""}
+              🇯🇵 {interview.textJa ? t("tabJa") : t("tabJaUnavailable")}
             </button>
             <button
               type="button"
@@ -208,7 +211,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
                   : "bg-white/5 text-white/70 hover:bg-white/10"
               }`}
             >
-              🇬🇧 Anglais
+              🇬🇧 {t("tabEn")}
             </button>
             <button
               type="button"
@@ -221,7 +224,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
                   : "bg-white/5 text-white/70 hover:bg-white/10"
               }`}
             >
-              ⚖️ Comparatif côte à côte
+              ⚖️ {t("tabCompare")}
             </button>
           </div>
         </div>
@@ -230,7 +233,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
           (interview.textFr ? (
             <FormattedInterviewText text={interview.textFr} lang="fr" />
           ) : (
-            <p className="text-sm text-white/50">Traduction française en cours de consolidation.</p>
+            <p className="text-sm text-white/50">{t("frPending")}</p>
           ))}
 
         {activeTab === "ja" &&
@@ -238,10 +241,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
             <FormattedInterviewText text={interview.textJa} lang="ja" />
           ) : (
             <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-sm text-amber-200/80">
-              La version originale japonaise complète de cette archive imprimée ou télévisée n'est
-              pas disponible en texte libre dans les sources publiques accessibles ; consultez les
-              onglets <strong>Français</strong> ou <strong>Anglais</strong> ainsi que les sources
-              originales ci-contre.
+              {t.rich("jaUnavailable", { strong })}
             </div>
           ))}
 
@@ -249,7 +249,7 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
           (interview.textEn ? (
             <FormattedInterviewText text={interview.textEn} lang="en" />
           ) : (
-            <p className="text-sm text-white/50">Version anglaise non disponible.</p>
+            <p className="text-sm text-white/50">{t("enUnavailable")}</p>
           ))}
 
         {activeTab === "compare" && (
@@ -257,29 +257,29 @@ export function InterviewDetailView({ interview }: { interview: InterviewRecord 
             {interview.textJa && (
               <div className="min-w-0 rounded-xl border border-amber-500/20 bg-black/30 p-4">
                 <div className="mb-3 text-xs font-bold uppercase tracking-wider text-amber-300">
-                  🇯🇵 Japonais (VO)
+                  🇯🇵 {t("tabJa")}
                 </div>
                 <FormattedInterviewText text={interview.textJa} lang="ja" />
               </div>
             )}
             <div className="min-w-0 rounded-xl border border-sky-500/20 bg-black/30 p-4">
               <div className="mb-3 text-xs font-bold uppercase tracking-wider text-sky-300">
-                🇬🇧 Anglais
+                🇬🇧 {t("tabEn")}
               </div>
               {interview.textEn ? (
                 <FormattedInterviewText text={interview.textEn} lang="en" />
               ) : (
-                <p className="text-xs text-white/50">Indisponible</p>
+                <p className="text-xs text-white/50">{t("unavailable")}</p>
               )}
             </div>
             <div className="min-w-0 rounded-xl border border-emerald-500/20 bg-black/30 p-4">
               <div className="mb-3 text-xs font-bold uppercase tracking-wider text-emerald-300">
-                🇫🇷 Français
+                🇫🇷 {t("tabFr")}
               </div>
               {interview.textFr ? (
                 <FormattedInterviewText text={interview.textFr} lang="fr" />
               ) : (
-                <p className="text-xs text-white/50">Indisponible</p>
+                <p className="text-xs text-white/50">{t("unavailable")}</p>
               )}
             </div>
           </div>

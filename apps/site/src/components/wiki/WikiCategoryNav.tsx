@@ -61,7 +61,7 @@ export async function WikiCategoryNav({
     // Config illisible → tout reste ouvert, comme `GatedLink` : mieux vaut une
     // redirection qu'une navigation éteinte parce que PostgreSQL a hoqueté.
     getLaunchConfig().catch(() => null),
-    getTranslations("wikiExplorer.categories"),
+    getTranslations("wikiExplorer"),
   ]);
   const items = ENCYCLOPEDIA_CATEGORIES.filter((c) => !cfg || isPathPublic(c.href, cfg)).map(
     (c) => {
@@ -72,18 +72,7 @@ export async function WikiCategoryNav({
       return {
         href: c.href,
         icon: CATEGORY_ICONS[c.key],
-        label: t(
-          c.key as
-            | "characters"
-            | "races"
-            | "transformations"
-            | "techniques"
-            | "sagas"
-            | "power-levels"
-            | "items"
-            | "locations"
-            | "cards",
-        ),
+        label: t(`categories.${c.key}`),
         count: typeof n === "number" && n > 0 ? n : null,
       };
     },
@@ -94,7 +83,7 @@ export async function WikiCategoryNav({
     <TabNav
       items={items}
       active={courant}
-      ariaLabel="Rubriques de l'encyclopédie"
+      ariaLabel={t("categoriesNavLabel")}
       className={className}
     />
   );

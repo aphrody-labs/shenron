@@ -21,6 +21,7 @@ import { WikiAdminActions } from "@/components/wiki/WikiAdminBar";
 import { WikiContribute } from "@/components/wiki/WikiContribute";
 import { CONTRIBUTABLE_COLUMNS } from "@/lib/contributions-shared";
 import { WIKI_TABLE_SPECS } from "@/lib/wiki-tables";
+import { T } from "@/components/T";
 
 export interface WikiEditBarProps {
   table: string;
@@ -66,7 +67,7 @@ export function WikiEditBar({
         href="/wiki/contribute"
         className="inline-flex min-h-11 items-center rounded-md px-2 py-2 text-xs text-white/70 underline-offset-2 transition-colors hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-black"
       >
-        Comment contribuer&nbsp;?
+        <T k="wiki.contributeDialog.howToContribute" />
       </Link>
       <WikiAdminActions table={table} id={id} indexHref={indexHref} label={label} />
     </div>

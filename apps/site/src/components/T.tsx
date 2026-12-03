@@ -85,3 +85,16 @@ export function T({
   const t = useT();
   return <>{t(k, values)}</>;
 }
+
+/**
+ * A number with a unit (`minute`, `millisecond`…, any Intl sanctioned unit) formatted by
+ * `Intl.NumberFormat` in the reader's language, for text inside a cached server component.
+ */
+export function TUnit({ value, unit }: { value: number; unit: string }) {
+  const { locale } = useLangue();
+  return (
+    <>
+      {new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "short" }).format(value)}
+    </>
+  );
+}

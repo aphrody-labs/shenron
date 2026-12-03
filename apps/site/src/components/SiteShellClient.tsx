@@ -12,6 +12,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
   AppShell,
   type ShellLabels,
@@ -38,6 +39,9 @@ import { SITE_URL } from "@/lib/config";
 import { useLangue, useRubrique } from "@/lib/i18n/client";
 import { MOBILE_PRIMARY_DESTINATIONS } from "@/lib/site-menu";
 import type { Journey } from "@/lib/site-map";
+
+/** Letter of the sidebar toggle shortcut (Ctrl+B, handled by AppShell). */
+const SIDEBAR_TOGGLE_KEY = "B";
 import type { ShellJourney } from "@/lib/shell-nav";
 import { useMe } from "@/lib/use-me";
 import { EpisodeThemeSwitcher } from "@/components/episodes/EpisodeThemeSwitcher";
@@ -133,6 +137,7 @@ export function SiteShellClient({
   const pathname = usePathname() ?? "/";
   const me = useMe();
   const { dico } = useLangue();
+  const tk = useTranslations("kit");
   const rubrique = useRubrique();
   const [armed, setArmed] = useState(false);
   const isTvHost = useSyncExternalStore(subscribeHost, readIsTvHost, serverFalse);
@@ -142,6 +147,14 @@ export function SiteShellClient({
       sidebar: dico.shell.sidebar,
       collapseSidebar: dico.shell.collapseSidebar,
       expandSidebar: dico.shell.expandSidebar,
+      collapseSidebarTitle: tk("withShortcut", {
+        label: dico.shell.collapseSidebar,
+        key: `${tk("keys.ctrl")}+${SIDEBAR_TOGGLE_KEY}`,
+      }),
+      expandSidebarTitle: tk("withShortcut", {
+        label: dico.shell.expandSidebar,
+        key: `${tk("keys.ctrl")}+${SIDEBAR_TOGGLE_KEY}`,
+      }),
       primaryNav: dico.shell.primaryNav,
       more: dico.shell.more,
       moreTitle: dico.shell.moreTitle,
@@ -151,7 +164,7 @@ export function SiteShellClient({
       back: dico.shell.back,
       home: dico.shell.home,
     }),
-    [dico],
+    [dico, tk],
   );
 
   const sections = useMemo<ShellNavSection[]>(() => {

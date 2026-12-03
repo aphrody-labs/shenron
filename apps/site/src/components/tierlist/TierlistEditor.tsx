@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { assetUrl } from "@/lib/assets";
 import type { TierlistItem, TierlistTier } from "@/db/schema";
 import type { OfficialTierlistPayload, SaveTierlistResult } from "@/lib/tierlist-input";
@@ -14,6 +15,8 @@ interface Board {
 
 // Client-safe (lib/tierlists est `server-only`) : on recopie juste le libellé.
 const CUSTOM_CATEGORY = "Mes ajouts";
+/** Filter identity of uncategorised cards; displayed through the catalogue. */
+const OTHER_CATEGORY = "Autres";
 const ALL = "__all__";
 
 /**
@@ -51,6 +54,8 @@ export function TierlistEditor({
   /** Server Action de sauvegarde (mode admin). Si absent → flux public `/api/tierlists`. */
   onSave?: (input: OfficialTierlistPayload) => Promise<SaveTierlistResult>;
 }) {
+  const tEditor = useTranslations("tierlists.editor");
+  const tCommon = useTranslations("common");
   const router = useRouter();
   const [title, setTitle] = useState(defaultTitle);
   const [description, setDescription] = useState(defaultDescription);
@@ -120,9 +125,9 @@ export function TierlistEditor({
    * le passer par `setAddLabel` (état React asynchrone, invisible dans le même
    * tour). Sans lui, toute image importée s'appelait « Carte ». */
   function addCard(image: string | null, libelle?: string) {
-    const label = (libelle ?? addLabel).trim() || (image ? "Carte" : "");
+    const label = (libelle ?? addLabel).trim() || (image ? tEditor("defaultCardLabel") : "");
     if (!label) {
-      setAddError("Donne un nom à ta carte (ou ajoute une image).");
+      setAddError(tEditor("cardNameRequired"));
       return;
     }
     const item: TierlistItem = {
@@ -142,7 +147,7 @@ export function TierlistEditor({
   async function onPickFile(file: File) {
     setAddError(null);
     if (file.size > 4 * 1024 * 1024) {
-      setAddError("Image trop lourde (max 4 Mo).");
+      setAddError(tEditor("imageTooLarge"));
       return;
     }
     setUploading(true);
@@ -152,13 +157,13 @@ export function TierlistEditor({
       const res = await fetch("/api/tierlists/upload", { method: "POST", body: fd });
       const data = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
       if (!res.ok || !data.path) {
-        setAddError(data.error ?? "Échec de l'upload.");
+        setAddError(data.error ?? tEditor("uploadError"));
         return;
       }
       const nomFichier = file.name.replace(/\.[a-z0-9]+$/i, "").slice(0, 60);
       addCard(data.path, addLabel.trim() || nomFichier);
     } catch {
-      setAddError("Réseau indisponible pour l'upload.");
+      setAddError(tEditor("uploadNetworkError"));
     } finally {
       setUploading(false);
     }
@@ -167,7 +172,7 @@ export function TierlistEditor({
   function addByUrl() {
     const u = addUrl.trim();
     if (!/^https:\/\//i.test(u)) {
-      setAddError("Colle une URL d'image en https.");
+      setAddError(tEditor("httpsUrlRequired"));
       return;
     }
     addCard(u);
@@ -176,11 +181,11 @@ export function TierlistEditor({
   async function save() {
     setError(null);
     if (title.trim().length < 2) {
-      setError("Donne un titre à ta tierlist.");
+      setError(tEditor("titleRequired"));
       return;
     }
     if (board.tiers.every((t) => t.items.length === 0)) {
-      setError("Place au moins une carte dans un tier.");
+      setError(tEditor("placeOneCard"));
       return;
     }
     setSaving(true);
@@ -206,7 +211,7 @@ export function TierlistEditor({
         router.push("/admin/tierlists");
         router.refresh();
       } catch {
-        setError("Échec de l'enregistrement. Réessaie.");
+        setError(tEditor("saveErrorRetry"));
         setSaving(false);
       }
       return;
@@ -228,13 +233,13 @@ export function TierlistEditor({
       // Sans le contrôle du slug, une réponse 200 sans slug envoyait sur
       // `/tierlists/undefined` (404) en laissant croire à un enregistrement réussi.
       if (!res.ok || !data.slug) {
-        setError(data.error ?? "Échec de l'enregistrement.");
+        setError(data.error ?? tEditor("saveError"));
         setSaving(false);
         return;
       }
       router.push(`/tierlists/${data.slug}`);
     } catch {
-      setError("Réseau indisponible. Réessaie.");
+      setError(tEditor("networkErrorRetry"));
       setSaving(false);
     }
   }
@@ -242,7 +247,7 @@ export function TierlistEditor({
   // Catégories présentes dans la réserve (pour les onglets de filtre).
   const categories = useMemo(() => {
     const set = new Set<string>();
-    for (const it of board.pool) set.add(it.category || "Autres");
+    for (const it of board.pool) set.add(it.category || OTHER_CATEGORY);
     return [...set].toSorted((a, b) =>
       a === CUSTOM_CATEGORY ? -1 : b === CUSTOM_CATEGORY ? 1 : a.localeCompare(b),
     );
@@ -257,7 +262,7 @@ export function TierlistEditor({
   const visiblePool = useMemo(() => {
     const q = search.trim().toLowerCase();
     return board.pool.filter((it) => {
-      if (activeCat !== ALL && (it.category || "Autres") !== activeCat) return false;
+      if (activeCat !== ALL && (it.category || OTHER_CATEGORY) !== activeCat) return false;
       if (q && !it.label.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -310,24 +315,22 @@ export function TierlistEditor({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={120}
-          aria-label="Titre de ta tierlist"
-          placeholder="Titre de ta tierlist"
+          aria-label={tEditor("titleLabel")}
+          placeholder={tEditor("titleLabel")}
           className="rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm font-bold text-white outline-none focus:border-dbz-amber"
         />
         <input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={200}
-          aria-label="Description de la tierlist (optionnelle)"
-          placeholder="Description (optionnelle)"
+          aria-label={tEditor("descriptionLabel")}
+          placeholder={tEditor("descriptionPlaceholder")}
           className="rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white/80 outline-none focus:border-dbz-amber"
         />
       </div>
 
       <p className="text-[12px] text-white/50">
-        Sélectionne une carte puis tape un tier pour la placer — au clavier, Entrée sur la carte
-        puis Entrée sur la pastille du tier. Ou glisse-la directement (sur ordinateur).{" "}
-        {selected ? "Carte sélectionnée : tape un tier." : ""}
+        {tEditor("instructions")} {selected ? tEditor("cardSelected") : ""}
       </p>
 
       {/* Tiers */}
@@ -348,7 +351,7 @@ export function TierlistEditor({
                 e.stopPropagation();
                 onTapZone(t.id);
               }}
-              aria-label={`Placer la carte sélectionnée dans le tier ${t.label}`}
+              aria-label={tEditor("placeInTier", { tier: t.label })}
               className="flex w-14 shrink-0 cursor-pointer items-center justify-center text-lg font-black text-black/85 sm:w-16"
               style={{ background: t.color }}
             >
@@ -377,10 +380,10 @@ export function TierlistEditor({
               e.stopPropagation();
               onTapZone("pool");
             }}
-            aria-label="Renvoyer la carte sélectionnée dans la réserve"
+            aria-label={tEditor("returnToPool")}
             className="cursor-pointer text-[12px] font-bold uppercase tracking-[0.14em] text-white/55"
           >
-            Réserve · {visiblePool.length}
+            {tEditor("pool", { count: visiblePool.length })}
             {visiblePool.length !== board.pool.length ? ` / ${board.pool.length}` : ""}
           </button>
           <button
@@ -391,7 +394,7 @@ export function TierlistEditor({
             }}
             className="rounded-md border border-dbz-amber/40 px-2.5 py-1 text-[12px] font-bold text-dbz-amber hover:bg-dbz-amber/10"
           >
-            {addOpen ? "Fermer" : "+ Ajouter une image"}
+            {addOpen ? tCommon("close") : tEditor("addImage")}
           </button>
         </div>
 
@@ -405,15 +408,15 @@ export function TierlistEditor({
               value={addLabel}
               onChange={(e) => setAddLabel(e.target.value)}
               maxLength={60}
-              aria-label="Nom de la nouvelle carte"
-              placeholder="Nom de la carte (ex. Gogeta Blue)"
+              aria-label={tEditor("newCardName")}
+              placeholder={tEditor("newCardNamePlaceholder")}
               className="rounded-md border border-white/15 bg-black/50 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber sm:col-span-2"
             />
             <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileRef}
                 type="file"
-                aria-label="Image de la nouvelle carte"
+                aria-label={tEditor("newCardImage")}
                 accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -421,14 +424,16 @@ export function TierlistEditor({
                 }}
                 className="max-w-[12rem] text-[12px] text-white/70 file:mr-2 file:rounded file:border-0 file:bg-dbz-amber file:px-2 file:py-1 file:text-[12px] file:font-bold file:text-black"
               />
-              {uploading && <span className="text-[12px] text-white/50">Upload…</span>}
+              {uploading && (
+                <span className="text-[12px] text-white/50">{tEditor("uploading")}</span>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <input
                 value={addUrl}
                 onChange={(e) => setAddUrl(e.target.value)}
-                aria-label="URL de l'image de la carte"
-                placeholder="…ou colle une URL d'image"
+                aria-label={tEditor("imageUrlLabel")}
+                placeholder={tEditor("imageUrlPlaceholder")}
                 className="min-w-0 flex-1 rounded-md border border-white/15 bg-black/50 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber"
               />
               <button
@@ -444,7 +449,7 @@ export function TierlistEditor({
               onClick={() => addCard(null)}
               className="justify-self-start text-[12px] text-white/50 hover:text-white/80 sm:col-span-2"
             >
-              + Ajouter une carte texte (sans image)
+              {tEditor("addTextCard")}
             </button>
             {addError && (
               <p role="alert" className="text-[12px] font-semibold text-rose-400 sm:col-span-2">
@@ -460,8 +465,8 @@ export function TierlistEditor({
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Rechercher une carte dans le vivier"
-              placeholder="Rechercher une carte…"
+              aria-label={tEditor("searchLabel")}
+              placeholder={tEditor("searchPlaceholder")}
               className="w-full rounded-md border border-white/12 bg-black/50 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber sm:max-w-xs"
             />
             {categories.length > 1 && (
@@ -475,7 +480,7 @@ export function TierlistEditor({
                       : "border-white/12 text-white/55 hover:border-white/35"
                   }`}
                 >
-                  Tous
+                  {tCommon("filterAll")}
                 </button>
                 {categories.map((c) => (
                   <button
@@ -488,7 +493,11 @@ export function TierlistEditor({
                         : "border-white/12 text-white/55 hover:border-white/35"
                     }`}
                   >
-                    {c}
+                    {c === CUSTOM_CATEGORY
+                      ? tEditor("customCategory")
+                      : c === OTHER_CATEGORY
+                        ? tEditor("otherCategory")
+                        : c}
                   </button>
                 ))}
               </div>
@@ -500,18 +509,12 @@ export function TierlistEditor({
           {visiblePool.map(renderCard)}
           {board.pool.length === 0 &&
             (placedCount > 0 ? (
-              <span className="text-[12px] italic text-white/50">
-                Toutes les cartes sont classées.
-              </span>
+              <span className="text-[12px] italic text-white/50">{tEditor("allPlaced")}</span>
             ) : (
-              <span className="text-[12px] italic text-white/50">
-                Ajoute tes propres cartes avec le bouton « + Ajouter une image ».
-              </span>
+              <span className="text-[12px] italic text-white/50">{tEditor("addOwnCards")}</span>
             ))}
           {board.pool.length > 0 && visiblePool.length === 0 && (
-            <span className="text-[12px] italic text-white/50">
-              Aucune carte ne correspond à ce filtre.
-            </span>
+            <span className="text-[12px] italic text-white/50">{tEditor("noMatch")}</span>
           )}
         </div>
       </div>
@@ -520,7 +523,7 @@ export function TierlistEditor({
       {isAdmin && (
         <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dbz-amber/25 bg-black/30 p-3">
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-dbz-amber/80">
-            Curation
+            {tEditor("curation")}
           </span>
           <label className="flex cursor-pointer items-center gap-2 text-[13px] text-white/85">
             <input
@@ -529,7 +532,7 @@ export function TierlistEditor({
               onChange={(e) => setOfficial(e.target.checked)}
               className="h-4 w-4 accent-dbz-amber"
             />
-            Officielle
+            {tEditor("official")}
           </label>
           <label className="flex cursor-pointer items-center gap-2 text-[13px] text-white/85">
             <input
@@ -538,7 +541,7 @@ export function TierlistEditor({
               onChange={(e) => setFeatured(e.target.checked)}
               className="h-4 w-4 accent-dbz-amber"
             />
-            Mise en avant
+            {tEditor("featured")}
           </label>
           <label className="flex cursor-pointer items-center gap-2 text-[13px] text-white/85">
             <input
@@ -547,7 +550,7 @@ export function TierlistEditor({
               onChange={(e) => setPublished(e.target.checked)}
               className="h-4 w-4 accent-dbz-amber"
             />
-            Publiée
+            {tEditor("published")}
           </label>
         </div>
       )}
@@ -566,12 +569,12 @@ export function TierlistEditor({
           className="rounded-lg bg-dbz-amber px-5 py-2.5 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {saving
-            ? "Enregistrement…"
+            ? tEditor("saving")
             : isAdmin
               ? tierlistId
-                ? "Mettre à jour la tier list"
-                : "Créer la tier list"
-              : "Publier ma tierlist"}
+                ? tEditor("update")
+                : tEditor("create")
+              : tEditor("publish")}
         </button>
         <button
           type="button"
@@ -591,7 +594,7 @@ export function TierlistEditor({
           }}
           className="text-[13px] text-white/50 hover:text-white/80"
         >
-          Réinitialiser
+          {tEditor("reset")}
         </button>
       </div>
     </div>

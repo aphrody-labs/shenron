@@ -272,12 +272,7 @@ export default async function ItemDetailPage({ params }: ItemDetailPageProps) {
           contentPanels[0]!.node
         ) : (
           <div className="wiki-content-card">
-            <WikiFicheVide
-              table="db_items"
-              rowId={item.id}
-              label={item.name}
-              quoi="son fonctionnement, ses variantes et ses apparitions"
-            />
+            <WikiFicheVide table="db_items" rowId={item.id} label={item.name} what="item" />
           </div>
         )}
 

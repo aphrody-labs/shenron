@@ -13,6 +13,7 @@ import { wikiMediaCatalogueMessages } from "../src/lib/wiki-media-catalogue-mess
 import fr from "../messages/wiki-media-catalogue/fr.json";
 import en from "../messages/wiki-media-catalogue/en.json";
 import ja from "../messages/wiki-media-catalogue/ja.json";
+import siteEn from "../messages/en.json";
 
 test("media vocabulary and interpolations are complete in all supported languages", () => {
   for (const dictionary of [en, ja]) {
@@ -98,7 +99,7 @@ test("an episode spotlight remains operable beneath a catalogue h1", () => {
 
 test("databooks render translated filters, real pagination and an explicit missing cover", () => {
   const html = renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={{}} timeZone="UTC">
+    <NextIntlClientProvider locale="en" messages={siteEn} timeZone="UTC">
       <DatabookGrid
         items={[
           {
@@ -118,6 +119,8 @@ test("databooks render translated filters, real pagination and an explicit missi
     </NextIntlClientProvider>,
   );
   expect(html).toContain("Search by title, author or category");
+  expect(html).toContain("Databook archives");
+  expect(html).toContain('aria-label="Archive search and filters"');
   expect(html).toContain("Other publications");
   expect(html).toContain("Cover to complete");
   expect(html).toContain("Editorial profile");

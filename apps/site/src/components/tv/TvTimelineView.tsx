@@ -3,6 +3,7 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Film, Historique, Shenron, Tv } from "@aphrody/shenron-ui/icones";
 import { resolveTvHref } from "@/lib/tv";
 import {
@@ -31,6 +32,7 @@ export function TvTimelineView({
   atlasSlot,
   tabsSlot,
 }: TvTimelineViewProps) {
+  const t = useTranslations("tv.timeline");
   const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
   const activeTheme = TV_THEME_CONFIG[themeMode];
@@ -53,10 +55,8 @@ export function TvTimelineView({
           <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.06]">
             <Shenron size={24} style={{ color: activeTheme.accent }} aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold text-[#F8F9FC]">Chronologie universelle</h1>
-          <p className="text-sm text-[#A1A1AA]">
-            La frise chronologique est en cours de synchronisation.
-          </p>
+          <h1 className="text-2xl font-bold text-[#F8F9FC]">{t("title")}</h1>
+          <p className="text-sm text-[#A1A1AA]">{t("syncing")}</p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
               href={resolveTvHref(isTvHost, "/")}
@@ -64,7 +64,7 @@ export function TvTimelineView({
               className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold"
             >
               <Tv size={15} aria-hidden="true" />
-              <span>Voir les épisodes</span>
+              <span>{t("viewEpisodes")}</span>
             </Link>
             <Link
               href={resolveTvHref(isTvHost, "/movies")}
@@ -75,7 +75,7 @@ export function TvTimelineView({
               className="inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium text-[#F8F9FC]"
             >
               <Film size={15} aria-hidden="true" />
-              <span>Voir les films</span>
+              <span>{t("viewMovies")}</span>
             </Link>
           </div>
         </div>
@@ -95,15 +95,12 @@ export function TvTimelineView({
         <div className="space-y-2">
           <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#E4E4E7]">
             <Shenron size={13} style={{ color: activeTheme.accent }} aria-hidden="true" />
-            <span>Frise officielle</span>
+            <span>{t("eyebrow")}</span>
           </div>
           <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#F8F9FC] md:text-4xl">
-            Chronologie universelle
+            {t("title")}
           </h1>
-          <p className="max-w-[66ch] text-sm leading-relaxed text-[#D4D4D8]">
-            Tous les épisodes, films et dates clés de Dragon Ball, Z, GT, Super et Daima dans
-            l’ordre officiel de visionnage.
-          </p>
+          <p className="max-w-[66ch] text-sm leading-relaxed text-[#D4D4D8]">{t("lead")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
           <Link
@@ -115,7 +112,7 @@ export function TvTimelineView({
             className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium text-[#F8F9FC] transition-colors hover:brightness-125"
           >
             <Tv size={13} style={{ color: activeTheme.accent }} aria-hidden="true" />
-            <span>{episodesCount} épisodes</span>
+            <span>{t("episodesCount", { count: episodesCount })}</span>
           </Link>
           <Link
             href={resolveTvHref(isTvHost, "/movies")}
@@ -126,7 +123,7 @@ export function TvTimelineView({
             className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium text-[#F8F9FC] transition-colors hover:brightness-125"
           >
             <Film size={13} style={{ color: activeTheme.accent }} aria-hidden="true" />
-            <span>{moviesCount} films</span>
+            <span>{t("moviesCount", { count: moviesCount })}</span>
           </Link>
           {ageEventsCount > 0 && (
             <span
@@ -137,7 +134,7 @@ export function TvTimelineView({
               className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium text-[#F8F9FC]"
             >
               <Historique size={13} style={{ color: activeTheme.accent }} aria-hidden="true" />
-              <span>{ageEventsCount} repères Âge</span>
+              <span>{t("ageEventsCount", { count: ageEventsCount })}</span>
             </span>
           )}
         </div>

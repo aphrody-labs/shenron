@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
+import { useTranslations } from "next-intl";
 import {
   ArrowDown,
   ArrowUp,
@@ -32,6 +33,16 @@ import {
 import type { FigurePlacement, FigureSize } from "../nodes/blocks";
 import { cn } from "@aphrody/shenron-ui/lib/utils";
 
+/** Example values shown in the URL fields (addresses, not language). */
+const URL_PLACEHOLDERS = {
+  link: "https://dragonballfr.com/wiki/…",
+  image: "https://…/image.webp",
+  video: "https://www.youtube.com/watch?v=…",
+  internalPath: "/wiki/sagas/…",
+} as const;
+/** Sample letter drawn on each highlight swatch to preview the highlighted text. */
+const HIGHLIGHT_SAMPLE = "A";
+
 /* -------------------------------------------------------------------------- */
 /* Lien                                                                       */
 /* -------------------------------------------------------------------------- */
@@ -45,6 +56,8 @@ export function LinkDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useTranslations("richEditor");
+  const tCommon = useTranslations("common");
   const [href, setHref] = useState("");
   const [label, setLabel] = useState("");
   const [hadSelection, setHadSelection] = useState(false);
@@ -86,7 +99,7 @@ export function LinkDialog({
 
   return (
     <EditorPanel
-      title="Lien"
+      title={t("link.title")}
       open={open}
       onClose={onClose}
       footer={
@@ -99,27 +112,27 @@ export function LinkDialog({
                 onClose();
               }}
             >
-              Retirer
+              {t("link.remove")}
             </PanelButton>
           )}
-          <PanelButton onClick={onClose}>Annuler</PanelButton>
+          <PanelButton onClick={onClose}>{tCommon("cancel")}</PanelButton>
           <PanelButton variant="primary" onClick={apply}>
-            Appliquer
+            {t("link.apply")}
           </PanelButton>
         </>
       }
     >
       {!hadSelection && (
-        <PanelField label="Texte affiché">
+        <PanelField label={t("link.displayText")}>
           <input
             className={panelInputClass}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder="Voir la fiche de Goku"
+            placeholder={t("link.displayTextPlaceholder")}
           />
         </PanelField>
       )}
-      <PanelField label="Adresse" hint="Une page du site (/wiki/…) ou une adresse complète.">
+      <PanelField label={t("link.address")} hint={t("link.addressHint")}>
         <input
           className={panelInputClass}
           value={href}
@@ -130,7 +143,7 @@ export function LinkDialog({
               apply();
             }
           }}
-          placeholder="https://dragonballfr.com/wiki/…"
+          placeholder={URL_PLACEHOLDERS.link}
           inputMode="url"
           autoCapitalize="off"
           autoCorrect="off"
@@ -144,17 +157,8 @@ export function LinkDialog({
 /* Image / figure                                                             */
 /* -------------------------------------------------------------------------- */
 
-const SIZE_OPTIONS: { value: FigureSize; label: string }[] = [
-  { value: "sm", label: "Petite" },
-  { value: "md", label: "Moyenne" },
-  { value: "lg", label: "Grande" },
-  { value: "full", label: "Pleine" },
-];
-const PLACEMENT_OPTIONS: { value: FigurePlacement; label: string }[] = [
-  { value: "left", label: "À gauche" },
-  { value: "center", label: "Centrée" },
-  { value: "right", label: "À droite" },
-];
+const SIZES: FigureSize[] = ["sm", "md", "lg", "full"];
+const PLACEMENTS: FigurePlacement[] = ["left", "center", "right"];
 
 export function ImageDialog({
   editor,
@@ -176,6 +180,8 @@ export function ImageDialog({
   uploadError: string | null;
   allowLayout: boolean;
 }) {
+  const t = useTranslations("richEditor");
+  const tCommon = useTranslations("common");
   const [url, setUrl] = useState("");
   const [alt, setAlt] = useState("");
   const [size, setSize] = useState<FigureSize>("md");
@@ -204,7 +210,13 @@ export function ImageDialog({
     [alt, editor, mode, onClose, placement, size],
   );
 
-  const title = mode === "gallery" ? "Galerie d'images" : mode === "banner" ? "Bannière" : "Image";
+  const title = t(
+    mode === "gallery"
+      ? "image.titleGallery"
+      : mode === "banner"
+        ? "image.titleBanner"
+        : "image.titleFigure",
+  );
 
   return (
     <EditorPanel
@@ -213,13 +225,13 @@ export function ImageDialog({
       onClose={onClose}
       footer={
         <>
-          <PanelButton onClick={onClose}>Annuler</PanelButton>
+          <PanelButton onClick={onClose}>{tCommon("cancel")}</PanelButton>
           <PanelButton
             variant="primary"
             disabled={!url.trim()}
             onClick={() => insert([url.trim()])}
           >
-            Insérer l&apos;adresse
+            {t("image.insertUrl")}
           </PanelButton>
         </>
       }
@@ -239,11 +251,9 @@ export function ImageDialog({
           <ImagePlus className="size-6 text-white/50" />
         )}
         <span className="text-[14px] font-medium text-white">
-          {uploading ? "Envoi en cours…" : "Choisir depuis l'appareil"}
+          {uploading ? t("image.uploading") : t("image.pickFromDevice")}
         </span>
-        <span className="text-[12px] text-white/45">
-          PNG, JPEG, WebP ou GIF · on peut aussi glisser l&apos;image dans le texte
-        </span>
+        <span className="text-[12px] text-white/45">{t("image.formats")}</span>
       </button>
       <input
         ref={fileRef}
@@ -264,44 +274,44 @@ export function ImageDialog({
         </p>
       )}
 
-      <PanelField label="…ou adresse d'une image en ligne">
+      <PanelField label={t("image.urlLabel")}>
         <input
           className={panelInputClass}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://…/image.webp"
+          placeholder={URL_PLACEHOLDERS.image}
           inputMode="url"
         />
       </PanelField>
 
       {mode === "figure" && (
         <>
-          <PanelField
-            label="Texte alternatif"
-            hint="Décrit l'image pour les lecteurs d'écran et le référencement."
-          >
+          <PanelField label={t("image.alt")} hint={t("image.altHint")}>
             <input
               className={panelInputClass}
               value={alt}
               onChange={(e) => setAlt(e.target.value)}
-              placeholder="Goku en Super Saiyan face à Freezer"
+              placeholder={t("image.altPlaceholder")}
             />
           </PanelField>
           {allowLayout && (
             <>
-              <PanelField label="Taille">
+              <PanelField label={t("image.size")}>
                 <SegmentedControl
-                  ariaLabel="Taille de l'image"
+                  ariaLabel={t("image.sizeLabel")}
                   value={size}
-                  options={SIZE_OPTIONS}
+                  options={SIZES.map((value) => ({ value, label: t(`image.sizes.${value}`) }))}
                   onChange={setSize}
                 />
               </PanelField>
-              <PanelField label="Placement">
+              <PanelField label={t("image.placement")}>
                 <SegmentedControl
-                  ariaLabel="Placement de l'image"
+                  ariaLabel={t("image.placementLabel")}
                   value={placement}
-                  options={PLACEMENT_OPTIONS}
+                  options={PLACEMENTS.map((value) => ({
+                    value,
+                    label: t(`image.placements.${value}`),
+                  }))}
                   onChange={setPlacement}
                 />
               </PanelField>
@@ -338,6 +348,8 @@ export function EmbedDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useTranslations("richEditor");
+  const tCommon = useTranslations("common");
   const [url, setUrl] = useState("");
   useEffect(() => {
     if (open) setUrl("");
@@ -352,22 +364,19 @@ export function EmbedDialog({
 
   return (
     <EditorPanel
-      title="Vidéo"
+      title={t("embed.title")}
       open={open}
       onClose={onClose}
       footer={
         <>
-          <PanelButton onClick={onClose}>Annuler</PanelButton>
+          <PanelButton onClick={onClose}>{tCommon("cancel")}</PanelButton>
           <PanelButton variant="primary" disabled={!url.trim()} onClick={apply}>
-            Insérer
+            {t("embed.insert")}
           </PanelButton>
         </>
       }
     >
-      <PanelField
-        label="Adresse de la vidéo"
-        hint="YouTube (watch, short, youtu.be), Dailymotion ou n'importe quel lecteur intégrable."
-      >
+      <PanelField label={t("embed.url")} hint={t("embed.urlHint")}>
         <input
           className={panelInputClass}
           value={url}
@@ -378,7 +387,7 @@ export function EmbedDialog({
               apply();
             }
           }}
-          placeholder="https://www.youtube.com/watch?v=…"
+          placeholder={URL_PLACEHOLDERS.video}
           inputMode="url"
         />
       </PanelField>
@@ -399,6 +408,8 @@ export function KiDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useTranslations("richEditor");
+  const tCommon = useTranslations("common");
   const [ctx, setCtx] = useState("");
   const [value, setValue] = useState("");
   useEffect(() => {
@@ -420,27 +431,27 @@ export function KiDialog({
 
   return (
     <EditorPanel
-      title="Niveau de puissance"
+      title={t("ki.title")}
       open={open}
       onClose={onClose}
       footer={
         <>
-          <PanelButton onClick={onClose}>Annuler</PanelButton>
+          <PanelButton onClick={onClose}>{tCommon("cancel")}</PanelButton>
           <PanelButton variant="primary" disabled={!value.trim()} onClick={apply}>
-            Insérer
+            {t("toolbar.insert")}
           </PanelButton>
         </>
       }
     >
-      <PanelField label="Contexte" hint="La saga ou le moment auquel cette valeur se rapporte.">
+      <PanelField label={t("ki.context")} hint={t("ki.contextHint")}>
         <input
           className={panelInputClass}
           value={ctx}
           onChange={(e) => setCtx(e.target.value)}
-          placeholder="Saga des Saiyans"
+          placeholder={t("ki.contextPlaceholder")}
         />
       </PanelField>
-      <PanelField label="Valeur de Ki">
+      <PanelField label={t("ki.value")}>
         <input
           className={panelInputClass}
           value={value}
@@ -454,10 +465,7 @@ export function KiDialog({
           placeholder="8 000"
         />
       </PanelField>
-      <p className="text-[12px] text-white/45">
-        Le badge s&apos;insère au curseur — répétez l&apos;opération pour chaque palier de
-        puissance.
-      </p>
+      <p className="text-[12px] text-white/45">{t("ki.help")}</p>
     </EditorPanel>
   );
 }
@@ -471,6 +479,8 @@ export function ButtonDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useTranslations("richEditor");
+  const tCommon = useTranslations("common");
   const [label, setLabel] = useState("");
   const [href, setHref] = useState("");
   useEffect(() => {
@@ -491,32 +501,32 @@ export function ButtonDialog({
 
   return (
     <EditorPanel
-      title="Bouton"
+      title={t("button.title")}
       open={open}
       onClose={onClose}
       footer={
         <>
-          <PanelButton onClick={onClose}>Annuler</PanelButton>
+          <PanelButton onClick={onClose}>{tCommon("cancel")}</PanelButton>
           <PanelButton variant="primary" disabled={!label.trim()} onClick={apply}>
-            Insérer
+            {t("toolbar.insert")}
           </PanelButton>
         </>
       }
     >
-      <PanelField label="Libellé">
+      <PanelField label={t("button.label")}>
         <input
           className={panelInputClass}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="Lire la saga"
+          placeholder={t("button.labelPlaceholder")}
         />
       </PanelField>
-      <PanelField label="Destination">
+      <PanelField label={t("button.destination")}>
         <input
           className={panelInputClass}
           value={href}
           onChange={(e) => setHref(e.target.value)}
-          placeholder="/wiki/sagas/…"
+          placeholder={URL_PLACEHOLDERS.internalPath}
           inputMode="url"
         />
       </PanelField>
@@ -535,16 +545,16 @@ export function ButtonDialog({
    du TEXTE. Le bleu de case n'entre pas dans cette liste pour la même raison :
    à 3,05:1, il n'est lisible qu'en aplat de décor. */
 const PALETTE = [
-  { value: "#fefd03", label: "Or Saiyan" },
-  { value: "#e78220", label: "Orange kamé" },
-  { value: "#f10c3b", label: "Rouge" },
-  { value: "#4cc2ff", label: "Bleu ki" },
-  { value: "#2e9b41", label: "Vert namek" },
-  { value: "#a855f7", label: "Violet" },
-  { value: "#f472b6", label: "Rose" },
-  { value: "#ffffff", label: "Blanc" },
-  { value: "#9ca3af", label: "Gris" },
-];
+  { value: "#fefd03", id: "gold" },
+  { value: "#e78220", id: "orange" },
+  { value: "#f10c3b", id: "red" },
+  { value: "#4cc2ff", id: "blue" },
+  { value: "#2e9b41", id: "green" },
+  { value: "#a855f7", id: "violet" },
+  { value: "#f472b6", id: "pink" },
+  { value: "#ffffff", id: "white" },
+  { value: "#9ca3af", id: "grey" },
+] as const;
 
 export function ColorDialog({
   editor,
@@ -555,11 +565,12 @@ export function ColorDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useTranslations("richEditor");
   const [custom, setCustom] = useState("#e78220");
 
   return (
     <EditorPanel
-      title="Couleur"
+      title={t("color.title")}
       open={open}
       onClose={onClose}
       footer={
@@ -570,22 +581,22 @@ export function ColorDialog({
               onClose();
             }}
           >
-            Réinitialiser
+            {t("color.reset")}
           </PanelButton>
           <PanelButton variant="primary" onClick={onClose}>
-            Terminé
+            {t("color.done")}
           </PanelButton>
         </>
       }
     >
-      <PanelField label="Couleur du texte">
+      <PanelField label={t("color.textColor")}>
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-9">
           {PALETTE.map((c) => (
             <button
               key={c.value}
               type="button"
-              title={c.label}
-              aria-label={`Texte ${c.label}`}
+              title={t(`color.palette.${c.id}`)}
+              aria-label={t("color.textSwatch", { color: t(`color.palette.${c.id}`) })}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => editor.chain().focus().setColor(c.value).run()}
               className="size-10 rounded-lg border border-white/15 transition-transform hover:scale-105 sm:size-9"
@@ -595,41 +606,41 @@ export function ColorDialog({
         </div>
       </PanelField>
 
-      <PanelField label="Surlignage">
+      <PanelField label={t("color.highlight")}>
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-9">
           {PALETTE.map((c) => (
             <button
               key={c.value}
               type="button"
-              title={c.label}
-              aria-label={`Surligner en ${c.label}`}
+              title={t(`color.palette.${c.id}`)}
+              aria-label={t("color.highlightSwatch", { color: t(`color.palette.${c.id}`) })}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => editor.chain().focus().toggleHighlight({ color: c.value }).run()}
               className="grid size-10 place-items-center rounded-lg border border-white/15 text-[11px] font-bold text-black transition-transform hover:scale-105 sm:size-9"
               style={{ backgroundColor: c.value }}
             >
-              A
+              {HIGHLIGHT_SAMPLE}
             </button>
           ))}
         </div>
       </PanelField>
 
-      <PanelField label="Couleur personnalisée">
+      <PanelField label={t("color.custom")}>
         <div className="flex items-center gap-2">
           <input
             type="color"
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
-            aria-label="Choisir une couleur personnalisée"
+            aria-label={t("color.customPicker")}
             className="h-11 w-16 cursor-pointer rounded-lg border border-white/15 bg-transparent p-1"
           />
           <PanelButton onClick={() => editor.chain().focus().setColor(custom).run()}>
-            Appliquer au texte
+            {t("color.applyToText")}
           </PanelButton>
           <PanelButton
             onClick={() => editor.chain().focus().toggleHighlight({ color: custom }).run()}
           >
-            Surligner
+            {t("color.highlightAction")}
           </PanelButton>
         </div>
       </PanelField>
@@ -650,6 +661,7 @@ export function TableDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useTranslations("richEditor");
   const actions: {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -657,49 +669,49 @@ export function TableDialog({
     danger?: boolean;
   }[] = [
     {
-      label: "Ligne au-dessus",
+      label: t("table.rowAbove"),
       icon: ArrowUp,
       run: () => editor.chain().focus().addRowBefore().run(),
     },
     {
-      label: "Ligne en dessous",
+      label: t("table.rowBelow"),
       icon: ArrowDown,
       run: () => editor.chain().focus().addRowAfter().run(),
     },
     {
-      label: "Colonne à gauche",
+      label: t("table.columnLeft"),
       icon: ChevronLeft,
       run: () => editor.chain().focus().addColumnBefore().run(),
     },
     {
-      label: "Colonne à droite",
+      label: t("table.columnRight"),
       icon: ChevronRight,
       run: () => editor.chain().focus().addColumnAfter().run(),
     },
     {
-      label: "Fusionner / séparer",
+      label: t("table.mergeSplit"),
       icon: Columns2,
       run: () => editor.chain().focus().mergeOrSplit().run(),
     },
     {
-      label: "Basculer l'en-tête",
+      label: t("table.toggleHeader"),
       icon: Rows3,
       run: () => editor.chain().focus().toggleHeaderRow().run(),
     },
     {
-      label: "Supprimer la ligne",
+      label: t("table.deleteRow"),
       icon: Trash2,
       run: () => editor.chain().focus().deleteRow().run(),
       danger: true,
     },
     {
-      label: "Supprimer la colonne",
+      label: t("table.deleteColumn"),
       icon: Trash2,
       run: () => editor.chain().focus().deleteColumn().run(),
       danger: true,
     },
     {
-      label: "Supprimer le tableau",
+      label: t("table.deleteTable"),
       icon: Trash2,
       run: () => {
         editor.chain().focus().deleteTable().run();
@@ -710,7 +722,7 @@ export function TableDialog({
   ];
 
   return (
-    <EditorPanel title="Tableau" open={open} onClose={onClose}>
+    <EditorPanel title={t("table.title")} open={open} onClose={onClose}>
       <div className="grid grid-cols-2 gap-2">
         {actions.map((a) => (
           <button
@@ -767,6 +779,8 @@ export function FindReplaceDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useTranslations("richEditor");
+  const tCommon = useTranslations("common");
   const [needle, setNeedle] = useState("");
   const [replacement, setReplacement] = useState("");
   const [cursor, setCursor] = useState(0);
@@ -807,21 +821,21 @@ export function FindReplaceDialog({
 
   return (
     <EditorPanel
-      title="Rechercher et remplacer"
+      title={t("find.title")}
       open={open}
       onClose={onClose}
       footer={
         <>
           <PanelButton onClick={replaceOne} disabled={!matches.length}>
-            Remplacer
+            {t("find.replace")}
           </PanelButton>
           <PanelButton variant="primary" onClick={replaceAll} disabled={!matches.length}>
-            Tout remplacer ({matches.length})
+            {t("find.replaceAll", { count: matches.length })}
           </PanelButton>
         </>
       }
     >
-      <PanelField label="Rechercher">
+      <PanelField label={t("find.search")}>
         <input
           className={panelInputClass}
           value={needle}
@@ -837,34 +851,37 @@ export function FindReplaceDialog({
               );
             }
           }}
-          placeholder="Texte à trouver"
+          placeholder={t("find.searchPlaceholder")}
         />
       </PanelField>
-      <PanelField label="Remplacer par">
+      <PanelField label={t("find.replaceWith")}>
         <input
           className={panelInputClass}
           value={replacement}
           onChange={(e) => setReplacement(e.target.value)}
-          placeholder="Nouveau texte"
+          placeholder={t("find.replacePlaceholder")}
         />
       </PanelField>
       <div className="flex items-center justify-between gap-2 text-[13px] text-white/55">
         <span aria-live="polite">
           {needle
             ? matches.length
-              ? `${Math.min(cursor + 1, matches.length)} sur ${matches.length}`
-              : "Aucune occurrence"
+              ? t("find.position", {
+                  current: Math.min(cursor + 1, matches.length),
+                  total: matches.length,
+                })
+              : t("find.none")
             : " "}
         </span>
         <span className="flex gap-1">
           <PanelButton onClick={() => goTo(Math.max(0, cursor - 1))} disabled={!matches.length}>
-            Précédent
+            {tCommon("previous")}
           </PanelButton>
           <PanelButton
             onClick={() => goTo((cursor + 1) % Math.max(1, matches.length))}
             disabled={!matches.length}
           >
-            Suivant
+            {tCommon("next")}
           </PanelButton>
         </span>
       </div>
@@ -876,39 +893,47 @@ export function FindReplaceDialog({
 /* Raccourcis clavier                                                         */
 /* -------------------------------------------------------------------------- */
 
-const SHORTCUTS: { keys: string; label: string }[] = [
-  { keys: "Ctrl + B", label: "Gras" },
-  { keys: "Ctrl + I", label: "Italique" },
-  { keys: "Ctrl + U", label: "Souligné" },
-  { keys: "Ctrl + Maj + S", label: "Barré" },
-  { keys: "Ctrl + E", label: "Code en ligne" },
-  { keys: "Ctrl + K", label: "Insérer un lien" },
-  { keys: "Ctrl + Alt + 2/3/4", label: "Titre de niveau 2, 3 ou 4" },
-  { keys: "Ctrl + Maj + 7/8", label: "Liste numérotée / à puces" },
-  { keys: "Ctrl + Z", label: "Annuler" },
-  { keys: "Ctrl + Maj + Z", label: "Rétablir" },
-  { keys: "Ctrl + S", label: "Enregistrer" },
-  { keys: "Ctrl + F", label: "Rechercher et remplacer" },
-  { keys: "Ctrl + /", label: "Cette liste" },
-  { keys: "/", label: "Menu d'insertion rapide (en début de ligne)" },
-  { keys: "# + espace", label: "Titre — markdown en direct" },
-  { keys: "- + espace", label: "Liste à puces" },
-  { keys: "> + espace", label: "Citation" },
-  { keys: "``` + espace", label: "Bloc de code" },
+/** Named keys are translated (Maj / Shift); the others are printed as is. */
+const SHIFT = { named: "keyShift" } as const;
+const SPACE = { named: "keySpace" } as const;
+type ShortcutKey = string | typeof SHIFT | typeof SPACE;
+
+const SHORTCUTS: { id: string; keys: ShortcutKey[]; label: string }[] = [
+  { id: "bold", keys: ["Ctrl", "B"], label: "richEditor.shortcuts.bold" },
+  { id: "italic", keys: ["Ctrl", "I"], label: "richEditor.shortcuts.italic" },
+  { id: "underline", keys: ["Ctrl", "U"], label: "richEditor.shortcuts.underline" },
+  { id: "strike", keys: ["Ctrl", SHIFT, "S"], label: "richEditor.shortcuts.strike" },
+  { id: "code", keys: ["Ctrl", "E"], label: "richEditor.shortcuts.inlineCode" },
+  { id: "link", keys: ["Ctrl", "K"], label: "richEditor.shortcuts.link" },
+  { id: "heading", keys: ["Ctrl", "Alt", "2/3/4"], label: "richEditor.shortcuts.heading" },
+  { id: "lists", keys: ["Ctrl", SHIFT, "7/8"], label: "richEditor.shortcuts.lists" },
+  { id: "undo", keys: ["Ctrl", "Z"], label: "richEditor.shortcuts.undo" },
+  { id: "redo", keys: ["Ctrl", SHIFT, "Z"], label: "richEditor.shortcuts.redo" },
+  { id: "save", keys: ["Ctrl", "S"], label: "common.save" },
+  { id: "find", keys: ["Ctrl", "F"], label: "richEditor.shortcuts.find" },
+  { id: "shortcuts", keys: ["Ctrl", "/"], label: "richEditor.shortcuts.thisList" },
+  { id: "slash", keys: ["/"], label: "richEditor.shortcuts.slashMenu" },
+  { id: "mdHeading", keys: ["#", SPACE], label: "richEditor.shortcuts.markdownHeading" },
+  { id: "mdBullet", keys: ["-", SPACE], label: "richEditor.shortcuts.bulletList" },
+  { id: "mdQuote", keys: [">", SPACE], label: "richEditor.shortcuts.quote" },
+  { id: "mdCode", keys: ["```", SPACE], label: "richEditor.shortcuts.codeBlock" },
 ];
 
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useTranslations();
   return (
-    <EditorPanel title="Raccourcis clavier" open={open} onClose={onClose} wide>
+    <EditorPanel title={t("richEditor.shortcuts.title")} open={open} onClose={onClose} wide>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
         {SHORTCUTS.map((s) => (
           <div
-            key={s.keys}
+            key={s.id}
             className="flex items-center justify-between gap-3 border-b border-white/5 py-2"
           >
-            <dt className="text-[13px] text-white/70">{s.label}</dt>
+            <dt className="text-[13px] text-white/70">{t(s.label)}</dt>
             <dd className="shrink-0 rounded-md border border-white/12 bg-black/40 px-2 py-1 font-mono text-[11px] text-white/80">
-              {s.keys}
+              {s.keys
+                .map((k) => (typeof k === "string" ? k : t(`richEditor.shortcuts.${k.named}`)))
+                .join(" + ")}
             </dd>
           </div>
         ))}

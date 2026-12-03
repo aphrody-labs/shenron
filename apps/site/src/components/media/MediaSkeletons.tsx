@@ -1,5 +1,8 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, react/no-array-index-key -- reviewed: legacy patterns, behavior preserved */
+"use client";
+
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 
 /**
@@ -26,9 +29,10 @@ export function MediaIndexSkeleton({
   children?: ReactNode;
   banner?: boolean;
 }) {
+  const t = useTranslations("kit.media");
   return (
     <PageShell rhythm="tight">
-      <div role="status" aria-label="Chargement de la rubrique">
+      <div role="status" aria-label={t("loadingSection")}>
         <HeaderSkeleton />
         {banner ? (
           <div className="mb-8 aspect-[2/1] w-full animate-pulse rounded-xl bg-dbz-card sm:aspect-[3/1] lg:aspect-[4/1]" />
@@ -69,9 +73,10 @@ export function GridSkeleton({
 
 /** Fiche d'œuvre : couverture à gauche (desktop), titre, lecteur ou texte. */
 export function MediaDetailSkeleton({ player = false }: { player?: boolean }) {
+  const t = useTranslations("kit.media");
   return (
     <PageShell rhythm="tight">
-      <div role="status" aria-label="Chargement de la fiche">
+      <div role="status" aria-label={t("loadingDetail")}>
         <HeaderSkeleton />
         <div className="grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
           <div className="mx-auto aspect-[2/3] w-48 animate-pulse rounded-xl bg-dbz-card ring-1 ring-white/[0.06] lg:w-full" />

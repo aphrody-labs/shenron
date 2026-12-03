@@ -42,6 +42,11 @@ const INITIAL_STATE: SceneRendererState = {
   width: 1200,
   height: 720,
 };
+/** Source of the 3D depth assets (author and licence, credited as in the texture sheets). */
+const DEPTH_ASSET_SOURCE = {
+  url: "https://kenney.nl/assets/nature-kit",
+  credit: "Kenney · CC0",
+} as const;
 const EMPTY_COUNTS: Record<string, number> = {};
 const EMPTY_PUBLICATIONS: readonly PortalPublication[] = [];
 
@@ -543,8 +548,8 @@ export function WikiScenePortal({
                 {t(sheet.format === "raster" ? "raster" : "vectorIllustration")}
               </a>
             ))}
-            <a href="https://kenney.nl/assets/nature-kit" target="_blank" rel="noreferrer">
-              {t("depth")} · Kenney · CC0
+            <a href={DEPTH_ASSET_SOURCE.url} target="_blank" rel="noreferrer">
+              {t("depth")} · {DEPTH_ASSET_SOURCE.credit}
             </a>
           </div>
         </details>

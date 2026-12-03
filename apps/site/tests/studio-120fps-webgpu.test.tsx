@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ShenronWebStudio } from "../src/components/studio/ShenronWebStudio";
+import { NextIntlClientProvider } from "next-intl";
+import fr from "../messages/fr.json";
+import { ShenronWebStudio, type StudioSource } from "../src/components/studio/ShenronWebStudio";
+
+function renderStudio(source: StudioSource): string {
+  return renderToStaticMarkup(
+    <NextIntlClientProvider locale="fr" messages={fr} timeZone="Europe/Paris">
+      <ShenronWebStudio source={source} />
+    </NextIntlClientProvider>,
+  );
+}
 
 describe("Shenron Studio 120 FPS WebGPU & Minimal Desktop Slidebar", () => {
   it("renders Chapter 1421 Page 1 with 120 FPS telemetry and accessible toolrail", () => {
-    const markup = renderToStaticMarkup(
-      <ShenronWebStudio source={{ kind: "chapter", id: 1421, page: 1 }} />,
-    );
+    const markup = renderStudio({ kind: "chapter", id: 1421, page: 1 });
 
     // Verify 120 FPS performance telemetry
     expect(markup).toContain("120 FPS");
-    expect(markup).toContain("SHENRON STUDIO");
+    expect(markup).toContain("Shenron Studio");
     expect(markup).toContain("Chapitre 1421");
     expect(markup).toContain("Planche 1");
 
@@ -36,9 +44,7 @@ describe("Shenron Studio 120 FPS WebGPU & Minimal Desktop Slidebar", () => {
   });
 
   it("handles fallback and custom chapter/page navigation cleanly", () => {
-    const markup = renderToStaticMarkup(
-      <ShenronWebStudio source={{ kind: "chapter", id: 1421, page: 2 }} />,
-    );
+    const markup = renderStudio({ kind: "chapter", id: 1421, page: 2 });
 
     expect(markup).toContain("Planche 2");
     expect(markup).toContain('aria-label="Planche précédente"');

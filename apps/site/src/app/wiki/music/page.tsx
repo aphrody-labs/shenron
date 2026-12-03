@@ -5,6 +5,7 @@ import { SoundtracksGrid } from "@/components/wiki/SoundtracksGrid";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { ogMeta } from "@/lib/og";
 import { pageHero } from "@/lib/banner-config";
+import { T } from "@/components/T";
 
 export const revalidate = 3600;
 
@@ -27,12 +28,12 @@ export default async function SoundtracksIndexPage() {
 
   return (
     <WikiIndexPage
-      eyebrow="Encyclopédie"
-      title="Musiques, Génériques & Bandes Originales"
-      lead="Des trompettes héroïques de Shunsuke Kikuchi à l'énergie rock de Hironobu Kageyama et aux compositions modernes de Zedd, vibrez au rythme de la discographie Dragon Ball."
+      eyebrow={<T k="wikiExplorer.home" />}
+      title={<T k="wiki.musicHub.title" />}
+      lead={<T k="wiki.musicHub.lead" />}
       image={heroImage}
-      imageAlt="Les guerriers de Dragon Ball Z"
-      crumbs={[{ label: "Musiques & OST" }]}
+      imageAltKey="wiki.musicHub.heroAlt"
+      crumbs={[{ label: "Musiques & OST", display: <T k="wikiExplorer.categories.music" /> }]}
       contributeKey="kit.contribute.what.music"
     >
       <div className="rounded-2xl border border-white/10 bg-gradient-to-r from-rose-950/20 via-black/40 to-transparent p-5 backdrop-blur-md">
@@ -40,12 +41,10 @@ export default async function SoundtracksIndexPage() {
           <Music className="size-6 shrink-0" aria-hidden />
           <div>
             <h2 className="text-sm font-bold text-white">
-              Discographie & Thèmes Musicaux Officiels
+              <T k="wiki.musicHub.introTitle" />
             </h2>
             <p className="text-xs text-white/60">
-              Chaque fiche rassemble interprète, compositeur, parolier, année et plage de diffusion.
-              Les clips intégrés proviennent uniquement de chaînes officielles ; les autres titres
-              proposent une recherche directe pour éviter les faux extraits.
+              <T k="wiki.musicHub.introBody" />
             </p>
           </div>
         </div>

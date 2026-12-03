@@ -15,7 +15,8 @@
  * qu'une grille éteinte parce que la configuration n'a pas pu être lue.
  */
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 /** Toutes les props de `<Link>` (dont `transitionTypes`), plus l'instantané d'accès. */
@@ -43,16 +44,58 @@ export function ClientGatedWrap({ access, href, children, className = "", style,
   // cassée. On dit donc explicitement que la rubrique n'est pas encore ouverte,
   // et le curseur le confirme au survol.
   return (
-    <div
+    <ClosedTarget
+      variant="card"
       className={`${className} relative cursor-not-allowed opacity-70`}
       style={style}
-      aria-label={rest["aria-label"]}
-      title="Cette section n'est pas ouverte"
+      ariaLabel={rest["aria-label"]}
+    >
+      {children}
+    </ClosedTarget>
+  );
+}
+
+/**
+ * Inert rendering of a closed target, shared by `ClientGatedWrap` and the server
+ * `GatedLink`/`GatedWrap`: the `title` and the badge are interface text, read in
+ * the reader's language, so this part has to be a client component.
+ * `inline` puts the badge after the text; `card` pins it to the corner.
+ */
+export function ClosedTarget({
+  variant,
+  className,
+  style,
+  ariaLabel,
+  children,
+}: {
+  variant: "inline" | "card";
+  className: string;
+  style?: CSSProperties;
+  ariaLabel?: string;
+  children: ReactNode;
+}) {
+  const t = useTranslations("kit.gated");
+  if (variant === "inline") {
+    return (
+      <span className={className} title={t("closedTitle")} aria-disabled="true">
+        {children}
+        <span className="ml-1.5 align-middle rounded-full border border-white/15 px-1.5 py-px text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50">
+          {t("closedBadge")}
+        </span>
+      </span>
+    );
+  }
+  return (
+    <div
+      className={className}
+      style={style}
+      aria-label={ariaLabel}
+      title={t("closedTitle")}
       aria-disabled="true"
     >
       {children}
       <span className="pointer-events-none absolute right-1.5 top-1.5 z-40 rounded-full border border-white/20 bg-black/75 px-1.5 py-px text-[11px] font-semibold uppercase tracking-[0.12em] text-white/70 backdrop-blur-sm">
-        fermée
+        {t("closedBadge")}
       </span>
     </div>
   );

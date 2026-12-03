@@ -7,13 +7,10 @@ import { primaryButton, surfaceLink } from "./ui";
 /** Real wired Dragon Ball game hubs (zero unwired mini-games or dead game routes). */
 export const HOME_GAMES = [
   {
+    /** Texts under `accueil.games.hubs.<key>`. */
     key: "catalogue",
-    name: "Catalogue Dragon Ball",
     href: "/games",
     badge: "DB",
-    description:
-      "Base complète des jeux vidéo Dragon Ball : fiches, plateformes, studios, couvertures CDN et archives Steam.",
-    action: "Explorer",
   },
 ] as const;
 
@@ -30,12 +27,8 @@ export function HomeGames({
   return (
     <HomeSection
       id="jeux"
-      title={title?.trim() ? title : "Jeux vidéo"}
-      subtitle={
-        subtitle?.trim()
-          ? subtitle
-          : "Catalogue Dragon Ball : fiches, plateformes, studios et archives."
-      }
+      title={title?.trim() ? title : <T k="accueil.games.videoGamesTitle" />}
+      subtitle={subtitle?.trim() ? subtitle : <T k="accueil.games.videoGamesSubtitle" />}
       moreHref="/games"
       moreLabel={<T k="accueil.games.all" />}
       className={className}
@@ -49,7 +42,7 @@ export function HomeGames({
             >
               <span className="flex items-start justify-between gap-3">
                 <span className="font-display text-lg font-bold leading-snug text-os">
-                  {game.name}
+                  <T k={`accueil.games.hubs.${game.key}.name`} />
                 </span>
                 <span
                   aria-hidden
@@ -58,8 +51,12 @@ export function HomeGames({
                   {game.badge}
                 </span>
               </span>
-              <span className="flex-1 text-sm leading-relaxed text-os/75">{game.description}</span>
-              <span className={`${primaryButton} self-start`}>{game.action}</span>
+              <span className="flex-1 text-sm leading-relaxed text-os/75">
+                <T k={`accueil.games.hubs.${game.key}.description`} />
+              </span>
+              <span className={`${primaryButton} self-start`}>
+                <T k={`accueil.games.hubs.${game.key}.action`} />
+              </span>
             </Link>
           </li>
         ))}

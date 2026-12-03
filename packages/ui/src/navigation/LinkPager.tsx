@@ -12,7 +12,7 @@
  *
  * Server component.
  */
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { ChevronDroite, ChevronGauche } from "../icones";
 import { pagerWindow } from "../lib/page-window";
 import type { UiLinkComponent } from "./link";
@@ -35,13 +35,15 @@ export function LinkPager({
   pages: number;
   /** Construit l'URL d'une page (page 1 = URL canonique sans suffixe). */
   href: (page: number) => string;
-  ariaLabel?: string;
+  /** Name of the navigation landmark; a node so a cached page can pass translated text. */
+  ariaLabel?: ReactNode;
   className?: string;
   previousLabel?: ReactNode;
   nextLabel?: ReactNode;
   positionLabel?: ReactNode;
   linkComponent?: UiLinkComponent;
 }) {
+  const labelId = useId();
   if (pages <= 1) return null;
   const numbers = pagerWindow(page, pages);
 
@@ -50,9 +52,13 @@ export function LinkPager({
 
   return (
     <nav
-      aria-label={ariaLabel}
+      aria-labelledby={labelId}
       className={`flex flex-wrap items-center justify-between gap-4 border-t border-os/12 pt-6 ${className}`}
     >
+      {/* A hidden element still names the landmark through `aria-labelledby`. */}
+      <span id={labelId} hidden>
+        {ariaLabel}
+      </span>
       {page > 1 ? (
         <Link
           href={href(page - 1)}

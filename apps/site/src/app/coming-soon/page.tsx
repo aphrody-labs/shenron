@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Cadenas, FlecheDroite } from "@aphrody/shenron-ui/icones";
 import { effectiveOpenKeys, LAUNCH_CATEGORIES } from "@aphrody/shenron-config/wiki-launch";
 import { getOpenCategoryKeys } from "@/lib/wiki-launch-config";
@@ -31,25 +32,25 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-// Libellé lisible d'une section à partir de son chemin (plus long préfixe).
+// Readable section label key (under `comingSoon.sections`) from its path (longest prefix).
 const SECTION_LABELS: Record<string, string> = {
-  "/wiki/characters": "les personnages",
-  "/wiki/locations": "les lieux",
-  "/wiki/sagas": "les sagas",
-  "/wiki/races": "les races",
-  "/wiki/transformations": "les transformations",
-  "/wiki/techniques": "les techniques",
-  "/wiki/games": "les jeux vidéo",
-  "/wiki/search": "la recherche du wiki",
-  "/wiki": "cette partie du wiki",
-  "/tierlists": "les tier lists",
+  "/wiki/characters": "characters",
+  "/wiki/locations": "locations",
+  "/wiki/sagas": "sagas",
+  "/wiki/races": "races",
+  "/wiki/transformations": "transformations",
+  "/wiki/techniques": "techniques",
+  "/wiki/games": "games",
+  "/wiki/search": "wikiSearch",
+  "/wiki": "wiki",
+  "/tierlists": "tierlists",
 };
 
 function labelFor(from: string): string {
   const match = Object.keys(SECTION_LABELS)
     .filter((p) => from === p || from.startsWith(p + "/") || from.startsWith(p))
     .toSorted((a, b) => b.length - a.length)[0];
-  return match ? SECTION_LABELS[match] : "cette section";
+  return match ? SECTION_LABELS[match] : "fallback";
 }
 
 // Sections déjà ouvertes au public (miroir de WIKI_OPEN dans proxy.ts).
@@ -66,7 +67,8 @@ export default async function WikiComingSoonPage({
     label: c.label,
     kanji: KANJI[c.key] ?? "",
   }));
-  const label = labelFor(from);
+  const t = await getTranslations("comingSoon");
+  const label = t(`sections.${labelFor(from)}`);
 
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center px-6 py-20 text-center">
@@ -77,14 +79,12 @@ export default async function WikiComingSoonPage({
             <Cadenas className="h-7 w-7 text-dbz-orange" />
           </span>
           <p className="mb-3 font-scouter text-[11px] uppercase tracking-[0.35em] text-dbz-orange">
-            Bêta · accès progressif
+            {t("badge")}
           </p>
           <h1 className="mb-4 font-saiyan text-4xl uppercase tracking-widest text-white sm:text-5xl">
-            Section fermée
+            {t("title")}
           </h1>
-          <p className="mx-auto mb-8 max-w-xl text-gray-300">
-            Accès fermé pour {label}. Ce qui est ouvert se parcourt ici&nbsp;:
-          </p>
+          <p className="mx-auto mb-8 max-w-xl text-gray-300">{t("lead", { section: label })}</p>
 
           <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {OPEN_SECTIONS.map((s) => (
@@ -105,11 +105,11 @@ export default async function WikiComingSoonPage({
 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link href="/" className="dbz-button inline-flex items-center gap-2">
-              Retour à l'accueil
+              {t("backHome")}
               <FlecheDroite className="h-4 w-4" />
             </Link>
             <Link href="/wiki/timeline" className="dbz-button-ghost">
-              Voir la chronologie
+              {t("seeTimeline")}
             </Link>
           </div>
         </div>

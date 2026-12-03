@@ -362,7 +362,7 @@ export function AgeTimeline({
                 <button
                   type="button"
                   onClick={() => scrollTrackBy(-520)}
-                  aria-label="Scroll left"
+                  aria-label={t("wikiTimeline.scrollLeft")}
                   className="rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
                 >
                   ←
@@ -370,7 +370,7 @@ export function AgeTimeline({
                 <button
                   type="button"
                   onClick={() => scrollTrackBy(520)}
-                  aria-label="Scroll right"
+                  aria-label={t("wikiTimeline.scrollRight")}
                   className="rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-xs font-bold text-white/80 hover:border-orange-400 hover:text-white"
                 >
                   →
@@ -1242,8 +1242,8 @@ function EventDetailModal({
                     <p className="truncate text-xs font-semibold text-white">{m.title}</p>
                     <p className="text-[10px] text-white/50">
                       {m.series} {m.number != null ? `#${m.number}` : ""}
-                      {m.hasVf ? " · VF" : ""}
-                      {m.hasVostfr ? " · VOSTFR" : ""}
+                      {m.hasVf ? ` · ${t("mediaPlayback.vf")}` : ""}
+                      {m.hasVostfr ? ` · ${t("mediaPlayback.vostfr")}` : ""}
                     </p>
                   </div>
                 </a>

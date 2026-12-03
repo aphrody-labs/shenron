@@ -15,6 +15,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { Croix } from "@aphrody/shenron-ui/icones";
 
 import { useFocusTrap } from "@aphrody/shenron-ui/use-focus-trap";
@@ -104,6 +105,7 @@ export function EditorPanel({
   footer?: ReactNode;
   wide?: boolean;
 }) {
+  const t = useTranslations("common");
   const panelRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -151,7 +153,7 @@ export function EditorPanel({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t("close")}
             className="grid size-9 place-items-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
           >
             <Croix className="size-4" />
