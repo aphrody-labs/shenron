@@ -257,6 +257,72 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(existsSync(join(REPO_ROOT, "packages", "ui", "src", "studio"))).toBe(false);
   });
 
+  it("keeps the shenron-site Worker (vinext) as the only site host", () => {
+    // Spelled in pieces so this guard does not match itself.
+    const retired = [
+      ["next", "bun"].join("-"),
+      ["next", "host"].join("-"),
+      ["build", "site", "ui"].join("-"),
+      ["shenron", "site.service"].join("-"),
+    ];
+    const environment = JSON.parse(
+      readFileSync(join(REPO_ROOT, "infra", "environment.json"), "utf8"),
+    );
+    const retiredPaths = new Set<string>(environment.deployCheck.retiredPaths);
+    const grep = Bun.spawnSync(
+      [
+        "git",
+        "grep",
+        "-I",
+        "-n",
+        "-F",
+        ...retired.flatMap((word) => ["-e", word]),
+        "--",
+        ".",
+        ":!docs/decisions/**",
+        ":!docs/plans/**",
+        ":!docs/development/learned-failure-modes.md",
+      ],
+      { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(grep.exitCode === 0 || grep.exitCode === 1).toBe(true);
+    // Allowed: the retired paths deploy check refuses, and the pull deploy disabling the old unit on n3.
+    const hits = grep.stdout
+      .toString()
+      .split("\n")
+      .filter(Boolean)
+      .filter((hit) => {
+        const [file, , ...rest] = hit.split(":");
+        const content = rest.join(":").trim();
+        if (file === "infra/environment.json")
+          return !retiredPaths.has(content.replace(/^"|",?$/g, ""));
+        if (file === "scripts/release/pull-server.ts")
+          return !content.includes('"disable", "--now"');
+        return true;
+      });
+    expect(hits).toEqual([]);
+
+    const site = JSON.parse(readFileSync(join(REPO_ROOT, "apps", "site", "package.json"), "utf8"));
+    expect(Object.keys(site.scripts).filter((name) => name.includes(":vinext"))).toEqual([]);
+    for (const name of ["dev", "build", "start", "deploy"]) {
+      expect(site.scripts[name]).toMatch(/\b(vite|vinext-cloudflare)\b/);
+    }
+    const nextConfig = readFileSync(join(REPO_ROOT, "apps", "site", "next.config.ts"), "utf8");
+    expect(nextConfig).not.toContain("scripts/build");
+    expect(nextConfig).not.toMatch(/output:\s*"standalone"/);
+
+    expect(environment.services.site).toBeUndefined();
+    expect(environment.lanes.site.services).toEqual([]);
+    expect(environment.activation.order).not.toContain("site");
+    const backend = readFileSync(join(REPO_ROOT, "infra", "systemd", "shenron.service"), "utf8");
+    expect(backend).not.toContain("SITE_UPSTREAM");
+    const deploy = readFileSync(
+      join(REPO_ROOT, "crates", "shenron-cli", "src", "deploy_cmd.rs"),
+      "utf8",
+    );
+    expect(deploy).toContain('"run", "deploy"]');
+  });
+
   it("syncs secrets from declared names and never from the operator shell", () => {
     const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "infra", "cloudflare.json"), "utf8"));
     for (const worker of Object.values(manifest.cloudflare.workers) as { secrets?: unknown }[]) {

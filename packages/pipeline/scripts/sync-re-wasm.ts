@@ -4,7 +4,7 @@
  * Stages the reverse-engineering WebAssembly module (`crates/shenron-re`) into `src/wasm/`
  * (tracked by Git, the single copy) and rewrites `src/wasm/re-wasm-asset.ts`. The
  * content-hashed site copy under `apps/site/public/wasm/` is a build output (git-ignored),
- * written from the tracked copy by `--site` (site `predev`/`prebuild`/`build:vinext`/`deploy:vinext`).
+ * written from the tracked copy by `--site` (site `predev`/`prebuild`/`predeploy`).
  *
  *   bun packages/pipeline/scripts/sync-re-wasm.ts [<wasm-bindgen output dir>]
  *   bun packages/pipeline/scripts/sync-re-wasm.ts --site

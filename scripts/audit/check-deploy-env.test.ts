@@ -28,7 +28,8 @@ describe("unified Bun/Rust deploy environment & independent lane routing", () =>
       "apps/site/src/components/SiteFooter.tsx",
     ]);
     expect(plan.lanes).toEqual(["site"]);
-    expect(plan.services).toEqual(["site"]);
+    // The site is the Cloudflare Worker: no n3 service restarts for it.
+    expect(plan.services).toEqual([]);
   });
 
   test("Bot-only changes trigger ONLY the bot lane (never blocking or rebuilding Rust/Site)", () => {
@@ -44,7 +45,7 @@ describe("unified Bun/Rust deploy environment & independent lane routing", () =>
       "packages/ui/src/navigation/ShellSidebar.tsx",
     ]);
     expect(plan.lanes).toEqual(["bot", "site"]);
-    expect(plan.services).toEqual(["bot", "site"]);
+    expect(plan.services).toEqual(["bot"]);
   });
 
   test("Test-only edits trigger zero deploy lanes", () => {

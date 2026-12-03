@@ -431,10 +431,7 @@ fn classify_changed_paths(
         if is_ignored_path(path, &manifest.classification.ignore_in_keys) {
             continue;
         }
-        if path == "infra/systemd/shenron-site.service" {
-            lanes.insert("site".to_owned());
-            services.insert("site".to_owned());
-        } else if path == "infra/systemd/shenron-bot.service" {
+        if path == "infra/systemd/shenron-bot.service" {
             lanes.insert("bot".to_owned());
             services.insert("bot".to_owned());
         } else if path.starts_with("infra/systemd/")
@@ -643,10 +640,10 @@ fn run_cloudflare(args: CloudflareDeployArgs) -> Result<()> {
 
     if deploy_site {
         let status = Command::new("bun")
-            .args(["--env-file=production.env", "run", "deploy:vinext"])
+            .args(["--env-file=production.env", "run", "deploy"])
             .current_dir(root.join("apps/site"))
             .status()
-            .map_err(|err| miette!("spawn bun deploy:vinext: {err}"))?;
+            .map_err(|err| miette!("spawn bun run deploy: {err}"))?;
         if !status.success() {
             return Err(miette!("shenron-site Cloudflare Worker deployment failed"));
         }
@@ -691,7 +688,7 @@ mod tests {
                 "toolchain": { "bunChannel": "canary", "bunSource": "oven-sh/bun" },
                 "deployCheck": { "retiredPaths": [], "requiredUnits": {} },
                 "lanes": {
-                    "site": { "workspace": "apps/site", "inputs": ["package.json"], "services": ["site"] }
+                    "site": { "workspace": "apps/site", "inputs": ["package.json"], "services": [] }
                 },
                 "classification": {
                     "noDeploy": ["Cargo.toml", "crates", "infra"],
@@ -723,7 +720,7 @@ mod tests {
                 "deployCheck": { "retiredPaths": [], "requiredUnits": {} },
                 "lanes": {
                     "rust": { "workspace": "crates", "inputs": ["Cargo.toml", "Cargo.lock", "crates"], "services": ["backend"] },
-                    "site": { "workspace": "apps/site", "inputs": ["packages"], "services": ["site"] },
+                    "site": { "workspace": "apps/site", "inputs": ["packages"], "services": [] },
                     "bot": { "workspace": "apps/bot", "inputs": ["packages"], "services": ["bot"] }
                 },
                 "classification": {
@@ -746,7 +743,7 @@ mod tests {
         let site_only =
             classify_changed_paths(&manifest, "a", "b", &["apps/site/src/app/page.tsx".to_owned()]);
         assert_eq!(site_only.lanes, vec!["site".to_owned()]);
-        assert_eq!(site_only.services, vec!["site".to_owned()]);
+        assert!(site_only.services.is_empty(), "the site is a Worker: no n3 service restarts");
 
         let tests_only = classify_changed_paths(
             &manifest,

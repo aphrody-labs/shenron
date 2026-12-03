@@ -205,10 +205,7 @@ export function classifyChangedPaths(
     }
 
     // Systemd unit changes target only their owning lane.
-    if (path === "infra/systemd/shenron-site.service") {
-      lanes.add("site");
-      services.add("site");
-    } else if (path === "infra/systemd/shenron-bot.service") {
+    if (path === "infra/systemd/shenron-bot.service") {
       lanes.add("bot");
       services.add("bot");
     } else if (path.startsWith("infra/systemd/")) {

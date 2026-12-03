@@ -1,6 +1,6 @@
 # @aphrody/shenron-site
 
-Site dragonballfr.com actuel (Next.js 16, pages fr/en/ja, wiki, lecteurs). Remplacement prévu : ADR 0008 (`gpui-kit`), conflit ouvert avec l'ADR 0009 (Leptos), voir `docs/plans/base-ui-vers-gpui.md`.
+Site dragonballfr.com actuel (Next.js 16, pages fr/en/ja, wiki, lecteurs), construit par vinext et servi uniquement par le Worker Cloudflare `shenron-site` (`cloudflare.config.ts`) : `dev` lance le serveur Vite sur le port 3001, `build` écrit le bundle du Worker dans `.cloudflare/output`, `start` le prévisualise en local, `deploy` le publie. Remplacement prévu : ADR 0008 (`gpui-kit`), conflit ouvert avec l'ADR 0009 (Leptos), voir `docs/plans/base-ui-vers-gpui.md`.
 
 ## Commandes
 

@@ -125,7 +125,7 @@ export const WORKSPACE_CHANNELS: readonly WorkspaceChannelSpec[] = [
     topic:
       "Stable Bun/Next.js web UI (apps/site): dragonballfr.com, tv.dragonballfr.com, SSR, PWA, and CWV.",
     charter:
-      "Web UI Operations (Stable Bun) — Tracks `shenron-site.service`, hydration/a11y/i18n checks, and live headless Chrome verification.",
+      "Web UI Operations — Tracks the `shenron-site` Cloudflare Worker (vinext), hydration/a11y/i18n checks, and live headless Chrome verification.",
   },
   {
     slug: "infra",

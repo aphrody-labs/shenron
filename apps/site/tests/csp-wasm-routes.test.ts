@@ -3,7 +3,7 @@ import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import config from "../next.config";
 import { WASM_ROUTE_PREFIXES } from "../src/lib/csp-wasm-routes";
 
-const nextConfig = await config("phase-test", {});
+const nextConfig = config("phase-test");
 const rules = (await nextConfig.headers?.()) ?? [];
 const REPORT_ONLY = "Content-Security-Policy-Report-Only";
 

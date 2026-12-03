@@ -33,7 +33,9 @@ pub struct ServeArgs {
     #[arg(long, env = "SHENRON_EDGE_CONFIG")]
     pub edge_config: Option<PathBuf>,
 
-    /// Optional pure-UI Bun site upstream (e.g. `http://127.0.0.1:3001`) for HTML/UI and Better Auth fallback.
+    /// Optional site upstream for HTML/UI and Better Auth fallback: local development only (`just dev-backend`
+    /// in front of the apps/site vinext dev server on `http://127.0.0.1:3001`). Production serves the site from
+    /// the `shenron-site` Cloudflare Worker and sets none.
     #[arg(long, env = "SHENRON_SITE_UPSTREAM")]
     pub site_upstream: Option<String>,
 }

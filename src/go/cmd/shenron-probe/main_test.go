@@ -23,8 +23,8 @@ func TestValidateRepoManifest(t *testing.T) {
 	if !report.OK {
 		t.Fatalf("manifest validation failed: %v", report.Problems)
 	}
-	if report.Units < 4 {
-		t.Fatalf("expected at least 4 systemd units checked, got %d", report.Units)
+	if report.Units < 3 {
+		t.Fatalf("expected at least 3 systemd units checked, got %d", report.Units)
 	}
 }
 
@@ -37,7 +37,7 @@ func TestProbeEndpointsConcurrent(t *testing.T) {
 
 	results := probeEndpoints(context.Background(), map[string]ServiceConfig{
 		"backend": {Unit: "shenron.service", Health: srv.URL + "/api/v1/health"},
-		"site":    {Unit: "shenron-site.service", Health: srv.URL + "/"},
+		"bot":     {Unit: "shenron-bot.service", Health: srv.URL + "/api/internal/bot/health"},
 	}, 2*time.Second)
 
 	if len(results) != 2 {

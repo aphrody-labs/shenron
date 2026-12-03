@@ -35,6 +35,8 @@ export default defineConfig({
     rsc: { build: { sourcemap: true } },
   },
   resolve: {
+    // One copy for the editor (Tiptap) and its extensions.
+    dedupe: ["prosemirror-transform"],
     alias: [
       { find: /^bun$/, replacement: workersShim("bun.ts") },
       { find: /^bun:sqlite$/, replacement: workersShim("bun-native-unavailable.ts") },

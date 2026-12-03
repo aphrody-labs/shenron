@@ -1,4 +1,3 @@
-import { withBun } from "../../scripts/build/next-host/index.js";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import {
@@ -36,28 +35,10 @@ const cspScriptSrc = (wasm: boolean) =>
     "https://static.cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.gstatic.com https://*.adtrafficquality.google https://*.google.com",
   ].join(" ");
 
-// Telemetry is disabled globally across all Next.js phases (`next dev`, `next build`, `next start`).
-process.env.NEXT_TELEMETRY_DISABLED = "1";
-
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Native SDK, image decoders, and SQL/vector drivers are deferred to the Bun host outside Next's server bundle.
   serverExternalPackages: ["@aphrody/shenron-native", "sharp", "bun", "sqlite-vec"],
-  // Type-checking can be skipped during `next build` when already verified by `bun check` (`SHENRON_SKIP_NEXT_TYPECHECK=1`),
-  // while keeping `ignoreBuildErrors: false` as the safe default for direct builds.
-  typescript: {
-    ignoreBuildErrors: process.env.SHENRON_SKIP_NEXT_TYPECHECK === "1",
-  },
-  // Repli documenté pour les VPS contraints : Webpack sans minification évite
-  // le pic mémoire du minifieur lors d'un build à froid. L'option est activée
-  // uniquement par la pipeline locale de secours et ne change pas les builds
-  // Turbopack habituels.
-  webpack(config, { dev }) {
-    if (!dev && process.env.SHENRON_BUILD_LOW_MEMORY === "1") {
-      config.optimization.minimize = false;
-    }
-    return config;
-  },
   // Serveur de développement seulement. Sans cette liste, `next dev` répond
   // **403** à toute requête `/_next/*` portant un en-tête `Origin` — donc à une
   // partie des chunks demandés par le navigateur : la page se rend mais ne
@@ -85,53 +66,8 @@ const nextConfig: NextConfig = {
   // (c'était la raison de l'ancienne désactivation) : `SHENRON_BROWSER_SOURCEMAPS=0`
   // les coupe sur une machine de build contrainte.
   productionBrowserSourceMaps: process.env.SHENRON_BROWSER_SOURCEMAPS !== "0",
-  // Source maps du prérendu : mêmes règles que les source maps serveur (`experimental`).
+  // Source maps du prérendu : `SHENRON_SERVER_SOURCEMAPS=1` les rallume pour un build de diagnostic.
   enablePrerenderSourceMaps: process.env.SHENRON_SERVER_SOURCEMAPS === "1",
-
-  // Répertoire de sortie pilotable par env. Le workflow `site-artifact` bâtit
-  // dans `.next-build` hors VPS pour garder la release active indépendante du
-  // build. Repartir d'un répertoire vide force aussi un build froid. Mesuré le
-  //      2026-08-14 : à froid ~8,1 Gio de RSS, en incrémental (cache Turbopack
-  //      déjà présent) ~10,5 Gio → OOM killer sur ce VPS de 11 Gio.
-  // Au runtime, aucun slot ne pose la variable : `next start` lit bien `.next`.
-  distDir: process.env.NEXT_DIST_DIR ?? ".next",
-
-  // `output: "standalone"` par défaut pour le binaire autonome (`bun run build:server`),
-  // désactivable avec `NEXT_OUTPUT=default` pour un build classique (`next start`).
-  ...(process.env.NEXT_OUTPUT !== "default" ? { output: "standalone" as const } : {}),
-  // Dynamic fs access in shared packages must never drag the repository (sources, tests,
-  // databases, corpora) into the standalone server.
-  outputFileTracingExcludes: {
-    "*": [
-      "../../target/**",
-      "../../data/**",
-      "../../var/**",
-      "../../docs/**",
-      "../../plugin/**",
-      "../../scripts/**",
-      "../../deploy/**",
-      "../../apps/bot/**",
-      "../../apps/activity/**",
-      "../../packages/dbxv2/**",
-      "../../packages/*/test/**",
-      "../../packages/*/scripts/**",
-      "./tests/**",
-      "./src/**",
-      "./scripts/**",
-      "./data/**",
-      "./shenron-media-masters/**",
-      "./.next-build/**",
-      "./.next-dev/**",
-      "./public/**",
-      "**/*.db",
-      "**/*.db-*",
-      "**/*.sqlite*",
-      "**/*.env*",
-      "**/*.tsbuildinfo",
-      "**/*.map",
-      "**/*.d.ts",
-    ],
-  },
 
   // View Transitions API (React `<ViewTransition>`) — morph d'élément partagé
   // grille→fiche, slides directionnels. Sans support navigateur, navigation
@@ -142,23 +78,6 @@ const nextConfig: NextConfig = {
   // la fonctionnalité est stabilisée — l'App Router de Next 16 tourne sur la
   // canary de React, qui expose `<ViewTransition>` sans rien à activer.
   experimental: {
-    // Repli de build pour les hôtes contraints : `next build --webpack`
-    // active ce mode afin de réduire le pic mémoire au prix d'un build plus lent.
-    // Sans effet sur le chemin Turbopack habituel.
-    webpackMemoryOptimizations: true,
-    // Type-check via the TypeScript 7 native CLI (fixed decision 1, 172cebb7^:docs/architecture/STACK.md).
-    useTypeScriptCli: true,
-    // Parallélisme de la génération statique — soupape mémoire éprouvée du build sur VPS.
-    cpus: process.env.BUILD_CPUS ? Number(process.env.BUILD_CPUS) : 1,
-    staticGenerationMaxConcurrency: process.env.BUILD_STATIC_CONCURRENCY
-      ? Number(process.env.BUILD_STATIC_CONCURRENCY)
-      : 2,
-    // Enabled by default (`SHENRON_NEXT_BUILD_CACHE=0` opts out): Turbopack incremental
-    // filesystem cache in `<distDir>/cache` accelerates rebuilds in reusable worktrees.
-    turbopackFileSystemCacheForBuild: process.env.SHENRON_NEXT_BUILD_CACHE !== "0",
-    // Source maps serveur : 101,6 Mio sur 184,4 Mio de `.next-build`. Coupées par défaut ;
-    // `SHENRON_SERVER_SOURCEMAPS=1` les rallume pour un build de diagnostic.
-    serverSourceMaps: process.env.SHENRON_SERVER_SOURCEMAPS === "1",
     // Barrel import optimization (bundle-barrel-imports).
     optimizePackageImports: [
       "@tanstack/react-query",
@@ -544,31 +463,15 @@ const nextConfig: NextConfig = {
   },
 };
 
-// Next.js 16 Turbopack : analyse de bundle intégrée via `next build --turbopack --experimental-analyze`
-// qui écrit les métriques dans `.next/diagnostics/analyze` sans injecter de wrapper Webpack.
-//
-// `withBun` (scripts/build/next-host) porte les réglages génériques de Next sur Bun : racine Turbopack et
-// file tracing à la racine du workspace (magasin isolé de Bun), `transpilePackages` déduit des paquets
-// qui publient leurs sources TypeScript (@aphrody/shenron-*, @aphrody/shenron-m3-*…), alias communs à Turbopack et
-// Webpack, et `next start` qui reprend le préfixe d'assets et l'identifiant de déploiement du build.
-const resolveConfig = withBun(nextConfig, {
-  bundler: "turbopack",
-  projectDir: __dirname,
-  // next-intl : son plugin ne fait, pour cette configuration, que poser cet alias ; il chargeait
-  // en plus `@swc/core` (addon natif de 30 Mio) et `@parcel/watcher` dans chaque processus qui lit
-  // la config. À revérifier à chaque montée de next-intl.
-  alias: { "next-intl/config": "./src/i18n/request.ts" },
-  // Une seule copie pour l'éditeur (Tiptap) et ses extensions.
-  dedupe: ["prosemirror-transform"],
-});
-
-export default async function resolveNextConfig(...args: Parameters<typeof resolveConfig>) {
-  const resolved = await resolveConfig(...args);
+// vinext evaluates this config per phase. `next-intl/config` resolves to `src/i18n/request.ts`
+// by vinext's own detection; the editor's single `prosemirror-transform` copy is `resolve.dedupe`
+// in vite.config.ts.
+export default function resolveNextConfig(phase: string): NextConfig {
   // Development chunks only exist in the local compilation, never on the public CDN.
-  if (args[0] !== PHASE_DEVELOPMENT_SERVER) return resolved;
-  const headers = resolved.headers;
+  if (phase !== PHASE_DEVELOPMENT_SERVER) return nextConfig;
+  const headers = nextConfig.headers;
   return {
-    ...resolved,
+    ...nextConfig,
     assetPrefix: undefined,
     // HMR CSS keeps stable URLs: production immutable caching would retain obsolete styles.
     headers: async () =>

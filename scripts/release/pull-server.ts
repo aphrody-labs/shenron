@@ -80,7 +80,6 @@ export const LANE_UNITS: Record<Lane, string[]> = {
 
 /** Entries of a legacy monolithic `/opt/shenron/current` kept when it becomes a composite dir. */
 const LEGACY_KEEP = [
-  "site",
   "shenron",
   "shenron-mcp",
   "native",
@@ -180,9 +179,10 @@ async function installUnits(root: string, lane: Lane, unitDir: string): Promise<
 async function restartLane(lane: Lane, host: Host): Promise<void> {
   await host.systemctl(["daemon-reload"]);
   if (lane === "rust") {
-    await host.systemctl(["disable", "--now", "shenron-server.service", "shenron-api.service"], {
-      optional: true,
-    });
+    await host.systemctl(
+      ["disable", "--now", "shenron-server.service", "shenron-api.service", "shenron-site.service"],
+      { optional: true },
+    );
     await host.systemctl(["enable", "--now", "shenron-postgres-backup.timer"]);
     await host.systemctl(["enable", "--now", "shenron-pull.timer"], { optional: true });
     await host.systemctl(["restart", "shenron.service"]);

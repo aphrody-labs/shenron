@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import config from "../next.config";
 
 test("Next keeps native modules outside the server bundle and checks types", async () => {
-  const resolved = await config("phase-production-build", {});
+  const resolved = config("phase-production-build");
   expect(resolved.serverExternalPackages).toContain("@aphrody/shenron-native");
   expect(resolved.serverExternalPackages).not.toContain("@aphrody/shenron-config/decision");
   expect(resolved.typescript?.ignoreBuildErrors).not.toBe(true);

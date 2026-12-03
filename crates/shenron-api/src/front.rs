@@ -8,7 +8,8 @@
 //! - Legacy subdomains (`www.`, `wiki.`, `manga.`, `studio.`, `koharu.`, `games.`, `admin.`, `mcp.`,
 //!   and non-API paths on `api.`) issue deterministic 308 Permanent Redirects.
 //! - Non-API HTML/UI requests (`/`, `/wiki/*`, `/movies`, static UI assets, `/api/auth/*`) are proxied
-//!   cleanly to `--site-upstream` (`apps/site`) when configured.
+//!   cleanly to `--site-upstream` when configured: local development only (`just dev-backend` in front of
+//!   the apps/site vinext dev server). In production the `shenron-site` Cloudflare Worker serves them.
 
 use axum::{
     body::{Body, to_bytes},

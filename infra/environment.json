@@ -49,7 +49,12 @@
       ".cloudflare/cli/s3-profile.sh",
       ".cloudflare/cli/s3-profile.ps1",
       ".bun-version",
-      "infra/systemd/shenron-api.service"
+      "infra/systemd/shenron-api.service",
+      "infra/systemd/shenron-site.service",
+      "scripts/build/next-host",
+      "scripts/build/site.ts",
+      "scripts/build/standalone-externals.ts",
+      "scripts/build/video-assets.ts"
     ],
     "requiredUnits": {
       "infra/systemd/shenron.service": [
@@ -58,13 +63,6 @@
         "ProtectSystem=strict",
         "MemoryDenyWriteExecute=yes",
         "ExecStart=/opt/shenron/current/shenron serve"
-      ],
-      "infra/systemd/shenron-site.service": [
-        "User=shenron",
-        "DynamicUser=no",
-        "ProtectSystem=strict",
-        "PORT=3001",
-        "apps/site/server.js"
       ],
       "infra/systemd/shenron-control.service": [
         "User=shenron",
@@ -122,15 +120,11 @@
       "SHENRON_PROFILE": "production",
       "SHENRON_LISTEN": "127.0.0.1:3000",
       "SHENRON_API_URL": "http://127.0.0.1:3000",
-      "SHENRON_SITE_UPSTREAM": "http://127.0.0.1:3001",
-      "PORT": "3001",
-      "HOSTNAME": "127.0.0.1",
       "SHENRON_FFI_LIB": "/opt/shenron/current/native/libshenron_ffi.so",
       "SHENRON_BOT_ASSETS_DIR": "/opt/shenron/current/share",
       "SHENRON_STUDIO_SDK_BIN": "/opt/shenron/current/native/koharu-sdk",
       "SHENRON_STUDIO_HOME": "/var/lib/shenron/data/studio",
-      "NAPI_RS_NATIVE_LIBRARY_PATH": "/opt/shenron/current/skia.linux-x64-gnu.node",
-      "NEXT_TELEMETRY_DISABLED": "1"
+      "NAPI_RS_NATIVE_LIBRARY_PATH": "/opt/shenron/current/skia.linux-x64-gnu.node"
     },
     "files": [
       "/usr/local/bin/skia.linux-x64-gnu.node",
@@ -151,12 +145,6 @@
       "health": "http://127.0.0.1:3000/api/v1/health",
       "waitSeconds": 60
     },
-    "site": {
-      "unit": "shenron-site.service",
-      "health": "http://127.0.0.1:3001/",
-      "waitSeconds": 90,
-      "static": true
-    },
     "bot": {
       "unit": "shenron-bot.service",
       "health": "http://127.0.0.1:3000/api/internal/bot/health",
@@ -170,7 +158,7 @@
     }
   },
   "activation": {
-    "order": ["backend", "site", "bot"],
+    "order": ["backend", "bot"],
     "neverTouched": ["postgres", "redis", "embed", "compute", "chat", "cloudflared"],
     "keepImages": 4,
     "keepReleases": 6
@@ -197,6 +185,7 @@
       "services": ["backend"]
     },
     "site": {
+      "$comment": "Cloudflare Worker `shenron-site` (vinext), deployed by deploy-prd.yml through `bun run deploy` in apps/site; no n3 service.",
       "toolchain": "bun",
       "workspace": "apps/site",
       "inputs": [
@@ -207,13 +196,11 @@
         "patches",
         "vendor?",
         "packages",
-        "scripts/build",
         "data",
         "docs/reference"
       ],
-      "outputs": ["dist/site", "dist/cdn"],
-      "services": ["site"],
-      "extras": ["bun"]
+      "outputs": ["apps/site/.cloudflare/output"],
+      "services": []
     },
     "bot": {
       "toolchain": "bun",

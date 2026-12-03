@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readlink, rm, symlink } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readlink, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { currentSha, pull, type Host, type Store } from "./pull-server";
@@ -190,7 +190,8 @@ describe("pull-server", () => {
       rust: await publishLane("rust", SHA_A, rustTree("a")),
     });
     await pull({ root, unitDir, store: store(manifest), host: host(true) });
-    expect(await readlink(join(root, "current/site"))).toBe(join(legacy, "site"));
+    // The Next standalone site is retired (the site is the shenron-site Worker): not relinked.
+    expect(await lstat(join(root, "current/site")).catch(() => null)).toBeNull();
     expect(await Bun.file(join(root, "current/shenron-bot")).text()).toBe("old-bot");
     expect(basename(await readlink(join(root, "current/shenron")))).toBe("shenron");
   });

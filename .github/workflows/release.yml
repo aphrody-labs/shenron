@@ -63,11 +63,7 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      # Site UI standalone (Bun) + Discord bot (Bun); le backend API/serveur est le binaire Rust `shenron`.
-      - name: shenron-site (UI)
-        if: matrix.target == 'linux-x64'
-        run: bun scripts/build/site.ts --flavor desktop
-
+      # Le site est le Worker Cloudflare `shenron-site` (deploy-prd.yml) ; le backend API/serveur est le binaire Rust `shenron`.
       # Bot Discord pur (discord.js v14) appelant SHENRON_API_URL (backend Rust `shenron`).
       - name: shenron-bot
         run: bun scripts/build/bot.ts --target ${{ matrix.target }}
@@ -79,9 +75,6 @@ jobs:
       - name: Package binaries
         run: |
           mkdir -p release
-          if [ "${{ matrix.target }}" = "linux-x64" ] && [ -d dist/site ]; then
-            tar -C dist/site -czf release/shenron-site-ui-linux-x64.tar.gz .
-          fi
           if [ "${{ matrix.target }}" = "windows-x64" ]; then
             (cd dist/bot/windows-x64 && zip -qr "$GITHUB_WORKSPACE/release/shenron-bot-windows-x64.zip" .)
           else
@@ -470,7 +463,6 @@ jobs:
             | Artefact | Linux x64 | Windows x64 |
             |---|---|---|
             | `shenron` (Rust) : backend unifié API, MCP, proxy média et CLI | `shenron` (déployé sur `prd`) | — |
-            | `shenron-site` (Bun) : interface web standalone | `shenron-site-ui-linux-x64.tar.gz` | — |
             | `shenron-bot` (Bun) : bot Discord Gateway | `shenron-bot-linux-x64.tar.gz` | `shenron-bot-windows-x64.zip` |
 
             ## Bundles WebAssembly & CDN

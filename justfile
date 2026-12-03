@@ -105,7 +105,7 @@ cargo-test *args="":
 cargo-lint *args="":
     cargo clippy -p shenron-cli -p shenron-api -p shenron-mcp --features shenron-cli/selfhost --lib --bins -- -D warnings {{ args }}
 
-# Run native Rust backend locally (proxies HTML UI to apps/site on :3001)
+# Run native Rust backend locally (proxies HTML UI to the apps/site vinext dev server, `just dev-site`, on :3001)
 [group('rust')]
 dev-backend listen="127.0.0.1:3000" site_upstream="http://127.0.0.1:3001":
     cargo run -p shenron-cli --features selfhost -- serve --listen "{{ listen }}" --site-upstream "{{ site_upstream }}" --public
@@ -179,6 +179,11 @@ dev-site:
 start-site:
     bun --filter @aphrody/shenron-site start
 
+# Build the shenron-site Worker bundle (vinext) into apps/site/dist
+[group('bun')]
+build-site:
+    bun --filter @aphrody/shenron-site build
+
 [group('bun')]
 dev-bot:
     bun --filter @aphrody/shenron-bot dev
@@ -188,15 +193,11 @@ entries:
     bun --filter @aphrody/shenron-bot gen:entries
 
 [group('bun')]
-build-site-ui *args="":
-    bun scripts/build/site.ts {{ args }}
-
-[group('bun')]
 build-bot *args="":
     bun scripts/build/bot.ts {{ args }}
 
 [group('bun')]
-build: build-shenron build-site-ui build-bot
+build: build-shenron build-site build-bot
 
 # ── Native Rust Ops, Queue, SemVer Bump & Deploy ──────────────────────────────
 

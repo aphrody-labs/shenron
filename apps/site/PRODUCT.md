@@ -18,7 +18,7 @@ Shenron is the French-first reference platform behind **dragonballfr.com**: a ca
 | TV watch & playback      | `tv.dragonballfr.com`, `/tv`, `/watch/*` | Experience | Dark cinema player with keyboard shortcuts, theater mode, subtitle tracks, and saga playlist rail.    |
 | Editorial & Koharu admin | `/admin/*`, `/studio`                    | Operate    | Keyboard-first article editor, live theme overrides, and manga translation workspace.                 |
 
-- **Runtime**: native Rust backend `shenron serve` on `127.0.0.1:3000` proxying pure Bun UI (`apps/site` on `127.0.0.1:3001`, Bun upstream `canary`).
+- **Runtime**: Cloudflare Worker `shenron-site` (Next.js App Router built by vinext); `/api/v1/*`, `/api/internal/*`, `/api/local/*` and `/mcp*` reach the native Rust backend `shenron serve` on n3.
 - **Styling**: Tailwind CSS v4 CSS-first (`src/app/globals.css`, `@aphrody/shenron-ui` tokens).
 - **Locales**: `fr` (primary), `en`, `ja` via `next-intl`.
 

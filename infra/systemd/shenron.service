@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Unified self-hostable Shenron native Rust backend (HTTP API + Streamable HTTP MCP + subdomain router + media proxy).
-# Replaces the retired Bun `apps/server` backend completely; proxies pure UI HTML routes to `shenron-site.service` (127.0.0.1:3001).
+# Replaces the retired Bun `apps/server` backend completely. The site is the Cloudflare Worker `shenron-site`:
+# only /api/v1/*, /api/internal/*, /api/local/* and /mcp* reach this origin, so no site upstream is set.
 # Installed as /etc/systemd/system/shenron.service on n3.
 [Unit]
 Description=Shenron unified Rust backend (API + MCP + Media Proxy + Subdomain Router)
@@ -16,11 +17,10 @@ DynamicUser=no
 WorkingDirectory=/var/lib/shenron
 Environment=SHENRON_HOME=/var/lib/shenron
 Environment=SHENRON_LISTEN=127.0.0.1:3000
-Environment=SHENRON_SITE_UPSTREAM=http://127.0.0.1:3001
 EnvironmentFile=-/etc/shenron/bot.env
 EnvironmentFile=-/etc/shenron/shenron.env
 EnvironmentFile=-/etc/shenron/server.env
-ExecStart=/opt/shenron/current/shenron serve --listen ${SHENRON_LISTEN} --site-upstream ${SHENRON_SITE_UPSTREAM} --public
+ExecStart=/opt/shenron/current/shenron serve --listen ${SHENRON_LISTEN} --public
 Restart=on-failure
 RestartSec=3
 KillSignal=SIGTERM

@@ -5,7 +5,7 @@ Scripts Bun et shell du dépôt. Le projet suit en continu le canal `canary` off
 ## Arborescence
 
 - `audit/` : gardes statiques (`check-paths.ts`, `check-workspace-*.ts`, `workspace-policy.ts`, `source-readiness.ts`) et audits UI/UX.
-- `build/` : compilation et empaquetage (`server.ts`, `bot.ts`, `container.ts`, `local.ts`, `video-assets.ts`, `wiki-objects.ts`).
+- `build/` : compilation et empaquetage (`server.ts`, `bot.ts`, `container.ts`, `local.ts`, `wiki-objects.ts`).
 - `data/` : bases et catalogues dérivés (`build-vfs.ts`, `build-dbxv2-*.ts`, `export-catalogues.ts`, `lexicon.ts`, `crawl-beerus-site.ts`).
 - Déploiement et infrastructure : **100 % Rust** dans le binaire unique `shenron` (`crates/shenron-cli/src/deploy_cmd.rs` & `ops_cmd.rs` : `shenron deploy check|plan|build|stage-native|cloudflare`, `shenron ops backup-pg|backup-sqlite|migrate|verify`) ; les lanes de `n3` sont publiées sur R2 par `release/publish-server.ts` et tirées par `n3` (`release/pull-server.ts`, `shenron-pull.timer`), sans SSH.
 - `design/` : polices, lettrage, wordmark, catalogue Toriyama, mascottes du wiki.
