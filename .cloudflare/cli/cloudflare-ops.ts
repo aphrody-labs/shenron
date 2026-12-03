@@ -90,7 +90,12 @@ async function checkedFile(
     throw new Error("Artifact checksum mismatch");
   return path;
 }
-async function api(token: string, path: string, method = "GET", body?: unknown): Promise<unknown> {
+export async function api(
+  token: string,
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<unknown> {
   const response = await fetch("https://api.cloudflare.com/client/v4" + path, {
     method,
     redirect: "error",

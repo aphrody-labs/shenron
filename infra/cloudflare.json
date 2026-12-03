@@ -1,7 +1,7 @@
 {
   "$comment": "Single declarative manifest of Shenron Cloudflare + single kept OVH VPS (n3) production infrastructure (ADR 0013). n1 and n2 are terminated.",
   "schema": 1,
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-03",
   "cloudflare": {
     "accountEnv": "CLOUDFLARE_ACCOUNT_ID",
     "zone": {
@@ -16,6 +16,17 @@
         "kv": "shenron-site-vinext-kv-cache",
         "hyperdrive": "shenron-n3-postgres",
         "vars": { "SHENRON_AUTH_LOCAL": "1" },
+        "secrets": [
+          "BETTER_AUTH_SECRET",
+          "BETTER_AUTH_URL",
+          "DATABASE_URL",
+          "DISCORD_CLIENT_ID",
+          "DISCORD_CLIENT_SECRET",
+          "OWNER_ID",
+          "SHENRON_ADMIN_TOKEN",
+          "SHENRON_HOST_URL",
+          "SHENRON_USER_SECRET"
+        ],
         "routes": [
           "dragonballfr.com/*",
           "www.dragonballfr.com/*",
@@ -37,6 +48,7 @@
         "name": "shenron-cdn",
         "config": ".cloudflare/wrangler.jsonc",
         "r2Bucket": "shenron-cdn",
+        "secrets": [],
         "routes": [
           "cdn.dragonballfr.com/*",
           "dragonballfr.com/assets/wiki/*",

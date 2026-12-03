@@ -228,4 +228,22 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       );
     }
   });
+
+  it("syncs secrets from declared names and never from the operator shell", () => {
+    const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "infra", "cloudflare.json"), "utf8"));
+    for (const worker of Object.values(manifest.cloudflare.workers) as { secrets?: unknown }[]) {
+      expect(Array.isArray(worker.secrets)).toBe(true);
+    }
+    const sync = readFileSync(join(REPO_ROOT, ".cloudflare", "cli", "secrets-sync.ts"), "utf8");
+    expect(sync).toContain("readEnvFile(");
+    expect(sync).not.toMatch(/const value = process\.env\[/);
+    const workflow = readFileSync(
+      join(REPO_ROOT, ".github", "workflows", "secrets-sync.yml"),
+      "utf8",
+    );
+    expect(workflow).toContain("toJSON(secrets)");
+    expect(workflow).toMatch(
+      /if: github\.event_name == 'workflow_dispatch'\n\s+run: bun \.cloudflare\/cli\/secrets-sync\.ts to-cloudflare --apply/,
+    );
+  });
 });

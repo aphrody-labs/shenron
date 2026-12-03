@@ -38,3 +38,5 @@ hurl --test infra/hurl/shenron-health.hurl
 - Cloudflare Workers (`shenron-site`) : `SHENRON_AUTH_LOCAL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DATABASE_URL`, `SHENRON_ADMIN_TOKEN`, `SHENRON_HOST_URL`, `SHENRON_USER_SECRET`, `OWNER_ID`.
 - Administration : `SHENRON_API_ADMIN_TOKEN`, `DBFR_TOKEN`.
 - Contrôle databooks : `DATABOOKS_FREEZE_FILE`.
+
+Synchronisation GitHub <-> Cloudflare (`.cloudflare/cli/secrets-sync.ts`, workflow `secrets-sync`) : GitHub Actions est la source des valeurs. `to-github --env-file <fichier> --apply --dispatch` dépose les valeurs d'un fichier dotenv de production dans GitHub puis déclenche le workflow, qui les pousse vers les Workers (`to-cloudflare --apply`) ; chaque exécution (push, quotidienne) échoue sur toute dérive de noms dans un sens ou dans l'autre (`check`). Aucune des deux API ne relit une valeur : seuls les noms circulent en sens inverse.
