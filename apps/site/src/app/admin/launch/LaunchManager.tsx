@@ -46,6 +46,7 @@ export interface LaunchConfigDto {
 
 export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
   const t = useTranslations("admin.launch");
+  const entries = useTranslations("launchEntries");
   const tc = useTranslations("common");
   // L'état d'édition part des règles EFFECTIVES (règle stockée sinon dérivée de
   // l'historique openKeys) : l'écran montre ce qui s'applique vraiment, pas un
@@ -173,7 +174,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
                     onClick={() => move(key, -1)}
                     disabled={index === 0}
                     className="rounded p-0.5 text-white/50 hover:text-white disabled:opacity-20"
-                    aria-label={t("moveUp", { label: entry.label })}
+                    aria-label={t("moveUp", { label: entries(`${entry.key}.label`) })}
                   >
                     <FlecheHaut className="h-3.5 w-3.5" />
                   </button>
@@ -182,7 +183,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
                     onClick={() => move(key, 1)}
                     disabled={index === rows.length - 1}
                     className="rounded p-0.5 text-white/50 hover:text-white disabled:opacity-20"
-                    aria-label={t("moveDown", { label: entry.label })}
+                    aria-label={t("moveDown", { label: entries(`${entry.key}.label`) })}
                   >
                     <FlecheBas className="h-3.5 w-3.5" />
                   </button>
@@ -190,7 +191,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
 
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 font-saiyan text-sm text-white">
-                    {entry.label}
+                    {entries(`${entry.key}.label`)}
                     {locked && <Cadenas className="h-3 w-3 text-white/50" />}
                     <span className="rounded bg-white/5 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-white/50">
                       {entry.scope === "site" ? t("scopeSite") : t("scopeWiki")}

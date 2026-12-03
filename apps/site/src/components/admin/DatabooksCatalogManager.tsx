@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -28,11 +28,9 @@ export function DatabooksCatalogManager({
   initialCampaign: CampaignStats;
 }) {
   const t = useTranslations("admin.databooksCatalog");
-  const locale = useLocale();
-  const compact = useMemo(
-    () => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 0 }),
-    [locale],
-  );
+  const format = useFormatter();
+  const compact = (value: number) =>
+    format.number(value, { notation: "compact", maximumFractionDigits: 0 });
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<
@@ -170,7 +168,7 @@ export function DatabooksCatalogManager({
             </div>
             <div className="mt-1 text-[11px] text-white/40">
               {t("pagesToTranslate", {
-                count: campaign.remainingToTranslate.toLocaleString("fr-FR"),
+                count: format.number(campaign.remainingToTranslate),
               })}
             </div>
           </div>
@@ -178,7 +176,7 @@ export function DatabooksCatalogManager({
           <div className="rounded-lg bg-white/[0.02] p-3 border border-white/5">
             <div className="text-xs text-white/40">{t("remainingJapanese")}</div>
             <div className="mt-1 text-2xl font-bold text-dbz-orange">
-              {compact.format(campaign.remainingJaChars)}
+              {compact(campaign.remainingJaChars)}
             </div>
             <div className="mt-1 text-[11px] text-white/40">{t("cleanJapaneseChars")}</div>
           </div>
@@ -186,7 +184,7 @@ export function DatabooksCatalogManager({
           <div className="rounded-lg bg-white/[0.02] p-3 border border-white/5">
             <div className="text-xs text-white/40">{t("translatedPages")}</div>
             <div className="mt-1 text-2xl font-bold text-emerald-400">
-              {campaign.translatedPages.toLocaleString("fr-FR")}
+              {format.number(campaign.translatedPages)}
             </div>
             <div className="mt-1 text-[11px] text-emerald-400/60">
               {t("corpusShare", {
@@ -417,9 +415,7 @@ export function DatabooksCatalogManager({
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 font-mono text-white/60">
-                        {compact.format(fiche.signes)}
-                      </td>
+                      <td className="py-3 px-4 font-mono text-white/60">{compact(fiche.signes)}</td>
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link

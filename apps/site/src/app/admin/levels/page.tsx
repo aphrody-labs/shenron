@@ -25,9 +25,9 @@ import {
   Trophee,
 } from "@aphrody/shenron-ui/icones";
 import { type FormEvent, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
-import { formatDuration } from "@/lib/admin-format";
+import { useBotFormat } from "@/components/admin/bot/useBotFormat";
 import { RoleBadge, RoleSelect } from "@/components/admin/RoleSelect";
 import { RolePicker } from "@/components/admin/RolePicker";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
@@ -504,6 +504,7 @@ function XpTuningCard({
  */
 function XpSimulation({ read }: { read: (key: string) => string }) {
   const t = useTranslations("admin.levels.simulation");
+  const format = useFormatter();
   const n = (key: string) => {
     const v = Number(read(key));
     return Number.isFinite(v) ? v : 0;
@@ -532,45 +533,45 @@ function XpSimulation({ read }: { read: (key: string) => string }) {
   const cases = [
     {
       label: t("soloDay"),
-      value: t("perMinute", { value: voice(1, 1, 1).toLocaleString("fr-FR") }),
+      value: t("perMinute", { value: format.number(voice(1, 1, 1)) }),
     },
     {
       label: t("groupMuted"),
       value: t("perMinute", {
-        value: voice(4, 1, Math.min(1, n("xp.voice.muted_ratio"))).toLocaleString("fr-FR"),
+        value: format.number(voice(4, 1, Math.min(1, n("xp.voice.muted_ratio")))),
       }),
     },
     {
       label: t("soloNight"),
       value: t("perMinute", {
-        value: voice(1, nightVoice, Math.min(1, n("xp.voice.deafened_ratio"))).toLocaleString(
-          "fr-FR",
-        ),
+        value: format.number(voice(1, nightVoice, Math.min(1, n("xp.voice.deafened_ratio")))),
       }),
     },
     {
       label: t("sleepcall", { count: sleepMembers }),
       value: sleepcall
         ? t("perMinute", {
-            value: voice(sleepMembers, n("xp.sleepcall.multiplier"), 1).toLocaleString("fr-FR"),
+            value: format.number(voice(sleepMembers, n("xp.sleepcall.multiplier"), 1)),
           })
         : t("disabled"),
     },
     {
       label: t("textDay"),
       value: messagesPerHour
-        ? t("perHour", { value: Math.floor(perMessage * messagesPerHour).toLocaleString("fr-FR") })
+        ? t("perHour", { value: format.number(Math.floor(perMessage * messagesPerHour)) })
         : t("everyMessage"),
     },
     {
       label: t("textNight"),
       value: messagesPerHour
         ? t("perHour", {
-            value: Math.floor(
-              perMessage *
-                messagesPerHour *
-                Math.min(cap, night ? n("xp.night.message_multiplier") : 1),
-            ).toLocaleString("fr-FR"),
+            value: format.number(
+              Math.floor(
+                perMessage *
+                  messagesPerHour *
+                  Math.min(cap, night ? n("xp.night.message_multiplier") : 1),
+              ),
+            ),
           })
         : t("everyMessage"),
     },
@@ -849,6 +850,7 @@ function ThresholdsCard({
   loading: boolean;
 }) {
   const t = useTranslations("admin.levels");
+  const format = useFormatter();
   if (!config) return null;
   const total = (distribution ?? []).reduce((s, b) => s + b.count, 0);
   const max = Math.max(...(distribution ?? [{ count: 1 }]).map((b) => b.count), 1);
@@ -882,7 +884,7 @@ function ThresholdsCard({
                 {t("levelN", { level: row.level })}
               </span>
               <span className="w-32 text-right font-mono text-xs text-zinc-500">
-                {minXp.toLocaleString("fr-FR")} – {row.xp.toLocaleString("fr-FR")}
+                {format.number(minXp)} – {format.number(row.xp)}
               </span>
               <div className="relative h-5 flex-1 overflow-hidden rounded bg-zinc-800">
                 <div
@@ -920,6 +922,7 @@ function ThresholdsCard({
 
 function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: boolean }) {
   const t = useTranslations("admin.levels");
+  const format = useFormatter();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<LevelReward | null>(null);
   const [adding, setAdding] = useState(false);
@@ -1033,10 +1036,10 @@ function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: bo
                     <RoleBadge roleId={r.roleId} />
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-xs">
-                    {r.xpThreshold.toLocaleString("fr-FR")}
+                    {format.number(r.xpThreshold)}
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-xs text-amber-400">
-                    +{r.zeniBonus.toLocaleString("fr-FR")}
+                    +{format.number(r.zeniBonus)}
                   </td>
                   <td className="px-3 py-2 text-right">
                     <div className="flex justify-end gap-1">
@@ -1474,6 +1477,9 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
 function TopsCard() {
   const t = useTranslations("admin.levels");
   const tl = useTranslations("admin.leaderboards");
+  const format = useFormatter();
+  const locale = useLocale();
+  const { duration } = useBotFormat();
   const [metric, setMetric] = useState<Metric>("xp");
   const [limit, setLimit] = useState(10);
   const top = useQuery({
@@ -1484,15 +1490,15 @@ function TopsCard() {
   const formatMetric = (u: TopUser): string => {
     switch (metric) {
       case "voice":
-        return formatDuration(u.totalVoiceMs);
+        return duration(u.totalVoiceMs);
       case "streak":
         return tl("streakDuration", { count: u.dailyStreak });
       case "messages":
-        return t("messagesCount", { count: u.messageCount.toLocaleString("fr-FR") });
+        return t("messagesCount", { count: format.number(u.messageCount) });
       case "zeni":
-        return formatZeni(u.zeni);
+        return formatZeni(u.zeni, locale);
       default:
-        return tl("xpValue", { count: u.xp.toLocaleString("fr-FR") });
+        return tl("xpValue", { count: format.number(u.xp) });
     }
   };
 
@@ -1559,8 +1565,8 @@ function TopsCard() {
             <span className="flex-1 truncate text-xs text-zinc-400">
               {t("userSummary", {
                 level: u.lastLevelReached,
-                xp: u.xp.toLocaleString("fr-FR"),
-                zeni: formatZeni(u.zeni),
+                xp: format.number(u.xp),
+                zeni: formatZeni(u.zeni, locale),
               })}
             </span>
             <span className="text-right font-mono text-sm text-brand-400">{formatMetric(u)}</span>
@@ -1576,6 +1582,7 @@ function TopsCard() {
 
 function ManualActionsCard() {
   const t = useTranslations("admin.levels");
+  const format = useFormatter();
   const [userId, setUserId] = useState("");
   const [target, setTarget] = useState<"xp" | "zeni">("xp");
   const [mode, setMode] = useState<"add" | "set">("add");
@@ -1603,7 +1610,7 @@ function ManualActionsCard() {
       setLastResult({
         ok: true,
         msg: t(target === "xp" ? "appliedXp" : "appliedZeni", {
-          value: newVal?.toLocaleString("fr-FR") ?? "—",
+          value: newVal === undefined ? "—" : format.number(newVal),
         }),
       });
     },

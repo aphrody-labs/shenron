@@ -22,7 +22,8 @@ import { EconomyService } from "~/services/EconomyService";
 import { CardService } from "~/services/CardService";
 import { LeaderboardService, type LeaderboardEntry } from "~/services/LeaderboardService";
 import { logger } from "~/lib/logger";
-import { levelForXP, xpProgress, formatXP } from "~/lib/xp";
+import { levelForXP, xpProgress } from "~/lib/xp";
+import { formatXP } from "@aphrody/shenron-config/xp";
 import { DEFAULT_LEVEL_RACE, memberRaceId, tierEntitlement } from "~/lib/race-levels";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { fusionBonusLabel } from "~/lib/fusion-names";
@@ -109,10 +110,10 @@ export class LevelCommands {
 
     const message = messageBoost(base, cfg);
     const lines = [
-      `**Écrit** : ${formatXP(xpMin)} à ${formatXP(xpMax)} XP par message, un gain toutes les ${Math.round(cooldownMs / 1000)} s`,
+      `**Écrit** : ${formatXP(xpMin, "fr")} à ${formatXP(xpMax, "fr")} XP par message, un gain toutes les ${Math.round(cooldownMs / 1000)} s`,
       `> ${formatMultiplier(message.total)} — ${detail(message)}`,
       "",
-      `**Vocal** : ${formatXP(perMinute)} XP par minute avant bonus`,
+      `**Vocal** : ${formatXP(perMinute, "fr")} XP par minute avant bonus`,
     ];
 
     const channelId = member?.voice?.channelId;
@@ -127,7 +128,7 @@ export class LevelCommands {
       if (me) {
         const voice = voiceBoost({ ...base, status: me.status, channel: ctx }, cfg);
         lines.push(
-          `> Dans <#${channelId}>${ctx.sleepcall ? " en **sleepcall**" : ""} : ${formatMultiplier(voice.total)}, soit **${formatXP(Math.floor(perMinute * voice.total))} XP/min** — ${detail(voice)}`,
+          `> Dans <#${channelId}>${ctx.sleepcall ? " en **sleepcall**" : ""} : ${formatMultiplier(voice.total)}, soit **${formatXP(Math.floor(perMinute * voice.total), "fr")} XP/min** — ${detail(voice)}`,
         );
       } else {
         const present = presences.find((p) => p.userId === interaction.user.id);
@@ -278,7 +279,7 @@ export class LevelCommands {
           [
             `**Progression Martiale · Niveau ${currentLevel}**`,
             `> \`${pbar}\``,
-            `> **${formatXP(xp)}** / **${nextThresh ? formatXP(nextXp) : "MAX"} XP** ${nextThresh ? `*(encore ${formatXP(nextXp - xp)} XP)*` : ""}`,
+            `> **${formatXP(xp, "fr")}** / **${nextThresh ? formatXP(nextXp, "fr") : "MAX"} XP** ${nextThresh ? `*(encore ${formatXP(nextXp - xp, "fr")} XP)*` : ""}`,
             "",
             `${SHENRON_SEPARATORS.solid}`,
           ].join("\n"),
@@ -291,12 +292,12 @@ export class LevelCommands {
           },
           {
             name: "💰 Fortune",
-            value: `**${formatZeni(zeni)}**`,
+            value: `**${formatZeni(zeni, "fr")}**`,
             inline: true,
           },
           {
             name: "💬 Activité",
-            value: `**${formatXP(messageCount)}** messages`,
+            value: `**${formatXP(messageCount, "fr")}** messages`,
             inline: true,
           },
           {
@@ -399,7 +400,7 @@ export class LevelCommands {
         const pos = i * pageSize + idx + 1;
         const medal = podiumMedals[idx] ?? `**#${pos}**`;
         const lvl = levelForXP(e.xp);
-        return `${medal} **${e.username}** · Niv. **${lvl}** (${formatXP(e.xp)} XP) — ${formatZeni(e.zeni)}`;
+        return `${medal} **${e.username}** · Niv. **${lvl}** (${formatXP(e.xp, "fr")} XP) — ${formatZeni(e.zeni, "fr")}`;
       });
 
       const embed = new EmbedBuilder()

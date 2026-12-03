@@ -7,7 +7,7 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { ogMeta } from "@/lib/og";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { Avatar } from "@/components/Avatar";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 
 export const metadata: Metadata = {
   title: "Classement",
@@ -49,6 +49,8 @@ export default async function LeaderboardPage({
   // The route already renders per request (it reads `searchParams`), so reading
   // the locale cookie here does not cost a cached document.
   const t = await getTranslations("communaute.classements");
+  const format = await getFormatter();
+  const locale = await getLocale();
 
   return (
     <PageShell width="prose">
@@ -155,10 +157,10 @@ export default async function LeaderboardPage({
                   </td>
                   <td className="p-4 text-right font-saiyan text-xl text-dbz-orange">{e.level}</td>
                   <td className="p-4 text-right font-mono text-sm text-gray-300">
-                    {e.xp.toLocaleString("fr-FR")}
+                    {format.number(e.xp)}
                   </td>
                   <td className="hidden md:table-cell p-4 text-right font-mono text-sm text-dbz-yellow">
-                    {formatZeni(e.zeni)}
+                    {formatZeni(e.zeni, locale)}
                   </td>
                 </tr>
               ))}

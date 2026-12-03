@@ -15,7 +15,7 @@ import {
   libelleSerie,
 } from "@/lib/manga-editions";
 import { useT } from "@/components/T";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { VignetteTome } from "@/components/manga/VignetteTome";
 import { MangaPreviewBadge } from "@/components/manga/MangaPreviewNotice";
 import {
@@ -185,6 +185,7 @@ export function MangaVolumeGrid({
   const t = useT();
   const tLib = useTranslations("mangaCatalog.library");
   const tBadge = useTranslations("mangaCatalog.badge");
+  const locale = useLocale();
   const search = useSyncExternalStore(
     subscribeLibraryHistory,
     librarySearchSnapshot,
@@ -623,7 +624,7 @@ export function MangaVolumeGrid({
                   const isMixed = edition?.colorisation === "mixte";
                   const hasExtraColor = series === "DB" && colorIds.has(firstVolume.id);
                   const lang = edition?.langue === "ja" ? "JP" : "FR";
-                  const releaseDate = formatVolumeReleaseDate(firstVolume.publishedAt);
+                  const releaseDate = formatVolumeReleaseDate(firstVolume.publishedAt, locale);
                   const coverSrc = firstVolume.cover?.trim()
                     ? mangaLibraryImageUrl(firstVolume.cover)
                     : null;

@@ -4,7 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { LienExterne } from "@aphrody/shenron-ui/icones";
 import { DbRowActions } from "@/components/admin/DbCrud";
 import { assetCdnUrl } from "@/app/admin/db-universe/_lib";
@@ -12,12 +12,6 @@ import { toMillis } from "@/lib/epoch";
 
 const TABLE = "db_databooks";
 const PAGE_SIZE = 40;
-
-function fmtDate(v: number | null): string {
-  if (!v) return "—";
-  const d = new Date(toMillis(v));
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("fr-FR");
-}
 
 export type AdminDatabook = {
   id: number;
@@ -62,8 +56,10 @@ function norm(value: string): string {
     .toLowerCase();
 }
 
-function Row({ d, fmtDate }: { d: AdminDatabook; fmtDate: (v: number | null) => string }) {
+function Row({ d }: { d: AdminDatabook }) {
   const t = useTranslations("admin.databookList");
+  const format = useFormatter();
+  const published = d.published_at ? new Date(toMillis(d.published_at)) : null;
   const badge = categoryBadge(d);
   const coverUrl = d.cover ? (/^https?:\/\//.test(d.cover) ? d.cover : assetCdnUrl(d.cover)) : null;
   const hasDesc = !!d.description?.trim();
@@ -123,7 +119,9 @@ function Row({ d, fmtDate }: { d: AdminDatabook; fmtDate: (v: number | null) => 
           </a>
         </div>
       </td>
-      <td className="p-2 text-[11px] text-white/55">{fmtDate(d.published_at)}</td>
+      <td className="p-2 text-[11px] text-white/55">
+        {published && !Number.isNaN(published.getTime()) ? format.dateTime(published) : "—"}
+      </td>
       <td className="p-2 text-xs text-white/70">{d.author ?? "—"}</td>
       <td className="p-2 text-center">
         <span
@@ -193,7 +191,7 @@ function Table({ group }: { group: Group }) {
           </thead>
           <tbody>
             {group.items.map((d) => (
-              <Row key={d.id} d={d} fmtDate={fmtDate} />
+              <Row key={d.id} d={d} />
             ))}
           </tbody>
         </table>

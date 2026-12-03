@@ -546,6 +546,7 @@ export async function measurePipelineStatus(probes: A2AProbes): Promise<Pipeline
   };
 }
 
+// French Markdown status for the A2A hub agents (server to server): not visitor-facing.
 const fr = (n: number) => n.toLocaleString("fr-FR");
 
 export function renderPipelineStatusMarkdown(report: PipelineStatusReport): string {

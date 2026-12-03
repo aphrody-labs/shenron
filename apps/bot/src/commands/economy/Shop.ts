@@ -289,7 +289,7 @@ export class ShopPanelCommands {
           ...items.slice(0, 25).map((i) => {
             const owned = ownedSet.has(i.key)
               ? " ✅ *(Déjà possédé)*"
-              : ` — **${formatZeni(prices.get(i.key) ?? i.price)}**`;
+              : ` — **${formatZeni(prices.get(i.key) ?? i.price, "fr")}**`;
             const role = i.roleId ? ` · <@&${i.roleId}>` : "";
             return `• **${i.name}** (\`${i.key}\`)${role}${owned}\n> *${i.description ?? "Aucune description"}*`;
           }),
@@ -311,7 +311,7 @@ export class ShopPanelCommands {
           new ButtonBuilder()
             .setCustomId(`shop:buy:${item.key}`)
             .setLabel(
-              `${item.name} · ${formatZeni(prices.get(item.key) ?? item.price)}`.slice(0, 80),
+              `${item.name} · ${formatZeni(prices.get(item.key) ?? item.price, "fr")}`.slice(0, 80),
             )
             .setStyle(ButtonStyle.Success),
         ),
@@ -355,7 +355,7 @@ export class ShopPanelCommands {
       .setTitle(`✅ Achat Réussi : ${res.name ?? `\`${key}\``}`)
       .setDescription(
         [
-          `Félicitations pour ton acquisition ! L'objet a été débité de ton compte pour **${formatZeni(res.price ?? 0)}**.`,
+          `Félicitations pour ton acquisition ! L'objet a été débité de ton compte pour **${formatZeni(res.price ?? 0, "fr")}**.`,
           "",
           `Stocké dans ton inventaire — utilise \`/inventaire equip\` ou le bouton ci-dessous pour l'équiper immédiatement.`,
         ].join("\n"),

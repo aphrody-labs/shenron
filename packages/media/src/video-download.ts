@@ -89,6 +89,7 @@ export function buildYtDlpArgs(options: YtDlpOptions): string[] {
   }
 
   if (options.writeSubs) {
+    // yt-dlp subtitle track tags requested from the provider: not visitor-facing.
     const langs = (options.subLangs?.length ? options.subLangs : ["ja", "fr-FR", "en-US"])
       .map((lang) => lang.trim())
       .filter(Boolean);

@@ -3959,6 +3959,29 @@
       "navLabel": "Admin navigation",
       "noMatch": "No section matches “{query}”.",
       "sectionCount": "{count, plural, one {# section} other {# sections}}"
+    },
+    "toriyama": {
+      "dragonBall": "{stars, plural, one {One-star Dragon Ball} other {#-star Dragon Ball}}",
+      "dragonRadar": "Dragon Radar (Dragon Ball detector)",
+      "kiAura": "Ki aura",
+      "kintoUn": "Kinto-un, the flying nimbus",
+      "potara": "Potara earring (fusion artifact)",
+      "scouter": "Scouter (power level: {power})",
+      "senzu": "Senzu bean",
+      "shenron": "Shenron, the eternal dragon",
+      "star": "Star",
+      "volume": "Volume {number}",
+      "emblems": {
+        "kame": "Turtle School crest",
+        "go": "Son Goku's crest",
+        "kai": "King Kai's crest",
+        "demon": "Demon Clan crest (Piccolo)",
+        "capsuleCorp": "Capsule Corporation emblem",
+        "redRibbon": "Red Ribbon Army insignia",
+        "majin": "Majin mark (M)",
+        "tenkaichi": "World Martial Arts Tournament crest",
+        "vegetaRoyal": "Saiyan royal crest (Vegeta)"
+      }
     }
   },
   "wikiUi": {
@@ -13546,5 +13569,167 @@
     "editorialSources": "Read, compare documents and trace references. An encyclopaedia is built together.",
     "editorialImageNote": "Explore the illustration credits and original sources.",
     "editorialEpisodeSource": "View the source episode"
+  },
+  "launchEntries": {
+    "episodes": {
+      "label": "TV & Episodes",
+      "blurb": "Episodes streaming on tv.dragonballfr.com"
+    },
+    "movies": {
+      "label": "Films & OVAs",
+      "blurb": "Feature films and OVAs on tv.dragonballfr.com"
+    },
+    "timeline": {
+      "label": "Timeline",
+      "blurb": "The full timeline of the universe on tv.dragonballfr.com"
+    },
+    "manga": {
+      "label": "Manga",
+      "blurb": "The pages, volume by volume"
+    },
+    "cards": {
+      "label": "Official cards",
+      "blurb": "Carddass, Jumbo and other official Dragon Ball cards"
+    },
+    "planets": {
+      "label": "Cosmology (archive)"
+    },
+    "characters": {
+      "label": "Characters"
+    },
+    "races": {
+      "label": "Races",
+      "blurb": "Peoples and species of the universe"
+    },
+    "transformations": {
+      "label": "Transformations",
+      "blurb": "Forms and metamorphoses"
+    },
+    "techniques": {
+      "label": "Techniques",
+      "blurb": "Attacks, spells and movement"
+    },
+    "sagas": {
+      "label": "Sagas & Events",
+      "blurb": "Sagas, arcs, fights, tournaments and story milestones"
+    },
+    "games": {
+      "label": "Games",
+      "blurb": "Video game adaptations"
+    },
+    "databooks": {
+      "label": "Databooks",
+      "blurb": "Daizenshuu, Chōzenshū and official artbooks"
+    },
+    "workshop": {
+      "label": "Transcription and translation",
+      "blurb": "Where the manga and databook pages stand"
+    },
+    "studio": {
+      "label": "Shenron Studio",
+      "blurb": "Shenron's manga translation editor"
+    },
+    "power-levels": {
+      "label": "Power & Scouter",
+      "blurb": "Official power levels and multipliers"
+    },
+    "items": {
+      "label": "Items & Technology",
+      "blurb": "Capsules, relics, weapons and vehicles"
+    },
+    "locations": {
+      "label": "Places & Sanctuaries",
+      "blurb": "Mythical geography, sanctuaries and planets"
+    },
+    "music": {
+      "label": "Music & OST",
+      "blurb": "Theme songs, orchestral scores and classic insert songs"
+    },
+    "tools": {
+      "label": "Tools & Modding",
+      "blurb": "Modding, shaders, emulators and community APIs"
+    },
+    "corrections": {
+      "label": "Correct"
+    },
+    "feed": {
+      "label": "News feed"
+    },
+    "contribute": {
+      "label": "Contribute",
+      "blurb": "Join the documentation effort and suggest corrections"
+    },
+    "toriyama-archives": {
+      "label": "Canon",
+      "blurb": "Canon doctrine and verified sources"
+    },
+    "interviews": {
+      "label": "Interviews",
+      "blurb": "Interviews, author letters and introductions, quoted from the source"
+    },
+    "toriyama-words": {
+      "label": "Toriyama's words",
+      "blurb": "Interviews, author letters and volume introductions, quoted from the source"
+    },
+    "staff": {
+      "label": "Staff & Contributors",
+      "blurb": "The builders and craftspeople of the Dragon Ball universe (authors, editors, animators, composers)"
+    },
+    "tierlists": {
+      "label": "Tier lists",
+      "blurb": "Create, vote on and share your rankings"
+    },
+    "rankings": {
+      "label": "Rankings",
+      "blurb": "The community's top scores and records"
+    },
+    "shop": {
+      "label": "Shop",
+      "blurb": "Cosmetics, titles and rewards in zeni"
+    },
+    "games-hub": {
+      "label": "Mini-games",
+      "blurb": "Arena, 2048, Bingo, Tic-tac-toe and Rock-paper-scissors"
+    },
+    "news": {
+      "label": "News",
+      "blurb": "News of the franchise and current releases"
+    },
+    "faq": {
+      "label": "FAQ & Questions",
+      "blurb": "Community questions and sourced answers about the series"
+    },
+    "vip": {
+      "label": "VIP Club & Subscription",
+      "blurb": "Ad-free reading and monthly or yearly support (Stripe & PayPal)"
+    },
+    "donations": {
+      "label": "Donations & Spirit Bomb",
+      "blurb": "Support hosting and scanning with a one-off donation (Stripe & PayPal)"
+    },
+    "assistant": {
+      "label": "AI assistant"
+    },
+    "canvas": {
+      "label": "Canvas"
+    },
+    "random": {
+      "label": "Random"
+    },
+    "search": {
+      "label": "Search"
+    },
+    "stats": {
+      "label": "Statistics"
+    },
+    "personas": {
+      "label": "Personas"
+    },
+    "commands": {
+      "label": "Bot commands"
+    },
+    "profile": {
+      "label": "Player profile"
+    }
   }
 }

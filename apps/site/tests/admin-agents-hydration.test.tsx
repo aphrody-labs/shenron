@@ -4,12 +4,14 @@ async function renderInTimezone(timezone: string): Promise<string> {
   const actions = `${import.meta.dir}/../src/app/admin/agents/_actions.ts`;
   const component = `${import.meta.dir}/../src/app/admin/agents/AgentKeysManager.tsx`;
   const messages = `${import.meta.dir}/../messages/fr.json`;
+  const formats = `${import.meta.dir}/../src/i18n/formats.ts`;
   const source = `
     import { mock } from "bun:test";
     import { createElement } from "react";
     import { renderToStaticMarkup } from "react-dom/server";
     import { NextIntlClientProvider } from "next-intl";
     import fr from ${JSON.stringify(messages)};
+    import { formats } from ${JSON.stringify(formats)};
     mock.module(${JSON.stringify(actions)}, () => ({
       createAgentKeyAction() {}, revokeAgentKeyAction() {}, updateScopesAction() {}
     }));
@@ -19,7 +21,7 @@ async function renderInTimezone(timezone: string): Promise<string> {
       lastUsedAt: "2026-01-13T12:30:00.000Z", revokedAt: null,
       rateLimitPerHour: null, calls24h: 0 }];
     console.log(renderToStaticMarkup(createElement(NextIntlClientProvider,
-      { locale: "fr", messages: fr, timeZone: "Europe/Paris" },
+      { locale: "fr", messages: fr, timeZone: "Europe/Paris", formats },
       createElement(AgentKeysManager,
         { keys, scopes: ["read"], scopeDescriptions: { read: "Fixture read" } }))));
   `;

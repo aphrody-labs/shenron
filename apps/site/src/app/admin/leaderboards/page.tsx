@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   Alerte,
   Bulle,
@@ -16,7 +16,7 @@ import {
   Trophee,
 } from "@aphrody/shenron-ui/icones";
 import { api } from "@/lib/admin-api";
-import { formatDuration } from "@/lib/admin-format";
+import { useBotFormat } from "@/components/admin/bot/useBotFormat";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
 /** Labels: `admin.leaderboards.metrics.<key>`. */
@@ -46,19 +46,22 @@ interface TopUser {
 
 function LeaderboardInner() {
   const t = useTranslations("admin.leaderboards");
+  const format = useFormatter();
+  const locale = useLocale();
+  const { duration } = useBotFormat();
 
   function formatValue(u: TopUser, metric: Metric): string {
     switch (metric) {
       case "voice":
-        return formatDuration(u.totalVoiceMs);
+        return duration(u.totalVoiceMs);
       case "streak":
         return t("streakDuration", { count: u.dailyStreak });
       case "messages":
-        return t("messagesValue", { count: u.messageCount.toLocaleString("fr-FR") });
+        return t("messagesValue", { count: format.number(u.messageCount) });
       case "zeni":
-        return formatZeni(u.zeni);
+        return formatZeni(u.zeni, locale);
       default:
-        return t("xpValue", { count: u.xp.toLocaleString("fr-FR") });
+        return t("xpValue", { count: format.number(u.xp) });
     }
   }
 

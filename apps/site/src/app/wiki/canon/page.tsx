@@ -34,7 +34,7 @@ const scenesEnCache = unstable_cache((q: string) => chercherScenes(q, 6), ["cano
 });
 import { getCanonConfig } from "@/lib/canon-config";
 import type { CanonConfig, CanonReference } from "@/lib/canon-engine";
-import { T } from "@/components/T";
+import { T, TNumber } from "@/components/T";
 import { getTranslations } from "next-intl/server";
 import { PublicCorpusStats } from "@/components/wiki/PublicCorpusStats";
 import { getPublicCorpusStats } from "@/lib/public-corpus-stats";
@@ -314,8 +314,8 @@ function Doctrine({ config }: { config: CanonConfig }) {
               <T
                 k="wiki.canon.kiriScale"
                 values={{
-                  rate: config.powerScaling.kiriToBpRate.toLocaleString("fr-FR"),
-                  floor: config.powerScaling.planetDestructionKiriFloor,
+                  rate: <TNumber value={config.powerScaling.kiriToBpRate} />,
+                  floor: <TNumber value={config.powerScaling.planetDestructionKiriFloor} />,
                 }}
               />
             </p>

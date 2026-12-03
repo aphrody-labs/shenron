@@ -6,7 +6,7 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { getShenronStats } from "@/lib/shenron";
 import { getPublicActivitySafe, prettyPath } from "@/lib/analytics";
 import { ogMeta } from "@/lib/og";
-import { T } from "@/components/T";
+import { T, TNumber } from "@/components/T";
 import { PublicCorpusStats } from "@/components/wiki/PublicCorpusStats";
 import { getPublicCorpusStats } from "@/lib/public-corpus-stats";
 
@@ -27,8 +27,6 @@ export const metadata: Metadata = {
     canonical: "/stats",
   }),
 };
-
-const nf = new Intl.NumberFormat("fr-FR");
 
 export default async function StatsPage() {
   const [stats, activity, corpusCounts] = await Promise.all([
@@ -60,33 +58,33 @@ export default async function StatsPage() {
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <StatCard
             label={<T k="home.community.warriors" />}
-            value={stats.users.toLocaleString("fr-FR")}
+            value={stats.users}
             color="text-dbz-orange"
           />
           <StatCard
             label={<T k="home.community.totalXp" />}
-            value={stats.totalXp.toLocaleString("fr-FR")}
+            value={stats.totalXp}
             color="text-dbz-yellow"
           />
           <StatCard
             label={<T k="statsPage.zeniCirculating" />}
-            value={stats.totalZeni.toLocaleString("fr-FR")}
+            value={stats.totalZeni}
             suffix="Ƶ"
             color="text-dbz-yellow"
           />
           <StatCard
             label={<T k="home.community.achievements" />}
-            value={stats.achievementsUnlocked.toLocaleString("fr-FR")}
+            value={stats.achievementsUnlocked}
             color="text-dbz-blue-light"
           />
           <StatCard
             label={<T k="statsPage.shopItems" />}
-            value={stats.shopItems.toLocaleString("fr-FR")}
+            value={stats.shopItems}
             color="text-dbz-orange"
           />
           <StatCard
             label={<T k="statsPage.inventoryItems" />}
-            value={stats.inventoryItems.toLocaleString("fr-FR")}
+            value={stats.inventoryItems}
             color="text-dbz-blue-light"
           />
         </div>
@@ -107,17 +105,17 @@ export default async function StatsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <AudienceTile
           icon={<Groupe className="h-5 w-5" />}
-          value={nf.format(activity.visitorsThisMonth)}
+          value={activity.visitorsThisMonth}
           label={<T k="statsPage.visitorsThisMonth" />}
         />
         <AudienceTile
           icon={<Oeil className="h-5 w-5" />}
-          value={nf.format(activity.pageviewsThisMonth)}
+          value={activity.pageviewsThisMonth}
           label={<T k="statsPage.pageviewsThisMonth" />}
         />
         <AudienceTile
           icon={<Tendance className="h-5 w-5" />}
-          value={nf.format(activity.visitorsAllTime)}
+          value={activity.visitorsAllTime}
           label={<T k="statsPage.visitorsAllTime" />}
         />
       </div>
@@ -151,7 +149,7 @@ export default async function StatsPage() {
                     </span>
                   </div>
                   <span className="shrink-0 font-mono text-sm text-white/50">
-                    <T k="statsPage.views" values={{ views: nf.format(p.views) }} />
+                    <T k="statsPage.views" values={{ views: <TNumber value={p.views} /> }} />
                   </span>
                 </Link>
               </li>
@@ -174,14 +172,14 @@ function StatCard({
   color,
 }: {
   label: React.ReactNode;
-  value: string | number;
+  value: number;
   suffix?: string;
   color: string;
 }) {
   return (
     <div className="dbz-panel p-6 text-center">
       <div className={`text-5xl font-saiyan ${color} mb-2`}>
-        {value}
+        <TNumber value={value} />
         {suffix && <span className="text-2xl text-dbz-blue-light ml-1">{suffix}</span>}
       </div>
       <div className="text-xs font-bold uppercase tracking-widest text-dbz-blue-light">{label}</div>
@@ -195,13 +193,15 @@ function AudienceTile({
   label,
 }: {
   icon: React.ReactNode;
-  value: string;
+  value: number;
   label: React.ReactNode;
 }) {
   return (
     <div className="dbz-panel px-5 py-6 text-center">
       <div className="mb-3 flex justify-center text-dbz-orange">{icon}</div>
-      <p className="font-saiyan text-3xl text-white leading-none">{value}</p>
+      <p className="font-saiyan text-3xl text-white leading-none">
+        <TNumber value={value} />
+      </p>
       <p className="mt-2 text-xs uppercase tracking-wider text-white/50">{label}</p>
     </div>
   );

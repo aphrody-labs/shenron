@@ -18,7 +18,7 @@ import { toMillis, yearOf } from "@/lib/epoch";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { TrackHistory } from "@/components/history/TrackHistory";
 import { publicDatabookImage } from "@/lib/databook-media";
-import { T } from "@/components/T";
+import { T, TDate } from "@/components/T";
 
 export const revalidate = 3600;
 
@@ -69,8 +69,6 @@ const MIGRATED_BOOKS_TO_MANGA: Record<number, number> = {
 };
 
 const MIGRATED_LIGHT_NOVELS = new Set([58, 59]);
-
-import { formatEpochLongDateFr as formatDate } from "@/lib/format-date";
 
 /**
  * Description de repli, composée à partir des données réelles de la fiche.
@@ -309,7 +307,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
                   <T k="catalog.fields.publishedAt" />
                 </span>
                 <span className="min-w-0 text-right font-bold text-white">
-                  {formatDate(book.published_at)}
+                  <TDate value={toMillis(book.published_at)} format="long" />
                 </span>
               </div>
             )}

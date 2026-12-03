@@ -30,14 +30,13 @@ export interface TabItem {
   count?: number | null;
 }
 
-const nf = new Intl.NumberFormat("fr-FR");
-
 export function TabNav({
   items,
   active,
   ariaLabel = "Onglets",
   className = "",
   linkComponent: LinkComponent = "a",
+  formatNumber,
 }: {
   items: readonly TabItem[];
   /** `href` de l'onglet courant. */
@@ -45,6 +44,8 @@ export function TabNav({
   ariaLabel?: string;
   className?: string;
   linkComponent?: ComponentType<TabLinkProps> | "a";
+  /** Prints a count in the reader's language; the host passes a client island (`<TNumber>`). */
+  formatNumber: (value: number) => ReactNode;
 }) {
   return (
     <nav
@@ -80,7 +81,7 @@ export function TabNav({
                         : "shrink-0 tabular-nums text-os/65"
                     }
                   >
-                    {nf.format(item.count)}
+                    {formatNumber(item.count)}
                   </span>
                 )}
               </LinkComponent>

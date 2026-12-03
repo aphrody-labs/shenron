@@ -12,7 +12,7 @@ import { createCanvas } from "@napi-rs/canvas";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { LevelService } from "~/services/LevelService";
-import { formatXP } from "~/lib/xp";
+import { formatXP } from "@aphrody/shenron-config/xp";
 import { logger } from "~/lib/logger";
 import { drawScanlines, rgba, textWithShadow, font } from "~/lib/canvas-kit";
 
@@ -73,7 +73,7 @@ async function renderScouter(user: User, xp: number, accent: string): Promise<Bu
   ctx.shadowColor = accent;
   ctx.shadowBlur = 15;
   ctx.fillStyle = accent;
-  const kiText = formatXP(xp);
+  const kiText = formatXP(xp, "fr");
   const textWidth = ctx.measureText(kiText).width;
   ctx.fillText(kiText, 500 - textWidth - 20, 160);
   ctx.shadowBlur = 0;
@@ -118,7 +118,7 @@ export class ScanCommand {
 
     const embed = new EmbedBuilder()
       .setTitle(`🔍 Scan de ${user.username}`)
-      .setDescription(`${line}\n\n**Power Level:** \`${formatXP(xp)}\``)
+      .setDescription(`${line}\n\n**Power Level:** \`${formatXP(xp, "fr")}\``)
       .setColor(Number.parseInt(accent.slice(1), 16));
     try {
       const buf = await renderScouter(user, xp, accent);

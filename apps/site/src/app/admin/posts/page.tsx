@@ -1,18 +1,12 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { Crayon, Document, Etoile, Plus } from "@aphrody/shenron-ui/icones";
 import { Badge } from "@aphrody/shenron-ui/badge";
 import { Button } from "@aphrody/shenron-ui/button";
 import { cn } from "@aphrody/shenron-ui/lib/utils";
 import type { PostStatus } from "@/db/schema";
 import { nowDate } from "@/lib/clock";
-
-const dateCourte = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +28,7 @@ export default async function AdminPosts({
   const filter: FilterKey = FILTERS.some((f) => f === statut) ? (statut as FilterKey) : "all";
 
   const t = await getTranslations("admin.posts");
+  const format = await getFormatter();
   const all = await db.query.posts.findMany({
     orderBy: (p, { desc }) => desc(p.updatedAt),
     with: { author: true },
@@ -140,7 +135,7 @@ export default async function AdminPosts({
                     <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-white/50">
                       <span>{post.author?.username ?? "—"}</span>
                       <span aria-hidden>·</span>
-                      <span>{dateCourte.format(date)}</span>
+                      <span>{format.dateTime(date, "short")}</span>
                       <span aria-hidden>·</span>
                       <span>{t("readingMinutes", { count: post.readingMinutes })}</span>
                       {post.tags?.length > 0 && (

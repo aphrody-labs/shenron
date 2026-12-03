@@ -9,7 +9,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { AGENT_SCOPES } from "@/db/schema";
 import { listAgentAudit, listAgentKeys } from "@/lib/agent-keys";
 import { scopeMessageKey } from "@/lib/agent-scopes";
@@ -21,17 +21,10 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Agents & API" };
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  timeZone: "Europe/Paris",
-  day: "2-digit",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
 export default async function AdminAgentsPage() {
   const t = await getTranslations("admin.agents");
   const tScopes = await getTranslations("agentScopes");
+  const format = await getFormatter();
   // Une lecture qui échoue n'est pas une liste vide : chaque source garde son état réel.
   const [keys, audit] = await Promise.all([
     loadSource("clés", listAgentKeys),
@@ -107,7 +100,7 @@ export default async function AdminAgentsPage() {
                 {audit.data.map((row) => (
                   <tr key={row.id} className="border-b border-white/[0.06] text-white/70">
                     <td className="whitespace-nowrap py-2 pr-4 tabular-nums text-white/45">
-                      {dateFormat.format(new Date(row.createdAt))}
+                      {format.dateTime(new Date(row.createdAt), "dayMonthTime")}
                     </td>
                     <td className="py-2 pr-4">{row.keyName ?? "—"}</td>
                     <td className="py-2 pr-4 font-mono text-[12px]">

@@ -279,13 +279,18 @@ function journeyFor(entry: LaunchCategory): Journey {
   return entry.scope === "wiki" ? "encyclopedie" : "decouvrir";
 }
 
+/** Names of the registry entries (the registry carries ids only), in the reference language. */
+const launchEntries = getReferenceTranslations("launchEntries");
+type LaunchEntryMessage = Parameters<typeof launchEntries>[0];
+
 /** Destination dérivée d'une entrée du registre d'accès. */
 function fromEntry(entry: LaunchCategory): SiteDestination | null {
   if (!entry.href) return null;
+  const blurb = `${entry.key}.blurb` as LaunchEntryMessage;
   return {
     href: entry.href,
-    label: entry.label,
-    blurb: entry.blurb,
+    label: launchEntries(`${entry.key}.label` as LaunchEntryMessage),
+    blurb: launchEntries.has(blurb) ? launchEntries(blurb) : undefined,
     journey: journeyFor(entry),
     // Une entrée dont le défaut est `admin`/`members` reste annoncée comme telle :
     // l'appelant filtrera sur l'accès RÉEL, mais la carte ne doit pas prétendre

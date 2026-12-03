@@ -8,7 +8,6 @@ import Link from "next/link";
 import Image from "next/image";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { dateCourte, dateLongue } from "@/lib/dates";
 import type { Metadata } from "next";
 import type { Article, WithContext } from "schema-dts";
 
@@ -20,7 +19,7 @@ import { assetUrl } from "@/lib/assets";
 import { headingsFromHtml, publicPostFilter } from "@/lib/posts";
 import { listComments, reactionState } from "@/lib/social";
 import { CommentThread } from "@/components/social/CommentThread";
-import { T } from "@/components/T";
+import { T, TDate } from "@/components/T";
 import { ArticleLikeBar, NewsDomainBar } from "@/app/news/NewsClientParts";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { OfficialNewsDetail } from "@/components/news/OfficialNewsDetail";
@@ -229,6 +228,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     dateModified: post.updatedAt.toISOString(),
     wordCount: post.wordCount || undefined,
     keywords: post.tags?.length ? post.tags.join(", ") : undefined,
+    // Language the article is written in (editorial content is French), not visitor-facing.
     inLanguage: "fr-FR",
     author: post.author?.username
       ? { "@type": "Person", name: post.author.username }
@@ -308,7 +308,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 )}
                 {post.publishedAt && (
                   <time dateTime={post.publishedAt.toISOString()}>
-                    {dateLongue(post.publishedAt)}
+                    <TDate value={post.publishedAt.toISOString()} format="long" />
                   </time>
                 )}
                 <span>
@@ -450,7 +450,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                   <p className="mt-2 flex flex-wrap gap-x-4 text-[0.8125rem] tabular-nums text-[color:var(--ed-ink-muted)]">
                     {p.publishedAt && (
                       <time dateTime={p.publishedAt.toISOString()}>
-                        {dateCourte(p.publishedAt)}
+                        <TDate value={p.publishedAt.toISOString()} format="short" />
                       </time>
                     )}
                     <span>

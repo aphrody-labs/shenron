@@ -676,6 +676,52 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(Object.keys(manifest.exports).filter((key) => key.includes("primitives"))).toEqual([]);
   });
 
+  it("formats dates and numbers in the reader's locale: no fr-FR literal in apps/site/src or packages/*/src", () => {
+    // About 140 `"fr-FR"` literals pinned dates, numbers and relative times to French
+    // (`toLocaleString("fr-FR")`, module-level `Intl.*Format("fr-FR")`, `formatZeni`/`formatXP`,
+    // `StatTiles`, `TabNav`, pagination, « il y a 3 min » in the feed), so a visitor switched to
+    // English or Japanese read `1 250` and `5 oct. 2026` inside English sentences. Dates and
+    // numbers now go through next-intl (`useFormatter`, `getFormatter`, the named formats of
+    // `src/i18n/formats.ts`, the `<TNumber>` / `<TDate>` / `<TRelative>` islands on cached
+    // pages); packages without React take the locale from their caller. The only literals left
+    // are server-to-server values (provider parameters, track tags, crawler metadata, the A2A
+    // report), each marked by a comment saying it is not visitor-facing, on its line or the one
+    // above.
+    const literal = /(["'`])fr-FR\1/;
+    const marker = /not visitor-facing/i;
+    const offenders = (path: string, text: string): string[] => {
+      const lines = text.split("\n");
+      return lines.flatMap((line, index) =>
+        literal.test(line) && !marker.test(line) && !marker.test(lines[index - 1] ?? "")
+          ? [`${path}:${index + 1}: ${line.trim()}`]
+          : [],
+      );
+    };
+    expect(offenders("dummy.ts", 'const nf = new Intl.NumberFormat("fr-FR");')).toHaveLength(1);
+    expect(offenders("dummy.ts", "n.toLocaleString('fr-FR')")).toHaveLength(1);
+    expect(
+      offenders("dummy.ts", '// Provider request parameter, not visitor-facing.\nlocale: "fr-FR",'),
+    ).toEqual([]);
+    expect(
+      offenders("dummy.ts", 'subtitleLocales: ["fr-FR"], // track tag, not visitor-facing'),
+    ).toEqual([]);
+
+    const found: string[] = [];
+    const roots = [
+      "apps/site/src",
+      ...readdirSync(join(REPO_ROOT, "packages")).map((name) => `packages/${name}/src`),
+    ];
+    for (const root of roots) {
+      const dir = join(REPO_ROOT, root);
+      if (!existsSync(dir)) continue;
+      for (const file of new Bun.Glob("**/*.{ts,tsx,js,mjs}").scanSync({ cwd: dir })) {
+        if (/(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/.test(file)) continue;
+        found.push(...offenders(`${root}/${file}`, readFileSync(join(dir, file), "utf8")));
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
   it("keeps user-facing text in the catalogues: no JSX text literal in apps/site/src or packages/ui/src", () => {
     // Thousands of French (and some English) strings were written straight into JSX and into
     // `aria-label` / `title` / `placeholder` / `alt` / `label`, so a reader who chose English or

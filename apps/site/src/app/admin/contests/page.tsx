@@ -10,7 +10,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/session";
 import { getMemberContributions, getTopRaters } from "@/lib/contributors";
 import { getShenronLeaderboard, type LeaderboardEntry } from "@/lib/shenron";
@@ -21,9 +21,6 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Concours communauté" };
 
 const ID_DISCORD = /^\d{5,25}$/;
-const fmt = (n: number) => n.toLocaleString("fr-FR");
-const dateFmt = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }) : "—";
 
 export default async function AdminConcoursPage({
   searchParams,
@@ -33,6 +30,10 @@ export default async function AdminConcoursPage({
   await requireAdmin();
   const t = await getTranslations("admin.contests");
   const tCommon = await getTranslations("common");
+  const format = await getFormatter();
+  const locale = await getLocale();
+  const fmt = (n: number) => format.number(n);
+  const dateFmt = (iso: string | null) => (iso ? format.dateTime(new Date(iso), "dayMonth") : "—");
   const sp = await searchParams;
   const membre = sp.member ?? sp.membre;
   const selected = membre && ID_DISCORD.test(membre) ? membre : null;
@@ -176,7 +177,7 @@ export default async function AdminConcoursPage({
                     </td>
                     <td className="p-3 text-right font-mono text-white/65">{e.level}</td>
                     <td className="p-3 text-right font-mono font-bold text-amber-300">
-                      {formatZeni(e.zeni)}
+                      {formatZeni(e.zeni, locale)}
                     </td>
                     <td className="p-3 text-right">
                       <Link

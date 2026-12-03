@@ -231,13 +231,7 @@ export async function renderTvPage(options: {
     timecodeSec: typeof f.timecodeSec === "number" ? f.timecodeSec : null,
   }));
 
-  const airDate = ep.air_date
-    ? new Date(ep.air_date * 1000).toLocaleDateString("fr-FR", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      })
-    : undefined;
+  const airDate = ep.air_date ? ep.air_date * 1000 : undefined;
 
   const canonical =
     options.canonicalPath ??

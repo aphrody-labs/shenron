@@ -11,6 +11,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { TDate } from "@/components/T";
 import { Avatar } from "@/components/Avatar";
 import {
   useCallback,
@@ -589,7 +590,7 @@ export function EntityRating({
                             <div className="flex items-center gap-2">
                               <Stars value={c.score} size="sm" />
                               <span className="text-[11px] text-muted-foreground">
-                                {formatDate(c.updatedAt)}
+                                <TDate value={c.updatedAt} />
                               </span>
                             </div>
                           </div>
@@ -675,5 +676,3 @@ export function AggregateRatingBanner({
     </div>
   );
 }
-
-import { formatIsoDateFr as formatDate } from "@/lib/format-date";

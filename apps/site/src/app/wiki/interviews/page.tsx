@@ -3,7 +3,7 @@ import Link from "next/link";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { listToriyamaWords } from "@/lib/toriyama-words";
 import { ogMeta } from "@/lib/og";
-import { T } from "@/components/T";
+import { T, TNumber } from "@/components/T";
 import { InterviewsExplorer } from "@/components/wiki/InterviewsExplorer";
 import { InterviewsAtlas } from "@/components/wiki/InterviewsAtlas";
 import { getAllInterviews } from "@/lib/interviews-catalog";
@@ -65,8 +65,8 @@ export default async function InterviewsPage() {
           <T
             k="wiki.interviews.lead"
             values={{
-              total: total.toLocaleString("fr-FR"),
-              translated: translated.toLocaleString("fr-FR"),
+              total: <TNumber value={total} />,
+              translated: <TNumber value={translated} />,
             }}
           />
         </p>

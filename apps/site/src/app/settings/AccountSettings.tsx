@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useFormatter } from "next-intl";
 import { Download, Laptop, LoaderCircle, LogOut, ShieldCheck, Trash2, X } from "lucide-react";
 import { SignOut } from "@/components/SignOut";
 import { ResponsiveSections } from "@/components/profile/ResponsiveSections";
@@ -45,11 +46,6 @@ type AccountSession = {
   userAgent?: string | null;
 };
 
-const sessionDate = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 function describeDevice(userAgent: string | null | undefined, inconnu: string) {
   if (!userAgent) return inconnu;
   const os = /Android/i.test(userAgent)
@@ -81,6 +77,7 @@ export default function AccountSettings({ initial }: Props) {
   const [name, setName] = useState(initial.name);
   const [image, setImage] = useState(initial.image);
   const t = useT();
+  const format = useFormatter();
   const appareil = (ua: string | null | undefined) =>
     describeDevice(ua, t("settings.unknownDevice"));
   const [avis, setAvis] = useState<Avis | null>(null);
@@ -269,7 +266,7 @@ export default function AccountSettings({ initial }: Props) {
                     <p className="mt-1 truncate text-xs text-white/45">
                       {session.ipAddress || t("settings.unknownIp")}{" "}
                       {t("settings.lastActivity", {
-                        date: sessionDate.format(new Date(session.updatedAt)),
+                        date: format.dateTime(new Date(session.updatedAt), "shortDateTime"),
                       })}
                     </p>
                   </div>

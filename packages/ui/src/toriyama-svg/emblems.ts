@@ -15,7 +15,6 @@
 
 export interface EmblemDefinition {
   id: string;
-  title: string;
   kanji?: string;
   viewBox: string;
   bgCircleColor?: string;
@@ -32,7 +31,6 @@ export interface EmblemDefinition {
 export const EMBLEMS: Record<string, EmblemDefinition> = {
   kame: {
     id: "kame",
-    title: "Kame School Crest",
     kanji: "龜",
     viewBox: "0 0 100 100",
     bgCircleColor: "#ff6b00",
@@ -57,7 +55,6 @@ export const EMBLEMS: Record<string, EmblemDefinition> = {
 
   go: {
     id: "go",
-    title: "Son Goku Crest",
     kanji: "悟",
     viewBox: "0 0 100 100",
     bgCircleColor: "#f85b1a",
@@ -84,7 +81,6 @@ export const EMBLEMS: Record<string, EmblemDefinition> = {
 
   kai: {
     id: "kai",
-    title: "King Kai Crest",
     kanji: "界",
     viewBox: "0 0 100 100",
     bgCircleColor: "#d90429",
@@ -110,7 +106,6 @@ export const EMBLEMS: Record<string, EmblemDefinition> = {
 
   demon: {
     id: "demon",
-    title: "Demon Clan Crest (Piccolo)",
     kanji: "魔",
     viewBox: "0 0 100 100",
     bgCircleColor: "#5a189a",
@@ -140,7 +135,6 @@ export const EMBLEMS: Record<string, EmblemDefinition> = {
 
   capsuleCorp: {
     id: "capsuleCorp",
-    title: "Capsule Corporation Official Emblem",
     viewBox: "0 0 100 100",
     bgCircleColor: "#00b4d8",
     innerCircleColor: "#ffffff",
@@ -164,7 +158,6 @@ export const EMBLEMS: Record<string, EmblemDefinition> = {
 
   redRibbon: {
     id: "redRibbon",
-    title: "Red Ribbon Army Insignia",
     viewBox: "0 0 100 100",
     bgCircleColor: "#d90429",
     inkColor: "#121417",
@@ -193,7 +186,6 @@ export const EMBLEMS: Record<string, EmblemDefinition> = {
 
   majin: {
     id: "majin",
-    title: "Majin Brand (M)",
     viewBox: "0 0 100 100",
     inkColor: "#121417",
     paths: [
@@ -207,7 +199,6 @@ export const EMBLEMS: Record<string, EmblemDefinition> = {
 
   tenkaichi: {
     id: "tenkaichi",
-    title: "Tenkaichi Budokai Crest",
     kanji: "武",
     viewBox: "0 0 100 100",
     bgCircleColor: "#fed700",
@@ -230,7 +221,6 @@ export const EMBLEMS: Record<string, EmblemDefinition> = {
 
   vegetaRoyal: {
     id: "vegetaRoyal",
-    title: "Saiyan Royal Crest (Vegeta)",
     viewBox: "0 0 100 100",
     bgCircleColor: "#1b365d",
     inkColor: "#ffd700",

@@ -5,6 +5,7 @@
 
 import type { SVGProps } from "react";
 import { scouterBrackets } from "../toriyama-svg";
+import { svgName } from "./accessible-name";
 
 export interface ScouterHudOverlayProps extends Omit<SVGProps<SVGSVGElement>, "size"> {
   powerLevel?: number | string;
@@ -47,9 +48,7 @@ export function ScouterHudOverlay({
   ...props
 }: ScouterHudOverlayProps) {
   const c = COLOR_MAP[color] ?? COLOR_MAP.green;
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : { role: "img" as const, "aria-label": title ?? `Scouter HUD (Puissance: ${powerLevel})` };
+  const a11y = svgName(decorative, title, "toriyama.scouter", { power: powerLevel });
 
   const brackets = scouterBrackets(10, 10, 80, 80, 14);
 
@@ -60,9 +59,10 @@ export function ScouterHudOverlay({
       height={size}
       className={`inline-block select-none font-mono ${className}`}
       style={{ filter: `drop-shadow(0 0 8px ${c.glow})` }}
-      {...a11y}
+      {...a11y.props}
       {...props}
     >
+      {a11y.title}
       {/* Lens tint background */}
       <rect x="0" y="0" width="100" height="100" rx="6" fill={c.lens} />
 

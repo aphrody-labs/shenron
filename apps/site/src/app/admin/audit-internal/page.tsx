@@ -11,7 +11,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { api } from "@/lib/admin-api";
 
@@ -90,6 +90,7 @@ export default function AuditInternalPage() {
   const t = useTranslations("admin.auditInternal");
   const tCommon = useTranslations("common");
   const tTable = useTranslations("admin.table");
+  const format = useFormatter();
   const actionLabel = (code: string) => {
     const key = ACTION_LABEL_KEYS[code];
     return key ? t(`actions.${key}`) : code;
@@ -230,7 +231,7 @@ export default function AuditInternalPage() {
           <tbody>
             {logs.data?.rows.map((row) => {
               const createdAt = row.createdAt
-                ? new Date(row.createdAt).toLocaleString("fr-FR")
+                ? format.dateTime(new Date(row.createdAt), "dateTimeSeconds")
                 : "—";
               return (
                 <tr

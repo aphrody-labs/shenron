@@ -4,6 +4,7 @@
  */
 
 import type { SVGProps } from "react";
+import { svgName } from "./accessible-name";
 
 export interface PotaraEarringsProps extends Omit<SVGProps<SVGSVGElement>, "size"> {
   size?: number | string;
@@ -20,9 +21,7 @@ export function PotaraEarrings({
   decorative = false,
   ...props
 }: PotaraEarringsProps) {
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : { role: "img" as const, "aria-label": title ?? "Boucle Potara (Artefact de Fusion)" };
+  const a11y = svgName(decorative, title, "toriyama.potara");
 
   const orbFill = orbColor === "green" ? "#70e000" : "#fee440";
   const orbShadow = orbColor === "green" ? "#38b000" : "#ffb703";
@@ -34,9 +33,10 @@ export function PotaraEarrings({
       height={typeof size === "number" ? (size * 120) / 100 : size}
       className={`inline-block select-none ${className}`}
       style={{ filter: "drop-shadow(2px 3px 0px #121417)" }}
-      {...a11y}
+      {...a11y.props}
       {...props}
     >
+      {a11y.title}
       {/* Silver Ear Hook */}
       <path
         d="M 50 12 C 34 12 28 26 28 38 C 28 52 42 56 50 56 L 50 64"

@@ -37,7 +37,7 @@ import type { TimelineAtlas, TimelineEvent } from "@aphrody/shenron-api/contract
 import { SITE_URL } from "@/lib/config";
 import { resolveTvHref } from "@/lib/tv";
 import { useTvHost } from "@/components/tv/TvSubNav";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 export type TimelineBranchId = "main" | "future" | "cell" | "gt" | "movies";
 
@@ -483,6 +483,7 @@ export function RecursiveTimelineCanvas({
   const isTvHost = useTvHost();
   const t = useTranslations("wikiTimeline.canvas");
   const tEra = useTranslations("wikiChronology.eraLabels");
+  const format = useFormatter();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement | "loading" | "error">>(new Map());
@@ -508,7 +509,7 @@ export function RecursiveTimelineCanvas({
   const [pathIds, setPathIds] = useState<string[]>([]);
   const [inspectedNode, setInspectedNode] = useState<RecursiveNode | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [liveClock, setLiveClock] = useState<string | null>(null);
+  const [liveClock, setLiveClock] = useState<number | null>(null);
 
   // Camera transform (pan + zoom)
   const [camera, setCamera] = useState({ x: 32, y: 28, zoom: 1 });
@@ -530,14 +531,7 @@ export function RecursiveTimelineCanvas({
 
   // Live 1s clock tick for real-time telemetry bar (client-only to prevent SSR hydration mismatch)
   useEffect(() => {
-    const tick = () =>
-      setLiveClock(
-        new Date().toLocaleTimeString("fr-FR", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        }),
-      );
+    const tick = () => setLiveClock(Date.now());
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
@@ -1063,7 +1057,9 @@ export function RecursiveTimelineCanvas({
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
               <Radio size={12} className="animate-pulse" aria-hidden="true" />
               <span className="tabular-nums">
-                {liveClock ? t("liveClock", { time: liveClock }) : t("live")}
+                {liveClock
+                  ? t("liveClock", { time: format.dateTime(liveClock, "timeSeconds") })
+                  : t("live")}
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-[11px] font-medium text-white/75">

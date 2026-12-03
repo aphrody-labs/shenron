@@ -89,7 +89,6 @@ export interface NewsSearchItem {
   title: string;
   excerpt: string;
   image: string | null;
-  dateLabel: string | null;
   publishedIso: string;
   year: number | null;
   source: NewsSourceKind;

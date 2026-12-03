@@ -8,7 +8,7 @@
  * wrapper garde l'API historique (`unite`) et fournit les libellés depuis le
  * dictionnaire du site (`pagination.*`, même source que `useT`) ; une clé
  * absente retombe sur le texte français par défaut du paquet, sans avertissement.
- * La locale numérique reste `fr-FR`, comme avant le déplacement.
+ * Les nombres suivent la langue du lecteur (`useLangue`).
  */
 import { lookup } from "@/components/T";
 import { useLangue } from "@/lib/i18n/client";
@@ -45,7 +45,7 @@ export function Pagination({
   unite?: string;
   className?: string;
 }) {
-  const { dico } = useLangue();
+  const { dico, locale } = useLangue();
   const labels: PaginationLabels = { ...DEFAULT_PAGINATION_LABELS };
   for (const cle of CLES) labels[cle] = lookup(dico, `pagination.${cle}`) || labels[cle];
   labels.unit = unite ?? (lookup(dico, "pagination.unit") || labels.unit);
@@ -57,7 +57,7 @@ export function Pagination({
       total={total}
       onPageChange={onPageChange}
       urlParam={urlParam}
-      locale="fr-FR"
+      locale={locale}
       labels={labels}
       className={className}
     />

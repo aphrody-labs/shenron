@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import type { PowerLevel } from "@/lib/db-universe";
 import { CHARACTER_CANONICAL_SLUGS } from "@/lib/wiki-slugs";
@@ -56,6 +56,7 @@ export function PowerLevelsTable({
 }) {
   const t = useTranslations("wikiExplorer.list");
   const tp = useTranslations("wikiPower.table");
+  const format = useFormatter();
   const sourceLabel = (kind: string) => {
     const key = SOURCE_KEYS[kind];
     return key ? tp(`sources.${key}`) : kind;
@@ -315,7 +316,7 @@ export function PowerLevelsTable({
                             : isKiri
                               ? tp("kiriScaleTitle", { value: p.battle_power ?? 0, max: maxKiri })
                               : tp("logScaleTitle", {
-                                  max: Math.pow(10, maxLogBp).toLocaleString("fr-FR"),
+                                  max: format.number(Math.pow(10, maxLogBp)),
                                 })
                         }
                       >

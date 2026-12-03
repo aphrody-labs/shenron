@@ -148,7 +148,7 @@ function buildEmbed(
   if (game.stake > 0) {
     embed.addFields({
       name: "Mise",
-      value: `**${formatZeni(game.stake)}** par joueur, séquestrée · pot **${formatZeni(game.stake * 2)}**`,
+      value: `**${formatZeni(game.stake, "fr")}** par joueur, séquestrée · pot **${formatZeni(game.stake * 2, "fr")}**`,
       inline: true,
     });
   }
@@ -436,7 +436,8 @@ export class MorpionCommand {
     if (outcome.kind === "draw") {
       if (game.stake > 0)
         await this.rewards.payStakes("draw", game.playerX, game.playerO, game.stake);
-      const lines = game.stake > 0 ? [`Mises rendues (**${formatZeni(game.stake)}** chacun).`] : [];
+      const lines =
+        game.stake > 0 ? [`Mises rendues (**${formatZeni(game.stake, "fr")}** chacun).`] : [];
       for (const userId of [game.playerX, game.playerO]) {
         if (userId === MORPION_BOT) continue;
         const xp = await this.rewards.grantGameXp({ userId, outcome: "draw", game: label });
@@ -451,7 +452,9 @@ export class MorpionCommand {
 
     if (game.stake > 0) {
       await this.rewards.payStakes("win", winnerId, loserId, game.stake);
-      const lines = [`<@${winnerId}> remporte le pot : **${formatZeniDelta(game.stake * 2)}**.`];
+      const lines = [
+        `<@${winnerId}> remporte le pot : **${formatZeniDelta(game.stake * 2, "fr")}**.`,
+      ];
       const winnerXp = await this.rewards.grantGameXp({
         userId: winnerId,
         outcome: "win",
@@ -540,7 +543,7 @@ export class MorpionCommand {
     if (game.stake > 0 && idle) {
       const other = idle === game.playerX ? game.playerO : game.playerX;
       await this.rewards.payStakes("forfeit", other, idle, game.stake);
-      result = `<@${idle}> n'a pas joué à temps : <@${other}> remporte le pot (**${formatZeni(game.stake * 2)}**).`;
+      result = `<@${idle}> n'a pas joué à temps : <@${other}> remporte le pot (**${formatZeni(game.stake * 2, "fr")}**).`;
     } else if (game.stake > 0) {
       await this.rewards.payStakes("cancel", game.playerX, game.playerO, game.stake);
       result = "Partie expirée : mises rendues.";

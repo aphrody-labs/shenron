@@ -14,7 +14,7 @@
  *     portée fait réfléchir à ce qu'on donne.
  */
 import { useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   createAgentKeyAction,
   revokeAgentKeyAction,
@@ -23,17 +23,6 @@ import {
 } from "./_actions";
 import type { AgentKeyView } from "@/lib/agent-keys";
 import type { AgentScope } from "@/db/schema";
-
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  timeZone: "Europe/Paris",
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-const fmt = (iso: string | null) => (iso ? dateFormat.format(new Date(iso)) : "—");
 
 export function AgentKeysManager({
   keys,
@@ -45,6 +34,8 @@ export function AgentKeysManager({
   scopeDescriptions: Record<string, string>;
 }) {
   const t = useTranslations("admin.agents");
+  const format = useFormatter();
+  const fmt = (iso: string | null) => (iso ? format.dateTime(new Date(iso), "shortDateTime") : "—");
   const [pending, startTransition] = useTransition();
   const [created, setCreated] = useState<Extract<CreateResult, { ok: true }> | null>(null);
   const [error, setError] = useState<string | null>(null);

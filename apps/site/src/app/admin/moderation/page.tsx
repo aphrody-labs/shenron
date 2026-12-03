@@ -16,9 +16,8 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
-import { formatRelative } from "@/lib/admin-format";
 import { nowMs } from "@/lib/clock";
 
 // createdAt / expiresAt sont des entiers ms (timestamp_ms Drizzle → JSON → number)
@@ -408,6 +407,8 @@ function WarnsCard({
   pending: boolean;
 }) {
   const t = useTranslations("admin.moderation");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   const [confirmUnwarn, setConfirmUnwarn] = useState<{
     id: number;
     userId: string;
@@ -504,9 +505,9 @@ function WarnsCard({
                           <span className="text-zinc-500">#{w.id}</span>{" "}
                           <span
                             className="text-zinc-400"
-                            title={createdMs ? new Date(createdMs).toLocaleString("fr-FR") : ""}
+                            title={createdMs ? format.dateTime(createdMs, "dateTimeSeconds") : ""}
                           >
-                            {createdMs ? formatRelative(createdMs) : "—"}
+                            {createdMs ? format.relativeTime(createdMs, now) : "—"}
                           </span>{" "}
                           <span className="text-zinc-500">
                             {t("by", { moderator: `${w.moderatorId.slice(0, 6)}…` })}
@@ -551,6 +552,8 @@ function JailsCard({
   pending: boolean;
 }) {
   const t = useTranslations("admin.moderation");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   const [confirmUnjail, setConfirmUnjail] = useState<string | null>(null);
 
   return (
@@ -606,9 +609,9 @@ function JailsCard({
                         moderator: `${j.moderatorId.slice(0, 6)}…`,
                         when: () => (
                           <span
-                            title={createdMs ? new Date(createdMs).toLocaleString("fr-FR") : ""}
+                            title={createdMs ? format.dateTime(createdMs, "dateTimeSeconds") : ""}
                           >
-                            {createdMs ? formatRelative(createdMs) : "—"}
+                            {createdMs ? format.relativeTime(createdMs, now) : "—"}
                           </span>
                         ),
                       })}
@@ -617,8 +620,8 @@ function JailsCard({
                       <div className={expired ? "text-red-400 font-medium" : "text-zinc-500"}>
                         {t.rich(expired ? "expired" : "expires", {
                           when: () => (
-                            <span title={new Date(expiresMs).toLocaleString("fr-FR")}>
-                              {formatRelative(expiresMs)}
+                            <span title={format.dateTime(expiresMs, "dateTimeSeconds")}>
+                              {format.relativeTime(expiresMs, now)}
                             </span>
                           ),
                         })}
@@ -655,6 +658,8 @@ function JailsCard({
 
 function RecentCard({ rows, loading }: { rows: ActionLog[]; loading: boolean }) {
   const t = useTranslations("admin.moderation");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   return (
     <div className="card overflow-x-auto p-0">
       <div className="border-b border-zinc-800 p-4">
@@ -690,9 +695,9 @@ function RecentCard({ rows, loading }: { rows: ActionLog[]; loading: boolean }) 
                 <tr key={r.id} className="hover:bg-zinc-900/30">
                   <td
                     className="px-3 py-2 text-zinc-400"
-                    title={createdMs ? new Date(createdMs).toLocaleString("fr-FR") : ""}
+                    title={createdMs ? format.dateTime(createdMs, "dateTimeSeconds") : ""}
                   >
-                    {createdMs ? formatRelative(createdMs) : "—"}
+                    {createdMs ? format.relativeTime(createdMs, now) : "—"}
                   </td>
                   <td className="px-3 py-2">
                     <span className={`badge ${actionMeta?.color ?? ""}`}>

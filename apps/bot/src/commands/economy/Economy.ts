@@ -95,7 +95,7 @@ export class EconomyCommands {
                 ? list
                     .map(
                       (i) =>
-                        `• **${i.name}** (\`${i.key}\`) — **${formatZeni(prices.get(i.key) ?? i.price)}**\n> *${i.description ?? "Aucune description."}*`,
+                        `• **${i.name}** (\`${i.key}\`) — **${formatZeni(prices.get(i.key) ?? i.price, "fr")}**\n> *${i.description ?? "Aucune description."}*`,
                     )
                     .join("\n\n")
                 : "*Rien en vente dans ce rayon pour l'instant.*",
@@ -166,7 +166,7 @@ export class EconomyCommands {
           `L'objet a été ajouté à ton inventaire avec succès.`,
           "",
           `${SHENRON_SEPARATORS.solid}`,
-          `> **Montant déduit :** **${formatZeni(res.price ?? 0)}**`,
+          `> **Montant déduit :** **${formatZeni(res.price ?? 0, "fr")}**`,
           `${SHENRON_SEPARATORS.solid}`,
           `Pour l'équiper, utilise \`/inventaire equip\` ou le bouton ci-dessous.`,
         ].join("\n"),
@@ -582,7 +582,7 @@ export class EconomyCommands {
           `*La monnaie officielle circulant dans tout le sanctuaire Dragon Ball.*`,
           "",
           `${SHENRON_SEPARATORS.solid}`,
-          `> **Solde Disponible :** **${formatZeni(bal)}** *(Zénis)*`,
+          `> **Solde Disponible :** **${formatZeni(bal, "fr")}** *(Zénis)*`,
           `${SHENRON_SEPARATORS.solid}`,
         ].join("\n"),
       )
@@ -686,11 +686,12 @@ export class EconomyCommands {
       return this.eco.removeZeniUpTo(id, amount);
     };
     const summary = (count: number, moved: number, scope: string) =>
-      `✅ ${action === "give" ? "Crédité" : "Retiré"} : **${formatZeni(moved)}** au total sur ${count} ${scope}.`;
+      `✅ ${action === "give" ? "Crédité" : "Retiré"} : **${formatZeni(moved, "fr")}** au total sur ${count} ${scope}.`;
 
     if (user) {
       const moved = await apply(user.id);
-      const delta = action === "give" ? `+${formatZeni(moved)}` : `−${formatZeni(moved)}`;
+      const delta =
+        action === "give" ? `+${formatZeni(moved, "fr")}` : `−${formatZeni(moved, "fr")}`;
       const partial = action === "remove" && moved < amount ? " *(plafonné au solde)*" : "";
       await interaction.editReply({ content: `✅ ${user} : ${delta}${partial}` });
       return;

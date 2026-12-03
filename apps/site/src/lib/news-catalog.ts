@@ -28,7 +28,6 @@ export function toNewsSearchItem(record: OfficialNewsRecord): NewsSearchItem {
     title: record.titleFr || record.titleEn,
     excerpt: record.cleanSummaryFr || record.summaryFr || record.titleFr,
     image: record.image ?? null,
-    dateLabel: record.date ?? null,
     publishedIso: record.publishedIso,
     year: record.year ?? null,
     source: "official",

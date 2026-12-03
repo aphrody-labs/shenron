@@ -6,7 +6,7 @@ import {
   discordUserBanner,
 } from "@aphrody/shenron-config/public-urls";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Crown, Server, ShieldCheck, Mail, AlertCircle, ExternalLink } from "lucide-react";
 import { apiAt, ApiError } from "@/lib/admin-api";
 import { nowDate } from "@/lib/clock";
@@ -81,6 +81,7 @@ function bannerUrl(user: { id: string; banner: string | null }, size = 1024): st
 
 export default function AccountPage() {
   const t = useTranslations("admin.account");
+  const format = useFormatter();
   // Session locale (toujours dispo, peu importe la source d'auth)
   const session = useQuery({
     queryKey: ["auth", "me"],
@@ -262,13 +263,13 @@ export default function AccountPage() {
             </div>
             <div>
               <dt className="text-zinc-500">{t("joinedAt")}</dt>
-              <dd>{new Date(member.data.member.joined_at).toLocaleDateString("fr-FR")}</dd>
+              <dd>{format.dateTime(new Date(member.data.member.joined_at))}</dd>
             </div>
             <div>
               <dt className="text-zinc-500">{t("boostSince")}</dt>
               <dd>
                 {member.data.member.premium_since
-                  ? new Date(member.data.member.premium_since).toLocaleDateString("fr-FR")
+                  ? format.dateTime(new Date(member.data.member.premium_since))
                   : "—"}
               </dd>
             </div>
@@ -356,7 +357,10 @@ export default function AccountPage() {
                   <p className="text-xs text-zinc-500">
                     {g.owner && `${t("owner")} · `}
                     {t("members", {
-                      count: g.approximate_member_count?.toLocaleString("fr-FR") ?? "?",
+                      count:
+                        g.approximate_member_count === undefined
+                          ? "?"
+                          : format.number(g.approximate_member_count),
                     })}
                     {g.isCurrent && ` · ${t("botServer")}`}
                   </p>

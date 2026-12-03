@@ -5,7 +5,7 @@ import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import { listWikiSnake } from "@/lib/wiki-admin";
 import { tvCanonicalUrl } from "@/lib/tv";
 import Image from "next/image";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 const TABLE = "db_movies";
 
@@ -25,6 +25,7 @@ type Movie = {
 
 export default async function AdminFilmsPage() {
   const t = await getTranslations("admin.dbUniverse");
+  const format = await getFormatter();
   const movies = ((await listWikiSnake("db_movies")) as Movie[]).toSorted(
     (a, b) => (a.release_date ?? 0) - (b.release_date ?? 0),
   );
@@ -124,9 +125,7 @@ export default async function AdminFilmsPage() {
                     </td>
                     <td className="p-2 font-mono text-xs text-dbz-orange">{m.series}</td>
                     <td className="p-2 text-[11px] text-white/55">
-                      {m.release_date
-                        ? new Date(m.release_date * 1000).toLocaleDateString("fr-FR")
-                        : "—"}
+                      {m.release_date ? format.dateTime(new Date(m.release_date * 1000)) : "—"}
                     </td>
                     <td className="p-2 text-xs text-white/70">
                       {m.duration_min ? `${m.duration_min} min` : "—"}

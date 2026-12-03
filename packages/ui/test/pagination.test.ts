@@ -25,17 +25,27 @@ describe("Pagination (@aphrody/shenron-ui/pagination)", () => {
         parPage: 120,
         total: 1307,
         onPageChange: noop,
+        locale: "fr",
         labels: { unit: "fiches" },
       }),
     ).toBe(BEFORE.p1);
     expect(
-      render({ page: 6, parPage: 10, total: 105, onPageChange: noop, className: "mt-4" }),
+      render({
+        page: 6,
+        parPage: 10,
+        total: 105,
+        onPageChange: noop,
+        locale: "fr",
+        className: "mt-4",
+      }),
     ).toBe(BEFORE.p6);
-    expect(render({ page: 1, parPage: 10, total: 7, onPageChange: noop })).toBe(BEFORE.pone);
+    expect(render({ page: 1, parPage: 10, total: 7, onPageChange: noop, locale: "fr" })).toBe(
+      BEFORE.pone,
+    );
   });
 
   test("renders nothing for an empty list", () => {
-    expect(render({ page: 1, parPage: 10, total: 0, onPageChange: noop })).toBe("");
+    expect(render({ page: 1, parPage: 10, total: 0, onPageChange: noop, locale: "fr" })).toBe("");
   });
 
   test("labels and locale come from props", () => {

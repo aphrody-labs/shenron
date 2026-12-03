@@ -32,6 +32,7 @@ import { extraireSegments } from "@/lib/databooks-format";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 import { toMillis } from "@/lib/epoch";
+import { TDate } from "@/components/T";
 import {
   readAvailability,
   writeAvailability,
@@ -142,8 +143,6 @@ function yearOfTimestamp(v: number | null | undefined): number | null {
   const y = new Date(ms).getUTCFullYear();
   return Number.isFinite(y) ? y : null;
 }
-
-import { formatEpochMonthYearFr as formatDate } from "@/lib/format-date";
 
 function norm(s: string): string {
   return s
@@ -896,7 +895,11 @@ export function DatabookGrid({
                     </p>
                   )}
                   <p className="mt-0.5 truncate text-[11px] text-white/55">
-                    {formatDate(d.publishedAt)}
+                    {d.publishedAt ? (
+                      <TDate value={toMillis(d.publishedAt)} format="monthYear" />
+                    ) : (
+                      "—"
+                    )}
                     {d.author ? ` · ${d.author}` : ""}
                   </p>
                 </div>

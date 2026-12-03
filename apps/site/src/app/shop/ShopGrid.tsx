@@ -27,7 +27,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Cadenas, Chargement, Coche, Piece, Sac } from "@aphrody/shenron-ui/icones";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
 import { VieEmpty } from "@/components/site/VieEmpty";
@@ -76,7 +76,8 @@ const CURRENCY_GLYPH = "銭";
 const PREVIEW_AVATAR_GLYPH = "悟";
 const TYPE_ORDER: ShopItem["type"][] = ["banner", "card", "badge", "color", "title"];
 
-const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+/** Indexes and ratios: one decimal at most, in the reader's language. */
+const ONE_DECIMAL = { maximumFractionDigits: 1 } as const;
 
 /** Prix réellement débité (indexé si l'inflation est active). */
 const priceOf = (it: ShopItem) => it.effectivePrice ?? it.price;
@@ -99,6 +100,8 @@ const sampleStrong = (chunks: ReactNode) => (
 
 export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopEconomy | null }) {
   const t = useTranslations("shop");
+  const format = useFormatter();
+  const locale = useLocale();
   const [state, setState] = useState<Balance | null>(null);
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -258,7 +261,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                   </p>
                   <p className="mt-1 flex items-center gap-2 font-saiyan text-3xl text-dbz-yellow">
                     <Piece className="h-6 w-6" />
-                    {formatZeni(state?.balance ?? 0)}
+                    {formatZeni(state?.balance ?? 0, locale)}
                   </p>
                 </>
               )}
@@ -283,14 +286,16 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
               </p>
               {economy?.inflationEnabled ? (
                 <p className="mt-1 text-sm text-white/80">
-                  <strong className="font-saiyan text-xl text-white">×{nf.format(index)}</strong>{" "}
+                  <strong className="font-saiyan text-xl text-white">
+                    ×{format.number(index, ONE_DECIMAL)}
+                  </strong>{" "}
                   <span className={economy.change7d > 0 ? "text-red-300" : "text-emerald-300"}>
                     {t("change7d", {
-                      change: `${economy.change7d > 0 ? "+" : ""}${nf.format(economy.change7d)}`,
+                      change: `${economy.change7d > 0 ? "+" : ""}${format.number(economy.change7d, ONE_DECIMAL)}`,
                     })}
                   </span>
                   <span className="block text-[11px] text-white/40">
-                    {t("ceiling", { ceiling: nf.format(economy.ceiling) })}
+                    {t("ceiling", { ceiling: format.number(economy.ceiling, ONE_DECIMAL) })}
                   </span>
                 </p>
               ) : (
@@ -327,9 +332,9 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                 <span className="font-mono text-xs text-amber-100/80">{n.reference}</span>
                 <span className="text-amber-100">
                   {n.status === "collected"
-                    ? t("ursafCollected", { amount: formatZeni(n.collected) })
+                    ? t("ursafCollected", { amount: formatZeni(n.collected, locale) })
                     : t("ursafNotice", {
-                        amount: formatZeni(n.amount),
+                        amount: formatZeni(n.amount, locale),
                         rate: Math.round(n.rate * 100),
                       })}
                 </span>
@@ -366,7 +371,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                     className="block h-full rounded-xl border border-white/10 bg-black/25 p-3 transition-colors hover:border-dbz-yellow"
                   >
                     <span className="block font-saiyan text-lg text-dbz-yellow">
-                      {formatZeni(p.zeni)}
+                      {formatZeni(p.zeni, locale)}
                     </span>
                     <span className="block text-xs text-white/65">{p.label}</span>
                     <span className="mt-1 block text-[10px] text-white/35">{p.source.title}</span>
@@ -695,6 +700,8 @@ function PriceBlock({
   large?: boolean;
 }) {
   const t = useTranslations("shop");
+  const format = useFormatter();
+  const locale = useLocale();
   const price = priceOf(item);
   const moved = price !== item.price;
   const eq = canonEquivalent(price, canon);
@@ -705,15 +712,15 @@ function PriceBlock({
           {t("priceToday")}
         </span>
         <span className="text-right">
-          {moved && <s className="mr-2 text-xs text-white/35">{formatZeni(item.price)}</s>}
+          {moved && <s className="mr-2 text-xs text-white/35">{formatZeni(item.price, locale)}</s>}
           <strong className={`font-saiyan text-dbz-yellow ${large ? "text-3xl" : "text-xl"}`}>
-            {formatZeni(price)}
+            {formatZeni(price, locale)}
           </strong>
         </span>
       </div>
       {eq && (
         <p className="mt-1 text-right text-[11px] text-white/40">
-          ≈ {nf.format(eq.times)} × {eq.price.label}
+          ≈ {format.number(eq.times, ONE_DECIMAL)} × {eq.price.label}
         </p>
       )}
     </div>

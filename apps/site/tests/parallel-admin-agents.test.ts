@@ -12,9 +12,10 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createTranslator, NextIntlClientProvider } from "next-intl";
+import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
 import * as nextIntlServer from "next-intl/server";
 import fr from "../messages/fr.json";
+import { formats } from "../src/i18n/formats";
 import { A2A_ENFORCE_ENV, A2A_TOKEN_ENV } from "@aphrody/shenron-auth/a2a";
 import { A2A_TARGETS } from "@aphrody/shenron-pipeline/shenron/a2a";
 import type { AgentAuditView, AgentKeyView } from "@aphrody/shenron-db/repos/agent-keys";
@@ -29,6 +30,7 @@ mock.module("next-intl/server", () => ({
   ...nextIntlServer,
   getTranslations: async (namespace?: string) =>
     createTranslator({ locale: "fr", messages: fr, namespace: namespace as never }),
+  getFormatter: async () => createFormatter({ locale: "fr", timeZone: "Europe/Paris", formats }),
 }));
 /** Client components read their strings from the host provider, fed with the real catalogue. */
 const withIntl = (node: ReactNode) =>
@@ -36,6 +38,7 @@ const withIntl = (node: ReactNode) =>
     locale: "fr",
     messages: fr,
     timeZone: "Europe/Paris",
+    formats,
     children: node,
   });
 
@@ -255,9 +258,9 @@ describe("contrat des ordres admin", () => {
   });
 
   test("l'heure d'une enveloppe n'affiche jamais « Invalid Date »", () => {
-    expect(view.formatEnvelopeTime("pas une date")).toBe("—");
-    expect(view.formatEnvelopeTime("")).toBe("—");
-    expect(view.formatEnvelopeTime("2026-10-03T10:00:00Z")).toMatch(/\d{2}:\d{2}:\d{2}/);
+    expect(view.formatEnvelopeTime("pas une date", "fr")).toBe("—");
+    expect(view.formatEnvelopeTime("", "fr")).toBe("—");
+    expect(view.formatEnvelopeTime("2026-10-03T10:00:00Z", "fr")).toMatch(/\d{2}:\d{2}:\d{2}/);
   });
 });
 

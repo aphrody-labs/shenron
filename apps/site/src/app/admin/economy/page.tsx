@@ -20,9 +20,9 @@ import {
   Trophee,
 } from "@aphrody/shenron-ui/icones";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
-import { fmtNum } from "@/lib/admin-format";
+import { useBotFormat } from "@/components/admin/bot/useBotFormat";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
 interface EconomyStats {
@@ -116,6 +116,8 @@ const TX_LIMIT = 50;
 
 export default function AdminEconomyPage() {
   const t = useTranslations("admin");
+  const format = useFormatter();
+  const { number: fmtNum } = useBotFormat();
   const qc = useQueryClient();
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -401,7 +403,9 @@ export default function AdminEconomyPage() {
             const meta = action
               ? { label: t(`economy.actions.${action.key}`), color: action.color }
               : { label: tx.action, color: "text-zinc-400" };
-            const createdAt = tx.createdAt ? new Date(tx.createdAt).toLocaleString("fr-FR") : "—";
+            const createdAt = tx.createdAt
+              ? format.dateTime(new Date(tx.createdAt), "dateTimeSeconds")
+              : "—";
             return (
               <div
                 key={tx.id}
@@ -467,6 +471,7 @@ function EditBalanceButton({
 }) {
   const t = useTranslations("admin.economy");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(String(current));
   const [confirm, setConfirm] = useState(false);
@@ -493,7 +498,7 @@ function EditBalanceButton({
       {confirm && (
         <ConfirmDialog
           title={t("setBalanceTitle")}
-          message={t("setBalanceMessage", { amount: formatZeni(pendingAmount) })}
+          message={t("setBalanceMessage", { amount: formatZeni(pendingAmount, locale) })}
           confirmLabel={t("setBalanceConfirm")}
           onConfirm={() => {
             onSave(pendingAmount);
@@ -548,6 +553,7 @@ function BulkGiveForm({
   pending: boolean;
 }) {
   const t = useTranslations("admin.economy");
+  const locale = useLocale();
   const [mode, setMode] = useState<"user" | "role" | "all">("user");
   const [userId, setUserId] = useState("");
   const [roleId, setRoleId] = useState("");
@@ -569,10 +575,16 @@ function BulkGiveForm({
     confirm === null
       ? ""
       : confirm.mode === "all"
-        ? t("giveConfirmAll", { amount: formatZeni(confirm.amount) })
+        ? t("giveConfirmAll", { amount: formatZeni(confirm.amount, locale) })
         : confirm.mode === "role"
-          ? t("giveConfirmRole", { amount: formatZeni(confirm.amount), role: confirm.roleId })
-          : t("giveConfirmUser", { amount: formatZeni(confirm.amount), user: confirm.userId });
+          ? t("giveConfirmRole", {
+              amount: formatZeni(confirm.amount, locale),
+              role: confirm.roleId,
+            })
+          : t("giveConfirmUser", {
+              amount: formatZeni(confirm.amount, locale),
+              user: confirm.userId,
+            });
 
   return (
     <>
@@ -580,7 +592,7 @@ function BulkGiveForm({
         <ConfirmDialog
           title={t("giveConfirmTitle")}
           message={confirmMsg}
-          confirmLabel={t("giveConfirmLabel", { amount: formatZeni(confirm.amount) })}
+          confirmLabel={t("giveConfirmLabel", { amount: formatZeni(confirm.amount, locale) })}
           onConfirm={() => {
             onSubmit({
               mode: confirm.mode,

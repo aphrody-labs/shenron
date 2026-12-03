@@ -43,7 +43,7 @@ const SORT_KEYS = {
   populaire: "sortPopular",
 } as const satisfies Record<CommentSort, string>;
 
-import { formatIsoDateTimeFr as formatDate } from "@/lib/format-date";
+import { TDate } from "@/components/T";
 
 /**
  * Préfixe du brouillon local de `PlainField`. Il est recopié ici parce que le
@@ -507,7 +507,9 @@ function CommentCard({
             {t("pinnedBadge")}
           </span>
         )}
-        <time dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>
+        <time dateTime={comment.createdAt}>
+          <TDate value={comment.createdAt} format="shortDateTime" />
+        </time>
         {comment.edited && <span className="text-white/35">· {t("edited")}</span>}
       </header>
 

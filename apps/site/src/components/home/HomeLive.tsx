@@ -12,6 +12,7 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import Link from "next/link";
+import { useFormatter } from "next-intl";
 import { ExternalLink } from "@aphrody/shenron-ui/external";
 import { Avatar } from "@/components/Avatar";
 import { useT } from "@/components/T";
@@ -69,8 +70,6 @@ export function HomeLiveProvider({
   return <LiveContext.Provider value={live}>{children}</LiveContext.Provider>;
 }
 
-const nf = new Intl.NumberFormat("fr-FR");
-
 const STATUS_DOT: Record<string, string> = {
   online: "bg-dbz-green",
   idle: "bg-kinto-ombre",
@@ -100,6 +99,7 @@ export function HomeLivePanel({
   className?: string;
 }) {
   const t = useT();
+  const format = useFormatter();
   const live = useContext(LiveContext);
   const enLigne = live.onlineCount > 0;
   const chiffres = [
@@ -133,7 +133,7 @@ export function HomeLivePanel({
           <span className="font-semibold text-os">{t("home.pantheon.onlineNow")}</span>
           <span className="tabular-nums text-os/70">
             {live.presence.online}
-            {live.presence.total > 0 ? ` / ${nf.format(live.presence.total)}` : ""}
+            {live.presence.total > 0 ? ` / ${format.number(live.presence.total)}` : ""}
           </span>
         </p>
         {membres.length > 0 ? (
@@ -168,7 +168,7 @@ export function HomeLivePanel({
           {chiffres.map((c) => (
             <div key={c.label} className="flex items-baseline justify-between gap-3 py-2 text-sm">
               <dt className="text-os/70">{c.label}</dt>
-              <dd className="tabular-nums font-semibold text-os">{nf.format(c.v)}</dd>
+              <dd className="tabular-nums font-semibold text-os">{format.number(c.v)}</dd>
             </div>
           ))}
         </dl>
@@ -205,6 +205,7 @@ export function HomePantheon({
   className?: string;
 }) {
   const t = useT();
+  const format = useFormatter();
   const { topMembers, topMembersAvailable } = useContext(LiveContext);
   return (
     <section
@@ -255,7 +256,7 @@ export function HomePantheon({
                 </span>
               </span>
               <span className="shrink-0 text-sm tabular-nums text-os/80">
-                {t("home.pantheon.xp", { value: nf.format(m.xp) })}
+                {t("home.pantheon.xp", { value: format.number(m.xp) })}
               </span>
             </li>
           ))}

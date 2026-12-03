@@ -1,7 +1,7 @@
 /* oxlint-disable jsx-a11y/control-has-associated-label -- legacy UI kept as-is (behavior-preserving lint pass) */
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/session";
 import { listAllTierlistsAdmin, type TierlistAdminFilter } from "@/lib/tierlists";
 import { toggleTierlistFlag, removeTierlist } from "./_actions";
@@ -23,9 +23,6 @@ const FILTERS: readonly TierlistAdminFilter[] = [
 function isFilter(v: string | undefined): v is TierlistAdminFilter {
   return !!v && FILTERS.some((f) => f === v);
 }
-
-const dateFmt = (d: Date) =>
-  new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 
 /** Petit bouton-formulaire qui bascule un drapeau de la tier list. */
 function FlagButton({
@@ -70,6 +67,8 @@ export default async function AdminTierlistsPage({
   // part pas pour un non-admin, même si le layout redirige en parallèle.
   await requireAdmin();
   const t = await getTranslations("admin.tierlists");
+  const format = await getFormatter();
+  const dateFmt = (d: Date) => format.dateTime(new Date(d), "short");
   const sp = await searchParams;
   const filter: TierlistAdminFilter = isFilter(sp.filter) ? sp.filter : "all";
   const q = (sp.q ?? "").trim();

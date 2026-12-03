@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 type BotEvent = {
   id: number;
@@ -35,6 +35,7 @@ const COLOR_BY_TYPE: Record<string, string> = {
 
 export function EventsStream({ max }: { max: number }) {
   const t = useTranslations("admin.events");
+  const format = useFormatter();
   const [events, setEvents] = useState<BotEvent[]>([]);
   const [connected, setConnected] = useState(false);
   const counterRef = useRef(0);
@@ -112,12 +113,7 @@ export function EventsStream({ max }: { max: number }) {
                     <code className="text-[9px] text-zinc-500 font-mono">{e.type}</code>
                   </div>
                   <span className="text-[10px] text-zinc-500 font-mono">
-                    {new Date(e.ts).toLocaleTimeString("fr-FR", {
-                      hour12: false,
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      second: "2-digit",
-                    })}
+                    {format.dateTime(new Date(e.ts), "timeSeconds")}
                   </span>
                 </div>
                 <details>

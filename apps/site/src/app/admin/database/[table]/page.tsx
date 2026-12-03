@@ -16,7 +16,7 @@ import {
 import { useState, type ReactNode, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { SmartField } from "@/components/admin/SmartField";
 import { api, apiAt } from "@/lib/admin-api";
 import { assetUrl } from "@/lib/assets";
@@ -43,6 +43,7 @@ export default function TablePage() {
   const t = useTranslations("admin.databaseTable");
   const dbLabels = useTranslations("admin.database");
   const adminCatalogText = useTranslations("adminWikiCatalog");
+  const format = useFormatter();
   const { table } = useParams<{ table: string }>();
   const router = useRouter();
   // `?q=` pré-remplit la recherche : la worklist /admin/wiki/todo ouvre ainsi
@@ -419,7 +420,9 @@ export default function TablePage() {
                 >
                   {cols.map((c) => (
                     <td key={c} className="max-w-[200px] truncate px-3 py-2 text-xs">
-                      {renderCell(row[c], c, table, { yes: t("yes"), no: t("no") })}
+                      {renderCell(row[c], c, table, { yes: t("yes"), no: t("no") }, (d) =>
+                        format.dateTime(d),
+                      )}
                     </td>
                   ))}
                   <td className="px-3 py-2 text-right">
@@ -462,7 +465,7 @@ export default function TablePage() {
           {t("previousPage")}
         </button>
         <span className="text-xs text-white/50 tabular-nums">
-          {pagination.start}–{pagination.end} / {total.toLocaleString("fr-FR")}
+          {pagination.start}–{pagination.end} / {format.number(total)}
         </span>
         <button
           type="button"
@@ -524,6 +527,7 @@ function renderCell(
   col: string,
   table: string,
   booleanLabels: { yes: string; no: string },
+  formatDate: (date: Date) => string,
 ): ReactNode {
   if (v === null || v === undefined) return <span className="text-white/25">—</span>;
   if (typeof v === "boolean") return v ? booleanLabels.yes : booleanLabels.no;
@@ -569,7 +573,7 @@ function renderCell(
   // Timestamp numérique Unix ms ou s
   if (col && /date|at$/i.test(col) && /^\d{10,13}$/.test(s)) {
     const ms = s.length === 10 ? Number(s) * 1000 : Number(s);
-    return <span className="text-white/70">{new Date(ms).toLocaleDateString("fr-FR")}</span>;
+    return <span className="text-white/70">{formatDate(new Date(ms))}</span>;
   }
 
   return <span className="font-mono text-white/80">{s}</span>;

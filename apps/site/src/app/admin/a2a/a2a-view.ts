@@ -164,16 +164,15 @@ export function describeA2AUnreadable(): A2AFailure {
   return { kind: "server", message: "unreadable", status: null, terminal: false };
 }
 
-const timeFormat = new Intl.DateTimeFormat("fr-FR", {
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-});
-
-/** Heure d'une enveloppe ; `ts` vient d'une boîte aux lettres non fiable, jamais « Invalid Date ». */
-export function formatEnvelopeTime(ts: string): string {
+/**
+ * Time of an envelope in the reader's `locale` (passed by the caller); `ts` comes from an
+ * untrusted mailbox, so an invalid one prints « — », never « Invalid Date ».
+ */
+export function formatEnvelopeTime(ts: string, locale: string): string {
   const date = new Date(ts);
-  return Number.isNaN(date.getTime()) ? "—" : timeFormat.format(date);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
 // ---------------------------------------------------------------------------

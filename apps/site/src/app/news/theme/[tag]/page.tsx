@@ -6,7 +6,6 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { dateCourte } from "@/lib/dates";
 import type { Metadata } from "next";
 
 import { publicPostFilter } from "@/lib/posts";
@@ -14,7 +13,7 @@ import { countCommentsBatch, reactionCounts } from "@/lib/social";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { CardGrid, MangaCard } from "@/components/kit";
-import { T, TUnit } from "@/components/T";
+import { T, TDate, TUnit } from "@/components/T";
 import { ArticleCount, NewsSocialCounts } from "@/app/news/NewsClientParts";
 
 export const revalidate = 300;
@@ -169,7 +168,7 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
               <>
                 {post.publishedAt && (
                   <time dateTime={post.publishedAt.toISOString()}>
-                    {dateCourte(post.publishedAt)}
+                    <TDate value={post.publishedAt.toISOString()} format="short" />
                   </time>
                 )}
                 <span>

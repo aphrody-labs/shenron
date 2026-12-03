@@ -2,9 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
-import { formatRelative } from "@/lib/admin-format";
 
 interface ActionLog {
   id: number;
@@ -59,6 +58,8 @@ const ACTION_TYPE_LABELS: Record<number, string> = {
 export default function Audit() {
   const t = useTranslations("admin.audit");
   const tTable = useTranslations("admin.table");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   const [source, setSource] = useState<"local" | "discord">("local");
   const [page, setPage] = useState(0);
   const limit = 50;
@@ -180,9 +181,9 @@ export default function Audit() {
                   <tr key={r.id} className="hover:bg-zinc-900/30">
                     <td
                       className="px-3 py-2 text-zinc-400"
-                      title={new Date(r.createdAt).toLocaleString()}
+                      title={format.dateTime(new Date(r.createdAt), "dateTimeSeconds")}
                     >
-                      {formatRelative(r.createdAt)}
+                      {format.relativeTime(new Date(r.createdAt), now)}
                     </td>
                     <td className="px-3 py-2">
                       <span className="badge">{r.action}</span>

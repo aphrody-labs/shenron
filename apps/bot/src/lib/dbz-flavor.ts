@@ -2,8 +2,8 @@
  * Textes DBZ-thémés des passages de palier (`levelUpMessage`, 3 variantes par
  * niveau). La quête quotidienne est rendue par le template `daily_quest`.
  */
-import { t, type BotLang } from "./i18n";
-import { formatXP, xpRequiredForLevel } from "./xp";
+import { formatNumber, t, type BotLang } from "./i18n";
+import { xpRequiredForLevel } from "./xp";
 
 function pick<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
@@ -78,7 +78,7 @@ export function levelUpMessage(userId: string, newLevel: number, lang: BotLang =
   const variants = lang === "fr" ? LEVEL_FLAVORS[newLevel] : undefined;
   const flavor = variants ? pick(variants) : undefined;
   const header = threshold
-    ? t(lang, "levelUp.reached", { userId, xp: formatXP(threshold.xp) })
+    ? t(lang, "levelUp.reached", { userId, xp: formatNumber(lang, threshold.xp) })
     : t(lang, "levelUp.powerUp", { userId });
   return flavor ? `${header}\n${flavor}` : header;
 }

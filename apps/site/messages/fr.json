@@ -3959,6 +3959,29 @@
       "navLabel": "Navigation admin",
       "noMatch": "Aucune section ne correspond à « {query} ».",
       "sectionCount": "{count, plural, one {# rubrique} other {# rubriques}}"
+    },
+    "toriyama": {
+      "dragonBall": "{stars, plural, one {Dragon Ball à # étoile} other {Dragon Ball à # étoiles}}",
+      "dragonRadar": "Dragon Radar (détecteur de Dragon Balls)",
+      "kiAura": "Aura de ki",
+      "kintoUn": "Kinto-Un, le nuage magique",
+      "potara": "Boucle Potara (artefact de fusion)",
+      "scouter": "Scouter (puissance : {power})",
+      "senzu": "Senzu (haricot magique)",
+      "shenron": "Shenron, le dragon sacré",
+      "star": "Étoile",
+      "volume": "Tome {number}",
+      "emblems": {
+        "kame": "Emblème de l'école de la Tortue",
+        "go": "Emblème de Son Goku",
+        "kai": "Emblème de Kaïo",
+        "demon": "Emblème du clan des démons (Piccolo)",
+        "capsuleCorp": "Emblème de Capsule Corporation",
+        "redRibbon": "Insigne de l'armée du Ruban Rouge",
+        "majin": "Marque Majin (M)",
+        "tenkaichi": "Emblème du Tenkaichi Budokai",
+        "vegetaRoyal": "Emblème royal saiyan (Vegeta)"
+      }
     }
   },
   "wikiUi": {
@@ -13546,5 +13569,167 @@
     "editorialSources": "Lire, croiser les documents, retrouver les références. Une encyclopédie se construit ensemble.",
     "editorialImageNote": "Retrouvez les crédits des illustrations et les documents d’origine.",
     "editorialEpisodeSource": "Voir l’épisode source"
+  },
+  "launchEntries": {
+    "episodes": {
+      "label": "TV & Épisodes",
+      "blurb": "Les épisodes en streaming sur tv.dragonballfr.com"
+    },
+    "movies": {
+      "label": "Films & OAV",
+      "blurb": "Longs métrages et OAV sur tv.dragonballfr.com"
+    },
+    "timeline": {
+      "label": "Chronologie",
+      "blurb": "La frise complète de l'univers sur tv.dragonballfr.com"
+    },
+    "manga": {
+      "label": "Manga",
+      "blurb": "Les planches, tome par tome"
+    },
+    "cards": {
+      "label": "Cartes officielles",
+      "blurb": "Carddass, Jumbo et autres cartes officielles Dragon Ball"
+    },
+    "planets": {
+      "label": "Cosmologie (archive)"
+    },
+    "characters": {
+      "label": "Personnages"
+    },
+    "races": {
+      "label": "Races",
+      "blurb": "Peuples et espèces de l'univers"
+    },
+    "transformations": {
+      "label": "Transformations",
+      "blurb": "États et métamorphoses"
+    },
+    "techniques": {
+      "label": "Techniques",
+      "blurb": "Attaques, sorts et déplacements"
+    },
+    "sagas": {
+      "label": "Sagas & Événements",
+      "blurb": "Sagas, arcs, combats, tournois et jalons du récit"
+    },
+    "games": {
+      "label": "Jeux",
+      "blurb": "Adaptations vidéoludiques"
+    },
+    "databooks": {
+      "label": "Databooks",
+      "blurb": "Daizenshuu, Chōzenshū et artbooks officiels"
+    },
+    "workshop": {
+      "label": "Transcription et traduction",
+      "blurb": "Où en sont les planches du manga et des databooks"
+    },
+    "studio": {
+      "label": "Shenron Studio",
+      "blurb": "L'éditeur de traduction manga de Shenron"
+    },
+    "power-levels": {
+      "label": "Puissances & Scouter",
+      "blurb": "Niveaux de combat officiels et multiplicateurs"
+    },
+    "items": {
+      "label": "Objets & Technologies",
+      "blurb": "Capsules, reliques, armes et véhicules"
+    },
+    "locations": {
+      "label": "Lieux & Sanctuaires",
+      "blurb": "Géographie mythique, sanctuaires et planètes"
+    },
+    "music": {
+      "label": "Musiques & OST",
+      "blurb": "Génériques, OST orchestrales et insert songs cultes"
+    },
+    "tools": {
+      "label": "Outils & Modding",
+      "blurb": "Modding, shaders, émulateurs et API communautaires"
+    },
+    "corrections": {
+      "label": "Corriger"
+    },
+    "feed": {
+      "label": "Fil d'actualité"
+    },
+    "contribute": {
+      "label": "Contribuer",
+      "blurb": "Rejoindre l'effort de documentation et proposer des corrections"
+    },
+    "toriyama-archives": {
+      "label": "Canon",
+      "blurb": "Doctrine de canonicité et sources vérifiées"
+    },
+    "interviews": {
+      "label": "Interviews",
+      "blurb": "Entretiens, lettres d'auteur et introductions, cités à la source"
+    },
+    "toriyama-words": {
+      "label": "Les mots de Toriyama",
+      "blurb": "Interviews, lettres d'auteur et introductions de tomes, citées à la source"
+    },
+    "staff": {
+      "label": "Staff & Contributeurs",
+      "blurb": "Les bâtisseurs et artisans de l'univers Dragon Ball (auteurs, éditeurs, animateurs, compositeurs)"
+    },
+    "tierlists": {
+      "label": "Tier lists",
+      "blurb": "Créer, voter et partager ses classements"
+    },
+    "rankings": {
+      "label": "Classements",
+      "blurb": "Les tops de score et records de la communauté"
+    },
+    "shop": {
+      "label": "Boutique",
+      "blurb": "Cosmétiques, titres et récompenses en zénis"
+    },
+    "games-hub": {
+      "label": "Mini-jeux",
+      "blurb": "Arène, 2048, Bingo, Morpion et PFC"
+    },
+    "news": {
+      "label": "News & Actualités",
+      "blurb": "L'actualité de la licence et les sorties du moment"
+    },
+    "faq": {
+      "label": "FAQ & Questions",
+      "blurb": "Questions de la communauté et réponses sourcées sur l'œuvre"
+    },
+    "vip": {
+      "label": "Club VIP & Abonnement",
+      "blurb": "Lecture sans publicité et soutien mensuel ou annuel (Stripe & PayPal)"
+    },
+    "donations": {
+      "label": "Dons & Genki Dama",
+      "blurb": "Soutenir l'hébergement et la numérisation par un don ponctuel (Stripe & PayPal)"
+    },
+    "assistant": {
+      "label": "Assistant IA"
+    },
+    "canvas": {
+      "label": "Canvas"
+    },
+    "random": {
+      "label": "Au hasard"
+    },
+    "search": {
+      "label": "Recherche"
+    },
+    "stats": {
+      "label": "Statistiques"
+    },
+    "personas": {
+      "label": "Personas"
+    },
+    "commands": {
+      "label": "Commandes du bot"
+    },
+    "profile": {
+      "label": "Profil joueur"
+    }
   }
 }

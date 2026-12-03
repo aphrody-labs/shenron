@@ -110,12 +110,3 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
 
 /** Catégories à surfacer dans la nav du wiki (hors navbar → pas de doublon). */
 export const ENCYCLOPEDIA_CATEGORIES = WIKI_CATEGORIES.filter((c) => c.group === "encyclopedia");
-
-/** Résout la phrase de description d'une rubrique wiki (registre launch ou repli de catégorie). */
-export function resolveWikiCategoryBlurb(
-  category: WikiCategory,
-  launchBlurb?: string | null,
-): string | null {
-  const candidate = launchBlurb?.trim() || category.blurb?.trim();
-  return candidate ? candidate : null;
-}

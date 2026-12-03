@@ -12,6 +12,8 @@ import {
   corpsIcone,
   corpsNuage,
 } from "../toriyama-svg/kinto-un";
+import { svgName } from "./accessible-name";
+import { ToriyamaName } from "./ToriyamaName";
 
 function hashPrefix(seed: string): string {
   let h = 2166136261;
@@ -47,20 +49,20 @@ export function KintoUn({
   // Deterministic SVG clipPath/gradient IDs per variant/slot (SSR-safe, pure, zero React hooks).
   const corps =
     variante === "icone" ? corpsIcone({ prefix: `kti-${uid}` }) : corpsNuage(n, `kt-${uid}`);
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : { role: "img" as const, "aria-label": title ?? "Kinto-Un, le nuage magique" };
+  const a11y = svgName(decorative, title, "toriyama.kintoUn");
   return (
     <svg
       viewBox={`0 0 ${n.largeur} ${n.hauteur}`}
       width={largeur}
       height={hauteur}
       className={className}
-      {...a11y}
-      // Le corps est une chaîne générée par notre propre code, sans donnée
-      // externe : aucune entrée utilisateur n'y transite.
-      dangerouslySetInnerHTML={{ __html: corps }}
-    />
+      {...a11y.props}
+    >
+      {a11y.title}
+      {/* Le corps est une chaîne générée par notre propre code, sans donnée
+          externe : aucune entrée utilisateur n'y transite. */}
+      <g dangerouslySetInnerHTML={{ __html: corps }} />
+    </svg>
   );
 }
 
@@ -95,8 +97,13 @@ export function KintoUnLoader({
     <span
       className={`kt-loader inline-flex items-center ${className}`}
       style={{ width: largeur + size * 0.9, height: size * 1.4 }}
-      {...(decorative ? { "aria-hidden": true } : { "aria-label": "Chargement", role: "status" })}
+      {...(decorative ? { "aria-hidden": true } : { role: "status" })}
     >
+      {!decorative && (
+        <span className="sr-only">
+          <ToriyamaName k="loader.label" />
+        </span>
+      )}
       <svg
         viewBox="0 0 40 20"
         width={size * 0.9}

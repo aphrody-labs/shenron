@@ -21,26 +21,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Chip, ChipRow, SocialCounts } from "@/components/kit";
-import { TUnit } from "@/components/T";
+import { TRelative, TUnit } from "@/components/T";
 import type { FeedEntry, FeedKind } from "@/lib/feed";
-
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-/** Date courte relative pour l'immédiat, absolue au-delà — lisible dans un fil. */
-function when(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const minutes = Math.round((Date.now() - d.getTime()) / 60_000);
-  if (minutes < 1) return "à l'instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
-  if (minutes < 60 * 24) return `il y a ${Math.round(minutes / 60)} h`;
-  return dateFormat.format(d);
-}
 
 /** Badge tone by feed kind — clean semantic pill without one-sided card stripes. */
 const KIND_BADGE: Record<FeedKind, string> = {
@@ -74,7 +56,8 @@ function FeedMeta({ entry }: { entry: FeedEntry }) {
       <span className={`rounded px-1.5 py-0.5 ${KIND_BADGE[entry.kind]}`}>{entry.badge}</span>
       {entry.actor && <span className="text-white/65">{entry.actor}</span>}
       <time dateTime={entry.at} className="text-white/60">
-        {when(entry.at)}
+        {/* Relative for the last 24 h, absolute beyond, in the reader's language. */}
+        <TRelative value={entry.at} />
       </time>
       {entry.readingMinutes !== null && (
         <span className="text-white/60">

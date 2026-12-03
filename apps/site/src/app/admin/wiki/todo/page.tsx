@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import {
   CocheCercle,
   Document,
@@ -24,8 +24,6 @@ export const metadata = { title: "Fiches à compléter" };
 
 /** Plafond d'affichage par entité ; les comptes annoncés, eux, sont réels. */
 const PER_TABLE = 80;
-
-const nf = new Intl.NumberFormat("fr-FR");
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -126,6 +124,7 @@ async function GroupSection({
 }) {
   const t = await getTranslations("admin.wikiTodo");
   const dbLabels = await getTranslations("admin.database");
+  const format = await getFormatter();
   const { counts } = group;
   const truncated = group.rows.length < counts.total;
   const hiddenTruncated = masquees && group.hiddenRows.length < counts.hidden;
@@ -154,7 +153,7 @@ async function GroupSection({
           {t.rich("toComplete", {
             n: (chunks) => <span className="font-bold tabular-nums text-dbz-orange">{chunks}</span>,
             count: counts.total,
-            num: nf.format(counts.total),
+            num: format.number(counts.total),
           })}
         </span>
         <span className="text-xs text-white/45">
@@ -206,7 +205,7 @@ async function GroupSection({
             <span className="font-mono font-normal text-white/45">
               {hiddenTruncated
                 ? t("shownOfTotal", { shown: group.hiddenRows.length, total: counts.hidden })
-                : nf.format(counts.hidden)}
+                : format.number(counts.hidden)}
             </span>
             {hiddenTruncated && !truncated && (
               <span className="font-normal normal-case tracking-normal">{expandLink}</span>
@@ -226,6 +225,7 @@ async function GroupSection({
 export default async function WikiTodoPage({ searchParams }: { searchParams: SearchParams }) {
   const t = await getTranslations("admin");
   const dbLabels = await getTranslations("admin.database");
+  const format = await getFormatter();
   const params = await searchParams;
   const masquees = (one(params.hidden) ?? one(params.masquees)) === "1";
   const tout = one(params.expand) ?? one(params.tout);
@@ -280,13 +280,13 @@ export default async function WikiTodoPage({ searchParams }: { searchParams: Sea
                   ),
                   strong: (chunks) => <strong>{chunks}</strong>,
                   count: totals.hidden,
-                  num: nf.format(totals.hidden),
+                  num: format.number(totals.hidden),
                 })}{" "}
                 {masquees ? t("wikiTodo.hiddenListed") : t("wikiTodo.hiddenNotListed")}
               </p>
               <p className="text-xs text-white/45">
                 {hiddenGroups
-                  .map((g) => `${tableLabel(dbLabels, g.table)} ${nf.format(g.counts.hidden)}`)
+                  .map((g) => `${tableLabel(dbLabels, g.table)} ${format.number(g.counts.hidden)}`)
                   .join(" · ")}
               </p>
             </div>
@@ -319,7 +319,7 @@ export default async function WikiTodoPage({ searchParams }: { searchParams: Sea
               >
                 {tableLabel(dbLabels, g.table)}
                 <span className="font-mono tabular-nums text-dbz-orange">
-                  {nf.format(g.counts.total)}
+                  {format.number(g.counts.total)}
                 </span>
               </a>
             ))}

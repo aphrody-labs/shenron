@@ -16,7 +16,7 @@ import {
   Sac,
 } from "@aphrody/shenron-ui/icones";
 import { type FormEvent, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { RoleBadge } from "@/components/admin/RoleSelect";
 import { RolePicker } from "@/components/admin/RolePicker";
@@ -151,6 +151,7 @@ function parseMeta(metaStr: string | null): Record<string, unknown> | null {
 
 export default function ShopPage() {
   const t = useTranslations("admin.shop");
+  const locale = useLocale();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<ShopItem | null>(null);
   const [creating, setCreating] = useState(false);
@@ -633,7 +634,7 @@ export default function ShopPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <span className="badge badge-warning text-xs font-mono">
-                      {formatZeni(item.price ?? 0)}
+                      {formatZeni(item.price ?? 0, locale)}
                     </span>
                     {item.roleId && <RoleBadge roleId={item.roleId} />}
                   </div>

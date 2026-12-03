@@ -12,7 +12,7 @@
  * la session de l'admin et purgent le cache de l'écran elles-mêmes.
  */
 import { useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { hideCommentAction, pinCommentAction, restoreCommentAction } from "./_actions";
 import { SOCIAL_KIND_LABELS, type SocialKind } from "@/lib/social-shared";
@@ -33,14 +33,6 @@ export interface QueueRow {
   targetLabel: string | null;
 }
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
 const STATUS_STYLES: Record<QueueRow["status"], string> = {
   visible: "border-emerald-500/40 text-emerald-300",
   hidden: "border-amber-500/40 text-amber-300",
@@ -49,6 +41,7 @@ const STATUS_STYLES: Record<QueueRow["status"], string> = {
 
 export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
   const t = useTranslations("admin.commentModeration");
+  const format = useFormatter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -97,7 +90,9 @@ export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
                 {t("agent")}
               </span>
             )}
-            <time dateTime={row.createdAt}>{dateFormat.format(new Date(row.createdAt))}</time>
+            <time dateTime={row.createdAt}>
+              {format.dateTime(new Date(row.createdAt), "shortDateTime")}
+            </time>
             <span className="text-white/30">·</span>
             <span>
               {SOCIAL_KIND_LABELS[row.targetKind]}

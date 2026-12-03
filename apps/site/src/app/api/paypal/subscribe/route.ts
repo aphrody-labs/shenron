@@ -1,10 +1,17 @@
 import { eq } from "drizzle-orm";
+import { getLocale } from "next-intl/server";
 import { SITE_URL } from "@/lib/config";
 import { db } from "@/lib/db";
 import { sitePaypalSubscriptions, siteSubscriptionCheckoutReservations } from "@/db/schema";
 import { getCurrentUser } from "@/lib/session";
 import { env } from "@/lib/env";
-import { ensurePayPalReady, PayPalApiError, paypalPlanId, paypalRequest } from "@/lib/paypal";
+import {
+  ensurePayPalReady,
+  PayPalApiError,
+  paypalLocale,
+  paypalPlanId,
+  paypalRequest,
+} from "@/lib/paypal";
 import { isSameOriginPaymentRequest } from "@/lib/payment-request";
 import {
   releaseSubscriptionCheckout,
@@ -81,7 +88,7 @@ export async function POST(request: Request) {
         custom_id: user.sessionUserId,
         application_context: {
           brand_name: "Dragon Ball France",
-          locale: "fr-FR",
+          locale: paypalLocale(await getLocale()),
           user_action: "SUBSCRIBE_NOW",
           return_url: `${SITE_URL}/vip?provider=paypal&result=approved`,
           cancel_url: `${SITE_URL}/vip?provider=paypal&result=cancelled`,

@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { mangaLibraryImageUrl } from "@/lib/manga-library-image";
 import { CadreCase, PastilleTome } from "@aphrody/shenron-ui/toriyama/MotifsCouverture";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { EDITION_PAR_SERIE, libelleSerie } from "@/lib/manga-editions";
 import { formatVolumeReleaseDate } from "@/lib/manga-release-dates";
 import { useState } from "react";
@@ -55,6 +55,7 @@ export function VignetteTome({
 }) {
   const t = useTranslations("mangaUi");
   const tBadge = useTranslations("mangaCatalog.badge");
+  const locale = useLocale();
   const [brokenCover, setBrokenCover] = useState<string | null>(null);
   const titre = volume.title ?? t("volume", { number: volume.volumeNumber });
   const editionMeta = volume.series ? EDITION_PAR_SERIE[volume.series] : undefined;
@@ -66,7 +67,7 @@ export function VignetteTome({
       : editionMeta?.colorisation === "mixte"
         ? "mixte"
         : "nb";
-  const releaseDate = formatVolumeReleaseDate(volume.publishedAt);
+  const releaseDate = formatVolumeReleaseDate(volume.publishedAt, locale);
 
   return (
     <div

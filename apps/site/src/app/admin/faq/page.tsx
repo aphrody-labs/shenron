@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import {
   Archive,
   CheckCircle2,
@@ -17,7 +17,6 @@ import {
 import { db } from "@/lib/db";
 import { faqPosts, faqQuestions, FAQ_QUESTION_STATUSES, type FaqQuestionStatus } from "@/db/schema";
 import { requireAdmin } from "@/lib/session";
-import { dateCourte } from "@/lib/dates";
 import { countCommentsBatch, reactionCounts } from "@/lib/social";
 import { AdminPageHeading } from "@/components/admin/admin-ui";
 import { PublicViewLink } from "@/components/kit";
@@ -44,6 +43,7 @@ export default async function AdminFaqPage({
 }) {
   await requireAdmin();
   const t = await getTranslations("admin.faq");
+  const format = await getFormatter();
   const sp = await searchParams;
   const qFilter: FaqQuestionStatus | "all" =
     sp.qStatus &&
@@ -161,7 +161,7 @@ export default async function AdminFaqPage({
                     <span className="text-white/45">
                       {t("askedBy", {
                         name: q.authorName ?? q.author?.username ?? t("visitor"),
-                        date: dateCourte(q.createdAt),
+                        date: format.dateTime(new Date(q.createdAt), "short"),
                       })}
                     </span>
                   </div>

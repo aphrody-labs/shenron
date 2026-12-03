@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Bulle, Eclair, Tendance, Trophee } from "@aphrody/shenron-ui/icones";
 import { api } from "@/lib/admin-api";
-import { fmtNum } from "@/lib/admin-format";
+import { useBotFormat } from "@/components/admin/bot/useBotFormat";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
 interface User {
@@ -26,6 +26,8 @@ interface TotalsResponse {
 export default function StatsPage() {
   const t = useTranslations("admin.stats");
   const tLeaderboards = useTranslations("admin.leaderboards");
+  const locale = useLocale();
+  const { number: fmtNum } = useBotFormat();
   const totals = useQuery({
     queryKey: ["stats", "totals"],
     queryFn: () => api.get<TotalsResponse>("/stats/totals"),
@@ -83,7 +85,7 @@ export default function StatsPage() {
                 {tLeaderboards("xpValue", { count: u.xp ?? 0 })}
               </span>
               <span className="w-20 text-right font-mono text-xs text-amber-400">
-                {formatZeni(u.zeni ?? 0)}
+                {formatZeni(u.zeni ?? 0, locale)}
               </span>
               <span className="w-16 text-right font-mono text-xs text-zinc-500">
                 {t("level", { level: u.lastLevelReached ?? 0 })}

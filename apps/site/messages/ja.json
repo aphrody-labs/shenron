@@ -3959,6 +3959,29 @@
       "navLabel": "管理ナビゲーション",
       "noMatch": "「{query}」に一致するセクションはありません。",
       "sectionCount": "{count, plural, other {#セクション}}"
+    },
+    "toriyama": {
+      "dragonBall": "{stars}星のドラゴンボール",
+      "dragonRadar": "ドラゴンレーダー（ドラゴンボール探知機）",
+      "kiAura": "気のオーラ",
+      "kintoUn": "筋斗雲",
+      "potara": "ポタラ（合体の耳飾り）",
+      "scouter": "スカウター（戦闘力：{power}）",
+      "senzu": "仙豆",
+      "shenron": "神龍",
+      "star": "星",
+      "volume": "第{number}巻",
+      "emblems": {
+        "kame": "亀仙流の紋章",
+        "go": "孫悟空の紋章",
+        "kai": "界王の紋章",
+        "demon": "魔族の紋章（ピッコロ）",
+        "capsuleCorp": "カプセルコーポレーションのロゴ",
+        "redRibbon": "レッドリボン軍の記章",
+        "majin": "魔人の印（M）",
+        "tenkaichi": "天下一武道会の紋章",
+        "vegetaRoyal": "サイヤ王家の紋章（ベジータ）"
+      }
     }
   },
   "wikiUi": {
@@ -13546,5 +13569,167 @@
     "editorialSources": "読み、資料を照らし合わせ、出典をたどる。百科事典をみんなで育てよう。",
     "editorialImageNote": "イラストのクレジットと元の資料をご覧いただけます。",
     "editorialEpisodeSource": "出典のエピソードを見る"
+  },
+  "launchEntries": {
+    "episodes": {
+      "label": "TV・エピソード",
+      "blurb": "tv.dragonballfr.com でエピソードを配信中"
+    },
+    "movies": {
+      "label": "映画・OVA",
+      "blurb": "tv.dragonballfr.com の劇場版とOVA"
+    },
+    "timeline": {
+      "label": "年表",
+      "blurb": "tv.dragonballfr.com で見る宇宙の全年表"
+    },
+    "manga": {
+      "label": "漫画",
+      "blurb": "巻ごとに読む原稿"
+    },
+    "cards": {
+      "label": "公式カード",
+      "blurb": "カードダス、ジャンボほか公式ドラゴンボールカード"
+    },
+    "planets": {
+      "label": "宇宙論（アーカイブ）"
+    },
+    "characters": {
+      "label": "キャラクター"
+    },
+    "races": {
+      "label": "種族",
+      "blurb": "宇宙の民族と種族"
+    },
+    "transformations": {
+      "label": "変身",
+      "blurb": "形態と変身"
+    },
+    "techniques": {
+      "label": "技",
+      "blurb": "攻撃、術、移動技"
+    },
+    "sagas": {
+      "label": "サーガ・出来事",
+      "blurb": "サーガ、編、戦い、天下一武道会、物語の節目"
+    },
+    "games": {
+      "label": "ゲーム",
+      "blurb": "ゲーム化作品"
+    },
+    "databooks": {
+      "label": "データブック",
+      "blurb": "大全集、超全集、公式画集"
+    },
+    "workshop": {
+      "label": "文字起こしと翻訳",
+      "blurb": "漫画とデータブックの原稿の進捗"
+    },
+    "studio": {
+      "label": "Shenron Studio",
+      "blurb": "Shenron の漫画翻訳エディター"
+    },
+    "power-levels": {
+      "label": "戦闘力・スカウター",
+      "blurb": "公式の戦闘力と倍率"
+    },
+    "items": {
+      "label": "アイテム・テクノロジー",
+      "blurb": "カプセル、聖遺物、武器、乗り物"
+    },
+    "locations": {
+      "label": "場所・聖域",
+      "blurb": "神話的な地理、聖域、惑星"
+    },
+    "music": {
+      "label": "音楽・OST",
+      "blurb": "主題歌、オーケストラ劇伴、名挿入歌"
+    },
+    "tools": {
+      "label": "ツール・MOD",
+      "blurb": "MOD、シェーダー、エミュレーター、コミュニティAPI"
+    },
+    "corrections": {
+      "label": "修正する"
+    },
+    "feed": {
+      "label": "ニュースフィード"
+    },
+    "contribute": {
+      "label": "貢献する",
+      "blurb": "記録作業に参加し、修正を提案する"
+    },
+    "toriyama-archives": {
+      "label": "正史",
+      "blurb": "正史の方針と検証済みの出典"
+    },
+    "interviews": {
+      "label": "インタビュー",
+      "blurb": "インタビュー、作者の手紙、序文を出典から引用"
+    },
+    "toriyama-words": {
+      "label": "鳥山明の言葉",
+      "blurb": "インタビュー、作者の手紙、単行本の序文を出典から引用"
+    },
+    "staff": {
+      "label": "スタッフ・貢献者",
+      "blurb": "ドラゴンボールの世界を築いた人々（作者、編集者、アニメーター、作曲家）"
+    },
+    "tierlists": {
+      "label": "ティアリスト",
+      "blurb": "ランキングを作って投票し、共有する"
+    },
+    "rankings": {
+      "label": "ランキング",
+      "blurb": "コミュニティのハイスコアと記録"
+    },
+    "shop": {
+      "label": "ショップ",
+      "blurb": "ゼニーで手に入るコスメ、称号、報酬"
+    },
+    "games-hub": {
+      "label": "ミニゲーム",
+      "blurb": "アリーナ、2048、ビンゴ、三目並べ、じゃんけん"
+    },
+    "news": {
+      "label": "ニュース",
+      "blurb": "シリーズの最新情報と新作"
+    },
+    "faq": {
+      "label": "FAQ・質問",
+      "blurb": "コミュニティの質問と作品に関する出典付きの回答"
+    },
+    "vip": {
+      "label": "VIPクラブ・定期購読",
+      "blurb": "広告なしの閲覧と月額・年額の支援（Stripe・PayPal）"
+    },
+    "donations": {
+      "label": "寄付・元気玉",
+      "blurb": "単発の寄付でホスティングとデジタル化を支援（Stripe・PayPal）"
+    },
+    "assistant": {
+      "label": "AIアシスタント"
+    },
+    "canvas": {
+      "label": "Canvas"
+    },
+    "random": {
+      "label": "ランダム"
+    },
+    "search": {
+      "label": "検索"
+    },
+    "stats": {
+      "label": "統計"
+    },
+    "personas": {
+      "label": "ペルソナ"
+    },
+    "commands": {
+      "label": "ボットのコマンド"
+    },
+    "profile": {
+      "label": "プレイヤープロフィール"
+    }
   }
 }

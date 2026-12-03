@@ -8,7 +8,7 @@ mock.module("server-only", () => ({}));
 
 import fr from "../messages/fr.json";
 import { entryByKey } from "@aphrody/shenron-config/wiki-launch";
-import { resolveWikiCategoryBlurb, WIKI_CATEGORIES } from "../src/lib/wiki-categories";
+import { WIKI_CATEGORIES } from "../src/lib/wiki-categories";
 import { WikiSectionsReader } from "../src/components/wiki/WikiSectionsReader";
 import { WikiArticle, WikiSources } from "../src/components/wiki/WikiArticle";
 import { ContentCoverage } from "../src/components/wiki/ContentCoverage";
@@ -24,9 +24,15 @@ describe("wiki modern overhaul — launch blurbs & trilingual dictionaries", () 
     for (const cat of WIKI_CATEGORIES) {
       const entry = entryByKey(cat.key);
       expect(entry).toBeDefined();
-      const blurb = resolveWikiCategoryBlurb(cat, entry?.blurb);
-      expect(typeof blurb).toBe("string");
-      expect((blurb ?? "").trim().length).toBeGreaterThan(10);
+      // The registry carries ids only; its blurbs are catalogue keys in every locale.
+      for (const catalogue of [fr, siteEn, siteJa]) {
+        const launch = (catalogue.launchEntries as Record<string, { blurb?: string }>)[
+          entry?.key ?? ""
+        ];
+        const blurb = launch?.blurb?.trim() || cat.blurb?.trim() || "";
+        // Japanese says in five characters what French says in thirty.
+        expect(blurb.length).toBeGreaterThan(catalogue === fr ? 10 : 2);
+      }
     }
   });
 

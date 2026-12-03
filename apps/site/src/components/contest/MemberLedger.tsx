@@ -10,17 +10,11 @@
  */
 import Link from "next/link";
 import { Stars } from "@aphrody/shenron-ui/public/Stars";
-import { T } from "@/components/T";
+import { T, TDate } from "@/components/T";
 import type { CheatSignal, MemberContributions } from "@/lib/contributors";
 
-const dateFmt = (iso: string) =>
-  new Date(iso).toLocaleString("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+/** Server component on cached and dynamic pages alike: the date is a client island. */
+const dateFmt = (iso: string) => <TDate value={iso} format="shortDateTime" />;
 
 const TARGET_KEY: Record<string, string> = {
   episode: "profile.target.episode",

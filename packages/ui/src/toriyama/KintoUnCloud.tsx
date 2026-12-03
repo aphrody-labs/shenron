@@ -11,6 +11,7 @@
 
 import type { SVGProps } from "react";
 import { KINTO_UN_ILLUSTRATION, corpsNuage } from "../toriyama-svg/kinto-un";
+import { svgName } from "./accessible-name";
 
 export interface KintoUnCloudProps extends Omit<SVGProps<SVGSVGElement>, "size"> {
   width?: number | string;
@@ -31,9 +32,7 @@ export function KintoUnCloud({
   ...props
 }: KintoUnCloudProps) {
   const n = KINTO_UN_ILLUSTRATION;
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : { role: "img" as const, "aria-label": title ?? "Kinto-Un, le nuage magique" };
+  const a11y = svgName(decorative, title, "toriyama.kintoUn");
 
   return (
     <svg
@@ -42,12 +41,14 @@ export function KintoUnCloud({
       height={height}
       className={`inline-block select-none ${animated ? "transition-transform duration-300 ease-out motion-reduce:transition-none" : ""} ${className}`}
       style={style}
-      {...a11y}
+      {...a11y.props}
       {...props}
       // Préfixe d'ids propre (`ktc-*`) : il ne vole pas le `clipPath` d'un
       // `<KintoUn>` (`kt-*`) posé sur la même page. Corps généré par notre
       // code, sans donnée externe.
-      dangerouslySetInnerHTML={{ __html: corpsNuage(n, "ktc") }}
-    />
+    >
+      {a11y.title}
+      <g dangerouslySetInnerHTML={{ __html: corpsNuage(n, "ktc") }} />
+    </svg>
   );
 }

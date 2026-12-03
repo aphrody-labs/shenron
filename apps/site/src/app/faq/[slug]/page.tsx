@@ -10,7 +10,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { ShareButton } from "@/components/ShareButton";
 import { CommentThread } from "@/components/social/CommentThread";
 import { LikeButton } from "@/components/social/LikeButton";
-import { T, TUnit } from "@/components/T";
+import { T, TDate, TUnit } from "@/components/T";
 import { NewsDomainBar } from "@/app/news/NewsClientParts";
 import { FaqAdminEditButton } from "@/components/faq/FaqAdminEditButton";
 import { FaqArticleContent } from "@/components/faq/FaqArticleContent";
@@ -18,7 +18,6 @@ import { ArticleTocDisclosure, ArticleTocRail } from "@/app/news/[slug]/ArticleT
 import { ReadingProgress } from "@/app/news/[slug]/ReadingProgress";
 import { assetUrl } from "@/lib/assets";
 import { SITE_URL } from "@/lib/config";
-import { dateCourte, dateLongue } from "@/lib/dates";
 import { getPublicFaqPost, publicFaqFilter } from "@/lib/faq";
 import { headingsFromHtml } from "@/lib/posts";
 import { hasEditorialDatabase } from "@/lib/prerender";
@@ -137,6 +136,7 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
     dateModified: post.updatedAt.toISOString(),
     wordCount: post.wordCount || undefined,
     keywords: post.tags?.length ? post.tags.join(", ") : undefined,
+    // Language the answer is written in (editorial content is French), not visitor-facing.
     inLanguage: "fr-FR",
     author: post.author?.username
       ? { "@type": "Person", name: post.author.username }
@@ -195,7 +195,7 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
                 </span>
                 {post.publishedAt && (
                   <time dateTime={post.publishedAt.toISOString()}>
-                    {dateLongue(post.publishedAt)}
+                    <TDate value={post.publishedAt.toISOString()} format="long" />
                   </time>
                 )}
                 <span>
@@ -333,8 +333,10 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
                             {r.title}
                           </p>
                           <p className="mt-1 text-xs text-white/45">
-                            {r.publishedAt ? dateCourte(r.publishedAt) : ""} ·{" "}
-                            <TUnit value={r.readingMinutes} unit="minute" />
+                            {r.publishedAt ? (
+                              <TDate value={r.publishedAt.toISOString()} format="short" />
+                            ) : null}{" "}
+                            · <TUnit value={r.readingMinutes} unit="minute" />
                           </p>
                         </div>
                       </Link>

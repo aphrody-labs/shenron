@@ -4,7 +4,6 @@ import { desc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { posts as postsTable } from "@/db/schema";
 import { publicPostFilter } from "@/lib/posts";
-import { dateCourte } from "@/lib/dates";
 import { getAllOfficialNewsRecords, toNewsSearchItem } from "@/lib/news-catalog";
 import {
   classifyTextCategories,
@@ -86,7 +85,6 @@ async function loadEditorialNews(): Promise<SearchableEntry[]> {
           title: row.title,
           excerpt: row.excerpt,
           image: row.cover,
-          dateLabel: row.publishedAt ? dateCourte(row.publishedAt) : null,
           publishedIso,
           year,
           source: "editorial",

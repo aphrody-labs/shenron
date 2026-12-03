@@ -132,10 +132,10 @@ export class GameRewardService {
           { name: "Joueur", value: `<@${input.userId}>`, inline: true },
           {
             name: input.result.blocked ? "Gain refusé" : "Gain",
-            value: formatZeni(input.result.blocked ? input.amount : input.result.paid),
+            value: formatZeni(input.result.blocked ? input.amount : input.result.paid, "fr"),
             inline: true,
           },
-          { name: "Solde", value: formatZeni(balance), inline: true },
+          { name: "Solde", value: formatZeni(balance, "fr"), inline: true },
         )
         .setTimestamp(new Date());
       if (input.result.xp.xp > 0) {

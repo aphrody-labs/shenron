@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
@@ -49,6 +49,7 @@ export function TranscriptionsDashboard({
   initialData: TranscriptionsOverviewView;
 }) {
   const t = useTranslations("admin.transcriptionsDashboard");
+  const format = useFormatter();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<
     "vue-globale" | "databooks" | "manga" | "arbitrage" | "lots-gpu" | "traduction-vps" | "lexique"
@@ -312,8 +313,8 @@ export function TranscriptionsDashboard({
                   {databooks.transcriptionRate}%
                 </span>
                 <span className="text-xs text-white/45">
-                  ({databooks.transcribedPages.toLocaleString("fr-FR")} /{" "}
-                  {databooks.totalPages.toLocaleString("fr-FR")})
+                  ({format.number(databooks.transcribedPages)} /{" "}
+                  {format.number(databooks.totalPages)})
                 </span>
               </div>
               <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -324,7 +325,7 @@ export function TranscriptionsDashboard({
               </div>
               <p className="mt-2 text-[11px] text-white/40">
                 {t("japaneseCharsExtracted", {
-                  count: Math.round(databooks.japaneseChars / 1000).toLocaleString("fr-FR"),
+                  count: format.number(Math.round(databooks.japaneseChars / 1000)),
                 })}
               </p>
             </div>
@@ -339,8 +340,8 @@ export function TranscriptionsDashboard({
                   {databooks.translationRate}%
                 </span>
                 <span className="text-xs text-white/45">
-                  ({databooks.translatedPages.toLocaleString("fr-FR")} /{" "}
-                  {databooks.transcribedPages.toLocaleString("fr-FR")})
+                  ({format.number(databooks.translatedPages)} /{" "}
+                  {format.number(databooks.transcribedPages)})
                 </span>
               </div>
               <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -351,7 +352,7 @@ export function TranscriptionsDashboard({
               </div>
               <p className="mt-2 text-[11px] text-white/40">
                 {t("frenchCharsDeposited", {
-                  count: Math.round(databooks.frenchChars / 1000).toLocaleString("fr-FR"),
+                  count: format.number(Math.round(databooks.frenchChars / 1000)),
                 })}
               </p>
             </div>
@@ -364,8 +365,7 @@ export function TranscriptionsDashboard({
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="text-3xl font-bold tabular-nums text-green-400">100%</span>
                 <span className="text-xs text-white/45">
-                  ({manga.ocrWithText.toLocaleString("fr-FR")} /{" "}
-                  {manga.totalPages.toLocaleString("fr-FR")})
+                  ({format.number(manga.ocrWithText)} / {format.number(manga.totalPages)})
                 </span>
               </div>
               <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -481,7 +481,7 @@ export function TranscriptionsDashboard({
               <p className="text-xs text-white/50">
                 {t("databooksSummary", {
                   books: databooks.totalBooks,
-                  pages: databooks.transcribedPages.toLocaleString("fr-FR"),
+                  pages: format.number(databooks.transcribedPages),
                 })}
               </p>
             </div>
@@ -512,9 +512,7 @@ export function TranscriptionsDashboard({
             {manga.seriesBreakdown.map((s) => (
               <div key={s.series} className="rounded-lg border border-white/10 bg-white/5 p-4">
                 <div className="text-xs font-bold uppercase text-dbz-orange">{s.series}</div>
-                <div className="mt-2 text-2xl font-bold text-white">
-                  {s.pages.toLocaleString("fr-FR")}
-                </div>
+                <div className="mt-2 text-2xl font-bold text-white">{format.number(s.pages)}</div>
                 <div className="text-xs text-white/50">
                   {t("pagesInChapters", { count: s.chapters })}
                 </div>

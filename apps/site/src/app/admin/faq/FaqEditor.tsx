@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -85,6 +85,7 @@ export function FaqEditor({
   siteUrl: string;
 }) {
   const t = useTranslations("admin.faq");
+  const format = useFormatter();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -212,7 +213,7 @@ export function FaqEditor({
             <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
               <Check className="h-3.5 w-3.5" />
               {t("editor.savedAt", {
-                time: savedAt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+                time: format.dateTime(savedAt, "time"),
               })}
             </span>
           )}

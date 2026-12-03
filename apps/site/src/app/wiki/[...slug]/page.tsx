@@ -8,7 +8,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Image from "next/image";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 /** Extrait lisible du corps markdown, pour la balise description. */
 function extrait(body: string, max = 160): string {
@@ -74,12 +74,11 @@ export default async function WikiPage({ params }: { params: Promise<{ slug: str
   )
     notFound();
 
-  const [isAdmin, locale, r] = await Promise.all([
+  const [isAdmin, format, r] = await Promise.all([
     isCurrentUserAdmin(),
-    getLocale(),
+    getFormatter(),
     getTranslations("wikiPublic.reader"),
   ]);
-  const dateLocale = locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "fr-FR";
 
   return (
     <div className="wiki-container">
@@ -119,7 +118,7 @@ export default async function WikiPage({ params }: { params: Promise<{ slug: str
         </div>
       </div>
       <div className="mt-16 pt-8 border-t border-dbz-border text-xs text-gray-500">
-        {r("lastUpdated", { date: new Date(page.updatedAt).toLocaleDateString(dateLocale) })}
+        {r("lastUpdated", { date: format.dateTime(new Date(page.updatedAt), "short") })}
       </div>
     </div>
   );

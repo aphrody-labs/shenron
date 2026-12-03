@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { DISCORD_INVITE } from "@/lib/config";
 
 /** Takedown and answer delays are commitments: they live here, not in the catalogue. */
@@ -25,11 +25,13 @@ const external = (href: string) => (chunks: ReactNode) => (
 
 /**
  * Body of the licence page. A client component so the cached page still renders
- * in the reader's language, inline links included. `revisionDate` is formatted
- * by the server so the hydrated text matches the cached HTML.
+ * in the reader's language, inline links included. `revisionDate` is the instant
+ * of the server render (epoch ms), serialized with the cached HTML, so the hydrated
+ * text matches it; it is formatted here, in the reader's language.
  */
-export function LicenseContent({ revisionDate }: { revisionDate: string }) {
+export function LicenseContent({ revisionDate }: { revisionDate: number }) {
   const t = useTranslations("license");
+  const format = useFormatter();
   return (
     <>
       <div className="prose prose-invert prose-headings:font-display prose-headings:font-bold prose-headings:text-white prose-h2:text-[24px] prose-h2:mt-12 prose-h2:mb-4 prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-2 prose-h3:text-[18px] prose-h3:mt-8 prose-p:text-white/75 prose-p:leading-relaxed prose-p:text-[15px] prose-a:text-dbz-orange prose-a:no-underline hover:prose-a:underline prose-strong:text-white prose-li:text-white/75 prose-li:text-[15px] max-w-none">
@@ -77,7 +79,7 @@ export function LicenseContent({ revisionDate }: { revisionDate: string }) {
         </ul>
 
         <h2>{t("s7")}</h2>
-        <p>{t("s7Text", { date: revisionDate })}</p>
+        <p>{t("s7Text", { date: format.dateTime(revisionDate, "long") })}</p>
       </div>
 
       <div className="mt-16 p-8 rounded-2xl bg-white/[0.04] border border-white/[0.06] flex flex-wrap items-center justify-between gap-4">

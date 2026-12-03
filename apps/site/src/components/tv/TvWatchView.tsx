@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useId, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { ArrowUpDown, Bookmark, BookmarkCheck, Share2 } from "lucide-react";
 import { eraOf } from "@aphrody/shenron-config/chronology";
 import {
@@ -100,7 +100,8 @@ export interface TvWatchViewProps {
   episodeNumber: number | string;
   episodeTitle: string;
   synopsis?: string;
-  airDate?: string;
+  /** First broadcast, epoch milliseconds; formatted in the reader's language. */
+  airDate?: number;
   sources: VideoSourceOption[];
   subtitles?: SubtitleTrack[];
   poster?: string;
@@ -143,7 +144,7 @@ export function TvWatchView({
   const [liveTitleJa, setLiveTitleJa] = useState<string | null>(null);
   const [liveSourceTag, setLiveSourceTag] = useState<string | null>(null);
   const [isRefreshingLive, setIsRefreshingLive] = useState(false);
-  const [lastLiveSyncAt, setLastLiveSyncAt] = useState<string | null>(null);
+  const [lastLiveSyncAt, setLastLiveSyncAt] = useState<number | null>(null);
   const [refreshNonce, setRefreshNonce] = useState(0);
 
   useEffect(() => {
@@ -188,9 +189,7 @@ export function TvWatchView({
             if (payload.source) {
               setLiveSourceTag(payload.source);
             }
-            setLastLiveSyncAt(
-              new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
-            );
+            setLastLiveSyncAt(Date.now());
             return undefined;
           },
         )
@@ -585,7 +584,7 @@ interface EpisodeDetailsSectionProps {
   episodeNumber: number | string;
   episodeTitle: string;
   titleJa?: string | null;
-  airDate?: string;
+  airDate?: number;
   qualityLabel?: string;
   sourceCount: number;
   synopsis?: string;
@@ -593,7 +592,7 @@ interface EpisodeDetailsSectionProps {
   gifs?: TvEpisodeGifItem[];
   enrichmentSource?: string | null;
   isRefreshingLive?: boolean;
-  lastLiveSyncAt?: string | null;
+  lastLiveSyncAt?: number | null;
   onRefreshLive?: () => void;
   handleShare: () => void;
   copied: boolean;
@@ -628,6 +627,7 @@ function EpisodeDetailsSection({
   activeTheme,
 }: EpisodeDetailsSectionProps) {
   const t = useTranslations("tv.watch");
+  const format = useFormatter();
   const isTvHost = useTvHost();
   return (
     <section className="flex flex-col gap-4">
@@ -649,7 +649,7 @@ function EpisodeDetailsSection({
             {airDate && (
               <>
                 <span aria-hidden="true">·</span>
-                <span>{airDate}</span>
+                <span>{format.dateTime(airDate, "long")}</span>
               </>
             )}
             {qualityLabel && (
@@ -685,7 +685,9 @@ function EpisodeDetailsSection({
                   className={isRefreshingLive ? "animate-spin" : ""}
                 />
                 <span className="tabular-nums">
-                  {lastLiveSyncAt ? t("liveFeedAt", { time: lastLiveSyncAt }) : t("liveFeed")}
+                  {lastLiveSyncAt
+                    ? t("liveFeedAt", { time: format.dateTime(lastLiveSyncAt, "time") })
+                    : t("liveFeed")}
                 </span>
               </button>
             )}

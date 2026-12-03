@@ -208,16 +208,16 @@ export async function duelStakeError(
 ): Promise<string | null> {
   if (stake <= 0) return null;
   const maxStake = await deps.maxStake();
-  if (stake > maxStake) return `Mise maximale : **${formatZeni(maxStake)}**.`;
+  if (stake > maxStake) return `Mise maximale : **${formatZeni(maxStake, "fr")}**.`;
   const [mine, theirs] = await Promise.all([
     deps.getBalance(challengerId),
     deps.getBalance(opponent.id),
   ]);
   if (mine < stake) {
-    return `Tu n'as que **${formatZeni(mine)}** : pas assez pour une mise de **${formatZeni(stake)}**.`;
+    return `Tu n'as que **${formatZeni(mine, "fr")}** : pas assez pour une mise de **${formatZeni(stake, "fr")}**.`;
   }
   if (theirs < stake) {
-    return `${opponent.toString()} n'a pas assez de zénis pour une mise de **${formatZeni(stake)}**.`;
+    return `${opponent.toString()} n'a pas assez de zénis pour une mise de **${formatZeni(stake, "fr")}**.`;
   }
   return null;
 }
@@ -239,11 +239,11 @@ export const BOT_STAKE_REFUSED =
 /** Text of the stake field of a challenge. */
 export function stakeSummary(stake: number, win: number, loss = 0): string {
   if (stake > 0) {
-    return `Mise **${formatZeni(stake)}** par joueur, séquestrée à l'acceptation · pot **${formatZeni(stake * 2)}**`;
+    return `Mise **${formatZeni(stake, "fr")}** par joueur, séquestrée à l'acceptation · pot **${formatZeni(stake * 2, "fr")}**`;
   }
   return loss > 0
-    ? `Gagnant **${formatZeniDelta(win)}** · Perdant **${formatZeniDelta(-loss)}**`
-    : `Gagnant **${formatZeniDelta(win)}**`;
+    ? `Gagnant **${formatZeniDelta(win, "fr")}** · Perdant **${formatZeniDelta(-loss, "fr")}**`
+    : `Gagnant **${formatZeniDelta(win, "fr")}**`;
 }
 
 // ─── Results ──────────────────────────────────────────────────────────────
@@ -258,7 +258,7 @@ export function rewardText(lang: BotLang, parts: { xp?: GameXpGrant; zeni?: numb
   const out: string[] = [];
   if (xp && xp.xp > 0)
     out.push(`**${t(lang, "games.reward.xp", { xp: formatNumber(lang, xp.xp) })}**`);
-  if (zeni) out.push(`**${formatZeniDelta(zeni)}**`);
+  if (zeni) out.push(`**${formatZeniDelta(zeni, "fr")}**`);
   if (xp?.levelUp) {
     out.push(t(lang, "games.reward.level", { from: xp.oldLevel, to: xp.newLevel }));
   }

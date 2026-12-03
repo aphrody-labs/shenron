@@ -55,6 +55,7 @@ const website: WithContext<WebSite> = {
   url: SITE_URL,
   description:
     "Dragon Ball wiki and encyclopedia: characters, transformations, techniques, sagas, timeline, manga chapters and official databooks, with a sourced canon verdict.",
+  // Primary language of the site's content for crawlers (written in French), not visitor-facing.
   inLanguage: "fr-FR",
   keywords:
     "Dragon Ball, Dragon Ball wiki, Dragon Ball encyclopedia, Dragon Ball canon, Dragon Ball manga, Dragon Ball databook, Akira Toriyama, Goku, Vegeta, Super Saiyan",

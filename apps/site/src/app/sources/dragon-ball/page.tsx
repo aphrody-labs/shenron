@@ -8,7 +8,7 @@ import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { ExternalLink } from "@aphrody/shenron-ui/external";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { LinkPager } from "@/components/kit";
-import { T } from "@/components/T";
+import { T, TDate, TNumber } from "@/components/T";
 import { SITE_URL } from "@/lib/config";
 import {
   EXTERNAL_SOURCE_KINDS,
@@ -79,10 +79,6 @@ function sourceHost(url: string): string | null {
   } catch {
     return null;
   }
-}
-
-function formatFetchedAt(value: Date): string {
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(value);
 }
 
 function provenanceLabel(provenance: Record<string, unknown>): string | null {
@@ -227,7 +223,7 @@ export default async function DragonBallSourcesPage({
         <li className="rounded-full border border-white/10 px-3 py-1">
           <T
             k="communaute.sources.entriesCollected"
-            values={{ count: totalRows.toLocaleString("fr-FR") }}
+            values={{ count: <TNumber value={totalRows} /> }}
           />
         </li>
         <li className="rounded-full border border-white/10 px-3 py-1">
@@ -237,7 +233,7 @@ export default async function DragonBallSourcesPage({
           <li className="rounded-full border border-dbz-orange/30 bg-dbz-orange/10 px-3 py-1 text-dbz-orange">
             <T
               k="communaute.sources.documentsSynced"
-              values={{ count: sourceCatalog.total.toLocaleString("fr-FR") }}
+              values={{ count: <TNumber value={sourceCatalog.total} /> }}
             />
           </li>
         )}
@@ -272,7 +268,7 @@ export default async function DragonBallSourcesPage({
                       <h3 className="mt-2 text-lg font-bold text-white">{source.label}</h3>
                     </div>
                     <span className="shrink-0 rounded-full bg-black/25 px-3 py-1 text-sm font-semibold tabular-nums text-white">
-                      {count.toLocaleString("fr-FR")}
+                      <TNumber value={count} />
                     </span>
                   </div>
                   <p className="mt-3 text-sm text-white/65">
@@ -340,7 +336,7 @@ export default async function DragonBallSourcesPage({
                       <span>
                         <T
                           k="communaute.sources.fetchedOn"
-                          values={{ date: formatFetchedAt(record.fetchedAt) }}
+                          values={{ date: <TDate value={record.fetchedAt} /> }}
                         />
                       </span>
                       <span className="flex shrink-0 gap-1">
@@ -379,7 +375,7 @@ export default async function DragonBallSourcesPage({
               <p className="mt-5 text-sm text-white/55">
                 <T
                   k="communaute.sources.resultCount"
-                  values={{ count: sourceCatalog.total.toLocaleString("fr-FR") }}
+                  values={{ count: <TNumber value={sourceCatalog.total} /> }}
                 />
               </p>
               <LinkPager

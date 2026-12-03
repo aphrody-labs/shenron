@@ -195,10 +195,14 @@ export const MANGA_SHELF_GROUPS: readonly MangaShelfGroup[] = [
   },
 ];
 
-export function formatVolumeReleaseDate(publishedAt: number | null | undefined): string | null {
+/** Release date of a volume in the reader's `locale`, passed by the caller (no default). */
+export function formatVolumeReleaseDate(
+  publishedAt: number | null | undefined,
+  locale: string,
+): string | null {
   if (!publishedAt || !Number.isFinite(publishedAt) || publishedAt <= 0) return null;
   try {
-    return new Intl.DateTimeFormat("fr-FR", {
+    return new Intl.DateTimeFormat(locale, {
       day: "numeric",
       month: "short",
       year: "numeric",

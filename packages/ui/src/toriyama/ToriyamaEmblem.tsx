@@ -5,6 +5,7 @@
 
 import type { SVGProps } from "react";
 import { EMBLEMS, type EmblemDefinition } from "../toriyama-svg";
+import { svgName } from "./accessible-name";
 
 export type EmblemName = keyof typeof EMBLEMS;
 
@@ -26,10 +27,9 @@ export function ToriyamaEmblem({
   decorative = false,
   ...props
 }: ToriyamaEmblemProps) {
-  const def: EmblemDefinition = EMBLEMS[name] ?? EMBLEMS.kame;
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : { role: "img" as const, "aria-label": title ?? def.title };
+  const known: EmblemName = name in EMBLEMS ? name : "kame";
+  const def: EmblemDefinition = EMBLEMS[known];
+  const a11y = svgName(decorative, title, `toriyama.emblems.${known}`);
 
   const isMono = variant === "monochrome";
 
@@ -42,9 +42,10 @@ export function ToriyamaEmblem({
       style={{
         filter: variant === "badge" ? "drop-shadow(2px 3px 0px #121417)" : undefined,
       }}
-      {...a11y}
+      {...a11y.props}
       {...props}
     >
+      {a11y.title}
       {/* Optional colored outer ring if badge */}
       {variant === "badge" && def.bgCircleColor && (
         <circle cx="50" cy="50" r="48" fill={def.bgCircleColor} />

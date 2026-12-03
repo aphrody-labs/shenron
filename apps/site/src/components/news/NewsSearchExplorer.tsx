@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   Bulle,
   Couches,
@@ -69,6 +69,7 @@ export function NewsSearchExplorer({
   const t = useTranslations("news.explorer");
   const tc = useTranslations("common");
   const tn = useTranslations("news");
+  const format = useFormatter();
   const [hubTab, setHubTab] = useState<HubTab>("news");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | NewsCategory>("all");
@@ -522,7 +523,9 @@ export function NewsSearchExplorer({
                           </span>
                         ))}
                         <span className="ml-auto text-[11px] text-white/45">
-                          {item.dateLabel ?? item.publishedIso}
+                          {item.year !== null
+                            ? format.dateTime(new Date(item.publishedIso), "short")
+                            : null}
                         </span>
                       </div>
 

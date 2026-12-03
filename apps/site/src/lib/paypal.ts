@@ -12,6 +12,15 @@ type TokenCache = { token: string; expiresAt: number };
 let tokenCache: TokenCache | null = null;
 let tokenRequest: Promise<string> | null = null;
 
+/**
+ * PayPal checkout language (`language-REGION`, as its API expects) for the visitor's locale,
+ * so the approval page speaks the language the visitor reads the site in.
+ */
+export function paypalLocale(locale: string): string {
+  const { language, region } = new Intl.Locale(locale).maximize();
+  return region ? `${language}-${region}` : language;
+}
+
 export class PayPalConfigurationError extends Error {
   constructor() {
     super("PayPal payment provider is not configured.");

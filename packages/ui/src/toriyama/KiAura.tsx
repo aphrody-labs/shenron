@@ -6,6 +6,7 @@
 
 import { useId, type SVGProps } from "react";
 import { radialSpeedlines } from "../toriyama-svg";
+import { svgName } from "./accessible-name";
 
 export interface KiAuraProps extends Omit<SVGProps<SVGSVGElement>, "size"> {
   size?: number | string;
@@ -33,9 +34,7 @@ export function KiAura({
   ...props
 }: KiAuraProps) {
   const c = AURA_COLORS[color] ?? AURA_COLORS.gold;
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : { role: "img" as const, "aria-label": title ?? `Ki Aura (${color})` };
+  const a11y = svgName(decorative, title, "toriyama.kiAura");
 
   const id = useId().replace(/:/g, "");
   const gradId = `aura-grad-${id}`;
@@ -47,9 +46,10 @@ export function KiAura({
       width={size}
       height={size}
       className={`inline-block select-none overflow-visible ${className}`}
-      {...a11y}
+      {...a11y.props}
       {...props}
     >
+      {a11y.title}
       <defs>
         <radialGradient id={gradId} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor={c.core} stopOpacity="0.95" />

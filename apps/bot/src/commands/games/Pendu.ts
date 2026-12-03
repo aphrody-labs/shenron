@@ -499,7 +499,9 @@ export class PenduCommand {
       : undefined;
     if (session.stake > 0) {
       await this.rewards.payStakes("win", winnerId, loserId, session.stake);
-      const lines = [`<@${winnerId}> remporte le pot : **${formatZeniDelta(session.stake * 2)}**.`];
+      const lines = [
+        `<@${winnerId}> remporte le pot : **${formatZeniDelta(session.stake * 2, "fr")}**.`,
+      ];
       const winnerXp = await this.rewards.grantGameXp({
         userId: winnerId,
         outcome: "win",
@@ -582,8 +584,8 @@ export class PenduCommand {
           name: "Gain",
           value:
             session.stake > 0
-              ? `Pot de **${formatZeni(session.stake * 2)}**`
-              : `**${formatZeniDelta(session.winReward)}**`,
+              ? `Pot de **${formatZeni(session.stake * 2, "fr")}**`
+              : `**${formatZeniDelta(session.winReward, "fr")}**`,
           inline: true,
         },
         {

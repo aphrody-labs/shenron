@@ -14,7 +14,7 @@ import { LoadingText } from "@/components/LoadingText";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
@@ -52,12 +52,13 @@ type Inflation = {
   history: Array<{ day: string; supply: number; index: number }>;
 };
 
-const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 const STATUSES: readonly Notice["status"][] = ["pending", "notified", "collected", "cancelled"];
 
 export default function AdminUrsafPage() {
   const t = useTranslations("admin.taxes");
   const tc = useTranslations("common");
+  const format = useFormatter();
+  const locale = useLocale();
   const qc = useQueryClient();
   const [status, setStatus] = useState<string>("all");
   const [simulation, setSimulation] = useState<{ mode: string; assessments: Assessment[] } | null>(
@@ -130,7 +131,10 @@ export default function AdminUrsafPage() {
                 "snapshot",
                 () => api.post<{ index: number; supply: number }>("/economy/inflation/snapshot"),
                 (r) =>
-                  t("snapshotDone", { supply: formatZeni(r.supply), index: nf.format(r.index) }),
+                  t("snapshotDone", {
+                    supply: formatZeni(r.supply, locale),
+                    index: format.number(r.index, "decimal"),
+                  }),
               )
             }
             className="rounded-xl border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/70 hover:border-dbz-yellow hover:text-dbz-yellow disabled:opacity-50"
@@ -142,10 +146,17 @@ export default function AdminUrsafPage() {
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
             {[
               [t("statStatus"), inf.enabled ? t("statActive") : t("statInactive")],
-              [t("statIndex"), `×${nf.format(inf.index)}`],
-              [t("stat7d"), `${inf.change7d > 0 ? "+" : ""}${nf.format(inf.change7d)} %`],
-              [t("statSupply"), formatZeni(inf.supply)],
-              [t("statCeiling"), `×${nf.format(inf.ceiling)}`],
+              [t("statIndex"), `×${format.number(inf.index, "decimal")}`],
+              [
+                t("stat7d"),
+                format.number(inf.change7d / 100, {
+                  style: "percent",
+                  maximumFractionDigits: 2,
+                  signDisplay: "exceptZero",
+                }),
+              ],
+              [t("statSupply"), formatZeni(inf.supply, locale)],
+              [t("statCeiling"), `×${format.number(inf.ceiling, "decimal")}`],
             ].map(([k, v]) => (
               <div key={k} className="rounded-xl border border-white/10 bg-black/25 p-3">
                 <dt className="text-[10px] uppercase tracking-wider text-white/45">{k}</dt>
@@ -165,7 +176,7 @@ export default function AdminUrsafPage() {
               return (
                 <li
                   key={p.day}
-                  title={`${p.day} · ×${nf.format(p.index)} · ${formatZeni(p.supply)}`}
+                  title={`${p.day} · ×${format.number(p.index, "decimal")} · ${formatZeni(p.supply, locale)}`}
                   className="flex-1 rounded-t bg-dbz-orange/60"
                   style={{ height: `${Math.min(100, h)}%` }}
                 />
@@ -270,7 +281,7 @@ export default function AdminUrsafPage() {
             <p className="mt-3 text-sm text-white/60">
               {t("simulationSummary", {
                 count: simulation.assessments.length,
-                total: formatZeni(totalSimule),
+                total: formatZeni(totalSimule, locale),
               })}
             </p>
             {simulation.assessments.length > 0 && (
@@ -297,10 +308,12 @@ export default function AdminUrsafPage() {
                             {a.userId}
                           </Link>
                         </td>
-                        <td className="p-2 text-right font-mono">{formatZeni(a.taxable)}</td>
+                        <td className="p-2 text-right font-mono">
+                          {formatZeni(a.taxable, locale)}
+                        </td>
                         <td className="p-2 text-right">{Math.round(a.rate * 100)} %</td>
                         <td className="p-2 text-right font-mono font-semibold text-dbz-yellow">
-                          {formatZeni(a.amount)}
+                          {formatZeni(a.amount, locale)}
                         </td>
                         <td className="p-2 text-xs">{a.severity}</td>
                         <td className="p-2 text-xs text-white/50">
@@ -358,8 +371,8 @@ export default function AdminUrsafPage() {
                   <tr key={n.id}>
                     <td className="p-2 font-mono text-xs">{n.reference}</td>
                     <td className="p-2 font-mono text-xs">{n.userId}</td>
-                    <td className="p-2 text-right font-mono">{formatZeni(n.amount)}</td>
-                    <td className="p-2 text-right font-mono">{formatZeni(n.collected)}</td>
+                    <td className="p-2 text-right font-mono">{formatZeni(n.amount, locale)}</td>
+                    <td className="p-2 text-right font-mono">{formatZeni(n.collected, locale)}</td>
                     <td className="p-2 text-xs">{t(`status.${n.status}`)}</td>
                     <td className="p-2 text-right">
                       {n.status !== "cancelled" && (

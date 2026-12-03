@@ -66,11 +66,11 @@ export class UrsafService {
             : `Avis émis pour <@${n.userId}> — aucun prélèvement (mode notification).`,
         )
         .addFields(
-          { name: "Base imposable", value: formatZeni(n.taxable), inline: true },
+          { name: "Base imposable", value: formatZeni(n.taxable, "fr"), inline: true },
           { name: "Taux", value: `${Math.round(n.rate * 100)} %`, inline: true },
           {
             name: kind === "collected" ? "Recouvré" : "Montant de l'avis",
-            value: formatZeni(kind === "collected" ? n.collected : n.amount),
+            value: formatZeni(kind === "collected" ? n.collected : n.amount, "fr"),
             inline: true,
           },
           { name: "Sévérité", value: n.severity, inline: true },

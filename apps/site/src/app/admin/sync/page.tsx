@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { botAdmin } from "@/lib/bot-admin";
 import { tvCanonicalUrl } from "@/lib/tv";
 import { AdminTvLiveSyncBar } from "@/components/admin/AdminTvLiveSyncBar";
@@ -24,6 +24,7 @@ const BACKUP_RETENTION_DAYS = 14;
 
 export default async function AdminSyncPage() {
   const t = await getTranslations("admin.sync");
+  const format = await getFormatter();
   const [cron, bots, stats] = await Promise.all([
     botAdmin.cron().catch(() => ({ jobs: [] })),
     botAdmin.bots().catch(() => ({ bots: [] })),
@@ -60,7 +61,7 @@ export default async function AdminSyncPage() {
         </div>
         <div className="dbz-panel p-4 text-center">
           <div className="text-3xl font-saiyan text-dbz-yellow">
-            {totalUsers !== null ? totalUsers.toLocaleString("fr-FR") : "—"}
+            {totalUsers !== null ? format.number(totalUsers) : "—"}
           </div>
           <div className="text-xs uppercase tracking-widest text-dbz-blue-light mt-1">
             {t("membersInDb")}
@@ -122,7 +123,9 @@ export default async function AdminSyncPage() {
                         ? `${Math.round(j.intervalMs / 1000)}s`
                         : `${Math.round(j.intervalMs / 60_000)} min`,
                     count: j.runCount,
-                    last: j.lastRunAt ? new Date(j.lastRunAt).toLocaleString("fr-FR") : t("never"),
+                    last: j.lastRunAt
+                      ? format.dateTime(new Date(j.lastRunAt), "shortDateTime")
+                      : t("never"),
                   })}
                 </div>
               ))}

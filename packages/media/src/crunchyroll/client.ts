@@ -4,6 +4,8 @@ import { CRUNCHYROLL_SERIES_BY_SHENRON } from "../crunchyroll-mapping";
 import { readFileSync } from "node:fs";
 import { importedCatalogue } from "./import-runtime";
 
+// `audioLocale` / `subtitleLocales` are Crunchyroll catalogue data (the tracks the provider
+// streams), not visitor-facing formats.
 const CANONICAL_BEERUS_EPISODES: ReadonlyArray<
   CrunchyrollEpisodeMeta & { readonly aliases: readonly string[] }
 > = [
@@ -17,7 +19,7 @@ const CANONICAL_BEERUS_EPISODES: ReadonlyArray<
     slugTitle: "the-god-who-destroys",
     durationMs: 1397000,
     audioLocale: "ja-JP",
-    subtitleLocales: ["fr-FR"],
+    subtitleLocales: ["fr-FR"], // provider track tag, not visitor-facing
     description:
       "Quatre ans après la défaite de Majin Buu, Goku travaille comme fermier mais aspire à s'entraîner. Beerus se réveille.",
     airDate: "2026-10-11T00:00:00Z",
@@ -34,7 +36,7 @@ const CANONICAL_BEERUS_EPISODES: ReadonlyArray<
     slugTitle: "the-god-of-destruction-heads-to-the-planet-of-the-kai",
     durationMs: 1397000,
     audioLocale: "ja-JP",
-    subtitleLocales: ["fr-FR"],
+    subtitleLocales: ["fr-FR"], // provider track tag, not visitor-facing
     description:
       "Beerus arrive sur la planète de Kaïo du Nord à la recherche du Super Saiyan divin et affronte Goku.",
     airDate: "2026-10-18T00:00:00Z",
@@ -52,7 +54,7 @@ const CANONICAL_BEERUS_EPISODES: ReadonlyArray<
     slugTitle: "the-god-of-destruction-heads-to-earth",
     durationMs: 1397000,
     audioLocale: "ja-JP",
-    subtitleLocales: ["fr-FR"],
+    subtitleLocales: ["fr-FR"], // provider track tag, not visitor-facing
     description:
       "Après avoir vaincu Goku, Beerus et Whis se dirigent vers la Terre où Vegeta tente désespérément d'éviter la colère du dieu de la Destruction.",
     airDate: "2026-10-25T00:00:00Z",
@@ -70,7 +72,7 @@ const CANONICAL_BEERUS_EPISODES: ReadonlyArray<
     slugTitle: "the-god-of-saiyans",
     durationMs: 1397000,
     audioLocale: "ja-JP",
-    subtitleLocales: ["fr-FR"],
+    subtitleLocales: ["fr-FR"], // provider track tag, not visitor-facing
     description:
       "Shenron révèle le secret du rituel du Super Saiyan divin, qui nécessite l'énergie de cinq Saiyans au cœur pur.",
     airDate: "2026-11-01T00:00:00Z",
@@ -87,7 +89,7 @@ const CANONICAL_BEERUS_EPISODES: ReadonlyArray<
     slugTitle: "the-god-of-destruction-and-son-goku",
     durationMs: 1397000,
     audioLocale: "ja-JP",
-    subtitleLocales: ["fr-FR"],
+    subtitleLocales: ["fr-FR"], // provider track tag, not visitor-facing
     description:
       "Grâce à l'aide de tous, Goku se transforme enfin en Super Saiyan divin. Le combat décisif pour l'avenir de la Terre oppose Goku à Beerus, le dieu de la Destruction.",
     airDate: "2026-11-08T00:00:00Z",
@@ -158,7 +160,6 @@ export interface CrunchyrollAuthOptions {
   token?: string;
   cookiesFile?: string;
   tokenFile?: string;
-  locale?: string;
   accountId?: string;
 }
 
@@ -168,10 +169,8 @@ export class CrunchyrollClient {
   private cookiesFile?: string;
   private tokenFile?: string;
   private accountId?: string;
-  private locale: string;
 
   constructor(options: CrunchyrollAuthOptions = {}) {
-    this.locale = options.locale || "fr-FR";
     this.accountId = options.accountId || process.env.BUN_VIDEO_CRUNCHYROLL_ACCOUNT_ID;
     this.tokenFile = options.tokenFile || process.env.CRUNCHYROLL_TOKEN_FILE;
     this.cookiesFile = options.cookiesFile || process.env.CRUNCHYROLL_COOKIES_FILE;

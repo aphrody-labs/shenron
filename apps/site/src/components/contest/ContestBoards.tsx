@@ -11,11 +11,9 @@
 import type { ReactNode } from "react";
 import type { ContributorRow } from "@/lib/contributors";
 import type { LeaderboardEntry } from "@/lib/shenron";
-import { formatZeni } from "@aphrody/shenron-config/zeni";
-import { T } from "@/components/T";
+import { T, TNumber } from "@/components/T";
+import { Zeni } from "@/components/Zeni";
 import { RankTable } from "./RankTable";
-
-const fmt = (n: number) => n.toLocaleString("fr-FR");
 
 function Panel({
   id,
@@ -90,9 +88,13 @@ export function TopRatersBoard({ rows }: { rows: ContributorRow[] }) {
             avatar: r.avatar,
             discordId: r.discordId,
             values: {
-              reviews: fmt(r.ratingComments),
-              comments: fmt(r.comments),
-              ratings: `${fmt(r.ratings)} ★`,
+              reviews: <TNumber value={r.ratingComments} />,
+              comments: <TNumber value={r.comments} />,
+              ratings: (
+                <>
+                  <TNumber value={r.ratings} /> ★
+                </>
+              ),
             },
           }))}
         />
@@ -134,7 +136,7 @@ export function TopZeniBoard({ rows }: { rows: LeaderboardEntry[] }) {
             ),
             avatar: e.avatarUrl,
             discordId: e.discordId,
-            values: { level: e.level, zeni: formatZeni(e.zeni) },
+            values: { level: <TNumber value={e.level} />, zeni: <Zeni value={e.zeni} /> },
           }))}
         />
       )}

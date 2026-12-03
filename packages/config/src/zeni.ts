@@ -9,14 +9,17 @@
  */
 export const ZENI_SYMBOL = "Ƶ";
 
-/** `1250` → `1 250 Ƶ` (format fr-FR, espace insécable). */
-export function formatZeni(n: number | null | undefined): string {
+/**
+ * `1250` → `1 250 Ƶ` in French, `1,250 Ƶ` in English (non-breaking space). The caller passes
+ * the reader's locale: this package has no request and must not guess one.
+ */
+export function formatZeni(n: number | null | undefined, locale: string): string {
   const v = typeof n === "number" && Number.isFinite(n) ? n : 0;
-  return `${v.toLocaleString("fr-FR")}\u00a0${ZENI_SYMBOL}`;
+  return `${v.toLocaleString(locale)}\u00a0${ZENI_SYMBOL}`;
 }
 
-/** Montant signé pour un gain ou une perte : `+100 Ƶ`, `−50 Ƶ`. */
-export function formatZeniDelta(n: number): string {
+/** Signed amount for a gain or a loss: `+100 Ƶ`, `−50 Ƶ`. */
+export function formatZeniDelta(n: number, locale: string): string {
   const signe = n > 0 ? "+" : n < 0 ? "−" : "";
-  return `${signe}${formatZeni(Math.abs(n))}`;
+  return `${signe}${formatZeni(Math.abs(n), locale)}`;
 }

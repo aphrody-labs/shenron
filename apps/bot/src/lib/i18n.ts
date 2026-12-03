@@ -111,6 +111,11 @@ export function tn(
   return interpolate(text, { ...vars, count: formatNumber(lang, count) });
 }
 
+/** BCP 47 locale of `lang`, for the shared formatters that take one (`formatZeni`). */
+export function numberLocale(lang: BotLang): string {
+  return NUMBER_LOCALES[lang];
+}
+
 /** Integer or decimal formatted with the grouping of `lang` (`12 345`, `12,345`). */
 export function formatNumber(lang: BotLang, value: number): string {
   return value.toLocaleString(NUMBER_LOCALES[lang]);

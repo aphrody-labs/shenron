@@ -25,7 +25,7 @@ import {
 } from "@/components/stream/MediaCatalogRails";
 import { UserNav } from "@/components/user/UserNav";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
-import { T } from "@/components/T";
+import { T, TDate, TNumber } from "@/components/T";
 import { readAccountSummary } from "@/lib/account-data";
 import { assetUrl } from "@/lib/assets";
 import { yearOf } from "@/lib/epoch";
@@ -36,7 +36,8 @@ import { getLaunchConfig } from "@/lib/wiki-launch-config";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mon espace", robots: { index: false, follow: false } };
-const fmt = (value: number | null | undefined) => (value ?? 0).toLocaleString("fr-FR");
+/** A count in the reader's language: the page text comes from `<T>`, so its numbers follow it. */
+const fmt = (value: number | null | undefined) => <TNumber value={value ?? 0} />;
 
 export default async function DashboardPage() {
   const me = await requireUser("/dashboard");
@@ -443,7 +444,9 @@ function RecentActivity({ summary }: { summary: Summary | null }) {
             )}
             <p className="mt-0.5 flex flex-wrap gap-x-3 text-[0.8125rem] text-white/75">
               <span>{detail}</span>
-              <time dateTime={at.toISOString()}>{at.toLocaleDateString("fr-FR")}</time>
+              <time dateTime={at.toISOString()}>
+                <TDate value={at} />
+              </time>
             </p>
           </div>
         </li>
@@ -482,7 +485,7 @@ function targetHref(type: string, id: string): string | null {
   return { game: "/wiki/games", movie: "/wiki/movies", arc: "/wiki/arcs" }[type] ?? null;
 }
 
-function Metric({ label, value }: { label: ReactNode; value: string }) {
+function Metric({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="rounded-xl border border-dbz-border bg-dbz-bg p-4">
       <dt className="text-[0.8125rem] text-white/75">{label}</dt>

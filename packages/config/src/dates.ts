@@ -1,25 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Shared pure date & year formatting helpers (browser, Bun, Rust-FFI parity, CLI, bot, site).
+ * Pure date and year helpers over database date columns (site, bot, CLI). Printing a date
+ * for a reader is next-intl's job (`format.dateTime`), in the reader's locale.
  */
-const courte = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-const longue = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
-/** `5 oct. 2026` */
-export const dateCourte = (valeur: Date | string | number): string =>
-  courte.format(new Date(valeur));
-
-/** `5 octobre 2026` */
-export const dateLongue = (valeur: Date | string | number): string =>
-  longue.format(new Date(valeur));
 
 /**
  * Normalizes a database date column (which PostgreSQL/Drizzle drivers may

@@ -28,7 +28,7 @@ import { AccesApi } from "@/components/manga/AccesApi";
 import { SITE_URL } from "@/lib/config";
 import { LienExterne } from "@aphrody/shenron-ui/icones";
 import { T } from "@/components/T";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { langueDe, LIBELLE_SERIE } from "@/lib/manga-editions";
 
@@ -103,6 +103,7 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
   if (!volume) notFound();
   const t = await getTranslations("wiki.mangaVolume");
   const tCatalog = await getTranslations("mangaCatalog");
+  const format = await getFormatter();
   const volumeLabel = (n: number | null) => tCatalog("dialogue.volume", { number: String(n) });
 
   const siblingVols = (await mangaData.mangaVolumes(volume.series))?.volumes ?? [];
@@ -219,10 +220,7 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
                 { label: t("seriesLabel"), value: serie },
                 volume.published_at && {
                   label: t("publicationLabel"),
-                  value: new Date(volume.published_at * 1000).toLocaleDateString("fr-FR", {
-                    year: "numeric",
-                    month: "long",
-                  }),
+                  value: format.dateTime(new Date(volume.published_at * 1000), "monthYear"),
                 },
                 volume.isbn && {
                   label: tCatalog("isbn"),

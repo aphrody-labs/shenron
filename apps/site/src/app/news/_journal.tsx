@@ -30,7 +30,6 @@ import { cache } from "react";
 import { desc } from "drizzle-orm";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
-import { dateCourte, dateLongue } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { posts as postsTable } from "@/db/schema";
 import { publicPostFilter } from "@/lib/posts";
@@ -46,7 +45,7 @@ import { AdUnit } from "@/components/ads/AdUnit";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { FeedStream } from "@/components/feed/FeedStream";
 import { CardGrid, Chip, ChipRow, LinkPager } from "@/components/kit";
-import { T, TUnit } from "@/components/T";
+import { T, TDate, TUnit } from "@/components/T";
 import {
   EditorialTally,
   NewsCard,
@@ -139,7 +138,6 @@ export async function JournalIndex({
             title: row.title,
             excerpt: row.excerpt,
             image: row.cover,
-            dateLabel: row.publishedAt ? dateCourte(row.publishedAt) : null,
             publishedIso: (row.publishedAt ?? new Date(0)).toISOString().slice(0, 10),
             year: row.publishedAt ? row.publishedAt.getUTCFullYear() : null,
             source: "editorial",
@@ -333,7 +331,7 @@ export async function JournalIndex({
                       <>
                         {post.publishedAt && (
                           <time dateTime={post.publishedAt.toISOString()}>
-                            {dateCourte(post.publishedAt)}
+                            <TDate value={post.publishedAt.toISOString()} format="short" />
                           </time>
                         )}
                         <span>
@@ -411,7 +409,9 @@ function LeadArticle({
         <>
           {post.author?.username && <span>{post.author.username}</span>}
           {post.publishedAt && (
-            <time dateTime={post.publishedAt.toISOString()}>{dateLongue(post.publishedAt)}</time>
+            <time dateTime={post.publishedAt.toISOString()}>
+              <TDate value={post.publishedAt.toISOString()} format="long" />
+            </time>
           )}
           <span>
             <TUnit value={post.readingMinutes} unit="minute" />

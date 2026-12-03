@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { PageShell } from "@/components/kit";
-import { T } from "@/components/T";
+import { T, TDate } from "@/components/T";
 import { CATALOG_SOURCE_KINDS } from "@/lib/catalog-source-query";
 import { externalSourceUrlFromId, readExternalSource } from "@/lib/external-source-catalog";
 import { ogMeta } from "@/lib/og";
@@ -22,10 +22,6 @@ function KindLabel({ kind }: { kind: string }) {
 
 function hostOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
-}
-
-function formatFetchedAt(value: Date): string {
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" }).format(value);
 }
 
 async function sourceFromId(sourceId: string) {
@@ -94,7 +90,7 @@ export default async function ExternalSourcePage({
             <span className="rounded-full border border-white/15 px-3 py-1">
               <T
                 k="communaute.sources.detail.collectedOn"
-                values={{ date: formatFetchedAt(source.fetchedAt) }}
+                values={{ date: <TDate value={source.fetchedAt} format="shortDateTime" /> }}
               />
             </span>
           </div>

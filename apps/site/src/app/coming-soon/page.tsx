@@ -5,20 +5,19 @@ import { Cadenas, FlecheDroite } from "@aphrody/shenron-ui/icones";
 import { effectiveOpenKeys, LAUNCH_CATEGORIES } from "@aphrody/shenron-config/wiki-launch";
 import { getOpenCategoryKeys } from "@/lib/wiki-launch-config";
 
-/** Kanji décoratif par catégorie (repli vide pour les nouvelles ouvertures). */
+/** Decorative kanji per registry id (empty for new openings). */
 const KANJI: Record<string, string> = {
   episodes: "話",
-  films: "映画",
+  movies: "映画",
   manga: "漫画",
-  chronologie: "年表",
-  personnages: "人物",
-  planetes: "惑星",
+  timeline: "年表",
+  characters: "人物",
+  planets: "惑星",
   sagas: "編",
   races: "種族",
   techniques: "技",
   transformations: "変身",
-  arcs: "章",
-  jeux: "遊",
+  games: "遊",
   databooks: "資料",
 };
 
@@ -62,9 +61,10 @@ export default async function WikiComingSoonPage({
   const { from = "" } = await searchParams;
   // Sections déjà ouvertes = source unique (config DB), plus de liste en dur.
   const open = effectiveOpenKeys(await getOpenCategoryKeys());
+  const entries = await getTranslations("launchEntries");
   const OPEN_SECTIONS = LAUNCH_CATEGORIES.filter((c) => c.href && open.has(c.key)).map((c) => ({
     href: c.href as string,
-    label: c.label,
+    label: entries(`${c.key}.label`),
     kanji: KANJI[c.key] ?? "",
   }));
   const t = await getTranslations("comingSoon");

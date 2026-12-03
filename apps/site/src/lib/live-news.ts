@@ -171,11 +171,6 @@ function parseRssFeed(xml: string, spec: LiveFeedSpec): NewsSearchItem[] {
       title,
       excerpt: description.slice(0, 220) || title,
       image: extractImage(block),
-      dateLabel: validDate.toLocaleDateString("fr-FR", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
       publishedIso,
       year: validDate.getUTCFullYear(),
       source: "external",

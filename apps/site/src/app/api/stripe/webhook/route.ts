@@ -8,14 +8,21 @@ import {
   siteSubscriptionCheckoutReservations,
   baUser,
 } from "@/db/schema";
-import { getTranslations } from "next-intl/server";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
 import { eq } from "drizzle-orm";
 import { closedDisputeDonationState, refundedDonationState } from "@/lib/stripe-donation-status";
 
 const emailText = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
-const formatAmount = (amount: number) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(amount / 100);
+/**
+ * Billing emails go to the payer, but a webhook carries no visitor session and no locale is
+ * stored for the account: they are composed in the reference language, and their amounts use
+ * that same locale so the sentence and its number agree.
+ */
+const EMAIL_LOCALE = "fr";
+const formatMoney = (major: number, currency: string) =>
+  new Intl.NumberFormat(EMAIL_LOCALE, { style: "currency", currency }).format(major);
+const formatAmount = (cents: number) => formatMoney(cents / 100, "EUR");
 
 export async function POST(req: Request) {
   let webhookSecret: string;
@@ -59,7 +66,9 @@ export async function POST(req: Request) {
     }
   }
 
-  const t = await getTranslations({ locale: "fr", namespace: "billingEmail" });
+  // The reference catalogue itself: `getTranslations({ locale })` would still load the messages
+  // of the caller's Accept-Language (Stripe, PayPal), not of the email's language.
+  const t = getReferenceTranslations("billingEmail");
   if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
     const invoice = event.data.object;
     const subscriptionId = invoice.parent?.subscription_details?.subscription;
@@ -337,10 +346,7 @@ export async function POST(req: Request) {
           if (event.type === "invoice.paid" && invoiceReason === "subscription_cycle") {
             const amount = invoice.amount_paid ?? invoice.total ?? 0;
             const currency = String(invoice.currency ?? "eur").toUpperCase();
-            const formattedAmount = new Intl.NumberFormat("fr-FR", {
-              style: "currency",
-              currency,
-            }).format(amount / 100);
+            const formattedAmount = formatMoney(amount / 100, currency);
             await tx
               .insert(siteEmailOutbox)
               .values({

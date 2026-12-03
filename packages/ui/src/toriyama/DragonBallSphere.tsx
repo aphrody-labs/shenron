@@ -16,6 +16,7 @@ import {
   nombreEtoiles,
   type DragonBallStars,
 } from "../toriyama-svg/sphere";
+import { svgName } from "./accessible-name";
 
 export type DragonBallStarsCount = DragonBallStars;
 
@@ -39,12 +40,7 @@ export function DragonBallSphere({
   ...props
 }: DragonBallSphereProps) {
   const n = nombreEtoiles(stars);
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : {
-        role: "img" as const,
-        "aria-label": title ?? `Dragon Ball à ${n} étoile${n > 1 ? "s" : ""}`,
-      };
+  const a11y = svgName(decorative, title, "toriyama.dragonBall", { stars: n });
 
   const id = useId().replace(/:/g, "");
   const gradId = `dbs-grad-${n}-${id}`;
@@ -63,9 +59,10 @@ export function DragonBallSphere({
           ? `url(#${glowFilterId}) drop-shadow(0 0 12px rgba(255,183,3,0.6))`
           : undefined,
       }}
-      {...a11y}
+      {...a11y.props}
       {...props}
     >
+      {a11y.title}
       <defs>
         <radialGradient
           id={gradId}

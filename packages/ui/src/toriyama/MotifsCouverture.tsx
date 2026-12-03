@@ -30,6 +30,8 @@ import {
   etoileViewBox,
   ombreCadre,
 } from "../toriyama-svg/couverture";
+import { svgName } from "./accessible-name";
+import { ToriyamaName } from "./ToriyamaName";
 
 // ─────────────────────────── 1. Cadre de case ───────────────────────────────
 
@@ -151,11 +153,14 @@ export function PastilleTome({
         color: "var(--color-encre)",
         fontSize: Math.round(taille * facteur),
       }}
-      {...(decorative
-        ? { "aria-hidden": true }
-        : { role: "img" as const, "aria-label": `Tome ${texte}` })}
+      {...(decorative ? { "aria-hidden": true } : {})}
     >
       <span aria-hidden>{texte}</span>
+      {!decorative && (
+        <span className="sr-only">
+          <ToriyamaName k="toriyama.volume" values={{ number: texte }} />
+        </span>
+      )}
     </span>
   );
 }
@@ -188,6 +193,7 @@ export function Etoile({
 }) {
   const e = etoileViewBox(50);
   const [, , w, h] = e.viewBox.split(" ").map(Number);
+  const a11y = svgName(decorative, title, "toriyama.star");
   return (
     <svg
       viewBox={e.viewBox}
@@ -195,10 +201,9 @@ export function Etoile({
       height={taille}
       className={`inline-block shrink-0 ${className}`}
       fill="currentColor"
-      {...(decorative
-        ? { "aria-hidden": true as const }
-        : { role: "img" as const, "aria-label": title ?? "Étoile" })}
+      {...a11y.props}
     >
+      {a11y.title}
       <path d={etoilePath(e.cx, e.cy, 50)} />
     </svg>
   );

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   ArrowLeft,
   CalendarClock,
@@ -72,6 +72,7 @@ function toLocalInput(iso: string | null): string {
 
 export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; siteUrl: string }) {
   const t = useTranslations("admin.articleEditor");
+  const format = useFormatter();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -201,7 +202,7 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
           <span className="inline-flex items-center gap-1.5 text-[12px] text-emerald-300">
             <Check className="size-3.5" />
             {t("savedAt", {
-              time: savedAt.toLocaleTimeString("fr-FR", { timeStyle: "short" }),
+              time: format.dateTime(savedAt, "time"),
             })}
           </span>
         )}

@@ -63,6 +63,8 @@ import {
   nombreEtoiles,
   type DragonBallStars,
 } from "../toriyama-svg/sphere";
+import { svgName } from "./accessible-name";
+import { ToriyamaName } from "./ToriyamaName";
 
 export type { DragonBallStars };
 
@@ -90,12 +92,7 @@ export function DragonBall({
   decorative?: boolean;
 }) {
   const n = nombreEtoiles(stars);
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : {
-        role: "img" as const,
-        "aria-label": title ?? `Dragon Ball à ${n} étoile${n > 1 ? "s" : ""}`,
-      };
+  const a11y = svgName(decorative, title, "toriyama.dragonBall", { stars: n });
   // Identifiant DÉTERMINISTE, pas un compteur de module ni un `useId` : le
   // composant est rendu côté serveur sans état, et deux boules de même nombre
   // d'étoiles partagent alors une définition strictement identique — la
@@ -103,7 +100,8 @@ export function DragonBall({
   const gid = `db-sphere-${n}`;
 
   return (
-    <svg viewBox="0 0 512 512" width={size} height={size} className={className} {...a11y}>
+    <svg viewBox="0 0 512 512" width={size} height={size} className={className} {...a11y.props}>
+      {a11y.title}
       <defs>
         {/* `userSpaceOnUse` et non `objectBoundingBox` : le dégradé appartient
 				    au disque INTÉRIEUR (r = 233), pas à la boîte englobante, qui
@@ -161,8 +159,13 @@ export function DragonBallLoader({
     <span
       className={`inline-block ${className}`}
       style={{ width: size, height: size, animation: "db-spin 1.1s linear infinite" }}
-      {...(decorative ? { "aria-hidden": true } : { "aria-label": "Chargement", role: "status" })}
+      {...(decorative ? { "aria-hidden": true } : { role: "status" })}
     >
+      {!decorative && (
+        <span className="sr-only">
+          <ToriyamaName k="loader.label" />
+        </span>
+      )}
       {/* `decorative` : l'enveloppe porte déjà « Chargement » (ou est masquée) —
 			    sans cela, le lecteur d'écran enchaînait avec le nom de l'illustration.
 			    Même parti pris que `KintoUnLoader`. */}

@@ -4,7 +4,7 @@
 import { type MouseEvent, useCallback, useEffect, useState } from "react";
 import { Chargement, Coche, Crayon, Croix, Etincelle, Sac } from "@aphrody/shenron-ui/icones";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { nowMs } from "@/lib/clock";
 
@@ -110,6 +110,7 @@ export function ProfileCardCustomizer({
   const t = useTranslations("profile.cardCustomizer");
   const tCommon = useTranslations("common");
   const tProfile = useTranslations("profile");
+  const locale = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"card" | "badge" | "title" | "color" | "banner">(
     "card",
@@ -624,7 +625,7 @@ export function ProfileCardCustomizer({
                                 href="/shop"
                                 className="text-[10px] text-dbz-orange hover:underline"
                               >
-                                {formatZeni(badge.price)} ↗
+                                {formatZeni(badge.price, locale)} ↗
                               </Link>
                             )}
                           </div>
@@ -696,7 +697,7 @@ export function ProfileCardCustomizer({
                                 href="/shop"
                                 className="text-dbz-orange hover:underline font-mono"
                               >
-                                {formatZeni(title.price)} ↗
+                                {formatZeni(title.price, locale)} ↗
                               </Link>
                             )}
                           </div>

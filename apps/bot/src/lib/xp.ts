@@ -3,7 +3,6 @@ import { LEVEL_THRESHOLDS } from "./constants";
 import {
   calculateNextThresholdFrom,
   calculateXpRequiredForLevel,
-  formatXP as formatXpHelper,
   type LevelThreshold,
 } from "@aphrody/shenron-config/xp";
 
@@ -110,10 +109,6 @@ export function nextThresholdFrom(xp: number) {
 
 export function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-export function formatXP(xp: number): string {
-  return formatXpHelper(xp);
 }
 
 /** Progression dans le palier courant, source unique de /profil, de la carte et de l'API. */

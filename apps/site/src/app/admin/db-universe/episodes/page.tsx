@@ -6,7 +6,7 @@ import { AdminHeader } from "../_Header";
 import { AdminTvLiveSyncBar } from "@/components/admin/AdminTvLiveSyncBar";
 import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +33,7 @@ export default async function AdminEpisodesPage({
   searchParams: Promise<{ series?: string }>;
 }) {
   const t = await getTranslations("admin.dbEpisodes");
+  const format = await getFormatter();
   const sp = await searchParams;
   const series = sp.series ?? "DBZ";
   const [eps, total] = await Promise.all([
@@ -128,7 +129,7 @@ export default async function AdminEpisodesPage({
                     )}
                   </td>
                   <td className="p-2 text-[11px] text-white/55">
-                    {ep.air_date ? new Date(ep.air_date * 1000).toLocaleDateString("fr-FR") : "—"}
+                    {ep.air_date ? format.dateTime(new Date(ep.air_date * 1000)) : "—"}
                   </td>
                   <td className="p-2 text-right">
                     {ep.mal_id ? (

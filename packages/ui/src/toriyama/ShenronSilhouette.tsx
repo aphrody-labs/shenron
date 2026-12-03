@@ -4,6 +4,7 @@
  */
 
 import type { SVGProps } from "react";
+import { svgName } from "./accessible-name";
 
 export interface ShenronSilhouetteProps extends Omit<SVGProps<SVGSVGElement>, "size"> {
   size?: number | string;
@@ -20,9 +21,7 @@ export function ShenronSilhouette({
   decorative = false,
   ...props
 }: ShenronSilhouetteProps) {
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : { role: "img" as const, "aria-label": title ?? "Shenron, le Dragon Sacré" };
+  const a11y = svgName(decorative, title, "toriyama.shenron");
 
   return (
     <svg
@@ -31,9 +30,10 @@ export function ShenronSilhouette({
       height={size}
       className={`inline-block select-none ${className}`}
       style={{ filter: "drop-shadow(2px 3px 0px #121417)" }}
-      {...a11y}
+      {...a11y.props}
       {...props}
     >
+      {a11y.title}
       {/* Dragon Antlers */}
       <path
         d="M 28 32 L 20 16 L 26 22 L 24 10 L 32 20 L 36 28"

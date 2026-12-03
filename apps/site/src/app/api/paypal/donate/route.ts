@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
+import { getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
 import { siteDonations } from "@/db/schema";
 import { DONATION_TIERS } from "@/lib/billing-catalog";
 import { getCurrentUser } from "@/lib/session";
 import { SITE_URL } from "@/lib/config";
-import { isPayPalConfigured, paypalRequest } from "@/lib/paypal";
+import { isPayPalConfigured, paypalLocale, paypalRequest } from "@/lib/paypal";
 import { env } from "@/lib/env";
 import { isSameOriginPaymentRequest, paymentProviderUnavailable } from "@/lib/payment-request";
 
@@ -108,7 +109,7 @@ export async function POST(request: Request) {
         ],
         application_context: {
           brand_name: "Dragon Ball France",
-          locale: "fr-FR",
+          locale: paypalLocale(await getLocale()),
           user_action: "PAY_NOW",
           return_url: `${SITE_URL}/donations?provider=paypal&result=approved`,
           cancel_url: `${SITE_URL}/donations?provider=paypal&result=cancelled`,

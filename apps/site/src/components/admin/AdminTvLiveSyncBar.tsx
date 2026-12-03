@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, RefreshCw, Radio } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 export interface AdminTvLiveSyncBarProps {
   /** Public canonical URL on `tv.dragonballfr.com`. */
@@ -26,9 +26,10 @@ export function AdminTvLiveSyncBar({
 }: AdminTvLiveSyncBarProps) {
   const router = useRouter();
   const t = useTranslations("admin.tvLiveSync");
+  const format = useFormatter();
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [syncing, setSyncing] = useState(false);
-  const [lastSync, setLastSync] = useState<string | null>(null);
+  const [lastSync, setLastSync] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const triggerSync = useCallback(async () => {
@@ -43,7 +44,7 @@ export function AdminTvLiveSyncBar({
         setError(t("syncHttpError", { status: res.status }));
         return;
       }
-      setLastSync(new Date().toLocaleTimeString("fr-FR"));
+      setLastSync(new Date());
       router.refresh();
     } catch {
       setError(t("syncUnavailable"));
@@ -61,7 +62,7 @@ export function AdminTvLiveSyncBar({
       timer = setInterval(() => {
         if (document.visibilityState === "visible") {
           router.refresh();
-          setLastSync(new Date().toLocaleTimeString("fr-FR"));
+          setLastSync(new Date());
         }
       }, intervalMs);
     };
@@ -95,7 +96,9 @@ export function AdminTvLiveSyncBar({
           {autoRefresh
             ? t("autoRefreshActive", { seconds: Math.round(intervalMs / 1000) })
             : t("autoRefreshPaused")}
-          {lastSync ? ` · ${t("updatedAt", { time: lastSync })}` : ""}
+          {lastSync
+            ? ` · ${t("updatedAt", { time: format.dateTime(lastSync, "timeSeconds") })}`
+            : ""}
         </span>
         {error && <span className="text-red-400">{error}</span>}
       </div>

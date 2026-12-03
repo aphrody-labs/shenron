@@ -6,7 +6,8 @@ import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { Trophee } from "@aphrody/shenron-ui/icones";
 import { GatedLink } from "@/components/GatedLink";
 import { Avatar } from "@/components/Avatar";
-import { T } from "@/components/T";
+import { T, TNumber } from "@/components/T";
+import { Zeni } from "@/components/Zeni";
 import { VieEmpty } from "@/components/site/VieEmpty";
 import { SectionDivider } from "@aphrody/shenron-ui/vie/SectionDivider";
 import { CommunityTopsFull } from "@/components/ratings/CommunityTops";
@@ -16,7 +17,6 @@ import { getCommunityTops } from "@/lib/community-tops-data";
 import { getShenronLeaderboard, type LeaderboardEntry } from "@/lib/shenron";
 import { getTopRaters, type ContributorRow } from "@/lib/contributors";
 import { ogMeta } from "@/lib/og";
-import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { RankingsAnchorNav, RankingsDomainBar } from "./RankingsNav";
 
 export const revalidate = 60;
@@ -73,7 +73,7 @@ function WarriorStep({ entry, rank }: { entry: LeaderboardEntry | undefined; ran
               <T k="communaute.classements.xpCol" />
             </dt>
             <dd className="font-bold tabular-nums text-white">
-              {entry.xp.toLocaleString("fr-FR")}
+              <TNumber value={entry.xp} />
             </dd>
           </div>
           {rank === 1 && (
@@ -81,7 +81,9 @@ function WarriorStep({ entry, rank }: { entry: LeaderboardEntry | undefined; ran
               <dt>
                 <T k="communaute.classements.zeniCol" />
               </dt>
-              <dd className="font-bold tabular-nums text-white">{formatZeni(entry.zeni)}</dd>
+              <dd className="font-bold tabular-nums text-white">
+                <Zeni value={entry.zeni} />
+              </dd>
             </div>
           )}
         </dl>

@@ -25,6 +25,7 @@ import {
   useState,
 } from "react";
 import { NextIntlClientProvider } from "next-intl";
+import { formats } from "@/i18n/formats";
 import fr from "../../../messages/fr.json";
 import type { Dictionary } from "@/lib/i18n";
 import {
@@ -113,7 +114,12 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   // the same messages as `useLangue`: one switch, two APIs, zero divergence.
   return (
     <Contexte.Provider value={valeur}>
-      <NextIntlClientProvider locale={locale} messages={valeur.dico} timeZone="Europe/Paris">
+      <NextIntlClientProvider
+        locale={locale}
+        messages={valeur.dico}
+        timeZone="Europe/Paris"
+        formats={formats}
+      >
         {children}
       </NextIntlClientProvider>
     </Contexte.Provider>

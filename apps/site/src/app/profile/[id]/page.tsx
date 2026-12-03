@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import { DomainBar } from "@/components/kit";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { UserNav } from "@/components/user/UserNav";
-import { T } from "@/components/T";
+import { T, TNumber } from "@/components/T";
+import { Zeni } from "@/components/Zeni";
 import { ContinueRail } from "@/components/history/ContinueRail";
 import { GatedWrap } from "@/components/GatedLink";
 import { SectionUnavailable } from "@/components/wiki/SectionUnavailable";
@@ -18,12 +19,13 @@ import { Avatar } from "@/components/Avatar";
 import { discordDefaultAvatarUrl } from "@aphrody/shenron-config/public-urls";
 import { getShenronUserResult, xpProgressPercent } from "@/lib/shenron";
 import { getSessionUser } from "@/lib/session";
-import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { ProfileCardCustomizer } from "@/components/profile/ProfileCardCustomizer";
 
 export const dynamic = "force-dynamic";
-const fmt = (n: number | null | undefined) =>
-  typeof n === "number" && Number.isFinite(n) ? n.toLocaleString("fr-FR") : "0";
+/** A count in the reader's language, like the `<T>` text around it. */
+const fmt = (n: number | null | undefined) => (
+  <TNumber value={typeof n === "number" && Number.isFinite(n) ? n : 0} />
+);
 
 /**
  * Un identifiant Discord est un flocon strictement numérique. On l'exige AVANT
@@ -135,9 +137,9 @@ export default async function ProfilePage({
   const cardUrl = getProfileCardUrl(id);
   const equipped = user.equipped || {};
   const progress = xpProgressPercent(user.xpProgress);
-  const stats = [
+  const stats: Array<[string, ReactNode]> = [
     ["profile.statXp", fmt(user.xp)],
-    ["profile.statZeni", formatZeni(user.zeni)],
+    ["profile.statZeni", <Zeni key="zeni" value={user.zeni} />],
     ["profile.statAchievements", fmt(user.achievements?.length)],
     ["profile.statItems", fmt(user.inventory?.length)],
   ];

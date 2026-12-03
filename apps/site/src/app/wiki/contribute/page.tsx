@@ -23,7 +23,7 @@ import { MesContributions } from "@/components/wiki/MesContributions";
 import { listeChantiers } from "@/lib/wiki-chantiers";
 import { topContributors } from "@/lib/wiki-contributions";
 import { ogMeta } from "@/lib/og";
-import { T } from "@/components/T";
+import { T, TNumber } from "@/components/T";
 import {
   ContributionJourneyText,
   WikiContributionJourney,
@@ -152,10 +152,7 @@ export default async function PageContribuer() {
         ) : (
           <>
             <p className="mt-2 text-sm text-[var(--frame-on-surface-variant)]">
-              <T
-                k="wiki.contribuer.gapsCount"
-                values={{ count: totalVides.toLocaleString("fr-FR") }}
-              />
+              <T k="wiki.contribuer.gapsCount" values={{ count: <TNumber value={totalVides} /> }} />
             </p>
             <div className="mt-6 space-y-4">
               {chantiers.map((c) => (

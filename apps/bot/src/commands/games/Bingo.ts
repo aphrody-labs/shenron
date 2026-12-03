@@ -241,8 +241,8 @@ export class BingoCommand {
         color: DBZ_COLORS.goku,
         stake:
           stake > 0
-            ? `Mise **${formatZeni(stake)}** par joueur, séquestrée · le gagnant remporte **${formatZeni(stake * 2)}** + bonus **${formatZeni(bonus)}**`
-            : `Gagnant **${formatZeniDelta(bonus)}**`,
+            ? `Mise **${formatZeni(stake, "fr")}** par joueur, séquestrée · le gagnant remporte **${formatZeni(stake * 2, "fr")}** + bonus **${formatZeni(bonus, "fr")}**`
+            : `Gagnant **${formatZeniDelta(bonus, "fr")}**`,
         extraFields: [
           { name: "Plage", value: `${cfg.min} → ${cfg.max}`, inline: true },
           { name: "Essais", value: `${cfg.maxAttempts} par joueur`, inline: true },
@@ -441,7 +441,9 @@ export class BingoCommand {
     const loserId = duel ? (winnerId === a ? b! : a) : undefined;
     if (duel && session.stake > 0) {
       await this.rewards.payStakes("win", winnerId, loserId!, session.stake);
-      lines.push(`<@${winnerId}> remporte le pot : **${formatZeniDelta(session.stake * 2)}**`);
+      lines.push(
+        `<@${winnerId}> remporte le pot : **${formatZeniDelta(session.stake * 2, "fr")}**`,
+      );
     }
     const grant = await this.rewards.grantWin({
       userId: winnerId,
@@ -453,7 +455,7 @@ export class BingoCommand {
       // Solo: one line with the XP and the zeni. Duel: the zeni are a bonus on top of the pot.
       lines.push(
         duel
-          ? `Bonus **${formatZeniDelta(grant.paid)}**`
+          ? `Bonus **${formatZeniDelta(grant.paid, "fr")}**`
           : `<@${winnerId}> ${rewardText(lang, { xp: grant.xp, zeni: grant.paid })}`,
       );
       await this.msg.publish(
@@ -518,8 +520,8 @@ export class BingoCommand {
       );
     if (status === "playing") {
       const gain = solo
-        ? `**${formatZeniDelta(session.winReward)}**${session.lossPenalty > 0 ? ` · défaite **${formatZeniDelta(-session.lossPenalty)}**` : ""}`
-        : `Pot **${formatZeni(session.stake * 2)}** + bonus **${formatZeni(session.winReward)}**`;
+        ? `**${formatZeniDelta(session.winReward, "fr")}**${session.lossPenalty > 0 ? ` · défaite **${formatZeniDelta(-session.lossPenalty, "fr")}**` : ""}`
+        : `Pot **${formatZeni(session.stake * 2, "fr")}** + bonus **${formatZeni(session.winReward, "fr")}**`;
       embed.addFields(
         {
           name: "Fin de partie",

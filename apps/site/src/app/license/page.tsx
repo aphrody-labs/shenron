@@ -21,13 +21,7 @@ export default function LicencePage() {
         subtitle={<T k="license.subtitle" />}
       />
 
-      <LicenseContent
-        revisionDate={nowDate().toLocaleDateString("fr-FR", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })}
-      />
+      <LicenseContent revisionDate={nowDate().getTime()} />
     </PageShell>
   );
 }

@@ -56,7 +56,7 @@ export function calculateNextThresholdFrom(
   return thresholds.find((t) => t.xp > xp);
 }
 
-/** Formatage standard français d'un montant d'XP. */
-export function formatXP(xp: number): string {
-  return xp.toLocaleString("fr-FR");
+/** An XP amount with the digit grouping of `locale`, passed by the caller (no default). */
+export function formatXP(xp: number, locale: string): string {
+  return xp.toLocaleString(locale);
 }

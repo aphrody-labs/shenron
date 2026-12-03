@@ -12,6 +12,7 @@
 import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 import { COOKIE_LOCALE_NAME, getDictionary, negotiateLocale, normalizeLocale } from "@/lib/i18n";
+import { formats } from "./formats";
 
 export default getRequestConfig(async () => {
   const jar = await cookies();
@@ -23,6 +24,7 @@ export default getRequestConfig(async () => {
     locale,
     messages: getDictionary(locale),
     timeZone: "Europe/Paris",
+    formats,
     // French is the reference: a key missing elsewhere shows the French text
     // rather than the raw key. The type system already flags the gap.
     getMessageFallback: ({ namespace, key }) => messageFr(namespace, key),

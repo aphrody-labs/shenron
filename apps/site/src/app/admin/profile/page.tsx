@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   ArrowUpRight,
   Bot,
@@ -48,10 +48,10 @@ type MemberProfile = {
   inventory: Array<{ type: string; key: string }>;
 };
 
-const fmt = (value: number | null | undefined) => (value ?? 0).toLocaleString("fr-FR");
-
 export default function MemberProfilesPage() {
   const t = useTranslations("admin.profiles");
+  const format = useFormatter();
+  const fmt = (value: number | null | undefined) => format.number(value ?? 0);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -212,6 +212,8 @@ function MemberDetail({
   unavailable: boolean;
 }) {
   const t = useTranslations("admin.profiles");
+  const format = useFormatter();
+  const fmt = (value: number | null | undefined) => format.number(value ?? 0);
   return (
     <div>
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -246,9 +248,7 @@ function MemberDetail({
           label={t("joinedServer")}
           icon={CalendarDays}
           value={
-            member.joinedAt
-              ? new Date(member.joinedAt).toLocaleDateString("fr-FR", { dateStyle: "long" })
-              : t("notProvided")
+            member.joinedAt ? format.dateTime(new Date(member.joinedAt), "long") : t("notProvided")
           }
         />
         <Info label={t("discordRoles")} icon={ShieldCheck} value={fmt(member.roleIds.length)} />

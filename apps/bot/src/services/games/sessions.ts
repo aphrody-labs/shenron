@@ -104,7 +104,7 @@ export class GameSessionsService {
           "",
           "Le bot a redémarré pendant la partie.",
           entry.stake > 0
-            ? `Mises rendues : **${formatZeni(entry.stake)}** à chaque joueur.`
+            ? `Mises rendues : **${formatZeni(entry.stake, "fr")}** à chaque joueur.`
             : "Aucun gain ni pénalité.",
         ].join("\n"),
       )

@@ -3,7 +3,7 @@
 
 // SPDX-License-Identifier: Apache-2.0
 import React, { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   A2A_ADMIN_KINDS,
   A2A_ADMIN_TARGETS,
@@ -46,6 +46,7 @@ async function readJson(res: Response): Promise<Record<string, unknown> | null> 
 
 export function A2AViewer() {
   const t = useTranslations("admin.a2a");
+  const locale = useLocale();
   const failureText = (next: A2AFailure) =>
     t(`failures.${next.message}`, { status: next.status ?? 0 });
   const [envelopes, setEnvelopes] = useState<Envelope[]>([]);
@@ -161,7 +162,7 @@ export function A2AViewer() {
     return env.from === filterPeer || env.to === filterPeer;
   });
 
-  const syncedAt = lastSyncAt ? formatEnvelopeTime(lastSyncAt) : null;
+  const syncedAt = lastSyncAt ? formatEnvelopeTime(lastSyncAt, locale) : null;
 
   return (
     <div className="space-y-6">
@@ -387,7 +388,7 @@ export function A2AViewer() {
                       <span className="text-muted-foreground/60 text-[10px]">({env.id})</span>
                     </div>
                     <span className="text-muted-foreground text-[11px]">
-                      {formatEnvelopeTime(env.ts)}
+                      {formatEnvelopeTime(env.ts, locale)}
                     </span>
                   </div>
 

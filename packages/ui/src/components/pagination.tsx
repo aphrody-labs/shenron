@@ -58,7 +58,7 @@ export function Pagination({
   onPageChange,
   /** Paramètre d'URL synchronisé. `null` = ne rien écrire dans l'URL. */
   urlParam = "p",
-  locale = "fr-FR",
+  locale,
   labels,
   className = "",
 }: {
@@ -67,7 +67,8 @@ export function Pagination({
   total: number;
   onPageChange: (page: number) => void;
   urlParam?: string | null;
-  locale?: string;
+  /** The reader's locale (BCP 47), from the host: numbers follow it. */
+  locale: string;
   labels?: Partial<PaginationLabels>;
   className?: string;
 }) {

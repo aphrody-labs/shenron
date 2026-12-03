@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { GatedLink } from "@/components/GatedLink";
 import { LibraryNav, WorkshopNav } from "@/components/library/LibraryNav";
 import { ContributeRail, StatTiles } from "@/components/kit";
-import { T } from "@/components/T";
+import { T, TNumber } from "@/components/T";
 import { mangaUploadStatus, progressionTranscription } from "@/lib/databooks-transcription";
 import { ogMeta } from "@/lib/og";
 
@@ -146,7 +146,7 @@ export default async function WorkshopPage() {
                 hint: (
                   <T
                     k="library.workshop.mangaChaptersHint"
-                    values={{ total: manga.chapitres.toLocaleString("fr-FR") }}
+                    values={{ total: <TNumber value={manga.chapitres} /> }}
                   />
                 ),
               },

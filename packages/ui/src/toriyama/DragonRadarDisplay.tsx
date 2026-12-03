@@ -5,6 +5,7 @@
  */
 
 import { useId, type SVGProps } from "react";
+import { svgName } from "./accessible-name";
 
 export interface DragonRadarDisplayProps extends Omit<SVGProps<SVGSVGElement>, "size"> {
   size?: number | string;
@@ -27,9 +28,7 @@ export function DragonRadarDisplay({
   decorative = false,
   ...props
 }: DragonRadarDisplayProps) {
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : { role: "img" as const, "aria-label": title ?? "Dragon Radar (Détecteur de Dragon Balls)" };
+  const a11y = svgName(decorative, title, "toriyama.dragonRadar");
 
   const id = useId().replace(/:/g, "");
   const clipId = `radar-clip-${id}`;
@@ -41,9 +40,10 @@ export function DragonRadarDisplay({
       height={typeof size === "number" ? (size * 110) / 100 : size}
       className={`inline-block shrink-0 select-none ${className}`}
       style={{ filter: "drop-shadow(3px 4px 0px #121417)" }}
-      {...a11y}
+      {...a11y.props}
       {...props}
     >
+      {a11y.title}
       <defs>
         <clipPath id={clipId}>
           <circle cx="50" cy="60" r="38" />

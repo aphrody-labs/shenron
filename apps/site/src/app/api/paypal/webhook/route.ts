@@ -9,7 +9,7 @@ import {
   siteSubscriptionCheckoutReservations,
 } from "@/db/schema";
 import { paypalRequest, verifyPayPalWebhook } from "@/lib/paypal";
-import { getTranslations } from "next-intl/server";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
 import { STRIPE_PLANS } from "@/lib/billing-catalog";
 
 type PayPalSubscriptionState = {
@@ -34,8 +34,15 @@ type PayPalOrder = {
 
 const emailText = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
-const formatAmount = (amount: number) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(amount / 100);
+/**
+ * Billing emails go to the payer, but a webhook carries no visitor session and no locale is
+ * stored for the account: they are composed in the reference language, and their amounts use
+ * that same locale so the sentence and its number agree.
+ */
+const EMAIL_LOCALE = "fr";
+const formatMoney = (major: number, currency: string) =>
+  new Intl.NumberFormat(EMAIL_LOCALE, { style: "currency", currency }).format(major);
+const formatAmount = (cents: number) => formatMoney(cents / 100, "EUR");
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
@@ -58,7 +65,9 @@ export async function POST(request: Request) {
   if (typeof event.id !== "string" || typeof event.event_type !== "string") {
     return Response.json({ error: "Identifiant événement PayPal manquant" }, { status: 400 });
   }
-  const t = await getTranslations({ locale: "fr", namespace: "billingEmail" });
+  // The reference catalogue itself: `getTranslations({ locale })` would still load the messages
+  // of the caller's Accept-Language (Stripe, PayPal), not of the email's language.
+  const t = getReferenceTranslations("billingEmail");
 
   let subscription: PayPalSubscriptionState | null = null;
   let order: PayPalOrder | null = null;
@@ -264,10 +273,7 @@ export async function POST(request: Request) {
             const amount = Number(event.resource.amount?.total);
             const currency = String(event.resource.amount?.currency ?? "EUR").toUpperCase();
             if (account && Number.isFinite(amount) && /^[A-Z]{3}$/.test(currency)) {
-              const formattedAmount = new Intl.NumberFormat("fr-FR", {
-                style: "currency",
-                currency,
-              }).format(amount);
+              const formattedAmount = formatMoney(amount, currency);
               await tx
                 .insert(siteEmailOutbox)
                 .values({

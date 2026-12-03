@@ -186,7 +186,7 @@ export class PfcCommand {
     const lines = [`${interaction.user} défie ${opponent} !`, "Chacun choisit en secret."];
     if (stake > 0) {
       lines.push(
-        `Mise **${formatZeni(stake)}** par joueur, prélevée au résultat · pot **${formatZeni(stake * 2)}**`,
+        `Mise **${formatZeni(stake, "fr")}** par joueur, prélevée au résultat · pot **${formatZeni(stake * 2, "fr")}**`,
       );
     }
     const duelTtl = await this.settings.getInt("game.pfc.duel_timeout_ms", 10 * 60_000);
@@ -359,7 +359,7 @@ export class PfcCommand {
       }
       await this.rewards.payStakes("win", winner, loser, duel.stake);
       const lines = [
-        `<@${winner}> remporte le pot de **${formatZeni(duel.stake * 2)}** · <@${loser}> perd sa mise.`,
+        `<@${winner}> remporte le pot de **${formatZeni(duel.stake * 2, "fr")}** · <@${loser}> perd sa mise.`,
       ];
       const winnerXp = await this.rewards.grantGameXp({
         userId: winner,

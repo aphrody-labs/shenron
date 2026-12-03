@@ -6,6 +6,7 @@
 
 import { useId, type SVGProps } from "react";
 import { corpsIcone } from "../toriyama-svg/senzu";
+import { svgName } from "./accessible-name";
 
 export interface SenzuBeanProps extends Omit<SVGProps<SVGSVGElement>, "size"> {
   size?: number | string;
@@ -22,9 +23,7 @@ export function SenzuBean({
 }: SenzuBeanProps) {
   const id = `senzu-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const { defs, dessin } = corpsIcone(512, 0.88, id);
-  const a11y = decorative
-    ? { "aria-hidden": true as const }
-    : { role: "img" as const, "aria-label": title ?? "Senzu (Haricot Magique)" };
+  const a11y = svgName(decorative, title, "toriyama.senzu");
 
   return (
     <svg
@@ -32,9 +31,11 @@ export function SenzuBean({
       width={size}
       height={size}
       className={`inline-block select-none ${className}`}
-      {...a11y}
+      {...a11y.props}
       {...props}
-      dangerouslySetInnerHTML={{ __html: `<defs>${defs}</defs>${dessin}` }}
-    />
+    >
+      {a11y.title}
+      <g dangerouslySetInnerHTML={{ __html: `<defs>${defs}</defs>${dessin}` }} />
+    </svg>
   );
 }

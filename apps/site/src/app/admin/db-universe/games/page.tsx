@@ -3,7 +3,7 @@ import { AdminHeader } from "../_Header";
 import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import { listWikiSnake } from "@/lib/wiki-admin";
 import Image from "next/image";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +24,7 @@ type Game = {
 
 export default async function AdminGamesPage() {
   const t = await getTranslations("admin.dbGames");
+  const format = await getFormatter();
   const games = (await listWikiSnake("db_games")) as Game[];
 
   return (
@@ -140,9 +141,7 @@ export default async function AdminGamesPage() {
                       </div>
                     </td>
                     <td className="p-2 text-[11px] text-white/55">
-                      {g.release_date
-                        ? new Date(g.release_date * 1000).toLocaleDateString("fr-FR")
-                        : "—"}
+                      {g.release_date ? format.dateTime(new Date(g.release_date * 1000)) : "—"}
                     </td>
                     <td className="p-2 text-xs text-white/70">{g.developer ?? "—"}</td>
                     <td className="p-2">

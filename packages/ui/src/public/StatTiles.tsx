@@ -14,8 +14,6 @@
 import type { ReactNode } from "react";
 import type { UiLinkComponent } from "../navigation/link";
 
-const nf = new Intl.NumberFormat("fr-FR");
-
 export interface StatTile {
   label: ReactNode;
   value: number | null;
@@ -29,8 +27,14 @@ export function StatTiles({
   items,
   className = "",
   linkComponent: Link = "a",
+  formatNumber,
 }: {
   items: readonly StatTile[];
+  /**
+   * Prints a value in the reader's language. A server component of a cached page cannot know
+   * it, so the host passes a client island (the site: `<TNumber>`).
+   */
+  formatNumber: (value: number) => ReactNode;
   className?: string;
   linkComponent?: UiLinkComponent;
 }) {
@@ -44,7 +48,7 @@ export function StatTiles({
               {item.label}
             </dt>
             <dd className="mt-1.5 font-display text-[clamp(1.375rem,1.1rem+1.2vw,1.875rem)] font-bold leading-none tabular-nums text-card-foreground">
-              {item.value === null ? "—" : nf.format(item.value)}
+              {item.value === null ? "—" : formatNumber(item.value)}
             </dd>
             {item.hint && (
               <p className="mt-1 text-[0.6875rem] text-[var(--muted-foreground)]">{item.hint}</p>

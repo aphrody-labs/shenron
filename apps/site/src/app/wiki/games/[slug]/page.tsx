@@ -8,7 +8,7 @@ import { dbUniverse, assetUrl } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { GatedWrap } from "@/components/GatedLink";
-import { T } from "@/components/T";
+import { T, TDate } from "@/components/T";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -120,11 +120,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                   <T k="wiki.gameDetail.releaseDate" />
                 </dt>
                 <dd className="text-white text-[15px]">
-                  {new Date(g.release_date * 1000).toLocaleDateString("fr-FR", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
+                  <TDate value={g.release_date * 1000} format="long" />
                 </dd>
               </div>
             )}

@@ -2,7 +2,7 @@
 
 import { LoadingText } from "@/components/LoadingText";
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Diese, Envoyer, Rafraichir } from "@aphrody/shenron-ui/icones";
 import { api, ApiError } from "@/lib/admin-api";
@@ -49,6 +49,7 @@ const SENDABLE_TYPES = new Set([0, 5]);
 
 export function BotConsole() {
   const t = useTranslations("admin.botConsole");
+  const format = useFormatter();
   const qc = useQueryClient();
   const [channelId, setChannelId] = useState<string>("");
   const [persona, setPersona] = useState<string>("shenron");
@@ -204,10 +205,7 @@ export function BotConsole() {
                     </span>
                   )}
                   <span className="text-[11px] text-white/50">
-                    {new Date(m.createdAt).toLocaleTimeString("fr-FR", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    {format.dateTime(new Date(m.createdAt), "time")}
                   </span>
                 </div>
                 <p className="whitespace-pre-wrap break-words text-sm text-white/75">

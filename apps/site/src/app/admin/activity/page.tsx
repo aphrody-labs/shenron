@@ -5,7 +5,7 @@ import { LoadingText } from "@/components/LoadingText";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   Activity,
   Eye,
@@ -20,7 +20,7 @@ import {
   Search,
   FileText,
 } from "lucide-react";
-import { fmtNum } from "@/lib/admin-format";
+import { useBotFormat } from "@/components/admin/bot/useBotFormat";
 import type { AnalyticsOverview, AnalyticsPoint, AnalyticsRange } from "@/lib/analytics";
 
 // `@/lib/analytics` est server-only (driver `postgres`) → on n'en importe que les
@@ -73,6 +73,8 @@ function prettyPath(path: string, homeLabel: string): string {
 
 export default function ActivitePage() {
   const t = useTranslations("admin.activity");
+  const format = useFormatter();
+  const { number: fmtNum } = useBotFormat();
   const rangeLabel = (id: AnalyticsRange) => {
     const days = RANGES.find((r) => r.id === id)?.days ?? null;
     return days === null ? t("rangeToday") : t("rangeDays", { count: days });
@@ -314,7 +316,7 @@ export default function ActivitePage() {
       <p className="text-[11px] text-white/50 text-center">
         {t("footer")}
         {d
-          ? ` · ${t("lastMeasure", { time: new Date(d.generatedAt).toLocaleTimeString("fr-FR") })}`
+          ? ` · ${t("lastMeasure", { time: format.dateTime(new Date(d.generatedAt), "timeSeconds") })}`
           : ""}
       </p>
     </div>
@@ -338,6 +340,7 @@ function KpiCard({
   delta?: number | null;
   hint: string;
 }) {
+  const format = useFormatter();
   return (
     <div className="card">
       <div className="mb-3 flex items-center justify-between text-zinc-400">
@@ -348,7 +351,7 @@ function KpiCard({
         {delta !== undefined && <DeltaBadge delta={delta} />}
       </div>
       <p className="text-3xl font-bold text-brand-400">
-        {value === undefined ? "—" : fmtNum(value)}
+        {value === undefined ? "—" : format.number(value)}
       </p>
       <p className="mt-2 text-xs text-zinc-500">{hint}</p>
     </div>
@@ -379,6 +382,7 @@ function DeltaBadge({ delta }: { delta: number | null | undefined }) {
 
 function LiveBadge({ live }: { live?: AnalyticsOverview["live"] }) {
   const t = useTranslations("admin.activity");
+  const format = useFormatter();
   const n = live?.activeVisitors ?? 0;
   return (
     <span
@@ -387,7 +391,7 @@ function LiveBadge({ live }: { live?: AnalyticsOverview["live"] }) {
     >
       <Radio className={`h-3.5 w-3.5 text-namek ${n > 0 ? "animate-pulse" : "opacity-50"}`} />
       <span className="text-xs text-white/80">
-        {t.rich("live", { count: fmtNum(n), strong: liveCount })}
+        {t.rich("live", { count: format.number(n), strong: liveCount })}
       </span>
     </span>
   );
@@ -429,11 +433,28 @@ function EmptyRow({ colSpan }: { colSpan: number }) {
 
 // --- Graphe SVG maison (zéro dépendance) ------------------------------------
 
-function fmtBucket(b: string, range: AnalyticsRange): string {
+/**
+ * Axis label of a bucket (`2026-12-03` or `2026-12-03T14:00`): the hour for today, day and
+ * month otherwise, in the reader's locale. The bucket is a wall-clock value, so it is read and
+ * printed in UTC to keep its digits.
+ */
+function fmtBucket(
+  b: string,
+  range: AnalyticsRange,
+  format: ReturnType<typeof useFormatter>,
+): string {
   const [datePart, timePart] = b.split("T");
-  if (range === "today") return `${(timePart ?? "00:00").slice(0, 2)}h`;
-  const parts = (datePart ?? "").split("-");
-  return parts.length === 3 ? `${parts[2]}/${parts[1]}` : (datePart ?? b);
+  const [y, m, d] = (datePart ?? "").split("-").map(Number);
+  if (range === "today") {
+    const hour = Number((timePart ?? "00").slice(0, 2));
+    return format.dateTime(Date.UTC(2000, 0, 1, hour), { hour: "numeric", timeZone: "UTC" });
+  }
+  if (!y || !m || !d) return datePart ?? b;
+  return format.dateTime(Date.UTC(y, m - 1, d), {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "UTC",
+  });
 }
 
 function TrendChart({
@@ -446,6 +467,7 @@ function TrendChart({
   loading: boolean;
 }) {
   const t = useTranslations("admin.activity");
+  const format = useFormatter();
   const [hover, setHover] = useState<number | null>(null);
   const W = 760;
   const H = 220;
@@ -567,7 +589,7 @@ function TrendChart({
               fontSize={10}
               fill="rgba(255,255,255,0.35)"
             >
-              {fmtBucket(p.bucket, range)}
+              {fmtBucket(p.bucket, range, format)}
             </text>
           ) : null,
         )}
@@ -583,18 +605,18 @@ function TrendChart({
           }}
         >
           <div className="font-mono text-white/60 mb-1">
-            {fmtBucket(points[hover].bucket, range)}
+            {fmtBucket(points[hover].bucket, range, format)}
           </div>
           <div className="text-dbz-orange">
             {t("tooltipVisits", {
               count: points[hover].pageviews,
-              n: fmtNum(points[hover].pageviews),
+              n: format.number(points[hover].pageviews),
             })}
           </div>
           <div className="text-dbz-blue-light">
             {t("tooltipVisitors", {
               count: points[hover].visitors,
-              n: fmtNum(points[hover].visitors),
+              n: format.number(points[hover].visitors),
             })}
           </div>
         </div>

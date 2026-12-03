@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useLiveEvents, type BotEvent } from "@/lib/use-live-events";
 
 const STATUS_COLOR = {
@@ -49,6 +49,7 @@ function cleEvenement(e: BotEvent): number {
 
 export function LiveEventsStream({ max }: { max: number }) {
   const t = useTranslations("admin.live");
+  const format = useFormatter();
   const { events, status } = useLiveEvents({ max });
 
   // Le tampon empile les nouveaux événements EN TÊTE : une clé de rendu par
@@ -108,7 +109,7 @@ export function LiveEventsStream({ max }: { max: number }) {
                 <code className="text-zinc-600 text-[9px]">{e.name}</code>
                 {e.ts && (
                   <span className="text-dbz-blue-light/50 text-[10px] ml-auto">
-                    {new Date(e.ts).toLocaleTimeString("fr-FR")}
+                    {format.dateTime(new Date(e.ts), "timeSeconds")}
                   </span>
                 )}
               </div>

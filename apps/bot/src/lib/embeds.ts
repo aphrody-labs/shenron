@@ -11,7 +11,7 @@
  */
 import { EmbedBuilder, type ColorResolvable, type GuildMember, type User } from "discord.js";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
-import { formatNumber, t, type BotLang } from "~/lib/i18n";
+import { formatNumber, numberLocale, t, type BotLang } from "~/lib/i18n";
 
 export const COLORS = {
   success: 0x57f287,
@@ -196,7 +196,7 @@ export function levelUpEmbed(opts: {
   if (zeniBonus && zeniBonus > 0) {
     embed.addFields({
       name: t(lang, "levelUp.fieldReward"),
-      value: `**+${formatZeni(zeniBonus)}**`,
+      value: `**+${formatZeni(zeniBonus, numberLocale(lang))}**`,
       inline: true,
     });
   }

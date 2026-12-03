@@ -16,6 +16,7 @@ export interface CrunchyrollServerConfiguration {
   password?: string;
 }
 
+// Crunchyroll API request parameter (server to server), not visitor-facing formatting.
 const PROVIDER_LOCALES = { fr: "fr-FR", en: "en-US", ja: "ja-JP" } as const;
 const METADATA_FIELDS = new Set([
   "id",

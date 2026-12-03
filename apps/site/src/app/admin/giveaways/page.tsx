@@ -4,7 +4,7 @@ import { LoadingText } from "@/components/LoadingText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift, RefreshCw, ExternalLink, FastForward, Users } from "lucide-react";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 
 interface GiveawayRow {
@@ -35,6 +35,7 @@ function parseWinnerIds(raw: string | null): string[] {
 export default function GiveawaysPage() {
   const t = useTranslations("admin");
   const tCommon = useTranslations("common");
+  const format = useFormatter();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<"all" | "active" | "ended">("active");
 
@@ -180,15 +181,8 @@ export default function GiveawaysPage() {
                     <span>{t("giveaways.winnersDrawn", { count: g.winners })}</span>
                     <span>
                       {t.rich(g.ended ? "giveaways.closedAt" : "giveaways.endsAt", {
-                        date: endsDate.toLocaleDateString("fr-FR", {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        }),
-                        hour: endsDate.toLocaleTimeString("fr-FR", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }),
+                        date: format.dateTime(endsDate, "long"),
+                        hour: format.dateTime(endsDate, "time"),
                         when: (c) => <time dateTime={g.endsAt}>{c}</time>,
                       })}
                     </span>

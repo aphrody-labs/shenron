@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { ChevronDroite } from "@aphrody/shenron-ui/icones";
+import { TNumber } from "@/components/T";
 import { StreamRail } from "./StreamRail";
-
-// Construit UNE fois : `new Intl.NumberFormat` à chaque rendu est l'un des
-// appels les plus chers de la plateforme (chargement des données de locale).
-const nf = new Intl.NumberFormat("fr-FR");
 
 /**
  * StreamRow — section titrée « à la Netflix » : en-tête (barre d'accent + titre +
@@ -45,7 +42,7 @@ export function StreamRow({
             // Séparateur de milliers : « 1307 » à côté d'un tableau qui affiche
             // « 1 307 » donne l'impression de deux chiffres différents.
             <span className="font-mono text-[13px] font-normal tabular-nums text-white/55">
-              {nf.format(count)}
+              <TNumber value={count} />
             </span>
           )}
         </Heading>

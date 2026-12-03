@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Bibliotheque, Livre } from "@aphrody/shenron-ui/icones";
 import type { ReactNode } from "react";
-import { T } from "@/components/T";
+import { T, TNumber } from "@/components/T";
 
 export interface CoverageMetric {
   label: ReactNode;
@@ -34,11 +34,11 @@ function Metric({ metric }: { metric: CoverageMetric }) {
             {metric.available === null ? (
               <T k="corpusStats.unavailable" />
             ) : (
-              metric.available.toLocaleString("fr-FR")
+              <TNumber value={metric.available} />
             )}{" "}
             {!metric.referenceOnly && metric.total !== null && metric.total > 0 && (
               <span className="text-base font-normal text-white/45">
-                / {metric.total.toLocaleString("fr-FR")}
+                / <TNumber value={metric.total} />
               </span>
             )}
           </p>

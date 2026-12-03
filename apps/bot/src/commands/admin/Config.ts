@@ -424,7 +424,7 @@ export class ConfigCommand {
       embeds: [
         successEmbed(
           "Level reward enregistré",
-          `Niveau **${level}** → ${role}\nSeuil XP : \`${computed.toLocaleString("fr-FR")}\` · Bonus : **${formatZeni(bonus)}**`,
+          `Niveau **${level}** → ${role}\nSeuil XP : \`${computed.toLocaleString("fr-FR")}\` · Bonus : **${formatZeni(bonus, "fr")}**`,
         ),
       ],
     });
@@ -476,7 +476,7 @@ export class ConfigCommand {
         description: rows
           .map(
             (r) =>
-              `**Niv. ${r.level}** → <@&${r.roleId}> · seuil \`${(r.xpThreshold ?? 0).toLocaleString("fr-FR")}\` XP · +${formatZeni(r.zeniBonus ?? 0)}`,
+              `**Niv. ${r.level}** → <@&${r.roleId}> · seuil \`${(r.xpThreshold ?? 0).toLocaleString("fr-FR")}\` XP · +${formatZeni(r.zeniBonus ?? 0, "fr")}`,
           )
           .join("\n"),
       }),
