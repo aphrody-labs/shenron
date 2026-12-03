@@ -3,7 +3,7 @@
  * Hardware Auto-Detection, Engine & Model Switcher for Shenron AI & Crawl Pipelines.
  *
  * Dynamically probes the current runtime environment — PC (NVIDIA RTX 4070 / GPU),
- * Cluster VPS (`fr1`, `fr2`, `prd`), or WebGPU / WebAssembly (browser/edge) — and
+ * the server (`n3`), or WebGPU / WebAssembly (browser/edge) — and
  * computes optimal AI engine, System 1 model mode (`rtx4070 | cpu | wasm`), and
  * parallel crawl tuning with zero hardcoded hostnames or static catalogs.
  */

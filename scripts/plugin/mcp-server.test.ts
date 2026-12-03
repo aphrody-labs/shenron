@@ -40,12 +40,11 @@ describe("Shenron local MCP server and safety guard", () => {
     expect(parsed.stdout).toContain("## main");
   });
 
-  test("guard denies Docker, shared-index hazards, /srv/shenron deletion, and rosegriffon restarts", () => {
+  test("guard denies Docker, shared-index hazards, and /srv/shenron deletion", () => {
     expect(evaluateGuard("rm -rf /srv/shenron").decision).toBe("deny");
     expect(evaluateGuard("docker compose up -d").decision).toBe("deny");
     expect(evaluateGuard("git add -A && git commit").decision).toBe("deny");
     expect(evaluateGuard("git reset --hard HEAD~1").decision).toBe("deny");
-    expect(evaluateGuard("systemctl restart rosegriffon.service").decision).toBe("deny");
     expect(evaluateGuard("just deploy-check").decision).toBe("allow");
   });
 });

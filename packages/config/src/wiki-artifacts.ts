@@ -47,7 +47,7 @@ export function rustDir(envName: string, ...defaults: string[]): string {
   if (found) return found;
   throw new Error(
     `${envName} is unset and none of ${candidates.join(", ")} exists: build the Rust artifact ` +
-      "(e.g. on `fr1` from `crates/`) or set " +
+      "(`cargo build --release` in `crates/`) or set " +
       `${envName} (or SHENRON_RUST_DIR) to the output directory`,
   );
 }

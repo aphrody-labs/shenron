@@ -133,9 +133,9 @@ export const WORKSPACE_CHANNELS: readonly WorkspaceChannelSpec[] = [
     kind: "text",
     envKey: "SHENRON_DISCORD_CHANNEL_INFRA",
     topic:
-      "Cluster infrastructure: prd (n2), fr1 (builds/CI), fr2 (edge/preview), systemd, Postgres, Redis, and backups.",
+      "Infrastructure: Cloudflare (Workers, R2, Hyperdrive, tunnels), the n3 server (PostgreSQL, Rust API, bot), and backups.",
     charter:
-      "Infrastructure Runbook — Always hold `/run/lock/shenron-deploy.lock` on `prd`, run heavy Rust builds on `fr1`, and never touch sibling `rosegriffon` units.",
+      "Infrastructure Runbook — Workers deploy through `shenron deploy cloudflare`; n3 pulls its lanes from R2 (`shenron-pull.timer`), never over SSH; verify with `hurl --test infra/hurl/shenron-health.hurl`.",
   },
   {
     slug: "dev-env",

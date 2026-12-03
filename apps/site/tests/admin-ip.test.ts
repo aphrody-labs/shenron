@@ -6,7 +6,7 @@ import { parseIpAllowlist } from "@aphrody/shenron-config/net";
 mock.module("server-only", () => ({}));
 const { adminIpRanges, isAdminIp } = await import("../src/lib/admin-ip");
 
-const ranges = parseIpAllowlist("81.64.138.142, 51.77.147.152, 10.8.0.0/24").ranges;
+const ranges = parseIpAllowlist("81.64.138.142, 198.51.100.7, 10.8.0.0/24").ranges;
 const from = (headers: Record<string, string>) => new Headers(headers);
 
 describe("administration par adresse IP", () => {

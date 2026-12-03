@@ -44,10 +44,6 @@ A curated list of libraries, tools, engines, decompilers, runtimes, and resource
 
 ## 5. Web, Bun & Next.js Ecosystem
 
-- **[`@rosegriffon/lua-plugin`]($WORKSPACE_ROOT/rosegriffon/packages/rg-lua)**:
-  - Official Bun bundler plugin (`bunPluginLua`) supporting `import script from "./script.lua"`.
-  - Next.js webpack/turbopack extension (`withLua`) for isomorphic client/server Lua loading.
-  - Zero-dependency Lua 5.2 pure sandbox VM (`Lua52VM`) supporting `_ENV`, `bit32`, `table.pack`, and `rawlen`.
 - **[Fengari](https://fengari.io/)**: Lua 5.3/5.2 written entirely in JavaScript for browser execution.
 - **[Wasmoon](https://github.com/ceifa/wasmoon)**: Real Lua 5.2/5.4 VM compiled to WebAssembly with high-speed JS-to-Lua bindings.
 

@@ -20,4 +20,3 @@ Platform behind dragonballfr.com. `CLAUDE.md` and `GEMINI.md` import this file.
 - Code and comments in English, docs in French. User-facing text through i18n catalogues. No emoji, no AI attribution.
 - No hollow media entities (`apps/site/src/lib/media-completeness.ts`). Refactors update every caller in one pass.
 - Each fixed failure adds a guard in `apps/site/tests/anti-slop-contract.test.ts` and an entry in `docs/development/learned-failure-modes.md`.
-- Shared needs with Rose Griffon: `docs/coordination/shared-with-rosegriffon.md`.

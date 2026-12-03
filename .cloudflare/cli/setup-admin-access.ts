@@ -37,14 +37,11 @@ export const DEFAULT_ADMIN_ACCESS_CONFIG: AdminAccessConfig = {
     "81.64.138.142/32",
     "92.170.252.46/32",
     "51.255.162.6/32",
-    "51.77.147.152/32",
     "2001:41d0:305:2100::a461/128",
-    "2001:41d0:404:200::4d8e/128",
   ],
   serviceTokenIds: [
     "46e9903e-5708-4f59-a8b2-73c7fa66c3d4", // aphrody-mcp-gateway
     "27d8125e-392e-4ba9-9a11-dcfcd905fceb", // aphrody-agents
-    "83998015-7c9e-4743-ac81-413248bc0565", // fleet-agents-prd
     "4922660c-c01d-40fc-9e16-108daf72f11d", // fleet-agents-fr2
   ],
   allowEmails: ["contact@aphrody.com"],
@@ -223,7 +220,7 @@ async function main(): Promise<void> {
   }
 
   // 4. Sync the 3 Access Policies idempotently by name
-  const existingPolicies = await cfRequest<Array<{ id: string; name: string }>>(
+  const existingPolicies = await cfRequest<Array<{ id: string; name: string; reusable?: boolean }>>(
     token,
     "GET",
     `/accounts/${cfg.accountId}/access/apps/${appId}/policies`,
@@ -236,7 +233,10 @@ async function main(): Promise<void> {
       await cfRequest(
         token,
         "PUT",
-        `/accounts/${cfg.accountId}/access/apps/${appId}/policies/${existing.id}`,
+        // Reusable policies are updated at the account level; the app endpoint refuses them.
+        existing.reusable
+          ? `/accounts/${cfg.accountId}/access/policies/${existing.id}`
+          : `/accounts/${cfg.accountId}/access/apps/${appId}/policies/${existing.id}`,
         spec,
       );
       policyResults.push({ name: spec.name, action: "updated", id: existing.id });

@@ -407,6 +407,35 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(existsSync(join(REPO_ROOT, "packages", "ui", "src", "studio"))).toBe(false);
   });
 
+  it("keeps dead projects and sold hosts out of the tree and the Access bypass list", () => {
+    // Spelled in pieces so this guard does not match itself: the retired sibling projects and the
+    // addresses of the hosts sold in ADR 0013 (n1, n2), which OVH and Hostinger may hand to anyone.
+    const retired = [
+      ["rose", "griffon"].join(""),
+      ["osten", "dis"].join(""),
+      ["51", "77", "147", "152"].join("."),
+      ["72", "60", "186", "43"].join("."),
+    ];
+    const grep = Bun.spawnSync(
+      [
+        "git",
+        "grep",
+        "-I",
+        "-n",
+        "-i",
+        "-F",
+        ...retired.flatMap((word) => ["-e", word]),
+        "--",
+        ".",
+        ":!docs/decisions/**",
+        ":!docs/development/learned-failure-modes.md",
+      ],
+      { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(grep.exitCode === 0 || grep.exitCode === 1).toBe(true);
+    expect(grep.stdout.toString().split("\n").filter(Boolean)).toEqual([]);
+  });
+
   it("keeps the shenron-site Worker (vinext) as the only site host", () => {
     // Spelled in pieces so this guard does not match itself.
     const retired = [

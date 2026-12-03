@@ -25,4 +25,4 @@ Unité systemd unique de référence : `infra/systemd/shenron.service`.
 ## Portes du dépôt
 
 - Bun/TypeScript : `just ci` (`just drift`, `just typecheck`, `just bun-lint`, `just bun-test`, `just test-scripts`).
-- Rust (exécuté sur `fr1` pour les compilations lourdes) : `just cargo-check`, `just cargo-test`, `just cargo-lint`, `just build-shenron`.
+- Rust : `just cargo-check`, `just cargo-test`, `just cargo-lint`, `just build-shenron`.

@@ -14,10 +14,6 @@ const BLOCKED_RULES: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
     pattern: /\bgit\s+(?:add\s+(?:-A|--all)|reset\s+--hard|stash\b)/i,
     reason: "Blocked shared-index hazard (AGENTS.md forbids git add -A, reset --hard, and stash).",
   },
-  {
-    pattern: /\bsystemctl\s+(?:restart|stop|disable|mask)\s+[^\n]*rose[-_]?griffon/i,
-    reason: "Blocked cross-product action: Shenron tooling must never touch rosegriffon services.",
-  },
 ];
 
 export function evaluateGuard(cmd: string): { decision: "allow" | "deny"; reason?: string } {
