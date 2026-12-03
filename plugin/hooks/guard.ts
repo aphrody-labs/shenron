@@ -29,13 +29,41 @@ export function evaluateGuard(cmd: string): { decision: "allow" | "deny"; reason
   return { decision: "allow" };
 }
 
-if (import.meta.main) {
-  try {
-    const input = fs.readFileSync(0, "utf-8");
-    const data = JSON.parse(input) as { toolCall?: { args?: { CommandLine?: string } } };
-    const cmd = data.toolCall?.args?.CommandLine ?? "";
-    console.log(JSON.stringify(evaluateGuard(cmd)));
-  } catch {
-    console.log(JSON.stringify({ decision: "allow" }));
+type HookInput = {
+  /** Claude Code PreToolUse payload. */
+  tool_input?: { command?: string };
+  /** Antigravity payload. */
+  toolCall?: { args?: { CommandLine?: string } };
+};
+
+/**
+ * Hook stdout for the calling harness, or "" for none.
+ * Claude Code: nothing on allow, `hookSpecificOutput.permissionDecision: "deny"` on deny
+ * (a top-level `decision: "allow"` fails its output validation).
+ * Antigravity: `{ decision, reason }`.
+ */
+export function hookOutput(input: HookInput): string {
+  if (input.tool_input !== undefined) {
+    const verdict = evaluateGuard(input.tool_input.command ?? "");
+    if (verdict.decision === "allow") return "";
+    return JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: verdict.reason,
+      },
+    });
   }
+  return JSON.stringify(evaluateGuard(input.toolCall?.args?.CommandLine ?? ""));
+}
+
+if (import.meta.main) {
+  let input: HookInput | undefined;
+  try {
+    input = JSON.parse(fs.readFileSync(0, "utf-8")) as HookInput;
+  } catch {
+    // Unparseable payload: nothing to guard, and no output any harness could reject.
+  }
+  const out = input ? hookOutput(input) : "";
+  if (out) console.log(out);
 }
