@@ -96,7 +96,6 @@ export async function POST(req: Request) {
       const canonConfig = await getCanonConfig();
       const [rag, canonVerdict, canonRefs, manga] = await Promise.all([
         probeSource({
-          label: backend.engine,
           target:
             backend.value === "shenron"
               ? "GET /api/v1/shenron/rag/search"
@@ -113,7 +112,6 @@ export async function POST(req: Request) {
         })(),
         canonPreuves(query).catch(() => null),
         probeSource({
-          label: "Recherche manga",
           target: "manga OCR",
           run: async () =>
             (await chercherPlanches(query, { limit: 5 })).map((p: any) => ({

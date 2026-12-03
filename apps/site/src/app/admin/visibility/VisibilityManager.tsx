@@ -11,10 +11,12 @@
  */
 import { LoadingText } from "@/components/LoadingText";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Chargement, Oeil, OeilBarre, Recherche } from "@aphrody/shenron-ui/icones";
 import { apiAt } from "@/lib/admin-api";
 import { assetUrl } from "@/lib/assets";
+import { tableLabel } from "@/lib/db-labels";
 
 interface VisibilityRow {
   id: string;
@@ -24,19 +26,20 @@ interface VisibilityRow {
   visible: boolean;
 }
 
-const TABLES: { name: string; label: string }[] = [
-  { name: "db_characters", label: "Personnages" },
-  { name: "db_techniques", label: "Techniques" },
-  { name: "db_transformations", label: "Transformations" },
-  { name: "db_planets", label: "Cosmologie" },
-  { name: "db_races", label: "Races" },
-  { name: "db_sagas", label: "Sagas" },
-  { name: "db_arcs", label: "Arcs" },
-  { name: "db_episodes", label: "Épisodes" },
-  { name: "db_movies", label: "Films" },
-  { name: "db_games", label: "Jeux" },
-  { name: "db_manga_volumes", label: "Tomes manga" },
-  { name: "db_manga_chapters", label: "Chapitres manga" },
+/** Labels live under `admin.database.tables.<table>` (see `@/lib/db-labels`). */
+const TABLES: readonly string[] = [
+  "db_characters",
+  "db_techniques",
+  "db_transformations",
+  "db_planets",
+  "db_races",
+  "db_sagas",
+  "db_arcs",
+  "db_episodes",
+  "db_movies",
+  "db_games",
+  "db_manga_volumes",
+  "db_manga_chapters",
 ];
 
 const client = apiAt("/api/wiki-admin");
@@ -47,7 +50,9 @@ const norm = (s: string) =>
     .toLowerCase();
 
 export function VisibilityManager() {
-  const [table, setTable] = useState(TABLES[0]!.name);
+  const t = useTranslations("admin.visibility");
+  const dbLabels = useTranslations("admin.database");
+  const [table, setTable] = useState(TABLES[0]!);
   const [q, setQ] = useState("");
   const qc = useQueryClient();
   const queryKey = ["wiki-visibility", table] as const;
@@ -94,17 +99,15 @@ export function VisibilityManager() {
   });
 
   const busyBulk = bulk.isPending;
-  const labelTable = TABLES.find((t) => t.name === table)?.label ?? table;
+  const labelTable = tableLabel(dbLabels, table);
 
   // « Tout masquer » retire d'un clic une rubrique entière du site public (les
   // pages détail passent en 404) : on demande la même confirmation que les
   // autres opérations de masse de l'admin avant de partir en écriture.
   const basculeMasse = (visible: boolean) => {
-    const verbe = visible ? "afficher" : "masquer";
     if (
       !confirm(
-        `${visible ? "Afficher" : "Masquer"} les ${items.length} entrées de « ${labelTable} » sur le site public ?\n\n` +
-          `Toutes les fiches de cette rubrique vont ${verbe === "masquer" ? "disparaître des index publics" : "réapparaître sur le site"}.`,
+        t(visible ? "confirmShow" : "confirmHide", { count: items.length, table: labelTable }),
       )
     )
       return;
@@ -115,21 +118,21 @@ export function VisibilityManager() {
     <div className="space-y-6">
       {/* Sélecteur d'entité */}
       <div className="flex flex-wrap gap-2">
-        {TABLES.map((t) => (
+        {TABLES.map((name) => (
           <button
-            key={t.name}
+            key={name}
             type="button"
             onClick={() => {
-              setTable(t.name);
+              setTable(name);
               setQ("");
             }}
             className={`rounded-lg px-3 py-1.5 text-[13px] font-display font-semibold transition-colors ${
-              table === t.name
+              table === name
                 ? "bg-dbz-orange text-black"
                 : "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white"
             }`}
           >
-            {t.label}
+            {tableLabel(dbLabels, name)}
           </button>
         ))}
       </div>
@@ -142,8 +145,8 @@ export function VisibilityManager() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            aria-label={`Rechercher dans ${labelTable.toLowerCase()}`}
-            placeholder="Rechercher…"
+            aria-label={t("searchIn", { table: labelTable.toLowerCase() })}
+            placeholder={t("searchPlaceholder")}
             className="h-9 w-full rounded-lg border border-dbz-border bg-dbz-bg/70 pl-9 pr-3 text-[13px] text-white outline-none placeholder:text-white/50 focus:border-dbz-orange"
           />
         </div>
@@ -167,7 +170,7 @@ export function VisibilityManager() {
             ) : (
               <Oeil className="h-3.5 w-3.5" />
             )}
-            Tout afficher
+            {t("showAll")}
           </button>
           <button
             type="button"
@@ -180,7 +183,7 @@ export function VisibilityManager() {
             ) : (
               <OeilBarre className="h-3.5 w-3.5" />
             )}
-            Tout masquer
+            {t("hideAll")}
           </button>
         </div>
       </div>
@@ -191,10 +194,10 @@ export function VisibilityManager() {
           <Chargement className="h-5 w-5 animate-spin" /> <LoadingText />
         </div>
       ) : list.isError ? (
-        <p className="dbz-panel py-12 text-center text-red-400">Erreur de chargement. Réessaie.</p>
+        <p className="dbz-panel py-12 text-center text-red-400">{t("loadError")}</p>
       ) : filtered.length === 0 ? (
         <p className="dbz-panel py-12 text-center text-white/50">
-          {items.length === 0 ? "Aucune entité." : "Aucun résultat pour cette recherche."}
+          {items.length === 0 ? t("noEntities") : t("noResults")}
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -212,6 +215,7 @@ export function VisibilityManager() {
 }
 
 function VisibilityCard({ row, onToggle }: { row: VisibilityRow; onToggle: () => void }) {
+  const t = useTranslations("admin.visibility");
   const { label, image, extra, visible } = row;
   return (
     <button
@@ -221,7 +225,7 @@ function VisibilityCard({ row, onToggle }: { row: VisibilityRow; onToggle: () =>
       // `aria-pressed` le rend audible, et la ligne de texte du bouton reste
       // son nom accessible.
       aria-pressed={visible}
-      title={visible ? "Cliquer pour masquer" : "Cliquer pour afficher"}
+      title={visible ? t("clickToHide") : t("clickToShow")}
       className={`group flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-all ${
         visible
           ? "border-dbz-border bg-white/[0.03] hover:border-dbz-orange/40"

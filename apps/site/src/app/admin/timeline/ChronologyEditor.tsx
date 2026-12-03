@@ -21,6 +21,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import {
   ChevronDown,
   ChevronUp,
@@ -40,7 +41,6 @@ import { assetUrl } from "@/lib/assets";
 import { DragonBallLoader } from "@aphrody/shenron-ui/toriyama";
 import {
   ERA_ORDER,
-  ERA_LABELS,
   ERA_ACCENT,
   applyChronology,
   timelineKey,
@@ -90,6 +90,8 @@ const fromISO = (s: string): number | undefined => {
 type Overrides = Record<string, ChronoOverride>;
 
 export default function ChronologyEditor() {
+  const t = useTranslations("admin.timeline");
+  const tc = useTranslations("common");
   const query = useQuery({ queryKey: ["chronology-config"], queryFn: loadData });
   const [overrides, setOverrides] = useState<Overrides>({});
   const [eraOrder, setEraOrder] = useState<Era[]>([...ERA_ORDER]);
@@ -118,8 +120,8 @@ export default function ChronologyEditor() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const items = useMemo(() => query.data?.items ?? [], [query.data]);
@@ -367,21 +369,23 @@ export default function ChronologyEditor() {
     onSuccess: (res) => {
       setOverrides(res.config.overrides ?? {});
       setEraOrder(res.config.eraOrder ?? [...ERA_ORDER]);
-      setToast({ type: "success", msg: "Chronologie enregistrée. La page publique est à jour." });
+      setToast({ type: "success", msg: t("saved") });
     },
-    onError: (e: Error) => setToast({ type: "error", msg: `Échec : ${e.message}` }),
+    onError: (e: Error) => setToast({ type: "error", msg: t("failed", { message: e.message }) }),
   });
 
   // ── Rendu ─────────────────────────────────────────────────────────────────
   if (query.isLoading) {
     return (
       <div className="flex items-center gap-3 text-sm text-zinc-500">
-        <DragonBallLoader size={28} /> Chargement de la chronologie…
+        <DragonBallLoader size={28} /> {t("loading")}
       </div>
     );
   }
   if (query.isError) {
-    return <div className="text-sm text-red-400">Erreur de chargement : {String(query.error)}</div>;
+    return (
+      <div className="text-sm text-red-400">{t("loadError", { error: String(query.error) })}</div>
+    );
   }
 
   const needle = q.trim().toLowerCase();
@@ -479,12 +483,15 @@ export default function ChronologyEditor() {
       {/* Barre d'action */}
       <div className="dbz-panel flex flex-wrap items-center gap-3 p-4">
         <div className="flex-1 min-w-[240px]">
-          <h2 className="font-saiyan text-lg uppercase text-dbz-orange">Chronologie universelle</h2>
+          <h2 className="font-saiyan text-lg uppercase text-dbz-orange">{t("heading")}</h2>
           <p className="text-xs text-zinc-400">
-            Ordre officiel de <strong className="text-white">{stats.total}</strong> entrées ·{" "}
-            {stats.curated} curatée{stats.curated > 1 ? "s" : ""} · {stats.hidden} masquée
-            {stats.hidden > 1 ? "s" : ""} · {stats.pinned} épinglée{stats.pinned > 1 ? "s" : ""}.
-            Les changements s'appliquent au public après enregistrement.
+            {t.rich("stats", {
+              strong: (chunks) => <strong className="text-white">{chunks}</strong>,
+              total: stats.total,
+              curated: stats.curated,
+              hidden: stats.hidden,
+              pinned: stats.pinned,
+            })}
           </p>
         </div>
         <a
@@ -492,21 +499,21 @@ export default function ChronologyEditor() {
           target="_blank"
           rel="noreferrer"
           className="btn btn-ghost"
-          title="Voir la frise publique Shenron TV"
+          title={t("viewOnTvTitle")}
         >
-          <ExternalLink className="mr-1 h-4 w-4" /> Voir sur TV
+          <ExternalLink className="mr-1 h-4 w-4" /> {t("viewOnTv")}
         </a>
         <button
           type="button"
           onClick={() => {
-            if (confirm("Réinitialiser TOUTE la curation (ordre, masquages, dates, notes) ?")) {
+            if (confirm(t("resetAllConfirm"))) {
               setOverrides({});
               setEraOrder([...DEFAULT_CHRONOLOGY_CONFIG.eraOrder]);
             }
           }}
           className="btn btn-ghost text-amber-300"
         >
-          <RotateCcw className="mr-1 h-4 w-4" /> Tout auto
+          <RotateCcw className="mr-1 h-4 w-4" /> {t("resetAll")}
         </button>
         <button
           type="button"
@@ -514,7 +521,7 @@ export default function ChronologyEditor() {
           disabled={save.isPending}
           className="btn btn-primary"
         >
-          <Save className="mr-1 h-4 w-4" /> {save.isPending ? "Enregistrement…" : "Enregistrer"}
+          <Save className="mr-1 h-4 w-4" /> {save.isPending ? t("saving") : tc("save")}
         </button>
       </div>
 
@@ -523,19 +530,19 @@ export default function ChronologyEditor() {
         <div className="flex rounded-lg border border-zinc-700 overflow-hidden">
           <FilterToggle
             icon={<Tv className="h-3.5 w-3.5" />}
-            label="Épisodes"
+            label={t("filterEpisodes")}
             on={showEpisodes}
             onClick={() => setShowEpisodes((v) => !v)}
           />
           <FilterToggle
             icon={<Film className="h-3.5 w-3.5" />}
-            label="Films"
+            label={t("filterMovies")}
             on={showMovies}
             onClick={() => setShowMovies((v) => !v)}
           />
           <FilterToggle
             icon={<BookOpen className="h-3.5 w-3.5" />}
-            label="Manga"
+            label={t("filterManga")}
             on={showManga}
             onClick={() => setShowManga((v) => !v)}
           />
@@ -544,10 +551,10 @@ export default function ChronologyEditor() {
           type="button"
           onClick={() => setShowHidden((v) => !v)}
           className={`btn btn-ghost px-2 ${showHidden ? "text-zinc-300" : "text-zinc-500"}`}
-          title={showHidden ? "Masquées affichées" : "Masquées cachées"}
+          title={showHidden ? t("hiddenShown") : t("hiddenNotShown")}
         >
           {showHidden ? <Eye className="mr-1 h-4 w-4" /> : <EyeOff className="mr-1 h-4 w-4" />}
-          Masquées
+          {t("hiddenToggle")}
         </button>
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
@@ -555,24 +562,22 @@ export default function ChronologyEditor() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Rechercher un titre / une série…"
+            placeholder={t("searchPlaceholder")}
             className="input w-full pl-9"
           />
         </div>
-        <span className="text-xs text-zinc-500">{visibleCount} affichée(s)</span>
+        <span className="text-xs text-zinc-500">{t("visibleCount", { count: visibleCount })}</span>
       </div>
 
       {reorderEnabled ? (
         <p className="flex items-center gap-2 rounded-lg border border-dbz-blue-light/25 bg-dbz-blue-light/5 px-3 py-2 text-[12px] text-dbz-blue-light/90">
           <GripVertical className="h-4 w-4 shrink-0" />
-          Glisse-dépose une entrée par sa poignée pour la réordonner. Dépose-la dans une AUTRE ère
-          (ou sur son en-tête) pour l'y déplacer — épisodes, films et tomes se mélangent librement.
+          {t("dragHint")}
         </p>
       ) : (
         <p className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[12px] text-amber-300/90">
           <Info className="h-4 w-4 shrink-0" />
-          Le glisser-déposer est désactivé tant qu'un filtre masque des entrées. Réinitialise la
-          recherche et affiche épisodes + films + manga + masquées pour réordonner.
+          {t("dragDisabled")}
         </p>
       )}
 
@@ -627,6 +632,8 @@ function EraHeader({
   onDragOver?: (e: React.DragEvent) => void;
   onDrop?: (e: React.DragEvent) => void;
 }) {
+  const t = useTranslations("admin.timeline");
+  const tEra = useTranslations("wikiChronology.eraLabels");
   return (
     <div
       onDragOver={onDragOver}
@@ -641,12 +648,12 @@ function EraHeader({
         className="font-saiyan text-xl uppercase tracking-wide"
         style={{ color: ERA_ACCENT[era] }}
       >
-        {ERA_LABELS[era]}
+        {tEra(era)}
       </h3>
       <span className="text-[11px] text-zinc-500 font-mono">{count}</span>
       {isDropTarget && (
         <span className="text-[10px] font-semibold uppercase" style={{ color: ERA_ACCENT[era] }}>
-          ↓ déposer en tête
+          {t("dropAtTop")}
         </span>
       )}
       <span className="flex-1 h-px" style={{ backgroundColor: `${ERA_ACCENT[era]}33` }} />
@@ -656,7 +663,7 @@ function EraHeader({
           onClick={() => onMove(-1)}
           disabled={pos <= 0}
           className="text-zinc-500 hover:text-dbz-orange disabled:opacity-25"
-          title="Monter l'ère"
+          title={t("eraUp")}
         >
           <ChevronUp className="h-4 w-4" />
         </button>
@@ -665,7 +672,7 @@ function EraHeader({
           onClick={() => onMove(1)}
           disabled={pos >= total - 1}
           className="text-zinc-500 hover:text-dbz-orange disabled:opacity-25"
-          title="Descendre l'ère"
+          title={t("eraDown")}
         >
           <ChevronDown className="h-4 w-4" />
         </button>
@@ -717,6 +724,8 @@ function EntryRow({
   onSet: (patch: Partial<ChronoOverride>) => void;
   onReset: () => void;
 }) {
+  const t = useTranslations("admin.timeline");
+  const tEra = useTranslations("wikiChronology.eraLabels");
   const isMovie = it.kind === "movie";
   const isManga = it.kind === "manga";
   const accent = ERA_ACCENT[it.era];
@@ -771,10 +780,8 @@ function EntryRow({
                 ? "cursor-grab text-zinc-600 hover:text-dbz-orange active:cursor-grabbing"
                 : "cursor-not-allowed text-zinc-800"
             }`}
-            title={
-              reorderEnabled ? "Glisser pour réordonner / mélanger" : "Désactivé (filtres actifs)"
-            }
-            aria-label="Glisser pour réordonner"
+            title={reorderEnabled ? t("dragTitle") : t("dragDisabledTitle")}
+            aria-label={t("dragLabel")}
           >
             <GripVertical className="h-5 w-5" />
           </span>
@@ -784,7 +791,7 @@ function EntryRow({
               onClick={() => onMove(-1)}
               disabled={!reorderEnabled || posInEra === 0}
               className="text-zinc-500 hover:text-dbz-orange disabled:opacity-25"
-              title="Monter"
+              title={t("moveUp")}
             >
               <ChevronUp className="h-4 w-4" />
             </button>
@@ -793,7 +800,7 @@ function EntryRow({
               onClick={() => onMove(1)}
               disabled={!reorderEnabled}
               className="text-zinc-500 hover:text-dbz-orange disabled:opacity-25"
-              title="Descendre"
+              title={t("moveDown")}
             >
               <ChevronDown className="h-4 w-4" />
             </button>
@@ -838,7 +845,7 @@ function EntryRow({
             <span
               className="flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-mono font-bold text-black"
               style={{ backgroundColor: accent }}
-              title={`${it.series} — épisode`}
+              title={t("episodeOf", { series: it.series })}
             >
               {it.number ?? "?"}
             </span>
@@ -850,27 +857,29 @@ function EntryRow({
           <div className="flex items-center gap-2">
             {isMovie && (
               <span className="rounded bg-dbz-orange px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black">
-                Film
+                {t("movie")}
               </span>
             )}
             {isManga && (
               <span className="rounded bg-pink-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black">
-                Tome {it.number ?? "?"}
+                {t("volume", { number: it.number ?? "?" })}
               </span>
             )}
             <span className="truncate font-display font-semibold text-[13px] text-white">
-              {it.title || "(sans titre)"}
+              {it.title || t("untitled")}
             </span>
             {curated && (
               <span className="rounded bg-dbz-blue-light/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-dbz-blue-light">
-                curatée
+                {t("curated")}
               </span>
             )}
           </div>
           <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-mono">
             <span>{it.series}</span>
             {it.date && <span>{toISO(it.date)}</span>}
-            {it.note && <span className="text-dbz-yellow/70 not-italic normal-case">note</span>}
+            {it.note && (
+              <span className="text-dbz-yellow/70 not-italic normal-case">{t("note")}</span>
+            )}
           </div>
         </button>
 
@@ -879,11 +888,11 @@ function EntryRow({
           value={it.era}
           onChange={(e) => onSetEra(e.target.value as Era)}
           className="input py-1 text-xs w-[7.5rem]"
-          title="Ère"
+          title={t("era")}
         >
           {ERA_ORDER.map((era) => (
             <option key={era} value={era}>
-              {ERA_LABELS[era]}
+              {tEra(era)}
             </option>
           ))}
         </select>
@@ -893,7 +902,7 @@ function EntryRow({
           type="button"
           onClick={onToggleHide}
           className={`btn btn-ghost px-2 ${hidden ? "text-zinc-500" : "text-emerald-400"}`}
-          title={hidden ? "Entrée masquée — réafficher" : "Masquer de la frise publique"}
+          title={hidden ? t("unhide") : t("hide")}
         >
           {hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
@@ -902,7 +911,7 @@ function EntryRow({
           type="button"
           onClick={onToggleExpand}
           className="btn btn-ghost px-2"
-          aria-label="Déplier ou replier cette ère"
+          aria-label={t("expand")}
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`} />
         </button>
@@ -911,7 +920,7 @@ function EntryRow({
       {expanded && (
         <div className="grid gap-3 border-t border-zinc-800 p-3 sm:grid-cols-2">
           <label className="text-xs text-zinc-400">
-            Date de diffusion / sortie
+            {t("airDate")}
             <input
               type="date"
               value={toISO(it.date)}
@@ -922,12 +931,12 @@ function EntryRow({
             />
             {raw?.date != null && (
               <span className="mt-0.5 block text-[10px] text-zinc-600">
-                auto : {toISO(raw.date)}
+                {t("auto", { date: toISO(raw.date) })}
               </span>
             )}
           </label>
           <label className="text-xs text-zinc-400">
-            Titre (surcharge)
+            {t("titleOverride")}
             <input
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}
@@ -935,19 +944,19 @@ function EntryRow({
                 const v = titleDraft.trim();
                 onSet({ title: v && v !== raw?.title ? v : undefined });
               }}
-              placeholder={raw?.title ?? "Titre"}
+              placeholder={raw?.title ?? t("titlePlaceholder")}
               className="input mt-1"
             />
           </label>
           <span className="text-xs text-zinc-400 sm:col-span-2">
-            Note éditoriale (affichée sous l'entrée)
+            {t("editorialNote")}
             <PlainField
               className="mt-1"
               value={noteDraft}
               onChange={setNoteDraft}
               minRows={2}
               maxRows={8}
-              placeholder="Ex. « À regarder après le film 3 », contexte canon/filler…"
+              placeholder={t("notePlaceholder")}
             />
           </span>
           <div className="sm:col-span-2 flex items-center justify-between">
@@ -959,16 +968,16 @@ function EntryRow({
                 rel="noreferrer"
                 className="btn btn-ghost px-2 py-1 text-xs"
               >
-                <ExternalLink className="mr-1 h-3 w-3" /> Fiche
+                <ExternalLink className="mr-1 h-3 w-3" /> {t("entry")}
               </a>
               <button
                 type="button"
                 onClick={onReset}
                 disabled={!curated}
                 className="btn btn-ghost px-2 py-1 text-xs text-amber-300 disabled:opacity-30"
-                title="Réinitialiser cette entrée (retour à l'auto)"
+                title={t("resetEntryTitle")}
               >
-                <RotateCcw className="mr-1 h-3 w-3" /> Réinitialiser
+                <RotateCcw className="mr-1 h-3 w-3" /> {t("resetEntry")}
               </button>
             </div>
           </div>

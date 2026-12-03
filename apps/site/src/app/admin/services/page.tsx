@@ -92,13 +92,15 @@ export default function ServicesPage() {
                   serverStatus.data.db.ok ? "bg-emerald-400" : "bg-red-400"
                 }`}
               />
-              PostgreSQL : {serverStatus.data.db.ok ? "opérationnel" : "hors ligne"}
+              {serverStatus.data.db.ok ? t("dbOperational") : t("dbOffline")}
               {typeof serverStatus.data.db.latencyMs === "number"
                 ? ` (${serverStatus.data.db.latencyMs} ms)`
                 : ""}
             </span>
           )}
-          {serverStatus.data.cache?.mode && <span>Cache : {serverStatus.data.cache.mode}</span>}
+          {serverStatus.data.cache?.mode && (
+            <span>{t("cacheMode", { mode: serverStatus.data.cache.mode })}</span>
+          )}
         </output>
       )}
       {serverStatus.isError && (
@@ -106,7 +108,7 @@ export default function ServicesPage() {
           aria-live="polite"
           className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive"
         >
-          Statut serveur indisponible ({errorMessage(serverStatus.error)})
+          {t("statusUnavailable", { error: errorMessage(serverStatus.error) ?? "" })}
         </output>
       )}
 

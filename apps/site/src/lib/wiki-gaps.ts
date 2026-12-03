@@ -21,7 +21,7 @@
  */
 import { or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 
-/** Nature d'un manque. `desc` = description / synopsis / résumé / biographie. */
+/** Nature d'un manque. `desc` = description / synopsis / résumé / biographie. Labels: `admin.wikiTodo.gaps.<kind>`. */
 export type GapKind = "image" | "desc" | "ja";
 
 const GAP_KINDS: readonly GapKind[] = ["image", "desc", "ja"];
@@ -42,13 +42,6 @@ const GAP_COLUMN_CANDIDATES: Readonly<Record<GapKind, readonly string[]>> = {
   image: ["image", "cover", "poster"],
   desc: ["description", "synopsisFr", "synopsis", "summary", "biography"],
   ja: ["nameJa", "titleJa"],
-};
-
-/** Libellés FR des manques (badges de la worklist). */
-export const GAP_LABELS: Readonly<Record<GapKind, string>> = {
-  image: "image",
-  desc: "texte",
-  ja: "japonais",
 };
 
 /**

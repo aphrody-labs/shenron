@@ -5,67 +5,69 @@
  * PUBLIQUE (documentation de l'API agents) dont ces tableaux ne sont que la
  * partie réservée au staff : les garder dans le composant mélangeait 160 lignes
  * de données avec la mise en page.
+ *
+ * `descKey` : description de la route, `admin.apiDocs.botRoutes.<descKey>` dans les catalogues.
  */
 export const PUBLIC_ROUTES = [
   {
     method: "GET",
     path: "/api/public/user/:discordId",
-    desc: "Profil enrichi user (XP, zéni, niveau, succès, inventaire, fusion, bannière)",
+    descKey: "publicUser",
   },
   {
     method: "GET",
     path: "/api/public/shop",
-    desc: "Catalogue items boutique (cartes/badges/couleurs/titres/bannières)",
+    descKey: "publicShop",
   },
   {
     method: "GET",
     path: "/api/public/leaderboard?limit=100&enrich=1",
-    desc: "Top XP avec avatars + usernames Discord",
+    descKey: "publicLeaderboard",
   },
   {
     method: "GET",
     path: "/api/public/stats",
-    desc: "Stats globales : users, totalXp, totalZeni, achievementsUnlocked, shopItems, inventoryItems",
+    descKey: "publicStats",
   },
   {
     method: "GET",
     path: "/api/public/personas",
-    desc: "6 personas Discord (status, ping, command count)",
+    descKey: "publicPersonas",
   },
   {
     method: "GET",
     path: "/api/public/commands",
-    desc: "Liste complète des slash commands groupées par persona",
+    descKey: "publicCommands",
   },
   {
     method: "GET",
     path: "/api/public/wiki/characters",
-    desc: "Personnages DB (filtrable via ?q=)",
+    descKey: "publicWikiCharacters",
   },
   {
     method: "GET",
     path: "/api/public/wiki/characters/:id",
-    desc: "Détail personnage + transformations + planète",
+    descKey: "publicWikiCharacter",
   },
   {
     method: "GET",
     path: "/api/public/wiki/planets",
-    desc: "Liste planètes DB",
+    descKey: "publicWikiPlanets",
   },
   {
     method: "GET",
     path: "/api/public/wiki/planets/:id",
-    desc: "Détail planète",
+    descKey: "publicWikiPlanet",
   },
   {
     method: "GET",
     path: "/api/public/profile/:id/card.png",
-    desc: "Image profile card canvas (8 thèmes via ?theme=)",
+    descKey: "publicProfileCard",
   },
   {
     method: "GET",
     path: "/api/public/profile/:id/scan.png",
-    desc: "Image scouter / scan canvas",
+    descKey: "publicProfileScan",
   },
 ];
 
@@ -73,94 +75,94 @@ export const ADMIN_ROUTES = [
   {
     method: "GET",
     path: "/api/bots",
-    desc: "Liste 6 personas + statut détaillé",
+    descKey: "bots",
   },
   {
     method: "GET",
     path: "/api/bots/:id/commands",
-    desc: "Commandes filtrées par persona",
+    descKey: "botCommands",
   },
   {
     method: "GET",
     path: "/api/bots/:id/guild/roles",
-    desc: "Liste rôles guild (role picker)",
+    descKey: "botGuildRoles",
   },
   {
     method: "GET",
     path: "/api/cron",
-    desc: "Cron jobs (lastRunAt, intervalMs, runCount, lastError)",
+    descKey: "cron",
   },
   {
     method: "POST",
     path: "/api/cron/:name/trigger",
-    desc: "Déclenche un cron manuellement",
+    descKey: "triggerCron",
   },
   {
     method: "GET",
     path: "/api/services",
-    desc: "Liste services tsyringe exposés",
+    descKey: "services",
   },
   {
     method: "POST",
     path: "/api/services/:service/:action",
-    desc: "Invoque méthode whitelistée d'un service",
+    descKey: "invokeService",
   },
   {
     method: "GET",
     path: "/api/database/tables",
-    desc: "Liste 16 tables mutables",
+    descKey: "databaseTables",
   },
   {
     method: "GET/PUT/DELETE",
     path: "/api/database/:table[/:id]",
-    desc: "CRUD générique par table",
+    descKey: "databaseTable",
   },
   {
     method: "GET",
     path: "/api/economy/leaderboard?limit=50",
-    desc: "Top économique (admin enriched)",
+    descKey: "economyLeaderboard",
   },
   {
     method: "POST",
     path: "/api/economy/give",
-    desc: "Crédite Zéni un user (userId, amount, reason)",
+    descKey: "economyGive",
   },
-  { method: "POST", path: "/api/economy/set", desc: "Définit XP/zéni absolu" },
+  { method: "POST", path: "/api/economy/set", descKey: "economySet" },
   {
     method: "GET",
     path: "/api/audit/logs?limit=50",
-    desc: "Logs actions modération + admin",
+    descKey: "auditLogs",
   },
-  { method: "GET", path: "/api/giveaways", desc: "Giveaways actifs + finis" },
+  { method: "GET", path: "/api/giveaways", descKey: "giveaways" },
   {
     method: "POST",
     path: "/api/giveaways/:id/end",
-    desc: "Termine un giveaway et tire les gagnants",
+    descKey: "endGiveaway",
   },
   {
     method: "GET",
     path: "/api/discord/{channels,roles,members,guild}",
-    desc: "Browse data Discord live",
+    descKey: "discord",
   },
   {
     method: "GET",
     path: "/api/canvas/profile/:userId",
-    desc: "Profile card admin (debug)",
+    descKey: "canvasProfile",
   },
-  { method: "GET", path: "/api/canvas/scouter/:userId", desc: "Scouter admin" },
+  { method: "GET", path: "/api/canvas/scouter/:userId", descKey: "canvasScouter" },
   {
     method: "GET",
     path: "/api/health/{check,usage,host,monitoring,logs,latency}",
-    desc: "Métriques host + bot",
+    descKey: "health",
   },
   {
     method: "GET",
     path: "/api/a2a/events",
-    desc: "SSE stream events temps réel (level-up, achievement…)",
+    descKey: "a2aEvents",
   },
   {
     method: "POST",
     path: "/api/a2a/jsonrpc",
-    desc: "JSON-RPC 2.0 endpoint Agent2Agent",
+    descKey: "a2aJsonRpc",
   },
 ];

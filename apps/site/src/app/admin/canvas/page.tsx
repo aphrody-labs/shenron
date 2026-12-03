@@ -2,6 +2,7 @@
 
 import { LoadingText } from "@/components/LoadingText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import {
   Alimentation,
   AlimentationCoupee,
@@ -21,7 +22,15 @@ import { api, proxyAsset } from "@/lib/admin-api";
 import { botAsset } from "@/lib/bot-assets";
 import { canvasPreviewParams, isCanvasMemberId } from "@/lib/canvas-preview";
 import { UserSelect } from "@/components/admin/UserSelect";
-import { CanvasPreviewImage } from "@/components/admin/CanvasPreviewImage";
+import { CANVAS_PREVIEW_CACHE_MS, CanvasPreviewImage } from "@/components/admin/CanvasPreviewImage";
+
+/** Example values shown as placeholders in the theme form (data, not language). */
+const THEME_EXAMPLE = {
+  id: "goku",
+  name: "Goku",
+  textShadow: "rgba(0,0,0,0.8)",
+  bgFile: "assets/banners/banner-09.png",
+} as const;
 
 interface CanvasDef {
   id: string;
@@ -67,25 +76,13 @@ interface AssetListResponse {
   files: AssetFile[];
 }
 
-const ASSET_DIR_LABELS: Record<string, string> = {
-  banners: "Bannières",
-  backgrounds: "Fonds de carte",
-  cards: "Cartes (legacy)",
-  dbz: "Personnages / planètes",
-  ext: "Médias wiki (films, épisodes…)",
-  sanctions: "Sanctions",
-  wiki: "Uploads wiki",
-};
+/** Asset folders with a translated label (`adminCanvas.assetDirs.*`); others show their name. */
+const ASSET_DIRS = new Set(["banners", "backgrounds", "cards", "dbz", "ext", "sanctions", "wiki"]);
 
 const PROFILE_THEMES = ["default", "goku", "vegeta", "kaio", "ssj", "blue", "rose", "ultra"];
 
-const CANVAS_DESCRIPTIONS: Record<string, string> = {
-  profile: "Carte de profil personnalisée avec avatar, niveau, barre d'XP et thème DBZ.",
-  scan: "Lecture du niveau de Ki d'un membre, basée sur son XP.",
-  scouter: "Scouter humoristique (Gaydar de Bulma ou Racism-o-mètre).",
-  fusion: "Carte de fusion entre deux membres.",
-  leaderboard: "Classement graphique des meilleurs joueurs.",
-};
+/** Canvases with a translated description (`adminCanvas.descriptions.*`); others use the bot's. */
+const DESCRIBED_CANVASES = new Set(["profile", "scan", "scouter", "fusion", "leaderboard"]);
 
 function TabBtn({
   active,
@@ -112,6 +109,7 @@ function TabBtn({
 }
 
 export default function CanvasPage() {
+  const t = useTranslations("adminCanvas");
   const [tab, setTab] = useState<"preview" | "themes" | "gallery">("preview");
 
   const list = useQuery({
@@ -134,24 +132,22 @@ export default function CanvasPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">CANVAS & THÈMES</h1>
-        <p className="text-sm text-white/60 mb-1">
-          Prévisualisez les images générées par le bot et éditez les thèmes des cartes de profil.
-        </p>
+        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">{t("title")}</h1>
+        <p className="text-sm text-white/60 mb-1">{t("intro")}</p>
         <p className="text-xs text-white/50 uppercase tracking-widest">
-          Rendu en direct via Skia · mise en cache 60 secondes
+          {t("renderNote", { seconds: CANVAS_PREVIEW_CACHE_MS / 1000 })}
         </p>
       </header>
 
       <div className="flex gap-2 border-b border-dbz-border">
         <TabBtn active={tab === "preview"} onClick={() => setTab("preview")}>
-          Aperçu
+          {t("tabPreview")}
         </TabBtn>
         <TabBtn active={tab === "themes"} onClick={() => setTab("themes")}>
-          Édition des thèmes
+          {t("tabThemes")}
         </TabBtn>
         <TabBtn active={tab === "gallery"} onClick={() => setTab("gallery")}>
-          Galerie
+          {t("tabGallery")}
         </TabBtn>
       </div>
 
@@ -186,32 +182,29 @@ function PreviewSection({
   selected: string;
   setSelected: (id: string) => void;
 }) {
+  const t = useTranslations("adminCanvas");
   if (isLoading)
     return (
       <div className="dbz-panel p-8 text-center">
         <p className="font-saiyan text-dbz-orange text-xl mb-2">
           <LoadingText />
         </p>
-        <p className="text-sm text-white/50">Récupération des canvases disponibles.</p>
+        <p className="text-sm text-white/50">{t("listLoading")}</p>
       </div>
     );
 
   if (isError)
     return (
       <div className="dbz-panel p-8 text-center border-l-4 border-red-500">
-        <p className="font-saiyan text-red-400 text-xl mb-2">ERREUR</p>
-        <p className="text-sm text-white/50">
-          Impossible de charger la liste des canvases. Vérifiez que le bot est en ligne.
-        </p>
+        <p className="font-saiyan text-red-400 text-xl mb-2">{t("errorTitle")}</p>
+        <p className="text-sm text-white/50">{t("listError")}</p>
       </div>
     );
 
   return (
     <div className="space-y-6">
       <div className="dbz-panel p-4">
-        <p className="text-xs text-white/50 uppercase tracking-widest mb-3">
-          Choisissez le type d&apos;image à prévisualiser
-        </p>
+        <p className="text-xs text-white/50 uppercase tracking-widest mb-3">{t("chooseType")}</p>
         <div className="flex flex-wrap gap-2">
           {list.map((c) => (
             <button
@@ -270,6 +263,7 @@ const DBZ_PRESETS = [
 ];
 
 function ThemesSection({ sampleUserId }: { sampleUserId: string }) {
+  const t = useTranslations("adminCanvas");
   const qc = useQueryClient();
   const [editing, setEditing] = useState<CardTheme | null>(null);
   const [creating, setCreating] = useState(false);
@@ -295,46 +289,41 @@ function ThemesSection({ sampleUserId }: { sampleUserId: string }) {
       <div className="dbz-panel p-4 flex items-center gap-3">
         <Palette className="h-5 w-5 text-dbz-orange" />
         <div className="flex-1">
-          <p className="font-saiyan text-dbz-yellow text-sm uppercase">
-            Thèmes des cartes de profil
-          </p>
-          <p className="text-xs text-white/50">
-            Couleurs et fond utilisés par la commande de profil. Les modifications sont appliquées
-            en direct (cache bot purgé à l&apos;enregistrement).
-          </p>
+          <p className="font-saiyan text-dbz-yellow text-sm uppercase">{t("themesHeading")}</p>
+          <p className="text-xs text-white/50">{t("themesIntro")}</p>
         </div>
         <button
           type="button"
           className="dbz-button !text-xs !py-1.5 !px-3 flex items-center gap-1.5"
           onClick={() => setCreating(true)}
         >
-          <Plus className="h-3 w-3" /> Nouveau thème
+          <Plus className="h-3 w-3" /> {t("newTheme")}
         </button>
       </div>
 
       {themes.isLoading && (
         <div className="flex items-center gap-2 text-white/50 text-sm">
-          <Chargement className="h-4 w-4 animate-spin" /> Chargement des thèmes…
+          <Chargement className="h-4 w-4 animate-spin" /> {t("themesLoading")}
         </div>
       )}
       {themes.isError && (
         <div className="dbz-panel p-4 border-l-4 border-red-500 text-sm text-white/50">
-          Impossible de charger les thèmes. Vérifiez que le bot est en ligne.
+          {t("themesError")}
         </div>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map((t) => (
+        {rows.map((row) => (
           <ThemeCard
-            key={t.id}
-            theme={t}
+            key={row.id}
+            theme={row}
             sampleUserId={sampleUserId}
-            onEdit={() => setEditing(t)}
+            onEdit={() => setEditing(row)}
           />
         ))}
         {!themes.isLoading && rows.length === 0 && (
           <div className="dbz-panel p-6 col-span-full text-center text-sm text-white/50">
-            Aucun thème en base. Créez-en un — il s&apos;ajoutera aux thèmes intégrés du bot.
+            {t("themesEmpty")}
           </div>
         )}
       </div>
@@ -360,6 +349,7 @@ function ThemeCard({
   sampleUserId: string;
   onEdit: () => void;
 }) {
+  const t = useTranslations("adminCanvas");
   const previewUrl = sampleUserId
     ? proxyAsset(`/canvas/profile/${sampleUserId}?theme=${encodeURIComponent(theme.id)}`)
     : "";
@@ -370,7 +360,7 @@ function ThemeCard({
         <span className="font-saiyan text-dbz-yellow text-sm uppercase truncate">{theme.name}</span>
         {!theme.enabled && (
           <span className="text-[10px] uppercase text-red-400 border border-red-500/40 rounded px-1">
-            Masqué
+            {t("hidden")}
           </span>
         )}
         <code className="ml-auto text-[10px] text-white/50">{theme.id}</code>
@@ -404,7 +394,7 @@ function ThemeCard({
         className="dbz-button-ghost !text-xs !py-1 !px-3 w-full"
         onClick={onEdit}
       >
-        Modifier
+        {t("edit")}
       </button>
     </div>
   );
@@ -421,6 +411,7 @@ function SwatchPicker({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const tCommon = useTranslations("common");
   const [open, setOpen] = useState(false);
   const valid = /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#000000";
 
@@ -447,7 +438,7 @@ function SwatchPicker({
           <>
             <button
               type="button"
-              aria-label="Fermer"
+              aria-label={tCommon("close")}
               className="fixed inset-0 z-40 cursor-default"
               onClick={() => setOpen(false)}
             />
@@ -479,6 +470,7 @@ function GradientBar({
   onStop: (i: 0 | 1 | 2, v: string) => void;
   onAngle: (deg: number) => void;
 }) {
+  const t = useTranslations("adminCanvas");
   return (
     <div className="space-y-2">
       <div
@@ -494,7 +486,7 @@ function GradientBar({
       </div>
       <div className="flex items-center gap-2">
         <span className="text-[10px] uppercase tracking-widest text-dbz-blue-light">
-          Angle {angle}°
+          {t("angle", { angle })}
         </span>
         <input
           type="range"
@@ -505,9 +497,7 @@ function GradientBar({
           className="flex-1 accent-dbz-orange"
         />
       </div>
-      <p className="text-[10px] text-white/50">
-        Dégradé utilisé seulement si aucune image de fond n&apos;est définie.
-      </p>
+      <p className="text-[10px] text-white/50">{t("gradientNote")}</p>
     </div>
   );
 }
@@ -563,6 +553,8 @@ function ThemeEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useTranslations("adminCanvas");
+  const tCommon = useTranslations("common");
   const isCreate = !theme;
   const [draft, setDraft] = useState<CardTheme>(theme ?? EMPTY_THEME);
   const [error, setError] = useState<string | null>(null);
@@ -594,13 +586,11 @@ function ThemeEditor({
     e.preventDefault();
     setError(null);
     if (!draft.id || !draft.name) {
-      setError("L'identifiant et le nom sont obligatoires.");
+      setError(t("requiredFields"));
       return;
     }
     if (!/^[a-z0-9_-]+$/.test(draft.id)) {
-      setError(
-        "L'identifiant doit contenir uniquement des lettres minuscules, chiffres, tirets ou underscores.",
-      );
+      setError(t("invalidSlug"));
       return;
     }
     save.mutate(draft);
@@ -628,10 +618,10 @@ function ThemeEditor({
         >
           <div className="flex items-center gap-2">
             <h3 className="font-saiyan text-dbz-orange text-lg uppercase">
-              {isCreate ? "Nouveau thème" : `Modifier « ${draft.name} »`}
+              {isCreate ? t("newTheme") : t("editTheme", { name: draft.name })}
             </h3>
             <button
-              aria-label="Fermer"
+              aria-label={tCommon("close")}
               type="button"
               onClick={onClose}
               className="ml-auto dbz-button-ghost !px-2 !py-1"
@@ -652,7 +642,7 @@ function ThemeEditor({
                 htmlFor="page-identifiant-slug"
                 className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
               >
-                Identifiant (slug)
+                {t("slug")}
               </label>
               <input
                 id="page-identifiant-slug"
@@ -660,7 +650,7 @@ function ThemeEditor({
                 value={draft.id}
                 disabled={!isCreate}
                 onChange={(e) => set({ id: e.target.value })}
-                placeholder="goku"
+                placeholder={THEME_EXAMPLE.id}
               />
             </div>
             <div>
@@ -668,31 +658,27 @@ function ThemeEditor({
                 htmlFor="page-nom-affiche"
                 className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
               >
-                Nom affiché
+                {t("displayName")}
               </label>
               <input
                 id="page-nom-affiche"
                 className="w-full bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange p-2 text-sm"
                 value={draft.name}
                 onChange={(e) => set({ name: e.target.value })}
-                placeholder="Goku"
+                placeholder={THEME_EXAMPLE.name}
               />
             </div>
 
             <SwatchPicker
-              label="Accent (ring, highlights)"
+              label={t("accent")}
               value={draft.accent}
               onChange={(v) => set({ accent: v })}
             />
-            <SwatchPicker
-              label="Aura (avatar, barre XP)"
-              value={draft.aura}
-              onChange={(v) => set({ aura: v })}
-            />
+            <SwatchPicker label={t("aura")} value={draft.aura} onChange={(v) => set({ aura: v })} />
 
             <div>
               <span className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1">
-                Visibilité
+                {t("visibility")}
               </span>
               <button
                 type="button"
@@ -705,11 +691,11 @@ function ThemeEditor({
               >
                 {draft.enabled ? (
                   <>
-                    <Alimentation className="h-3 w-3" /> Actif
+                    <Alimentation className="h-3 w-3" /> {t("active")}
                   </>
                 ) : (
                   <>
-                    <AlimentationCoupee className="h-3 w-3" /> Masqué
+                    <AlimentationCoupee className="h-3 w-3" /> {t("hidden")}
                   </>
                 )}
               </button>
@@ -720,20 +706,20 @@ function ThemeEditor({
                 htmlFor="page-ombre-de-texte-rgba"
                 className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
               >
-                Ombre de texte (rgba)
+                {t("textShadow")}
               </label>
               <input
                 id="page-ombre-de-texte-rgba"
                 className="w-full bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange p-2 text-xs font-mono"
                 value={draft.textShadow}
                 onChange={(e) => set({ textShadow: e.target.value })}
-                placeholder="rgba(0,0,0,0.8)"
+                placeholder={THEME_EXAMPLE.textShadow}
               />
             </div>
 
             <div className="sm:col-span-2">
               <span className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1">
-                Dégradé de fond (3 stops + angle)
+                {t("gradient")}
               </span>
               <GradientBar
                 stops={[draft.bgGrad1, draft.bgGrad2, draft.bgGrad3]}
@@ -747,31 +733,29 @@ function ThemeEditor({
 
             <div className="sm:col-span-2">
               <span className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1">
-                Image de fond (optionnelle)
-                <span className="ml-1 normal-case text-white/50">
-                  — vide = dégradé seul · ex : une bannière comme fond
-                </span>
+                {t("backgroundImage")}
+                <span className="ml-1 normal-case text-white/50">{t("backgroundImageHint")}</span>
               </span>
               <div className="flex gap-1.5">
                 <input
                   className="w-full bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange p-2 text-xs font-mono"
                   value={draft.bgFile ?? ""}
                   onChange={(e) => set({ bgFile: e.target.value || null })}
-                  placeholder="assets/banners/banner-09.png"
+                  placeholder={THEME_EXAMPLE.bgFile}
                 />
                 <button
                   type="button"
                   onClick={() => setPicker(true)}
                   className="dbz-button-ghost !text-xs !py-1 !px-3 shrink-0 flex items-center gap-1.5"
                 >
-                  <Illustration className="h-3 w-3" /> Parcourir
+                  <Illustration className="h-3 w-3" /> {t("browse")}
                 </button>
                 {draft.bgFile && (
                   <button
                     type="button"
                     onClick={() => set({ bgFile: null })}
                     className="dbz-button-ghost !text-xs !py-1 !px-2 shrink-0 !text-red-400"
-                    title="Retirer le fond"
+                    title={t("removeBackground")}
                   >
                     <Croix className="h-3 w-3" />
                   </button>
@@ -780,7 +764,7 @@ function ThemeEditor({
               {draft.bgFile && (
                 <img
                   src={botAsset(draft.bgFile)}
-                  alt="Fond sélectionné"
+                  alt={t("selectedBackground")}
                   className="mt-2 h-20 w-full rounded border border-dbz-border object-cover"
                 />
               )}
@@ -788,24 +772,24 @@ function ThemeEditor({
 
             {/* Réglages fins du rendu (n'ont d'effet qu'avec une image de fond) */}
             <RangeField
-              label="Assombrissement du fond"
+              label={t("overlay")}
               value={draft.overlayOpacity}
               min={0}
               max={1}
               step={0.01}
               onChange={(v) => set({ overlayOpacity: v })}
               format={(v) => `${Math.round(v * 100)}%`}
-              hint="Voile noir sur l'image — lisibilité du texte"
+              hint={t("overlayHint")}
             />
             <RangeField
-              label="Teinte (aura sur le fond)"
+              label={t("tint")}
               value={draft.tintStrength}
               min={0}
               max={0.4}
               step={0.01}
               onChange={(v) => set({ tintStrength: v })}
               format={(v) => `${Math.round(v * 100)}%`}
-              hint="Colore l'image avec la couleur d'aura"
+              hint={t("tintHint")}
             />
           </div>
 
@@ -814,14 +798,14 @@ function ThemeEditor({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <p className="text-[10px] text-white/50 uppercase tracking-widest">
-                  Aperçu (état enregistré)
+                  {t("savedPreview")}
                 </p>
                 <button
                   type="button"
                   onClick={() => setBust((b) => b + 1)}
                   className="dbz-button-ghost !text-[10px] !py-0.5 !px-2 flex items-center gap-1"
                 >
-                  <Rafraichir className="h-3 w-3" /> Rafraîchir
+                  <Rafraichir className="h-3 w-3" /> {t("refresh")}
                 </button>
               </div>
               <CanvasPreviewImage
@@ -830,16 +814,10 @@ function ThemeEditor({
                 profile
                 className="w-full rounded border border-dbz-border"
               />
-              <p className="mt-1 text-[10px] text-white/50">
-                Enregistrez pour voir vos changements de couleurs/fond ici.
-              </p>
+              <p className="mt-1 text-[10px] text-white/50">{t("saveToPreview")}</p>
             </div>
           ) : (
-            isCreate && (
-              <p className="text-[10px] text-white/50">
-                L&apos;aperçu sera disponible après la première création.
-              </p>
-            )
+            isCreate && <p className="text-[10px] text-white/50">{t("previewAfterCreate")}</p>
           )}
 
           <div className="flex items-center gap-2 border-t border-dbz-border pt-3">
@@ -849,30 +827,25 @@ function ThemeEditor({
               className="dbz-button !text-xs !py-1.5 !px-4 flex items-center gap-1.5"
             >
               <Enregistrer className="h-3 w-3" />
-              {save.isPending ? "Enregistrement…" : isCreate ? "Créer le thème" : "Enregistrer"}
+              {save.isPending ? t("saving") : isCreate ? t("createTheme") : tCommon("save")}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="dbz-button-ghost !text-xs !py-1.5 !px-4"
             >
-              Annuler
+              {tCommon("cancel")}
             </button>
             {!isCreate && (
               <button
                 type="button"
                 onClick={() => {
-                  if (
-                    window.confirm(
-                      `Supprimer le thème « ${draft.name} » ? Le bot retombera sur le thème intégré du même nom s'il existe.`,
-                    )
-                  )
-                    del.mutate();
+                  if (window.confirm(t("confirmDelete", { name: draft.name }))) del.mutate();
                 }}
                 disabled={del.isPending}
                 className="ml-auto dbz-button-ghost !text-xs !py-1.5 !px-3 flex items-center gap-1.5 !text-red-400"
               >
-                <Corbeille className="h-3 w-3" /> Supprimer
+                <Corbeille className="h-3 w-3" /> {t("delete")}
               </button>
             )}
           </div>
@@ -890,6 +863,7 @@ function ThemeEditor({
  * direct depuis le bot (botAsset → bot.dragonballfr.com/assets/, public, sans auth).
  */
 function AssetGrid({ dir, onPick }: { dir: string; onPick?: (path: string) => void }) {
+  const t = useTranslations("adminCanvas");
   const [copied, setCopied] = useState<string | null>(null);
 
   const assets = useQuery({
@@ -917,20 +891,18 @@ function AssetGrid({ dir, onPick }: { dir: string; onPick?: (path: string) => vo
   if (assets.isLoading)
     return (
       <div className="flex items-center gap-2 text-white/50 text-sm">
-        <Chargement className="h-4 w-4 animate-spin" /> Chargement des images…
+        <Chargement className="h-4 w-4 animate-spin" /> {t("imagesLoading")}
       </div>
     );
   if (assets.isError)
     return (
       <div className="dbz-panel p-4 border-l-4 border-red-500 text-sm text-white/50">
-        Impossible de lister les images. Vérifiez que le bot est en ligne.
+        {t("imagesError")}
       </div>
     );
   if (files.length === 0)
     return (
-      <div className="dbz-panel p-6 text-center text-sm text-white/50">
-        Aucune image dans ce dossier.
-      </div>
+      <div className="dbz-panel p-6 text-center text-sm text-white/50">{t("imagesEmpty")}</div>
     );
 
   return (
@@ -940,7 +912,7 @@ function AssetGrid({ dir, onPick }: { dir: string; onPick?: (path: string) => vo
           key={f.path}
           type="button"
           onClick={() => handleClick(f.path)}
-          title={onPick ? `Choisir ${f.name}` : `Copier ${f.path}`}
+          title={onPick ? t("pickImage", { name: f.name }) : t("copyPath", { path: f.path })}
           className="group relative overflow-hidden rounded border border-dbz-border bg-black/30 text-left hover:border-dbz-orange transition-colors"
         >
           <img
@@ -954,7 +926,7 @@ function AssetGrid({ dir, onPick }: { dir: string; onPick?: (path: string) => vo
           </div>
           {copied === f.path && (
             <span className="absolute inset-x-0 top-0 bg-emerald-600/90 text-center text-[10px] py-0.5 text-white">
-              Chemin copié !
+              {t("pathCopied")}
             </span>
           )}
         </button>
@@ -964,13 +936,14 @@ function AssetGrid({ dir, onPick }: { dir: string; onPick?: (path: string) => vo
 }
 
 function AssetGallery({ onPick }: { onPick?: (path: string) => void }) {
+  const t = useTranslations("adminCanvas");
   const [dir, setDir] = useState(onPick ? "banners" : "banners");
 
   const list = useQuery({
     queryKey: ["assets", dir],
     queryFn: () => api.get<AssetListResponse>(`/assets/list?dir=${encodeURIComponent(dir)}`),
   });
-  const dirs = list.data?.dirs ?? Object.keys(ASSET_DIR_LABELS);
+  const dirs = list.data?.dirs ?? [...ASSET_DIRS];
 
   return (
     <div className="space-y-4">
@@ -982,15 +955,11 @@ function AssetGallery({ onPick }: { onPick?: (path: string) => void }) {
             onClick={() => setDir(d)}
             className={`dbz-button !text-xs !py-1 !px-3 ${dir === d ? "" : "opacity-50 hover:opacity-80"}`}
           >
-            {ASSET_DIR_LABELS[d] ?? d}
+            {ASSET_DIRS.has(d) ? t(`assetDirs.${d}`) : d}
             {list.data && dir === d ? ` (${list.data.count})` : ""}
           </button>
         ))}
-        {!onPick && (
-          <span className="ml-auto text-[10px] text-white/50">
-            Cliquez une image pour copier son chemin
-          </span>
-        )}
+        {!onPick && <span className="ml-auto text-[10px] text-white/50">{t("clickToCopy")}</span>}
       </div>
       <AssetGrid dir={dir} onPick={onPick} />
     </div>
@@ -1004,18 +973,18 @@ function AssetPickerModal({
   onPick: (path: string) => void;
   onClose: () => void;
 }) {
+  const t = useTranslations("adminCanvas");
+  const tCommon = useTranslations("common");
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur">
       <div className="dbz-panel w-full max-w-4xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center gap-2">
-          <h3 className="font-saiyan text-dbz-orange text-lg uppercase">
-            Choisir une image de fond
-          </h3>
+          <h3 className="font-saiyan text-dbz-orange text-lg uppercase">{t("chooseBackground")}</h3>
           <button
             type="button"
             onClick={onClose}
             className="ml-auto dbz-button-ghost !px-2 !py-1"
-            aria-label="Fermer"
+            aria-label={tCommon("close")}
           >
             <Croix className="h-4 w-4" />
           </button>
@@ -1032,6 +1001,7 @@ function AssetPickerModal({
 }
 
 function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMember[] }) {
+  const t = useTranslations("adminCanvas");
   const [overrides, setParams] = useState<Record<string, string>>({});
   const params = useMemo(
     () => canvasPreviewParams(def.id, members, overrides),
@@ -1048,13 +1018,15 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
       <div className="dbz-panel p-5 space-y-4 lg:col-span-1">
         <div>
           <h3 className="font-saiyan text-dbz-yellow text-base uppercase mb-0.5">{def.name}</h3>
-          <p className="text-xs text-white/50">{CANVAS_DESCRIPTIONS[def.id] ?? def.description}</p>
+          <p className="text-xs text-white/50">
+            {DESCRIBED_CANVASES.has(def.id) ? t(`descriptions.${def.id}`) : def.description}
+          </p>
         </div>
 
         {def.id === "profile" && (
           <>
             <MemberField
-              label="Membre"
+              label={t("member")}
               value={params.userId ?? ""}
               onChange={(v) => setParams({ ...overrides, userId: v })}
             />
@@ -1063,7 +1035,7 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
                 htmlFor="page-theme-de-carte"
                 className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
               >
-                Thème de carte
+                {t("cardTheme")}
               </label>
               <select
                 id="page-theme-de-carte"
@@ -1071,9 +1043,9 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
                 value={params.theme ?? "default"}
                 onChange={(e) => setParams({ ...overrides, theme: e.target.value })}
               >
-                {PROFILE_THEMES.map((t) => (
-                  <option key={t} value={t}>
-                    {t.charAt(0).toUpperCase() + t.slice(1)}
+                {PROFILE_THEMES.map((themeId) => (
+                  <option key={themeId} value={themeId}>
+                    {themeId.charAt(0).toUpperCase() + themeId.slice(1)}
                   </option>
                 ))}
               </select>
@@ -1083,7 +1055,7 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
 
         {def.id === "scan" && (
           <MemberField
-            label="Membre à scanner"
+            label={t("memberToScan")}
             value={params.userId ?? ""}
             onChange={(v) => setParams({ ...overrides, userId: v })}
           />
@@ -1092,7 +1064,7 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
         {def.id === "scouter" && (
           <>
             <MemberField
-              label="Cible du scouter"
+              label={t("scouterTarget")}
               value={params.userId ?? ""}
               onChange={(v) => setParams({ ...overrides, userId: v })}
             />
@@ -1101,7 +1073,7 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
                 htmlFor="page-type-de-scouter"
                 className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
               >
-                Type de scouter
+                {t("scouterType")}
               </label>
               <select
                 id="page-type-de-scouter"
@@ -1109,13 +1081,13 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
                 value={params.type ?? "gay"}
                 onChange={(e) => setParams({ ...overrides, type: e.target.value })}
               >
-                <option value="gay">Gaydar de Bulma (rose)</option>
-                <option value="raciste">Racism-o-mètre (rouge)</option>
+                <option value="gay">{t("scouterGay")}</option>
+                <option value="raciste">{t("scouterRacist")}</option>
               </select>
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1">
-                Pourcentage : {params.pct ?? "50"}%
+                {t("percentage", { pct: params.pct ?? "50" })}
               </label>
               <input
                 type="range"
@@ -1132,12 +1104,12 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
         {def.id === "fusion" && (
           <>
             <MemberField
-              label="Membre A"
+              label={t("memberA")}
               value={params.a ?? ""}
               onChange={(v) => setParams({ ...overrides, a: v })}
             />
             <MemberField
-              label="Membre B"
+              label={t("memberB")}
               value={params.b ?? ""}
               onChange={(v) => setParams({ ...overrides, b: v })}
             />
@@ -1146,7 +1118,7 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
                 htmlFor="page-etat-de-la-fusion"
                 className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
               >
-                État de la fusion
+                {t("fusionState")}
               </label>
               <select
                 id="page-etat-de-la-fusion"
@@ -1154,8 +1126,8 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
                 value={params.state ?? "success"}
                 onChange={(e) => setParams({ ...overrides, state: e.target.value })}
               >
-                <option value="propose">Proposition de fusion</option>
-                <option value="success">Fusion réussie</option>
+                <option value="propose">{t("fusionPropose")}</option>
+                <option value="success">{t("fusionSuccess")}</option>
               </select>
             </div>
             <div>
@@ -1163,14 +1135,14 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
                 htmlFor="page-nom-de-fusion"
                 className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
               >
-                Nom de fusion
+                {t("fusionName")}
               </label>
               <input
                 id="page-nom-de-fusion"
                 className="w-full bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange p-2 text-sm"
                 value={params.name ?? ""}
                 onChange={(e) => setParams({ ...overrides, name: e.target.value })}
-                placeholder="ex : Gokuetto"
+                placeholder={t("fusionNamePlaceholder")}
               />
             </div>
           </>
@@ -1183,7 +1155,7 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
                 htmlFor="page-classement"
                 className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
               >
-                Classement
+                {t("leaderboard")}
               </label>
               <select
                 id="page-classement"
@@ -1191,13 +1163,13 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
                 value={params.metric ?? "xp"}
                 onChange={(e) => setParams({ ...overrides, metric: e.target.value })}
               >
-                <option value="xp">Points d&apos;expérience (XP)</option>
-                <option value="zeni">Zénis (monnaie)</option>
+                <option value="xp">{t("metricXp")}</option>
+                <option value="zeni">{t("metricZeni")}</option>
               </select>
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1">
-                Nombre de joueurs : {params.limit ?? "10"}
+                {t("playerCount", { count: params.limit ?? "10" })}
               </label>
               <input
                 type="range"
@@ -1218,7 +1190,7 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
             className="dbz-button !text-xs !py-1.5 !px-3 flex items-center gap-1.5"
           >
             <Rafraichir className="h-3 w-3" />
-            Regénérer
+            {t("regenerate")}
           </button>
           {isValid && (
             <a
@@ -1227,7 +1199,7 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
               className="dbz-button-ghost !text-xs !py-1.5 !px-3 flex items-center gap-1.5"
             >
               <Telecharger className="h-3 w-3" />
-              Télécharger
+              {t("download")}
             </a>
           )}
         </div>
@@ -1235,20 +1207,18 @@ function CanvasPreview({ def, members }: { def: CanvasDef; members: DiscordMembe
 
       {/* Aperçu visuel */}
       <div className="dbz-panel p-5 lg:col-span-2">
-        <h3 className="font-saiyan text-dbz-blue-light text-base uppercase mb-3">Aperçu</h3>
+        <h3 className="font-saiyan text-dbz-blue-light text-base uppercase mb-3">{t("preview")}</h3>
         <div className="flex items-center justify-center rounded border border-dbz-border bg-black/30 p-4 min-h-[200px]">
           {isValid ? (
             <CanvasPreviewImage src={url} alt={def.name} profile={def.id === "profile"} />
           ) : (
-            <p className="text-sm text-white/50 text-center">
-              Renseignez les paramètres à gauche pour afficher l&apos;aperçu.
-            </p>
+            <p className="text-sm text-white/50 text-center">{t("fillParams")}</p>
           )}
         </div>
         {isValid && (
           <div className="mt-3">
             <p className="text-[10px] text-white/50 uppercase tracking-widest mb-1">
-              URL générée (pour intégration)
+              {t("generatedUrl")}
             </p>
             <code className="block break-all rounded bg-black/40 p-2 text-[10px] text-white/50 border border-dbz-border">
               {url}
@@ -1269,12 +1239,13 @@ function MemberField({
   value: string;
   onChange: (id: string) => void;
 }) {
+  const t = useTranslations("adminCanvas");
   return (
     <div>
       <label className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1">
         {label}
       </label>
-      <UserSelect value={value} onChange={onChange} placeholder="Rechercher un membre…" />
+      <UserSelect value={value} onChange={onChange} placeholder={t("searchMember")} />
     </div>
   );
 }

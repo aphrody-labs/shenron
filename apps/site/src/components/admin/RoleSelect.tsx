@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/T";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { api } from "@/lib/admin-api";
@@ -64,14 +64,15 @@ interface Props {
 export function RoleSelect({
   value,
   onChange,
-  placeholder = "— Sélectionner un rôle —",
+  placeholder,
   required,
   excludeManaged = true,
   includeEveryone = false,
   disabled,
   className,
 }: Props) {
-  const t = useT();
+  const t = useTranslations("admin.roleSelect");
+  const tc = useTranslations("common");
   const { data, isLoading } = useQuery({
     queryKey: ["discord", "roles"],
     queryFn: () => api.get<{ roles: Role[]; count: number }>("/discord/roles"),
@@ -108,11 +109,11 @@ export function RoleSelect({
         required={required}
         disabled={disabled || isLoading}
       >
-        <option value="">{isLoading ? t("common.loading") : placeholder}</option>
+        <option value="">{isLoading ? tc("loading") : (placeholder ?? t("placeholder"))}</option>
         {roles.map((r) => (
           <option key={r.id} value={r.id}>
             {r.name}
-            {r.premiumSubscriber ? " · boost" : ""}
+            {r.premiumSubscriber ? ` · ${t("boost")}` : ""}
             {r.color !== 0 ? ` · #${r.color.toString(16).padStart(6, "0")}` : ""}
           </option>
         ))}

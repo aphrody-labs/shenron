@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
@@ -16,6 +17,7 @@ export function AgentsLoadFailure({
   message: string;
   code: string | null;
 }) {
+  const t = useTranslations("admin.agents");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -23,7 +25,9 @@ export function AgentsLoadFailure({
     <div role="alert" className="rounded-lg border border-red-500/40 bg-red-950/30 p-5">
       <h2 className="text-[15px] font-semibold text-red-200">{title}</h2>
       <p className="mt-1.5 text-[13px] text-white/60">{message}</p>
-      {code && <p className="mt-1.5 font-mono text-[12px] text-white/40">Code : {code}</p>}
+      {code && (
+        <p className="mt-1.5 font-mono text-[12px] text-white/40">{t("failureCode", { code })}</p>
+      )}
       <button
         type="button"
         disabled={pending}
@@ -34,7 +38,7 @@ export function AgentsLoadFailure({
         }
         className="toriyama-btn mt-4 !text-[0.75rem] disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {pending ? "Nouvelle tentative…" : "Réessayer"}
+        {pending ? t("retrying") : t("retry")}
       </button>
     </div>
   );

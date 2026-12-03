@@ -30,14 +30,12 @@ function steppingClock(step = 7): () => number {
   };
 }
 
-const ok = <T>(label: string, data: T): SourceSpec<T> => ({
-  label,
-  target: label,
+const ok = <T>(target: string, data: T): SourceSpec<T> => ({
+  target,
   run: async () => data,
 });
-const failing = <T>(label: string, error: Error): SourceSpec<T> => ({
-  label,
-  target: label,
+const failing = <T>(target: string, error: Error): SourceSpec<T> => ({
+  target,
   run: async () => {
     throw error;
   },
@@ -104,7 +102,6 @@ describe("probeSource — chaque source rend son propre état", () => {
   test("succès : données validées et latence mesurée", async () => {
     const report = await probeSource(ok("A", { n: 1 }), steppingClock());
     expect(report).toEqual({
-      label: "A",
       target: "A",
       status: "ok",
       latencyMs: 7,
@@ -139,7 +136,6 @@ describe("probeSource — chaque source rend son propre état", () => {
   test("délai dépassé : nommé comme tel", async () => {
     const timeout = new DOMException("The operation timed out.", "TimeoutError");
     const report = await probeSource({
-      label: "T",
       target: "T",
       run: () => Promise.reject(timeout),
     });

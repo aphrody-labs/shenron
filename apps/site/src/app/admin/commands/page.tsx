@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { PermissionRule } from "@aphrody/shenron-api/bot-client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { api } from "@/lib/admin-api";
 import { RoleBadge, RoleSelect } from "@/components/admin/RoleSelect";
@@ -24,8 +25,12 @@ interface CommandLeaf {
 }
 
 const GLOBAL_KEY = "*";
+/** Length range of a Discord user id (snowflake) accepted by the user list editor. */
+const USER_ID_DIGITS = { min: 17, max: 20 } as const;
+const USER_ID_RE = new RegExp(`^\\d{${USER_ID_DIGITS.min},${USER_ID_DIGITS.max}}$`);
 
 export default function CommandsPage() {
+  const t = useTranslations("admin.commands");
   const qc = useQueryClient();
 
   const commands = useQuery({
@@ -74,7 +79,7 @@ export default function CommandsPage() {
   const globalRule = ruleByName.get(GLOBAL_KEY);
 
   if (commands.isLoading || rules.isLoading) {
-    return <div className="text-zinc-500 text-sm">Chargement des commandes…</div>;
+    return <div className="text-zinc-500 text-sm">{t("loading")}</div>;
   }
 
   return (
@@ -82,21 +87,13 @@ export default function CommandsPage() {
       <div className="dbz-panel p-4">
         <div className="flex items-center gap-2 mb-2">
           <Slash className="h-5 w-5 text-dbz-orange" />
-          <h2 className="text-lg font-saiyan text-dbz-orange uppercase">
-            Permissions des commandes Discord
-          </h2>
+          <h2 className="text-lg font-saiyan text-dbz-orange uppercase">{t("title")}</h2>
         </div>
         <p className="text-sm text-zinc-300">
-          Définissez qui peut utiliser chaque commande slash du bot : activer / désactiver une
-          commande, l'autoriser uniquement à certains rôles ou l'interdire à des utilisateurs
-          spécifiques. Les propriétaires du serveur et les membres avec la permission{" "}
-          <strong>Administrateur</strong> Discord contournent toujours ces règles.
+          {t.rich("intro", { strong: (chunks) => <strong>{chunks}</strong> })}
         </p>
         <p className="mt-1 text-xs text-dbz-blue-light">
-          {commands.data?.commands.length ?? 0} commandes disponibles · {overriddenCount} règle
-          {overriddenCount > 1 ? "s" : ""} personnalisée
-          {overriddenCount > 1 ? "s" : ""} · cache bot 30 s · hiérarchie : règle exacte → joker du
-          groupe → joker global
+          {t("stats", { commands: commands.data?.commands.length ?? 0, rules: overriddenCount })}
         </p>
       </div>
 
@@ -133,6 +130,7 @@ function GlobalRuleCard({
   onUnset: () => void;
   pending: boolean;
 }) {
+  const t = useTranslations("admin.commands");
   const [open, setOpen] = useState(false);
   return (
     <div className="dbz-panel p-0">
@@ -143,19 +141,15 @@ function GlobalRuleCard({
       >
         <Shield className="h-5 w-5 shrink-0 text-amber-400" />
         <div className="flex-1">
-          <h3 className="font-semibold text-zinc-100">
-            Règle par défaut (s'applique à toutes les commandes sans règle spécifique)
-          </h3>
-          <p className="text-xs text-zinc-500">
-            Si une commande n'a pas de règle propre, cette règle s'applique.
-          </p>
+          <h3 className="font-semibold text-zinc-100">{t("defaultRuleTitle")}</h3>
+          <p className="text-xs text-zinc-500">{t("defaultRuleHint")}</p>
         </div>
         {rule ? (
           <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300 border border-amber-700/50">
-            active
+            {t("active")}
           </span>
         ) : (
-          <span className="text-xs text-zinc-500">aucune règle définie</span>
+          <span className="text-xs text-zinc-500">{t("noRule")}</span>
         )}
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`}
@@ -165,7 +159,7 @@ function GlobalRuleCard({
         <div className="border-t border-dbz-border p-4">
           <RuleEditor
             name={GLOBAL_KEY}
-            label="Règle par défaut"
+            label={t("defaultRuleLabel")}
             rule={rule}
             onSet={onSet}
             onUnset={onUnset}
@@ -192,6 +186,7 @@ function GroupSection({
   onUnset: (name: string) => void;
   pending: boolean;
 }) {
+  const t = useTranslations("admin.commands");
   const [open, setOpen] = useState(false);
   const wildcardName = `${group} *`;
   const wildcardRule = ruleByName.get(wildcardName);
@@ -208,13 +203,10 @@ function GroupSection({
         <Slash className="h-5 w-5 shrink-0 text-dbz-orange" />
         <div className="flex-1">
           <h3 className="font-semibold text-zinc-100">/{group}</h3>
-          <p className="text-xs text-zinc-500">
-            {items.length} commande{items.length > 1 ? "s" : ""}
-          </p>
+          <p className="text-xs text-zinc-500">{t("commandCount", { count: items.length })}</p>
         </div>
         <span className="text-xs text-zinc-400">
-          {overridden} / {items.length + (hasMultipleLeaves ? 1 : 0)} règle
-          {overridden > 1 ? "s" : ""}
+          {t("ruleCount", { overridden, total: items.length + (hasMultipleLeaves ? 1 : 0) })}
         </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`}
@@ -225,8 +217,8 @@ function GroupSection({
           {hasMultipleLeaves && (
             <RuleEditor
               name={wildcardName}
-              label={`Toutes les sous-commandes de /${group}`}
-              description={`S'applique à toute sous-commande de /${group} sans règle exacte.`}
+              label={t("wildcardLabel", { group })}
+              description={t("wildcardDescription", { group })}
               rule={wildcardRule}
               onSet={onSet}
               onUnset={() => onUnset(wildcardName)}
@@ -268,6 +260,8 @@ function RuleEditor({
   onUnset: () => void;
   pending: boolean;
 }) {
+  const t = useTranslations("admin.commands");
+  const tCommon = useTranslations("common");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<PermissionRule>(() => ({
     name,
@@ -278,7 +272,17 @@ function RuleEditor({
   }));
 
   const isOverridden = !!rule;
-  const summary = summarizeRule(rule);
+  const summaryParts: string[] = [];
+  if (rule) {
+    if (!rule.enabled) summaryParts.push(t("summaryDisabled"));
+    if (rule.allowedRoles.length > 0)
+      summaryParts.push(t("summaryAllowedRoles", { count: rule.allowedRoles.length }));
+    if (rule.deniedRoles.length > 0)
+      summaryParts.push(t("summaryDeniedRoles", { count: rule.deniedRoles.length }));
+    if (rule.deniedUsers.length > 0)
+      summaryParts.push(t("summaryBlockedUsers", { count: rule.deniedUsers.length }));
+  }
+  const summary = summaryParts.join(" · ");
 
   function startEdit() {
     setDraft({
@@ -292,12 +296,7 @@ function RuleEditor({
   }
 
   function handleUnset() {
-    if (
-      !confirm(
-        `Supprimer la règle pour « ${label} » ?\n\nLes réglages par défaut s'appliqueront à nouveau.`,
-      )
-    )
-      return;
+    if (!confirm(t("confirmUnset", { label }))) return;
     onUnset();
   }
 
@@ -315,7 +314,7 @@ function RuleEditor({
                     : "text-red-300 border-red-700/50 bg-red-900/30"
                 }`}
               >
-                {rule?.enabled ? "règle active" : "commande désactivée"}
+                {rule?.enabled ? t("ruleActive") : t("commandDisabled")}
               </span>
             )}
           </div>
@@ -328,14 +327,14 @@ function RuleEditor({
             onClick={editing ? () => setEditing(false) : startEdit}
             className="text-xs px-2 py-1 border border-dbz-border text-zinc-300 hover:text-dbz-orange hover:border-dbz-orange/50 rounded transition-colors"
           >
-            {editing ? "Fermer" : isOverridden ? "Modifier" : "Définir une règle"}
+            {editing ? tCommon("close") : isOverridden ? t("edit") : t("defineRule")}
           </button>
           {isOverridden && (
             <button
               type="button"
               onClick={handleUnset}
               className="text-xs px-2 py-1 border border-red-900/50 text-red-400 hover:bg-red-900/20 rounded transition-colors"
-              title="Supprimer la règle (retour aux paramètres par défaut)"
+              title={t("unsetTitle")}
               disabled={pending}
             >
               <RotateCcw className="h-3 w-3" />
@@ -354,32 +353,30 @@ function RuleEditor({
             />
             <Power className="h-4 w-4 text-zinc-500" />
             <span className="text-zinc-200">
-              Commande activée
-              <span className="ml-1 text-xs text-zinc-500">
-                (décocher pour la désactiver pour tout le monde, sauf administrateurs)
-              </span>
+              {t("commandEnabled")}
+              <span className="ml-1 text-xs text-zinc-500">{t("commandEnabledHint")}</span>
             </span>
           </label>
 
           <RoleListEditor
-            label="Rôles autorisés"
-            hint="Si la liste n'est pas vide, seuls les membres ayant au moins un de ces rôles pourront utiliser la commande."
+            label={t("allowedRoles")}
+            hint={t("allowedRolesHint")}
             icon={<Shield className="h-4 w-4 text-emerald-400" />}
             roles={draft.allowedRoles}
             onChange={(roles) => setDraft({ ...draft, allowedRoles: roles })}
           />
 
           <RoleListEditor
-            label="Rôles interdits"
-            hint="Les membres ayant un de ces rôles seront refusés, quelles que soient les autres règles."
+            label={t("deniedRoles")}
+            hint={t("deniedRolesHint")}
             icon={<Lock className="h-4 w-4 text-red-400" />}
             roles={draft.deniedRoles}
             onChange={(roles) => setDraft({ ...draft, deniedRoles: roles })}
           />
 
           <UserIdListEditor
-            label="Utilisateurs bloqués"
-            hint="Identifiant Discord de l'utilisateur (numéro à 17-20 chiffres, visible dans les paramètres Discord)."
+            label={t("blockedUsers")}
+            hint={t("blockedUsersHint", USER_ID_DIGITS)}
             icon={<UserMinus className="h-4 w-4 text-red-400" />}
             users={draft.deniedUsers}
             onChange={(users) => setDraft({ ...draft, deniedUsers: users })}
@@ -395,39 +392,20 @@ function RuleEditor({
               disabled={pending}
               className="dbz-button !text-xs !px-3 !py-1.5"
             >
-              Enregistrer
+              {tCommon("save")}
             </button>
             <button
               type="button"
               onClick={() => setEditing(false)}
               className="text-xs px-3 py-1.5 border border-dbz-border text-zinc-400 hover:text-zinc-200 rounded transition-colors"
             >
-              Annuler
+              {tCommon("cancel")}
             </button>
           </div>
         </div>
       )}
     </div>
   );
-}
-
-function summarizeRule(rule: PermissionRule | undefined): string {
-  if (!rule) return "";
-  const parts: string[] = [];
-  if (!rule.enabled) parts.push("désactivée");
-  if (rule.allowedRoles.length > 0)
-    parts.push(
-      `${rule.allowedRoles.length} rôle${rule.allowedRoles.length > 1 ? "s" : ""} autorisé${rule.allowedRoles.length > 1 ? "s" : ""}`,
-    );
-  if (rule.deniedRoles.length > 0)
-    parts.push(
-      `${rule.deniedRoles.length} rôle${rule.deniedRoles.length > 1 ? "s" : ""} interdit${rule.deniedRoles.length > 1 ? "s" : ""}`,
-    );
-  if (rule.deniedUsers.length > 0)
-    parts.push(
-      `${rule.deniedUsers.length} utilisateur${rule.deniedUsers.length > 1 ? "s" : ""} bloqué${rule.deniedUsers.length > 1 ? "s" : ""}`,
-    );
-  return parts.join(" · ");
 }
 
 function RoleListEditor({
@@ -443,6 +421,7 @@ function RoleListEditor({
   roles: string[];
   onChange: (roles: string[]) => void;
 }) {
+  const t = useTranslations("admin.commands");
   const [pick, setPick] = useState("");
   return (
     <div className="rounded-md border border-dbz-border bg-dbz-bg/40 p-3">
@@ -464,7 +443,7 @@ function RoleListEditor({
                 type="button"
                 onClick={() => onChange(roles.filter((r) => r !== id))}
                 className="text-zinc-500 hover:text-red-400"
-                title="Retirer ce rôle"
+                title={t("removeRole")}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -484,7 +463,7 @@ function RoleListEditor({
           disabled={!pick || roles.includes(pick)}
           className="text-xs px-2 py-1 border border-dbz-border text-zinc-300 hover:text-dbz-orange hover:border-dbz-orange/50 rounded transition-colors disabled:opacity-40"
         >
-          Ajouter
+          {t("add")}
         </button>
       </div>
     </div>
@@ -504,8 +483,9 @@ function UserIdListEditor({
   users: string[];
   onChange: (users: string[]) => void;
 }) {
+  const t = useTranslations("admin.commands");
   const [pick, setPick] = useState("");
-  const valid = /^\d{17,20}$/.test(pick);
+  const valid = USER_ID_RE.test(pick);
   return (
     <div className="rounded-md border border-dbz-border bg-dbz-bg/40 p-3">
       <div className="mb-2 flex items-center gap-2">
@@ -526,7 +506,7 @@ function UserIdListEditor({
                 type="button"
                 onClick={() => onChange(users.filter((u) => u !== id))}
                 className="text-zinc-500 hover:text-red-400"
-                title="Retirer cet utilisateur"
+                title={t("removeUser")}
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -538,7 +518,7 @@ function UserIdListEditor({
         <input
           value={pick}
           onChange={(e) => setPick(e.target.value)}
-          placeholder="Identifiant Discord (17-20 chiffres)"
+          placeholder={t("userIdPlaceholder", USER_ID_DIGITS)}
           className="flex-1 bg-dbz-bg border border-dbz-border rounded px-2 py-1 font-mono text-xs focus:border-dbz-orange outline-none"
         />
         <button
@@ -551,7 +531,7 @@ function UserIdListEditor({
           disabled={!valid || users.includes(pick)}
           className="text-xs px-2 py-1 border border-dbz-border text-zinc-300 hover:text-dbz-orange hover:border-dbz-orange/50 rounded transition-colors disabled:opacity-40"
         >
-          Ajouter
+          {t("add")}
         </button>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { LoadingText } from "@/components/LoadingText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift, RefreshCw, ExternalLink, FastForward, Users } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 
 interface GiveawayRow {
@@ -32,6 +33,8 @@ function parseWinnerIds(raw: string | null): string[] {
 }
 
 export default function GiveawaysPage() {
+  const t = useTranslations("admin");
+  const tCommon = useTranslations("common");
   const qc = useQueryClient();
   const [filter, setFilter] = useState<"all" | "active" | "ended">("active");
 
@@ -51,12 +54,10 @@ export default function GiveawaysPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">TIRAGES AU SORT</h1>
-        <p className="text-sm text-white/60 mb-1">
-          Gérez les tirages au sort actifs et passés sur votre serveur.
-        </p>
+        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">{t("giveaways.heading")}</h1>
+        <p className="text-sm text-white/60 mb-1">{t("giveaways.intro")}</p>
         <p className="text-xs text-white/50 uppercase tracking-widest">
-          Créés via la commande <strong>/giveaway</strong> · tirage automatique toutes les minutes
+          {t.rich("giveaways.howTo", { strong: (c) => <strong>{c}</strong> })}
         </p>
       </header>
 
@@ -71,19 +72,22 @@ export default function GiveawaysPage() {
                 onClick={() => setFilter(f)}
                 className={`dbz-button !text-xs !py-1 !px-3 ${filter === f ? "" : "opacity-50 hover:opacity-80"}`}
               >
-                {f === "active" ? "En cours" : f === "ended" ? "Terminés" : "Tous"}
+                {f === "active"
+                  ? t("giveaways.active")
+                  : f === "ended"
+                    ? t("giveaways.ended")
+                    : tCommon("filterAll")}
               </button>
             ))}
           </div>
           <span className="ml-auto text-xs text-white/50">
-            {giveaways.data?.total ?? 0} tirage
-            {(giveaways.data?.total ?? 0) !== 1 ? "s" : ""}
+            {t("giveaways.count", { count: giveaways.data?.total ?? 0 })}
           </span>
           <button
             type="button"
             onClick={() => qc.invalidateQueries({ queryKey: ["giveaways"] })}
             className="dbz-button-ghost !py-1 !px-2"
-            title="Actualiser"
+            title={t("giveaways.refresh")}
           >
             <RefreshCw className="h-3 w-3" />
           </button>
@@ -95,28 +99,26 @@ export default function GiveawaysPage() {
           <p className="font-saiyan text-dbz-orange text-xl mb-2">
             <LoadingText />
           </p>
-          <p className="text-sm text-white/50">Récupération des tirages au sort.</p>
+          <p className="text-sm text-white/50">{t("giveaways.loading")}</p>
         </div>
       )}
 
       {giveaways.isError && (
         <div className="dbz-panel p-6 text-center border-l-4 border-red-500">
-          <p className="font-saiyan text-red-400 mb-2">Erreur de chargement</p>
-          <p className="text-sm text-white/50">
-            Impossible de récupérer les tirages. Vérifiez que le bot est en ligne.
-          </p>
+          <p className="font-saiyan text-red-400 mb-2">{t("giveaways.loadError")}</p>
+          <p className="text-sm text-white/50">{t("giveaways.loadErrorHint")}</p>
         </div>
       )}
 
       {!giveaways.isLoading && !giveaways.isError && giveaways.data?.rows.length === 0 && (
         <div className="dbz-panel p-8 text-center">
-          <p className="font-saiyan text-dbz-yellow text-xl mb-2">AUCUN TIRAGE</p>
+          <p className="font-saiyan text-dbz-yellow text-xl mb-2">{t("giveaways.emptyTitle")}</p>
           <p className="text-sm text-white/50">
             {filter === "active"
-              ? "Aucun tirage au sort en cours. Utilisez /giveaway sur Discord pour en créer un."
+              ? t("giveaways.emptyActive")
               : filter === "ended"
-                ? "Aucun tirage terminé pour le moment."
-                : "Aucun tirage au sort enregistré."}
+                ? t("giveaways.emptyEnded")
+                : t("giveaways.emptyAll")}
           </p>
         </div>
       )}
@@ -124,8 +126,12 @@ export default function GiveawaysPage() {
       {forceEnd.isError && (
         <div className="dbz-panel p-3 border-l-4 border-red-500">
           <p className="text-sm text-red-400">
-            Erreur lors de la clôture :{" "}
-            {forceEnd.error instanceof Error ? forceEnd.error.message : "erreur inconnue"}
+            {t("giveaways.endError", {
+              message:
+                forceEnd.error instanceof Error
+                  ? forceEnd.error.message
+                  : t("giveaways.unknownError"),
+            })}
           </p>
         </div>
       )}
@@ -147,46 +153,44 @@ export default function GiveawaysPage() {
                     <span className="text-xs text-white/50 font-mono">#{g.id}</span>
                     {g.ended ? (
                       <span className="px-2 py-0.5 text-xs font-bold bg-white/5 text-white/50 border border-white/10 rounded uppercase">
-                        Terminé
+                        {t("giveaways.statusEnded")}
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 text-xs font-bold bg-green-500/20 text-green-300 border border-green-500/40 rounded uppercase">
-                        En cours
+                        {t("giveaways.active")}
                       </span>
                     )}
                   </div>
 
                   {/* Récompense */}
                   <p className="text-sm mb-1">
-                    <span className="text-white/50">Récompense : </span>
-                    <strong className="text-dbz-yellow">{g.reward}</strong>
+                    {t.rich("giveaways.reward", {
+                      reward: g.reward,
+                      muted: (c) => <span className="text-white/50">{c}</span>,
+                      strong: (c) => <strong className="text-dbz-yellow">{c}</strong>,
+                    })}
                   </p>
 
                   {/* Détails */}
                   <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-white/50 mb-2">
                     <span>
                       <Users className="h-3 w-3 inline mr-0.5" />
-                      {g.entries ?? 0} participant
-                      {(g.entries ?? 0) !== 1 ? "s" : ""}
+                      {t("giveaways.participants", { count: g.entries ?? 0 })}
                     </span>
+                    <span>{t("giveaways.winnersDrawn", { count: g.winners })}</span>
                     <span>
-                      {g.winners} gagnant{g.winners !== 1 ? "s" : ""} tiré
-                      {g.winners !== 1 ? "s" : ""}
-                    </span>
-                    <span>
-                      {g.ended ? "Clôturé" : "Fin"} le{" "}
-                      <time dateTime={g.endsAt}>
-                        {endsDate.toLocaleDateString("fr-FR", {
+                      {t.rich(g.ended ? "giveaways.closedAt" : "giveaways.endsAt", {
+                        date: endsDate.toLocaleDateString("fr-FR", {
                           day: "numeric",
                           month: "long",
                           year: "numeric",
-                        })}{" "}
-                        à{" "}
-                        {endsDate.toLocaleTimeString("fr-FR", {
+                        }),
+                        hour: endsDate.toLocaleTimeString("fr-FR", {
                           hour: "2-digit",
                           minute: "2-digit",
-                        })}
-                      </time>
+                        }),
+                        when: (c) => <time dateTime={g.endsAt}>{c}</time>,
+                      })}
                     </span>
                   </div>
 
@@ -201,14 +205,14 @@ export default function GiveawaysPage() {
                   {g.ended && winnerIds.length > 0 && (
                     <div className="mt-2 p-2 rounded border border-dbz-yellow/20 bg-dbz-yellow/5">
                       <p className="text-xs text-white/50 uppercase tracking-widest mb-1">
-                        Gagnant{winnerIds.length !== 1 ? "s" : ""}
+                        {t("giveaways.winners", { count: winnerIds.length })}
                       </p>
                       <div className="flex flex-wrap gap-1">
                         {winnerIds.map((id) => (
                           <span
                             key={id}
                             className="px-2 py-0.5 text-xs font-mono bg-dbz-yellow/10 text-dbz-yellow border border-dbz-yellow/30 rounded"
-                            title={`ID Discord : ${id}`}
+                            title={t("discordId", { id })}
                           >
                             {id}
                           </span>
@@ -217,7 +221,7 @@ export default function GiveawaysPage() {
                     </div>
                   )}
                   {g.ended && winnerIds.length === 0 && g.winnerIds !== null && (
-                    <p className="text-sm text-white/50 mt-2">Aucun gagnant désigné.</p>
+                    <p className="text-sm text-white/50 mt-2">{t("giveaways.noWinner")}</p>
                   )}
                 </div>
 
@@ -228,7 +232,7 @@ export default function GiveawaysPage() {
                     target="_blank"
                     rel="noreferrer"
                     className="dbz-button-ghost !py-1 !px-2 flex items-center gap-1 !text-xs"
-                    title="Voir le message sur Discord"
+                    title={t("giveaways.viewOnDiscord")}
                   >
                     <ExternalLink className="h-3 w-3" />
                     Discord
@@ -237,19 +241,15 @@ export default function GiveawaysPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (
-                          confirm(
-                            `Clôturer le tirage "${g.title}" maintenant ?\n\nLe gagnant sera tiré au sort immédiatement.`,
-                          )
-                        )
+                        if (confirm(t("giveaways.confirmEnd", { title: g.title })))
                           forceEnd.mutate(g.id);
                       }}
                       disabled={forceEnd.isPending}
                       className="dbz-button !py-1 !px-2 !text-xs flex items-center gap-1 bg-dbz-orange/80 hover:bg-dbz-orange disabled:opacity-40"
-                      title="Clôturer ce tirage et désigner le gagnant maintenant"
+                      title={t("giveaways.endTitle")}
                     >
                       <FastForward className="h-3 w-3" />
-                      Clôturer
+                      {t("giveaways.end")}
                     </button>
                   )}
                 </div>

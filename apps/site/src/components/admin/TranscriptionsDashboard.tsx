@@ -1,7 +1,8 @@
 /* oxlint-disable react/no-array-index-key -- legacy UI kept as-is (behavior-preserving lint pass) */
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
@@ -26,12 +27,28 @@ import type {
 } from "@/lib/transcriptions-admin";
 import type { TranscriptionsOverviewView } from "@/lib/admin-status-view";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
+import { DRAGON_BALL_TANKOBON } from "@aphrody/shenron-config/manga-catalogue";
+
+/** Engines the local GPU batches are prepared for (proper names, not translated). */
+const GPU_ENGINES = "PP-OCRv5 + Vision VLM";
+const OCR_CORE_ENGINE = "PP-OCRv5 Core (Shenron)";
+/** Shell commands shown in <code> (not language). */
+const OCR_BATCH_COMMAND = "bun scripts/ops/batch-databooks-ocr.ts --exporter --taille 100";
+const TRANSLATE_BATCH_COMMAND =
+  "bun scripts/ops/translate-databooks.ts --databook 4 --exporter-lots";
+
+const translationLink = (chunks: ReactNode) => (
+  <Link href="/workshop/translation" className="text-dbz-orange underline">
+    {chunks}
+  </Link>
+);
 
 export function TranscriptionsDashboard({
   initialData,
 }: {
   initialData: TranscriptionsOverviewView;
 }) {
+  const t = useTranslations("admin.transcriptionsDashboard");
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<
     "vue-globale" | "databooks" | "manga" | "arbitrage" | "lots-gpu" | "traduction-vps" | "lexique"
@@ -47,7 +64,7 @@ export function TranscriptionsDashboard({
     queryKey: ["admin", "transcriptions", "overview"],
     queryFn: async () => {
       const res = await fetch("/api/admin/transcriptions?mode=overview");
-      if (!res.ok) throw new Error("Erreur de récupération des transcriptions");
+      if (!res.ok) throw new Error(t("fetchTranscriptionsError"));
       return res.json();
     },
     initialData,
@@ -67,7 +84,7 @@ export function TranscriptionsDashboard({
     queryKey: ["admin", "transcriptions", "batches"],
     queryFn: async () => {
       const res = await fetch("/api/admin/transcriptions?mode=batches");
-      if (!res.ok) throw new Error("Erreur de récupération des lots");
+      if (!res.ok) throw new Error(t("fetchBatchesError"));
       return res.json();
     },
     enabled: activeTab === "lots-gpu" || activeTab === "traduction-vps",
@@ -85,7 +102,7 @@ export function TranscriptionsDashboard({
       if (lexiconSearch) params.set("query", lexiconSearch);
       if (lexiconKind !== "all") params.set("kind", lexiconKind);
       const res = await fetch(`/api/admin/transcriptions?${params.toString()}`);
-      if (!res.ok) throw new Error("Erreur de récupération du lexique");
+      if (!res.ok) throw new Error(t("fetchLexiconError"));
       return res.json();
     },
     enabled: activeTab === "lexique",
@@ -99,7 +116,7 @@ export function TranscriptionsDashboard({
     queryKey: ["admin", "transcriptions", "defective"],
     queryFn: async () => {
       const res = await fetch("/api/admin/transcriptions?mode=defective&limit=60");
-      if (!res.ok) throw new Error("Erreur de récupération des anomalies");
+      if (!res.ok) throw new Error(t("fetchDefectiveError"));
       return res.json();
     },
     enabled: activeTab === "arbitrage",
@@ -113,7 +130,7 @@ export function TranscriptionsDashboard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "verify-batch", plates }),
       });
-      if (!res.ok) throw new Error("Échec de la validation");
+      if (!res.ok) throw new Error(t("verifyFailed"));
       return res.json();
     },
     onSuccess: () => {
@@ -157,7 +174,7 @@ export function TranscriptionsDashboard({
           role="tablist"
           onKeyDown={onTablistKeyDown}
           tabIndex={-1}
-          aria-label="Sections du suivi des transcriptions"
+          aria-label={t("tabsLabel")}
           className="flex flex-wrap items-center gap-2"
         >
           <button
@@ -173,7 +190,7 @@ export function TranscriptionsDashboard({
             }`}
           >
             <Layers className="h-4 w-4" />
-            Vue Globale
+            {t("tabOverview")}
           </button>
           <button
             type="button"
@@ -188,7 +205,7 @@ export function TranscriptionsDashboard({
             }`}
           >
             <Cpu className="h-4 w-4" />
-            Lots GPU Local
+            {t("tabGpuBatches")}
           </button>
           <button
             type="button"
@@ -203,7 +220,7 @@ export function TranscriptionsDashboard({
             }`}
           >
             <Languages className="h-4 w-4" />
-            Traduction VPS
+            {t("tabVpsTranslation")}
           </button>
           <button
             type="button"
@@ -218,7 +235,7 @@ export function TranscriptionsDashboard({
             }`}
           >
             <BookA className="h-4 w-4" />
-            Lexique Canonique
+            {t("tabLexicon")}
           </button>
           <button
             type="button"
@@ -233,7 +250,7 @@ export function TranscriptionsDashboard({
             }`}
           >
             <BookOpen className="h-4 w-4" />
-            Databooks ({databooks.transcribedPages}/{databooks.totalPages})
+            {t("tabDatabooks", { done: databooks.transcribedPages, total: databooks.totalPages })}
           </button>
           <button
             type="button"
@@ -248,7 +265,7 @@ export function TranscriptionsDashboard({
             }`}
           >
             <BookMarked className="h-4 w-4" />
-            Manga OCR ({manga.ocrWithText}/{manga.totalPages})
+            {t("tabManga", { done: manga.ocrWithText, total: manga.totalPages })}
           </button>
           <button
             type="button"
@@ -263,7 +280,7 @@ export function TranscriptionsDashboard({
             }`}
           >
             <AlertTriangle className="h-4 w-4" />
-            File d&apos;arbitrage ({databooks.defectivePages} anomalies)
+            {t("tabArbitration", { count: databooks.defectivePages })}
           </button>
         </div>
 
@@ -275,7 +292,7 @@ export function TranscriptionsDashboard({
             className="btn btn-ghost btn-sm flex items-center gap-2 text-xs text-white/60 hover:text-white"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isFetchingOverview ? "animate-spin" : ""}`} />
-            Rafraîchir
+            {t("refresh")}
           </button>
         </div>
       </div>
@@ -287,7 +304,7 @@ export function TranscriptionsDashboard({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="dbz-panel p-5">
               <div className="flex items-center justify-between text-xs text-white/55">
-                <span>Transcription Databooks</span>
+                <span>{t("kpiTranscription")}</span>
                 <ScanText className="h-4 w-4 text-dbz-orange" />
               </div>
               <div className="mt-2 flex items-baseline gap-2">
@@ -306,14 +323,15 @@ export function TranscriptionsDashboard({
                 />
               </div>
               <p className="mt-2 text-[11px] text-white/40">
-                {Math.round(databooks.japaneseChars / 1000).toLocaleString("fr-FR")} k signes
-                japonais extraits
+                {t("japaneseCharsExtracted", {
+                  count: Math.round(databooks.japaneseChars / 1000).toLocaleString("fr-FR"),
+                })}
               </p>
             </div>
 
             <div className="dbz-panel p-5">
               <div className="flex items-center justify-between text-xs text-white/55">
-                <span>Traduction FR Databooks</span>
+                <span>{t("kpiTranslation")}</span>
                 <Sparkles className="h-4 w-4 text-emerald-400" />
               </div>
               <div className="mt-2 flex items-baseline gap-2">
@@ -332,14 +350,15 @@ export function TranscriptionsDashboard({
                 />
               </div>
               <p className="mt-2 text-[11px] text-white/40">
-                {Math.round(databooks.frenchChars / 1000).toLocaleString("fr-FR")} k signes français
-                déposés
+                {t("frenchCharsDeposited", {
+                  count: Math.round(databooks.frenchChars / 1000).toLocaleString("fr-FR"),
+                })}
               </p>
             </div>
 
             <div className="dbz-panel p-5">
               <div className="flex items-center justify-between text-xs text-white/55">
-                <span>Manga VF Intégral</span>
+                <span>{t("kpiManga")}</span>
                 <CheckCircle2 className="h-4 w-4 text-green-400" />
               </div>
               <div className="mt-2 flex items-baseline gap-2">
@@ -353,13 +372,13 @@ export function TranscriptionsDashboard({
                 <div className="h-full bg-green-400 w-full" />
               </div>
               <p className="mt-2 text-[11px] text-white/40">
-                42 tomes réguliers + Full Color + DBS chapitrés
+                {t("mangaScope", { volumes: DRAGON_BALL_TANKOBON.volumes })}
               </p>
             </div>
 
             <div className="dbz-panel p-5">
               <div className="flex items-center justify-between text-xs text-white/55">
-                <span>Anomalies &amp; Sans Scan</span>
+                <span>{t("kpiAnomalies")}</span>
                 <AlertTriangle className="h-4 w-4 text-amber-400" />
               </div>
               <div className="mt-2 flex items-baseline gap-2">
@@ -367,7 +386,7 @@ export function TranscriptionsDashboard({
                   {databooks.defectivePages}
                 </span>
                 <span className="text-xs text-white/45">
-                  anomalies · {databooks.missingScans} sans scan
+                  {t("anomaliesMissingScans", { count: databooks.missingScans })}
                 </span>
               </div>
               <div className="mt-3 flex gap-2">
@@ -376,7 +395,7 @@ export function TranscriptionsDashboard({
                   onClick={() => setActiveTab("arbitrage")}
                   className="text-xs font-semibold text-amber-400 hover:underline"
                 >
-                  Ouvrir la file d&apos;arbitrage →
+                  {t("openArbitration")}
                 </button>
               </div>
             </div>
@@ -386,44 +405,36 @@ export function TranscriptionsDashboard({
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="dbz-panel p-6">
               <h2 className="mb-4 font-saiyan text-lg uppercase text-dbz-orange">
-                Pipelines &amp; Moteurs Actifs
+                {t("pipelinesTitle")}
               </h2>
               <div className="space-y-4 text-sm">
                 <div className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] p-3">
                   <div>
-                    <div className="font-semibold text-white">PP-OCRv5 Core (Shenron)</div>
-                    <div className="text-xs text-white/50">
-                      Détection déterministe CPU · ~1s par planche
-                    </div>
+                    <div className="font-semibold text-white">{OCR_CORE_ENGINE}</div>
+                    <div className="text-xs text-white/50">{t("ocrCoreDetail")}</div>
                   </div>
                   <span className="rounded-full border border-green-500/30 bg-green-500/10 px-2.5 py-0.5 text-xs text-green-300">
-                    Opérationnel
+                    {t("operational")}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] p-3">
                   <div>
-                    <div className="font-semibold text-white">Arbitrage Multi-Agents (Manga)</div>
-                    <div className="text-xs text-white/50">
-                      Double lecture indépendante sans hallucination
-                    </div>
+                    <div className="font-semibold text-white">{t("multiAgentTitle")}</div>
+                    <div className="text-xs text-white/50">{t("multiAgentDetail")}</div>
                   </div>
                   <span className="rounded-full border border-green-500/30 bg-green-500/10 px-2.5 py-0.5 text-xs text-green-300">
-                    Scellé (0 retard)
+                    {t("sealed")}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] p-3">
                   <div>
-                    <div className="font-semibold text-white">
-                      Campagne Traduction FR (Databooks)
-                    </div>
-                    <div className="text-xs text-white/50">
-                      Orchestration par vagues avec lexique canonique
-                    </div>
+                    <div className="font-semibold text-white">{t("campaignTitle")}</div>
+                    <div className="text-xs text-white/50">{t("campaignDetail")}</div>
                   </div>
                   <span className="rounded-full border border-dbz-orange/30 bg-dbz-orange/10 px-2.5 py-0.5 text-xs text-dbz-orange">
-                    En cours
+                    {t("inProgress")}
                   </span>
                 </div>
               </div>
@@ -431,30 +442,27 @@ export function TranscriptionsDashboard({
 
             <div className="dbz-panel p-6">
               <h2 className="mb-4 font-saiyan text-lg uppercase text-dbz-orange">
-                Actions Rapides
+                {t("quickActions")}
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Link
                   href="/workshop/translation"
                   className="flex flex-col justify-between rounded-lg border border-white/10 bg-white/5 p-4 transition hover:border-dbz-orange hover:bg-white/10"
                 >
-                  <span className="font-semibold text-white">Gestion Databooks</span>
+                  <span className="font-semibold text-white">{t("manageDatabooks")}</span>
                   <span className="mt-1 text-xs text-white/50">
-                    Catalogue des {databooks.totalBooks} fiches, traductions et synchronisation
-                    Redis
+                    {t("manageDatabooksDetail", { count: databooks.totalBooks })}
                   </span>
-                  <span className="mt-3 text-xs font-bold text-dbz-orange">Accéder →</span>
+                  <span className="mt-3 text-xs font-bold text-dbz-orange">{t("open")}</span>
                 </Link>
 
                 <Link
                   href="/admin/ai?tab=overview"
                   className="flex flex-col justify-between rounded-lg border border-white/10 bg-white/5 p-4 transition hover:border-dbz-orange hover:bg-white/10"
                 >
-                  <span className="font-semibold text-white">Cockpit IA &amp; Canon</span>
-                  <span className="mt-1 text-xs text-white/50">
-                    Monitoring des embeddings RAG, quotas LLM et tests directs
-                  </span>
-                  <span className="mt-3 text-xs font-bold text-dbz-orange">Accéder →</span>
+                  <span className="font-semibold text-white">{t("aiCockpit")}</span>
+                  <span className="mt-1 text-xs text-white/50">{t("aiCockpitDetail")}</span>
+                  <span className="mt-3 text-xs font-bold text-dbz-orange">{t("open")}</span>
                 </Link>
               </div>
             </div>
@@ -468,27 +476,23 @@ export function TranscriptionsDashboard({
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="font-saiyan text-xl uppercase text-dbz-orange">
-                Avancement des Databooks
+                {t("databooksTitle")}
               </h2>
               <p className="text-xs text-white/50">
-                Suivi du corpus de {databooks.totalBooks} ouvrages référencés ·{" "}
-                {databooks.transcribedPages.toLocaleString("fr-FR")} planches transcrites
+                {t("databooksSummary", {
+                  books: databooks.totalBooks,
+                  pages: databooks.transcribedPages.toLocaleString("fr-FR"),
+                })}
               </p>
             </div>
             <Link href="/workshop/translation" className="btn btn-primary btn-sm text-xs">
-              Ouvrir l'onglet Traduction →
+              {t("openTranslationTab")}
             </Link>
           </div>
 
           <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
             <p className="text-sm leading-relaxed text-white/70">
-              Le suivi détaillé et le contrôle des campagnes de traduction se font désormais sur la
-              page dédiée{" "}
-              <Link href="/workshop/translation" className="text-dbz-orange underline">
-                Traduction
-              </Link>
-              . Vous pouvez y piloter les vagues de traduction, identifier les ouvrages nécessitant
-              une retranscription OCR et réindexer le cache Redis.
+              {t.rich("databooksMoved", { link: translationLink })}
             </p>
           </div>
         </div>
@@ -498,11 +502,9 @@ export function TranscriptionsDashboard({
       {activeTab === "manga" && (
         <div className="dbz-panel p-6 space-y-6">
           <div>
-            <h2 className="font-saiyan text-xl uppercase text-dbz-orange">
-              Corpus Manga OCR (VF &amp; Canon)
-            </h2>
+            <h2 className="font-saiyan text-xl uppercase text-dbz-orange">{t("mangaTitle")}</h2>
             <p className="text-xs text-white/50">
-              État des 12 577 planches indexées dans PostgreSQL (bot.db_manga_pages)
+              {t("mangaSummary", { pages: manga.totalPages })}
             </p>
           </div>
 
@@ -513,15 +515,15 @@ export function TranscriptionsDashboard({
                 <div className="mt-2 text-2xl font-bold text-white">
                   {s.pages.toLocaleString("fr-FR")}
                 </div>
-                <div className="text-xs text-white/50">planches dans {s.chapters} chapitres</div>
+                <div className="text-xs text-white/50">
+                  {t("pagesInChapters", { count: s.chapters })}
+                </div>
               </div>
             ))}
           </div>
 
           <div className="rounded-lg border border-green-500/20 bg-green-500/5 p-4 text-sm text-green-300">
-            ✓ L&apos;intégralité des 42 tomes réguliers de Dragon Ball et des chapitres de Dragon
-            Ball Super sont transcrits et synchronisés. Aucune planche manga n&apos;est en attente
-            d&apos;OCR.
+            {t("mangaComplete", { volumes: DRAGON_BALL_TANKOBON.volumes })}
           </div>
         </div>
       )}
@@ -532,11 +534,10 @@ export function TranscriptionsDashboard({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
             <div>
               <h2 className="font-saiyan text-xl uppercase text-amber-400">
-                File d&apos;Arbitrage &amp; Anomalies
+                {t("arbitrationTitle")}
               </h2>
               <p className="text-xs text-white/50">
-                {defectiveData?.total ?? 0} planches nécessitent une attention ou une confirmation
-                humaine
+                {t("arbitrationSummary", { count: defectiveData?.total ?? 0 })}
               </p>
             </div>
 
@@ -547,8 +548,8 @@ export function TranscriptionsDashboard({
                 className="btn btn-ghost btn-sm text-xs text-white/70"
               >
                 {selectedPlates.length === (defectiveData?.items.length ?? 0)
-                  ? "Tout désélectionner"
-                  : "Tout sélectionner"}
+                  ? t("deselectAll")
+                  : t("selectAll")}
               </button>
 
               {selectedPlates.length > 0 && (
@@ -559,20 +560,16 @@ export function TranscriptionsDashboard({
                   className="btn btn-primary btn-sm flex items-center gap-1.5 text-xs font-bold"
                 >
                   <Check className="h-3.5 w-3.5" />
-                  Acquitter {selectedPlates.length} planche(s)
+                  {t("verifySelected", { count: selectedPlates.length })}
                 </button>
               )}
             </div>
           </div>
 
           {isLoadingDefective ? (
-            <div className="dbz-panel p-12 text-center text-white/40">
-              Chargement des anomalies...
-            </div>
+            <div className="dbz-panel p-12 text-center text-white/40">{t("loadingDefective")}</div>
           ) : defectiveData?.items.length === 0 ? (
-            <div className="dbz-panel p-12 text-center text-green-300">
-              ✓ Aucune anomalie en attente ! Toutes les planches sont saines ou acquittées.
-            </div>
+            <div className="dbz-panel p-12 text-center text-green-300">{t("noDefective")}</div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {defectiveData?.items.map((item) => {
@@ -593,14 +590,18 @@ export function TranscriptionsDashboard({
                           href={`/workshop/databooks/${item.databookId}?page=${item.pageNumber}`}
                           className="text-xs font-bold text-dbz-orange hover:underline"
                         >
-                          #{item.databookId} {item.databookTitle} · p.{item.pageNumber}
+                          {t("plateRef", {
+                            id: item.databookId,
+                            title: item.databookTitle,
+                            page: item.pageNumber,
+                          })}
                         </Link>
                         <div className="mt-1 flex items-center gap-2">
                           <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-300">
                             {item.defectKind}
                           </span>
                           <span className="text-[10px] text-white/40">
-                            {item.charCount} caractères
+                            {t("charCount", { count: item.charCount })}
                           </span>
                         </div>
                       </div>
@@ -613,7 +614,7 @@ export function TranscriptionsDashboard({
                     </div>
 
                     <div className="mt-3 max-h-28 overflow-y-auto rounded bg-black/30 p-2 text-xs font-mono text-white/70">
-                      {item.textJa || <span className="italic text-white/30">[Sans texte]</span>}
+                      {item.textJa || <span className="italic text-white/30">{t("noText")}</span>}
                     </div>
 
                     <div className="mt-3 flex items-center justify-between">
@@ -621,7 +622,7 @@ export function TranscriptionsDashboard({
                         href={`/workshop/databooks/${item.databookId}?page=${item.pageNumber}`}
                         className="text-[11px] text-white/50 hover:text-white"
                       >
-                        Inspecter scan &rarr;
+                        {t("inspectScan")}
                       </Link>
                       <button
                         type="button"
@@ -632,7 +633,7 @@ export function TranscriptionsDashboard({
                         }
                         className="rounded border border-green-500/30 px-2 py-0.5 text-[10px] font-semibold text-green-300 hover:bg-green-500/10"
                       >
-                        Acquitter
+                        {t("verify")}
                       </button>
                     </div>
                   </div>
@@ -650,16 +651,13 @@ export function TranscriptionsDashboard({
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Cpu className="h-5 w-5 text-dbz-orange" />
-                Lots OCR pour GPU Local (PP-OCRv5 + Vision VLM)
+                {t("gpuTitle", { engines: GPU_ENGINES })}
               </h3>
-              <p className="mt-1 text-xs text-white/60">
-                Lots partitionnés prêts pour inférence locale à haute cadence. Aucune charge sur le
-                VPS.
-              </p>
+              <p className="mt-1 text-xs text-white/60">{t("gpuDetail")}</p>
             </div>
             <div className="flex items-center gap-2">
               <code className="rounded bg-black/60 px-3 py-1.5 text-xs text-amber-300 font-mono">
-                bun scripts/ops/batch-databooks-ocr.ts --exporter --taille 100
+                {OCR_BATCH_COMMAND}
               </code>
             </div>
           </div>
@@ -675,7 +673,7 @@ export function TranscriptionsDashboard({
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-white text-sm">{batch.lotId}</span>
                     <span className="rounded bg-green-500/10 px-2 py-0.5 text-[11px] font-semibold text-green-400">
-                      {batch.count} planches
+                      {t("plateCount", { count: batch.count })}
                     </span>
                   </div>
                   {batch.details && (
@@ -700,16 +698,13 @@ export function TranscriptionsDashboard({
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Languages className="h-5 w-5 text-dbz-orange" />
-                Lots &amp; Pipelines de Traduction VPS (Subagents &amp; Lexique)
+                {t("vpsTitle")}
               </h3>
-              <p className="mt-1 text-xs text-white/60">
-                Masquage lexical obligatoire (Zeta001...) &rarr; Inférence subagent &rarr;
-                Réinjection canonique FR.
-              </p>
+              <p className="mt-1 text-xs text-white/60">{t("vpsDetail")}</p>
             </div>
             <div className="flex items-center gap-2">
               <code className="rounded bg-black/60 px-3 py-1.5 text-xs text-emerald-300 font-mono">
-                bun scripts/ops/translate-databooks.ts --databook 4 --exporter-lots
+                {TRANSLATE_BATCH_COMMAND}
               </code>
             </div>
           </div>
@@ -725,7 +720,7 @@ export function TranscriptionsDashboard({
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-white text-sm">{batch.lotId}</span>
                     <span className="rounded bg-dbz-orange/10 px-2 py-0.5 text-[11px] font-semibold text-dbz-orange">
-                      {batch.count} planches
+                      {t("plateCount", { count: batch.count })}
                     </span>
                   </div>
                   <p className="text-[11px] font-mono text-white/40 truncate" title={batch.path}>
@@ -748,7 +743,7 @@ export function TranscriptionsDashboard({
                 type="text"
                 value={lexiconSearch}
                 onChange={(e) => setLexiconSearch(e.target.value)}
-                placeholder="Rechercher un terme japonais ou français..."
+                placeholder={t("lexiconSearchPlaceholder")}
                 className="w-full rounded-lg border border-white/10 bg-white/5 py-2 pl-9 pr-4 text-sm text-white placeholder:text-white/30 focus:border-dbz-orange focus:outline-none"
               />
             </div>
@@ -773,7 +768,7 @@ export function TranscriptionsDashboard({
                       : "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  {k === "all" ? "Tous" : k}
+                  {t(`lexiconKinds.${k}`)}
                   {lexiconData?.stats[k] ? ` (${lexiconData.stats[k]})` : ""}
                 </button>
               ))}
@@ -789,10 +784,10 @@ export function TranscriptionsDashboard({
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-white/10 bg-white/5 text-xs uppercase text-white/50">
                   <tr>
-                    <th className="px-4 py-3">Japonais Canonique</th>
-                    <th className="px-4 py-3">Français Officiel (Shenron)</th>
-                    <th className="px-4 py-3">Catégorie</th>
-                    <th className="px-4 py-3 text-right">Longueur</th>
+                    <th className="px-4 py-3">{t("colJapanese")}</th>
+                    <th className="px-4 py-3">{t("colFrench")}</th>
+                    <th className="px-4 py-3">{t("colCategory")}</th>
+                    <th className="px-4 py-3 text-right">{t("colLength")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">

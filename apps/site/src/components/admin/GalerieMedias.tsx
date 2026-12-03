@@ -5,6 +5,7 @@ import { useFocusTrap } from "@aphrody/shenron-ui/use-focus-trap";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { DbRowActions } from "@/components/admin/DbCrud";
 
 /**
@@ -32,28 +33,33 @@ export type Media = {
   idEntite: number | null;
 };
 
-const TYPES: { cle: string; libelle: string }[] = [
-  { cle: "character", libelle: "Personnage" },
-  { cle: "planet", libelle: "Planète" },
-  { cle: "saga", libelle: "Saga" },
-  { cle: "transformation", libelle: "Transformation" },
-  { cle: "technique", libelle: "Technique" },
-  { cle: "race", libelle: "Race" },
-  { cle: "movie", libelle: "Film" },
-  { cle: "episode", libelle: "Épisode" },
-  { cle: "game", libelle: "Jeu" },
-  { cle: "databook", libelle: "Databook" },
-];
+/** Entity types a media can be attached to; each label is `admin.mediaGallery.types.<type>`. */
+const TYPES = [
+  "character",
+  "planet",
+  "saga",
+  "transformation",
+  "technique",
+  "race",
+  "movie",
+  "episode",
+  "game",
+  "databook",
+] as const;
 
-const poids = (octets: number | null) =>
+type Translate = ReturnType<typeof useTranslations<"admin.mediaGallery">>;
+
+const poids = (octets: number | null, t: Translate) =>
   octets == null
     ? null
     : octets >= 1024 * 1024
-      ? `${(octets / 1024 / 1024).toFixed(1)} Mo`
-      : `${Math.round(octets / 1024)} Ko`;
+      ? t("sizeMb", { size: (octets / 1024 / 1024).toFixed(1) })
+      : t("sizeKb", { size: Math.round(octets / 1024) });
 
 export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: string }) {
   const router = useRouter();
+  const t = useTranslations("admin.mediaGallery");
+  const tc = useTranslations("common");
   const [ouvert, setOuvert] = useState<number | null>(null);
   const [zoom, setZoom] = useState(false);
   const [selection, setSelection] = useState<Set<number>>(new Set());
@@ -105,14 +111,16 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
     setErreur(null);
     let poses = 0;
     for (const [index, fichier] of Array.from(fichiers).entries()) {
-      setOccupe(`Dépôt ${index + 1}/${fichiers.length} — ${fichier.name}`);
+      setOccupe(
+        t("uploadProgress", { index: index + 1, total: fichiers.length, name: fichier.name }),
+      );
       try {
         const corps = new FormData();
         corps.append("file", fichier);
         corps.append("subdir", "galerie");
         const envoi = await fetch("/api/admin/upload", { method: "POST", body: corps });
         const donnees = (await envoi.json()) as { path?: string; error?: string };
-        if (!envoi.ok || !donnees.path) throw new Error(donnees.error ?? "dépôt refusé");
+        if (!envoi.ok || !donnees.path) throw new Error(donnees.error ?? t("uploadRejected"));
 
         const creation = await fetch("/api/wiki-admin/db_assets", {
           method: "POST",
@@ -125,10 +133,10 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
             role: "still",
           }),
         });
-        if (!creation.ok) throw new Error("enregistrement refusé");
+        if (!creation.ok) throw new Error(t("saveRejected"));
         poses++;
       } catch (e) {
-        setErreur(`${fichier.name} : ${(e as Error).message}`);
+        setErreur(t("fileError", { name: fichier.name, message: (e as Error).message }));
       }
     }
     setOccupe(null);
@@ -157,7 +165,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
   }, [type, recherche]);
 
   async function rattacher(idEntite: number | null) {
-    setOccupe(idEntite === null ? "Détachement…" : "Rattachement…");
+    setOccupe(idEntite === null ? t("detaching") : t("attaching"));
     setErreur(null);
     for (const id of selection) {
       const r = await fetch(`/api/wiki-admin/db_assets/${id}`, {
@@ -168,7 +176,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
           entityId: idEntite,
         }),
       }).catch(() => null);
-      if (!r?.ok) setErreur(`Échec sur le média #${id}`);
+      if (!r?.ok) setErreur(t("mediaFailed", { id }));
     }
     setOccupe(null);
     setSelection(new Set());
@@ -207,9 +215,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
           onChange={(e) => deposer(e.target.files)}
           className="text-sm text-white/70 file:mr-3 file:border-2 file:border-dbz-border file:bg-dbz-bg file:px-3 file:py-2 file:text-white file:cursor-pointer hover:file:border-dbz-orange"
         />
-        <span className="text-xs text-white/45">
-          Déposez plusieurs images ici ou choisissez-les · PNG, JPG, WebP, GIF · 50 Mo maxi chacune
-        </span>
+        <span className="text-xs text-white/45">{t("dropHint")}</span>
       </div>
 
       {/*
@@ -223,16 +229,16 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
         <div className="sticky top-[4.5rem] z-20 mb-4">
           <div className="dbz-panel p-3 flex flex-wrap items-center gap-2">
             <strong className="font-saiyan text-dbz-orange text-sm">
-              {selection.size} sélectionné{selection.size > 1 ? "s" : ""}
+              {t("selectedCount", { count: selection.size })}
             </strong>
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
               className="bg-dbz-bg border-2 border-dbz-border px-2 py-2 text-white"
             >
-              {TYPES.map((t) => (
-                <option key={t.cle} value={t.cle}>
-                  {t.libelle}
+              {TYPES.map((entityType) => (
+                <option key={entityType} value={entityType}>
+                  {t(`types.${entityType}`)}
                 </option>
               ))}
             </select>
@@ -241,7 +247,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
                 type="search"
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
-                placeholder="Chercher la fiche à rattacher…"
+                placeholder={t("searchPlaceholder")}
                 className="w-full bg-dbz-bg border-2 border-dbz-border px-3 py-2 text-white placeholder:text-white/35 focus:border-dbz-orange outline-none"
               />
               {resultats.length > 0 ? (
@@ -265,14 +271,14 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
               onClick={() => rattacher(null)}
               className="dbz-button-ghost !text-xs cible-44"
             >
-              Détacher
+              {t("detach")}
             </button>
             <button
               type="button"
               onClick={() => setSelection(new Set())}
               className="text-xs text-white/50 hover:text-white cible-44"
             >
-              Annuler
+              {tc("cancel")}
             </button>
           </div>
         </div>
@@ -317,7 +323,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
                   type="checkbox"
                   checked={selection.has(m.id)}
                   onChange={() => basculer(m.id)}
-                  aria-label={`Sélectionner le média ${m.id}`}
+                  aria-label={t("selectMedia", { id: m.id })}
                   className="w-4 h-4 accent-[var(--dbz-orange)]"
                 />
               </label>
@@ -341,9 +347,9 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
                     {m.largeur}×{m.hauteur}
                   </span>
                 ) : null}
-                {poids(m.octets) ? (
+                {poids(m.octets, t) ? (
                   <span className="text-[9px] px-1 py-0.5 border border-white/15 text-white/45">
-                    {poids(m.octets)}
+                    {poids(m.octets, t)}
                   </span>
                 ) : null}
               </div>
@@ -360,21 +366,21 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
           className="fixed inset-0 z-50 bg-black/95 flex flex-col focus:outline-none"
           role="dialog"
           aria-modal="true"
-          aria-label={`Média ${media.id}`}
+          aria-label={t("mediaLabel", { id: media.id })}
         >
           <div className="flex items-center justify-between gap-3 p-3 text-sm text-white/70">
             <span className="font-mono truncate">
               #{media.id} · {media.chemin}
             </span>
             <span className="shrink-0 text-white/40">
-              {(ouvert ?? 0) + 1} / {medias.length} · {bucket || "tous"}
+              {(ouvert ?? 0) + 1} / {medias.length} · {bucket || t("allBuckets")}
             </span>
             <button
               type="button"
               onClick={() => setOuvert(null)}
               className="dbz-button-ghost !text-xs cible-44 shrink-0"
             >
-              Fermer (Échap)
+              {t("closeEsc")}
             </button>
           </div>
 
@@ -382,7 +388,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
             type="button"
             onClick={() => setZoom((z) => !z)}
             className={`flex-1 min-h-0 relative ${zoom ? "overflow-auto cursor-zoom-out" : "cursor-zoom-in"}`}
-            aria-label={zoom ? "Réduire" : "Agrandir"}
+            aria-label={zoom ? t("zoomOut") : t("zoomIn")}
           >
             {/* En zoom on sert l'image à sa taille propre, sinon on l'ajuste à l'écran. */}
             {zoom ? (
@@ -405,15 +411,15 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
               onClick={() => deplacer(-1)}
               className="dbz-button-ghost !text-xs cible-44"
             >
-              ← Précédent
+              {t("previous")}
             </button>
             <p className="text-xs text-white/50 text-center truncate">
               {[
                 media.attribution,
                 media.licence,
                 media.largeur && media.hauteur ? `${media.largeur}×${media.hauteur}` : null,
-                poids(media.octets),
-                media.typeEntite ? `${media.typeEntite} #${media.idEntite}` : "non rattaché",
+                poids(media.octets, t),
+                media.typeEntite ? `${media.typeEntite} #${media.idEntite}` : t("unattached"),
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -423,7 +429,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
               onClick={() => deplacer(1)}
               className="dbz-button-ghost !text-xs cible-44"
             >
-              Suivant →
+              {t("next")}
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { faqPosts, faqQuestions, type FaqQuestionStatus } from "@/db/schema";
 import { requireAdmin } from "@/lib/session";
@@ -11,14 +12,21 @@ import {
   revalidateFaqRoutes,
   saveFaqPostRecord,
   type FaqPostInput,
-  type FaqSaveResult,
 } from "@/lib/faq";
 
-export type { FaqPostInput, FaqSaveResult };
+export type { FaqPostInput };
 
-export async function saveFaqPost(input: FaqPostInput): Promise<FaqSaveResult> {
+/** Save outcome for FaqEditor: a failure carries its message in the reader's language. */
+export type FaqSaveActionResult =
+  | { ok: true; id: string; slug: string }
+  | { ok: false; error: string };
+
+export async function saveFaqPost(input: FaqPostInput): Promise<FaqSaveActionResult> {
   const me = await requireAdmin();
-  return saveFaqPostRecord(input, { userId: me.user.id });
+  const res = await saveFaqPostRecord(input, { userId: me.user.id });
+  if (res.ok) return res;
+  const t = await getTranslations("admin.faq.saveErrors");
+  return { ok: false, error: t(res.error, { slug: res.slug ?? "" }) };
 }
 
 export async function deleteFaqPost(formData: FormData): Promise<void> {

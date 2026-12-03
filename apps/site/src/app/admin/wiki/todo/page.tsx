@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import {
   CocheCercle,
   Document,
@@ -10,9 +11,12 @@ import {
 import { StatTiles } from "@/components/kit";
 import { listIncompleteContent, type IncompleteGroup, type IncompleteRow } from "@/lib/wiki-admin";
 import { assetUrl } from "@/lib/db-universe";
-import { TABLE_LABELS } from "@/lib/db-labels";
-import { GAP_LABELS } from "@/lib/wiki-gaps";
+import { tableLabel } from "@/lib/db-labels";
+import type { GapKind } from "@/lib/wiki-gaps";
 import { isStudioTable } from "@/lib/wiki-fields";
+
+/** Decorative glyph of the missing-Japanese badge (aria-hidden). */
+const GLYPHS = { japanese: "日" } as const;
 
 export const dynamic = "force-dynamic";
 
@@ -51,36 +55,25 @@ function todoHref({ masquees, tout }: { masquees: boolean; tout: string | null }
   return s ? `/admin/wiki/todo?${s}` : "/admin/wiki/todo";
 }
 
-function tableLabel(table: string): string {
-  return TABLE_LABELS[table] ?? table;
-}
-
-function plural(n: number, singular: string, many: string): string {
-  return `${nf.format(n)} ${n > 1 ? many : singular}`;
-}
-
-/** « fiche masquée, non publique » / « fiches masquées, non publiques ». */
-function hiddenLabel(n: number): string {
-  return n > 1 ? "fiches masquées, non publiques" : "fiche masquée, non publique";
-}
-
 /** Badge de manque : cadre 1 px, sans ombre, glyphe plutôt qu'emoji. */
-function GapBadge({ kind }: { kind: "image" | "desc" | "ja" }) {
+async function GapBadge({ kind }: { kind: GapKind }) {
+  const t = await getTranslations("admin.wikiTodo");
   return (
     <span className="inline-flex items-center gap-1 rounded border border-dbz-border px-1.5 py-0.5 text-[10px] text-white/55">
       {kind === "image" && <IllustrationAbsente className="h-3 w-3" />}
       {kind === "desc" && <Document className="h-3 w-3" />}
       {kind === "ja" && (
         <span aria-hidden className="font-jp text-[11px] leading-none">
-          日
+          {GLYPHS.japanese}
         </span>
       )}
-      {GAP_LABELS[kind]}
+      {t(`gaps.${kind}`)}
     </span>
   );
 }
 
-function RowItem({ row }: { row: IncompleteRow }) {
+async function RowItem({ row }: { row: IncompleteRow }) {
+  const t = await getTranslations("admin.wikiTodo");
   return (
     <li>
       <Link
@@ -110,7 +103,7 @@ function RowItem({ row }: { row: IncompleteRow }) {
           {row.hidden && (
             <span className="inline-flex items-center gap-1 rounded border border-dbz-yellow/30 px-1.5 py-0.5 text-[10px] text-dbz-yellow/80">
               <OeilBarre className="h-3 w-3" />
-              masquée
+              {t("hiddenBadge")}
             </span>
           )}
           {row.missingImage && <GapBadge kind="image" />}
@@ -122,7 +115,7 @@ function RowItem({ row }: { row: IncompleteRow }) {
   );
 }
 
-function GroupSection({
+async function GroupSection({
   group,
   masquees,
   tout,
@@ -131,6 +124,8 @@ function GroupSection({
   masquees: boolean;
   tout: string | null;
 }) {
+  const t = await getTranslations("admin.wikiTodo");
+  const dbLabels = await getTranslations("admin.database");
   const { counts } = group;
   const truncated = group.rows.length < counts.total;
   const hiddenTruncated = masquees && group.hiddenRows.length < counts.hidden;
@@ -141,7 +136,7 @@ function GroupSection({
         href={`${todoHref({ masquees, tout: group.table })}#${group.table}`}
         className="font-semibold text-dbz-orange underline-offset-2 hover:underline"
       >
-        Tout afficher
+        {t("showAll")}
       </Link>
     ) : null;
   const notes = [group.note, group.jaScopeReason, group.jaExemptReason].filter((n): n is string =>
@@ -153,17 +148,20 @@ function GroupSection({
     <section id={group.table} className="scroll-mt-24 space-y-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="font-saiyan text-xl uppercase tracking-widest text-dbz-yellow">
-          {tableLabel(group.table)}
+          {tableLabel(dbLabels, group.table)}
         </h2>
         <span className="text-sm text-white/60">
-          <span className="font-bold tabular-nums text-dbz-orange">{nf.format(counts.total)}</span>{" "}
-          publique{counts.total > 1 ? "s" : ""} à compléter
+          {t.rich("toComplete", {
+            n: (chunks) => <span className="font-bold tabular-nums text-dbz-orange">{chunks}</span>,
+            count: counts.total,
+            num: nf.format(counts.total),
+          })}
         </span>
         <span className="text-xs text-white/45">
           {[
-            group.checks.image ? `${nf.format(counts.image)} sans image` : null,
-            group.checks.desc ? `${nf.format(counts.desc)} sans texte` : null,
-            group.checks.ja ? `${nf.format(counts.ja)} sans japonais` : null,
+            group.checks.image ? t("gapImage", { count: counts.image }) : null,
+            group.checks.desc ? t("gapText", { count: counts.desc }) : null,
+            group.checks.ja ? t("gapJa", { count: counts.ja }) : null,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -171,7 +169,7 @@ function GroupSection({
         {counts.hidden > 0 && (
           <span className="inline-flex items-center gap-1 text-xs text-dbz-yellow/70">
             <OeilBarre className="h-3 w-3" />
-            {plural(counts.hidden, "masquée, non publique", "masquées, non publiques")}
+            {t("hiddenCount", { count: counts.hidden })}
           </span>
         )}
       </div>
@@ -182,10 +180,7 @@ function GroupSection({
             <li key={n}>{n}</li>
           ))}
           {unchecked.length > 0 && (
-            <li>
-              Non vérifié sur cette table (colonne absente) :{" "}
-              {unchecked.map((k) => GAP_LABELS[k]).join(", ")}.
-            </li>
+            <li>{t("unchecked", { list: unchecked.map((k) => t(`gaps.${k}`)).join(", ") })}</li>
           )}
         </ul>
       )}
@@ -199,8 +194,7 @@ function GroupSection({
       )}
       {truncated && (
         <p className="text-xs text-white/50">
-          {nf.format(group.rows.length)} affichée{group.rows.length > 1 ? "s" : ""} sur{" "}
-          {nf.format(counts.total)}. {expandLink}
+          {t("truncated", { count: group.rows.length, total: counts.total })} {expandLink}
         </p>
       )}
 
@@ -208,10 +202,10 @@ function GroupSection({
         <div className="space-y-2">
           <h3 className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-dbz-yellow/80">
             <OeilBarre className="h-3.5 w-3.5" />
-            Masquées, non publiques
+            {t("hiddenHeading")}
             <span className="font-mono font-normal text-white/45">
               {hiddenTruncated
-                ? `${nf.format(group.hiddenRows.length)} sur ${nf.format(counts.hidden)}`
+                ? t("shownOfTotal", { shown: group.hiddenRows.length, total: counts.hidden })
                 : nf.format(counts.hidden)}
             </span>
             {hiddenTruncated && !truncated && (
@@ -230,6 +224,8 @@ function GroupSection({
 }
 
 export default async function WikiTodoPage({ searchParams }: { searchParams: SearchParams }) {
+  const t = await getTranslations("admin");
+  const dbLabels = await getTranslations("admin.database");
   const params = await searchParams;
   const masquees = (one(params.hidden) ?? one(params.masquees)) === "1";
   const tout = one(params.expand) ?? one(params.tout);
@@ -248,26 +244,27 @@ export default async function WikiTodoPage({ searchParams }: { searchParams: Sea
       <div className="flex items-center gap-3">
         <Link href="/admin/wiki" className="btn btn-ghost">
           <FlecheGauche className="h-4 w-4" />
-          <span className="sr-only">Retour au wiki</span>
+          <span className="sr-only">{t("wikiHistory.backToWiki")}</span>
         </Link>
         <div className="flex-1">
           <h1 className="flex items-center gap-2 font-saiyan text-3xl uppercase text-dbz-orange">
             <Presse className="h-6 w-6" />
-            Fiches à compléter
+            {t("wikiTodo.heading")}
           </h1>
-          <p className="mt-1 text-sm text-white/50">
-            Les fiches publiées dont l'image, le texte ou le nom japonais manque encore. Clique pour
-            ouvrir la fiche dans son éditeur et la compléter.
-          </p>
+          <p className="mt-1 text-sm text-white/50">{t("wikiTodo.intro")}</p>
         </div>
       </div>
 
       <StatTiles
         items={[
-          { label: "Fiches publiques à compléter", value: totals.total, hint: "comptes réels" },
-          { label: "Sans image", value: totals.image },
-          { label: "Sans texte", value: totals.desc },
-          { label: "Sans japonais", value: totals.ja },
+          {
+            label: t("wikiTodo.statPublic"),
+            value: totals.total,
+            hint: t("wikiTodo.statPublicHint"),
+          },
+          { label: t("wikiTodo.statNoImage"), value: totals.image },
+          { label: t("wikiTodo.statNoText"), value: totals.desc },
+          { label: t("wikiTodo.statNoJa"), value: totals.ja },
         ]}
       />
 
@@ -277,18 +274,19 @@ export default async function WikiTodoPage({ searchParams }: { searchParams: Sea
             <OeilBarre className="mt-0.5 h-4 w-4 shrink-0 text-dbz-yellow/80" />
             <div className="min-w-0 flex-1 space-y-2">
               <p className="text-white/70">
-                <span className="font-bold tabular-nums text-dbz-yellow">
-                  {nf.format(totals.hidden)}
-                </span>{" "}
-                <strong>{hiddenLabel(totals.hidden)}</strong> {totals.hidden > 1 ? "ont" : "a"}{" "}
-                aussi des manques.{" "}
-                {masquees
-                  ? "Elles sont listées sous chaque rubrique, à part des fiches publiques."
-                  : "Elles ne sont pas listées : les compléter ne change rien au site tant qu'elles restent masquées."}
+                {t.rich("wikiTodo.hiddenSummary", {
+                  n: (chunks) => (
+                    <span className="font-bold tabular-nums text-dbz-yellow">{chunks}</span>
+                  ),
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                  count: totals.hidden,
+                  num: nf.format(totals.hidden),
+                })}{" "}
+                {masquees ? t("wikiTodo.hiddenListed") : t("wikiTodo.hiddenNotListed")}
               </p>
               <p className="text-xs text-white/45">
                 {hiddenGroups
-                  .map((g) => `${tableLabel(g.table)} ${nf.format(g.counts.hidden)}`)
+                  .map((g) => `${tableLabel(dbLabels, g.table)} ${nf.format(g.counts.hidden)}`)
                   .join(" · ")}
               </p>
             </div>
@@ -296,7 +294,7 @@ export default async function WikiTodoPage({ searchParams }: { searchParams: Sea
               href={todoHref({ masquees: !masquees, tout })}
               className="shrink-0 rounded-xl border border-white/[0.08] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-dbz-orange/60 hover:text-dbz-orange"
             >
-              {masquees ? "Ne plus les lister" : "Les lister"}
+              {masquees ? t("wikiTodo.stopListing") : t("wikiTodo.list")}
             </Link>
           </div>
         </div>
@@ -305,23 +303,21 @@ export default async function WikiTodoPage({ searchParams }: { searchParams: Sea
       {totals.total === 0 && (
         <div className="card py-16 text-center">
           <CocheCercle className="mx-auto mb-3 h-10 w-10 text-green-400" />
-          <p className="font-saiyan text-2xl uppercase text-white">Tout est complet</p>
-          <p className="mt-1 text-sm text-white/50">
-            Chaque fiche publiée possède son image, son texte et son nom japonais.
-          </p>
+          <p className="font-saiyan text-2xl uppercase text-white">{t("wikiTodo.allComplete")}</p>
+          <p className="mt-1 text-sm text-white/50">{t("wikiTodo.allCompleteBody")}</p>
         </div>
       )}
 
       {visibleGroups.length > 0 && (
         <>
-          <nav aria-label="Rubriques à compléter" className="flex flex-wrap gap-1.5">
+          <nav aria-label={t("wikiTodo.sectionsNav")} className="flex flex-wrap gap-1.5">
             {visibleGroups.map((g) => (
               <a
                 key={g.table}
                 href={`#${g.table}`}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] px-2.5 py-1 text-xs text-white/70 transition-colors hover:border-dbz-orange/60 hover:text-dbz-orange"
               >
-                {tableLabel(g.table)}
+                {tableLabel(dbLabels, g.table)}
                 <span className="font-mono tabular-nums text-dbz-orange">
                   {nf.format(g.counts.total)}
                 </span>

@@ -87,8 +87,11 @@ type CodeAnomalie =
 
 export interface Anomalie {
   code: CodeAnomalie;
-  /** Phrase affichable telle quelle dans l'interface de relecture. */
-  message: string;
+  /**
+   * Values of the message `admin.transcriptionReviewer.anomalies.<code>` shown by the
+   * review interface: `count` (characters) and `line` (the repeated line, truncated).
+   */
+  values: { count?: number; line?: string };
   /** `true` si `nettoyerOcr` la corrige — sinon il faut relire la planche. */
   reparable: boolean;
 }
@@ -127,9 +130,7 @@ export function diagnostiquerPlanche(texte: string | null | undefined): Anomalie
   if (remplacements > 0) {
     out.push({
       code: "remplacement",
-      message: `${remplacements} caractère${remplacements > 1 ? "s" : ""} illisible${
-        remplacements > 1 ? "s" : ""
-      } (${REMPLACEMENT}) — le modèle n'a pas su lire ces glyphes.`,
+      values: { count: remplacements },
       reparable: false,
     });
   }
@@ -137,7 +138,7 @@ export function diagnostiquerPlanche(texte: string | null | undefined): Anomalie
   if (t.length < LONGUEUR_SUSPECTE) {
     out.push({
       code: "tres-court",
-      message: `${t.length} caractère${t.length > 1 ? "s" : ""} seulement — lecture probablement partielle.`,
+      values: { count: t.length },
       reparable: false,
     });
   }
@@ -146,7 +147,7 @@ export function diagnostiquerPlanche(texte: string | null | undefined): Anomalie
   if (repetee) {
     out.push({
       code: "repetition",
-      message: `Ligne répétée au moins 3 fois : « ${repetee.slice(0, 60)}${repetee.length > 60 ? "…" : ""} ».`,
+      values: { line: `${repetee.slice(0, 60)}${repetee.length > 60 ? "…" : ""}` },
       reparable: false,
     });
   } else if (contientBoucle(t)) {
@@ -156,7 +157,7 @@ export function diagnostiquerPlanche(texte: string | null | undefined): Anomalie
     // relecture, elle, le comptait.
     out.push({
       code: "boucle",
-      message: "Un même segment est répété en rafale — le modèle a bouclé.",
+      values: {},
       reparable: false,
     });
   }
@@ -168,8 +169,7 @@ export function diagnostiquerPlanche(texte: string | null | undefined): Anomalie
   if (contientAlphabetEtranger(t)) {
     out.push({
       code: "alphabet-etranger",
-      message:
-        "Contient du cyrillique, de l'arabe, du thaï ou du coréen — signes hallucinés par le modèle, jamais lus sur la planche.",
+      values: {},
       reparable: false,
     });
   }
@@ -177,8 +177,7 @@ export function diagnostiquerPlanche(texte: string | null | undefined): Anomalie
   if (estHanSansKana(t)) {
     out.push({
       code: "han-sans-kana",
-      message:
-        "Idéogrammes sans un seul kana : du chinois inventé plutôt que le japonais de la planche.",
+      values: {},
       reparable: false,
     });
   }
@@ -186,7 +185,7 @@ export function diagnostiquerPlanche(texte: string | null | undefined): Anomalie
   if (aBesoinDeNettoyage(texte ?? "")) {
     out.push({
       code: "mise-en-forme",
-      message: "Espaces ou sauts de ligne superflus.",
+      values: {},
       reparable: true,
     });
   }

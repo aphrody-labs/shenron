@@ -10,11 +10,28 @@
  * pas une planche. C'est l'unité réelle du travail, et la seule que
  * `wiki_revisions` permette de compter (il stocke un instantané de la fiche,
  * pas un delta par planche).
+ *
+ * Server-rendered and catalogue-free: the host passes its locale and the
+ * translated labels (`summary` and `description` format the counts).
  */
 const LARGEUR = 720;
 const HAUTEUR = 56;
 
-export function RythmeSparkline({ points }: { points: { jour: string; revisions: number }[] }) {
+export interface RythmeSparklineLabels {
+  title: string;
+  summary: (revisions: number, max: number) => string;
+  description: (from: string, to: string, revisions: number, max: number) => string;
+}
+
+export function RythmeSparkline({
+  points,
+  labels,
+  locale,
+}: {
+  points: { jour: string; revisions: number }[];
+  labels: RythmeSparklineLabels;
+  locale: string;
+}) {
   if (points.length < 2) return null;
 
   const max = Math.max(...points.map((p) => p.revisions), 1);
@@ -29,22 +46,25 @@ export function RythmeSparkline({ points }: { points: { jour: string; revisions:
   const premier = points[0];
   const dernier = points[points.length - 1];
   const jourLisible = (iso: string) =>
-    new Date(`${iso}T00:00:00Z`).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { day: "2-digit", month: "short" });
 
   return (
     <figure className="mt-4">
       <figcaption className="mb-1.5 flex items-baseline justify-between text-[10px] uppercase tracking-widest text-white/40">
-        <span>Dépôts sur 30 jours</span>
-        <span className="tabular-nums text-white/55">
-          {totalRevisions} révision{totalRevisions > 1 ? "s" : ""} · pic {max}/jour
-        </span>
+        <span>{labels.title}</span>
+        <span className="tabular-nums text-white/55">{labels.summary(totalRevisions, max)}</span>
       </figcaption>
       <svg
         viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
         preserveAspectRatio="none"
         className="h-14 w-full"
         role="img"
-        aria-label={`Dépôts de transcription du ${jourLisible(premier.jour)} au ${jourLisible(dernier.jour)} : ${totalRevisions} révisions, maximum ${max} en une journée.`}
+        aria-label={labels.description(
+          jourLisible(premier.jour),
+          jourLisible(dernier.jour),
+          totalRevisions,
+          max,
+        )}
       >
         <path d={aire} fill="currentColor" className="text-dbz-orange/15" />
         <path

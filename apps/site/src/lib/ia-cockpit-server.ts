@@ -181,17 +181,14 @@ async function rows(query: ReturnType<typeof sql>): Promise<Record<string, unkno
 export function createIaCockpitFetchers(): IaCockpitFetchers {
   return {
     shenronHealth: {
-      label: "Shenron AI — santé",
       target: "GET /api/v1/shenron/health",
       run: () => shenronCompute().health(),
     },
     shenronRagStats: {
-      label: "Shenron RAG — statistiques",
       target: "GET /api/v1/shenron/rag/stats",
       run: async () => summarizeShenronRagStats(await shenronCompute().ragStats()),
     },
     shenronRagProbe: {
-      label: "Shenron RAG — sonde de recherche",
       target: `GET /api/v1/shenron/rag/search?q=${RAG_PROBE_QUERY}`,
       run: async () => {
         const { results, mode } = await shenronCompute().ragSearchWithMode(RAG_PROBE_QUERY, 1);
@@ -199,7 +196,6 @@ export function createIaCockpitFetchers(): IaCockpitFetchers {
       },
     },
     yoloWeb: {
-      label: "YOLO WEB — crawl",
       target: "web-cli mcp (stdio) + CDP /json/version",
       run: async () => {
         try {
@@ -214,12 +210,10 @@ export function createIaCockpitFetchers(): IaCockpitFetchers {
       },
     },
     botRag: {
-      label: "Bot Shenron — index local",
       target: "GET /api/ia/status",
       run: async () => parseBotIaStatus(await fetchBotJson("/api/ia/status")),
     },
     evalHistory: {
-      label: "Historique d'évaluation (PostgreSQL)",
       target: "bot.rag_eval_history",
       run: async () =>
         (
@@ -233,7 +227,6 @@ export function createIaCockpitFetchers(): IaCockpitFetchers {
         ).map(mapEvalRow),
     },
     goldSet: {
-      label: "Jeu doré versionné",
       target: GOLD_RELATIVE.replaceAll("\\", "/"),
       run: async () => {
         const cases = await readGoldCases();
@@ -241,7 +234,6 @@ export function createIaCockpitFetchers(): IaCockpitFetchers {
       },
     },
     feedbacks: {
-      label: "Retours d'entraînement (PostgreSQL)",
       target: "bot.rag_training_feedback",
       run: async () => {
         const [latest, [counts]] = await Promise.all([
@@ -265,7 +257,6 @@ export function createIaCockpitFetchers(): IaCockpitFetchers {
       },
     },
     goals: {
-      label: "Objectifs actifs (PostgreSQL)",
       target: "bot.admin_goals",
       run: async () => {
         const active = await rows(sql`
@@ -278,12 +269,10 @@ export function createIaCockpitFetchers(): IaCockpitFetchers {
       },
     },
     labMessages: {
-      label: "Discord — salon admin",
       target: "GET /channels/{salon admin}/messages",
       run: async () => (await getAdminLabRecentMessages(10)).map(mapDiscordMessage),
     },
     agentKeys: {
-      label: "Clés d'agents",
       target: "public.agent_keys",
       run: async () =>
         (await listAgentKeys()).map((key) => ({

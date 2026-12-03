@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -32,6 +33,8 @@ import { slugify } from "@aphrody/shenron-config/slug";
 import type { PostContentDoc, PostStatus } from "@/db/schema";
 import { checkFaqSlug, deleteFaqPost, saveFaqPost, type FaqPostInput } from "./_actions";
 import { isFuture as isDateFuture } from "@/lib/clock";
+
+const FAQ_PATH_PREFIX = "/faq/";
 
 export type FaqQuestionContext = {
   id: string;
@@ -81,6 +84,7 @@ export function FaqEditor({
   question: FaqQuestionContext | null;
   siteUrl: string;
 }) {
+  const t = useTranslations("admin.faq");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -106,7 +110,7 @@ export function FaqEditor({
       return;
     }
     setSlugState("checking");
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const res = await checkFaqSlug(effectiveSlug, draft.id);
         setSlugState(res.available ? "free" : "taken");
@@ -114,7 +118,7 @@ export function FaqEditor({
         setSlugState("idle");
       }
     }, 400);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [effectiveSlug, draft.id]);
 
   useEffect(() => {
@@ -189,7 +193,7 @@ export function FaqEditor({
             className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
-            FAQ publique
+            {t("publicFaq")}
           </Link>
           {draft.id && draft.status === "published" && (
             <Link
@@ -197,7 +201,7 @@ export function FaqEditor({
               target="_blank"
               className="inline-flex items-center gap-1 text-xs text-dbz-orange hover:underline"
             >
-              Voir en ligne
+              {t("viewOnline")}
               <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           )}
@@ -207,8 +211,9 @@ export function FaqEditor({
           {savedAt && !dirty && (
             <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
               <Check className="h-3.5 w-3.5" />
-              Enregistré à{" "}
-              {savedAt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+              {t("editor.savedAt", {
+                time: savedAt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+              })}
             </span>
           )}
           <Button
@@ -218,7 +223,7 @@ export function FaqEditor({
             onClick={() => submit("draft")}
           >
             <Save className="mr-1.5 h-4 w-4" />
-            Brouillon
+            {t("draft")}
           </Button>
           {dateInput && isDateFuture(dateInput) && (
             <Button
@@ -228,7 +233,7 @@ export function FaqEditor({
               onClick={() => submit("scheduled")}
             >
               <CalendarClock className="mr-1.5 h-4 w-4" />
-              Programmer
+              {t("editor.schedule")}
             </Button>
           )}
           <Button
@@ -238,7 +243,7 @@ export function FaqEditor({
             className="bg-dbz-orange text-black hover:bg-dbz-orange/90"
           >
             {pending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-            {draft.status === "published" ? "Mettre à jour" : "Publier"}
+            {draft.status === "published" ? t("editor.update") : t("publish")}
           </Button>
         </div>
       </div>
@@ -256,11 +261,13 @@ export function FaqEditor({
             <CardTitle className="flex items-center justify-between text-sm text-dbz-orange">
               <span className="inline-flex items-center gap-1.5">
                 <HelpCircle className="h-4 w-4" />
-                Réponse à la question communautaire
+                {t("editor.answerTo")}
               </span>
               <span className="text-xs font-normal text-white/65">
-                Auteur d&apos;origine : {question.authorName ?? "Visiteur"}
-                {question.isAnonymous ? " (anonymat demandé)" : ""}
+                {t(
+                  question.isAnonymous ? "editor.originalAuthorAnonymous" : "editor.originalAuthor",
+                  { name: question.authorName ?? t("visitor") },
+                )}
               </span>
             </CardTitle>
           </CardHeader>
@@ -271,13 +278,9 @@ export function FaqEditor({
               <div className="flex items-center gap-2">
                 <EyeOff className="h-4 w-4 text-dbz-orange" />
                 <div>
-                  <p className="text-xs font-medium text-white">
-                    Afficher le demandeur comme anonyme
-                  </p>
+                  <p className="text-xs font-medium text-white">{t("editor.showAnonymous")}</p>
                   <p className="text-[11px] text-white/55">
-                    {question.isAnonymous
-                      ? "Le membre a explicitement demandé à rester anonyme."
-                      : "Activé = « Membre anonyme » s'affichera à la place du pseudo."}
+                    {question.isAnonymous ? t("editor.askedAnonymous") : t("editor.anonymousHint")}
                   </p>
                 </div>
               </div>
@@ -294,23 +297,23 @@ export function FaqEditor({
         {/* Colonne principale : titre, extrait, éditeur riche */}
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="faq-title">Titre du post FAQ</Label>
+            <Label htmlFor="faq-title">{t("editor.titleLabel")}</Label>
             <Input
               id="faq-title"
               value={draft.title}
               onChange={(e) => set("title", e.target.value)}
-              placeholder="Ex. : Kid Buu / Majin Buu pur : l'ennemi le plus terrifiant"
+              placeholder={t("editor.titlePlaceholder")}
               className="text-lg font-bold"
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="faq-excerpt">Résumé / Chapô (optionnel, généré sinon)</Label>
+            <Label htmlFor="faq-excerpt">{t("editor.excerptLabel")}</Label>
             <textarea
               id="faq-excerpt"
               value={draft.excerpt}
               onChange={(e) => set("excerpt", e.target.value)}
-              placeholder="Accroche affichée dans la liste et les partages…"
+              placeholder={t("editor.excerptPlaceholder")}
               rows={2}
               maxLength={320}
               className="w-full rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-dbz-orange focus:outline-none"
@@ -318,7 +321,7 @@ export function FaqEditor({
           </div>
 
           <div className="space-y-2">
-            <Label>Contenu (texte, images auto-compressées, liens, vidéos)</Label>
+            <Label>{t("editor.contentLabel")}</Label>
             <ShenronEditor
               format="doc"
               preset="article"
@@ -326,11 +329,11 @@ export function FaqEditor({
               onChangeDoc={(doc) => onDocChange(doc as PostContentDoc)}
               uploadSubdir="faq"
               autosaveKey={`faq:${initial.id ?? "nouveau"}`}
-              autosaveLabel={draft.title || "Post FAQ sans titre"}
+              autosaveLabel={draft.title || t("editor.untitled")}
               onSave={() => submit(draft.status)}
               maxHeight="70vh"
-              ariaLabel="Contenu du post FAQ"
-              placeholder="Rédigez votre réponse détaillée avec images, citations, liens et vidéos…"
+              ariaLabel={t("editor.contentAria")}
+              placeholder={t("editor.contentPlaceholder")}
             />
           </div>
         </div>
@@ -340,15 +343,19 @@ export function FaqEditor({
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center justify-between text-sm">
-                <span>Publication</span>
+                <span>{t("editor.publication")}</span>
                 <Badge variant={draft.status === "published" ? "default" : "secondary"}>
-                  {scheduled ? "Programmé" : draft.status === "published" ? "Publié" : "Brouillon"}
+                  {scheduled
+                    ? t("editor.scheduled")
+                    : draft.status === "published"
+                      ? t("published")
+                      : t("draft")}
                 </Badge>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="faq-slug">URL (/faq/…)</Label>
+                <Label htmlFor="faq-slug">{t("editor.slugLabel")}</Label>
                 <Input
                   id="faq-slug"
                   value={effectiveSlug}
@@ -358,17 +365,19 @@ export function FaqEditor({
                   }}
                 />
                 {slugState === "taken" && (
-                  <p className="text-xs text-rose-400">Ce slug est déjà utilisé.</p>
+                  <p className="text-xs text-rose-400">{t("editor.slugTaken")}</p>
                 )}
                 {slugState === "free" && (
                   <p className="text-xs text-emerald-400">
-                    {siteUrl}/faq/{effectiveSlug}
+                    {siteUrl}
+                    {FAQ_PATH_PREFIX}
+                    {effectiveSlug}
                   </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="faq-date">Date de publication</Label>
+                <Label htmlFor="faq-date">{t("editor.dateLabel")}</Label>
                 <Input
                   id="faq-date"
                   type="datetime-local"
@@ -383,7 +392,7 @@ export function FaqEditor({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs text-white/80">
                   <Pin className="h-3.5 w-3.5 text-dbz-orange" />
-                  Épingler en tête de la FAQ
+                  {t("editor.pin")}
                 </span>
                 <Switch checked={draft.pinned} onCheckedChange={(v) => set("pinned", v)} />
               </div>
@@ -391,7 +400,7 @@ export function FaqEditor({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs text-white/80">
                   <Star className="h-3.5 w-3.5 text-dbz-orange" />
-                  Mettre à la une
+                  {t("editor.feature")}
                 </span>
                 <Switch checked={draft.featured} onCheckedChange={(v) => set("featured", v)} />
               </div>
@@ -400,7 +409,7 @@ export function FaqEditor({
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Image de couverture</CardTitle>
+              <CardTitle className="text-sm">{t("editor.cover")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <ImageField
@@ -410,12 +419,12 @@ export function FaqEditor({
                 column="cover"
               />
               <Input
-                placeholder="Texte alternatif (alt)"
+                placeholder={t("editor.coverAlt")}
                 value={draft.coverAlt ?? ""}
                 onChange={(e) => set("coverAlt", e.target.value || null)}
               />
               <Input
-                placeholder="Légende (optionnelle)"
+                placeholder={t("editor.coverCaption")}
                 value={draft.coverCaption ?? ""}
                 onChange={(e) => set("coverCaption", e.target.value || null)}
               />
@@ -424,7 +433,7 @@ export function FaqEditor({
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Thèmes & Mots-clés</CardTitle>
+              <CardTitle className="text-sm">{t("editor.tags")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex gap-2">
@@ -437,7 +446,7 @@ export function FaqEditor({
                       addTag(tagInput);
                     }
                   }}
-                  placeholder="Ex. : kid-buu, canon…"
+                  placeholder={t("editor.tagPlaceholder")}
                 />
                 <Button
                   type="button"
@@ -445,7 +454,7 @@ export function FaqEditor({
                   size="sm"
                   onClick={() => addTag(tagInput)}
                 >
-                  Ajouter
+                  {t("editor.addTag")}
                 </Button>
               </div>
               {draft.tags.length > 0 && (
@@ -461,11 +470,11 @@ export function FaqEditor({
                         onClick={() =>
                           set(
                             "tags",
-                            draft.tags.filter((t) => t !== tag),
+                            draft.tags.filter((other) => other !== tag),
                           )
                         }
                         className="text-white/45 hover:text-white"
-                        aria-label={`Retirer ${tag}`}
+                        aria-label={t("editor.removeTag", { tag })}
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -481,7 +490,7 @@ export function FaqEditor({
               <input type="hidden" name="id" value={draft.id} />
               <Button type="submit" variant="destructive" className="w-full">
                 <Trash2 className="mr-1.5 h-4 w-4" />
-                Supprimer ce post FAQ
+                {t("editor.delete")}
               </Button>
             </form>
           )}

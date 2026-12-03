@@ -10,6 +10,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/session";
 import { getMemberContributions, getTopRaters } from "@/lib/contributors";
 import { getShenronLeaderboard, type LeaderboardEntry } from "@/lib/shenron";
@@ -30,6 +31,8 @@ export default async function AdminConcoursPage({
   searchParams: Promise<{ member?: string; membre?: string }>;
 }) {
   await requireAdmin();
+  const t = await getTranslations("admin.contests");
+  const tCommon = await getTranslations("common");
   const sp = await searchParams;
   const membre = sp.member ?? sp.membre;
   const selected = membre && ID_DISCORD.test(membre) ? membre : null;
@@ -47,17 +50,15 @@ export default async function AdminConcoursPage({
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="font-saiyan text-3xl text-dbz-orange">Concours communauté</h1>
+        <h1 className="font-saiyan text-3xl text-dbz-orange">{t("title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-white/55">
-          {fmt(raters.length)} membres actifs · {fmt(totalRatings)} notes déposées. Clique un membre
-          pour ouvrir son dossier complet (notes, avis, commentaires, signaux d&apos;intégrité).
+          {t("intro", { members: fmt(raters.length), ratings: fmt(totalRatings) })}
         </p>
       </header>
 
       {selected && !dossier && (
         <p className="rounded-xl border border-amber-400/50 bg-amber-400/10 p-3 text-sm text-amber-200">
-          Aucun compte de site pour l&apos;identifiant {selected} : ce membre n&apos;a jamais lié
-          son Discord au site, il ne peut donc pas avoir de notes.
+          {t("noSiteAccount", { id: selected })}
         </p>
       )}
 
@@ -65,7 +66,7 @@ export default async function AdminConcoursPage({
         <section className="rounded-3xl border border-dbz-orange/30 bg-dbz-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-widest text-white/40">Dossier membre</p>
+              <p className="text-xs uppercase tracking-widest text-white/40">{t("memberFile")}</p>
               <h2 className="font-saiyan text-2xl text-white">{dossier.member.username}</h2>
               <p className="font-mono text-xs text-white/40">{dossier.member.discordId}</p>
             </div>
@@ -74,13 +75,13 @@ export default async function AdminConcoursPage({
                 href={`/profile/${dossier.member.discordId}`}
                 className="rounded border border-dbz-border px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white/70 hover:border-dbz-orange hover:text-dbz-orange"
               >
-                Profil public
+                {t("publicProfile")}
               </Link>
               <Link
                 href="/admin/contests"
                 className="rounded border border-dbz-border px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white/70 hover:border-dbz-orange hover:text-dbz-orange"
               >
-                Fermer
+                {tCommon("close")}
               </Link>
             </div>
           </div>
@@ -89,22 +90,20 @@ export default async function AdminConcoursPage({
       )}
 
       <section>
-        <h2 className="mb-3 font-saiyan text-xl uppercase text-white">
-          Classement des noteurs (complet)
-        </h2>
+        <h2 className="mb-3 font-saiyan text-xl uppercase text-white">{t("ratersTitle")}</h2>
         {raters.length === 0 ? (
-          <p className="text-sm text-white/45">Aucune note enregistrée.</p>
+          <p className="text-sm text-white/45">{t("noRatings")}</p>
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-dbz-border">
             <table className="w-full min-w-[40rem] border-collapse text-sm">
               <thead className="bg-dbz-border/40 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
                 <tr>
                   <th className="p-3">#</th>
-                  <th className="p-3">Membre</th>
-                  <th className="p-3 text-right">Notes</th>
-                  <th className="p-3 text-right">Avis rédigés</th>
-                  <th className="p-3 text-right">Commentaires</th>
-                  <th className="p-3 text-right">Dernière activité</th>
+                  <th className="p-3">{t("member")}</th>
+                  <th className="p-3 text-right">{t("ratings")}</th>
+                  <th className="p-3 text-right">{t("reviews")}</th>
+                  <th className="p-3 text-right">{t("comments")}</th>
+                  <th className="p-3 text-right">{t("lastActivity")}</th>
                   <th className="p-3" />
                 </tr>
               </thead>
@@ -136,7 +135,7 @@ export default async function AdminConcoursPage({
                         href={`/admin/contests?member=${r.discordId}`}
                         className="rounded border border-dbz-border px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-white/60 hover:border-dbz-orange hover:text-dbz-orange"
                       >
-                        Dossier
+                        {t("file")}
                       </Link>
                     </td>
                   </tr>
@@ -148,20 +147,18 @@ export default async function AdminConcoursPage({
       </section>
 
       <section>
-        <h2 className="mb-3 font-saiyan text-xl uppercase text-white">Top fortunes en Zénis</h2>
+        <h2 className="mb-3 font-saiyan text-xl uppercase text-white">{t("richestTitle")}</h2>
         {richest.length === 0 ? (
-          <p className="text-sm text-white/45">
-            L&apos;API du bot n&apos;a rien renvoyé (bot hors ligne ?).
-          </p>
+          <p className="text-sm text-white/45">{t("botApiEmpty")}</p>
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-dbz-border">
             <table className="w-full min-w-[30rem] border-collapse text-sm">
               <thead className="bg-dbz-border/40 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
                 <tr>
                   <th className="p-3">#</th>
-                  <th className="p-3">Membre</th>
-                  <th className="p-3 text-right">Niveau</th>
-                  <th className="p-3 text-right">Zénis</th>
+                  <th className="p-3">{t("member")}</th>
+                  <th className="p-3 text-right">{t("level")}</th>
+                  <th className="p-3 text-right">{t("zeni")}</th>
                   <th className="p-3" />
                 </tr>
               </thead>
@@ -171,7 +168,7 @@ export default async function AdminConcoursPage({
                     <td className="p-3 font-saiyan text-lg text-amber-300">#{e.rank || i + 1}</td>
                     <td className="p-3">
                       <span className="font-semibold text-white/85">
-                        {e.username ?? `Guerrier #${e.discordId.slice(-4)}`}
+                        {e.username ?? t("warriorFallback", { suffix: e.discordId.slice(-4) })}
                       </span>
                       <span className="ml-2 font-mono text-[11px] text-white/30">
                         {e.discordId}
@@ -186,7 +183,7 @@ export default async function AdminConcoursPage({
                         href={`/admin/contests?member=${e.discordId}`}
                         className="rounded border border-dbz-border px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-white/60 hover:border-dbz-orange hover:text-dbz-orange"
                       >
-                        Dossier
+                        {t("file")}
                       </Link>
                     </td>
                   </tr>

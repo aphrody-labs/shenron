@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { AdminAccessForm } from "./AdminAccessForm";
 
 // Hors du segment /admin (donc hors du garde requireAdmin) : c'est précisément
@@ -10,15 +11,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminAccessPage() {
+export default async function AdminAccessPage() {
+  const t = await getTranslations("admin.accessForm");
   return (
     <div className="container mx-auto flex max-w-md flex-col gap-6 px-4 py-16">
       <div>
-        <h1 className="text-2xl font-bold text-white">Accès administrateur</h1>
+        <h1 className="text-2xl font-bold text-white">{t("heading")}</h1>
         <p className="mt-2 text-sm text-white/55">
-          Connexion par token, sans passer par Discord. Saisis le token admin du bot (
-          <code className="text-white/70">SHENRON_ADMIN_TOKEN</code>) pour ouvrir une session admin
-          sur ce navigateur.
+          {t.rich("intro", {
+            code: (chunks) => <code className="text-white/70">{chunks}</code>,
+          })}
         </p>
       </div>
       <AdminAccessForm />

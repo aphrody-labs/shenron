@@ -16,6 +16,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import {
   ChevronBas,
   ChevronHaut,
@@ -104,6 +105,7 @@ function ClipGrid({
   current?: string;
   onPick: (c: HomeClip) => void;
 }) {
+  const t = useTranslations("admin.homeEditor");
   return (
     <div className="mt-2 grid max-h-64 grid-cols-3 gap-2 overflow-y-auto rounded-lg border border-zinc-800 bg-black/40 p-2 sm:grid-cols-4 lg:grid-cols-6">
       {clips.map((c) => {
@@ -131,7 +133,7 @@ function ClipGrid({
         );
       })}
       {clips.length === 0 && (
-        <p className="col-span-full p-2 text-xs text-zinc-500">Aucun clip disponible.</p>
+        <p className="col-span-full p-2 text-xs text-zinc-500">{t("noClips")}</p>
       )}
     </div>
   );
@@ -147,6 +149,8 @@ function SceneBackground({
   clips: HomeClip[];
   onChange: (s: HomeScene) => void;
 }) {
+  const t = useTranslations("admin.homeEditor");
+  const tc = useTranslations("common");
   const [picking, setPicking] = useState(false);
   const thumb = scene.poster ?? scene.image;
   return (
@@ -163,11 +167,11 @@ function SceneBackground({
             className="btn btn-ghost mt-1 px-2 py-1 text-xs"
           >
             <Film className="mr-1 h-3 w-3" />
-            {picking ? "Fermer" : "Changer le clip"}
+            {picking ? tc("close") : t("changeClip")}
           </button>
         </div>
         <label className="shrink-0 text-xs text-zinc-400">
-          Ère
+          {t("era")}
           <select
             className="input ml-2 py-1 text-xs"
             value={scene.era}
@@ -206,13 +210,14 @@ function CardsEditor({
   cards: PlayCard[];
   onChange: (c: PlayCard[]) => void;
 }) {
+  const t = useTranslations("admin.homeEditor");
   const set = (i: number, patch: Partial<PlayCard>) =>
     onChange(cards.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   return (
     <div className="mt-3 rounded-lg border border-zinc-800 bg-black/30 p-3">
       <div className="mb-2 flex items-center justify-between">
         <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
-          Cartes d'action ({cards.length})
+          {t("actionCards", { count: cards.length })}
         </h4>
         <button
           type="button"
@@ -221,7 +226,7 @@ function CardsEditor({
           }
           className="btn btn-ghost px-2 py-1 text-xs"
         >
-          <Plus className="mr-1 h-3 w-3" /> Ajouter
+          <Plus className="mr-1 h-3 w-3" /> {t("add")}
         </button>
       </div>
       <div className="space-y-2">
@@ -231,32 +236,32 @@ function CardsEditor({
               className="input py-1 text-center text-sm"
               value={c.kanji}
               onChange={(e) => set(i, { kanji: e.target.value })}
-              title="Kanji"
+              title={t("kanji")}
             />
             <input
               className="input py-1 text-sm"
               value={c.title}
               onChange={(e) => set(i, { title: e.target.value })}
-              placeholder="Titre"
+              placeholder={t("title")}
             />
             <input
               className="input py-1 text-sm"
               value={c.desc}
               onChange={(e) => set(i, { desc: e.target.value })}
-              placeholder="Description"
+              placeholder={t("description")}
             />
             <div className="flex items-center gap-1">
               <input
                 className="input w-24 py-1 font-mono text-xs"
                 value={c.href}
                 onChange={(e) => set(i, { href: e.target.value })}
-                placeholder="/lien"
+                placeholder={t("linkPlaceholder")}
               />
               <button
                 type="button"
                 onClick={() => onChange(cards.filter((_, j) => j !== i))}
                 className="btn btn-ghost px-1 text-red-400"
-                title="Supprimer"
+                title={t("delete")}
               >
                 <Corbeille className="h-3 w-3" />
               </button>
@@ -286,6 +291,7 @@ function SectionCard({
   onMove: (dir: -1 | 1) => void;
   onDelete?: () => void;
 }) {
+  const t = useTranslations("admin.homeEditor");
   const [open, setOpen] = useState(false);
   const isCustom = section.isCustom === true;
   const gated = !isCustom && (section.id === "personnages" || section.id === "sagas");
@@ -298,7 +304,7 @@ function SectionCard({
             onClick={() => onMove(-1)}
             disabled={index === 0}
             className="text-zinc-500 hover:text-dbz-orange disabled:opacity-30"
-            title="Monter"
+            title={t("moveUp")}
           >
             <ChevronHaut className="h-4 w-4" />
           </button>
@@ -307,7 +313,7 @@ function SectionCard({
             onClick={() => onMove(1)}
             disabled={index === total - 1}
             className="text-zinc-500 hover:text-dbz-orange disabled:opacity-30"
-            title="Descendre"
+            title={t("moveDown")}
           >
             <ChevronBas className="h-4 w-4" />
           </button>
@@ -321,8 +327,8 @@ function SectionCard({
           <span className="font-semibold">{section.navLabel}</span>
           <span className="text-lg leading-none text-dbz-yellow/70">{section.kanji}</span>
           {gated && (
-            <span className="badge badge-warning text-[10px]" title="Route /wiki fermée en bêta">
-              route fermée
+            <span className="badge badge-warning text-[10px]" title={t("gatedTitle")}>
+              {t("gated")}
             </span>
           )}
         </button>
@@ -330,7 +336,7 @@ function SectionCard({
           type="button"
           onClick={() => onChange({ enabled: !section.enabled })}
           className={`btn btn-ghost px-2 ${section.enabled ? "text-emerald-400" : "text-zinc-500"}`}
-          title={section.enabled ? "Section visible" : "Section masquée"}
+          title={section.enabled ? t("sectionVisible") : t("sectionHidden")}
         >
           {section.enabled ? <Oeil className="h-4 w-4" /> : <OeilBarre className="h-4 w-4" />}
         </button>
@@ -339,7 +345,7 @@ function SectionCard({
             type="button"
             onClick={() => onDelete?.()}
             className="btn btn-ghost px-2 text-red-400"
-            title="Supprimer cette section"
+            title={t("deleteSection")}
           >
             <Corbeille className="h-4 w-4" />
           </button>
@@ -353,7 +359,8 @@ function SectionCard({
         <div className="space-y-3 border-t border-zinc-800 p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs text-zinc-400">
-              Libellé de navigation{isCustom && <span className="ml-0.5 text-red-400">*</span>}
+              {t("navLabel")}
+              {isCustom && <span className="ml-0.5 text-red-400">*</span>}
               <input
                 className={`input mt-1 ${
                   isCustom && !section.navLabel.trim() ? "border-red-500/60" : ""
@@ -363,7 +370,7 @@ function SectionCard({
               />
             </label>
             <label className="text-xs text-zinc-400">
-              Kanji
+              {t("kanji")}
               <input
                 className="input mt-1"
                 value={section.kanji}
@@ -371,7 +378,7 @@ function SectionCard({
               />
             </label>
             <label className="text-xs text-zinc-400">
-              Exergue (numéro —)
+              {t("eyebrowNumbered")}
               <input
                 className="input mt-1"
                 value={section.eyebrow}
@@ -379,7 +386,8 @@ function SectionCard({
               />
             </label>
             <label className="text-xs text-zinc-400">
-              Titre{isCustom && <span className="ml-0.5 text-red-400">*</span>}
+              {t("title")}
+              {isCustom && <span className="ml-0.5 text-red-400">*</span>}
               <input
                 className={`input mt-1 ${
                   isCustom && !section.title.trim() ? "border-red-500/60" : ""
@@ -390,7 +398,7 @@ function SectionCard({
             </label>
           </div>
           <span className="block text-xs text-zinc-400">
-            Sous-titre
+            {t("subtitle")}
             <PlainField
               value={section.subtitle}
               onChange={(v) => onChange({ subtitle: v })}
@@ -400,8 +408,7 @@ function SectionCard({
           </span>
           {isCustom && (
             <div className="block text-xs text-zinc-400">
-              Contenu (éditeur riche — mise en forme, images/gifs, embeds, aperçu live ; même moteur
-              que le wiki)
+              {t("richContent")}
               <div className="mt-1">
                 <MarkdownField
                   value={section.body ?? ""}
@@ -412,7 +419,7 @@ function SectionCard({
             </div>
           )}
           <div>
-            <span className="text-xs text-zinc-400">Clip de fond</span>
+            <span className="text-xs text-zinc-400">{t("backgroundClip")}</span>
             <SceneBackground
               scene={section.scene}
               clips={clips}
@@ -438,10 +445,11 @@ function BlockHeadingEditor({
   value: HomeBlockHeading;
   onChange: (patch: Partial<HomeBlockHeading>) => void;
 }) {
+  const t = useTranslations("admin.homeEditor");
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="text-xs text-zinc-400">
-        Exergue
+        {t("eyebrow")}
         <input
           className="input mt-1"
           value={value.eyebrow}
@@ -449,7 +457,7 @@ function BlockHeadingEditor({
         />
       </label>
       <label className="text-xs text-zinc-400">
-        Titre
+        {t("title")}
         <input
           className="input mt-1"
           value={value.title}
@@ -457,7 +465,7 @@ function BlockHeadingEditor({
         />
       </label>
       <span className="text-xs text-zinc-400 sm:col-span-2">
-        Sous-titre
+        {t("subtitle")}
         <PlainField
           value={value.subtitle}
           onChange={(subtitle) => onChange({ subtitle })}
@@ -469,11 +477,12 @@ function BlockHeadingEditor({
   );
 }
 
-const CATALOGUE_LABELS: Record<HomeCatalogueConfig["destinations"][number]["href"], string> = {
-  "/wiki/episodes": "Épisodes",
-  "/wiki/movies": "Films",
-  "/wiki/manga": "Manga",
-  "/wiki/databooks": "Databooks",
+/** Catalogue destination -> its label key under `categories.<key>.label`. */
+const CATALOGUE_CATEGORY: Record<HomeCatalogueConfig["destinations"][number]["href"], string> = {
+  "/wiki/episodes": "episodes",
+  "/wiki/movies": "films",
+  "/wiki/manga": "manga",
+  "/wiki/databooks": "databooks",
 };
 
 function CatalogueEditor({
@@ -483,18 +492,20 @@ function CatalogueEditor({
   value: HomeCatalogueConfig;
   onChange: (value: HomeCatalogueConfig) => void;
 }) {
+  const t = useTranslations("admin.homeEditor");
+  const tCategories = useTranslations("categories");
   return (
     <div className={`card p-4 ${value.enabled ? "" : "opacity-60"}`}>
       <div className="mb-4 flex items-start gap-3">
         <div className="flex-1">
-          <h3 className="font-semibold text-dbz-yellow">Catalogue média</h3>
-          <p className="text-xs text-zinc-500">Rails alimentés par les données réelles du wiki.</p>
+          <h3 className="font-semibold text-dbz-yellow">{t("catalogueTitle")}</h3>
+          <p className="text-xs text-zinc-500">{t("catalogueHint")}</p>
         </div>
         <button
           type="button"
           onClick={() => onChange({ ...value, enabled: !value.enabled })}
           className={`btn btn-ghost px-2 ${value.enabled ? "text-emerald-400" : "text-zinc-500"}`}
-          title={value.enabled ? "Bloc visible" : "Bloc masqué"}
+          title={value.enabled ? t("blockVisible") : t("blockHidden")}
         >
           {value.enabled ? <Oeil className="h-4 w-4" /> : <OeilBarre className="h-4 w-4" />}
         </button>
@@ -520,7 +531,7 @@ function CatalogueEditor({
                 })
               }
             />
-            <span>{CATALOGUE_LABELS[destination.href]}</span>
+            <span>{tCategories(`${CATALOGUE_CATEGORY[destination.href]}.label`)}</span>
             <code className="ml-auto text-[10px] text-zinc-600">{destination.href}</code>
           </label>
         ))}
@@ -542,6 +553,7 @@ function JourneyDestinationEditor({
   onChange: (patch: Partial<HomeJourneyDestination>) => void;
   onMove: (direction: -1 | 1) => void;
 }) {
+  const t = useTranslations("admin.homeEditor");
   return (
     <div
       className={`rounded-xl border border-zinc-800 bg-black/30 p-3 ${destination.enabled ? "" : "opacity-60"}`}
@@ -553,7 +565,7 @@ function JourneyDestinationEditor({
             onClick={() => onMove(-1)}
             disabled={index === 0}
             className="text-zinc-500 hover:text-dbz-orange disabled:opacity-30"
-            title="Monter"
+            title={t("moveUp")}
           >
             <ChevronHaut className="h-4 w-4" />
           </button>
@@ -562,7 +574,7 @@ function JourneyDestinationEditor({
             onClick={() => onMove(1)}
             disabled={index === total - 1}
             className="text-zinc-500 hover:text-dbz-orange disabled:opacity-30"
-            title="Descendre"
+            title={t("moveDown")}
           >
             <ChevronBas className="h-4 w-4" />
           </button>
@@ -573,14 +585,14 @@ function JourneyDestinationEditor({
           type="button"
           onClick={() => onChange({ enabled: !destination.enabled })}
           className={`btn btn-ghost px-2 ${destination.enabled ? "text-emerald-400" : "text-zinc-500"}`}
-          title={destination.enabled ? "Panneau visible" : "Panneau masqué"}
+          title={destination.enabled ? t("panelVisible") : t("panelHidden")}
         >
           {destination.enabled ? <Oeil className="h-4 w-4" /> : <OeilBarre className="h-4 w-4" />}
         </button>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-xs text-zinc-400">
-          Titre
+          {t("title")}
           <input
             className="input mt-1"
             value={destination.label}
@@ -588,7 +600,7 @@ function JourneyDestinationEditor({
           />
         </label>
         <label className="text-xs text-zinc-400">
-          Exergue
+          {t("eyebrow")}
           <input
             className="input mt-1"
             value={destination.kicker}
@@ -596,7 +608,7 @@ function JourneyDestinationEditor({
           />
         </label>
         <label className="text-xs text-zinc-400">
-          Kanji
+          {t("kanji")}
           <input
             className="input mt-1"
             value={destination.kanji}
@@ -604,7 +616,7 @@ function JourneyDestinationEditor({
           />
         </label>
         <label className="text-xs text-zinc-400">
-          Bouton
+          {t("button")}
           <input
             className="input mt-1"
             value={destination.cta}
@@ -612,7 +624,7 @@ function JourneyDestinationEditor({
           />
         </label>
         <label className="text-xs text-zinc-400 sm:col-span-2">
-          Description
+          {t("description")}
           <input
             className="input mt-1"
             value={destination.note}
@@ -620,12 +632,12 @@ function JourneyDestinationEditor({
           />
         </label>
         <div className="sm:col-span-2">
-          <p className="mb-1 text-xs text-zinc-400">Image</p>
+          <p className="mb-1 text-xs text-zinc-400">{t("image")}</p>
           <ImageField
             value={destination.image}
             onChange={(image) => onChange({ image })}
             subdir="home"
-            column="image de destination"
+            column={t("destinationImage")}
           />
         </div>
         <label className="flex items-center gap-2 text-xs text-zinc-400">
@@ -634,7 +646,7 @@ function JourneyDestinationEditor({
             value={destination.accent}
             onChange={(event) => onChange({ accent: event.target.value })}
           />{" "}
-          Accent
+          {t("accent")}
         </label>
         <label className="flex items-center gap-2 text-xs text-zinc-400">
           <input
@@ -642,7 +654,7 @@ function JourneyDestinationEditor({
             checked={destination.wide}
             onChange={(event) => onChange({ wide: event.target.checked })}
           />{" "}
-          Panneau large
+          {t("widePanel")}
         </label>
       </div>
     </div>
@@ -656,15 +668,13 @@ function CanonEditor({
   value: HomeCanonConfig;
   onChange: (next: HomeCanonConfig) => void;
 }) {
+  const t = useTranslations("admin.homeEditor");
   return (
     <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h4 className="text-sm font-semibold text-zinc-200">Arbitre de canonicité</h4>
-          <p className="text-xs text-zinc-500">
-            La barre « est-ce canon ? », les cinq rangs et quelques sujets tranchés. La doctrine
-            elle-même s'édite dans /admin/ai?tab=canon.
-          </p>
+          <h4 className="text-sm font-semibold text-zinc-200">{t("canonTitle")}</h4>
+          <p className="text-xs text-zinc-500">{t("canonHint")}</p>
         </div>
         <label className="flex items-center gap-2 text-xs text-zinc-400">
           <input
@@ -672,7 +682,7 @@ function CanonEditor({
             checked={value.enabled}
             onChange={(event) => onChange({ ...value, enabled: event.target.checked })}
           />
-          Visible
+          {t("visible")}
         </label>
       </div>
       <div className="mt-3">
@@ -680,7 +690,7 @@ function CanonEditor({
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-zinc-400">
-          Sujets tranchés affichés (0-12)
+          {t("canonTopics")}
           <input
             className="input mt-1"
             type="number"
@@ -691,7 +701,7 @@ function CanonEditor({
           />
         </label>
         <label className="text-xs text-zinc-400">
-          Exemple dans la barre
+          {t("canonExample")}
           <input
             className="input mt-1"
             value={value.placeholder}
@@ -710,20 +720,19 @@ function JourneyEditor({
   value: HomeJourneyConfig;
   onChange: (value: HomeJourneyConfig) => void;
 }) {
+  const t = useTranslations("admin.homeEditor");
   return (
     <div className={`card p-4 ${value.enabled ? "" : "opacity-60"}`}>
       <div className="mb-4 flex items-start gap-3">
         <div className="flex-1">
-          <h3 className="font-semibold text-dbz-yellow">Menu complet</h3>
-          <p className="text-xs text-zinc-500">
-            Un panneau éditable pour chaque destination hors catalogue.
-          </p>
+          <h3 className="font-semibold text-dbz-yellow">{t("journeyTitle")}</h3>
+          <p className="text-xs text-zinc-500">{t("journeyHint")}</p>
         </div>
         <button
           type="button"
           onClick={() => onChange({ ...value, enabled: !value.enabled })}
           className={`btn btn-ghost px-2 ${value.enabled ? "text-emerald-400" : "text-zinc-500"}`}
-          title={value.enabled ? "Bloc visible" : "Bloc masqué"}
+          title={value.enabled ? t("blockVisible") : t("blockHidden")}
         >
           {value.enabled ? <Oeil className="h-4 w-4" /> : <OeilBarre className="h-4 w-4" />}
         </button>
@@ -755,6 +764,8 @@ function JourneyEditor({
 }
 
 export default function HomeEditor() {
+  const t = useTranslations("admin.homeEditor");
+  const tc = useTranslations("common");
   const query = useQuery({
     queryKey: ["home-config"],
     queryFn: loadConfig,
@@ -770,8 +781,8 @@ export default function HomeEditor() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const clips = useMemo(() => query.data?.clips ?? [], [query.data]);
@@ -780,18 +791,21 @@ export default function HomeEditor() {
     mutationFn: () => saveConfig(config as HomeConfig),
     onSuccess: (res) => {
       setConfig(res.config);
-      setToast({ type: "success", msg: "Home enregistrée. La page publique est mise à jour." });
+      setToast({ type: "success", msg: t("saved") });
     },
-    onError: (e: Error) => setToast({ type: "error", msg: `Échec : ${e.message}` }),
+    onError: (e: Error) =>
+      setToast({ type: "error", msg: t("saveFailed", { message: e.message }) }),
   });
 
   if (query.isError && !config) {
-    return <div className="text-sm text-red-400">Erreur de chargement : {String(query.error)}</div>;
+    return (
+      <div className="text-sm text-red-400">{t("loadError", { error: String(query.error) })}</div>
+    );
   }
   if (query.isLoading || !config) {
     return (
       <div className="flex items-center gap-3 text-sm text-zinc-500">
-        <DragonBallLoader size={28} /> Chargement de la configuration…
+        <DragonBallLoader size={28} /> {t("loadingConfig")}
       </div>
     );
   }
@@ -820,7 +834,7 @@ export default function HomeEditor() {
       const name = invalid.navLabel.trim() || invalid.title.trim() || invalid.id;
       setToast({
         type: "error",
-        msg: `Section personnalisée « ${name} » : le titre et le libellé de navigation sont obligatoires.`,
+        msg: t("customSectionInvalid", { name }),
       });
       return;
     }
@@ -873,25 +887,28 @@ export default function HomeEditor() {
       {/* Barre d'action */}
       <div className="dbz-panel flex flex-wrap items-center gap-3 p-4">
         <div className="flex-1">
-          <h2 className="font-saiyan text-lg uppercase text-dbz-orange">Page d'accueil</h2>
-          <p className="text-xs text-zinc-400">
-            Réorganise les sections, change les clips de fond et le contenu de chaque panneau. Les
-            changements s'appliquent au site public après enregistrement.
-          </p>
+          <h2 className="font-saiyan text-lg uppercase text-dbz-orange">{t("heading")}</h2>
+          <p className="text-xs text-zinc-400">{t("intro")}</p>
         </div>
-        <a href="/" target="_blank" rel="noreferrer" className="btn btn-ghost" title="Voir la home">
-          <LienExterne className="mr-1 h-4 w-4" /> Voir
+        <a
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+          className="btn btn-ghost"
+          title={t("viewHomeTitle")}
+        >
+          <LienExterne className="mr-1 h-4 w-4" /> {t("view")}
         </a>
         <button
           type="button"
           onClick={() => {
-            if (confirm("Réinitialiser toute la home aux valeurs par défaut ?")) {
+            if (confirm(t("resetConfirm"))) {
               setConfig(structuredClone(DEFAULT_HOME_CONFIG));
             }
           }}
           className="btn btn-ghost text-amber-300"
         >
-          <Reinitialiser className="mr-1 h-4 w-4" /> Défauts
+          <Reinitialiser className="mr-1 h-4 w-4" /> {t("defaults")}
         </button>
         <button
           type="button"
@@ -899,17 +916,16 @@ export default function HomeEditor() {
           disabled={save.isPending}
           className="btn btn-primary"
         >
-          <Enregistrer className="mr-1 h-4 w-4" />{" "}
-          {save.isPending ? "Enregistrement…" : "Enregistrer"}
+          <Enregistrer className="mr-1 h-4 w-4" /> {save.isPending ? t("saving") : tc("save")}
         </button>
       </div>
 
       {/* ── Héro ── */}
       <div className="card p-4">
-        <h3 className="mb-3 font-semibold text-dbz-yellow">Héro (premier panneau)</h3>
+        <h3 className="mb-3 font-semibold text-dbz-yellow">{t("heroTitle")}</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <span className="text-xs text-zinc-400 sm:col-span-3">
-            Accroche (lede)
+            {t("lede")}
             <PlainField
               value={config.hero.lede}
               onChange={(v) => patchHero({ lede: v })}
@@ -918,7 +934,7 @@ export default function HomeEditor() {
             />
           </span>
           <label className="text-xs text-zinc-400">
-            Bouton — libellé
+            {t("ctaLabel")}
             <input
               className="input mt-1"
               value={config.hero.ctaLabel}
@@ -926,7 +942,7 @@ export default function HomeEditor() {
             />
           </label>
           <label className="text-xs text-zinc-400">
-            Bouton — lien
+            {t("ctaHref")}
             <input
               className="input mt-1 font-mono"
               value={config.hero.ctaHref}
@@ -937,7 +953,7 @@ export default function HomeEditor() {
 
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="text-xs text-zinc-400">
-            Clips flottants — desktop (0–8)
+            {t("floatingDesktop")}
             <input
               type="number"
               min={0}
@@ -952,7 +968,7 @@ export default function HomeEditor() {
             />
           </label>
           <label className="text-xs text-zinc-400">
-            Clips flottants — tablette (0–6)
+            {t("floatingTablet")}
             <input
               type="number"
               min={0}
@@ -971,7 +987,7 @@ export default function HomeEditor() {
         <div className="mt-4">
           <div className="mb-2 flex items-center justify-between">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
-              Pool de scènes / clips ({heroScenes.length})
+              {t("scenePool", { count: heroScenes.length })}
             </h4>
             <button
               type="button"
@@ -1004,7 +1020,7 @@ export default function HomeEditor() {
               }
               className="btn btn-ghost px-2 py-1 text-xs"
             >
-              <Plus className="mr-1 h-3 w-3" /> Ajouter une scène
+              <Plus className="mr-1 h-3 w-3" /> {t("addScene")}
             </button>
           </div>
           <div className="space-y-3">
@@ -1025,7 +1041,7 @@ export default function HomeEditor() {
                         ),
                       })
                     }
-                    placeholder="Titre (légende)"
+                    placeholder={t("sceneTitlePlaceholder")}
                   />
                   <input
                     className="input flex-1 py-1 text-sm"
@@ -1037,7 +1053,7 @@ export default function HomeEditor() {
                         ),
                       })
                     }
-                    placeholder="Accroche (légende)"
+                    placeholder={t("sceneKickerPlaceholder")}
                   />
                   <button
                     type="button"
@@ -1059,7 +1075,7 @@ export default function HomeEditor() {
                     type="button"
                     onClick={() => patchHero({ scenes: heroScenes.filter((_, j) => j !== i) })}
                     className="btn btn-ghost px-1 text-red-400"
-                    title="Supprimer"
+                    title={t("delete")}
                   >
                     <Corbeille className="h-3 w-3" />
                   </button>
@@ -1075,8 +1091,7 @@ export default function HomeEditor() {
             ))}
           </div>
           <p className="mt-2 text-[11px] text-zinc-500">
-            Les {config.clips.desktop} premières scènes servent aussi de clips flottants sur
-            desktop.
+            {t("floatingNote", { count: config.clips.desktop })}
           </p>
         </div>
       </div>
@@ -1084,11 +1099,8 @@ export default function HomeEditor() {
       {/* ── Catalogue et destinations du menu ── */}
       <div className="space-y-2">
         <div>
-          <h3 className="font-semibold text-dbz-yellow">Après le deck cinématique</h3>
-          <p className="text-xs text-zinc-500">
-            Ces blocs prolongent l'accueil avec les rails du catalogue puis une porte d'entrée pour
-            chaque page du menu complet. Les routes restent fixes pour éviter les liens cassés.
-          </p>
+          <h3 className="font-semibold text-dbz-yellow">{t("afterDeckTitle")}</h3>
+          <p className="text-xs text-zinc-500">{t("afterDeckHint")}</p>
         </div>
         <CatalogueEditor
           value={config.catalogue}
@@ -1111,9 +1123,9 @@ export default function HomeEditor() {
       {/* ── Sections ── */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-dbz-yellow">Sections (ordre du scroll)</h3>
+          <h3 className="font-semibold text-dbz-yellow">{t("sectionsTitle")}</h3>
           <button type="button" onClick={addSection} className="btn btn-ghost px-2 py-1 text-xs">
-            <Plus className="mr-1 h-3 w-3" /> Ajouter une section
+            <Plus className="mr-1 h-3 w-3" /> {t("addSection")}
           </button>
         </div>
         {config.sections.map((s, i) => (
@@ -1137,8 +1149,7 @@ export default function HomeEditor() {
           disabled={save.isPending}
           className="btn btn-primary"
         >
-          <Enregistrer className="mr-1 h-4 w-4" />{" "}
-          {save.isPending ? "Enregistrement…" : "Enregistrer"}
+          <Enregistrer className="mr-1 h-4 w-4" /> {save.isPending ? t("saving") : tc("save")}
         </button>
       </div>
     </div>

@@ -11,27 +11,31 @@ import {
   type TriAssets,
 } from "@/lib/wiki-admin";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 const TABLE = "db_assets";
 const PAR_PAGE = 60;
 
-/** Libellés des buckets connus ; un bucket inconnu s'affiche sous son propre nom. */
-const LIBELLES: Record<string, string> = {
-  characters: "Personnages",
-  planets: "Cosmologie",
-  transformations: "Transformations",
-  "anime-posters": "Affiches anime",
+/** Known buckets whose label is translated (key under `admin.dbAssets.buckets`). */
+const BUCKET_KEYS: Record<string, string> = {
+  characters: "characters",
+  planets: "planets",
+  transformations: "transformations",
+  "anime-posters": "animePosters",
+  dbofficial: "dbOfficial",
+  ".": "uploads",
+};
+/** Publisher and site buckets, shown under their proper name; an unknown bucket shows its own name. */
+const BUCKET_NAMES: Record<string, string> = {
   kitsu: "Kitsu",
   bandai: "Bandai",
-  dbofficial: "DB Officiel",
   toei: "Toei",
   shueisha: "Shueisha",
   shonenjump: "Shonen Jump",
   viz: "Viz",
   kanzenshuu: "Kanzenshuu",
-  ".": "Hors bucket (uploads)",
 };
 
 type Asset = {
@@ -93,6 +97,8 @@ export default async function AdminAssetsPage({
 }: {
   searchParams: Promise<LegacyParams>;
 }) {
+  const t = await getTranslations("admin.dbAssets");
+  const common = await getTranslations("common");
   const brut = await searchParams;
   const bucket = brut.bucket ?? "";
   const recherche = brut.q ?? "";
@@ -119,28 +125,34 @@ export default async function AdminAssetsPage({
 
   const assets = lignes as unknown as Asset[];
   const pages = Math.max(1, Math.ceil(total / PAR_PAGE));
-  const libelle = (b: string) => LIBELLES[b] ?? b;
+  const libelle = (b: string) => {
+    const key = BUCKET_KEYS[b];
+    return key ? t(`buckets.${key}`) : (BUCKET_NAMES[b] ?? b);
+  };
 
   return (
     <div className="w-full max-w-7xl mx-auto">
       <AdminHeader
-        title="Médias & images"
-        subtitle={`${total} média${total > 1 ? "s" : ""} sur ${stats.total} · page ${page}/${pages}`}
+        title={t("title")}
+        subtitle={t("subtitle", { total, all: stats.total, page, pages })}
       />
 
       {/* Ce que le corpus a dans le ventre, mesuré — pas déclaré. */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
         {[
-          { valeur: String(stats.total), etiquette: "fichiers" },
-          { valeur: `${(stats.octets / 1024 / 1024).toFixed(0)} Mo`, etiquette: "poids total" },
+          { valeur: String(stats.total), etiquette: t("statFiles") },
+          {
+            valeur: t("megabytes", { value: (stats.octets / 1024 / 1024).toFixed(0) }),
+            etiquette: t("statWeight"),
+          },
           {
             valeur: String(stats.orphelins),
-            etiquette: "non rattachés",
+            etiquette: t("statUnlinked"),
             lien: lien({}, { view: VIEW_IN_URL.orphelins }),
           },
           {
             valeur: String(stats.doublonsEnTrop),
-            etiquette: "fichiers en double",
+            etiquette: t("statDuplicates"),
             lien: lien({}, { view: VIEW_IN_URL.doublons }),
           },
         ].map((c) => {
@@ -176,7 +188,7 @@ export default async function AdminAssetsPage({
           type="search"
           name="q"
           defaultValue={recherche}
-          placeholder="Chemin, rôle, attribution, source…"
+          placeholder={t("searchPlaceholder")}
           className="flex-1 min-w-[220px] bg-dbz-bg border-2 border-dbz-border px-3 py-2 text-white placeholder:text-white/35 focus:border-dbz-orange outline-none"
         />
         <select
@@ -184,7 +196,7 @@ export default async function AdminAssetsPage({
           defaultValue={licence}
           className="bg-dbz-bg border-2 border-dbz-border px-3 py-2 text-white focus:border-dbz-orange outline-none"
         >
-          <option value="">Toutes licences</option>
+          <option value="">{t("allLicenses")}</option>
           {licences.map((l) => (
             <option key={l.licence} value={l.licence}>
               {l.licence} ({l.total})
@@ -195,30 +207,30 @@ export default async function AdminAssetsPage({
           name="sort"
           defaultValue={SORT_IN_URL[tri]}
           className="bg-dbz-bg border-2 border-dbz-border px-3 py-2 text-white focus:border-dbz-orange outline-none"
-          aria-label="Ordre de tri"
+          aria-label={t("sortOrder")}
         >
-          {TRIS_ASSETS.map((t) => (
-            <option key={t.cle} value={SORT_IN_URL[t.cle]}>
-              {t.libelle}
+          {TRIS_ASSETS.map((sortOption) => (
+            <option key={sortOption} value={SORT_IN_URL[sortOption]}>
+              {t(`sorts.${sortOption}`)}
             </option>
           ))}
         </select>
         <button type="submit" className="dbz-button-ghost !text-xs cible-44">
-          Filtrer
+          {t("filter")}
         </button>
         {recherche || licence || vue !== "tous" || bucket || tri !== "naturel" ? (
           <Link
             href="/admin/db-universe/assets"
             className="text-xs text-white/50 hover:text-white cible-44"
           >
-            Réinitialiser
+            {t("reset")}
           </Link>
         ) : null}
-        <DbAddButton table={TABLE} label="Ajouter un média" />
+        <DbAddButton table={TABLE} label={t("addMedia")} />
       </form>
 
       {/* Buckets mesurés en base : aucun média ne peut être invisible faute d'être listé ici. */}
-      <nav className="mb-5 flex flex-wrap gap-2" aria-label="Catégorie d'assets">
+      <nav className="mb-5 flex flex-wrap gap-2" aria-label={t("bucketNav")}>
         <Link
           href={lien(sp, { bucket: "", page: "" })}
           className={`px-3 py-1.5 border-2 font-saiyan tracking-widest text-xs uppercase transition-colors ${
@@ -227,7 +239,7 @@ export default async function AdminAssetsPage({
               : "border-dbz-blue-light/30 text-white/70 hover:border-dbz-orange/60 hover:text-white"
           }`}
         >
-          Tous ({stats.total})
+          {t("allBuckets", { count: stats.total })}
         </Link>
         {buckets.map((b) => (
           <Link
@@ -246,21 +258,21 @@ export default async function AdminAssetsPage({
 
       {vue !== "tous" ? (
         <p className="text-sm text-dbz-orange/90 mb-4">
-          Vue restreinte :{" "}
+          {t("restrictedView")}{" "}
           {vue === "orphelins"
-            ? "médias rattachés à aucune fiche. Ce n'est pas une anomalie en soi : des buckets entiers (toei, dbofficial, shueisha…) sont des bannières et des visuels d'actualité, qui n'illustrent aucune fiche par nature. Les buckets de fiches, eux, sont rattachés à 100 %"
-            : `médias dont le sha256 est partagé par au moins deux lignes — les ${total} lignes affichées forment ${stats.doublonsEnTrop} doublons réels, chaque groupe étant montré en entier`}
+            ? t("orphansExplanation")
+            : t("duplicatesExplanation", { total, duplicates: stats.doublonsEnTrop })}
           {" · "}
           <Link href={lien(sp, { view: "", page: "" })} className="underline hover:text-white">
-            revenir à tout
+            {t("backToAll")}
           </Link>
         </p>
       ) : null}
 
       {assets.length === 0 ? (
         <div className="dbz-panel p-12 text-center">
-          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">Aucun média</p>
-          <p className="text-white/50 text-sm">Aucun fichier ne correspond à ces filtres.</p>
+          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">{t("emptyTitle")}</p>
+          <p className="text-white/50 text-sm">{t("emptyText")}</p>
         </div>
       ) : (
         <GalerieMedias
@@ -282,24 +294,22 @@ export default async function AdminAssetsPage({
       )}
 
       {pages > 1 ? (
-        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Pagination">
+        <nav className="mt-8 flex items-center justify-center gap-3" aria-label={t("pagination")}>
           {page > 1 ? (
             <Link
               href={lien(sp, { page: String(page - 1) })}
               className="dbz-button-ghost !text-xs cible-44"
             >
-              Précédent
+              {common("previous")}
             </Link>
           ) : null}
-          <span className="text-xs text-white/50">
-            Page {page} / {pages}
-          </span>
+          <span className="text-xs text-white/50">{t("pageOf", { page, pages })}</span>
           {page < pages ? (
             <Link
               href={lien(sp, { page: String(page + 1) })}
               className="dbz-button-ghost !text-xs cible-44"
             >
-              Suivant
+              {common("next")}
             </Link>
           ) : null}
         </nav>

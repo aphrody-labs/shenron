@@ -17,6 +17,9 @@ import { ADMIN_SECTIONS } from "./AdminSidebar";
 import { ADMIN_FAMILIES, ADMIN_PAGES, adminPageForPath, type AdminFamily } from "./admin-pages";
 import styles from "./AdminWorkspace.module.css";
 
+/** Key chord shown on the command palette button (symbols and a key letter, not language). */
+const PALETTE_SHORTCUT = "⌘ ⇧ P";
+
 const EXTRA_ROUTE_LABELS: Record<string, string> = {
   "/admin/dbxv2": "gameCatalogue",
   "/workshop/translation": "translation",
@@ -211,7 +214,7 @@ export function AdminWorkspaceFrame({ href, children }: { href: string; children
         >
           <Search size={18} aria-hidden="true" />
           <span>{t("commands")}</span>
-          <kbd>⌘ ⇧ P</kbd>
+          <kbd>{PALETTE_SHORTCUT}</kbd>
         </button>
         <button
           ref={inspectorTrigger}

@@ -15,6 +15,7 @@
  */
 import { ShenronEditor } from "@/components/editor";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
+import { useTranslations } from "next-intl";
 
 interface Props {
   value: string;
@@ -39,10 +40,11 @@ export function MarkdownField({
   onChange,
   subdir = "inline",
   autosaveKey,
-  placeholder = "Décrivez l'entité… tapez « / » pour insérer un bloc, glissez une image directement dans le texte.",
+  placeholder,
   minHeight = "16rem",
   preset = "wiki",
 }: Props) {
+  const t = useTranslations("admin.markdownField");
   return (
     <ShenronEditor
       format="markdown"
@@ -51,15 +53,15 @@ export function MarkdownField({
       onChangeMarkdown={onChange}
       uploadSubdir={subdir}
       autosaveKey={autosaveKey}
-      placeholder={placeholder}
+      placeholder={placeholder ?? t("placeholder")}
       minHeight={minHeight}
       maxHeight="60vh"
-      ariaLabel="Contenu markdown"
+      ariaLabel={t("ariaLabel")}
       renderPreview={(source) =>
         source.trim() ? (
           <WikiMarkdown body={source} />
         ) : (
-          <p className="italic text-white/45">L&apos;aperçu s&apos;affiche ici…</p>
+          <p className="italic text-white/45">{t("previewEmpty")}</p>
         )
       }
     />

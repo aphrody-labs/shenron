@@ -2,9 +2,10 @@
 "use client";
 
 import { LoadingText } from "@/components/LoadingText";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import {
   Activity,
   Eye,
@@ -25,25 +26,34 @@ import type { AnalyticsOverview, AnalyticsPoint, AnalyticsRange } from "@/lib/an
 // `@/lib/analytics` est server-only (driver `postgres`) → on n'en importe que les
 // TYPES (`import type`, effacés à la compilation). Les constantes d'affichage sont
 // redéclarées ici pour rester côté client.
-const RANGES: { id: AnalyticsRange; label: string }[] = [
-  { id: "today", label: "Aujourd'hui" },
-  { id: "7d", label: "7 jours" },
-  { id: "30d", label: "30 jours" },
-  { id: "90d", label: "90 jours" },
+/** Range id and its span in days (`null` for today), labelled under `admin.activity`. */
+const RANGES: { id: AnalyticsRange; days: number | null }[] = [
+  { id: "today", days: null },
+  { id: "7d", days: 7 },
+  { id: "30d", days: 30 },
+  { id: "90d", days: 90 },
 ];
 
-const ENTITY_LABELS: Record<string, string> = {
-  character: "Personnage",
-  saga: "Saga",
-  arc: "Arc",
-  movie: "Film",
-  episode: "Épisode",
-  planet: "Planète",
-  technique: "Technique",
-  game: "Jeu",
-  manga: "Manga",
-  race: "Race",
-};
+/** Entity types that have a label under `admin.activity.entity`; others show their raw type. */
+const ENTITY_TYPES = new Set([
+  "character",
+  "saga",
+  "arc",
+  "movie",
+  "episode",
+  "planet",
+  "technique",
+  "game",
+  "manga",
+  "race",
+]);
+
+const statsLink = (chunks: ReactNode) => (
+  <Link href="/stats" className="text-dbz-orange hover:underline">
+    {chunks}
+  </Link>
+);
+const liveCount = (chunks: ReactNode) => <span className="font-bold text-namek">{chunks}</span>;
 
 type AnalyticsResponse = { ok: true } & AnalyticsOverview;
 
@@ -53,8 +63,8 @@ async function fetchAnalytics(range: AnalyticsRange): Promise<AnalyticsResponse>
   return res.json() as Promise<AnalyticsResponse>;
 }
 
-function prettyPath(path: string): string {
-  if (path === "/" || path === "") return "Accueil";
+function prettyPath(path: string, homeLabel: string): string {
+  if (path === "/" || path === "") return homeLabel;
   const seg = path.replace(/\/+$/, "").split("/").filter(Boolean);
   const last = seg[seg.length - 1] ?? path;
   const decoded = decodeURIComponent(last).replace(/[-_]+/g, " ");
@@ -62,6 +72,11 @@ function prettyPath(path: string): string {
 }
 
 export default function ActivitePage() {
+  const t = useTranslations("admin.activity");
+  const rangeLabel = (id: AnalyticsRange) => {
+    const days = RANGES.find((r) => r.id === id)?.days ?? null;
+    return days === null ? t("rangeToday") : t("rangeDays", { count: days });
+  };
   const [range, setRange] = useState<AnalyticsRange>("7d");
   const q = useQuery({
     queryKey: ["analytics", range],
@@ -80,15 +95,10 @@ export default function ActivitePage() {
           <div>
             <h1 className="font-saiyan text-3xl text-dbz-yellow leading-tight flex items-center gap-3">
               <Activity className="h-7 w-7 text-dbz-orange" />
-              Activité du site
+              {t("title")}
             </h1>
             <p className="mt-2 text-white/60 text-sm leading-relaxed max-w-xl">
-              Audience web (télémétrie first-party, anonymisée &amp; RGPD). Distinct des stats du
-              bot. Compteur public non-sensible sur{" "}
-              <Link href="/stats" className="text-dbz-orange hover:underline">
-                /stats
-              </Link>
-              .
+              {t.rich("intro", { link: statsLink })}
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
@@ -105,7 +115,7 @@ export default function ActivitePage() {
                       : "bg-dbz-bg/40 text-white/70 hover:text-white hover:bg-white/5"
                   }`}
                 >
-                  {r.label}
+                  {rangeLabel(r.id)}
                 </button>
               ))}
             </div>
@@ -115,40 +125,38 @@ export default function ActivitePage() {
 
       {q.isError && (
         <div className="card border-dbz-red/40">
-          <p className="text-dbz-red text-sm">
-            Impossible de charger l'activité. Réessayez dans un instant.
-          </p>
+          <p className="text-dbz-red text-sm">{t("loadError")}</p>
         </div>
       )}
 
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
-          label="Visites"
+          label={t("visits")}
           icon={<Eye className="h-4 w-4" />}
           value={d?.totals.pageviews}
           delta={d?.delta.pageviews}
-          hint="Pages vues sur la période"
+          hint={t("visitsHint")}
         />
         <KpiCard
-          label="Visiteurs uniques"
+          label={t("uniqueVisitors")}
           icon={<Users className="h-4 w-4" />}
           value={d?.totals.uniqueVisitors}
           delta={d?.delta.uniqueVisitors}
-          hint="Pseudonymes distincts (anonId)"
+          hint={t("uniqueVisitorsHint")}
         />
         <KpiCard
-          label="Sessions"
+          label={t("sessions")}
           icon={<MousePointerClick className="h-4 w-4" />}
           value={d?.totals.sessions}
           delta={d?.delta.sessions}
-          hint="Visites regroupées (~30 min)"
+          hint={t("sessionsHint")}
         />
         <KpiCard
-          label="Connectés"
+          label={t("loggedIn")}
           icon={<UserCheck className="h-4 w-4" />}
           value={d?.totals.loggedIn}
-          hint="Visiteurs authentifiés Discord"
+          hint={t("loggedInHint")}
         />
       </div>
 
@@ -156,7 +164,9 @@ export default function ActivitePage() {
       <div className="card">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-white/70 uppercase tracking-widest text-[11px]">
-            Évolution — {RANGES.find((r) => r.id === range)?.label}
+            {t("trend", {
+              range: rangeLabel(range),
+            })}
           </h2>
           <Legend />
         </div>
@@ -166,14 +176,14 @@ export default function ActivitePage() {
       {/* Top pages + Sources */}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="dbz-panel overflow-hidden">
-          <PanelHeader icon={<FileText className="h-4 w-4" />} title="Pages les plus vues" />
+          <PanelHeader icon={<FileText className="h-4 w-4" />} title={t("topPages")} />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-dbz-border/40 text-[10px] uppercase tracking-widest text-dbz-blue-light">
                 <tr>
-                  <th className="p-2 text-left font-semibold">Page</th>
-                  <th className="p-2 text-right font-semibold w-20">Vues</th>
-                  <th className="p-2 text-right font-semibold w-20">Visiteurs</th>
+                  <th className="p-2 text-left font-semibold">{t("colPage")}</th>
+                  <th className="p-2 text-right font-semibold w-20">{t("colViews")}</th>
+                  <th className="p-2 text-right font-semibold w-20">{t("visitors")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,7 +191,7 @@ export default function ActivitePage() {
                   <tr key={p.path} className="border-b border-dbz-border/60 hover:bg-dbz-orange/5">
                     <td className="p-2 align-top">
                       <Link href={p.path} className="text-white hover:text-dbz-orange">
-                        {prettyPath(p.path)}
+                        {prettyPath(p.path, t("home"))}
                       </Link>
                       <div className="text-[10px] text-white/50 font-mono truncate max-w-[240px]">
                         {p.path}
@@ -202,7 +212,7 @@ export default function ActivitePage() {
         </div>
 
         <div className="dbz-panel overflow-hidden">
-          <PanelHeader icon={<ExternalLink className="h-4 w-4" />} title="Sources de trafic" />
+          <PanelHeader icon={<ExternalLink className="h-4 w-4" />} title={t("sources")} />
           <div className="p-4 space-y-2">
             {(d?.sources ?? []).map((s) => {
               const total = d?.sources.reduce((a, x) => a + x.count, 0) || 1;
@@ -211,7 +221,7 @@ export default function ActivitePage() {
                 <div key={s.source}>
                   <div className="flex items-center justify-between text-xs mb-1">
                     <span className="text-white/80 truncate max-w-[220px]">
-                      {s.source === "(direct)" ? "Accès direct / inconnu" : s.source}
+                      {s.source === "(direct)" ? t("directSource") : s.source}
                     </span>
                     <span className="font-mono text-white/50 shrink-0">
                       {fmtNum(s.count)} · {p}%
@@ -227,9 +237,7 @@ export default function ActivitePage() {
               );
             })}
             {d && d.sources.length === 0 && (
-              <p className="text-white/50 text-sm py-4 text-center">
-                Aucune source sur la période.
-              </p>
+              <p className="text-white/50 text-sm py-4 text-center">{t("noSources")}</p>
             )}
           </div>
         </div>
@@ -238,7 +246,7 @@ export default function ActivitePage() {
       {/* Entités + Recherches + Types */}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="dbz-panel overflow-hidden">
-          <PanelHeader icon={<Eye className="h-4 w-4" />} title="Fiches wiki populaires" />
+          <PanelHeader icon={<Eye className="h-4 w-4" />} title={t("topEntities")} />
           <ul className="p-3 space-y-1.5">
             {(d?.topEntities ?? []).map((e) => (
               <li
@@ -247,7 +255,7 @@ export default function ActivitePage() {
               >
                 <span className="truncate">
                   <span className="text-[10px] uppercase tracking-wide text-dbz-blue-light/70 mr-1.5">
-                    {ENTITY_LABELS[e.entityType] ?? e.entityType}
+                    {ENTITY_TYPES.has(e.entityType) ? t(`entity.${e.entityType}`) : e.entityType}
                   </span>
                   <span className="text-white/85">{e.name ?? `#${e.entityId}`}</span>
                 </span>
@@ -255,13 +263,13 @@ export default function ActivitePage() {
               </li>
             ))}
             {d && d.topEntities.length === 0 && (
-              <li className="text-white/50 text-sm py-3 text-center">Aucune vue de fiche.</li>
+              <li className="text-white/50 text-sm py-3 text-center">{t("noEntities")}</li>
             )}
           </ul>
         </div>
 
         <div className="dbz-panel overflow-hidden">
-          <PanelHeader icon={<Search className="h-4 w-4" />} title="Recherches populaires" />
+          <PanelHeader icon={<Search className="h-4 w-4" />} title={t("topSearches")} />
           <ul className="p-3 space-y-1.5">
             {(d?.topSearches ?? []).map((s) => (
               <li key={s.query} className="flex items-center justify-between gap-2 text-sm">
@@ -270,22 +278,22 @@ export default function ActivitePage() {
               </li>
             ))}
             {d && d.topSearches.length === 0 && (
-              <li className="text-white/50 text-sm py-3 text-center">Aucune recherche.</li>
+              <li className="text-white/50 text-sm py-3 text-center">{t("noSearches")}</li>
             )}
           </ul>
         </div>
 
         <div className="dbz-panel overflow-hidden">
-          <PanelHeader icon={<Activity className="h-4 w-4" />} title="Types d'événements" />
+          <PanelHeader icon={<Activity className="h-4 w-4" />} title={t("eventTypes")} />
           <div className="p-4 space-y-2">
-            {(d?.eventTypes ?? []).map((t) => {
+            {(d?.eventTypes ?? []).map((ev) => {
               const total = d?.eventTypes.reduce((a, x) => a + x.count, 0) || 1;
-              const p = Math.round((t.count / total) * 100);
+              const p = Math.round((ev.count / total) * 100);
               return (
-                <div key={t.type}>
+                <div key={ev.type}>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="text-white/80 font-mono">{t.type}</span>
-                    <span className="font-mono text-white/50">{fmtNum(t.count)}</span>
+                    <span className="text-white/80 font-mono">{ev.type}</span>
+                    <span className="font-mono text-white/50">{fmtNum(ev.count)}</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-dbz-bg overflow-hidden">
                     <div
@@ -297,16 +305,17 @@ export default function ActivitePage() {
               );
             })}
             {d && d.eventTypes.length === 0 && (
-              <p className="text-white/50 text-sm py-4 text-center">Aucun événement.</p>
+              <p className="text-white/50 text-sm py-4 text-center">{t("noEvents")}</p>
             )}
           </div>
         </div>
       </div>
 
       <p className="text-[11px] text-white/50 text-center">
-        Données anonymisées (jamais d'IP brute) · visiteurs comptés par pseudonyme stable ·
-        rafraîchi automatiquement toutes les 30 s
-        {d ? ` · dernière mesure ${new Date(d.generatedAt).toLocaleTimeString("fr-FR")}` : ""}
+        {t("footer")}
+        {d
+          ? ` · ${t("lastMeasure", { time: new Date(d.generatedAt).toLocaleTimeString("fr-FR") })}`
+          : ""}
       </p>
     </div>
   );
@@ -347,6 +356,7 @@ function KpiCard({
 }
 
 function DeltaBadge({ delta }: { delta: number | null | undefined }) {
+  const t = useTranslations("admin.activity");
   if (delta === null || delta === undefined) {
     return (
       <span className="inline-flex items-center gap-0.5 text-[11px] text-white/50">
@@ -358,7 +368,7 @@ function DeltaBadge({ delta }: { delta: number | null | undefined }) {
   return (
     <span
       className={`inline-flex items-center gap-0.5 text-[11px] font-mono ${up ? "text-namek" : "text-dbz-red"}`}
-      title="Variation vs période précédente"
+      title={t("deltaTitle")}
     >
       {up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
       {up ? "+" : ""}
@@ -368,15 +378,16 @@ function DeltaBadge({ delta }: { delta: number | null | undefined }) {
 }
 
 function LiveBadge({ live }: { live?: AnalyticsOverview["live"] }) {
+  const t = useTranslations("admin.activity");
   const n = live?.activeVisitors ?? 0;
   return (
     <span
       className="inline-flex items-center gap-2 rounded-full border border-namek/40 bg-namek/10 px-3 py-1.5"
-      title="Visiteurs actifs sur les 5 dernières minutes"
+      title={t("liveTitle")}
     >
       <Radio className={`h-3.5 w-3.5 text-namek ${n > 0 ? "animate-pulse" : "opacity-50"}`} />
       <span className="text-xs text-white/80">
-        <span className="font-bold text-namek">{fmtNum(n)}</span> en direct
+        {t.rich("live", { count: fmtNum(n), strong: liveCount })}
       </span>
     </span>
   );
@@ -392,24 +403,25 @@ function PanelHeader({ icon, title }: { icon: React.ReactNode; title: string }) 
 }
 
 function Legend() {
+  const t = useTranslations("admin.activity");
   return (
     <div className="flex items-center gap-4 text-[10px] text-white/50">
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-2 w-3 rounded-sm bg-dbz-orange/70" /> Visites
+        <span className="h-2 w-3 rounded-sm bg-dbz-orange/70" /> {t("visits")}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-0.5 w-3 rounded-sm bg-dbz-blue-light" /> Visiteurs
+        <span className="h-0.5 w-3 rounded-sm bg-dbz-blue-light" /> {t("visitors")}
       </span>
     </div>
   );
 }
 
 function EmptyRow({ colSpan }: { colSpan: number }) {
+  const t = useTranslations("admin.activity");
   return (
     <tr>
       <td colSpan={colSpan} className="p-6 text-center text-white/50 text-sm">
-        Aucune donnée sur la période. Les visites se peuplent au fil de la navigation (avec
-        consentement analytics).
+        {t("emptyRow")}
       </td>
     </tr>
   );
@@ -433,6 +445,7 @@ function TrendChart({
   range: AnalyticsRange;
   loading: boolean;
 }) {
+  const t = useTranslations("admin.activity");
   const [hover, setHover] = useState<number | null>(null);
   const W = 760;
   const H = 220;
@@ -452,7 +465,7 @@ function TrendChart({
   if (n === 0) {
     return (
       <div className="h-[220px] flex items-center justify-center text-sm text-white/50">
-        {loading ? <LoadingText /> : "Aucune visite enregistrée sur la période."}
+        {loading ? <LoadingText /> : t("noVisits")}
       </div>
     );
   }
@@ -474,7 +487,7 @@ function TrendChart({
         className="w-full"
         style={{ height: "auto", aspectRatio: `${W} / ${H}` }}
         role="img"
-        aria-label="Évolution des visites et visiteurs"
+        aria-label={t("chartLabel")}
         onMouseLeave={() => setHover(null)}
         onMouseMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -573,10 +586,16 @@ function TrendChart({
             {fmtBucket(points[hover].bucket, range)}
           </div>
           <div className="text-dbz-orange">
-            {fmtNum(points[hover].pageviews)} visite{points[hover].pageviews > 1 ? "s" : ""}
+            {t("tooltipVisits", {
+              count: points[hover].pageviews,
+              n: fmtNum(points[hover].pageviews),
+            })}
           </div>
           <div className="text-dbz-blue-light">
-            {fmtNum(points[hover].visitors)} visiteur{points[hover].visitors > 1 ? "s" : ""}
+            {t("tooltipVisitors", {
+              count: points[hover].visitors,
+              n: fmtNum(points[hover].visitors),
+            })}
           </div>
         </div>
       )}

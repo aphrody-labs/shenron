@@ -17,6 +17,7 @@ import {
   Plus,
 } from "@aphrody/shenron-ui/icones";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { apiAt } from "@/lib/admin-api";
 import { crudBase } from "@/lib/wiki-tables";
 
@@ -27,15 +28,8 @@ interface CharacterStat {
   accent?: string;
 }
 
-const ACCENTS: { value: string; label: string }[] = [
-  { value: "orange", label: "Orange" },
-  { value: "red", label: "Rouge" },
-  { value: "blue", label: "Bleu" },
-  { value: "cyan", label: "Cyan" },
-  { value: "gold", label: "Or" },
-  { value: "purple", label: "Violet" },
-  { value: "green", label: "Vert" },
-];
+/** Accent values; each label is `admin.characterStats.accents.<value>`. */
+const ACCENTS = ["orange", "red", "blue", "cyan", "gold", "purple", "green"] as const;
 
 function normalizeStats(raw: unknown): CharacterStat[] {
   if (!Array.isArray(raw)) return [];
@@ -50,6 +44,7 @@ function normalizeStats(raw: unknown): CharacterStat[] {
 }
 
 export function CharacterStatsPanel({ characterId }: { characterId: string }) {
+  const t = useTranslations("admin.characterStats");
   const client = apiAt(crudBase("db_characters"));
   const qc = useQueryClient();
   const [stats, setStats] = useState<CharacterStat[]>([]);
@@ -68,8 +63,8 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 2500);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const save = useMutation({
@@ -85,9 +80,9 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["wiki-studio", "db_characters", characterId] });
-      setToast("Stats enregistrées.");
+      setToast(t("saved"));
     },
-    onError: (e: Error) => setToast(`Erreur : ${e.message}`),
+    onError: (e: Error) => setToast(t("error", { message: e.message })),
   });
 
   const update = (i: number, patch: Partial<CharacterStat>) =>
@@ -105,7 +100,7 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
   if (row.isLoading) {
     return (
       <div className="dbz-panel flex items-center gap-2 p-5 text-sm text-white/50">
-        <Chargement className="h-4 w-4 animate-spin" /> Chargement des stats…
+        <Chargement className="h-4 w-4 animate-spin" /> {t("loading")}
       </div>
     );
   }
@@ -115,11 +110,9 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-            Stats (cartes scouter)
+            {t("title")}
           </p>
-          <p className="mt-0.5 text-[11px] text-white/50">
-            En plus du Ki / Ki max — ex. Vitesse, Rang, Puissance d&apos;attaque…
-          </p>
+          <p className="mt-0.5 text-[11px] text-white/50">{t("hint")}</p>
         </div>
         <button
           type="button"
@@ -127,16 +120,14 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
           className="btn btn-ghost px-2 text-xs"
         >
           <Plus className="h-3.5 w-3.5" />
-          Ajouter
+          {t("add")}
         </button>
       </div>
 
       {toast && <p className="text-xs text-dbz-orange">{toast}</p>}
 
       {stats.length === 0 ? (
-        <p className="py-4 text-center text-xs italic text-white/50">
-          Aucune stat custom. Ki / Ki max restent gérés dans le formulaire principal.
-        </p>
+        <p className="py-4 text-center text-xs italic text-white/50">{t("empty")}</p>
       ) : (
         <ul className="space-y-2">
           {stats.map((s, i) => (
@@ -146,16 +137,16 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
             >
               <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
                 <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/50">
-                  Libellé
+                  {t("label")}
                   <input
                     className="input mt-1 w-full text-sm"
                     value={s.label}
-                    placeholder="Vitesse"
+                    placeholder={t("labelPlaceholder")}
                     onChange={(e) => update(i, { label: e.target.value })}
                   />
                 </label>
                 <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/50">
-                  Valeur
+                  {t("value")}
                   <input
                     className="input mt-1 w-full font-mono text-sm"
                     value={s.value}
@@ -164,15 +155,15 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
                   />
                 </label>
                 <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/50">
-                  Accent
+                  {t("accent")}
                   <select
                     className="input mt-1 w-full text-sm"
                     value={s.accent ?? "orange"}
                     onChange={(e) => update(i, { accent: e.target.value })}
                   >
-                    {ACCENTS.map((a) => (
-                      <option key={a.value} value={a.value}>
-                        {a.label}
+                    {ACCENTS.map((accent) => (
+                      <option key={accent} value={accent}>
+                        {t(`accents.${accent}`)}
                       </option>
                     ))}
                   </select>
@@ -184,7 +175,7 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
                   className="btn btn-ghost px-2"
-                  title="Monter"
+                  title={t("moveUp")}
                 >
                   <ChevronHaut className="h-3.5 w-3.5" />
                 </button>
@@ -193,7 +184,7 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
                   onClick={() => move(i, 1)}
                   disabled={i === stats.length - 1}
                   className="btn btn-ghost px-2"
-                  title="Descendre"
+                  title={t("moveDown")}
                 >
                   <ChevronBas className="h-3.5 w-3.5" />
                 </button>
@@ -201,7 +192,7 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
                   type="button"
                   onClick={() => setStats((arr) => arr.filter((_, j) => j !== i))}
                   className="btn btn-ghost px-2 text-red-400"
-                  title="Supprimer"
+                  title={t("remove")}
                 >
                   <Corbeille className="h-3.5 w-3.5" />
                 </button>
@@ -222,7 +213,7 @@ export function CharacterStatsPanel({ characterId }: { characterId: string }) {
         ) : (
           <Enregistrer className="h-4 w-4" />
         )}
-        {save.isPending ? "Enregistrement…" : "Enregistrer les stats"}
+        {save.isPending ? t("saving") : t("save")}
       </button>
     </div>
   );

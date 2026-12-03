@@ -10,15 +10,21 @@
  * OpenAPI 3.1 : c'est la version que lisent les générateurs de clients actuels
  * et les orchestrateurs d'agents.
  */
+import { createTranslator } from "next-intl";
 import { AGENT_SCOPES } from "@/db/schema";
-import { SCOPE_DESCRIPTIONS } from "@/lib/agent-scopes";
+import { scopeMessageKey } from "@/lib/agent-scopes";
+import { getDictionary } from "@/lib/i18n";
 
 export const AGENT_API_VERSION = "1.0.0";
 
-// Les descriptions de portées sont définies une fois dans `lib/agent-scopes.ts`
-// (client-safe) et réexportées ici : la documentation publique, l'écran
-// d'administration et le schéma OpenAPI doivent dire la même chose.
-export { SCOPE_DESCRIPTIONS };
+// Les descriptions de portées vivent une fois dans le catalogue `agentScopes` :
+// l'écran d'administration les traduit pour le lecteur, le schéma OpenAPI reprend
+// la version française, comme le reste de ce document.
+const scopeText = createTranslator({
+  locale: "fr",
+  messages: getDictionary("fr"),
+  namespace: "agentScopes",
+});
 
 export function buildOpenApiDocument(origin: string): Record<string, unknown> {
   const bearer = [{ bearerAuth: [] as string[] }];
@@ -412,9 +418,8 @@ export function buildOpenApiDocument(origin: string): Record<string, unknown> {
         },
       },
     },
-    "x-scopes": Object.fromEntries(AGENT_SCOPES.map((s) => [s, SCOPE_DESCRIPTIONS[s]])) as Record<
-      string,
-      string
-    >,
+    "x-scopes": Object.fromEntries(
+      AGENT_SCOPES.map((s) => [s, scopeText(scopeMessageKey(s))]),
+    ) as Record<string, string>,
   };
 }

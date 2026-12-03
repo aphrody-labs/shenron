@@ -9,6 +9,7 @@
  * mode ne demande aucune migration SQL.
  */
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Cadenas,
   Chargement,
@@ -29,31 +30,12 @@ import {
 } from "@aphrody/shenron-config/wiki-launch";
 import { RoleBadge, RoleSelect } from "@/components/admin/RoleSelect";
 
-const MODES: { value: AccessMode; label: string; hint: string; tone: string }[] = [
-  {
-    value: "public",
-    label: "Public",
-    hint: "Visible par tous, indexable",
-    tone: "border-green-500/60 bg-green-500/10 text-green-300",
-  },
-  {
-    value: "members",
-    label: "Connectés",
-    hint: "Compte Discord lié requis",
-    tone: "border-sky-500/60 bg-sky-500/10 text-sky-300",
-  },
-  {
-    value: "roles",
-    label: "Rôles",
-    hint: "Rôles Discord choisis",
-    tone: "border-amber-500/60 bg-amber-500/10 text-amber-300",
-  },
-  {
-    value: "admin",
-    label: "Staff",
-    hint: "Équipe du site seulement",
-    tone: "border-red-500/60 bg-red-500/10 text-red-300",
-  },
+/** Label and hint: `admin.launch.modes.<value>`. */
+const MODES: { value: AccessMode; tone: string }[] = [
+  { value: "public", tone: "border-green-500/60 bg-green-500/10 text-green-300" },
+  { value: "members", tone: "border-sky-500/60 bg-sky-500/10 text-sky-300" },
+  { value: "roles", tone: "border-amber-500/60 bg-amber-500/10 text-amber-300" },
+  { value: "admin", tone: "border-red-500/60 bg-red-500/10 text-red-300" },
 ];
 
 export interface LaunchConfigDto {
@@ -63,6 +45,8 @@ export interface LaunchConfigDto {
 }
 
 export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
+  const t = useTranslations("admin.launch");
+  const tc = useTranslations("common");
   // L'état d'édition part des règles EFFECTIVES (règle stockée sinon dérivée de
   // l'historique openKeys) : l'écran montre ce qui s'applique vraiment, pas un
   // formulaire vide qui laisserait croire que tout est public.
@@ -138,15 +122,12 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
       });
       const data = await res.json();
       if (res.ok && data.ok) {
-        setMsg({
-          ok: true,
-          text: "Enregistré — l'accès s'applique sous ~30 s (cache du proxy).",
-        });
+        setMsg({ ok: true, text: t("saved") });
       } else {
-        setMsg({ ok: false, text: data.error ?? "Échec de l'enregistrement." });
+        setMsg({ ok: false, text: data.error ?? t("saveFailed") });
       }
     } catch {
-      setMsg({ ok: false, text: "Erreur réseau." });
+      setMsg({ ok: false, text: t("networkError") });
     } finally {
       setSaving(false);
     }
@@ -159,13 +140,13 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
       <div className="dbz-panel flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <p className="text-sm text-white/70">
-            <strong className="text-dbz-orange">{publicCount}</strong> / {ALL_ENTRIES.length}{" "}
-            rubriques publiques
+            {t.rich("publicCount", {
+              count: publicCount,
+              total: ALL_ENTRIES.length,
+              strong: (chunks) => <strong className="text-dbz-orange">{chunks}</strong>,
+            })}
           </p>
-          <p className="text-[11px] text-white/50">
-            Le staff traverse toutes les restrictions. Les flèches changent l&apos;ordre de la
-            navigation.
-          </p>
+          <p className="text-[11px] text-white/50">{t("staffNote")}</p>
         </div>
         <button
           type="button"
@@ -174,7 +155,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
           className="dbz-button gap-2 disabled:opacity-50"
         >
           {saving ? <Chargement className="h-4 w-4 animate-spin" /> : <Coche className="h-4 w-4" />}
-          Enregistrer
+          {tc("save")}
         </button>
       </div>
 
@@ -192,7 +173,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
                     onClick={() => move(key, -1)}
                     disabled={index === 0}
                     className="rounded p-0.5 text-white/50 hover:text-white disabled:opacity-20"
-                    aria-label={`Monter ${entry.label}`}
+                    aria-label={t("moveUp", { label: entry.label })}
                   >
                     <FlecheHaut className="h-3.5 w-3.5" />
                   </button>
@@ -201,7 +182,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
                     onClick={() => move(key, 1)}
                     disabled={index === rows.length - 1}
                     className="rounded p-0.5 text-white/50 hover:text-white disabled:opacity-20"
-                    aria-label={`Descendre ${entry.label}`}
+                    aria-label={t("moveDown", { label: entry.label })}
                   >
                     <FlecheBas className="h-3.5 w-3.5" />
                   </button>
@@ -212,7 +193,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
                     {entry.label}
                     {locked && <Cadenas className="h-3 w-3 text-white/50" />}
                     <span className="rounded bg-white/5 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-white/50">
-                      {entry.scope === "site" ? "site" : "wiki"}
+                      {entry.scope === "site" ? t("scopeSite") : t("scopeWiki")}
                     </span>
                   </p>
                   <p className="truncate text-[10px] text-white/50">{entry.prefixes.join(" · ")}</p>
@@ -225,14 +206,14 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
                       type="button"
                       onClick={() => setMode(key, m.value)}
                       disabled={locked}
-                      title={m.hint}
+                      title={t(`modes.${m.value}.hint`)}
                       className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                         rule.mode === m.value
                           ? m.tone
                           : "border-dbz-border bg-dbz-card/40 text-white/50 hover:border-dbz-orange/50"
                       } ${locked ? "cursor-not-allowed opacity-60" : ""}`}
                     >
-                      {m.label}
+                      {t(`modes.${m.value}.label`)}
                     </button>
                   ))}
                 </div>
@@ -242,7 +223,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
                 <div className="space-y-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-2.5">
                   <p className="flex items-center gap-1.5 text-[11px] text-amber-200/80">
                     <Groupe className="h-3 w-3" />
-                    Rôles autorisés — un seul suffit pour accéder
+                    {t("allowedRoles")}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {rule.roleIds.map((rid) => (
@@ -255,16 +236,14 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
                           type="button"
                           onClick={() => removeRole(key, rid)}
                           className="text-white/50 hover:text-red-400"
-                          aria-label="Retirer ce rôle"
+                          aria-label={t("removeRole")}
                         >
                           <Croix className="h-3 w-3" />
                         </button>
                       </span>
                     ))}
                     {rule.roleIds.length === 0 && (
-                      <span className="text-[11px] text-amber-200/60">
-                        Aucun rôle : personne ne passera (hors staff).
-                      </span>
+                      <span className="text-[11px] text-amber-200/60">{t("noRoles")}</span>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
@@ -272,7 +251,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
                     <RoleSelect
                       value=""
                       onChange={(rid) => addRole(key, rid)}
-                      placeholder="— Ajouter un rôle —"
+                      placeholder={t("addRole")}
                       className="max-w-xs"
                     />
                   </div>
@@ -285,8 +264,7 @@ export function LaunchManager({ initial }: { initial: LaunchConfigDto }) {
 
       {msg && <p className={`text-sm ${msg.ok ? "text-green-400" : "text-red-400"}`}>{msg.text}</p>}
       <p className="text-xs text-white/50">
-        Les rubriques avec <Cadenas className="inline h-3 w-3" /> (Épisodes, Films, Chronologie,
-        Manga) sont en ligne depuis la bêta et restent publiques.
+        {t.rich("alwaysOpen", { lock: () => <Cadenas className="inline h-3 w-3" /> })}
       </p>
     </div>
   );

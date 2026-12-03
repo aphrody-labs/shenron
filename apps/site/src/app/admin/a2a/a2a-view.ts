@@ -3,27 +3,35 @@
 // import serveur : `bun test` le couvre directement, A2AViewer.tsx reste un rendu mince et la route
 // admin y valide ses corps de requête.
 
-/** Cibles proposées à la console. `tests/parallel-admin-agents.test.ts` les compare à `A2A_TARGETS`. */
+/**
+ * Cibles proposées à la console. `tests/parallel-admin-agents.test.ts` les compare à `A2A_TARGETS`.
+ * Libellés : `admin.a2a.targets.<id>` et `admin.a2a.kinds.<id>` dans les catalogues.
+ */
 export const A2A_ADMIN_TARGETS = [
-  { id: "ocr", label: "ocr (état mesuré ou ordre en attente d'un worker)" },
-  { id: "translation", label: "translation (état mesuré de la traduction)" },
-  { id: "rag", label: "rag (recherche réelle, passages et URL)" },
-  { id: "subagents", label: "subagents (ordre en attente de résultat)" },
-  { id: "codex", label: "codex (ordre en attente de résultat)" },
-  { id: "agycli", label: "agycli (ordre en attente de résultat)" },
-  { id: "claude", label: "claude (ordre en attente de résultat)" },
-  { id: "local_model", label: "local_model (ordre en attente d'un worker local)" },
-  { id: "broadcast", label: "broadcast (Tous les pairs)" },
+  "ocr",
+  "translation",
+  "rag",
+  "subagents",
+  "codex",
+  "agycli",
+  "claude",
+  "local_model",
+  "broadcast",
 ] as const;
 
-export const A2A_ADMIN_KINDS = [
-  { id: "ask", label: "ask (Requête / Ordre de travail)" },
-  { id: "fact", label: "fact (Information factuelle / Statut)" },
-  { id: "ping", label: "ping (Sonde de vitalité heartbeat)" },
-] as const;
+export const A2A_ADMIN_KINDS = ["ask", "fact", "ping"] as const;
 
-export type A2AAdminTarget = (typeof A2A_ADMIN_TARGETS)[number]["id"];
-export type A2AAdminKind = (typeof A2A_ADMIN_KINDS)[number]["id"];
+export type A2AAdminTarget = (typeof A2A_ADMIN_TARGETS)[number];
+export type A2AAdminKind = (typeof A2A_ADMIN_KINDS)[number];
+
+/** Rétrécit une valeur non fiable (corps de requête, `<select>`) à une cible connue. */
+export function parseA2AAdminTarget(value: unknown): A2AAdminTarget | null {
+  return A2A_ADMIN_TARGETS.find((id) => id === value) ?? null;
+}
+
+export function parseA2AAdminKind(value: unknown): A2AAdminKind | null {
+  return A2A_ADMIN_KINDS.find((id) => id === value) ?? null;
+}
 
 /** Émetteur fixé côté serveur : le navigateur ne choisit jamais l'identité de l'ordre. */
 export const A2A_ADMIN_SOURCE = "admin-ui";
@@ -47,9 +55,9 @@ export function parseDispatchBody(raw: unknown): A2ADispatchParse {
   if (!raw || typeof raw !== "object" || Array.isArray(raw))
     return { ok: false, error: "invalid_body" };
   const { target, kind, instruction } = raw as Record<string, unknown>;
-  const targetId = A2A_ADMIN_TARGETS.find((entry) => entry.id === target)?.id;
+  const targetId = parseA2AAdminTarget(target);
   if (!targetId) return { ok: false, error: "invalid_target" };
-  const kindId = A2A_ADMIN_KINDS.find((entry) => entry.id === kind)?.id;
+  const kindId = parseA2AAdminKind(kind);
   if (!kindId) return { ok: false, error: "invalid_kind" };
   if (typeof instruction !== "string") return { ok: false, error: "invalid_instruction" };
   const text = instruction.trim();
@@ -102,66 +110,58 @@ export type A2AFailureKind =
   | "server"
   | "network";
 
+/** Message affiché : clé `admin.a2a.failures.<message>` des catalogues, traduite par le composant. */
+export type A2AFailureMessage =
+  | "sessionExpired"
+  | "forbidden"
+  | "hubUnreachable"
+  | "hubRejected"
+  | "hubError"
+  | "invalidOrder"
+  | "server"
+  | "network"
+  | "unreadable";
+
 export interface A2AFailure {
   kind: A2AFailureKind;
-  text: string;
+  message: A2AFailureMessage;
+  /** Statut HTTP rappelé par le message `server` ; null hors réponse HTTP. */
+  status: number | null;
   /** Réessayer immédiatement ne sert à rien tant que l'utilisateur n'a pas agi (reconnexion, droits). */
   terminal: boolean;
 }
 
 /**
- * Transforme une réponse non 2xx de `/api/admin/a2a` en état affichable. Le texte vient du statut et
+ * Transforme une réponse non 2xx de `/api/admin/a2a` en état affichable. Le message vient du statut et
  * du code d'erreur, jamais d'un message amont : aucune adresse ni aucun chemin interne n'atteint l'écran.
  */
 export function describeA2AFailure(status: number, code?: string | null): A2AFailure {
-  if (status === 401) {
-    return {
-      kind: "unauthenticated",
-      text: "Session expirée : reconnectez-vous pour reprendre la supervision A2A.",
-      terminal: true,
-    };
-  }
-  if (status === 403) {
-    return {
-      kind: "forbidden",
-      text: "Accès refusé : cette console exige une session administrateur.",
-      terminal: true,
-    };
-  }
-  if (code === "a2a_upstream_unreachable") {
-    return {
-      kind: "upstream",
-      text: "Hub A2A injoignable : le serveur `shenron a2a serve` ne répond pas.",
-      terminal: false,
-    };
-  }
-  if (code === "a2a_upstream_rejected") {
-    return { kind: "rejected", text: "Le hub A2A a refusé l'ordre.", terminal: false };
-  }
-  if (code === "a2a_upstream_error") {
-    return { kind: "upstream", text: "Le hub A2A a répondu en erreur.", terminal: false };
-  }
-  if (status === 400 || status === 415) {
-    return {
-      kind: "rejected",
-      text: "Ordre invalide : vérifiez la cible, la nature et l'instruction.",
-      terminal: false,
-    };
-  }
-  return { kind: "server", text: `Erreur serveur (HTTP ${status}).`, terminal: false };
+  const failure = (
+    kind: A2AFailureKind,
+    message: A2AFailureMessage,
+    terminal = false,
+  ): A2AFailure => ({
+    kind,
+    message,
+    status: null,
+    terminal,
+  });
+  if (status === 401) return failure("unauthenticated", "sessionExpired", true);
+  if (status === 403) return failure("forbidden", "forbidden", true);
+  if (code === "a2a_upstream_unreachable") return failure("upstream", "hubUnreachable");
+  if (code === "a2a_upstream_rejected") return failure("rejected", "hubRejected");
+  if (code === "a2a_upstream_error") return failure("upstream", "hubError");
+  if (status === 400 || status === 415) return failure("rejected", "invalidOrder");
+  return { kind: "server", message: "server", status, terminal: false };
 }
 
 export function describeA2ANetworkFailure(): A2AFailure {
-  return {
-    kind: "network",
-    text: "Réseau indisponible : la requête n'a pas abouti.",
-    terminal: false,
-  };
+  return { kind: "network", message: "network", status: null, terminal: false };
 }
 
 /** Réponse 2xx dont le corps n'a pas la forme attendue (proxy intermédiaire, page HTML…). */
 export function describeA2AUnreadable(): A2AFailure {
-  return { kind: "server", text: "Réponse illisible du serveur.", terminal: false };
+  return { kind: "server", message: "unreadable", status: null, terminal: false };
 }
 
 const timeFormat = new Intl.DateTimeFormat("fr-FR", {

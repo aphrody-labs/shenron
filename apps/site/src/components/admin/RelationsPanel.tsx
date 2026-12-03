@@ -9,19 +9,21 @@ import { LoadingText } from "@/components/LoadingText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Chargement, Croix, Lien } from "@aphrody/shenron-ui/icones";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { apiAt } from "@/lib/admin-api";
 import { entityRelations, type RelationSpec } from "@/lib/wiki-fields";
 import { crudBase } from "@/lib/wiki-tables";
 import { wikiCollectionSearch } from "@/lib/wiki-collection-query";
 
 export function RelationsPanel({ table, entityId }: { table: string; entityId: string }) {
+  const t = useTranslations("admin.relations");
   const specs = entityRelations(table);
   if (specs.length === 0) return null;
 
   return (
     <div className="dbz-panel space-y-5 p-5">
       <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-        <Lien className="h-3.5 w-3.5" /> Relations
+        <Lien className="h-3.5 w-3.5" /> {t("title")}
       </div>
       {specs.map((spec) => (
         <RelationEditor key={spec.joinTable + spec.selfCol} spec={spec} entityId={entityId} />
@@ -31,6 +33,8 @@ export function RelationsPanel({ table, entityId }: { table: string; entityId: s
 }
 
 function RelationEditor({ spec, entityId }: { spec: RelationSpec; entityId: string }) {
+  const t = useTranslations("admin.relations");
+  const kindLabel = t(`kinds.${spec.kind}`);
   const qc = useQueryClient();
   const joinClient = apiAt(crudBase(spec.joinTable));
   const [adding, setAdding] = useState("");
@@ -86,7 +90,7 @@ function RelationEditor({ spec, entityId }: { spec: RelationSpec; entityId: stri
     <div>
       <div className="mb-2 flex items-center gap-2">
         <h4 className="font-saiyan text-sm uppercase tracking-wider text-dbz-orange">
-          {spec.label}
+          {kindLabel}
         </h4>
         <span className="text-xs text-white/50">({ids.length})</span>
         {(related.isLoading || busy) && (
@@ -95,12 +99,10 @@ function RelationEditor({ spec, entityId }: { spec: RelationSpec; entityId: stri
       </div>
 
       {related.isError ? (
-        <p className="text-xs text-red-400">Chargement des relations échoué.</p>
+        <p className="text-xs text-red-400">{t("loadFailed")}</p>
       ) : (
         <div className="mb-2 flex flex-wrap gap-1.5">
-          {ids.length === 0 && (
-            <span className="text-xs italic text-white/50">Aucune relation.</span>
-          )}
+          {ids.length === 0 && <span className="text-xs italic text-white/50">{t("empty")}</span>}
           {ids.map((id) => (
             <span
               key={id}
@@ -109,7 +111,7 @@ function RelationEditor({ spec, entityId }: { spec: RelationSpec; entityId: stri
               {labelFor(id)}
               <button
                 type="button"
-                title="Délier"
+                title={t("unlink")}
                 disabled={busy}
                 onClick={() => remove.mutate(id)}
                 className="text-red-400 hover:text-red-300 disabled:opacity-50"
@@ -136,7 +138,7 @@ function RelationEditor({ spec, entityId }: { spec: RelationSpec; entityId: stri
         }}
       >
         <option value="">
-          {options.isLoading ? <LoadingText /> : `+ Lier ${spec.label.toLowerCase()}…`}
+          {options.isLoading ? <LoadingText /> : t("link", { label: kindLabel.toLowerCase() })}
         </option>
         {available.map((o) => (
           <option key={o.value} value={o.value}>
@@ -146,11 +148,11 @@ function RelationEditor({ spec, entityId }: { spec: RelationSpec; entityId: stri
       </select>
       {options.isError && (
         <p className="mt-1 text-xs text-red-400">
-          Liste des « {spec.label.toLowerCase()} » indisponible (les noms ne s&apos;affichent pas).
+          {t("listUnavailable", { label: kindLabel.toLowerCase() })}
         </p>
       )}
       {(add.isError || remove.isError) && (
-        <p className="mt-1 text-xs text-red-400">Action échouée. Réessaie.</p>
+        <p className="mt-1 text-xs text-red-400">{t("actionFailed")}</p>
       )}
     </div>
   );

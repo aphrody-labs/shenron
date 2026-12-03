@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { formatRelative } from "@/lib/admin-format";
 
@@ -56,6 +57,8 @@ const ACTION_TYPE_LABELS: Record<number, string> = {
 };
 
 export default function Audit() {
+  const t = useTranslations("admin.audit");
+  const tTable = useTranslations("admin.table");
   const [source, setSource] = useState<"local" | "discord">("local");
   const [page, setPage] = useState(0);
   const limit = 50;
@@ -79,18 +82,20 @@ export default function Audit() {
   const data = local.data;
   const isLoading = source === "local" ? local.isLoading : discord.isLoading;
 
-  if (isLoading) return <div className="text-zinc-500">Chargement en cours…</div>;
+  if (isLoading) return <div className="text-zinc-500">{t("loading")}</div>;
 
   return (
     <div className="space-y-4">
       <div className="card">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">Journal d'audit</h2>
+            <h2 className="text-lg font-semibold">{t("title")}</h2>
             <p className="mt-1 text-sm text-zinc-400">
               {source === "local"
-                ? `${data?.total ?? 0} entrée${(data?.total ?? 0) > 1 ? "s" : ""} locales (action_logs SQLite, lecture seule).`
-                : `${discord.data?.audit_log_entries.length ?? 0} entrées Discord (live REST /audit-logs, lecture seule).`}
+                ? t("localSummary", { count: data?.total ?? 0, n: String(data?.total ?? 0) })
+                : t("discordSummary", {
+                    n: String(discord.data?.audit_log_entries.length ?? 0),
+                  })}
             </p>
           </div>
           <div className="flex gap-2">
@@ -99,14 +104,14 @@ export default function Audit() {
               onClick={() => setSource("local")}
               className={`btn ${source === "local" ? "btn-primary" : "btn-ghost"}`}
             >
-              Local SQLite
+              {t("localSource")}
             </button>
             <button
               type="button"
               onClick={() => setSource("discord")}
               className={`btn ${source === "discord" ? "btn-primary" : "btn-ghost"}`}
             >
-              Discord live
+              {t("discordSource")}
             </button>
           </div>
         </div>
@@ -117,11 +122,11 @@ export default function Audit() {
           <table className="w-full text-sm">
             <thead className="border-b border-zinc-800 bg-zinc-900/40 text-xs uppercase tracking-wide text-zinc-400">
               <tr>
-                <th className="px-3 py-2 text-left">Action</th>
-                <th className="px-3 py-2 text-left">Auteur</th>
-                <th className="px-3 py-2 text-left">Cible</th>
-                <th className="px-3 py-2 text-left">Motif</th>
-                <th className="px-3 py-2 text-left">Changements</th>
+                <th className="px-3 py-2 text-left">{t("colAction")}</th>
+                <th className="px-3 py-2 text-left">{t("colAuthor")}</th>
+                <th className="px-3 py-2 text-left">{t("colTarget")}</th>
+                <th className="px-3 py-2 text-left">{t("colReason")}</th>
+                <th className="px-3 py-2 text-left">{t("colChanges")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800 font-mono text-xs">
@@ -151,8 +156,8 @@ export default function Audit() {
       {source === "discord" && (discord.error || !discord.data) && !discord.isLoading && (
         <div className="card text-sm text-red-400">
           {discord.error
-            ? `Erreur Discord : ${(discord.error as Error).message}`
-            : "Permission VIEW_AUDIT_LOG manquante sur le bot."}
+            ? t("discordError", { message: (discord.error as Error).message })
+            : t("missingPermission")}
         </div>
       )}
 
@@ -162,12 +167,12 @@ export default function Audit() {
             <table className="w-full text-sm">
               <thead className="border-b border-zinc-800 bg-zinc-900/40 text-xs uppercase tracking-wide text-zinc-400">
                 <tr>
-                  <th className="px-3 py-2 text-left">Date</th>
-                  <th className="px-3 py-2 text-left">Action</th>
-                  <th className="px-3 py-2 text-left">Utilisateur</th>
-                  <th className="px-3 py-2 text-left">Modérateur</th>
-                  <th className="px-3 py-2 text-left">Motif</th>
-                  <th className="px-3 py-2 text-left">Métadonnées</th>
+                  <th className="px-3 py-2 text-left">{t("colDate")}</th>
+                  <th className="px-3 py-2 text-left">{t("colAction")}</th>
+                  <th className="px-3 py-2 text-left">{t("colUser")}</th>
+                  <th className="px-3 py-2 text-left">{t("colModerator")}</th>
+                  <th className="px-3 py-2 text-left">{t("colReason")}</th>
+                  <th className="px-3 py-2 text-left">{t("colMetadata")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800 font-mono text-xs">
@@ -201,10 +206,13 @@ export default function Audit() {
               disabled={page === 0}
               className="btn btn-ghost"
             >
-              Page précédente
+              {t("previousPage")}
             </button>
             <span className="text-sm text-zinc-400">
-              Page {page + 1} sur {Math.max(1, Math.ceil((data?.total ?? 0) / limit))}
+              {tTable("pageOf", {
+                page: page + 1,
+                count: Math.max(1, Math.ceil((data?.total ?? 0) / limit)),
+              })}
             </span>
             <button
               type="button"
@@ -212,7 +220,7 @@ export default function Audit() {
               disabled={offset + limit >= (data?.total ?? 0)}
               className="btn btn-ghost"
             >
-              Page suivante
+              {t("nextPage")}
             </button>
           </div>
         </>

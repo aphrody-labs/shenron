@@ -3,10 +3,13 @@ import { describe, expect, test } from "bun:test";
 async function renderInTimezone(timezone: string): Promise<string> {
   const actions = `${import.meta.dir}/../src/app/admin/agents/_actions.ts`;
   const component = `${import.meta.dir}/../src/app/admin/agents/AgentKeysManager.tsx`;
+  const messages = `${import.meta.dir}/../messages/fr.json`;
   const source = `
     import { mock } from "bun:test";
     import { createElement } from "react";
     import { renderToStaticMarkup } from "react-dom/server";
+    import { NextIntlClientProvider } from "next-intl";
+    import fr from ${JSON.stringify(messages)};
     mock.module(${JSON.stringify(actions)}, () => ({
       createAgentKeyAction() {}, revokeAgentKeyAction() {}, updateScopesAction() {}
     }));
@@ -15,8 +18,10 @@ async function renderInTimezone(timezone: string): Promise<string> {
       note: null, createdBy: null, createdAt: "2026-10-13T12:30:00.000Z",
       lastUsedAt: "2026-01-13T12:30:00.000Z", revokedAt: null,
       rateLimitPerHour: null, calls24h: 0 }];
-    console.log(renderToStaticMarkup(createElement(AgentKeysManager,
-      { keys, scopes: ["read"], scopeDescriptions: { read: "Fixture read" } })));
+    console.log(renderToStaticMarkup(createElement(NextIntlClientProvider,
+      { locale: "fr", messages: fr, timeZone: "Europe/Paris" },
+      createElement(AgentKeysManager,
+        { keys, scopes: ["read"], scopeDescriptions: { read: "Fixture read" } }))));
   `;
   const subprocess = Bun.spawn([process.execPath, "-e", source], {
     cwd: `${import.meta.dir}/..`,

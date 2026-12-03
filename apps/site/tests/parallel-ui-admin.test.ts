@@ -1,17 +1,28 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
+import { createTranslator } from "next-intl";
+import fr from "../messages/fr.json";
 import {
-  EMPTY_RETRIEVAL_NOTICE,
+  type CockpitTranslate,
   IA_COCKPIT_TABS,
   OCR_PROBE_MAX_BYTES,
+  type OcrProbeRejection,
   bytesToBase64,
+  cockpitFailureText,
   describeHttpFailure,
   formatRagContext,
   ocrProbeFileError,
   parseCockpitTab,
   splitMarkedExcerpt,
 } from "../src/components/admin/ia-cockpit-view";
+
+/** What the cockpit renders, from the French catalogue. */
+const translate = createTranslator({ locale: "fr", messages: fr });
+const cockpitText: CockpitTranslate = (key, values) =>
+  translate(`admin.iaCockpit.${key}` as never, values as never);
+const rejectionText = (rejection: OcrProbeRejection | null) =>
+  rejection ? cockpitText(`ocrProbeErrors.${rejection.key}`, rejection.values) : null;
 
 const siteRoot = Bun.fileURLToPath(new URL("..", import.meta.url));
 const adminSrc = (file: string) =>
@@ -40,12 +51,21 @@ describe("onglets du cockpit IA", () => {
 describe("états d'échec du cockpit", () => {
   test("distingue session expirée, accès refusé et erreur serveur", () => {
     expect(describeHttpFailure(401).kind).toBe("unauthenticated");
-    const forbidden = describeHttpFailure(403, "Accès réservé aux administrateurs.");
+    expect(cockpitFailureText(cockpitText, describeHttpFailure(401))).toContain("Session expirée");
+    const forbidden = describeHttpFailure(403, "Accès refusé par la politique du site.");
     expect(forbidden.kind).toBe("forbidden");
-    expect(forbidden.text).toContain("Accès réservé aux administrateurs.");
+    expect(cockpitFailureText(cockpitText, forbidden)).toBe(
+      "Accès refusé par la politique du site.",
+    );
+    expect(cockpitFailureText(cockpitText, describeHttpFailure(403))).toBe(
+      "Accès réservé aux administrateurs.",
+    );
     const server = describeHttpFailure(502, "Shenron injoignable");
-    expect(server).toEqual({ kind: "server", text: "HTTP 502 : Shenron injoignable" });
-    expect(describeHttpFailure(500, "  ").text).toBe("HTTP 500 : réponse illisible");
+    expect(server).toEqual({ kind: "server", status: 502, detail: "Shenron injoignable" });
+    expect(cockpitFailureText(cockpitText, server)).toBe("HTTP 502 : Shenron injoignable");
+    expect(cockpitFailureText(cockpitText, describeHttpFailure(500, "  "))).toBe(
+      "HTTP 500 : réponse illisible",
+    );
   });
 });
 
@@ -86,10 +106,12 @@ describe("sonde OCR", () => {
   test("refuse un format ou un poids hors limites avec une raison lisible", () => {
     expect(ocrProbeFileError({ size: 1_000, type: "image/png" })).toBeNull();
     expect(ocrProbeFileError({ size: OCR_PROBE_MAX_BYTES, type: "image/webp" })).toBeNull();
-    expect(ocrProbeFileError({ size: 10, type: "application/pdf" })).toContain("PNG, JPEG ou WebP");
-    expect(ocrProbeFileError({ size: OCR_PROBE_MAX_BYTES + 1, type: "image/jpeg" })).toContain(
-      "6 Mo maximum",
+    expect(rejectionText(ocrProbeFileError({ size: 10, type: "application/pdf" }))).toContain(
+      "PNG, JPEG ou WebP",
     );
+    expect(
+      rejectionText(ocrProbeFileError({ size: OCR_PROBE_MAX_BYTES + 1, type: "image/jpeg" })),
+    ).toContain("6 Mo maximum");
   });
 
   test("encode en base64 identique à Buffer, y compris au-delà d'un bloc de 32 Ko", () => {
@@ -115,8 +137,8 @@ describe("IA locale du bureau", () => {
     const guard = panel.indexOf("results.length === 0");
     expect(guard).toBeGreaterThan(-1);
     expect(guard).toBeLessThan(panel.indexOf("native.chat("));
-    expect(panel).toContain("EMPTY_RETRIEVAL_NOTICE");
-    expect(EMPTY_RETRIEVAL_NOTICE).toContain("non ingéré");
+    expect(panel).toContain('setError(t("emptyRetrieval"))');
+    expect(fr.admin.nativeAi.emptyRetrieval).toContain("non ingéré");
   });
 });
 

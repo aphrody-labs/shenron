@@ -11,6 +11,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { api } from "@/lib/admin-api";
 
 interface ActionLog {
@@ -41,24 +43,26 @@ const ACTION_OPTIONS = [
   "LEVEL_UP",
 ] as const;
 
-// Labels lisibles pour les actions
-const ACTION_LABELS: Record<string, string> = {
-  WARN: "Avertissement",
-  UNWARN: "Retrait d'avertissement",
-  MUTE: "Mise en sourdine",
-  UNMUTE: "Fin de sourdine",
-  JAIL: "Mise en prison",
-  UNJAIL: "Libération prison",
-  BAN: "Bannissement",
-  UNBAN: "Débannissement",
-  KICK: "Expulsion",
-  PURGE: "Suppression messages",
-  CLEAR: "Nettoyage",
-  SLOWMODE: "Mode lent",
-  LOCK: "Verrouillage salon",
-  UNLOCK: "Déverrouillage salon",
-  LEVEL_UP: "Montée de niveau",
+// Readable action labels: catalogue keys under `admin.auditInternal.actions`.
+const ACTION_LABEL_KEYS: Record<string, string> = {
+  WARN: "warn",
+  UNWARN: "unwarn",
+  MUTE: "mute",
+  UNMUTE: "unmute",
+  JAIL: "jail",
+  UNJAIL: "unjail",
+  BAN: "ban",
+  UNBAN: "unban",
+  KICK: "kick",
+  PURGE: "purge",
+  CLEAR: "clear",
+  SLOWMODE: "slowmode",
+  LOCK: "lock",
+  UNLOCK: "unlock",
+  LEVEL_UP: "levelUp",
 };
+
+const strongTag = (chunks: ReactNode) => <strong>{chunks}</strong>;
 
 const ACTION_COLORS: Record<string, string> = {
   WARN: "text-amber-400",
@@ -83,6 +87,13 @@ const ACTION_COLORS: Record<string, string> = {
  * Distinct de `/admin/audit` qui interroge le journal d'audit Discord natif.
  */
 export default function AuditInternalPage() {
+  const t = useTranslations("admin.auditInternal");
+  const tCommon = useTranslations("common");
+  const tTable = useTranslations("admin.table");
+  const actionLabel = (code: string) => {
+    const key = ACTION_LABEL_KEYS[code];
+    return key ? t(`actions.${key}`) : code;
+  };
   const qc = useQueryClient();
   const [action, setAction] = useState<string>("");
   const [userId, setUserId] = useState<string>("");
@@ -113,26 +124,22 @@ export default function AuditInternalPage() {
       <div className="card">
         <div className="flex items-center gap-2">
           <FileSearch className="h-5 w-5 text-brand-400" />
-          <h2 className="text-lg font-semibold">Journal des actions internes</h2>
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
           <button
             type="button"
             onClick={() => qc.invalidateQueries({ queryKey: ["audit", "internal"] })}
             className="ml-auto btn btn-ghost px-2"
-            title="Rafraîchir"
+            title={t("refresh")}
           >
             <RefreshCw className="h-3 w-3" />
           </button>
         </div>
-        <p className="mt-1 text-sm text-zinc-400">
-          Toutes les actions enregistrées par le bot : modération, montées de niveau, opérations sur
-          l&apos;économie. Pour le journal d&apos;audit officiel Discord, consultez la page{" "}
-          <strong>Journal d&apos;audit</strong>.
-        </p>
+        <p className="mt-1 text-sm text-zinc-400">{t.rich("intro", { strong: strongTag })}</p>
         {/* Filtres */}
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           <div>
             <label htmlFor="page-type-d-apos-action" className="mb-1 block text-xs text-zinc-500">
-              Type d&apos;action
+              {t("actionType")}
             </label>
             <select
               id="page-type-d-apos-action"
@@ -143,10 +150,10 @@ export default function AuditInternalPage() {
                 setPage(0);
               }}
             >
-              <option value="">— Toutes les actions —</option>
+              <option value="">{t("allActions")}</option>
               {ACTION_OPTIONS.map((a) => (
                 <option key={a} value={a}>
-                  {ACTION_LABELS[a] ?? a}
+                  {actionLabel(a)}
                 </option>
               ))}
             </select>
@@ -156,7 +163,7 @@ export default function AuditInternalPage() {
               htmlFor="page-filtrer-par-membre-identifiant"
               className="mb-1 block text-xs text-zinc-500"
             >
-              Filtrer par membre (identifiant Discord)
+              {t("memberFilter")}
             </label>
             <input
               id="page-filtrer-par-membre-identifiant"
@@ -179,11 +186,13 @@ export default function AuditInternalPage() {
                 setPage(0);
               }}
             >
-              <Filter className="h-3 w-3" /> Réinitialiser
+              <Filter className="h-3 w-3" /> {t("reset")}
             </button>
             <span className="ml-auto text-xs text-zinc-500">
-              {logs.data?.total ?? 0} entrée
-              {(logs.data?.total ?? 0) !== 1 ? "s" : ""}
+              {t("entries", {
+                count: logs.data?.total ?? 0,
+                n: String(logs.data?.total ?? 0),
+              })}
             </span>
           </div>
         </div>
@@ -193,7 +202,7 @@ export default function AuditInternalPage() {
       {logs.isLoading && (
         <div className="flex items-center gap-2 text-zinc-500 text-sm">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Chargement du journal…
+          {t("loading")}
         </div>
       )}
 
@@ -201,7 +210,7 @@ export default function AuditInternalPage() {
       {logs.isError && (
         <div className="flex items-center gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-400">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          Impossible de charger le journal. Réessayez.
+          {t("loadError")}
         </div>
       )}
 
@@ -210,12 +219,12 @@ export default function AuditInternalPage() {
         <table className="w-full text-xs">
           <thead className="bg-zinc-900/60 text-left border-b border-zinc-800">
             <tr>
-              <th className="px-3 py-2 font-medium text-zinc-400">Action</th>
-              <th className="px-3 py-2 font-medium text-zinc-400">Membre</th>
-              <th className="px-3 py-2 font-medium text-zinc-400">Modérateur</th>
-              <th className="px-3 py-2 font-medium text-zinc-400">Motif</th>
-              <th className="px-3 py-2 font-medium text-zinc-400">Données</th>
-              <th className="px-3 py-2 font-medium text-zinc-400">Date</th>
+              <th className="px-3 py-2 font-medium text-zinc-400">{t("colAction")}</th>
+              <th className="px-3 py-2 font-medium text-zinc-400">{t("colMember")}</th>
+              <th className="px-3 py-2 font-medium text-zinc-400">{t("colModerator")}</th>
+              <th className="px-3 py-2 font-medium text-zinc-400">{t("colReason")}</th>
+              <th className="px-3 py-2 font-medium text-zinc-400">{t("colData")}</th>
+              <th className="px-3 py-2 font-medium text-zinc-400">{t("colDate")}</th>
             </tr>
           </thead>
           <tbody>
@@ -231,7 +240,7 @@ export default function AuditInternalPage() {
                   <td
                     className={`px-3 py-2 font-semibold ${ACTION_COLORS[row.action] ?? "text-zinc-400"}`}
                   >
-                    {ACTION_LABELS[row.action] ?? row.action}
+                    {actionLabel(row.action)}
                   </td>
                   <td className="px-3 py-2 font-mono">
                     {row.userId ? (
@@ -252,7 +261,7 @@ export default function AuditInternalPage() {
                     )}
                   </td>
                   <td className="px-3 py-2 max-w-xs truncate" title={row.reason ?? ""}>
-                    {row.reason ?? <span className="italic text-zinc-600">Aucun motif</span>}
+                    {row.reason ?? <span className="italic text-zinc-600">{t("noReason")}</span>}
                   </td>
                   <td className="px-3 py-2 max-w-xs">
                     {row.meta ? <MetaCell raw={row.meta} /> : "—"}
@@ -264,9 +273,7 @@ export default function AuditInternalPage() {
             {logs.data?.rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="p-6 text-center text-zinc-500">
-                  {action || userId
-                    ? "Aucune entrée ne correspond à ces critères."
-                    : "Aucune entrée dans le journal."}
+                  {action || userId ? t("emptyFiltered") : t("empty")}
                 </td>
               </tr>
             )}
@@ -283,11 +290,12 @@ export default function AuditInternalPage() {
           onClick={() => setPage((p) => Math.max(0, p - 1))}
         >
           <ChevronLeft className="h-4 w-4" />
-          Précédent
+          {tCommon("previous")}
         </button>
         <span className="text-xs text-zinc-500">
-          Page {page + 1}
-          {logs.data?.total ? ` sur ${Math.ceil(logs.data.total / limit)}` : ""}
+          {logs.data?.total
+            ? tTable("pageOf", { page: page + 1, count: Math.ceil(logs.data.total / limit) })
+            : t("page", { page: page + 1 })}
         </span>
         <button
           type="button"
@@ -295,7 +303,7 @@ export default function AuditInternalPage() {
           disabled={(logs.data?.rows.length ?? 0) < limit}
           onClick={() => setPage((p) => p + 1)}
         >
-          Suivant
+          {tCommon("next")}
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
@@ -304,6 +312,7 @@ export default function AuditInternalPage() {
 }
 
 function MetaCell({ raw }: { raw: string }) {
+  const t = useTranslations("admin.auditInternal");
   const [open, setOpen] = useState(false);
   let pretty = raw;
   try {
@@ -314,7 +323,7 @@ function MetaCell({ raw }: { raw: string }) {
   return (
     <details open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">
-        {open ? "Masquer" : `${raw.slice(0, 50)}${raw.length > 50 ? "…" : ""}`}
+        {open ? t("hide") : `${raw.slice(0, 50)}${raw.length > 50 ? "…" : ""}`}
       </summary>
       <pre className="mt-1 max-h-48 overflow-auto rounded bg-zinc-950 p-2 text-[10px]">
         {pretty}

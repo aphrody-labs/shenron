@@ -1437,12 +1437,13 @@ export async function getAssetStats(): Promise<AssetStats> {
  */
 export type TriAssets = "naturel" | "recent" | "lourd" | "petit" | "rattachement";
 
-export const TRIS_ASSETS: { cle: TriAssets; libelle: string }[] = [
-  { cle: "naturel", libelle: "Ordre naturel (chemin)" },
-  { cle: "recent", libelle: "Ajout le plus récent" },
-  { cle: "lourd", libelle: "Les plus lourds" },
-  { cle: "petit", libelle: "Les plus petits (px)" },
-  { cle: "rattachement", libelle: "Non rattachés d'abord" },
+/** Sort options in menu order; labels are `admin.dbAssets.sorts.<id>`. */
+export const TRIS_ASSETS: readonly TriAssets[] = [
+  "naturel",
+  "recent",
+  "lourd",
+  "petit",
+  "rattachement",
 ];
 
 /** Clé de tri naturelle : chaque nombre du chemin est comparé comme un nombre. */

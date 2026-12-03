@@ -12,6 +12,7 @@
  * la session de l'admin et purgent le cache de l'écran elles-mêmes.
  */
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { hideCommentAction, pinCommentAction, restoreCommentAction } from "./_actions";
 import { SOCIAL_KIND_LABELS, type SocialKind } from "@/lib/social-shared";
@@ -47,6 +48,7 @@ const STATUS_STYLES: Record<QueueRow["status"], string> = {
 };
 
 export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
+  const t = useTranslations("admin.commentModeration");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -54,14 +56,14 @@ export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
     setError(null);
     startTransition(async () => {
       const res = await run();
-      if (!res.ok) setError(res.error ?? "Action impossible.");
+      if (!res.ok) setError(res.error ?? t("actionFailed"));
     });
   }
 
   if (rows.length === 0) {
     return (
       <p className="rounded-lg border border-white/10 bg-white/[0.02] p-6 text-[14px] text-white/50">
-        Aucun commentaire pour l&apos;instant. La file se remplira dès la première discussion.
+        {t("empty")}
       </p>
     );
   }
@@ -84,15 +86,15 @@ export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
               className={`rounded-full border px-2 py-[1px] text-[11px] uppercase tracking-wider ${STATUS_STYLES[row.status]}`}
             >
               {row.status === "visible"
-                ? "en ligne"
+                ? t("statusVisible")
                 : row.status === "hidden"
-                  ? "masqué"
-                  : "retiré par l'auteur"}
+                  ? t("statusHidden")
+                  : t("statusDeleted")}
             </span>
             <span className="text-white/70">{row.authorName}</span>
             {row.agentName && (
               <span className="rounded-full border border-sky-400/40 px-2 text-[11px] text-sky-300">
-                agent
+                {t("agent")}
               </span>
             )}
             <time dateTime={row.createdAt}>{dateFormat.format(new Date(row.createdAt))}</time>
@@ -108,7 +110,7 @@ export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
             )}
             {row.pinned && (
               <span className="rounded-full border border-dbz-orange/40 px-2 text-[11px] text-dbz-orange">
-                épinglé
+                {t("pinned")}
               </span>
             )}
           </header>
@@ -123,7 +125,7 @@ export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
                 href={`${row.href}#c-${row.id}`}
                 className="text-dbz-orange underline-offset-4 hover:underline"
               >
-                Voir en contexte ↗
+                {t("viewInContext")}
               </Link>
             )}
             {row.status === "visible" ? (
@@ -133,7 +135,7 @@ export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
                 onClick={() => act(() => hideCommentAction(row.id))}
                 className="text-white/60 hover:text-red-300 disabled:opacity-40"
               >
-                Masquer
+                {t("hide")}
               </button>
             ) : (
               <button
@@ -142,7 +144,7 @@ export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
                 onClick={() => act(() => restoreCommentAction(row.id))}
                 className="text-white/60 hover:text-emerald-300 disabled:opacity-40"
               >
-                Rétablir
+                {t("restore")}
               </button>
             )}
             <button
@@ -151,7 +153,7 @@ export function ModerationQueue({ rows }: { rows: readonly QueueRow[] }) {
               onClick={() => act(() => pinCommentAction(row.id, row.pinned))}
               className="text-white/60 hover:text-dbz-orange disabled:opacity-40"
             >
-              {row.pinned ? "Désépingler" : "Épingler"}
+              {row.pinned ? t("unpin") : t("pin")}
             </button>
           </footer>
         </article>

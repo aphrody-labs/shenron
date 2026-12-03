@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Ticket as TicketIcon, RefreshCw, ExternalLink } from "lucide-react";
 import type { TicketKind, TicketRow as TicketDto } from "@aphrody/shenron-api/bot-client";
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { TicketAccessPanel } from "./TicketAccessPanel";
 
@@ -15,31 +16,18 @@ interface TicketRow extends TicketDto {
   createdAt: string;
 }
 
-const KIND_LABEL: Record<TicketRow["kind"], { label: string; color: string; description: string }> =
-  {
-    report: {
-      label: "Signalement",
-      color: "text-red-400 border-red-500/40",
-      description: "Signalement d'un problème ou d'un utilisateur",
-    },
-    achat: {
-      label: "Achat",
-      color: "text-blue-400 border-blue-500/40",
-      description: "Demande liée à un achat dans la boutique",
-    },
-    shop: {
-      label: "Boutique",
-      color: "text-dbz-yellow border-dbz-yellow/40",
-      description: "Question ou problème sur la boutique",
-    },
-    abus: {
-      label: "Abus de permission",
-      color: "text-orange-400 border-orange-500/40",
-      description: "Signalement d'un abus de modération",
-    },
-  };
+/** Label and description live under `admin.tickets.kinds.<kind>`. */
+const KIND_COLOR: Record<TicketRow["kind"], string> = {
+  report: "text-red-400 border-red-500/40",
+  achat: "text-blue-400 border-blue-500/40",
+  shop: "text-dbz-yellow border-dbz-yellow/40",
+  abus: "text-orange-400 border-orange-500/40",
+};
 
 export default function TicketsPage() {
+  const t = useTranslations("admin.tickets");
+  const tc = useTranslations("common");
+  const locale = useLocale();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<"all" | "open" | "closed">("open");
 
@@ -59,13 +47,9 @@ export default function TicketsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">TICKETS</h1>
-        <p className="text-sm text-white/60 mb-1">
-          Gérez les tickets d&apos;assistance ouverts par les membres du serveur.
-        </p>
-        <p className="text-xs text-white/50 uppercase tracking-widest">
-          Un ticket = un salon Discord dédié entre le membre et les modérateurs
-        </p>
+        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">{t("title")}</h1>
+        <p className="text-sm text-white/60 mb-1">{t("intro")}</p>
+        <p className="text-xs text-white/50 uppercase tracking-widest">{t("tagline")}</p>
       </header>
 
       <TicketAccessPanel />
@@ -81,19 +65,22 @@ export default function TicketsPage() {
                 onClick={() => setFilter(f)}
                 className={`dbz-button !text-xs !py-1 !px-3 ${filter === f ? "" : "opacity-50 hover:opacity-80"}`}
               >
-                {f === "open" ? "Ouverts" : f === "closed" ? "Fermés" : "Tous"}
+                {f === "open"
+                  ? t("filterOpen")
+                  : f === "closed"
+                    ? t("filterClosed")
+                    : tc("filterAll")}
               </button>
             ))}
           </div>
           <span className="ml-auto text-xs text-white/50">
-            {tickets.data?.total ?? 0} ticket
-            {(tickets.data?.total ?? 0) !== 1 ? "s" : ""}
+            {t("count", { count: tickets.data?.total ?? 0 })}
           </span>
           <button
             type="button"
             onClick={() => qc.invalidateQueries({ queryKey: ["tickets"] })}
             className="dbz-button-ghost !py-1 !px-2"
-            title="Actualiser"
+            title={t("refresh")}
           >
             <RefreshCw className="h-3 w-3" />
           </button>
@@ -105,28 +92,26 @@ export default function TicketsPage() {
           <p className="font-saiyan text-dbz-orange text-xl mb-2">
             <LoadingText />
           </p>
-          <p className="text-sm text-white/50">Récupération des tickets.</p>
+          <p className="text-sm text-white/50">{t("loading")}</p>
         </div>
       )}
 
       {tickets.isError && (
         <div className="dbz-panel p-6 text-center border-l-4 border-red-500">
-          <p className="font-saiyan text-red-400 mb-2">Erreur de chargement</p>
-          <p className="text-sm text-white/50">
-            Impossible de récupérer les tickets. Vérifiez que le bot est en ligne.
-          </p>
+          <p className="font-saiyan text-red-400 mb-2">{t("loadError")}</p>
+          <p className="text-sm text-white/50">{t("loadErrorBody")}</p>
         </div>
       )}
 
       {!tickets.isLoading && !tickets.isError && tickets.data?.rows.length === 0 && (
         <div className="dbz-panel p-8 text-center">
-          <p className="font-saiyan text-dbz-yellow text-xl mb-2">AUCUN TICKET</p>
+          <p className="font-saiyan text-dbz-yellow text-xl mb-2">{t("emptyTitle")}</p>
           <p className="text-sm text-white/50">
             {filter === "open"
-              ? "Aucun ticket ouvert. Tout va bien !"
+              ? t("emptyOpen")
               : filter === "closed"
-                ? "Aucun ticket fermé pour le moment."
-                : "Aucun ticket enregistré."}
+                ? t("emptyClosed")
+                : t("emptyAll")}
           </p>
         </div>
       )}
@@ -134,26 +119,28 @@ export default function TicketsPage() {
       {close.isError && (
         <div className="dbz-panel p-3 border-l-4 border-red-500">
           <p className="text-sm text-red-400">
-            Erreur lors de la fermeture :{" "}
-            {close.error instanceof Error ? close.error.message : "erreur inconnue"}
+            {t("closeError", {
+              message: close.error instanceof Error ? close.error.message : t("unknownError"),
+            })}
           </p>
         </div>
       )}
 
       <div className="space-y-3">
-        {tickets.data?.rows.map((t) => {
-          const meta = KIND_LABEL[t.kind] ?? {
-            label: t.kind,
-            color: "text-white/50 border-white/10",
-            description: "",
+        {tickets.data?.rows.map((ticket) => {
+          const known = ticket.kind in KIND_COLOR;
+          const meta = {
+            label: known ? t(`kinds.${ticket.kind}.label`) : ticket.kind,
+            color: KIND_COLOR[ticket.kind] ?? "text-white/50 border-white/10",
+            description: known ? t(`kinds.${ticket.kind}.description`) : "",
           };
-          const createdDate = new Date(t.createdAt);
-          const closedDate = t.closedAt ? new Date(t.closedAt) : null;
+          const createdDate = new Date(ticket.createdAt);
+          const closedDate = ticket.closedAt ? new Date(ticket.closedAt) : null;
           // Lien Discord vers le salon du ticket (pas un DM)
-          const discordLink = `https://discord.com/channels/@me/${t.channelId}`;
+          const discordLink = `https://discord.com/channels/@me/${ticket.channelId}`;
 
           return (
-            <div key={t.id} className="dbz-panel p-5">
+            <div key={ticket.id} className="dbz-panel p-5">
               <div className="flex items-start gap-4">
                 {/* Badge type */}
                 <div
@@ -163,19 +150,19 @@ export default function TicketsPage() {
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  {/* En-tête */}
+                  {/* En-ticketête */}
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className={`font-semibold text-sm ${meta.color.split(" ")[0]}`}>
                       {meta.label}
                     </span>
-                    <span className="text-xs text-white/50 font-mono">#{t.id}</span>
-                    {t.closed ? (
+                    <span className="text-xs text-white/50 font-mono">#{ticket.id}</span>
+                    {ticket.closed ? (
                       <span className="px-2 py-0.5 text-xs font-bold bg-white/5 text-white/50 border border-white/10 rounded uppercase">
-                        Fermé
+                        {t("statusClosed")}
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 text-xs font-bold bg-green-500/20 text-green-300 border border-green-500/40 rounded uppercase">
-                        Ouvert
+                        {t("statusOpen")}
                       </span>
                     )}
                   </div>
@@ -187,55 +174,61 @@ export default function TicketsPage() {
                   {/* Dates */}
                   <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-white/50 mb-2">
                     <span>
-                      Ouvert le{" "}
-                      {createdDate.toLocaleDateString("fr-FR", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })}{" "}
-                      à{" "}
-                      {createdDate.toLocaleTimeString("fr-FR", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                    <span>
-                      Membre :{" "}
-                      <span
-                        className="font-mono text-white/60"
-                        title={`Identifiant Discord : ${t.ownerId}`}
-                      >
-                        {t.ownerId}
-                      </span>
-                    </span>
-                    {t.closed && closedDate && (
-                      <span>
-                        Fermé le{" "}
-                        {closedDate.toLocaleDateString("fr-FR", {
+                      {t("openedAt", {
+                        date: createdDate.toLocaleDateString(locale, {
                           day: "numeric",
                           month: "long",
                           year: "numeric",
-                        })}
-                        {t.closedBy && (
-                          <>
-                            {" "}
-                            par{" "}
-                            <span
-                              className="font-mono text-white/60"
-                              title={`Identifiant Discord : ${t.closedBy}`}
-                            >
-                              {t.closedBy}
-                            </span>
-                          </>
-                        )}
+                        }),
+                        time: createdDate.toLocaleTimeString(locale, {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }),
+                      })}
+                    </span>
+                    <span>
+                      {t("member")}{" "}
+                      <span
+                        className="font-mono text-white/60"
+                        title={t("discordId", { id: ticket.ownerId })}
+                      >
+                        {ticket.ownerId}
+                      </span>
+                    </span>
+                    {ticket.closed && closedDate && (
+                      <span>
+                        {ticket.closedBy
+                          ? t.rich("closedOnBy", {
+                              date: closedDate.toLocaleDateString(locale, {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                              }),
+                              id: ticket.closedBy,
+                              who: (chunks) => (
+                                <span
+                                  className="font-mono text-white/60"
+                                  title={t("discordId", { id: ticket.closedBy ?? "" })}
+                                >
+                                  {chunks}
+                                </span>
+                              ),
+                            })
+                          : t("closedOn", {
+                              date: closedDate.toLocaleDateString(locale, {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                              }),
+                            })}
                       </span>
                     )}
                   </div>
 
                   {/* Contexte */}
-                  {t.context && (
+                  {ticket.context && (
                     <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm text-white/60 bg-white/5 rounded p-2">
-                      {t.context}
+                      {ticket.context}
                     </p>
                   )}
                 </div>
@@ -247,28 +240,24 @@ export default function TicketsPage() {
                     target="_blank"
                     rel="noreferrer"
                     className="dbz-button-ghost !py-1 !px-2 flex items-center gap-1 !text-xs"
-                    title="Ouvrir le salon du ticket dans Discord"
+                    title={t("openInDiscord")}
                   >
                     <ExternalLink className="h-3 w-3" />
                     Discord
                   </a>
-                  {!t.closed && (
+                  {!ticket.closed && (
                     <button
                       type="button"
                       onClick={() => {
-                        if (
-                          confirm(
-                            `Fermer le ticket #${t.id} ?\n\nLe salon Discord sera archivé et le membre ne pourra plus écrire dedans.`,
-                          )
-                        )
-                          close.mutate(t.channelId);
+                        if (confirm(t("closeConfirm", { id: ticket.id })))
+                          close.mutate(ticket.channelId);
                       }}
                       disabled={close.isPending}
                       className="dbz-button !py-1 !px-2 !text-xs flex items-center gap-1 bg-red-500/80 hover:bg-red-500 disabled:opacity-40"
-                      title="Fermer ce ticket"
+                      title={t("closeTicket")}
                     >
                       <Lock className="h-3 w-3" />
-                      Fermer
+                      {tc("close")}
                     </button>
                   )}
                 </div>

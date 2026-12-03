@@ -20,7 +20,7 @@ import { useTranslations } from "next-intl";
 import { SmartField } from "@/components/admin/SmartField";
 import { api, apiAt } from "@/lib/admin-api";
 import { assetUrl } from "@/lib/assets";
-import { TABLE_LABELS, colLabel } from "@/lib/db-labels";
+import { columnLabel, tableLabel } from "@/lib/db-labels";
 import { WIKI_TABLE_SPECS, crudBase, isWikiTable } from "@/lib/wiki-tables";
 import { buildSubmitBody, IMAGE_COL_RE, isImageColumn, isStudioTable } from "@/lib/wiki-fields";
 import { browserWikiSnapshotHash } from "@/lib/wiki-snapshot";
@@ -41,6 +41,8 @@ interface TableSpec {
 
 export default function TablePage() {
   const common = useTranslations("common");
+  const t = useTranslations("admin.databaseTable");
+  const dbLabels = useTranslations("admin.database");
   const adminCatalogText = useAdminCatalogText();
   const { table } = useParams<{ table: string }>();
   const router = useRouter();
@@ -102,7 +104,7 @@ export default function TablePage() {
               table === "db_character_variant_staff_credits" ||
               table === "db_character_variant_voice_actors"
             ? adminCatalogText(`fields.${column}` as AdminWikiFieldKey)
-            : colLabel(column);
+            : columnLabel(dbLabels, column);
   const offset = page * limit;
   const listQuery = normalizeWikiListQuery({ limit, offset, q: debouncedSearch });
   const collectionQuery = parentFilter
@@ -113,8 +115,8 @@ export default function TablePage() {
   // Auto-dismiss toast
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const wikiSpecRaw = WIKI_TABLE_SPECS[table];
@@ -131,7 +133,7 @@ export default function TablePage() {
         mutableColumns: wikiSpecRaw.mutableColumns,
         description: null,
       }
-    : tableSpec.data?.tables.find((t) => t.name === table);
+    : tableSpec.data?.tables.find((candidate) => candidate.name === table);
 
   // Identifiant d'une ligne. `spec.pk` peut porter PLUSIEURS colonnes pour les
   // tables de jointure (« character_id,technique_id ») : lire `row[spec.pk]` tel
@@ -166,8 +168,8 @@ export default function TablePage() {
 
   // Débounce de la recherche → une requête par terme stabilisé (pas par frappe).
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search.trim()), 250);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(timer);
   }, [search]);
 
   const rows = useQuery({
@@ -210,10 +212,10 @@ export default function TablePage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["db", table] });
       setCreating(false);
-      setToast({ type: "success", msg: "Entrée créée avec succès." });
+      setToast({ type: "success", msg: t("created") });
     },
     onError: (err: Error) => {
-      setToast({ type: "error", msg: `Erreur : ${err.message}` });
+      setToast({ type: "error", msg: t("errorMessage", { message: err.message }) });
     },
   });
 
@@ -221,7 +223,7 @@ export default function TablePage() {
     mutationFn: async (data: { id: unknown; body: Record<string, unknown> }) => {
       if (table !== "db_character_variants") return client.put(rowPath(data.id), data.body);
       if (!editing || rowId(editing) !== String(data.id)) {
-        throw new Error("La fiche sélectionnée a changé. Rouvrez-la avant d’enregistrer.");
+        throw new Error(t("staleRow"));
       }
       const expected = structuredClone(editing);
       return client.put(rowPath(data.id), {
@@ -233,10 +235,10 @@ export default function TablePage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["db", table] });
       setEditing(null);
-      setToast({ type: "success", msg: "Entrée modifiée avec succès." });
+      setToast({ type: "success", msg: t("updated") });
     },
     onError: (err: Error) => {
-      setToast({ type: "error", msg: `Erreur : ${err.message}` });
+      setToast({ type: "error", msg: t("errorMessage", { message: err.message }) });
     },
   });
 
@@ -245,11 +247,11 @@ export default function TablePage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["db", table] });
       setDeleteTarget(null);
-      setToast({ type: "success", msg: "Entrée supprimée." });
+      setToast({ type: "success", msg: t("deleted") });
     },
     onError: (err: Error) => {
       setDeleteTarget(null);
-      setToast({ type: "error", msg: `Erreur : ${err.message}` });
+      setToast({ type: "error", msg: t("errorMessage", { message: err.message }) });
     },
   });
 
@@ -262,7 +264,7 @@ export default function TablePage() {
           ? adminCatalogText("tables.db_character_variant_staff_credits")
           : table === "db_character_variant_voice_actors"
             ? adminCatalogText("tables.db_character_variant_voice_actors")
-            : (TABLE_LABELS[table] ?? table);
+            : tableLabel(dbLabels, table);
   const workflowReturnParams = new URLSearchParams();
   if (characterId) workflowReturnParams.set("characterId", characterId);
   if (versionId) workflowReturnParams.set("versionId", versionId);
@@ -313,7 +315,7 @@ export default function TablePage() {
           className="btn btn-ghost"
         >
           <FlecheGauche className="h-4 w-4" />
-          <span className="sr-only">Retour</span>
+          <span className="sr-only">{common("back")}</span>
         </button>
         <div className="flex-1 min-w-0">
           <h2 className="font-saiyan text-xl uppercase text-dbz-orange">{humanLabel}</h2>
@@ -322,10 +324,7 @@ export default function TablePage() {
         </div>
         <div className="text-sm text-white/50 tabular-nums">
           {rows.data ? (
-            <>
-              {total.toLocaleString("fr-FR")} entrée{total > 1 ? "s" : ""} · page {page + 1} sur{" "}
-              {pagination.pages}
-            </>
+            t("count", { total, page: page + 1, pages: pagination.pages })
           ) : (
             <output>{rows.isError ? common("error") : common("loading")}</output>
           )}
@@ -333,7 +332,7 @@ export default function TablePage() {
         {spec && !spec.readonly && (
           <button type="button" onClick={openCreate} className="btn btn-primary">
             <Plus className="h-4 w-4" />
-            Nouvelle entrée
+            {t("newEntry")}
           </button>
         )}
       </div>
@@ -366,8 +365,8 @@ export default function TablePage() {
             <input
               type="search"
               className="input pl-9"
-              aria-label={`Rechercher dans ${humanLabel.toLowerCase()}`}
-              placeholder={`Rechercher dans ${humanLabel.toLowerCase()}…`}
+              aria-label={t("searchIn", { label: humanLabel.toLowerCase() })}
+              placeholder={t("searchInPlaceholder", { label: humanLabel.toLowerCase() })}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -382,17 +381,17 @@ export default function TablePage() {
         <div className="card animate-pulse h-64" />
       ) : rows.isError ? (
         <div className="card text-center py-12">
-          <p className="text-dbz-orange font-saiyan uppercase mb-1">Erreur de chargement</p>
-          <p className="text-white/50 text-sm">Impossible de récupérer les données.</p>
+          <p className="text-dbz-orange font-saiyan uppercase mb-1">{t("loadErrorTitle")}</p>
+          <p className="text-white/50 text-sm">{t("loadErrorText")}</p>
         </div>
       ) : rows.data?.rows.length === 0 ? (
         <div className="card text-center py-12">
-          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">Aucune entrée</p>
-          <p className="text-white/50 text-sm mb-4">Cette section est vide pour l&apos;instant.</p>
+          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">{t("emptyTitle")}</p>
+          <p className="text-white/50 text-sm mb-4">{t("emptyText")}</p>
           {spec && !spec.readonly && (
             <button type="button" onClick={openCreate} className="btn btn-primary">
               <Plus className="h-4 w-4" />
-              Créer la première entrée
+              {t("createFirst")}
             </button>
           )}
         </div>
@@ -421,7 +420,7 @@ export default function TablePage() {
                 >
                   {cols.map((c) => (
                     <td key={c} className="max-w-[200px] truncate px-3 py-2 text-xs">
-                      {renderCell(row[c], c, table)}
+                      {renderCell(row[c], c, table, { yes: t("yes"), no: t("no") })}
                     </td>
                   ))}
                   <td className="px-3 py-2 text-right">
@@ -431,7 +430,7 @@ export default function TablePage() {
                           type="button"
                           onClick={() => openEdit(row)}
                           className="btn btn-ghost px-2 h-7 text-xs"
-                          title="Modifier"
+                          title={t("edit")}
                         >
                           <Crayon className="h-3 w-3" />
                         </button>
@@ -439,7 +438,7 @@ export default function TablePage() {
                           type="button"
                           onClick={() => setDeleteTarget(row)}
                           className="btn btn-ghost px-2 h-7 text-xs text-red-400 hover:border-red-500/50 hover:bg-red-500/10"
-                          title="Supprimer"
+                          title={t("delete")}
                         >
                           <Corbeille className="h-3 w-3" />
                         </button>
@@ -461,7 +460,7 @@ export default function TablePage() {
           disabled={rows.isFetching || (rows.data ? !pagination.hasPrevious : page === 0)}
           className="btn btn-ghost"
         >
-          Page précédente
+          {t("previousPage")}
         </button>
         <span className="text-xs text-white/50 tabular-nums">
           {pagination.start}–{pagination.end} / {total.toLocaleString("fr-FR")}
@@ -472,7 +471,7 @@ export default function TablePage() {
           disabled={rows.isFetching || !rows.data || !pagination.hasNext}
           className="btn btn-ghost"
         >
-          Page suivante
+          {t("nextPage")}
         </button>
       </div>
 
@@ -521,9 +520,14 @@ export default function TablePage() {
   );
 }
 
-function renderCell(v: unknown, col?: string, table?: string): ReactNode {
+function renderCell(
+  v: unknown,
+  col: string,
+  table: string,
+  booleanLabels: { yes: string; no: string },
+): ReactNode {
   if (v === null || v === undefined) return <span className="text-white/25">—</span>;
-  if (typeof v === "boolean") return v ? "Oui" : "Non";
+  if (typeof v === "boolean") return v ? booleanLabels.yes : booleanLabels.no;
   if (typeof v === "object")
     return (
       <code className="text-[10px] text-white/50 font-mono">{JSON.stringify(v).slice(0, 60)}</code>
@@ -609,6 +613,9 @@ type AdminWikiFieldKey =
 
 function EditModal({ row, rowId, spec, onClose, onSave, saving, mode }: EditProps) {
   const adminCatalogText = useAdminCatalogText();
+  const t = useTranslations("admin.databaseTable");
+  const dbLabels = useTranslations("admin.database");
+  const common = useTranslations("common");
   const supplementaryArticle =
     spec.name === "db_character_variants" &&
     spec.mutableColumns.length === 1 &&
@@ -627,7 +634,7 @@ function EditModal({ row, rowId, spec, onClose, onSave, saving, mode }: EditProp
         <div className="mb-5 flex items-center justify-between">
           <div>
             <h3 className="font-saiyan text-lg uppercase text-dbz-orange">
-              {mode === "create" ? "Nouvelle entrée" : "Modifier l'entrée"}
+              {mode === "create" ? t("newEntry") : t("editEntry")}
             </h3>
             <p className="text-xs text-white/50 font-mono mt-0.5">
               {mode === "create" ? spec.name : `${spec.name} · ${spec.pk} = ${rowId ?? ""}`}
@@ -637,7 +644,7 @@ function EditModal({ row, rowId, spec, onClose, onSave, saving, mode }: EditProp
             type="button"
             onClick={onClose}
             className="btn btn-ghost px-2"
-            aria-label="Fermer"
+            aria-label={common("close")}
           >
             <Croix className="h-4 w-4" />
           </button>
@@ -658,7 +665,7 @@ function EditModal({ row, rowId, spec, onClose, onSave, saving, mode }: EditProp
                         spec.name === "db_character_variant_staff_credits" ||
                         spec.name === "db_character_variant_voice_actors"
                       ? adminCatalogText(`fields.${c}` as AdminWikiFieldKey)
-                      : colLabel(c)}
+                      : columnLabel(dbLabels, c)}
                 <span className="ml-2 text-white/25 font-mono normal-case font-normal">{c}</span>
               </label>
               <SmartField
@@ -679,11 +686,11 @@ function EditModal({ row, rowId, spec, onClose, onSave, saving, mode }: EditProp
 
         <div className="mt-5 flex justify-end gap-2 border-t border-dbz-border/40 pt-4">
           <button type="button" onClick={onClose} className="btn btn-ghost">
-            Annuler
+            {common("cancel")}
           </button>
           <button type="button" onClick={submit} disabled={saving} className="btn btn-primary">
             <Enregistrer className="h-3 w-3" />
-            {saving ? "Enregistrement…" : "Enregistrer les modifications"}
+            {saving ? t("saving") : t("saveChanges")}
           </button>
         </div>
       </div>
@@ -700,26 +707,31 @@ interface DeleteProps {
 }
 
 function DeleteModal({ rowId, tableName, onClose, onConfirm, deleting }: DeleteProps) {
+  const t = useTranslations("admin.databaseTable");
+  const common = useTranslations("common");
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur">
       <div className="dbz-panel w-full max-w-md p-6">
         <div className="mb-4 flex items-center gap-3">
           <Alerte className="h-6 w-6 text-red-400 shrink-0" />
-          <h3 className="font-saiyan text-lg uppercase text-red-400">Supprimer cette entrée ?</h3>
+          <h3 className="font-saiyan text-lg uppercase text-red-400">{t("deleteTitle")}</h3>
         </div>
         <p className="text-sm text-white/70 mb-1">
-          Vous êtes sur le point de supprimer l&apos;entrée{" "}
-          <code className="text-dbz-orange font-mono text-xs">{rowId}</code> de la section{" "}
-          <strong className="text-white">{tableName}</strong>.
+          {t.rich("deleteText", {
+            id: rowId,
+            section: tableName,
+            code: (chunks) => <code className="text-dbz-orange font-mono text-xs">{chunks}</code>,
+            strong: (chunks) => <strong className="text-white">{chunks}</strong>,
+          })}
         </p>
-        <p className="text-sm text-red-400/80 font-semibold mb-6">Cette action est irréversible.</p>
+        <p className="text-sm text-red-400/80 font-semibold mb-6">{t("irreversible")}</p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn btn-ghost" disabled={deleting}>
-            Annuler
+            {common("cancel")}
           </button>
           <button type="button" onClick={onConfirm} disabled={deleting} className="btn btn-danger">
             <Corbeille className="h-3.5 w-3.5" />
-            {deleting ? "Suppression…" : "Oui, supprimer définitivement"}
+            {deleting ? t("deleting") : t("confirmDelete")}
           </button>
         </div>
       </div>

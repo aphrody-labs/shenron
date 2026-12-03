@@ -5,7 +5,8 @@
 // `window.shenronNative` (injected by the desktop host) gives direct IPC access
 // to the local models and the Shenron RAG. The answer is grounded on retrieved passages and cites them.
 import { useEffect, useState } from "react";
-import { EMPTY_RETRIEVAL_NOTICE, formatRagContext } from "./ia-cockpit-view";
+import { useTranslations } from "next-intl";
+import { formatRagContext } from "./ia-cockpit-view";
 
 interface NativeStatus {
   chat: { ready: boolean; model?: string };
@@ -40,6 +41,7 @@ const SYSTEM =
   "Tu es l'assistant éditorial de Shenron (Dragon Ball). Réponds en français, uniquement à partir des passages fournis ; cite-les par leur numéro [n]. Si les passages ne suffisent pas, dis-le.";
 
 export function NativeAiPanel() {
+  const t = useTranslations("admin.nativeAi");
   const [native, setNative] = useState<ShenronNative | null>(null);
   const [status, setStatus] = useState<NativeStatus | null>(null);
   const [question, setQuestion] = useState("");
@@ -71,7 +73,7 @@ export function NativeAiPanel() {
       setSources(results);
       // Without passages the model would answer from its own memory: say so instead.
       if (results.length === 0) {
-        setError(EMPTY_RETRIEVAL_NOTICE);
+        setError(t("emptyRetrieval"));
         return;
       }
       const reply = await native.chat([
@@ -81,7 +83,7 @@ export function NativeAiPanel() {
           content: `Passages :\n${formatRagContext(results)}\n\nQuestion : ${question.trim()}`,
         },
       ]);
-      setAnswer(reply.choices?.[0]?.message?.content ?? "(réponse vide)");
+      setAnswer(reply.choices?.[0]?.message?.content ?? t("emptyAnswer"));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -98,7 +100,7 @@ export function NativeAiPanel() {
   return (
     <section className="mb-6 space-y-3 rounded-xl border border-white/10 bg-black/30 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">IA locale (application Shenron)</h2>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
         <div className="flex flex-wrap gap-2 text-xs">
           {roles.map(([label, role]) => (
             <span
@@ -109,7 +111,7 @@ export function NativeAiPanel() {
                   : "rounded-full bg-white/10 px-2 py-1 opacity-70"
               }
             >
-              {label} : {role?.ready ? role.model : "non chargé"}
+              {t("roleStatus", { label, model: role?.ready ? (role.model ?? "") : t("notLoaded") })}
             </span>
           ))}
         </div>
@@ -122,9 +124,9 @@ export function NativeAiPanel() {
         }}
       >
         <input
-          aria-label="Question à l'IA locale"
+          aria-label={t("questionLabel")}
           className="flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-2"
-          placeholder="Question sur le corpus (réponse sourcée par le modèle local)"
+          placeholder={t("questionPlaceholder")}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
         />
@@ -133,7 +135,7 @@ export function NativeAiPanel() {
           disabled={busy || question.trim().length < 2}
           className="rounded-lg bg-white/10 px-4 py-2 disabled:opacity-50"
         >
-          {busy ? "…" : "Demander"}
+          {busy ? "…" : t("ask")}
         </button>
       </form>
       {error ? (

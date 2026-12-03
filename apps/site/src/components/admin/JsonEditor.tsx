@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, Check, Code2 } from "lucide-react";
 import { PlainField } from "@/components/editor/PlainField";
+import { useTranslations } from "next-intl";
 
 /**
  * Éditeur JSON visuel : textarea monospace avec validation `JSON.parse` live,
@@ -20,6 +21,7 @@ export function JsonEditor({
   rows?: number;
   placeholder?: string;
 }) {
+  const t = useTranslations("admin.jsonEditor");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -69,28 +71,28 @@ export function JsonEditor({
           </span>
         ) : value.trim() ? (
           <span className="inline-flex items-center gap-1 text-emerald-400">
-            <Check className="h-3 w-3" /> JSON valide
+            <Check className="h-3 w-3" /> {t("valid")}
           </span>
         ) : (
-          <span className="text-white/50">Vide</span>
+          <span className="text-white/50">{t("empty")}</span>
         )}
         <button
           type="button"
           onClick={prettify}
           disabled={!!error}
           className="ml-auto btn btn-ghost px-2"
-          title="Prettify"
+          title={t("prettify")}
         >
-          <Code2 className="h-3 w-3" /> Prettify
+          <Code2 className="h-3 w-3" /> {t("prettify")}
         </button>
         <button
           type="button"
           onClick={minify}
           disabled={!!error}
           className="btn btn-ghost px-2"
-          title="Minify"
+          title={t("minify")}
         >
-          Minify
+          {t("minify")}
         </button>
       </div>
     </div>

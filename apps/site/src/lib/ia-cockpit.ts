@@ -26,10 +26,12 @@ import {
 
 export type SourceStatus = "ok" | "unavailable" | "unconfigured";
 
+/**
+ * The report carries no display label: the cockpit names each source in the reader's language
+ * from its key (`admin.iaCockpit.sources.<key>`).
+ */
 export interface SourceReport<T> {
   status: SourceStatus;
-  /** Human label (French UI). */
-  label: string;
   /** What was queried: route, table or file. Never carries a secret. */
   target: string;
   /** Measured duration; null when the source was not queried at all. */
@@ -47,7 +49,6 @@ export class SourceNotConfiguredError extends Error {
 }
 
 export interface SourceSpec<T> {
-  label: string;
   target: string;
   run: () => Promise<T>;
 }
@@ -67,7 +68,7 @@ export async function probeSource<T>(
   clock: () => number = () => performance.now(),
 ): Promise<SourceReport<T>> {
   const start = clock();
-  const base = { label: spec.label, target: spec.target };
+  const base = { target: spec.target };
   try {
     const data = await spec.run();
     return { ...base, status: "ok", latencyMs: Math.round(clock() - start), data, error: null };
@@ -521,7 +522,7 @@ export type IaSourceKey = keyof IaCockpitSources;
 interface IaCockpitSummary {
   /** `ok` only when every source answered. */
   status: "ok" | "degraded";
-  failing: Array<{ key: IaSourceKey; label: string; status: SourceStatus; error: string }>;
+  failing: Array<{ key: IaSourceKey; status: SourceStatus; error: string }>;
   /** Engine answering search traffic according to RAG_BACKEND. */
   serving: {
     engine: string;
@@ -565,7 +566,6 @@ const SOURCE_KEYS: IaSourceKey[] = [
 function summarizeIaCockpit(backend: RagBackendInfo, sources: IaCockpitSources): IaCockpitSummary {
   const failing = SOURCE_KEYS.filter((key) => sources[key].status !== "ok").map((key) => ({
     key,
-    label: sources[key].label,
     status: sources[key].status,
     error: sources[key].error ?? "Source indisponible",
   }));

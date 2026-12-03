@@ -27,11 +27,12 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { apiAt } from "@/lib/admin-api";
-import { TABLE_LABELS, colLabel } from "@/lib/db-labels";
+import { columnLabel, tableLabel } from "@/lib/db-labels";
 import { isStudioTable } from "@/lib/wiki-fields";
 import { canRestoreCardImage } from "@/lib/card-image-history";
 import { CardImageHistoryRestore } from "./CardImageHistoryRestore";
 import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
+import { useLocale, useTranslations } from "next-intl";
 
 interface Revision {
   id: string;
@@ -48,29 +49,29 @@ interface Revision {
 
 const client = apiAt("/api/wiki-history");
 
-const ACTION_META: Record<string, { label: string; cls: string; icon: React.ReactNode }> = {
+const strongWhite = (chunks: React.ReactNode) => <strong className="text-white">{chunks}</strong>;
+
+type HistoryText = ReturnType<typeof useTranslations<"admin.wikiHistory">>;
+
+/** Action badges; the label is `admin.wikiHistory.actions.<action>`. */
+const ACTION_META: Record<string, { cls: string; icon: React.ReactNode }> = {
   create: {
-    label: "Création",
     cls: "border-green-500/40 text-green-300 bg-green-500/10",
     icon: <Plus className="h-3 w-3" />,
   },
   update: {
-    label: "Modification",
     cls: "border-dbz-blue-light/40 text-dbz-blue-light bg-dbz-blue-light/10",
     icon: <Pencil className="h-3 w-3" />,
   },
   delete: {
-    label: "Suppression",
     cls: "border-red-500/40 text-red-300 bg-red-500/10",
     icon: <Trash2 className="h-3 w-3" />,
   },
   visibility: {
-    label: "Visibilité",
     cls: "border-dbz-yellow/40 text-dbz-yellow bg-dbz-yellow/10",
     icon: <Eye className="h-3 w-3" />,
   },
   revert: {
-    label: "Retour arrière",
     cls: "border-purple-400/40 text-purple-300 bg-purple-500/10",
     icon: <RotateCcw className="h-3 w-3" />,
   },
@@ -78,18 +79,18 @@ const ACTION_META: Record<string, { label: string; cls: string; icon: React.Reac
 
 const ACTION_FILTERS = ["", "create", "update", "delete", "visibility", "revert"] as const;
 
-function relTime(iso: string): string {
+function relTime(iso: string, th: HistoryText, locale: string): string {
   const then = new Date(iso).getTime();
   const diff = Date.now() - then;
   const s = Math.round(diff / 1000);
-  if (s < 60) return "à l'instant";
+  if (s < 60) return th("justNow");
   const m = Math.round(s / 60);
-  if (m < 60) return `il y a ${m} min`;
+  if (m < 60) return th("minutesAgo", { count: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `il y a ${h} h`;
+  if (h < 24) return th("hoursAgo", { count: h });
   const d = Math.round(h / 24);
-  if (d < 30) return `il y a ${d} j`;
-  return new Date(iso).toLocaleDateString("fr-FR");
+  if (d < 30) return th("daysAgo", { count: d });
+  return new Date(iso).toLocaleDateString(locale);
 }
 
 function short(v: unknown): string {
@@ -109,6 +110,11 @@ export function WikiHistory({
 }) {
   const qc = useQueryClient();
   const t = useWikiEditorialText();
+  const th = useTranslations("admin.wikiHistory");
+  const tCommon = useTranslations("common");
+  const dbLabels = useTranslations("admin.database");
+  const locale = useLocale();
+  const actionLabel = (a: string) => (ACTION_META[a] ? th(`actions.${a}`) : a);
   const scoped = !!(table && rowId);
   const [action, setAction] = useState<string>("");
   const [page, setPage] = useState(0);
@@ -134,13 +140,13 @@ export function WikiHistory({
     mutationFn: (id: string) => client.post<{ ok: boolean; mode: string }>("", { id }),
     onSuccess: (res) => {
       setConfirmId(null);
-      const modeLabel =
+      const msg =
         res.mode === "delete"
-          ? "supprimée"
+          ? th("revertDeleted")
           : res.mode === "reinsert"
-            ? "restaurée (ré-insérée)"
-            : "restaurée";
-      setToast({ type: "success", msg: `Entrée ${modeLabel}.` });
+            ? th("revertReinserted")
+            : th("revertRestored");
+      setToast({ type: "success", msg });
       qc.invalidateQueries({ queryKey: ["wiki-history"] });
       qc.invalidateQueries({ queryKey: ["wiki-studio"] });
       qc.invalidateQueries({ queryKey: ["db"] });
@@ -148,7 +154,7 @@ export function WikiHistory({
     },
     onError: (err: Error) => {
       setConfirmId(null);
-      setToast({ type: "error", msg: `Échec : ${err.message}` });
+      setToast({ type: "error", msg: th("failed", { message: err.message }) });
       setTimeout(() => setToast(null), 4500);
     },
   });
@@ -192,7 +198,7 @@ export function WikiHistory({
                   : "border-dbz-border text-white/50 hover:border-dbz-orange/50 hover:text-white"
               }`}
             >
-              {a ? (ACTION_META[a]?.label ?? a) : "Tout"}
+              {a ? actionLabel(a) : th("filterAll")}
             </button>
           ))}
         </div>
@@ -203,22 +209,20 @@ export function WikiHistory({
       ) : rows.length === 0 ? (
         <div className="card py-10 text-center">
           <Clock className="mx-auto mb-2 h-6 w-6 text-white/25" />
-          <p className="font-saiyan uppercase text-white/50">Aucune révision</p>
+          <p className="font-saiyan uppercase text-white/50">{th("emptyTitle")}</p>
           <p className="mt-1 text-sm text-white/50">
-            {scoped
-              ? "Cette entité n'a pas encore d'historique d'édition."
-              : "Les modifications du wiki apparaîtront ici."}
+            {scoped ? th("emptyScoped") : th("emptyGlobal")}
           </p>
         </div>
       ) : (
         <ul className="space-y-2">
           {rows.map((r) => {
+            const label = actionLabel(r.action);
             const meta = ACTION_META[r.action] ?? {
-              label: r.action,
               cls: "border-white/20 text-white/60 bg-white/5",
               icon: null,
             };
-            const tableLabel = TABLE_LABELS[r.tableName] ?? r.tableName;
+            const humanTable = tableLabel(dbLabels, r.tableName);
             const isOpen = expanded[r.id];
             const canStudio = isStudioTable(r.tableName) && !r.rowId.includes(":");
             const cardHistory = r.tableName === "CardCatalogCard";
@@ -233,7 +237,7 @@ export function WikiHistory({
                     className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${meta.cls}`}
                   >
                     {meta.icon}
-                    {meta.label}
+                    {label}
                   </span>
                   <span className="min-w-0 flex-1">
                     {canStudio ? (
@@ -247,16 +251,16 @@ export function WikiHistory({
                       <span className="font-semibold text-white">{r.label || `#${r.rowId}`}</span>
                     )}
                     <span className="ml-2 text-[11px] text-white/50">
-                      {tableLabel} · {r.rowId}
+                      {humanTable} · {r.rowId}
                     </span>
                   </span>
                   <span className="text-[11px] text-white/50">
                     {r.editorName ? (
                       <span className="text-white/70">{r.editorName}</span>
                     ) : (
-                      <span className="italic text-white/50">système</span>
+                      <span className="italic text-white/50">{th("system")}</span>
                     )}{" "}
-                    · {relTime(r.createdAt)}
+                    · {relTime(r.createdAt, th, locale)}
                   </span>
                   {diffKeys.length > 0 && (
                     <button
@@ -264,7 +268,7 @@ export function WikiHistory({
                       onClick={() => setExpanded((e) => ({ ...e, [r.id]: !e[r.id] }))}
                       className="inline-flex items-center gap-1 rounded border border-dbz-border px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-white/50 hover:border-dbz-orange/50 hover:text-white"
                     >
-                      {diffKeys.length} champ{diffKeys.length > 1 ? "s" : ""}
+                      {th("fieldCount", { count: diffKeys.length })}
                       <ChevronDown
                         className={`h-3 w-3 transition-transform ${isOpen ? "rotate-180" : ""}`}
                       />
@@ -274,15 +278,11 @@ export function WikiHistory({
                     <button
                       type="button"
                       onClick={() => setConfirmId(r.id)}
-                      title={
-                        cardHistory
-                          ? t("historyRestore.hint")
-                          : "Revenir à l'état précédent cette révision"
-                      }
+                      title={cardHistory ? t("historyRestore.hint") : th("revertHint")}
                       className="inline-flex items-center gap-1 rounded border border-purple-400/30 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-purple-300 hover:border-purple-400/60 hover:bg-purple-500/10"
                     >
                       <Undo2 className="h-3 w-3" />
-                      {cardHistory ? t("historyRestore.action") : "Annuler"}
+                      {cardHistory ? t("historyRestore.action") : th("undo")}
                     </button>
                   )}
                 </div>
@@ -294,7 +294,7 @@ export function WikiHistory({
                         {diffKeys.map((k) => (
                           <tr key={k} className="align-top">
                             <td className="w-40 py-1.5 pr-3 font-mono text-[11px] text-dbz-blue-light">
-                              {colLabel(k)}
+                              {columnLabel(dbLabels, k)}
                             </td>
                             <td className="py-1.5 pr-3 text-white/50 line-through decoration-red-400/40">
                               {short(r.before?.[k])}
@@ -330,9 +330,10 @@ export function WikiHistory({
                 {confirmId === r.id && !cardHistory && (
                   <div className="border-t border-purple-400/30 bg-purple-500/5 p-3">
                     <p className="mb-2 text-xs text-white/70">
-                      Revenir à l'état <strong className="text-white">avant</strong> cette{" "}
-                      {meta.label.toLowerCase()} ? Une nouvelle révision « retour arrière » sera
-                      enregistrée (rien n'est perdu).
+                      {th.rich("confirmRevert", {
+                        action: label.toLowerCase(),
+                        strong: strongWhite,
+                      })}
                     </p>
                     <div className="flex justify-end gap-2">
                       <button
@@ -341,7 +342,7 @@ export function WikiHistory({
                         disabled={revert.isPending}
                         className="btn btn-ghost h-8 text-xs"
                       >
-                        Annuler
+                        {tCommon("cancel")}
                       </button>
                       <button
                         type="button"
@@ -350,7 +351,7 @@ export function WikiHistory({
                         className="btn btn-primary h-8 text-xs"
                       >
                         <Undo2 className="h-3 w-3" />
-                        {revert.isPending ? "Restauration…" : "Confirmer le retour arrière"}
+                        {revert.isPending ? th("restoring") : th("confirmRevertAction")}
                       </button>
                     </div>
                   </div>
@@ -370,7 +371,7 @@ export function WikiHistory({
             disabled={page === 0}
             className="btn btn-ghost h-8 text-xs"
           >
-            ← Précédent
+            ← {tCommon("previous")}
           </button>
           <span className="tabular-nums">
             {offset + 1}–{Math.min(offset + limit, total)} / {total}
@@ -381,7 +382,7 @@ export function WikiHistory({
             disabled={offset + limit >= total}
             className="btn btn-ghost h-8 text-xs"
           >
-            Suivant →
+            {tCommon("next")} →
           </button>
         </div>
       )}

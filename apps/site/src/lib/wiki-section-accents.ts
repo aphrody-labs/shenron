@@ -99,19 +99,9 @@ const SECTION_ACCENT_STYLES: Record<SectionAccent, SectionAccentStyle> = {
   },
 };
 
-/** Options pour le sélecteur de couleur dans le studio admin. */
+/** Colour picker options of the admin studio; labels are `admin.wikiSections.accents.<key>`. */
 export const SECTION_ACCENT_OPTIONS = SECTION_ACCENT_KEYS.map((key) => ({
   key,
-  label: {
-    orange: "Orange",
-    blue: "Bleu",
-    red: "Rouge",
-    green: "Vert",
-    purple: "Violet",
-    gold: "Or",
-    cyan: "Cyan",
-    pink: "Rose",
-  }[key],
   dot: SECTION_ACCENT_STYLES[key].dot,
 }));
 

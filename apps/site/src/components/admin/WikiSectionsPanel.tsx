@@ -28,7 +28,8 @@ import {
   Plus,
   Recherche,
 } from "@aphrody/shenron-ui/icones";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { MarkdownField } from "@/components/admin/MarkdownField";
 import { apiAt } from "@/lib/admin-api";
 import { assetUrl } from "@/lib/assets";
@@ -64,22 +65,25 @@ interface Section {
   visible: boolean;
 }
 
-/** Types d'entités liables (table → libellé). */
-const LINKABLE_ENTITIES: { table: string; label: string; nameCol: string; imageCol: string }[] = [
-  { table: "db_characters", label: "Personnages", nameCol: "name", imageCol: "image" },
-  { table: "db_planets", label: "Cosmologie", nameCol: "name", imageCol: "image" },
-  { table: "db_locations", label: "Lieux & sanctuaires", nameCol: "name", imageCol: "image" },
-  { table: "db_items", label: "Objets & technologies", nameCol: "name", imageCol: "image" },
-  { table: "db_techniques", label: "Techniques", nameCol: "name", imageCol: "image" },
-  { table: "db_transformations", label: "Transformations", nameCol: "name", imageCol: "image" },
-  { table: "db_races", label: "Races", nameCol: "name", imageCol: "image" },
-  { table: "db_sagas", label: "Sagas", nameCol: "name", imageCol: "image" },
-  { table: "db_arcs", label: "Arcs", nameCol: "name", imageCol: "image" },
-  { table: "db_games", label: "Jeux", nameCol: "name", imageCol: "image" },
-  { table: "db_movies", label: "Films", nameCol: "title", imageCol: "image" },
+/** Linkable entity types; each label is `admin.wikiSections.linkTypes.<table>`. */
+const LINKABLE_ENTITIES: { table: string; nameCol: string; imageCol: string }[] = [
+  { table: "db_characters", nameCol: "name", imageCol: "image" },
+  { table: "db_planets", nameCol: "name", imageCol: "image" },
+  { table: "db_locations", nameCol: "name", imageCol: "image" },
+  { table: "db_items", nameCol: "name", imageCol: "image" },
+  { table: "db_techniques", nameCol: "name", imageCol: "image" },
+  { table: "db_transformations", nameCol: "name", imageCol: "image" },
+  { table: "db_races", nameCol: "name", imageCol: "image" },
+  { table: "db_sagas", nameCol: "name", imageCol: "image" },
+  { table: "db_arcs", nameCol: "name", imageCol: "image" },
+  { table: "db_games", nameCol: "name", imageCol: "image" },
+  { table: "db_movies", nameCol: "title", imageCol: "image" },
 ];
 
 const ACCENTS = SECTION_ACCENT_OPTIONS;
+
+const strongBright = (chunks: ReactNode) => <strong className="text-white/70">{chunks}</strong>;
+const strongSoft = (chunks: ReactNode) => <strong className="text-white/60">{chunks}</strong>;
 
 export function WikiSectionsPanel({
   table,
@@ -90,6 +94,7 @@ export function WikiSectionsPanel({
   entityId: string;
   entityType: string;
 }) {
+  const t = useTranslations("admin.wikiSections");
   const qc = useQueryClient();
   const client = apiAt(crudBase("db_wiki_sections"));
   const [customLabel, setCustomLabel] = useState("");
@@ -178,7 +183,7 @@ export function WikiSectionsPanel({
   return (
     <div className="dbz-panel space-y-4 p-5">
       <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-        <Couches className="h-3.5 w-3.5" /> Sections de contenu
+        <Couches className="h-3.5 w-3.5" /> {t("title")}
         <span className="text-white/50">({sections.length})</span>
         {(query.isFetching || reorder.isPending || add.isPending) && (
           <Chargement className="h-3 w-3 animate-spin text-white/50" />
@@ -186,17 +191,15 @@ export function WikiSectionsPanel({
       </div>
 
       <p className="text-xs text-white/50">
-        Blocs affichés en catégories sélectionnables sur la fiche (« Histoire », « Personnalité », «
-        Anecdotes », « PWS »…). Dès qu&apos;une fiche a des sections ici, elles définissent
-        <strong className="text-white/70"> seules</strong> ses catégories (le champ « Article »
-        n&apos;est plus affiché) : masquage, ordre et édition font foi. Techniques et
-        transformations restent gérées dans « Relations ».
+        {t.rich("intro", {
+          strong: strongBright,
+        })}
       </p>
 
       {query.isError ? (
-        <p className="text-xs text-red-400">Chargement des sections échoué.</p>
+        <p className="text-xs text-red-400">{t("loadFailed")}</p>
       ) : sections.length === 0 ? (
-        <p className="text-xs italic text-white/50">Aucune section pour l&apos;instant.</p>
+        <p className="text-xs italic text-white/50">{t("empty")}</p>
       ) : (
         <div className="space-y-2">
           {sections.map((s, i) => (
@@ -224,7 +227,7 @@ export function WikiSectionsPanel({
             onClick={() => void addPwsPack()}
             className="inline-flex items-center gap-1 rounded border border-dbz-red/40 bg-dbz-red/10 px-2 py-1 text-xs font-semibold text-dbz-red transition-colors hover:border-dbz-red hover:bg-dbz-red/20 disabled:opacity-50"
           >
-            <Plus className="h-3 w-3" /> Pack PWS
+            <Plus className="h-3 w-3" /> {t("pwsPack")}
           </button>
           {SECTION_PRESETS.map((p) => (
             <button
@@ -241,7 +244,7 @@ export function WikiSectionsPanel({
         <div className="flex gap-2">
           <input
             className="input flex-1 text-sm"
-            placeholder="Section personnalisée…"
+            placeholder={t("customPlaceholder")}
             value={customLabel}
             onChange={(e) => setCustomLabel(e.target.value)}
             onKeyDown={(e) => {
@@ -257,10 +260,10 @@ export function WikiSectionsPanel({
             disabled={add.isPending || !customLabel.trim()}
             className="btn btn-ghost shrink-0"
           >
-            <Plus className="h-4 w-4" /> Ajouter
+            <Plus className="h-4 w-4" /> {t("add")}
           </button>
         </div>
-        {add.isError && <p className="text-xs text-red-400">Ajout échoué. Réessaie.</p>}
+        {add.isError && <p className="text-xs text-red-400">{t("addFailed")}</p>}
       </div>
     </div>
   );
@@ -285,6 +288,7 @@ function SectionRow({
   onMoveDown: () => void;
   onChanged: () => void;
 }) {
+  const t = useTranslations("admin.wikiSections");
   const client = apiAt(crudBase("db_wiki_sections"));
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState(section.label);
@@ -347,15 +351,15 @@ function SectionRow({
           )}
           {!section.visible && (
             <span className="ml-2 text-[10px] uppercase tracking-widest text-white/50">
-              masquée
+              {t("hidden")}
             </span>
           )}
         </button>
         <div className="flex shrink-0 items-center gap-0.5 text-white/50">
           <button
             type="button"
-            title="Monter"
-            aria-label={`Monter la section « ${section.label} »`}
+            title={t("moveUp")}
+            aria-label={t("moveUpLabel", { label: section.label })}
             disabled={isFirst}
             onClick={onMoveUp}
             className="rounded p-1 hover:text-white disabled:opacity-25"
@@ -364,8 +368,8 @@ function SectionRow({
           </button>
           <button
             type="button"
-            title="Descendre"
-            aria-label={`Descendre la section « ${section.label} »`}
+            title={t("moveDown")}
+            aria-label={t("moveDownLabel", { label: section.label })}
             disabled={isLast}
             onClick={onMoveDown}
             className="rounded p-1 hover:text-white disabled:opacity-25"
@@ -374,8 +378,12 @@ function SectionRow({
           </button>
           <button
             type="button"
-            title={section.visible ? "Masquer" : "Afficher"}
-            aria-label={`${section.visible ? "Masquer" : "Afficher"} la section « ${section.label} »`}
+            title={section.visible ? t("hide") : t("show")}
+            aria-label={
+              section.visible
+                ? t("hideLabel", { label: section.label })
+                : t("showLabel", { label: section.label })
+            }
             onClick={() => toggleVisible.mutate()}
             className="rounded p-1 hover:text-white"
           >
@@ -387,10 +395,10 @@ function SectionRow({
           </button>
           <button
             type="button"
-            title="Supprimer"
-            aria-label={`Supprimer la section « ${section.label} »`}
+            title={t("delete")}
+            aria-label={t("deleteLabel", { label: section.label })}
             onClick={() => {
-              if (window.confirm(`Supprimer la section « ${section.label} » ?`)) remove.mutate();
+              if (window.confirm(t("deleteConfirm", { label: section.label }))) remove.mutate();
             }}
             className="rounded p-1 text-red-400 hover:text-red-300"
           >
@@ -400,8 +408,12 @@ function SectionRow({
             type="button"
             onClick={() => setOpen((o) => !o)}
             className="rounded p-1 hover:text-white"
-            title={open ? "Replier" : "Éditer"}
-            aria-label={`${open ? "Replier" : "Éditer"} la section « ${section.label} »`}
+            title={open ? t("collapse") : t("edit")}
+            aria-label={
+              open
+                ? t("collapseLabel", { label: section.label })
+                : t("editLabel", { label: section.label })
+            }
             aria-expanded={open}
           >
             {open ? <ChevronHaut className="h-4 w-4" /> : <ChevronBas className="h-4 w-4" />}
@@ -414,7 +426,7 @@ function SectionRow({
           <div className="flex flex-wrap gap-3">
             <label className="flex-1">
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-white/50">
-                Titre
+                {t("fieldTitle")}
               </span>
               <input
                 className="input text-sm"
@@ -424,7 +436,7 @@ function SectionRow({
             </label>
             <label>
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-white/50">
-                Accent
+                {t("fieldAccent")}
               </span>
               <select
                 className="input text-sm"
@@ -433,19 +445,19 @@ function SectionRow({
               >
                 {ACCENTS.map((a) => (
                   <option key={a.key} value={a.key}>
-                    {a.label}
+                    {t(`accents.${a.key}`)}
                   </option>
                 ))}
               </select>
             </label>
             <label>
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-white/50">
-                Groupe parent (onglet)
+                {t("fieldGroup")}
               </span>
               <input
                 className="input text-sm"
                 list="wiki-section-groups"
-                placeholder="ex. PWS"
+                placeholder={t("groupPlaceholder")}
                 value={groupLabel}
                 onChange={(e) => setGroupLabel(e.target.value)}
               />
@@ -457,11 +469,9 @@ function SectionRow({
             </label>
           </div>
           <p className="text-[11px] text-white/50 -mt-1">
-            Le <strong className="text-white/60">groupe parent</strong> devient l&apos;onglet de la
-            barre du haut (ex. « PWS »). Le <strong className="text-white/60">titre</strong>{" "}
-            ci-dessus est la sous-section affichée en dessous (ex. « Vitesse », « Puissance
-            d&apos;attaque »). Laisse vide pour une catégorie de 1er niveau (« Histoire », «
-            Anecdotes »…).
+            {t.rich("groupHint", {
+              strong: strongSoft,
+            })}
           </p>
           <MarkdownField
             value={body}
@@ -478,13 +488,11 @@ function SectionRow({
               className="btn btn-primary"
             >
               <Enregistrer className="h-4 w-4" />
-              {save.isPending ? "Enregistrement…" : "Enregistrer la section"}
+              {save.isPending ? t("saving") : t("saveSection")}
             </button>
-            {save.isError && (
-              <span className="text-xs text-red-400">Échec de l&apos;enregistrement.</span>
-            )}
+            {save.isError && <span className="text-xs text-red-400">{t("saveFailed")}</span>}
             {save.isSuccess && !dirty && (
-              <span className="text-xs text-green-400">Enregistré.</span>
+              <span className="text-xs text-green-400">{t("saved")}</span>
             )}
           </div>
         </div>
@@ -508,6 +516,8 @@ function WikiSectionLinksEditor({
   links: SectionLink[];
   onChange: (next: SectionLink[]) => void;
 }) {
+  const t = useTranslations("admin.wikiSections");
+  const tCommon = useTranslations("common");
   const [picking, setPicking] = useState(false);
   const [table, setTable] = useState(LINKABLE_ENTITIES[0].table);
   const [q, setQ] = useState("");
@@ -545,13 +555,10 @@ function WikiSectionLinksEditor({
   return (
     <div className="rounded border border-dbz-border bg-dbz-card/30 p-3">
       <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-        <Lien className="h-3.5 w-3.5" /> Pages wiki liées
+        <Lien className="h-3.5 w-3.5" /> {t("linksTitle")}
         <span className="text-white/50">({links.length})</span>
       </div>
-      <p className="mb-2 text-[11px] text-white/50">
-        Cartes avec photo renvoyant vers d&apos;autres fiches wiki (ex. affilier des personnages à
-        une catégorie « Powerscaling »).
-      </p>
+      <p className="mb-2 text-[11px] text-white/50">{t("linksHint")}</p>
 
       {links.length > 0 && (
         <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -573,8 +580,8 @@ function WikiSectionLinksEditor({
               <span className="min-w-0 flex-1 truncate text-xs text-white/85">{l.label}</span>
               <button
                 type="button"
-                title="Retirer"
-                aria-label={`Retirer le lien vers ${l.label}`}
+                title={t("removeLink")}
+                aria-label={t("removeLinkLabel", { label: l.label })}
                 onClick={() => onChange(links.filter((_, j) => j !== i))}
                 className="rounded p-1 text-red-400 opacity-70 hover:opacity-100"
               >
@@ -590,7 +597,7 @@ function WikiSectionLinksEditor({
           <div className="flex gap-2">
             <select
               className="input text-xs"
-              aria-label="Type de fiche à lier"
+              aria-label={t("linkType")}
               value={table}
               onChange={(e) => {
                 setTable(e.target.value);
@@ -599,7 +606,7 @@ function WikiSectionLinksEditor({
             >
               {LINKABLE_ENTITIES.map((e) => (
                 <option key={e.table} value={e.table}>
-                  {e.label}
+                  {t(`linkTypes.${e.table}`)}
                 </option>
               ))}
             </select>
@@ -607,8 +614,8 @@ function WikiSectionLinksEditor({
               <Recherche className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/50" />
               <input
                 className="input pl-7 text-xs"
-                aria-label="Rechercher une fiche à lier"
-                placeholder="Rechercher une fiche…"
+                aria-label={t("searchLinkLabel")}
+                placeholder={t("searchLinkPlaceholder")}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
@@ -618,7 +625,7 @@ function WikiSectionLinksEditor({
               onClick={() => setPicking(false)}
               className="btn btn-ghost shrink-0"
             >
-              Fermer
+              {tCommon("close")}
             </button>
           </div>
           {list.isLoading ? (
@@ -628,7 +635,7 @@ function WikiSectionLinksEditor({
           ) : (
             <div className="max-h-56 space-y-1 overflow-y-auto">
               {results.length === 0 ? (
-                <p className="py-2 text-center text-xs italic text-white/50">Aucun résultat.</p>
+                <p className="py-2 text-center text-xs italic text-white/50">{t("noResults")}</p>
               ) : (
                 results.map(({ row, name }) => {
                   const rawImg = row[spec.imageCol];
@@ -654,7 +661,7 @@ function WikiSectionLinksEditor({
                       )}
                       <span className="min-w-0 flex-1 truncate text-xs text-white/85">{name}</span>
                       {already ? (
-                        <span className="text-[9px] uppercase text-white/50">ajouté</span>
+                        <span className="text-[9px] uppercase text-white/50">{t("added")}</span>
                       ) : (
                         <Plus className="h-3.5 w-3.5 text-dbz-orange" />
                       )}
@@ -667,7 +674,7 @@ function WikiSectionLinksEditor({
         </div>
       ) : (
         <button type="button" onClick={() => setPicking(true)} className="btn btn-ghost">
-          <Plus className="h-4 w-4" /> Lier une page wiki
+          <Plus className="h-4 w-4" /> {t("linkPage")}
         </button>
       )}
     </div>

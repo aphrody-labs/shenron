@@ -18,8 +18,17 @@ import {
 } from "lucide-react";
 import type { AchievementTrigger } from "@aphrody/shenron-api/bot-client";
 import { type FormEvent, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { PlainField } from "@/components/editor/PlainField";
+
+/** Example values shown as placeholders in the trigger form (identifiers and regex, not language). */
+const TRIGGER_EXAMPLE = {
+  code: "KAMEHAMEHA_FAN",
+  pattern: "kameham(é|e)ha",
+  flags: "i",
+  flagsList: "i, gi, im…",
+} as const;
 
 function ConfirmDialog({
   title,
@@ -34,6 +43,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const tc = useTranslations("common");
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="card w-full max-w-sm space-y-4 border border-red-500/40">
@@ -47,14 +57,14 @@ function ConfirmDialog({
             type="button"
             onClick={onCancel}
             className="ml-auto btn btn-ghost px-1 py-1"
-            aria-label="Fermer"
+            aria-label={tc("close")}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="btn btn-ghost">
-            Annuler
+            {tc("cancel")}
           </button>
           <button
             type="button"
@@ -75,6 +85,7 @@ function ConfirmDialog({
  * correspond, le succès associé lui est attribué automatiquement.
  */
 export default function TriggersPage() {
+  const t = useTranslations("admin.triggers");
   const qc = useQueryClient();
   const [editing, setEditing] = useState<AchievementTrigger | null>(null);
   const [creating, setCreating] = useState(false);
@@ -99,22 +110,22 @@ export default function TriggersPage() {
       api.delete(`/database/achievement_triggers/${encodeURIComponent(code)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["triggers"] });
-      showSuccess("Déclencheur supprimé.");
+      showSuccess(t("deleted"));
     },
   });
 
   const refresh = useMutation({
     mutationFn: () => api.post("/services/achievements/refresh"),
-    onSuccess: () => showSuccess("Cache des déclencheurs rechargé sur le bot."),
+    onSuccess: () => showSuccess(t("cacheReloaded")),
   });
 
   return (
     <div className="space-y-4">
       {confirmDelete && (
         <ConfirmDialog
-          title={`Supprimer le déclencheur « ${confirmDelete.code} » ?`}
-          message="Ce déclencheur sera définitivement supprimé. Le succès associé ne pourra plus être déclenché automatiquement par messages."
-          confirmLabel="Supprimer définitivement"
+          title={t("deleteTitle", { code: confirmDelete.code })}
+          message={t("deleteMessage")}
+          confirmLabel={t("deleteConfirm")}
           onConfirm={() => {
             remove.mutate(confirmDelete.code);
             setConfirmDelete(null);
@@ -127,30 +138,25 @@ export default function TriggersPage() {
       <div className="card">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-brand-400" />
-          <h2 className="text-lg font-semibold">Déclencheurs de succès</h2>
+          <h2 className="text-lg font-semibold">{t("heading")}</h2>
           <span className="ml-2 text-xs text-zinc-500">
-            {triggers.data?.total ?? 0} déclencheur
-            {(triggers.data?.total ?? 0) !== 1 ? "s" : ""}
+            {t("count", { count: triggers.data?.total ?? 0 })}
           </span>
           <button
             type="button"
             className="ml-auto btn btn-ghost"
             disabled={refresh.isPending}
             onClick={() => refresh.mutate()}
-            title="Recharger le cache des déclencheurs côté bot"
+            title={t("reloadTitle")}
           >
             <RefreshCw className={`h-3 w-3 ${refresh.isPending ? "animate-spin" : ""}`} />
-            Recharger le cache
+            {t("reload")}
           </button>
           <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-            <Plus className="h-3 w-3" /> Créer un déclencheur
+            <Plus className="h-3 w-3" /> {t("create")}
           </button>
         </div>
-        <p className="mt-1 text-sm text-zinc-400">
-          Un déclencheur surveille les messages des joueurs. Quand un message correspond à
-          l&apos;expression régulière définie, le succès correspondant est attribué automatiquement
-          (une seule fois par joueur). Pensez à recharger le cache après toute modification.
-        </p>
+        <p className="mt-1 text-sm text-zinc-400">{t("intro")}</p>
       </div>
 
       {/* Feedback */}
@@ -168,7 +174,7 @@ export default function TriggersPage() {
       {triggers.isLoading && (
         <div className="flex items-center gap-2 text-zinc-500 text-sm">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Chargement des déclencheurs…
+          {t("loading")}
         </div>
       )}
 
@@ -176,24 +182,22 @@ export default function TriggersPage() {
       {triggers.isError && (
         <div className="flex items-center gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-400">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          Impossible de charger les déclencheurs. Réessayez.
+          {t("loadError")}
         </div>
       )}
 
       {/* Liste */}
       <div className="space-y-2">
-        {triggers.data?.rows.map((t) => (
+        {triggers.data?.rows.map((trigger) => (
           <TriggerCard
-            key={t.code}
-            trigger={t}
-            onEdit={() => setEditing(t)}
-            onDelete={() => setConfirmDelete(t)}
+            key={trigger.code}
+            trigger={trigger}
+            onEdit={() => setEditing(trigger)}
+            onDelete={() => setConfirmDelete(trigger)}
           />
         ))}
         {triggers.data?.rows.length === 0 && !triggers.isLoading && (
-          <div className="card text-center text-zinc-500">
-            Aucun déclencheur pour le moment. Créez le premier !
-          </div>
+          <div className="card text-center text-zinc-500">{t("empty")}</div>
         )}
       </div>
 
@@ -208,7 +212,7 @@ export default function TriggersPage() {
           onSaved={() => {
             qc.invalidateQueries({ queryKey: ["triggers"] });
             refresh.mutate();
-            showSuccess(editing ? "Déclencheur modifié." : "Déclencheur créé et cache rechargé.");
+            showSuccess(editing ? t("updated") : t("created"));
           }}
         />
       )}
@@ -225,6 +229,7 @@ function TriggerCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const t = useTranslations("admin.triggers");
   const valid = useMemo(() => {
     try {
       RegExp(trigger.pattern, trigger.flags ?? "i");
@@ -240,13 +245,13 @@ function TriggerCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <code className="text-sm font-semibold text-brand-300">{trigger.code}</code>
-            {!trigger.enabled && <span className="badge badge-error">Désactivé</span>}
-            {!valid && <span className="badge badge-error">Expression invalide</span>}
+            {!trigger.enabled && <span className="badge badge-error">{t("disabled")}</span>}
+            {!valid && <span className="badge badge-error">{t("invalid")}</span>}
           </div>
           {trigger.description ? (
             <p className="mt-1 text-xs text-zinc-400">{trigger.description}</p>
           ) : (
-            <p className="mt-1 text-xs italic text-zinc-600">Aucune description</p>
+            <p className="mt-1 text-xs italic text-zinc-600">{t("noDescription")}</p>
           )}
           <div className="mt-2 flex items-center gap-2">
             <code className="rounded bg-zinc-900 px-2 py-1 font-mono text-[11px]">
@@ -256,12 +261,12 @@ function TriggerCard({
         </div>
         <div className="flex shrink-0 gap-1">
           <button type="button" className="btn btn-ghost" onClick={onEdit}>
-            Modifier
+            {t("edit")}
           </button>
           <button
             type="button"
             className="btn btn-ghost px-2 text-red-400"
-            title="Supprimer ce déclencheur"
+            title={t("deleteTrigger")}
             onClick={onDelete}
           >
             <Trash2 className="h-3 w-3" />
@@ -281,6 +286,8 @@ function TriggerEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useTranslations("admin.triggers");
+  const tc = useTranslations("common");
   const isCreate = !trigger;
   const [draft, setDraft] = useState<AchievementTrigger>(
     trigger ?? {
@@ -320,11 +327,11 @@ function TriggerEditor({
     e.preventDefault();
     setError(null);
     if (!draft.code || !draft.pattern) {
-      setError("Le code et l'expression régulière sont obligatoires.");
+      setError(t("errRequired"));
       return;
     }
     if (regexValid !== true) {
-      setError(`Expression invalide : ${regexValid}`);
+      setError(t("errInvalid", { error: regexValid }));
       return;
     }
     save.mutate(draft);
@@ -338,13 +345,13 @@ function TriggerEditor({
       >
         <div className="flex items-center gap-2">
           <h3 className="text-lg font-semibold">
-            {isCreate ? "Créer un déclencheur" : `Modifier « ${draft.code} »`}
+            {isCreate ? t("create") : t("editTitle", { code: draft.code })}
           </h3>
           <button
             type="button"
             onClick={onClose}
             className="ml-auto btn btn-ghost px-2"
-            aria-label="Fermer"
+            aria-label={tc("close")}
           >
             <X className="h-3 w-3" />
           </button>
@@ -360,8 +367,8 @@ function TriggerEditor({
               htmlFor="page-code-du-succes-identifiant-uni"
               className="block text-xs text-zinc-500"
             >
-              Code du succès
-              <span className="ml-1 text-zinc-600">— identifiant unique</span>
+              {t("fieldCode")}
+              <span className="ml-1 text-zinc-600">{t("fieldCodeHint")}</span>
             </label>
             <input
               id="page-code-du-succes-identifiant-uni"
@@ -369,17 +376,17 @@ function TriggerEditor({
               value={draft.code}
               onChange={(e) => setDraft({ ...draft, code: e.target.value })}
               disabled={!isCreate}
-              placeholder="KAMEHAMEHA_FAN"
+              placeholder={TRIGGER_EXAMPLE.code}
             />
           </div>
           <div>
-            <span className="block text-xs text-zinc-500">Actif</span>
+            <span className="block text-xs text-zinc-500">{t("fieldActive")}</span>
             <button
               type="button"
               className={`btn ${draft.enabled ? "btn-primary" : "btn-ghost"} w-full`}
               onClick={() => setDraft({ ...draft, enabled: !draft.enabled })}
             >
-              {draft.enabled ? "Actif — surveille les messages" : "Désactivé — ignoré"}
+              {draft.enabled ? t("activeOn") : t("activeOff")}
             </button>
           </div>
           <div className="sm:col-span-2">
@@ -387,14 +394,14 @@ function TriggerEditor({
               htmlFor="page-description-explique-quand-ce-"
               className="block text-xs text-zinc-500"
             >
-              Description (explique quand ce succès est déclenché)
+              {t("fieldDescription")}
             </label>
             <input
               id="page-description-explique-quand-ce-"
               className="input w-full"
               value={draft.description ?? ""}
               onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-              placeholder="Déclenché quand le joueur écrit 'Kamehameha' dans un message."
+              placeholder={t("descriptionPlaceholder")}
             />
           </div>
           <div>
@@ -402,33 +409,33 @@ function TriggerEditor({
               htmlFor="page-expression-reguliere-pattern"
               className="block text-xs text-zinc-500"
             >
-              Expression régulière (pattern)
+              {t("fieldPattern")}
             </label>
             <input
               id="page-expression-reguliere-pattern"
               className="input w-full font-mono text-xs"
               value={draft.pattern}
               onChange={(e) => setDraft({ ...draft, pattern: e.target.value })}
-              placeholder="kameham(é|e)ha"
+              placeholder={TRIGGER_EXAMPLE.pattern}
             />
           </div>
           <div>
             <label htmlFor="page-options-flags-ex-i-gi-im" className="block text-xs text-zinc-500">
-              Options (flags)
-              <span className="ml-1 text-zinc-600">— ex. i, gi, im</span>
+              {t("fieldFlags")}
+              <span className="ml-1 text-zinc-600">{t("fieldFlagsHint")}</span>
             </label>
             <input
               id="page-options-flags-ex-i-gi-im"
               className="input w-full font-mono text-xs"
               value={draft.flags ?? ""}
               onChange={(e) => setDraft({ ...draft, flags: e.target.value })}
-              placeholder="i"
+              placeholder={TRIGGER_EXAMPLE.flags}
             />
           </div>
         </div>
         {regexValid === true ? (
           <p className="flex items-center gap-1 text-xs text-emerald-400">
-            <Check className="h-3 w-3" /> Expression valide
+            <Check className="h-3 w-3" /> {t("valid")}
           </p>
         ) : (
           <p className="flex items-center gap-1 text-xs text-red-400">
@@ -442,14 +449,10 @@ function TriggerEditor({
             disabled={save.isPending || regexValid !== true}
           >
             <Save className="h-3 w-3" />
-            {save.isPending
-              ? "Enregistrement…"
-              : isCreate
-                ? "Créer le déclencheur"
-                : "Enregistrer les modifications"}
+            {save.isPending ? t("saving") : isCreate ? t("createSubmit") : t("saveChanges")}
           </button>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Annuler
+            {tc("cancel")}
           </button>
         </div>
       </form>
@@ -462,9 +465,10 @@ function TriggerEditor({
  * Aucun appel serveur — utilise new RegExp() JavaScript.
  */
 function RegexTester() {
+  const t = useTranslations("admin.triggers");
   const [pattern, setPattern] = useState("kameham(é|e)ha");
   const [flags, setFlags] = useState("i");
-  const [sample, setSample] = useState("Goku lance un Kamehameha sur Cell !");
+  const [sample, setSample] = useState(() => t("testerSampleDefault"));
 
   const result = useMemo(() => {
     try {
@@ -488,46 +492,43 @@ function RegexTester() {
     <div className="card">
       <div className="flex items-center gap-2">
         <TestTube className="h-5 w-5 text-brand-400" />
-        <h3 className="font-semibold">Testeur d&apos;expression</h3>
+        <h3 className="font-semibold">{t("testerTitle")}</h3>
       </div>
-      <p className="mt-1 text-xs text-zinc-500">
-        Testez votre expression régulière en temps réel avant de la créer. Le moteur JavaScript et
-        celui du bot partagent la même syntaxe.
-      </p>
+      <p className="mt-1 text-xs text-zinc-500">{t("testerIntro")}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_120px]">
         <div>
           <label htmlFor="page-expression-pattern" className="mb-1 block text-xs text-zinc-500">
-            Expression (pattern)
+            {t("testerPattern")}
           </label>
           <input
             id="page-expression-pattern"
             className="input w-full font-mono text-xs"
             value={pattern}
             onChange={(e) => setPattern(e.target.value)}
-            placeholder="votre expression"
+            placeholder={t("testerPatternPlaceholder")}
           />
         </div>
         <div>
           <label htmlFor="page-options-flags" className="mb-1 block text-xs text-zinc-500">
-            Options (flags)
+            {t("fieldFlags")}
           </label>
           <input
             id="page-options-flags"
             className="input w-full font-mono text-xs"
             value={flags}
             onChange={(e) => setFlags(e.target.value)}
-            placeholder="i, gi, im…"
+            placeholder={TRIGGER_EXAMPLE.flagsList}
           />
         </div>
       </div>
       <div className="mt-2">
-        <span className="mb-1 block text-xs text-zinc-500">Message à tester</span>
+        <span className="mb-1 block text-xs text-zinc-500">{t("testerSample")}</span>
         <PlainField
           value={sample}
           onChange={setSample}
           minRows={2}
           maxRows={8}
-          placeholder="Tapez un message pour tester l'expression…"
+          placeholder={t("testerSamplePlaceholder")}
         />
       </div>
       <div className="mt-2 text-xs">
@@ -540,13 +541,16 @@ function RegexTester() {
             <div className="flex items-center gap-1">
               <Check className="h-3 w-3" />
               <span>
-                Correspondance trouvée : <code>&quot;{result.match}&quot;</code> à la position{" "}
-                {result.index}
+                {t.rich("matchFound", {
+                  code: (chunks) => <code>{chunks}</code>,
+                  match: result.match ?? "",
+                  index: result.index ?? 0,
+                })}
               </span>
             </div>
             {result.groups && result.groups.length > 0 && (
               <div className="text-zinc-300">
-                Groupes capturés :{" "}
+                {t("groups")}{" "}
                 {result.groups.map((g, i) => (
                   <code key={i} className="ml-1 rounded bg-zinc-800 px-1">
                     {g ?? "—"}
@@ -556,7 +560,7 @@ function RegexTester() {
             )}
           </div>
         ) : (
-          <span className="text-zinc-500">Aucune correspondance dans ce message.</span>
+          <span className="text-zinc-500">{t("noMatch")}</span>
         )}
       </div>
     </div>

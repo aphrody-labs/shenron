@@ -27,6 +27,9 @@ import {
 import { isStudioTable } from "@/lib/wiki-fields";
 import { WikiEditorialWorkflow } from "@/components/admin/WikiEditorialWorkflow";
 
+/** Decorative glyph of the missing-Japanese badge (aria-hidden). */
+const GLYPHS = { japanese: "日" } as const;
+
 type PageNode = { id: string; title: string; slug: string };
 type CategoryNode = {
   id: string;
@@ -186,7 +189,7 @@ function EntityCard({ s }: { s: CmsEntityStat }) {
               className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded border border-dbz-border px-2 text-white/55 transition-colors hover:border-dbz-orange hover:text-dbz-orange"
             >
               <span aria-hidden className="font-jp text-[11px] leading-none">
-                日
+                {GLYPHS.japanese}
               </span>
               {t("adminWiki.manager.missingJapanese", { count: s.missingJa })}
             </Link>

@@ -25,6 +25,7 @@ import {
   Trophee,
 } from "@aphrody/shenron-ui/icones";
 import { type FormEvent, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { formatDuration } from "@/lib/admin-format";
 import { RoleBadge, RoleSelect } from "@/components/admin/RoleSelect";
@@ -62,17 +63,14 @@ interface RaceReward {
   roleId: string;
 }
 
-// Races du serveur (aligné sur RACE_IDS côté bot : lib/races.ts).
-const RACE_OPTIONS: { id: string; label: string }[] = [
-  { id: "saiyan", label: "Saiyan" },
-  { id: "humain", label: "Humain / Terrien" },
-  { id: "namek", label: "Namek" },
-  { id: "mutant", label: "Mutant / Freezer" },
-  { id: "cyborg", label: "Cyborg" },
-  { id: "majin", label: "Majin" },
-];
+// Races du serveur (aligné sur RACE_IDS côté bot : lib/races.ts). Labels: `admin.levels.races.<id>`.
+const RACE_IDS = ["saiyan", "humain", "namek", "mutant", "cyborg", "majin"] as const;
 
-const raceLabel = (race: string): string => RACE_OPTIONS.find((r) => r.id === race)?.label ?? race;
+/** The translated race label, or the raw id for a race this screen does not know. */
+function useRaceLabel(): (race: string) => string {
+  const t = useTranslations("admin.levels");
+  return (race) => ((RACE_IDS as readonly string[]).includes(race) ? t(`races.${race}`) : race);
+}
 
 interface TopUser {
   id: string;
@@ -100,6 +98,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const tc = useTranslations("common");
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="card w-full max-w-sm space-y-4 border border-red-500/40">
@@ -113,14 +112,14 @@ function ConfirmDialog({
             type="button"
             onClick={onCancel}
             className="ml-auto btn btn-ghost px-1 py-1"
-            aria-label="Fermer"
+            aria-label={tc("close")}
           >
             <Croix className="h-4 w-4" />
           </button>
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="btn btn-ghost">
-            Annuler
+            {tc("cancel")}
           </button>
           <button
             type="button"
@@ -136,6 +135,7 @@ function ConfirmDialog({
 }
 
 export default function LevelsPage() {
+  const t = useTranslations("admin.levels");
   const config = useQuery({
     queryKey: ["levels", "config"],
     queryFn: () => api.get<ConfigResponse>("/levels/config"),
@@ -159,20 +159,15 @@ export default function LevelsPage() {
       <div className="card">
         <div className="flex items-center gap-2">
           <Trophee className="h-5 w-5 text-brand-400" />
-          <h2 className="text-lg font-semibold">Niveaux et XP</h2>
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
         </div>
-        <p className="mt-1 text-sm text-zinc-400">
-          Cette page vous permet de consulter les paliers d&apos;expérience, la répartition des
-          joueurs, gérer les récompenses de niveau et modifier manuellement l&apos;XP ou les zénis
-          d&apos;un membre. Le palier ultime &laquo;&nbsp;It&apos;s over 9
-          millions&nbsp;!&nbsp;&raquo; correspond à 9&nbsp;000&nbsp;000 XP.
-        </p>
+        <p className="mt-1 text-sm text-zinc-400">{t("intro")}</p>
       </div>
 
       {config.isError && (
         <div className="flex items-center gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-400">
           <Alerte className="h-4 w-4 shrink-0" />
-          Impossible de charger la configuration. Le bot est-il en ligne ?
+          {t("configError")}
         </div>
       )}
 
@@ -200,12 +195,11 @@ interface SettingSchema {
   max?: number;
 }
 
+/** Title and hint: `admin.levels.tuning.sections.<id>`; field labels: `admin.levels.tuning.fields.<label>`. */
 interface TuningSection {
   id: string;
-  title: string;
   icon: typeof Bulle;
-  hint: string;
-  fields: { key: string; label: string }[];
+  fields: { key: string; label: string; race?: string }[];
 }
 
 // Réglages `xp.*` et `zeni.*` du bot (SettingsService.SETTINGS_KEYS), groupés
@@ -213,109 +207,93 @@ interface TuningSection {
 const TUNING_SECTIONS: TuningSection[] = [
   {
     id: "message",
-    title: "Écrit",
     icon: Bulle,
-    hint: "Un gain tiré entre le minimum et le maximum, au plus une fois par délai.",
     fields: [
-      { key: "xp.message.min", label: "XP minimum par message" },
-      { key: "xp.message.max", label: "XP maximum par message" },
-      { key: "xp.message.cooldown_ms", label: "Délai entre deux gains (ms)" },
+      { key: "xp.message.min", label: "messageMin" },
+      { key: "xp.message.max", label: "messageMax" },
+      { key: "xp.message.cooldown_ms", label: "messageCooldown" },
     ],
   },
   {
     id: "voice",
-    title: "Vocal",
     icon: Micro,
-    hint: "Parts de 0 à 1 : 1 = gain entier, 0 = aucun gain. Un membre coupé par un modérateur ne gagne jamais.",
     fields: [
-      { key: "xp.voice.per_minute", label: "XP par minute" },
-      { key: "xp.voice.min_members", label: "Membres requis pour gagner" },
-      { key: "xp.voice.muted_ratio", label: "Part micro coupé" },
-      { key: "xp.voice.deafened_ratio", label: "Part casque coupé" },
+      { key: "xp.voice.per_minute", label: "voicePerMinute" },
+      { key: "xp.voice.min_members", label: "voiceMinMembers" },
+      { key: "xp.voice.muted_ratio", label: "voiceMutedRatio" },
+      { key: "xp.voice.deafened_ratio", label: "voiceDeafenedRatio" },
     ],
   },
   {
     id: "group",
-    title: "Vocal à plusieurs",
     icon: Groupe,
-    hint: "Bonus par membre au-delà du premier : 0,1 donne ×1,1 à deux et ×1,3 à quatre.",
     fields: [
-      { key: "xp.voice.group.bonus_per_member", label: "Bonus par membre en plus" },
-      { key: "xp.voice.group.max_multiplier", label: "Multiplicateur de groupe maximal" },
+      { key: "xp.voice.group.bonus_per_member", label: "groupBonus" },
+      { key: "xp.voice.group.max_multiplier", label: "groupMax" },
     ],
   },
   {
     id: "night",
-    title: "Boost de nuit",
     icon: Etoile,
-    hint: "Heures locales du fuseau choisi ; la fin est exclue et la plage peut passer minuit (22 à 7).",
     fields: [
-      { key: "xp.night.enabled", label: "Boost de nuit" },
-      { key: "xp.night.start_hour", label: "Début (heure)" },
-      { key: "xp.night.end_hour", label: "Fin (heure)" },
-      { key: "xp.night.timezone", label: "Fuseau horaire" },
-      { key: "xp.night.message_multiplier", label: "Multiplicateur écrit" },
-      { key: "xp.night.voice_multiplier", label: "Multiplicateur vocal" },
+      { key: "xp.night.enabled", label: "nightEnabled" },
+      { key: "xp.night.start_hour", label: "nightStart" },
+      { key: "xp.night.end_hour", label: "nightEnd" },
+      { key: "xp.night.timezone", label: "nightTimezone" },
+      { key: "xp.night.message_multiplier", label: "nightMessage" },
+      { key: "xp.night.voice_multiplier", label: "nightVoice" },
     ],
   },
   {
     id: "sleepcall",
-    title: "Sleepcall",
     icon: Horloge,
-    hint: "La nuit, un vocal à plusieurs devient un sleepcall : son multiplicateur remplace celui de nuit, et micro ou casque coupés gagnent le gain entier. Annonces : modèles sleepcall_start et sleepcall_end.",
     fields: [
-      { key: "xp.sleepcall.enabled", label: "Sleepcall" },
-      { key: "xp.sleepcall.min_members", label: "Membres présents requis" },
-      { key: "xp.sleepcall.multiplier", label: "Multiplicateur sleepcall" },
-      { key: "xp.sleepcall.announce", label: "Annoncer début et bilan" },
-      { key: "xp.sleepcall.grace_minutes", label: "Creux toléré (minutes)" },
-      { key: "xp.sleepcall.summary_min_minutes", label: "Durée minimale du bilan (minutes)" },
+      { key: "xp.sleepcall.enabled", label: "sleepcallEnabled" },
+      { key: "xp.sleepcall.min_members", label: "sleepcallMinMembers" },
+      { key: "xp.sleepcall.multiplier", label: "sleepcallMultiplier" },
+      { key: "xp.sleepcall.announce", label: "sleepcallAnnounce" },
+      { key: "xp.sleepcall.grace_minutes", label: "sleepcallGrace" },
+      { key: "xp.sleepcall.summary_min_minutes", label: "sleepcallSummaryMin" },
     ],
   },
   {
     id: "boosts",
-    title: "Boosters, fusion et Zenkai",
     icon: Eclair,
-    hint: "Boost booster et rôles boostés ne se cumulent pas : le plus fort s'applique. Le plafond borne le produit de tous les multiplicateurs.",
     fields: [
-      { key: "xp.boost.boosters", label: "Multiplicateur booster serveur" },
-      { key: "xp.fusion.bonus_ratio", label: "Part reversée au partenaire de fusion" },
-      { key: "xp.zenkai.multiplier", label: "Multiplicateur Zenkai" },
-      { key: "xp.zenkai.minutes", label: "Durée du Zenkai (minutes)" },
-      { key: "xp.multiplier.max", label: "Plafond du multiplicateur cumulé" },
+      { key: "xp.boost.boosters", label: "boostBoosters" },
+      { key: "xp.fusion.bonus_ratio", label: "fusionBonus" },
+      { key: "xp.zenkai.multiplier", label: "zenkaiMultiplier" },
+      { key: "xp.zenkai.minutes", label: "zenkaiMinutes" },
+      { key: "xp.multiplier.max", label: "multiplierMax" },
     ],
   },
   {
     id: "races",
-    title: "Races",
     icon: Couronne,
-    hint: "Le texte des avantages affiché par /race n'est pas recalculé : à reprendre si ces valeurs changent.",
     fields: [
-      ...RACE_OPTIONS.flatMap((r) => [
-        { key: `xp.race.${r.id}.message`, label: `${r.label} · XP écrit` },
-        { key: `xp.race.${r.id}.voice`, label: `${r.label} · XP vocal` },
-        { key: `race.${r.id}.zeni`, label: `${r.label} · zénis` },
-        { key: `race.${r.id}.game_zeni`, label: `${r.label} · zénis de jeux` },
+      ...RACE_IDS.flatMap((race) => [
+        { key: `xp.race.${race}.message`, label: "raceMessage", race },
+        { key: `xp.race.${race}.voice`, label: "raceVoice", race },
+        { key: `race.${race}.zeni`, label: "raceZeni", race },
+        { key: `race.${race}.game_zeni`, label: "raceGameZeni", race },
       ]),
-      { key: "race.regen.xp", label: "Régén Namek · XP" },
-      { key: "race.regen.zeni", label: "Régén Namek · zénis" },
-      { key: "race.regen.hours", label: "Régén Namek · intervalle (heures)" },
+      { key: "race.regen.xp", label: "regenXp" },
+      { key: "race.regen.zeni", label: "regenZeni" },
+      { key: "race.regen.hours", label: "regenHours" },
     ],
   },
   {
     id: "zeni",
-    title: "Zénis",
     icon: Piece,
-    hint: "Récompenses d'activité en zénis.",
     fields: [
-      { key: "zeni.daily_quest", label: "Quête quotidienne" },
-      { key: "zeni.per_level", label: "Bonus par montée de niveau" },
-      { key: "zeni.fusion.bonus_ratio", label: "Part reversée au partenaire de fusion" },
-      { key: "zeni.game.win", label: "Victoire à un mini-jeu" },
-      { key: "zeni.game.loss_penalty", label: "Pénalité de défaite" },
-      { key: "zeni.message_chance", label: "Chance de drop par message" },
-      { key: "zeni.message_drop_min", label: "Drop minimum" },
-      { key: "zeni.message_drop_max", label: "Drop maximum" },
+      { key: "zeni.daily_quest", label: "zeniDailyQuest" },
+      { key: "zeni.per_level", label: "zeniPerLevel" },
+      { key: "zeni.fusion.bonus_ratio", label: "fusionBonus" },
+      { key: "zeni.game.win", label: "zeniGameWin" },
+      { key: "zeni.game.loss_penalty", label: "zeniGameLoss" },
+      { key: "zeni.message_chance", label: "zeniMessageChance" },
+      { key: "zeni.message_drop_min", label: "zeniDropMin" },
+      { key: "zeni.message_drop_max", label: "zeniDropMax" },
     ],
   },
 ];
@@ -331,6 +309,9 @@ function XpTuningCard({
   config: ConfigResponse | undefined;
   loading: boolean;
 }) {
+  const t = useTranslations("admin.levels");
+  const tc = useTranslations("common");
+  const raceLabel = useRaceLabel();
   const qc = useQueryClient();
   const schema = useQuery({
     queryKey: ["settings", "schema"],
@@ -355,7 +336,7 @@ function XpTuningCard({
       setErr(null);
       dropDrafts(entries.map(([k]) => k));
     },
-    onError: (e) => setErr(e instanceof Error ? e.message : "Échec de l'enregistrement."),
+    onError: (e) => setErr(e instanceof Error ? e.message : t("saveFailed")),
     onSettled: refresh,
   });
   const reset = useMutation({
@@ -364,7 +345,7 @@ function XpTuningCard({
       setErr(null);
       dropDrafts([key]);
     },
-    onError: (e) => setErr(e instanceof Error ? e.message : "Échec de la remise à zéro."),
+    onError: (e) => setErr(e instanceof Error ? e.message : t("resetFailed")),
     onSettled: refresh,
   });
 
@@ -372,7 +353,7 @@ function XpTuningCard({
     return (
       <div className="flex items-center gap-2 rounded-lg border border-zinc-800 p-4 text-zinc-500">
         <Chargement className="h-4 w-4 animate-spin" />
-        Chargement de la configuration…
+        {t("loadingConfig")}
       </div>
     );
   if (!config) return null;
@@ -390,12 +371,10 @@ function XpTuningCard({
     <div className="card">
       <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">
         <Eclair className="h-4 w-4" />
-        Gains, bonus et multiplicateurs d&apos;XP
+        {t("tuning.title")}
       </h3>
       <p className="mb-3 text-xs text-zinc-500">
-        Chaque valeur s&apos;applique au gain suivant (cache du bot : 30 s). Une valeur
-        personnalisée se remet au défaut d&apos;un clic. Les membres voient leurs multiplicateurs
-        avec <code>/boosts</code> sur Discord.
+        {t.rich("tuning.intro", { code: (chunks) => <code>{chunks}</code> })}
       </p>
 
       <XpSimulation read={read} />
@@ -413,9 +392,11 @@ function XpTuningCard({
             >
               <div className="flex items-center gap-2 text-sm font-semibold text-zinc-200">
                 <Icon className="h-4 w-4 text-brand-400" />
-                {section.title}
+                {t(`tuning.sections.${section.id}.title`)}
               </div>
-              <p className="mb-3 mt-0.5 text-xs text-zinc-500">{section.hint}</p>
+              <p className="mb-3 mt-0.5 text-xs text-zinc-500">
+                {t(`tuning.sections.${section.id}.hint`)}
+              </p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {section.fields.map((f) => {
                   const def = defs.get(f.key);
@@ -428,17 +409,19 @@ function XpTuningCard({
                       title={def?.description}
                     >
                       <div className="mb-1 flex items-center justify-between gap-2 text-xs text-zinc-400">
-                        <label htmlFor={f.key}>{f.label}</label>
+                        <label htmlFor={f.key}>
+                          {t(`tuning.fields.${f.label}`, { race: f.race ? raceLabel(f.race) : "" })}
+                        </label>
                         {overridden && (
                           <button
                             type="button"
                             onClick={() => reset.mutate(f.key)}
                             disabled={pending}
-                            title="Revenir à la valeur par défaut"
+                            title={t("tuning.resetToDefault")}
                             className="inline-flex items-center gap-1 text-[10px] text-amber-400 hover:text-amber-300 disabled:opacity-40"
                           >
                             <Reinitialiser className="h-3 w-3" />
-                            personnalisé
+                            {t("tuning.customized")}
                           </button>
                         )}
                       </div>
@@ -449,8 +432,8 @@ function XpTuningCard({
                           value={read(f.key)}
                           onChange={(e) => onChange(e.target.value)}
                         >
-                          <option value="true">Activé</option>
-                          <option value="false">Désactivé</option>
+                          <option value="true">{t("tuning.enabled")}</option>
+                          <option value="false">{t("tuning.disabled")}</option>
                         </select>
                       ) : (
                         <input
@@ -465,8 +448,15 @@ function XpTuningCard({
                         />
                       )}
                       <p className="mt-1 text-[10px] text-zinc-600">
-                        défaut : {def?.default === undefined ? "—" : String(def.default)}
-                        {def?.min !== undefined && ` · de ${def.min} à ${def.max ?? "∞"}`}
+                        {def?.min !== undefined
+                          ? t("tuning.defaultRange", {
+                              value: def.default === undefined ? "—" : String(def.default),
+                              min: def.min,
+                              max: def.max ?? "∞",
+                            })
+                          : t("tuning.defaultValue", {
+                              value: def?.default === undefined ? "—" : String(def.default),
+                            })}
                       </p>
                     </div>
                   );
@@ -481,8 +471,10 @@ function XpTuningCard({
                 >
                   <Enregistrer className="h-3.5 w-3.5" />
                   {save.isPending
-                    ? "Enregistrement…"
-                    : `Enregistrer${dirty.length ? ` (${dirty.length})` : ""}`}
+                    ? t("saving")
+                    : dirty.length
+                      ? t("tuning.saveWithCount", { count: dirty.length })
+                      : tc("save")}
                 </button>
                 {dirty.length > 0 && !pending && (
                   <button
@@ -490,7 +482,7 @@ function XpTuningCard({
                     onClick={() => dropDrafts(section.fields.map((f) => f.key))}
                     className="text-xs text-zinc-500 hover:text-zinc-300"
                   >
-                    Annuler
+                    {tc("cancel")}
                   </button>
                 )}
               </div>
@@ -511,6 +503,7 @@ function XpTuningCard({
  * groupe × nuit ou sleepcall) × part du statut micro.
  */
 function XpSimulation({ read }: { read: (key: string) => string }) {
+  const t = useTranslations("admin.levels.simulation");
   const n = (key: string) => {
     const v = Number(read(key));
     return Number.isFinite(v) ? v : 0;
@@ -538,41 +531,55 @@ function XpSimulation({ read }: { read: (key: string) => string }) {
 
   const cases = [
     {
-      label: "Seul en journée, micro ouvert",
-      value: `${voice(1, 1, 1).toLocaleString("fr-FR")} XP/min`,
+      label: t("soloDay"),
+      value: t("perMinute", { value: voice(1, 1, 1).toLocaleString("fr-FR") }),
     },
     {
-      label: "À 4 en journée, micro coupé",
-      value: `${voice(4, 1, Math.min(1, n("xp.voice.muted_ratio"))).toLocaleString("fr-FR")} XP/min`,
+      label: t("groupMuted"),
+      value: t("perMinute", {
+        value: voice(4, 1, Math.min(1, n("xp.voice.muted_ratio"))).toLocaleString("fr-FR"),
+      }),
     },
     {
-      label: "Seul la nuit, casque coupé",
-      value: `${voice(1, nightVoice, Math.min(1, n("xp.voice.deafened_ratio"))).toLocaleString("fr-FR")} XP/min`,
+      label: t("soloNight"),
+      value: t("perMinute", {
+        value: voice(1, nightVoice, Math.min(1, n("xp.voice.deafened_ratio"))).toLocaleString(
+          "fr-FR",
+        ),
+      }),
     },
     {
-      label: `Sleepcall à ${sleepMembers}, casques coupés`,
+      label: t("sleepcall", { count: sleepMembers }),
       value: sleepcall
-        ? `${voice(sleepMembers, n("xp.sleepcall.multiplier"), 1).toLocaleString("fr-FR")} XP/min`
-        : "désactivé",
+        ? t("perMinute", {
+            value: voice(sleepMembers, n("xp.sleepcall.multiplier"), 1).toLocaleString("fr-FR"),
+          })
+        : t("disabled"),
     },
     {
-      label: "Écrit en continu, journée",
+      label: t("textDay"),
       value: messagesPerHour
-        ? `${Math.floor(perMessage * messagesPerHour).toLocaleString("fr-FR")} XP/h`
-        : "à chaque message",
+        ? t("perHour", { value: Math.floor(perMessage * messagesPerHour).toLocaleString("fr-FR") })
+        : t("everyMessage"),
     },
     {
-      label: "Écrit en continu, nuit",
+      label: t("textNight"),
       value: messagesPerHour
-        ? `${Math.floor(perMessage * messagesPerHour * Math.min(cap, night ? n("xp.night.message_multiplier") : 1)).toLocaleString("fr-FR")} XP/h`
-        : "à chaque message",
+        ? t("perHour", {
+            value: Math.floor(
+              perMessage *
+                messagesPerHour *
+                Math.min(cap, night ? n("xp.night.message_multiplier") : 1),
+            ).toLocaleString("fr-FR"),
+          })
+        : t("everyMessage"),
     },
   ];
 
   return (
     <div className="mb-3 rounded-lg border border-zinc-800 p-3">
       <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-        Simulation hors rôle et race
+        {t("title")}
       </p>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {cases.map((c) => (
@@ -593,6 +600,7 @@ function XpRoleBoostEditor({
   overrides: Record<string, string>;
   onChanged: () => void;
 }) {
+  const t = useTranslations("admin.levels");
   const [roleId, setRoleId] = useState("");
   const [multiplier, setMultiplier] = useState("1.5");
   const [err, setErr] = useState<string | null>(null);
@@ -608,25 +616,22 @@ function XpRoleBoostEditor({
         value: e.multiplier,
       }),
     onSuccess: () => setErr(null),
-    onError: (e) => setErr(e instanceof Error ? e.message : "Échec de l'enregistrement."),
+    onError: (e) => setErr(e instanceof Error ? e.message : t("saveFailed")),
     onSettled: onChanged,
   });
   const unset = useMutation({
     mutationFn: (id: string) =>
       api.post("/services/settings/unset", { key: `${XP_BOOST_ROLE_PREFIX}${id}` }),
-    onError: (e) => setErr(e instanceof Error ? e.message : "Échec de la suppression."),
+    onError: (e) => setErr(e instanceof Error ? e.message : t("deleteFailed")),
     onSettled: onChanged,
   });
 
   return (
     <details className="mt-3 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3">
       <summary className="cursor-pointer text-sm font-semibold text-zinc-200">
-        Rôles boostés ({entries.length})
+        {t("boostedRoles", { count: entries.length })}
       </summary>
-      <p className="mb-3 mt-1 text-xs text-zinc-500">
-        Multiplicateur par rôle. Un membre qui porte plusieurs rôles boostés prend le plus fort,
-        sans cumul avec le boost booster.
-      </p>
+      <p className="mb-3 mt-1 text-xs text-zinc-500">{t("boostedRolesHint")}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {entries.map((e) => (
           <div
@@ -641,7 +646,7 @@ function XpRoleBoostEditor({
               step="0.05"
               min="0.05"
               defaultValue={e.multiplier}
-              aria-label="Multiplicateur"
+              aria-label={t("multiplier")}
               onBlur={(ev) => {
                 if (ev.target.value && ev.target.value !== e.multiplier)
                   set.mutate({ roleId: e.roleId, multiplier: ev.target.value });
@@ -652,7 +657,7 @@ function XpRoleBoostEditor({
               type="button"
               onClick={() => unset.mutate(e.roleId)}
               disabled={unset.isPending}
-              title="Retirer le boost de ce rôle"
+              title={t("removeBoost")}
               className="rounded p-1 text-red-400 hover:text-red-300"
             >
               <Corbeille className="h-3.5 w-3.5" />
@@ -668,7 +673,7 @@ function XpRoleBoostEditor({
           min="0.05"
           value={multiplier}
           onChange={(e) => setMultiplier(e.target.value)}
-          aria-label="Multiplicateur du nouveau rôle"
+          aria-label={t("newRoleMultiplier")}
           className={tuningInput}
         />
         <button
@@ -681,7 +686,7 @@ function XpRoleBoostEditor({
           }}
           className="inline-flex items-center justify-center gap-1 rounded bg-brand-600 px-3 py-1 text-xs font-bold text-white hover:bg-brand-500 disabled:opacity-40"
         >
-          <Plus className="h-3.5 w-3.5" /> Ajouter
+          <Plus className="h-3.5 w-3.5" /> {t("add")}
         </button>
       </div>
       {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
@@ -699,7 +704,12 @@ interface Threshold {
  * côté bot (guild_settings.xp.thresholds) : ajout/suppression de paliers (jusqu'à
  * 50), XP par niveau. La progression de TOUS les joueurs s'y recale à chaud.
  */
+/** Tiers the level curve may hold (announced to the editor). */
+const MAX_TIERS = 50;
+
 function ThresholdCurveCard() {
+  const t = useTranslations("admin.levels");
+  const tc = useTranslations("common");
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: ["levels", "thresholds"],
@@ -721,7 +731,7 @@ function ThresholdCurveCard() {
       void qc.invalidateQueries({ queryKey: ["levels"] });
       void qc.invalidateQueries({ queryKey: ["levels", "config"] });
     },
-    onError: (e) => setErr(e instanceof Error ? e.message : "Échec de l'enregistrement."),
+    onError: (e) => setErr(e instanceof Error ? e.message : t("saveFailed")),
   });
 
   function edit(i: number, field: keyof Threshold, value: number) {
@@ -742,13 +752,9 @@ function ThresholdCurveCard() {
     <div className="card">
       <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">
         <Tendance className="h-4 w-4" />
-        Courbe de niveaux — paliers XP éditables
+        {t("curveTitle")}
       </h3>
-      <p className="mb-3 text-xs text-zinc-500">
-        Définissez l&apos;XP requis pour chaque niveau. La progression de tous les joueurs se recale
-        immédiatement (recalcul du niveau + rôles de palier au prochain gain d&apos;XP).
-        Jusqu&apos;à 50 paliers ; l&apos;XP doit croître avec le niveau.
-      </p>
+      <p className="mb-3 text-xs text-zinc-500">{t("curveIntro", { max: MAX_TIERS })}</p>
 
       {query.isLoading ? (
         <div className="flex items-center gap-2 text-sm text-zinc-500">
@@ -757,35 +763,35 @@ function ThresholdCurveCard() {
       ) : (
         <div className="space-y-2">
           <div className="flex items-center gap-3 px-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-            <span className="w-20">Niveau</span>
-            <span className="flex-1">XP requis</span>
+            <span className="w-20">{t("colLevel")}</span>
+            <span className="flex-1">{t("colXpRequired")}</span>
             <span className="w-8" />
           </div>
           {current
             .slice()
             .toSorted((a, b) => a.level - b.level)
-            .map((t) => {
-              const idx = current.indexOf(t);
+            .map((row) => {
+              const idx = current.indexOf(row);
               return (
                 <div key={idx} className="flex items-center gap-3">
                   <input
                     type="number"
                     min={1}
-                    value={t.level}
+                    value={row.level}
                     onChange={(e) => edit(idx, "level", Number(e.target.value))}
                     className="w-20 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-xs text-white"
                   />
                   <input
                     type="number"
                     min={0}
-                    value={t.xp}
+                    value={row.xp}
                     onChange={(e) => edit(idx, "xp", Number(e.target.value))}
                     className="flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-xs text-white"
                   />
                   <button
                     type="button"
                     onClick={() => removeRow(idx)}
-                    title="Supprimer ce palier"
+                    title={t("deleteTier")}
                     className="w-8 rounded p-1 text-red-400 hover:text-red-300"
                   >
                     <Corbeille className="h-4 w-4" />
@@ -799,7 +805,7 @@ function ThresholdCurveCard() {
               onClick={addRow}
               className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:border-brand-500"
             >
-              <Plus className="h-3.5 w-3.5" /> Ajouter un palier
+              <Plus className="h-3.5 w-3.5" /> {t("addTier")}
             </button>
             <button
               type="button"
@@ -808,7 +814,7 @@ function ThresholdCurveCard() {
               className="inline-flex items-center gap-1 rounded bg-brand-600 px-3 py-1 text-xs font-bold text-white hover:bg-brand-500 disabled:opacity-40"
             >
               <Enregistrer className="h-3.5 w-3.5" />
-              {save.isPending ? "Enregistrement…" : "Enregistrer la courbe"}
+              {save.isPending ? t("saving") : t("saveCurve")}
             </button>
             {dirty && !save.isPending && (
               <button
@@ -819,11 +825,11 @@ function ThresholdCurveCard() {
                 }}
                 className="text-xs text-zinc-500 hover:text-zinc-300"
               >
-                Annuler
+                {tc("cancel")}
               </button>
             )}
             {save.isSuccess && !dirty && (
-              <span className="text-xs text-green-400">Enregistré ✓</span>
+              <span className="text-xs text-green-400">{t("savedCheck")}</span>
             )}
           </div>
           {err && <p className="text-xs text-red-400">{err}</p>}
@@ -842,6 +848,7 @@ function ThresholdsCard({
   distribution: DistributionBucket[] | undefined;
   loading: boolean;
 }) {
+  const t = useTranslations("admin.levels");
   if (!config) return null;
   const total = (distribution ?? []).reduce((s, b) => s + b.count, 0);
   const max = Math.max(...(distribution ?? [{ count: 1 }]).map((b) => b.count), 1);
@@ -850,31 +857,32 @@ function ThresholdsCard({
     <div className="card">
       <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">
         <Tendance className="h-4 w-4" />
-        Paliers DBZ — répartition des joueurs
+        {t("distributionTitle")}
       </h3>
       <p className="mb-3 text-xs text-zinc-500">
-        Chaque barre représente le nombre de joueurs dans ce palier d&apos;XP. Total :{" "}
-        <strong>
-          {total} joueur{total !== 1 ? "s" : ""}
-        </strong>{" "}
-        enregistré{total !== 1 ? "s" : ""}.
+        {t.rich("distributionIntro", {
+          count: total,
+          strong: (chunks) => <strong>{chunks}</strong>,
+        })}
       </p>
       {loading && (
         <div className="flex items-center gap-2 text-zinc-500 text-sm">
           <Chargement className="h-4 w-4 animate-spin" />
-          Chargement de la distribution…
+          {t("loadingDistribution")}
         </div>
       )}
       <div className="space-y-2">
-        {config.thresholds.map((t, i) => {
-          const bucket = distribution?.find((b) => b.level === t.level);
+        {config.thresholds.map((row, i) => {
+          const bucket = distribution?.find((b) => b.level === row.level);
           const minXp = i === 0 ? 0 : config.thresholds[i - 1]!.xp;
           const count = bucket?.count ?? 0;
           return (
-            <div key={t.level} className="flex items-center gap-3">
-              <span className="w-20 font-mono text-xs text-zinc-400">niveau {t.level}</span>
+            <div key={row.level} className="flex items-center gap-3">
+              <span className="w-20 font-mono text-xs text-zinc-400">
+                {t("levelN", { level: row.level })}
+              </span>
               <span className="w-32 text-right font-mono text-xs text-zinc-500">
-                {minXp.toLocaleString("fr-FR")} – {t.xp.toLocaleString("fr-FR")}
+                {minXp.toLocaleString("fr-FR")} – {row.xp.toLocaleString("fr-FR")}
               </span>
               <div className="relative h-5 flex-1 overflow-hidden rounded bg-zinc-800">
                 <div
@@ -883,14 +891,14 @@ function ThresholdsCard({
                 />
               </div>
               <span className="w-20 text-right font-mono text-xs">
-                {count} joueur{count !== 1 ? "s" : ""}
+                {t("playerCount", { count })}
               </span>
             </div>
           );
         })}
         {distribution?.find((b) => b.level === 11)?.count ? (
           <div className="flex items-center gap-3">
-            <span className="w-20 font-mono text-xs text-amber-400">au-delà</span>
+            <span className="w-20 font-mono text-xs text-amber-400">{t("beyond")}</span>
             <span className="w-32 text-right font-mono text-xs text-zinc-500">&gt; 9 000 000</span>
             <div className="relative h-5 flex-1 overflow-hidden rounded bg-zinc-800">
               <div
@@ -911,6 +919,7 @@ function ThresholdsCard({
 }
 
 function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: boolean }) {
+  const t = useTranslations("admin.levels");
   const qc = useQueryClient();
   const [editing, setEditing] = useState<LevelReward | null>(null);
   const [adding, setAdding] = useState(false);
@@ -948,7 +957,7 @@ function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: bo
       qc.invalidateQueries({ queryKey: ["levels", "rewards"] });
       setEditing(null);
       setAdding(false);
-      showSuccess("Récompense enregistrée avec succès.");
+      showSuccess(t("rewardSaved"));
     },
   });
 
@@ -956,7 +965,7 @@ function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: bo
     mutationFn: (level: number) => api.delete(`/levels/rewards/${level}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["levels", "rewards"] });
-      showSuccess("Récompense supprimée.");
+      showSuccess(t("rewardDeleted"));
     },
   });
 
@@ -965,15 +974,13 @@ function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: bo
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h3 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-            Récompenses de palier ({rewards.length})
+            {t("rewardsTitle", { count: rewards.length })}
           </h3>
-          <p className="mt-0.5 text-xs text-zinc-500">
-            Rôles et bonus zénis attribués automatiquement à chaque montée de niveau.
-          </p>
+          <p className="mt-0.5 text-xs text-zinc-500">{t("rewardsHint")}</p>
         </div>
         <button type="button" onClick={() => setAdding(true)} className="btn btn-primary">
           <Plus className="h-3 w-3" />
-          Ajouter une récompense
+          {t("addReward")}
         </button>
       </div>
 
@@ -986,9 +993,9 @@ function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: bo
 
       {confirmDelete && (
         <ConfirmDialog
-          title={`Supprimer la récompense du niveau ${confirmDelete.level} ?`}
-          message="Cette récompense ne sera plus attribuée lors des prochaines montées de niveau. Les rôles déjà attribués aux joueurs ne seront pas retirés."
-          confirmLabel="Supprimer définitivement"
+          title={t("deleteRewardTitle", { level: confirmDelete.level })}
+          message={t("deleteRewardMessage")}
+          confirmLabel={t("deleteForever")}
           onConfirm={() => {
             remove.mutate(confirmDelete.level);
             setConfirmDelete(null);
@@ -1000,21 +1007,21 @@ function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: bo
       {loading ? (
         <div className="flex items-center gap-2 text-zinc-500 text-sm">
           <Chargement className="h-4 w-4 animate-spin" />
-          Chargement des récompenses…
+          {t("loadingRewards")}
         </div>
       ) : rewards.length === 0 ? (
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/20 p-4 text-center text-sm text-zinc-500">
-          Aucune récompense de palier définie pour le moment.
+          {t("noRewards")}
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs uppercase tracking-wide text-zinc-500">
               <tr>
-                <th className="px-3 py-2 text-left">Niveau</th>
-                <th className="px-3 py-2 text-left">Rôle Discord attribué</th>
-                <th className="px-3 py-2 text-right">Seuil XP requis</th>
-                <th className="px-3 py-2 text-right">Bonus zénis</th>
+                <th className="px-3 py-2 text-left">{t("colLevel")}</th>
+                <th className="px-3 py-2 text-left">{t("colRole")}</th>
+                <th className="px-3 py-2 text-right">{t("colXpThreshold")}</th>
+                <th className="px-3 py-2 text-right">{t("colZeniBonus")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -1037,7 +1044,7 @@ function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: bo
                         type="button"
                         onClick={() => setEditing(r)}
                         className="btn btn-ghost px-2"
-                        title="Modifier cette récompense"
+                        title={t("editReward")}
                       >
                         <Enregistrer className="h-3 w-3" />
                       </button>
@@ -1045,7 +1052,7 @@ function RewardsCard({ rewards, loading }: { rewards: LevelReward[]; loading: bo
                         type="button"
                         onClick={() => setConfirmDelete(r)}
                         className="btn btn-ghost px-2 text-red-400"
-                        title="Supprimer cette récompense"
+                        title={t("deleteReward")}
                       >
                         <Corbeille className="h-3 w-3" />
                       </button>
@@ -1091,6 +1098,8 @@ function RewardForm({
   pending: boolean;
   error: string | null;
 }) {
+  const t = useTranslations("admin.levels");
+  const tc = useTranslations("common");
   const [level, setLevel] = useState(String(initial?.level ?? ""));
   const [roleId, setRoleId] = useState(initial?.roleId ?? "");
   const [xpThreshold, setXpThreshold] = useState(String(initial?.xpThreshold ?? ""));
@@ -1101,9 +1110,7 @@ function RewardForm({
     e.preventDefault();
     const cible = Number(level);
     if (niveauxPris.includes(cible) && cible !== initial?.level) {
-      setConflit(
-        `Le niveau ${cible} a déjà une récompense : modifie-la directement plutôt que de l'écraser.`,
-      );
+      setConflit(t("levelConflict", { level: cible }));
       return;
     }
     setConflit(null);
@@ -1121,7 +1128,7 @@ function RewardForm({
       className="mt-3 space-y-3 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3"
     >
       <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
-        {initial ? "Modifier la récompense" : "Nouvelle récompense"}
+        {initial ? t("editRewardTitle") : t("newReward")}
       </h4>
       {(conflit ?? error) && (
         <div className="rounded border border-red-500/40 bg-red-500/10 p-2 text-xs text-red-400">
@@ -1131,7 +1138,7 @@ function RewardForm({
       <div className="grid gap-3 sm:grid-cols-4">
         <div>
           <label htmlFor="page-niveau" className="mb-1 block text-xs text-zinc-400">
-            Niveau
+            {t("colLevel")}
           </label>
           <input
             id="page-niveau"
@@ -1144,12 +1151,12 @@ function RewardForm({
           />
         </div>
         <div className="sm:col-span-3">
-          <span className="mb-1 block text-xs text-zinc-400">Rôle Discord à attribuer</span>
+          <span className="mb-1 block text-xs text-zinc-400">{t("roleToGrant")}</span>
           <RolePicker value={roleId} onChange={setRoleId} />
         </div>
         <div>
           <label htmlFor="page-seuil-xp-requis" className="mb-1 block text-xs text-zinc-400">
-            Seuil XP requis
+            {t("colXpThreshold")}
           </label>
           <input
             id="page-seuil-xp-requis"
@@ -1163,7 +1170,7 @@ function RewardForm({
         </div>
         <div>
           <label htmlFor="page-bonus-zenis-offerts" className="mb-1 block text-xs text-zinc-400">
-            Bonus zénis offerts
+            {t("zeniBonusOffered")}
           </label>
           <input
             id="page-bonus-zenis-offerts"
@@ -1178,11 +1185,11 @@ function RewardForm({
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="btn btn-ghost">
-          Annuler
+          {tc("cancel")}
         </button>
         <button type="submit" disabled={pending} className="btn btn-primary">
           <Enregistrer className="h-3 w-3" />
-          {pending ? "Enregistrement…" : "Enregistrer la récompense"}
+          {pending ? t("saving") : t("saveReward")}
         </button>
       </div>
     </form>
@@ -1190,8 +1197,11 @@ function RewardForm({
 }
 
 function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading: boolean }) {
+  const t = useTranslations("admin.levels");
+  const tc = useTranslations("common");
+  const raceLabel = useRaceLabel();
   const qc = useQueryClient();
-  const [race, setRace] = useState<string>(RACE_OPTIONS[0]!.id);
+  const [race, setRace] = useState<string>(RACE_IDS[0]);
   const [level, setLevel] = useState("");
   const [roleId, setRoleId] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<RaceReward | null>(null);
@@ -1226,7 +1236,7 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
       setEditing(null);
       setLevel("");
       setRoleId("");
-      showSuccess("Rôle de palier enregistré avec succès.");
+      showSuccess(t("raceRoleSaved"));
     },
   });
 
@@ -1252,7 +1262,7 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
     mutationFn: (r: RaceReward) => api.delete(`/levels/race-rewards/${r.race}/${r.level}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["levels", "race-rewards"] });
-      showSuccess("Rôle de palier supprimé.");
+      showSuccess(t("raceRoleDeleted"));
     },
   });
 
@@ -1261,7 +1271,7 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
     const lv = Number(level);
     const memeCle = editing != null && editing.race === race && editing.level === lv;
     if (editing && !memeCle && existe(race, lv)) {
-      setConflit(`Le palier ${lv} (${raceLabel(race)}) existe déjà — modifie-le directement.`);
+      setConflit(t("raceConflict", { level: lv, race: raceLabel(race) }));
       return;
     }
     setConflit(null);
@@ -1272,23 +1282,18 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
   const remplace = !editing && level !== "" && existe(race, Number(level));
 
   // Regroupe par race (dans l'ordre canonique) puis trie par niveau.
-  const grouped = RACE_OPTIONS.map((opt) => ({
-    ...opt,
-    rows: rewards.filter((r) => r.race === opt.id).toSorted((a, b) => a.level - b.level),
+  const grouped = RACE_IDS.map((id) => ({
+    id,
+    rows: rewards.filter((r) => r.race === id).toSorted((a, b) => a.level - b.level),
   })).filter((g) => g.rows.length > 0);
 
   return (
     <div className="card">
       <div className="mb-3">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-          Rôles de palier par race ({rewards.length})
+          {t("raceTitle", { count: rewards.length })}
         </h3>
-        <p className="mt-0.5 text-xs text-zinc-500">
-          Rôle de transformation attribué à chaque montée de palier, propre à chaque race.
-          C&apos;est cette table qui pilote les rôles distribués lors des level-up (indépendante des
-          bonus zénis ci-dessus). Une race sans palier configuré ne reçoit ni ne perd aucun rôle de
-          transformation.
-        </p>
+        <p className="mt-0.5 text-xs text-zinc-500">{t("raceIntro")}</p>
       </div>
 
       {successMsg && (
@@ -1300,9 +1305,12 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
 
       {confirmDelete && (
         <ConfirmDialog
-          title={`Supprimer le palier ${confirmDelete.level} (${raceLabel(confirmDelete.race)}) ?`}
-          message="Ce rôle ne sera plus attribué lors des prochaines montées de niveau pour cette race. Les rôles déjà attribués aux joueurs ne seront pas retirés."
-          confirmLabel="Supprimer définitivement"
+          title={t("deleteRaceTitle", {
+            level: confirmDelete.level,
+            race: raceLabel(confirmDelete.race),
+          })}
+          message={t("deleteRaceMessage")}
+          confirmLabel={t("deleteForever")}
           onConfirm={() => {
             remove.mutate(confirmDelete);
             setConfirmDelete(null);
@@ -1318,8 +1326,8 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
       >
         <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
           {editing
-            ? `Modifier le palier ${editing.level} (${raceLabel(editing.race)})`
-            : "Ajouter / modifier un palier de race"}
+            ? t("editRaceTitle", { level: editing.level, race: raceLabel(editing.race) })
+            : t("addRaceTitle")}
         </h4>
         {conflit && (
           <div className="rounded border border-red-500/40 bg-red-500/10 p-2 text-xs text-red-400">
@@ -1334,7 +1342,7 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
         <div className="grid gap-3 sm:grid-cols-4">
           <div>
             <label htmlFor="page-race" className="mb-1 block text-xs text-zinc-400">
-              Race
+              {t("race")}
             </label>
             <select
               id="page-race"
@@ -1342,16 +1350,16 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
               value={race}
               onChange={(e) => setRace(e.target.value)}
             >
-              {RACE_OPTIONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
+              {RACE_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {raceLabel(id)}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label htmlFor="page-niveau-palier" className="mb-1 block text-xs text-zinc-400">
-              Niveau (palier)
+              {t("levelTier")}
             </label>
             <input
               id="page-niveau-palier"
@@ -1364,14 +1372,14 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
             />
           </div>
           <div className="sm:col-span-2">
-            <span className="mb-1 block text-xs text-zinc-400">Rôle Discord à attribuer</span>
+            <span className="mb-1 block text-xs text-zinc-400">{t("roleToGrant")}</span>
             <RolePicker value={roleId} onChange={setRoleId} />
           </div>
         </div>
         <div className="flex justify-end gap-2">
           {editing && (
             <button type="button" onClick={annuler} className="btn btn-ghost">
-              Annuler
+              {tc("cancel")}
             </button>
           )}
           <button
@@ -1381,12 +1389,12 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
           >
             {editing ? <Enregistrer className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
             {upsert.isPending
-              ? "Enregistrement…"
+              ? t("saving")
               : editing
-                ? "Enregistrer"
+                ? tc("save")
                 : remplace
-                  ? "Remplacer"
-                  : "Ajouter"}
+                  ? t("replace")
+                  : t("add")}
           </button>
         </div>
       </form>
@@ -1394,25 +1402,25 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
       {loading ? (
         <div className="flex items-center gap-2 text-zinc-500 text-sm">
           <Chargement className="h-4 w-4 animate-spin" />
-          Chargement des paliers…
+          {t("loadingTiers")}
         </div>
       ) : grouped.length === 0 ? (
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/20 p-4 text-center text-sm text-zinc-500">
-          Aucun rôle de palier configuré pour le moment.
+          {t("noTiers")}
         </div>
       ) : (
         <div className="space-y-4">
           {grouped.map((g) => (
             <div key={g.id}>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-400">
-                {g.label} ({g.rows.length})
+                {raceLabel(g.id)} ({g.rows.length})
               </h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-xs uppercase tracking-wide text-zinc-500">
                     <tr>
-                      <th className="px-3 py-2 text-left">Palier</th>
-                      <th className="px-3 py-2 text-left">Rôle Discord attribué</th>
+                      <th className="px-3 py-2 text-left">{t("colTier")}</th>
+                      <th className="px-3 py-2 text-left">{t("colRole")}</th>
                       <th className="px-3 py-2" />
                     </tr>
                   </thead>
@@ -1436,7 +1444,7 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
                               type="button"
                               onClick={() => modifier(r)}
                               className="btn btn-ghost px-2"
-                              title="Modifier ce palier"
+                              title={t("editTier")}
                             >
                               <Enregistrer className="h-3 w-3" />
                             </button>
@@ -1444,7 +1452,7 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
                               type="button"
                               onClick={() => setConfirmDelete(r)}
                               className="btn btn-ghost px-2 text-red-400"
-                              title="Supprimer ce palier"
+                              title={t("deleteTier")}
                             >
                               <Corbeille className="h-3 w-3" />
                             </button>
@@ -1464,6 +1472,8 @@ function RaceRewardsCard({ rewards, loading }: { rewards: RaceReward[]; loading:
 }
 
 function TopsCard() {
+  const t = useTranslations("admin.levels");
+  const tl = useTranslations("admin.leaderboards");
   const [metric, setMetric] = useState<Metric>("xp");
   const [limit, setLimit] = useState(10);
   const top = useQuery({
@@ -1476,39 +1486,34 @@ function TopsCard() {
       case "voice":
         return formatDuration(u.totalVoiceMs);
       case "streak":
-        return `${u.dailyStreak} jour${u.dailyStreak !== 1 ? "s" : ""}`;
+        return tl("streakDuration", { count: u.dailyStreak });
       case "messages":
-        return `${u.messageCount.toLocaleString("fr-FR")} messages`;
+        return t("messagesCount", { count: u.messageCount.toLocaleString("fr-FR") });
       case "zeni":
         return formatZeni(u.zeni);
       default:
-        return `${u.xp.toLocaleString("fr-FR")} XP`;
+        return tl("xpValue", { count: u.xp.toLocaleString("fr-FR") });
     }
   };
 
-  const metrics = [
-    { k: "xp" as Metric, label: "XP" },
-    { k: "zeni" as Metric, label: "Zénis" },
-    { k: "voice" as Metric, label: "Temps vocal" },
-    { k: "messages" as Metric, label: "Messages" },
-    { k: "streak" as Metric, label: "Streak quête" },
-  ] as const;
+  /** Labels: `admin.leaderboards.metrics.<metric>`. */
+  const metrics: readonly Metric[] = ["xp", "zeni", "voice", "messages", "streak"];
 
   return (
     <div className="card">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-          Classement rapide
+          {t("quickRanking")}
         </h3>
         <div className="flex flex-wrap gap-1">
           {metrics.map((m) => (
             <button
-              key={m.k}
+              key={m}
               type="button"
-              onClick={() => setMetric(m.k)}
-              className={`btn ${metric === m.k ? "btn-primary" : "btn-ghost"}`}
+              onClick={() => setMetric(m)}
+              className={`btn ${metric === m ? "btn-primary" : "btn-ghost"}`}
             >
-              {m.label}
+              {tl(`metrics.${m}`)}
             </button>
           ))}
         </div>
@@ -1519,7 +1524,7 @@ function TopsCard() {
         >
           {[10, 25, 50].map((n) => (
             <option key={n} value={n}>
-              Top {n}
+              {t("topN", { count: n })}
             </option>
           ))}
         </select>
@@ -1528,13 +1533,13 @@ function TopsCard() {
       {top.isLoading && (
         <div className="flex items-center gap-2 text-zinc-500 text-sm">
           <Chargement className="h-4 w-4 animate-spin" />
-          Chargement du classement…
+          {tl("loading")}
         </div>
       )}
       {top.isError && (
         <div className="flex items-center gap-2 text-sm text-red-400">
           <Alerte className="h-4 w-4" />
-          Impossible de charger le classement. Réessayez.
+          {t("rankingError")}
         </div>
       )}
 
@@ -1546,21 +1551,23 @@ function TopsCard() {
               {u.id.slice(0, 6)}…{u.id.slice(-4)}
               <span
                 className="ml-1 text-[10px] text-zinc-600"
-                title={`ID Discord complet : ${u.id}`}
+                title={t("fullDiscordId", { id: u.id })}
               >
                 ({u.id})
               </span>
             </span>
             <span className="flex-1 truncate text-xs text-zinc-400">
-              niveau {u.lastLevelReached} · {u.xp.toLocaleString("fr-FR")} XP · {formatZeni(u.zeni)}
+              {t("userSummary", {
+                level: u.lastLevelReached,
+                xp: u.xp.toLocaleString("fr-FR"),
+                zeni: formatZeni(u.zeni),
+              })}
             </span>
             <span className="text-right font-mono text-sm text-brand-400">{formatMetric(u)}</span>
           </div>
         ))}
         {top.data?.users.length === 0 && (
-          <p className="text-sm italic text-zinc-500">
-            Aucun joueur enregistré pour cette métrique.
-          </p>
+          <p className="text-sm italic text-zinc-500">{tl("empty")}</p>
         )}
       </div>
     </div>
@@ -1568,6 +1575,7 @@ function TopsCard() {
 }
 
 function ManualActionsCard() {
+  const t = useTranslations("admin.levels");
   const [userId, setUserId] = useState("");
   const [target, setTarget] = useState<"xp" | "zeni">("xp");
   const [mode, setMode] = useState<"add" | "set">("add");
@@ -1594,13 +1602,15 @@ function ManualActionsCard() {
       const newVal = target === "xp" ? d.newXp : d.newZeni;
       setLastResult({
         ok: true,
-        msg: `Modification appliquée. Nouvelle valeur : ${newVal?.toLocaleString("fr-FR") ?? "—"} ${target === "xp" ? "XP" : "zénis"}.`,
+        msg: t(target === "xp" ? "appliedXp" : "appliedZeni", {
+          value: newVal?.toLocaleString("fr-FR") ?? "—",
+        }),
       });
     },
     onError: (err) =>
       setLastResult({
         ok: false,
-        msg: `Erreur : ${err instanceof Error ? err.message : String(err)}`,
+        msg: t("errorPrefix", { message: err instanceof Error ? err.message : String(err) }),
       }),
   });
 
@@ -1613,16 +1623,12 @@ function ManualActionsCard() {
   return (
     <form onSubmit={submit} className="card space-y-3">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-        Modification manuelle d&apos;un joueur
+        {t("manualTitle")}
       </h3>
-      <p className="text-xs text-zinc-500">
-        Permet d&apos;ajouter, retirer ou définir directement l&apos;XP ou les zénis d&apos;un
-        membre. Renseignez son identifiant Discord (suite de chiffres visible dans les paramètres
-        Discord avec le mode développeur activé).
-      </p>
+      <p className="text-xs text-zinc-500">{t("manualIntro")}</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="lg:col-span-2">
-          <span className="mb-1 block text-xs text-zinc-400">Identifiant Discord du joueur</span>
+          <span className="mb-1 block text-xs text-zinc-400">{t("userIdLabel")}</span>
           <UserSelect value={userId} onChange={setUserId} />
         </div>
         <div>
@@ -1630,7 +1636,7 @@ function ManualActionsCard() {
             htmlFor="page-ce-que-l-apos-on-modifie"
             className="mb-1 block text-xs text-zinc-400"
           >
-            Ce que l&apos;on modifie
+            {t("targetLabel")}
           </label>
           <select
             id="page-ce-que-l-apos-on-modifie"
@@ -1638,13 +1644,13 @@ function ManualActionsCard() {
             value={target}
             onChange={(e) => setTarget(e.target.value as "xp" | "zeni")}
           >
-            <option value="xp">Points d&apos;expérience (XP)</option>
-            <option value="zeni">Zénis (monnaie)</option>
+            <option value="xp">{t("targetXp")}</option>
+            <option value="zeni">{t("targetZeni")}</option>
           </select>
         </div>
         <div>
           <label htmlFor="page-operation" className="mb-1 block text-xs text-zinc-400">
-            Opération
+            {t("operation")}
           </label>
           <select
             id="page-operation"
@@ -1652,8 +1658,8 @@ function ManualActionsCard() {
             value={mode}
             onChange={(e) => setMode(e.target.value as "add" | "set")}
           >
-            <option value="add">Ajouter / retirer</option>
-            <option value="set">Définir exactement</option>
+            <option value="add">{t("opAdd")}</option>
+            <option value="set">{t("opSet")}</option>
           </select>
         </div>
         <div className="lg:col-span-2">
@@ -1661,7 +1667,7 @@ function ManualActionsCard() {
             htmlFor="page-montant-negatif-pour-retirer"
             className="mb-1 block text-xs text-zinc-400"
           >
-            Montant (négatif pour retirer)
+            {t("amount")}
           </label>
           <input
             id="page-montant-negatif-pour-retirer"
@@ -1669,7 +1675,7 @@ function ManualActionsCard() {
             type="number"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder={mode === "add" ? "ex. 1000 ou -500" : "ex. 50000"}
+            placeholder={mode === "add" ? t("amountAddPlaceholder") : t("amountSetPlaceholder")}
             required
           />
         </div>
@@ -1680,7 +1686,7 @@ function ManualActionsCard() {
         className="btn btn-primary"
       >
         <Enregistrer className="h-3 w-3" />
-        {mutation.isPending ? "Application en cours…" : "Appliquer la modification"}
+        {mutation.isPending ? t("applying") : t("apply")}
       </button>
       {lastResult && (
         <div

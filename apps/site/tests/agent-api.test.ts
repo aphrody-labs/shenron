@@ -5,7 +5,10 @@ import { buildOpenApiDocument, AGENT_API_VERSION } from "../src/lib/agent-openap
 import { AGENT_SCOPES } from "../src/db/schema";
 // `agent-scopes` est client-safe : `agent-keys` est `server-only` et ne peut pas
 // être importé ici (convention des tests du dépôt).
-import { parseScopes, SCOPE_DESCRIPTIONS } from "../src/lib/agent-scopes";
+import { parseScopes, scopeMessageKey } from "../src/lib/agent-scopes";
+import fr from "../messages/fr.json";
+import en from "../messages/en.json";
+import ja from "../messages/ja.json";
 
 const APP_DIR = join(import.meta.dir, "..", "src", "app");
 
@@ -51,8 +54,12 @@ describe("API agents — contrat", () => {
   /** Chaque portée doit être expliquée : une liste opaque pousse à tout cocher. */
   test("toutes les portées sont décrites", () => {
     for (const scope of AGENT_SCOPES) {
-      expect(SCOPE_DESCRIPTIONS[scope]?.length ?? 0).toBeGreaterThan(10);
-      expect(doc["x-scopes"][scope]).toBe(SCOPE_DESCRIPTIONS[scope]);
+      const key = scopeMessageKey(scope) as keyof typeof fr.agentScopes;
+      for (const messages of [fr, en, ja]) {
+        expect(messages.agentScopes[key]?.length ?? 0).toBeGreaterThan(10);
+      }
+      // The OpenAPI document keeps the reference (French) text of the admin screen.
+      expect(doc["x-scopes"][scope]).toBe(fr.agentScopes[key]);
     }
   });
 

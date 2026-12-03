@@ -1,4 +1,5 @@
 import { WikiEditor } from "@/components/wiki/WikiEditor";
+import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,6 +8,7 @@ import { deletePage, updatePage } from "../../_actions";
 export const dynamic = "force-dynamic";
 
 export default async function EditWikiPagePage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations("admin.wikiForms");
   const { id } = await params;
   const page = await db.query.wikiPages.findFirst({
     where: (p, { eq }) => eq(p.id, id),
@@ -28,18 +30,20 @@ export default async function EditWikiPagePage({ params }: { params: Promise<{ i
           href="/admin/wiki"
           className="font-saiyan text-dbz-blue-light hover:text-dbz-orange uppercase"
         >
-          ← RETOUR
+          {t("back")}
         </Link>
         <form action={remove}>
           <button
             type="submit"
             className="font-saiyan text-sm text-red-400 hover:text-red-300 uppercase tracking-wider"
           >
-            SUPPRIMER
+            {t("delete")}
           </button>
         </form>
       </div>
-      <h1 className="text-4xl font-saiyan text-dbz-orange mb-8">ÉDITER : {page.title}</h1>
+      <h1 className="text-4xl font-saiyan text-dbz-orange mb-8">
+        {t("editHeading", { name: page.title })}
+      </h1>
 
       <WikiEditor
         categories={allCategories.map((c) => ({ id: c.id, name: c.name }))}
@@ -50,7 +54,7 @@ export default async function EditWikiPagePage({ params }: { params: Promise<{ i
           body: page.body,
           order: page.order,
         }}
-        submitLabel="ENREGISTRER"
+        submitLabel={t("save")}
       />
     </div>
   );

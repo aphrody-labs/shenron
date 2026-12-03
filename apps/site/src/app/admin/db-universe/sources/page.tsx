@@ -1,6 +1,7 @@
 import { AdminHeader } from "../_Header";
 import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import { listSourcesWithLicense } from "@/lib/wiki-admin";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,37 +18,28 @@ type Source = {
 };
 
 export default async function AdminSourcesPage() {
+  const t = await getTranslations("admin.dbUniverse");
   const sources = (await listSourcesWithLicense()) as Source[];
 
   return (
     <div className="w-full max-w-6xl mx-auto">
       <AdminHeader
-        title="Sources & attributions"
-        subtitle={
-          sources.length > 0
-            ? `${sources.length} source${sources.length > 1 ? "s" : ""} enregistrée${sources.length > 1 ? "s" : ""}`
-            : undefined
-        }
+        title={t("sources.title")}
+        subtitle={sources.length > 0 ? t("sources.subtitle", { count: sources.length }) : undefined}
       />
 
-      <p className="text-sm text-white/50 mb-6">
-        Chaque image ou média de l&apos;encyclopédie est lié à une source et une licence. Cette page
-        liste toutes les sources référencées, avec le modèle d&apos;attribution à utiliser et la
-        licence applicable.
-      </p>
+      <p className="text-sm text-white/50 mb-6">{t("sources.intro")}</p>
 
       <div className="flex justify-end mb-6">
-        <DbAddButton table={TABLE} label="Ajouter une source" />
+        <DbAddButton table={TABLE} label={t("sources.add")} />
       </div>
 
       {sources.length === 0 ? (
         <div className="dbz-panel p-12 text-center">
           <p className="font-saiyan text-xl uppercase text-white/50 mb-1">
-            Aucune source enregistrée
+            {t("sources.emptyTitle")}
           </p>
-          <p className="text-white/50 text-sm">
-            Les sources s&apos;affichent ici une fois que des assets ont été importés.
-          </p>
+          <p className="text-white/50 text-sm">{t("sources.emptyHint")}</p>
         </div>
       ) : (
         <div className="dbz-panel overflow-x-auto">
@@ -55,19 +47,19 @@ export default async function AdminSourcesPage() {
             <thead className="bg-dbz-border/50 border-b-2 border-dbz-border">
               <tr>
                 <th className="p-3 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light w-32">
-                  Identifiant
+                  {t("sources.colId")}
                 </th>
                 <th className="p-3 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                  Source
+                  {t("sources.colSource")}
                 </th>
                 <th className="p-3 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light w-40">
-                  Licence
+                  {t("sources.colLicense")}
                 </th>
                 <th className="p-3 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                  Modèle d&apos;attribution
+                  {t("sources.colAttribution")}
                 </th>
                 <th className="p-3 text-right text-xs font-bold uppercase tracking-widest text-dbz-blue-light w-20">
-                  Actions
+                  {t("actions")}
                 </th>
               </tr>
             </thead>

@@ -5,6 +5,7 @@ import { LoadingText } from "@/components/LoadingText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alimentation, Enregistrer, Oeil, Reinitialiser } from "@aphrody/shenron-ui/icones";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { PlainField } from "@/components/editor/PlainField";
 
@@ -26,27 +27,28 @@ interface EventEntry {
   variables: EventVariable[];
 }
 
-const CHANNEL_KEYS: { key: string; label: string; virtual?: boolean }[] = [
-  { key: "channel.announce", label: "Annonces générales" },
-  { key: "channel.achievement", label: "Accomplissements" },
-  { key: "channel.level", label: "Niveau et XP" },
-  { key: "channel.welcome", label: "Bienvenue" },
-  { key: "channel.farewell", label: "Au revoir" },
-  { key: "channel.giveaway", label: "Tirages au sort" },
-  { key: "channel.mod_notify", label: "Notifications de modération" },
-  { key: "channel.log_sanction", label: "Journaux des sanctions" },
-  {
-    key: "channel.dm",
-    label: "Message privé au membre concerné",
-    virtual: true,
-  },
-  { key: "channel.invocation", label: "Salon d'invocation", virtual: true },
-  { key: "channel.ticket", label: "Salon du ticket", virtual: true },
+/** Bot setting key -> its label key under `admin.messages.channels`. */
+const CHANNEL_KEYS: { key: string; labelKey: string; virtual?: boolean }[] = [
+  { key: "channel.announce", labelKey: "announce" },
+  { key: "channel.achievement", labelKey: "achievement" },
+  { key: "channel.level", labelKey: "level" },
+  { key: "channel.welcome", labelKey: "welcome" },
+  { key: "channel.farewell", labelKey: "farewell" },
+  { key: "channel.giveaway", labelKey: "giveaway" },
+  { key: "channel.mod_notify", labelKey: "modNotify" },
+  { key: "channel.log_sanction", labelKey: "logSanction" },
+  { key: "channel.dm", labelKey: "dm", virtual: true },
+  { key: "channel.invocation", labelKey: "invocation", virtual: true },
+  { key: "channel.ticket", labelKey: "ticket", virtual: true },
 ];
 
 const VIRTUAL_CHANNEL_KEYS = new Set(["channel.dm", "channel.invocation", "channel.ticket"]);
 
+/** How long the bot keeps the templates before reading them again (apps/bot MessageTemplateService TTL). */
+const BOT_TEMPLATES_CACHE_SECONDS = 30;
+
 export default function MessagesPage() {
+  const t = useTranslations("admin.messages");
   const { data, isLoading, isError } = useQuery({
     queryKey: ["messages"],
     queryFn: () => api.get<{ events: EventEntry[] }>("/messages"),
@@ -63,17 +65,15 @@ export default function MessagesPage() {
         <p className="font-saiyan text-dbz-orange text-xl mb-2">
           <LoadingText />
         </p>
-        <p className="text-sm text-white/50">Récupération des messages automatiques.</p>
+        <p className="text-sm text-white/50">{t("loadingHint")}</p>
       </div>
     );
 
   if (isError)
     return (
       <div className="dbz-panel p-6 text-center border-l-4 border-red-500">
-        <p className="font-saiyan text-red-400 mb-2">Erreur de chargement</p>
-        <p className="text-sm text-white/50">
-          Impossible de récupérer les messages. Vérifiez que le bot est en ligne.
-        </p>
+        <p className="font-saiyan text-red-400 mb-2">{t("loadError")}</p>
+        <p className="text-sm text-white/50">{t("loadErrorHint")}</p>
       </div>
     );
 
@@ -83,14 +83,10 @@ export default function MessagesPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">MESSAGES AUTOMATIQUES</h1>
-        <p className="text-sm text-white/60 mb-1">
-          Configurez les messages envoyés automatiquement par le bot lors d&apos;événements sur le
-          serveur.
-        </p>
+        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">{t("heading")}</h1>
+        <p className="text-sm text-white/60 mb-1">{t("intro")}</p>
         <p className="text-xs text-white/50 uppercase tracking-widest">
-          {events.length} événement{events.length !== 1 ? "s" : ""} · rechargé côté bot sous 30
-          secondes
+          {t("meta", { count: events.length, seconds: BOT_TEMPLATES_CACHE_SECONDS })}
         </p>
       </header>
 
@@ -98,11 +94,9 @@ export default function MessagesPage() {
         {/* Liste des événements */}
         <div className="dbz-panel p-4 lg:col-span-1">
           <h3 className="font-saiyan text-dbz-yellow text-base uppercase mb-3">
-            Événements ({events.length})
+            {t("events", { count: events.length })}
           </h3>
-          <p className="text-xs text-white/50 mb-3">
-            Cliquez sur un événement pour modifier son message et son salon de destination.
-          </p>
+          <p className="text-xs text-white/50 mb-3">{t("eventsHint")}</p>
           <div className="space-y-1">
             {events.map((e) => (
               <button
@@ -124,12 +118,12 @@ export default function MessagesPage() {
                 <div className="flex flex-col items-end gap-0.5 shrink-0">
                   {e.isCustom && (
                     <span className="text-[9px] px-1.5 py-0.5 border border-dbz-yellow/50 text-dbz-yellow rounded uppercase tracking-widest">
-                      modifié
+                      {t("modified")}
                     </span>
                   )}
                   {!e.enabled && (
                     <span className="text-[9px] px-1.5 py-0.5 border border-red-500/50 text-red-400 rounded uppercase tracking-widest">
-                      désactivé
+                      {t("disabledBadge")}
                     </span>
                   )}
                 </div>
@@ -143,9 +137,7 @@ export default function MessagesPage() {
           {current ? (
             <EventEditor entry={current} />
           ) : (
-            <div className="dbz-panel p-8 text-center text-white/50">
-              Sélectionnez un événement pour modifier son message.
-            </div>
+            <div className="dbz-panel p-8 text-center text-white/50">{t("selectEvent")}</div>
           )}
         </div>
       </div>
@@ -154,6 +146,8 @@ export default function MessagesPage() {
 }
 
 function EventEditor({ entry }: { entry: EventEntry }) {
+  const t = useTranslations("admin.messages");
+  const tc = useTranslations("common");
   const qc = useQueryClient();
   const [template, setTemplate] = useState(entry.template);
   const [channelKey, setChannelKey] = useState(entry.channelKey);
@@ -193,7 +187,9 @@ function EventEditor({ entry }: { entry: EventEntry }) {
       api.post<{ rendered: string }>(`/messages/${entry.event}/preview`, previewVars),
     onSuccess: (data) => setPreviewResult(data.rendered),
     onError: (err) =>
-      setPreviewResult(`Erreur : ${err instanceof Error ? err.message : String(err)}`),
+      setPreviewResult(
+        t("errorPrefix", { message: err instanceof Error ? err.message : String(err) }),
+      ),
   });
 
   return (
@@ -206,11 +202,7 @@ function EventEditor({ entry }: { entry: EventEntry }) {
               {entry.description || entry.event}
             </h3>
             <code className="text-xs font-mono text-white/50">{entry.event}</code>
-            {entry.embed && (
-              <p className="text-xs text-dbz-blue-light mt-1">
-                Ce message est envoyé sous forme d&apos;encart enrichi (embed Discord).
-              </p>
-            )}
+            {entry.embed && <p className="text-xs text-dbz-blue-light mt-1">{t("embedNote")}</p>}
           </div>
           <button
             type="button"
@@ -218,18 +210,16 @@ function EventEditor({ entry }: { entry: EventEntry }) {
             className={`dbz-button !text-xs !py-1 !px-3 shrink-0 flex items-center gap-1.5 ${!enabled ? "opacity-50" : ""}`}
           >
             <Alimentation className="h-3 w-3" />
-            {enabled ? "Activé" : "Désactivé"}
+            {enabled ? t("enabled") : t("disabled")}
           </button>
         </div>
 
         {/* Salon de destination */}
         <div>
           <span className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1">
-            Salon de destination
+            {t("channelLabel")}
           </span>
-          <p className="text-xs text-white/50 mb-2">
-            Choisissez dans quel salon Discord ce message sera envoyé.
-          </p>
+          <p className="text-xs text-white/50 mb-2">{t("channelHint")}</p>
           <select
             className="w-full bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange p-2 text-sm"
             value={channelKey}
@@ -237,8 +227,9 @@ function EventEditor({ entry }: { entry: EventEntry }) {
           >
             {CHANNEL_KEYS.map((k) => (
               <option key={k.key} value={k.key}>
-                {k.label}
-                {k.virtual ? " (contextuel)" : ""}
+                {k.virtual
+                  ? t("contextual", { label: t(`channels.${k.labelKey}`) })
+                  : t(`channels.${k.labelKey}`)}
               </option>
             ))}
           </select>
@@ -248,11 +239,12 @@ function EventEditor({ entry }: { entry: EventEntry }) {
         {/* Template */}
         <div>
           <span className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1">
-            Contenu du message
+            {t("contentLabel")}
           </span>
           <p className="text-xs text-white/50 mb-2">
-            Utilisez <code className="text-dbz-yellow">{"{nom}"}</code> pour insérer des valeurs
-            dynamiques (voir la liste ci-dessous).
+            {t.rich("contentHint", {
+              code: (chunks) => <code className="text-dbz-yellow">{chunks}</code>,
+            })}
           </p>
           <PlainField value={template} onChange={setTemplate} minRows={5} maxRows={20} monospace />
         </div>
@@ -266,32 +258,30 @@ function EventEditor({ entry }: { entry: EventEntry }) {
             className="dbz-button flex items-center gap-1.5 disabled:opacity-40"
           >
             <Enregistrer className="h-3 w-3" />
-            {save.isPending ? "Enregistrement…" : "Enregistrer"}
+            {save.isPending ? t("saving") : tc("save")}
           </button>
           {entry.isCustom && (
             <button
               type="button"
               onClick={() => {
-                if (
-                  confirm(
-                    `Remettre le message de "${entry.description || entry.event}" à sa valeur par défaut ?`,
-                  )
-                )
+                if (confirm(t("resetConfirm", { name: entry.description || entry.event })))
                   reset.mutate();
               }}
               disabled={reset.isPending}
               className="dbz-button-ghost flex items-center gap-1.5"
             >
               <Reinitialiser className="h-3 w-3" />
-              Remettre par défaut
+              {t("reset")}
             </button>
           )}
           {save.isSuccess && (
-            <span className="text-xs text-green-400 self-center">Message enregistré.</span>
+            <span className="text-xs text-green-400 self-center">{t("saved")}</span>
           )}
           {save.isError && (
             <span className="text-xs text-red-400 self-center">
-              Erreur : {save.error instanceof Error ? save.error.message : "erreur inconnue"}
+              {t("errorPrefix", {
+                message: save.error instanceof Error ? save.error.message : t("unknownError"),
+              })}
             </span>
           )}
         </div>
@@ -303,12 +293,10 @@ function EventEditor({ entry }: { entry: EventEntry }) {
           <div className="flex items-center gap-2">
             <Oeil className="h-4 w-4 text-dbz-blue-light" />
             <h3 className="font-saiyan text-dbz-blue-light text-base uppercase">
-              Prévisualiser le message
+              {t("previewTitle")}
             </h3>
           </div>
-          <p className="text-xs text-white/50">
-            Renseignez des exemples pour chaque variable et générez un aperçu du message final.
-          </p>
+          <p className="text-xs text-white/50">{t("previewHint")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {entry.variables.map((v) => (
               <div key={v.name}>
@@ -332,12 +320,12 @@ function EventEditor({ entry }: { entry: EventEntry }) {
             className="dbz-button flex items-center gap-1.5 disabled:opacity-40"
           >
             <Oeil className="h-3 w-3" />
-            {preview.isPending ? "Rendu en cours…" : "Générer l'aperçu"}
+            {preview.isPending ? t("rendering") : t("generatePreview")}
           </button>
           {previewResult && (
             <div className="rounded border border-dbz-border bg-black/30 p-4">
               <p className="text-[10px] uppercase tracking-widest text-white/50 mb-2">
-                Rendu final
+                {t("finalRender")}
               </p>
               <p className="whitespace-pre-wrap text-sm text-white">{previewResult}</p>
             </div>
@@ -348,7 +336,7 @@ function EventEditor({ entry }: { entry: EventEntry }) {
       {/* Template par défaut */}
       <div className="dbz-panel p-4">
         <h3 className="text-[10px] font-bold uppercase tracking-widest text-white/50 mb-2">
-          Message par défaut (référence)
+          {t("defaultTemplate")}
         </h3>
         <pre className="overflow-x-auto rounded bg-black/40 p-3 text-xs text-white/50 border border-dbz-border">
           {entry.defaultTemplate}
@@ -359,6 +347,7 @@ function EventEditor({ entry }: { entry: EventEntry }) {
 }
 
 function ResolvedChannel({ channelKey }: { channelKey: string }) {
+  const t = useTranslations("admin.messages");
   const settings = useQuery({
     queryKey: ["settings", "all"],
     queryFn: () =>
@@ -372,13 +361,15 @@ function ResolvedChannel({ channelKey }: { channelKey: string }) {
     staleTime: 30_000,
   });
   if (VIRTUAL_CHANNEL_KEYS.has(channelKey)) {
-    const label = CHANNEL_KEYS.find((k) => k.key === channelKey)?.label ?? channelKey;
+    const labelKey = CHANNEL_KEYS.find((k) => k.key === channelKey)?.labelKey;
+    const label = labelKey ? t(`channels.${labelKey}`) : channelKey;
     return (
       <p className="mt-1 text-xs text-dbz-blue-light">
-        Cible contextuelle : <strong>{label}</strong>{" "}
-        <span className="text-white/50">
-          — résolu automatiquement par le bot selon le contexte.
-        </span>
+        {t.rich("contextualTarget", {
+          label,
+          strong: (chunks) => <strong>{chunks}</strong>,
+          muted: (chunks) => <span className="text-white/50">{chunks}</span>,
+        })}
       </p>
     );
   }
@@ -386,16 +377,12 @@ function ResolvedChannel({ channelKey }: { channelKey: string }) {
     (s) => s.key === channelKey,
   )?.value;
   if (!value) {
-    return (
-      <p className="mt-1 text-xs text-dbz-yellow">
-        Aucun salon configuré pour cette clé — le bot utilisera la valeur par défaut.
-      </p>
-    );
+    return <p className="mt-1 text-xs text-dbz-yellow">{t("noChannel")}</p>;
   }
   const c = channels.data?.channels.find((x) => x.id === value);
   return (
     <p className="mt-1 text-xs text-green-400">
-      Salon : {c ? <strong>#{c.name}</strong> : value}{" "}
+      {t.rich("channelResolved", { name: () => (c ? <strong>#{c.name}</strong> : value) })}{" "}
       <span className="text-white/50 font-mono text-[10px]">({value})</span>
     </p>
   );

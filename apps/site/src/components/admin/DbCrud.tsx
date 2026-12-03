@@ -11,11 +11,12 @@ import { LoadingText } from "@/components/LoadingText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Alerte, Corbeille, Crayon, Croix, Enregistrer, Plus } from "@aphrody/shenron-ui/icones";
 import { SmartField } from "@/components/admin/SmartField";
 import { api, apiAt } from "@/lib/admin-api";
-import { colLabel } from "@/lib/db-labels";
+import { columnLabel } from "@/lib/db-labels";
 import { buildSubmitBody, isStudioTable } from "@/lib/wiki-fields";
 import { WIKI_TABLE_SPECS, crudBase, isWikiTable } from "@/lib/wiki-tables";
 import { browserWikiSnapshotHash } from "@/lib/wiki-snapshot";
@@ -100,6 +101,11 @@ function useTableSpec(table: string): TableSpec | undefined {
   return q.data?.tables.find((t) => t.name === table);
 }
 
+const idTag = (chunks: ReactNode) => (
+  <code className="font-mono text-xs text-dbz-orange">{chunks}</code>
+);
+const tableTag = (chunks: ReactNode) => <strong className="text-white">{chunks}</strong>;
+
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 function fireToast(type: "success" | "error", msg: string) {
   if (typeof document === "undefined") return;
@@ -123,7 +129,8 @@ function fireToast(type: "success" | "error", msg: string) {
 }
 
 // ── Bouton "Ajouter une entrée" (création) ────────────────────────────────
-export function DbAddButton({ table, label = "Ajouter" }: { table: string; label?: string }) {
+export function DbAddButton({ table, label }: { table: string; label?: string }) {
+  const t = useTranslations("admin.dbCrud");
   const spec = useTableSpec(table);
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -135,10 +142,10 @@ export function DbAddButton({ table, label = "Ajouter" }: { table: string; label
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["db", table] });
       setOpen(false);
-      fireToast("success", "Entrée créée.");
+      fireToast("success", t("created"));
       router.refresh();
     },
-    onError: (err: Error) => fireToast("error", `Échec : ${err.message}`),
+    onError: (err: Error) => fireToast("error", t("failed", { message: err.message })),
   });
 
   if (!spec || spec.readonly) return null;
@@ -151,7 +158,7 @@ export function DbAddButton({ table, label = "Ajouter" }: { table: string; label
         className="dbz-button inline-flex items-center gap-2"
       >
         <Plus className="h-4 w-4" />
-        {label}
+        {label ?? t("add")}
       </Link>
     );
   }
@@ -164,13 +171,13 @@ export function DbAddButton({ table, label = "Ajouter" }: { table: string; label
         className="dbz-button inline-flex items-center gap-2"
       >
         <Plus className="h-4 w-4" />
-        {label}
+        {label ?? t("add")}
       </button>
       {open && (
         <FieldModal
           table={table}
           mode="create"
-          title="Nouvelle entrée"
+          title={t("newEntry")}
           subtitle={spec.name}
           columns={spec.mutableColumns}
           initial={{}}
@@ -185,6 +192,8 @@ export function DbAddButton({ table, label = "Ajouter" }: { table: string; label
 
 // ── Actions par ligne (éditer / supprimer) ────────────────────────────────
 export function DbRowActions({ table, id }: { table: string; id: string | number }) {
+  const t = useTranslations("admin.dbCrud");
+  const tc = useTranslations("common");
   const spec = useTableSpec(table);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -203,7 +212,7 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
     mutationFn: async (body: Record<string, unknown>) => {
       if (table !== "db_character_variants") return crud.client.put(crud.row(id), body);
       const expected = row.data ? structuredClone(row.data) : null;
-      if (!expected) throw new Error("Editorial row is not loaded");
+      if (!expected) throw new Error(t("rowNotLoaded"));
       return crud.client.put(crud.row(id), {
         ...body,
         expected,
@@ -213,10 +222,10 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["db", table] });
       setEditing(false);
-      fireToast("success", "Entrée modifiée.");
+      fireToast("success", t("updated"));
       router.refresh();
     },
-    onError: (err: Error) => fireToast("error", `Échec : ${err.message}`),
+    onError: (err: Error) => fireToast("error", t("failed", { message: err.message })),
   });
 
   const remove = useMutation({
@@ -224,12 +233,12 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["db", table] });
       setConfirming(false);
-      fireToast("success", "Entrée supprimée.");
+      fireToast("success", t("deleted"));
       router.refresh();
     },
     onError: (err: Error) => {
       setConfirming(false);
-      fireToast("error", `Échec : ${err.message}`);
+      fireToast("error", t("failed", { message: err.message }));
     },
   });
 
@@ -242,7 +251,7 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
       {studio ? (
         <Link
           href={`/admin/wiki/studio/${table}/${encodeURIComponent(String(id))}`}
-          title="Modifier (studio visuel)"
+          title={t("editStudio")}
           className="inline-flex items-center justify-center w-7 h-7 rounded border border-dbz-border text-dbz-blue-light hover:border-dbz-orange hover:text-dbz-orange transition-colors"
         >
           <Crayon className="h-3.5 w-3.5" />
@@ -251,7 +260,7 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
         <button
           type="button"
           onClick={() => setEditing(true)}
-          title="Modifier"
+          title={t("edit")}
           className="inline-flex items-center justify-center w-7 h-7 rounded border border-dbz-border text-dbz-blue-light hover:border-dbz-orange hover:text-dbz-orange transition-colors"
         >
           <Crayon className="h-3.5 w-3.5" />
@@ -260,7 +269,7 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        title="Supprimer"
+        title={t("delete")}
         className="inline-flex items-center justify-center w-7 h-7 rounded border border-dbz-border text-red-400 hover:border-red-500/60 hover:bg-red-500/10 transition-colors"
       >
         <Corbeille className="h-3.5 w-3.5" />
@@ -270,7 +279,7 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
         <FieldModal
           table={table}
           mode="edit"
-          title="Modifier l'entrée"
+          title={t("editEntry")}
           subtitle={`${spec.name} · ${spec.pk} = ${id}`}
           columns={spec.mutableColumns}
           initial={row.data ?? {}}
@@ -287,16 +296,18 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
             <div className="mb-4 flex items-center gap-3">
               <Alerte className="h-6 w-6 text-red-400 shrink-0" />
               <h3 className="font-saiyan text-lg uppercase text-red-400">
-                Supprimer cette entrée ?
+                {t("confirmDeleteTitle")}
               </h3>
             </div>
             <p className="mb-1 text-sm text-white/70">
-              Entrée <code className="font-mono text-xs text-dbz-orange">{id}</code> de{" "}
-              <strong className="text-white">{spec.name}</strong>.
+              {t.rich("confirmDeleteBody", {
+                id: String(id),
+                table: spec.name,
+                code: idTag,
+                strong: tableTag,
+              })}
             </p>
-            <p className="mb-6 text-sm font-semibold text-red-400/80">
-              Cette action est irréversible.
-            </p>
+            <p className="mb-6 text-sm font-semibold text-red-400/80">{t("irreversible")}</p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
@@ -304,7 +315,7 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
                 disabled={remove.isPending}
                 className="btn btn-ghost"
               >
-                Annuler
+                {tc("cancel")}
               </button>
               <button
                 type="button"
@@ -313,7 +324,7 @@ export function DbRowActions({ table, id }: { table: string; id: string | number
                 className="btn btn-danger"
               >
                 <Corbeille className="h-3.5 w-3.5" />
-                {remove.isPending ? "Suppression…" : "Oui, supprimer"}
+                {remove.isPending ? t("deleting") : t("confirmDelete")}
               </button>
             </div>
           </div>
@@ -348,6 +359,9 @@ function FieldModal({
   loading?: boolean;
 }) {
   const adminCatalogText = useAdminCatalogText();
+  const t = useTranslations("admin.dbCrud");
+  const tc = useTranslations("common");
+  const dbLabels = useTranslations("admin.database");
   const [draft, setDraft] = useState<Record<string, string>>({});
   const battleCombatants = table === "db_battles" ? parseCombatants(draft.combatants ?? "[]") : [];
   const battleIsValid =
@@ -389,7 +403,7 @@ function FieldModal({
             type="button"
             onClick={onClose}
             className="btn btn-ghost px-2"
-            aria-label="Fermer"
+            aria-label={tc("close")}
           >
             <Croix className="h-4 w-4" />
           </button>
@@ -413,7 +427,7 @@ function FieldModal({
                           table === "db_character_variant_staff_credits" ||
                           table === "db_character_variant_voice_actors"
                         ? adminCatalogText(`fields.${c}` as AdminWikiFieldKey)
-                        : colLabel(c)}
+                        : columnLabel(dbLabels, c)}
                   <span className="ml-2 font-mono text-white/25 normal-case font-normal">{c}</span>
                 </label>
                 {table === "db_battles" && c === "combatants" ? (
@@ -442,7 +456,7 @@ function FieldModal({
 
         <div className="mt-5 flex justify-end gap-2 border-t border-dbz-border/40 pt-4">
           <button type="button" onClick={onClose} className="btn btn-ghost">
-            Annuler
+            {tc("cancel")}
           </button>
           <button
             type="button"
@@ -451,7 +465,7 @@ function FieldModal({
             className="btn btn-primary"
           >
             <Enregistrer className="h-3 w-3" />
-            {saving ? "Enregistrement…" : "Enregistrer"}
+            {saving ? t("saving") : tc("save")}
           </button>
         </div>
       </div>
@@ -527,30 +541,30 @@ function BattleCombatantsField({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const t = useAdminCatalogText();
+  const catalogText = useAdminCatalogText();
   const combatants = parseCombatants(value);
   const update = (next: BattleCombatant[]) => onChange(JSON.stringify(next));
   const sideLabels: Record<BattleSide, string> = {
-    a: t("fields.sideA"),
-    b: t("fields.sideB"),
-    neutral: t("fields.sideNeutral"),
+    a: catalogText("fields.sideA"),
+    b: catalogText("fields.sideB"),
+    neutral: catalogText("fields.sideNeutral"),
   };
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-white/55">{t("fields.combatantsHelp")}</p>
+      <p className="text-xs text-white/55">{catalogText("fields.combatantsHelp")}</p>
       {combatants.map((combatant, index) => (
         <fieldset
           key={combatant.editorKey}
           className="grid min-w-0 gap-2 rounded-lg border border-dbz-border/50 p-3 sm:grid-cols-2"
         >
           <legend className="px-1 text-[10px] uppercase tracking-wider text-dbz-blue-light">
-            {t("fields.combatants")} {index + 1}
+            {catalogText("fields.combatants")} {index + 1}
           </legend>
           <input
             className="input min-w-0 text-sm"
-            aria-label={t("fields.combatantName")}
-            placeholder={t("fields.combatantName")}
+            aria-label={catalogText("fields.combatantName")}
+            placeholder={catalogText("fields.combatantName")}
             value={combatant.name}
             onChange={(event) => {
               const next = [...combatants];
@@ -560,7 +574,7 @@ function BattleCombatantsField({
           />
           <label className="min-w-0">
             <span className="mb-1 block text-xs text-white/55">
-              {t("fields.combatantCharacterId")}
+              {catalogText("fields.combatantCharacterId")}
             </span>
             <SmartField
               table="db_character_relations"
@@ -583,8 +597,8 @@ function BattleCombatantsField({
           </label>
           <input
             className="input min-w-0 text-sm"
-            aria-label={t("fields.combatantRole")}
-            placeholder={t("fields.combatantRole")}
+            aria-label={catalogText("fields.combatantRole")}
+            placeholder={catalogText("fields.combatantRole")}
             value={combatant.role ?? ""}
             onChange={(event) => {
               const next = [...combatants];
@@ -593,10 +607,10 @@ function BattleCombatantsField({
             }}
           />
           <label className="flex min-w-0 items-center gap-2 text-xs text-white/65">
-            <span className="shrink-0">{t("fields.combatantSide")}</span>
+            <span className="shrink-0">{catalogText("fields.combatantSide")}</span>
             <select
               className="input min-w-0 text-sm"
-              aria-label={t("fields.combatantSide")}
+              aria-label={catalogText("fields.combatantSide")}
               value={combatant.side}
               onChange={(event) => {
                 const next = [...combatants];
@@ -614,10 +628,10 @@ function BattleCombatantsField({
           <button
             type="button"
             className="btn btn-ghost justify-self-start text-xs"
-            aria-label={`${t("fields.removeCombatant")} ${index + 1}`}
+            aria-label={`${catalogText("fields.removeCombatant")} ${index + 1}`}
             onClick={() => update(combatants.filter((_, itemIndex) => itemIndex !== index))}
           >
-            {t("fields.removeCombatant")}
+            {catalogText("fields.removeCombatant")}
           </button>
         </fieldset>
       ))}
@@ -628,7 +642,7 @@ function BattleCombatantsField({
           update([...combatants, { editorKey: crypto.randomUUID(), name: "", side: "a" }])
         }
       >
-        {t("fields.addCombatant")}
+        {catalogText("fields.addCombatant")}
       </button>
     </div>
   );
@@ -641,19 +655,19 @@ function BattleTechniquesField({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const t = useAdminCatalogText();
+  const catalogText = useAdminCatalogText();
   const techniques = parseStringList(value);
   const update = (next: Array<{ editorKey: string; value: string }>) =>
     onChange(JSON.stringify(next));
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-white/55">{t("fields.techniquesUsedHelp")}</p>
+      <p className="text-xs text-white/55">{catalogText("fields.techniquesUsedHelp")}</p>
       {techniques.map((technique, index) => (
         <div key={technique.editorKey} className="flex min-w-0 items-center gap-2">
           <input
             className="input min-w-0 flex-1 text-sm"
-            aria-label={`${t("fields.techniquesUsed")} ${index + 1}`}
+            aria-label={`${catalogText("fields.techniquesUsed")} ${index + 1}`}
             value={technique.value}
             onChange={(event) => {
               const next = [...techniques];
@@ -664,10 +678,10 @@ function BattleTechniquesField({
           <button
             type="button"
             className="btn btn-ghost text-xs"
-            aria-label={`${t("fields.removeTechnique")} ${index + 1}`}
+            aria-label={`${catalogText("fields.removeTechnique")} ${index + 1}`}
             onClick={() => update(techniques.filter((_, itemIndex) => itemIndex !== index))}
           >
-            {t("fields.removeTechnique")}
+            {catalogText("fields.removeTechnique")}
           </button>
         </div>
       ))}
@@ -676,7 +690,7 @@ function BattleTechniquesField({
         className="btn btn-ghost text-xs"
         onClick={() => update([...techniques, { editorKey: crypto.randomUUID(), value: "" }])}
       >
-        {t("fields.addTechnique")}
+        {catalogText("fields.addTechnique")}
       </button>
     </div>
   );

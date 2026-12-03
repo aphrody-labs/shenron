@@ -8,6 +8,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { Alerte, Chargement, ChevronDroite, Recherche, Terminal } from "@aphrody/shenron-ui/icones";
 import { api } from "@/lib/admin-api";
 
@@ -65,6 +66,7 @@ const INTERACTIVE = new Set([
 ]);
 
 export function CommandRunner() {
+  const t = useTranslations("admin.commandRunner");
   const catalog = useQuery({
     queryKey: ["bot", "commands", "catalog"],
     queryFn: () => api.get<{ commands: CommandSpec[]; count: number }>("/bot/commands/catalog"),
@@ -123,7 +125,7 @@ export function CommandRunner() {
           persona: selected.persona,
           invocation: selected.invocation,
           replies: [],
-          error: e instanceof Error ? e.message : "erreur réseau",
+          error: e instanceof Error ? e.message : t("networkError"),
         });
       }
     });
@@ -140,7 +142,7 @@ export function CommandRunner() {
           <Recherche className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
           <input
             className="w-full rounded border border-dbz-border bg-dbz-bg px-3 py-1.5 pl-8 text-sm text-white focus:border-dbz-orange focus:outline-none"
-            placeholder={`Rechercher parmi ${commands.length} commandes…`}
+            placeholder={t("searchPlaceholder", { count: commands.length })}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -148,10 +150,10 @@ export function CommandRunner() {
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
           {catalog.isLoading ? (
             <p className="p-3 text-xs text-white/50">
-              <Chargement className="mr-1 inline h-3 w-3 animate-spin" /> Chargement du catalogue…
+              <Chargement className="mr-1 inline h-3 w-3 animate-spin" /> {t("loadingCatalog")}
             </p>
           ) : catalog.isError ? (
-            <p className="p-3 text-xs text-red-400">Catalogue indisponible (bot hors-ligne ?).</p>
+            <p className="p-3 text-xs text-red-400">{t("catalogUnavailable")}</p>
           ) : (
             byPersona.map(([persona, cmds]) => (
               <div key={persona} className="mb-2">
@@ -184,7 +186,7 @@ export function CommandRunner() {
         {!selected ? (
           <div className="flex h-full flex-col items-center justify-center text-center text-white/50">
             <Terminal className="mb-2 h-8 w-8" />
-            <p className="text-sm">Sélectionne une commande à gauche pour l&apos;exécuter.</p>
+            <p className="text-sm">{t("selectPrompt")}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -192,20 +194,19 @@ export function CommandRunner() {
               <h2 className="font-mono text-lg text-dbz-orange">/{selected.invocation}</h2>
               <p className="text-sm text-white/60">{selected.description}</p>
               <p className="mt-1 text-[11px] uppercase tracking-widest text-white/50">
-                persona : {selected.persona}
+                {t("persona", { persona: selected.persona ?? "" })}
               </p>
             </div>
 
             {interactive && (
               <div className="flex items-start gap-2 rounded border border-dbz-yellow/40 bg-dbz-yellow/5 p-2.5 text-xs text-dbz-yellow/90">
                 <Alerte className="mt-0.5 h-4 w-4 shrink-0" />
-                Commande interactive (menus/boutons/canvas) : seule la première réponse est capturée
-                hors Discord ; la partie interactive ne s&apos;exécute pas.
+                {t("interactiveWarning")}
               </div>
             )}
 
             {selected.options.length === 0 ? (
-              <p className="text-xs italic text-white/50">Aucun paramètre.</p>
+              <p className="text-xs italic text-white/50">{t("noParameters")}</p>
             ) : (
               <div className="space-y-3">
                 {selected.options.map((o) => (
@@ -230,7 +231,7 @@ export function CommandRunner() {
               ) : (
                 <Terminal className="h-4 w-4" />
               )}
-              Exécuter /{selected.invocation}
+              {t("run", { invocation: selected.invocation })}
             </button>
 
             {result && <ResultView result={result} />}
@@ -250,13 +251,14 @@ function OptionField({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const t = useTranslations("admin.commandRunner");
   const hint =
     opt.type === 6
-      ? "ID du membre"
+      ? t("memberIdHint")
       : opt.type === 8
-        ? "ID du rôle"
+        ? t("roleIdHint")
         : opt.type === 7
-          ? "ID du salon"
+          ? t("channelIdHint")
           : "";
   return (
     <div>
@@ -271,7 +273,7 @@ function OptionField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
         >
-          <option value="">— choisir —</option>
+          <option value="">{t("choose")}</option>
           {opt.choices.map((c) => (
             <option key={String(c.value)} value={String(c.value)}>
               {c.name}
@@ -284,9 +286,9 @@ function OptionField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
         >
-          <option value="">— choisir —</option>
-          <option value="true">Oui</option>
-          <option value="false">Non</option>
+          <option value="">{t("choose")}</option>
+          <option value="true">{t("yes")}</option>
+          <option value="false">{t("no")}</option>
         </select>
       ) : (
         <input
@@ -303,6 +305,7 @@ function OptionField({
 }
 
 function ResultView({ result }: { result: NonNullable<ExecResult> }) {
+  const t = useTranslations("admin.commandRunner");
   return (
     <div
       className={`rounded border-l-4 p-3 ${
@@ -310,8 +313,8 @@ function ResultView({ result }: { result: NonNullable<ExecResult> }) {
       }`}
     >
       <p className={`text-sm font-semibold ${result.ok ? "text-green-400" : "text-red-400"}`}>
-        {result.ok ? "Exécuté" : "Échec"} · {result.replies.length} réponse
-        {result.replies.length !== 1 ? "s" : ""}
+        {result.ok ? t("executed") : t("failed")} ·{" "}
+        {t("replyCount", { count: result.replies.length })}
       </p>
       {result.error && <p className="mt-1 text-xs text-red-400">{result.error}</p>}
       {result.replies.map((r, i) => (
@@ -334,7 +337,7 @@ function ResultView({ result }: { result: NonNullable<ExecResult> }) {
           ))}
           {(r.files ?? 0) > 0 && (
             <p className="mt-1 text-[10px] italic text-white/50">
-              [{r.files} fichier(s)/image(s) — non affichés hors Discord]
+              {t("filesHidden", { count: r.files ?? 0 })}
             </p>
           )}
         </div>

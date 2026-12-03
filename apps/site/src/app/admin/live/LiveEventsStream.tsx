@@ -1,12 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useLiveEvents, type BotEvent } from "@/lib/use-live-events";
-
-const STATUS_LABEL = {
-  connecting: "Connexion en cours…",
-  open: "CONNECTÉ",
-  closed: "DÉCONNECTÉ",
-} as const;
 
 const STATUS_COLOR = {
   connecting: "text-dbz-yellow",
@@ -14,17 +9,18 @@ const STATUS_COLOR = {
   closed: "text-red-400",
 } as const;
 
-const EVENT_TYPE_LABEL: Record<string, string> = {
-  "level-up": "Montée de niveau",
-  "achievement-unlocked": "Succès débloqué",
-  "fusion-created": "Fusion créée",
-  "message-xp": "XP de message",
-  "voice-xp": "XP vocal",
-  sanction: "Sanction",
-  jail: "Mise en jail",
-  "daily-quest": "Quête quotidienne",
-  ping: "Ping keepalive",
-  hello: "Connexion établie",
+/** Bot event name -> label key under `admin.live.eventTypes`. */
+const EVENT_TYPE_KEY: Record<string, string> = {
+  "level-up": "levelUp",
+  "achievement-unlocked": "achievementUnlocked",
+  "fusion-created": "fusionCreated",
+  "message-xp": "messageXp",
+  "voice-xp": "voiceXp",
+  sanction: "sanction",
+  jail: "jail",
+  "daily-quest": "dailyQuest",
+  ping: "ping",
+  hello: "hello",
 };
 
 const EVENT_TYPE_COLOR: Record<string, string> = {
@@ -51,8 +47,9 @@ function cleEvenement(e: BotEvent): number {
   return cle;
 }
 
-export function LiveEventsStream() {
-  const { events, status } = useLiveEvents({ max: 200 });
+export function LiveEventsStream({ max }: { max: number }) {
+  const t = useTranslations("admin.live");
+  const { events, status } = useLiveEvents({ max });
 
   // Le tampon empile les nouveaux événements EN TÊTE : une clé de rendu par
   // position fait migrer l'état du DOM (le repli « Données » resté ouvert, la
@@ -77,31 +74,30 @@ export function LiveEventsStream() {
             aria-hidden
           />
           <span className={`font-scouter text-xs tracking-[0.2em] ${STATUS_COLOR[status]}`}>
-            {STATUS_LABEL[status]}
+            {t(`status.${status}`)}
           </span>
         </div>
         <span className="text-[10px] text-dbz-blue-light/70 font-mono">
-          {visibleEvents.length} événement{visibleEvents.length > 1 ? "s" : ""} · tampon 200
+          {t("eventCount", { count: visibleEvents.length })}
         </span>
       </div>
 
       {status === "closed" && (
         <div className="mb-3 rounded border border-red-800 bg-red-900/20 p-2 text-xs text-red-300">
-          La connexion au bot est interrompue. La page se reconnectera automatiquement.
+          {t("disconnected")}
         </div>
       )}
 
       <div className="font-mono text-xs space-y-1 max-h-[70vh] overflow-y-auto bg-dbz-bg/60 p-3 border border-dbz-border rounded">
         {visibleEvents.length === 0 && (
           <p className="text-dbz-blue-light/50 italic py-4 text-center">
-            {status === "connecting"
-              ? "Connexion au flux d'événements…"
-              : "En attente du prochain événement…"}
+            {status === "connecting" ? t("connectingFeed") : t("waiting")}
           </p>
         )}
         {visibleEvents.map((e) => {
           const colorClass = EVENT_TYPE_COLOR[e.name] ?? "text-dbz-blue-light border-dbz-border";
-          const label = EVENT_TYPE_LABEL[e.name] ?? e.name;
+          const typeKey = EVENT_TYPE_KEY[e.name];
+          const label = typeKey ? t(`eventTypes.${typeKey}`) : e.name;
           return (
             <div
               key={cleEvenement(e)}
@@ -119,7 +115,7 @@ export function LiveEventsStream() {
               {e.payload !== undefined && (
                 <details className="mt-0.5">
                   <summary className="text-[10px] text-zinc-500 cursor-pointer select-none">
-                    Données
+                    {t("payload")}
                   </summary>
                   <pre className="text-[10px] text-dbz-blue-light/80 mt-1 whitespace-pre-wrap break-all pl-2">
                     {JSON.stringify(e.payload, null, 2)}

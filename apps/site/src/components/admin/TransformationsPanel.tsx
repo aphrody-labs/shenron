@@ -15,6 +15,7 @@ import {
 } from "@aphrody/shenron-ui/icones";
 import Link from "next/link";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { ImageField } from "@/components/admin/ImageField";
 import { apiAt } from "@/lib/admin-api";
 import { assetUrl } from "@/lib/assets";
@@ -31,6 +32,7 @@ interface TransfoRow {
 }
 
 export function TransformationsPanel({ characterId }: { characterId: string }) {
+  const t = useTranslations("admin.transformations");
   const qc = useQueryClient();
   const client = apiAt(crudBase("db_transformations"));
   const key = ["character-transformations", characterId];
@@ -78,33 +80,29 @@ export function TransformationsPanel({ characterId }: { characterId: string }) {
   return (
     <div className="dbz-panel space-y-4 p-5">
       <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-        <Etincelle className="h-3.5 w-3.5" /> Transformations
+        <Etincelle className="h-3.5 w-3.5" /> {t("title")}
         <span className="text-white/50">({rows.length})</span>
         {(list.isFetching || busy) && <Chargement className="h-3 w-3 animate-spin text-white/50" />}
       </div>
 
-      <p className="text-xs text-white/50">
-        Formes et évolutions de ce personnage. Ajoutées ici, elles s&apos;affichent sur sa fiche
-        publique et dans l&apos;index des transformations — plus besoin de créer une entrée globale
-        puis de choisir le perso à la main.
-      </p>
+      <p className="text-xs text-white/50">{t("intro")}</p>
 
       {list.isError ? (
-        <p className="text-xs text-red-400">Chargement des transformations échoué.</p>
+        <p className="text-xs text-red-400">{t("loadFailed")}</p>
       ) : rows.length === 0 && !adding ? (
-        <p className="text-xs italic text-white/50">Aucune transformation pour l&apos;instant.</p>
+        <p className="text-xs italic text-white/50">{t("empty")}</p>
       ) : (
         <div className="space-y-2">
-          {rows.map((t) => (
+          {rows.map((row) => (
             <div
-              key={t.id}
+              key={row.id}
               className="flex items-center gap-3 rounded border border-dbz-border bg-dbz-card/60 p-2"
             >
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded border border-dbz-border bg-dbz-bg">
-                {t.image ? (
+                {row.image ? (
                   <img
-                    src={assetUrl(t.image)}
-                    alt={t.name}
+                    src={assetUrl(row.image)}
+                    alt={row.name}
                     className="h-full w-full object-cover object-top"
                   />
                 ) : (
@@ -114,21 +112,25 @@ export function TransformationsPanel({ characterId }: { characterId: string }) {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-white">{t.name}</p>
-                {t.ki && <p className="scouter-text text-[10px] text-dbz-orange">KI {t.ki}</p>}
+                <p className="truncate text-sm font-semibold text-white">{row.name}</p>
+                {row.ki && (
+                  <p className="scouter-text text-[10px] text-dbz-orange">
+                    {t("ki", { ki: row.ki })}
+                  </p>
+                )}
               </div>
               <Link
-                href={`/admin/wiki/studio/db_transformations/${t.id}`}
+                href={`/admin/wiki/studio/db_transformations/${row.id}`}
                 className="btn btn-ghost shrink-0 px-2 py-1 text-xs"
-                title="Éditer en détail"
+                title={t("editDetail")}
               >
                 <LienExterne className="h-3.5 w-3.5" />
               </Link>
               <button
                 type="button"
-                title="Supprimer"
+                title={t("remove")}
                 disabled={busy}
-                onClick={() => remove.mutate(t.id)}
+                onClick={() => remove.mutate(row.id)}
                 className="shrink-0 text-red-400 hover:text-red-300 disabled:opacity-50"
               >
                 <Corbeille className="h-3.5 w-3.5" />
@@ -142,29 +144,29 @@ export function TransformationsPanel({ characterId }: { characterId: string }) {
         <div className="space-y-3 border-t border-white/10 pt-3">
           <label>
             <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-white/50">
-              Nom de la forme
+              {t("name")}
             </span>
             <input
               className="input text-sm"
-              placeholder="ex. Super Saiyan, Ultra Instinct…"
+              placeholder={t("namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </label>
           <label>
             <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-white/50">
-              Ki (optionnel)
+              {t("kiOptional")}
             </span>
             <input
               className="input text-sm"
-              placeholder="ex. 3 000 000 000"
+              placeholder={t("kiPlaceholder")}
               value={ki}
               onChange={(e) => setKi(e.target.value)}
             />
           </label>
           <div>
             <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-white/50">
-              Image (optionnel)
+              {t("imageOptional")}
             </span>
             <ImageField
               value={image}
@@ -181,7 +183,7 @@ export function TransformationsPanel({ characterId }: { characterId: string }) {
               className="btn btn-primary flex-1"
             >
               <Plus className="h-4 w-4" />
-              {create.isPending ? "Ajout…" : "Ajouter"}
+              {create.isPending ? t("adding") : t("add")}
             </button>
             <button
               type="button"
@@ -204,7 +206,7 @@ export function TransformationsPanel({ characterId }: { characterId: string }) {
           onClick={() => setAdding(true)}
           className="inline-flex w-full items-center justify-center gap-1 rounded border border-dbz-border bg-dbz-card/60 px-2 py-2 text-xs text-white/80 transition-colors hover:border-dbz-orange hover:text-white"
         >
-          <Plus className="h-3 w-3" /> Ajouter une transformation
+          <Plus className="h-3 w-3" /> {t("addTransformation")}
         </button>
       )}
     </div>

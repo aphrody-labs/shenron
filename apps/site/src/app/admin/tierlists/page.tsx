@@ -1,23 +1,27 @@
 /* oxlint-disable jsx-a11y/control-has-associated-label -- legacy UI kept as-is (behavior-preserving lint pass) */
 import Link from "next/link";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/session";
 import { listAllTierlistsAdmin, type TierlistAdminFilter } from "@/lib/tierlists";
 import { toggleTierlistFlag, removeTierlist } from "./_actions";
 
+const TIERLIST_PATH_PREFIX = "/tierlists/";
+
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tier lists" };
 
-const FILTERS: { key: TierlistAdminFilter; label: string }[] = [
-  { key: "all", label: "Toutes" },
-  { key: "official", label: "Officielles" },
-  { key: "community", label: "Communauté" },
-  { key: "featured", label: "En avant" },
-  { key: "hidden", label: "Masquées" },
+/** Labels live under `admin.tierlists.filters.<key>`. */
+const FILTERS: readonly TierlistAdminFilter[] = [
+  "all",
+  "official",
+  "community",
+  "featured",
+  "hidden",
 ];
 
 function isFilter(v: string | undefined): v is TierlistAdminFilter {
-  return !!v && FILTERS.some((f) => f.key === v);
+  return !!v && FILTERS.some((f) => f === v);
 }
 
 const dateFmt = (d: Date) =>
@@ -65,6 +69,7 @@ export default async function AdminTierlistsPage({
   // Gating au niveau page (défense en profondeur) : la requête de modération ne
   // part pas pour un non-admin, même si le layout redirige en parallèle.
   await requireAdmin();
+  const t = await getTranslations("admin.tierlists");
   const sp = await searchParams;
   const filter: TierlistAdminFilter = isFilter(sp.filter) ? sp.filter : "all";
   const q = (sp.q ?? "").trim();
@@ -84,14 +89,11 @@ export default async function AdminTierlistsPage({
     <div className="w-full max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-4xl font-saiyan text-dbz-orange">TIER LISTS</h1>
-          <p className="text-sm text-white/50 mt-1">
-            Modère les tier lists de la communauté, mets-en avant les meilleures et crée des tier
-            lists officielles. {total} au total.
-          </p>
+          <h1 className="text-4xl font-saiyan text-dbz-orange">{t("title")}</h1>
+          <p className="text-sm text-white/50 mt-1">{t("intro", { total })}</p>
         </div>
         <Link href="/admin/tierlists/new" className="dbz-button !text-base shrink-0">
-          Tier list officielle
+          {t("newOfficial")}
         </Link>
       </div>
 
@@ -100,15 +102,15 @@ export default async function AdminTierlistsPage({
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
             <Link
-              key={f.key}
-              href={buildHref({ filter: f.key })}
+              key={f}
+              href={buildHref({ filter: f })}
               className={`rounded-full border px-3 py-1.5 text-[12px] font-bold uppercase tracking-wider transition-colors ${
-                filter === f.key
+                filter === f
                   ? "border-dbz-orange bg-dbz-orange/15 text-dbz-orange"
                   : "border-dbz-border text-white/55 hover:border-dbz-blue-light hover:text-dbz-blue-light"
               }`}
             >
-              {f.label}
+              {t(`filters.${f}`)}
             </Link>
           ))}
         </div>
@@ -118,22 +120,20 @@ export default async function AdminTierlistsPage({
             type="search"
             name="q"
             defaultValue={q}
-            placeholder="Rechercher un titre…"
+            placeholder={t("searchPlaceholder")}
             className="h-9 w-full sm:w-56 rounded border-2 border-dbz-border bg-dbz-bg px-3 text-sm text-white outline-none focus:border-dbz-orange"
           />
           <button type="submit" className="dbz-button !text-sm">
-            OK
+            {t("submit")}
           </button>
         </form>
       </div>
 
       {rows.length === 0 ? (
         <div className="dbz-panel p-8 text-center">
-          <p className="font-saiyan text-dbz-yellow text-xl mb-2">AUCUNE TIER LIST</p>
+          <p className="font-saiyan text-dbz-yellow text-xl mb-2">{t("emptyTitle")}</p>
           <p className="text-sm text-white/50">
-            {q || filter !== "all"
-              ? "Aucun résultat pour ce filtre."
-              : "Aucune tier list n'a encore été créée."}
+            {q || filter !== "all" ? t("emptyFiltered") : t("emptyAll")}
           </p>
         </div>
       ) : (
@@ -141,13 +141,13 @@ export default async function AdminTierlistsPage({
           <table className="w-full text-left min-w-[820px]">
             <thead className="bg-dbz-border/50 border-b-2 border-dbz-border">
               <tr className="text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-                <th className="p-3">Titre</th>
-                <th className="p-3">Auteur</th>
-                <th className="p-3 text-center">Cartes</th>
+                <th className="p-3">{t("colTitle")}</th>
+                <th className="p-3">{t("colAuthor")}</th>
+                <th className="p-3 text-center">{t("colCards")}</th>
                 <th className="p-3 text-center">♥</th>
-                <th className="p-3">Date</th>
-                <th className="p-3">Curation</th>
-                <th className="p-3 text-right">Actions</th>
+                <th className="p-3">{t("colDate")}</th>
+                <th className="p-3">{t("colCuration")}</th>
+                <th className="p-3 text-right">{t("colActions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y-2 divide-dbz-border">
@@ -157,7 +157,7 @@ export default async function AdminTierlistsPage({
                     <div className="flex items-center gap-2">
                       {tl.official && (
                         <span className="rounded bg-dbz-yellow/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-dbz-yellow border border-dbz-yellow/40">
-                          Officiel
+                          {t("official")}
                         </span>
                       )}
                       {tl.featured && (
@@ -167,7 +167,7 @@ export default async function AdminTierlistsPage({
                       )}
                       {!tl.published && (
                         <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white/50 border border-white/20">
-                          Masquée
+                          {t("hidden")}
                         </span>
                       )}
                     </div>
@@ -183,7 +183,8 @@ export default async function AdminTierlistsPage({
                         className="text-[11px] text-dbz-blue-light/70 hover:text-dbz-blue-light"
                         target="_blank"
                       >
-                        /tierlists/{tl.slug} ↗
+                        {TIERLIST_PATH_PREFIX}
+                        {tl.slug} ↗
                       </Link>
                     )}
                   </td>
@@ -199,22 +200,22 @@ export default async function AdminTierlistsPage({
                         id={tl.id}
                         flag="official"
                         active={tl.official}
-                        on="Officiel"
-                        off="Officiel"
+                        on={t("official")}
+                        off={t("official")}
                       />
                       <FlagButton
                         id={tl.id}
                         flag="featured"
                         active={tl.featured}
-                        on="En avant"
-                        off="En avant"
+                        on={t("featured")}
+                        off={t("featured")}
                       />
                       <FlagButton
                         id={tl.id}
                         flag="published"
                         active={tl.published}
-                        on="Publiée"
-                        off="Masquée"
+                        on={t("published")}
+                        off={t("hidden")}
                       />
                     </div>
                   </td>
@@ -224,7 +225,7 @@ export default async function AdminTierlistsPage({
                         href={`/admin/tierlists/${tl.id}`}
                         className="font-saiyan text-xs text-dbz-blue-light hover:text-dbz-yellow uppercase tracking-wider"
                       >
-                        Éditer
+                        {t("edit")}
                       </Link>
                       <form action={removeTierlist}>
                         <input type="hidden" name="id" value={tl.id} />
@@ -232,7 +233,7 @@ export default async function AdminTierlistsPage({
                           type="submit"
                           className="font-saiyan text-xs text-red-400/80 hover:text-red-400 uppercase tracking-wider"
                         >
-                          Suppr.
+                          {t("delete")}
                         </button>
                       </form>
                     </div>

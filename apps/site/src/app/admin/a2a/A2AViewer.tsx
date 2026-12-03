@@ -3,6 +3,7 @@
 
 // SPDX-License-Identifier: Apache-2.0
 import React, { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   A2A_ADMIN_KINDS,
   A2A_ADMIN_TARGETS,
@@ -11,12 +12,20 @@ import {
   describeA2ANetworkFailure,
   describeA2AUnreadable,
   formatEnvelopeTime,
+  parseA2AAdminKind,
+  parseA2AAdminTarget,
   type A2AAdminKind,
   type A2AAdminTarget,
   type A2AFailure,
   type Envelope,
   type Poller,
 } from "./a2a-view";
+
+/** Protocol and MCP server identifiers shown in the status header (identifiers, not language). */
+const A2A_PROTOCOL = "A2A 1.0.0";
+const MCP_SERVER = "shenron-mcp (dragonball.*)";
+/** Peer ids accepted by the envelope filter. */
+const A2A_PEERS = ["codex", "agycli", "claude", "ocr", "rag", "shenron-dragonball"] as const;
 
 /**
  * Lecture et envoi passent par `/api/admin/a2a` (session admin, jeton A2A jamais côté navigateur).
@@ -36,6 +45,9 @@ async function readJson(res: Response): Promise<Record<string, unknown> | null> 
 }
 
 export function A2AViewer() {
+  const t = useTranslations("admin.a2a");
+  const failureText = (next: A2AFailure) =>
+    t(`failures.${next.message}`, { status: next.status ?? 0 });
   const [envelopes, setEnvelopes] = useState<Envelope[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [syncing, setSyncing] = useState(true);
@@ -113,7 +125,7 @@ export function A2AViewer() {
     if (!text || sending) return;
 
     setSending(true);
-    setLastStatus({ tone: "pending", text: "Envoi en cours via protocole A2A..." });
+    setLastStatus({ tone: "pending", text: t("sendPending") });
     try {
       const res = await fetch(ADMIN_A2A_URL, {
         method: "POST",
@@ -126,7 +138,7 @@ export function A2AViewer() {
         const ref = typeof data.id === "string" ? ` (${data.id})` : "";
         setLastStatus({
           tone: "ok",
-          text: `✓ Ordre ${kind} déposé pour ${target}${ref} : en file, aucun traitement confirmé`,
+          text: t("sendQueued", { kind, target, ref }),
         });
         setInstruction("");
         retry();
@@ -135,10 +147,10 @@ export function A2AViewer() {
           res.status,
           typeof data?.error === "string" ? data.error : null,
         );
-        setLastStatus({ tone: "error", text: `✗ ${next.text}` });
+        setLastStatus({ tone: "error", text: `✗ ${failureText(next)}` });
       }
     } catch {
-      setLastStatus({ tone: "error", text: `✗ ${describeA2ANetworkFailure().text}` });
+      setLastStatus({ tone: "error", text: `✗ ${failureText(describeA2ANetworkFailure())}` });
     } finally {
       setSending(false);
     }
@@ -157,36 +169,36 @@ export function A2AViewer() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl border border-border bg-card/60">
           <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
-            Protocole
+            {t("protocol")}
           </span>
-          <div className="text-xl font-bold mt-1 text-primary">A2A 1.0.0</div>
-          <div className="text-xs text-muted-foreground mt-0.5">ai.json v1 • .coord Mailbox</div>
+          <div className="text-xl font-bold mt-1 text-primary">{A2A_PROTOCOL}</div>
+          <div className="text-xs text-muted-foreground mt-0.5">{t("protocolDetail")}</div>
         </div>
         <div className="p-4 rounded-xl border border-border bg-card/60">
           <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
-            Hub Principal
+            {t("hub")}
           </span>
           <div className="text-xl font-bold mt-1 text-primary">Shenron Core</div>
           {/* mcp.dragonballfr.com a été retiré le 2026-09-25 (shenron-mcp fusionné
 					    dans shenron-mcp dragonball.*, sans hôte HTTP public). */}
-          <div className="text-xs text-muted-foreground mt-0.5">shenron-mcp (dragonball.*)</div>
+          <div className="text-xs text-muted-foreground mt-0.5">{MCP_SERVER}</div>
         </div>
         <div className="p-4 rounded-xl border border-border bg-card/60">
           <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
-            Doctrine
+            {t("doctrine")}
           </span>
           <div className="text-xl font-bold mt-1 text-emerald-400">YOLO Zero-HITL</div>
-          <div className="text-xs text-muted-foreground mt-0.5">Format Bimodal • #bot-admin</div>
+          <div className="text-xs text-muted-foreground mt-0.5">{t("doctrineDetail")}</div>
         </div>
         <div className="p-4 rounded-xl border border-border bg-card/60">
           <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
-            Enveloppes Actives
+            {t("activeEnvelopes")}
           </span>
           <div className="text-xl font-bold mt-1 text-amber-400">
             {loaded ? envelopes.length : "—"}
           </div>
           <div className="text-xs text-muted-foreground mt-0.5">
-            {syncedAt ? `Synchronisé à ${syncedAt}` : "Canal fichier & RPC unifié"}
+            {syncedAt ? t("syncedAt", { time: syncedAt }) : t("channel")}
           </div>
         </div>
       </div>
@@ -194,7 +206,7 @@ export function A2AViewer() {
       {/* Formulaire d'envoi d'ordres A2A */}
       <div className="p-5 rounded-xl border border-border bg-card/40 space-y-4">
         <h3 className="font-semibold text-base flex items-center gap-2">
-          <span>Console d'Ordres A2A (Dispatch Déterministe)</span>
+          <span>{t("consoleTitle")}</span>
         </h3>
         <form onSubmit={handleSend} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -203,20 +215,20 @@ export function A2AViewer() {
                 htmlFor="a2aviewer-cible-a2a"
                 className="text-xs font-semibold text-muted-foreground block mb-1"
               >
-                Cible A2A
+                {t("target")}
               </label>
               <select
                 id="a2aviewer-cible-a2a"
                 value={target}
                 onChange={(e) => {
-                  const next = A2A_ADMIN_TARGETS.find((entry) => entry.id === e.target.value);
-                  if (next) setTarget(next.id);
+                  const next = parseA2AAdminTarget(e.target.value);
+                  if (next) setTarget(next);
                 }}
                 className="w-full bg-background border border-input rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-primary"
               >
-                {A2A_ADMIN_TARGETS.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.label}
+                {A2A_ADMIN_TARGETS.map((id) => (
+                  <option key={id} value={id}>
+                    {t(`targets.${id}`)}
                   </option>
                 ))}
               </select>
@@ -226,20 +238,20 @@ export function A2AViewer() {
                 htmlFor="a2aviewer-nature-de-l-ordre"
                 className="text-xs font-semibold text-muted-foreground block mb-1"
               >
-                Nature de l'ordre
+                {t("kind")}
               </label>
               <select
                 id="a2aviewer-nature-de-l-ordre"
                 value={kind}
                 onChange={(e) => {
-                  const next = A2A_ADMIN_KINDS.find((entry) => entry.id === e.target.value);
-                  if (next) setKind(next.id);
+                  const next = parseA2AAdminKind(e.target.value);
+                  if (next) setKind(next);
                 }}
                 className="w-full bg-background border border-input rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-primary"
               >
-                {A2A_ADMIN_KINDS.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.label}
+                {A2A_ADMIN_KINDS.map((id) => (
+                  <option key={id} value={id}>
+                    {t(`kinds.${id}`)}
                   </option>
                 ))}
               </select>
@@ -250,7 +262,7 @@ export function A2AViewer() {
                 disabled={sending || !instruction.trim()}
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-4 py-2 rounded-lg text-sm transition disabled:opacity-50"
               >
-                {sending ? "Transmission en cours..." : "Émettre l'Ordre A2A"}
+                {sending ? t("transmitting") : t("send")}
               </button>
             </div>
           </div>
@@ -259,8 +271,8 @@ export function A2AViewer() {
               rows={2}
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
-              aria-label="Instruction à transmettre"
-              placeholder="Instruction technique à transmettre aux pairs A2A..."
+              aria-label={t("instructionLabel")}
+              placeholder={t("instructionPlaceholder")}
               className="w-full bg-background border border-input rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -279,28 +291,27 @@ export function A2AViewer() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-base flex items-center gap-2">
-            <span>Flux des Enveloppes A2A (.coord)</span>
+            <span>{t("feedTitle")}</span>
             {loaded && (
               <span className="text-xs text-muted-foreground">
-                ({filteredEnvelopes.length} messages)
+                {t("messageCount", { count: filteredEnvelopes.length })}
               </span>
             )}
           </h3>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Filtrer par pair :</span>
+            <span className="text-xs text-muted-foreground">{t("filterLabel")}</span>
             <select
               value={filterPeer}
               onChange={(e) => setFilterPeer(e.target.value)}
-              aria-label="Filtrer par pair"
+              aria-label={t("filterAria")}
               className="bg-background border border-input rounded px-2 py-1 text-xs"
             >
-              <option value="all">Tous les pairs</option>
-              <option value="codex">codex</option>
-              <option value="agycli">agycli</option>
-              <option value="claude">claude</option>
-              <option value="ocr">ocr</option>
-              <option value="rag">rag</option>
-              <option value="shenron-dragonball">shenron-dragonball</option>
+              <option value="all">{t("allPeers")}</option>
+              {A2A_PEERS.map((peer) => (
+                <option key={peer} value={peer}>
+                  {peer}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -311,8 +322,8 @@ export function A2AViewer() {
             className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-xs text-red-300"
           >
             <span>
-              {failure.text}
-              {loaded && syncedAt ? ` Les enveloppes affichées datent de ${syncedAt}.` : ""}
+              {failureText(failure)}
+              {loaded && syncedAt ? ` ${t("staleSince", { time: syncedAt })}` : ""}
             </span>
             <button
               type="button"
@@ -320,20 +331,18 @@ export function A2AViewer() {
               disabled={syncing}
               className="rounded border border-red-500/50 px-3 py-1 font-semibold hover:bg-red-950/60 disabled:opacity-50"
             >
-              {syncing ? "Actualisation..." : "Réessayer"}
+              {syncing ? t("refreshing") : t("retry")}
             </button>
           </div>
         )}
 
         {!loaded ? (
           failure ? null : (
-            <div className="text-sm text-muted-foreground py-8 text-center">
-              Chargement des enveloppes A2A...
-            </div>
+            <div className="text-sm text-muted-foreground py-8 text-center">{t("loading")}</div>
           )
         ) : filteredEnvelopes.length === 0 ? (
           <div className="text-sm text-muted-foreground py-8 text-center border border-dashed rounded-xl">
-            Aucune enveloppe A2A enregistrée dans la boîte locale.
+            {t("empty")}
           </div>
         ) : (
           <div className="space-y-2.5 font-mono text-xs">

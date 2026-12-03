@@ -339,9 +339,11 @@ export function sectionKeyFromLabel(label: string): string {
  * Relations N-N éditables depuis le studio d'une entité (gérées via une table de
  * jointure). `selfCol`/`targetCol` = clés camelCase dans la jointure ; `pkOrder` =
  * colonnes pk de la jointure DANS L'ORDRE (pour construire l'id composite DELETE).
+ * `kind` names the linked collection; its label is `admin.relations.kinds.<kind>`.
  */
+export type RelationKind = "versions" | "techniques" | "arcs" | "games" | "characters";
 export interface RelationSpec {
-  label: string;
+  kind: RelationKind;
   joinTable: string;
   selfCol: string;
   targetCol: string;
@@ -351,7 +353,7 @@ export interface RelationSpec {
 const ENTITY_RELATIONS: Record<string, RelationSpec[]> = {
   db_characters: [
     {
-      label: "Versions / timelines",
+      kind: "versions",
       joinTable: "db_character_continuities",
       selfCol: "characterId",
       targetCol: "versionCharacterId",
@@ -359,7 +361,7 @@ const ENTITY_RELATIONS: Record<string, RelationSpec[]> = {
       pkOrder: ["characterId", "versionCharacterId"],
     },
     {
-      label: "Techniques",
+      kind: "techniques",
       joinTable: "db_character_techniques",
       selfCol: "characterId",
       targetCol: "techniqueId",
@@ -367,7 +369,7 @@ const ENTITY_RELATIONS: Record<string, RelationSpec[]> = {
       pkOrder: ["characterId", "techniqueId"],
     },
     {
-      label: "Arcs",
+      kind: "arcs",
       joinTable: "db_character_arcs",
       selfCol: "characterId",
       targetCol: "arcId",
@@ -375,7 +377,7 @@ const ENTITY_RELATIONS: Record<string, RelationSpec[]> = {
       pkOrder: ["characterId", "arcId"],
     },
     {
-      label: "Jeux",
+      kind: "games",
       joinTable: "db_game_characters",
       selfCol: "characterId",
       targetCol: "gameId",
@@ -385,7 +387,7 @@ const ENTITY_RELATIONS: Record<string, RelationSpec[]> = {
   ],
   db_arcs: [
     {
-      label: "Personnages",
+      kind: "characters",
       joinTable: "db_character_arcs",
       selfCol: "arcId",
       targetCol: "characterId",
@@ -395,7 +397,7 @@ const ENTITY_RELATIONS: Record<string, RelationSpec[]> = {
   ],
   db_techniques: [
     {
-      label: "Personnages",
+      kind: "characters",
       joinTable: "db_character_techniques",
       selfCol: "techniqueId",
       targetCol: "characterId",
@@ -405,7 +407,7 @@ const ENTITY_RELATIONS: Record<string, RelationSpec[]> = {
   ],
   db_games: [
     {
-      label: "Personnages",
+      kind: "characters",
       joinTable: "db_game_characters",
       selfCol: "gameId",
       targetCol: "characterId",

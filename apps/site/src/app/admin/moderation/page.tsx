@@ -16,6 +16,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { formatRelative } from "@/lib/admin-format";
 import { nowMs } from "@/lib/clock";
@@ -66,6 +67,9 @@ interface ModStats {
   byAction: Record<string, number>;
 }
 
+/** Sanctions listed in the recent history. */
+const RECENT_LIMIT = 50;
+
 const SANCTION_ACTIONS = [
   "WARN",
   "UNWARN",
@@ -86,24 +90,25 @@ const SANCTION_ACTIONS = [
   "ROLE_BULK",
 ];
 
-const ACTION_LABELS: Record<string, { label: string; color: string }> = {
-  WARN: { label: "Avertissement", color: "text-yellow-400" },
-  UNWARN: { label: "Retrait avert.", color: "text-emerald-400" },
-  MUTE: { label: "Mise en sourdine", color: "text-orange-400" },
-  UNMUTE: { label: "Fin de sourdine", color: "text-emerald-400" },
-  JAIL: { label: "Mise en prison", color: "text-red-400" },
-  UNJAIL: { label: "Libération prison", color: "text-emerald-400" },
-  BAN: { label: "Bannissement", color: "text-red-500" },
-  UNBAN: { label: "Débannissement", color: "text-emerald-400" },
-  KICK: { label: "Expulsion", color: "text-orange-500" },
-  PURGE: { label: "Suppression messages", color: "text-purple-400" },
-  LOCK: { label: "Verrouillage salon", color: "text-blue-400" },
-  UNLOCK: { label: "Déverrouillage salon", color: "text-emerald-400" },
-  SLOWMODE: { label: "Mode lent", color: "text-blue-400" },
-  NOTE: { label: "Note interne", color: "text-zinc-400" },
-  CLEARWARNS: { label: "Purge des avert.", color: "text-yellow-400" },
-  ROLE: { label: "Changement de rôle", color: "text-violet-400" },
-  ROLE_BULK: { label: "Rôles en masse", color: "text-violet-400" },
+/** Label key under `admin.moderation.actions`, and badge colour, per logged action. */
+const ACTION_LABELS: Record<string, { key: string; color: string }> = {
+  WARN: { key: "warn", color: "text-yellow-400" },
+  UNWARN: { key: "unwarn", color: "text-emerald-400" },
+  MUTE: { key: "mute", color: "text-orange-400" },
+  UNMUTE: { key: "unmute", color: "text-emerald-400" },
+  JAIL: { key: "jail", color: "text-red-400" },
+  UNJAIL: { key: "unjail", color: "text-emerald-400" },
+  BAN: { key: "ban", color: "text-red-500" },
+  UNBAN: { key: "unban", color: "text-emerald-400" },
+  KICK: { key: "kick", color: "text-orange-500" },
+  PURGE: { key: "purge", color: "text-purple-400" },
+  LOCK: { key: "lock", color: "text-blue-400" },
+  UNLOCK: { key: "unlock", color: "text-emerald-400" },
+  SLOWMODE: { key: "slowmode", color: "text-blue-400" },
+  NOTE: { key: "note", color: "text-zinc-400" },
+  CLEARWARNS: { key: "clearwarns", color: "text-yellow-400" },
+  ROLE: { key: "role", color: "text-violet-400" },
+  ROLE_BULK: { key: "roleBulk", color: "text-violet-400" },
 };
 
 // Composant de confirmation modale — remplace window.confirm()
@@ -120,6 +125,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const tc = useTranslations("common");
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="card w-full max-w-sm space-y-4 border border-red-500/40">
@@ -133,14 +139,14 @@ function ConfirmDialog({
             type="button"
             onClick={onCancel}
             className="ml-auto btn btn-ghost px-1 py-1"
-            aria-label="Fermer"
+            aria-label={tc("close")}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="btn btn-ghost">
-            Annuler
+            {tc("cancel")}
           </button>
           <button
             type="button"
@@ -156,6 +162,7 @@ function ConfirmDialog({
 }
 
 export default function ModerationPage() {
+  const t = useTranslations("admin.moderation");
   const qc = useQueryClient();
   const [filter, setFilter] = useState<string>("");
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -171,7 +178,12 @@ export default function ModerationPage() {
   };
   const showError = (action: string, err: unknown) => {
     setSuccessMsg(null);
-    setErrorMsg(`${action} : ${err instanceof Error ? err.message : "erreur inconnue"}`);
+    setErrorMsg(
+      t("errorFormat", {
+        action,
+        message: err instanceof Error ? err.message : t("unknownError"),
+      }),
+    );
   };
 
   const stats = useQuery({
@@ -193,7 +205,7 @@ export default function ModerationPage() {
     queryKey: ["moderation", "recent"],
     queryFn: () =>
       api.get<{ rows: ActionLog[]; total: number }>(
-        `/moderation/recent?limit=50&actions=${SANCTION_ACTIONS.join(",")}`,
+        `/moderation/recent?limit=${RECENT_LIMIT}&actions=${SANCTION_ACTIONS.join(",")}`,
       ),
     refetchInterval: 30_000,
   });
@@ -202,25 +214,25 @@ export default function ModerationPage() {
     mutationFn: (id: number) => api.delete(`/moderation/warns/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["moderation"] });
-      showSuccess("Avertissement retiré avec succès.");
+      showSuccess(t("unwarnDone"));
     },
-    onError: (err) => showError("Retrait de l'avertissement impossible", err),
+    onError: (err) => showError(t("unwarnFailed"), err),
   });
   const clearAllWarns = useMutation({
     mutationFn: (userId: string) => api.post(`/moderation/warns/clear/${userId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["moderation"] });
-      showSuccess("Avertissements supprimés.");
+      showSuccess(t("clearDone"));
     },
-    onError: (err) => showError("Purge des avertissements impossible", err),
+    onError: (err) => showError(t("clearFailed"), err),
   });
   const unjail = useMutation({
     mutationFn: (userId: string) => api.delete(`/moderation/jails/${userId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["moderation"] });
-      showSuccess("Membre libéré avec succès.");
+      showSuccess(t("unjailDone"));
     },
-    onError: (err) => showError("Libération impossible", err),
+    onError: (err) => showError(t("unjailFailed"), err),
   });
 
   const filterWarns = (warns.data?.rows ?? []).filter(
@@ -242,20 +254,17 @@ export default function ModerationPage() {
       <div className="card">
         <div className="flex items-center gap-2">
           <ShieldAlert className="h-5 w-5 text-brand-400" />
-          <h2 className="text-lg font-semibold">Modération</h2>
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
           <button
             type="button"
             className="btn btn-ghost ml-auto"
             onClick={() => qc.invalidateQueries({ queryKey: ["moderation"] })}
           >
             <RefreshCw className="h-4 w-4" />
-            Recharger
+            {t("reload")}
           </button>
         </div>
-        <p className="mt-1 text-sm text-zinc-400">
-          Cette page regroupe les avertissements actifs, les membres en prison et le journal des
-          dernières actions des modérateurs.
-        </p>
+        <p className="mt-1 text-sm text-zinc-400">{t("intro")}</p>
       </div>
 
       {/* Feedback succès */}
@@ -280,7 +289,7 @@ export default function ModerationPage() {
       <div className="flex items-center gap-2">
         <input
           type="text"
-          placeholder="Filtrer par identifiant Discord ou motif…"
+          placeholder={t("filterPlaceholder")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           className="input flex-1"
@@ -316,11 +325,12 @@ export default function ModerationPage() {
 }
 
 function KpisCard({ stats, loading }: { stats: ModStats | undefined; loading: boolean }) {
+  const t = useTranslations("admin.moderation");
   if (loading)
     return (
       <div className="flex items-center gap-2 text-zinc-500">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Chargement des statistiques…
+        {t("loadingStats")}
       </div>
     );
   const by = stats?.byAction ?? {};
@@ -331,37 +341,37 @@ function KpisCard({ stats, loading }: { stats: ModStats | undefined; loading: bo
     color: string;
   }> = [
     {
-      label: "Avert. (7 j)",
+      label: t("kpis.warn"),
       value: by.WARN ?? 0,
       icon: <AlertTriangle className="h-4 w-4" />,
       color: "text-yellow-400",
     },
     {
-      label: "Sourdines (7 j)",
+      label: t("kpis.mute"),
       value: by.MUTE ?? 0,
       icon: <Activity className="h-4 w-4" />,
       color: "text-orange-400",
     },
     {
-      label: "Prisons (7 j)",
+      label: t("kpis.jail"),
       value: by.JAIL ?? 0,
       icon: <Lock className="h-4 w-4" />,
       color: "text-red-400",
     },
     {
-      label: "Expulsions (7 j)",
+      label: t("kpis.kick"),
       value: by.KICK ?? 0,
       icon: <Ban className="h-4 w-4" />,
       color: "text-rose-400",
     },
     {
-      label: "Bannissements (7 j)",
+      label: t("kpis.ban"),
       value: by.BAN ?? 0,
       icon: <Hammer className="h-4 w-4" />,
       color: "text-red-600",
     },
     {
-      label: "Purges (7 j)",
+      label: t("kpis.purge"),
       value: by.PURGE ?? 0,
       icon: <Trash2 className="h-4 w-4" />,
       color: "text-zinc-400",
@@ -397,6 +407,7 @@ function WarnsCard({
   onClearAll: (userId: string) => void;
   pending: boolean;
 }) {
+  const t = useTranslations("admin.moderation");
   const [confirmUnwarn, setConfirmUnwarn] = useState<{
     id: number;
     userId: string;
@@ -417,9 +428,9 @@ function WarnsCard({
     <>
       {confirmUnwarn && (
         <ConfirmDialog
-          title="Retirer cet avertissement ?"
-          message="Cette action est irréversible. L'avertissement sera définitivement supprimé."
-          confirmLabel="Retirer l'avertissement"
+          title={t("unwarnTitle")}
+          message={t("unwarnMessage")}
+          confirmLabel={t("unwarnConfirm")}
           onConfirm={() => {
             onUnwarn(confirmUnwarn.id);
             setConfirmUnwarn(null);
@@ -429,9 +440,9 @@ function WarnsCard({
       )}
       {confirmClear && (
         <ConfirmDialog
-          title={`Supprimer tous les avertissements ?`}
-          message={`Vous allez supprimer ${confirmClear.count} avertissement${confirmClear.count > 1 ? "s" : ""} pour ce membre. Action irréversible.`}
-          confirmLabel="Tout supprimer"
+          title={t("clearTitle")}
+          message={t("clearMessage", { count: confirmClear.count })}
+          confirmLabel={t("clearAll")}
           onConfirm={() => {
             onClearAll(confirmClear.userId);
             setConfirmClear(null);
@@ -443,7 +454,7 @@ function WarnsCard({
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <AlertTriangle className="h-4 w-4 text-yellow-400" />
-            Avertissements actifs ({total})
+            {t("activeWarns", { count: total })}
           </h3>
         </div>
         {loading ? (
@@ -453,7 +464,7 @@ function WarnsCard({
           </div>
         ) : byUser.size === 0 ? (
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/20 p-4 text-center text-sm text-zinc-500">
-            Aucun avertissement actif pour le moment.
+            {t("noWarns")}
           </div>
         ) : (
           <div className="max-h-[480px] space-y-2 overflow-y-auto pr-1">
@@ -461,8 +472,13 @@ function WarnsCard({
               <div key={userId} className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2">
                 <div className="flex items-center justify-between">
                   <div className="text-xs">
-                    <span className="badge badge-warning">{list.length} avert.</span>{" "}
-                    <span className="ml-1 font-mono text-zinc-300" title={`ID Discord : ${userId}`}>
+                    <span className="badge badge-warning">
+                      {t("warnCount", { count: list.length })}
+                    </span>{" "}
+                    <span
+                      className="ml-1 font-mono text-zinc-300"
+                      title={t("discordId", { id: userId })}
+                    >
                       {userId.slice(0, 6)}…{userId.slice(-4)}
                     </span>
                     <span className="ml-1 text-zinc-500 text-[10px]">({userId})</span>
@@ -473,7 +489,7 @@ function WarnsCard({
                     disabled={pending}
                     onClick={() => setConfirmClear({ userId, count: list.length })}
                   >
-                    <Trash2 className="h-3 w-3" /> Tout supprimer
+                    <Trash2 className="h-3 w-3" /> {t("clearAll")}
                   </button>
                 </div>
                 <ul className="mt-2 space-y-1">
@@ -492,10 +508,12 @@ function WarnsCard({
                           >
                             {createdMs ? formatRelative(createdMs) : "—"}
                           </span>{" "}
-                          <span className="text-zinc-500">par {w.moderatorId.slice(0, 6)}…</span>
+                          <span className="text-zinc-500">
+                            {t("by", { moderator: `${w.moderatorId.slice(0, 6)}…` })}
+                          </span>
                           {w.reason && <div className="mt-0.5 text-zinc-400">{w.reason}</div>}
                           {!w.reason && (
-                            <div className="mt-0.5 text-zinc-600 italic">Aucun motif précisé</div>
+                            <div className="mt-0.5 text-zinc-600 italic">{t("noReasonGiven")}</div>
                           )}
                         </div>
                         <button
@@ -504,7 +522,7 @@ function WarnsCard({
                           disabled={pending}
                           onClick={() => setConfirmUnwarn({ id: w.id, userId })}
                         >
-                          Retirer
+                          {t("remove")}
                         </button>
                       </li>
                     );
@@ -532,15 +550,16 @@ function JailsCard({
   onUnjail: (userId: string) => void;
   pending: boolean;
 }) {
+  const t = useTranslations("admin.moderation");
   const [confirmUnjail, setConfirmUnjail] = useState<string | null>(null);
 
   return (
     <>
       {confirmUnjail && (
         <ConfirmDialog
-          title="Libérer ce membre ?"
-          message="Le membre récupéra ses anciens rôles et pourra de nouveau parler sur le serveur."
-          confirmLabel="Libérer le membre"
+          title={t("unjailTitle")}
+          message={t("unjailMessage")}
+          confirmLabel={t("unjailConfirm")}
           onConfirm={() => {
             onUnjail(confirmUnjail);
             setConfirmUnjail(null);
@@ -552,7 +571,7 @@ function JailsCard({
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <Lock className="h-4 w-4 text-red-400" />
-            Membres en prison ({total})
+            {t("jailed", { count: total })}
           </h3>
         </div>
         {loading ? (
@@ -562,7 +581,7 @@ function JailsCard({
           </div>
         ) : rows.length === 0 ? (
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/20 p-4 text-center text-sm text-zinc-500">
-            Aucun membre en prison pour le moment.
+            {t("noJailed")}
           </div>
         ) : (
           <div className="max-h-[480px] space-y-2 overflow-y-auto pr-1">
@@ -577,33 +596,43 @@ function JailsCard({
                 >
                   <div>
                     <div className="font-mono text-zinc-300 text-[11px]">
-                      <span title={`ID Discord : ${j.userId}`}>
+                      <span title={t("discordId", { id: j.userId })}>
                         {j.userId.slice(0, 6)}…{j.userId.slice(-4)}
                       </span>
                       <span className="ml-1 text-zinc-600">({j.userId})</span>
                     </div>
                     <div className="text-zinc-400 mt-0.5">
-                      Emprisonné{" "}
-                      <span title={createdMs ? new Date(createdMs).toLocaleString("fr-FR") : ""}>
-                        {createdMs ? formatRelative(createdMs) : "—"}
-                      </span>{" "}
-                      par {j.moderatorId.slice(0, 6)}…
+                      {t.rich("jailedAgo", {
+                        moderator: `${j.moderatorId.slice(0, 6)}…`,
+                        when: () => (
+                          <span
+                            title={createdMs ? new Date(createdMs).toLocaleString("fr-FR") : ""}
+                          >
+                            {createdMs ? formatRelative(createdMs) : "—"}
+                          </span>
+                        ),
+                      })}
                     </div>
                     {expiresMs ? (
                       <div className={expired ? "text-red-400 font-medium" : "text-zinc-500"}>
-                        {expired ? "Peine expirée — " : "Expire "}
-                        <span title={new Date(expiresMs).toLocaleString("fr-FR")}>
-                          {formatRelative(expiresMs)}
-                        </span>
+                        {t.rich(expired ? "expired" : "expires", {
+                          when: () => (
+                            <span title={new Date(expiresMs).toLocaleString("fr-FR")}>
+                              {formatRelative(expiresMs)}
+                            </span>
+                          ),
+                        })}
                       </div>
                     ) : (
-                      <div className="text-zinc-500">Peine indéfinie</div>
+                      <div className="text-zinc-500">{t("indefinite")}</div>
                     )}
                     <div className="text-zinc-400">
-                      Motif :{" "}
-                      {j.reason ?? (
-                        <span className="italic text-zinc-600">Aucun motif précisé</span>
-                      )}
+                      {t.rich("reason", {
+                        reason: () =>
+                          j.reason ?? (
+                            <span className="italic text-zinc-600">{t("noReasonGiven")}</span>
+                          ),
+                      })}
                     </div>
                   </div>
                   <button
@@ -612,7 +641,7 @@ function JailsCard({
                     disabled={pending}
                     onClick={() => setConfirmUnjail(j.userId)}
                   >
-                    Libérer
+                    {t("release")}
                   </button>
                 </div>
               );
@@ -625,16 +654,15 @@ function JailsCard({
 }
 
 function RecentCard({ rows, loading }: { rows: ActionLog[]; loading: boolean }) {
+  const t = useTranslations("admin.moderation");
   return (
     <div className="card overflow-x-auto p-0">
       <div className="border-b border-zinc-800 p-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Activity className="h-4 w-4 text-brand-400" />
-          Actions de modération récentes ({rows.length})
+          {t("recentTitle", { count: rows.length })}
         </h3>
-        <p className="mt-1 text-xs text-zinc-500">
-          Historique des 50 dernières sanctions prononcées sur le serveur.
-        </p>
+        <p className="mt-1 text-xs text-zinc-500">{t("recentHint", { limit: RECENT_LIMIT })}</p>
       </div>
       {loading ? (
         <div className="flex items-center gap-2 p-4 text-sm text-zinc-500">
@@ -642,16 +670,16 @@ function RecentCard({ rows, loading }: { rows: ActionLog[]; loading: boolean }) 
           <LoadingText />
         </div>
       ) : rows.length === 0 ? (
-        <div className="p-4 text-sm text-zinc-500">Aucune action de modération récente.</div>
+        <div className="p-4 text-sm text-zinc-500">{t("noRecent")}</div>
       ) : (
         <table className="w-full text-sm">
           <thead className="bg-zinc-900/40 text-xs uppercase tracking-wide text-zinc-400">
             <tr>
-              <th className="px-3 py-2 text-left">Date</th>
-              <th className="px-3 py-2 text-left">Action</th>
-              <th className="px-3 py-2 text-left">Membre</th>
-              <th className="px-3 py-2 text-left">Modérateur</th>
-              <th className="px-3 py-2 text-left">Motif</th>
+              <th className="px-3 py-2 text-left">{t("colDate")}</th>
+              <th className="px-3 py-2 text-left">{t("colAction")}</th>
+              <th className="px-3 py-2 text-left">{t("colMember")}</th>
+              <th className="px-3 py-2 text-left">{t("colModerator")}</th>
+              <th className="px-3 py-2 text-left">{t("colReason")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800 font-mono text-xs">
@@ -668,7 +696,7 @@ function RecentCard({ rows, loading }: { rows: ActionLog[]; loading: boolean }) 
                   </td>
                   <td className="px-3 py-2">
                     <span className={`badge ${actionMeta?.color ?? ""}`}>
-                      {actionMeta?.label ?? r.action}
+                      {actionMeta ? t(`actions.${actionMeta.key}`) : r.action}
                     </span>
                   </td>
                   <td className="px-3 py-2">
@@ -690,7 +718,7 @@ function RecentCard({ rows, loading }: { rows: ActionLog[]; loading: boolean }) 
                     )}
                   </td>
                   <td className="px-3 py-2 text-zinc-400 max-w-[200px] truncate">
-                    {r.reason ?? <span className="italic text-zinc-600">Aucun motif</span>}
+                    {r.reason ?? <span className="italic text-zinc-600">{t("noReason")}</span>}
                   </td>
                 </tr>
               );

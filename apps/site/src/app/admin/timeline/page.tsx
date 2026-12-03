@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/session";
 import { tvCanonicalUrl } from "@/lib/tv";
 import { AdminTvLiveSyncBar } from "@/components/admin/AdminTvLiveSyncBar";
@@ -12,12 +13,10 @@ export const metadata: Metadata = {
 
 export default async function AdminChronologiePage() {
   await requireAdmin();
+  const t = await getTranslations("admin.timeline");
   return (
     <div className="w-full max-w-6xl mx-auto">
-      <AdminTvLiveSyncBar
-        publicHref={tvCanonicalUrl("/timeline")}
-        label="Shenron TV · Chronologie (hors wiki)"
-      />
+      <AdminTvLiveSyncBar publicHref={tvCanonicalUrl("/timeline")} label={t("liveBar")} />
       <ChronologyEditor />
     </div>
   );

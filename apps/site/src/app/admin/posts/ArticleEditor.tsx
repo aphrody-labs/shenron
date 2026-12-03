@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   CalendarClock,
@@ -33,6 +34,8 @@ import { cn } from "@aphrody/shenron-ui/lib/utils";
 import type { PostContentDoc, PostStatus } from "@/db/schema";
 import { checkSlug, deletePost, savePost, type PostInput } from "./_actions";
 import { isFuture as isDateFuture } from "@/lib/clock";
+
+const NEWS_PATH_PREFIX = "/news/";
 
 /** Longueurs au-delà desquelles Google tronque en général l'affichage. */
 const SEO_TITLE_LIMIT = 60;
@@ -68,6 +71,7 @@ function toLocalInput(iso: string | null): string {
 }
 
 export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; siteUrl: string }) {
+  const t = useTranslations("admin.articleEditor");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -95,7 +99,7 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
     }
     setSlugState("checking");
     // Anti-rebond : on ne sollicite le serveur qu'une fois la frappe stabilisée.
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const res = await checkSlug(effectiveSlug, draft.id);
         setSlugState(res.available ? "free" : "taken");
@@ -103,7 +107,7 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
         setSlugState("idle");
       }
     }, 400);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [effectiveSlug, draft.id]);
 
   // --- Garde-fou anti perte de saisie -------------------------------------
@@ -174,9 +178,9 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
     return () => window.removeEventListener("keydown", onKey);
   }, [submit, draft.status]);
 
-  const seoTitlePreview = draft.seoTitle?.trim() || draft.title || "Titre de l'article";
+  const seoTitlePreview = draft.seoTitle?.trim() || draft.title || t("titleFallback");
   const seoDescPreview =
-    draft.seoDescription?.trim() || draft.excerpt?.trim() || "Résumé de l'article…";
+    draft.seoDescription?.trim() || draft.excerpt?.trim() || t("excerptFallback");
 
   return (
     <div className="mx-auto w-full max-w-[1500px]">
@@ -187,18 +191,18 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
           className="inline-flex items-center gap-2 text-[13px] font-medium text-white/60 transition-colors hover:text-white"
         >
           <ArrowLeft className="size-4" />
-          Articles
+          {t("back")}
         </Link>
 
         <StatusBadge status={draft.status} publishedAt={dateInput} />
 
-        {dirty && (
-          <span className="text-[12px] text-amber-300">Modifications non enregistrées</span>
-        )}
+        {dirty && <span className="text-[12px] text-amber-300">{t("unsaved")}</span>}
         {!dirty && savedAt && (
           <span className="inline-flex items-center gap-1.5 text-[12px] text-emerald-300">
             <Check className="size-3.5" />
-            Enregistré à {savedAt.toLocaleTimeString("fr-FR", { timeStyle: "short" })}
+            {t("savedAt", {
+              time: savedAt.toLocaleTimeString("fr-FR", { timeStyle: "short" }),
+            })}
           </span>
         )}
 
@@ -211,11 +215,11 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
               className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-white/65 transition-colors hover:bg-white/10 hover:text-white"
             >
               <ExternalLink className="size-4" />
-              Voir en ligne
+              {t("viewLive")}
             </a>
           )}
           <Button variant="outline" size="lg" disabled={pending} onClick={() => submit("draft")}>
-            Enregistrer le brouillon
+            {t("saveDraft")}
           </Button>
           <Button
             size="lg"
@@ -223,7 +227,7 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
             onClick={() => submit(dateInput && isDateFuture(dateInput) ? "scheduled" : "published")}
           >
             {pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-            {dateInput && new Date(dateInput) > new Date() ? "Programmer" : "Publier"}
+            {dateInput && new Date(dateInput) > new Date() ? t("schedule") : t("publish")}
           </Button>
         </div>
       </div>
@@ -240,7 +244,7 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
         <div className="min-w-0 space-y-4">
           <div>
             <Label htmlFor="title" className="sr-only">
-              Titre de l&apos;article
+              {t("titleFallback")}
             </Label>
             <input
               id="title"
@@ -249,7 +253,7 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
                 set("title", e.target.value);
                 if (!slugTouched) setDraft((d) => ({ ...d, slug: slugify(e.target.value) }));
               }}
-              placeholder="Titre de l'article"
+              placeholder={t("titleFallback")}
               className="w-full border-0 bg-transparent px-1 text-[32px] font-bold leading-tight tracking-tight text-white outline-none placeholder:text-white/25"
             />
           </div>
@@ -273,11 +277,11 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
             onChangeDoc={(doc) => onDocChange(doc as PostContentDoc)}
             uploadSubdir="articles"
             autosaveKey={`post:${initial.id ?? "nouveau"}`}
-            autosaveLabel={draft.title || "Article sans titre"}
+            autosaveLabel={draft.title || t("untitled")}
             onSave={() => submit(draft.status)}
             maxHeight="70vh"
-            ariaLabel="Corps de l'article"
-            placeholder="Racontez l'histoire… tapez « / » pour insérer un bloc, glissez une image directement dans le texte."
+            ariaLabel={t("body")}
+            placeholder={t("bodyPlaceholder")}
           />
         </div>
 
@@ -287,12 +291,12 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-[14px]">
                 <CalendarClock className="size-4 text-white/50" />
-                Publication
+                {t("publication")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="publishedAt">Date de parution</Label>
+                <Label htmlFor="publishedAt">{t("publishDate")}</Label>
                 <Input
                   id="publishedAt"
                   type="datetime-local"
@@ -302,15 +306,13 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
                     setDirty(true);
                   }}
                 />
-                <p className="text-[12px] text-white/50">
-                  Une date future programme l&apos;article : il sortira tout seul le moment venu.
-                </p>
+                <p className="text-[12px] text-white/50">{t("publishDateHint")}</p>
               </div>
 
               <ToggleRow
                 icon={<Star className="size-4" />}
-                label="Article à la une"
-                hint="Affiché en tête du journal, en grand format."
+                label={t("featured")}
+                hint={t("featuredHint")}
                 checked={draft.featured}
                 onChange={(v) => set("featured", v)}
               />
@@ -319,34 +321,32 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-[14px]">Image de couverture</CardTitle>
+              <CardTitle className="text-[14px]">{t("cover")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <ImageField
                 value={draft.cover ?? ""}
                 onChange={(cover) => set("cover", cover || null)}
                 subdir="articles"
-                column="couverture"
+                column={t("coverColumn")}
               />
               <div className="space-y-1.5">
-                <Label htmlFor="coverAlt">Texte alternatif</Label>
+                <Label htmlFor="coverAlt">{t("coverAlt")}</Label>
                 <Input
                   id="coverAlt"
                   value={draft.coverAlt ?? ""}
                   onChange={(e) => set("coverAlt", e.target.value)}
-                  placeholder="Ce que montre l'image"
+                  placeholder={t("coverAltPlaceholder")}
                 />
-                <p className="text-[12px] text-white/50">
-                  Lu par les lecteurs d&apos;écran et indexé par Google Images.
-                </p>
+                <p className="text-[12px] text-white/50">{t("coverAltHint")}</p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="coverCaption">Légende</Label>
+                <Label htmlFor="coverCaption">{t("coverCaption")}</Label>
                 <Input
                   id="coverCaption"
                   value={draft.coverCaption ?? ""}
                   onChange={(e) => set("coverCaption", e.target.value)}
-                  placeholder="Crédit ou contexte (optionnel)"
+                  placeholder={t("coverCaptionPlaceholder")}
                 />
               </div>
             </CardContent>
@@ -354,12 +354,12 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-[14px]">Résumé & thèmes</CardTitle>
+              <CardTitle className="text-[14px]">{t("summaryAndTags")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
                 <div className="flex items-baseline justify-between">
-                  <Label htmlFor="excerpt">Chapô</Label>
+                  <Label htmlFor="excerpt">{t("excerpt")}</Label>
                   <Counter value={draft.excerpt.length} limit={320} />
                 </div>
                 <PlainField
@@ -368,25 +368,26 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
                   maxRows={10}
                   value={draft.excerpt}
                   onChange={(v) => set("excerpt", v)}
-                  placeholder="Le paragraphe d'accroche affiché dans les listes et sous le titre."
+                  placeholder={t("excerptPlaceholder")}
                 />
-                <p className="text-[12px] text-white/50">
-                  Laissé vide, il est généré depuis le début de l&apos;article.
-                </p>
+                <p className="text-[12px] text-white/50">{t("excerptHint")}</p>
               </div>
-              <TagInput tags={draft.tags} onChange={(t) => set("tags", t)} />
+              <TagInput tags={draft.tags} onChange={(next) => set("tags", next)} />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-[14px]">Référencement</CardTitle>
+              <CardTitle className="text-[14px]">{t("seo")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Aperçu du résultat de recherche — l'admin voit ce que Google affichera. */}
               <div className="rounded-lg border border-white/10 bg-white p-3">
                 <p className="truncate text-[12px] text-[#4d5156]">
-                  {siteUrl.replace(/^https?:\/\//, "")} › actualites › {effectiveSlug || "…"}
+                  {t("serpPath", {
+                    host: siteUrl.replace(/^https?:\/\//, ""),
+                    slug: effectiveSlug || "…",
+                  })}
                 </p>
                 <p className="truncate text-[16px] leading-snug text-[#1a0dab]">
                   {seoTitlePreview}
@@ -398,20 +399,20 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
 
               <div className="space-y-1.5">
                 <div className="flex items-baseline justify-between">
-                  <Label htmlFor="seoTitle">Titre SEO</Label>
+                  <Label htmlFor="seoTitle">{t("seoTitle")}</Label>
                   <Counter value={(draft.seoTitle ?? draft.title).length} limit={SEO_TITLE_LIMIT} />
                 </div>
                 <Input
                   id="seoTitle"
                   value={draft.seoTitle ?? ""}
                   onChange={(e) => set("seoTitle", e.target.value)}
-                  placeholder={draft.title || "Reprend le titre de l'article"}
+                  placeholder={draft.title || t("seoTitlePlaceholder")}
                 />
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-baseline justify-between">
-                  <Label htmlFor="seoDescription">Méta description</Label>
+                  <Label htmlFor="seoDescription">{t("metaDescription")}</Label>
                   <Counter
                     value={(draft.seoDescription ?? draft.excerpt).length}
                     limit={SEO_DESC_LIMIT}
@@ -423,24 +424,24 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
                   maxRows={8}
                   value={draft.seoDescription ?? ""}
                   onChange={(v) => set("seoDescription", v)}
-                  placeholder="Reprend le chapô si laissé vide"
+                  placeholder={t("metaDescriptionPlaceholder")}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="canonicalUrl">URL canonique</Label>
+                <Label htmlFor="canonicalUrl">{t("canonicalUrl")}</Label>
                 <Input
                   id="canonicalUrl"
                   value={draft.canonicalUrl ?? ""}
                   onChange={(e) => set("canonicalUrl", e.target.value)}
-                  placeholder="À remplir seulement si republié depuis un autre site"
+                  placeholder={t("canonicalUrlPlaceholder")}
                   className="font-mono text-[12px]"
                 />
               </div>
 
               <ToggleRow
-                label="Masquer aux moteurs"
-                hint="Pose noindex : l'article reste accessible par son lien mais sort de Google."
+                label={t("noindex")}
+                hint={t("noindexHint")}
                 checked={draft.noindex}
                 onChange={(v) => set("noindex", v)}
               />
@@ -456,13 +457,13 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
                 size="lg"
                 className="w-full"
                 onClick={(e) => {
-                  if (!confirm(`Supprimer définitivement « ${draft.title} » ?`)) {
+                  if (!confirm(t("deleteConfirm", { title: draft.title }))) {
                     e.preventDefault();
                   }
                 }}
               >
                 <Trash2 className="size-4" />
-                Supprimer l&apos;article
+                {t("delete")}
               </Button>
             </form>
           )}
@@ -475,10 +476,13 @@ export function ArticleEditor({ initial, siteUrl }: { initial: ArticleDraft; sit
 /* -------------------------------------------------------------------------- */
 
 function StatusBadge({ status, publishedAt }: { status: PostStatus; publishedAt: string }) {
+  const t = useTranslations("admin.posts");
   const isFuture = publishedAt ? isDateFuture(publishedAt) : false;
-  if (status === "draft") return <Badge variant="secondary">Brouillon</Badge>;
-  if (status === "scheduled" || isFuture) return <Badge variant="warning">Programmé</Badge>;
-  return <Badge variant="success">Publié</Badge>;
+  if (status === "draft") return <Badge variant="secondary">{t("statusDraft")}</Badge>;
+  if (status === "scheduled" || isFuture) {
+    return <Badge variant="warning">{t("statusScheduled")}</Badge>;
+  }
+  return <Badge variant="success">{t("statusPublished")}</Badge>;
 }
 
 function SlugField({
@@ -492,45 +496,48 @@ function SlugField({
   siteUrl: string;
   onChange: (v: string) => void;
 }) {
+  const t = useTranslations("admin.articleEditor");
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2">
       <span className="shrink-0 font-mono text-[12px] text-white/50">
-        {siteUrl.replace(/^https?:\/\//, "")}/news/
+        {siteUrl.replace(/^https?:\/\//, "")}
+        {NEWS_PATH_PREFIX}
       </span>
       <input
         value={value}
         onChange={(e) => onChange(slugify(e.target.value))}
-        placeholder="slug-de-l-article"
+        placeholder={t("slugPlaceholder")}
         className="min-w-0 flex-1 border-0 bg-transparent font-mono text-[12px] text-white outline-none placeholder:text-white/25"
       />
       {state === "checking" && <Loader2 className="size-3.5 animate-spin text-white/50" />}
       {state === "free" && (
         <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400">
-          <Check className="size-3.5" /> disponible
+          <Check className="size-3.5" /> {t("slugFree")}
         </span>
       )}
       {state === "taken" && (
         <span className="inline-flex items-center gap-1 text-[11px] text-amber-400">
-          <TriangleAlert className="size-3.5" /> déjà pris
+          <TriangleAlert className="size-3.5" /> {t("slugTaken")}
         </span>
       )}
     </div>
   );
 }
 
-function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) => void }) {
+function TagInput({ tags, onChange }: { tags: string[]; onChange: (next: string[]) => void }) {
+  const t = useTranslations("admin.articleEditor");
   const [value, setValue] = useState("");
 
   const add = () => {
-    const t = value.trim().replace(/\s+/g, " ");
-    if (!t) return;
-    if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) onChange([...tags, t]);
+    const tag = value.trim().replace(/\s+/g, " ");
+    if (!tag) return;
+    if (!tags.some((x) => x.toLowerCase() === tag.toLowerCase())) onChange([...tags, tag]);
     setValue("");
   };
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="tag-input">Thèmes</Label>
+      <Label htmlFor="tag-input">{t("tags")}</Label>
       {tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {tags.map((tag) => (
@@ -541,9 +548,9 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
               {tag}
               <button
                 type="button"
-                onClick={() => onChange(tags.filter((t) => t !== tag))}
+                onClick={() => onChange(tags.filter((x) => x !== tag))}
                 className="grid size-4 place-items-center rounded text-white/50 hover:text-white"
-                aria-label={`Retirer ${tag}`}
+                aria-label={t("removeTag", { tag })}
               >
                 <X className="size-3" />
               </button>
@@ -564,7 +571,7 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
           if (e.key === "Backspace" && !value && tags.length) onChange(tags.slice(0, -1));
         }}
         onBlur={add}
-        placeholder={tags.length >= 8 ? "Maximum atteint" : "Ajouter un thème puis Entrée"}
+        placeholder={tags.length >= 8 ? t("tagsFull") : t("tagsPlaceholder")}
         disabled={tags.length >= 8}
       />
     </div>

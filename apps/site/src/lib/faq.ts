@@ -234,7 +234,7 @@ const TAG_MAX = 8;
 
 const faqPostInputSchema = z.object({
   id: z.string().trim().optional(),
-  title: z.string().trim().min(3, "Le titre doit faire au moins 3 caractères.").max(180),
+  title: z.string().trim().min(3).max(180),
   slug: z.string().trim().max(80).optional(),
   excerpt: z.string().trim().max(320).optional(),
   doc: z.record(z.string(), z.unknown()).nullable(),
@@ -255,7 +255,19 @@ const faqPostInputSchema = z.object({
 });
 
 export type FaqPostInput = z.input<typeof faqPostInputSchema>;
-export type FaqSaveResult = { ok: true; id: string; slug: string } | { ok: false; error: string };
+/** Why a FAQ post was not saved: `admin.faq.saveErrors.<code>` in the catalogues. */
+export type FaqSaveError =
+  | "invalidInput"
+  | "titleTooShort"
+  | "emptyPublish"
+  | "invalidSlug"
+  | "slugTaken"
+  | "scheduleNeedsFutureDate"
+  | "notFound"
+  | "createFailed";
+export type FaqSaveResult =
+  | { ok: true; id: string; slug: string }
+  | { ok: false; error: FaqSaveError; slug?: string };
 
 function nullify(v: string | undefined | null): string | null {
   const s = v?.trim();
@@ -310,18 +322,20 @@ export async function saveFaqPostRecord(
 ): Promise<FaqSaveResult> {
   const parsed = faqPostInputSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Données invalides." };
+    const issue = parsed.error.issues[0];
+    const titleTooShort = issue?.path[0] === "title" && issue.code === "too_small";
+    return { ok: false, error: titleTooShort ? "titleTooShort" : "invalidInput" };
   }
   const v = parsed.data;
   const doc = (v.doc ?? null) as PostContentDoc | null;
   const rendered = renderPostDoc(doc);
   if (v.status !== "draft" && !rendered.text.trim()) {
-    return { ok: false, error: "Impossible de publier un post vide." };
+    return { ok: false, error: "emptyPublish" };
   }
 
   const baseSlug = slugify(v.slug?.trim() ? v.slug : v.title);
   if (!baseSlug || !isValidSlug(baseSlug)) {
-    return { ok: false, error: "Slug invalide (lettres, chiffres et tirets uniquement)." };
+    return { ok: false, error: "invalidSlug" };
   }
 
   let slug = baseSlug;
@@ -330,7 +344,7 @@ export async function saveFaqPostRecord(
       where: and(eq(faqPosts.slug, slug), ne(faqPosts.id, v.id)),
       columns: { id: true },
     });
-    if (conflict) return { ok: false, error: `Le slug « ${slug} » est déjà utilisé.` };
+    if (conflict) return { ok: false, error: "slugTaken", slug };
   } else {
     const taken = await db.select({ slug: faqPosts.slug }).from(faqPosts);
     slug = uniqueSlug(
@@ -343,7 +357,7 @@ export async function saveFaqPostRecord(
   if (v.status === "scheduled") {
     const d = v.publishedAt ? new Date(v.publishedAt) : null;
     if (!d || Number.isNaN(d.getTime()) || d.getTime() <= Date.now()) {
-      return { ok: false, error: "Une publication programmée exige une date future." };
+      return { ok: false, error: "scheduleNeedsFutureDate" };
     }
     publishedAt = d;
   } else if (v.status === "published") {
@@ -391,7 +405,7 @@ export async function saveFaqPostRecord(
       where: eq(faqPosts.id, id),
       columns: { id: true, slug: true },
     });
-    if (!prev) return { ok: false, error: "Post FAQ introuvable." };
+    if (!prev) return { ok: false, error: "notFound" };
     previousSlug = prev.slug;
     await db.update(faqPosts).set(rowValues).where(eq(faqPosts.id, id));
   } else {
@@ -399,7 +413,7 @@ export async function saveFaqPostRecord(
       .insert(faqPosts)
       .values({ ...rowValues, authorId: author.userId })
       .returning({ id: faqPosts.id });
-    if (!inserted) return { ok: false, error: "Création échouée." };
+    if (!inserted) return { ok: false, error: "createFailed" };
     id = inserted.id;
   }
 

@@ -6,6 +6,7 @@ import {
   discordUserBanner,
 } from "@aphrody/shenron-config/public-urls";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { Crown, Server, ShieldCheck, Mail, AlertCircle, ExternalLink } from "lucide-react";
 import { apiAt, ApiError } from "@/lib/admin-api";
 import { nowDate } from "@/lib/clock";
@@ -79,6 +80,7 @@ function bannerUrl(user: { id: string; banner: string | null }, size = 1024): st
 }
 
 export default function AccountPage() {
+  const t = useTranslations("admin.account");
   // Session locale (toujours dispo, peu importe la source d'auth)
   const session = useQuery({
     queryKey: ["auth", "me"],
@@ -108,7 +110,7 @@ export default function AccountPage() {
 
   // 1. Pas encore prêt
   if (session.isLoading || me.isLoading) {
-    return <div className="card text-zinc-500">Chargement du profil Discord…</div>;
+    return <div className="card text-zinc-500">{t("loadingProfile")}</div>;
   }
 
   // 2. Pas de session Discord OAuth → CTA pour se connecter
@@ -123,13 +125,13 @@ export default function AccountPage() {
           <div className="flex items-start gap-3">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
             <div className="flex-1 space-y-2">
-              <h3 className="font-semibold text-amber-300">Profil Discord indisponible</h3>
+              <h3 className="font-semibold text-amber-300">{t("profileUnavailable")}</h3>
               <p className="text-sm text-zinc-300">
                 {isOAuthMissing
-                  ? "Tu es connecté via le jeton admin (ou Better Auth sans scope identify). Pour afficher ton profil Discord complet (avatar HD, bannière, serveurs, rôles), connecte-toi via OAuth Discord."
+                  ? t("oauthMissing")
                   : me.error instanceof Error
-                    ? `Erreur : ${me.error.message}`
-                    : "Le serveur Discord n'a pas répondu. Réessaye dans un instant."}
+                    ? t("errorDetail", { message: me.error.message })
+                    : t("noResponse")}
               </p>
               <button
                 type="button"
@@ -157,7 +159,7 @@ export default function AccountPage() {
                 }}
                 className="btn btn-primary inline-flex w-fit items-center gap-2 text-sm"
               >
-                Se connecter via Discord
+                {t("signIn")}
                 <ExternalLink className="h-3 w-3" />
               </button>
             </div>
@@ -209,47 +211,61 @@ export default function AccountPage() {
           </div>
         </div>
         <div className="grid gap-3 p-6 sm:grid-cols-2 lg:grid-cols-4">
-          <Field icon={<ShieldCheck className="h-4 w-4" />} label="ID Discord" value={u.id} mono />
+          <Field
+            icon={<ShieldCheck className="h-4 w-4" />}
+            label={t("discordId")}
+            value={u.id}
+            mono
+          />
           <Field
             icon={<Mail className="h-4 w-4" />}
-            label="Email"
-            value={u.email ? `${u.email}${u.verified ? " ✓" : " (non vérifié)"}` : "—"}
+            label={t("email")}
+            value={
+              u.email
+                ? u.verified
+                  ? `${u.email} ✓`
+                  : t("emailUnverified", { email: u.email })
+                : "—"
+            }
           />
-          <Field icon={<Server className="h-4 w-4" />} label="Locale" value={u.locale ?? "—"} />
+          <Field
+            icon={<Server className="h-4 w-4" />}
+            label={t("locale")}
+            value={u.locale ?? "—"}
+          />
           <Field
             icon={<Crown className="h-4 w-4" />}
-            label="Public flags"
+            label={t("publicFlags")}
             value={u.public_flags?.toString() ?? "0"}
             mono
           />
         </div>
       </div>
 
-      {member.isLoading && (
-        <div className="card text-sm text-zinc-500">Chargement des données guild…</div>
-      )}
+      {member.isLoading && <div className="card text-sm text-zinc-500">{t("memberLoading")}</div>}
       {member.isError && (
         <div className="card border-zinc-800 text-sm text-zinc-500">
-          Membership guild indisponible
-          {member.error instanceof Error ? ` (${member.error.message})` : ""}.
+          {member.error instanceof Error
+            ? t("memberUnavailableDetail", { message: member.error.message })
+            : t("memberUnavailable")}
         </div>
       )}
       {member.data && (
         <div className="card">
           <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-400">
-            Membership sur la guild Shenron
+            {t("memberTitle")}
           </h3>
           <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <dt className="text-zinc-500">Surnom</dt>
+              <dt className="text-zinc-500">{t("nickname")}</dt>
               <dd>{member.data.member.nick ?? "—"}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Rejoint le</dt>
+              <dt className="text-zinc-500">{t("joinedAt")}</dt>
               <dd>{new Date(member.data.member.joined_at).toLocaleDateString("fr-FR")}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Boost depuis</dt>
+              <dt className="text-zinc-500">{t("boostSince")}</dt>
               <dd>
                 {member.data.member.premium_since
                   ? new Date(member.data.member.premium_since).toLocaleDateString("fr-FR")
@@ -257,23 +273,25 @@ export default function AccountPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Statut</dt>
+              <dt className="text-zinc-500">{t("status")}</dt>
               <dd>
                 {member.data.member.communication_disabled_until &&
                 new Date(member.data.member.communication_disabled_until) > nowDate() ? (
-                  <span className="badge badge-warning">timeout actif</span>
+                  <span className="badge badge-warning">{t("timeoutActive")}</span>
                 ) : member.data.member.pending ? (
-                  <span className="badge">en attente</span>
+                  <span className="badge">{t("pending")}</span>
                 ) : (
-                  <span className="badge badge-success">actif</span>
+                  <span className="badge badge-success">{t("active")}</span>
                 )}
               </dd>
             </div>
             <div className="sm:col-span-3">
-              <dt className="text-zinc-500">Rôles ({member.data.member.roles.length})</dt>
+              <dt className="text-zinc-500">
+                {t("roles", { count: member.data.member.roles.length })}
+              </dt>
               <dd className="mt-1 flex flex-wrap gap-1">
                 {member.data.member.roles.length === 0 ? (
-                  <span className="text-zinc-500">aucun rôle</span>
+                  <span className="text-zinc-500">{t("noRoles")}</span>
                 ) : (
                   member.data.member.roles.map((rid) => (
                     <code key={rid} className="badge font-mono text-xs">
@@ -289,8 +307,9 @@ export default function AccountPage() {
 
       <div className="card">
         <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-400">
-          Mes serveurs Discord
-          {guilds.data ? ` (${guilds.data.guilds.length})` : ""}
+          {guilds.data
+            ? t("guildsTitleCount", { count: guilds.data.guilds.length })
+            : t("guildsTitle")}
         </h3>
         {guilds.isLoading && (
           <div className="text-sm text-zinc-500">
@@ -299,14 +318,15 @@ export default function AccountPage() {
         )}
         {guilds.isError && (
           <div className="text-sm text-zinc-500">
-            Liste de serveurs indisponible
-            {guilds.error instanceof Error ? ` (${guilds.error.message})` : ""}.
+            {guilds.error instanceof Error
+              ? t("guildsUnavailableDetail", { message: guilds.error.message })
+              : t("guildsUnavailable")}
           </div>
         )}
         {guilds.data && (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {guilds.data.guilds.length === 0 && (
-              <div className="text-sm text-zinc-500">Aucun serveur partagé.</div>
+              <div className="text-sm text-zinc-500">{t("noGuilds")}</div>
             )}
             {guilds.data.guilds.map((g) => (
               <div
@@ -334,9 +354,11 @@ export default function AccountPage() {
                     {g.name}
                   </p>
                   <p className="text-xs text-zinc-500">
-                    {g.owner && "propriétaire · "}
-                    {g.approximate_member_count?.toLocaleString("fr-FR") ?? "?"} membres
-                    {g.isCurrent && " · serveur du bot"}
+                    {g.owner && `${t("owner")} · `}
+                    {t("members", {
+                      count: g.approximate_member_count?.toLocaleString("fr-FR") ?? "?",
+                    })}
+                    {g.isCurrent && ` · ${t("botServer")}`}
                   </p>
                 </div>
               </div>
@@ -349,17 +371,18 @@ export default function AccountPage() {
 }
 
 function SessionCard({ user }: { user: SessionUser | undefined }) {
+  const t = useTranslations("admin.account");
   if (!user) return null;
   const sourceLabel: Record<SessionUser["source"], string> = {
-    token: "Jeton admin",
-    discord: "OAuth Discord (legacy)",
+    token: t("sourceToken"),
+    discord: t("sourceDiscord"),
     "better-auth": "Better Auth Discord",
   };
   const initials = (user.username ?? "??").slice(0, 2).toUpperCase();
   return (
     <div className="card">
       <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-400">
-        Session courante
+        {t("sessionTitle")}
       </h3>
       <div className="flex items-center gap-4">
         {user.avatarUrl ? (
@@ -374,7 +397,7 @@ function SessionCard({ user }: { user: SessionUser | undefined }) {
           </div>
         )}
         <div className="space-y-1 text-sm">
-          <div className="font-semibold">{user.username ?? "Utilisateur"}</div>
+          <div className="font-semibold">{user.username ?? t("userFallback")}</div>
           {user.id && <div className="font-mono text-xs text-zinc-500">{user.id}</div>}
           {user.email && <div className="text-zinc-400">{user.email}</div>}
           <div className="text-xs">

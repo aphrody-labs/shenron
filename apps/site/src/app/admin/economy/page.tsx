@@ -20,6 +20,7 @@ import {
   Trophee,
 } from "@aphrody/shenron-ui/icones";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { fmtNum } from "@/lib/admin-format";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
@@ -53,13 +54,14 @@ interface TransactionRow {
   createdAt: string | number;
 }
 
-const ACTION_LABEL: Record<string, { label: string; color: string }> = {
-  SHOP_PURCHASE: { label: "Achat boutique", color: "text-blue-400" },
-  LEVEL_UP: { label: "Montée de niveau", color: "text-emerald-400" },
-  ZENI_ADMIN_GIVE: { label: "Don administrateur", color: "text-yellow-400" },
-  ZENI_ADMIN_REMOVE: { label: "Retrait administrateur", color: "text-red-400" },
-  ZENI_ADMIN_SET: { label: "Définition directe", color: "text-purple-400" },
-  ZENI_ADMIN_BULK: { label: "Distribution de masse", color: "text-cyan-400" },
+/** Transaction action → message key under `admin.economy.actions` and badge color. */
+const ACTION_META: Record<string, { key: string; color: string }> = {
+  SHOP_PURCHASE: { key: "shopPurchase", color: "text-blue-400" },
+  LEVEL_UP: { key: "levelUp", color: "text-emerald-400" },
+  ZENI_ADMIN_GIVE: { key: "adminGive", color: "text-yellow-400" },
+  ZENI_ADMIN_REMOVE: { key: "adminRemove", color: "text-red-400" },
+  ZENI_ADMIN_SET: { key: "adminSet", color: "text-purple-400" },
+  ZENI_ADMIN_BULK: { key: "adminBulk", color: "text-cyan-400" },
 };
 
 // Modale de confirmation
@@ -76,6 +78,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const tCommon = useTranslations("common");
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="card w-full max-w-sm space-y-4 border border-amber-500/40">
@@ -89,14 +92,14 @@ function ConfirmDialog({
             type="button"
             onClick={onCancel}
             className="ml-auto btn btn-ghost px-1 py-1"
-            aria-label="Fermer"
+            aria-label={tCommon("close")}
           >
             <Croix className="h-4 w-4" />
           </button>
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="btn btn-ghost">
-            Annuler
+            {tCommon("cancel")}
           </button>
           <button type="button" onClick={onConfirm} className="btn btn-primary">
             {confirmLabel}
@@ -107,7 +110,12 @@ function ConfirmDialog({
   );
 }
 
+/** Rows fetched for the richest-members table and the recent operations list. */
+const TOP_LIMIT = 20;
+const TX_LIMIT = 50;
+
 export default function AdminEconomyPage() {
+  const t = useTranslations("admin");
   const qc = useQueryClient();
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -124,12 +132,12 @@ export default function AdminEconomyPage() {
 
   const top = useQuery({
     queryKey: ["economy", "top"],
-    queryFn: () => api.get<{ rows: UserRow[] }>("/economy/leaderboard?limit=20"),
+    queryFn: () => api.get<{ rows: UserRow[] }>(`/economy/leaderboard?limit=${TOP_LIMIT}`),
   });
 
   const txs = useQuery({
     queryKey: ["economy", "txs"],
-    queryFn: () => api.get<{ rows: TransactionRow[] }>("/economy/transactions?limit=50"),
+    queryFn: () => api.get<{ rows: TransactionRow[] }>(`/economy/transactions?limit=${TX_LIMIT}`),
   });
 
   const settings = useQuery({
@@ -155,14 +163,14 @@ export default function AdminEconomyPage() {
       api.post("/services/settings/set", { key, value }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["settings"] });
-      showSuccess("Salon des récompenses mis à jour.");
+      showSuccess(t("economy.rewardChannelUpdated"));
     },
   });
   const unsetSetting = useMutation({
     mutationFn: (key: string) => api.post("/services/settings/unset", { key }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["settings"] });
-      showSuccess("Salon des récompenses désactivé.");
+      showSuccess(t("economy.rewardChannelDisabled"));
     },
   });
 
@@ -175,14 +183,14 @@ export default function AdminEconomyPage() {
     }) => api.post<{ ok: boolean; applied?: number }>("/economy/give", body),
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ["economy"] });
-      showSuccess(`Distribution réussie sur ${data.applied ?? 0} membre(s).`);
+      showSuccess(t("economy.giveSuccess", { count: data.applied ?? 0 }));
     },
   });
   const setBalance = useMutation({
     mutationFn: (body: { userId: string; amount: number }) => api.post("/economy/set", body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["economy"] });
-      showSuccess("Solde modifié avec succès.");
+      showSuccess(t("economy.balanceUpdated"));
     },
   });
 
@@ -192,20 +200,17 @@ export default function AdminEconomyPage() {
       <div className="card">
         <div className="flex items-center gap-2">
           <Piece className="h-5 w-5 text-amber-400" />
-          <h2 className="text-lg font-semibold">Économie</h2>
+          <h2 className="text-lg font-semibold">{t("pages.economy.title")}</h2>
           <button
             type="button"
             onClick={() => qc.invalidateQueries({ queryKey: ["economy"] })}
             className="btn btn-ghost ml-auto px-2"
-            title="Rafraîchir les données"
+            title={t("economy.refresh")}
           >
             <Rafraichir className="h-3 w-3" />
           </button>
         </div>
-        <p className="mt-1 text-sm text-zinc-400">
-          Vue d&apos;ensemble de la monnaie du serveur : circulation des zénis, classement des
-          membres les plus riches, historique des transactions et opérations administratives.
-        </p>
+        <p className="mt-1 text-sm text-zinc-400">{t("economy.intro")}</p>
       </div>
 
       {/* Feedback */}
@@ -220,18 +225,16 @@ export default function AdminEconomyPage() {
       <div className="card">
         <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">
           <Cadeau className="h-4 w-4" />
-          Salon des notifications de récompense
+          {t("economy.rewardChannelTitle")}
         </h3>
         <p className="mb-3 text-xs text-zinc-500">
-          Les notifications de zénis (quête quotidienne, drop aléatoire, victoire dans un jeu) sont
-          envoyées dans ce salon. Laissez vide pour les désactiver. Les modèles de messages sont
-          éditables sur la page <strong>Messages</strong>.
+          {t.rich("economy.rewardChannelHint", { strong: (c) => <strong>{c}</strong> })}
         </p>
         <div className="flex items-center gap-2">
           {channels.isLoading ? (
             <div className="flex items-center gap-2 text-zinc-500 text-sm">
               <Chargement className="h-4 w-4 animate-spin" />
-              Chargement des salons…
+              {t("economy.loadingChannels")}
             </div>
           ) : (
             <select
@@ -243,7 +246,7 @@ export default function AdminEconomyPage() {
                 else setSetting.mutate({ key: "channel.zeni", value: v });
               }}
             >
-              <option value="">— Désactivé (aucune notification) —</option>
+              <option value="">{t("economy.rewardChannelOff")}</option>
               {channels.data?.channels
                 .filter((c) => c.type === 0)
                 .map((c) => (
@@ -254,7 +257,9 @@ export default function AdminEconomyPage() {
             </select>
           )}
           {channelZeniName && (
-            <span className="badge badge-success">Actif : #{channelZeniName}</span>
+            <span className="badge badge-success">
+              {t("economy.rewardChannelActive", { name: channelZeniName })}
+            </span>
           )}
         </div>
       </div>
@@ -263,41 +268,47 @@ export default function AdminEconomyPage() {
       {stats.isLoading ? (
         <div className="flex items-center gap-2 text-zinc-500 text-sm">
           <Chargement className="h-4 w-4 animate-spin" />
-          Chargement des statistiques…
+          {t("economy.loadingStats")}
         </div>
       ) : stats.isError ? (
         <div className="flex items-center gap-2 text-sm text-red-400">
           <Alerte className="h-4 w-4" />
-          Impossible de charger les statistiques. Réessayez.
+          {t("economy.statsError")}
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             icon={Piece}
-            label="Zénis en circulation"
+            label={t("economy.statZeni")}
             value={fmtNum(stats.data?.zeni.total)}
-            sub={`Maximum détenu : ${fmtNum(stats.data?.zeni.max)} z`}
+            sub={t("economy.statZeniSub", { amount: fmtNum(stats.data?.zeni.max) })}
             color="text-amber-400"
           />
           <StatCard
             icon={Groupe}
-            label="Membres enregistrés"
+            label={t("economy.statMembers")}
             value={fmtNum(stats.data?.zeni.users)}
-            sub={`${stats.data?.zeni.rich ?? 0} riches · ${stats.data?.zeni.zero ?? 0} à zéro`}
+            sub={t("economy.statMembersSub", {
+              rich: stats.data?.zeni.rich ?? 0,
+              zero: stats.data?.zeni.zero ?? 0,
+            })}
             color="text-blue-400"
           />
           <StatCard
             icon={Tendance}
-            label="Solde moyen"
+            label={t("economy.statAverage")}
             value={fmtNum(Math.round(stats.data?.zeni.avg ?? 0))}
-            sub="Moyenne par membre actif"
+            sub={t("economy.statAverageSub")}
             color="text-emerald-400"
           />
           <StatCard
             icon={Trophee}
-            label="Objets en inventaire"
+            label={t("economy.statInventory")}
             value={fmtNum(stats.data?.inventoryItems)}
-            sub={`${stats.data?.fusions ?? 0} fusions · ${stats.data?.shopItemsActive ?? 0} articles actifs`}
+            sub={t("economy.statInventorySub", {
+              fusions: stats.data?.fusions ?? 0,
+              items: stats.data?.shopItemsActive ?? 0,
+            })}
             color="text-purple-400"
           />
         </div>
@@ -307,7 +318,7 @@ export default function AdminEconomyPage() {
       <div className="card">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">
           <Trophee className="h-4 w-4" />
-          Top 20 membres les plus riches
+          {t("economy.topTitle", { limit: TOP_LIMIT })}
         </h3>
         {top.isLoading && (
           <div className="flex items-center gap-2 text-zinc-500 text-sm">
@@ -318,11 +329,11 @@ export default function AdminEconomyPage() {
         {top.isError && (
           <div className="flex items-center gap-2 text-sm text-red-400">
             <Alerte className="h-4 w-4" />
-            Impossible de charger le classement. Réessayez.
+            {t("economy.topError")}
           </div>
         )}
         {top.data?.rows.length === 0 && (
-          <p className="text-sm text-zinc-500">Aucun membre enregistré.</p>
+          <p className="text-sm text-zinc-500">{t("economy.topEmpty")}</p>
         )}
         <div className="space-y-1">
           {top.data?.rows.map((u, i) => (
@@ -330,7 +341,7 @@ export default function AdminEconomyPage() {
               <span className="w-8 text-right font-mono text-sm text-zinc-500">#{i + 1}</span>
               <span
                 className="flex-1 truncate text-xs text-zinc-300 font-mono"
-                title={`ID Discord : ${u.id}`}
+                title={t("discordId", { id: u.id })}
               >
                 {u.displayName ?? (
                   <>
@@ -340,7 +351,7 @@ export default function AdminEconomyPage() {
                 )}
               </span>
               <span className="font-mono text-sm font-semibold text-amber-400">
-                {fmtNum(u.zeni)} z
+                {t("economy.zeniAmount", { amount: u.zeni })}
               </span>
               <EditBalanceButton
                 userId={u.id}
@@ -356,13 +367,9 @@ export default function AdminEconomyPage() {
       <div className="card">
         <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">
           <Envoyer className="h-4 w-4" />
-          Distribution de zénis
+          {t("economy.giveTitle")}
         </h3>
-        <p className="mb-3 text-xs text-zinc-500">
-          Donnez ou retirez des zénis à un membre, à tous les membres d&apos;un rôle Discord ou à
-          l&apos;ensemble du serveur. Un montant négatif retire des zénis. Toutes les opérations
-          sont enregistrées dans l&apos;historique.
-        </p>
+        <p className="mb-3 text-xs text-zinc-500">{t("economy.giveHint")}</p>
         <BulkGiveForm onSubmit={(body) => give.mutate(body)} pending={give.isPending} />
         {give.isError && (
           <p className="mt-2 flex items-center gap-1 text-xs text-red-400">
@@ -376,12 +383,9 @@ export default function AdminEconomyPage() {
       <div className="card">
         <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">
           <Historique className="h-4 w-4" />
-          Historique des transactions
+          {t("economy.txTitle")}
         </h3>
-        <p className="mb-3 text-xs text-zinc-500">
-          Les 50 dernières opérations économiques (achats, montées de niveau, dons
-          administrateurs…).
-        </p>
+        <p className="mb-3 text-xs text-zinc-500">{t("economy.txHint", { limit: TX_LIMIT })}</p>
         {txs.isLoading && (
           <div className="flex items-center gap-2 text-zinc-500 text-sm">
             <Chargement className="h-4 w-4 animate-spin" />
@@ -389,27 +393,33 @@ export default function AdminEconomyPage() {
           </div>
         )}
         {txs.data?.rows.length === 0 && (
-          <p className="text-zinc-500 text-sm">Aucune transaction pour le moment.</p>
+          <p className="text-zinc-500 text-sm">{t("economy.txEmpty")}</p>
         )}
         <div className="space-y-1 max-h-[500px] overflow-y-auto">
-          {txs.data?.rows.map((t) => {
-            const meta = ACTION_LABEL[t.action] ?? {
-              label: t.action,
-              color: "text-zinc-400",
-            };
-            const createdAt = t.createdAt ? new Date(t.createdAt).toLocaleString("fr-FR") : "—";
+          {txs.data?.rows.map((tx) => {
+            const action = ACTION_META[tx.action];
+            const meta = action
+              ? { label: t(`economy.actions.${action.key}`), color: action.color }
+              : { label: tx.action, color: "text-zinc-400" };
+            const createdAt = tx.createdAt ? new Date(tx.createdAt).toLocaleString("fr-FR") : "—";
             return (
-              <div key={t.id} className="rounded border border-zinc-800 bg-zinc-950/40 p-2 text-xs">
+              <div
+                key={tx.id}
+                className="rounded border border-zinc-800 bg-zinc-950/40 p-2 text-xs"
+              >
                 <div className="flex items-center gap-2">
                   <span className={`font-medium ${meta.color}`}>{meta.label}</span>
-                  {t.userId && (
-                    <span className="text-zinc-400 font-mono" title={`ID Discord : ${t.userId}`}>
-                      {t.userId.slice(0, 6)}…{t.userId.slice(-4)}
+                  {tx.userId && (
+                    <span
+                      className="text-zinc-400 font-mono"
+                      title={t("discordId", { id: tx.userId })}
+                    >
+                      {tx.userId.slice(0, 6)}…{tx.userId.slice(-4)}
                     </span>
                   )}
                   <span className="ml-auto text-zinc-500">{createdAt}</span>
                 </div>
-                {t.meta && <pre className="mt-1 overflow-x-auto text-zinc-500">{t.meta}</pre>}
+                {tx.meta && <pre className="mt-1 overflow-x-auto text-zinc-500">{tx.meta}</pre>}
               </div>
             );
           })}
@@ -455,6 +465,8 @@ function EditBalanceButton({
   current: number;
   onSave: (amount: number) => void;
 }) {
+  const t = useTranslations("admin.economy");
+  const tCommon = useTranslations("common");
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(String(current));
   const [confirm, setConfirm] = useState(false);
@@ -469,7 +481,7 @@ function EditBalanceButton({
           setEditing(true);
         }}
         className="btn btn-ghost px-1 py-0 text-xs"
-        title="Modifier le solde de ce membre"
+        title={t("editBalance")}
       >
         <Crayon className="h-3 w-3" />
       </button>
@@ -480,9 +492,9 @@ function EditBalanceButton({
     <>
       {confirm && (
         <ConfirmDialog
-          title="Modifier le solde ?"
-          message={`Vous allez définir le solde de ce membre à ${formatZeni(pendingAmount)}. Cette action est enregistrée dans l'historique.`}
-          confirmLabel="Définir le solde"
+          title={t("setBalanceTitle")}
+          message={t("setBalanceMessage", { amount: formatZeni(pendingAmount) })}
+          confirmLabel={t("setBalanceConfirm")}
           onConfirm={() => {
             onSave(pendingAmount);
             setEditing(false);
@@ -506,7 +518,7 @@ function EditBalanceButton({
             setConfirm(true);
           }}
           className="btn btn-primary px-1 py-0 text-xs"
-          title="Valider"
+          title={t("validate")}
         >
           <CocheCercle className="h-3 w-3" />
         </button>
@@ -514,7 +526,7 @@ function EditBalanceButton({
           type="button"
           onClick={() => setEditing(false)}
           className="btn btn-ghost px-1 py-0 text-xs"
-          title="Annuler"
+          title={tCommon("cancel")}
         >
           <Croix className="h-3 w-3" />
         </button>
@@ -535,6 +547,7 @@ function BulkGiveForm({
   }) => void;
   pending: boolean;
 }) {
+  const t = useTranslations("admin.economy");
   const [mode, setMode] = useState<"user" | "role" | "all">("user");
   const [userId, setUserId] = useState("");
   const [roleId, setRoleId] = useState("");
@@ -556,18 +569,18 @@ function BulkGiveForm({
     confirm === null
       ? ""
       : confirm.mode === "all"
-        ? `Vous allez distribuer ${formatZeni(confirm.amount)} à TOUS les membres enregistrés. Cette opération peut toucher plusieurs centaines de membres.`
+        ? t("giveConfirmAll", { amount: formatZeni(confirm.amount) })
         : confirm.mode === "role"
-          ? `Vous allez distribuer ${formatZeni(confirm.amount)} à tous les membres possédant le rôle Discord ${confirm.roleId}.`
-          : `Vous allez donner ${formatZeni(confirm.amount)} au membre ${confirm.userId}.`;
+          ? t("giveConfirmRole", { amount: formatZeni(confirm.amount), role: confirm.roleId })
+          : t("giveConfirmUser", { amount: formatZeni(confirm.amount), user: confirm.userId });
 
   return (
     <>
       {confirm && (
         <ConfirmDialog
-          title="Confirmer la distribution ?"
+          title={t("giveConfirmTitle")}
           message={confirmMsg}
-          confirmLabel={`Distribuer ${formatZeni(confirm.amount)}`}
+          confirmLabel={t("giveConfirmLabel", { amount: formatZeni(confirm.amount) })}
           onConfirm={() => {
             onSubmit({
               mode: confirm.mode,
@@ -589,22 +602,20 @@ function BulkGiveForm({
               onClick={() => setMode(m)}
               className={`btn ${mode === m ? "btn-primary" : "btn-ghost"}`}
             >
-              {m === "user" ? "1 membre" : m === "role" ? "Par rôle" : "Tout le serveur"}
+              {m === "user" ? t("modeUser") : m === "role" ? t("modeRole") : t("modeAll")}
             </button>
           ))}
         </div>
         <div className="grid gap-2 sm:grid-cols-3">
           {mode === "user" && (
             <div>
-              <span className="mb-1 block text-xs text-zinc-400">
-                Identifiant Discord du membre
-              </span>
+              <span className="mb-1 block text-xs text-zinc-400">{t("userIdLabel")}</span>
               <UserSelect value={userId} onChange={setUserId} />
             </div>
           )}
           {mode === "role" && (
             <div>
-              <span className="mb-1 block text-xs text-zinc-400">Identifiant Discord du rôle</span>
+              <span className="mb-1 block text-xs text-zinc-400">{t("roleIdLabel")}</span>
               <RoleSelect value={roleId} onChange={setRoleId} />
             </div>
           )}
@@ -613,14 +624,14 @@ function BulkGiveForm({
               htmlFor="page-montant-negatif-retrait"
               className="mb-1 block text-xs text-zinc-400"
             >
-              Montant (négatif = retrait)
+              {t("amountLabel")}
             </label>
             <input
               id="page-montant-negatif-retrait"
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="ex. 500 ou -200"
+              placeholder={t("amountPlaceholder")}
               className="input w-full"
             />
           </div>
@@ -632,7 +643,7 @@ function BulkGiveForm({
               className="btn btn-primary w-full"
             >
               <Envoyer className="h-3 w-3" />
-              {pending ? "Distribution en cours…" : "Distribuer les zénis"}
+              {pending ? t("givePending") : t("giveSubmit")}
             </button>
           </div>
         </div>

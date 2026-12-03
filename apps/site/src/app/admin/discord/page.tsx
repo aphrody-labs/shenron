@@ -1,4 +1,5 @@
 /* oxlint-disable jsx-a11y/control-has-associated-label -- legacy UI kept as-is (behavior-preserving lint pass) */
+import { getTranslations } from "next-intl/server";
 import { botAdmin } from "@/lib/bot-admin";
 
 export const dynamic = "force-dynamic";
@@ -20,19 +21,18 @@ type Role = {
   memberCount?: number;
 };
 
-const CHANNEL_TYPES: Record<number, { label: string; description: string }> = {
-  0: {
-    label: "Salons texte",
-    description: "Salons où les membres écrivent des messages",
-  },
-  2: { label: "Salons vocaux", description: "Salons pour discuter en vocal" },
-  4: { label: "Catégories", description: "Groupes organisateurs de salons" },
-  5: { label: "Annonces", description: "Salons de publication d'annonces" },
-  13: { label: "Scènes", description: "Événements audio en direct" },
-  15: { label: "Forums", description: "Espaces de discussion thématiques" },
+/** Discord channel type → message key under `admin.discord.channelTypes`. */
+const CHANNEL_TYPES: Record<number, string> = {
+  0: "text",
+  2: "voice",
+  4: "category",
+  5: "announcement",
+  13: "stage",
+  15: "forum",
 };
 
 export default async function AdminDiscordPage() {
+  const t = await getTranslations("admin");
   const [channelsData, rolesData] = await Promise.all([
     botAdmin.discord.channels().catch(() => ({ channels: [] })),
     botAdmin.roles("shenron").catch(() => ({ roles: [] })),
@@ -48,41 +48,38 @@ export default async function AdminDiscordPage() {
   return (
     <div className="w-full max-w-6xl mx-auto space-y-10">
       <header>
-        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">SERVEUR DISCORD</h1>
-        <p className="text-sm text-dbz-blue-light mb-1">
-          Vue en direct de votre serveur Discord : salons et rôles actuels.
-        </p>
+        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">{t("discord.heading")}</h1>
+        <p className="text-sm text-dbz-blue-light mb-1">{t("discord.intro")}</p>
         <p className="text-xs text-white/50 uppercase tracking-widest">
-          {channels.length} salon{channels.length !== 1 ? "s" : ""} · {roles.length} rôle
-          {roles.length !== 1 ? "s" : ""}
+          {t("discord.counts", { channels: channels.length, roles: roles.length })}
         </p>
       </header>
 
       {channels.length === 0 && roles.length === 0 && (
         <div className="dbz-panel p-6 text-center text-white/50">
-          <p className="text-lg font-saiyan text-dbz-orange mb-2">Données indisponibles</p>
-          <p className="text-sm">
-            Le bot ne répond pas ou n&apos;est pas connecté au serveur Discord.
+          <p className="text-lg font-saiyan text-dbz-orange mb-2">
+            {t("discord.unavailableTitle")}
           </p>
+          <p className="text-sm">{t("discord.unavailableHint")}</p>
         </div>
       )}
 
       <section>
-        <h2 className="text-2xl font-saiyan text-dbz-yellow uppercase mb-1">Salons</h2>
-        <p className="text-xs text-white/50 mb-4">
-          Les salons sont regroupés par type. Chaque salon affiche son nom et son identifiant
-          interne Discord.
-        </p>
+        <h2 className="text-2xl font-saiyan text-dbz-yellow uppercase mb-1">
+          {t("discord.channelsTitle")}
+        </h2>
+        <p className="text-xs text-white/50 mb-4">{t("discord.channelsHint")}</p>
         {channels.length === 0 ? (
-          <div className="dbz-panel p-6 text-center text-white/50">Aucun salon accessible.</div>
+          <div className="dbz-panel p-6 text-center text-white/50">{t("discord.noChannels")}</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {Object.entries(groupedChannels)
               .toSorted((a, b) => Number(a[0]) - Number(b[0]))
               .map(([type, list]) => {
-                const meta = CHANNEL_TYPES[Number(type)] ?? {
-                  label: `Type ${type}`,
-                  description: "Type de salon non reconnu",
+                const kind = CHANNEL_TYPES[Number(type)] ?? "unknown";
+                const meta = {
+                  label: t(`discord.channelTypes.${kind}.label`, { type }),
+                  description: t(`discord.channelTypes.${kind}.description`),
                 };
                 return (
                   <div key={type} className="dbz-panel p-4">
@@ -101,7 +98,7 @@ export default async function AdminDiscordPage() {
                             <span className="text-white font-medium truncate">#{c.name}</span>
                             <span
                               className="text-gray-600 font-mono text-[10px] shrink-0"
-                              title={`ID Discord : ${c.id}`}
+                              title={t("discordId", { id: c.id })}
                             >
                               {c.id}
                             </span>
@@ -116,32 +113,31 @@ export default async function AdminDiscordPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-saiyan text-dbz-yellow uppercase mb-1">Rôles</h2>
-        <p className="text-xs text-white/50 mb-4">
-          Rôles du serveur classés par priorité décroissante. Les rôles
-          &laquo;&nbsp;gérés&nbsp;&raquo; appartiennent à un bot ou une intégration.
-        </p>
+        <h2 className="text-2xl font-saiyan text-dbz-yellow uppercase mb-1">
+          {t("discord.rolesTitle")}
+        </h2>
+        <p className="text-xs text-white/50 mb-4">{t("discord.rolesHint")}</p>
         {roles.length === 0 ? (
-          <div className="dbz-panel p-6 text-center text-white/50">Aucun rôle accessible.</div>
+          <div className="dbz-panel p-6 text-center text-white/50">{t("discord.noRoles")}</div>
         ) : (
           <div className="dbz-panel overflow-x-auto">
             <table className="w-full min-w-[500px]">
               <thead className="bg-dbz-border/50 border-b-2 border-dbz-border">
                 <tr>
                   <th className="p-2 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                    Priorité
+                    {t("discord.colPriority")}
                   </th>
                   <th className="p-2 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                    Nom du rôle
+                    {t("discord.colRoleName")}
                   </th>
                   <th className="p-2 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                    Couleur
+                    {t("discord.colColor")}
                   </th>
                   <th className="p-2 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                    Identifiant
+                    {t("discord.colId")}
                   </th>
                   <th className="p-2 text-left text-xs font-bold uppercase tracking-widest text-dbz-blue-light">
-                    Info
+                    {t("discord.colInfo")}
                   </th>
                 </tr>
               </thead>
@@ -180,15 +176,15 @@ export default async function AdminDiscordPage() {
                         </td>
                         <td
                           className="p-2 font-mono text-[10px] text-gray-600"
-                          title={`ID Discord : ${r.id}`}
+                          title={t("discordId", { id: r.id })}
                         >
                           {r.id}
                         </td>
                         <td className="p-2 text-[10px]">
                           {r.managed ? (
-                            <span className="text-dbz-orange">Géré (bot)</span>
+                            <span className="text-dbz-orange">{t("discord.managed")}</span>
                           ) : (
-                            <span className="text-white/20">Manuel</span>
+                            <span className="text-white/20">{t("discord.manual")}</span>
                           )}
                         </td>
                       </tr>

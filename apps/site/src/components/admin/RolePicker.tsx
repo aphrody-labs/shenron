@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/T";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { api } from "@/lib/admin-api";
@@ -32,11 +32,12 @@ export function RolePicker({
   botId = "shenron",
   value,
   onChange,
-  placeholder = "— Sélectionner un rôle —",
+  placeholder,
   className,
   disabled,
 }: Props) {
-  const t = useT();
+  const t = useTranslations("admin.roleSelect");
+  const tc = useTranslations("common");
   const { data, isLoading, error } = useQuery({
     queryKey: ["bots", botId, "roles"],
     queryFn: () => api.get<{ roles: Role[] }>(`/bots/${botId}/guild/roles`),
@@ -61,11 +62,13 @@ export function RolePicker({
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled || isLoading}
       >
-        <option value="">{isLoading ? t("common.loading") : error ? "Erreur" : placeholder}</option>
+        <option value="">
+          {isLoading ? tc("loading") : error ? t("error") : (placeholder ?? t("placeholder"))}
+        </option>
         {roles.map((r) => (
           <option key={r.id} value={r.id}>
             {r.name}
-            {r.premiumSubscriber ? " · boost (non attribuable par le bot)" : ""}
+            {r.premiumSubscriber ? ` · ${t("boostNotAssignable")}` : ""}
             {r.color !== 0 ? ` · ${r.hexColor}` : ""}
           </option>
         ))}

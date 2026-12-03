@@ -1,4 +1,5 @@
 import { WikiEditor } from "@/components/wiki/WikiEditor";
+import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { createPage } from "../../_actions";
@@ -10,6 +11,7 @@ export default async function NewWikiPagePage({
 }: {
   searchParams: Promise<{ category?: string }>;
 }) {
+  const t = await getTranslations("admin.wikiForms");
   const params = await searchParams;
   const allCategories = await db.query.wikiCategories.findMany({
     where: (category, { eq }) => eq(category.visible, true),
@@ -23,16 +25,16 @@ export default async function NewWikiPagePage({
           href="/admin/wiki"
           className="font-saiyan text-dbz-blue-light hover:text-dbz-orange uppercase"
         >
-          ← RETOUR
+          {t("back")}
         </Link>
       </div>
-      <h1 className="text-4xl font-saiyan text-dbz-orange mb-8">NOUVELLE PAGE WIKI</h1>
+      <h1 className="text-4xl font-saiyan text-dbz-orange mb-8">{t("newPage")}</h1>
 
       <WikiEditor
         categories={allCategories.map((c) => ({ id: c.id, name: c.name }))}
         action={createPage}
         defaultCategoryId={params.category}
-        submitLabel="CRÉER"
+        submitLabel={t("create")}
       />
     </div>
   );

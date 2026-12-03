@@ -17,6 +17,7 @@ import { LoadingText } from "@/components/LoadingText";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Bibliotheque, Enregistrer, Illustration, Reinitialiser } from "@aphrody/shenron-ui/icones";
 import { DragonBallLoader } from "@aphrody/shenron-ui/toriyama";
 import { ImageField } from "@/components/admin/ImageField";
@@ -24,7 +25,6 @@ import { assetUrl } from "@/lib/assets";
 import {
   DEFAULT_PAGE_BANNERS,
   PAGE_HERO_KEYS,
-  PAGE_HERO_LABELS,
   SERIES_BANNER_KEYS,
   SERIES_BANNER_LABELS,
   type PageBannersConfig,
@@ -79,6 +79,7 @@ function BannerRow({
   highlighted?: boolean;
   onOpenLibrary?: () => void;
 }) {
+  const t = useTranslations("admin.banners");
   const ref = useRef<HTMLDivElement>(null);
   const isCustom = value.trim() !== defaultValue.trim();
   const preview = previewUrl(value);
@@ -119,12 +120,12 @@ function BannerRow({
                   className="btn btn-ghost h-7 px-2 text-xs"
                 >
                   <Bibliotheque className="h-3.5 w-3.5" />
-                  Galerie
+                  {t("gallery")}
                 </button>
               )}
               {isCustom && (
                 <span className="rounded bg-dbz-orange/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-orange">
-                  Personnalisé
+                  {t("custom")}
                 </span>
               )}
             </div>
@@ -137,7 +138,7 @@ function BannerRow({
               className="inline-flex items-center gap-1 text-[11px] text-white/50 hover:text-dbz-orange"
             >
               <Reinitialiser className="h-3 w-3" />
-              Revenir au défaut
+              {t("revertDefault")}
             </button>
           )}
         </div>
@@ -149,6 +150,8 @@ function BannerRow({
 type LibraryItem = { value: string; url: string; name: string; group: string };
 
 export function BannersEditor() {
+  const t = useTranslations("admin");
+  const tCommon = useTranslations("common");
   const searchParams = useSearchParams();
   const focusPage = searchParams.get("page");
   const focusSeries = searchParams.get("series");
@@ -175,21 +178,22 @@ export function BannersEditor() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const save = useMutation({
     mutationFn: () => saveBanners(config as PageBannersConfig),
     onSuccess: (res) => {
       setConfig(res.banners);
-      setToast({ type: "success", msg: "Bannières enregistrées — pages revalidées." });
+      setToast({ type: "success", msg: t("banners.saved") });
     },
-    onError: (e: Error) => setToast({ type: "error", msg: `Échec : ${e.message}` }),
+    onError: (e: Error) =>
+      setToast({ type: "error", msg: t("banners.saveFailed", { message: e.message }) }),
   });
 
   const resetAll = () => {
-    if (!confirm("Réinitialiser toutes les bannières aux valeurs par défaut ?")) return;
+    if (!confirm(t("banners.confirmResetAll"))) return;
     setConfig(structuredClone(DEFAULT_PAGE_BANNERS));
   };
 
@@ -204,7 +208,7 @@ export function BannersEditor() {
   if (query.isError) {
     return (
       <div className="dbz-panel p-8 text-center text-sm text-red-300">
-        Impossible de charger la config : {(query.error as Error).message}
+        {t("banners.loadFailed", { message: (query.error as Error).message })}
       </div>
     );
   }
@@ -238,17 +242,14 @@ export function BannersEditor() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-saiyan text-2xl uppercase tracking-wider text-dbz-orange">
-            Bannières des pages
+            {t("pages.banners.title")}
           </h1>
-          <p className="mt-1 max-w-xl text-sm text-white/50">
-            Change le fond des billboards et heros (épisodes, films, sagas…). Upload, URL, ou
-            galerie officielle Toei. Les pages publiques se mettent à jour après enregistrement.
-          </p>
+          <p className="mt-1 max-w-xl text-sm text-white/50">{t("banners.intro")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={resetAll} className="btn btn-ghost">
             <Reinitialiser className="h-4 w-4" />
-            Tout réinitialiser
+            {t("banners.resetAll")}
           </button>
           <button
             type="button"
@@ -257,22 +258,22 @@ export function BannersEditor() {
             className="btn btn-primary"
           >
             <Enregistrer className="h-4 w-4" />
-            {save.isPending ? "Enregistrement…" : "Enregistrer"}
+            {save.isPending ? t("banners.saving") : tCommon("save")}
           </button>
         </div>
       </div>
 
       <section className="space-y-3">
-        <h2 className="font-saiyan text-lg uppercase text-dbz-yellow">Pages (heroes)</h2>
-        <p className="text-xs text-white/50">
-          Image large en tête de chaque landing wiki / catalogue.
-        </p>
+        <h2 className="font-saiyan text-lg uppercase text-dbz-yellow">
+          {t("banners.pagesHeading")}
+        </h2>
+        <p className="text-xs text-white/50">{t("banners.pagesIntro")}</p>
         <div className="space-y-3">
           {PAGE_HERO_KEYS.map((key) => (
             <BannerRow
               key={key}
               id={`page-${key}`}
-              label={PAGE_HERO_LABELS[key]}
+              label={t(`banners.pageHeroes.${key}`)}
               hint={key}
               value={config.pages[key] ?? ""}
               defaultValue={DEFAULT_PAGE_BANNERS.pages[key]}
@@ -285,11 +286,10 @@ export function BannersEditor() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-saiyan text-lg uppercase text-dbz-yellow">Séries</h2>
-        <p className="text-xs text-white/50">
-          Utilisées par les vues série (ex. /wiki/episodes/series/DBZ) et les aperçus sans image
-          d&apos;épisode.
-        </p>
+        <h2 className="font-saiyan text-lg uppercase text-dbz-yellow">
+          {t("banners.seriesHeading")}
+        </h2>
+        <p className="text-xs text-white/50">{t("banners.seriesIntro")}</p>
         <div className="space-y-3">
           {SERIES_BANNER_KEYS.map((key) => (
             <BannerRow
@@ -308,11 +308,13 @@ export function BannersEditor() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-saiyan text-lg uppercase text-dbz-yellow">Repli global</h2>
+        <h2 className="font-saiyan text-lg uppercase text-dbz-yellow">
+          {t("banners.fallbackHeading")}
+        </h2>
         <BannerRow
           id="fallback"
-          label="Bannière par défaut"
-          hint="fallback — séries inconnues"
+          label={t("banners.fallbackLabel")}
+          hint={t("banners.fallbackHint")}
           value={config.fallback}
           defaultValue={DEFAULT_PAGE_BANNERS.fallback}
           onChange={(v) => setConfig((c) => (c ? { ...c, fallback: v } : c))}
@@ -327,7 +329,7 @@ export function BannersEditor() {
           className="btn btn-primary"
         >
           <Enregistrer className="h-4 w-4" />
-          {save.isPending ? "Enregistrement…" : "Enregistrer"}
+          {save.isPending ? t("banners.saving") : tCommon("save")}
         </button>
       </div>
 
@@ -336,13 +338,15 @@ export function BannersEditor() {
           <div className="dbz-panel flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden">
             <div className="flex items-center justify-between border-b border-dbz-border/50 p-4">
               <p className="font-saiyan text-sm uppercase text-dbz-orange">
-                Galerie ·{" "}
-                {libTarget.kind === "page"
-                  ? PAGE_HERO_LABELS[libTarget.key]
-                  : SERIES_BANNER_LABELS[libTarget.key]}
+                {t("banners.galleryFor", {
+                  target:
+                    libTarget.kind === "page"
+                      ? t(`banners.pageHeroes.${libTarget.key}`)
+                      : SERIES_BANNER_LABELS[libTarget.key],
+                })}
               </p>
               <button type="button" className="btn btn-ghost" onClick={() => setLibTarget(null)}>
-                Fermer
+                {tCommon("close")}
               </button>
             </div>
             <div className="overflow-y-auto p-4">
@@ -352,7 +356,7 @@ export function BannersEditor() {
                 </p>
               ) : (lib.data?.length ?? 0) === 0 ? (
                 <p className="py-8 text-center text-sm text-white/50">
-                  Aucune image (toei / dbofficial / wiki/banners).
+                  {t("banners.galleryEmpty")}
                 </p>
               ) : (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">

@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Croix, Recherche } from "@aphrody/shenron-ui/icones";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 
 interface Member {
@@ -42,13 +43,8 @@ interface Props {
   className?: string;
 }
 
-export function UserSelect({
-  value,
-  onChange,
-  placeholder = "Rechercher un membre (pseudo, nom d'affichage ou ID)…",
-  disabled,
-  className,
-}: Props) {
+export function UserSelect({ value, onChange, placeholder, disabled, className }: Props) {
+  const t = useTranslations("admin.userSelect");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const debounced = useDebounced(q, 250);
@@ -114,13 +110,13 @@ export function UserSelect({
                 }}
                 className="btn btn-ghost px-2 py-0.5 text-xs"
               >
-                Changer
+                {t("change")}
               </button>
               <button
                 type="button"
                 onClick={() => onChange("")}
                 className="btn btn-ghost px-1 text-red-400"
-                title="Retirer"
+                title={t("remove")}
               >
                 <Croix className="h-3 w-3" />
               </button>
@@ -135,7 +131,7 @@ export function UserSelect({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onFocus={() => setOpen(true)}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t("placeholder")}
             disabled={disabled}
             spellCheck={false}
           />
@@ -143,14 +139,12 @@ export function UserSelect({
       )}
       {open && (
         <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-dbz-border bg-dbz-card shadow-xl">
-          {search.isLoading && <p className="p-2 text-xs text-zinc-500">Recherche…</p>}
+          {search.isLoading && <p className="p-2 text-xs text-zinc-500">{t("searching")}</p>}
           {!search.isLoading && debounced.trim().length < 1 && (
-            <p className="p-2 text-xs text-zinc-500">
-              Tape un pseudo, un nom d'affichage ou un ID.
-            </p>
+            <p className="p-2 text-xs text-zinc-500">{t("hint")}</p>
           )}
           {!search.isLoading && debounced.trim().length >= 1 && results.length === 0 && (
-            <p className="p-2 text-xs text-zinc-500">Aucun membre trouvé.</p>
+            <p className="p-2 text-xs text-zinc-500">{t("noMember")}</p>
           )}
           {results.map((m) => (
             <button
@@ -169,7 +163,7 @@ export function UserSelect({
                   {m.displayName}
                   {m.bot && (
                     <span className="ml-1 rounded bg-dbz-blue/50 px-1 text-[9px] uppercase">
-                      bot
+                      {t("botBadge")}
                     </span>
                   )}
                 </span>

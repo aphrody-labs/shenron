@@ -36,31 +36,6 @@ export const PAGE_HERO_KEYS = [
 
 export type PageHeroKey = (typeof PAGE_HERO_KEYS)[number];
 
-/** Libellés FR pour l'admin. */
-export const PAGE_HERO_LABELS: Record<PageHeroKey, string> = {
-  episodes: "Épisodes (landing)",
-  films: "Films (landing)",
-  chronologie: "Chronologie",
-  personnages: "Personnages / planètes",
-  sagas: "Sagas & arcs",
-  arcs: "Arcs (redirigé → sagas)",
-  races: "Races",
-  transformations: "Transformations",
-  techniques: "Techniques",
-  jeux: "Jeux vidéo",
-  manga: "Manga (repli sans cover)",
-  databooks: "Databooks (repli sans cover)",
-  combats: "Combats légendaires",
-  dragons: "Dragons et vœux",
-  lieux: "Lieux et sanctuaires",
-  musiques: "Musiques et génériques",
-  objets: "Objets et technologies",
-  puissances: "Niveaux de puissance",
-  news: "Actualités / news wiki",
-  tools: "Outils communautaires",
-  staff: "Autour de Dragon Ball (Staff & Toriyama)",
-};
-
 /** Séries anime / films ayant une bannière dédiée. */
 export const SERIES_BANNER_KEYS = [
   "DB",

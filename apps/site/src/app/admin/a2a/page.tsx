@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { getTranslations } from "next-intl/server";
 import { A2AViewer } from "./A2AViewer";
 
 export const metadata: Metadata = {
@@ -10,19 +12,15 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function AdminA2APage() {
+const monoTag = (chunks: ReactNode) => <span className="font-mono text-primary">{chunks}</span>;
+
+export default async function AdminA2APage() {
+  const t = await getTranslations("admin.a2a");
   return (
     <div className="space-y-6 max-w-6xl mx-auto py-6 px-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          Supervision Protocole A2A (Agent2Agent)
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Réseau de communication inter-agents standardisé conforme à la spécification A2A 1.0.
-          Orchestration autonome YOLO, synchronisation temps réel Discord{" "}
-          <span className="font-mono text-primary">#bot-admin</span> et boîtes aux lettres locales{" "}
-          <span className="font-mono text-primary">.coord</span>.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("heading")}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t.rich("intro", { code: monoTag })}</p>
       </div>
 
       <A2AViewer />

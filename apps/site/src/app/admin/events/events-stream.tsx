@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 type BotEvent = {
   id: number;
@@ -9,15 +10,16 @@ type BotEvent = {
   data: unknown;
 };
 
-const EVENT_LABEL: Record<string, string> = {
-  "level-up": "Montée de niveau",
-  "achievement-unlocked": "Succès débloqué",
-  "fusion-created": "Fusion créée",
-  "message-xp": "XP de message",
-  "voice-xp": "XP vocal",
-  sanction: "Sanction",
-  jail: "Mise en jail",
-  "daily-quest": "Quête quotidienne",
+/** A2A event type → message key under `admin.events.types`. */
+const EVENT_LABEL_KEY: Record<string, string> = {
+  "level-up": "levelUp",
+  "achievement-unlocked": "achievementUnlocked",
+  "fusion-created": "fusionCreated",
+  "message-xp": "messageXp",
+  "voice-xp": "voiceXp",
+  sanction: "sanction",
+  jail: "jail",
+  "daily-quest": "dailyQuest",
 };
 
 const COLOR_BY_TYPE: Record<string, string> = {
@@ -31,7 +33,8 @@ const COLOR_BY_TYPE: Record<string, string> = {
   "daily-quest": "text-green-400 border-green-400",
 };
 
-export function EventsStream() {
+export function EventsStream({ max }: { max: number }) {
+  const t = useTranslations("admin.events");
   const [events, setEvents] = useState<BotEvent[]>([]);
   const [connected, setConnected] = useState(false);
   const counterRef = useRef(0);
@@ -53,14 +56,14 @@ export function EventsStream() {
               data: parsed.data ?? parsed,
             },
             ...prev,
-          ].slice(0, 100),
+          ].slice(0, max),
         );
       } catch {
         /* ignore */
       }
     });
     return () => es.close();
-  }, []);
+  }, [max]);
 
   return (
     <div className="space-y-4">
@@ -72,30 +75,30 @@ export function EventsStream() {
             }`}
           />
           <span className="font-saiyan text-sm uppercase tracking-widest">
-            {connected ? "Connecté" : "Déconnecté — reconnexion auto"}
+            {connected ? t("connected") : t("disconnected")}
           </span>
         </div>
         <div className="text-xs text-zinc-500 font-mono">
-          {events.length} événement{events.length > 1 ? "s" : ""} · max 100
+          {t("count", { count: events.length })}
         </div>
       </div>
 
       {!connected && (
         <div className="dbz-panel p-3 text-xs text-red-300 border border-red-800 bg-red-900/20">
-          La connexion est interrompue. Les événements reprendront automatiquement dès que le bot
-          sera joignable.
+          {t("interrupted")}
         </div>
       )}
 
       <div className="space-y-2">
         {events.length === 0 ? (
           <div className="dbz-panel p-8 text-center text-zinc-500 text-sm">
-            {connected ? "En attente du prochain événement A2A…" : "Connexion en cours…"}
+            {connected ? t("waiting") : t("connecting")}
           </div>
         ) : (
           events.map((e) => {
             const colorClass = COLOR_BY_TYPE[e.type] ?? "text-dbz-blue-light border-dbz-border";
-            const label = EVENT_LABEL[e.type] ?? e.type;
+            const labelKey = EVENT_LABEL_KEY[e.type];
+            const label = labelKey ? t(`types.${labelKey}`) : e.type;
             return (
               <article
                 key={e.id}
@@ -119,7 +122,7 @@ export function EventsStream() {
                 </div>
                 <details>
                   <summary className="text-[10px] text-zinc-500 cursor-pointer select-none">
-                    Données détaillées
+                    {t("details")}
                   </summary>
                   <pre className="text-[11px] text-zinc-300 font-mono overflow-x-auto bg-dbz-bg p-2 mt-1 max-h-32 rounded">
                     {JSON.stringify(e.data, null, 2)}

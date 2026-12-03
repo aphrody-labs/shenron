@@ -4,6 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { LienExterne } from "@aphrody/shenron-ui/icones";
 import { DbRowActions } from "@/components/admin/DbCrud";
 import { assetCdnUrl } from "@/app/admin/db-universe/_lib";
@@ -39,18 +40,19 @@ function pagesCount(pages: unknown): number {
   return Array.isArray(pages) ? pages.length : 0;
 }
 
-function categoryBadge(d: AdminDatabook): string {
+const BADGE_CATEGORIES = ["interview", "artbook", "guidebook", "databook"] as const;
+type BadgeCategory = (typeof BADGE_CATEGORIES)[number];
+const isBadgeCategory = (value: string): value is BadgeCategory =>
+  (BADGE_CATEGORIES as readonly string[]).includes(value);
+
+/** A known category (label `admin.databookList.categories.<key>`) or the raw unknown category. */
+function categoryBadge(d: AdminDatabook): { key: BadgeCategory } | { raw: string } {
   const cat = (d.category ?? "").trim();
-  if (cat === "interview") return "Interview";
-  if (cat === "artbook") return "Art Book";
-  if (cat === "guidebook") return "Saikyō Jump";
-  if (cat === "databook") return "Databook";
-  if (cat) return cat;
+  if (isBadgeCategory(cat)) return { key: cat };
+  if (cat) return { raw: cat };
   const kind = d.kind.toLowerCase();
-  if (kind === "interview") return "Interview";
-  if (kind === "artbook") return "Art Book";
-  if (kind === "guidebook") return "Saikyō Jump";
-  return "Databook";
+  if (kind === "interview" || kind === "artbook" || kind === "guidebook") return { key: kind };
+  return { key: "databook" };
 }
 
 function norm(value: string): string {
@@ -61,6 +63,8 @@ function norm(value: string): string {
 }
 
 function Row({ d, fmtDate }: { d: AdminDatabook; fmtDate: (v: number | null) => string }) {
+  const t = useTranslations("admin.databookList");
+  const badge = categoryBadge(d);
   const coverUrl = d.cover ? (/^https?:\/\//.test(d.cover) ? d.cover : assetCdnUrl(d.cover)) : null;
   const hasDesc = !!d.description?.trim();
   const isVisible = d.visible !== false;
@@ -79,7 +83,7 @@ function Row({ d, fmtDate }: { d: AdminDatabook; fmtDate: (v: number | null) => 
           />
         ) : (
           <div className="flex h-[52px] w-9 items-center justify-center rounded bg-dbz-border/30 text-[9px] uppercase text-white/25">
-            n/a
+            {t("noCover")}
           </div>
         )}
       </td>
@@ -95,7 +99,7 @@ function Row({ d, fmtDate }: { d: AdminDatabook; fmtDate: (v: number | null) => 
         )}
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-mono uppercase text-dbz-orange">
-            {categoryBadge(d)}
+            {"key" in badge ? t(`categories.${badge.key}`) : badge.raw}
           </span>
           {d.source_url && (
             <a
@@ -104,7 +108,7 @@ function Row({ d, fmtDate }: { d: AdminDatabook; fmtDate: (v: number | null) => 
               rel="noopener noreferrer"
               className="text-[10px] text-dbz-orange/80 hover:underline"
             >
-              Source
+              {t("source")}
             </a>
           )}
           <a
@@ -112,10 +116,10 @@ function Row({ d, fmtDate }: { d: AdminDatabook; fmtDate: (v: number | null) => 
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-0.5 text-[10px] text-white/50 hover:text-dbz-orange"
-            title="Page publique"
+            title={t("publicPage")}
           >
             <LienExterne className="h-2.5 w-2.5" />
-            Public
+            {t("public")}
           </a>
         </div>
       </td>
@@ -124,17 +128,19 @@ function Row({ d, fmtDate }: { d: AdminDatabook; fmtDate: (v: number | null) => 
       <td className="p-2 text-center">
         <span
           className={`inline-block h-2 w-2 rounded-full ${hasDesc ? "bg-green-400" : "bg-white/20"}`}
-          title={hasDesc ? "Description renseignée" : "Description manquante"}
+          title={hasDesc ? t("descriptionFilled") : t("descriptionMissing")}
         />
         {pages > 0 && (
-          <span className="ml-1 text-[10px] font-mono text-dbz-orange/80">{pages}p</span>
+          <span className="ml-1 text-[10px] font-mono text-dbz-orange/80">
+            {t("pagesShort", { count: pages })}
+          </span>
         )}
       </td>
       <td className="p-2 text-center">
         <span
           className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${isVisible ? "bg-green-500/15 text-green-300" : "bg-white/5 text-white/50"}`}
         >
-          {isVisible ? "ON" : "OFF"}
+          {isVisible ? t("on") : t("off")}
         </span>
       </td>
       <td className="p-2">
@@ -145,6 +151,7 @@ function Row({ d, fmtDate }: { d: AdminDatabook; fmtDate: (v: number | null) => 
 }
 
 function Table({ group }: { group: Group }) {
+  const t = useTranslations("admin.databookList");
   return (
     <section className="mb-10" aria-labelledby={`databook-group-${group.key}`}>
       <h2
@@ -162,25 +169,25 @@ function Table({ group }: { group: Group }) {
           <thead>
             <tr className="border-b-2 border-dbz-border/60">
               <th className="w-14 p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
-                Cover
+                {t("colCover")}
               </th>
               <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
-                Titre
+                {t("colTitle")}
               </th>
               <th className="w-28 p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
-                Date
+                {t("colDate")}
               </th>
               <th className="w-32 p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
-                Auteur
+                {t("colAuthor")}
               </th>
               <th className="w-20 p-2 text-center text-xs uppercase tracking-widest text-dbz-blue-light">
-                Contenu
+                {t("colContent")}
               </th>
               <th className="w-16 p-2 text-center text-xs uppercase tracking-widest text-dbz-blue-light">
-                Vis.
+                {t("colVisibility")}
               </th>
               <th className="w-24 p-2 text-right text-xs uppercase tracking-widest text-dbz-blue-light">
-                Actions
+                {t("colActions")}
               </th>
             </tr>
           </thead>
@@ -195,13 +202,16 @@ function Table({ group }: { group: Group }) {
   );
 }
 
-export function DatabookAdminList({
-  items,
-  groups,
-}: {
-  items: AdminDatabook[];
-  groups: { key: string; label: string }[];
-}) {
+/** Category groups of the list, in display order; labels are `admin.databookList.groups.<key>`. */
+const GROUP_KEYS = ["databook", "interview", "artbook", "guidebook"] as const;
+
+export function DatabookAdminList({ items }: { items: AdminDatabook[] }) {
+  const t = useTranslations("admin.databookList");
+  const groups: { key: string; label: string }[] = GROUP_KEYS.map((key) => ({
+    key,
+    label: t(`groups.${key}`),
+  }));
+  const tTable = useTranslations("admin.table");
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState("all");
   const [state, setState] = useState<
@@ -235,24 +245,24 @@ export function DatabookAdminList({
   const other = visible.filter(
     (d) => !groups.some((g) => (d.category ?? "").toLowerCase() === g.key),
   );
-  if (other.length) grouped.push({ key: "other", label: "Autres", items: other });
+  if (other.length) grouped.push({ key: "other", label: t("other"), items: other });
   return (
     <>
       <div className="dbz-panel mb-8 grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
         <label className="relative block">
-          <span className="sr-only">Rechercher dans les databooks</span>
+          <span className="sr-only">{t("searchLabel")}</span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Titre, japonais, auteur…"
+            placeholder={t("searchPlaceholder")}
             className="input h-10 w-full"
           />
         </label>
         <label className="flex items-center gap-2 text-xs text-white/60">
-          <span className="sr-only">Filtrer par catégorie</span>
+          <span className="sr-only">{t("filterCategory")}</span>
           <select value={scope} onChange={(e) => setScope(e.target.value)} className="input h-10">
-            <option value="all">Toutes catégories</option>
+            <option value="all">{t("allCategories")}</option>
             {groups.map((g) => (
               <option key={g.key} value={g.key}>
                 {g.label}
@@ -261,42 +271,37 @@ export function DatabookAdminList({
           </select>
         </label>
         <label className="flex items-center gap-2 text-xs text-white/60">
-          <span className="sr-only">Filtrer par état</span>
+          <span className="sr-only">{t("filterState")}</span>
           <select
             value={state}
             onChange={(e) => setState(e.target.value as typeof state)}
             className="input h-10"
           >
-            <option value="all">Tous les états</option>
-            <option value="visible">Visibles</option>
-            <option value="hidden">Masqués</option>
-            <option value="missing-pages">Sans planches</option>
-            <option value="missing-description">Sans description</option>
+            <option value="all">{t("allStates")}</option>
+            <option value="visible">{t("stateVisible")}</option>
+            <option value="hidden">{t("stateHidden")}</option>
+            <option value="missing-pages">{t("stateMissingPages")}</option>
+            <option value="missing-description">{t("stateMissingDescription")}</option>
           </select>
         </label>
         <p className="text-xs tabular-nums text-dbz-orange sm:col-span-3" aria-live="polite">
-          {filtered.length} résultat{filtered.length > 1 ? "s" : ""} · page {current}/{pages}
+          {t("resultsSummary", { count: filtered.length, page: current, pages })}
         </p>
       </div>
       {grouped.length ? (
         grouped.map((g) => <Table key={g.key} group={g} />)
       ) : (
-        <div className="dbz-panel p-12 text-center text-sm text-white/50">
-          Aucune entrée ne correspond aux filtres.
-        </div>
+        <div className="dbz-panel p-12 text-center text-sm text-white/50">{t("noMatch")}</div>
       )}
       {pages > 1 && (
-        <nav
-          className="mb-10 flex items-center justify-center gap-2"
-          aria-label="Pagination des databooks"
-        >
+        <nav className="mb-10 flex items-center justify-center gap-2" aria-label={t("pagination")}>
           <button
             type="button"
             className="btn btn-ghost h-9 px-3 text-xs"
             disabled={current === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            Précédente
+            {tTable("previous")}
           </button>
           <span className="text-xs tabular-nums text-white/60">
             {current} / {pages}
@@ -307,7 +312,7 @@ export function DatabookAdminList({
             disabled={current === pages}
             onClick={() => setPage((p) => Math.min(pages, p + 1))}
           >
-            Suivante
+            {tTable("next")}
           </button>
         </nav>
       )}

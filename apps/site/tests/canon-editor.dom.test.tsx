@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../messages/fr.json";
 import CanonEditor from "../src/app/admin/canon/CanonEditor";
 import { DEFAULT_CANON_CONFIG } from "../src/lib/canon-engine";
 let root: Root | undefined;
@@ -24,7 +26,11 @@ async function render(expected?: string) {
     heuristics: [],
   };
   await act(async () =>
-    root!.render(<CanonEditor initial={config} defaults={config} initialExpected={expected} />),
+    root!.render(
+      <NextIntlClientProvider locale="fr" messages={messages} timeZone="Europe/Paris">
+        <CanonEditor initial={config} defaults={config} initialExpected={expected} />
+      </NextIntlClientProvider>,
+    ),
   );
 }
 const button = (label: string) =>

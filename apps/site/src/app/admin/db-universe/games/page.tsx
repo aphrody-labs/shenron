@@ -3,6 +3,7 @@ import { AdminHeader } from "../_Header";
 import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import { listWikiSnake } from "@/lib/wiki-admin";
 import Image from "next/image";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -22,32 +23,26 @@ type Game = {
 };
 
 export default async function AdminGamesPage() {
+  const t = await getTranslations("admin.dbGames");
   const games = (await listWikiSnake("db_games")) as Game[];
 
   return (
     <div className="w-full max-w-6xl mx-auto">
       <AdminHeader
-        title="Jeux vidéo"
-        subtitle={
-          games.length > 0
-            ? `${games.length} jeu${games.length > 1 ? "x" : ""} catalogué${games.length > 1 ? "s" : ""}`
-            : undefined
-        }
+        title={t("title")}
+        subtitle={games.length > 0 ? t("subtitle", { count: games.length }) : undefined}
       />
 
-      <p className="text-sm text-white/50 mb-6">
-        Catalogue des jeux vidéo Dragon Ball. Chaque fiche inclut les plateformes, la date de sortie
-        et le studio de développement.
-      </p>
+      <p className="text-sm text-white/50 mb-6">{t("intro")}</p>
 
       <div className="flex justify-end mb-6">
-        <DbAddButton table={TABLE} label="Ajouter un jeu" />
+        <DbAddButton table={TABLE} label={t("addGame")} />
       </div>
 
       {games.length === 0 ? (
         <div className="dbz-panel p-12 text-center">
-          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">Aucun jeu enregistré</p>
-          <p className="text-white/50 text-sm">Les jeux s&apos;affichent ici une fois importés.</p>
+          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">{t("emptyTitle")}</p>
+          <p className="text-white/50 text-sm">{t("emptyText")}</p>
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -55,22 +50,22 @@ export default async function AdminGamesPage() {
             <thead>
               <tr className="border-b-2 border-dbz-border/60">
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-14">
-                  Cover
+                  {t("colCover")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
-                  Titre
+                  {t("colTitle")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-48">
-                  Plateformes
+                  {t("colPlatforms")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-24">
-                  Sortie
+                  {t("colRelease")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-32">
-                  Studio
+                  {t("colStudio")}
                 </th>
                 <th className="p-2 text-right text-xs uppercase tracking-widest text-dbz-blue-light w-20">
-                  Actions
+                  {t("colActions")}
                 </th>
               </tr>
             </thead>
@@ -105,7 +100,7 @@ export default async function AdminGamesPage() {
                         </a>
                       ) : (
                         <div className="w-9 h-[52px] rounded bg-dbz-border/30 flex items-center justify-center text-[9px] text-white/25 uppercase">
-                          n/a
+                          {t("noCover")}
                         </div>
                       )}
                     </td>
@@ -123,7 +118,7 @@ export default async function AdminGamesPage() {
                           rel="noopener noreferrer"
                           className="text-[10px] text-dbz-orange hover:underline"
                         >
-                          Site officiel
+                          {t("officialSite")}
                         </a>
                       )}
                       <div className="text-[10px] text-white/50 font-mono mt-0.5">{g.slug}</div>

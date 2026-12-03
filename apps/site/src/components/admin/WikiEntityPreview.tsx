@@ -8,8 +8,9 @@
  */
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import { assetUrl } from "@/lib/assets";
-import { colLabel } from "@/lib/db-labels";
+import { columnLabel } from "@/lib/db-labels";
 import { fieldRoles, isBoolColumn } from "@/lib/wiki-fields";
+import { useTranslations } from "next-intl";
 
 interface Props {
   table: string;
@@ -22,6 +23,8 @@ const HIDDEN_CHIP =
   /(^id$|Id$|^slug$|^orderIdx$|Idx$|^malId$|anilistId|^isbn$|url$|Url$|date|At$)/i;
 
 export function WikiEntityPreview({ table, draft }: Props) {
+  const t = useTranslations("admin.wikiEntityPreview");
+  const dbLabels = useTranslations("admin.database");
   const cols = Object.keys(draft);
   const roles = fieldRoles(cols);
 
@@ -51,8 +54,8 @@ export function WikiEntityPreview({ table, draft }: Props) {
     .filter((c) => !used.has(c) && !HIDDEN_CHIP.test(c) && val(c) !== "")
     .map((c) => {
       const raw = val(c);
-      const value = isBoolColumn(c) ? (raw === "true" || raw === "1" ? "Oui" : "Non") : raw;
-      return { key: c, label: colLabel(c), value };
+      const value = isBoolColumn(c) ? (raw === "true" || raw === "1" ? t("yes") : t("no")) : raw;
+      return { key: c, label: columnLabel(dbLabels, c), value };
     });
 
   const isEmpty = !image && !title && !description && chips.length === 0 && !ki && !maxKi;
@@ -60,11 +63,8 @@ export function WikiEntityPreview({ table, draft }: Props) {
   if (isEmpty) {
     return (
       <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-2 text-center">
-        <span className="font-saiyan text-2xl uppercase text-white/15">Aperçu de la page</span>
-        <p className="max-w-xs text-sm text-white/50">
-          Remplis les champs à gauche : l&apos;aperçu de la page wiki se construit ici en temps
-          réel.
-        </p>
+        <span className="font-saiyan text-2xl uppercase text-white/15">{t("emptyTitle")}</span>
+        <p className="max-w-xs text-sm text-white/50">{t("emptyHint")}</p>
       </div>
     );
   }
@@ -94,7 +94,7 @@ export function WikiEntityPreview({ table, draft }: Props) {
         {/* Titre + identité */}
         <div className="min-w-0 flex-1 space-y-4">
           <h1 className="break-words font-saiyan text-3xl uppercase leading-none text-white sm:text-4xl lg:text-5xl">
-            {title || <span className="text-white/25">Sans titre</span>}
+            {title || <span className="text-white/25">{t("untitled")}</span>}
           </h1>
           {(ja || romaji) && (
             <div className="flex flex-wrap items-center gap-3">
@@ -124,8 +124,8 @@ export function WikiEntityPreview({ table, draft }: Props) {
           )}
           {(ki || maxKi) && (
             <div className="grid grid-cols-2 gap-3">
-              {ki && <KiCard label="Ki" value={ki} />}
-              {maxKi && <KiCard label="Ki max" value={maxKi} />}
+              {ki && <KiCard label={t("ki")} value={ki} />}
+              {maxKi && <KiCard label={t("maxKi")} value={maxKi} />}
             </div>
           )}
         </div>
@@ -136,7 +136,7 @@ export function WikiEntityPreview({ table, draft }: Props) {
         <div className="dbz-panel relative p-6">
           <div className="absolute left-0 top-0 h-full w-1 bg-dbz-orange" />
           <h3 className="mb-3 font-saiyan text-xl uppercase tracking-widest text-dbz-orange">
-            Description
+            {t("description")}
           </h3>
           <div className="prose prose-invert wiki-content max-w-none text-justify text-sm">
             <WikiMarkdown body={description} />
@@ -144,7 +144,7 @@ export function WikiEntityPreview({ table, draft }: Props) {
         </div>
       )}
       <p className="text-center text-[10px] uppercase tracking-[0.3em] text-white/20">
-        Aperçu — {table}
+        {t("footer", { table })}
       </p>
     </article>
   );

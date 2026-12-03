@@ -14,6 +14,7 @@
  *     portée fait réfléchir à ce qu'on donne.
  */
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import {
   createAgentKeyAction,
   revokeAgentKeyAction,
@@ -43,6 +44,7 @@ export function AgentKeysManager({
   scopes: readonly AgentScope[];
   scopeDescriptions: Record<string, string>;
 }) {
+  const t = useTranslations("admin.agents");
   const [pending, startTransition] = useTransition();
   const [created, setCreated] = useState<Extract<CreateResult, { ok: true }> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,12 +91,9 @@ export function AgentKeysManager({
       {created && (
         <div className="rounded-lg border-2 border-dbz-orange/60 bg-dbz-orange/[0.07] p-5">
           <h2 className="text-[15px] font-bold text-white">
-            Clé « {created.name} » créée — copie-la maintenant
+            {t("createdTitle", { name: created.name })}
           </h2>
-          <p className="mt-1.5 text-[13px] text-white/60">
-            Ce jeton ne sera plus affiché : seul son hachage est conservé. Si tu le perds, il faudra
-            en créer un autre.
-          </p>
+          <p className="mt-1.5 text-[13px] text-white/60">{t("createdWarning")}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <code className="min-w-0 flex-1 break-all rounded border border-white/15 bg-black/40 px-3 py-2 font-mono text-[13px] text-dbz-orange">
               {created.token}
@@ -105,11 +104,11 @@ export function AgentKeysManager({
                 navigator.clipboard
                   .writeText(created.token)
                   .then(() => setCopied(true))
-                  .catch(() => setError("Copie refusée par le navigateur — sélectionne le texte."));
+                  .catch(() => setError(t("copyRefused")));
               }}
               className="toriyama-btn !text-[0.75rem]"
             >
-              {copied ? "Copié ✓" : "Copier"}
+              {copied ? t("copied") : t("copy")}
             </button>
           </div>
         </div>
@@ -117,28 +116,25 @@ export function AgentKeysManager({
 
       {/* ---- Création ---------------------------------------------------- */}
       <section className="rounded-lg border border-white/10 bg-white/[0.02] p-5">
-        <h2 className="text-[15px] font-semibold text-white">Nouvelle clé</h2>
-        <p className="mt-1 text-[13px] text-white/50">
-          Le nom signe publiquement les écritures de l&apos;agent (il apparaît à côté de ses
-          commentaires et sur ses brouillons d&apos;articles).
-        </p>
+        <h2 className="text-[15px] font-semibold text-white">{t("newKey")}</h2>
+        <p className="mt-1 text-[13px] text-white/50">{t("newKeyHint")}</p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-white/50">
-              Nom de l&apos;agent
+              {t("nameLabel")}
             </span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={80}
-              placeholder="Rédacteur Daima"
+              placeholder={t("namePlaceholder")}
               className="h-11 w-full rounded-md border border-white/15 bg-black/30 px-3 text-[14px] text-white placeholder:text-white/30"
             />
           </label>
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-white/50">
-              Quota d&apos;écritures / heure (vide = 120)
+              {t("quotaLabel")}
             </span>
             <input
               value={quota}
@@ -150,13 +146,13 @@ export function AgentKeysManager({
           </label>
           <label className="block sm:col-span-2">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-white/50">
-              Note interne (à quoi sert cette clé)
+              {t("noteLabel")}
             </span>
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={500}
-              placeholder="Ingest des chapitres Daima, tourne sur le VPS"
+              placeholder={t("notePlaceholder")}
               className="h-11 w-full rounded-md border border-white/15 bg-black/30 px-3 text-[14px] text-white placeholder:text-white/30"
             />
           </label>
@@ -164,7 +160,7 @@ export function AgentKeysManager({
 
         <fieldset className="mt-5">
           <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/50">
-            Portées
+            {t("scopes")}
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {scopes.map((scope) => (
@@ -207,18 +203,16 @@ export function AgentKeysManager({
             disabled={pending || name.trim().length < 3 || picked.size === 0}
             className="toriyama-btn !text-[0.75rem] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {pending ? "Création…" : "Créer la clé"}
+            {pending ? t("creating") : t("create")}
           </button>
         </div>
       </section>
 
       {/* ---- Clés existantes --------------------------------------------- */}
       <section>
-        <h2 className="text-[15px] font-semibold text-white">Clés existantes</h2>
+        <h2 className="text-[15px] font-semibold text-white">{t("existingKeys")}</h2>
         {keys.length === 0 ? (
-          <p className="mt-3 text-[14px] text-white/50">
-            Aucune clé. Les agents ne peuvent rien écrire pour l&apos;instant.
-          </p>
+          <p className="mt-3 text-[14px] text-white/50">{t("noKeys")}</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {keys.map((key) => (
@@ -235,15 +229,15 @@ export function AgentKeysManager({
                   </code>
                   {key.revokedAt ? (
                     <span className="rounded-full border border-red-500/40 px-2 py-[1px] text-[11px] uppercase tracking-wider text-red-300">
-                      révoquée
+                      {t("revoked")}
                     </span>
                   ) : (
                     <span className="rounded-full border border-emerald-500/40 px-2 py-[1px] text-[11px] uppercase tracking-wider text-emerald-300">
-                      active
+                      {t("active")}
                     </span>
                   )}
                   <span className="ml-auto text-[12px] tabular-nums text-white/40">
-                    {key.calls24h} appel(s) / 24 h
+                    {t("calls24h", { count: key.calls24h })}
                   </span>
                 </header>
 
@@ -262,16 +256,18 @@ export function AgentKeysManager({
 
                 <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-[12px] text-white/45 sm:grid-cols-3">
                   <div>
-                    <dt className="inline">Créée&nbsp;: </dt>
+                    <dt className="inline">{t("createdAt")} </dt>
                     <dd className="inline">{fmt(key.createdAt)}</dd>
                   </div>
                   <div>
-                    <dt className="inline">Dernier usage&nbsp;: </dt>
+                    <dt className="inline">{t("lastUsedAt")} </dt>
                     <dd className="inline">{fmt(key.lastUsedAt)}</dd>
                   </div>
                   <div>
-                    <dt className="inline">Quota&nbsp;: </dt>
-                    <dd className="inline">{key.rateLimitPerHour ?? 120}/h</dd>
+                    <dt className="inline">{t("quota")} </dt>
+                    <dd className="inline">
+                      {t("quotaPerHour", { count: key.rateLimitPerHour ?? 120 })}
+                    </dd>
                   </div>
                 </dl>
 
@@ -284,12 +280,12 @@ export function AgentKeysManager({
                         setError(null);
                         startTransition(async () => {
                           const res = await revokeAgentKeyAction(key.id);
-                          if (!res.ok) setError(res.error ?? "Révocation impossible.");
+                          if (!res.ok) setError(res.error ?? t("revokeFailed"));
                         });
                       }}
                       className="text-white/60 hover:text-red-300 disabled:opacity-40"
                     >
-                      Révoquer
+                      {t("revoke")}
                     </button>
                     {/* Retirer la portée de publication sans révoquer : le cas le plus
 										    fréquent quand un agent s'emballe. */}
@@ -304,12 +300,12 @@ export function AgentKeysManager({
                               key.id,
                               key.scopes.filter((s) => s !== "publish:articles"),
                             );
-                            if (!res.ok) setError(res.error ?? "Modification impossible.");
+                            if (!res.ok) setError(res.error ?? t("scopesUpdateFailed"));
                           });
                         }}
                         className="text-white/60 hover:text-amber-300 disabled:opacity-40"
                       >
-                        Retirer le droit de publier
+                        {t("removePublish")}
                       </button>
                     )}
                   </footer>

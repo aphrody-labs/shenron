@@ -14,7 +14,7 @@
  *   - texte long       → zone de texte
  *   - sinon            → champ texte
  */
-import { useT } from "@/components/T";
+import { useTranslations } from "next-intl";
 import { LoadingText } from "@/components/LoadingText";
 import { useQuery } from "@tanstack/react-query";
 import { ImageField } from "@/components/admin/ImageField";
@@ -60,7 +60,8 @@ function dateInputToEpoch(dateStr: string, original: string): string {
 }
 
 export function SmartField({ table, col, value, onChange, original, onUploadStateChange }: Props) {
-  const t = useT();
+  const t = useTranslations("admin.smartField");
+  const tRoot = useTranslations();
   const catalogText = useAdminCatalogText();
   if (
     table === "db_character_variants" &&
@@ -106,7 +107,7 @@ export function SmartField({ table, col, value, onChange, original, onUploadStat
         onClick={() => onChange(on ? "false" : "true")}
         className={`btn w-full ${on ? "btn-primary" : "btn-ghost"}`}
       >
-        {on ? "Oui / Activé" : "Non / Désactivé"}
+        {on ? t("boolOn") : t("boolOff")}
       </button>
     );
   }
@@ -134,12 +135,12 @@ export function SmartField({ table, col, value, onChange, original, onUploadStat
       const known = en.options.includes(value);
       return (
         <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">— Aucun —</option>
+          <option value="">{t("none")}</option>
           {value && !known && <option value={value}>{value}</option>}
           {en.options.map((o) => (
             <option key={o} value={o}>
               {table === "media_editions" && col === "pageColor"
-                ? t(`mangaCatalog.pageColor.${o}`)
+                ? tRoot(`mangaCatalog.pageColor.${o}`)
                 : o}
             </option>
           ))}
@@ -181,9 +182,7 @@ export function SmartField({ table, col, value, onChange, original, onUploadStat
     return (
       <div className="space-y-1">
         <PlainField value={value} readOnly monospace minRows={4} spellCheck={false} />
-        <p className="text-[10px] text-white/50">
-          Champ JSON structuré — non éditable ici (édité via les scripts/outils dédiés).
-        </p>
+        <p className="text-[10px] text-white/50">{t("jsonReadOnly")}</p>
       </div>
     );
   }
@@ -199,7 +198,7 @@ export function SmartField({ table, col, value, onChange, original, onUploadStat
         onChange={onChange}
         minRows={5}
         maxRows={20}
-        placeholder="Texte libre…"
+        placeholder={t("freeText")}
       />
     );
   }
@@ -222,6 +221,7 @@ function JsonIdArrayPicker({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useTranslations("admin.smartField");
   const { data, isLoading, isError } = useQuery({
     queryKey: ["fk-options", targetTable],
     queryFn: () =>
@@ -246,7 +246,7 @@ function JsonIdArrayPicker({
         className="input font-mono text-sm"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="IDs séparés par des virgules"
+        placeholder={t("idsPlaceholder")}
       />
     );
   }
@@ -254,7 +254,7 @@ function JsonIdArrayPicker({
   return (
     <div className="space-y-1">
       <p className="text-[10px] text-white/50">
-        {isLoading ? <LoadingText /> : `${selected.length} sélectionné(s)`}
+        {isLoading ? <LoadingText /> : t("selectedCount", { count: selected.length })}
       </p>
       <div className="max-h-56 space-y-1 overflow-y-auto rounded border border-dbz-border/50 p-2">
         {[...missing, ...options].map((option) => (
@@ -292,7 +292,8 @@ function EntityPicker({
   value: string;
   onChange: (v: string) => void;
 }) {
-  const t = useT();
+  const t = useTranslations("admin.smartField");
+  const tc = useTranslations("common");
   const { data, isLoading, isError } = useQuery({
     queryKey: ["fk-options", refTable],
     queryFn: () =>
@@ -308,7 +309,7 @@ function EntityPicker({
         className="input font-mono text-sm"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="id (liste indisponible)"
+        placeholder={t("idFallbackPlaceholder")}
       />
     );
   }
@@ -323,8 +324,8 @@ function EntityPicker({
       onChange={(e) => onChange(e.target.value)}
       disabled={isLoading}
     >
-      <option value="">{isLoading ? t("common.loading") : "— Aucun —"}</option>
-      {value && !inList && <option value={value}>Actuel : {value}</option>}
+      <option value="">{isLoading ? tc("loading") : t("none")}</option>
+      {value && !inList && <option value={value}>{t("current", { value })}</option>}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label} · #{o.value}

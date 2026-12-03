@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { Scan } from "@aphrody/shenron-ui/icones";
 import { AdminHeader } from "../_Header";
 import { DbAddButton } from "@/components/admin/DbCrud";
@@ -34,13 +35,6 @@ function publishedMs(v: number | null): number {
   return toMillis(v);
 }
 
-const GROUPS: { key: string; label: string }[] = [
-  { key: "databook", label: "Databooks" },
-  { key: "interview", label: "Interviews" },
-  { key: "artbook", label: "Art Books" },
-  { key: "guidebook", label: "Saikyō Jump" },
-];
-
 function resolveKind(d: Databook): string {
   const cat = (d.category ?? "").trim();
   if (cat === "Interview") return "interview";
@@ -53,6 +47,7 @@ function resolveKind(d: Databook): string {
 }
 
 export default async function AdminDatabooksPage() {
+  const t = await getTranslations("admin.dbDatabooks");
   const raw = (await listWikiSnake("db_databooks", { limit: 500 })) as Databook[];
   const items = raw
     .slice()
@@ -69,35 +64,36 @@ export default async function AdminDatabooksPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <AdminHeader
-        title="Databooks & interviews"
+        title={t("title")}
         subtitle={
           items.length > 0
-            ? `${items.length} entrée${items.length > 1 ? "s" : ""} · ${visibleCount} visible${visibleCount > 1 ? "s" : ""}`
+            ? t("subtitle", { count: items.length, visible: visibleCount })
             : undefined
         }
       />
       <div className="mb-6 rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm text-white/70">
         <p>
-          Guides officiels, artbooks, daizenshuu et interviews. L&apos;édition du contenu se fait
-          dans le <strong className="text-white">studio visuel</strong> (aperçu live, upload
-          couverture, markdown). L&apos;index public est disponible sur{" "}
-          <Link
-            href="/wiki/databooks"
-            className="font-mono text-xs text-dbz-orange hover:underline"
-          >
-            /wiki/databooks
-          </Link>
-          .
+          {t.rich("intro", {
+            strong: (chunks) => <strong className="text-white">{chunks}</strong>,
+            link: (chunks) => (
+              <Link
+                href="/wiki/databooks"
+                className="font-mono text-xs text-dbz-orange hover:underline"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
         <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-dbz-orange">
           <Link
             href="/workshop/transcription"
             className="hover:underline flex items-center gap-1.5"
           >
-            → Suivi & arbitrage des transcriptions
+            {t("transcriptionTracking")}
           </Link>
           <Link href="/workshop/translation" className="hover:underline flex items-center gap-1.5">
-            → Campagnes de traduction & indexation
+            {t("translationCampaignsIndexing")}
           </Link>
         </div>
       </div>
@@ -108,18 +104,22 @@ export default async function AdminDatabooksPage() {
             <span className="block font-mono text-lg font-bold text-white">
               {withCover}/{items.length}
             </span>
-            <span className="text-[11px] uppercase tracking-wider text-white/50">Couvertures</span>
+            <span className="text-[11px] uppercase tracking-wider text-white/50">
+              {t("covers")}
+            </span>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
             <span className="block font-mono text-lg font-bold text-white">
               {withDesc}/{items.length}
             </span>
-            <span className="text-[11px] uppercase tracking-wider text-white/50">Descriptions</span>
+            <span className="text-[11px] uppercase tracking-wider text-white/50">
+              {t("descriptions")}
+            </span>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
             <span className="block font-mono text-lg font-bold text-dbz-orange">{totalPages}</span>
             <span className="text-[11px] uppercase tracking-wider text-white/50">
-              {withPages} avec planches
+              {t("withPages", { count: withPages })}
             </span>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
@@ -127,7 +127,7 @@ export default async function AdminDatabooksPage() {
               {items.filter((d) => resolveKind(d) === "databook").length}
             </span>
             <span className="text-[11px] uppercase tracking-wider text-white/50">
-              Databooks purs
+              {t("pureDatabooks")}
             </span>
           </div>
         </div>
@@ -140,27 +140,25 @@ export default async function AdminDatabooksPage() {
             className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-white transition hover:bg-white/10 hover:border-dbz-orange/50"
           >
             <Scan className="h-3.5 w-3.5 text-dbz-orange" />
-            Campagnes de traduction
+            {t("translationCampaigns")}
           </Link>
           <Link
             href="/workshop/transcription"
             className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-white transition hover:bg-white/10 hover:border-dbz-orange/50"
           >
-            Transcription des planches
+            {t("pageTranscription")}
           </Link>
         </div>
-        <DbAddButton table={TABLE} label="Ajouter une entrée" />
+        <DbAddButton table={TABLE} label={t("addEntry")} />
       </div>
 
       {items.length === 0 ? (
         <div className="dbz-panel p-12 text-center">
-          <p className="mb-1 font-saiyan text-xl uppercase text-white/50">Aucune entrée</p>
-          <p className="text-sm text-white/50">
-            Ajoutez un databook ou une interview pour commencer.
-          </p>
+          <p className="mb-1 font-saiyan text-xl uppercase text-white/50">{t("emptyTitle")}</p>
+          <p className="text-sm text-white/50">{t("emptyText")}</p>
         </div>
       ) : (
-        <DatabookAdminList items={normalizedItems} groups={GROUPS} />
+        <DatabookAdminList items={normalizedItems} />
       )}
     </div>
   );

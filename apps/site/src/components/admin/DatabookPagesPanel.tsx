@@ -19,7 +19,8 @@ import {
   Enregistrer,
   Plus,
 } from "@aphrody/shenron-ui/icones";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { ImageField } from "@/components/admin/ImageField";
 import { apiAt } from "@/lib/admin-api";
 import { crudBase } from "@/lib/wiki-tables";
@@ -97,7 +98,10 @@ function snapshot(pages: DatabookPageDraft[]): string {
   );
 }
 
+const strongTag = (chunks: ReactNode) => <strong className="text-white/60">{chunks}</strong>;
+
 export function DatabookPagesPanel({ databookId }: { databookId: string }) {
+  const t = useTranslations("admin.databookPages");
   const client = apiAt(crudBase("db_databooks"));
   const qc = useQueryClient();
   const [pages, setPages] = useState<DatabookPageDraft[]>([]);
@@ -158,8 +162,8 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2800);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 2800);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   // Garde anti-fermeture d'onglet avec modifications non sauvées.
@@ -200,9 +204,9 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
     onSuccess: () => {
       setSavedSnap(snapshot(pages));
       qc.invalidateQueries({ queryKey: ["wiki-studio", "db_databooks", databookId] });
-      setToast("Pages enregistrées — cache public revalidé.");
+      setToast(t("saved"));
     },
-    onError: (e: Error) => setToast(`Erreur : ${e.message}`),
+    onError: (e: Error) => setToast(t("error", { message: e.message })),
   });
 
   // Confirmation, création de clés et écriture des champs voisins vivent HORS du
@@ -222,9 +226,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
       if (
         lostFilled &&
         typeof window !== "undefined" &&
-        !window.confirm(
-          `Réduire à ${target} page(s) supprimera ${dropped.length} slot(s) dont du contenu rempli. Continuer ?`,
-        )
+        !window.confirm(t("confirmShrink", { target, dropped: dropped.length }))
       ) {
         setCountInput(String(pages.length));
         return;
@@ -248,9 +250,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
   const renumberFrom = () => {
     const start = Math.max(0, Math.trunc(Number(startFrom) || 1));
     setPages((arr) => arr.map((p, i) => ({ ...p, number: String(start + i) })));
-    setToast(
-      `Numéros remis à ${start}…${start + Math.max(0, pages.length - 1)} (pense à enregistrer).`,
-    );
+    setToast(t("renumbered", { start, end: start + Math.max(0, pages.length - 1) }));
   };
 
   const update = (i: number, patch: Partial<DatabookPageDraft>) =>
@@ -271,7 +271,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
       page &&
       (page.image.trim() || page.text.trim()) &&
       typeof window !== "undefined" &&
-      !window.confirm(`Supprimer la page n°${page.number || i + 1} (contenu non vide) ?`)
+      !window.confirm(t("confirmRemove", { number: page.number || String(i + 1) }))
     ) {
       return;
     }
@@ -294,17 +294,13 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
   if (row.isLoading) {
     return (
       <div className="dbz-panel flex items-center gap-2 p-5 text-sm text-white/50">
-        <Chargement className="h-4 w-4 animate-spin" /> Chargement des pages…
+        <Chargement className="h-4 w-4 animate-spin" /> {t("loading")}
       </div>
     );
   }
 
   if (row.isError) {
-    return (
-      <div className="dbz-panel p-5 text-sm text-red-400">
-        Impossible de charger les pages de ce databook.
-      </div>
-    );
+    return <div className="dbz-panel p-5 text-sm text-red-400">{t("loadFailed")}</div>;
   }
 
   const filled = pages.filter((p) => p.image.trim() || p.text.trim()).length;
@@ -323,32 +319,27 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-saiyan text-sm uppercase tracking-wider text-dbz-orange">
-            Pages du lecteur
+            {t("title")}
           </h3>
           <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-white/50">
-            Comme le manga : une planche par page, avec un{" "}
-            <strong className="text-white/60">numéro</strong> (auto, modifiable) et un{" "}
-            <strong className="text-white/60">texte en dessous</strong>. Fixe le nombre de pages
-            d&apos;abord — tu n&apos;es pas obligé de tout remplir. L&apos;ordre de lecture = ordre
-            des slots ; le n° est juste l&apos;étiquette affichée.
+            {t.rich("intro", { strong: strongTag })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {dirty && (
             <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-              Non enregistré
+              {t("unsaved")}
             </span>
           )}
           <span className="rounded border border-dbz-border/50 bg-white/[0.03] px-2 py-1 text-[10px] uppercase tracking-wider text-white/50">
-            {filled}/{pages.length} remplie{pages.length > 1 ? "s" : ""}
+            {t("filledCount", { filled, count: pages.length })}
           </span>
         </div>
       </div>
 
       {dupNumbers.size > 0 && (
         <p className="rounded border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-200/90">
-          Numéros en double : {Array.from(dupNumbers).join(", ")}. Tu peux les garder (ex.
-          recto/verso) ou les corriger / renuméroter.
+          {t("duplicateNumbers", { numbers: Array.from(dupNumbers).join(", ") })}
         </p>
       )}
 
@@ -356,7 +347,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-dbz-border/40 bg-black/20 p-3">
         <label className="block">
           <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-            Nombre de pages
+            {t("pageCount")}
           </span>
           <input
             type="number"
@@ -387,7 +378,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
             if (Number.isFinite(n)) resizeTo(n);
           }}
         >
-          Appliquer
+          {t("apply")}
         </button>
         <button
           type="button"
@@ -400,12 +391,12 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
           }}
         >
           <Plus className="h-3.5 w-3.5" />
-          Ajouter
+          {t("add")}
         </button>
 
         <label className="block">
           <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-            Renuméroter depuis
+            {t("renumberFrom")}
           </span>
           <input
             type="number"
@@ -413,7 +404,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
             value={startFrom}
             onChange={(e) => setStartFrom(e.target.value)}
             className="input h-9 w-20 text-center font-mono tabular-nums"
-            title="Premier numéro de la séquence"
+            title={t("renumberStartTitle")}
           />
         </label>
         <button
@@ -421,10 +412,10 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
           className="btn btn-ghost h-9 px-3 text-xs"
           disabled={pages.length === 0}
           onClick={renumberFrom}
-          title="Remet les numéros en séquence à partir du départ choisi"
+          title={t("renumberTitle")}
         >
           <Diese className="h-3.5 w-3.5" />
-          Renuméroter
+          {t("renumber")}
         </button>
 
         <button
@@ -438,26 +429,24 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
           ) : (
             <Enregistrer className="h-3.5 w-3.5" />
           )}
-          Enregistrer les pages
+          {t("save")}
         </button>
       </div>
 
       {pages.length === 0 ? (
-        <p className="py-6 text-center text-sm text-white/50">
-          Aucune page. Indique un nombre ci-dessus ou clique « Ajouter ».
-        </p>
+        <p className="py-6 text-center text-sm text-white/50">{t("empty")}</p>
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-white/70">
-              {transcrites}/{pages.length} page(s) transcrite(s)
+              {t("transcribedCount", { done: transcrites, count: pages.length })}
             </span>
-            <div className="ml-auto flex gap-1" role="group" aria-label="Filtrer les pages">
+            <div className="ml-auto flex gap-1" role="group" aria-label={t("filterLabel")}>
               {(
                 [
-                  ["tous", `Toutes (${pages.length})`],
-                  ["sans-texte", `À transcrire (${pages.length - transcrites})`],
-                  ["avec-texte", `Transcrites (${transcrites})`],
+                  ["tous", t("filterAll", { count: pages.length })],
+                  ["sans-texte", t("filterTodo", { count: pages.length - transcrites })],
+                  ["avec-texte", t("filterDone", { count: transcrites })],
                 ] as const
               ).map(([cle, libelle]) => (
                 <button
@@ -481,9 +470,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
           </div>
 
           {affichees.length === 0 ? (
-            <p className="py-6 text-center text-sm text-white/50">
-              Aucune page ne correspond à ce filtre.
-            </p>
+            <p className="py-6 text-center text-sm text-white/50">{t("noMatch")}</p>
           ) : (
             <ul className="space-y-4">
               {affichees.slice(0, fenetre).map(({ page, i }) => {
@@ -503,7 +490,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
                         }`}
                       >
                         <span className="text-[10px] font-bold uppercase tracking-wider text-dbz-orange/80">
-                          N°
+                          {t("numberShort")}
                         </span>
                         <input
                           type="number"
@@ -516,22 +503,24 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
                             if (!Number.isFinite(n)) update(i, { number: String(i + 1) });
                             else update(i, { number: String(Math.trunc(n)) });
                           }}
-                          aria-label={`Numéro de la page (slot ${i + 1})`}
-                          title="Numéro affiché (auto, modifiable)"
+                          aria-label={t("numberLabel", { slot: i + 1 })}
+                          title={t("numberTitle")}
                         />
                       </label>
                       <span className="text-[10px] text-white/50">
-                        slot {i + 1}
-                        {displayN !== String(i + 1) ? ` · affiché n°${displayN}` : ""}
+                        {t("slot", { slot: i + 1 })}
+                        {displayN !== String(i + 1)
+                          ? ` · ${t("displayedNumber", { number: displayN })}`
+                          : ""}
                       </span>
                       {!page.image.trim() && !page.text.trim() && (
                         <span className="text-[10px] uppercase tracking-wider text-white/50">
-                          Slot vide
+                          {t("emptySlot")}
                         </span>
                       )}
                       {isDup && (
                         <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
-                          Doublon
+                          {t("duplicate")}
                         </span>
                       )}
                       <div className="ml-auto flex items-center gap-1">
@@ -540,8 +529,8 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
                           className="btn btn-ghost h-7 px-2"
                           disabled={i === 0}
                           onClick={() => move(i, -1)}
-                          title="Monter (change l'ordre de lecture, pas le n°)"
-                          aria-label={`Monter la page ${displayN}`}
+                          title={t("moveUpTitle")}
+                          aria-label={t("moveUp", { number: displayN })}
                         >
                           <ChevronHaut className="h-3.5 w-3.5" />
                         </button>
@@ -550,8 +539,8 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
                           className="btn btn-ghost h-7 px-2"
                           disabled={i === pages.length - 1}
                           onClick={() => move(i, 1)}
-                          title="Descendre (change l'ordre de lecture, pas le n°)"
-                          aria-label={`Descendre la page ${displayN}`}
+                          title={t("moveDownTitle")}
+                          aria-label={t("moveDown", { number: displayN })}
                         >
                           <ChevronBas className="h-3.5 w-3.5" />
                         </button>
@@ -559,8 +548,8 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
                           type="button"
                           className="btn btn-ghost h-7 px-2 text-red-400 hover:border-red-500/50 hover:bg-red-500/10"
                           onClick={() => remove(i)}
-                          title="Supprimer ce slot"
-                          aria-label={`Supprimer la page ${displayN}`}
+                          title={t("removeSlot")}
+                          aria-label={t("remove", { number: displayN })}
                         >
                           <Corbeille className="h-3.5 w-3.5" />
                         </button>
@@ -570,7 +559,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
                     <div className="grid gap-4 lg:grid-cols-2">
                       <div>
                         <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-                          Image (planche)
+                          {t("image")}
                         </span>
                         <ImageField
                           value={page.image}
@@ -586,7 +575,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
                           htmlFor={`dbp-texte-${page._key}`}
                           className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light"
                         >
-                          Texte sous l&apos;image
+                          {t("text")}
                         </label>
                         <PlainField
                           id={`dbp-texte-${page._key}`}
@@ -594,7 +583,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
                           onChange={(v) => update(i, { text: v })}
                           minRows={6}
                           maxRows={24}
-                          placeholder="Description, légende, notes… (affiché sous la planche sur la page publique)"
+                          placeholder={t("textPlaceholder")}
                         />
                       </div>
                     </div>
@@ -609,8 +598,11 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
               onClick={() => setFenetre((f) => f + FENETRE)}
               className="mt-4 w-full rounded-lg border border-white/15 py-2 text-xs font-semibold text-white/70 transition-colors hover:border-dbz-orange hover:text-white"
             >
-              Voir {Math.min(FENETRE, affichees.length - fenetre)} page(s) de plus ·{" "}
-              {Math.min(fenetre, affichees.length)}/{affichees.length}
+              {t("showMore", {
+                count: Math.min(FENETRE, affichees.length - fenetre),
+                shown: Math.min(fenetre, affichees.length),
+                total: affichees.length,
+              })}
             </button>
           )}
         </>
@@ -628,7 +620,7 @@ export function DatabookPagesPanel({ databookId }: { databookId: string }) {
           ) : (
             <Enregistrer className="h-4 w-4" />
           )}
-          {dirty ? "Enregistrer les pages" : "À jour"}
+          {dirty ? t("save") : t("upToDate")}
         </button>
       )}
     </div>

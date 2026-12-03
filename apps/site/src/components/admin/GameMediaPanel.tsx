@@ -17,7 +17,8 @@ import {
   Illustration,
   Plus,
 } from "@aphrody/shenron-ui/icones";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { ImageField } from "@/components/admin/ImageField";
 import { apiAt } from "@/lib/admin-api";
 import { extractYoutubeId, youtubeEmbedUrl, youtubeThumbUrl } from "@/lib/youtube";
@@ -73,7 +74,11 @@ function emptyItem(type: "image" | "youtube" = "image"): GameMediaDraft {
   return { _key: newKey(), type, url: "", caption: "" };
 }
 
+const strongTag = (chunks: ReactNode) => <strong className="text-white/60">{chunks}</strong>;
+
 export function GameMediaPanel({ gameId }: { gameId: string }) {
+  const t = useTranslations("admin.gameMedia");
+  const tc = useTranslations("common");
   const client = apiAt(crudBase("db_games"));
   const qc = useQueryClient();
   const [items, setItems] = useState<GameMediaDraft[]>([]);
@@ -102,8 +107,8 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2800);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 2800);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const dirty = useMemo(() => snapshot(items) !== savedSnap, [items, savedSnap]);
@@ -127,9 +132,7 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
           if (p.type === "youtube") {
             const id = extractYoutubeId(url);
             if (!id) {
-              throw new Error(
-                `Lien YouTube invalide (#${idx + 1}). Colle un watch?v= ou youtu.be/…`,
-              );
+              throw new Error(t("invalidYoutube", { index: idx + 1 }));
             }
             url = `https://youtu.be/${id}`;
           }
@@ -155,9 +158,9 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
       setItems(next);
       setSavedSnap(snapshot(next));
       qc.invalidateQueries({ queryKey: ["wiki-studio", "db_games", gameId] });
-      setToast("Galerie enregistrée — cache public revalidé.");
+      setToast(t("saved"));
     },
-    onError: (e: Error) => setToast(`Erreur : ${e.message}`),
+    onError: (e: Error) => setToast(t("error", { message: e.message })),
   });
 
   const update = (i: number, patch: Partial<GameMediaDraft>) =>
@@ -188,11 +191,7 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
 
   const remove = (i: number) => {
     const item = items[i];
-    if (
-      item?.url.trim() &&
-      typeof window !== "undefined" &&
-      !window.confirm("Supprimer ce média de la galerie ?")
-    ) {
+    if (item?.url.trim() && typeof window !== "undefined" && !window.confirm(t("confirmRemove"))) {
       return;
     }
     setItems((arr) => arr.filter((_, j) => j !== i));
@@ -201,17 +200,13 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
   if (row.isLoading) {
     return (
       <div className="dbz-panel flex items-center gap-2 p-5 text-sm text-white/50">
-        <Chargement className="h-4 w-4 animate-spin" /> Chargement de la galerie…
+        <Chargement className="h-4 w-4 animate-spin" /> {t("loading")}
       </div>
     );
   }
 
   if (row.isError) {
-    return (
-      <div className="dbz-panel p-5 text-sm text-red-400">
-        Impossible de charger la galerie de ce jeu.
-      </div>
-    );
+    return <div className="dbz-panel p-5 text-sm text-red-400">{t("loadFailed")}</div>;
   }
 
   const filled = items.filter((p) => p.url.trim()).length;
@@ -230,29 +225,27 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-saiyan text-sm uppercase tracking-wider text-dbz-orange">
-            Galerie médias
+            {t("title")}
           </h3>
           <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-white/50">
-            Style Steam : screenshots et trailers YouTube sous la description. Ajoute des{" "}
-            <strong className="text-white/60">images</strong> (upload) ou des{" "}
-            <strong className="text-white/60">liens YouTube</strong> (gameplay / trailer).
+            {t.rich("intro", { strong: strongTag })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {dirty && (
             <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-              Non enregistré
+              {t("unsaved")}
             </span>
           )}
           <span className="rounded border border-dbz-border/50 bg-white/[0.03] px-2 py-1 text-[10px] uppercase tracking-wider text-white/50">
-            {filled}/{items.length} média{items.length > 1 ? "s" : ""}
+            {t("count", { filled, count: items.length })}
           </span>
           <button
             type="button"
             className="btn btn-ghost h-8 gap-1 px-2 text-xs"
             onClick={() => setItems((arr) => [...arr, emptyItem("image")])}
           >
-            <Illustration className="h-3.5 w-3.5" /> Image
+            <Illustration className="h-3.5 w-3.5" /> {t("image")}
           </button>
           <button
             type="button"
@@ -272,15 +265,13 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
             ) : (
               <Enregistrer className="h-3.5 w-3.5" />
             )}
-            Enregistrer
+            {tc("save")}
           </button>
         </div>
       </div>
 
       {items.length === 0 ? (
-        <p className="py-6 text-center text-sm italic text-white/50">
-          Aucun média — ajoute une image ou un trailer YouTube.
-        </p>
+        <p className="py-6 text-center text-sm italic text-white/50">{t("empty")}</p>
       ) : (
         <ul className="space-y-3">
           {items.map((item, i) => (
@@ -297,28 +288,28 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
                 <div
                   className="inline-flex rounded-md border border-dbz-border/60 bg-black/40 p-0.5"
                   role="group"
-                  aria-label="Type de média"
+                  aria-label={t("mediaType")}
                 >
-                  {(["image", "youtube"] as const).map((t) => {
-                    const on = item.type === t;
+                  {(["image", "youtube"] as const).map((kind) => {
+                    const on = item.type === kind;
                     return (
                       <button
-                        key={t}
+                        key={kind}
                         type="button"
                         aria-pressed={on}
-                        onClick={() => setType(i, t)}
+                        onClick={() => setType(i, kind)}
                         className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition-colors ${
                           on
                             ? "bg-dbz-orange text-black shadow-sm"
                             : "text-white/50 hover:bg-white/5 hover:text-white"
                         }`}
                       >
-                        {t === "image" ? (
+                        {kind === "image" ? (
                           <Illustration className="h-3 w-3" />
                         ) : (
                           <Film className="h-3 w-3" />
                         )}
-                        {t === "image" ? "Image" : "YouTube"}
+                        {kind === "image" ? t("image") : "YouTube"}
                       </button>
                     );
                   })}
@@ -329,7 +320,7 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
                     className="btn btn-ghost h-7 w-7 p-0"
                     disabled={i === 0}
                     onClick={() => move(i, -1)}
-                    aria-label={`Monter le média n° ${i + 1}`}
+                    aria-label={t("moveUp", { index: i + 1 })}
                   >
                     <ChevronHaut className="h-3.5 w-3.5" />
                   </button>
@@ -338,7 +329,7 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
                     className="btn btn-ghost h-7 w-7 p-0"
                     disabled={i === items.length - 1}
                     onClick={() => move(i, 1)}
-                    aria-label={`Descendre le média n° ${i + 1}`}
+                    aria-label={t("moveDown", { index: i + 1 })}
                   >
                     <ChevronBas className="h-3.5 w-3.5" />
                   </button>
@@ -346,7 +337,7 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
                     type="button"
                     className="btn btn-ghost h-7 px-2 text-red-400 hover:border-red-500/50 hover:bg-red-500/10"
                     onClick={() => remove(i)}
-                    aria-label={`Supprimer le média n° ${i + 1}`}
+                    aria-label={t("remove", { index: i + 1 })}
                   >
                     <Corbeille className="h-3.5 w-3.5" />
                   </button>
@@ -366,13 +357,13 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
 
               <label className="mt-3 block">
                 <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-                  Légende (optionnel)
+                  {t("caption")}
                 </span>
                 <input
                   type="text"
                   value={item.caption}
                   onChange={(e) => update(i, { caption: e.target.value })}
-                  placeholder="Ex. Trailer de lancement, gameplay Super Saiyan…"
+                  placeholder={t("captionPlaceholder")}
                   className="w-full rounded-md border border-dbz-border bg-dbz-bg px-3 py-2 text-sm text-white placeholder:text-white/25 focus:border-dbz-orange focus:outline-none"
                 />
               </label>
@@ -387,7 +378,7 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-dbz-orange hover:text-white"
           onClick={() => setItems((arr) => [...arr, emptyItem("image")])}
         >
-          <Plus className="h-3.5 w-3.5" /> Ajouter un média
+          <Plus className="h-3.5 w-3.5" /> {t("addMedia")}
         </button>
       )}
     </div>
@@ -400,6 +391,7 @@ export function GameMediaPanel({ gameId }: { gameId: string }) {
  * validation HTML5 trop stricte.
  */
 function YoutubeField({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const t = useTranslations("admin.gameMedia");
   const trimmed = value.trim();
   const id = trimmed ? extractYoutubeId(trimmed) : null;
   const thumb = id ? youtubeThumbUrl(id) : null;
@@ -410,7 +402,7 @@ function YoutubeField({ value, onChange }: { value: string; onChange: (url: stri
     <div className="space-y-3">
       <label className="block">
         <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-          URL YouTube
+          {t("youtubeUrl")}
         </span>
         <input
           type="text"
@@ -422,18 +414,14 @@ function YoutubeField({ value, onChange }: { value: string; onChange: (url: stri
           onBlur={() => {
             if (id) onChange(`https://youtu.be/${id}`);
           }}
-          placeholder="https://youtu.be/… ou youtube.com/watch?v=…"
+          placeholder={t("youtubePlaceholder")}
           className={`w-full rounded-md border bg-dbz-bg px-3 py-2 font-mono text-sm text-white placeholder:text-white/25 focus:outline-none ${
             invalid
               ? "border-red-500/60 focus:border-red-400"
               : "border-dbz-border focus:border-dbz-orange"
           }`}
         />
-        {invalid && (
-          <p className="mt-1 text-[11px] text-red-400">
-            Lien YouTube non reconnu — colle un lien watch, youtu.be, embed ou shorts.
-          </p>
-        )}
+        {invalid && <p className="mt-1 text-[11px] text-red-400">{t("youtubeUnrecognized")}</p>}
       </label>
 
       {/* Aperçu live : vignette + lien embed (prouve que l'id marche). */}
@@ -444,7 +432,7 @@ function YoutubeField({ value, onChange }: { value: string; onChange: (url: stri
             target="_blank"
             rel="noopener noreferrer"
             className="group relative block h-20 w-36 shrink-0 overflow-hidden rounded-md border border-white/10 bg-black"
-            title="Ouvrir la vidéo"
+            title={t("openVideo")}
           >
             <img
               src={thumb}
@@ -459,12 +447,12 @@ function YoutubeField({ value, onChange }: { value: string; onChange: (url: stri
           </a>
           <div className="min-w-0 flex-1 py-1">
             <p className="text-[11px] font-display font-semibold uppercase tracking-wider text-dbz-orange">
-              Aperçu OK
+              {t("previewOk")}
             </p>
-            <p className="mt-0.5 break-all font-mono text-[11px] text-white/50">id&nbsp;: {id}</p>
-            <p className="mt-1 text-[11px] text-white/50">
-              La vignette YouTube s&apos;affiche → le lien est valide.
+            <p className="mt-0.5 break-all font-mono text-[11px] text-white/50">
+              {t("youtubeId", { id })}
             </p>
+            <p className="mt-1 text-[11px] text-white/50">{t("thumbnailValid")}</p>
           </div>
         </div>
       )}

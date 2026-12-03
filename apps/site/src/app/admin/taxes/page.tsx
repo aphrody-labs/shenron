@@ -14,6 +14,7 @@ import { LoadingText } from "@/components/LoadingText";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
@@ -52,14 +53,11 @@ type Inflation = {
 };
 
 const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-const STATUS_LABEL: Record<Notice["status"], string> = {
-  pending: "En attente",
-  notified: "Notifié",
-  collected: "Recouvré",
-  cancelled: "Annulé",
-};
+const STATUSES: readonly Notice["status"][] = ["pending", "notified", "collected", "cancelled"];
 
 export default function AdminUrsafPage() {
+  const t = useTranslations("admin.taxes");
+  const tc = useTranslations("common");
   const qc = useQueryClient();
   const [status, setStatus] = useState<string>("all");
   const [simulation, setSimulation] = useState<{ mode: string; assessments: Assessment[] } | null>(
@@ -86,7 +84,7 @@ export default function AdminUrsafPage() {
       await qc.invalidateQueries({ queryKey: ["ursaf-notices"] });
       await qc.invalidateQueries({ queryKey: ["economy-inflation"] });
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Échec");
+      setMessage(e instanceof Error ? e.message : t("failed"));
     } finally {
       setBusy(null);
     }
@@ -98,17 +96,16 @@ export default function AdminUrsafPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="font-saiyan text-3xl text-dbz-orange">URSAF &amp; inflation</h1>
+        <h1 className="font-saiyan text-3xl text-dbz-orange">{t("title")}</h1>
         <p className="mt-1 max-w-3xl text-sm text-white/55">
-          L&apos;URSAF transforme les signalements anti-triche en avis d&apos;imposition : seuls les
-          gains au-delà des seuils sont imposés, sans double comptage, au plus 95 % et jamais plus
-          de la moitié du solde. Les zénis recouvrés sont détruits. Le mode (
-          <code>economy.ursaf.mode</code> : off, notice ou collect) et l&apos;inflation (
-          <code>economy.inflation.enabled</code>) se règlent dans les{" "}
-          <Link href="/admin/settings" className="text-dbz-orange hover:underline">
-            paramètres
-          </Link>
-          .
+          {t.rich("intro", {
+            code: (chunks) => <code>{chunks}</code>,
+            settings: (chunks) => (
+              <Link href="/admin/settings" className="text-dbz-orange hover:underline">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       </header>
 
@@ -124,7 +121,7 @@ export default function AdminUrsafPage() {
       {/* ── Inflation ─────────────────────────────────────────────── */}
       <section className="rounded-xl border border-white/10 bg-dbz-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-saiyan text-xl text-white">Indice des prix</h2>
+          <h2 className="font-saiyan text-xl text-white">{t("priceIndex")}</h2>
           <button
             type="button"
             disabled={busy !== null}
@@ -132,22 +129,23 @@ export default function AdminUrsafPage() {
               void run(
                 "snapshot",
                 () => api.post<{ index: number; supply: number }>("/economy/inflation/snapshot"),
-                (r) => `Instantané : masse ${formatZeni(r.supply)}, indice ×${nf.format(r.index)}.`,
+                (r) =>
+                  t("snapshotDone", { supply: formatZeni(r.supply), index: nf.format(r.index) }),
               )
             }
             className="rounded-xl border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/70 hover:border-dbz-yellow hover:text-dbz-yellow disabled:opacity-50"
           >
-            Prendre un instantané
+            {t("snapshot")}
           </button>
         </div>
         {inf ? (
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
             {[
-              ["Statut", inf.enabled ? "Active" : "Inactive"],
-              ["Indice", `×${nf.format(inf.index)}`],
-              ["7 jours", `${inf.change7d > 0 ? "+" : ""}${nf.format(inf.change7d)} %`],
-              ["Masse monétaire", formatZeni(inf.supply)],
-              ["Plafond", `×${nf.format(inf.ceiling)}`],
+              [t("statStatus"), inf.enabled ? t("statActive") : t("statInactive")],
+              [t("statIndex"), `×${nf.format(inf.index)}`],
+              [t("stat7d"), `${inf.change7d > 0 ? "+" : ""}${nf.format(inf.change7d)} %`],
+              [t("statSupply"), formatZeni(inf.supply)],
+              [t("statCeiling"), `×${nf.format(inf.ceiling)}`],
             ].map(([k, v]) => (
               <div key={k} className="rounded-xl border border-white/10 bg-black/25 p-3">
                 <dt className="text-[10px] uppercase tracking-wider text-white/45">{k}</dt>
@@ -157,11 +155,11 @@ export default function AdminUrsafPage() {
           </dl>
         ) : (
           <p className="mt-3 text-sm text-white/45">
-            {inflation.isLoading ? <LoadingText /> : "Indisponible."}
+            {inflation.isLoading ? <LoadingText /> : t("unavailable")}
           </p>
         )}
         {inf && inf.history.length > 1 && (
-          <ol className="mt-4 flex h-16 items-end gap-1" aria-label="Historique de l'indice">
+          <ol className="mt-4 flex h-16 items-end gap-1" aria-label={t("indexHistory")}>
             {inf.history.map((p) => {
               const h = Math.max(6, ((p.index - 1) / Math.max(0.01, inf.ceiling - 1)) * 100);
               return (
@@ -181,12 +179,8 @@ export default function AdminUrsafPage() {
       <section className="rounded-xl border border-white/10 bg-dbz-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-saiyan text-xl text-white">Rattrapage des signalements</h2>
-            <p className="mt-1 max-w-2xl text-xs text-white/50">
-              L&apos;anti-triche n&apos;était branché sur aucun gain avant le 12/09 : le farm du
-              morpion n&apos;a levé aucun signalement. Le rattrapage rejoue les règles sur les gains
-              de jeu de la période (jamais sur les crédits admin), sans geler personne.
-            </p>
+            <h2 className="font-saiyan text-xl text-white">{t("backfillTitle")}</h2>
+            <p className="mt-1 max-w-2xl text-xs text-white/50">{t("backfillIntro")}</p>
           </div>
           <div className="flex gap-2">
             {[true, false].map((dryRun) => (
@@ -195,11 +189,7 @@ export default function AdminUrsafPage() {
                 type="button"
                 disabled={busy !== null}
                 onClick={() => {
-                  if (
-                    !dryRun &&
-                    !window.confirm("Écrire les signalements de rattrapage (7 jours) ?")
-                  )
-                    return;
+                  if (!dryRun && !window.confirm(t("backfillConfirm"))) return;
                   void run(
                     dryRun ? "backfill-dry" : "backfill",
                     () =>
@@ -209,7 +199,11 @@ export default function AdminUrsafPage() {
                         users: Array<{ userId: string; flags: number }>;
                       }>("/anticheat/backfill", { days: 7, dryRun }),
                     (r) =>
-                      `${dryRun ? "Simulation" : "Écrit"} : ${r.flags} signalements pour ${r.users.length} membres (${r.scannedGains} gains relus).`,
+                      t(dryRun ? "backfillDryDone" : "backfillDone", {
+                        flags: r.flags,
+                        users: r.users.length,
+                        scanned: r.scannedGains,
+                      }),
                   );
                 }}
                 className={`rounded-xl border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
@@ -218,7 +212,7 @@ export default function AdminUrsafPage() {
                     : "border-red-400/60 text-red-300 hover:bg-red-500/10"
                 }`}
               >
-                {dryRun ? "Simuler (7 jours)" : "Écrire les signalements"}
+                {dryRun ? t("backfillDry") : t("backfillWrite")}
               </button>
             ))}
           </div>
@@ -228,7 +222,7 @@ export default function AdminUrsafPage() {
       {/* ── Simulation ────────────────────────────────────────────── */}
       <section className="rounded-xl border border-white/10 bg-dbz-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-saiyan text-xl text-white">Simulation des avis</h2>
+          <h2 className="font-saiyan text-xl text-white">{t("simulationTitle")}</h2>
           <div className="flex gap-2">
             <button
               type="button"
@@ -242,56 +236,54 @@ export default function AdminUrsafPage() {
                     }),
                   (r) => {
                     setSimulation(r);
-                    return `Simulation : ${r.assessments.length} avis possibles (mode actuel : ${r.mode}).`;
+                    return t("assessDone", { count: r.assessments.length, mode: r.mode });
                   },
                 )
               }
               className="rounded-xl border border-dbz-yellow/60 px-3 py-1.5 text-xs font-semibold text-dbz-yellow hover:bg-dbz-yellow/10 disabled:opacity-50"
             >
-              Simuler (rien n&apos;est écrit)
+              {t("simulate")}
             </button>
             <button
               type="button"
               disabled={busy !== null}
               onClick={() => {
-                if (
-                  !window.confirm(
-                    "Lancer un cycle URSAF selon le mode configuré ? En mode collect, les zénis sont prélevés.",
-                  )
-                )
-                  return;
+                if (!window.confirm(t("runConfirm"))) return;
                 void run(
                   "run",
                   () =>
                     api.post<{ mode: string; created: number; collected: number }>("/ursaf/run"),
                   (r) =>
                     r.mode === "off"
-                      ? "Mode off : aucun avis émis."
-                      : `Cycle ${r.mode} : ${r.created} avis créés, ${r.collected} recouvrés.`,
+                      ? t("runOff")
+                      : t("runDone", { mode: r.mode, created: r.created, collected: r.collected }),
                 );
               }}
               className="rounded-xl border border-red-400/60 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-500/10 disabled:opacity-50"
             >
-              Lancer un cycle
+              {t("runCycle")}
             </button>
           </div>
         </div>
         {simulation && (
           <>
             <p className="mt-3 text-sm text-white/60">
-              {simulation.assessments.length} avis · total {formatZeni(totalSimule)}
+              {t("simulationSummary", {
+                count: simulation.assessments.length,
+                total: formatZeni(totalSimule),
+              })}
             </p>
             {simulation.assessments.length > 0 && (
               <div className="mt-3 overflow-x-auto rounded-xl border border-white/10">
                 <table className="w-full min-w-[36rem] text-sm">
                   <thead className="bg-white/[.03] text-left text-xs uppercase tracking-wider text-white/45">
                     <tr>
-                      <th className="p-2">Membre</th>
-                      <th className="p-2 text-right">Base</th>
-                      <th className="p-2 text-right">Taux</th>
-                      <th className="p-2 text-right">Avis</th>
-                      <th className="p-2">Sévérité</th>
-                      <th className="p-2">Signalements</th>
+                      <th className="p-2">{t("colMember")}</th>
+                      <th className="p-2 text-right">{t("colBase")}</th>
+                      <th className="p-2 text-right">{t("colRate")}</th>
+                      <th className="p-2 text-right">{t("colNotice")}</th>
+                      <th className="p-2">{t("colSeverity")}</th>
+                      <th className="p-2">{t("colFlags")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
@@ -327,17 +319,17 @@ export default function AdminUrsafPage() {
       {/* ── Avis émis ─────────────────────────────────────────────── */}
       <section className="rounded-xl border border-white/10 bg-dbz-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-saiyan text-xl text-white">Avis d&apos;imposition</h2>
+          <h2 className="font-saiyan text-xl text-white">{t("noticesTitle")}</h2>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             className="rounded-xl border border-white/10 bg-black/40 px-3 py-1.5 text-sm text-white"
-            aria-label="Filtrer par statut"
+            aria-label={t("filterStatus")}
           >
-            <option value="all">Tous</option>
-            {Object.entries(STATUS_LABEL).map(([k, v]) => (
+            <option value="all">{tc("filterAll")}</option>
+            {STATUSES.map((k) => (
               <option key={k} value={k}>
-                {v}
+                {t(`status.${k}`)}
               </option>
             ))}
           </select>
@@ -347,17 +339,17 @@ export default function AdminUrsafPage() {
             <LoadingText />
           </p>
         ) : (notices.data?.notices.length ?? 0) === 0 ? (
-          <p className="mt-3 text-sm text-white/45">Aucun avis.</p>
+          <p className="mt-3 text-sm text-white/45">{t("noNotices")}</p>
         ) : (
           <div className="mt-3 overflow-x-auto rounded-xl border border-white/10">
             <table className="w-full min-w-[44rem] text-sm">
               <thead className="bg-white/[.03] text-left text-xs uppercase tracking-wider text-white/45">
                 <tr>
-                  <th className="p-2">Référence</th>
-                  <th className="p-2">Membre</th>
-                  <th className="p-2 text-right">Avis</th>
-                  <th className="p-2 text-right">Recouvré</th>
-                  <th className="p-2">Statut</th>
+                  <th className="p-2">{t("colReference")}</th>
+                  <th className="p-2">{t("colMember")}</th>
+                  <th className="p-2 text-right">{t("colNotice")}</th>
+                  <th className="p-2 text-right">{t("colCollected")}</th>
+                  <th className="p-2">{t("colStatus")}</th>
                   <th className="p-2" />
                 </tr>
               </thead>
@@ -368,7 +360,7 @@ export default function AdminUrsafPage() {
                     <td className="p-2 font-mono text-xs">{n.userId}</td>
                     <td className="p-2 text-right font-mono">{formatZeni(n.amount)}</td>
                     <td className="p-2 text-right font-mono">{formatZeni(n.collected)}</td>
-                    <td className="p-2 text-xs">{STATUS_LABEL[n.status]}</td>
+                    <td className="p-2 text-xs">{t(`status.${n.status}`)}</td>
                     <td className="p-2 text-right">
                       {n.status !== "cancelled" && (
                         <button
@@ -377,20 +369,25 @@ export default function AdminUrsafPage() {
                           onClick={() => {
                             const note = window.prompt(
                               n.status === "collected"
-                                ? "Annuler et REMBOURSER cet avis ? Motif :"
-                                : "Annuler cet avis ? Motif :",
+                                ? t("cancelRefundPrompt")
+                                : t("cancelPrompt"),
                             );
                             if (note === null) return;
                             void run(
                               `cancel-${n.id}`,
                               () => api.post(`/ursaf/notices/${n.id}/cancel`, { note }),
                               () =>
-                                `Avis ${n.reference} annulé${n.status === "collected" ? " et remboursé" : ""}.`,
+                                t(
+                                  n.status === "collected" ? "cancelledRefunded" : "cancelledDone",
+                                  {
+                                    reference: n.reference,
+                                  },
+                                ),
                             );
                           }}
                           className="rounded-xl border border-white/15 px-2 py-1 text-[11px] font-semibold text-white/60 hover:border-red-400 hover:text-red-300 disabled:opacity-50"
                         >
-                          Annuler
+                          {tc("cancel")}
                         </button>
                       )}
                     </td>

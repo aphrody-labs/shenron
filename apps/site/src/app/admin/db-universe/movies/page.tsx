@@ -5,6 +5,7 @@ import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import { listWikiSnake } from "@/lib/wiki-admin";
 import { tvCanonicalUrl } from "@/lib/tv";
 import Image from "next/image";
+import { getTranslations } from "next-intl/server";
 
 const TABLE = "db_movies";
 
@@ -23,6 +24,7 @@ type Movie = {
 };
 
 export default async function AdminFilmsPage() {
+  const t = await getTranslations("admin.dbUniverse");
   const movies = ((await listWikiSnake("db_movies")) as Movie[]).toSorted(
     (a, b) => (a.release_date ?? 0) - (b.release_date ?? 0),
   );
@@ -30,33 +32,23 @@ export default async function AdminFilmsPage() {
   return (
     <div className="w-full max-w-6xl mx-auto">
       <AdminHeader
-        title="Shenron TV · Films & OAV"
-        subtitle={
-          movies.length > 0
-            ? `${movies.length} long-métrage${movies.length > 1 ? "s" : ""} catalogué${movies.length > 1 ? "s" : ""}`
-            : undefined
-        }
+        title={t("movies.title")}
+        subtitle={movies.length > 0 ? t("movies.subtitle", { count: movies.length }) : undefined}
       />
 
-      <AdminTvLiveSyncBar
-        publicHref={tvCanonicalUrl("/movies")}
-        label="Shenron TV · Films & OAV (hors wiki)"
-      />
+      <AdminTvLiveSyncBar publicHref={tvCanonicalUrl("/movies")} label={t("movies.syncLabel")} />
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <p className="text-sm text-white/50 max-w-2xl">
-          Liste de tous les films Dragon Ball. Modifiez ou supprimez une fiche via les actions à
-          droite de chaque ligne, ou ajoutez-en une.
-        </p>
-        <DbAddButton table={TABLE} label="Ajouter un film" />
+        <p className="text-sm text-white/50 max-w-2xl">{t("movies.intro")}</p>
+        <DbAddButton table={TABLE} label={t("movies.add")} />
       </div>
 
       {movies.length === 0 ? (
         <div className="dbz-panel p-12 text-center">
-          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">Aucun film enregistré</p>
-          <p className="text-white/50 text-sm">
-            Les films s&apos;affichent ici une fois importés depuis Jikan.
+          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">
+            {t("movies.emptyTitle")}
           </p>
+          <p className="text-white/50 text-sm">{t("movies.emptyHint")}</p>
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -64,25 +56,25 @@ export default async function AdminFilmsPage() {
             <thead>
               <tr className="border-b-2 border-dbz-border/60">
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-14">
-                  Affiche
+                  {t("movies.colPoster")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
-                  Titre
+                  {t("movies.colTitle")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-24">
-                  Série
+                  {t("movies.colSeries")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-24">
-                  Sortie
+                  {t("movies.colRelease")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-20">
-                  Durée
+                  {t("movies.colDuration")}
                 </th>
                 <th className="p-2 text-right text-xs uppercase tracking-widest text-dbz-blue-light w-20">
                   MAL
                 </th>
                 <th className="p-2 text-right text-xs uppercase tracking-widest text-dbz-blue-light w-20">
-                  Actions
+                  {t("actions")}
                 </th>
               </tr>
             </thead>
@@ -117,7 +109,7 @@ export default async function AdminFilmsPage() {
                         </a>
                       ) : (
                         <div className="w-9 h-[52px] rounded bg-dbz-border/30 flex items-center justify-center text-[9px] text-white/25 uppercase">
-                          n/a
+                          {t("movies.noPoster")}
                         </div>
                       )}
                     </td>

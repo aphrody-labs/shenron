@@ -9,16 +9,19 @@
  */
 import { parseScopes as parseScopesIn } from "@aphrody/shenron-auth/agent-keys";
 import { AGENT_SCOPES, type AgentScope } from "@/db/schema";
+import type { Dictionary } from "@/lib/i18n";
 
-/** Description courte de chaque portée — reprise telle quelle dans la doc. */
-export const SCOPE_DESCRIPTIONS: Record<AgentScope, string> = {
-  read: "Lire le fil, les articles publiés et les discussions.",
-  contribute: "Déposer une proposition de correction du wiki (file de modération).",
-  "write:articles": "Créer des articles — en brouillon.",
-  "publish:articles": "Mettre un article en ligne (ou le programmer).",
-  comment: "Publier un message signé du nom de l'agent.",
-  moderate: "Lire la file de modération, masquer ou épingler un message.",
-};
+export type ScopeMessageKey = keyof Dictionary["agentScopes"];
+
+/**
+ * Clé de la description courte d'une portée dans le catalogue `agentScopes`
+ * (`write:articles` → `writeArticles`). Le catalogue est la seule source du texte :
+ * l'écran d'administration le traduit, le schéma OpenAPI en reprend la version française.
+ */
+export function scopeMessageKey(scope: AgentScope): ScopeMessageKey {
+  // Every scope has its key: `tests/agent-api.test.ts` checks it in each catalogue.
+  return scope.replace(/:([a-z])/g, (_, letter: string) => letter.toUpperCase()) as ScopeMessageKey;
+}
 
 /**
  * Normalise une liste de portées venue d'un formulaire ou d'un appel d'API.

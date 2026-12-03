@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, RefreshCw, Radio } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export interface AdminTvLiveSyncBarProps {
   /** Public canonical URL on `tv.dragonballfr.com`. */
@@ -24,6 +25,7 @@ export function AdminTvLiveSyncBar({
   intervalMs = 30_000,
 }: AdminTvLiveSyncBarProps) {
   const router = useRouter();
+  const t = useTranslations("admin.tvLiveSync");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(null);
@@ -38,17 +40,17 @@ export function AdminTvLiveSyncBar({
         cache: "no-store",
       });
       if (!res.ok) {
-        setError(`Sync HTTP ${res.status}`);
+        setError(t("syncHttpError", { status: res.status }));
         return;
       }
       setLastSync(new Date().toLocaleTimeString("fr-FR"));
       router.refresh();
     } catch {
-      setError("Sync indisponible");
+      setError(t("syncUnavailable"));
     } finally {
       setSyncing(false);
     }
-  }, [router]);
+  }, [router, t]);
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -91,9 +93,9 @@ export function AdminTvLiveSyncBar({
         </span>
         <span className="text-muted-foreground">
           {autoRefresh
-            ? `Auto-refresh actif (${Math.round(intervalMs / 1000)}s)`
-            : "Auto-refresh en pause"}
-          {lastSync ? ` · MàJ ${lastSync}` : ""}
+            ? t("autoRefreshActive", { seconds: Math.round(intervalMs / 1000) })
+            : t("autoRefreshPaused")}
+          {lastSync ? ` · ${t("updatedAt", { time: lastSync })}` : ""}
         </span>
         {error && <span className="text-red-400">{error}</span>}
       </div>
@@ -108,7 +110,7 @@ export function AdminTvLiveSyncBar({
               : "border-dbz-border bg-muted text-muted-foreground"
           }`}
         >
-          {autoRefresh ? "Auto-refresh ON" : "Auto-refresh OFF"}
+          {autoRefresh ? t("autoRefreshOn") : t("autoRefreshOff")}
         </button>
         <button
           type="button"
@@ -117,7 +119,7 @@ export function AdminTvLiveSyncBar({
           className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-primary px-3 font-semibold text-primary-foreground transition-opacity disabled:opacity-50"
         >
           <RefreshCw size={13} className={syncing ? "animate-spin" : ""} aria-hidden="true" />
-          <span>{syncing ? "Sync…" : "Auto-sync TV"}</span>
+          <span>{syncing ? t("syncing") : t("autoSync")}</span>
         </button>
         <a
           href={publicHref}
@@ -126,7 +128,7 @@ export function AdminTvLiveSyncBar({
           className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-dbz-border bg-muted/60 px-3 font-medium text-foreground hover:bg-muted"
         >
           <ExternalLink size={13} aria-hidden="true" />
-          <span>Ouvrir TV</span>
+          <span>{t("openTv")}</span>
         </a>
       </div>
     </div>

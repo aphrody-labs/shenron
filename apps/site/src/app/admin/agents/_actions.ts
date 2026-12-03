@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/session";
 import {
   createAgentKey,
@@ -17,6 +18,9 @@ import type { AgentScope } from "@/db/schema";
  * qui vient de le créer, puis n'existe plus nulle part (seul son SHA-256 est en
  * base). C'est la raison pour laquelle la création ne redirige pas : une
  * redirection perdrait la seule copie du secret.
+ *
+ * Les messages d'échec sont rendus tels quels par AgentKeysManager : ils viennent du
+ * catalogue `admin.agents.actionErrors` dans la langue du lecteur.
  */
 
 export type CreateResult =
@@ -30,12 +34,13 @@ export async function createAgentKeyAction(input: {
   rateLimitPerHour?: number | null;
 }): Promise<CreateResult> {
   const me = await requireAdmin();
+  const t = await getTranslations("admin.agents.actionErrors");
   const name = input.name.trim();
-  if (name.length < 3) return { ok: false, error: "Donne un nom d'au moins 3 caractères." };
+  if (name.length < 3) return { ok: false, error: t("nameTooShort") };
 
   const scopes: AgentScope[] = parseScopes(input.scopes);
   if (scopes.length === 0) {
-    return { ok: false, error: "Choisis au moins une portée — une clé sans portée ne peut rien." };
+    return { ok: false, error: t("noScope") };
   }
 
   try {
@@ -53,21 +58,22 @@ export async function createAgentKeyAction(input: {
     return { ok: true, token: created.token, name: created.name, prefix: created.prefix };
   } catch (err) {
     console.error("[admin] création clé agent", err);
-    return { ok: false, error: "Création impossible." };
+    return { ok: false, error: t("createFailed") };
   }
 }
 
 export async function revokeAgentKeyAction(id: string): Promise<{ ok: boolean; error?: string }> {
   await requireAdmin();
+  const t = await getTranslations("admin.agents.actionErrors");
   let done: boolean;
   try {
     done = await revokeAgentKey(id);
   } catch (err) {
     console.error("[admin] révocation clé agent", err);
-    return { ok: false, error: "Révocation impossible : base de données indisponible, réessayez." };
+    return { ok: false, error: t("revokeUnavailable") };
   }
   revalidatePath("/admin/agents");
-  return done ? { ok: true } : { ok: false, error: "Clé inconnue ou déjà révoquée." };
+  return done ? { ok: true } : { ok: false, error: t("unknownOrRevoked") };
 }
 
 export async function updateScopesAction(
@@ -75,20 +81,18 @@ export async function updateScopesAction(
   scopes: string[],
 ): Promise<{ ok: boolean; error?: string }> {
   await requireAdmin();
+  const t = await getTranslations("admin.agents.actionErrors");
   const next = parseScopes(scopes);
   if (next.length === 0) {
-    return { ok: false, error: "Une clé doit garder au moins une portée (sinon, révoque-la)." };
+    return { ok: false, error: t("scopeRequired") };
   }
   let done: boolean;
   try {
     done = await updateAgentKeyScopes(id, next);
   } catch (err) {
     console.error("[admin] modification portées clé agent", err);
-    return {
-      ok: false,
-      error: "Modification impossible : base de données indisponible, réessayez.",
-    };
+    return { ok: false, error: t("scopesUnavailable") };
   }
   revalidatePath("/admin/agents");
-  return done ? { ok: true } : { ok: false, error: "Clé inconnue." };
+  return done ? { ok: true } : { ok: false, error: t("unknownKey") };
 }

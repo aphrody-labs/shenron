@@ -2,20 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { PlainField } from "@/components/editor/PlainField";
 
+/** Descriptions: `admin.send.personas.<id>`. */
 const PERSONAS = [
-  { id: "shenron", label: "Shenron", description: "Persona principal" },
-  { id: "beerus", label: "Beerus", description: "Dieu de la Destruction" },
-  { id: "whis", label: "Whis", description: "Ange accompagnateur" },
-  {
-    id: "grandPretre",
-    label: "Grand Prêtre",
-    description: "Serviteur du Grand Prêtre",
-  },
-  { id: "enma", label: "Enma", description: "Roi des Enfers" },
-  { id: "kaio", label: "Kaïo", description: "Dieu des Planètes" },
+  { id: "shenron", label: "Shenron" },
+  { id: "beerus", label: "Beerus" },
+  { id: "whis", label: "Whis" },
+  { id: "grandPretre", label: "Grand Prêtre" },
+  { id: "enma", label: "Enma" },
+  { id: "kaio", label: "Kaïo" },
 ] as const;
 
 type Result = { ok: true; messageId: string; url: string } | { ok: false; error: string } | null;
@@ -30,6 +28,8 @@ interface Channel {
 const TEXT_CHANNEL_TYPES = new Set([0, 5, 15]);
 
 export function SendDiscordForm() {
+  const t = useTranslations("admin.send");
+  const tc = useTranslations("common");
   const [channelId, setChannelId] = useState("");
   const [content, setContent] = useState("");
   const [persona, setPersona] = useState<(typeof PERSONAS)[number]["id"]>("shenron");
@@ -84,7 +84,7 @@ export function SendDiscordForm() {
       } catch (err) {
         setResult({
           ok: false,
-          error: err instanceof Error ? err.message : "erreur réseau",
+          error: err instanceof Error ? err.message : t("networkError"),
         });
       }
     });
@@ -97,12 +97,9 @@ export function SendDiscordForm() {
 			    ce choix ne change PAS le compte qui publie le message. */}
       <fieldset className="border-0 p-0 m-0">
         <legend className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1">
-          Persona expéditrice
+          {t("personaLegend")}
         </legend>
-        <p className="text-xs text-white/50 mb-2">
-          Le message est publié par le compte du bot Shenron, quelle que soit la persona choisie :
-          les six identifiants historiques ne sont plus que des aliases acceptés par l&apos;API.
-        </p>
+        <p className="text-xs text-white/50 mb-2">{t("personaHint")}</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {PERSONAS.map((p) => (
             <button
@@ -118,7 +115,7 @@ export function SendDiscordForm() {
               }`}
             >
               <p className="font-saiyan text-sm text-white">{p.label}</p>
-              <p className="text-[10px] text-white/50">{p.description}</p>
+              <p className="text-[10px] text-white/50">{t(`personas.${p.id}`)}</p>
             </button>
           ))}
         </div>
@@ -130,17 +127,11 @@ export function SendDiscordForm() {
           htmlFor="salon-destination"
           className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
         >
-          Salon de destination
+          {t("channelLabel")}
         </label>
-        <p className="text-xs text-white/50 mb-2">
-          Sélectionnez le salon Discord où envoyer le message.
-        </p>
-        {channelsQuery.isLoading && <p className="text-xs text-white/50">Chargement des salons…</p>}
-        {channelsQuery.isError && (
-          <p className="text-xs text-red-400">
-            Impossible de charger les salons. Entrez l&apos;identifiant manuellement ci-dessous.
-          </p>
-        )}
+        <p className="text-xs text-white/50 mb-2">{t("channelHint")}</p>
+        {channelsQuery.isLoading && <p className="text-xs text-white/50">{t("channelsLoading")}</p>}
+        {channelsQuery.isError && <p className="text-xs text-red-400">{t("channelsError")}</p>}
         {/* Le repli manuel (plus bas) et ce menu se partageaient `channelId` : quand
 				    la liste échouait, les DEUX champs étaient rendus et le `<select required>`
 				    vide bloquait la validation HTML — le repli documenté ne partait jamais.
@@ -149,9 +140,9 @@ export function SendDiscordForm() {
           <>
             <input
               type="search"
-              aria-label="Rechercher un salon"
+              aria-label={t("channelSearch")}
               className="w-full bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange p-2 text-sm mb-1"
-              placeholder="Rechercher un salon…"
+              placeholder={t("channelSearchPlaceholder")}
               value={channelSearch}
               onChange={(e) => setChannelSearch(e.target.value)}
               disabled={pending}
@@ -164,7 +155,7 @@ export function SendDiscordForm() {
               className="w-full bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange p-2 text-sm"
               disabled={pending}
             >
-              <option value="">— choisir un salon —</option>
+              <option value="">{t("channelChoose")}</option>
               {filteredChannels.map((c) => (
                 <option key={c.id} value={c.id}>
                   #{c.name}
@@ -172,9 +163,7 @@ export function SendDiscordForm() {
               ))}
             </select>
             {channelId && !selectedChannel && (
-              <p className="text-xs text-dbz-yellow mt-1">
-                Salon non trouvé dans la liste — identifiant saisi manuellement.
-              </p>
+              <p className="text-xs text-dbz-yellow mt-1">{t("channelManual")}</p>
             )}
           </>
         )}
@@ -186,7 +175,7 @@ export function SendDiscordForm() {
             inputMode="numeric"
             value={channelId}
             onChange={(e) => setChannelId(e.target.value)}
-            placeholder="Identifiant du salon (ex: 1234567890123456789)"
+            placeholder={t("channelIdPlaceholder")}
             required
             pattern="\d{17,20}"
             className="w-full bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange p-2 font-mono text-sm mt-1"
@@ -201,11 +190,9 @@ export function SendDiscordForm() {
           htmlFor="message-contenu"
           className="block text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light mb-1"
         >
-          Contenu du message
+          {t("contentLabel")}
         </label>
-        <p className="text-xs text-white/50 mb-2">
-          Le Markdown Discord est supporté : **gras**, *italique*, &gt;citation, etc.
-        </p>
+        <p className="text-xs text-white/50 mb-2">{t("contentHint")}</p>
         <PlainField
           id="message-contenu"
           value={content}
@@ -214,30 +201,32 @@ export function SendDiscordForm() {
           maxLength={2000}
           minRows={6}
           maxRows={20}
-          placeholder="Écrivez votre message ici…"
+          placeholder={t("contentPlaceholder")}
           disabled={pending}
-          hint="Markdown Discord accepté."
+          hint={t("contentFieldHint")}
         />
       </div>
 
       {/* Confirmation avant envoi */}
       {confirmed && channelId && content && (
         <div className="dbz-panel p-4 border-2 border-dbz-yellow/60 bg-dbz-yellow/5">
-          <p className="font-saiyan text-dbz-yellow text-base mb-2">Confirmer l&apos;envoi ?</p>
+          <p className="font-saiyan text-dbz-yellow text-base mb-2">{t("confirmTitle")}</p>
           <p className="text-sm text-white/70 mb-3">
-            Le bot <strong>Shenron</strong> va envoyer ce message dans{" "}
-            <strong>#{selectedChannel?.name ?? channelId}</strong>
-            {persona !== "shenron" ? <> (alias {selectedPersona?.label})</> : null}.
+            {t.rich(persona !== "shenron" ? "confirmBodyAlias" : "confirmBody", {
+              channel: selectedChannel?.name ?? channelId,
+              alias: selectedPersona?.label ?? "",
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
           </p>
           <div className="bg-black/40 rounded p-3 text-sm text-white font-mono whitespace-pre-wrap mb-3 border border-dbz-border">
             {content}
           </div>
           <div className="flex gap-3">
             <button type="submit" disabled={pending} className="dbz-button disabled:opacity-40">
-              {pending ? "Envoi en cours…" : "Confirmer l'envoi"}
+              {pending ? t("sending") : t("confirmSend")}
             </button>
             <button type="button" onClick={() => setConfirmed(false)} className="dbz-button-ghost">
-              Annuler
+              {tc("cancel")}
             </button>
           </div>
         </div>
@@ -251,7 +240,7 @@ export function SendDiscordForm() {
             disabled={pending || !channelId || !content}
             className="dbz-button disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Envoyer le message
+            {t("sendButton")}
           </button>
         </div>
       )}
@@ -259,20 +248,20 @@ export function SendDiscordForm() {
       {/* Résultat */}
       {result?.ok && (
         <div className="dbz-panel p-4 border-l-4 border-green-500">
-          <p className="text-sm text-green-400 font-semibold mb-1">Message envoyé avec succès.</p>
+          <p className="text-sm text-green-400 font-semibold mb-1">{t("sent")}</p>
           <a
             href={result.url}
             target="_blank"
             rel="noreferrer"
             className="text-xs text-dbz-blue-light hover:text-dbz-orange underline"
           >
-            Voir le message sur Discord
+            {t("viewOnDiscord")}
           </a>
         </div>
       )}
       {result && !result.ok && (
         <div className="dbz-panel p-4 border-l-4 border-red-500">
-          <p className="text-sm text-red-400 font-semibold mb-1">Erreur d&apos;envoi</p>
+          <p className="text-sm text-red-400 font-semibold mb-1">{t("sendError")}</p>
           <p className="text-xs text-white/50">{result.error}</p>
         </div>
       )}

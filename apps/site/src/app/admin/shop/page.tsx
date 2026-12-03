@@ -16,12 +16,17 @@ import {
   Sac,
 } from "@aphrody/shenron-ui/icones";
 import { type FormEvent, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { RoleBadge } from "@/components/admin/RoleSelect";
 import { RolePicker } from "@/components/admin/RolePicker";
 import { cn } from "@aphrody/shenron-ui/lib/utils";
 import { PlainField } from "@/components/editor/PlainField";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
+
+/** Keys of the free-form meta JSON, and an example value (identifiers, not language). */
+const META_FIELDS_HINT = "badgePath, bannerPath, themeId, accent…";
+const META_EXAMPLE = '{"badgePath": "badges/badge-kame.svg"}';
 
 export interface ShopItem {
   key: string;
@@ -35,12 +40,13 @@ export interface ShopItem {
   enabled: boolean | number;
 }
 
-const TYPE_META: Record<ShopItem["type"], { label: string; color: string; kanji: string }> = {
-  title: { label: "Titre", color: "text-purple-400", kanji: "号" },
-  badge: { label: "Badge", color: "text-fuchsia-400", kanji: "章" },
-  card: { label: "Carte de profil", color: "text-amber-400", kanji: "札" },
-  banner: { label: "Bannière", color: "text-emerald-400", kanji: "旗" },
-  color: { label: "Couleur (rôle)", color: "text-blue-400", kanji: "色" },
+/** `labelKey` is a key under `admin.shop.types`. */
+const TYPE_META: Record<ShopItem["type"], { labelKey: string; color: string; kanji: string }> = {
+  title: { labelKey: "title", color: "text-purple-400", kanji: "号" },
+  badge: { labelKey: "badge", color: "text-fuchsia-400", kanji: "章" },
+  card: { labelKey: "card", color: "text-amber-400", kanji: "札" },
+  banner: { labelKey: "banner", color: "text-emerald-400", kanji: "旗" },
+  color: { labelKey: "color", color: "text-blue-400", kanji: "色" },
 };
 
 const BADGE_PRESETS = [
@@ -81,7 +87,7 @@ const CARD_THEME_PRESETS = [
   },
 ];
 
-const FALLBACK_TYPE_META = { label: "Inconnu", color: "text-zinc-400", kanji: "物" };
+const FALLBACK_TYPE_META = { labelKey: "unknown", color: "text-zinc-400", kanji: "物" };
 
 type MainTab = "all" | "titles_and_badges" | "card" | "banner" | "color";
 
@@ -98,6 +104,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const tc = useTranslations("common");
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="card w-full max-w-sm space-y-4 border border-red-500/40">
@@ -111,14 +118,14 @@ function ConfirmDialog({
             type="button"
             onClick={onCancel}
             className="ml-auto btn btn-ghost px-1 py-1"
-            aria-label="Fermer"
+            aria-label={tc("close")}
           >
             <Croix className="h-4 w-4" />
           </button>
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="btn btn-ghost">
-            Annuler
+            {tc("cancel")}
           </button>
           <button
             type="button"
@@ -143,6 +150,7 @@ function parseMeta(metaStr: string | null): Record<string, unknown> | null {
 }
 
 export default function ShopPage() {
+  const t = useTranslations("admin.shop");
   const qc = useQueryClient();
   const [editing, setEditing] = useState<ShopItem | null>(null);
   const [creating, setCreating] = useState(false);
@@ -185,7 +193,7 @@ export default function ShopPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["shop"] });
-      showSuccess("Article supprimé de la boutique.");
+      showSuccess(t("deleted"));
     },
   });
 
@@ -202,7 +210,7 @@ export default function ShopPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["shop"] });
-      showSuccess("Visibilité mise à jour.");
+      showSuccess(t("visibilityUpdated"));
     },
   });
 
@@ -251,9 +259,9 @@ export default function ShopPage() {
     <div className="space-y-4">
       {confirmDelete && (
         <ConfirmDialog
-          title={`Supprimer « ${confirmDelete.name} » ?`}
-          message="Cet article sera supprimé de la boutique. Les membres qui l'ont déjà acheté conserveront leur exemplaire dans leur inventaire."
-          confirmLabel="Supprimer définitivement"
+          title={t("deleteTitle", { name: confirmDelete.name })}
+          message={t("deleteMessage")}
+          confirmLabel={t("deleteConfirm")}
           onConfirm={() => {
             remove.mutate(confirmDelete.key);
             setConfirmDelete(null);
@@ -267,9 +275,9 @@ export default function ShopPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Sac className="h-5 w-5 text-brand-400" />
-            <h2 className="text-lg font-semibold">Gestion de la Boutique Shenron</h2>
+            <h2 className="text-lg font-semibold">{t("heading")}</h2>
             <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-zinc-400">
-              {stats.total} articles · {stats.enabled} actifs
+              {t("counts", { total: stats.total, enabled: stats.enabled })}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -278,29 +286,26 @@ export default function ShopPage() {
               className="btn btn-secondary text-xs"
               onClick={() => openCreate("badge")}
             >
-              <Plus className="h-3 w-3" /> Nouveau Badge
+              <Plus className="h-3 w-3" /> {t("newBadge")}
             </button>
             <button
               type="button"
               className="btn btn-secondary text-xs"
               onClick={() => openCreate("title")}
             >
-              <Plus className="h-3 w-3" /> Nouveau Titre
+              <Plus className="h-3 w-3" /> {t("newTitle")}
             </button>
             <button
               type="button"
               className="btn btn-primary text-xs"
               onClick={() => openCreate("card")}
             >
-              <Plus className="h-3 w-3" /> Créer un article
+              <Plus className="h-3 w-3" /> {t("createItem")}
             </button>
           </div>
         </div>
 
-        <p className="text-xs text-zinc-400">
-          Gérez les cosmétiques achetables avec des Zénis. Un article masqué reste en base pour les
-          inventaires existants mais n&apos;apparaît plus à la vente.
-        </p>
+        <p className="text-xs text-zinc-400">{t("intro")}</p>
 
         {/* Onglets principaux de navigation avec fusion Titres & Badges */}
         <div className="flex flex-wrap gap-2 border-t border-zinc-800 pt-3">
@@ -317,8 +322,8 @@ export default function ShopPage() {
                 : "text-zinc-400 hover:text-white hover:bg-zinc-800/60",
             )}
           >
-            <span className="font-saiyan text-sm text-purple-400">号/章</span>
-            <span>Titres & Badges</span>
+            <span className="font-saiyan text-sm text-purple-400">{`${TYPE_META.title.kanji}/${TYPE_META.badge.kanji}`}</span>
+            <span>{t("tabTitlesBadges")}</span>
             <span className="ml-1 rounded-full bg-purple-500/30 px-1.5 py-0.2 text-[10px] text-purple-200">
               {stats.titlesAndBadges}
             </span>
@@ -334,8 +339,8 @@ export default function ShopPage() {
                 : "text-zinc-400 hover:text-white hover:bg-zinc-800/60",
             )}
           >
-            <span className="font-saiyan text-sm text-amber-400">札</span>
-            <span>Cartes de profil</span>
+            <span className="font-saiyan text-sm text-amber-400">{TYPE_META.card.kanji}</span>
+            <span>{t("tabCards")}</span>
             <span className="ml-1 rounded-full bg-zinc-800 px-1.5 py-0.2 text-[10px] text-zinc-400">
               {stats.byType.card ?? 0}
             </span>
@@ -351,8 +356,8 @@ export default function ShopPage() {
                 : "text-zinc-400 hover:text-white hover:bg-zinc-800/60",
             )}
           >
-            <span className="font-saiyan text-sm text-emerald-400">旗</span>
-            <span>Bannières</span>
+            <span className="font-saiyan text-sm text-emerald-400">{TYPE_META.banner.kanji}</span>
+            <span>{t("tabBanners")}</span>
             <span className="ml-1 rounded-full bg-zinc-800 px-1.5 py-0.2 text-[10px] text-zinc-400">
               {stats.byType.banner ?? 0}
             </span>
@@ -368,8 +373,8 @@ export default function ShopPage() {
                 : "text-zinc-400 hover:text-white hover:bg-zinc-800/60",
             )}
           >
-            <span className="font-saiyan text-sm text-blue-400">色</span>
-            <span>Couleurs</span>
+            <span className="font-saiyan text-sm text-blue-400">{TYPE_META.color.kanji}</span>
+            <span>{t("tabColors")}</span>
             <span className="ml-1 rounded-full bg-zinc-800 px-1.5 py-0.2 text-[10px] text-zinc-400">
               {stats.byType.color ?? 0}
             </span>
@@ -385,7 +390,7 @@ export default function ShopPage() {
                 : "text-zinc-400 hover:text-white hover:bg-zinc-800/60",
             )}
           >
-            <span>Tous les types</span>
+            <span>{t("tabAll")}</span>
             <span className="ml-1 rounded-full bg-zinc-800 px-1.5 py-0.2 text-[10px] text-zinc-400">
               {stats.total}
             </span>
@@ -396,9 +401,7 @@ export default function ShopPage() {
         {mainTab === "titles_and_badges" && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-500/20 bg-purple-950/20 p-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-purple-300">
-                Distinctions honorifiques :
-              </span>
+              <span className="text-xs font-semibold text-purple-300">{t("honors")}</span>
               <div className="flex gap-1">
                 <button
                   type="button"
@@ -410,7 +413,7 @@ export default function ShopPage() {
                       : "bg-black/30 text-zinc-400 hover:text-white",
                   )}
                 >
-                  Tous ({stats.titlesAndBadges})
+                  {t("subAll", { count: stats.titlesAndBadges })}
                 </button>
                 <button
                   type="button"
@@ -422,7 +425,7 @@ export default function ShopPage() {
                       : "bg-black/30 text-zinc-400 hover:text-white",
                   )}
                 >
-                  Titres ({stats.byType.title ?? 0})
+                  {t("subTitles", { count: stats.byType.title ?? 0 })}
                 </button>
                 <button
                   type="button"
@@ -434,14 +437,11 @@ export default function ShopPage() {
                       : "bg-black/30 text-zinc-400 hover:text-white",
                   )}
                 >
-                  Badges ({stats.byType.badge ?? 0})
+                  {t("subBadges", { count: stats.byType.badge ?? 0 })}
                 </button>
               </div>
             </div>
-            <span className="text-[11px] text-zinc-400">
-              Badges d&apos;emblèmes (Kame, Kaiô...) et Titres textuels honorifiques (Budokai,
-              Capsule...)
-            </span>
+            <span className="text-[11px] text-zinc-400">{t("honorsHint")}</span>
           </div>
         )}
 
@@ -451,15 +451,12 @@ export default function ShopPage() {
             <Recherche className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
             <input
               className="input w-full pl-9 text-xs"
-              placeholder="Rechercher par nom ou identifiant (slug)…"
+              placeholder={t("searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="text-xs text-zinc-500">
-            {filtered.length} article{filtered.length !== 1 ? "s" : ""} affiché
-            {filtered.length !== 1 ? "s" : ""}
-          </div>
+          <div className="text-xs text-zinc-500">{t("shownCount", { count: filtered.length })}</div>
         </div>
       </div>
 
@@ -475,7 +472,7 @@ export default function ShopPage() {
       {items.isLoading && (
         <div className="flex items-center gap-2 py-8 text-center text-sm text-zinc-500 justify-center">
           <Chargement className="h-5 w-5 animate-spin" />
-          Chargement du catalogue boutique…
+          {t("loadingCatalog")}
         </div>
       )}
 
@@ -506,14 +503,14 @@ export default function ShopPage() {
                     <span
                       className={`text-xs font-semibold uppercase tracking-wide ${(TYPE_META[item.type] ?? FALLBACK_TYPE_META).color}`}
                     >
-                      {(TYPE_META[item.type] ?? FALLBACK_TYPE_META).label}
+                      {t(`types.${(TYPE_META[item.type] ?? FALLBACK_TYPE_META).labelKey}`)}
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
                     {isEnabled ? (
-                      <span className="badge badge-success text-[10px]">Actif</span>
+                      <span className="badge badge-success text-[10px]">{t("statusActive")}</span>
                     ) : (
-                      <span className="badge badge-error text-[10px]">Masqué</span>
+                      <span className="badge badge-error text-[10px]">{t("statusHidden")}</span>
                     )}
                   </div>
                 </div>
@@ -530,7 +527,7 @@ export default function ShopPage() {
                         />
                       ) : (
                         <span className="font-saiyan text-3xl text-fuchsia-400">
-                          {item.name.match(/[\u3400-\u9FFF]/)?.[0] ?? "章"}
+                          {item.name.match(/[\u3400-\u9FFF]/)?.[0] ?? TYPE_META.badge.kanji}
                         </span>
                       )}
                     </div>
@@ -539,10 +536,10 @@ export default function ShopPage() {
                   {item.type === "title" && (
                     <div className="flex h-20 flex-col items-center justify-center bg-gradient-to-b from-purple-950/20 to-black/60 p-3 text-center">
                       <span className="text-[10px] uppercase tracking-widest text-purple-400/70 font-mono">
-                        Titre honorifique
+                        {t("honoraryTitle")}
                       </span>
                       <span className="mt-1 font-serif italic font-bold text-sm text-amber-200 line-clamp-1">
-                        « {item.name} »
+                        {t("quotedName", { name: item.name })}
                       </span>
                     </div>
                   )}
@@ -557,7 +554,7 @@ export default function ShopPage() {
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center text-xs text-zinc-600">
-                          Bannière sans image
+                          {t("bannerNoImage")}
                         </div>
                       )}
                     </div>
@@ -582,11 +579,13 @@ export default function ShopPage() {
                       )}
                       <div className="relative z-10">
                         <span className="text-[10px] uppercase tracking-wider text-amber-300/80">
-                          Fond de carte
+                          {t("cardBackground")}
                         </span>
                         <p className="text-xs font-bold text-white truncate">{item.name}</p>
                       </div>
-                      <span className="relative z-10 font-saiyan text-2xl text-amber-400">札</span>
+                      <span className="relative z-10 font-saiyan text-2xl text-amber-400">
+                        {TYPE_META.card.kanji}
+                      </span>
                     </div>
                   )}
 
@@ -650,7 +649,7 @@ export default function ShopPage() {
                         ? "text-emerald-400 hover:text-emerald-300"
                         : "text-zinc-500 hover:text-zinc-300",
                     )}
-                    title={isEnabled ? "Désactiver (masquer)" : "Activer (rendre visible)"}
+                    title={isEnabled ? t("disable") : t("enable")}
                   >
                     {isEnabled ? (
                       <Alimentation className="h-3.5 w-3.5" />
@@ -666,12 +665,12 @@ export default function ShopPage() {
                     className="btn btn-ghost flex-1 text-xs py-1.5"
                     onClick={() => setEditing(item)}
                   >
-                    Modifier
+                    {t("edit")}
                   </button>
                   <button
                     type="button"
                     className="btn btn-ghost px-2 text-red-400 hover:text-red-300"
-                    title="Supprimer cet article"
+                    title={t("deleteItem")}
                     onClick={() => setConfirmDelete(item)}
                   >
                     <Corbeille className="h-3.5 w-3.5" />
@@ -684,9 +683,7 @@ export default function ShopPage() {
 
         {filtered.length === 0 && !items.isLoading && (
           <div className="col-span-full card text-center text-zinc-500 py-12">
-            {search
-              ? "Aucun article ne correspond à cette recherche."
-              : "Aucun article dans cette section."}
+            {search ? t("emptySearch") : t("emptySection")}
           </div>
         )}
       </div>
@@ -702,7 +699,7 @@ export default function ShopPage() {
           }}
           onSaved={() => {
             qc.invalidateQueries({ queryKey: ["shop"] });
-            showSuccess(editing ? "Article modifié avec succès." : "Article créé avec succès.");
+            showSuccess(editing ? t("updated") : t("created"));
           }}
         />
       )}
@@ -721,6 +718,8 @@ function ShopItemEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useTranslations("admin.shop");
+  const tc = useTranslations("common");
   const isCreate = !item;
   const [draft, setDraft] = useState<ShopItem>(
     item ?? {
@@ -774,20 +773,18 @@ function ShopItemEditor({
     e.preventDefault();
     setError(null);
     if (!draft.key || !draft.name) {
-      setError("L'identifiant et le nom sont obligatoires.");
+      setError(t("errRequired"));
       return;
     }
     if (!/^[a-z0-9_-]+$/.test(draft.key)) {
-      setError(
-        "L'identifiant doit contenir uniquement des lettres minuscules, chiffres, tirets ou underscores.",
-      );
+      setError(t("errKeyFormat"));
       return;
     }
     if (draft.meta) {
       try {
         JSON.parse(draft.meta);
       } catch {
-        setError("Le champ Méta doit contenir du JSON valide.");
+        setError(t("errMeta"));
         return;
       }
     }
@@ -828,14 +825,14 @@ function ShopItemEditor({
               {(TYPE_META[draft.type] ?? FALLBACK_TYPE_META).kanji}
             </span>
             <h3 className="text-lg font-semibold">
-              {isCreate ? "Créer un article" : `Modifier « ${draft.name} »`}
+              {isCreate ? t("createItem") : t("editTitle", { name: draft.name })}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="ml-auto btn btn-ghost px-2"
-            aria-label="Fermer"
+            aria-label={tc("close")}
           >
             <Croix className="h-4 w-4" />
           </button>
@@ -853,8 +850,8 @@ function ShopItemEditor({
               htmlFor="page-identifiant-unique-slug-minusc"
               className="block text-xs text-zinc-400 mb-1"
             >
-              Identifiant unique (slug)
-              <span className="ml-1 text-zinc-500">— minuscules et tirets</span>
+              {t("fieldKey")}
+              <span className="ml-1 text-zinc-500">{t("fieldKeyHint")}</span>
             </label>
             <input
               id="page-identifiant-unique-slug-minusc"
@@ -874,7 +871,7 @@ function ShopItemEditor({
 
           <div>
             <label htmlFor="page-type-d-apos-article" className="block text-xs text-zinc-400 mb-1">
-              Type d&apos;article
+              {t("fieldType")}
             </label>
             <select
               id="page-type-d-apos-article"
@@ -882,14 +879,14 @@ function ShopItemEditor({
               value={draft.type}
               onChange={(e) => setDraft({ ...draft, type: e.target.value as ShopItem["type"] })}
             >
-              <optgroup label="Distinctions (Unifié)">
-                <option value="title">Titre honorifique</option>
-                <option value="badge">Badge d&apos;emblème</option>
+              <optgroup label={t("groupHonors")}>
+                <option value="title">{t("honoraryTitle")}</option>
+                <option value="badge">{t("emblemBadge")}</option>
               </optgroup>
-              <optgroup label="Profil & Style">
-                <option value="card">札 Carte de profil</option>
-                <option value="banner">旗 Bannière</option>
-                <option value="color">Couleur (rôle)</option>
+              <optgroup label={t("groupProfile")}>
+                <option value="card">{`${TYPE_META.card.kanji} ${t("types.card")}`}</option>
+                <option value="banner">{`${TYPE_META.banner.kanji} ${t("types.banner")}`}</option>
+                <option value="color">{t("types.color")}</option>
               </optgroup>
             </select>
           </div>
@@ -899,7 +896,7 @@ function ShopItemEditor({
               htmlFor="page-nom-affiche-dans-la-boutique"
               className="block text-xs text-zinc-400 mb-1"
             >
-              Nom affiché dans la boutique
+              {t("fieldName")}
             </label>
             <input
               id="page-nom-affiche-dans-la-boutique"
@@ -907,7 +904,7 @@ function ShopItemEditor({
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               placeholder={
-                draft.type === "title" ? "Champion du Tenkaichi Budokai" : "Nom du cosmétique"
+                draft.type === "title" ? t("namePlaceholderTitle") : t("namePlaceholder")
               }
             />
           </div>
@@ -916,7 +913,7 @@ function ShopItemEditor({
           {draft.type === "badge" && (
             <div className="sm:col-span-2 rounded-lg border border-fuchsia-500/30 bg-fuchsia-950/20 p-2.5">
               <span className="text-[11px] font-semibold text-fuchsia-300 block mb-1.5">
-                Emblèmes vectoriels officiels prédéfinis :
+                {t("badgePresets")}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {BADGE_PRESETS.map((bp) => (
@@ -937,7 +934,7 @@ function ShopItemEditor({
           {draft.type === "card" && (
             <div className="sm:col-span-2 rounded-lg border border-amber-500/30 bg-amber-950/20 p-2.5">
               <span className="text-[11px] font-semibold text-amber-300 block mb-1.5">
-                Thèmes de cartes prédéfinis (moteur CardService) :
+                {t("cardPresets")}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {CARD_THEME_PRESETS.map((cp) => (
@@ -955,19 +952,19 @@ function ShopItemEditor({
           )}
 
           <div className="sm:col-span-2">
-            <span className="block text-xs text-zinc-400 mb-1">Description (optionnelle)</span>
+            <span className="block text-xs text-zinc-400 mb-1">{t("fieldDescription")}</span>
             <PlainField
               value={draft.description ?? ""}
               onChange={(v) => setDraft({ ...draft, description: v })}
               minRows={2}
               maxRows={6}
-              placeholder="Détails, origine canon ou citation…"
+              placeholder={t("descriptionPlaceholder")}
             />
           </div>
 
           <div>
             <label htmlFor="page-prix-en-zenis" className="block text-xs text-zinc-400 mb-1">
-              Prix en zénis
+              {t("fieldPrice")}
             </label>
             <input
               id="page-prix-en-zenis"
@@ -980,7 +977,7 @@ function ShopItemEditor({
           </div>
 
           <div>
-            <span className="block text-xs text-zinc-400 mb-1">Visibilité dans la boutique</span>
+            <span className="block text-xs text-zinc-400 mb-1">{t("fieldVisibility")}</span>
             <button
               type="button"
               className={`btn ${draft.enabled ? "btn-primary" : "btn-ghost"} w-full justify-center`}
@@ -988,11 +985,11 @@ function ShopItemEditor({
             >
               {draft.enabled ? (
                 <>
-                  <Alimentation className="h-3.5 w-3.5" /> Visible (actif)
+                  <Alimentation className="h-3.5 w-3.5" /> {t("visibleActive")}
                 </>
               ) : (
                 <>
-                  <AlimentationCoupee className="h-3.5 w-3.5" /> Masqué (inactif)
+                  <AlimentationCoupee className="h-3.5 w-3.5" /> {t("hiddenInactive")}
                 </>
               )}
             </button>
@@ -1002,11 +999,9 @@ function ShopItemEditor({
           {(draft.type === "color" || draft.type === "title" || draft.type === "badge") && (
             <div className="sm:col-span-2">
               <label className="block text-xs text-zinc-400 mb-1">
-                Rôle Discord attribué à l&apos;achat / équipement
+                {t("fieldRole")}
                 <span className="ml-1 text-zinc-500">
-                  {draft.type === "color"
-                    ? "(obligatoire pour couleur)"
-                    : "(optionnel pour titre/badge)"}
+                  {draft.type === "color" ? t("roleRequired") : t("roleOptional")}
                 </span>
               </label>
               <RolePicker
@@ -1018,8 +1013,8 @@ function ShopItemEditor({
 
           <div className="sm:col-span-2">
             <span className="block text-xs text-zinc-400 mb-1">
-              Données Méta (JSON optionnel)
-              <span className="ml-1 text-zinc-500">— badgePath, bannerPath, themeId, accent…</span>
+              {t("fieldMeta")}
+              <span className="ml-1 text-zinc-500">— {META_FIELDS_HINT}</span>
             </span>
             <PlainField
               value={draft.meta ?? ""}
@@ -1028,7 +1023,7 @@ function ShopItemEditor({
               maxRows={10}
               monospace
               spellCheck={false}
-              placeholder='{"badgePath": "badges/badge-kame.svg"}'
+              placeholder={META_EXAMPLE}
             />
           </div>
         </div>
@@ -1036,14 +1031,10 @@ function ShopItemEditor({
         <div className="flex items-center gap-2 border-t border-zinc-800 pt-3">
           <button type="submit" className="btn btn-primary" disabled={save.isPending}>
             <Enregistrer className="h-3.5 w-3.5" />
-            {save.isPending
-              ? "Enregistrement…"
-              : isCreate
-                ? "Créer l'article"
-                : "Enregistrer les modifications"}
+            {save.isPending ? t("saving") : isCreate ? t("createSubmit") : t("saveChanges")}
           </button>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Annuler
+            {tc("cancel")}
           </button>
         </div>
       </form>

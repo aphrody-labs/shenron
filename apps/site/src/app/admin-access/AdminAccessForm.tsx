@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 export function AdminAccessForm() {
+  const t = useTranslations("admin.accessForm");
   const router = useRouter();
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,14 +22,14 @@ export function AdminAccessForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error ?? "Échec de la connexion automatique.");
+        setError(data?.error ?? t("autoFailed"));
         setBusy(false);
         return;
       }
       router.push("/admin/dashboard");
       router.refresh();
     } catch {
-      setError("Réseau indisponible. Réessaie.");
+      setError(t("network"));
       setBusy(false);
     }
   }
@@ -49,8 +51,8 @@ export function AdminAccessForm() {
         value={token}
         onChange={(e) => setToken(e.target.value)}
         autoComplete="off"
-        aria-label="Token d'accès administrateur"
-        placeholder="Token admin"
+        aria-label={t("tokenLabel")}
+        placeholder={t("tokenPlaceholder")}
         className="rounded-lg border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white outline-none focus:border-dbz-orange"
       />
       {error && <p className="text-[13px] font-semibold text-rose-400">{error}</p>}
@@ -59,14 +61,14 @@ export function AdminAccessForm() {
         disabled={busy || token.length < 8}
         className="rounded-lg bg-dbz-orange px-5 py-2.5 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
       >
-        {busy ? "Connexion…" : "Se connecter en admin"}
+        {busy ? t("connecting") : t("submit")}
       </button>
       <button
         type="button"
         onClick={logout}
         className="text-[12px] text-white/50 hover:text-white/70"
       >
-        Fermer la session admin token
+        {t("logout")}
       </button>
     </form>
   );

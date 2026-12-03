@@ -6,10 +6,13 @@ import { AdminHeader } from "../_Header";
 import { AdminTvLiveSyncBar } from "@/components/admin/AdminTvLiveSyncBar";
 import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 const TABLE = "db_episodes";
+/** Episodes listed per series; the rest is counted below the table. */
+const EPISODES_LIMIT = 500;
 
 const SERIES = Object.keys(EPISODE_SERIES_LABELS);
 const SERIES_LABELS = EPISODE_SERIES_LABELS;
@@ -29,40 +32,35 @@ export default async function AdminEpisodesPage({
 }: {
   searchParams: Promise<{ series?: string }>;
 }) {
+  const t = await getTranslations("admin.dbEpisodes");
   const sp = await searchParams;
   const series = sp.series ?? "DBZ";
   const [eps, total] = await Promise.all([
-    listEpisodesBySeries(series, 500) as Promise<Episode[]>,
+    listEpisodesBySeries(series, EPISODES_LIMIT) as Promise<Episode[]>,
     countEpisodesBySeries(series),
   ]);
 
   return (
     <div className="w-full max-w-6xl mx-auto">
       <AdminHeader
-        title="Shenron TV · Épisodes"
+        title={t("title")}
         subtitle={
           total > 0
-            ? `${SERIES_LABELS[series] ?? series} · ${total} épisode${total > 1 ? "s" : ""}`
+            ? t("subtitle", { series: SERIES_LABELS[series] ?? series, total })
             : (SERIES_LABELS[series] ?? series)
         }
       />
 
-      <AdminTvLiveSyncBar
-        publicHref={tvCanonicalUrl("/")}
-        label="Shenron TV · Épisodes (hors wiki)"
-      />
+      <AdminTvLiveSyncBar publicHref={tvCanonicalUrl("/")} label={t("syncLabel")} />
 
-      <p className="text-sm text-white/50 mb-5">
-        Consultez la liste des épisodes par série. Sélectionnez une série ci-dessous pour filtrer
-        l&apos;affichage. Le numéro MAL renvoie vers la fiche MyAnimeList de l&apos;anime.
-      </p>
+      <p className="text-sm text-white/50 mb-5">{t("intro")}</p>
 
       <div className="flex justify-end mb-4">
-        <DbAddButton table={TABLE} label="Ajouter un épisode" />
+        <DbAddButton table={TABLE} label={t("addEpisode")} />
       </div>
 
       {/* Filtre séries */}
-      <nav className="mb-6 flex flex-wrap gap-2" aria-label="Choisir une série">
+      <nav className="mb-6 flex flex-wrap gap-2" aria-label={t("chooseSeries")}>
         {SERIES.map((s) => (
           <Link
             key={s}
@@ -80,13 +78,12 @@ export default async function AdminEpisodesPage({
 
       {eps.length === 0 ? (
         <div className="dbz-panel p-12 text-center">
-          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">
-            Aucun épisode pour cette série
-          </p>
+          <p className="font-saiyan text-xl uppercase text-white/50 mb-1">{t("emptyTitle")}</p>
           <p className="text-white/50 text-sm">
-            Les épisodes de{" "}
-            <strong className="text-white/60">{SERIES_LABELS[series] ?? series}</strong> n&apos;ont
-            pas encore été importés.
+            {t.rich("emptyText", {
+              series: SERIES_LABELS[series] ?? series,
+              strong: (chunks) => <strong className="text-white/60">{chunks}</strong>,
+            })}
           </p>
         </div>
       ) : (
@@ -95,19 +92,19 @@ export default async function AdminEpisodesPage({
             <thead>
               <tr className="border-b-2 border-dbz-border/60">
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-16">
-                  N°
+                  {t("colNumber")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
-                  Titre
+                  {t("colTitle")}
                 </th>
                 <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-32">
-                  Diffusion
+                  {t("colAirDate")}
                 </th>
                 <th className="p-2 text-right text-xs uppercase tracking-widest text-dbz-blue-light w-20">
                   MAL
                 </th>
                 <th className="p-2 text-right text-xs uppercase tracking-widest text-dbz-blue-light w-20">
-                  Actions
+                  {t("colActions")}
                 </th>
               </tr>
             </thead>
@@ -158,11 +155,9 @@ export default async function AdminEpisodesPage({
       )}
 
       {/* Note de pagination */}
-      {eps.length === 500 && total > 500 && (
+      {eps.length === EPISODES_LIMIT && total > EPISODES_LIMIT && (
         <p className="mt-4 text-center text-xs text-white/50">
-          Affichage limité à 500 épisodes. {total - 500} épisode
-          {total - 500 > 1 ? "s" : ""} supplémentaire
-          {total - 500 > 1 ? "s" : ""} non affiché{total - 500 > 1 ? "s" : ""}.
+          {t("limitNote", { limit: EPISODES_LIMIT, count: total - EPISODES_LIMIT })}
         </p>
       )}
     </div>

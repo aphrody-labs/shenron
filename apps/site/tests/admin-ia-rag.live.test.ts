@@ -59,9 +59,8 @@ mock.module("@/lib/admin-lab", () => ({
   getAdminLabRecentMessages: async () => [],
 }));
 
-const notInScope = (label: string): SourceSpec<never> => ({
-  label,
-  target: label,
+const notInScope = (target: string): SourceSpec<never> => ({
+  target,
   run: async () => {
     throw new SourceNotConfiguredError("Hors périmètre de la suite RAG live");
   },
@@ -167,7 +166,8 @@ describe("cockpit IA : sources de récupération réelles", () => {
     const json = await res.json();
     expect(json.ok).toBe(true);
     expect(json.backend.value).toBe("shenron");
-    expect(json.rag).toMatchObject({ status: "ok", error: null, label: "Shenron AI" });
+    expect(json.rag).toMatchObject({ status: "ok", error: null });
+    expect(json.backend.engine).toBe("Shenron AI");
     expect(json.rag.data.mode).toBe("hybrid");
     const hits = json.rag.data.results;
     expect(hits.length).toBeGreaterThan(0);

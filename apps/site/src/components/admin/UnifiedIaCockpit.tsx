@@ -4,13 +4,17 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { DRAGON_BALL_TANKOBON } from "@aphrody/shenron-config/manga-catalogue";
 import { NativeAiPanel } from "./NativeAiPanel";
 import {
   type CockpitFailure,
   type IaCockpitTab,
+  CockpitFailureError,
   bytesToBase64,
+  cockpitFailureText,
   describeHttpFailure,
-  describeNetworkFailure,
+  failureOf,
   ocrProbeFileError,
   parseCockpitTab,
   splitMarkedExcerpt,
@@ -93,36 +97,52 @@ interface Props {
 
 // ── Formatting ───────────────────────────────────────────────────────────────
 
-const fmtInt = (value: number | null | undefined) =>
-  typeof value === "number" ? value.toLocaleString("fr-FR") : "—";
-const fmtPct = (value: number | null | undefined) =>
-  typeof value === "number" ? `${(value * 100).toFixed(1)} %` : "—";
-const fmtDate = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString("fr-FR") : "—";
+type CockpitText = ReturnType<typeof useTranslations<"admin.iaCockpit">>;
 
-function modeLabel(mode: string | null | undefined): string {
+/** Number and date formatters in the reader's locale. */
+function formatters(locale: string) {
+  return {
+    fmtInt: (value: number | null | undefined) =>
+      typeof value === "number" ? value.toLocaleString(locale) : "—",
+    fmtPct: (value: number | null | undefined) =>
+      typeof value === "number" ? `${(value * 100).toFixed(1)} %` : "—",
+    fmtDate: (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString(locale) : "—"),
+    fmtMs: (value: number) =>
+      new Intl.NumberFormat(locale, { style: "unit", unit: "millisecond" }).format(value),
+  };
+}
+
+function modeLabel(t: CockpitText, mode: string | null | undefined): string {
   switch (mode) {
     case "hybrid":
-      return "Hybride (lexical + vecteurs)";
+      return t("modes.hybrid");
     case "hybrid+rerank":
-      return "Hybride + reranking";
+      return t("modes.hybridRerank");
     case "lexical":
-      return "Lexical seul";
+      return t("modes.lexical");
     case "unavailable":
-      return "Index vide";
+      return t("modes.unavailable");
     case null:
     case undefined:
-      return "Mode inconnu";
+      return t("modes.unknown");
     default:
       return mode;
   }
 }
 
-const STATUS_TEXT: Record<SourceStatus, string> = {
-  ok: "OK",
-  unavailable: "Indisponible",
-  unconfigured: "Non configuré",
-};
+/** Channel of the admin lab on Discord. */
+const LAB_CHANNEL_ID = "1548677623935139901";
+/** Environment variable that selects the RAG backend (an identifier, not language). */
+const RAG_BACKEND_ENV = "RAG_BACKEND";
+/** Author credited under a canon quote (a person's name). */
+const TORIYAMA = "Akira Toriyama";
+/** Instruction files each agent family reads (file names). */
+const CLAUDE_INSTRUCTIONS_FILE = "CLAUDE.md";
+const OTHER_AGENTS_INSTRUCTIONS_FILES = "GEMINI / CODEX.md";
+
+const strongWhite = (chunks: React.ReactNode) => <strong className="text-white">{chunks}</strong>;
+const codeTag = (chunks: React.ReactNode) => <code>{chunks}</code>;
+const codeBright = (chunks: React.ReactNode) => <code className="text-white/80">{chunks}</code>;
 
 const STATUS_CLASS: Record<SourceStatus, string> = {
   ok: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
@@ -137,23 +157,25 @@ const DOT_CLASS: Record<SourceStatus, string> = {
 };
 
 function StatusBadge({ status }: { status: SourceStatus }) {
+  const t = useTranslations("admin.iaCockpit");
   return (
     <span
       className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${STATUS_CLASS[status]}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${DOT_CLASS[status]}`} />
-      {STATUS_TEXT[status]}
+      {t(`status.${status}`)}
     </span>
   );
 }
 
 function Flag({ label, on }: { label: string; on: boolean }) {
+  const t = useTranslations("admin.iaCockpit");
   return (
     <span
       className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold ${on ? STATUS_CLASS.ok : STATUS_CLASS.unavailable}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${on ? DOT_CLASS.ok : DOT_CLASS.unavailable}`} />
-      {label} {on ? "actif" : "inactif"}
+      {t(on ? "flagOn" : "flagOff", { label })}
     </span>
   );
 }
@@ -161,18 +183,23 @@ function Flag({ label, on }: { label: string; on: boolean }) {
 /** One data source: status, target, latency, then either its details or its error. */
 function SourceRow<T>({
   report,
+  label,
   children,
 }: {
   report: SourceReport<T>;
+  /** Name of the source in the reader's language. */
+  label: string;
   children?: (data: T) => React.ReactNode;
 }) {
+  const t = useTranslations("admin.iaCockpit");
+  const { fmtMs } = formatters(useLocale());
   return (
     <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/30 p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-bold text-white">{report.label}</span>
+        <span className="font-bold text-white">{label}</span>
         <div className="flex items-center gap-2">
           {report.latencyMs !== null && (
-            <span className="font-mono text-[10px] text-white/40">{report.latencyMs} ms</span>
+            <span className="font-mono text-[10px] text-white/40">{fmtMs(report.latencyMs)}</span>
           )}
           <StatusBadge status={report.status} />
         </div>
@@ -181,27 +208,39 @@ function SourceRow<T>({
       {report.status === "ok" && report.data !== null ? (
         children?.(report.data)
       ) : (
-        <div className="text-[11px] text-red-300">{report.error ?? "Source indisponible"}</div>
+        <div className="text-[11px] text-red-300">{report.error ?? t("sourceUnavailable")}</div>
       )}
     </div>
   );
 }
 
-function SourceError({ report }: { report: SourceReport<unknown> | undefined }) {
+function SourceError({
+  report,
+  label,
+}: {
+  report: SourceReport<unknown> | undefined;
+  label: string;
+}) {
+  const t = useTranslations("admin.iaCockpit");
   if (!report || report.status === "ok") return null;
   return (
     <div className={`rounded-lg border px-3 py-2 text-[11px] ${STATUS_CLASS[report.status]}`}>
-      {report.label} — {STATUS_TEXT[report.status]} : {report.error ?? "source indisponible"}
+      {t("sourceErrorLine", {
+        label,
+        status: t(`status.${report.status}`),
+        error: report.error ?? t("sourceUnavailableLower"),
+      })}
     </div>
   );
 }
 
-const TABS: Array<{ key: IaCockpitTab; label: string; icon: LucideIcon }> = [
-  { key: "overview", label: "Supervision & Test Direct", icon: Activity },
-  { key: "training", label: "Entraînement RAG & Évaluations", icon: Award },
-  { key: "canon", label: "Doctrine de Canonicité & Toriyama", icon: Scale },
-  { key: "corpus", label: "Corpus manga, databooks & OCR", icon: BookOpen },
-  { key: "agents", label: "Agents Autonomes & Objectifs", icon: Users },
+/** Cockpit tabs; each label is `admin.iaCockpit.tabs.<key>`. */
+const TABS: Array<{ key: IaCockpitTab; icon: LucideIcon }> = [
+  { key: "overview", icon: Activity },
+  { key: "training", icon: Award },
+  { key: "canon", icon: Scale },
+  { key: "corpus", icon: BookOpen },
+  { key: "agents", icon: Users },
 ];
 
 const HEADER_SOURCES: Array<{ key: IaSourceKey; name: string }> = [
@@ -214,6 +253,11 @@ const HEADER_SOURCES: Array<{ key: IaSourceKey; name: string }> = [
 export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const t = useTranslations("admin.iaCockpit");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const { fmtInt, fmtPct, fmtDate, fmtMs } = formatters(locale);
+  const statusText = (status: SourceStatus) => t(`status.${status}`);
 
   const activeTab = parseCockpitTab(searchParams.get("tab"), initialTab);
 
@@ -249,7 +293,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
       setData(json as IaDashboardData);
       setLoadFailure(null);
     } catch (err) {
-      if (ticket === latestFetch.current) setLoadFailure(describeNetworkFailure(err));
+      if (ticket === latestFetch.current) setLoadFailure(failureOf(err));
     } finally {
       if (ticket === latestFetch.current) setIsRefreshing(false);
     }
@@ -277,7 +321,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
       });
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        setNotice({ kind: "error", text: json?.error ?? `Erreur HTTP ${res.status}` });
+        setNotice({ kind: "error", text: json?.error ?? t("httpError", { status: res.status }) });
         return null;
       }
       if (typeof json?.notice === "string") setNotice({ kind: "info", text: json.notice });
@@ -294,11 +338,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
     setOcrResult(null);
     const result = await postAction({ action: "ocr_probe", imageBase64: ocrImage, language: "ja" });
     if (result)
-      setOcrResult(
-        typeof result.result?.text === "string"
-          ? result.result.text
-          : "Réponse OCR reçue sans texte.",
-      );
+      setOcrResult(typeof result.result?.text === "string" ? result.result.text : t("ocrNoText"));
     setOcrBusy(false);
   };
 
@@ -329,7 +369,10 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
     setIsRunningEval(true);
     setEvalMessage({
       kind: "info",
-      text: `Évaluation en cours sur ${evalSampleSize > 0 ? `${evalSampleSize} cas dorés` : "tout le jeu doré"}…`,
+      text:
+        evalSampleSize > 0
+          ? t("evalRunningSample", { count: evalSampleSize })
+          : t("evalRunningAll"),
     });
     try {
       const res = await fetch("/api/admin/ai", {
@@ -339,7 +382,10 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
       });
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        setEvalMessage({ kind: "error", text: json?.error ?? `Erreur HTTP ${res.status}` });
+        setEvalMessage({
+          kind: "error",
+          text: json?.error ?? t("httpError", { status: res.status }),
+        });
         return;
       }
       const metrics = json.metrics as CockpitEvalResult;
@@ -347,8 +393,8 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
       setEvalMessage({
         kind: "ok",
         text: metrics.persisted
-          ? `Évaluation de ${metrics.engine} terminée et historisée par le bot (visible ici après synchronisation du miroir PostgreSQL).`
-          : `Évaluation de ${metrics.engine} terminée ; non historisée (l'historique bot.rag_eval_history appartient au bot).`,
+          ? t("evalDonePersisted", { engine: metrics.engine })
+          : t("evalDoneNotPersisted", { engine: metrics.engine }),
       });
       fetchData(true);
     } catch (err) {
@@ -447,6 +493,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
 
   const latestEval = summary?.latestEval ?? null;
   const countsReport = summary && sources ? sources[summary.countsSource] : undefined;
+  const countsLabel = summary ? t(`sources.${summary.countsSource}`) : "";
   const servingStatus = summary?.serving.status;
   const gatewayReady = sources?.botRag.data?.gatewayReady ?? null;
 
@@ -462,7 +509,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               </div>
               <div>
                 <h1 className="text-xl font-black uppercase tracking-wider text-white flex items-center gap-2">
-                  IA &amp; CANON COCKPIT
+                  {t("title")}
                   {summary && (
                     <span
                       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${summary.status === "ok" ? STATUS_CLASS.ok : STATUS_CLASS.unavailable}`}
@@ -471,15 +518,12 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                         className={`h-1.5 w-1.5 rounded-full ${summary.status === "ok" ? DOT_CLASS.ok : DOT_CLASS.unavailable}`}
                       />
                       {summary.status === "ok"
-                        ? "TOUTES SOURCES OK"
-                        : `${summary.failing.length} SOURCE(S) EN DÉFAUT`}
+                        ? t("allSourcesOk")
+                        : t("failingSources", { count: summary.failing.length })}
                     </span>
                   )}
                 </h1>
-                <p className="text-xs text-white/50">
-                  Shenron (RAG, LLM, OCR, crawl), doctrine de canonicité, entraînement RAG et agents
-                  autonomes
-                </p>
+                <p className="text-xs text-white/50">{t("subtitle")}</p>
               </div>
             </div>
           </div>
@@ -499,8 +543,8 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     <span>{name}</span>
                     <span className="font-mono text-[10px] text-white/40">
                       {report.latencyMs !== null
-                        ? `${report.latencyMs}ms`
-                        : STATUS_TEXT[report.status]}
+                        ? fmtMs(report.latencyMs)
+                        : statusText(report.status)}
                     </span>
                   </div>
                 );
@@ -512,24 +556,24 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                 onClick={() => fetchData()}
                 disabled={isRefreshing}
                 className="btn btn-ghost btn-xs h-7 px-2 text-white/70 hover:text-white flex items-center gap-1"
-                title="Actualiser les données"
+                title={t("refreshTitle")}
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin text-dbz-orange" : ""}`}
                 />
-                <span className="text-[11px]">Actualiser</span>
+                <span className="text-[11px]">{t("refresh")}</span>
               </button>
 
               <select
                 value={autoRefreshInterval}
                 onChange={(e) => setAutoRefreshInterval(Number(e.target.value))}
                 className="bg-transparent text-[11px] text-white/60 outline-none cursor-pointer"
-                title="Cadence de rafraîchissement automatique"
+                title={t("autoRefreshTitle")}
               >
-                <option value="5000">Auto 5s</option>
-                <option value="15000">Auto 15s</option>
-                <option value="30000">Auto 30s</option>
-                <option value="0">Manuel</option>
+                <option value="5000">{t("autoEvery", { seconds: 5 })}</option>
+                <option value="15000">{t("autoEvery", { seconds: 15 })}</option>
+                <option value="30000">{t("autoEvery", { seconds: 30 })}</option>
+                <option value="0">{t("manual")}</option>
               </select>
             </div>
 
@@ -539,17 +583,17 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               className="btn btn-ghost btn-xs h-8 px-2.5 text-xs text-white/60 hover:text-white border border-white/10 rounded-lg flex items-center gap-1"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              Détecteur Public
+              {t("publicDetector")}
             </Link>
           </div>
         </div>
 
         {/* Bandeau d'onglets */}
         <nav
-          aria-label="Sections du cockpit IA"
+          aria-label={t("tabsLabel")}
           className="mt-5 flex flex-wrap gap-1 border-t border-dbz-border/50 pt-4"
         >
-          {TABS.map(({ key, label, icon: Icon }) => {
+          {TABS.map(({ key, icon: Icon }) => {
             const badge =
               key === "training"
                 ? summary?.pendingFeedbacks
@@ -569,7 +613,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                {label}
+                {t(`tabs.${key}`)}
                 {badge ? (
                   <span
                     className={`rounded-full px-1.5 py-0.2 text-[10px] text-white font-mono font-bold ${
@@ -593,8 +637,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
           className="flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-xs text-blue-300"
         >
           <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-          Chargement du cockpit : les sources IA répondent une à une, les indicateurs restent à « —
-          » d'ici là.
+          {t("loading")}
         </div>
       )}
 
@@ -604,15 +647,19 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
           className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${STATUS_CLASS.unavailable}`}
         >
           <span>
-            Cockpit non actualisé — /api/admin/ai : {loadFailure.text}
-            {data ? ` (dernières données : ${fmtDate(data.timestamp)})` : ""}
+            {data
+              ? t("staleWithData", {
+                  error: cockpitFailureText(t, loadFailure),
+                  date: fmtDate(data.timestamp),
+                })
+              : t("stale", { error: cockpitFailureText(t, loadFailure) })}
           </span>
           {loadFailure.kind === "unauthenticated" || loadFailure.kind === "forbidden" ? (
             <Link
               href={`/signin?callbackURL=${encodeURIComponent(`/admin/ai?tab=${activeTab}`)}`}
               className="font-semibold underline"
             >
-              Se reconnecter
+              {t("signInAgain")}
             </Link>
           ) : (
             <button
@@ -621,7 +668,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               disabled={isRefreshing}
               className="font-semibold underline disabled:opacity-50"
             >
-              Réessayer
+              {t("retry")}
             </button>
           )}
         </div>
@@ -641,9 +688,9 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
           <button
             onClick={() => setNotice(null)}
             className="text-white/50 hover:text-white"
-            title="Fermer"
+            title={tCommon("close")}
           >
-            Fermer
+            {tCommon("close")}
           </button>
         </div>
       )}
@@ -655,43 +702,37 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
         >
           <div className="md:col-span-2 xl:col-span-4">
             <h2 id="corpus-title" className="text-xl font-bold text-white">
-              Corpus éditorial
+              {t("corpusTitle")}
             </h2>
-            <p className="mt-1 max-w-3xl text-sm text-white/55">
-              Shenron fournit les modèles et le RAG ; Shenron conserve les sources, les arbitrages
-              OCR, les traductions et la publication. Chaque action ci-dessous ouvre la surface
-              réelle de son propriétaire.
-            </p>
+            <p className="mt-1 max-w-3xl text-sm text-white/55">{t("corpusIntro")}</p>
           </div>
           <CorpusLink
             href="/workshop/transcription"
-            title="Manga & OCR"
-            text="Relecture, défauts OCR et arbitrage multi-agents."
+            title={t("corpusLinks.transcription.title")}
+            text={t("corpusLinks.transcription.text")}
           />
           <CorpusLink
             href="/workshop/translation"
-            title="Databooks & traductions"
-            text="Pages, campagnes, traductions FR et gelures d'écriture."
+            title={t("corpusLinks.translation.title")}
+            text={t("corpusLinks.translation.text")}
           />
           <CorpusLink
             href="/admin/db-universe/databooks"
-            title="Catalogue databooks"
-            text="Métadonnées éditoriales et ouvrages officiels."
+            title={t("corpusLinks.databooks.title")}
+            text={t("corpusLinks.databooks.text")}
           />
           <CorpusLink
             href="/admin/ai?tab=canon"
-            title="Canon & preuves"
-            text="Doctrine, références et verdicts contrôlés."
+            title={t("corpusLinks.canon.title")}
+            text={t("corpusLinks.canon.text")}
           />
           <CorpusLiveStatus />
           <Card className="border-dbz-border bg-dbz-card md:col-span-2 xl:col-span-4">
             <CardHeader>
-              <CardTitle className="text-base text-white">Sonde OCR Shenron</CardTitle>
+              <CardTitle className="text-base text-white">{t("ocrProbeTitle")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm text-white/55">
-                Envoyer une planche à l’endpoint OCR Shenron réel pour vérifier la chaîne de calcul.
-              </p>
+              <p className="text-sm text-white/55">{t("ocrProbeHint")}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="file"
@@ -707,7 +748,10 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     const rejection = ocrProbeFileError(file);
                     if (rejection) {
                       setOcrImage(null);
-                      setNotice({ kind: "error", text: rejection });
+                      setNotice({
+                        kind: "error",
+                        text: t(`ocrProbeErrors.${rejection.key}`, rejection.values),
+                      });
                       return;
                     }
                     setOcrImage(bytesToBase64(new Uint8Array(await file.arrayBuffer())));
@@ -719,7 +763,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   disabled={!ocrImage || ocrBusy}
                   className="btn bg-dbz-orange px-4 py-2 text-sm font-bold text-black disabled:opacity-40"
                 >
-                  {ocrBusy ? "Analyse…" : "Tester OCR"}
+                  {ocrBusy ? t("ocrAnalyzing") : t("ocrTest")}
                 </button>
               </div>
               {ocrResult !== null && (
@@ -741,13 +785,13 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
             <div className="rounded-xl border border-dbz-border bg-dbz-card/60 p-4">
               <div className="text-[11px] font-semibold text-white/50 uppercase">
-                Moteur RAG actif
+                {t("activeEngine")}
               </div>
               <div className="mt-1 text-base font-black text-white">
                 {data?.backend.engine ?? "—"}
               </div>
               <div className="mt-1 font-mono text-[10px] text-white/40">
-                RAG_BACKEND={data ? (data.backend.raw ?? "non défini") : "—"}
+                {RAG_BACKEND_ENV}={data ? (data.backend.raw ?? t("notDefined")) : "—"}
               </div>
               {servingStatus && (
                 <div className="mt-1.5">
@@ -757,7 +801,9 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
             </div>
 
             <div className="rounded-xl border border-dbz-border bg-dbz-card/60 p-4">
-              <div className="text-[11px] font-semibold text-white/50 uppercase">Documents RAG</div>
+              <div className="text-[11px] font-semibold text-white/50 uppercase">
+                {t("ragDocuments")}
+              </div>
               <div className="mt-1 text-2xl font-black text-white font-mono">
                 {fmtInt(summary?.documents)}
               </div>
@@ -771,27 +817,29 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                 )}
                 {countsReport
                   ? countsReport.status === "ok"
-                    ? countsReport.label
-                    : `${countsReport.label} : ${countsReport.error ?? STATUS_TEXT[countsReport.status]}`
+                    ? countsLabel
+                    : `${countsLabel} : ${countsReport.error ?? statusText(countsReport.status)}`
                   : "—"}
               </div>
             </div>
 
             <div className="rounded-xl border border-dbz-border bg-dbz-card/60 p-4">
-              <div className="text-[11px] font-semibold text-white/50 uppercase">Vecteurs RAG</div>
+              <div className="text-[11px] font-semibold text-white/50 uppercase">
+                {t("ragVectors")}
+              </div>
               <div className="mt-1 text-2xl font-black text-white font-mono">
                 {fmtInt(summary?.vectors)}
               </div>
               <div
                 className={`text-[10px] mt-1 flex items-center gap-1 ${summary?.mode ? "text-emerald-400" : "text-red-400"}`}
               >
-                <Cpu className="h-3 w-3" /> {summary ? modeLabel(summary.mode) : "—"}
+                <Cpu className="h-3 w-3" /> {summary ? modeLabel(t, summary.mode) : "—"}
               </div>
             </div>
 
             <div className="rounded-xl border border-dbz-border bg-dbz-card/60 p-4">
               <div className="text-[11px] font-semibold text-white/50 uppercase">
-                Banc Doré (Gold-Set)
+                {t("goldBench")}
               </div>
               <div className="mt-1 text-2xl font-black text-white font-mono">
                 {fmtInt(summary?.goldCases)}
@@ -799,15 +847,15 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div className="text-[10px] text-white/40 mt-1">
                 {sources?.goldSet.status === "ok"
                   ? latestEval
-                    ? `Dernière éval : ${latestEval.casesCount} cas`
-                    : "Aucune évaluation historisée"
+                    ? t("lastEvalCases", { count: latestEval.casesCount })
+                    : t("noEvalHistory")
                   : (sources?.goldSet.error ?? "—")}
               </div>
             </div>
 
             <div className="rounded-xl border border-dbz-border bg-dbz-card/60 p-4">
               <div className="text-[11px] font-semibold text-white/50 uppercase">
-                Dernier Recall@5
+                {t("lastRecall5")}
               </div>
               <div className="mt-1 text-2xl font-black text-emerald-400 font-mono">
                 {fmtPct(latestEval?.recall5)}
@@ -815,26 +863,30 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div className="text-[10px] text-white/40 mt-1">
                 {latestEval
                   ? fmtDate(latestEval.createdAt)
-                  : (sources?.evalHistory.error ?? "Aucun instantané")}
+                  : (sources?.evalHistory.error ?? t("noSnapshot"))}
               </div>
             </div>
 
             <div className="rounded-xl border border-dbz-border bg-dbz-card/60 p-4">
-              <div className="text-[11px] font-semibold text-white/50 uppercase">Dernier MRR</div>
+              <div className="text-[11px] font-semibold text-white/50 uppercase">
+                {t("lastMrr")}
+              </div>
               <div className="mt-1 text-2xl font-black text-cyan-400 font-mono">
                 {fmtPct(latestEval?.mrr)}
               </div>
-              <div className="text-[10px] text-white/40 mt-1">Rang moyen du 1er hit juste</div>
+              <div className="text-[10px] text-white/40 mt-1">{t("mrrHint")}</div>
             </div>
 
             <div className="rounded-xl border border-dbz-border bg-dbz-card/60 p-4">
-              <div className="text-[11px] font-semibold text-white/50 uppercase">Feedbacks RAG</div>
+              <div className="text-[11px] font-semibold text-white/50 uppercase">
+                {t("ragFeedbacks")}
+              </div>
               <div className="mt-1 text-2xl font-black text-white font-mono">
                 {fmtInt(sources?.feedbacks.data?.total)}
               </div>
               <div className="text-[10px] text-amber-400 mt-1">
                 {sources?.feedbacks.status === "ok"
-                  ? `${sources.feedbacks.data?.pending ?? 0} en attente d'arbitrage`
+                  ? t("pendingArbitration", { count: sources.feedbacks.data?.pending ?? 0 })
                   : (sources?.feedbacks.error ?? "—")}
               </div>
             </div>
@@ -846,16 +898,13 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <Server className="h-5 w-5 text-dbz-orange" />
-                  Sources IA en direct
+                  {t("liveSourcesTitle")}
                 </h2>
-                <p className="text-xs text-white/50">
-                  Chaque source rend son propre état ; une source en défaut n'est jamais remplacée
-                  par une valeur de repli.
-                </p>
+                <p className="text-xs text-white/50">{t("liveSourcesHint")}</p>
               </div>
 
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                <SourceRow report={sources.shenronHealth}>
+                <SourceRow report={sources.shenronHealth} label={t("sources.shenronHealth")}>
                   {(health) => (
                     <div className="flex flex-wrap gap-1.5">
                       <Flag label="RAG" on={health.rag} />
@@ -865,15 +914,21 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   )}
                 </SourceRow>
 
-                <SourceRow report={sources.shenronRagStats}>
+                <SourceRow report={sources.shenronRagStats} label={t("sources.shenronRagStats")}>
                   {(stats) => (
                     <div className="space-y-1 text-[11px] text-white/70">
                       <div>
-                        {fmtInt(stats.chunks)} documents · {fmtInt(stats.vectors)} vecteurs alignés
                         {stats.vectorsStored !== null
-                          ? ` (${fmtInt(stats.vectorsStored)} stockés)`
-                          : ""}{" "}
-                        · {fmtInt(stats.sources)} sources
+                          ? t("ragAlignedStored", {
+                              chunks: fmtInt(stats.chunks),
+                              vectors: fmtInt(stats.vectors),
+                              stored: fmtInt(stats.vectorsStored),
+                            })
+                          : t("ragAligned", {
+                              chunks: fmtInt(stats.chunks),
+                              vectors: fmtInt(stats.vectors),
+                            })}{" "}
+                        · {t("ragSources", { count: fmtInt(stats.sources) })}
                       </div>
                       {stats.kinds.length > 0 && (
                         <div className="text-white/50">
@@ -887,42 +942,55 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   )}
                 </SourceRow>
 
-                <SourceRow report={sources.shenronRagProbe}>
+                <SourceRow report={sources.shenronRagProbe} label={t("sources.shenronRagProbe")}>
                   {(probe) => (
                     <div className="text-[11px] text-white/70">
-                      {modeLabel(probe.mode)} · {probe.hits} résultat(s) pour « {probe.query} »
+                      {t("probeLine", {
+                        mode: modeLabel(t, probe.mode),
+                        count: probe.hits,
+                        query: probe.query,
+                      })}
                     </div>
                   )}
                 </SourceRow>
 
-                <SourceRow report={sources.yoloWeb}>
+                <SourceRow report={sources.yoloWeb} label={t("sources.yoloWeb")}>
                   {(web) => (
                     <div className="text-[11px] text-white/70">
-                      {web.server} · {fmtInt(web.tools)} outils MCP · CDP {web.cdpEndpoint} (
-                      {web.cdpBrowser})
+                      {t("yoloLine", {
+                        server: web.server,
+                        tools: fmtInt(web.tools),
+                        endpoint: web.cdpEndpoint,
+                        browser: web.cdpBrowser,
+                      })}
                     </div>
                   )}
                 </SourceRow>
 
-                <SourceRow report={sources.botRag}>
+                <SourceRow report={sources.botRag} label={t("sources.botRag")}>
                   {(bot) => (
                     <div className="text-[11px] text-white/70">
-                      {fmtInt(bot.chunks)} documents · {fmtInt(bot.vectors)} vecteurs ·{" "}
-                      {modeLabel(bot.mode)}
-                      {bot.builtAt ? ` · construit le ${fmtDate(bot.builtAt)}` : ""}
-                      {data?.backend.value === "shenron"
-                        ? " · hors trafic (RAG_BACKEND=shenron)"
-                        : " · sert le trafic"}
+                      {[
+                        t("botCounts", {
+                          chunks: fmtInt(bot.chunks),
+                          vectors: fmtInt(bot.vectors),
+                        }),
+                        modeLabel(t, bot.mode),
+                        bot.builtAt ? t("builtAt", { date: fmtDate(bot.builtAt) }) : null,
+                        data?.backend.value === "shenron" ? t("offTraffic") : t("servesTraffic"),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </div>
                   )}
                 </SourceRow>
 
-                <SourceRow report={sources.evalHistory}>
+                <SourceRow report={sources.evalHistory} label={t("sources.evalHistory")}>
                   {(rows) => (
                     <div className="text-[11px] text-white/70">
-                      {rows.length} instantané(s) récent(s)
+                      {t("snapshots", { count: rows.length })}
                       {rows[0]
-                        ? ` · dernier le ${fmtDate(rows[0].createdAt)} (miroir PostgreSQL du bot)`
+                        ? ` · ${t("lastSnapshot", { date: fmtDate(rows[0].createdAt) })}`
                         : ""}
                     </div>
                   )}
@@ -937,11 +1005,10 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-dbz-orange" />
-                  Banc d'Essai Multi-Moteurs en Direct
+                  {t("benchTitle")}
                 </h2>
                 <p className="text-xs text-white/50">
-                  La requête interroge en parallèle le moteur RAG actif (
-                  {data?.backend.engine ?? "—"}), la doctrine canonique et la recherche manga.
+                  {t("benchHint", { engine: data?.backend.engine ?? "—" })}
                 </p>
               </div>
 
@@ -980,7 +1047,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   value={testQuery}
                   onChange={(e) => setTestQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleRunTest()}
-                  placeholder="Exemple : Quel est le niveau de Freezer lors de sa première transformation ? Broly 1993 est-il canon ?"
+                  placeholder={t("benchQueryPlaceholder")}
                   className="w-full rounded-xl border border-dbz-border bg-black/40 pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-dbz-orange transition-colors"
                 />
               </div>
@@ -994,7 +1061,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                 ) : (
                   <Play className="h-4 w-4 fill-current" />
                 )}
-                Diagnostiquer
+                {t("diagnose")}
               </button>
             </div>
 
@@ -1003,10 +1070,13 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div className="mt-6 space-y-4 border-t border-white/10 pt-5">
                 <div className="flex items-center justify-between text-xs text-white/60">
                   <span>
-                    Résultats pour : <strong className="text-white">« {testResult.query} »</strong>
+                    {t.rich("resultsFor", {
+                      query: testResult.query,
+                      strong: strongWhite,
+                    })}
                   </span>
                   <span className="font-mono bg-white/5 px-2 py-0.5 rounded border border-white/10">
-                    Latence totale : {testResult.latencyMs} ms
+                    {t("totalLatency", { ms: testResult.latencyMs })}
                   </span>
                 </div>
 
@@ -1016,7 +1086,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold uppercase text-white/70 flex items-center gap-1.5">
                         <Scale className="h-3.5 w-3.5 text-amber-400" />
-                        Doctrine Canonique
+                        {t("canonDoctrine")}
                       </span>
                       {testResult.canon ? (
                         <span
@@ -1031,7 +1101,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                           {testResult.canon.tierLabel} ({testResult.canon.score}/100)
                         </span>
                       ) : (
-                        <span className="text-[10px] text-white/40">Inconnu</span>
+                        <span className="text-[10px] text-white/40">{t("unknown")}</span>
                       )}
                     </div>
 
@@ -1039,21 +1109,22 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                       <div className="space-y-2 text-xs">
                         <div className="font-semibold text-white">{testResult.canon.verdict}</div>
                         <div className="text-white/60 text-[11px] leading-relaxed">
-                          Nature : {testResult.canon.nature}
+                          {t("nature", { nature: testResult.canon.nature })}
                         </div>
                         {testResult.canon.toriyamaQuote && (
                           <div className="rounded-lg bg-dbz-orange/5 p-2.5 border border-dbz-orange/30 text-[11px] italic text-white/80">
                             « {testResult.canon.toriyamaQuote.text} »
                             <div className="mt-1 font-sans not-italic text-[10px] text-white/40">
-                              — Akira Toriyama ({testResult.canon.toriyamaQuote.source})
+                              {t("quoteAttribution", {
+                                author: TORIYAMA,
+                                source: testResult.canon.toriyamaQuote.source,
+                              })}
                             </div>
                           </div>
                         )}
                       </div>
                     ) : (
-                      <div className="text-xs text-white/40 italic">
-                        Aucune règle canon spécifique activée.
-                      </div>
+                      <div className="text-xs text-white/40 italic">{t("noCanonRule")}</div>
                     )}
                   </div>
 
@@ -1062,19 +1133,19 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold uppercase text-white/70 flex items-center gap-1.5">
                         <Database className="h-3.5 w-3.5 text-cyan-400" />
-                        RAG ({testResult.rag.data?.results.length ?? 0})
+                        {t("ragResultsTitle", { count: testResult.rag.data?.results.length ?? 0 })}
                       </span>
                       <span className="text-[10px] text-white/40">
-                        {testResult.rag.label} ·{" "}
+                        {testResult.backend.engine} ·{" "}
                         {testResult.rag.data
-                          ? modeLabel(testResult.rag.data.mode)
-                          : STATUS_TEXT[testResult.rag.status]}
+                          ? modeLabel(t, testResult.rag.data.mode)
+                          : statusText(testResult.rag.status)}
                       </span>
                     </div>
 
                     <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
                       {testResult.rag.status !== "ok" ? (
-                        <SourceError report={testResult.rag} />
+                        <SourceError report={testResult.rag} label={testResult.backend.engine} />
                       ) : testResult.rag.data && testResult.rag.data.results.length > 0 ? (
                         testResult.rag.data.results.map((hit, idx) => (
                           <div
@@ -1087,7 +1158,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                               </span>
                               {typeof hit.score === "number" && (
                                 <span className="font-mono text-[10px] text-white/40">
-                                  Score: {hit.score.toFixed(2)}
+                                  {t("score", { score: hit.score.toFixed(2) })}
                                 </span>
                               )}
                             </div>
@@ -1097,9 +1168,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                           </div>
                         ))
                       ) : (
-                        <div className="text-xs text-white/40 italic">
-                          Aucun passage retourné par le moteur.
-                        </div>
+                        <div className="text-xs text-white/40 italic">{t("noPassage")}</div>
                       )}
                     </div>
                   </div>
@@ -1109,14 +1178,17 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold uppercase text-white/70 flex items-center gap-1.5">
                         <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
-                        Manga 42 Tomes ({testResult.manga.data?.length ?? 0})
+                        {t("mangaTitle", {
+                          volumes: DRAGON_BALL_TANKOBON.volumes,
+                          count: testResult.manga.data?.length ?? 0,
+                        })}
                       </span>
-                      <span className="text-[10px] text-white/40">OCR Bulles</span>
+                      <span className="text-[10px] text-white/40">{t("ocrBubbles")}</span>
                     </div>
 
                     <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
                       {testResult.manga.status !== "ok" ? (
-                        <SourceError report={testResult.manga} />
+                        <SourceError report={testResult.manga} label={t("sources.mangaSearch")} />
                       ) : testResult.manga.data && testResult.manga.data.length > 0 ? (
                         testResult.manga.data.map((m, idx) => (
                           <div
@@ -1125,10 +1197,14 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                           >
                             <div className="flex items-center justify-between font-medium text-white">
                               <span className="text-emerald-400 font-bold">
-                                {m.series.toUpperCase()} {m.volume} — Planche {m.page}
+                                {t("mangaHit", {
+                                  series: m.series.toUpperCase(),
+                                  volume: m.volume,
+                                  page: m.page,
+                                })}
                               </span>
                               <span className="font-mono text-[10px] text-white/40">
-                                Score: {m.score.toFixed(1)}
+                                {t("score", { score: m.score.toFixed(1) })}
                               </span>
                             </div>
                             <p className="text-[11px] text-white/70 line-clamp-3 leading-relaxed [&>mark]:bg-dbz-orange/40 [&>mark]:text-white [&>mark]:px-0.5 rounded">
@@ -1139,9 +1215,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                           </div>
                         ))
                       ) : (
-                        <div className="text-xs text-white/40 italic">
-                          Aucune planche correspondante.
-                        </div>
+                        <div className="text-xs text-white/40 italic">{t("noPage")}</div>
                       )}
                     </div>
                   </div>
@@ -1156,22 +1230,21 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <MessageSquare className="h-5 w-5 text-blue-400" />
-                  Flux Direct Discord — lab-ia-admin
+                  {t("discordTitle")}
                 </h2>
                 <p className="text-xs text-white/50">
-                  Canal privé (1548677623935139901) : échangez directement avec Shenron Bot et tous
-                  les agents du monorepo.
+                  {t("discordHint", { channel: LAB_CHANNEL_ID })}
                 </p>
               </div>
               <span className="text-xs font-mono text-white/40 bg-white/5 px-2.5 py-1 rounded border border-white/10">
-                Canal : 1548677623935139901
+                {t("discordChannel", { channel: LAB_CHANNEL_ID })}
               </span>
             </div>
 
             {/* Messages récents */}
             <div className="max-h-[260px] overflow-y-auto space-y-2 rounded-xl border border-white/10 bg-black/50 p-4 font-mono text-xs">
               {sources && sources.labMessages.status !== "ok" ? (
-                <SourceError report={sources.labMessages} />
+                <SourceError report={sources.labMessages} label={t("sources.labMessages")} />
               ) : sources?.labMessages.data && sources.labMessages.data.length > 0 ? (
                 sources.labMessages.data.map((m, idx) => {
                   const isShenron = m.author.toLowerCase().includes("shenron");
@@ -1190,7 +1263,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                         </span>
                         <span>•</span>
                         <span>
-                          {m.timestamp ? new Date(m.timestamp).toLocaleTimeString("fr-FR") : "—"}
+                          {m.timestamp ? new Date(m.timestamp).toLocaleTimeString(locale) : "—"}
                         </span>
                       </div>
                       <div className="text-white/80 whitespace-pre-wrap font-sans text-xs">
@@ -1200,7 +1273,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   );
                 })
               ) : (
-                <div className="text-white/40 italic">Aucun message récent dans le salon.</div>
+                <div className="text-white/40 italic">{t("noLabMessage")}</div>
               )}
             </div>
 
@@ -1210,7 +1283,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                 type="text"
                 value={discordInput}
                 onChange={(e) => setDiscordInput(e.target.value)}
-                placeholder="Transmettre une instruction immédiate ou poser une question aux agents..."
+                placeholder={t("discordPlaceholder")}
                 className="flex-1 rounded-xl border border-dbz-border bg-black/40 px-4 py-2 text-sm text-white placeholder:text-white/30 outline-none focus:border-blue-400 transition-colors"
               />
               <button
@@ -1223,7 +1296,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                Transmettre
+                {t("send")}
               </button>
             </form>
           </div>
@@ -1241,11 +1314,10 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <Award className="h-5 w-5 text-dbz-orange" />
-                  Banc d'Évaluation &amp; Surveillance des Régressions
+                  {t("evalTitle")}
                 </h2>
                 <p className="text-xs text-white/50">
-                  Recall@1, Recall@5, MRR et nDCG@10 du moteur actif ({data?.backend.engine ?? "—"})
-                  sur le jeu doré versionné.
+                  {t("evalHint", { engine: data?.backend.engine ?? "—" })}
                 </p>
               </div>
 
@@ -1255,9 +1327,9 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   onChange={(e) => setEvalSampleSize(Number(e.target.value))}
                   className="rounded-lg border border-dbz-border bg-black/40 px-3 py-2 text-xs text-white outline-none"
                 >
-                  <option value="10">10 cas</option>
-                  <option value="25">25 cas</option>
-                  <option value="0">Tous les cas ({fmtInt(summary?.goldCases)})</option>
+                  <option value="10">{t("sampleCases", { count: 10 })}</option>
+                  <option value="25">{t("sampleCases", { count: 25 })}</option>
+                  <option value="0">{t("allCases", { count: fmtInt(summary?.goldCases) })}</option>
                 </select>
 
                 <button
@@ -1270,7 +1342,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   ) : (
                     <Play className="h-4 w-4 fill-current" />
                   )}
-                  Lancer Évaluation
+                  {t("runEval")}
                 </button>
               </div>
             </div>
@@ -1293,7 +1365,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
             {liveEvalResult && (
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 border-t border-white/10 pt-4">
                 <div className="rounded-xl border border-white/10 bg-black/40 p-3">
-                  <div className="text-[10px] text-white/50 uppercase">Cas</div>
+                  <div className="text-[10px] text-white/50 uppercase">{t("cases")}</div>
                   <div className="text-xl font-bold text-white font-mono">
                     {liveEvalResult.cases}
                   </div>
@@ -1330,22 +1402,22 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
           <div className="rounded-2xl border border-dbz-border bg-dbz-card p-6 shadow-xl space-y-4">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Clock className="h-4 w-4 text-white/60" />
-              Historique des Instantanés d'Évaluation (bot.rag_eval_history, miroir PostgreSQL)
+              {t("historyTitle")}
             </h3>
-            <SourceError report={sources?.evalHistory} />
+            <SourceError report={sources?.evalHistory} label={t("sources.evalHistory")} />
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-white/80">
                 <thead className="border-b border-white/10 text-[11px] uppercase text-white/40 font-mono">
                   <tr>
-                    <th className="py-2.5 px-3">Date</th>
-                    <th className="py-2.5 px-3">Cas</th>
+                    <th className="py-2.5 px-3">{t("colDate")}</th>
+                    <th className="py-2.5 px-3">{t("cases")}</th>
                     <th className="py-2.5 px-3">Recall@1</th>
                     <th className="py-2.5 px-3">Recall@5</th>
                     <th className="py-2.5 px-3">MRR</th>
                     <th className="py-2.5 px-3">nDCG@10</th>
-                    <th className="py-2.5 px-3">Durée</th>
-                    <th className="py-2.5 px-3">Statut</th>
+                    <th className="py-2.5 px-3">{t("colDuration")}</th>
+                    <th className="py-2.5 px-3">{t("colStatus")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5 font-mono">
@@ -1362,15 +1434,16 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                         </td>
                         <td className="py-2.5 px-3 text-cyan-400">{fmtPct(snap.mrr)}</td>
                         <td className="py-2.5 px-3 text-purple-400">{fmtPct(snap.ndcg)}</td>
-                        <td className="py-2.5 px-3 text-white/40">{snap.durationMs} ms</td>
+                        <td className="py-2.5 px-3 text-white/40">{fmtMs(snap.durationMs)}</td>
                         <td className="py-2.5 px-3">
                           {snap.missesCount === 0 ? (
                             <span className="inline-flex items-center gap-1 text-emerald-400">
-                              <CheckCircle2 className="h-3 w-3" /> Parfait
+                              <CheckCircle2 className="h-3 w-3" /> {t("perfect")}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-amber-400">
-                              <AlertTriangle className="h-3 w-3" /> {snap.missesCount} échec(s)
+                              <AlertTriangle className="h-3 w-3" />{" "}
+                              {t("failures", { count: snap.missesCount })}
                             </span>
                           )}
                         </td>
@@ -1380,8 +1453,8 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     <tr>
                       <td colSpan={8} className="py-4 text-center text-white/40 italic">
                         {sources?.evalHistory.status === "ok"
-                          ? "Aucun instantané d'évaluation enregistré."
-                          : "Historique indisponible."}
+                          ? t("noEvalSnapshot")
+                          : t("historyUnavailable")}
                       </td>
                     </tr>
                   )}
@@ -1396,23 +1469,21 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
                   <Award className="h-4 w-4 text-dbz-orange" />
-                  Cas Dorés du RAG ({fmtInt(summary?.goldCases)})
+                  {t("goldTitle", { count: fmtInt(summary?.goldCases) })}
                 </h3>
               </div>
-              <SourceError report={sources?.goldSet} />
+              <SourceError report={sources?.goldSet} label={t("sources.goldSet")} />
 
               <form
                 onSubmit={handleAddGoldCase}
                 className="space-y-2 rounded-xl border border-white/10 bg-black/30 p-3"
               >
-                <div className="text-xs font-bold text-white/80">
-                  Ajouter un cas au jeu doré (écrit par le bot)
-                </div>
+                <div className="text-xs font-bold text-white/80">{t("goldAdd")}</div>
                 <input
                   type="text"
                   value={newGoldQ}
                   onChange={(e) => setNewGoldQ(e.target.value)}
-                  placeholder="Question canonique précise..."
+                  placeholder={t("goldQuestionPlaceholder")}
                   className="w-full rounded-lg border border-dbz-border bg-black/40 px-3 py-1.5 text-xs text-white outline-none"
                 />
                 <div className="flex gap-2">
@@ -1420,7 +1491,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     type="text"
                     value={newGoldExpect}
                     onChange={(e) => setNewGoldExpect(e.target.value)}
-                    placeholder="Mots-clés attendus (séparés par virgules)..."
+                    placeholder={t("goldExpectPlaceholder")}
                     className="flex-1 rounded-lg border border-dbz-border bg-black/40 px-3 py-1.5 text-xs text-white outline-none"
                   />
                   <button
@@ -1428,7 +1499,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     disabled={isAddingGold || !newGoldQ.trim() || !newGoldExpect.trim()}
                     className="btn bg-dbz-orange text-black font-bold px-3 py-1.5 text-xs rounded-lg disabled:opacity-50"
                   >
-                    Ajouter
+                    {t("add")}
                   </button>
                 </div>
               </form>
@@ -1439,7 +1510,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   type="text"
                   value={goldFilter}
                   onChange={(e) => setGoldFilter(e.target.value)}
-                  placeholder="Filtrer les cas dorés..."
+                  placeholder={t("goldFilterPlaceholder")}
                   className="w-full rounded-lg border border-dbz-border bg-black/40 pl-9 pr-3 py-1.5 text-xs text-white outline-none"
                 />
               </div>
@@ -1452,7 +1523,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   >
                     <div className="font-medium text-white">{c.q}</div>
                     <div className="text-[11px] text-emerald-400">
-                      Attendu : [{c.expected.join(", ")}]
+                      {t("expected", { list: c.expected.join(", ") })}
                     </div>
                   </div>
                 ))}
@@ -1462,9 +1533,9 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
             <div className="rounded-2xl border border-dbz-border bg-dbz-card p-6 shadow-xl space-y-4">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-amber-400" />
-                Retours &amp; Arbitrage RAG (bot.rag_training_feedback)
+                {t("feedbackTitle")}
               </h3>
-              <SourceError report={sources?.feedbacks} />
+              <SourceError report={sources?.feedbacks} label={t("sources.feedbacks")} />
 
               <div className="max-h-[420px] overflow-y-auto space-y-2 pr-1">
                 {sources?.feedbacks.data && sources.feedbacks.data.rows.length > 0 ? (
@@ -1492,7 +1563,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
 
                       {fb.expected && (
                         <div className="text-[11px] text-emerald-400">
-                          Attendu proposé : {fb.expected}
+                          {t("proposedExpected", { expected: fb.expected })}
                         </div>
                       )}
                       {fb.comment && (
@@ -1505,13 +1576,13 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                             onClick={() => handleUpdateFeedback(fb.id, "gold_added")}
                             className="btn bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded text-[11px] font-bold"
                           >
-                            Valider
+                            {t("approve")}
                           </button>
                           <button
                             onClick={() => handleUpdateFeedback(fb.id, "rejected")}
                             className="btn bg-red-600/30 hover:bg-red-600/50 text-red-300 px-2.5 py-1 rounded text-[11px]"
                           >
-                            Rejeter
+                            {t("reject")}
                           </button>
                         </div>
                       )}
@@ -1519,7 +1590,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                   ))
                 ) : sources?.feedbacks.status === "ok" ? (
                   <div className="text-xs text-white/40 italic text-center py-6">
-                    Aucun retour enregistré.
+                    {t("noFeedback")}
                   </div>
                 ) : null}
               </div>
@@ -1542,8 +1613,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
       )}
       {activeTab === "canon" && !data?.canonConfig && loadFailure && (
         <p className="rounded-xl border border-white/10 bg-black/30 px-4 py-6 text-center text-xs text-white/50">
-          La doctrine n'a pas pu être chargée : voir l'erreur ci-dessus. L'éditeur reste masqué
-          plutôt que de proposer des valeurs par défaut à écraser.
+          {t("canonUnavailable")}
         </p>
       )}
 
@@ -1555,12 +1625,9 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
           <div className="rounded-2xl border border-dbz-border bg-dbz-card p-6 shadow-xl space-y-4">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Users className="h-5 w-5 text-dbz-orange" />
-              Gardiens du Canon &amp; Alignement Multi-Agents
+              {t("agentsTitle")}
             </h2>
-            <p className="text-xs text-white/50">
-              Tous les agents de développement incarnent Shenron et partagent la même directive de
-              vérité canonique et d'écoute sur le salon <code>lab-ia-admin</code>.
-            </p>
+            <p className="text-xs text-white/50">{t.rich("agentsIntro", { code: codeTag })}</p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-xl border border-white/10 bg-black/40 p-4 space-y-2">
@@ -1576,29 +1643,27 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     }`}
                   >
                     {gatewayReady === true
-                      ? "Gateway prête"
+                      ? t("gatewayReady")
                       : gatewayReady === false
-                        ? "Gateway hors ligne"
-                        : "Gateway inconnue"}
+                        ? t("gatewayOffline")
+                        : t("gatewayUnknown")}
                   </span>
                 </div>
-                <p className="text-xs text-white/60">
-                  Écoute <code>messageCreate</code> dans le lab admin, tâche cron{" "}
-                  <code>rag-auto-eval</code> toutes les 6h, détection de régressions.
-                </p>
+                <p className="text-xs text-white/60">{t.rich("botAgentHint", { code: codeTag })}</p>
               </div>
 
               <div className="rounded-xl border border-white/10 bg-black/40 p-4 space-y-2">
                 <div className="flex items-center justify-between font-bold text-white text-sm">
                   <span>Claude Code Agent</span>
                   <span className="text-[10px] bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded">
-                    CLAUDE.md
+                    {CLAUDE_INSTRUCTIONS_FILE}
                   </span>
                 </div>
                 <p className="text-xs text-white/60">
-                  Lecture impérative de <code>var/reports/GOALS.md</code> et{" "}
-                  <code>var/reports/ADMIN-REPORTS.md</code> au démarrage de chaque session. Primauté
-                  absolue aux 42 tomes.
+                  {t.rich("claudeAgentHint", {
+                    volumes: DRAGON_BALL_TANKOBON.volumes,
+                    code: codeTag,
+                  })}
                 </p>
               </div>
 
@@ -1606,12 +1671,11 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                 <div className="flex items-center justify-between font-bold text-white text-sm">
                   <span>Gemini / AGY / Codex</span>
                   <span className="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded">
-                    GEMINI / CODEX.md
+                    {OTHER_AGENTS_INSTRUCTIONS_FILES}
                   </span>
                 </div>
                 <p className="text-xs text-white/60">
-                  Directives unifiées. Notification directe via{" "}
-                  <code>bun scripts/ops/notify-admin-lab.ts</code>.
+                  {t.rich("otherAgentsHint", { code: codeTag })}
                 </p>
               </div>
             </div>
@@ -1622,26 +1686,24 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-emerald-400" />
-                  Objectifs Actifs (bot.admin_goals → var/reports/GOALS.md)
+                  {t("goalsTitle")}
                 </h3>
                 <span className="text-xs text-white/40">
-                  {fmtInt(summary?.activeGoals)} actif(s)
+                  {t("activeGoals", { count: summary?.activeGoals ?? 0 })}
                 </span>
               </div>
-              <SourceError report={sources?.goals} />
+              <SourceError report={sources?.goals} label={t("sources.goals")} />
 
               <form
                 onSubmit={handleCreateGoal}
                 className="space-y-2 rounded-xl border border-white/10 bg-black/30 p-3"
               >
-                <div className="text-xs font-bold text-white/80">
-                  Fixer un objectif pour la prochaine session (écrit par le bot)
-                </div>
+                <div className="text-xs font-bold text-white/80">{t("goalSet")}</div>
                 <input
                   type="text"
                   value={newGoalTitle}
                   onChange={(e) => setNewGoalTitle(e.target.value)}
-                  placeholder="Titre de l'objectif (ex: Optimiser le reranker)..."
+                  placeholder={t("goalTitlePlaceholder")}
                   className="w-full rounded-lg border border-dbz-border bg-black/40 px-3 py-1.5 text-xs text-white outline-none"
                 />
                 <div className="flex gap-2">
@@ -1649,7 +1711,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     type="text"
                     value={newGoalDesc}
                     onChange={(e) => setNewGoalDesc(e.target.value)}
-                    placeholder="Description détaillée ou contraintes..."
+                    placeholder={t("goalDescPlaceholder")}
                     className="flex-1 rounded-lg border border-dbz-border bg-black/40 px-3 py-1.5 text-xs text-white outline-none"
                   />
                   <button
@@ -1657,7 +1719,7 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                     disabled={!newGoalTitle.trim()}
                     className="btn bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 text-xs rounded-lg disabled:opacity-50"
                   >
-                    Fixer
+                    {t("goalSubmit")}
                   </button>
                 </div>
               </form>
@@ -1676,16 +1738,14 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                         onClick={() => handleCompleteGoal(g.id)}
                         className="btn btn-xs bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white px-2 py-0.5 rounded text-[10px]"
                       >
-                        Marquer accompli
+                        {t("goalComplete")}
                       </button>
                     </div>
                     {g.description && <p className="text-[11px] text-white/60">{g.description}</p>}
                   </div>
                 ))}
                 {sources?.goals.status === "ok" && sources.goals.data?.rows.length === 0 && (
-                  <div className="text-xs text-white/40 italic text-center py-6">
-                    Aucun objectif actif.
-                  </div>
+                  <div className="text-xs text-white/40 italic text-center py-6">{t("noGoal")}</div>
                 )}
               </div>
             </div>
@@ -1694,13 +1754,13 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
                   <Shield className="h-4 w-4 text-dbz-orange" />
-                  Clés d'Accès &amp; Sécurité Agents
+                  {t("keysTitle")}
                 </h3>
                 <Link href="/admin/agents" className="text-xs text-dbz-orange hover:underline">
-                  Gestionnaire complet
+                  {t("keysManager")}
                 </Link>
               </div>
-              <SourceError report={sources?.agentKeys} />
+              <SourceError report={sources?.agentKeys} label={t("sources.agentKeys")} />
 
               <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
                 {sources?.agentKeys.data && sources.agentKeys.data.length > 0 ? (
@@ -1712,19 +1772,23 @@ export function UnifiedIaCockpit({ initialTab = "overview" }: Props) {
                       <div className="flex items-center justify-between font-medium text-white">
                         <span className="font-bold">{k.name}</span>
                         <span className="font-mono text-[10px] text-white/40">
-                          Créée le{" "}
-                          {k.createdAt ? new Date(k.createdAt).toLocaleDateString("fr-FR") : "—"}
+                          {t("keyCreated", {
+                            date: k.createdAt
+                              ? new Date(k.createdAt).toLocaleDateString(locale)
+                              : "—",
+                          })}
                         </span>
                       </div>
                       <div className="text-[11px] text-white/50">
-                        Portées : <code className="text-white/80">{k.scopes.join(", ")}</code>
+                        {t.rich("keyScopes", {
+                          scopes: k.scopes.join(", "),
+                          code: codeBright,
+                        })}
                       </div>
                     </div>
                   ))
                 ) : sources?.agentKeys.status === "ok" ? (
-                  <div className="text-xs text-white/40 italic text-center py-6">
-                    Aucune clé d'agent configurée.
-                  </div>
+                  <div className="text-xs text-white/40 italic text-center py-6">{t("noKey")}</div>
                 ) : null}
               </div>
             </div>
@@ -1766,19 +1830,21 @@ interface CorpusPipeline {
 interface CorpusLive {
   transcription: CorpusTranscription | null;
   pipeline: CorpusPipeline | null;
-  errors: string[];
+  /** Failed reads: the catalogue key of the source and its cause. */
+  errors: { key: "transcriptionsError" | "pipelineError"; failure: CockpitFailure }[];
   loading: boolean;
 }
 
-/** GET a private admin route; a non-2xx answer throws its readable cause instead of parsing as data. */
+/** GET a private admin route; a non-2xx answer throws its failure instead of parsing as data. */
 async function readAdminJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "no-store" });
   const json = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(describeHttpFailure(res.status, json?.error).text);
+  if (!res.ok) throw new CockpitFailureError(describeHttpFailure(res.status, json?.error));
   return json as T;
 }
 
 function CorpusLiveStatus() {
+  const t = useTranslations("admin.iaCockpit");
   const [state, setState] = useState<CorpusLive>({
     transcription: null,
     pipeline: null,
@@ -1794,11 +1860,11 @@ function CorpusLiveStatus() {
         readAdminJson<{ local?: CorpusPipeline }>("/api/admin/databooks/status"),
       ]);
       if (!alive) return;
-      const errors: string[] = [];
+      const errors: CorpusLive["errors"] = [];
       if (transcription.status === "rejected")
-        errors.push(`Transcriptions : ${describeNetworkFailure(transcription.reason).text}`);
+        errors.push({ key: "transcriptionsError", failure: failureOf(transcription.reason) });
       if (pipeline.status === "rejected")
-        errors.push(`Pipeline OCR : ${describeNetworkFailure(pipeline.reason).text}`);
+        errors.push({ key: "pipelineError", failure: failureOf(pipeline.reason) });
       setState({
         transcription: transcription.status === "fulfilled" ? transcription.value : null,
         pipeline: pipeline.status === "fulfilled" ? (pipeline.value.local ?? null) : null,
@@ -1816,31 +1882,31 @@ function CorpusLiveStatus() {
   return (
     <Card className="border-dbz-border bg-dbz-card md:col-span-2 xl:col-span-4">
       <CardHeader>
-        <CardTitle className="text-base text-white">État live du corpus</CardTitle>
+        <CardTitle className="text-base text-white">{t("liveCorpusTitle")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {loading ? (
           <p role="status" className="text-sm text-white/50">
-            Mesure en cours…
+            {t("measuring")}
           </p>
         ) : null}
-        {errors.map((message) => (
-          <p key={message} role="alert" className="text-sm text-red-300">
-            {message}
+        {errors.map(({ key, failure }) => (
+          <p key={key} role="alert" className="text-sm text-red-300">
+            {t(key, { error: cockpitFailureText(t, failure) })}
           </p>
         ))}
         {!loading && (
           <div className="grid gap-3 sm:grid-cols-3">
             <LiveMetric
-              label="Pages databooks transcrites"
+              label={t("metricDatabookPages")}
               value={transcription?.databooks?.transcribedPages ?? "—"}
             />
             <LiveMetric
-              label="Pages manga OCR"
+              label={t("metricMangaPages")}
               value={transcription?.manga?.ocrWithText ?? transcription?.manga?.ocrPages ?? "—"}
             />
             <LiveMetric
-              label="Pipeline OCR"
+              label={t("metricPipeline")}
               value={pipeline?.databooks?.state ?? pipeline?.manga?.state ?? "—"}
             />
           </div>
@@ -1851,12 +1917,13 @@ function CorpusLiveStatus() {
 }
 
 function LiveMetric({ label, value }: { label: string; value: unknown }) {
+  const t = useTranslations("admin.iaCockpit");
   const display =
     typeof value === "object" && value !== null
       ? String(
           (value as { status?: unknown; state?: unknown }).status ??
             (value as { state?: unknown }).state ??
-            "Disponible",
+            t("available"),
         )
       : String(value);
   return (

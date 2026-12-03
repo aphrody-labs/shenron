@@ -10,8 +10,11 @@
  */
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
+import * as nextIntlServer from "next-intl/server";
+import fr from "../messages/fr.json";
 import { A2A_ENFORCE_ENV, A2A_TOKEN_ENV } from "@aphrody/shenron-auth/a2a";
 import { A2A_TARGETS } from "@aphrody/shenron-pipeline/shenron/a2a";
 import type { AgentAuditView, AgentKeyView } from "@aphrody/shenron-db/repos/agent-keys";
@@ -19,6 +22,22 @@ import * as view from "../src/app/admin/a2a/a2a-view";
 import { describeLoadFailure, loadSource } from "../src/app/admin/agents/agents-load";
 
 mock.module("server-only", () => ({}));
+
+// `getTranslations` only runs in React Server Components; outside Next the French catalogue
+// stands in for the request locale, as for a French reader in production.
+mock.module("next-intl/server", () => ({
+  ...nextIntlServer,
+  getTranslations: async (namespace?: string) =>
+    createTranslator({ locale: "fr", messages: fr, namespace: namespace as never }),
+}));
+/** Client components read their strings from the host provider, fed with the real catalogue. */
+const withIntl = (node: ReactNode) =>
+  createElement(NextIntlClientProvider, {
+    locale: "fr",
+    messages: fr,
+    timeZone: "Europe/Paris",
+    children: node,
+  });
 
 let currentUser: unknown = null;
 let sessionCalls = 0;
@@ -174,9 +193,7 @@ const reject = (raw: unknown) => {
 
 describe("contrat des ordres admin", () => {
   test("les cibles de la console sont exactement celles du hub (anti-dérive)", () => {
-    expect(view.A2A_ADMIN_TARGETS.map((target) => target.id).toSorted()).toEqual(
-      A2A_TARGETS.toSorted(),
-    );
+    expect(view.A2A_ADMIN_TARGETS.toSorted()).toEqual(A2A_TARGETS.toSorted());
   });
 
   test("accepte un ordre valide et ne garde que cible, nature et instruction nettoyée", () => {
@@ -244,6 +261,15 @@ describe("contrat des ordres admin", () => {
   });
 });
 
+/** The text A2AViewer renders for a failure, from the French catalogue. */
+const a2aFailures = createTranslator({
+  locale: "fr",
+  messages: fr,
+  namespace: "admin.a2a.failures",
+});
+const a2aFailureText = (failure: view.A2AFailure) =>
+  a2aFailures(failure.message, { status: failure.status ?? 0 });
+
 describe("états d'échec de la console A2A", () => {
   test("session expirée et droits refusés sont terminaux : inutile de relancer la scrutation", () => {
     expect(view.describeA2AFailure(401)).toMatchObject({ kind: "unauthenticated", terminal: true });
@@ -258,16 +284,18 @@ describe("états d'échec de la console A2A", () => {
       kind: "upstream",
       terminal: false,
     });
-    expect(view.describeA2AFailure(502, "a2a_upstream_error").text).toContain("erreur");
+    expect(a2aFailureText(view.describeA2AFailure(502, "a2a_upstream_error"))).toContain("erreur");
     expect(view.describeA2AFailure(502, "a2a_upstream_rejected")).toMatchObject({
       kind: "rejected",
     });
     expect(view.describeA2AFailure(400, "invalid_target")).toMatchObject({ kind: "rejected" });
     expect(view.describeA2AFailure(500)).toEqual({
       kind: "server",
-      text: "Erreur serveur (HTTP 500).",
+      message: "server",
+      status: 500,
       terminal: false,
     });
+    expect(a2aFailureText(view.describeA2AFailure(500))).toBe("Erreur serveur (HTTP 500).");
     expect(view.describeA2ANetworkFailure().kind).toBe("network");
     expect(view.describeA2AUnreadable().kind).toBe("server");
   });
@@ -277,7 +305,8 @@ describe("états d'échec de la console A2A", () => {
       502,
       "connect ECONNREFUSED 127.0.0.1:8788 /home/aphro/.coord", // paths:ok
     );
-    expect(failure.text).not.toMatch(/127\.0\.0\.1|\/home\/|ECONNREFUSED/);
+    expect(JSON.stringify(failure)).not.toMatch(/127\.0\.0\.1|\/home\/|ECONNREFUSED/);
+    expect(a2aFailureText(failure)).not.toMatch(/127\.0\.0\.1|\/home\/|ECONNREFUSED/);
   });
 });
 
@@ -734,11 +763,11 @@ describe("A2AViewer", () => {
 
   test("rend l'état initial sans enveloppe fictive : chargement, compteur inconnu, aucune liste vide affirmée", async () => {
     const { A2AViewer } = await import("../src/app/admin/a2a/A2AViewer");
-    const html = renderToStaticMarkup(createElement(A2AViewer));
+    const html = renderToStaticMarkup(withIntl(createElement(A2AViewer)));
     expect(html).toContain("Chargement des enveloppes A2A");
     expect(html).not.toContain("Aucune enveloppe A2A enregistrée");
     expect(html).toContain(">—<");
-    for (const target of view.A2A_ADMIN_TARGETS) expect(html).toContain(`value="${target.id}"`);
+    for (const target of view.A2A_ADMIN_TARGETS) expect(html).toContain(`value="${target}"`);
   });
 });
 
@@ -775,7 +804,7 @@ const dbDown = () =>
 
 async function renderAgentsPage(): Promise<string> {
   const { default: AdminAgentsPage } = await import("../src/app/admin/agents/page");
-  return renderToStaticMarkup(await AdminAgentsPage());
+  return renderToStaticMarkup(withIntl(await AdminAgentsPage()));
 }
 
 describe("lecture d'une source /admin/agents", () => {

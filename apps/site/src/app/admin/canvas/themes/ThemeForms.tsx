@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { ImageField } from "@/components/admin/ImageField";
 import { createTheme, updateTheme, deleteTheme } from "./_actions";
 
@@ -18,6 +19,7 @@ type Theme = {
 };
 
 export function ThemeCreateForm() {
+  const t = useTranslations("admin.canvasThemes");
   const [pending, start] = useTransition();
   const [r, setR] = useState<{ ok: boolean; error?: string } | null>(null);
   const [bgFile, setBgFile] = useState("");
@@ -47,26 +49,33 @@ export function ThemeCreateForm() {
   }
   return (
     <form onSubmit={onSubmit} className="dbz-panel p-5 space-y-3 mb-4">
-      <h3 className="font-saiyan text-xl text-fuchsia-300">+ Nouveau thème carte</h3>
+      <h3 className="font-saiyan text-xl text-fuchsia-300">{t("newTheme")}</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <TextInput name="id" label="ID (key unique, ex: galactic)" required pattern="[a-z0-9_-]+" />
-        <TextInput name="name" label="Nom affiché" required />
-        <ColorInput name="accent" label="Accent" defaultValue="#a855f7" />
-        <ColorInput name="aura" label="Aura" defaultValue="#38bdf8" />
-        <ColorInput name="bgGrad1" label="BG stop 1" defaultValue="#04050f" />
-        <ColorInput name="bgGrad2" label="BG stop 2" defaultValue="#1e1b3a" />
-        <ColorInput name="bgGrad3" label="BG stop 3" defaultValue="#000000" />
+        <TextInput name="id" label={t("idLabel")} required pattern="[a-z0-9_-]+" />
+        <TextInput name="name" label={t("displayName")} required />
+        <ColorInput name="accent" label={t("accent")} defaultValue="#a855f7" />
+        <ColorInput name="aura" label={t("aura")} defaultValue="#38bdf8" />
+        <ColorInput name="bgGrad1" label={t("bgStop", { n: 1 })} defaultValue="#04050f" />
+        <ColorInput name="bgGrad2" label={t("bgStop", { n: 2 })} defaultValue="#1e1b3a" />
+        <ColorInput name="bgGrad3" label={t("bgStop", { n: 3 })} defaultValue="#000000" />
         <div className="sm:col-span-2">
           <span className="font-scouter tracking-widest text-cyan-300 text-[10px] uppercase">
-            Image de fond
+            {t("backgroundImage")}
           </span>
-          <ImageField value={bgFile} onChange={setBgFile} subdir="themes" column="image de fond" />
+          <ImageField
+            value={bgFile}
+            onChange={setBgFile}
+            subdir="themes"
+            column={t("backgroundImageColumn")}
+          />
           <input type="hidden" name="bgFile" value={bgFile} />
         </div>
-        <TextInput name="textShadow" label="Text shadow CSS" defaultValue="rgba(0,0,0,0.8)" />
+        <TextInput name="textShadow" label={t("textShadow")} defaultValue="rgba(0,0,0,0.8)" />
         <label className="flex items-center gap-2 pt-5">
           <input type="checkbox" name="enabled" defaultChecked className="w-4 h-4" />
-          <span className="font-scouter tracking-widest text-cyan-300 text-[10px]">ACTIVÉ</span>
+          <span className="font-scouter tracking-widest text-cyan-300 text-[10px]">
+            {t("enabled")}
+          </span>
         </label>
       </div>
       <div className="flex items-center gap-3 pt-2">
@@ -75,11 +84,11 @@ export function ThemeCreateForm() {
           disabled={pending}
           className="dbz-button !text-xs disabled:opacity-40"
         >
-          {pending ? "…" : "Créer thème"}
+          {pending ? "…" : t("create")}
         </button>
         {r && (
           <span className={`text-xs ${r.ok ? "text-green-300" : "text-red-400"}`}>
-            {r.ok ? "✓ Thème créé" : `✗ ${r.error}`}
+            {r.ok ? t("created") : `✗ ${r.error}`}
           </span>
         )}
       </div>
@@ -155,6 +164,7 @@ function ColorInput({
 }
 
 export function ThemeRowActions({ theme }: { theme: Theme }) {
+  const t = useTranslations("admin.canvasThemes");
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState(false);
 
@@ -169,7 +179,7 @@ export function ThemeRowActions({ theme }: { theme: Theme }) {
         onClick={() => setEditing(true)}
         className="px-2 py-1 text-[10px] uppercase tracking-widest border border-fuchsia-400/50 text-fuchsia-300 hover:bg-fuchsia-500/10 rounded"
       >
-        ✏ Éditer
+        {t("edit")}
       </button>
       <button
         type="button"
@@ -185,7 +195,7 @@ export function ThemeRowActions({ theme }: { theme: Theme }) {
             : "border-white/20 text-white/50 hover:bg-white/5"
         }`}
       >
-        {theme.enabled ? "ON" : "OFF"}
+        {theme.enabled ? t("on") : t("off")}
       </button>
       {theme.id !== "default" && (
         <button
@@ -193,7 +203,7 @@ export function ThemeRowActions({ theme }: { theme: Theme }) {
           disabled={pending}
           onClick={() =>
             start(async () => {
-              if (!confirm(`Supprimer thème "${theme.id}" ?`)) return;
+              if (!confirm(t("confirmDelete", { id: theme.id }))) return;
               await deleteTheme(theme.id);
             })
           }
@@ -207,6 +217,8 @@ export function ThemeRowActions({ theme }: { theme: Theme }) {
 }
 
 function ThemeEditModal({ theme, onClose }: { theme: Theme; onClose: () => void }) {
+  const t = useTranslations("admin.canvasThemes");
+  const tCommon = useTranslations("common");
   const [vals, setVals] = useState(theme);
   const [pending, start] = useTransition();
   const [r, setR] = useState<{ ok: boolean; error?: string } | null>(null);
@@ -231,14 +243,17 @@ function ThemeEditModal({ theme, onClose }: { theme: Theme; onClose: () => void 
       <div className="dbz-panel p-6 max-w-3xl w-full space-y-3 my-8">
         <div className="flex justify-between items-baseline">
           <h3 className="font-saiyan text-xl text-fuchsia-300">
-            Éditer thème · <code className="text-cyan-300">{theme.id}</code>
+            {t.rich("editTitle", {
+              id: theme.id,
+              code: (chunks) => <code className="text-cyan-300">{chunks}</code>,
+            })}
           </h3>
           <button type="button" onClick={onClose} className="text-white/50 hover:text-white">
             ✗
           </button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <LabeledInput label="Nom">
+          <LabeledInput label={t("name")}>
             <input
               value={vals.name}
               onChange={(e) => setVals({ ...vals, name: e.target.value })}
@@ -265,16 +280,16 @@ function ThemeEditModal({ theme, onClose }: { theme: Theme; onClose: () => void 
           ))}
           <div className="sm:col-span-2">
             <span className="font-scouter tracking-widest text-cyan-300 text-[10px] uppercase">
-              Image de fond
+              {t("backgroundImage")}
             </span>
             <ImageField
               value={vals.bgFile ?? ""}
               onChange={(bgFile) => setVals({ ...vals, bgFile: bgFile || null })}
               subdir="themes"
-              column="image de fond"
+              column={t("backgroundImageColumn")}
             />
           </div>
-          <LabeledInput label="Text shadow CSS">
+          <LabeledInput label={t("textShadow")}>
             <input
               value={vals.textShadow}
               onChange={(e) => setVals({ ...vals, textShadow: e.target.value })}
@@ -286,7 +301,7 @@ function ThemeEditModal({ theme, onClose }: { theme: Theme; onClose: () => void 
         {/* Live preview palette */}
         <div className="dbz-panel p-3 bg-dbz-bg/60">
           <div className="font-scouter text-[10px] tracking-widest text-fuchsia-300 mb-2">
-            PREVIEW PALETTE
+            {t("previewPalette")}
           </div>
           <div className="flex gap-2">
             {(["accent", "aura", "bgGrad1", "bgGrad2", "bgGrad3"] as const).map((k) => (
@@ -309,13 +324,13 @@ function ThemeEditModal({ theme, onClose }: { theme: Theme; onClose: () => void 
 
         {r && (
           <span className={`text-xs ${r.ok ? "text-green-300" : "text-red-400"}`}>
-            {r.ok ? "✓ Sauvegardé" : `✗ ${r.error}`}
+            {r.ok ? t("saved") : `✗ ${r.error}`}
           </span>
         )}
 
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="dbz-button-ghost !text-xs">
-            Annuler
+            {tCommon("cancel")}
           </button>
           <button
             type="button"
@@ -323,7 +338,7 @@ function ThemeEditModal({ theme, onClose }: { theme: Theme; onClose: () => void 
             disabled={pending}
             className="dbz-button !text-xs disabled:opacity-40"
           >
-            {pending ? "…" : "Sauvegarder"}
+            {pending ? "…" : t("save")}
           </button>
         </div>
       </div>

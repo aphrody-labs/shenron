@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { Bulle, Eclair, Tendance, Trophee } from "@aphrody/shenron-ui/icones";
 import { api } from "@/lib/admin-api";
 import { fmtNum } from "@/lib/admin-format";
@@ -23,6 +24,8 @@ interface TotalsResponse {
 }
 
 export default function StatsPage() {
+  const t = useTranslations("admin.stats");
+  const tLeaderboards = useTranslations("admin.leaderboards");
   const totals = useQuery({
     queryKey: ["stats", "totals"],
     queryFn: () => api.get<TotalsResponse>("/stats/totals"),
@@ -41,28 +44,28 @@ export default function StatsPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MiniStat
           icon={<Bulle className="h-4 w-4" />}
-          title="Total joueurs"
+          title={t("totalPlayers")}
           value={fmtNum(totals.data?.stats?.totalUsers)}
         />
         <MiniStat
           icon={<Tendance className="h-4 w-4" />}
-          title="Joueurs actifs"
+          title={t("activePlayers")}
           value={fmtNum(totals.data?.stats?.totalActiveUsers)}
         />
         <MiniStat
           icon={<Trophee className="h-4 w-4" />}
-          title="Top XP"
+          title={t("topXp")}
           value={fmtNum(top.data?.users[0]?.xp)}
         />
         <MiniStat
           icon={<Eclair className="h-4 w-4" />}
-          title="Total commandes"
+          title={t("totalCommands")}
           value={fmtNum(totals.data?.stats?.totalCommands)}
         />
       </div>
 
       <div className="card">
-        <h2 className="mb-4 text-lg font-semibold">Classement — top 20 par XP</h2>
+        <h2 className="mb-4 text-lg font-semibold">{t("leaderboard")}</h2>
         <div className="space-y-2">
           {top.data?.users.map((u, i) => (
             <div key={u.id} className="flex items-center gap-3">
@@ -77,13 +80,13 @@ export default function StatsPage() {
                 </div>
               </div>
               <span className="w-24 text-right font-mono text-xs">
-                {(u.xp ?? 0).toLocaleString("fr-FR")} XP
+                {tLeaderboards("xpValue", { count: u.xp ?? 0 })}
               </span>
               <span className="w-20 text-right font-mono text-xs text-amber-400">
                 {formatZeni(u.zeni ?? 0)}
               </span>
               <span className="w-16 text-right font-mono text-xs text-zinc-500">
-                niveau {u.lastLevelReached ?? 0}
+                {t("level", { level: u.lastLevelReached ?? 0 })}
               </span>
             </div>
           ))}

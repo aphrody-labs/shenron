@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { useTranslations } from "next-intl";
 import {
   Alerte,
   Bulle,
@@ -18,20 +19,19 @@ import { api } from "@/lib/admin-api";
 import { formatDuration } from "@/lib/admin-format";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
+/** Labels: `admin.leaderboards.metrics.<key>`. */
 const METRICS = [
-  { key: "xp", label: "XP", color: "text-fuchsia-300", icon: Trophee },
-  { key: "zeni", label: "Zénis", color: "text-yellow-300", icon: Piece },
-  { key: "voice", label: "Temps vocal", color: "text-cyan-300", icon: Micro },
-  {
-    key: "messages",
-    label: "Messages",
-    color: "text-violet-300",
-    icon: Bulle,
-  },
-  { key: "streak", label: "Streak quête", color: "text-pink-300", icon: Flamme },
+  { key: "xp", color: "text-fuchsia-300", icon: Trophee },
+  { key: "zeni", color: "text-yellow-300", icon: Piece },
+  { key: "voice", color: "text-cyan-300", icon: Micro },
+  { key: "messages", color: "text-violet-300", icon: Bulle },
+  { key: "streak", color: "text-pink-300", icon: Flamme },
 ] as const;
 
 type Metric = (typeof METRICS)[number]["key"];
+
+/** Members ranked per metric. */
+const TOP_LIMIT = 50;
 
 // Forme réelle retournée par /api/levels/top
 interface TopUser {
@@ -44,22 +44,24 @@ interface TopUser {
   dailyStreak: number;
 }
 
-function formatValue(u: TopUser, metric: Metric): string {
-  switch (metric) {
-    case "voice":
-      return formatDuration(u.totalVoiceMs);
-    case "streak":
-      return `${u.dailyStreak} jour${u.dailyStreak !== 1 ? "s" : ""}`;
-    case "messages":
-      return `${u.messageCount.toLocaleString("fr-FR")} msg`;
-    case "zeni":
-      return formatZeni(u.zeni);
-    default:
-      return `${u.xp.toLocaleString("fr-FR")} XP`;
-  }
-}
-
 function LeaderboardInner() {
+  const t = useTranslations("admin.leaderboards");
+
+  function formatValue(u: TopUser, metric: Metric): string {
+    switch (metric) {
+      case "voice":
+        return formatDuration(u.totalVoiceMs);
+      case "streak":
+        return t("streakDuration", { count: u.dailyStreak });
+      case "messages":
+        return t("messagesValue", { count: u.messageCount.toLocaleString("fr-FR") });
+      case "zeni":
+        return formatZeni(u.zeni);
+      default:
+        return t("xpValue", { count: u.xp.toLocaleString("fr-FR") });
+    }
+  }
+
   const searchParams = useSearchParams();
   const metricParam = searchParams.get("metric") ?? "xp";
   const metric = (METRICS.find((m) => m.key === metricParam)?.key ?? "xp") as Metric;
@@ -70,7 +72,7 @@ function LeaderboardInner() {
     // Bug corrigé : l'API retourne { users: [...] } et non { top: [...] }
     queryFn: () =>
       api.get<{ metric: string; limit: number; users: TopUser[] }>(
-        `/levels/top?metric=${metric}&limit=50`,
+        `/levels/top?metric=${metric}&limit=${TOP_LIMIT}`,
       ),
     staleTime: 30_000,
   });
@@ -80,11 +82,9 @@ function LeaderboardInner() {
       <div className="dbz-panel p-4">
         <div className="flex items-center gap-3 mb-1">
           <Trophee className="h-6 w-6 text-dbz-orange" />
-          <h1 className="font-saiyan text-2xl text-dbz-orange tracking-widest">CLASSEMENTS</h1>
+          <h1 className="font-saiyan text-2xl text-dbz-orange tracking-widest">{t("heading")}</h1>
         </div>
-        <p className="text-sm text-white/60">
-          Top 50 membres du serveur. Clique sur une métrique pour changer le classement.
-        </p>
+        <p className="text-sm text-white/60">{t("intro", { limit: TOP_LIMIT })}</p>
       </div>
 
       {/* Sélecteur de métrique */}
@@ -102,7 +102,7 @@ function LeaderboardInner() {
               }`}
             >
               <Icon className="h-3 w-3" />
-              {m.label}
+              {t(`metrics.${m.key}`)}
             </Link>
           );
         })}
@@ -112,7 +112,7 @@ function LeaderboardInner() {
       {isLoading && (
         <div className="dbz-panel p-8 flex items-center justify-center gap-3 text-white/50">
           <Chargement className="h-5 w-5 animate-spin" />
-          <span>Chargement du classement…</span>
+          <span>{t("loading")}</span>
         </div>
       )}
 
@@ -121,10 +121,8 @@ function LeaderboardInner() {
         <div className="dbz-panel p-6 flex items-center gap-3 text-red-400 border-red-500/40">
           <Alerte className="h-5 w-5 shrink-0" />
           <div>
-            <p className="font-semibold">Impossible de charger le classement.</p>
-            <p className="text-xs text-white/50 mt-0.5">
-              Vérifiez que le bot est en ligne puis rechargez la page.
-            </p>
+            <p className="font-semibold">{t("loadError")}</p>
+            <p className="text-xs text-white/50 mt-0.5">{t("loadErrorHint")}</p>
           </div>
         </div>
       )}
@@ -139,13 +137,13 @@ function LeaderboardInner() {
                   #
                 </th>
                 <th className="p-3 text-left font-bold uppercase tracking-widest text-dbz-blue-light">
-                  Membre
+                  {t("member")}
                 </th>
                 <th className="p-3 text-right font-bold uppercase tracking-widest text-dbz-blue-light">
-                  Niveau
+                  {t("level")}
                 </th>
                 <th className={`p-3 text-right font-bold uppercase tracking-widest ${tint}`}>
-                  {METRICS.find((m) => m.key === metric)?.label ?? metric}
+                  {t(`metrics.${metric}`)}
                 </th>
               </tr>
             </thead>
@@ -178,7 +176,7 @@ function LeaderboardInner() {
               {data.users.length === 0 && (
                 <tr>
                   <td colSpan={4} className="p-8 text-center text-white/50">
-                    Aucun joueur enregistré pour cette métrique.
+                    {t("empty")}
                   </td>
                 </tr>
               )}
@@ -186,7 +184,7 @@ function LeaderboardInner() {
           </table>
           {data.users.length > 0 && (
             <p className="p-3 text-[10px] text-white/50 text-right border-t border-dbz-border">
-              {data.users.length} membre{data.users.length !== 1 ? "s" : ""} affichés
+              {t("shown", { count: data.users.length })}
             </p>
           )}
         </div>

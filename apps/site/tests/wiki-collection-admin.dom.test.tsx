@@ -23,7 +23,9 @@ mock.module("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
   useSearchParams: () => new URLSearchParams(),
 }));
-mock.module("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+mock.module("next-intl", () => ({
+  useTranslations: () => Object.assign((key: string) => key, { has: () => false }),
+}));
 mock.module("@/lib/admin-catalog-text", () => ({
   useAdminCatalogText: () => (key: string) => key,
 }));
@@ -43,7 +45,7 @@ test.skipIf(typeof document === "undefined")(
     const flush = () => new Promise((resolve) => setTimeout(resolve, 30));
     const next = () =>
       [...container.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes("Page suivante"),
+        button.textContent?.includes("nextPage"),
       )!;
     try {
       await act(async () => {

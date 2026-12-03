@@ -1,6 +1,7 @@
 import { AdminHeader } from "../_Header";
 import { DbAddButton, DbRowActions } from "@/components/admin/DbCrud";
 import { listWikiSnake } from "@/lib/wiki-admin";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,47 +25,42 @@ const SERIES_LABELS: Record<string, string> = {
   DBGT: "Dragon Ball GT",
   DBS: "Dragon Ball Super",
   DBS_MANGA: "DBS Manga",
-  DBS_MOVIE: "DBS Films",
   DB_DAIMA: "Dragon Ball Daima",
 };
 
 export default async function AdminSagasPage() {
+  const t = await getTranslations("admin");
   const sagas = (await listWikiSnake("db_sagas")) as Saga[];
 
   const byseries = SERIES_ORDER.map((s) => ({
     series: s,
-    label: SERIES_LABELS[s] ?? s,
+    label: s === "DBS_MOVIE" ? t("dbUniverse.sagas.seriesDbsMovies") : (SERIES_LABELS[s] ?? s),
     items: sagas.filter((sg) => sg.series === s).toSorted((a, b) => a.order_idx - b.order_idx),
   })).filter((g) => g.items.length > 0);
 
   return (
     <div className="w-full max-w-6xl mx-auto">
       <AdminHeader
-        title="Sagas"
+        title={t("pages.sagas.title")}
         subtitle={
           sagas.length > 0
-            ? `${sagas.length} saga${sagas.length > 1 ? "s" : ""} · ${byseries.length} série${byseries.length > 1 ? "s" : ""}`
+            ? t("dbUniverse.sagas.subtitle", { sagas: sagas.length, series: byseries.length })
             : undefined
         }
       />
 
-      <p className="text-sm text-white/50 mb-6">
-        Les sagas regroupent les grands arcs narratifs de chaque série Dragon Ball. L&apos;ordre
-        d&apos;affichage correspond à l&apos;ordre chronologique de diffusion.
-      </p>
+      <p className="text-sm text-white/50 mb-6">{t("dbUniverse.sagas.intro")}</p>
 
       <div className="flex justify-end mb-6">
-        <DbAddButton table={TABLE} label="Ajouter une saga" />
+        <DbAddButton table={TABLE} label={t("dbUniverse.sagas.add")} />
       </div>
 
       {sagas.length === 0 ? (
         <div className="dbz-panel p-12 text-center">
           <p className="font-saiyan text-xl uppercase text-white/50 mb-1">
-            Aucune saga enregistrée
+            {t("dbUniverse.sagas.emptyTitle")}
           </p>
-          <p className="text-white/50 text-sm">
-            Les sagas s&apos;affichent ici une fois importées.
-          </p>
+          <p className="text-white/50 text-sm">{t("dbUniverse.sagas.emptyHint")}</p>
         </div>
       ) : (
         byseries.map((g) => (
@@ -72,23 +68,23 @@ export default async function AdminSagasPage() {
             <h2 className="font-saiyan text-2xl text-dbz-yellow uppercase mb-3 border-b-2 border-dbz-yellow/30 pb-2">
               {g.label}{" "}
               <span className="text-white/50 text-sm font-sans normal-case">
-                {g.items.length} saga{g.items.length > 1 ? "s" : ""}
+                {t("dbUniverse.sagas.groupCount", { count: g.items.length })}
               </span>
             </h2>
             <table className="w-full">
               <thead>
                 <tr className="border-b border-dbz-border/40">
                   <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-12">
-                    Ordre
+                    {t("dbUniverse.sagas.colOrder")}
                   </th>
                   <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light">
-                    Nom
+                    {t("dbUniverse.sagas.colName")}
                   </th>
                   <th className="p-2 text-left text-xs uppercase tracking-widest text-dbz-blue-light w-28">
-                    Nom japonais
+                    {t("dbUniverse.sagas.colNameJa")}
                   </th>
                   <th className="p-2 text-right text-xs uppercase tracking-widest text-dbz-blue-light w-20">
-                    Actions
+                    {t("dbUniverse.actions")}
                   </th>
                 </tr>
               </thead>

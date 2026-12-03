@@ -2,6 +2,7 @@
 
 import { LoadingText } from "@/components/LoadingText";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Diese, Envoyer, Rafraichir } from "@aphrody/shenron-ui/icones";
 import { api, ApiError } from "@/lib/admin-api";
@@ -47,6 +48,7 @@ const PERSONAS: Array<{ id: string; name: string }> = [
 const SENDABLE_TYPES = new Set([0, 5]);
 
 export function BotConsole() {
+  const t = useTranslations("admin.botConsole");
   const qc = useQueryClient();
   const [channelId, setChannelId] = useState<string>("");
   const [persona, setPersona] = useState<string>("shenron");
@@ -89,7 +91,7 @@ export function BotConsole() {
     },
     onError: (e) => {
       setSentUrl(null);
-      setSendError(e instanceof ApiError ? e.message : "Échec de l'envoi.");
+      setSendError(e instanceof ApiError ? e.message : t("sendFailed"));
     },
   });
 
@@ -97,11 +99,11 @@ export function BotConsole() {
     e.preventDefault();
     const text = content.trim();
     if (!channelId) {
-      setSendError("Choisis un salon.");
+      setSendError(t("chooseChannelError"));
       return;
     }
     if (text.length === 0 || text.length > 2000) {
-      setSendError("Message vide ou trop long (max 2000 caractères).");
+      setSendError(t("invalidMessage"));
       return;
     }
     sendM.mutate({ channelId, content: text, persona });
@@ -110,18 +112,14 @@ export function BotConsole() {
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6">
       <header>
-        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">CONSOLE BOTS</h1>
-        <p className="text-sm text-dbz-blue-light">
-          Lis les messages d'un salon et publie un message. Le bot n'a qu'un seul client Gateway :
-          quel que soit l'alias choisi, le message est publié par le compte Shenron. Les messages se
-          rafraîchissent toutes les 5&nbsp;s.
-        </p>
+        <h1 className="text-4xl font-saiyan text-dbz-orange mb-2">{t("title")}</h1>
+        <p className="text-sm text-dbz-blue-light">{t("intro")}</p>
       </header>
 
       {/* Sélecteurs */}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs text-white/60">
-          Salon
+          {t("channel")}
           <select
             value={channelId}
             onChange={(e) => {
@@ -131,17 +129,17 @@ export function BotConsole() {
             }}
             className="rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-dbz-orange"
           >
-            <option value="">— Choisir un salon —</option>
+            <option value="">{t("chooseChannel")}</option>
             {sendable.map((c) => (
               <option key={c.id} value={c.id}>
                 #{c.name}
-                {c.type === 5 ? " (annonces)" : ""}
+                {c.type === 5 ? ` ${t("announcements")}` : ""}
               </option>
             ))}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-white/60">
-          Alias d'expéditeur (sans effet sur l'identité affichée)
+          {t("senderAlias")}
           <select
             value={persona}
             onChange={(e) => setPersona(e.target.value)}
@@ -156,16 +154,14 @@ export function BotConsole() {
         </label>
       </div>
 
-      {channelsQ.isError && (
-        <p className="text-sm text-rose-400">Impossible de charger les salons.</p>
-      )}
+      {channelsQ.isError && <p className="text-sm text-rose-400">{t("channelsLoadFailed")}</p>}
 
       {/* Fil de messages */}
       <div className="rounded-xl border border-white/10 bg-black/40">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
           <span className="flex items-center gap-2 text-sm font-bold text-white/80">
             <Diese className="h-4 w-4 text-white/50" />
-            {messagesQ.data?.channelName ?? (channelId ? "Salon" : "Aucun salon sélectionné")}
+            {messagesQ.data?.channelName ?? (channelId ? t("channel") : t("noChannelSelected"))}
           </span>
           <button
             type="button"
@@ -174,22 +170,18 @@ export function BotConsole() {
             className="flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-[12px] text-white/60 hover:border-white/40 disabled:opacity-40"
           >
             <Rafraichir className={`h-3.5 w-3.5 ${messagesQ.isFetching ? "animate-spin" : ""}`} />
-            Rafraîchir
+            {t("refresh")}
           </button>
         </div>
         <div className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto p-4">
-          {!channelId && (
-            <p className="text-sm italic text-white/50">
-              Sélectionne un salon pour voir les messages.
-            </p>
-          )}
+          {!channelId && <p className="text-sm italic text-white/50">{t("selectChannelPrompt")}</p>}
           {channelId && messagesQ.isLoading && (
             <p className="text-sm italic text-white/50">
               <LoadingText />
             </p>
           )}
           {channelId && messagesQ.data?.messages.length === 0 && (
-            <p className="text-sm italic text-white/50">Aucun message récent.</p>
+            <p className="text-sm italic text-white/50">{t("noRecentMessages")}</p>
           )}
           {messagesQ.data?.messages.map((m) => (
             <div key={m.id} className="flex gap-2.5">
@@ -208,7 +200,7 @@ export function BotConsole() {
                   <span className="text-sm font-semibold text-white/90">{m.authorName}</span>
                   {m.authorBot && (
                     <span className="rounded bg-dbz-blue/30 px-1 text-[10px] font-bold uppercase text-dbz-blue-light">
-                      bot
+                      {t("botBadge")}
                     </span>
                   )}
                   <span className="text-[11px] text-white/50">
@@ -222,8 +214,8 @@ export function BotConsole() {
                   {m.content || (
                     <span className="italic text-white/50">
                       {m.embedCount > 0 || m.attachments.length > 0
-                        ? "[pièce jointe / embed]"
-                        : "[message vide]"}
+                        ? t("attachmentOrEmbed")
+                        : t("emptyMessage")}
                     </span>
                   )}
                 </p>
@@ -256,7 +248,7 @@ export function BotConsole() {
           maxLength={2000}
           minRows={3}
           maxRows={16}
-          placeholder="Message envoyé par le bot Shenron…"
+          placeholder={t("composerPlaceholder")}
         />
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -265,7 +257,7 @@ export function BotConsole() {
             className="flex items-center gap-2 rounded-lg bg-dbz-orange px-5 py-2.5 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             <Envoyer className="h-4 w-4" />
-            {sendM.isPending ? "Envoi…" : "Envoyer"}
+            {sendM.isPending ? t("sending") : t("send")}
           </button>
           <span className="text-[12px] text-white/50">{content.length}/2000</span>
           {sendError && (
@@ -278,7 +270,7 @@ export function BotConsole() {
               rel="noreferrer"
               className="text-[13px] font-semibold text-emerald-400 underline"
             >
-              Message envoyé ✓
+              {t("sent")}
             </a>
           )}
         </div>

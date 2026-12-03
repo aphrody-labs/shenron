@@ -3,6 +3,7 @@
 /* oxlint-disable jsx-a11y/interactive-supports-focus, jsx-a11y/prefer-tag-over-role, react/no-array-index-key -- reviewed: admin-only private tooling, behavior preserved */
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { createTranslator } from "next-intl";
+import { LOCALES_INFO } from "@/lib/i18n/types";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
 import { Dbxv2Audio, Dbxv2Image, Dbxv2UiProvider, Dbxv2Video } from "@aphrody/shenron-ui/dbxv2";
 import "@aphrody/shenron-ui/dbxv2.css";
@@ -15,6 +16,9 @@ import {
   searchDbxv2,
   type FileRow,
 } from "./_actions";
+
+/** Search languages, in the order of the select. */
+const SEARCH_LANGS = ["fr", "en", "ja"] as const;
 
 type Tab = "search" | "files" | "messages";
 type Hit = {
@@ -172,9 +176,11 @@ export function Explorer({ locale, messages, stats }: ExplorerProps) {
                   {t("search.lang")}
                   <select name="lang" defaultValue="" className="block border p-2">
                     <option value="">{t("search.anyLang")}</option>
-                    <option value="fr">Français</option>
-                    <option value="en">English</option>
-                    <option value="ja">日本語</option>
+                    {SEARCH_LANGS.map((code) => (
+                      <option key={code} value={code}>
+                        {LOCALES_INFO[code].nativeName}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <button type="submit" disabled={pending} className="min-h-9 border px-3">

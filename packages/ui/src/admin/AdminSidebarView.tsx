@@ -3,6 +3,7 @@
 
 import { useState, useMemo, useEffect, type ReactNode } from "react";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useTranslations } from "use-intl";
 import type { UiLinkComponent } from "../navigation/link";
 
 export type AdminSidebarLink = {
@@ -29,9 +30,12 @@ export function AdminSidebarView({
   sections,
   linkComponent: Link = "a",
   initialSection = sections[0]?.id,
-  brand = "Administration",
+  brand,
   homeHref = "/",
 }: AdminSidebarViewProps) {
+  const t = useTranslations("kit.adminSidebar");
+  const tCommon = useTranslations("common");
+  const tShell = useTranslations("shell");
   const [open, setOpen] = useState(false); // tiroir mobile
   const [collapsed, setCollapsed] = useState(false); // repli desktop (mode icônes)
   const [q, setQ] = useState("");
@@ -107,15 +111,15 @@ export function AdminSidebarView({
     <>
       {/* Barre mobile — bouton d'ouverture du tiroir */}
       <div className="sticky top-16 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-white/10 bg-[#171717]/95 px-4 backdrop-blur min-[600px]:hidden">
-        <span className="text-sm font-semibold tracking-tight text-white">Administration</span>
+        <span className="text-sm font-semibold tracking-tight text-white">{t("title")}</span>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           className="min-h-12 rounded-xl bg-blue-500 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
           aria-expanded={open}
-          aria-label={open ? "Fermer le menu admin" : "Ouvrir le menu admin"}
+          aria-label={open ? t("closeMenu") : t("openMenu")}
         >
-          {open ? "Fermer" : "Menu"}
+          {open ? tCommon("close") : t("menu")}
         </button>
       </div>
 
@@ -137,8 +141,8 @@ export function AdminSidebarView({
                 <button
                   type="button"
                   onClick={toggleCollapsed}
-                  title="Déplier le menu"
-                  aria-label="Déplier le menu"
+                  title={t("expand")}
+                  aria-label={t("expand")}
                   className="grid h-12 w-12 place-items-center rounded-xl text-white/60 transition-colors hover:bg-white/[.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300"
                 >
                   <PanelLeftOpen className="h-5 w-5" />
@@ -148,14 +152,16 @@ export function AdminSidebarView({
               <>
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold tracking-tight text-white">{brand}</p>
-                    <p className="mt-0.5 text-xs text-white/50">Espace administrateur</p>
+                    <p className="text-sm font-semibold tracking-tight text-white">
+                      {brand ?? t("title")}
+                    </p>
+                    <p className="mt-0.5 text-xs text-white/50">{t("subtitle")}</p>
                   </div>
                   <button
                     type="button"
                     onClick={toggleCollapsed}
-                    title="Replier le menu"
-                    aria-label="Replier le menu"
+                    title={t("collapse")}
+                    aria-label={t("collapse")}
                     className="hidden h-10 w-10 items-center justify-center rounded-xl text-white/50 transition-colors hover:bg-white/[.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300 min-[600px]:inline-flex"
                   >
                     <PanelLeftClose className="h-4 w-4" />
@@ -166,9 +172,9 @@ export function AdminSidebarView({
                     type="search"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
-                    placeholder="Rechercher dans l’administration"
+                    placeholder={t("searchPlaceholder")}
                     className="h-12 w-full rounded-xl border border-white/10 bg-white/[.04] px-3 text-sm text-white placeholder:text-white/40 outline-none transition-colors focus:border-blue-400 focus:bg-white/[.06] focus:ring-2 focus:ring-blue-400/20"
-                    aria-label="Filtrer le menu"
+                    aria-label={t("filterLabel")}
                   />
                 </div>
               </>
@@ -178,12 +184,10 @@ export function AdminSidebarView({
           {/* Navigation par sections — flex-1 + scroll interne */}
           <nav
             className="flex-1 space-y-6 overflow-y-auto px-3 py-4 min-[600px]:px-4"
-            aria-label="Navigation admin"
+            aria-label={t("navLabel")}
           >
             {grouped.length === 0 ? (
-              <p className="px-2 text-sm text-white/50">
-                Aucune section ne correspond à &laquo;&nbsp;{q}&nbsp;&raquo;.
-              </p>
+              <p className="px-2 text-sm text-white/50">{t("noMatch", { query: q })}</p>
             ) : (
               grouped.map((group) => (
                 <div key={group.id} className="space-y-1.5">
@@ -273,12 +277,16 @@ export function AdminSidebarView({
           <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 px-4 py-4 min-[600px]:px-5">
             <Link
               href={homeHref}
-              title="Retour au site"
+              title={tShell("backToSite")}
               className="text-sm text-white/55 transition-colors hover:text-white"
             >
-              {collapsed ? <span aria-hidden>&larr;</span> : "← Retour au site"}
+              {collapsed ? <span aria-hidden>&larr;</span> : `← ${tShell("backToSite")}`}
             </Link>
-            {!collapsed && <span className="text-xs text-white/35">{links.length} rubriques</span>}
+            {!collapsed && (
+              <span className="text-xs text-white/35">
+                {t("sectionCount", { count: links.length })}
+              </span>
+            )}
           </div>
         </div>
       </aside>

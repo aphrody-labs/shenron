@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+/** How long a rendered preview is reused before the canvas is drawn again. */
+export const CANVAS_PREVIEW_CACHE_MS = 60_000;
+
 export function CanvasPreviewImage({
   src,
   alt,
@@ -28,8 +31,8 @@ export function CanvasPreviewImage({
       return { kind: "ready", blob: await response.blob() } as const;
     },
     retry: false,
-    staleTime: 60_000,
-    gcTime: 60_000,
+    staleTime: CANVAS_PREVIEW_CACHE_MS,
+    gcTime: CANVAS_PREVIEW_CACHE_MS,
   });
   if (preview.data?.kind === "profile-unavailable" && !preview.isError)
     return <output className="text-sm text-white/50 text-center">{t("profileUnavailable")}</output>;

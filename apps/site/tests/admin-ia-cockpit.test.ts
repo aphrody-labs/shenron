@@ -101,21 +101,19 @@ const botCalls: Array<{ path: string; body: unknown }> = [];
 let botFailure: FakeCockpitActionError | null = null;
 const backend = resolveRagBackend(undefined);
 
-const ok = <T>(label: string, data: T): SourceSpec<T> => ({
-  label,
-  target: label,
+const ok = <T>(target: string, data: T): SourceSpec<T> => ({
+  target,
   run: async () => data,
 });
-const unconfigured = (label: string, reason: string): SourceSpec<never> => ({
-  label,
-  target: label,
+const unconfigured = (target: string, reason: string): SourceSpec<never> => ({
+  target,
   run: async () => {
     throw new SourceNotConfiguredError(reason);
   },
 });
 /** Retrieval-backed sources report "not exercised" here rather than invented counters or hits. */
-const notExercised = (label: string) =>
-  unconfigured(label, "Récupération non exercée : voir admin-ia-rag-live.test.ts");
+const notExercised = (target: string) =>
+  unconfigured(target, "Récupération non exercée : voir admin-ia-rag-live.test.ts");
 
 function fakeFetchers(): IaCockpitFetchers {
   return {

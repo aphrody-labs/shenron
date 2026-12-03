@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { TranscriptionTexte } from "@/components/databooks/TranscriptionTexte";
 import { assetUrl } from "@/lib/assets";
 import { aBesoinDeNettoyage, diagnostiquerPlanche, nettoyerOcr } from "@/lib/databooks-format";
@@ -87,11 +88,15 @@ interface RelectureReponse {
   detail?: string;
 }
 
-const FILTRES: { cle: Filtre; libelle: string }[] = [
-  { cle: "toutes", libelle: "Toutes" },
-  { cle: "a-transcrire", libelle: "À transcrire" },
-  { cle: "transcrites", libelle: "Transcrites" },
-  { cle: "suspectes", libelle: "À vérifier" },
+/** Filters; each label is `admin.transcriptionReviewer.filters.<libelle>`. */
+/** Key letter of the save shortcut (a key token, not language). */
+const SAVE_KEY = "S";
+
+const FILTRES: { cle: Filtre; libelle: "all" | "todo" | "done" | "suspect" }[] = [
+  { cle: "toutes", libelle: "all" },
+  { cle: "a-transcrire", libelle: "todo" },
+  { cle: "transcrites", libelle: "done" },
+  { cle: "suspectes", libelle: "suspect" },
 ];
 
 /**
@@ -122,6 +127,9 @@ export function TranscriptionRelecteur({
   filtreInitial?: Filtre;
   plancheInitiale?: number;
 }) {
+  const t = useTranslations("admin.transcriptionReviewer");
+  const tc = useTranslations("common");
+  const tk = useTranslations("kit");
   const [planches, setPlanches] = useState(planchesInitiales);
   const [filtre, setFiltre] = useState<Filtre>(filtreInitial);
   const [onglet, setOnglet] = useState<"editer" | "apercu">("editer");
@@ -139,7 +147,7 @@ export function TranscriptionRelecteur({
     queryKey: ["databook-anomalies", databookId],
     queryFn: async (): Promise<AnomaliesReponse> => {
       const r = await fetch(`/api/databooks/${databookId}/anomalies`, { cache: "no-store" });
-      if (!r.ok) throw new Error("analyse indisponible");
+      if (!r.ok) throw new Error(t("analysisUnavailable"));
       return r.json();
     },
     staleTime: 5 * 60_000,
@@ -171,7 +179,7 @@ export function TranscriptionRelecteur({
       const r = await fetch(`/api/databooks/${databookId}/ocr-review?page=${plancheRelue}`, {
         cache: "no-store",
       });
-      if (!r.ok) throw new Error("seconde lecture indisponible");
+      if (!r.ok) throw new Error(t("secondReadUnavailableError"));
       return r.json();
     },
     staleTime: Infinity,
@@ -232,8 +240,8 @@ export function TranscriptionRelecteur({
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   useEffect(() => {
@@ -254,7 +262,7 @@ export function TranscriptionRelecteur({
         body: JSON.stringify({ number: numeroCourant, text: texte.trim() || null }),
       });
       if (!r.ok) {
-        throw new Error((await r.json().catch(() => null))?.error ?? "Enregistrement impossible.");
+        throw new Error((await r.json().catch(() => null))?.error ?? t("saveFailed"));
       }
       return (await r.json()) as { number: number; text: string | null };
     },
@@ -262,9 +270,9 @@ export function TranscriptionRelecteur({
       setPlanches((arr) =>
         arr.map((p) => (p.numero === rep.number ? { ...p, texte: rep.text ?? "" } : p)),
       );
-      setToast(`Planche n°${rep.number} enregistrée.`);
+      setToast(t("saved", { number: rep.number }));
     },
-    onError: (e: Error) => setToast(`Erreur : ${e.message}`),
+    onError: (e: Error) => setToast(t("error", { message: e.message })),
   });
 
   /**
@@ -283,7 +291,7 @@ export function TranscriptionRelecteur({
         body: JSON.stringify({ number: numeroCourant, verified }),
       });
       if (!r.ok) {
-        throw new Error((await r.json().catch(() => null))?.error ?? "Écriture impossible.");
+        throw new Error((await r.json().catch(() => null))?.error ?? t("writeFailed"));
       }
       return (await r.json()) as { number: number; verified: boolean };
     },
@@ -293,11 +301,11 @@ export function TranscriptionRelecteur({
       );
       setToast(
         rep.verified
-          ? `Planche n°${rep.number} marquée vérifiée — plus d'avertissement au lecteur.`
-          : `Acquittement retiré sur la planche n°${rep.number}.`,
+          ? t("markedVerified", { number: rep.number })
+          : t("verificationRemoved", { number: rep.number }),
       );
     },
-    onError: (e: Error) => setToast(`Erreur : ${e.message}`),
+    onError: (e: Error) => setToast(t("error", { message: e.message })),
   });
 
   /**
@@ -311,17 +319,12 @@ export function TranscriptionRelecteur({
   const allerVers = useCallback(
     (numero: number) => {
       if (numero === numeroCourant) return;
-      if (
-        modifie &&
-        !window.confirm(
-          `La planche n°${numeroCourant} a des modifications non enregistrées. Les abandonner ?`,
-        )
-      ) {
+      if (modifie && !window.confirm(t("confirmDiscard", { number: numeroCourant }))) {
         return;
       }
       setNumeroCourant(numero);
     },
-    [modifie, numeroCourant],
+    [modifie, numeroCourant, t],
   );
 
   const aller = useCallback(
@@ -372,8 +375,7 @@ export function TranscriptionRelecteur({
       <aside className="dbz-panel flex max-h-[80vh] flex-col p-3">
         {anomaliesJa.data && anomaliesJa.data.total > 0 && (
           <p className="mb-2 rounded border border-dbz-blue-light/25 bg-dbz-blue-light/[0.06] px-2 py-1 text-[10px] leading-snug text-dbz-blue-light">
-            {anomaliesJa.data.total} graphie{anomaliesJa.data.total > 1 ? "s" : ""} japonaise
-            {anomaliesJa.data.total > 1 ? "s" : ""} à vérifier dans cet ouvrage
+            {t("japaneseIssuesInWork", { count: anomaliesJa.data.total })}
           </p>
         )}
         <div className="mb-2 flex flex-wrap gap-1">
@@ -389,14 +391,14 @@ export function TranscriptionRelecteur({
                   : "border-white/15 text-white/55 hover:border-white/35 hover:text-white"
               }`}
             >
-              {libelle}
+              {t(`filters.${libelle}`)}
               <span className="ml-1 tabular-nums text-white/40">{compteurs[cle]}</span>
             </button>
           ))}
         </div>
 
         {visibles.length === 0 ? (
-          <p className="py-6 text-center text-xs text-white/40">Aucune planche pour ce filtre.</p>
+          <p className="py-6 text-center text-xs text-white/40">{t("noPageForFilter")}</p>
         ) : (
           <ol className="-mr-1 grid grid-cols-4 gap-1 overflow-y-auto pr-1">
             {visibles.map((p) => {
@@ -413,12 +415,12 @@ export function TranscriptionRelecteur({
                     data-ja={aDesFautesJa ? "" : undefined}
                     title={[
                       vide
-                        ? `Planche ${p.numero} — à transcrire`
+                        ? t("pageTodo", { number: p.numero })
                         : alerte
-                          ? `Planche ${p.numero} — à vérifier`
-                          : `Planche ${p.numero} — transcrite`,
+                          ? t("pageSuspect", { number: p.numero })
+                          : t("pageDone", { number: p.numero }),
                       aDesFautesJa
-                        ? `${anomaliesJa.data!.pages[p.numero].length} graphie(s) japonaise(s) douteuse(s)`
+                        ? t("doubtfulJapanese", { count: anomaliesJa.data!.pages[p.numero].length })
                         : null,
                     ]
                       .filter(Boolean)
@@ -463,19 +465,19 @@ export function TranscriptionRelecteur({
             className="btn btn-ghost h-8 px-2"
             disabled={indexVisible <= 0}
             onClick={() => aller(-1)}
-            aria-label="Planche précédente (Alt + flèche gauche)"
+            aria-label={t("previousPage")}
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <span className="rounded bg-dbz-orange/15 px-2 py-1 font-mono text-xs font-bold tabular-nums text-dbz-orange">
-            p. {numeroCourant}
+            {t("pageShort", { number: numeroCourant })}
           </span>
           <button
             type="button"
             className="btn btn-ghost h-8 px-2"
             disabled={indexVisible < 0 || indexVisible >= visibles.length - 1}
             onClick={() => aller(1)}
-            aria-label="Planche suivante (Alt + flèche droite)"
+            aria-label={t("nextPage")}
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -486,22 +488,22 @@ export function TranscriptionRelecteur({
           <div className="ml-auto flex items-center gap-1">
             {modifie && (
               <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                Non enregistré
+                {t("unsaved")}
               </span>
             )}
             <button
               type="button"
               onClick={() => setOnglet(onglet === "editer" ? "apercu" : "editer")}
               className="btn btn-ghost h-8 px-2 text-[11px]"
-              title="Bascule entre la saisie et le rendu markdown public"
+              title={t("toggleTitle")}
             >
               {onglet === "editer" ? (
                 <>
-                  <Eye className="h-3.5 w-3.5" /> Aperçu
+                  <Eye className="h-3.5 w-3.5" /> {t("preview")}
                 </>
               ) : (
                 <>
-                  <Pencil className="h-3.5 w-3.5" /> Éditer
+                  <Pencil className="h-3.5 w-3.5" /> {t("edit")}
                 </>
               )}
             </button>
@@ -510,20 +512,20 @@ export function TranscriptionRelecteur({
               className="btn btn-primary h-8 px-3 text-[11px]"
               disabled={!modifie || enregistrer.isPending}
               onClick={() => enregistrer.mutate(brouillon)}
-              title="Ctrl + S"
+              title={`${tk("keys.ctrl")} + ${SAVE_KEY}`}
             >
               {enregistrer.isPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Save className="h-3.5 w-3.5" />
               )}
-              Enregistrer
+              {tc("save")}
             </button>
           </div>
         </div>
 
         {!courante ? (
-          <p className="py-10 text-center text-sm text-white/50">Aucune planche à afficher.</p>
+          <p className="py-10 text-center text-sm text-white/50">{t("noPage")}</p>
         ) : (
           <div className="grid min-w-0 gap-4 xl:grid-cols-2">
             {/* Scan */}
@@ -534,11 +536,11 @@ export function TranscriptionRelecteur({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block"
-                  title="Ouvrir le scan en pleine résolution"
+                  title={t("openScan")}
                 >
                   <Image
                     src={imageUrl}
-                    alt={`Planche ${numeroCourant} de ${titre}`}
+                    alt={t("scanAlt", { number: numeroCourant, title: titre })}
                     width={900}
                     height={1300}
                     className="h-auto max-h-[70vh] w-full rounded border border-dbz-border/50 object-contain"
@@ -547,7 +549,7 @@ export function TranscriptionRelecteur({
                 </a>
               ) : (
                 <div className="flex h-64 items-center justify-center rounded border border-dashed border-white/15 text-xs text-white/35">
-                  Aucun scan pour cette planche
+                  {t("noScan")}
                 </div>
               )}
             </div>
@@ -560,38 +562,36 @@ export function TranscriptionRelecteur({
                   value={brouillon}
                   onChange={setBrouillon}
                   spellCheck={false}
-                  label={`Transcription de la planche ${numeroCourant}`}
+                  label={t("textLabel", { number: numeroCourant })}
                   hideLabel
                   minRows={18}
                   maxRows={60}
-                  placeholder="Transcription de la planche (markdown accepté)…"
+                  placeholder={t("textPlaceholder")}
                 />
               ) : (
                 <div className="min-h-[50vh] flex-1 overflow-y-auto rounded border border-dbz-border/50 bg-black/25 p-4">
                   {brouillon.trim() ? (
                     <TranscriptionTexte texte={brouillon} />
                   ) : (
-                    <p className="text-sm italic text-white/40">Aucun texte à prévisualiser.</p>
+                    <p className="text-sm italic text-white/40">{t("nothingToPreview")}</p>
                   )}
                 </div>
               )}
 
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-white/45">
-                <span className="tabular-nums">{brouillon.length} signes</span>
+                <span className="tabular-nums">{t("charCount", { count: brouillon.length })}</span>
                 {nettoyable && (
                   <button
                     type="button"
-                    onClick={() => setBrouillon((t) => nettoyerOcr(t))}
+                    onClick={() => setBrouillon((texte) => nettoyerOcr(texte))}
                     className="inline-flex items-center gap-1 rounded border border-dbz-border/60 px-2 py-1 font-semibold text-dbz-blue-light transition-colors hover:border-dbz-orange hover:text-dbz-orange"
-                    title="Retire les espaces et sauts de ligne superflus, sans toucher au texte"
+                    title={t("cleanTitle")}
                   >
                     <Sparkles className="h-3 w-3" />
-                    Nettoyer la mise en forme
+                    {t("clean")}
                   </button>
                 )}
-                <span className="ml-auto text-white/30">
-                  Alt + ← / → pour naviguer · Ctrl + S pour enregistrer
-                </span>
+                <span className="ml-auto text-white/30">{t("shortcuts")}</span>
               </div>
 
               {/* Fautes de lecture japonaises : proposées, jamais appliquées seules. */}
@@ -599,8 +599,7 @@ export function TranscriptionRelecteur({
                 <div className="mt-2 rounded border border-dbz-blue-light/25 bg-dbz-blue-light/[0.06] p-2">
                   <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-dbz-blue-light">
                     <Languages className="h-3 w-3" />
-                    Lecture japonaise · {anomaliesPlanche.length} graphie
-                    {anomaliesPlanche.length > 1 ? "s" : ""} à vérifier
+                    {t("japaneseReading", { count: anomaliesPlanche.length })}
                   </p>
                   <ul className="space-y-1">
                     {anomaliesPlanche.map((a) => {
@@ -621,24 +620,25 @@ export function TranscriptionRelecteur({
                           <button
                             type="button"
                             disabled={!present}
-                            onClick={() => setBrouillon((t) => t.replaceAll(a.read, a.expected))}
+                            onClick={() =>
+                              setBrouillon((texte) => texte.replaceAll(a.read, a.expected))
+                            }
                             title={
                               present
-                                ? `Remplacer « ${a.read} » par « ${a.expected} » dans cette planche`
-                                : "Graphie absente du texte affiché"
+                                ? t("replaceTitle", { read: a.read, expected: a.expected })
+                                : t("spellingAbsent")
                             }
                             className="ml-auto inline-flex items-center gap-1 rounded border border-dbz-border/60 px-1.5 py-0.5 font-semibold text-dbz-blue-light transition-colors hover:border-dbz-orange hover:text-dbz-orange disabled:cursor-not-allowed disabled:opacity-30"
                           >
                             <Wand2 className="h-2.5 w-2.5" />
-                            Corriger
+                            {t("fix")}
                           </button>
                         </li>
                       );
                     })}
                   </ul>
                   <p className="mt-1.5 text-[10px] leading-snug text-white/35">
-                    Suggestions issues du croisement dictionnaire japonais + lexique du wiki.
-                    Environ 15 % sont fausses — le scan à gauche tranche.
+                    {t("suggestionsNote")}
                   </p>
                 </div>
               )}
@@ -648,42 +648,36 @@ export function TranscriptionRelecteur({
                 <div className="mb-1.5 flex flex-wrap items-center gap-2">
                   <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/50">
                     <ScanText className="h-3 w-3" />
-                    Seconde lecture
+                    {t("secondRead")}
                   </p>
                   {relecture.data?.seconds !== undefined && (
                     <span className="text-[10px] text-white/30">
-                      {relecture.data.cache ? "en cache" : `lue en ${relecture.data.seconds} s`}
+                      {relecture.data.cache
+                        ? t("cached")
+                        : t("readIn", { seconds: relecture.data.seconds })}
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setPlancheRelue(numeroCourant)}
                     disabled={relecture.isFetching || !courante?.image}
-                    title={
-                      courante?.image
-                        ? "Relire ce scan avec un second moteur OCR, dont le vocabulaire fermé ne peut pas produire d'intrusion d'alphabet"
-                        : "Aucun scan pour cette planche"
-                    }
+                    title={courante?.image ? t("readScanTitle") : t("noScan")}
                     className="ml-auto inline-flex items-center gap-1 rounded border border-dbz-border/60 px-1.5 py-0.5 text-[11px] font-semibold text-white/60 transition-colors hover:border-dbz-orange hover:text-dbz-orange disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <ScanText className="h-2.5 w-2.5" />
-                    {plancheRelue === numeroCourant && relecture.data ? "Relire" : "Lire le scan"}
+                    {plancheRelue === numeroCourant && relecture.data ? t("reread") : t("readScan")}
                   </button>
                 </div>
 
                 {relecture.isFetching && plancheRelue === numeroCourant ? (
-                  <p className="text-[11px] text-white/40">Lecture du scan…</p>
+                  <p className="text-[11px] text-white/40">{t("readingScan")}</p>
                 ) : plancheRelue !== numeroCourant ? (
-                  <p className="text-[10px] leading-snug text-white/35">
-                    Un second moteur (détection + CRNN) relit le scan. Son vocabulaire est fermé :
-                    il ne peut écrire ni caractère étranger intrus, ni boucle. En revanche il ne
-                    restitue pas la mise en page — à lire comme un avis, pas comme un remplacement.
-                  </p>
+                  <p className="text-[10px] leading-snug text-white/35">{t("secondReadNote")}</p>
                 ) : relecture.data?.noScan ? (
-                  <p className="text-[11px] text-white/40">Aucun scan pour cette planche.</p>
+                  <p className="text-[11px] text-white/40">{t("noScanSentence")}</p>
                 ) : relecture.data?.unavailable ? (
                   <p className="text-[11px] text-amber-300/70">
-                    Service de seconde lecture indisponible.
+                    {t("secondReadUnavailable")}
                     {relecture.data.detail ? ` (${relecture.data.detail})` : ""}
                   </p>
                 ) : relecture.error ? (
@@ -691,7 +685,7 @@ export function TranscriptionRelecteur({
                     {(relecture.error as Error).message}
                   </p>
                 ) : relecture.data && relecture.data.regions.length === 0 ? (
-                  <p className="text-[11px] text-white/40">Aucun texte détecté sur ce scan.</p>
+                  <p className="text-[11px] text-white/40">{t("noTextDetected")}</p>
                 ) : relecture.data ? (
                   <ul className="max-h-64 space-y-0.5 overflow-y-auto pr-1">
                     {relecture.data.regions.map((r, i) => {
@@ -706,7 +700,7 @@ export function TranscriptionRelecteur({
                                   ? "text-white/35"
                                   : "text-amber-300/60"
                             }`}
-                            title="Confiance du moteur sur cette région"
+                            title={t("confidenceTitle")}
                           >
                             {r.score.toFixed(2)}
                           </span>
@@ -714,18 +708,18 @@ export function TranscriptionRelecteur({
                             className={`font-jp flex-1 break-all ${
                               deja ? "text-white/30" : "text-white/80"
                             }`}
-                            title={deja ? "Déjà présent dans le texte" : undefined}
+                            title={deja ? t("alreadyPresent") : undefined}
                           >
                             {r.text}
                           </code>
                           <button
                             type="button"
                             onClick={() =>
-                              setBrouillon((t) =>
-                                t.trimEnd() ? `${t.trimEnd()}\n${r.text}` : r.text,
+                              setBrouillon((texte) =>
+                                texte.trimEnd() ? `${texte.trimEnd()}\n${r.text}` : r.text,
                               )
                             }
-                            title="Ajouter cette région à la fin du texte"
+                            title={t("appendRegion")}
                             className="shrink-0 rounded border border-dbz-border/50 px-1 py-px text-[10px] text-white/40 transition-colors hover:border-dbz-orange hover:text-dbz-orange"
                           >
                             +
@@ -749,16 +743,10 @@ export function TranscriptionRelecteur({
                   {courante?.verifiee ? (
                     <>
                       <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        Planche vérifiée à la main : les avertissements ci-dessous sont ignorés, et
-                        le lecteur public n&apos;en voit aucun.
-                      </span>
+                      <span>{t("verifiedNote")}</span>
                     </>
                   ) : (
-                    <span>
-                      Les signaux ci-dessous sont mécaniques : une couverture qui ne porte que «
-                      3月号 » et « COVER » les déclenche alors que sa transcription est exacte.
-                    </span>
+                    <span>{t("mechanicalNote")}</span>
                   )}
                   <button
                     type="button"
@@ -766,10 +754,10 @@ export function TranscriptionRelecteur({
                     onClick={() => acquitter.mutate(!courante?.verifiee)}
                     title={
                       modifie
-                        ? "Enregistrez la transcription avant de la déclarer vérifiée."
+                        ? t("saveBeforeVerify")
                         : courante?.verifiee
-                          ? "Retirer l'acquittement : la planche repasse « à vérifier »."
-                          : "Déclarer cette transcription conforme au scan malgré les signaux automatiques."
+                          ? t("unverifyTitle")
+                          : t("verifyTitle")
                     }
                     className="ml-auto inline-flex items-center gap-1 rounded border border-dbz-border/60 px-2 py-0.5 font-semibold text-white/70 transition-colors hover:border-dbz-orange hover:text-dbz-orange disabled:cursor-not-allowed disabled:opacity-30"
                   >
@@ -778,7 +766,7 @@ export function TranscriptionRelecteur({
                     ) : (
                       <BadgeCheck className="h-3 w-3" />
                     )}
-                    {courante?.verifiee ? "Retirer la vérification" : "Vérifier quand même"}
+                    {courante?.verifiee ? t("unverify") : t("verifyAnyway")}
                   </button>
                 </div>
               )}
@@ -799,7 +787,7 @@ export function TranscriptionRelecteur({
                       ) : (
                         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                       )}
-                      {a.message}
+                      {t(`anomalies.${a.code}`, a.values)}
                     </li>
                   ))}
                 </ul>

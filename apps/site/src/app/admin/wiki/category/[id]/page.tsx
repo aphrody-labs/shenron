@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,6 +7,7 @@ import { deleteCategory, updateCategory } from "../../_actions";
 export const dynamic = "force-dynamic";
 
 export default async function EditCategoryPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations("admin.wikiForms");
   const { id } = await params;
   const category = await db.query.wikiCategories.findFirst({
     where: (c, { eq }) => eq(c.id, id),
@@ -29,18 +31,20 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
           href="/admin/wiki"
           className="font-saiyan text-dbz-blue-light hover:text-dbz-orange uppercase"
         >
-          ← RETOUR
+          {t("back")}
         </Link>
         <form action={remove}>
           <button
             type="submit"
             className="font-saiyan text-sm text-red-400 hover:text-red-300 uppercase tracking-wider"
           >
-            SUPPRIMER
+            {t("delete")}
           </button>
         </form>
       </div>
-      <h1 className="text-4xl font-saiyan text-dbz-orange mb-8">ÉDITER : {category.name}</h1>
+      <h1 className="text-4xl font-saiyan text-dbz-orange mb-8">
+        {t("editHeading", { name: category.name })}
+      </h1>
 
       <form action={update} className="dbz-panel p-6 space-y-4">
         <div>
@@ -48,7 +52,7 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
             htmlFor="cat-nom"
             className="block text-xs uppercase tracking-widest text-dbz-blue-light mb-2"
           >
-            Nom
+            {t("name")}
           </label>
           <input
             id="cat-nom"
@@ -56,7 +60,7 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
             required
             defaultValue={category.name}
             className="w-full p-3 bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange outline-none font-bold text-white"
-            placeholder="Ex: Personnages"
+            placeholder={t("namePlaceholder")}
           />
         </div>
         <div>
@@ -64,7 +68,7 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
             htmlFor="cat-parent"
             className="block text-xs uppercase tracking-widest text-dbz-blue-light mb-2"
           >
-            Catégorie parente (optionnel)
+            {t("parent")}
           </label>
           <select
             id="cat-parent"
@@ -72,7 +76,7 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
             defaultValue={category.parentId ?? ""}
             className="w-full p-3 bg-dbz-bg border-2 border-dbz-border focus:border-dbz-orange outline-none text-white"
           >
-            <option value="">— Aucune (racine) —</option>
+            <option value="">{t("noParent")}</option>
             {parents.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -85,7 +89,7 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
             htmlFor="cat-ordre"
             className="block text-xs uppercase tracking-widest text-dbz-blue-light mb-2"
           >
-            Ordre
+            {t("order")}
           </label>
           <input
             id="cat-ordre"
@@ -96,7 +100,7 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
           />
         </div>
         <button type="submit" className="dbz-button w-full !text-lg mt-6">
-          ENREGISTRER
+          {t("save")}
         </button>
       </form>
     </div>

@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -26,6 +27,12 @@ export function DatabooksCatalogManager({
   initialFiches: ProgressionFiche[];
   initialCampaign: CampaignStats;
 }) {
+  const t = useTranslations("admin.databooksCatalog");
+  const locale = useLocale();
+  const compact = useMemo(
+    () => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 0 }),
+    [locale],
+  );
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<
@@ -41,7 +48,7 @@ export function DatabooksCatalogManager({
     queryKey: ["admin", "databooks", "campaign"],
     queryFn: async () => {
       const res = await fetch("/api/admin/databooks/campaign");
-      if (!res.ok) throw new Error("Erreur de chargement de la campagne");
+      if (!res.ok) throw new Error(t("campaignLoadError"));
       return res.json();
     },
     initialData: initialCampaign,
@@ -56,11 +63,11 @@ export function DatabooksCatalogManager({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "reindex-redis" }),
       });
-      if (!res.ok) throw new Error("Échec de la réindexation");
+      if (!res.ok) throw new Error(t("reindexFailed"));
       return res.json();
     },
     onSuccess: (data) => {
-      alert(`Index Redis synchronisé : ${data.indexed} fiches indexées.`);
+      alert(t("reindexDone", { count: data.indexed }));
     },
   });
 
@@ -134,12 +141,10 @@ export function DatabooksCatalogManager({
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-dbz-orange" />
               <h2 className="font-saiyan text-xl uppercase tracking-wider text-white">
-                Poste de Commande · Campagne de Traduction FR
+                {t("title")}
               </h2>
             </div>
-            <p className="mt-1 text-xs text-white/50">
-              Suivi de la file de traduction en temps réel et ordonnancement des vagues par agents
-            </p>
+            <p className="mt-1 text-xs text-white/50">{t("subtitle")}</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -152,52 +157,54 @@ export function DatabooksCatalogManager({
               <RefreshCw
                 className={`h-3.5 w-3.5 ${reindexMutation.isPending ? "animate-spin" : ""}`}
               />
-              {reindexMutation.isPending ? "Réindexation..." : "Réindexer Redis"}
+              {reindexMutation.isPending ? t("reindexing") : t("reindex")}
             </button>
           </div>
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg bg-white/[0.02] p-3 border border-white/5">
-            <div className="text-xs text-white/40">Ouvrages en Attente</div>
+            <div className="text-xs text-white/40">{t("pendingWorks")}</div>
             <div className="mt-1 text-2xl font-bold text-white">
               {campaign.pendingWorks} / {campaign.totalWorks}
             </div>
             <div className="mt-1 text-[11px] text-white/40">
-              {campaign.remainingToTranslate.toLocaleString("fr-FR")} planches à traduire
+              {t("pagesToTranslate", {
+                count: campaign.remainingToTranslate.toLocaleString("fr-FR"),
+              })}
             </div>
           </div>
 
           <div className="rounded-lg bg-white/[0.02] p-3 border border-white/5">
-            <div className="text-xs text-white/40">Volume Japonais Restant</div>
+            <div className="text-xs text-white/40">{t("remainingJapanese")}</div>
             <div className="mt-1 text-2xl font-bold text-dbz-orange">
-              {Math.round(campaign.remainingJaChars / 1000).toLocaleString("fr-FR")} k
+              {compact.format(campaign.remainingJaChars)}
             </div>
-            <div className="mt-1 text-[11px] text-white/40">signes japonais sains</div>
+            <div className="mt-1 text-[11px] text-white/40">{t("cleanJapaneseChars")}</div>
           </div>
 
           <div className="rounded-lg bg-white/[0.02] p-3 border border-white/5">
-            <div className="text-xs text-white/40">Planches Déjà Traduites</div>
+            <div className="text-xs text-white/40">{t("translatedPages")}</div>
             <div className="mt-1 text-2xl font-bold text-emerald-400">
               {campaign.translatedPages.toLocaleString("fr-FR")}
             </div>
             <div className="mt-1 text-[11px] text-emerald-400/60">
-              {campaign.transcribedPages > 0
-                ? Math.round((campaign.translatedPages / campaign.transcribedPages) * 100)
-                : 0}
-              % du corpus transcrit
+              {t("corpusShare", {
+                percent:
+                  campaign.transcribedPages > 0
+                    ? Math.round((campaign.translatedPages / campaign.transcribedPages) * 100)
+                    : 0,
+              })}
             </div>
           </div>
 
           <div className="rounded-lg bg-white/[0.02] p-3 border border-white/5">
-            <div className="text-xs text-white/40">Protocole de Sécurité</div>
+            <div className="text-xs text-white/40">{t("safetyProtocol")}</div>
             <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-green-300">
               <CheckCircle className="h-4 w-4" />
-              Juge Double Défaut
+              {t("doubleDefaultJudge")}
             </div>
-            <div className="mt-1 text-[11px] text-white/40">
-              Zero hallucination · Lexique canonique
-            </div>
+            <div className="mt-1 text-[11px] text-white/40">{t("safetyDetail")}</div>
           </div>
         </div>
       </div>
@@ -210,7 +217,7 @@ export function DatabooksCatalogManager({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher par titre, titre japonais ou #ID..."
+            placeholder={t("searchPlaceholder")}
             className="input input-sm w-full bg-white/5 text-xs text-white placeholder-white/30 border-white/10"
           />
         </div>
@@ -219,10 +226,10 @@ export function DatabooksCatalogManager({
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            aria-label="Filtrer par catégorie"
+            aria-label={t("filterCategory")}
             className="select select-sm bg-white/5 text-xs text-white border-white/10"
           >
-            <option value="all">Toutes les catégories</option>
+            <option value="all">{t("allCategories")}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -233,39 +240,39 @@ export function DatabooksCatalogManager({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            aria-label="Filtrer par statut"
+            aria-label={t("filterStatus")}
             className="select select-sm bg-white/5 text-xs text-white border-white/10"
           >
-            <option value="all">Tous les états</option>
-            <option value="in-progress">OCR en cours</option>
-            <option value="completed">OCR complet (100%)</option>
-            <option value="empty">OCR non démarré</option>
-            <option value="completed-fr">Traductions FR terminées (100%)</option>
-            <option value="in-progress-fr">Traductions FR en cours</option>
-            <option value="empty-fr">Traductions FR non démarrées</option>
+            <option value="all">{t("statusAll")}</option>
+            <option value="in-progress">{t("statusOcrInProgress")}</option>
+            <option value="completed">{t("statusOcrComplete")}</option>
+            <option value="empty">{t("statusOcrNotStarted")}</option>
+            <option value="completed-fr">{t("statusFrComplete")}</option>
+            <option value="in-progress-fr">{t("statusFrInProgress")}</option>
+            <option value="empty-fr">{t("statusFrNotStarted")}</option>
           </select>
 
           <select
             value={sortKey}
             onChange={(e) => setSortKey(e.target.value as any)}
-            aria-label="Trier par critère"
+            aria-label={t("sortBy")}
             className="select select-sm bg-white/5 text-xs text-white border-white/10"
           >
-            <option value="progress">Tri : Progression OCR</option>
-            <option value="traduites">Tri : Traduction FR</option>
-            <option value="title">Tri : Titre</option>
-            <option value="id">Tri : #ID</option>
-            <option value="fautives">Tri : Anomalies</option>
+            <option value="progress">{t("sortProgress")}</option>
+            <option value="traduites">{t("sortTranslated")}</option>
+            <option value="title">{t("sortTitle")}</option>
+            <option value="id">{t("sortId")}</option>
+            <option value="fautives">{t("sortAnomalies")}</option>
           </select>
 
           <button
             type="button"
             onClick={() => setSortAsc(!sortAsc)}
             className="btn btn-ghost btn-sm flex items-center gap-1 text-xs text-white/70"
-            title="Inverser le tri"
+            title={t("reverseSort")}
           >
             <ArrowUpDown className="h-3.5 w-3.5" />
-            {sortAsc ? "Croissant" : "Décroissant"}
+            {sortAsc ? t("ascending") : t("descending")}
           </button>
         </div>
       </div>
@@ -276,21 +283,21 @@ export function DatabooksCatalogManager({
           <table className="table table-sm w-full text-left">
             <thead>
               <tr className="border-b border-white/10 bg-white/[0.02] text-[11px] uppercase tracking-wider text-white/50">
-                <th className="py-3 px-4">#ID</th>
-                <th className="py-3 px-4">Ouvrage</th>
-                <th className="py-3 px-4">Catégorie</th>
-                <th className="py-3 px-4">Transcription</th>
-                <th className="py-3 px-4">Traduction FR</th>
-                <th className="py-3 px-4">Anomalies</th>
-                <th className="py-3 px-4">Signes</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4">{t("colId")}</th>
+                <th className="py-3 px-4">{t("colWork")}</th>
+                <th className="py-3 px-4">{t("colCategory")}</th>
+                <th className="py-3 px-4">{t("colTranscription")}</th>
+                <th className="py-3 px-4">{t("colTranslation")}</th>
+                <th className="py-3 px-4">{t("colAnomalies")}</th>
+                <th className="py-3 px-4">{t("colChars")}</th>
+                <th className="py-3 px-4 text-right">{t("colActions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 text-xs">
               {filteredFiches.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-white/40">
-                    Aucun databook ne correspond aux critères.
+                    {t("noMatch")}
                   </td>
                 </tr>
               ) : (
@@ -406,26 +413,26 @@ export function DatabooksCatalogManager({
                           </span>
                         ) : (
                           <span className="text-[10px] text-green-400/60 font-semibold">
-                            ✓ Sain
+                            {t("healthy")}
                           </span>
                         )}
                       </td>
                       <td className="py-3 px-4 font-mono text-white/60">
-                        {Math.round(fiche.signes / 1000)} k
+                        {compact.format(fiche.signes)}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`/workshop/databooks/${fiche.id}`}
                             className="btn btn-ghost btn-xs text-dbz-orange hover:bg-dbz-orange/10"
-                            title="Ouvrir le relecteur planche par planche"
+                            title={t("openReviewerTitle")}
                           >
-                            Relecteur &rarr;
+                            {t("openReviewer")}
                           </Link>
                           <Link
                             href={`/admin/wiki/studio/db_databooks/${fiche.id}`}
                             className="btn btn-ghost btn-xs text-white/40 hover:text-white"
-                            title="Éditer la fiche dans le studio"
+                            title={t("editInStudio")}
                           >
                             <Pencil className="h-3 w-3" />
                           </Link>
@@ -434,7 +441,7 @@ export function DatabooksCatalogManager({
                             target="_blank"
                             rel="noopener noreferrer"
                             className="btn btn-ghost btn-xs text-white/40 hover:text-white"
-                            title="Voir la page publique"
+                            title={t("viewPublic")}
                           >
                             <ExternalLink className="h-3 w-3" />
                           </a>

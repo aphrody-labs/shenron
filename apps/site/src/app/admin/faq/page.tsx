@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
+import { getTranslations } from "next-intl/server";
 import {
   Archive,
   CheckCircle2,
@@ -28,11 +29,12 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "FAQ publique" };
 
+/** Question tabs; `label` is a message key under `admin.faq`. */
 const QUESTION_FILTERS: { key: FaqQuestionStatus | "all"; label: string }[] = [
-  { key: "pending", label: "En attente" },
-  { key: "answered", label: "Répondues" },
-  { key: "archived", label: "Archivées" },
-  { key: "all", label: "Toutes" },
+  { key: "pending", label: "filterPending" },
+  { key: "answered", label: "filterAnswered" },
+  { key: "archived", label: "filterArchived" },
+  { key: "all", label: "filterAll" },
 ];
 
 export default async function AdminFaqPage({
@@ -41,6 +43,7 @@ export default async function AdminFaqPage({
   searchParams: Promise<{ qStatus?: string }>;
 }) {
   await requireAdmin();
+  const t = await getTranslations("admin.faq");
   const sp = await searchParams;
   const qFilter: FaqQuestionStatus | "all" =
     sp.qStatus &&
@@ -80,17 +83,17 @@ export default async function AdminFaqPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <AdminPageHeading page="faq" />
         <div className="flex flex-wrap items-center gap-2">
-          <PublicViewLink href="/faq" label="Voir la FAQ publique" />
+          <PublicViewLink href="/faq" label={t("viewPublic")} />
           <Link href="/admin/moderation/comments">
             <Button variant="outline" size="sm">
               <MessageSquare className="mr-1.5 h-4 w-4" />
-              Modérer les commentaires
+              {t("moderateComments")}
             </Button>
           </Link>
           <Link href="/admin/faq/new">
             <Button size="sm" className="bg-dbz-orange text-black hover:bg-dbz-orange/90">
               <Plus className="mr-1.5 h-4 w-4" />
-              Nouveau post (sans question)
+              {t("newPost")}
             </Button>
           </Link>
         </div>
@@ -101,7 +104,7 @@ export default async function AdminFaqPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-lg font-bold text-white">
             <HelpCircle className="h-5 w-5 text-dbz-orange" />
-            Questions de la communauté ({questions.length})
+            {t("questionsTitle", { count: questions.length })}
           </h2>
           <nav className="flex flex-wrap gap-2">
             {QUESTION_FILTERS.map((f) => (
@@ -114,7 +117,7 @@ export default async function AdminFaqPage({
                     : "border-white/15 text-white/60 hover:border-white/30 hover:text-white"
                 }`}
               >
-                {f.label}
+                {t(f.label)}
               </Link>
             ))}
           </nav>
@@ -122,7 +125,7 @@ export default async function AdminFaqPage({
 
         {questions.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/15 p-6 text-center text-sm text-white/50">
-            Aucune question dans cet onglet.
+            {t("noQuestions")}
           </div>
         ) : (
           <div className="space-y-3">
@@ -144,20 +147,22 @@ export default async function AdminFaqPage({
                       }
                     >
                       {q.status === "pending"
-                        ? "En attente"
+                        ? t("statusPending")
                         : q.status === "answered"
-                          ? "Répondue"
-                          : "Archivée"}
+                          ? t("statusAnswered")
+                          : t("statusArchived")}
                     </Badge>
                     {q.isAnonymous && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-dbz-orange/40 bg-dbz-orange/10 px-2 py-0.5 text-[11px] text-dbz-orange">
                         <EyeOff className="h-3 w-3" />
-                        Anonymat demandé
+                        {t("anonymityRequested")}
                       </span>
                     )}
                     <span className="text-white/45">
-                      par {q.authorName ?? q.author?.username ?? "Visiteur"} ·{" "}
-                      {dateCourte(q.createdAt)}
+                      {t("askedBy", {
+                        name: q.authorName ?? q.author?.username ?? t("visitor"),
+                        date: dateCourte(q.createdAt),
+                      })}
                     </span>
                   </div>
                   <h3 className="font-semibold text-white">{q.title}</h3>
@@ -168,7 +173,7 @@ export default async function AdminFaqPage({
                   <Link href={`/admin/faq/new?questionId=${q.id}`}>
                     <Button size="sm" className="bg-dbz-orange text-black hover:bg-dbz-orange/90">
                       <PenLine className="mr-1.5 h-3.5 w-3.5" />
-                      Répondre &amp; créer un post
+                      {t("answer")}
                     </Button>
                   </Link>
 
@@ -178,7 +183,7 @@ export default async function AdminFaqPage({
                       <input type="hidden" name="action" value="archived" />
                       <Button type="submit" size="sm" variant="outline">
                         <Archive className="mr-1 h-3.5 w-3.5" />
-                        Archiver
+                        {t("archive")}
                       </Button>
                     </form>
                   ) : (
@@ -187,7 +192,7 @@ export default async function AdminFaqPage({
                       <input type="hidden" name="action" value="pending" />
                       <Button type="submit" size="sm" variant="outline">
                         <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                        Réouvrir
+                        {t("reopen")}
                       </Button>
                     </form>
                   )}
@@ -195,7 +200,7 @@ export default async function AdminFaqPage({
                   <form action={moderateQuestionAction}>
                     <input type="hidden" name="id" value={q.id} />
                     <input type="hidden" name="action" value="delete" />
-                    <Button type="submit" size="sm" variant="destructive" aria-label="Supprimer">
+                    <Button type="submit" size="sm" variant="destructive" aria-label={t("delete")}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </form>
@@ -208,10 +213,10 @@ export default async function AdminFaqPage({
 
       {/* Section 2 : Posts FAQ */}
       <section className="space-y-4">
-        <h2 className="text-lg font-bold text-white">Posts FAQ ({posts.length})</h2>
+        <h2 className="text-lg font-bold text-white">{t("postsTitle", { count: posts.length })}</h2>
         {posts.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/15 p-6 text-center text-sm text-white/50">
-            Aucun post FAQ pour l&apos;instant.
+            {t("noPosts")}
           </div>
         ) : (
           <div className="divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
@@ -223,22 +228,24 @@ export default async function AdminFaqPage({
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <Badge variant={p.published ? "default" : "secondary"}>
-                      {p.published ? "Publié" : "Brouillon"}
+                      {p.published ? t("published") : t("draft")}
                     </Badge>
                     {p.pinned && (
                       <span className="inline-flex items-center gap-1 text-dbz-orange">
                         <Pin className="h-3 w-3" />
-                        Épinglé
+                        {t("pinned")}
                       </span>
                     )}
                     {p.question && (
                       <span className="text-white/50">
-                        Réponse à : {p.question.title.slice(0, 50)}
+                        {t("answerTo", { title: p.question.title.slice(0, 50) })}
                       </span>
                     )}
                     <span className="text-white/40">
-                      {likesMap.get(p.id) ?? 0} j&apos;aime · {commentsMap.get(p.id) ?? 0}{" "}
-                      commentaires
+                      {t("reactions", {
+                        likes: likesMap.get(p.id) ?? 0,
+                        comments: commentsMap.get(p.id) ?? 0,
+                      })}
                     </span>
                   </div>
                   <Link
@@ -254,17 +261,17 @@ export default async function AdminFaqPage({
                     <input type="hidden" name="id" value={p.id} />
                     <Button type="submit" size="sm" variant="outline">
                       <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                      {p.published ? "Dépublier" : "Publier"}
+                      {p.published ? t("unpublish") : t("publish")}
                     </Button>
                   </form>
                   <Link href={`/admin/faq/${p.id}`}>
                     <Button size="sm" variant="secondary">
-                      Éditer
+                      {t("edit")}
                     </Button>
                   </Link>
                   {p.published && (
                     <Link href={`/faq/${p.slug}`} target="_blank">
-                      <Button size="sm" variant="ghost" aria-label="Voir en ligne">
+                      <Button size="sm" variant="ghost" aria-label={t("viewOnline")}>
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Button>
                     </Link>

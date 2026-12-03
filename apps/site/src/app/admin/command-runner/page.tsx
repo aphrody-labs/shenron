@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { CommandRunner } from "./CommandRunner";
 
 export const dynamic = "force-dynamic";
@@ -8,19 +9,18 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function AdminCommandesPage() {
+export default async function AdminCommandesPage() {
+  const t = await getTranslations("admin.commandRunner");
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <header>
-        <h1 className="mb-2 font-saiyan text-4xl text-dbz-orange">EXÉCUTER UNE COMMANDE</h1>
+        <h1 className="mb-2 font-saiyan text-4xl text-dbz-orange">{t("title")}</h1>
         <p className="mb-1 text-sm text-white/60">
-          <strong className="text-white/80">Toutes</strong> les slash commands du bot, avec tous
-          leurs paramètres, exécutables à distance (hors Discord). Le résultat de la commande est
-          affiché ici.
+          {t.rich("intro", {
+            strong: (chunks) => <strong className="text-white/80">{chunks}</strong>,
+          })}
         </p>
-        <p className="text-xs uppercase tracking-widest text-white/50">
-          Opérations réelles en production · effet immédiat · réponses capturées
-        </p>
+        <p className="text-xs uppercase tracking-widest text-white/50">{t("notice")}</p>
       </header>
       <CommandRunner />
     </div>

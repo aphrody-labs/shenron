@@ -9,20 +9,37 @@
  * Ce n'est pas un contrôle d'accès : les routes listées sont protégées par leur
  * propre jeton côté bot.
  */
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { ADMIN_ROUTES, PUBLIC_ROUTES } from "./_bot-routes";
 
-type Route = { method: string; path: string; desc: string };
+const codeTag = (chunks: ReactNode) => <code className="text-dbz-orange">{chunks}</code>;
+const strongTag = (chunks: ReactNode) => <strong>{chunks}</strong>;
 
-function RouteTable({ rows, tone }: { rows: readonly Route[]; tone: "public" | "admin" }) {
+type Route = { method: string; path: string; descKey: string };
+type Columns = { method: string; path: string; description: string };
+type Describe = (descKey: string) => string;
+
+function RouteTable({
+  rows,
+  tone,
+  columns,
+  describe,
+}: {
+  rows: readonly Route[];
+  tone: "public" | "admin";
+  columns: Columns;
+  describe: Describe;
+}) {
   return (
     <div className="overflow-x-auto border-2 border-black bg-dbz-card/60">
       <table className="w-full min-w-[680px] border-collapse text-[0.8125rem]">
         <thead>
           <tr className="border-b-2 border-white/15 text-left font-display text-[0.625rem] uppercase tracking-[0.1em] text-white/45">
-            <th className="w-28 p-2.5">Méthode</th>
-            <th className="p-2.5">Chemin</th>
-            <th className="p-2.5">Description</th>
+            <th className="w-28 p-2.5">{columns.method}</th>
+            <th className="p-2.5">{columns.path}</th>
+            <th className="p-2.5">{columns.description}</th>
           </tr>
         </thead>
         <tbody>
@@ -40,7 +57,7 @@ function RouteTable({ rows, tone }: { rows: readonly Route[]; tone: "public" | "
                 </span>
               </td>
               <td className="p-2.5 align-top font-mono text-[0.75rem] text-dbz-orange">{r.path}</td>
-              <td className="p-2.5 align-top text-white/60">{r.desc}</td>
+              <td className="p-2.5 align-top text-white/60">{describe(r.descKey)}</td>
             </tr>
           ))}
         </tbody>
@@ -49,45 +66,46 @@ function RouteTable({ rows, tone }: { rows: readonly Route[]; tone: "public" | "
   );
 }
 
-export function StaffRoutes() {
+export async function StaffRoutes() {
+  const t = await getTranslations("admin.apiDocs");
+  const columns: Columns = {
+    method: t("colMethod"),
+    path: t("colPath"),
+    description: t("colDescription"),
+  };
+  const describe: Describe = (descKey) => t(`botRoutes.${descKey}`);
   return (
     <section className="border-t-2 border-dbz-orange/40 pt-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-display text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-dbz-orange">
-            Staff
+            {t("staff")}
           </p>
           <h2 className="mt-1.5 font-title text-[clamp(1.375rem,1.2rem+1vw,1.75rem)] text-white">
-            API du bot
+            {t("botApi")}
           </h2>
           <p className="mt-2 max-w-[56ch] text-[0.9375rem] text-white/60">
-            Routes servies par <code className="text-dbz-orange">shenron.service</code>. Les
-            écritures passent par le proxy server-only{" "}
-            <code className="text-dbz-orange">/api/bot-admin</code> : aucun jeton ne doit atteindre
-            le navigateur.
+            {t.rich("botApiIntro", { code: codeTag })}
           </p>
         </div>
         <Link href="/admin/agents" className="toriyama-btn-secondary !text-[0.75rem]">
-          Gérer les clés d&apos;agent
+          {t("manageKeys")}
         </Link>
       </header>
 
       <h3 className="mt-8 font-display text-[0.9375rem] font-bold text-emerald-300">
-        Routes publiques du bot ({PUBLIC_ROUTES.length})
+        {t("publicRoutes", { count: PUBLIC_ROUTES.length })}
       </h3>
-      <p className="mb-3 mt-1 text-[0.8125rem] text-white/45">
-        CORS ouvert · 60 req/min/IP · cache 30 s à 1 h selon l&apos;endpoint · sans jeton.
-      </p>
-      <RouteTable rows={PUBLIC_ROUTES} tone="public" />
+      <p className="mb-3 mt-1 text-[0.8125rem] text-white/45">{t("publicRoutesNote")}</p>
+      <RouteTable rows={PUBLIC_ROUTES} tone="public" columns={columns} describe={describe} />
 
       <h3 className="mt-8 font-display text-[0.9375rem] font-bold text-red-300">
-        Routes d&apos;administration ({ADMIN_ROUTES.length}+)
+        {t("adminRoutes", { count: ADMIN_ROUTES.length })}
       </h3>
       <p className="mb-3 mt-1 text-[0.8125rem] text-white/45">
-        <code className="text-dbz-orange">Authorization: Bearer $API_ADMIN_TOKEN</code> — ou le
-        proxy site si <strong>roleAdmin</strong>.
+        {t.rich("adminRoutesNote", { code: codeTag, strong: strongTag })}
       </p>
-      <RouteTable rows={ADMIN_ROUTES} tone="admin" />
+      <RouteTable rows={ADMIN_ROUTES} tone="admin" columns={columns} describe={describe} />
     </section>
   );
 }
