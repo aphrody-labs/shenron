@@ -3,12 +3,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { testExecutable } from "@aphrody/shenron-config/testing-executable";
 import { ShenronComputeClient } from "@aphrody/shenron-pipeline/shenron";
 import {
-  ANTIGRAVITY_TIMEOUT_MS,
-  antigravityChat,
-  antigravityTimeoutMs,
   generate,
   goldKeys,
   isGoldQuery,
@@ -16,7 +12,6 @@ import {
   mentionsAi,
   overlapsGold,
   parseIntOption,
-  parseTeacher,
   queryBucket,
   rejectReason,
   segmentHashes,
@@ -154,19 +149,6 @@ describe("options", () => {
       expect(() => parseIntOption("limit", bad, 0)).toThrow(/--limit must be an integer >= 0/);
     expect(() => parseIntOption("concurrency", "0", 1)).toThrow(/>= 1/);
   });
-  test("parseTeacher rejects typos instead of falling back to the local teacher", () => {
-    expect(parseTeacher("shenron")).toBe("shenron");
-    expect(parseTeacher("antigravity")).toBe("antigravity");
-    expect(() => parseTeacher("antigravty")).toThrow(/shenron\|antigravity/);
-  });
-  test("antigravityTimeoutMs reads a positive override only", () => {
-    expect(antigravityTimeoutMs({})).toBe(ANTIGRAVITY_TIMEOUT_MS);
-    expect(antigravityTimeoutMs({ SHENRON_ANTIGRAVITY_TIMEOUT_MS: "2500" })).toBe(2500);
-    for (const bad of ["0", "-5", "abc", ""])
-      expect(antigravityTimeoutMs({ SHENRON_ANTIGRAVITY_TIMEOUT_MS: bad })).toBe(
-        ANTIGRAVITY_TIMEOUT_MS,
-      );
-  });
 });
 
 const scratch: string[] = [];
@@ -179,86 +161,6 @@ function scratchDir(): string {
   scratch.push(dir);
   return dir;
 }
-
-function fakeShenron(body: string): string {
-  return testExecutable(scratchDir(), "shenron", body);
-}
-
-async function withBin<T>(bin: string, run: () => Promise<T>): Promise<T> {
-  const previous = Bun.env.SHENRON_BIN;
-  Bun.env.SHENRON_BIN = bin;
-  try {
-    return await run();
-  } finally {
-    if (previous === undefined) delete Bun.env.SHENRON_BIN;
-    else Bun.env.SHENRON_BIN = previous;
-  }
-}
-
-const reply = (text: string) =>
-  JSON.stringify({
-    candidates: [{ content: { parts: [{ text }, { text: "pensée", thought: true }] } }],
-    modelVersion: "gemini-test",
-  });
-
-describe("antigravityChat", () => {
-  const fixtureTimeout = process.platform === "win32" ? 60_000 : 5000;
-  const messages = [
-    { role: "system", content: "sys" },
-    { role: "user", content: "question" },
-  ];
-
-  test(
-    "passes the prompt and model, drops thought parts",
-    async () => {
-      const argsPath = join(scratchDir(), "argv.txt");
-      const bin = fakeShenron(
-        `import { writeFileSync } from "node:fs";
-writeFileSync(${JSON.stringify(argsPath)}, process.argv.slice(2).join("\\n") + "\\n");
-process.stdout.write(${JSON.stringify(reply("Réponse finale"))});`,
-      );
-      const result = await withBin(bin, () => antigravityChat(messages, "m"));
-      expect(result).toEqual({ answer: "Réponse finale", model: "antigravity/gemini-test" });
-      const args = readFileSync(argsPath, "utf8");
-      expect(args.startsWith("antigravity\nchat\n--prompt\n[system]\nsys")).toBe(true);
-      expect(args.endsWith("--model\nm\n")).toBe(true);
-    },
-    fixtureTimeout,
-  );
-
-  test(
-    "surfaces the exit code with the stderr tail",
-    async () => {
-      const bin = fakeShenron('console.error("quota exceeded"); process.exit(3);');
-      await expect(withBin(bin, () => antigravityChat(messages))).rejects.toThrow(
-        /exited 3: quota exceeded/,
-      );
-    },
-    fixtureTimeout,
-  );
-
-  test(
-    "rejects non-JSON output",
-    async () => {
-      const bin = fakeShenron('console.log("not json");');
-      await expect(withBin(bin, () => antigravityChat(messages))).rejects.toThrow(/non-JSON/);
-    },
-    fixtureTimeout,
-  );
-
-  test(
-    "kills a hung teacher at the timeout",
-    async () => {
-      const bin = fakeShenron("await Bun.sleep(5000);");
-      const started = performance.now();
-      await expect(withBin(bin, () => antigravityChat(messages, undefined, 200))).rejects.toThrow(
-        /timed out after 200 ms/,
-      );
-      expect(performance.now() - started).toBeLessThan(3000);
-    },
-    fixtureTimeout,
-  );
-});
 
 describe("eval-chat-gold scoring", () => {
   const expectLine = ["Encyclopédie du monde, des personnages et des lieux de Namek."];
@@ -347,7 +249,6 @@ describe("build-chat-rollouts CLI", () => {
       const dir = scratchDir();
       const input = triplesFile(dir, 5);
       for (const [flag, value, message] of [
-        ["--teacher", "antigravty", /--teacher must be one of/],
         ["--limit", "abc", /--limit must be an integer/],
         ["--concurrency", "0", /--concurrency must be an integer/],
       ] as const) {
@@ -372,19 +273,23 @@ describe("build-chat-rollouts CLI", () => {
       const dir = scratchDir();
       const input = triplesFile(dir, 10);
       const out = join(dir, "out");
-      const counter = join(dir, "calls");
-      const answer = reply(
-        "D'après le Daizenshuu 4 de Shueisha, l'encyclopédie présente les personnages de Namek.",
-      );
-      const bin = fakeShenron(
-        [
-          'import { existsSync, readFileSync, writeFileSync } from "node:fs";',
-          `const counter = ${JSON.stringify(counter)};`,
-          'const n = (existsSync(counter) ? Number(readFileSync(counter, "utf8")) : 0) + 1;',
-          "writeFileSync(counter, String(n));",
-          `if (n <= 3) process.stdout.write(${JSON.stringify(answer)}); else await Bun.sleep(10000);`,
-        ].join("\n"),
-      );
+      // The Shenron teacher's own HTTP contract (`llm/chat`), served on loopback: three answers, then a call that never returns.
+      let calls = 0;
+      const server = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        async fetch(req) {
+          if (new URL(req.url).pathname !== "/api/v1/shenron/llm/chat")
+            return new Response(null, { status: 404 });
+          calls += 1;
+          if (calls > 3) await new Promise(() => {});
+          return Response.json({
+            answer:
+              "D'après le Daizenshuu 4 de Shueisha, l'encyclopédie présente les personnages de Namek.",
+            model: "fixture-model",
+          });
+        },
+      });
       const proc = Bun.spawn(
         [
           process.execPath,
@@ -395,33 +300,33 @@ describe("build-chat-rollouts CLI", () => {
           out,
           "--soul",
           join(dir, "missing-soul.md"),
-          "--teacher",
-          "antigravity",
           "--concurrency",
           "1",
           ...(stop === "stdin" ? ["--control-stdin"] : []),
         ],
         {
-          env: { ...process.env, SHENRON_BIN: bin },
+          env: {
+            ...process.env,
+            SHENRON_AI_HTTP_URL: `http://127.0.0.1:${server.port}`,
+            SHENRON_AI_HTTP_TOKEN: "fixture",
+          },
           stdout: "pipe",
           stderr: "pipe",
           stdin: "pipe",
         },
       );
       const stderr = new Response(proc.stderr).text();
-      for (
-        let i = 0;
-        i < 400 && !(existsSync(counter) && readFileSync(counter, "utf8").trim() === "4");
-        i++
-      )
+      const answered = () => calls;
+      for (let i = 0; i < 400 && answered() < 4; i++)
         // oxlint-disable-next-line no-await-in-loop -- polling for the fourth (hanging) teacher call
         await Bun.sleep(25);
-      expect(readFileSync(counter, "utf8").trim()).toBe("4");
+      expect(calls).toBe(4);
       if (stop === "stdin") {
         proc.stdin.write("stop\n");
         proc.stdin.end();
       } else proc.kill("SIGTERM");
       expect(await proc.exited).toBe(143);
+      server.stop(true);
       expect(await stderr).toContain(`${stop}: flushed 3 rollouts`);
       const rows = readFileSync(join(out, "rollouts.jsonl"), "utf8").trim().split("\n");
       expect(rows).toHaveLength(3);

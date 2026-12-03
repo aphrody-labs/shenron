@@ -13,7 +13,7 @@
  * a port of `shenron_train.hashing.segment_hashes`.
  *
  * Usage: bun scripts/build-chat-rollouts.ts [--input F] [--out DIR]
- *        [--soul F] [--limit N] [--concurrency 2] [--model ID] [--teacher shenron|antigravity]
+ *        [--soul F] [--limit N] [--concurrency 2] [--model ID]
  *        [--split-only] [--control-stdin] (send a "stop" line for a graceful Windows shutdown)
  */
 import { normalizeText, goldKeys, overlapsGold, sha256 } from "../src/ai/training-hashes";
@@ -221,92 +221,7 @@ export function rolloutRow(question: string, answer: string): RolloutRow {
 
 // --- generation -----------------------------------------------------------
 
-/** Text of a Cloud Code `generateContent` reply, thought parts excluded. */
-export function antigravityAnswer(raw: unknown): string {
-  const parts = (
-    raw as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: unknown; thought?: unknown }> } }>;
-    }
-  )?.candidates?.[0]?.content?.parts;
-  if (!Array.isArray(parts)) return "";
-  return parts
-    .filter((part) => typeof part.text === "string" && part.thought !== true)
-    .map((part) => part.text as string)
-    .join("")
-    .trim();
-}
-
-export const ANTIGRAVITY_TIMEOUT_MS = 180_000;
-const ERROR_TAIL_CHARS = 300;
-
-/** `SHENRON_ANTIGRAVITY_TIMEOUT_MS` when a positive number, else the default. */
-export function antigravityTimeoutMs(env: Record<string, string | undefined> = Bun.env): number {
-  const value = Number(env.SHENRON_ANTIGRAVITY_TIMEOUT_MS);
-  return Number.isFinite(value) && value > 0 ? value : ANTIGRAVITY_TIMEOUT_MS;
-}
-
-const liveTeachers = new Set<{ kill: (signal?: NodeJS.Signals) => void }>();
-
-/** Stops in-flight teacher processes so an interrupted run leaves no orphan behind. */
-export function killTeachers(): void {
-  for (const proc of liveTeachers) proc.kill("SIGKILL");
-}
-
-/** Teacher through `shenron antigravity chat` (network model, no local GPU). */
-export async function antigravityChat(
-  messages: Array<{ role: string; content: string }>,
-  model?: string,
-  timeoutMs: number = antigravityTimeoutMs(),
-): Promise<{ answer: string; model: string }> {
-  const prompt = messages.map((message) => `[${message.role}]\n${message.content}`).join("\n\n");
-  const args = ["antigravity", "chat", "--prompt", prompt, ...(model ? ["--model", model] : [])];
-  const proc = Bun.spawn([Bun.env.SHENRON_BIN ?? "shenron", ...args], {
-    stdout: "pipe",
-    stderr: "pipe",
-    stdin: "ignore",
-  });
-  liveTeachers.add(proc);
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    proc.kill("SIGKILL");
-  }, timeoutMs);
-  let stdout: string;
-  let stderr: string;
-  let code: number | null;
-  try {
-    [stdout, stderr, code] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ]);
-  } finally {
-    clearTimeout(timer);
-    liveTeachers.delete(proc);
-  }
-  if (timedOut) throw new Error(`antigravity chat timed out after ${timeoutMs} ms`);
-  if (code !== 0) {
-    const detail = stderr.trim().slice(-ERROR_TAIL_CHARS);
-    throw new Error(
-      `antigravity chat exited ${code ?? proc.signalCode}${detail ? `: ${detail}` : ""}`,
-    );
-  }
-  let raw: { modelVersion?: string };
-  try {
-    raw = JSON.parse(stdout) as { modelVersion?: string };
-  } catch {
-    throw new Error("antigravity chat returned non-JSON output");
-  }
-  return {
-    answer: antigravityAnswer(raw),
-    model: `antigravity/${raw.modelVersion ?? model ?? "default"}`,
-  };
-}
-
 // --- options ----------------------------------------------------------------
-
-export const TEACHERS = ["shenron", "antigravity"] as const;
-export type Teacher = (typeof TEACHERS)[number];
 
 /** Strict integer option: NaN, fractions and values below `min` are errors, never silent defaults. */
 export function parseIntOption(name: string, raw: string, min: number): number {
@@ -314,11 +229,6 @@ export function parseIntOption(name: string, raw: string, min: number): number {
   if (!/^\d+$/u.test(raw.trim()) || !Number.isSafeInteger(value) || value < min)
     throw new Error(`--${name} must be an integer >= ${min}, got "${raw}"`);
   return value;
-}
-
-export function parseTeacher(raw: string): Teacher {
-  if ((TEACHERS as readonly string[]).includes(raw)) return raw as Teacher;
-  throw new Error(`--teacher must be one of ${TEACHERS.join("|")}, got "${raw}"`);
 }
 
 export interface GenerateOptions {
@@ -440,13 +350,11 @@ async function main(): Promise<void> {
       limit: { type: "string" },
       concurrency: { type: "string", default: "2" },
       model: { type: "string" },
-      teacher: { type: "string", default: "shenron" },
       "split-only": { type: "boolean", default: false },
       "control-stdin": { type: "boolean", default: false },
     },
   });
   // Validate before any file is read or written.
-  const teacher = parseTeacher(values.teacher as string);
   const limit = values.limit === undefined ? undefined : parseIntOption("limit", values.limit, 0);
   const concurrency = parseIntOption("concurrency", values.concurrency as string, 1);
   const inputText = readFileSync(values.input as string, "utf8");
@@ -469,17 +377,11 @@ async function main(): Promise<void> {
 
   let stats: GenerateStats | null = null;
   if (!values["split-only"]) {
-    const chat: ChatFn =
-      teacher === "antigravity"
-        ? (messages) => antigravityChat(messages, values.model)
-        : await (async () => {
-            const { ShenronComputeClient } = await import("@aphrody/shenron-pipeline/shenron");
-            const client = new ShenronComputeClient();
-            return (messages) => client.chat(messages, values.model);
-          })();
+    const { ShenronComputeClient } = await import("@aphrody/shenron-pipeline/shenron");
+    const client = new ShenronComputeClient();
+    const chat: ChatFn = (messages) => client.chat(messages, values.model);
     // Interrupting a run keeps the rows accepted since the last periodic flush.
     const stop = (reason: string, code: number) => {
-      killTeachers();
       atomicWrite(rolloutsPath, toJsonl(kept));
       console.error(`${reason}: flushed ${kept.length} rollouts (manifest not updated)`);
       process.exit(code);
@@ -528,7 +430,7 @@ async function main(): Promise<void> {
     },
     rollouts: kept.length,
     droppedExistingGoldOverlap: rows.length - kept.length,
-    teacher: { kind: teacher, requestedModel: values.model ?? null, models: stats?.models ?? {} },
+    teacher: { kind: "shenron", requestedModel: values.model ?? null, models: stats?.models ?? {} },
     run: stats,
   };
   atomicWrite(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);

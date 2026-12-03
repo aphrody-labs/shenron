@@ -59,7 +59,7 @@ export const CHAT_BASE_MODEL = {
   bytes: 2_497_281_120,
 } as const satisfies PinnedArtifact & { id: string; label: string };
 
-/** Shenron LoRA adapter (`shenron train run --kind lora`, run `shenron-chat-v2`). */
+/** Shenron LoRA adapter (run `shenron-chat-v2`). */
 export const CHAT_ADAPTER = {
   id: "shenron-chat-v2",
   file: "shenron-chat-v2.gguf",

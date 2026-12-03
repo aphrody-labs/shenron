@@ -33,7 +33,7 @@
  *               aucun réseau. Il traduit de la prose correctement et bute sur les
  *               listes : le juge en refuse une bonne part, c'est voulu.
  *
- * `--moteur auto` (défaut) sonde `shenron-translate`, puis `shenron`, `agy` et
+ * `--moteur auto` (défaut) sonde `shenron-translate`, puis `shenron` et
  * le backend Google de la crate Rust. NLLB reste le dernier recours local.
  * Un moteur indisponible n'interrompt jamais la boucle : il la fait basculer.
  *
@@ -76,7 +76,6 @@ const MOTEUR_DEMANDE = (opt("moteur", "auto") ?? "auto") as
   | "auto"
   | "shenron"
   | "shenron-translate"
-  | "agy"
   | "google"
   | "nllb";
 const MODELE = opt("modele") ?? "Xenova/nllb-200-distilled-600M";
@@ -315,41 +314,6 @@ async function moteurShenronTranslate(backend = SHENRON_TRANSLATE_BACKEND): Prom
 }
 
 /**
- * Le CLI Antigravity (`shenron agy`), mesuré le 2026-09-11.
- *
- * C'est le moteur d'instruction qui reste debout quand `shenron chat` tombe :
- * ce jour-là, `chat` rendait un HTTP 401 (« the Google AI session has expired »)
- * sur le VPS comme sur le poste, tandis que `agy -p` répondait normalement sur
- * les deux. Les deux commandes ne partagent donc pas le même chemin
- * d'authentification, et sonder l'une ne dit rien de l'autre.
- *
- * `agy` écrit une ligne d'amorçage (« home agent + yolo câblés dans ~/.gemini »)
- * avant la réponse du modèle. La laisser passer déposerait cette phrase comme
- * traduction de la planche : on la retire.
- */
-function nettoieAgy(sortie: string): string {
-  return sortie
-    .split(/\r?\n/)
-    .filter((ligne) => !ligne.trim().startsWith("shenron agy:"))
-    .join("\n")
-    .trim();
-}
-
-/** Le moteur `agy` est-il utilisable maintenant ? Une seule sonde, au démarrage. */
-async function agyDisponible(): Promise<boolean> {
-  const r = await execute(["shenron", "agy", "-p", "Réponds exactement : ok"], 120_000);
-  return r.ok && /\bok\b/i.test(nettoieAgy(r.sortie));
-}
-
-async function moteurAgy(): Promise<Traducteur> {
-  return async (p, lexique) => {
-    const r = await execute(["shenron", "agy", "-p", consigne(p, lexique)], 240_000);
-    if (!r.ok) throw new Error(`agy : ${r.sortie.trim().slice(0, 200)}`);
-    return nettoieAgy(r.sortie);
-  };
-}
-
-/**
  * Backend Google sans clé ni compte, via le propriétaire Rust
  * `shenron-translate` et son adaptateur Shenron Web.
  *
@@ -417,24 +381,20 @@ console.log(
     `(${(depart.part * 100).toFixed(1)} %) — objectif 100 %`,
 );
 
-let moteur: "shenron" | "shenron-translate" | "agy" | "google" | "nllb";
+let moteur: "shenron" | "shenron-translate" | "google" | "nllb";
 if (MOTEUR_DEMANDE === "auto") {
   process.stdout.write("sonde du moteur shenron-translate… ");
   moteur = (await shenronTranslateDisponible())
     ? "shenron-translate"
     : (await shenronDisponible())
       ? "shenron"
-      : (await agyDisponible())
-        ? "agy"
-        : "google";
+      : "google";
   console.log(
     moteur === "shenron-translate"
       ? "disponible (JA→FR dédié)"
       : moteur === "shenron"
         ? "disponible"
-        : moteur === "agy"
-          ? "chat indisponible, repli sur agy (Antigravity)"
-          : "indisponible, repli sur google (bxc, sans clé)",
+        : "indisponible, repli sur google (bxc, sans clé)",
   );
 } else {
   moteur = MOTEUR_DEMANDE;
@@ -446,8 +406,6 @@ async function traducteur(m: typeof moteur): Promise<Traducteur> {
       return moteurShenronTranslate();
     case "shenron":
       return moteurShenron();
-    case "agy":
-      return moteurAgy();
     case "google":
       return moteurGoogle();
     default:
@@ -466,7 +424,6 @@ try {
 const SIGNATURES: Record<typeof moteur, string> = {
   "shenron-translate": "machine:shenron-translate",
   shenron: "machine:shenron",
-  agy: "machine:agy",
   google: "machine:google",
   nllb: "machine:nllb-200",
 };

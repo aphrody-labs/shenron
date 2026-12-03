@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Agent homes as directories, the native layout of `shenron-agent-home` (what `shenron home`
- * and its `AgentHome::open` read): `<root>/<dir>/` holds the seven documents, `memory/`,
+ * Agent homes as directories, the native layout of the `shenron-home` crate (what its
+ * `AgentHome::open` reads): `<root>/<dir>/` holds the seven documents, `memory/`,
  * `skills/` and `.shenron/workspace-state.json` (schema v1; `setup_completed_at` set, since the
  * instance is personalised at creation and needs no BOOTSTRAP ritual). `<dir>` is the
  * sanitised id (`discord-<user_id>`, `local`). The user's fields, `updated_at` and the

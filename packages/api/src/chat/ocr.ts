@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * OCR port over the Shenron CLI, the capability owner: `shenron ocr ppocr <file> --json`
- * (shenron-ocr PP-OCRv5, deterministic ONNX, Japanese and Latin scripts; weights installed by
- * `shenron model pull ppocr-v5-mobile`). It answers the shared `shenron.ocr.result/v2`
+ * (shenron-ocr PP-OCRv5, deterministic ONNX, Japanese and Latin scripts). It answers the shared `shenron.ocr.result/v2`
  * contract. The image goes through a private temporary file that is always removed.
  * Runtime class: `bun`.
  */
