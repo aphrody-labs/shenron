@@ -352,11 +352,8 @@ export function DesktopHome() {
                 offline ? "bg-red-500 shadow-red-500" : "bg-emerald-400 shadow-emerald-400"
               }`}
             />
-            Web ↔ Desktop Bridge
+            {t("status.bridge")}
           </span>
-          {health?.localRag ? (
-            <span className="badge badge-success text-[10px]">RAG Local Actif</span>
-          ) : null}
         </div>
         <div className="workspace-actions flex flex-wrap items-center gap-4 pt-2">
           <DiscordInviteFAB inline />

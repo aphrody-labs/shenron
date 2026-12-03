@@ -2782,7 +2782,8 @@
       "offline": "The local Shenron server is not responding (desktop app required).",
       "summary": "Local server {version} · profile {profile} · local search {rag}",
       "ragOn": "available",
-      "ragOff": "unavailable"
+      "ragOff": "unavailable",
+      "bridge": "Web ↔ desktop bridge"
     },
     "chat": {
       "title": "Chat",

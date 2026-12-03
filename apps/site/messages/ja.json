@@ -2782,7 +2782,8 @@
       "offline": "Shenron のローカルサーバーが応答しません（デスクトップアプリが必要です）。",
       "summary": "ローカルサーバー {version} · プロファイル {profile} · ローカル検索 {rag}",
       "ragOn": "利用可能",
-      "ragOff": "利用不可"
+      "ragOff": "利用不可",
+      "bridge": "Web ↔ デスクトップ連携"
     },
     "chat": {
       "title": "チャット",
