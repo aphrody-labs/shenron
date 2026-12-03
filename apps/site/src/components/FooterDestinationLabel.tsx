@@ -1,6 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useRubrique } from "@/lib/i18n/client";
-import { useShellUIText } from "@/lib/shell-ui-text";
 
 const EXTRA_LABELS = {
   "/about": "about",
@@ -13,7 +13,7 @@ const EXTRA_LABELS = {
 
 export function FooterDestinationLabel({ href, label }: { href: string; label: string }) {
   const translate = useRubrique();
-  const t = useShellUIText();
+  const t = useTranslations("shellUi");
   const key = EXTRA_LABELS[href as keyof typeof EXTRA_LABELS];
   return key ? t(key) : translate(href, { label }).label;
 }

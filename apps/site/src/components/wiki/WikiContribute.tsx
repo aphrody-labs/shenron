@@ -37,7 +37,6 @@ import {
   TOURNURES_NON_SOURCEES,
 } from "@/lib/contributions-shared";
 import { useMe } from "@/lib/use-me";
-import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
 
 type Phase = "loading" | "idle" | "sending" | "done" | "error";
 
@@ -81,7 +80,7 @@ export function WikiContribute({
 }: WikiContributeProps) {
   const t = useTranslations("wiki.contributeDialog");
   const tc = useTranslations("common");
-  const tField = useWikiEditorialText();
+  const tField = useTranslations("wikiEditorial");
   const me = useMe();
   const pathname = usePathname();
   const idTexte = useId();

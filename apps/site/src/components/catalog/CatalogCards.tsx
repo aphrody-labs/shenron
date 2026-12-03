@@ -5,7 +5,6 @@ import { MangaCard } from "@aphrody/shenron-ui/public/MangaCard";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { T } from "@/components/T";
 import type { CatalogCard, CatalogSummary } from "@/lib/catalog-explorer-contract";
-import { CatalogUIText } from "@/lib/catalog-ui-text";
 import { CATALOG_SOURCE_KINDS } from "@/lib/catalog-source-query";
 
 import { ArchivePreview } from "./ArchivePreview";
@@ -54,8 +53,8 @@ export function CatalogCards({ items }: { items: CatalogCard[] }) {
                       {CATALOG_SOURCE_KINDS.includes(
                         item.source.kind as (typeof CATALOG_SOURCE_KINDS)[number],
                       ) ? (
-                        <CatalogUIText
-                          name={`kinds.${item.source.kind as (typeof CATALOG_SOURCE_KINDS)[number]}`}
+                        <T
+                          k={`catalogUi.kinds.${item.source.kind as (typeof CATALOG_SOURCE_KINDS)[number]}`}
                         />
                       ) : null}
                     </>

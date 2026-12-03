@@ -1,10 +1,10 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useMangaUIText } from "@/lib/manga-ui-text";
 
 export function MangaUnavailableNotice({ pageCount }: { pageCount: number }) {
-  const t = useMangaUIText();
+  const t = useTranslations("mangaUi");
   if (pageCount > 0) return null;
   return (
     <aside

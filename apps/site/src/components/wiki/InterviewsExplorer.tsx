@@ -1,13 +1,12 @@
 "use client";
 /* oxlint-disable react/no-object-type-as-default-prop -- reviewed: legacy patterns, behavior preserved */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { CharacterCardGrid } from "@/components/wiki/CharacterPosterCard";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { publicDatabookImage } from "@/lib/databook-media";
-import { useInterviewUIText } from "@/lib/interview-ui-text";
 import type { ToriyamaSourceGroup } from "@/lib/toriyama-shared";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
@@ -23,7 +22,7 @@ const control =
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export function InterviewsExplorer({ groups, access, ragResults = [] }: InterviewsExplorerProps) {
-  const ui = useInterviewUIText();
+  const ui = useTranslations("interviewUi");
   const locale = useLocale();
   const [query, setQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<SortOrder>("date-desc");

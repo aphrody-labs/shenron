@@ -3,7 +3,6 @@ import Link from "next/link";
 import { T } from "@/components/T";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { WikiMediaMetrics } from "@/components/wiki/WikiMediaCatalogue";
-import { WikiMediaText } from "@/components/wiki/WikiMediaText";
 import { getLocale } from "next-intl/server";
 import { SectionUnavailable } from "@/components/wiki/SectionUnavailable";
 import { ContinueWatchingRail } from "@/components/continue-watching/ContinueWatchingRail";
@@ -52,8 +51,8 @@ export default async function StreamingCatalogue() {
     <WikiIndexPage
       width="wide"
       category="episodes"
-      title={<WikiMediaText name="episodesTitle" />}
-      lead={<WikiMediaText name="episodesLead" />}
+      title={<T k="wikiMediaCatalogue.episodesTitle" />}
+      lead={<T k="wikiMediaCatalogue.episodesLead" />}
       crumbs={[{ label: "Episodes", display: <T k="wiki.episodes.title" /> }]}
       contributeKey="kit.contribute.what.episode"
     >
@@ -66,21 +65,21 @@ export default async function StreamingCatalogue() {
         />
       )}
       <WikiMediaMetrics
-        label={<WikiMediaText name="coverage" />}
+        label={<T k="wikiMediaCatalogue.coverage" />}
         items={[
           {
             key: "episodes",
-            label: <WikiMediaText name="episodeCount" />,
+            label: <T k="wikiMediaCatalogue.episodeCount" />,
             value: number.format(groups.reduce((total, group) => total + group.total, 0)),
           },
           {
             key: "series",
-            label: <WikiMediaText name="seriesCount" />,
+            label: <T k="wikiMediaCatalogue.seriesCount" />,
             value: number.format(groups.length),
           },
           {
             key: "sagas",
-            label: <WikiMediaText name="sagaCount" />,
+            label: <T k="wikiMediaCatalogue.sagaCount" />,
             value: number.format(groups.reduce((total, group) => total + group.sagas.length, 0)),
           },
         ]}

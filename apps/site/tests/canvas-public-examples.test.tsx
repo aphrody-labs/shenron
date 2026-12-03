@@ -3,12 +3,13 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { CanvasPublicExamples } from "../src/components/site/CanvasPublicExamples";
-import fr from "../messages/canvas-ui/fr.json";
-import en from "../messages/canvas-ui/en.json";
-import ja from "../messages/canvas-ui/ja.json";
 import siteFr from "../messages/fr.json";
 import siteEn from "../messages/en.json";
 import siteJa from "../messages/ja.json";
+
+const fr = siteFr.canvasUi;
+const en = siteEn.canvasUi;
+const ja = siteJa.canvasUi;
 
 const SITE_MESSAGES = { fr: siteFr, en: siteEn, ja: siteJa } as const;
 

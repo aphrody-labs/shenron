@@ -1,14 +1,10 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
 import Image from "next/image";
-import { createTranslator } from "next-intl";
-import { useLangue } from "@/lib/i18n/client";
+import { useTranslations } from "next-intl";
 import { WikiImg } from "./WikiImg";
 import { assetUrl } from "@/lib/assets";
 import type { TechniqueArtwork } from "@/lib/technique-artwork";
-import fr from "../../../messages/technique-artwork/fr.json";
-import en from "../../../messages/technique-artwork/en.json";
-import ja from "../../../messages/technique-artwork/ja.json";
 
 /** Only measured, reviewed attack artwork reaches this panel. */
 export function TechniqueArtworkPanel({
@@ -18,8 +14,7 @@ export function TechniqueArtworkPanel({
   name: string;
   artwork: TechniqueArtwork | null;
 }) {
-  const { locale } = useLangue();
-  const t = createTranslator({ locale, messages: { fr, en, ja }[locale] });
+  const t = useTranslations("techniqueArtwork");
   return (
     <section aria-label={t("heading")} className="border-b-2 border-black bg-black">
       {artwork ? (

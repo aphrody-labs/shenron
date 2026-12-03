@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { getDictionary } from "../src/lib/i18n";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -39,7 +40,7 @@ let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">> | undefined;
 const environment = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean };
 const previousEnvironment = environment.IS_REACT_ACT_ENVIRONMENT;
 const view = () => (
-  <NextIntlClientProvider locale="fr" messages={{}} timeZone="UTC">
+  <NextIntlClientProvider locale="fr" messages={getDictionary("fr")} timeZone="UTC">
     <StreamingBrowser groups={groups} />
   </NextIntlClientProvider>
 );
@@ -114,7 +115,7 @@ test("server catalogue exposes real titles, labelled search, series deep links a
 
 test("closed saga categories keep their titles without publishing blocked links", () => {
   const html = renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={{}} timeZone="UTC">
+    <NextIntlClientProvider locale="fr" messages={getDictionary("fr")} timeZone="UTC">
       <StreamingBrowser
         groups={groups}
         access={{ openKeys: [], access: { sagas: { mode: "admin", roleIds: [] } } }}

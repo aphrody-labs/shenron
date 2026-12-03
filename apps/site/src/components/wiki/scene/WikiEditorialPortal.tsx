@@ -1,5 +1,6 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
@@ -9,15 +10,13 @@ import { reprises, viderHistorique, type EntreeHistorique } from "@/lib/historiq
 import type { PortalPublication } from "@/lib/wiki-publications";
 import { WIKI_PORTAL_SECTIONS, WIKI_PORTAL_USAGES, portalAllowsHref } from "./portal-catalogue";
 import { PORTAL_ANIME_FRAMES, PORTAL_MASCOTS } from "./portal-artwork";
-import { sceneMessages } from "./scene-messages";
 import styles from "./wiki-editorial-portal.module.css";
 
 const EMPTY_COUNTS: Record<string, number> = {};
 const EMPTY_PUBLICATIONS: readonly PortalPublication[] = [];
 
 export function WikiPortalLoading() {
-  const { locale } = useLangue();
-  const t = sceneMessages(locale);
+  const t = useTranslations("wikiScene");
   return <output className={styles.loading}>{t("editorialLoading")}</output>;
 }
 
@@ -34,7 +33,7 @@ export function WikiEditorialPortal({
   corpus?: { canonReferences: number | null; ragChunks: number | null };
 }) {
   const { locale } = useLangue();
-  const t = sceneMessages(locale);
+  const t = useTranslations("wikiScene");
   const id = useId();
   const number = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, {

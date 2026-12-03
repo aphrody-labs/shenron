@@ -1,22 +1,21 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Bookmark } from "lucide-react";
 import type { StreamingEpisode } from "@/lib/streaming-catalogue";
-import { useStreamingListText } from "@/lib/streaming-list-text";
 import { useMe } from "@/lib/use-me";
 import { syncFavorites } from "@/lib/favorites";
 import { readStreamingWatchlist, STREAMING_WATCHLIST_EVENT } from "@/lib/streaming-watchlist";
 import { StreamRail } from "@/components/stream/StreamRail";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { WikiImg } from "@/components/wiki/WikiImg";
-import { useStreamingText } from "@/lib/streaming-text";
 import { StreamingSaveButton } from "./StreamingSaveButton";
 import styles from "./StreamingList.module.css";
 
 export function StreamingSavedRail() {
-  const t = useStreamingListText();
-  const streamingText = useStreamingText();
+  const t = useTranslations("streamingList");
+  const streamingText = useTranslations("streaming");
   const me = useMe();
   const [episodes, setEpisodes] = useState<StreamingEpisode[] | null>(null);
 

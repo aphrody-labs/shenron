@@ -17,11 +17,7 @@ import {
   type PlatformGroup,
   type SortOption,
 } from "@/lib/games-catalogue";
-import fr from "../../../messages/games-catalogue/fr.json";
-import en from "../../../messages/games-catalogue/en.json";
-import ja from "../../../messages/games-catalogue/ja.json";
 import styles from "./games-catalogue.module.css";
-const dictionaries = { fr, en, ja };
 const platforms: PlatformGroup[] = [
   "all",
   "playstation",
@@ -87,9 +83,7 @@ export function GamesExplorer({
 }) {
   const { locale } = useLangue();
   const tGames = useTranslations("wiki.games");
-  const messages = dictionaries[locale];
-  const t = (key: keyof typeof fr, values?: Record<string, string | number>) =>
-    messages[key].replace(/\{(\w+)\}/g, (match, name: string) => String(values?.[name] ?? match));
+  const t = useTranslations("gamesCatalogue");
   const [filters, setFilters] = useState<Filters>(initial);
   const [failedCovers, setFailedCovers] = useState<Set<string>>(() => new Set());
   const [fallbackCovers, setFallbackCovers] = useState<Set<string>>(() => new Set());

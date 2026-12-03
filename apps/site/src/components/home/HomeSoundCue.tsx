@@ -2,18 +2,13 @@
 /* oxlint-disable jsx-a11y/media-has-caption -- a wordless sound effect is identified by its explicit play/stop button */
 
 import { useEffect, useRef, useState } from "react";
-import { createTranslator, useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Volume2, VolumeX } from "lucide-react";
-import fr from "../../../messages/home-media-ui/fr.json";
-import en from "../../../messages/home-media-ui/en.json";
-import ja from "../../../messages/home-media-ui/ja.json";
 import styles from "./HomeHero.module.css";
 
 /** A recorded cue requires a deliberate press; no synthesis substitutes for missing audio. */
 export function HomeSoundCue() {
-  const requested = useLocale();
-  const locale = requested === "en" || requested === "ja" ? requested : "fr";
-  const t = createTranslator({ locale, messages: { fr, en, ja }[locale] });
+  const t = useTranslations("homeMediaUi");
   const sound = useRef<HTMLAudioElement>(null);
   const mounted = useRef(false);
   const [playing, setPlaying] = useState(false);

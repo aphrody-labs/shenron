@@ -13,7 +13,6 @@ import { RaceMembersGrid } from "@/components/wiki/RaceMembersGrid";
 import { getRaceLoreMeta, RACE_CATEGORY_KEYS } from "@/lib/races-lore";
 import type { Metadata } from "next";
 import { ogMeta } from "@/lib/og";
-import { WikiCatalogueText } from "@/components/wiki/WikiCatalogueText";
 import { T } from "@/components/T";
 
 export const revalidate = 3600;
@@ -175,7 +174,7 @@ export default async function RaceDetailPage({ params }: { params: Promise<{ slu
       imageAlt={representative?.name}
       imageCaption={
         representative && (
-          <WikiCatalogueText name="representativeArtwork" values={{ name: representative.name }} />
+          <T k="wikiCatalogue.representativeArtwork" values={{ name: representative.name }} />
         )
       }
       crumbs={[

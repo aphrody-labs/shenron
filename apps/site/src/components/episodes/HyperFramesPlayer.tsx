@@ -3,7 +3,6 @@
 
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useVideoUIText } from "@/lib/video-ui-text";
 import { GDS_COLORS, GDS_ELEVATION, GdsChip } from "@aphrody/shenron-ui/gds";
 import {
   formatTimecodeSMPTE,
@@ -47,7 +46,7 @@ export const HyperFramesPlayer: React.FC<HyperFramesPlayerProps> = ({
   subtitles = EMPTY_SUBTITLES,
   className = "",
 }) => {
-  const t = useVideoUIText();
+  const t = useTranslations("videoUi");
   const tPlayback = useTranslations("mediaPlayback");
   const tLanguages = useTranslations("catalog.archive.languages");
   const videoRef = useRef<HTMLVideoElement | null>(null);

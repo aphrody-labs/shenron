@@ -1,15 +1,24 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ExternalLink } from "@aphrody/shenron-ui/external";
-import { JAPANESE_FULL_COLOR_CATALOGUE } from "@aphrody/shenron-config/manga-catalogue";
-import { useMangaUIText } from "@/lib/manga-ui-text";
+import {
+  DRAGON_BALL_KANZENBAN,
+  DRAGON_BALL_TANKOBON,
+  JAPANESE_FULL_COLOR_CATALOGUE,
+} from "@aphrody/shenron-config/manga-catalogue";
 import { useT } from "@/components/T";
 
 const GROUPS = [
   {
     title: "guide.publishers",
     rows: [
-      { label: "guide.glenat", text: "guide.glenatText", href: "https://www.glenat.com/manga" },
+      {
+        label: "guide.glenat",
+        text: "guide.glenatText",
+        values: { volumes: DRAGON_BALL_TANKOBON.volumes },
+        href: "https://www.glenat.com/manga",
+      },
       { label: "guide.shueisha", text: "guide.shueishaText", href: "https://www.shueisha.co.jp" },
     ],
   },
@@ -27,15 +36,15 @@ const GROUPS = [
   {
     title: "guide.formats",
     rows: [
-      { label: "guide.tankobon", text: "guide.tankobonText" },
-      { label: "guide.kanzenban", text: "guide.kanzenbanText" },
+      { label: "guide.tankobon", text: "guide.tankobonText", values: DRAGON_BALL_TANKOBON },
+      { label: "guide.kanzenban", text: "guide.kanzenbanText", values: DRAGON_BALL_KANZENBAN },
       { label: "guide.fullColor", text: "guide.fullColorText" },
     ],
   },
 ] as const;
 
 export function MangaInfoSection() {
-  const ui = useMangaUIText();
+  const ui = useTranslations("mangaUi");
   const t = useT();
   return (
     <section className="@container mt-6 space-y-4" aria-label={ui("guide.title")}>
@@ -67,7 +76,7 @@ export function MangaInfoSection() {
                 <li key={row.label} className="border-t border-border pt-3">
                   <h4 className="text-sm font-semibold text-foreground">{ui(row.label)}</h4>
                   <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">
-                    {ui(row.text)}
+                    {ui(row.text, "values" in row ? row.values : undefined)}
                   </p>
                   {"href" in row && (
                     <ExternalLink

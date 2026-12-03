@@ -1,9 +1,7 @@
 import { mangaData } from "@/lib/manga-data";
 import { JAPANESE_FULL_COLOR_CATALOGUE } from "@aphrody/shenron-config/manga-catalogue";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
-import { WikiMediaText } from "@/components/wiki/WikiMediaText";
 import { getLocale } from "next-intl/server";
-import { MangaUIText } from "@/lib/manga-ui-text";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { T } from "@/components/T";
 import { ContinueRail } from "@/components/history/ContinueRail";
@@ -182,10 +180,10 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
   return (
     <WikiIndexPage
       category="manga"
-      title={<WikiMediaText name="mangaTitle" />}
+      title={<T k="wikiMediaCatalogue.mangaTitle" />}
       lead={
-        <WikiMediaText
-          name="mangaLead"
+        <T
+          k="wikiMediaCatalogue.mangaLead"
           values={{
             readable: number.format(readableVolumeCount),
             chapters: number.format(allChapters.length),
@@ -218,7 +216,7 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
       />
       <details className="mt-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-border/80">
         <summary className="flex min-h-11 cursor-pointer select-none items-center font-semibold text-foreground transition-colors hover:text-dbz-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-lg">
-          <MangaUIText name="dialogue" />
+          <T k="mangaUi.dialogue" />
         </summary>
         <div className="pt-2">
           <MangaDialogueSearch />
@@ -226,16 +224,16 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
       </details>
       <details className="mt-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-border/80">
         <summary className="flex min-h-11 cursor-pointer select-none items-center font-semibold text-foreground transition-colors hover:text-dbz-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-lg">
-          <MangaUIText name="details" />
+          <T k="mangaUi.details" />
         </summary>
         <p className="text-sm text-[var(--muted-foreground)]">
-          <MangaUIText name="sourceLead" />
+          <T k="mangaUi.sourceLead" />
           {" : "}
           <Link
             href="/sources/dragon-ball"
             className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
           >
-            <MangaUIText name="sources" />
+            <T k="mangaUi.sources" />
           </Link>
         </p>
 

@@ -2,14 +2,13 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { DomainBar } from "@/components/kit/DomainBar";
 import { T } from "@/components/T";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
-import { getWikiReaderMessages, type WikiLocale } from "@/lib/wiki-character-version-messages";
 import { db } from "@/lib/db";
 import { isCurrentUserAdmin } from "@/lib/session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Image from "next/image";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 /** Extrait lisible du corps markdown, pour la balise description. */
 function extrait(body: string, max = 160): string {
@@ -75,12 +74,11 @@ export default async function WikiPage({ params }: { params: Promise<{ slug: str
   )
     notFound();
 
-  const [isAdmin, rawLocale] = await Promise.all([
+  const [isAdmin, locale, r] = await Promise.all([
     isCurrentUserAdmin(),
-    getLocale().catch(() => "fr"),
+    getLocale(),
+    getTranslations("wikiPublic.reader"),
   ]);
-  const locale: WikiLocale = rawLocale === "en" || rawLocale === "ja" ? rawLocale : "fr";
-  const r = getWikiReaderMessages(locale);
   const dateLocale = locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "fr-FR";
 
   return (

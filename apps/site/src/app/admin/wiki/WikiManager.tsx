@@ -9,11 +9,11 @@
  *   3. Arborescence catégories → pages libres (markdown custom) avec recherche.
  * Reçoit stats + révisions + arbre sérialisés depuis le RSC parent.
  */
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useWikiAdminText as useT } from "@/lib/wiki-admin-text";
+import { useT } from "@/components/T";
 import { useLangue } from "@/lib/i18n/client";
-import { useAdminCatalogText } from "@/lib/admin-catalog-text";
 import { filterWikiBranches, wikiSearchMatches } from "@/lib/wiki-manager-explorer";
 import {
   Document,
@@ -244,7 +244,7 @@ export function WikiManager({
   recent?: RevisionLite[];
 }) {
   const t = useT();
-  const catalogText = useAdminCatalogText();
+  const catalogText = useTranslations("adminWikiCatalog");
   const { locale } = useLangue();
   const [q, setQ] = useState("");
 

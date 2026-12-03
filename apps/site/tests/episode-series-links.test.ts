@@ -29,6 +29,7 @@ mock.module("next/link", () => ({
     createElement("a", { href }, children),
 }));
 const { SoundtracksGrid } = await import("../src/components/wiki/SoundtracksGrid");
+const { LocaleProvider } = await import("../src/lib/i18n/client");
 
 test("soundtrack cards render the shared destinations and keep unknown labels visible", () => {
   const labels = [
@@ -48,7 +49,9 @@ test("soundtrack cards render the shared destinations and keep unknown labels vi
     artist: "Artist",
     track_type: "opening",
   })) as Soundtrack[];
-  const html = renderToStaticMarkup(createElement(SoundtracksGrid, { soundtracks: tracks }));
+  const html = renderToStaticMarkup(
+    createElement(LocaleProvider, null, createElement(SoundtracksGrid, { soundtracks: tracks })),
+  );
   for (const code of ["DB", "DBGT", "DBS", "DBZ", "DBZ_KAI", "DB_DAIMA"]) {
     expect(html).toContain(`href="/wiki/episodes/series/${code}"`);
   }

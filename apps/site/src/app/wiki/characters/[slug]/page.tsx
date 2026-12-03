@@ -59,7 +59,6 @@ import { slugDeRace } from "@aphrody/shenron-config/races-alias";
 import { pickBestImage } from "@/lib/image-variants";
 import { getLocale, getTranslations } from "next-intl/server";
 import { T } from "@/components/T";
-import { getWikiCharacterVersionText } from "@/lib/wiki-character-version-messages";
 import { verifiedCharacterVariantImage } from "@/lib/wiki-image-evidence";
 import {
   createGokuPreviewVariants,
@@ -487,7 +486,7 @@ export default async function CharacterPage({
     preview ? Promise.resolve([]) : getShenronCharacterVariantVoiceActors(character.id),
   ]);
   const locale = await getLocale();
-  const versionT = getWikiCharacterVersionText(locale);
+  const versionT = await getTranslations("wikiPublic.characterVersions");
   const t = await getTranslations("wiki.characterDetail");
   const isGokuMainCharacter = normalizeVersionLabel(character.name) === "songoku";
   const showcasePreview = shouldUseGokuShowcasePreview(preview);
@@ -1396,7 +1395,7 @@ export default async function CharacterPage({
               }),
               transformations: versionT("transformations"),
               noTransformations: versionT("noTransformations"),
-              firstObtainedIn: versionT("firstObtainedIn"),
+              firstObtainedIn: versionT.raw("firstObtainedIn"),
               techniquesAria: versionT("techniquesAria", {
                 name: "{name}",
                 version: "{version}",

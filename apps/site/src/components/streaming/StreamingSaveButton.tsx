@@ -1,9 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import type { StreamingEpisode } from "@/lib/streaming-catalogue";
-import { useStreamingListText } from "@/lib/streaming-list-text";
 import { useMe } from "@/lib/use-me";
 import { syncFavorites } from "@/lib/favorites";
 import {
@@ -20,7 +20,7 @@ export function StreamingSaveButton({
   episode: StreamingEpisode;
   compact?: boolean;
 }) {
-  const t = useStreamingListText();
+  const t = useTranslations("streamingList");
   const me = useMe();
   const [saved, setSaved] = useState(false);
   const [failed, setFailed] = useState(false);

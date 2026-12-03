@@ -16,11 +16,11 @@
  * Isomorphe (pas de `"use client"`) : sert au rendu public comme à l'aperçu du
  * relecteur admin, pour que les deux montrent exactement la même chose.
  */
+import { T } from "@/components/T";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { classerDefaut, type Defaut } from "@/lib/databooks-defauts";
-import { WikiResearchText } from "@/components/wiki/WikiResearchText";
 
 /** Hiragana, katakana, idéogrammes CJK, ponctuation japonaise. */
 const CJK = /[　-〿぀-ゟ゠-ヿ㐀-䶿一-鿿＀-ﾟ]/;
@@ -103,7 +103,7 @@ export function TranscriptionTexte({
     <div>
       {douteux && (
         <p className="mb-3 rounded border border-dbz-orange/30 bg-dbz-orange/10 px-3 py-2 text-xs text-dbz-orange/90">
-          <WikiResearchText name="transcriptionWarning" />
+          <T k="wikiResearch.transcriptionWarning" />
           {lienCorrection && (
             <>
               {" "}
@@ -111,7 +111,7 @@ export function TranscriptionTexte({
                 href={lienCorrection}
                 className="font-semibold underline decoration-dbz-orange/40 underline-offset-2 hover:decoration-current"
               >
-                <WikiResearchText name="transcriptionCorrect" />
+                <T k="wikiResearch.transcriptionCorrect" />
               </a>
               .
             </>
@@ -131,7 +131,7 @@ export function TranscriptionTexte({
       {lienCorrection && !douteux && (
         <p className="mt-3 text-[11px] text-white/30">
           <a href={lienCorrection} className="hover:text-white/60 hover:underline">
-            <WikiResearchText name="transcriptionQuestion" />
+            <T k="wikiResearch.transcriptionQuestion" />
           </a>
         </p>
       )}

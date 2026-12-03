@@ -1,12 +1,12 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { Chargement } from "@aphrody/shenron-ui/icones";
 import { CONTRIBUTABLE_COLUMNS, type ContributionStatusKey } from "@/lib/contributions-shared";
 import { useMe } from "@/lib/use-me";
-import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
 
 interface Proposal {
   id: string;
@@ -27,7 +27,7 @@ const STATUS_TONE: Record<ContributionStatusKey, string> = {
 
 export function MesContributions() {
   const me = useMe();
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   if (me?.authenticated) return <MyProposals key={me.username} />;
   return (
     <section className="mt-12 space-y-3 rounded-xl border border-dbz-border bg-dbz-card p-5">
@@ -51,7 +51,7 @@ export function MesContributions() {
 
 /** Private proposals have a mount-scoped cache and are removed on unmount. */
 function MyProposals() {
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   const scopeId = useId();
   const [offset, setOffset] = useState(0);
   const pageSize = 20;

@@ -1,12 +1,11 @@
 "use client";
 
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { Location } from "@/lib/db-universe";
-import { useLangue } from "@/lib/i18n/client";
 import { useT } from "@/components/T";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
-import { wikiCatalogueMessages } from "@/lib/wiki-catalogue-messages";
 import { mergeArticleAndColumnEvents } from "@/lib/wiki-internal-sources";
 import { isCosmologyLocation } from "@/lib/cosmology-location";
 import { WikiCatalogueToolbar } from "./WikiCatalogueToolbar";
@@ -33,8 +32,7 @@ export function LocationsGrid({ locations }: { locations: Location[] }) {
   const [scope, setScope] = useState<MacroScope>("ALL");
   const [query, setQuery] = useState("");
   const [selectedRealm, setSelectedRealm] = useState("ALL");
-  const { locale } = useLangue();
-  const t = wikiCatalogueMessages(locale);
+  const t = useTranslations("wikiCatalogue");
   const tr = useT();
 
   const orderedLocations = useMemo(

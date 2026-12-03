@@ -3,7 +3,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
-import fr from "../messages/fr.json";
+import { getDictionary } from "../src/lib/i18n";
 
 mock.module("@/components/T", () => ({ useT: () => (key: string) => key }));
 mock.module("next/link", () => ({
@@ -35,7 +35,7 @@ async function render(children: ReactNode, locale = "fr") {
   }
   await act(async () =>
     root!.render(
-      <NextIntlClientProvider locale={locale} messages={fr} timeZone="UTC">
+      <NextIntlClientProvider locale={locale} messages={getDictionary(locale)} timeZone="UTC">
         {children}
       </NextIntlClientProvider>,
     ),

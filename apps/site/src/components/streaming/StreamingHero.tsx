@@ -2,23 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ArrowDown, ArrowRight, Play } from "lucide-react";
 import Link from "next/link";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { assetUrl } from "@/lib/assets";
 import { HOME_HERO_FRAMES } from "@/lib/home-hero-frames";
 import type { StreamingEpisode } from "@/lib/streaming-catalogue";
-import { useStreamingText } from "@/lib/streaming-text";
 import { StreamingSaveButton } from "./StreamingSaveButton";
 import { BackgroundImage } from "@/components/media/BackgroundImage";
 import { TabNav } from "@/components/kit/TabNav";
 import styles from "./StreamingHero.module.css";
 
 export function StreamingNotice() {
-  const t = useStreamingText();
+  const t = useTranslations("streaming");
   return <output>{t("partialCatalogue")}</output>;
 }
 
 export function StreamingNavigation() {
-  const t = useStreamingText();
+  const t = useTranslations("streaming");
   return (
     <TabNav
       ariaLabel={t("navigation")}
@@ -41,7 +40,7 @@ export function StreamingHero({
   seriesLabel: string;
   headingLevel?: 1 | 2;
 }) {
-  const t = useStreamingText();
+  const t = useTranslations("streaming");
   const locale = useLocale();
   const frame = HOME_HERO_FRAMES.find((item) => item.episodeId === episode.id);
   const image = frame?.src ?? (episode.image ? assetUrl(episode.image) : null);

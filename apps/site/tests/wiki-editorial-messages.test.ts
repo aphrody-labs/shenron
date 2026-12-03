@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "bun:test";
 import { createTranslator } from "next-intl";
-import { getWikiEditorialDictionary } from "../src/lib/wiki-editorial-text";
+import { getDictionary } from "../src/lib/i18n";
 
 function leaves(value: object, prefix = ""): string[] {
   return Object.entries(value).flatMap(([key, child]) =>
@@ -10,11 +10,11 @@ function leaves(value: object, prefix = ""): string[] {
 }
 
 test("editorial dictionaries have matching usable labels and ICU parameters in all locales", () => {
-  const reference = leaves(getWikiEditorialDictionary("fr")).toSorted();
+  const reference = leaves(getDictionary("fr").wikiEditorial).toSorted();
   for (const locale of ["fr", "en", "ja"] as const) {
-    const messages = getWikiEditorialDictionary(locale);
-    expect(leaves(messages).toSorted()).toEqual(reference);
-    const t = createTranslator({ locale, messages });
+    const messages = getDictionary(locale);
+    expect(leaves(messages.wikiEditorial).toSorted()).toEqual(reference);
+    const t = createTranslator({ locale, messages, namespace: "wikiEditorial" });
     for (const key of reference) {
       const text = t(key as Parameters<typeof t>[0], {
         name: "Namek",

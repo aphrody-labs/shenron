@@ -2,13 +2,18 @@
 
 /* oxlint-disable jsx-a11y/interactive-supports-focus, jsx-a11y/prefer-tag-over-role, react/no-array-index-key -- reviewed: admin-only private tooling, behavior preserved */
 import { useId, useState, useTransition, type FormEvent } from "react";
-import { createTranslator } from "next-intl";
+import { useTranslations } from "next-intl";
 import { LOCALES_INFO } from "@/lib/i18n/types";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
-import { Dbxv2Audio, Dbxv2Image, Dbxv2UiProvider, Dbxv2Video } from "@aphrody/shenron-ui/dbxv2";
+import {
+  Dbxv2Audio,
+  Dbxv2Image,
+  Dbxv2UiProvider,
+  Dbxv2Video,
+  type Dbxv2Labels,
+} from "@aphrody/shenron-ui/dbxv2";
 import "@aphrody/shenron-ui/dbxv2.css";
 import { Dbxv2GpuModelViewer } from "@/components/games/Dbxv2GpuModelViewer";
-import type { Dbxv2Locale, Dbxv2Text } from "@/lib/dbxv2-text";
 import {
   listDbxv2Files,
   previewDbxv2,
@@ -37,13 +42,12 @@ interface Preview {
 }
 
 export interface ExplorerProps {
-  locale: Dbxv2Locale;
-  messages: Dbxv2Text;
   stats: { files: number; characters: number; messages: number };
 }
 
-export function Explorer({ locale, messages, stats }: ExplorerProps) {
-  const t = createTranslator({ locale, messages });
+export function Explorer({ stats }: ExplorerProps) {
+  const t = useTranslations("dbxv2");
+  const viewer = t.raw("viewer") as Dbxv2Labels;
   const id = useId();
   const [tab, setTab] = useState<Tab>("search");
   const [pending, startTransition] = useTransition();
@@ -119,7 +123,7 @@ export function Explorer({ locale, messages, stats }: ExplorerProps) {
     t(`preview.${name}` as "preview.image", { ref: preview?.ref ?? "" });
 
   return (
-    <Dbxv2UiProvider labels={messages.viewer}>
+    <Dbxv2UiProvider labels={viewer}>
       <p>{t("stats", stats)}</p>
       <div
         role="tablist"
@@ -149,7 +153,7 @@ export function Explorer({ locale, messages, stats }: ExplorerProps) {
         </p>
       )}
       <p role="status" aria-live="polite" className="sr-only">
-        {pending ? messages.viewer.loading : ""}
+        {pending ? viewer.loading : ""}
       </p>
 
       <div

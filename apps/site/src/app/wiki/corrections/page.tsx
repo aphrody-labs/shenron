@@ -12,6 +12,7 @@
  * Bénéfice de côté : l'URL est partageable (« corrige ce paragraphe, tiens »),
  * et la page fonctionne sans avoir à ouvrir une modale par-dessus la lecture.
  */
+import { T } from "@/components/T";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import Link from "next/link";
 import { FlecheGauche } from "@aphrody/shenron-ui/icones";
@@ -22,14 +23,13 @@ import { estCiblePlanche, numeroDePlanche } from "@/lib/databook-pages-shared";
 import { estCibleStats } from "@/lib/stats-personnage";
 import { WIKI_TABLE_SPECS } from "@/lib/wiki-tables";
 import { sanitizeInternalPath } from "@aphrody/shenron-config/favorites";
-import { WikiCorrectionText } from "@/components/wiki/WikiCorrectionText";
-import correctionText from "../../../../messages/wiki-corrections/fr.json";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
 import { PageShell } from "@/components/kit";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: correctionText.title,
+  title: getReferenceTranslations("wikiCorrections")("title"),
   // Une page de formulaire paramétrée par query string n'a rien à faire dans
   // l'index : elle n'a pas de contenu propre et sa combinatoire est infinie.
   robots: { index: false, follow: true },
@@ -74,35 +74,35 @@ export default async function PageCorriger({
         href={retourSur}
         className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--wiki-muted)] transition-colors hover:text-dbz-orange"
       >
-        <FlecheGauche className="h-3.5 w-3.5" /> <WikiCorrectionText name="back" />
+        <FlecheGauche className="h-3.5 w-3.5" /> <T k="wikiCorrections.back" />
       </Link>
 
       <PageHeader
-        eyebrow={<WikiCorrectionText name="eyebrow" />}
-        title={<WikiCorrectionText name="title" />}
+        eyebrow={<T k="wikiCorrections.eyebrow" />}
+        title={<T k="wikiCorrections.title" />}
         size="md"
         className="mt-6 mb-0"
       />
 
       {!valide ? (
         <p className="mt-4 rounded-lg border border-dbz-red/30 bg-dbz-red/[0.07] px-4 py-3 text-sm text-dbz-red">
-          <WikiCorrectionText name="invalid" />
+          <T k="wikiCorrections.invalid" />
         </p>
       ) : (
         <>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--wiki-muted)]">
-            <WikiCorrectionText name="process" />
+            <T k="wikiCorrections.process" />
           </p>
           <div className="mt-8">
             <WikiContribute table={table} rowId={row} columns={[col]} />
           </div>
           <p className="mt-8 border-t border-[var(--wiki-border)] pt-5 text-xs leading-relaxed text-[var(--wiki-muted)]">
-            <WikiCorrectionText name="sourcesIntro" />{" "}
+            <T k="wikiCorrections.sourcesIntro" />{" "}
             <Link
               href="/wiki/contribute"
               className="text-[var(--color-os)] underline underline-offset-2 hover:text-dbz-orange"
             >
-              <WikiCorrectionText name="sourcesLink" />
+              <T k="wikiCorrections.sourcesLink" />
             </Link>
             .
           </p>

@@ -4,12 +4,13 @@ import { dbUniverse } from "@/lib/db-universe";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { pageHero } from "@/lib/banner-config";
 import { WikiDiscoveryCard } from "@/components/wiki/WikiDiscoveryCard";
-import { WikiNarrativeText } from "@/components/wiki/WikiNarrativeText";
 import { T } from "@/components/T";
 import { markdownToPlainText } from "@/lib/markdown-plain";
-import messages from "../../../../messages/wiki-narrative/fr.json";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
 import styles from "@/components/wiki/wiki-editorial.module.css";
 import type { Metadata } from "next";
+
+const reference = getReferenceTranslations("wikiNarrative");
 
 export const revalidate = 3600;
 
@@ -38,7 +39,7 @@ export default async function ArcsPage() {
     if (!g || g.slug !== a.saga_slug) {
       g = {
         slug: a.saga_slug,
-        name: a.saga_name ?? messages.otherArcs,
+        name: a.saga_name ?? reference("otherArcs"),
         series: a.saga_series,
         arcs: [],
       };
@@ -50,17 +51,17 @@ export default async function ArcsPage() {
   return (
     <WikiIndexPage
       eyebrow={<T k="wikiExplorer.home" />}
-      title={<WikiNarrativeText name="arcsTitle" />}
-      lead={<WikiNarrativeText name="arcsLead" values={{ count: arcs.length }} />}
+      title={<T k="wikiNarrative.arcsTitle" />}
+      lead={<T k="wikiNarrative.arcsLead" values={{ count: arcs.length }} />}
       image={heroImage}
       imageAlt=""
-      crumbs={[{ label: messages.arcsTitle, display: <WikiNarrativeText name="arcsTitle" /> }]}
+      crumbs={[{ label: reference("arcsTitle"), display: <T k="wikiNarrative.arcsTitle" /> }]}
       category="arcs"
       contributeKey="kit.contribute.what.arc"
     >
       {sagas.length === 0 ? (
         <p className={styles.catalogueEmpty}>
-          <WikiNarrativeText name="noArcs" />
+          <T k="wikiNarrative.noArcs" />
         </p>
       ) : (
         <div className="space-y-10">
@@ -70,7 +71,7 @@ export default async function ArcsPage() {
                 {saga.slug ? (
                   <GatedLink href={"/wiki/sagas/" + saga.slug}>{saga.name}</GatedLink>
                 ) : (
-                  <WikiNarrativeText name="otherArcs" />
+                  <T k="wikiNarrative.otherArcs" />
                 )}
               </h2>
               {saga.series && <p className={styles.discoveryMeta}>{saga.series}</p>}

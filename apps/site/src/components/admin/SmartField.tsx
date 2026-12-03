@@ -32,7 +32,6 @@ import {
   uploadSubdir,
 } from "@/lib/wiki-fields";
 import { PlainField } from "@/components/editor/PlainField";
-import { useAdminCatalogText } from "@/lib/admin-catalog-text";
 
 interface Props {
   table: string;
@@ -62,7 +61,7 @@ function dateInputToEpoch(dateStr: string, original: string): string {
 export function SmartField({ table, col, value, onChange, original, onUploadStateChange }: Props) {
   const t = useTranslations("admin.smartField");
   const tRoot = useTranslations();
-  const catalogText = useAdminCatalogText();
+  const catalogText = useTranslations("adminWikiCatalog");
   if (
     table === "db_character_variants" &&
     (col === "transformationIds" || col === "techniqueIds")

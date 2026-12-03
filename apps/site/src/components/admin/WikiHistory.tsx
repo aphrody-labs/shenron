@@ -31,7 +31,6 @@ import { columnLabel, tableLabel } from "@/lib/db-labels";
 import { isStudioTable } from "@/lib/wiki-fields";
 import { canRestoreCardImage } from "@/lib/card-image-history";
 import { CardImageHistoryRestore } from "./CardImageHistoryRestore";
-import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
 import { useLocale, useTranslations } from "next-intl";
 
 interface Revision {
@@ -109,7 +108,7 @@ export function WikiHistory({
   compact?: boolean;
 }) {
   const qc = useQueryClient();
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   const th = useTranslations("admin.wikiHistory");
   const tCommon = useTranslations("common");
   const dbLabels = useTranslations("admin.database");

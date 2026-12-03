@@ -1,5 +1,8 @@
 import type { CharacterBattle, CharacterVariant } from "@/lib/shenron";
-import type { CharacterVersionMessages } from "@/lib/wiki-character-version-messages";
+import type { Dictionary } from "@/lib/i18n";
+
+/** A label of `wikiPublic.characterVersions` in the site catalogues. */
+export type CharacterVersionKey = keyof Dictionary["wikiPublic"]["characterVersions"];
 
 export const GOKU_PREVIEW_TIMELINES = [
   { slug: "goku-db", message: "gokuDb", isMain: true, series: ["DB"] },
@@ -26,9 +29,7 @@ export function shouldUseGokuShowcasePreview(preview: boolean): boolean {
   return preview;
 }
 
-export function getGokuSeriesTimelineChoices(
-  translate: (key: keyof CharacterVersionMessages) => string,
-) {
+export function getGokuSeriesTimelineChoices(translate: (key: CharacterVersionKey) => string) {
   return GOKU_PREVIEW_TIMELINES.filter((timeline) => "series" in timeline).map(
     (timeline, index) => ({
       id: -9100 - index,
@@ -55,7 +56,7 @@ type PreviewSaga = {
   timeline: TimelineSlug;
   slug: string;
   sagaSlug: string;
-  sagaNameKey: keyof CharacterVersionMessages;
+  sagaNameKey: CharacterVersionKey;
   series: string | null;
   image: string;
   form: string;
@@ -63,7 +64,7 @@ type PreviewSaga = {
   affiliation: string;
   transformations: string[];
   techniques: string[];
-  storyKey: keyof CharacterVersionMessages;
+  storyKey: CharacterVersionKey;
   relations: string[];
 };
 
@@ -340,7 +341,7 @@ const PREVIEW_SAGAS: PreviewSaga[] = [
 ];
 
 export function getGokuPreviewTimelines(
-  translate: (key: keyof CharacterVersionMessages) => string,
+  translate: (key: CharacterVersionKey) => string,
   mainCharacterName: string,
 ) {
   return GOKU_PREVIEW_TIMELINES.map((timeline, index) => ({
@@ -370,10 +371,7 @@ export function createGokuPreviewVariants(
   timeline: TimelineSlug,
   characterTransformations: Array<{ id: number; name: string }>,
   characterTechniques: Array<{ technique: { id: number; name: string } }>,
-  translate: (
-    key: keyof CharacterVersionMessages,
-    values?: Record<string, string | number>,
-  ) => string,
+  translate: (key: CharacterVersionKey, values?: Record<string, string | number>) => string,
 ): CharacterVariant[] {
   if (timeline === "goku-summary") return [];
   const timelineName = translate(
@@ -679,10 +677,7 @@ export function getGokuPreviewBattles(variantSlug: string | null | undefined): C
 }
 
 export function getGokuPreviewSummaryArticle(
-  translate: (
-    key: keyof CharacterVersionMessages,
-    values?: Record<string, string | number>,
-  ) => string,
+  translate: (key: CharacterVersionKey, values?: Record<string, string | number>) => string,
 ): string {
   const sections = GOKU_PREVIEW_TIMELINES.filter(
     (timeline) => timeline.slug !== "goku-summary",

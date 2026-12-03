@@ -1,9 +1,8 @@
 "use client";
 /* oxlint-disable jsx-a11y/control-has-associated-label, react/no-array-index-key, react/no-object-type-as-default-prop -- reviewed: legacy patterns, behavior preserved */
 
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useEffect, useCallback } from "react";
-import { useLangue } from "@/lib/i18n/client";
-import { wikiNarrativeMessages } from "@/lib/wiki-narrative-messages";
 import { WikiCatalogueToolbar } from "./WikiCatalogueToolbar";
 import { WikiImg } from "./WikiImg";
 import styles from "./wiki-editorial.module.css";
@@ -125,8 +124,7 @@ export function NarrativeEventsExplorer({
   fallbackImage?: string;
   hideSummaryCards?: boolean;
 }) {
-  const { locale } = useLangue();
-  const translate = useMemo(() => wikiNarrativeMessages(locale), [locale]);
+  const translate = useTranslations("wikiNarrative");
   const pathname = usePathname();
   const searchParams = useSearchParams();
 

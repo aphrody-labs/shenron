@@ -1,23 +1,13 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useLangue } from "@/lib/i18n/client";
-import { portalUiMessages, type PortalUiKey } from "@/lib/wiki-portal-messages";
 import type { PortalMascot, PortalPublication } from "@/lib/wiki-portal-artwork";
 import { WikiImg } from "./WikiImg";
 import styles from "./wiki-portal.module.css";
-
-export function WikiPortalUiText({
-  name,
-  values,
-}: {
-  name: PortalUiKey;
-  values?: Record<string, string | number>;
-}) {
-  return <>{portalUiMessages(useLangue().locale)(name, values)}</>;
-}
 
 export function WikiPortalIdentity({
   mascots,
@@ -26,7 +16,7 @@ export function WikiPortalIdentity({
   mascots: PortalMascot[];
   initialKey?: PortalMascot["key"];
 }) {
-  const t = portalUiMessages(useLangue().locale);
+  const t = useTranslations("wikiPortal");
   const [selected, setSelected] = useState(initialKey);
   const active = mascots.find((entry) => entry.key === selected) ?? mascots[0];
   if (!active) return null;
@@ -65,7 +55,7 @@ export function WikiPortalIdentity({
 
 export function WikiPortalPublications({ items }: { items: PortalPublication[] }) {
   const { locale } = useLangue();
-  const t = portalUiMessages(locale);
+  const t = useTranslations("wikiPortal");
   if (!items.length) return null;
   const date = new Intl.DateTimeFormat(locale, {
     year: "numeric",

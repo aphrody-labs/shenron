@@ -1,6 +1,7 @@
 "use client";
 
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Info, Play, Search, X } from "lucide-react";
@@ -9,7 +10,6 @@ import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { StreamRail } from "@/components/stream/StreamRail";
 import type { StreamingEpisode, StreamingGroup } from "@/lib/streaming-catalogue";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
-import { useStreamingText } from "@/lib/streaming-text";
 import { StreamingSaveButton } from "./StreamingSaveButton";
 import styles from "./StreamingBrowser.module.css";
 
@@ -100,7 +100,7 @@ function CatalogueCard({
   episode: StreamingEpisode;
   seriesLabel: string;
 }) {
-  const t = useStreamingText();
+  const t = useTranslations("streaming");
   return (
     <article className={`${styles.card} vie-glow`}>
       <Link href={`/wiki/episodes/${episode.id}`} prefetch={false} className={styles.cardLink}>
@@ -159,7 +159,7 @@ export function StreamingBrowser({
   groups: StreamingGroup[];
   access?: AccessSnapshot | null;
 }) {
-  const t = useStreamingText();
+  const t = useTranslations("streaming");
   const id = useId();
   const [query, setQuery] = useState("");
   const [series, setSeries] = useState("");

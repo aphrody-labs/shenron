@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { getDictionary } from "../src/lib/i18n";
 import "./dom-preload";
 import { expect, test } from "bun:test";
 import { act } from "react";
@@ -23,7 +24,7 @@ function imageSource(html: string): string {
 
 test("rendered chapter and volume thumbnails use the same qualified scan origin as the reader", () => {
   const chapter = renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={{}}>
+    <NextIntlClientProvider locale="fr" messages={getDictionary("fr")}>
       <MangaVolumeGrid
         initialSearch="?view=chapters"
         dbVolumes={[]}
@@ -34,7 +35,7 @@ test("rendered chapter and volume thumbnails use the same qualified scan origin 
   );
   expect(imageSource(chapter)).toBe("/assets/manga/DBFC/ch1/001.jpg");
   const volume = renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={{}}>
+    <NextIntlClientProvider locale="fr" messages={getDictionary("fr")}>
       <VignetteTome
         volume={{ id: 10, volumeNumber: 10, title: null, cover }}
         href="/wiki/manga/volume/10"
@@ -73,7 +74,7 @@ test("hover prefetch warms the actual reader scan rather than the retired bot UR
   try {
     await act(async () =>
       root.render(
-        <NextIntlClientProvider locale="fr" messages={{}}>
+        <NextIntlClientProvider locale="fr" messages={getDictionary("fr")}>
           <MangaVolumeGrid
             dbVolumes={[]}
             dbsVolumes={[]}

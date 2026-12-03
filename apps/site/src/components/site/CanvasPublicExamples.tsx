@@ -6,7 +6,6 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { API_URL } from "@/lib/config";
 import { getProfileCardUrl } from "@/lib/assets";
 import { isCanvasMemberId } from "@/lib/canvas-preview";
-import { useCanvasUIText } from "@/lib/canvas-ui-text";
 
 /** Discord slash commands that render each card. */
 const BOT_COMMANDS = { profile: "/eprofil", scan: "/scan" } as const;
@@ -14,14 +13,14 @@ const BOT_COMMANDS = { profile: "/eprofil", scan: "/scan" } as const;
 const BACKGROUND_PATH_PATTERN = "assets/backgrounds/{theme}/{slug}.jpg";
 
 export function CanvasPageHeader() {
-  const t = useCanvasUIText();
+  const t = useTranslations("canvasUi");
   return (
     <PageHeader eyebrow={t("eyebrow")} title={t("title")} subtitle={t("lead")} className="mb-8" />
   );
 }
 
 function SelectedCanvasImage({ src, alt }: { src: string; alt: string }) {
-  const t = useCanvasUIText();
+  const t = useTranslations("canvasUi");
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     if (state !== "loading") return;
@@ -55,7 +54,7 @@ function SelectedCanvasImage({ src, alt }: { src: string; alt: string }) {
 }
 
 export function CanvasPublicExamples() {
-  const t = useCanvasUIText();
+  const t = useTranslations("canvasUi");
   const tShowcase = useTranslations("canvasShowcase");
   const [member, setMember] = useState("");
   const [selected, setSelected] = useState<{ id: string; request: number } | null>(null);

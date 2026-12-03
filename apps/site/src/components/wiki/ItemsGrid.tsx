@@ -1,10 +1,9 @@
 "use client";
 
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { Item } from "@/lib/db-universe";
-import { useLangue } from "@/lib/i18n/client";
-import { wikiCatalogueMessages, type WikiCatalogueMessage } from "@/lib/wiki-catalogue-messages";
 import { WikiCatalogueToolbar } from "./WikiCatalogueToolbar";
 import { WikiDiscoveryCard } from "./WikiDiscoveryCard";
 import styles from "./wiki-editorial.module.css";
@@ -14,12 +13,9 @@ const CATEGORIES = ["technologie", "relique_magique", "vehicule", "armement", "m
 export function ItemsGrid({ items }: { items: Item[]; fallbackImage?: string }) {
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
-  const { locale } = useLangue();
-  const t = wikiCatalogueMessages(locale);
+  const t = useTranslations("wikiCatalogue");
   const categoryLabel = (category: string) =>
-    CATEGORIES.includes(category as (typeof CATEGORIES)[number])
-      ? t(category as WikiCatalogueMessage)
-      : category;
+    CATEGORIES.includes(category as (typeof CATEGORIES)[number]) ? t(category) : category;
   const options = [
     { value: "ALL", label: t("all") },
     ...[...new Set([...CATEGORIES, ...items.map((item) => item.category)])].map((value) => ({

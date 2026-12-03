@@ -1,10 +1,9 @@
 "use client";
 
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { Search } from "lucide-react";
-import { useLangue } from "@/lib/i18n/client";
-import { wikiCatalogueMessages } from "@/lib/wiki-catalogue-messages";
 import styles from "./wiki-editorial.module.css";
 
 export function WikiCatalogueToolbar({
@@ -27,8 +26,7 @@ export function WikiCatalogueToolbar({
   count: number;
 }) {
   const inputId = useId();
-  const { locale } = useLangue();
-  const t = wikiCatalogueMessages(locale);
+  const t = useTranslations("wikiCatalogue");
   return (
     <div className={styles.catalogueToolbar}>
       <div className={styles.catalogueSearch}>

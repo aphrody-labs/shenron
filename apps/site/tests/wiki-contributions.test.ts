@@ -13,8 +13,9 @@ import {
   TOURNURES_NON_SOURCEES,
 } from "../src/lib/contributions-shared";
 import { WIKI_TABLE_SPECS } from "../src/lib/wiki-tables";
-import editorialFr from "../messages/wiki-editorial/fr.json";
 import fr from "../messages/fr.json";
+
+const editorialFr = fr.wikiEditorial;
 
 describe("champs ouverts à la contribution", () => {
   test("n'ouvre que du texte éditorial", () => {

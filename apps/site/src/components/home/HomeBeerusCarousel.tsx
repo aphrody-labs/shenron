@@ -11,13 +11,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { CSSProperties, PointerEvent } from "react";
-import { createTranslator, useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useT } from "@/components/T";
 import { tvCanonicalUrl } from "@/lib/tv";
-import frMediaUi from "../../../messages/home-media-ui/fr.json";
-import enMediaUi from "../../../messages/home-media-ui/en.json";
-import jaMediaUi from "../../../messages/home-media-ui/ja.json";
 import {
   SLIDE_DURATION_MS,
   canAutoSwitch,
@@ -64,15 +61,7 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const t = useT();
   const locale = useLocale();
-  const mediaLocale = locale === "en" || locale === "ja" ? locale : "fr";
-  const tMedia = useMemo(
-    () =>
-      createTranslator({
-        locale: mediaLocale,
-        messages: { fr: frMediaUi, en: enMediaUi, ja: jaMediaUi }[mediaLocale],
-      }),
-    [mediaLocale],
-  );
+  const tMedia = useTranslations("homeMediaUi");
   const motion = useHomeMotion();
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);

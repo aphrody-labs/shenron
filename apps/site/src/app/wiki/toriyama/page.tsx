@@ -36,7 +36,6 @@ import { isPathPublic } from "@aphrody/shenron-config/wiki-launch";
 import { ogMeta } from "@/lib/og";
 import { T } from "@/components/T";
 import { QuoteSourceChip, ToriyamaPortrait } from "./_localized";
-import { WikiResearchText } from "@/components/wiki/WikiResearchText";
 import researchStyles from "@/components/wiki/wiki-research.module.css";
 import { assetUrl } from "@/lib/assets";
 import { ToriyamaEmblem, KintoUnCloud, DragonBallSphere } from "@aphrody/shenron-ui/toriyama";
@@ -209,13 +208,13 @@ export default async function ToriyamaPage() {
       />
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-sm text-[var(--wiki-muted)]">
         <span>
-          <WikiResearchText name="sourceNote" />
+          <T k="wikiResearch.sourceNote" />
         </span>
         <Link
           href="/sources/dragon-ball"
           className="font-semibold text-emerald-200 hover:text-white"
         >
-          <WikiResearchText name="sourceDossier" />
+          <T k="wikiResearch.sourceDossier" />
         </Link>
       </div>
       <nav

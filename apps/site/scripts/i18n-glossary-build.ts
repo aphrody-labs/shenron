@@ -1,5 +1,5 @@
 /**
- * Builds `messages/glossary.json` — the vocabulary machine translation must not
+ * Builds `src/data/translation-glossary.json` — the vocabulary machine translation must not
  * touch — from our own tables.
  *
  *   bun apps/site/scripts/i18n-glossary-build.ts          # report only
@@ -196,7 +196,7 @@ console.log(
 );
 
 if (process.argv.includes("--apply")) {
-  const cible = path.resolve(import.meta.dir, "../messages/glossary.json");
+  const cible = path.resolve(import.meta.dir, "../src/data/translation-glossary.json");
   await Bun.write(cible, `${JSON.stringify(liste, null, "\t")}\n`);
   console.log(`→ ${path.relative(process.cwd(), cible)}`);
 } else {

@@ -9,7 +9,13 @@ import ja from "../messages/ja.json";
 let locale: "fr" | "en" | "ja" = "fr";
 const dictionaries = { fr, en, ja };
 const intl = await import("next-intl");
-mock.module("next-intl", () => ({ ...intl, useLocale: () => locale }));
+mock.module("next-intl", () => ({
+  ...intl,
+  useLocale: () => locale,
+  useTranslations:
+    (namespace?: string) => (key: string, values?: Record<string, string | number>) =>
+      translate(namespace ? `${namespace}.${key}` : key, values),
+}));
 function translate(key: string, values?: Record<string, string | number>) {
   const value = key
     .split(".")

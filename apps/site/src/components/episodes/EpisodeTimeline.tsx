@@ -1,7 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { useVideoUIText } from "@/lib/video-ui-text";
 import { VideoSelect } from "./VideoSelect";
 import styles from "./EpisodeTimeline.module.css";
 import { ChevronLeft, ChevronRight, Clapperboard, Download, Film } from "lucide-react";
@@ -21,7 +21,7 @@ function timeLabel(seconds: number) {
 
 /** A virtual frame index spans the complete source without eagerly decoding it. */
 export function EpisodeTimeline({ episodeId }: { episodeId: number }) {
-  const t = useVideoUIText();
+  const t = useTranslations("videoUi");
   const [metadata, setMetadata] = useState<TimelineMetadata | null>(null);
   const [failed, setFailed] = useState(false);
   const [frame, setFrame] = useState(0);

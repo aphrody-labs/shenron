@@ -1,12 +1,12 @@
 /* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, jsx-a11y/prefer-tag-over-role -- legacy UI kept as-is (behavior-preserving lint pass) */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Crop, FolderOpen, ImageOff, Loader2, Upload, X } from "lucide-react";
 import { useCallback, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { AdminMediaPicker } from "@/components/admin/AdminMediaPicker";
 import { assetUrl } from "@/lib/assets";
 import { ADMIN_IMAGE_ACCEPT, adminImageUploadError } from "@/lib/admin-image-upload";
-import { useAdminImageText } from "@/lib/admin-image-text";
 import { ImageCropDialog } from "@/components/admin/ImageCropDialog";
 
 interface Props {
@@ -36,7 +36,7 @@ export function ImageField({
   onUploadStateChange,
   cropAspect = "square",
 }: Props) {
-  const t = useAdminImageText();
+  const t = useTranslations("adminImageUpload");
   const inputRef = useRef<HTMLInputElement | null>(null);
   // Garde anti-concurrence (ref → pas de dépendance/closure obsolète dans upload).
   const busyRef = useRef(false);

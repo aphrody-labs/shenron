@@ -15,11 +15,11 @@
  * language — the Japanese name for Japanese, the canonical Latin form
  * otherwise.
  *
- * The term list lives in `messages/glossary.json`, built from our own tables by
- * `scripts/i18n-glossary-build.ts`. It is committed so translation works
+ * The term list is data, not an interface catalogue: `src/data/translation-glossary.json`,
+ * built from our own tables by `scripts/i18n-glossary-build.ts`. It is committed so translation works
  * without a database, and so the protected vocabulary is reviewable.
  */
-import glossaireBrut from "../../../messages/glossary.json";
+import glossaireBrut from "@/data/translation-glossary.json";
 import type { SupportedLocale } from "./types";
 
 export interface GlossaryTerm {

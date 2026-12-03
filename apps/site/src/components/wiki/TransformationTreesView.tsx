@@ -1,17 +1,15 @@
 "use client";
 
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useLangue } from "@/lib/i18n/client";
-import { wikiNarrativeMessages } from "@/lib/wiki-narrative-messages";
 import lineages from "@/data/transformation-lineages.json";
 import styles from "./wiki-editorial.module.css";
 
 /** Existing editorial lineage data is kept separate from presentation and theme values. */
 export function TransformationTreesView() {
   const [activeTreeId, setActiveTreeId] = useState(lineages[0]?.id ?? "");
-  const { locale } = useLangue();
-  const t = wikiNarrativeMessages(locale);
+  const t = useTranslations("wikiNarrative");
   const activeTree = lineages.find((tree) => tree.id === activeTreeId) ?? lineages[0];
   if (!activeTree) return null;
   return (

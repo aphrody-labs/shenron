@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import siteFr from "../messages/fr.json";
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
 import { describe, expect, test } from "bun:test";
 import {
   streamingEpisode,
@@ -6,9 +9,10 @@ import {
   type StreamingGroup,
 } from "../src/lib/streaming-catalogue";
 import type { Episode } from "../src/lib/db-universe";
-import fr from "../messages/streaming/fr.json";
-import en from "../messages/streaming/en.json";
-import ja from "../messages/streaming/ja.json";
+
+const fr = siteFr.streaming;
+const en = siteEn.streaming;
+const ja = siteJa.streaming;
 
 const source = {
   id: 876,

@@ -1,9 +1,9 @@
 /* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-redundant-roles, jsx-a11y/prefer-tag-over-role, promise/always-return, react/jsx-no-constructed-context-values, react/set-state-in-effect, unicorn/require-post-message-target-origin -- legacy UI kept as-is (behavior-preserving lint pass) */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLangue } from "@/lib/i18n/client";
-import { pwaText } from "@/lib/pwa";
 import { InstallDesktopIcon } from "@aphrody/shenron-ui/material-symbols";
 import { Rafraichir } from "@aphrody/shenron-ui/icones";
 import { resolveEpisodeTheme } from "@/lib/episode-theme";
@@ -185,8 +185,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
 }
 
 export function PwaControls({ variant = "status" }: { variant?: "status" | "icon" }) {
-  const { locale } = useLangue();
-  const t = pwaText(locale);
+  const t = useTranslations("pwa");
   const { install, waiting, offline, ios, busy, error, requestInstall, installed } =
     useContext(PwaContext);
   const root = useRef<HTMLDivElement>(null);
@@ -223,7 +222,7 @@ export function PwaControls({ variant = "status" }: { variant?: "status" | "icon
       data-pwa-controls
     >
       {offline && variant !== "icon" && (
-        <output className="text-sm text-muted-foreground">{t.offline}</output>
+        <output className="text-sm text-muted-foreground">{t("offline")}</output>
       )}
       {!installed &&
         (install ? (
@@ -231,8 +230,8 @@ export function PwaControls({ variant = "status" }: { variant?: "status" | "icon
             className={style}
             disabled={busy}
             type="button"
-            aria-label={busy ? t.installing : t.install}
-            title={busy ? t.installing : t.install}
+            aria-label={busy ? t("installing") : t("install")}
+            title={busy ? t("installing") : t("install")}
             data-pwa-install
             onClick={() => {
               promptedHere.current = true;
@@ -255,16 +254,16 @@ export function PwaControls({ variant = "status" }: { variant?: "status" | "icon
           >
             <summary
               className={`${style} list-none cursor-pointer [&::-webkit-details-marker]:hidden`}
-              aria-label={ios ? t.iosInstall : t.install}
-              title={ios ? t.iosInstall : t.install}
+              aria-label={ios ? t("iosInstall") : t("install")}
+              title={ios ? t("iosInstall") : t("install")}
             >
               <InstallDesktopIcon />
             </summary>
             <p
               className={`absolute top-full ${variant === "icon" ? "right-0" : "left-0"} z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-3 text-sm leading-relaxed text-popover-foreground shadow-lg`}
             >
-              {error ? `${t.installError} ` : ""}
-              {ios ? t.iosHint : t.manualHint}
+              {error ? `${t("installError")} ` : ""}
+              {ios ? t("iosHint") : t("manualHint")}
             </p>
           </details>
         ))}
@@ -272,8 +271,8 @@ export function PwaControls({ variant = "status" }: { variant?: "status" | "icon
         <button
           className={style}
           type="button"
-          aria-label={t.update}
-          title={t.update}
+          aria-label={t("update")}
+          title={t("update")}
           onClick={() => {
             navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), {
               once: true,
@@ -286,12 +285,12 @@ export function PwaControls({ variant = "status" }: { variant?: "status" | "icon
       )}
       {error && variant !== "icon" && (
         <output role="status" className="text-sm text-muted-foreground">
-          {t.installError}
+          {t("installError")}
         </output>
       )}
       {error && variant === "icon" && (
         <span role="status" className="sr-only">
-          {t.installError}
+          {t("installError")}
         </span>
       )}
     </div>

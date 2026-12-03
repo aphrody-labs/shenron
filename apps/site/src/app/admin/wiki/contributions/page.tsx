@@ -1,5 +1,6 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Chargement, Coche, Croix, LienExterne } from "@aphrody/shenron-ui/icones";
 import Link from "next/link";
@@ -7,7 +8,6 @@ import { useMemo, useState } from "react";
 import { PlainField } from "@/components/editor/PlainField";
 import { ContributionRightsPanel } from "@/components/admin/ContributionRightsPanel";
 import { CONTRIBUTABLE_COLUMNS, type ContributionStatusKey } from "@/lib/contributions-shared";
-import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
 import { useLangue } from "@/lib/i18n/client";
 
 interface Row {
@@ -55,7 +55,7 @@ function lineDiff(before: string, after: string) {
 }
 
 export default function PageContributions() {
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   const { locale } = useLangue();
   const [filter, setFilter] = useState<{ status: string; offset: number }>({
     status: "pending",
@@ -196,7 +196,7 @@ export default function PageContributions() {
 }
 
 function ContributionCard({ row }: { row: Row }) {
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   const { locale } = useLangue();
   const qc = useQueryClient();
   const [note, setNote] = useState("");

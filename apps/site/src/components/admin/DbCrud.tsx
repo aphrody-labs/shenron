@@ -20,7 +20,6 @@ import { columnLabel } from "@/lib/db-labels";
 import { buildSubmitBody, isStudioTable } from "@/lib/wiki-fields";
 import { WIKI_TABLE_SPECS, crudBase, isWikiTable } from "@/lib/wiki-tables";
 import { browserWikiSnapshotHash } from "@/lib/wiki-snapshot";
-import { useAdminCatalogText } from "@/lib/admin-catalog-text";
 
 interface TableSpec {
   name: string;
@@ -358,7 +357,7 @@ function FieldModal({
   saving: boolean;
   loading?: boolean;
 }) {
-  const adminCatalogText = useAdminCatalogText();
+  const adminCatalogText = useTranslations("adminWikiCatalog");
   const t = useTranslations("admin.dbCrud");
   const tc = useTranslations("common");
   const dbLabels = useTranslations("admin.database");
@@ -541,7 +540,7 @@ function BattleCombatantsField({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const catalogText = useAdminCatalogText();
+  const catalogText = useTranslations("adminWikiCatalog");
   const combatants = parseCombatants(value);
   const update = (next: BattleCombatant[]) => onChange(JSON.stringify(next));
   const sideLabels: Record<BattleSide, string> = {
@@ -655,7 +654,7 @@ function BattleTechniquesField({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const catalogText = useAdminCatalogText();
+  const catalogText = useTranslations("adminWikiCatalog");
   const techniques = parseStringList(value);
   const update = (next: Array<{ editorKey: string; value: string }>) =>
     onChange(JSON.stringify(next));

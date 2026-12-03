@@ -1,5 +1,6 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { Pagination } from "@/components/kit/Pagination";
@@ -15,7 +16,6 @@ import {
   normaliser,
 } from "@/components/wiki/WikiListLayout";
 import { assetUrl } from "@/lib/assets";
-import { useTechniqueText } from "@/lib/technique-ui-text";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 export type TechniqueCard = {
@@ -43,7 +43,7 @@ export function TechniqueGrid({
   libelles: Record<string, string>;
   access: AccessSnapshot;
 }) {
-  const t = useTechniqueText();
+  const t = useTranslations("techniques");
   const [query, setQuery] = useState("");
   const [types, setTypes] = useState<string[]>([]);
   const [creators, setCreators] = useState<string[]>([]);

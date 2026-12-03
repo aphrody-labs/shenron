@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createTranslator, type NamespaceKeys, type NestedKeyOf } from "next-intl";
-import { getDictionary } from "./index";
+import fr from "../../../messages/fr.json";
 
 /**
  * Translator pinned to the reference language (French), independent of the request.
@@ -12,11 +12,14 @@ import { getDictionary } from "./index";
  * body, which renders the reference language until the client provider switches it, so it
  * reads the French dictionary directly and never touches cookies or headers (the route stays
  * static).
+ *
+ * It imports the French catalogue alone, so a client-safe module (the site map, shared by the
+ * footer) can use it without pulling the English and Japanese catalogues into its bundle.
  */
-type Messages = ReturnType<typeof getDictionary>;
+type Messages = typeof fr;
 
 export function getReferenceTranslations<N extends NamespaceKeys<Messages, NestedKeyOf<Messages>>>(
   namespace: N,
 ) {
-  return createTranslator({ locale: "fr", messages: getDictionary("fr"), namespace });
+  return createTranslator({ locale: "fr", messages: fr, namespace });
 }

@@ -1,9 +1,9 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useEffect, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/T";
-import { useCatalogUIText } from "@/lib/catalog-ui-text";
 import {
   CATALOG_SOURCE_KINDS,
   CATALOG_SOURCE_ORDERS,
@@ -59,7 +59,7 @@ export function CatalogControls({
 }) {
   const options = archiveCategory ? archiveOptions(archiveCategory) : null;
   const t = useT();
-  const labels = useCatalogUIText();
+  const labels = useTranslations("catalogUi");
   const router = useRouter();
   const automatic = useSyncExternalStore(subscribeAutomatic, automaticSnapshot, () => true);
   const [pending, startTransition] = useTransition();

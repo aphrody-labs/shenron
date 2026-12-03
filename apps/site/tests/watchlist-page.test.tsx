@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { getDictionary } from "../src/lib/i18n";
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -100,7 +101,7 @@ test("server render: watchlist is a loading shell, rail renders nothing without 
 
 test("catalogue exposes labelled keyboard-reachable version and sort controls", () => {
   const html = renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={{}} timeZone="UTC">
+    <NextIntlClientProvider locale="fr" messages={getDictionary("fr")} timeZone="UTC">
       <StreamingBrowser groups={[]} />
     </NextIntlClientProvider>,
   );

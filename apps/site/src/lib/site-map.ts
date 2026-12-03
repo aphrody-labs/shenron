@@ -19,7 +19,7 @@
  * nav et le sitemap le font déjà.
  */
 import { ALL_ENTRIES, type LaunchCategory } from "@aphrody/shenron-config/wiki-launch";
-import fr from "../../messages/fr.json";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
 
 /**
  * Parcours du site — les grandes intentions d'un visiteur, dans l'ordre où on
@@ -128,8 +128,8 @@ const PARTICIPATION_KEYS = new Set(["modifications", "contribuer", "corriger", "
 const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
   {
     href: "/catalog",
-    label: fr.catalog.title,
-    blurb: fr.catalog.description,
+    label: getReferenceTranslations("catalog")("title"),
+    blurb: getReferenceTranslations("catalog")("description"),
     journey: "archives",
     audience: "public",
     priority: 0.7,

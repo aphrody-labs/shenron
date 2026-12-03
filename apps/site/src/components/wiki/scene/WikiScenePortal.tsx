@@ -1,5 +1,6 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import {
   useCallback,
   useEffect,
@@ -25,7 +26,6 @@ import {
   type WikiSceneView,
 } from "./scene-catalogue";
 import type { SceneRendererState, WikiSceneController } from "./scene-renderer";
-import { sceneMessages } from "./scene-messages";
 import { WikiWorldFallback } from "./WikiWorldFallback";
 import { WikiSceneDepth } from "./WikiSceneDepth";
 import { useWikiSceneViewport } from "./useWikiSceneViewport";
@@ -63,7 +63,7 @@ export function WikiScenePortal({
   corpus?: { canonReferences: number | null; ragChunks: number | null };
 }) {
   const { locale } = useLangue();
-  const t = sceneMessages(locale);
+  const t = useTranslations("wikiScene");
   const unique = useId().replaceAll(":", "");
   const indexId = `wiki-world-index-${unique}`;
   const world = useRef<HTMLElement>(null);

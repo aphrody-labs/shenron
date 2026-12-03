@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
+import { getDictionary } from "../src/lib/i18n";
+import siteFr from "../messages/fr.json";
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
 import { expect, spyOn, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { GameMediaGallery, type GalleryMedia } from "../src/components/wiki/GameMediaGallery";
-import fr from "../messages/game-gallery/fr.json";
-import en from "../messages/game-gallery/en.json";
-import ja from "../messages/game-gallery/ja.json";
 import * as capabilities from "../src/lib/use-capacites";
+
+const fr = siteFr.gameGallery;
+const en = siteEn.gameGallery;
+const ja = siteJa.gameGallery;
 
 function render(media: GalleryMedia[], locale: "fr" | "en" | "ja" = "fr") {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={{}} timeZone="UTC">
+    <NextIntlClientProvider locale={locale} messages={getDictionary(locale)} timeZone="UTC">
       <GameMediaGallery media={media} title="Dragon Ball Legends" />
     </NextIntlClientProvider>,
   );
@@ -81,7 +86,7 @@ test.skipIf(typeof document === "undefined")(
     try {
       await act(async () => {
         root.render(
-          <NextIntlClientProvider locale="fr" messages={{}} timeZone="UTC">
+          <NextIntlClientProvider locale="fr" messages={getDictionary("fr")} timeZone="UTC">
             <GameMediaGallery
               title="Dragon Ball Legends"
               media={[
@@ -150,7 +155,7 @@ test.skipIf(typeof document === "undefined")(
     try {
       await act(async () => {
         root.render(
-          <NextIntlClientProvider locale="fr" messages={{}} timeZone="UTC">
+          <NextIntlClientProvider locale="fr" messages={getDictionary("fr")} timeZone="UTC">
             <GameMediaGallery
               title="Dragon Ball Legends"
               media={[

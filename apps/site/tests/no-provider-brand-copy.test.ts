@@ -7,11 +7,12 @@ import { NextIntlClientProvider } from "next-intl";
 import fr from "../messages/fr.json";
 import en from "../messages/en.json";
 import ja from "../messages/ja.json";
-import videoUiFr from "../messages/video-ui/fr.json";
-import videoUiEn from "../messages/video-ui/en.json";
-import videoUiJa from "../messages/video-ui/ja.json";
 import { OffreLegale } from "../src/components/episodes/OffreLegale";
 import { officialProviderName } from "../src/lib/video-languages";
+
+const videoUiFr = fr.videoUi;
+const videoUiEn = en.videoUi;
+const videoUiJa = ja.videoUi;
 
 const BRAND = /crunchyroll/i;
 const ROOT = join(import.meta.dir, "..");

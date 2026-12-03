@@ -12,6 +12,7 @@
  * Aucun défilement automatique : une page d'application ne change pas de
  * contenu sous le doigt du lecteur.
  */
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -26,7 +27,6 @@ import { yearOf } from "@/lib/epoch";
 import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 import { useT } from "@/components/T";
 import { matchesSeries, uniqueSagaMedia } from "@/lib/home-bestof-ui";
-import { useBestOfUIText } from "@/lib/home-bestof-ui-text";
 
 export { matchesSeries } from "@/lib/home-bestof-ui";
 
@@ -54,7 +54,7 @@ export function SagaBestOf({
   access?: AccessSnapshot | null;
 }) {
   const t = useT();
-  const text = useBestOfUIText();
+  const text = useTranslations("homeBestofUi");
   const id = useId();
   const panelId = `${id}-panel`;
   const [series, setSeries] = useState("ALL");

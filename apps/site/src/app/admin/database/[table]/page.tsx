@@ -24,7 +24,6 @@ import { columnLabel, tableLabel } from "@/lib/db-labels";
 import { WIKI_TABLE_SPECS, crudBase, isWikiTable } from "@/lib/wiki-tables";
 import { buildSubmitBody, IMAGE_COL_RE, isImageColumn, isStudioTable } from "@/lib/wiki-fields";
 import { browserWikiSnapshotHash } from "@/lib/wiki-snapshot";
-import { useAdminCatalogText } from "@/lib/admin-catalog-text";
 import {
   normalizeWikiListQuery,
   wikiCollectionSearch,
@@ -43,7 +42,7 @@ export default function TablePage() {
   const common = useTranslations("common");
   const t = useTranslations("admin.databaseTable");
   const dbLabels = useTranslations("admin.database");
-  const adminCatalogText = useAdminCatalogText();
+  const adminCatalogText = useTranslations("adminWikiCatalog");
   const { table } = useParams<{ table: string }>();
   const router = useRouter();
   // `?q=` pré-remplit la recherche : la worklist /admin/wiki/todo ouvre ainsi
@@ -612,7 +611,7 @@ type AdminWikiFieldKey =
   | "fields.episodeImage";
 
 function EditModal({ row, rowId, spec, onClose, onSave, saving, mode }: EditProps) {
-  const adminCatalogText = useAdminCatalogText();
+  const adminCatalogText = useTranslations("adminWikiCatalog");
   const t = useTranslations("admin.databaseTable");
   const dbLabels = useTranslations("admin.database");
   const common = useTranslations("common");

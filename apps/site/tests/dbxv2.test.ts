@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 /** Outils privés DBXV2 du site : garde, service, signatures sans jeton, i18n. */
+import siteFr from "../messages/fr.json";
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
 import { describe, expect, mock, test } from "bun:test";
-import fr from "../messages/dbxv2/fr.json";
-import en from "../messages/dbxv2/en.json";
-import ja from "../messages/dbxv2/ja.json";
+
+const fr = siteFr.dbxv2;
+const en = siteEn.dbxv2;
+const ja = siteJa.dbxv2;
 
 mock.module("server-only", () => ({}));
 const { dbxv2SiteGate } = await import("../src/lib/dbxv2-gate");

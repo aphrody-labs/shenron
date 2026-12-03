@@ -1,13 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ExternalLink } from "@aphrody/shenron-ui/external";
 import type { MangaChapter } from "@/lib/db-universe";
-import { useMangaUIText } from "@/lib/manga-ui-text";
 
 export type MangaReaderExtent = MangaChapter["reader_extent"];
 
 export function MangaPreviewBadge({ count }: { count: number }) {
-  const t = useMangaUIText();
+  const t = useTranslations("mangaUi");
   return (
     <span data-reader-preview className="block text-xs font-semibold text-primary">
       {t("reader.preview", { count })}
@@ -22,7 +22,7 @@ export function MangaPreviewNotice({
   extent: MangaReaderExtent;
   count: number;
 }) {
-  const t = useMangaUIText();
+  const t = useTranslations("mangaUi");
   if (extent?.kind !== "preview") return null;
   let sourceHref: string | null = null;
   try {

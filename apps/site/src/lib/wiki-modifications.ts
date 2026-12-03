@@ -23,12 +23,11 @@ import "server-only";
 import { desc, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { wikiRevisions } from "@/db/schema";
-import { createTranslator } from "next-intl";
 import { isContributableColumn } from "@/lib/contributions-shared";
-import editorialFr from "../../messages/wiki-editorial/fr.json";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
 
 // The feed is cached and rendered in the reference language.
-const fieldLabelFr = createTranslator({ locale: "fr", messages: editorialFr, namespace: "field" });
+const fieldLabelFr = getReferenceTranslations("wikiEditorial.field");
 
 /** Reference-language label of a contributable column; `null` for any other column. */
 export function contributableColumnLabel(col: string): string | null {

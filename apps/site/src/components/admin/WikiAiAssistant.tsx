@@ -1,5 +1,6 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { Baguette, Chargement, Etincelle, LienExterne, Plus } from "@aphrody/shenron-ui/icones";
@@ -7,7 +8,6 @@ import { apiAt } from "@/lib/admin-api";
 import { sectionKeyFromLabel } from "@/lib/wiki-fields";
 import { crudBase } from "@/lib/wiki-tables";
 import { PlainField } from "@/components/editor/PlainField";
-import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
 import { useLangue } from "@/lib/i18n/client";
 
 interface RagHit {
@@ -34,7 +34,7 @@ export function WikiAiAssistant(props: Props) {
 }
 
 function WikiAiSession({ entityType, entityId, entityName }: Props) {
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   const { locale } = useLangue();
   const qc = useQueryClient();
   const fieldId = useId();

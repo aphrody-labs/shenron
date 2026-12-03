@@ -1,11 +1,11 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Undo2 } from "lucide-react";
 import { apiAt, ApiError } from "@/lib/admin-api";
 import { cardImageHistoryPlan, type CardHistoryRevision } from "@/lib/card-image-history";
-import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
 import { useLangue } from "@/lib/i18n/client";
 import type { CardImageRestoreRequest } from "@/lib/card-image-contract";
 
@@ -21,7 +21,7 @@ export function CardImageHistoryRestore({
   onCancel: () => void;
   onRestored: (cacheInvalidated: boolean) => void;
 }) {
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   const { locale } = useLangue();
   const [needsPreview, setNeedsPreview] = useState(false);
   const preview = useQuery({

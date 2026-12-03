@@ -54,7 +54,9 @@ test("technique catalogue starts with searchable cards and honest missing artwor
 test("technique messages have full French, English and Japanese key coverage", async () => {
   const dictionaries = await Promise.all(
     ["fr", "en", "ja"].map((locale) =>
-      Bun.file(new URL(`../messages/techniques/${locale}.json`, import.meta.url)).json(),
+      Bun.file(new URL(`../messages/${locale}.json`, import.meta.url))
+        .json()
+        .then((catalogue) => catalogue.techniques),
     ),
   );
   const keys = Object.keys(dictionaries[0]).toSorted();
@@ -89,7 +91,13 @@ test.skipIf(typeof document === "undefined")(
       name: `Technique ${String(index).padStart(2, "0")}`,
     }));
     try {
-      await act(async () => root.render(<TechniqueGrid {...props} techniques={entries} />));
+      await act(async () =>
+        root.render(
+          <NextIntlClientProvider locale="fr" messages={fr} timeZone="Europe/Paris">
+            <TechniqueGrid {...props} techniques={entries} />
+          </NextIntlClientProvider>,
+        ),
+      );
       expect(container.querySelectorAll("article").length).toBe(1);
       expect(container.querySelector("article")!.textContent).toContain("Technique 60");
       expect(new URLSearchParams(window.location.search).get("p")).toBe("2");
@@ -112,7 +120,13 @@ test.skipIf(typeof document === "undefined")(
     document.body.append(container);
     const root = createRoot(container);
     try {
-      await act(async () => root.render(<TechniqueGrid {...props} />));
+      await act(async () =>
+        root.render(
+          <NextIntlClientProvider locale="fr" messages={fr} timeZone="Europe/Paris">
+            <TechniqueGrid {...props} />
+          </NextIntlClientProvider>,
+        ),
+      );
       const search = container.querySelector(
         'input[aria-label="Rechercher une technique"]',
       ) as HTMLInputElement;

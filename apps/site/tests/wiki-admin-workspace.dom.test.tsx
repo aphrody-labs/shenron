@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LocaleProvider } from "../src/lib/i18n/client";
 import type { SupportedLocale } from "../src/lib/i18n";
-import { getWikiAdminDictionary } from "../src/lib/wiki-admin-text";
+import { getDictionary } from "../src/lib/i18n";
 mock.module("next/navigation", () => ({
   useRouter: () => ({ back() {}, push() {}, replace() {} }),
 }));
@@ -139,18 +139,20 @@ domTest("manager exposes labelled search and editing actions without hover", asy
   try {
     await act(async () =>
       view.root.render(
-        <WikiManager
-          categories={[
-            {
-              id: "c",
-              name: "Saiyans",
-              slug: "saiyans",
-              order: 0,
-              pages: [{ id: "p", title: "Vegeta", slug: "vegeta" }],
-              children: [],
-            },
-          ]}
-        />,
+        <LocaleProvider>
+          <WikiManager
+            categories={[
+              {
+                id: "c",
+                name: "Saiyans",
+                slug: "saiyans",
+                order: 0,
+                pages: [{ id: "p", title: "Vegeta", slug: "vegeta" }],
+                children: [],
+              },
+            ]}
+          />
+        </LocaleProvider>,
       ),
     );
     const search = view.container.querySelector<HTMLInputElement>("#wiki-manager-search")!;
@@ -212,7 +214,7 @@ for (const locale of ["fr", "en", "ja"] as SupportedLocale[]) {
           </LocaleProvider>,
         ),
       );
-      const dictionary = getWikiAdminDictionary(locale);
+      const dictionary = getDictionary(locale);
       const translatedTitle = dictionary.adminWiki.manager.title;
       expect(view.container.querySelector("h1")?.textContent).toBe(translatedTitle);
       expect(view.container.textContent).toContain(dictionary.adminWiki.fields.name);

@@ -22,9 +22,53 @@ import { WikiImg } from "@/components/wiki/WikiImg";
 // fait échouer le rendu (`Module not found: dns/net/tls`). L'instantané d'accès
 // est résolu par la page et descend en props.
 import type { CharacterVariant } from "@/lib/shenron";
-import type { CharacterSagaMessages } from "@/lib/wiki-character-version-messages";
+import type { Dictionary } from "@/lib/i18n";
 import { verifiedCharacterVariantImage } from "@/lib/wiki-image-evidence";
 import { Sparkles, Zap } from "lucide-react";
+
+/** Saga labels of `wikiPublic.characterVersions`, resolved by the page (templates keep their `{name}`). */
+export type CharacterSagaMessages = Pick<
+  Dictionary["wikiPublic"]["characterVersions"],
+  | "intro"
+  | "overview"
+  | "sagaHistoryHeading"
+  | "form"
+  | "age"
+  | "years"
+  | "affiliation"
+  | "manga"
+  | "animatedSeries"
+  | "mangaPages"
+  | "episodeSynopses"
+  | "imageReference"
+  | "noImage"
+  | "noSummary"
+  | "powerAria"
+  | "powerHeading"
+  | "powerLevel"
+  | "ki"
+  | "maxKi"
+  | "noPower"
+  | "transformationsAria"
+  | "transformations"
+  | "noTransformations"
+  | "firstObtainedIn"
+  | "techniquesAria"
+  | "techniques"
+  | "noTechniques"
+  | "episodesNamed"
+  | "volumesRange"
+  | "volumeSingle"
+  | "episodesRange"
+  | "episodeSingle"
+  | "autoSynopsis"
+  | "autoManga"
+  | "autoBoth"
+  | "powersAndForms"
+  | "abilitiesIntro"
+  | "introducedThisSaga"
+  | "knownFromEarlierSaga"
+>;
 
 const WIKI_ARTWORK_HOSTS = new Set([
   "cdn.dragonballfr.com",

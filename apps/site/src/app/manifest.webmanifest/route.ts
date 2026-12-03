@@ -1,11 +1,12 @@
-import { pwaLocale, pwaText, pwaTheme, pwaPalette } from "@/lib/pwa";
+import { normalizeLocale } from "@/lib/i18n";
+import { pwaText, pwaTheme, pwaPalette } from "@/lib/pwa";
 import { isTvHostname } from "@/lib/tv";
 
 const shortcutIcons = [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }];
 
 export function GET(request: Request) {
   const reqUrl = new URL(request.url);
-  const lang = pwaLocale(reqUrl.searchParams.get("lang"));
+  const lang = normalizeLocale(reqUrl.searchParams.get("lang"));
   const t = pwaText(lang);
   const colors = pwaPalette[pwaTheme(reqUrl.searchParams.get("theme"))];
   const isTv = isTvHostname(reqUrl.hostname);
@@ -18,7 +19,7 @@ export function GET(request: Request) {
       lang,
       name: isTv ? "DBFR — Dragon Ball France TV" : "DBFR — Dragon Ball France",
       short_name: isTv ? "DBFR TV" : "DBFR",
-      description: t.description,
+      description: t("description"),
       display: "standalone",
       display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
       orientation: "any",
@@ -45,9 +46,9 @@ export function GET(request: Request) {
             },
           ]
         : [
-            { name: t.manga, short_name: t.manga, url: "/wiki/manga", icons: shortcutIcons },
-            { name: t.wiki, short_name: t.wiki, url: "/wiki", icons: shortcutIcons },
-            { name: t.games, short_name: t.games, url: "/games", icons: shortcutIcons },
+            { name: t("manga"), short_name: t("manga"), url: "/wiki/manga", icons: shortcutIcons },
+            { name: t("wiki"), short_name: t("wiki"), url: "/wiki", icons: shortcutIcons },
+            { name: t("games"), short_name: t("games"), url: "/games", icons: shortcutIcons },
           ],
     },
     {

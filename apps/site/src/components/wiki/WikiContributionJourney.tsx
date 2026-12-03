@@ -2,13 +2,9 @@
 
 import Link from "next/link";
 import { BookOpen, Compass, FilePenLine, GitPullRequestArrow, ArrowUpRight } from "lucide-react";
-import { useLangue } from "@/lib/i18n/client";
-import fr from "../../../messages/wiki-contribution-journey/fr.json";
-import en from "../../../messages/wiki-contribution-journey/en.json";
-import ja from "../../../messages/wiki-contribution-journey/ja.json";
+import { useTranslations } from "next-intl";
 import styles from "./wiki-contribution-journey.module.css";
 
-const dictionaries = { fr, en, ja };
 const icons = [Compass, BookOpen, FilePenLine, GitPullRequestArrow];
 
 export function ContributionJourneyText({
@@ -18,32 +14,31 @@ export function ContributionJourneyText({
   name?: "workshopsUnavailable" | "contributorsUnavailable";
   table?: string;
 }) {
-  const { locale } = useLangue();
-  const text = dictionaries[locale] ?? fr;
-  if (table) return text.workshops[table as keyof typeof text.workshops] ?? table;
-  return name ? text[name] : null;
+  const t = useTranslations("wikiContributionJourney");
+  if (table) return t.has(`workshops.${table}`) ? t(`workshops.${table}`) : table;
+  return name ? t(name) : null;
 }
 
 export function WikiContributionJourney() {
-  const { locale } = useLangue();
-  const text = dictionaries[locale] ?? fr;
+  const t = useTranslations("wikiContributionJourney");
+  const steps = t.raw("steps") as { title: string; body: string }[];
   return (
     <section className={styles.journey} aria-labelledby="contribution-journey-title">
       <div className={styles.intro}>
-        <span className={styles.eyebrow}>{text.label}</span>
-        <h2 id="contribution-journey-title">{text.title}</h2>
-        <p>{text.description}</p>
+        <span className={styles.eyebrow}>{t("label")}</span>
+        <h2 id="contribution-journey-title">{t("title")}</h2>
+        <p>{t("description")}</p>
         <div className={styles.actions}>
           <Link href="/wiki/search">
-            {text.explore}
+            {t("explore")}
             <ArrowUpRight aria-hidden="true" size={18} />
           </Link>
-          <a href="#my-contributions">{text.track}</a>
-          <Link href="/wiki/canon">{text.sources}</Link>
+          <a href="#my-contributions">{t("track")}</a>
+          <Link href="/wiki/canon">{t("sources")}</Link>
         </div>
       </div>
       <ol className={styles.steps}>
-        {text.steps.map((step, index) => {
+        {steps.map((step, index) => {
           const Icon = icons[index]!;
           return (
             <li key={step.title}>

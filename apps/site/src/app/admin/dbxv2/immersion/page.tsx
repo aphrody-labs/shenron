@@ -1,13 +1,17 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- reviewed: admin-only private tooling, behavior preserved */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLocale } from "next-intl/server";
-import { createTranslator } from "next-intl";
-import { Dbxv2Audio, Dbxv2Image, Dbxv2UiProvider, Dbxv2Video } from "@aphrody/shenron-ui/dbxv2";
+import { getTranslations } from "next-intl/server";
+import {
+  Dbxv2Audio,
+  Dbxv2Image,
+  Dbxv2UiProvider,
+  Dbxv2Video,
+  type Dbxv2Labels,
+} from "@aphrody/shenron-ui/dbxv2";
 import "@aphrody/shenron-ui/dbxv2.css";
 import { Dbxv2GpuModelViewer } from "@/components/games/Dbxv2GpuModelViewer";
 import { requireAdmin } from "@/lib/session";
-import { dbxv2Locale, dbxv2Text } from "@/lib/dbxv2-text";
 import { loadImmersionPack } from "@/lib/dbxv2-immersion";
 
 export const dynamic = "force-dynamic";
@@ -24,24 +28,22 @@ export const metadata: Metadata = {
  */
 export default async function AdminDbxv2ImmersionPage() {
   await requireAdmin();
-  const locale = dbxv2Locale(await getLocale());
-  const messages = dbxv2Text(locale);
-  const t = createTranslator({ locale, messages });
+  const t = await getTranslations("dbxv2");
   const pack = await loadImmersionPack();
   const names = Object.keys(pack).toSorted();
 
   return (
     <main className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-bold">{messages.immersion.title}</h1>
-      <p>{messages.immersion.lede}</p>
+      <h1 className="text-2xl font-bold">{t("immersion.title")}</h1>
+      <p>{t("immersion.lede")}</p>
       <p className="my-2">
         <Link href="/admin/dbxv2" className="underline">
-          {messages.title}
+          {t("title")}
         </Link>
       </p>
-      <Dbxv2UiProvider labels={messages.viewer}>
+      <Dbxv2UiProvider labels={t.raw("viewer") as Dbxv2Labels}>
         {names.length === 0 ? (
-          <p role="status">{messages.immersion.none}</p>
+          <p role="status">{t("immersion.none")}</p>
         ) : (
           <ul className="grid gap-6 md:grid-cols-2">
             {names.map((name) => {

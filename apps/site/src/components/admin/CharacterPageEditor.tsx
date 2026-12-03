@@ -1,10 +1,10 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { Couches, Lien, Livre, Plus, ZSword } from "@aphrody/shenron-ui/icones";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo } from "react";
-import { useAdminCatalogText } from "@/lib/admin-catalog-text";
 import { apiAt } from "@/lib/admin-api";
 import { crudBase } from "@/lib/wiki-tables";
 
@@ -32,7 +32,7 @@ const continuityClient = apiAt(crudBase("db_character_continuities"));
 const variantClient = apiAt(crudBase("db_character_variants"));
 
 export function CharacterPageEditor() {
-  const t = useAdminCatalogText();
+  const t = useTranslations("adminWikiCatalog");
   const router = useRouter();
   const searchParams = useSearchParams();
   const characterOptionsQuery = useQuery({

@@ -26,7 +26,7 @@ describe("InterviewsExplorer et page /wiki/interviews", () => {
     expect(explorerContent).not.toContain('from "@/components/GatedLink"');
     expect(pageContent).toContain("getLaunchConfig");
     expect(pageContent).toContain("access={access}");
-    expect(explorerContent).toContain("useInterviewUIText");
+    expect(explorerContent).toContain(`useTranslations("interviewUi")`);
   });
 
   test("le composant implémente le tri et la recherche", () => {

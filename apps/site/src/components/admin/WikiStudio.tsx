@@ -19,7 +19,7 @@ import {
 } from "@aphrody/shenron-ui/icones";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useWikiAdminText as useT } from "@/lib/wiki-admin-text";
+import { useT } from "@/components/T";
 import { RelationsPanel } from "@/components/admin/RelationsPanel";
 import { SmartField } from "@/components/admin/SmartField";
 import { WikiEntityPreview } from "@/components/admin/WikiEntityPreview";

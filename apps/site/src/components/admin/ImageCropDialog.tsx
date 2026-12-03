@@ -1,8 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Check, Move, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAdminImageText } from "@/lib/admin-image-text";
 
 const PRESETS = [
   { key: "square", ratio: 1 },
@@ -25,7 +25,7 @@ export function ImageCropDialog({
   onCancel: () => void;
   onConfirm: (cropped: File) => void;
 }) {
-  const t = useAdminImageText();
+  const t = useTranslations("adminImageUpload");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);

@@ -1,14 +1,12 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { T } from "@/components/T";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight } from "lucide-react";
-import { useLangue } from "@/lib/i18n/client";
-import { wikiNarrativeMessages } from "@/lib/wiki-narrative-messages";
 import { WikiCatalogueToolbar } from "./WikiCatalogueToolbar";
 import { WikiImg } from "./WikiImg";
-import { WikiCatalogueText } from "./WikiCatalogueText";
 import {
   classifyTransformation,
   formatTransformationDisplayName,
@@ -42,8 +40,7 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [family, setFamily] = useState<SummaryFilter>("all");
-  const { locale } = useLangue();
-  const t = wikiNarrativeMessages(locale);
+  const t = useTranslations("wikiNarrative");
   const tt = useTranslations("wiki.transformations");
 
   const filtered = useMemo(() => {
@@ -201,10 +198,7 @@ export function TransformationsCatalogue({ groups }: { groups: TransformationCat
                       </div>
                     )}
                     <span className="text-[11px] font-medium text-white/60">
-                      <WikiCatalogueText
-                        name="memberCount"
-                        values={{ count: group.members.length }}
-                      />
+                      <T k="wikiCatalogue.memberCount" values={{ count: group.members.length }} />
                     </span>
                   </div>
                 </div>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { getDictionary } from "../src/lib/i18n";
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -6,7 +7,7 @@ import { MangaUnavailableNotice } from "../src/components/manga/MangaUnavailable
 
 function markup(locale: string, pageCount: number) {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={{}} timeZone="UTC">
+    <NextIntlClientProvider locale={locale} messages={getDictionary(locale)} timeZone="UTC">
       <MangaUnavailableNotice pageCount={pageCount} />
     </NextIntlClientProvider>,
   );

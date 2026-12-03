@@ -1,7 +1,7 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useSyncExternalStore } from "react";
 import { MaterialSymbol } from "@aphrody/shenron-ui/icones";
-import { useVideoUIText } from "@/lib/video-ui-text";
 import {
   EPISODE_THEME_KEY,
   applyEpisodeTheme,
@@ -31,7 +31,7 @@ const serverTheme = (): EpisodeTheme => "neutral";
 
 export function EpisodeThemeSwitcher({ compact = false }: { compact?: boolean }) {
   const selectId = useId();
-  const t = useVideoUIText();
+  const t = useTranslations("videoUi");
   const theme = useSyncExternalStore(subscribeTheme, themeSnapshot, serverTheme);
   useEffect(() => {
     applyEpisodeTheme(theme);

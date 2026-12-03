@@ -7,7 +7,10 @@ import type { Soundtrack } from "@/lib/db-universe";
 import { useT } from "@/components/T";
 import { assetUrl } from "@/lib/assets";
 import { episodeSeriesHref } from "@/lib/episode-series-links";
-import { useWikiSoundtrackText, type SoundtrackKey } from "@/components/wiki/WikiPublicText";
+import { useTranslations } from "next-intl";
+import type { Dictionary } from "@/lib/i18n";
+
+type SoundtrackKey = keyof Dictionary["wikiPublic"]["soundtracks"];
 
 const OFFICIAL_YOUTUBE: Record<string, { id: string; label: SoundtrackKey }> = {
   "genkai-toppa-survivor": { id: "S7QsHpLU1Sw", label: "officialLabelToei" },
@@ -35,7 +38,7 @@ export function SoundtracksGrid({
   const [selectedType, setSelectedType] = useState("all");
   const [playing, setPlaying] = useState<string | null>(null);
   const t = useT();
-  const ui = useWikiSoundtrackText();
+  const ui = useTranslations("wikiPublic.soundtracks");
   const typeLabel = (type: string) => {
     const item = TRACK_TYPES.find((entry) => entry.key === type);
     return item ? t(`wikiUi.soundtracks.types.${item.i18n}`) : type.replaceAll("_", " ");

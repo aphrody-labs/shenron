@@ -35,7 +35,6 @@ import {
   isHlsSource,
 } from "@/lib/video-controls";
 import { nativeEpisodeVideoSource } from "@/lib/episode-video-source";
-import { useVideoUIText } from "@/lib/video-ui-text";
 
 export interface SubtitleTrack {
   lang: string;
@@ -74,7 +73,7 @@ export function VideoPlayer({
   onError,
 }: VideoPlayerProps) {
   const t = useTranslations("mediaPlayback");
-  const ui = useVideoUIText();
+  const ui = useTranslations("videoUi");
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const playbackSource = nativeEpisodeVideoSource(src);

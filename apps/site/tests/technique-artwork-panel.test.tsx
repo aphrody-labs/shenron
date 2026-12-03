@@ -1,17 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "bun:test";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TechniqueArtworkPanel } from "../src/components/wiki/TechniqueArtworkPanel";
+import { LocaleProvider } from "../src/lib/i18n/client";
+
+/** The panel renders under the site provider, in the reference language. */
+const render = (node: ReactNode) => renderToStaticMarkup(<LocaleProvider>{node}</LocaleProvider>);
 
 test("a missing attack illustration stays explicit and does not use a character portrait", () => {
-  const html = renderToStaticMarkup(<TechniqueArtworkPanel name="Kamehameha" artwork={null} />);
+  const html = render(<TechniqueArtworkPanel name="Kamehameha" artwork={null} />);
   expect(html).toContain("reste à documenter");
   expect(html).not.toContain("<img");
   expect(html).not.toContain("xv2");
 });
 
 test("a reviewed attack scene has an independent SVG icon and a link to its primary source", () => {
-  const html = renderToStaticMarkup(
+  const html = render(
     <TechniqueArtworkPanel
       name="Kamehameha"
       artwork={{
@@ -37,7 +42,9 @@ test("a reviewed attack scene has an independent SVG icon and a link to its prim
 test("every artwork status label has all three interface translations", async () => {
   const dictionaries = await Promise.all(
     ["fr", "en", "ja"].map((locale) =>
-      Bun.file(new URL(`../messages/technique-artwork/${locale}.json`, import.meta.url)).json(),
+      Bun.file(new URL(`../messages/${locale}.json`, import.meta.url))
+        .json()
+        .then((catalogue) => catalogue.techniqueArtwork),
     ),
   );
   for (const dictionary of dictionaries) {
@@ -48,7 +55,7 @@ test("every artwork status label has all three interface translations", async ()
 });
 
 test("an administrative upload is shown without inventing a primary source or an SVG", () => {
-  const html = renderToStaticMarkup(
+  const html = render(
     <TechniqueArtworkPanel
       name="Reviewed by an editor"
       artwork={{

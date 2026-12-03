@@ -2,6 +2,7 @@
 /* oxlint-disable react/iframe-missing-sandbox, react/set-state-in-effect -- reviewed: legacy patterns, behavior preserved */
 
 /** One compact preview and mixed thumbnail rail in editorial order. */
+import { useTranslations } from "next-intl";
 import { Film, ImageIcon, Pause, Play } from "lucide-react";
 import { assetMirrorUrl, DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,7 +10,6 @@ import { useReglages } from "@/lib/use-capacites";
 import { assetUrl } from "@/lib/assets";
 import { API_ORIGIN, ASSET_ORIGIN } from "@/lib/config";
 import { youtubeEmbedUrl, youtubeThumbUrl } from "@/lib/youtube";
-import { useGameGalleryUIText } from "@/lib/game-gallery-ui-text";
 
 export type GalleryMedia = {
   type: "image" | "youtube";
@@ -129,7 +129,7 @@ function Gallery({
   title: string;
   autoplay: boolean;
 }) {
-  const t = useGameGalleryUIText();
+  const t = useTranslations("gameGallery");
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [cdnFallbacks, setCdnFallbacks] = useState<ReadonlySet<string>>(() => new Set());
   const [failedMedia, setFailedMedia] = useState<ReadonlySet<string>>(() => new Set());

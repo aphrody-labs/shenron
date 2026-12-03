@@ -12,6 +12,7 @@ mock.module("../src/components/admin/ImageCropDialog", () => ({
 }));
 const { ImageField } = await import("../src/components/admin/ImageField");
 const { AdminMediaPicker } = await import("../src/components/admin/AdminMediaPicker");
+const { LocaleProvider } = await import("../src/lib/i18n/client");
 
 test("an upload reports busy until its image path is applied and locks competing URL edits", async () => {
   const globals = globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean };
@@ -34,13 +35,15 @@ test("an upload reports busy until its image path is applied and locks competing
   try {
     await act(async () =>
       root.render(
-        <ImageField
-          value="old.png"
-          onChange={(path) => {
-            changed = path;
-          }}
-          onUploadStateChange={(busy) => states.push(busy)}
-        />,
+        <LocaleProvider>
+          <ImageField
+            value="old.png"
+            onChange={(path) => {
+              changed = path;
+            }}
+            onUploadStateChange={(busy) => states.push(busy)}
+          />
+        </LocaleProvider>,
       ),
     );
     const chooser = container.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -123,7 +126,11 @@ test("gallery browses every upload page, retries failed previews, and selects ca
   };
   try {
     await act(async () =>
-      root.render(<AdminMediaPicker onClose={() => {}} onPick={(path) => picked.push(path)} />),
+      root.render(
+        <LocaleProvider>
+          <AdminMediaPicker onClose={() => {}} onPick={(path) => picked.push(path)} />
+        </LocaleProvider>,
+      ),
     );
     expect(container.querySelectorAll("img")).toHaveLength(60);
     const image = container.querySelector("img")!;

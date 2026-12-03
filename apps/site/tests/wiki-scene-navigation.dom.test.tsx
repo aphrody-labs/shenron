@@ -6,8 +6,9 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { WikiEditorialPortal } from "../src/components/wiki/scene/WikiEditorialPortal";
-import messages from "../messages/wiki-scene/fr.json";
 import dictionary from "../messages/fr.json";
+
+const messages = dictionary.wikiScene;
 
 type Props = ComponentProps<typeof WikiEditorialPortal>;
 const EXPECTED_DESTINATIONS = [

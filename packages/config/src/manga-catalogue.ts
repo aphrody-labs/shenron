@@ -12,3 +12,8 @@ export const DRAGON_BALL_TANKOBON = Object.freeze({
   volumes: 42,
   chapters: 519,
 });
+
+/** Dragon Ball kanzenban (Shueisha, large format): volumes. */
+export const DRAGON_BALL_KANZENBAN = Object.freeze({
+  volumes: 34,
+});

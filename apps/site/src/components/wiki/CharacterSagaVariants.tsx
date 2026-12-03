@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { ReactNode } from "react";
-import { CharacterSagaVariantsTabs } from "@/components/wiki/CharacterSagaVariantsTabs";
+import {
+  CharacterSagaVariantsTabs,
+  type CharacterSagaMessages,
+} from "@/components/wiki/CharacterSagaVariantsTabs";
 import type { CharacterVariant } from "@/lib/shenron";
-import type { CharacterSagaMessages } from "@/lib/wiki-character-version-messages";
 
 /** Parse editorial summaries on the server; the client only selects their rendered nodes. */
 export function CharacterSagaVariants({

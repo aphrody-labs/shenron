@@ -598,6 +598,53 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(namespaces).toEqual([]);
   });
 
+  it("keeps one catalogue per locale: messages/{fr,en,ja}.json, imported by the i18n entry points only", () => {
+    // About thirty features once kept their own `messages/<feature>/{fr,en,ja}.json` with a
+    // hand-written loader that imported the JSON and picked the locale itself, beside next-intl;
+    // five of them had lost every consumer. Each feature is now a namespace of the site
+    // catalogues, read through `useTranslations`, `getTranslations`, `<T k>` or
+    // `getReferenceTranslations`.
+    const messagesDir = join(import.meta.dir, "..", "messages");
+    expect((readdirSync(messagesDir, { recursive: true }) as string[]).toSorted()).toEqual([
+      "en.json",
+      "fr.json",
+      "ja.json",
+    ]);
+
+    // Only these modules import a catalogue file: next-intl's request config and the client
+    // provider read the dictionaries from `src/lib/i18n`, and the global error boundary replaces
+    // the root layout, so no provider exists there.
+    const ENTRY_POINTS = new Set([
+      "apps/site/src/lib/i18n/index.ts",
+      "apps/site/src/lib/i18n/client.tsx",
+      "apps/site/src/lib/i18n/reference.ts",
+      "apps/site/src/app/global-error.tsx",
+    ]);
+    const catalogueImport = /(?:\bfrom\s*|\bimport\s*\(\s*)["'][^"']*\bmessages\/[^"']*\.json["']/;
+    expect(catalogueImport.test('import fr from "../../messages/video-ui/fr.json";')).toBe(true);
+    expect(catalogueImport.test('await import("../../../messages/en.json")')).toBe(true);
+    expect(catalogueImport.test('import { getDictionary } from "@/lib/i18n";')).toBe(false);
+
+    const offenders: string[] = [];
+    const roots = [
+      "apps/site/src",
+      ...readdirSync(join(REPO_ROOT, "packages")).map((name) => `packages/${name}/src`),
+    ];
+    for (const root of roots) {
+      const dir = join(REPO_ROOT, root);
+      if (!existsSync(dir)) continue;
+      for (const file of new Bun.Glob("**/*.{ts,tsx,js,mjs}").scanSync({ cwd: dir })) {
+        const path = `${root}/${file}`;
+        if (ENTRY_POINTS.has(path)) continue;
+        const text = readFileSync(join(dir, file), "utf8");
+        text.split("\n").forEach((line, index) => {
+          if (catalogueImport.test(line)) offenders.push(`${path}:${index + 1}: ${line.trim()}`);
+        });
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it("keeps one primitive set in packages/ui: src/components, kebab-case, no name twice", () => {
     // Two sets once shipped the same 19 Base UI components (`components/*.tsx` and the Material 3
     // `m3-primitives/*.tsx`), plus the editor's own `koharu/internal/components`; a fix landed in

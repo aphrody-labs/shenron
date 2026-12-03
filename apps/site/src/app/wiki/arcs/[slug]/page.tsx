@@ -13,7 +13,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ogMeta } from "@/lib/og";
 import { hasEditorialDatabase } from "@/lib/prerender";
-import { WikiNarrativeText } from "@/components/wiki/WikiNarrativeText";
 import { ArcPerimeterIntro } from "./ArcPerimeterIntro";
 
 export const revalidate = 3600;
@@ -73,9 +72,7 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
       source="db_arcs"
       image={saga?.image}
       imageAlt={saga?.name}
-      imageCaption={
-        saga?.image && <WikiNarrativeText name="sagaArtwork" values={{ name: saga.name }} />
-      }
+      imageCaption={saga?.image && <T k="wikiNarrative.sagaArtwork" values={{ name: saga.name }} />}
       crumbs={[
         {
           label: "Sagas & arcs",

@@ -1,8 +1,8 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Crayon, BouclierCoche, Historique, FlecheDroite } from "@aphrody/shenron-ui/icones";
-import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
 
 const STEPS = [
   { key: "write", href: "/admin/wiki/todo", icon: Crayon, accent: "text-dbz-orange" },
@@ -17,7 +17,7 @@ const STEPS = [
 
 /** The same editorial entry points connect the dashboard and review workflow. */
 export function WikiEditorialWorkflow() {
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   return (
     <section className="mb-8 min-w-0" aria-labelledby="wiki-editorial-workflow">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">

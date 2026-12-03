@@ -9,11 +9,11 @@
  * databooks — dont 1 911 planches sur 11 778 portent une transcription fautive —
  * sont réservés à une équipe de relecture.
  */
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Chargement, Croix, Enregistrer, Plus } from "@aphrody/shenron-ui/icones";
 import { RoleSelect, RoleBadge } from "@/components/admin/RoleSelect";
 import { UserSelect } from "@/components/admin/UserSelect";
-import { useWikiEditorialText } from "@/lib/wiki-editorial-text";
 import {
   CONTRIBUTION_SCOPES,
   DEFAULT_CONTRIBUTION_RIGHTS,
@@ -26,7 +26,7 @@ import {
 const MODES: ContributionMode[] = ["members", "restricted", "admin"];
 
 export function ContributionRightsPanel() {
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   const [rights, setRights] = useState<ContributionRights>(DEFAULT_CONTRIBUTION_RIGHTS);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -159,7 +159,7 @@ function BlocScope({
   rule: ScopeRule;
   onChange: (patch: Partial<ScopeRule>) => void;
 }) {
-  const t = useWikiEditorialText();
+  const t = useTranslations("wikiEditorial");
   const [roleEnCours, setRoleEnCours] = useState("");
   const [membreEnCours, setMembreEnCours] = useState("");
   const restreint = rule.mode === "restricted";

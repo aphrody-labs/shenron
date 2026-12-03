@@ -1,22 +1,21 @@
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
 import { describe, expect, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NextIntlClientProvider } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
 
 mock.module("server-only", () => ({}));
 
 import fr from "../messages/fr.json";
-import wikiPublicFr from "../messages/wiki-public/fr.json";
-import wikiPublicEn from "../messages/wiki-public/en.json";
-import wikiPublicJa from "../messages/wiki-public/ja.json";
 import { entryByKey } from "@aphrody/shenron-config/wiki-launch";
 import { resolveWikiCategoryBlurb, WIKI_CATEGORIES } from "../src/lib/wiki-categories";
-import {
-  getWikiPortalMessages,
-  getWikiReaderMessages,
-} from "../src/lib/wiki-character-version-messages";
 import { WikiSectionsReader } from "../src/components/wiki/WikiSectionsReader";
 import { WikiArticle, WikiSources } from "../src/components/wiki/WikiArticle";
 import { ContentCoverage } from "../src/components/wiki/ContentCoverage";
+
+const wikiPublicFr = fr.wikiPublic;
+const wikiPublicEn = siteEn.wikiPublic;
+const wikiPublicJa = siteJa.wikiPublic;
 
 const { WikiEntityHeader } = await import("../src/components/wiki/WikiDetailPage");
 
@@ -31,25 +30,18 @@ describe("wiki modern overhaul — launch blurbs & trilingual dictionaries", () 
     }
   });
 
-  test("wiki-public portal and reader dictionaries have identical keys across fr, en, ja", () => {
-    const frPortalKeys = Object.keys(wikiPublicFr.portal).toSorted();
-    const enPortalKeys = Object.keys(wikiPublicEn.portal).toSorted();
-    const jaPortalKeys = Object.keys(wikiPublicJa.portal).toSorted();
-    expect(enPortalKeys).toEqual(frPortalKeys);
-    expect(jaPortalKeys).toEqual(frPortalKeys);
-
+  test("wiki-public reader dictionaries have identical keys across fr, en, ja", () => {
     const frReaderKeys = Object.keys(wikiPublicFr.reader).toSorted();
     const enReaderKeys = Object.keys(wikiPublicEn.reader).toSorted();
     const jaReaderKeys = Object.keys(wikiPublicJa.reader).toSorted();
     expect(enReaderKeys).toEqual(frReaderKeys);
     expect(jaReaderKeys).toEqual(frReaderKeys);
 
-    expect(getWikiPortalMessages("fr")("lead", { total: "2 450" })).toContain("2 450");
-    expect(getWikiPortalMessages("en")("lead", { total: "2,450" })).toContain("2,450");
-    expect(getWikiPortalMessages("ja")("lead", { total: "2,450" })).toContain("2,450");
-    expect(getWikiReaderMessages("fr")("sectionsCount", { count: 6 })).toBe("6 rubriques");
-    expect(getWikiReaderMessages("en")("sectionsCount", { count: 6 })).toBe("6 sections");
-    expect(getWikiReaderMessages("ja")("sectionsCount", { count: 6 })).toBe("全6セクション");
+    const reader = (locale: string, messages: typeof fr) =>
+      createTranslator({ locale, messages, namespace: "wikiPublic.reader" });
+    expect(reader("fr", fr)("sectionsCount", { count: 6 })).toBe("6 rubriques");
+    expect(reader("en", siteEn)("sectionsCount", { count: 6 })).toBe("6 sections");
+    expect(reader("ja", siteJa)("sectionsCount", { count: 6 })).toBe("全6セクション");
   });
 });
 

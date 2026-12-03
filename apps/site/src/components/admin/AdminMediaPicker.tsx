@@ -1,15 +1,18 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, FolderOpen, ImageOff, Loader2, X } from "lucide-react";
 import { api } from "@/lib/admin-api";
 import { assetUrl } from "@/lib/assets";
-import { useAdminImageText } from "@/lib/admin-image-text";
 import type { AdminMediaLibraryPage } from "@/lib/admin-media-library";
 import styles from "./admin-media-picker.module.css";
 
 type GalleryFile = { path: string; url: string; name: string };
 const PAGE_SIZE = 60;
+
+/** The upload listing returns at most this many files; the CDN archive is paginated instead. */
+const UPLOAD_LIST_LIMIT = 1000;
 
 /** One image picker for the existing persistent uploads and the complete paginated CDN archive. */
 export function AdminMediaPicker({
@@ -19,7 +22,7 @@ export function AdminMediaPicker({
   onClose: () => void;
   onPick: (path: string) => void;
 }) {
-  const text = useAdminImageText();
+  const text = useTranslations("adminImageUpload");
   const dialog = useRef<HTMLDialogElement>(null);
   const pathId = useId();
   const filterId = useId();
@@ -169,8 +172,8 @@ export function AdminMediaPicker({
           if (source === "uploads") setPage(1);
         }}
       />
-      {source === "uploads" && files.length >= 1000 && (
-        <p className={styles.hint}>{text("uploadListLimit")}</p>
+      {source === "uploads" && files.length >= UPLOAD_LIST_LIMIT && (
+        <p className={styles.hint}>{text("uploadListLimit", { limit: UPLOAD_LIST_LIMIT })}</p>
       )}
       <div className={styles.content} aria-busy={loading}>
         {loading ? (

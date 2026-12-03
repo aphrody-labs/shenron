@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -9,7 +10,7 @@ import { buildWikiSearchSections, isPublicWikiSearchHref } from "@/lib/wiki-sear
 import { wikiSourceUrl } from "@/lib/wiki-ai-draft";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { WikiDiscoveryCard } from "@/components/wiki/WikiDiscoveryCard";
-import { WikiResearchForm, WikiResearchText } from "@/components/wiki/WikiResearchText";
+import { WikiResearchForm } from "@/components/wiki/WikiResearchForm";
 import { getTranslations } from "next-intl/server";
 import styles from "@/components/wiki/wiki-research.module.css";
 
@@ -40,7 +41,7 @@ async function WhisScouterPanel({
   if (unavailable)
     return (
       <p className={styles.note}>
-        <WikiResearchText name="assistantUnavailable" />
+        <T k="wikiResearch.assistantUnavailable" />
       </p>
     );
   if (!answer?.answer) return null;
@@ -63,7 +64,7 @@ async function WhisScouterPanel({
   return (
     <aside aria-labelledby="wiki-search-assistant" className={styles.note}>
       <h2 id="wiki-search-assistant">
-        <WikiResearchText name="assistant" />
+        <T k="wikiResearch.assistant" />
       </h2>
       <p>{answer.answer}</p>
       {references.length > 0 && (
@@ -103,33 +104,33 @@ export default async function SearchPage({
   });
   return (
     <WikiIndexPage
-      eyebrow={<WikiResearchText name="eyebrow" />}
-      title={<WikiResearchText name="searchTitle" />}
-      lead={<WikiResearchText name="searchLead" />}
+      eyebrow={<T k="wikiResearch.eyebrow" />}
+      title={<T k="wikiResearch.searchTitle" />}
+      lead={<T k="wikiResearch.searchLead" />}
       category="search"
-      crumbs={[{ label: "Recherche", display: <WikiResearchText name="searchTitle" /> }]}
+      crumbs={[{ label: "Recherche", display: <T k="wikiResearch.searchTitle" /> }]}
     >
       <WikiResearchForm query={query} />
       {query.length < 2 && (
         <p className={styles.note}>
-          <WikiResearchText name="welcome" />
+          <T k="wikiResearch.welcome" />
         </p>
       )}
       {query.length >= 2 && !results && (
         <output className={styles.note}>
-          <WikiResearchText name="unavailable" />
+          <T k="wikiResearch.unavailable" />
         </output>
       )}
       {results && (
         <>
           <p>
-            <WikiResearchText name="results" values={{ count: total }} />
+            <T k="wikiResearch.results" values={{ count: total }} />
           </p>
           {sections.length > 0 && (
             <nav className={styles.jumpLinks} aria-label={tWiki("breadcrumb")}>
               {sections.map((section) => (
                 <a key={section.key} href={`#${section.key}`}>
-                  <WikiResearchText group={section.key} />
+                  <T k={`wikiResearch.groups.${section.key}`} />
                   <span>{section.entries.length}</span>
                 </a>
               ))}
@@ -137,7 +138,7 @@ export default async function SearchPage({
           )}
           {total === 0 && (
             <p className={styles.note}>
-              <WikiResearchText name="empty" values={{ query }} />
+              <T k="wikiResearch.empty" values={{ query }} />
             </p>
           )}
           {sections.map((section) => (
@@ -148,7 +149,7 @@ export default async function SearchPage({
               aria-labelledby={`${section.key}-title`}
             >
               <h2 id={`${section.key}-title`}>
-                <WikiResearchText group={section.key} />
+                <T k={`wikiResearch.groups.${section.key}`} />
                 <span className={styles.count}>{section.entries.length}</span>
               </h2>
               <div className={styles.grid}>
@@ -157,7 +158,7 @@ export default async function SearchPage({
                     key={entry.id}
                     {...entry}
                     category={section.category}
-                    detail={<WikiResearchText name="open" />}
+                    detail={<T k="wikiResearch.open" />}
                     layout="grid"
                   />
                 ))}
@@ -169,7 +170,7 @@ export default async function SearchPage({
       {passages.length > 0 && (
         <section className={styles.group} aria-labelledby="wiki-search-passages">
           <h2 id="wiki-search-passages">
-            <WikiResearchText name="passages" />
+            <T k="wikiResearch.passages" />
           </h2>
           <div className={styles.grid}>
             {passages.map((passage) => (
@@ -188,7 +189,7 @@ export default async function SearchPage({
       {!!external?.records.length && (
         <section className={styles.group} aria-labelledby="wiki-search-external">
           <h2 id="wiki-search-external">
-            <WikiResearchText name="external" />
+            <T k="wikiResearch.external" />
             <span className={styles.count}>{external.total}</span>
           </h2>
           <div className={styles.grid}>
@@ -208,7 +209,7 @@ export default async function SearchPage({
             className="dbz-button-ghost mt-5 inline-flex min-h-11 items-center"
             href={`/sources/dragon-ball?${new URLSearchParams({ q: query })}`}
           >
-            <WikiResearchText name="externalMore" values={{ count: external.total }} />
+            <T k="wikiResearch.externalMore" values={{ count: external.total }} />
           </Link>
         </section>
       )}
@@ -216,7 +217,7 @@ export default async function SearchPage({
         <Suspense
           fallback={
             <p className={styles.note}>
-              <WikiResearchText name="assistantLoading" />
+              <T k="wikiResearch.assistantLoading" />
             </p>
           }
         >

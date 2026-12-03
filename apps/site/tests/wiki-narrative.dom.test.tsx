@@ -88,7 +88,13 @@ test("the lineage selector keeps every existing branch reachable without horizon
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => root!.render(<TransformationTreesView />));
+  await act(async () =>
+    root!.render(
+      <NextIntlClientProvider locale="fr" messages={messages} timeZone="Europe/Paris">
+        <TransformationTreesView />
+      </NextIntlClientProvider>,
+    ),
+  );
   const select = container.querySelector("select")!;
   expect(select.options).toHaveLength(8);
   const initial = container.querySelector("h3")?.textContent;
@@ -134,38 +140,40 @@ test("mixed events render safely, retain URL filters and switch to a semantic ad
   };
   await act(async () =>
     root!.render(
-      <NarrativeEventsExplorer
-        battles={[battle]}
-        tournaments={[
-          {
-            id: 2,
-            slug: "test-tournament",
-            name: "Tournoi de la Terre",
-            name_ja: null,
-            tournament_type: "martial",
-            saga: null,
-            location: "Arène",
-            winner_name: "Goku",
-            runner_up_name: "Krilin",
-            rules_summary: "Élimination directe",
-            participants_count: 8,
-            canon: true,
-          },
-        ]}
-        timelineEvents={[
-          {
-            id: 3,
-            age_year: 750,
-            era: "DB",
-            title: "Une invasion",
-            title_ja: null,
-            description: "Une bataille",
-            characters_involved: ["Goku"],
-            source_ref: "Manga",
-            canon: true,
-          },
-        ]}
-      />,
+      <NextIntlClientProvider locale="fr" messages={messages} timeZone="Europe/Paris">
+        <NarrativeEventsExplorer
+          battles={[battle]}
+          tournaments={[
+            {
+              id: 2,
+              slug: "test-tournament",
+              name: "Tournoi de la Terre",
+              name_ja: null,
+              tournament_type: "martial",
+              saga: null,
+              location: "Arène",
+              winner_name: "Goku",
+              runner_up_name: "Krilin",
+              rules_summary: "Élimination directe",
+              participants_count: 8,
+              canon: true,
+            },
+          ]}
+          timelineEvents={[
+            {
+              id: 3,
+              age_year: 750,
+              era: "DB",
+              title: "Une invasion",
+              title_ja: null,
+              description: "Une bataille",
+              characters_involved: ["Goku"],
+              source_ref: "Manga",
+              canon: true,
+            },
+          ]}
+        />
+      </NextIntlClientProvider>,
     ),
   );
   expect(container.querySelectorAll("article")).toHaveLength(3);

@@ -1,7 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useVideoUIText } from "@/lib/video-ui-text";
 
 /** Keep the episode accessible while no verified playback source is present. */
 export function VideoUnavailableCard({
@@ -13,7 +13,7 @@ export function VideoUnavailableCard({
   kind: "episode" | "film";
   poster?: string;
 }) {
-  const t = useVideoUIText();
+  const t = useTranslations("videoUi");
   return (
     <section
       className="@container min-w-0 rounded-2xl border border-dashed border-border bg-card p-6 text-card-foreground sm:p-8"

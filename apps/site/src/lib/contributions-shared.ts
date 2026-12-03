@@ -13,8 +13,8 @@
 
 /**
  * Columns open to proposals, and their format (`long`: multi-line markdown).
- * Label: `field.<column>` in messages/wiki-editorial; hint:
- * `wiki.contributeDialog.fieldHints.<column>` in messages/<locale>.json.
+ * Label: `wikiEditorial.field.<column>`; hint:
+ * `wiki.contributeDialog.fieldHints.<column>`, both in messages/<locale>.json.
  */
 export const CONTRIBUTABLE_COLUMNS: Record<string, { long: boolean }> = {
   article: { long: true },

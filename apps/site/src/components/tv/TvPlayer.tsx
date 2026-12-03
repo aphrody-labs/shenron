@@ -33,7 +33,6 @@ import {
   videoResumePosition,
   writeResume,
 } from "@/lib/video-controls";
-import { useVideoUIText } from "@/lib/video-ui-text";
 
 export interface VideoSourceOption {
   id: string;
@@ -141,7 +140,7 @@ export function TvPlayer({
   const tPlayer = useTranslations("tv.player");
   const tKit = useTranslations("kit");
   const withKey = (label: string, key: string) => tKit("withShortcut", { label, key });
-  const ui = useVideoUIText();
+  const ui = useTranslations("videoUi");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrubTrackRef = useRef<HTMLDivElement | null>(null);

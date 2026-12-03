@@ -15,11 +15,11 @@
  * dans cette colonne, en liste verticale collante — la rangée disparaît.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import type { SectionAccent } from "@/lib/wiki-section-accents";
 import { isSuppressedTocSectionLabel } from "@/lib/wiki-internal-sources";
 import { normalizeWikiSectionGroups } from "@/lib/wiki-section-groups";
 import { useT } from "@/components/T";
-import { useWikiReaderText } from "@/components/wiki/WikiPublicText";
 import { FICHE_ASIDE, FICHE_GRID, FICHE_MAIN, STICKY_TOP } from "@/components/wiki/fiche-layout";
 
 export interface ReaderPanel {
@@ -103,7 +103,7 @@ export function WikiSectionsReader({
   children?: ReactNode;
 }) {
   const t = useT();
-  const readerText = useWikiReaderText();
+  const readerText = useTranslations("wikiPublic.reader");
   const tout = allLabel ?? t("wiki.reader.all");
   const titreSommaire = t("wiki.reader.toc");
   const [active, setActive] = useState<string>("all");

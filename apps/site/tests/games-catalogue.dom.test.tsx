@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
 import "./dom-preload";
 import { expect, test } from "bun:test";
 import { act } from "react";
 import type { Game } from "../src/lib/db-universe";
-import fr from "../messages/games-catalogue/fr.json";
-import en from "../messages/games-catalogue/en.json";
-import ja from "../messages/games-catalogue/ja.json";
 import siteFr from "../messages/fr.json";
 import type { ReactNode } from "react";
+
+const fr = siteFr.gamesCatalogue;
+const en = siteEn.gamesCatalogue;
+const ja = siteJa.gamesCatalogue;
 
 // React DOM must load after the DOM globals exist: its event system probes `window` once at
 // module evaluation, and static CommonJS imports are evaluated before this file's preload.

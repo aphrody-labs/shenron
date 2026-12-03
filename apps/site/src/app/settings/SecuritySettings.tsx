@@ -1,11 +1,11 @@
 "use client";
 /* oxlint-disable react/set-state-in-effect -- initial remote account/passkey state must be loaded after mount */
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/components/T";
 import { authClient } from "@/lib/auth-client";
-import { useAuthSecurityText } from "@/lib/auth-security-text";
 import { storePasswordResetEmail } from "@/lib/password-reset-prefill";
 
 type LinkedAccount = { id: string; providerId: string; accountId: string };
@@ -13,7 +13,7 @@ type Passkey = { id: string; name?: string | null; createdAt?: Date | string };
 
 export default function SecuritySettings({ googleEnabled }: { googleEnabled: boolean }) {
   const t = useT();
-  const ts = useAuthSecurityText();
+  const ts = useTranslations("authSecurity");
   const [accounts, setAccounts] = useState<LinkedAccount[]>([]);
   const [accountEmail, setAccountEmail] = useState("");
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);

@@ -9,7 +9,6 @@ import { probePlayerNetwork } from "@/lib/player-network";
 import { isShenronEpisodeVideoURL } from "@/lib/episode-video-source";
 import { nextPlayerIndex, resolvePlayerIndex } from "@/lib/video-selection-state";
 import { useTranslations } from "next-intl";
-import { useVideoUIText } from "@/lib/video-ui-text";
 import {
   preferredSelection,
   readVideoLanguagePreference,
@@ -112,7 +111,7 @@ export function VideoLecteurs({
   poster?: string;
 }) {
   const t = useTranslations("mediaPlayback");
-  const ui = useVideoUIText();
+  const ui = useTranslations("videoUi");
   const players = useMemo(() => {
     const seen = new Set<string>();
     return normalizeVideoPlayers(rawPlayers).flatMap((player) => {

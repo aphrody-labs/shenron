@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import siteFr from "../messages/fr.json";
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -6,15 +9,16 @@ import {
   wikiVisualSection,
   wikiVisualTopic,
 } from "../src/lib/wiki-visual-theme";
-import { getWikiPortalMessages } from "../src/lib/wiki-character-version-messages";
-import catalogueFr from "../messages/wiki-catalogue/fr.json";
-import catalogueEn from "../messages/wiki-catalogue/en.json";
-import catalogueJa from "../messages/wiki-catalogue/ja.json";
+import { T } from "../src/components/T";
+import { LocaleProvider } from "../src/lib/i18n/client";
+
+const catalogueFr = siteFr.wikiCatalogue;
+const catalogueEn = siteEn.wikiCatalogue;
+const catalogueJa = siteJa.wikiCatalogue;
 
 let pathname: string | null = "/wiki";
 mock.module("next/navigation", () => ({ usePathname: () => pathname }));
 const { WikiVisualFrame } = await import("../src/components/wiki/WikiVisualFrame");
-const { WikiPortalText } = await import("../src/components/wiki/WikiPortalText");
 
 afterEach(() => {
   pathname = "/wiki";
@@ -77,10 +81,14 @@ describe("wiki visual scope", () => {
   });
 });
 
-test("the cached portal uses the shell's reference language during SSR", () => {
-  const html = renderToStaticMarkup(<WikiPortalText name="eyebrow" />);
-  expect(html).toBe(getWikiPortalMessages("fr")("eyebrow"));
-  expect(html).not.toBe(getWikiPortalMessages("en")("eyebrow"));
+test("cached wiki text uses the shell's reference language during SSR", () => {
+  const html = renderToStaticMarkup(
+    <LocaleProvider>
+      <T k="wikiCatalogue.explore" />
+    </LocaleProvider>,
+  );
+  expect(html).toBe(catalogueFr.explore);
+  expect(html).not.toBe(catalogueEn.explore);
 });
 
 test("new catalogue controls have complete French, English and Japanese dictionaries", () => {

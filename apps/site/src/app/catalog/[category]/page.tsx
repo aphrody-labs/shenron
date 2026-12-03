@@ -15,7 +15,6 @@ import {
   catalogSourceFilters,
   isSourceCatalog,
 } from "@/lib/catalog-source-query";
-import { CatalogUIText } from "@/lib/catalog-ui-text";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
@@ -86,7 +85,7 @@ export default async function CatalogCategory({
             aria-current={category === "sources" ? "page" : undefined}
             href="/catalog/sources"
           >
-            <CatalogUIText name="sources" />
+            <T k="catalogUi.sources" />
           </Link>
           <Link
             prefetch={false}
@@ -94,7 +93,7 @@ export default async function CatalogCategory({
             aria-current={category === "archive_movies" ? "page" : undefined}
             href="/catalog/archive_movies"
           >
-            <CatalogUIText name="movies" />
+            <T k="catalogUi.movies" />
           </Link>
           <Link
             prefetch={false}
@@ -102,7 +101,7 @@ export default async function CatalogCategory({
             aria-current={category === "archive_images" ? "page" : undefined}
             href="/catalog/archive_images"
           >
-            <CatalogUIText name="images" />
+            <T k="catalogUi.images" />
           </Link>
         </nav>
       ) : null}

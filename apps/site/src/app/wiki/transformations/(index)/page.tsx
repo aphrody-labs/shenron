@@ -50,9 +50,10 @@ type Group = {
 import { TransformationTreesView } from "@/components/wiki/TransformationTreesView";
 import { TransformationPowerCharts } from "@/components/wiki/TransformationPowerCharts";
 import { TransformationsCatalogue } from "@/components/wiki/TransformationsCatalogue";
-import { WikiNarrativeText } from "@/components/wiki/WikiNarrativeText";
 import { T } from "@/components/T";
-import messages from "../../../../../messages/wiki-narrative/fr.json";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
+
+const reference = getReferenceTranslations("wikiNarrative");
 
 export default async function TransformationsPage() {
   const [data, characters] = await Promise.all([
@@ -94,11 +95,11 @@ export default async function TransformationsPage() {
   return (
     <WikiIndexPage
       eyebrow={<T k="wikiExplorer.home" />}
-      title={<WikiNarrativeText name="formsTitle" />}
-      lead={<WikiNarrativeText name="formsLead" values={{ count: list.length }} />}
+      title={<T k="wikiNarrative.formsTitle" />}
+      lead={<T k="wikiNarrative.formsLead" values={{ count: list.length }} />}
       image={artwork?.image ?? undefined}
       imageAlt={artwork?.name}
-      crumbs={[{ label: messages.formsTitle, display: <WikiNarrativeText name="formsTitle" /> }]}
+      crumbs={[{ label: reference("formsTitle"), display: <T k="wikiNarrative.formsTitle" /> }]}
       category="transformations"
       contributeKey="kit.contribute.what.transformation"
     >

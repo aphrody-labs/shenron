@@ -5,10 +5,11 @@ import { NextIntlClientProvider } from "next-intl";
 import fr from "../messages/fr.json";
 import en from "../messages/en.json";
 import ja from "../messages/ja.json";
-import videoFr from "../messages/video-ui/fr.json";
-import videoEn from "../messages/video-ui/en.json";
-import videoJa from "../messages/video-ui/ja.json";
 import { VideoLecteurs } from "../src/components/episodes/VideoLecteurs";
+
+const videoFr = fr.videoUi;
+const videoEn = en.videoUi;
+const videoJa = ja.videoUi;
 
 const messages = { fr, en, ja };
 const videoMessages = { fr: videoFr, en: videoEn, ja: videoJa };

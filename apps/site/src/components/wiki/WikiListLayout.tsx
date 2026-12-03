@@ -20,7 +20,7 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Dialog, DialogClose, DialogPopup, DialogTitle } from "@aphrody/shenron-ui/dialog";
 import { Croix, Scouter } from "@aphrody/shenron-ui/icones";
-import { useWikiExplorerText as useT } from "@/lib/wiki-explorer-text";
+import { useT } from "@/components/T";
 import { STICKY_TOP } from "@/components/wiki/fiche-layout";
 
 /** Normalise pour comparer sans accents ni casse (recherche tolérante). */

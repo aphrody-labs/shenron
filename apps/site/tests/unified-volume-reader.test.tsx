@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { getDictionary } from "../src/lib/i18n";
 import { expect, mock, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,7 +20,7 @@ const { UnifiedVolumeReader } = await import("../src/components/manga/UnifiedVol
 test("SOSH reading uses neutral source labels and localized controls in every supported locale", () => {
   for (const locale of ["fr", "en", "ja"] as const) {
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale={locale} messages={{}} timeZone="UTC">
+      <NextIntlClientProvider locale={locale} messages={getDictionary(locale)} timeZone="UTC">
         <UnifiedVolumeReader
           volume={{
             id: 701,

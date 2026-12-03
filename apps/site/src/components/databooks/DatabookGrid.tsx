@@ -10,10 +10,9 @@
  * - Filtrage par catégorie unifiée, état du contenu et tri
  */
 import { useEffect, useMemo, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Calendar, Quote, RotateCcw, Search, Sparkles, X } from "lucide-react";
 import { Pagination } from "@/components/kit/Pagination";
-import { wikiMediaCatalogueMessages } from "@/lib/wiki-media-catalogue-messages";
 import {
   Bibliotheque,
   DragonRadar,
@@ -193,8 +192,7 @@ export function DatabookGrid({
   /** Compteurs compacts du corpus fusionnés dans l'en-tête de recherche. */
   stats?: DatabookArchiveStats | null;
 }) {
-  const locale = useLocale();
-  const text = useMemo(() => wikiMediaCatalogueMessages(locale), [locale]);
+  const text = useTranslations("wikiMediaCatalogue");
   const t = useTranslations("wiki.databooks.grid");
   const [filter, setFilter] = useState<string>("all");
   const [q, setQ] = useState("");

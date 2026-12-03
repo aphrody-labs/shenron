@@ -1,12 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CollectionReader, type ReaderCollectionEdition } from "@aphrody/shenron-ui/reader";
 import { MangaReader } from "./MangaReader";
 import { useT } from "@/components/T";
 import { colorisationDemandee, hasMixedColorization } from "@/lib/manga-editions";
-import { useMangaUIText } from "@/lib/manga-ui-text";
 import type { MangaReaderExtent } from "./MangaPreviewNotice";
 
 export interface ChapterItem {
@@ -38,7 +38,7 @@ export function UnifiedVolumeReader({
   sourceKind?: "cdn" | "editorial";
 }) {
   const t = useT();
-  const ui = useMangaUIText();
+  const ui = useTranslations("mangaUi");
   const searchParams = useSearchParams();
   const [fallbackChapters, setFallbackChapters] = useState<ChapterItem[] | null>(null);
   const initialHasPages = useMemo(

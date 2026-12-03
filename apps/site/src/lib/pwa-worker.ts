@@ -1,7 +1,8 @@
-import { offlineDocument, type PwaLocale } from "./pwa";
+import type { SupportedLocale } from "@/lib/i18n";
+import { offlineDocument } from "./pwa";
 
 /** Only immutable application assets are cached; pages and media remain network owned. */
-export function serviceWorkerSource(locale: PwaLocale, staticOrigin: string): string {
+export function serviceWorkerSource(locale: SupportedLocale, staticOrigin: string): string {
   const config = JSON.stringify({
     locale,
     theme: "neutral",

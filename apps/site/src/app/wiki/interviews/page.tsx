@@ -11,17 +11,18 @@ import { dbUniverse } from "@/lib/db-universe";
 import { GatedLink } from "@/components/GatedLink";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { mergeInterviewGallery } from "@/lib/interview-gallery";
-import { InterviewUIText } from "@/lib/interview-ui-text";
-import interviewMessages from "../../../../messages/interview-ui/fr.json";
+import { getReferenceTranslations } from "@/lib/i18n/reference";
+
+const reference = getReferenceTranslations("interviewUi");
 
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: interviewMessages.pageTitle,
-  description: interviewMessages.pageLead,
+  title: reference("pageTitle"),
+  description: reference("pageLead"),
   ...ogMeta({
-    title: `${interviewMessages.pageTitle} — DBFR`,
-    description: interviewMessages.pageLead,
+    title: `${reference("pageTitle")} — DBFR`,
+    description: reference("pageLead"),
     canonical: "/wiki/interviews",
     type: "website",
   }),
@@ -42,11 +43,9 @@ export default async function InterviewsPage() {
   return (
     <WikiIndexPage
       eyebrow={<T k="wiki.interviews.eyebrow" />}
-      title={<InterviewUIText name="pageTitle" />}
-      lead={<InterviewUIText name="pageLead" />}
-      crumbs={[
-        { label: interviewMessages.pageTitle, display: <InterviewUIText name="pageTitle" /> },
-      ]}
+      title={<T k="interviewUi.pageTitle" />}
+      lead={<T k="interviewUi.pageLead" />}
+      crumbs={[{ label: reference("pageTitle"), display: <T k="interviewUi.pageTitle" /> }]}
       contributeKey="kit.contribute.what.interview"
     >
       <InterviewsAtlas interviews={interviews} />
@@ -83,7 +82,7 @@ export default async function InterviewsPage() {
         className="flex flex-wrap gap-2 text-sm"
       >
         <span id="interview-editorial-navigation" className="sr-only">
-          <InterviewUIText name="editorialNavigation" />
+          <T k="interviewUi.editorialNavigation" />
         </span>
         <Link
           className="rounded-lg border border-dbz-orange/40 bg-dbz-orange/10 px-3 py-2 text-dbz-orange"

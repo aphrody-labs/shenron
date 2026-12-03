@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+import { getDictionary } from "../src/lib/i18n";
+import siteFr from "../messages/fr.json";
+import siteJa from "../messages/ja.json";
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NextIntlClientProvider } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
 import {
   WikiMediaJumpLinks,
   WikiMediaMetrics,
@@ -9,11 +12,11 @@ import {
 } from "../src/components/wiki/WikiMediaCatalogue";
 import { StreamingHero } from "../src/components/streaming/StreamingHero";
 import { DatabookGrid } from "../src/components/databooks/DatabookGrid";
-import { wikiMediaCatalogueMessages } from "../src/lib/wiki-media-catalogue-messages";
-import fr from "../messages/wiki-media-catalogue/fr.json";
-import en from "../messages/wiki-media-catalogue/en.json";
-import ja from "../messages/wiki-media-catalogue/ja.json";
 import siteEn from "../messages/en.json";
+
+const fr = siteFr.wikiMediaCatalogue;
+const en = siteEn.wikiMediaCatalogue;
+const ja = siteJa.wikiMediaCatalogue;
 
 test("media vocabulary and interpolations are complete in all supported languages", () => {
   for (const dictionary of [en, ja]) {
@@ -24,7 +27,10 @@ test("media vocabulary and interpolations are complete in all supported language
     }
   }
   expect(
-    wikiMediaCatalogueMessages("en")("mangaLead", { readable: 2, chapters: 3, total: 4 }),
+    createTranslator({ locale: "en", messages: siteEn, namespace: "wikiMediaCatalogue" })(
+      "mangaLead",
+      { readable: 2, chapters: 3, total: 4 },
+    ),
   ).toContain("2 readable volumes, 3 chapters and 4 listed volumes");
 });
 
@@ -70,7 +76,7 @@ test("jump links retain real catalogue destinations and counts", () => {
 
 test("an episode spotlight remains operable beneath a catalogue h1", () => {
   const html = renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={{}} timeZone="UTC">
+    <NextIntlClientProvider locale="fr" messages={getDictionary("fr")} timeZone="UTC">
       <StreamingHero
         headingLevel={2}
         seriesLabel="Dragon Ball"

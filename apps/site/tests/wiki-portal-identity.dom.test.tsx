@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
+import siteFr from "../messages/fr.json";
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
 import "./dom-preload";
 import { expect, test } from "bun:test";
 import { act } from "react";
-import { getWikiPortalMessages } from "../src/lib/wiki-character-version-messages";
-import { portalUiMessages } from "../src/lib/wiki-portal-messages";
+import { LocaleProvider } from "../src/lib/i18n/client";
 import { wikiPortalMascots } from "../src/lib/wiki-portal-artwork";
-import fr from "../messages/wiki-portal/fr.json";
-import en from "../messages/wiki-portal/en.json";
-import ja from "../messages/wiki-portal/ja.json";
+
+const fr = siteFr.wikiPortal;
+const en = siteEn.wikiPortal;
+const ja = siteJa.wikiPortal;
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { createRoot } = await import("react-dom/client");
 const { WikiPortalIdentity, WikiPortalPublications } =
@@ -23,7 +26,9 @@ const mascots = wikiPortalMascots(
 test("mascots render as three compact controls and a real entry link without a hero", () => {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(
-    <WikiPortalIdentity mascots={mascots} initialKey="kid-buu" />,
+    <LocaleProvider>
+      <WikiPortalIdentity mascots={mascots} initialKey="kid-buu" />
+    </LocaleProvider>,
   );
   expect(container.querySelectorAll("button")).toHaveLength(3);
   expect(container.querySelectorAll("img")).toHaveLength(3);
@@ -40,7 +45,13 @@ test("a native mascot button updates the linked entry while keeping keyboard foc
   document.body.append(container);
   const root = createRoot(container);
   try {
-    await act(async () => root.render(<WikiPortalIdentity mascots={mascots} initialKey="goku" />));
+    await act(async () =>
+      root.render(
+        <LocaleProvider>
+          <WikiPortalIdentity mascots={mascots} initialKey="goku" />
+        </LocaleProvider>,
+      ),
+    );
     const button = container.querySelectorAll("button")[2]!;
     button.focus();
     await act(async () => button.click());
@@ -57,40 +68,32 @@ test("a native mascot button updates the linked entry while keeping keyboard foc
   }
 });
 
-test("portal labels are plain text, not double escaped entities or injected HTML", () => {
-  const container = document.createElement("div");
-  for (const locale of ["fr", "en", "ja"]) {
-    const p = getWikiPortalMessages(locale);
-    container.innerHTML = renderToStaticMarkup(
-      <div>
-        <p>{p("sectionUniverse")}</p>
-        <p>{p("quickSearchTitle")}</p>
-        <p>{p("lead", { total: "<script>unsafe</script>" })}</p>
-      </div>,
-    );
-    expect(container.textContent).not.toContain("&amp;");
-    expect(container.querySelector("script")).toBeNull();
-  }
+test("portal labels are plain text with the same keys in every language", () => {
+  for (const labels of [fr, en, ja])
+    for (const label of Object.values(labels))
+      expect(label).not.toMatch(/&(?:amp|quot|lt|gt|#\d+);/);
   expect(Object.keys(fr).toSorted()).toEqual(Object.keys(en).toSorted());
   expect(Object.keys(fr).toSorted()).toEqual(Object.keys(ja).toSorted());
-  expect(portalUiMessages("ja")("search")).toBe("検索");
+  expect(ja.search).toBe("検索");
 });
 
 test("release cards retain the actual catalogue publication date and destination", () => {
   const container = document.createElement("div");
   const date = Date.UTC(2025, 1, 4);
   container.innerHTML = renderToStaticMarkup(
-    <WikiPortalPublications
-      items={[
-        {
-          id: "manga-782",
-          title: "Dragon BallSD11",
-          href: "/wiki/manga/volume/782",
-          date,
-          image: "/cover.jpg",
-        },
-      ]}
-    />,
+    <LocaleProvider>
+      <WikiPortalPublications
+        items={[
+          {
+            id: "manga-782",
+            title: "Dragon BallSD11",
+            href: "/wiki/manga/volume/782",
+            date,
+            image: "/cover.jpg",
+          },
+        ]}
+      />
+    </LocaleProvider>,
   );
   expect(container.querySelector("time")?.getAttribute("dateTime")).toBe(
     "2025-02-04T00:00:00.000Z",

@@ -1,14 +1,19 @@
+import { getDictionary } from "../src/lib/i18n";
+import siteFr from "../messages/fr.json";
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { VideoUnavailableCard } from "../src/components/episodes/VideoUnavailableCard";
-import fr from "../messages/video-ui/fr.json";
-import en from "../messages/video-ui/en.json";
-import ja from "../messages/video-ui/ja.json";
+
+const fr = siteFr.videoUi;
+const en = siteEn.videoUi;
+const ja = siteJa.videoUi;
 
 function render(locale: string, poster?: string) {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={{}} timeZone="UTC">
+    <NextIntlClientProvider locale={locale} messages={getDictionary(locale)} timeZone="UTC">
       <VideoUnavailableCard title="Episode" kind="episode" poster={poster} />
     </NextIntlClientProvider>,
   );

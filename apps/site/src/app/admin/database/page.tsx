@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { mergeAdminTableCatalog } from "@/lib/admin-table-catalog";
-import { useAdminCatalogText } from "@/lib/admin-catalog-text";
 
 interface TableSpec {
   name: string;
@@ -76,7 +75,7 @@ const GROUP_ORDER: readonly TableGroup[] = [
 ];
 
 export default function DatabasePage() {
-  const translate = useAdminCatalogText();
+  const translate = useTranslations("adminWikiCatalog");
   const t = useTranslations("admin.database");
   const router = useRouter();
   const { data, isLoading, isError } = useQuery({

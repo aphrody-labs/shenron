@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import { getDictionary } from "../src/lib/i18n";
+import siteFr from "../messages/fr.json";
+import siteEn from "../messages/en.json";
+import siteJa from "../messages/ja.json";
 import { afterEach, expect, mock, test } from "bun:test";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -6,9 +10,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import type { ToriyamaSourceGroup } from "../src/lib/toriyama-shared";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
-import fr from "../messages/interview-ui/fr.json";
-import en from "../messages/interview-ui/en.json";
-import ja from "../messages/interview-ui/ja.json";
+
+const fr = siteFr.interviewUi;
+const en = siteEn.interviewUi;
+const ja = siteJa.interviewUi;
 
 const link = ({ href, children }: { href: string; children: ReactNode }) =>
   createElement("a", { href }, children);
@@ -65,7 +70,7 @@ const groups: ToriyamaSourceGroup[] = [
   },
 ];
 const view = (locale: "fr" | "en" | "ja" = "fr", access?: AccessSnapshot) => (
-  <NextIntlClientProvider locale={locale} messages={{}} timeZone="UTC">
+  <NextIntlClientProvider locale={locale} messages={getDictionary(locale)} timeZone="UTC">
     <InterviewsExplorer
       groups={groups}
       access={access}
@@ -109,7 +114,7 @@ test("gallery thumbnails and titles use all locales without printing quotations 
 
 test("RAG titles with spaces or Japanese resolve to their rendered ASCII fragment targets", async () => {
   const html = renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={{}} timeZone="UTC">
+    <NextIntlClientProvider locale="fr" messages={getDictionary("fr")} timeZone="UTC">
       <InterviewsExplorer
         groups={[]}
         ragResults={[

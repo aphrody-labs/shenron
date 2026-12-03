@@ -16,7 +16,6 @@ import {
 } from "@/lib/manga-editions";
 import { useT } from "@/components/T";
 import { useTranslations } from "next-intl";
-import { useMangaUIText } from "@/lib/manga-ui-text";
 import { VignetteTome } from "@/components/manga/VignetteTome";
 import { MangaPreviewBadge } from "@/components/manga/MangaPreviewNotice";
 import {
@@ -95,7 +94,7 @@ const CONTROL =
   "min-h-10 rounded-xl border border-border bg-card px-3.5 py-2 text-xs sm:text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 function MangaChapterCard({ chapter }: { chapter: LibraryChapter }) {
-  const t = useMangaUIText();
+  const t = useTranslations("mangaUi");
   const tBadge = useTranslations("mangaCatalog.badge");
   const title = chapter.title ?? t("chapter", { number: chapter.chapter_number });
   const image = chapter.cover ?? chapter.pages?.[0];
@@ -182,7 +181,7 @@ export function MangaVolumeGrid({
   colorVolumeIds = EMPTY_IDS,
   colorChapterCount = 0,
 }: MangaVolumeGridProps) {
-  const ui = useMangaUIText();
+  const ui = useTranslations("mangaUi");
   const t = useT();
   const tLib = useTranslations("mangaCatalog.library");
   const tBadge = useTranslations("mangaCatalog.badge");

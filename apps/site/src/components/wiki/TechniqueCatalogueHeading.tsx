@@ -1,9 +1,9 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
-import { useTechniqueText } from "@/lib/technique-ui-text";
+import { useTranslations } from "next-intl";
 
 export function TechniqueCatalogueHeading({ count }: { count: number }) {
-  const t = useTechniqueText();
+  const t = useTranslations("techniques");
   return (
     <header className="space-y-3">
       <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
