@@ -16,6 +16,7 @@ import {
 import { resolveCharacterCitations } from "@/lib/character-citations";
 import {
   classifyCharacterProfileBucket,
+  filterGokuRelationsBySaga,
   mergeCharacterRelations,
 } from "@/lib/character-page-helpers";
 import { splitArticleSections } from "@/lib/wiki-article-sections";
@@ -189,6 +190,35 @@ describe("Goku missing sagas & rubric placement", () => {
         isVariantArticle: true,
       }),
     ).toBe("powers");
+    expect(
+      classifyCharacterProfileBucket("informations-complementaires", "Informations complémentaires", null, {
+        isVariantArticle: true,
+      }),
+    ).toBe("additional");
+    expect(
+      classifyCharacterProfileBucket("citations-originales", "Citations originales", "Anecdotes", {
+        isVariantArticle: true,
+      }),
+    ).toBe("additional");
+  });
+
+  test("filterGokuRelationsBySaga removes anachronistic or dead characters per arc", () => {
+    const sample = [
+      { id: 1, variantId: null, slug: "bulma", name: "Bulma" },
+      { id: 2, variantId: null, slug: "pan", name: "Pan" },
+      { id: 3, variantId: null, slug: "beerus", name: "Beerus" },
+      { id: 4, variantId: null, slug: "raditz", name: "Raditz" },
+      { id: 5, variantId: null, slug: "son-gohan", name: "Son Gohan" },
+      { id: 6, variantId: null, slug: "vegeta", name: "Vegeta" },
+    ];
+    const pilaf = filterGokuRelationsBySaga(sample, "pilaf").map((r) => r.slug);
+    expect(pilaf).toEqual(["bulma"]);
+
+    const saiyan = filterGokuRelationsBySaga(sample, "saiyan").map((r) => r.slug);
+    expect(saiyan).toEqual(["bulma", "raditz", "son-gohan", "vegeta"]);
+
+    const cell = filterGokuRelationsBySaga(sample, "cell").map((r) => r.slug);
+    expect(cell).toEqual(["bulma", "son-gohan", "vegeta"]);
   });
 
   test("mergeCharacterRelations preserves family & friends when variant only defines enemies", () => {
