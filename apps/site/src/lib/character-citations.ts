@@ -371,6 +371,20 @@ const MAJIIN_BOO_CITATIONS: readonly WikiCitationItem[] = [
 
 const KID_BUU_CITATIONS: readonly WikiCitationItem[] = [
   {
+    key: "kidbuu-ch508-power-drop",
+    title: "L'absorption du Grand Kaïōshin avait réduit sa puissance (Chap. 508)",
+    quoteJa:
+      "……こうして吸収によってパワーが減り… 魔人ブウはやっと少し制御できるようになったんです…！",
+    romaji:
+      "……Kō shite kyūshū ni yotte pawā ga heri… Majin Bū wa yatto sukoshi seigyo dekiru yō ni natta ndesu…!",
+    translationFr:
+      "« …Ainsi, par ces absorptions, sa puissance a diminué… et Majin Buu est enfin devenu un peu contrôlable… ! » — Kaïōshin explique que le retrait du Grand Kaïōshin libère la puissance brute originelle de Kid Buu.",
+    tier: "canon",
+    bucket: "powers",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 508",
+    sourceHref: "/wiki/sagas/buu",
+  },
+  {
     key: "kidbuu-ch508-original",
     title: "Retour à la forme originelle la plus dangereuse (Chap. 508)",
     quoteJa: "最初の…… 一番厄介な魔人ブウに…… 戻っちまった……！！",
@@ -395,8 +409,20 @@ const KID_BUU_CITATIONS: readonly WikiCitationItem[] = [
     sourceHref: "/wiki/sagas/buu",
   },
   {
+    key: "kidbuu-ch510-vegeta-ack",
+    title: "Hommage de Vegeta devant le combat contre Kid Buu (Chap. 510)",
+    quoteJa: "がんばれカカロット… おまえがナンバー1だ！！",
+    romaji: "Ganbare Kakarotto… Omae ga Nanbā Wan da!!",
+    translationFr:
+      "« Courage Kakarot… c'est toi le numéro 1 !! » — Témoin de l'intensité du duel face à l'adversaire ultime, Vegeta reconnaît la supériorité de Goku.",
+    tier: "canon",
+    bucket: "relations",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 510",
+    sourceHref: "/wiki/characters/vegeta",
+  },
+  {
     key: "kidbuu-d2-strongest",
-    title: "« L'ennemi le plus fort de l'univers » (Daizenshuu 2)",
+    title: "« L'ennemi le plus fort de l'univers » (Daizenshuu 2 & Chōzenshū 4)",
     quoteJa: "純粋な悪の塊となった魔人ブウ（純粋）――宇宙最強の敵との最終決戦。",
     romaji:
       "Junsui na aku no katamari to natta Majin Bū (Junsui) — Uchū saikyō no teki to no saishū kessen.",
