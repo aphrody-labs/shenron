@@ -486,15 +486,53 @@ const KID_BUU_CITATIONS: readonly WikiCitationItem[] = [
   },
   {
     key: "kidbuu-dbz-ep279-285",
-    title: "Transcriptions officielles de l'Anime (DBZ ép. 278–285 & Kai ép. 153)",
-    quoteJa: "純粋な悪そのもの！最強にして究極の魔人ブウ！！",
-    romaji: "Junsui na aku sonomono! Saikyō ni shite kyūkyoku no Majin Bū!!",
+    title: "Transcriptions officielles de l'Anime (DBZ ép. 278–280)",
+    quoteJa:
+      "「元のいちばん厄介で、パワーのある魔人ブウ……」「パワーもスピードも回復力も凄い。今までのブウとは段違いだ」「魔人ブウは強い。オラが今まで戦ってきた中の誰よりも強い」",
+    romaji:
+      "« Moto no ichiban yakkai de, pawā no aru Majin Bū…… » « Pawā mo supīdo mo kaifukuryoku mo sugoi. Imamade no Bū to wa danchigai da. » « Majin Bū wa tsuyoi. Ora ga imamade tatakatte kita naka no dare yori mo tsuyoi. »",
     translationFr:
-      "« C'est le mal à l'état pur ! Le plus puissant de tous ! L'ultime Majin Boo ! » (DBZ ép. 285) — appuyé par « T'es d'un niveau complètement différent de tous les Boo jusqu'à maintenant ! » (ép. 279) et « Plus fort que tous ceux que j'ai combattus auparavant » (ép. 280).",
+      "Répliques japonaises exactes de Kibito-Shin (ép. 278) et de Son Goku (ép. 279–280) : « Le Majin Buu originel le plus redoutable et le plus puissant… » / « Sa puissance, sa vitesse et sa régénération sont incroyables. Il est d'un tout autre niveau que tous les Buu jusqu'à présent ! » / « Majin Buu est fort. Plus fort que quiconque que j'aie jamais affronté. »",
     tier: "derived",
     bucket: "history",
-    sourceLabel: "Anime Dragon Ball Z, ép. 278–285 · DB Kai ép. 153",
+    sourceLabel: "Anime Dragon Ball Z, ép. 278–280",
     sourceHref: "/wiki/episodes",
+  },
+  {
+    key: "kidbuu-chozenshu2-faster-stronger",
+    title: "« Buu est plus puissant et plus rapide !! » (Chōzenshū 2)",
+    quoteJa: "パワーもスピードもブウが上だ！！",
+    romaji: "Pawā mo supīdo mo Bū ga ue da!!",
+    translationFr:
+      "« Buu est supérieur en puissance comme en vitesse !! » — Légende officielle accompagnant l'affrontement face à Goku Super Saiyan 3 dans le Chōzenshū Tome 2.",
+    tier: "databook",
+    bucket: "powers",
+    sourceLabel: "Chōzenshū Tome 2 (Shueisha)",
+    sourceHref: "/wiki/databooks",
+  },
+  {
+    key: "kidbuu-wsj1995-strongest-foe",
+    title: "« Le combat ultime contre l'ennemi le plus puissant » (Jump 1995)",
+    quoteJa: "最強の敵・魔人ブウとの究極バトル！！ 最後に勝つのは……！？",
+    romaji: "Saikyō no teki, Majin Bū to no kyūkyoku batoru!! Saigo ni katsu no wa……!?",
+    translationFr:
+      "« Le combat ultime contre l'ennemi le plus puissant, Majin Buu !! Qui l'emportera à la fin… !? » — Encart promotionnel du Weekly Shōnen Jump (1995 n°21–22) lors de la parution du combat final.",
+    tier: "canon",
+    bucket: "additional",
+    sourceLabel: "Weekly Shōnen Jump, 1995 n°21–22",
+    sourceHref: "/wiki/sagas/buu",
+  },
+  {
+    key: "kidbuu-daizenshuu-battle184",
+    title: "« L'ennemi le plus puissant de l'univers » (Daizenshuu · Battle 184)",
+    quoteJa: "宇宙最強の敵を消し去って、静かな平和が訪れた。",
+    romaji: "Uchū saikyō no teki o keshisatte, shizuka na heiwa ga otozureta.",
+    translationFr:
+      "« En effaçant l'ennemi le plus puissant de l'univers, une paix silencieuse s'est installée. » — Fiche Battle 184 (*Goku vs Majin Buu (Mal)*, Tome 42, chap. 516) du Daizenshuu.",
+    tier: "databook",
+    bucket: "additional",
+    sourceLabel: "Daizenshuu · Battle 184 (Tome 42, chap. 516)",
+    sourceHref: "/wiki/databooks/2",
   },
   {
     key: "kidbuu-dbs-vol6-strongest",
