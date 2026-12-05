@@ -744,7 +744,10 @@ export default async function CharacterPage({
   const relations = isKidBuu
     ? (() => {
         const sanitizedBase = sagaScopedRelationRows.filter(
-          (r) => r.category !== "friend" && r.category !== "ally" && !/satan/i.test(r.name),
+          (r) =>
+            r.category !== "friend" &&
+            (r.category as string) !== "ally" &&
+            !/satan/i.test(r.name),
         );
         const existingNames = new Set(sanitizedBase.map((r) => normalizeVersionLabel(r.name)));
         const extras: CharacterRelationItem[] = KID_BUU_SUPPLEMENTAL_RELATIONS.filter(
