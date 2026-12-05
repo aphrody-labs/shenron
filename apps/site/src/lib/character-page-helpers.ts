@@ -404,25 +404,29 @@ export function classifyCharacterProfileBucket(
   group?: string | null,
   options?: { isVariantArticle?: boolean },
 ): "history" | "relations" | "powers" | "additional" {
+  const keyLower = key.toLocaleLowerCase();
   const identity = `${key} ${label}`.toLocaleLowerCase();
   const fullIdentity = `${identity} ${(group ?? "").toLocaleLowerCase()}`;
 
+  if (keyLower === "informations-complementaires" || keyLower === "citations-originales") {
+    return "additional";
+  }
   if (/relation|famille|family|ennemi|enemy|ami|friend/.test(identity)) {
     return "relations";
   }
   if (
-    /pouvoir|power|puissance|scaling|multiplicateur|kiri|forme|form|technique|transformation|absorption|\bpws\b/.test(
-      fullIdentity,
-    )
-  ) {
-    return "powers";
-  }
-  if (
-    /anecdote|origine|origin|apparence|appearance|source|reference|référence|interprete|interprète|voix|staff|equipe|équipe|personnalit|personality|donnees|données|reperes|repères|parcours|trivia|informations?\s+compl/.test(
+    /anecdote|origine|origin|apparence|appearance|source|reference|référence|interprete|interprète|voix|staff|equipe|équipe|personnalit|personality|donnees|données|reperes|repères|parcours|trivia|informations?\s+compl|citation/.test(
       fullIdentity,
     )
   ) {
     return "additional";
+  }
+  if (
+    /pouvoir|power|puissance|scaling|multiplicateur|kiri|\bformes?\b|technique|transformation|absorption|\bpws\b/.test(
+      fullIdentity,
+    )
+  ) {
+    return "powers";
   }
   if (
     /histoire|history|chronolog|combat|fight|role|rôle|voyage|tournoi|entrainement|entraînement|duel|bataille|temps\s+fort|progression|reincarnation|réincarnation|destruction|retour|naissance|enfance|arrivee|arrivée/.test(
@@ -469,4 +473,68 @@ export function mergeCharacterRelations<
     merged.push(row);
   }
   return merged;
+}
+
+const GOKU_SAGA_ALLOWED_RELATIONS: Record<string, ReadonlySet<string>> = {
+  saga_bardock: new Set(["baddack", "gine", "raditz", "freezer"]),
+  pilaf: new Set(["chichi", "gyumao", "bulma", "tortuegeniale", "yamcha", "oolong", "plume", "pilaf"]),
+  "tournament-21": new Set(["chichi", "gyumao", "bulma", "tortuegeniale", "krillin", "yamcha", "jackiechun", "guilan", "namu"]),
+  "red-ribbon": new Set(["chichi", "gyumao", "bulma", "tortuegeniale", "krillin", "yamcha", "karin", "bora", "upa", "generalred", "taopaipai", "generalblue", "pilaf"]),
+  "uranai-baba": new Set(["songohangrandpere", "bulma", "tortuegeniale", "krillin", "yamcha", "karin", "pilaf", "uranaibaba"]),
+  "tournament-22b": new Set(["bulma", "tortuegeniale", "krillin", "yamcha", "karin", "tenshinhan", "chaozu"]),
+  "piccolo-daimao": new Set(["bulma", "tortuegeniale", "krillin", "yamcha", "tenshinhan", "chaozu", "karin", "yajirobe", "roidemonpiccolo", "pilaf"]),
+  "tournament-23": new Set(["chichi", "gyumao", "bulma", "tortuegeniale", "krillin", "yamcha", "tenshinhan", "chaozu", "karin", "kamisama", "mrpopo", "piccolo"]),
+  saiyan: new Set(["chichi", "gyumao", "songohan", "raditz", "baddack", "bulma", "tortuegeniale", "krillin", "piccolo", "yamcha", "tenshinhan", "chaozu", "karin", "kaiodunord", "yajirobe", "nappa", "vegeta"]),
+  namek: new Set(["chichi", "gyumao", "songohan", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "yamcha", "tenshinhan", "chaozu", "kaiodunord", "karin", "dende", "freezer", "ginyu"]),
+  saga_freezer: new Set(["chichi", "gyumao", "songohan", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "yamcha", "tenshinhan", "chaozu", "kaiodunord", "karin", "dende", "freezer"]),
+  retour_sur_terre: new Set(["chichi", "gyumao", "songohan", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "trunksdufutur", "yamcha", "tenshinhan", "chaozu", "kaiodunord", "karin", "freezer"]),
+  androids: new Set(["chichi", "gyumao", "songohan", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "trunksdufutur", "yamcha", "tenshinhan", "chaozu", "kaiodunord", "karin", "c19", "c20", "c17", "c18", "c16", "cell"]),
+  cell: new Set(["chichi", "gyumao", "songohan", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "trunksdufutur", "yamcha", "tenshinhan", "chaozu", "kaiodunord", "dende", "mrsatan", "cell"]),
+  "great-saiyaman": new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "yamcha", "tenshinhan", "chaozu", "kaiodunord", "dende", "c18", "kaioshin", "babidi", "dabura"]),
+  buu: new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "yamcha", "tenshinhan", "chaozu", "kaiodunord", "dende", "mrsatan", "kaioshin", "majinboo", "superbuu", "kidbuu", "babidi"]),
+  oav2008: new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "yamcha", "tenshinhan", "chaozu", "majinboo", "mrsatan"]),
+  daima: new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "dende", "kaioshin", "majinboo", "mrsatan"]),
+  god: new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "yamcha", "tenshinhan", "chaozu", "kaiodunord", "majinboo", "mrsatan", "beerus", "whis"]),
+  "golden-frieza": new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "pan", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "yamcha", "tenshinhan", "chaozu", "kaiodunord", "majinboo", "mrsatan", "beerus", "whis", "freezer"]),
+  champa: new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "pan", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "majinboo", "mrsatan", "beerus", "whis", "hit"]),
+  "future-trunks": new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "pan", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "trunksdufutur", "beerus", "whis", "songokublack", "zamasu"]),
+  "tournament-of-power": new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "pan", "bulma", "tortuegeniale", "krillin", "piccolo", "vegeta", "tenshinhan", "c17", "c18", "freezer", "beerus", "whis", "kaiodunord", "majinboo", "mrsatan", "jiren"]),
+  broly: new Set(["chichi", "songohan", "songoten", "videl", "pan", "baddack", "gine", "bulma", "piccolo", "vegeta", "beerus", "whis", "broly", "freezer"]),
+  moro: new Set(["chichi", "songohan", "songoten", "videl", "pan", "bulma", "krillin", "piccolo", "vegeta", "tortuegeniale", "yamcha", "tenshinhan", "chaozu", "beerus", "whis", "merus", "majuub", "majinboo", "moro"]),
+  granolah: new Set(["chichi", "songohan", "songoten", "videl", "pan", "baddack", "bulma", "krillin", "piccolo", "vegeta", "beerus", "whis", "broly", "freezer", "granolah"]),
+  "black-frieza": new Set(["chichi", "songohan", "songoten", "videl", "pan", "bulma", "krillin", "piccolo", "vegeta", "beerus", "whis", "broly", "freezer"]),
+  "super-hero": new Set(["chichi", "songohan", "songoten", "videl", "pan", "bulma", "krillin", "piccolo", "vegeta", "beerus", "whis", "broly"]),
+  "gt-black-star": new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "pan", "bulma", "krillin", "piccolo", "vegeta", "majuub", "majinboo", "mrsatan"]),
+  "gt-baby": new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "pan", "bulma", "krillin", "piccolo", "vegeta", "majuub", "majinboo", "mrsatan"]),
+  "gt-super-17": new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "pan", "bulma", "krillin", "piccolo", "vegeta", "majuub", "c18", "cell", "freezer", "mrsatan"]),
+  "gt-shadow-dragons": new Set(["chichi", "gyumao", "songohan", "songoten", "videl", "pan", "bulma", "krillin", "piccolo", "vegeta", "majuub", "c18", "mrsatan"]),
+};
+
+function relationCandidateTokens(row: { slug: string | null; name: string }): string[] {
+  const out: string[] = [];
+  if (row.slug) out.push(normalizeCharacterVersionLabel(row.slug));
+  out.push(normalizeCharacterVersionLabel(row.name));
+  // Handle "Uub" <-> "majuub", "Maître Karin" <-> "karin", "Tortue Géniale (Kame Sennin)" <-> "tortuegeniale"
+  const simplifiedName = row.name.replace(/\([^)]*\)/g, "").replace(/^ma[îi]tre\s+/i, "").trim();
+  if (simplifiedName) out.push(normalizeCharacterVersionLabel(simplifiedName));
+  return out;
+}
+
+/**
+ * Filters Son Goku's merged relations to characters who are actually known
+ * and alive/active in the selected saga (preventing anachronisms like Pan in
+ * Pilaf saga or Raditz in Cell saga). Variant-specific DB rows (`variantId != null`)
+ * are always preserved.
+ */
+export function filterGokuRelationsBySaga<
+  T extends { variantId: number | null; slug: string | null; name: string },
+>(relations: readonly T[], sagaSlug: string | null | undefined): T[] {
+  if (!sagaSlug) return [...relations];
+  const allowed = GOKU_SAGA_ALLOWED_RELATIONS[sagaSlug];
+  if (!allowed) return [...relations];
+
+  return relations.filter((row) => {
+    if (row.variantId != null) return true;
+    return relationCandidateTokens(row).some((token) => allowed.has(token));
+  });
 }

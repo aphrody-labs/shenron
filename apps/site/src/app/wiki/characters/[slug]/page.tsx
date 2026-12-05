@@ -15,6 +15,7 @@ import { DEFAULT_POWER_SCALING_CONFIG } from "@/lib/canon-engine";
 import {
   buildCharacterLiveVersionChoices,
   classifyCharacterProfileBucket,
+  filterGokuRelationsBySaga,
   isTransformedCharacterForm,
   mergeCharacterRelations,
   normalizeCharacterVersionLabel,
@@ -722,9 +723,15 @@ export default async function CharacterPage({
     ? []
     : await getShenronCharacterRelations(character.id, activeVariant?.id);
   const mergedRelationRows = mergeCharacterRelations(relationRows, activeVariant?.id);
+  const sagaScopedRelationRows =
+    isGokuMainCharacter && activeVariant
+      ? filterGokuRelationsBySaga(mergedRelationRows, activeVariant.sagaSlug)
+      : mergedRelationRows;
   const relations = isKidBuu
     ? (() => {
-        const existingNames = new Set(mergedRelationRows.map((r) => normalizeVersionLabel(r.name)));
+        const existingNames = new Set(
+          sagaScopedRelationRows.map((r) => normalizeVersionLabel(r.name)),
+        );
         const extras: CharacterRelationItem[] = KID_BUU_SUPPLEMENTAL_RELATIONS.filter(
           (item) => !existingNames.has(normalizeVersionLabel(item.name)),
         ).map((item, idx) => ({
@@ -734,9 +741,9 @@ export default async function CharacterPage({
           variantId: null,
           relatedCharacterId: null,
         }));
-        return [...mergedRelationRows, ...extras];
+        return [...sagaScopedRelationRows, ...extras];
       })()
-    : mergedRelationRows;
+    : sagaScopedRelationRows;
   // Use a saga portrait only when its editorial evidence explicitly covers the
   // image field; otherwise keep the character's approved portrait as fallback.
   const sagaImage = activeVariant
