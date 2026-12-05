@@ -1,0 +1,431 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * Curated Cosmology-style primary citations (Japanese original + romaji +
+ * French translation + direct internal site links) for Son Goku (all eras,
+ * sagas, and versions) and Majin Buu (Majin Boo, Super Buu, Kid Buu).
+ *
+ * Pure & client-safe: no database or server imports.
+ */
+import type { WikiCitationItem } from "@/components/wiki/WikiCitationsDossier";
+import { normalizeCharacterVersionLabel } from "@/lib/character-page-helpers";
+
+const GOKU_CITATIONS_BY_GROUP: Record<string, readonly WikiCitationItem[]> = {
+  db_early: [
+    {
+      key: "goku-ch1-paozu",
+      title: "Origines au Mont Paozu (Chapitre 1)",
+      quoteJa: "オラ悟空！よろしくな！",
+      romaji: "Ora Gokū! Yoroshiku na!",
+      translationFr:
+        "« Moi c'est Goku ! Enchanté ! » — Première présentation du jeune Saiyan élevé par Grand-Père Son Gohan sur le Mont Paozu, avant son départ avec Bulma à la recherche des Dragon Balls.",
+      tier: "canon",
+      sourceLabel: "Manga Dragon Ball, Tome 1, chap. 1",
+      sourceHref: "/wiki/manga/20001",
+    },
+    {
+      key: "goku-ch15-kamehameha",
+      title: "Maîtrise instantanée du Kamehameha",
+      quoteJa: "オラにもできるかな… か・め・は・め・波――っ！！",
+      romaji: "Ora ni mo dekiru ka na… Ka-me-ha-me-Ha!!",
+      translationFr:
+        "Après cinquante ans d'entraînement nécessaires à Tortue Géniale pour créer la technique, Goku la reproduit du premier coup en observant une seule exécution au Mont Frypan.",
+      tier: "canon",
+      sourceLabel: "Manga Dragon Ball, Tome 2, chap. 15",
+      sourceHref: "/wiki/techniques/kamehameha",
+    },
+    {
+      key: "goku-seg-heart",
+      title: "Portrait officiel du Super Exciting Guide",
+      quoteJa: "純粋な心と正義感、そして強い相手と戦うことを何より愛する野生児。",
+      romaji: "Junsui na kokoro to seigikan, soshite tsuyoi aite to tatakau koto o nani yori aisuru yaseiji.",
+      translationFr:
+        "« Un enfant sauvage au cœur pur, animé par un sens profond de la justice et qui aime par-dessus tout affronter des adversaires puissants. »",
+      tier: "databook",
+      sourceLabel: "Super Exciting Guide — Character Volume, pl. 6–7",
+      sourceHref: "/wiki/databooks/6",
+    },
+    {
+      key: "goku-ch161-daimao",
+      title: "Victoire contre Piccolo Daimaō",
+      quoteJa: "オラの全エネルギーをこの拳に…！！",
+      romaji: "Ora no zen enerugī o kono kobushi ni…!!",
+      translationFr:
+        "Avec deux jambes et un bras brisés, Goku concentre toute son énergie restante dans un Kamehameha à une main pour se propulser et transpercer Piccolo Daimaō.",
+      tier: "canon",
+      sourceLabel: "Manga Dragon Ball, Tome 14, chap. 161",
+      sourceHref: "/wiki/sagas/piccolo-daimao",
+    },
+  ],
+  dbz_saiyan_namek: [
+    {
+      key: "goku-ch195-kakarot",
+      title: "Révélation du nom Saiyan « Kakarot »",
+      quoteJa: "おまえの名はカカロット！誇り高き戦闘民族サイヤ人だ！！",
+      romaji: "Omae no na wa Kakarotto! Hokori takaki sentō minzoku Saiya-jin da!!",
+      translationFr:
+        "Raditz révèle à Goku son nom de naissance, Kakarot, et sa véritable origine sur la planète Vegeta — point de bascule de toute l'œuvre.",
+      tier: "canon",
+      sourceLabel: "Manga Dragon Ball, Tome 17, chap. 195",
+      sourceHref: "/wiki/sagas/saiyan",
+    },
+    {
+      key: "goku-ch224-over8000",
+      title: "Lecture scouter officielle face à Vegeta & Nappa",
+      quoteJa: "８０００以上だ…！！",
+      romaji: "Hassen ijō da…!!",
+      translationFr:
+        "« Plus de 8 000… !! » — Vegeta brise son scouter en découvrant le ki calme de Goku revenu de chez Kaïō du Nord (souvent traduit « over 9000 » dans certains doublages, mais 8 000+ dans le manga original).",
+      tier: "canon",
+      sourceLabel: "Manga Dragon Ball, Tome 19, chap. 224",
+      sourceHref: "/wiki/power-levels",
+    },
+    {
+      key: "goku-ch317-ssj",
+      title: "Éveil du Super Saiyan sur Namek",
+      quoteJa: "クリリンのことか――――っ！！！！！",
+      romaji: "Kuririn no koto ka――――ッ!!!!!",
+      translationFr:
+        "Submergé par une colère pure après la mort de Krilin, Goku devient le Super Saiyan légendaire (150 000 000 BP selon le Daizenshuu 7) et surclasse Freezer 100 %.",
+      tier: "canon",
+      sourceLabel: "Manga Dragon Ball, Tome 27, chap. 317 · Daizenshuu 7, p. 83",
+      sourceHref: "/wiki/databooks/4",
+    },
+    {
+      key: "goku-d7-bp",
+      title: "Relevés officiels du Daizenshuu 7 (Namek)",
+      quoteJa: "超サイヤ人になった悟空の戦闘力は１億５０００万に達した。",
+      romaji: "Chō Saiya-jin ni natta Gokū no sentōryoku wa ichi-oku gosen-man ni tasshita.",
+      translationFr:
+        "« La force de combat de Goku devenu Super Saiyan a atteint 150 millions » (contre 3 millions en forme de base après le caisson de régénération).",
+      tier: "databook",
+      sourceLabel: "Daizenshuu 7 — Daijiten, pl. 78 & p. 83",
+      sourceHref: "/wiki/databooks/4",
+    },
+  ],
+  dbz_cell_buu: [
+    {
+      key: "goku-ch401-shunkan",
+      title: "Shunkan Idō Kamehameha au Cell Games",
+      quoteJa: "瞬間移動かめはめ波…！！",
+      romaji: "Shunkan Idō Kamehameha…!!",
+      translationFr:
+        "Goku feinte Cell en chargeant un Kamehameha dans les airs puis en se téléportant instantanément à bout portant, désintégrant la moitié supérieure du corps de Cell.",
+      tier: "canon",
+      sourceLabel: "Manga Dragon Ball, Tome 34, chap. 401",
+      sourceHref: "/wiki/sagas/cell",
+    },
+    {
+      key: "goku-ch474-ssj3",
+      title: "Dévoilement du Super Saiyan 3",
+      quoteJa: "そしてこれが… 超サイヤ人３だ。",
+      romaji: "Soshite kore ga… Chō Saiya-jin Surī da.",
+      translationFr:
+        "« Et voici… le Super Saiyan 3. » — Goku révèle la transformation débloquée durant ses sept années d'entraînement dans l'Au-delà pour retenir Majin Boo et Babidi.",
+      tier: "canon",
+      sourceLabel: "Manga Dragon Ball, Tome 40, chap. 474",
+      sourceHref: "/wiki/transformations/super-saiyan-3",
+    },
+    {
+      key: "goku-ch517-matana",
+      title: "Vœu de réincarnation face à Kid Buu",
+      quoteJa: "おめえはすげえよ… 今度はいいヤツに生まれ変われよ… またな！",
+      romaji: "Omē wa sugē yo… Kondo wa ii yatsu ni umarekaware yo… Mata na!",
+      translationFr:
+        "« Tu es incroyable… La prochaine fois, réincarne-toi en quelqu'un de bien… À plus tard ! » — Derniers mots adressés à Kid Buu avant de l'anéantir avec le Super Genkidama.",
+      tier: "canon",
+      sourceLabel: "Manga Dragon Ball, Tome 42, chap. 516–517",
+      sourceHref: "/wiki/sagas/buu",
+    },
+    {
+      key: "goku-seg-battle-record",
+      title: "Bilan martial officiel (Super Exciting Guide)",
+      quoteJa: "孫悟空の通算戦績：５６勝１１敗８分け。",
+      romaji: "Son Gokū no tsūsan senseki: gojūroku-shō jūichi-hai hachi-wake.",
+      translationFr:
+        "Le tableau récapitulatif du *Super Exciting Guide — Story Volume* recense 56 victoires, 11 défaites et 8 matchs nuls sur l'ensemble du manga original.",
+      tier: "databook",
+      sourceLabel: "Super Exciting Guide — Story Volume, pl. 42",
+      sourceHref: "/wiki/databooks/9",
+    },
+  ],
+  dbs: [
+    {
+      key: "goku-dbs-ssjg",
+      title: "Éveil au Super Saiyan God (Ki Divin)",
+      quoteJa: "これが神の世界か… オラだけの力じゃ辿り着けなかった。",
+      romaji: "Kore ga kami no sekai ka… Ora dake no chikara ja tadoritsukenakatta.",
+      translationFr:
+        "« C'est donc ça, le monde des dieux… Je n'aurais jamais pu l'atteindre par ma seule force. » — Goku accède au ki divin face au Dieu de la Destruction Beerus.",
+      tier: "supervised",
+      sourceLabel: "Dragon Ball Super · Saga Battle of Gods",
+      sourceHref: "/wiki/sagas/god",
+    },
+    {
+      key: "goku-dbs-ui",
+      title: "L'Ultra Instinct (Migatte no Gokui)",
+      quoteJa: "身勝手の極意… 体が勝手に反応してやがる！",
+      romaji: "Migatte no Gokui… Karada ga katte ni hannō shite yagaru!",
+      translationFr:
+        "Lors du Tournoi du Pouvoir, Goku dépasse ses limites et atteint l'état divin autonome où chaque partie du corps esquive et attaque sans passer par la pensée consciente.",
+      tier: "supervised",
+      sourceLabel: "Dragon Ball Super · Saga Survie de l'Univers",
+      sourceHref: "/wiki/sagas/tournament-of-power",
+    },
+    {
+      key: "goku-dbs-moro-ui",
+      title: "Maîtrise complète de l'Ultra Instinct (Arc Moro)",
+      quoteJa: "ここからは地球人・孫悟空として戦う。",
+      romaji: "Koko kara wa Chikyū-jin Son Gokū toshite tatakau.",
+      translationFr:
+        "Après l'entraînement avec Merus et le sacrifice de ce dernier, Goku active l'Ultra Instinct Maîtrisé à volonté et terrasse Moro-73.",
+      tier: "supervised",
+      sourceLabel: "Dragon Ball Super Manga · Saga Moro, chap. 65–66",
+      sourceHref: "/wiki/sagas/moro",
+    },
+    {
+      key: "goku-dbs-granolah",
+      title: "Fierté Saiyan retrouvée (Arc Granolah)",
+      quoteJa: "オラは悟空で、カカロットだ！",
+      romaji: "Ora wa Gokū de, Kakarotto da!",
+      translationFr:
+        "En découvrant l'enregistrement de son père Bardock, Goku assume pleinement son double héritage — Terrien d'adoption et Saiyan de naissance — et forge son Véritable Ultra Instinct.",
+      tier: "supervised",
+      sourceLabel: "Dragon Ball Super Manga · Saga Granolah",
+      sourceHref: "/wiki/sagas/granolah",
+    },
+  ],
+  gt: [
+    {
+      key: "goku-gt-ssj4",
+      title: "Éveil du Super Saiyan 4 (Dragon Ball GT)",
+      quoteJa: "黄金の大猿から理性を取り戻した姿… それが超サイヤ人４だ！",
+      romaji: "Ōgon no Ōzaru kara risei o torimodoshita sugata… Sore ga Chō Saiya-jin Fō da!",
+      translationFr:
+        "En maîtrisant la rage du Golden Ōzaru grâce aux larmes de Pan devant la Terre pleine, Goku fusionne le pouvoir du Grand Singe et du Super Saiyan en Super Saiyan 4.",
+      tier: "derived",
+      sourceLabel: "Dragon Ball GT · Saga Baby, ép. 34–35",
+      sourceHref: "/wiki/sagas/gt-baby",
+    },
+    {
+      key: "goku-gt-genkidama",
+      title: "Super Genkidama universel (Épisode final)",
+      quoteJa: "全宇宙のみんな！オラに元気を分けてくれ！！",
+      romaji: "Zen-uchū no minna! Ora ni genki o wakete kure!!",
+      translationFr:
+        "« Habitants de tout l'univers ! Donnez-moi votre énergie !! » — Goku rassemble le ki de la galaxie entière pour anéantir Omega Shenron avant de partir avec Shenron.",
+      tier: "derived",
+      sourceLabel: "Dragon Ball GT · Saga Dragons Maléfiques, ép. 63–64",
+      sourceHref: "/wiki/sagas/gt-shadow-dragons",
+    },
+  ],
+  daima: [
+    {
+      key: "goku-daima-nyoibo",
+      title: "Retour du Nyoibō et exploration du Royaume des Démons",
+      quoteJa: "体が小さくなっちまったなら、また如意棒の出番だな！",
+      romaji: "Karada ga chiisakunatchimatta nara, mata Nyoibō no deban da na!",
+      translationFr:
+        "Rajeuni par le vœu de Gomah peu après la défaite de Majin Buu, Goku reprend le bâton magique Nyoibō pour compenser sa petite allonge à travers les trois strates du Royaume des Démons.",
+      tier: "supervised",
+      sourceLabel: "Dragon Ball Daima · Saga Daima",
+      sourceHref: "/wiki/sagas/daima",
+    },
+    {
+      key: "goku-daima-ssj4",
+      title: "Éveil du Super Saiyan 4 dans le Royaume des Démons",
+      quoteJa: "ネバの力で引き出された新たな変身――超サイヤ人４！",
+      romaji: "Neba no chikara de hikidasareta arata na henshin — Chō Saiya-jin Fō!",
+      translationFr:
+        "Grâce à l'impulsion magique du Namek Neva, Goku débloque le Super Saiyan 4 contre le roi Gomah porteur du Troisième Œil Maléfique.",
+      tier: "supervised",
+      sourceLabel: "Dragon Ball Daima · Premier Monde des Démons",
+      sourceHref: "/wiki/sagas/daima",
+    },
+  ],
+  alternate: [
+    {
+      key: "goku-sdbh-xeno",
+      title: "Protocole de la Patrouille du Temps (Xeno Goku)",
+      quoteJa: "時の界王神様から超サイヤ人４は禁じられてるんだが… 仕方ねえ！",
+      romaji: "Toki no Kaiōshin-sama kara Chō Saiya-jin Fō wa kinjirareteru nda ga… Shikatane!",
+      translationFr:
+        "La puissance du Super Saiyan 4 de Xeno Goku est si instable qu'elle menace les lignes temporelles ; Chronoa lui en interdit l'usage sauf urgence absolue.",
+      tier: "derived",
+      sourceLabel: "Super Dragon Ball Heroes · Planète Prison",
+      sourceHref: "/wiki/sagas/prison-planet",
+    },
+    {
+      key: "goku-sdbh-cc",
+      title: "Goku Capsule Corp & Arbre Universel",
+      quoteJa: "限界を超えた先で、もう一人の自分と手を取り合う！",
+      romaji: "Genkai o koeta saki de, mō hitori no jibun to te o toriau!",
+      translationFr:
+        "Issu de la continuité Super dans SDBH, Goku CC maîtrise le Super Saiyan Blue, l'Ultra Instinct et canalise l'énergie de l'Arbre Universel aux côtés de Xeno Goku.",
+      tier: "derived",
+      sourceLabel: "Super Dragon Ball Heroes · Big Bang Mission",
+      sourceHref: "/wiki/sagas/big-bang-mission",
+    },
+  ],
+};
+
+const MAJIIN_BOO_CITATIONS: readonly WikiCitationItem[] = [
+  {
+    key: "buu-ch460-awakening",
+    title: "Réveil du cocon scellé par Bibidi",
+    quoteJa: "ブウ… 復活…！！",
+    romaji: "Bū… Fukkatsu…!!",
+    translationFr:
+      "Libéré du cocon de Babidi grâce à l'énergie du combat entre Goku et Majin Vegeta, Majin Boo apparaît d'abord sous une forme enfantine et imprévisible avant de déployer une puissance colossale.",
+    tier: "canon",
+    sourceLabel: "Manga Dragon Ball, Tome 39, chap. 460",
+    sourceHref: "/wiki/sagas/buu",
+  },
+  {
+    key: "buu-ch484-satan",
+    title: "Amitié avec Mr Satan et le chien Bee",
+    quoteJa: "サタン… おまえは友達だ。殺さない。",
+    romaji: "Satan… Omae wa tomodachi da. Korosanai.",
+    translationFr:
+      "Sous l'influence de Mr Satan et de l'affection pour le petit chien Bee, le Gros Buu renonce à détruire pour le plaisir — révélant l'empreinte bienveillante du Grand Kaïōshin.",
+    tier: "canon",
+    sourceLabel: "Manga Dragon Ball, Tome 40, chap. 484",
+    sourceHref: "/wiki/sagas/buu",
+  },
+  {
+    key: "buu-ch485-split",
+    title: "Scission entre le Bien et le Mal",
+    quoteJa: "怒りが限界を超え、純粋な悪の魔人ブウが分離した！",
+    romaji: "Ikari ga genkai o koe, junsui na aku no Majin Bū ga bunri shita!",
+    translationFr:
+      "Après l'agression contre Bee et Mr Satan, la colère expulse la part maléfique de Majin Boo (Buu gris), qui absorbe ensuite le Gros Buu pour devenir Super Buu.",
+    tier: "canon",
+    sourceLabel: "Manga Dragon Ball, Tome 41, chap. 485",
+    sourceHref: "/wiki/sagas/buu",
+  },
+  {
+    key: "buu-daizenshuu7",
+    title: "Notice officielle du Daizenshuu 7",
+    quoteJa: "大界王神を吸収したことで、無邪気で扱いやすい性格に変化した魔人ブウ。",
+    romaji: "Dai Kaiōshin o kyūshū shita koto de, mujaki de atsukaiyasui seikaku ni henka shita Majin Bū.",
+    translationFr:
+      "« En absorbant le Grand Kaïōshin, Majin Boo a vu sa personnalité changer pour devenir innocente et plus docile » — réduisant paradoxalement sa dangerosité originelle.",
+    tier: "databook",
+    sourceLabel: "Daizenshuu 7 — Daijiten · Fiche Majin Boo",
+    sourceHref: "/wiki/databooks/4",
+  },
+];
+
+const KID_BUU_CITATIONS: readonly WikiCitationItem[] = [
+  {
+    key: "kidbuu-ch508-original",
+    title: "Retour à la forme originelle la plus dangereuse (Chap. 508)",
+    quoteJa: "最初の…… 一番厄介な魔人ブウに…… 戻っちまった……！！",
+    romaji: "Saisho no…… Ichiban yakkai na Majin Bū ni…… Modotchimatta……!!",
+    translationFr:
+      "« Il est revenu à sa forme originelle… le Majin Buu le plus redoutable et incontrôlable de tous… !! » — Constat de Kaïōshin lorsque toutes les absorptions sont retirées.",
+    tier: "canon",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 508",
+    sourceHref: "/wiki/sagas/buu",
+  },
+  {
+    key: "kidbuu-ch508-earth",
+    title: "Destruction immédiate de la Terre (Chap. 508)",
+    quoteJa: "ギャハハハハ！！ 地球ごと消えちまえ！！",
+    romaji: "Gyahahaha!! Chikyū goto kiechimae!!",
+    translationFr:
+      "Sans aucune hésitation ni discours, Kid Buu forme une sphère de ki colossale (Planet Burst) et pulvérise la Terre dès les premières secondes de son apparition.",
+    tier: "canon",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 508",
+    sourceHref: "/wiki/sagas/buu",
+  },
+  {
+    key: "kidbuu-d2-strongest",
+    title: "« L'ennemi le plus fort de l'univers » (Daizenshuu 2)",
+    quoteJa: "純粋な悪の塊となった魔人ブウ（純粋）――宇宙最強の敵との最終決戦。",
+    romaji: "Junsui na aku no katamari to natta Majin Bū (Junsui) — Uchū saikyō no teki to no saishū kessen.",
+    translationFr:
+      "Le *Daizenshuu 2 : Story Guide* et le *Chōzenshū 4* (pl. 24) désignent Majin Buu Pur (Kid Buu) comme « l'ennemi le plus fort de l'univers » et l'ultime adversaire de *Dragon Ball Z*.",
+    tier: "databook",
+    sourceLabel: "Daizenshuu 2 : Story Guide · Chōzenshū 4, pl. 24",
+    sourceHref: "/wiki/databooks/19",
+  },
+  {
+    key: "kidbuu-ch516-genkidama",
+    title: "Désintégration par le Super Genkidama (Chap. 516)",
+    quoteJa: "地球、ナメック星、あの世のすべての元気を集めた超元気玉！！",
+    romaji: "Chikyū, Namekku-sei, Ano Yo no subete no genki o atsumeta Chō Genkidama!!",
+    translationFr:
+      "Seul le Super Genkidama alimenté par la Terre, Namek et l'Autre Monde — avec la restauration de la force de Goku par Porunga — parvient à désintégrer intégralement Kid Buu.",
+    tier: "canon",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 516–517",
+    sourceHref: "/wiki/sagas/buu",
+  },
+];
+
+/**
+ * Resolves Cosmology-style Japanese+French citations for Son Goku (scoped to
+ * the active saga or version) and Majin Buu / Super Buu / Kid Buu.
+ */
+export function resolveCharacterCitations({
+  characterSlug,
+  characterName,
+  variantSagaSlug,
+  variantSeries,
+}: {
+  characterSlug: string;
+  characterName: string;
+  variantSagaSlug?: string | null;
+  variantSeries?: string | null;
+}): readonly WikiCitationItem[] {
+  const token = normalizeCharacterVersionLabel(`${characterSlug} ${characterName}`);
+
+  if (token.includes("kidbuu") || token.includes("majinbuupur") || token.includes("boopur")) {
+    return KID_BUU_CITATIONS;
+  }
+  if (token.includes("majinboo") || token.includes("majinbuu") || token.includes("superbuu")) {
+    return MAJIIN_BOO_CITATIONS;
+  }
+
+  if (
+    characterSlug === "son-goku-xeno" ||
+    characterSlug === "son-goku-cc" ||
+    characterSlug === "son-goku-god-fusion" ||
+    characterSlug === "son-goku-jump-force"
+  ) {
+    return GOKU_CITATIONS_BY_GROUP.alternate!;
+  }
+
+  if (token === "songoku" || characterSlug === "son-goku") {
+    const series = (variantSeries ?? "").toUpperCase();
+    const saga = normalizeCharacterVersionLabel(variantSagaSlug ?? "");
+    if (series === "DB" || /pilaf|tournament2|redribbon|uranai|piccolodaimao/.test(saga)) {
+      return GOKU_CITATIONS_BY_GROUP.db_early!;
+    }
+    if (series === "DBGT" || saga.startsWith("gt")) {
+      return GOKU_CITATIONS_BY_GROUP.gt!;
+    }
+    if (series === "DB_DAIMA" || saga.includes("daima")) {
+      return GOKU_CITATIONS_BY_GROUP.daima!;
+    }
+    if (
+      series.startsWith("DBS") ||
+      /god|goldenfrieza|champa|futuretrunks|tournamentofpower|broly|moro|granolah|blackfrieza|superhero/.test(
+        saga,
+      )
+    ) {
+      return GOKU_CITATIONS_BY_GROUP.dbs!;
+    }
+    if (/cell|greatsaiyaman|buu|oav2008/.test(saga)) {
+      return GOKU_CITATIONS_BY_GROUP.dbz_cell_buu!;
+    }
+    if (/bardock|saiyan|namek|freezer|retoursurterre|android/.test(saga)) {
+      return GOKU_CITATIONS_BY_GROUP.dbz_saiyan_namek!;
+    }
+    return [
+      ...GOKU_CITATIONS_BY_GROUP.db_early!.slice(0, 2),
+      ...GOKU_CITATIONS_BY_GROUP.dbz_saiyan_namek!.slice(1, 3),
+    ];
+  }
+
+  return [];
+}

@@ -19,17 +19,23 @@ import {
   normalizeCharacterVersionLabel,
   resolveCharacterSagaOfficialReadings,
 } from "@/lib/character-page-helpers";
-import { resolveCharacterPwsProfile } from "@/lib/character-pws";
 import {
   enrichSonGokuVariants,
   isKidBuuCharacter,
+  isMajinBooMainCharacter,
   KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS,
   KID_BUU_SUPPLEMENTAL_RELATIONS,
   KID_BUU_SUPPLEMENTAL_SOURCES,
   KID_BUU_SUPPLEMENTAL_STATS,
   KID_BUU_SUPPLEMENTAL_TECHNIQUES,
+  MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS,
+  MAJIN_BOO_SUPPLEMENTAL_SOURCES,
+  MAJIN_BOO_SUPPLEMENTAL_STATS,
+  MAJIN_BOO_SUPPLEMENTAL_TECHNIQUES,
+  resolveSupplementalGokuSagaAbilities,
 } from "@/lib/character-saga-enrichment";
-import { PwsStatSection } from "@/components/wiki/PwsStatSection";
+import { WikiCitationsDossier } from "@/components/wiki/WikiCitationsDossier";
+import { resolveCharacterCitations } from "@/lib/character-citations";
 import { ChevronDown, Sparkles } from "lucide-react";
 import Link from "next/link";
 import {
@@ -499,6 +505,7 @@ export default async function CharacterPage({
   const versionT = getWikiCharacterVersionText(locale);
   const isGokuMainCharacter = normalizeVersionLabel(character.name) === "songoku";
   const isKidBuu = isKidBuuCharacter(character);
+  const isMajinBooMain = isMajinBooMainCharacter(character);
   const enrichedLoadedVariants = isGokuMainCharacter
     ? enrichSonGokuVariants(loadedVariants)
     : loadedVariants;
@@ -523,20 +530,10 @@ export default async function CharacterPage({
     ? [
         ...(showcasePreview ? [] : getGokuSeriesTimelineChoices((key) => versionT(key))),
         ...liveTimelineChoices,
-        {
-          id: -9000,
-          name: versionT("gokuSummary"),
-          label: versionT("gokuSummary"),
-          slug: "goku-summary",
-          isMain: false,
-        },
       ]
     : liveTimelineChoices;
   const isSummaryVersion =
-    isGokuMainCharacter &&
-    (showcasePreview
-      ? previewTimeline === "goku-summary"
-      : (requestedTimeline ?? "goku-summary") === "goku-summary");
+    isGokuMainCharacter && showcasePreview && previewTimeline === "goku-summary";
   const variants =
     showcasePreview && isGokuMainCharacter
       ? createGokuPreviewVariants(
@@ -859,9 +856,12 @@ export default async function CharacterPage({
     });
   }
 
-  if (isKidBuu) {
+  if (isKidBuu || isMajinBooMain) {
     const existingPanelKeys = new Set(contentPanels.map((panel) => panel.key));
-    for (const sec of KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS) {
+    const extras = isKidBuu
+      ? KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS
+      : MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS;
+    for (const sec of extras) {
       if (existingPanelKeys.has(sec.key)) continue;
       contentPanels.push({
         key: sec.key,
@@ -1038,6 +1038,7 @@ export default async function CharacterPage({
 
   const panels: ReaderPanel[] = contentPanels
     .filter((panel) => {
+      if (panel.group === PWS_GROUP_NAME) return false;
       const panelIdentity = `${panel.key} ${panel.label}`.toLocaleLowerCase();
       if (
         relationItems.length > 0 &&
@@ -1226,42 +1227,71 @@ export default async function CharacterPage({
     }
 
     const variantHistoryNode = (
-      <section className="dbz-panel space-y-5 p-4 sm:p-6">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            {activeVariant.sagaSeries && (
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/45">
-                {activeVariant.sagaSeries}
-              </p>
-            )}
-            <h2 className="mt-1 font-saiyan text-xl uppercase tracking-wide text-white sm:text-2xl">
+      <section className="relative isolate overflow-hidden rounded-3xl border border-dbz-orange/30 bg-gradient-to-br from-dbz-orange/[0.10] via-dbz-card/90 to-black/60 p-5 shadow-[0_24px_70px_-40px_rgba(255,128,0,0.45)] sm:p-7 space-y-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 -z-10 size-72 rounded-full bg-dbz-orange/[0.12] blur-3xl"
+        />
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {activeVariant.sagaSeries && (
+                <span className="inline-flex items-center rounded-full border border-dbz-orange/40 bg-dbz-orange/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
+                  {activeVariant.sagaSeries}
+                </span>
+              )}
+              {activeVariant.role && (
+                <span className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-semibold text-white/75">
+                  {activeVariant.role}
+                </span>
+              )}
+            </div>
+            <h2 className="font-saiyan text-2xl uppercase tracking-wide text-white sm:text-3xl">
               {activeVariant.sagaName}
             </h2>
-            {activeVariant.role && (
-              <p className="mt-2 text-xs font-semibold text-white/60">{activeVariant.role}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <GatedWrap
+              href={`/wiki/sagas/${activeVariant.sagaSlug}`}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-dbz-orange/40 bg-dbz-orange/15 px-3.5 py-2 text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
+            >
+              <span>{activeVariant.sagaName}</span>
+              <span aria-hidden="true">→</span>
+            </GatedWrap>
+            {activeVariant.firstVolume != null && (
+              <GatedWrap
+                href="/wiki/manga"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-black/35 px-3 py-2 font-mono text-xs text-white/80 transition-colors hover:border-dbz-blue-light/50 hover:text-white"
+              >
+                <span>
+                  {activeVariant.firstVolume === activeVariant.lastVolume
+                    ? `Tome ${activeVariant.firstVolume}`
+                    : `Tomes ${activeVariant.firstVolume}–${activeVariant.lastVolume}`}
+                </span>
+                <span aria-hidden="true">→</span>
+              </GatedWrap>
             )}
           </div>
-          <GatedWrap
-            href={`/wiki/sagas/${activeVariant.sagaSlug}`}
-            className="text-sm font-bold text-dbz-orange hover:text-white"
-          >
-            {activeVariant.sagaName} →
-          </GatedWrap>
         </header>
 
         {activeVariant.summary?.trim() ? (
-          <div className="prose-invert max-w-none text-sm">
-            <WikiMarkdown body={normalizeCharacterProfileBody(activeVariant.summary)} />
+          <div className="rounded-2xl border border-white/10 bg-black/30 p-4 text-sm leading-relaxed text-white/90 sm:p-5">
+            <div className="prose-invert max-w-none text-sm">
+              <WikiMarkdown body={normalizeCharacterProfileBody(activeVariant.summary)} />
+            </div>
           </div>
         ) : (
           <p className="text-sm leading-relaxed text-white/55">{versionT("noSummary")}</p>
         )}
 
         {sagaFacts.length > 0 && (
-          <dl className="grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid gap-3 border-t border-white/10 pt-5 sm:grid-cols-2 lg:grid-cols-3">
             {sagaFacts.map(({ label, value }) => (
-              <div key={label} className="rounded-xl border border-white/10 bg-black/20 p-3">
-                <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">
+              <div
+                key={label}
+                className="rounded-xl border border-white/10 bg-black/35 px-3.5 py-3 transition-colors hover:border-dbz-orange/30"
+              >
+                <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-dbz-orange/80">
                   {label}
                 </dt>
                 <dd className="mt-1 break-words text-sm font-semibold text-white">{value}</dd>
@@ -1271,8 +1301,8 @@ export default async function CharacterPage({
         )}
 
         {activeVariant.keyEpisodes && activeVariant.keyEpisodes.length > 0 && (
-          <div className="border-t border-white/10 pt-4">
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-white/55">
+          <div className="border-t border-white/10 pt-5">
+            <h3 className="mb-3 font-mono text-xs font-bold uppercase tracking-[0.18em] text-white/60">
               {versionT("episodesNamed")}
             </h3>
             <ul className="flex flex-wrap gap-2">
@@ -1280,10 +1310,10 @@ export default async function CharacterPage({
                 <li key={episode.id}>
                   <GatedWrap
                     href={`/wiki/episodes/${episode.id}`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-dbz-border px-3 py-1.5 text-xs text-white/75 transition-colors hover:border-dbz-orange/50 hover:text-white"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-dbz-border bg-black/30 px-3 py-1.5 text-xs text-white/80 transition-colors hover:border-dbz-orange/50 hover:text-white"
                   >
-                    <span className="tabular-nums text-dbz-orange/80">#{episode.num}</span>
-                    {episode.title}
+                    <span className="font-mono tabular-nums text-dbz-orange">#{episode.num}</span>
+                    <span>{episode.title}</span>
                   </GatedWrap>
                 </li>
               ))}
@@ -1496,9 +1526,54 @@ export default async function CharacterPage({
               const items = character.transformations.filter((item) =>
                 variant.transformationIds?.includes(item.id),
               );
-              return items.length ? (
-                transformationCards(items, `transformations-${variant.id}`)
-              ) : (
+              if (items.length > 0) {
+                return transformationCards(items, `transformations-${variant.id}`);
+              }
+              const fallbackAbilities =
+                isGokuMainCharacter ||
+                character.slug === "son-goku-xeno" ||
+                character.slug === "son-goku-cc"
+                  ? resolveSupplementalGokuSagaAbilities(character.slug, variant.sagaSlug)
+                  : null;
+              if (fallbackAbilities && fallbackAbilities.transformations.length > 0) {
+                return (
+                  <div key={`transformations-${variant.id}`} className="grid gap-3 sm:grid-cols-2">
+                    {fallbackAbilities.transformations.map((tr) => (
+                      <article
+                        key={tr.id}
+                        className="dbz-panel space-y-2 border-dbz-purple/25 bg-dbz-purple/[0.06] p-4"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h5 className="text-sm font-bold text-white">{tr.name}</h5>
+                            <p lang="ja" className="font-jp text-xs text-white/50">
+                              {tr.nameJa}
+                            </p>
+                          </div>
+                          <GatedWrap
+                            href={`/wiki/transformations/${tr.slug}`}
+                            className="text-[11px] font-bold text-dbz-purple hover:text-white"
+                          >
+                            Fiche →
+                          </GatedWrap>
+                        </div>
+                        <p className="text-xs leading-relaxed text-white/75">{tr.description}</p>
+                        {tr.sourceUrl ? (
+                          <GatedWrap
+                            href={tr.sourceUrl}
+                            className="inline-block font-mono text-[11px] text-dbz-blue-light hover:text-dbz-orange hover:underline"
+                          >
+                            {tr.sourceLabel} →
+                          </GatedWrap>
+                        ) : (
+                          <p className="font-mono text-[11px] text-white/50">{tr.sourceLabel}</p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                );
+              }
+              return (
                 <p key={`transformations-${variant.id}`} className="text-sm text-white/55">
                   {versionT("noTransformations")}
                 </p>
@@ -1624,9 +1699,21 @@ export default async function CharacterPage({
                         );
                       })}
                     </div>
-                  ) : isKidBuu ? (
+                  ) : isKidBuu ||
+                    isMajinBooMain ||
+                    isGokuMainCharacter ||
+                    character.slug === "son-goku-xeno" ||
+                    character.slug === "son-goku-cc" ? (
                     <div className="grid gap-3 sm:grid-cols-2">
-                      {KID_BUU_SUPPLEMENTAL_TECHNIQUES.map((tech) => (
+                      {(isKidBuu
+                        ? KID_BUU_SUPPLEMENTAL_TECHNIQUES
+                        : isMajinBooMain
+                          ? MAJIN_BOO_SUPPLEMENTAL_TECHNIQUES
+                          : resolveSupplementalGokuSagaAbilities(
+                              character.slug,
+                              variant.sagaSlug,
+                            ).techniques
+                      ).map((tech) => (
                         <article
                           key={tech.id}
                           className="dbz-panel space-y-2 border-dbz-blue-light/20 p-4"
@@ -1634,7 +1721,7 @@ export default async function CharacterPage({
                           <div className="flex items-start justify-between gap-2">
                             <h5 className="text-sm font-bold text-white">{tech.name}</h5>
                             <span className="rounded-full border border-dbz-blue-light/25 bg-dbz-blue-light/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-blue-light">
-                              Canon
+                              Source
                             </span>
                           </div>
                           <p className="text-xs leading-relaxed text-white/75">
@@ -1975,41 +2062,23 @@ export default async function CharacterPage({
     });
   }
 
-  const hasExistingPwsPanels = panels.some((panel) => panel.group === PWS_GROUP_NAME);
-  if (!hasExistingPwsPanels) {
-    const dynamicPws = resolveCharacterPwsProfile({
-      characterSlug: character.slug,
-      characterName: character.name,
-      variantSagaSlug: activeVariant?.sagaSlug,
-      variantSagaName: activeVariant?.sagaName,
-      variantSlug: activeVariant?.slug,
+  // PWS masqué temporairement sur les fiches publiques (à la demande du propriétaire).
+  // `resolveCharacterPwsProfile` reste conservé dans `@/lib/character-pws` pour réactivation future.
+
+  const characterCitations = resolveCharacterCitations({
+    characterSlug: character.slug,
+    characterName: character.name,
+    variantSagaSlug: activeVariant?.sagaSlug,
+    variantSeries: activeVariant?.sagaSeries,
+  });
+  if (characterCitations.length > 0) {
+    panels.push({
+      key: "citations-originales",
+      label: "Citations originales",
+      group: versionT("anecdotes"),
+      accent: "green",
+      node: <WikiCitationsDossier citations={characterCitations} />,
     });
-    if (dynamicPws) {
-      panels.push({
-        key: "pws-saga-profile",
-        label: PWS_GROUP_NAME,
-        group: versionT("powersAndForms"),
-        accent: "red",
-        node: (
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-dbz-orange/25 bg-dbz-orange/[0.06] px-4 py-3 text-xs font-semibold tracking-wide text-dbz-orange sm:text-sm">
-              PWS · {activeVariant ? activeVariant.sagaName : pageCharacterName} —{" "}
-              <span className="text-white/85">{dynamicPws.tierSummary}</span>
-            </div>
-            <div className="space-y-4">
-              {dynamicPws.entries.map((entry) => (
-                <PwsStatSection
-                  key={entry.key}
-                  label={entry.label}
-                  body={entry.body}
-                  accent={entry.accent}
-                />
-              ))}
-            </div>
-          </div>
-        ),
-      });
-    }
   }
 
   const supplementalPanelKeys = new Set(["voix", "equipe-animation"]);
@@ -2019,18 +2088,22 @@ export default async function CharacterPage({
       supplementalPanelKeys.has(panel.key.toLocaleLowerCase()),
   );
   const baseCharacterSources = internalWikiSources(character.articleSources);
-  const characterSources = isKidBuu
-    ? (() => {
-        const seenLabels = new Set(baseCharacterSources.map((s) => s.label));
-        const merged = [...baseCharacterSources];
-        for (const extra of KID_BUU_SUPPLEMENTAL_SOURCES) {
-          if (seenLabels.has(extra.label)) continue;
-          seenLabels.add(extra.label);
-          merged.push({ ...extra, n: merged.length + 1 });
-        }
-        return merged;
-      })()
-    : baseCharacterSources;
+  const characterSources =
+    isKidBuu || isMajinBooMain
+      ? (() => {
+          const extraSources = isKidBuu
+            ? KID_BUU_SUPPLEMENTAL_SOURCES
+            : MAJIN_BOO_SUPPLEMENTAL_SOURCES;
+          const seenLabels = new Set(baseCharacterSources.map((s) => s.label));
+          const merged = [...baseCharacterSources];
+          for (const extra of extraSources) {
+            if (seenLabels.has(extra.label)) continue;
+            seenLabels.add(extra.label);
+            merged.push({ ...extra, n: merged.length + 1 });
+          }
+          return merged;
+        })()
+      : baseCharacterSources;
   const hasInlineSourceReferences = contentPanels.some((panel) =>
     /source|référence|reference/i.test(`${panel.key} ${panel.label}`),
   );
@@ -2173,9 +2246,35 @@ export default async function CharacterPage({
   ] as const;
   const profilePanels: ReaderPanel[] = profileSections.flatMap(({ key, label, accent }) => {
     const content = profileBuckets[key];
-    return content.length
-      ? [{ key, label, accent, node: <div className="space-y-8">{content}</div> }]
-      : [];
+    if (!content.length) return [];
+    if (key === "history" && content.length > 1) {
+      return [
+        {
+          key,
+          label,
+          accent,
+          node: (
+            <div className="space-y-8">
+              {content[0]}
+              <div className="relative space-y-6 border-l-2 border-dbz-orange/35 pl-5 sm:pl-7">
+                {content.slice(1).map((item, idx) => (
+                  <div key={idx} className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[29px] top-1.5 flex size-4 items-center justify-center rounded-full border-2 border-dbz-orange bg-dbz-bg sm:-left-[37px]"
+                    >
+                      <span className="size-1.5 rounded-full bg-dbz-orange" />
+                    </span>
+                    {item}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ),
+        },
+      ];
+    }
+    return [{ key, label, accent, node: <div className="space-y-8">{content}</div> }];
   });
 
   const infobox = (
@@ -2204,11 +2303,9 @@ export default async function CharacterPage({
         previewChoices={previewChoices}
         variants={sagaVariants}
         selectedTimelineSlug={
-          isSummaryVersion
-            ? "goku-summary"
-            : showcasePreview
-              ? previewTimeline
-              : (requestedTimeline ?? "goku-summary")
+          showcasePreview
+            ? previewTimeline
+            : (requestedTimeline ?? (isGokuMainCharacter ? "goku-db" : character.slug))
         }
         selectedSagaSlug={activeVariant?.slug ?? null}
         preview={preview}
@@ -2287,12 +2384,14 @@ export default async function CharacterPage({
             </span>
           </div>
         )}
-        {(!activeVariant || isKidBuu) &&
+        {(!activeVariant || isKidBuu || isMajinBooMain) &&
           (character.stats && character.stats.length > 0
             ? character.stats
             : isKidBuu
               ? KID_BUU_SUPPLEMENTAL_STATS
-              : []
+              : isMajinBooMain
+                ? MAJIN_BOO_SUPPLEMENTAL_STATS
+                : []
           ).map((st) => (
             <div key={st.label} className="wiki-infobox-row">
               <span className="wiki-infobox-label">{st.label}</span>
