@@ -289,6 +289,32 @@ const GOKU_CITATIONS_BY_GROUP: Record<string, readonly WikiCitationItem[]> = {
       sourceHref: "/wiki/sagas/big-bang-mission",
     },
   ],
+  end_of_z: [
+    {
+      key: "goku-eoz-oob",
+      title: "Rencontre avec Oob au 28e Tenkaichi Budōkai (Chap. 518–519)",
+      quoteJa: "おめえ… やっぱ すげえや！！ これから オラと修業しねえか！！",
+      romaji: "Omē… yappa sugee ya!! Kore kara ora to shugyō shinē ka!!",
+      translationFr:
+        "« T'es vraiment incroyable !! Tu veux pas venir t'entraîner avec moi à partir de maintenant ?! » — Goku reconnaît la réincarnation de Kid Buu et quitte le 28e Tenkaichi Budōkai pour former Oob.",
+      tier: "canon",
+      bucket: "history",
+      sourceLabel: "Manga Dragon Ball, Tome 42, chap. 518–519 · DBZ ép. 291",
+      sourceHref: "/wiki/sagas/buu",
+    },
+    {
+      key: "goku-eoz-farewell",
+      title: "La relève des protecteurs de la Terre (An 784)",
+      quoteJa: "地球を守る強えヤツを育ててえんだ。",
+      romaji: "Chikyū o mamoru tsuyee yatsu o sodatete enda.",
+      translationFr:
+        "« Je veux élever quelqu'un de fort pour protéger la Terre. » — Goku confie son objectif à Vegeta et ses proches avant de s'envoler avec Oob.",
+      tier: "canon",
+      bucket: "relations",
+      sourceLabel: "Manga Dragon Ball, Tome 42, chap. 519",
+      sourceHref: "/wiki/characters/uub",
+    },
+  ],
 };
 
 const MAJIIN_BOO_CITATIONS: readonly WikiCitationItem[] = [
@@ -431,6 +457,9 @@ export function resolveCharacterCitations({
   if (token === "songoku" || characterSlug === "son-goku") {
     const series = (variantSeries ?? "").toUpperCase();
     const saga = normalizeCharacterVersionLabel(variantSagaSlug ?? "");
+    if (saga === "endofz") {
+      return GOKU_CITATIONS_BY_GROUP.end_of_z!;
+    }
     if (series === "DB" || /pilaf|tournament2|redribbon|uranai|piccolodaimao/.test(saga)) {
       return GOKU_CITATIONS_BY_GROUP.db_early!;
     }
