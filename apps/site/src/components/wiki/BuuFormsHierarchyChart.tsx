@@ -4,6 +4,8 @@
  * forms for the "Puissance & Formes" rubric on Kid Buu & Majin Buu pages.
  */
 
+import { useTranslations } from "next-intl";
+
 interface BuuFormTier {
   rank: number;
   name: string;
@@ -144,6 +146,7 @@ const ACCENT_CLASSES: Record<
 };
 
 export function BuuFormsHierarchyChart() {
+  const t = useTranslations("wiki.buuHierarchy");
   return (
     <section
       id="schema-formes-majin-buu"
@@ -151,45 +154,44 @@ export function BuuFormsHierarchyChart() {
     >
       <header className="space-y-2 border-b border-white/10 pb-4">
         <p className="text-[11px] font-bold uppercase tracking-widest text-dbz-orange">
-          Schéma comparatif · Échelle narrative sans BP chiffré
+          {t("eyebrow")}
         </p>
-        <h3 className="font-saiyan text-xl text-white sm:text-2xl">
-          Classement complet des formes et absorptions de Majin Buu
-        </h3>
+        <h3 className="font-saiyan text-xl text-white sm:text-2xl">{t("title")}</h3>
         <p className="text-xs leading-relaxed text-white/70 sm:text-sm">
-          Contrairement à une montée linéaire classique, l&apos;absorption des{" "}
-          <strong className="text-white">Kaïōshin</strong> (notamment le Grand Kaïōshin) a{" "}
-          <strong className="text-dbz-orange">bridé et réduit</strong> la puissance brute originelle
-          de Majin Buu (Manga, Tome 42, chap. 508). Lorsque chaque absorption est retirée,{" "}
-          <strong className="text-dbz-red">Kid Buu (Majin Buu Pur)</strong> retrouve
-          l&apos;intégralité de sa puissance originelle et de sa dangerosité absolue.
+          {t("introBeforeKaioshin")}
+          <strong className="text-white">{t("kaioshin")}</strong>
+          {t("introBetweenKaioshinAndBrided")}
+          <strong className="text-dbz-orange">{t("bridedAndReduced")}</strong>
+          {t("introAfterBrided")}
+          <strong className="text-dbz-red">{t("kidBuuPure")}</strong>
+          {t("introEnd")}
         </p>
       </header>
 
       {/* Cycle d'évolution des absorptions */}
       <div className="rounded-xl border border-white/10 bg-black/30 p-3.5 sm:p-4">
         <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-white/60">
-          Cycle des absorptions (du bridage au retour à l&apos;état pur)
+          {t("cycleTitle")}
         </p>
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
           <span className="rounded-lg border border-dbz-red/40 bg-dbz-red/15 px-2.5 py-1 text-dbz-red">
-            Kid Buu (Pur · 100%)
+            {t("stepKidBuu")}
           </span>
-          <span className="text-white/40">→</span>
+          <span className="text-white/40">{"→"}</span>
           <span className="rounded-lg border border-dbz-orange/30 bg-dbz-orange/10 px-2.5 py-1 text-dbz-orange">
-            + Kaïōshin du Sud (Ultra Buu)
+            {t("stepSouthKaioshin")}
           </span>
-          <span className="text-white/40">→</span>
+          <span className="text-white/40">{"→"}</span>
           <span className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-white/80">
-            + Grand Kaïōshin (Bridage = Gros Buu)
+            {t("stepGrandKaioshin")}
           </span>
-          <span className="text-white/40">→</span>
+          <span className="text-white/40">{"→"}</span>
           <span className="rounded-lg border border-dbz-purple/30 bg-dbz-purple/10 px-2.5 py-1 text-purple-200">
-            Super Buu / Buutenks / Buuhan
+            {t("stepSuperBuu")}
           </span>
-          <span className="text-white/40">→</span>
+          <span className="text-white/40">{"→"}</span>
           <span className="rounded-lg border border-dbz-red/50 bg-dbz-red/20 px-2.5 py-1 text-white">
-            Retrait des cocons = Retour à Kid Buu #1
+            {t("stepReturnPure")}
           </span>
         </div>
       </div>

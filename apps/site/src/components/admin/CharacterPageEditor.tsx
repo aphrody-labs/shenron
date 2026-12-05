@@ -341,7 +341,7 @@ export function CharacterPageEditor() {
                   className="btn btn-ghost min-h-11"
                 >
                   <Livre className="h-4 w-4" />
-                  Portrait, stats &amp; fiche de base
+                  {t("characterEditor.portraitStatsSheet")}
                 </a>
               )}
             </div>
@@ -504,7 +504,7 @@ export function CharacterPageEditor() {
                     className="btn btn-ghost min-h-11"
                   >
                     <Couches className="h-4 w-4" />
-                    Image principale, stats &amp; attributs
+                    {t("characterEditor.mainImageStatsAttributes")}
                   </a>
                   <a
                     href={`/admin/wiki/studio/db_characters/${encodeURIComponent(versionId)}`}

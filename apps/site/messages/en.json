@@ -3296,7 +3296,9 @@
       "planet": "Planet",
       "baseKi": "Base ki",
       "maxKi": "Maximum ki",
-      "crumbUniverse": "The Universe"
+      "crumbUniverse": "The Universe",
+      "sheetArrow": "Sheet →",
+      "sourceBadge": "Source"
     },
     "contributorDetail": {
       "categories": {
@@ -3843,6 +3845,23 @@
         "dragon": "dragon",
         "timeline": "timeline"
       }
+    },
+    "buuHierarchy": {
+      "eyebrow": "Comparative chart · Narrative scale without numbered BP",
+      "title": "Complete ranking of Majin Buu forms and absorptions",
+      "introBeforeKaioshin": "Unlike a standard linear power climb, absorbing the ",
+      "kaioshin": "Kaioshin",
+      "introBetweenKaioshinAndBrided": " (especially the Grand Kaioshin) ",
+      "bridedAndReduced": "restrained and reduced",
+      "introAfterBrided": " Majin Buu's original raw power (Manga, Vol. 42, ch. 508). Once every absorption is removed, ",
+      "kidBuuPure": "Kid Buu (Pure Majin Buu)",
+      "introEnd": " regains all of his original power and unrestrained danger.",
+      "cycleTitle": "Absorption cycle (from restraint back to pure state)",
+      "stepKidBuu": "Kid Buu (Pure · 100%)",
+      "stepSouthKaioshin": "+ South Kaioshin (Ultra Buu)",
+      "stepGrandKaioshin": "+ Grand Kaioshin (Restraint = Fat Buu)",
+      "stepSuperBuu": "Super Buu / Buutenks / Buuhan",
+      "stepReturnPure": "Pods removed = Return to Kid Buu #1"
     }
   },
   "kit": {
@@ -12133,7 +12152,9 @@
           "title": "Fight scene animation credits",
           "description": "Add one card per episode: scene, supervisor with DBFR profile link, animation team, crop-ready illustration, and source links."
         }
-      }
+      },
+      "portraitStatsSheet": "Portrait, stats & base sheet",
+      "mainImageStatsAttributes": "Main image, stats & attributes"
     }
   },
   "authSecurity": {

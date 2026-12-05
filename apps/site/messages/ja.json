@@ -3296,7 +3296,9 @@
       "planet": "出身惑星",
       "baseKi": "基本の気",
       "maxKi": "最大の気",
-      "crumbUniverse": "世界観"
+      "crumbUniverse": "世界観",
+      "sheetArrow": "詳細 →",
+      "sourceBadge": "出典"
     },
     "contributorDetail": {
       "categories": {
@@ -3843,6 +3845,23 @@
         "dragon": "龍",
         "timeline": "年表"
       }
+    },
+    "buuHierarchy": {
+      "eyebrow": "比較図・数値なしの物語スケール",
+      "title": "魔人ブウの全形態・吸収ランキング",
+      "introBeforeKaioshin": "単純な直線的パワーアップとは異なり、",
+      "kaioshin": "界王神",
+      "introBetweenKaioshinAndBrided": "（特に大界王神）の吸収は魔人ブウ本来の純粋な力を",
+      "bridedAndReduced": "抑え込み減少",
+      "introAfterBrided": "させた（原作42巻・其之五百八）。すべての吸収が取り除かれると、",
+      "kidBuuPure": "魔人ブウ（純粋）",
+      "introEnd": "は本来の全能力と絶対的な危険性を取り戻す。",
+      "cycleTitle": "吸収サイクル（抑制から純粋形態への回帰）",
+      "stepKidBuu": "魔人ブウ（純粋・100%）",
+      "stepSouthKaioshin": "+ 南の界王神（超ブウ）",
+      "stepGrandKaioshin": "+ 大界王神（抑制 = 無邪気ブウ）",
+      "stepSuperBuu": "魔人ブウ（悪）/ ゴテンクス吸収 / 悟飯吸収",
+      "stepReturnPure": "繭の解除 = 純粋ブウ #1 へ回帰"
     }
   },
   "kit": {
@@ -12133,7 +12152,9 @@
           "title": "戦闘シーンのアニメスタッフ",
           "description": "話数ごとにカードを追加します。場面、DBFRプロフィールへのリンク、作画チーム、画像、出典を編集できます。"
         }
-      }
+      },
+      "portraitStatsSheet": "ポートレート・ステータス・基本プロフィール",
+      "mainImageStatsAttributes": "メイン画像・ステータス・属性"
     }
   },
   "authSecurity": {

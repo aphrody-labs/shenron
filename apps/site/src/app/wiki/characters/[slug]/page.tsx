@@ -740,7 +740,7 @@ export default async function CharacterPage({
   const relations = isKidBuu
     ? (() => {
         const sanitizedBase = sagaScopedRelationRows.filter(
-          (r) => r.category !== "friend" && r.category !== "ally" && !/satan/i.test(r.name),
+          (r) => r.category !== "friend" && !/satan/i.test(r.name),
         );
         const existingNames = new Set(sanitizedBase.map((r) => normalizeVersionLabel(r.name)));
         const extras: CharacterRelationItem[] = KID_BUU_SUPPLEMENTAL_RELATIONS.filter(
@@ -1601,7 +1601,7 @@ export default async function CharacterPage({
                               href={`/wiki/transformations/${tr.slug}`}
                               className="text-[11px] font-bold text-dbz-purple hover:text-white"
                             >
-                              Fiche →
+                              {t("sheetArrow")}
                             </GatedWrap>
                           </div>
                           <p className="text-xs leading-relaxed text-white/75">{tr.description}</p>
@@ -1782,7 +1782,7 @@ export default async function CharacterPage({
                           <div className="flex items-start justify-between gap-2">
                             <h5 className="text-sm font-bold text-white">{tech.name}</h5>
                             <span className="rounded-full border border-dbz-blue-light/25 bg-dbz-blue-light/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-blue-light">
-                              Source
+                              {t("sourceBadge")}
                             </span>
                           </div>
                           <p className="text-xs leading-relaxed text-white/75">

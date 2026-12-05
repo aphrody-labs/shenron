@@ -3296,7 +3296,9 @@
       "planet": "Planète",
       "baseKi": "Ki de base",
       "maxKi": "Ki maximum",
-      "crumbUniverse": "L'Univers"
+      "crumbUniverse": "L'Univers",
+      "sheetArrow": "Fiche →",
+      "sourceBadge": "Source"
     },
     "contributorDetail": {
       "categories": {
@@ -3843,6 +3845,23 @@
         "dragon": "dragon",
         "timeline": "chronologie"
       }
+    },
+    "buuHierarchy": {
+      "eyebrow": "Schéma comparatif · Échelle narrative sans BP chiffré",
+      "title": "Classement complet des formes et absorptions de Majin Buu",
+      "introBeforeKaioshin": "Contrairement à une montée linéaire classique, l'absorption des ",
+      "kaioshin": "Kaïōshin",
+      "introBetweenKaioshinAndBrided": " (notamment le Grand Kaïōshin) a ",
+      "bridedAndReduced": "bridé et réduit",
+      "introAfterBrided": " la puissance brute originelle de Majin Buu (Manga, Tome 42, chap. 508). Lorsque chaque absorption est retirée, ",
+      "kidBuuPure": "Kid Buu (Majin Buu Pur)",
+      "introEnd": " retrouve l'intégralité de sa puissance originelle et de sa dangerosité absolue.",
+      "cycleTitle": "Cycle des absorptions (du bridage au retour à l'état pur)",
+      "stepKidBuu": "Kid Buu (Pur · 100%)",
+      "stepSouthKaioshin": "+ Kaïōshin du Sud (Ultra Buu)",
+      "stepGrandKaioshin": "+ Grand Kaïōshin (Bridage = Gros Buu)",
+      "stepSuperBuu": "Super Buu / Buutenks / Buuhan",
+      "stepReturnPure": "Retrait des cocons = Retour à Kid Buu #1"
     }
   },
   "kit": {
@@ -12133,7 +12152,9 @@
           "title": "Crédits des scènes de combat",
           "description": "Ajoutez une carte par épisode : scène, superviseur avec lien DBFR, équipe d’animation, illustration recadrable et liens vers les sources."
         }
-      }
+      },
+      "portraitStatsSheet": "Portrait, stats & fiche de base",
+      "mainImageStatsAttributes": "Image principale, stats & attributs"
     }
   },
   "authSecurity": {
