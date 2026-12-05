@@ -437,7 +437,7 @@ export const KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS: ReadonlyArray<{
     key: "puissance-kid-buu-demonstration",
     label: "Pourquoi Kid Buu est le Majin le plus puissant (Dossier sourcé)",
     accent: "orange",
-    body: "L'analyse croisée du manga original, des commentaires d'Akira Toriyama, de *Dragon Ball Super*, de l'adaptation animée officielle et des encyclopédies supervisées converge vers un constat factuel : **Majin Buu Pur (Kid Buu)** représente le sommet de la lignée Majin.\n\n### 1. Le retrait de l'entrave du Grand Kaïōshin (*Manga*, Tome 42, chap. 508)\nLorsque toutes les absorptions — y compris le Gros Buu contenant le **Grand Kaïōshin** — sont retirées, Kaïōshin (Shin) explique explicitement que les absorptions des Kaïōshin avaient *réduit et bridé* la puissance originelle de Buu pour lui donner un cœur et le rendre contrôlable (*« …こうして吸収によってパワーが減り… »*), avant de conclure que Buu est revenu à sa forme **« la plus redoutable et dangereuse de toutes »** (*一番厄介な魔人ブウ*). Le *Daizenshuu 7* confirme que l'assimilation du Grand Kaïōshin a adouci sa nature destructrice.\n\n### 2. L'illusion de la taille et la raison réelle du duel loyal (Chap. 508–512 & *Full Color* Vol. 6)\nAu premier regard sur la silhouette juvénile de Kid Buu (chap. 508), Goku et Vegeta sous-estiment brièvement sa force *avant* qu'il ne déploie son véritable ki et ne pulvérise la Terre. Quant au refus de Goku d'utiliser les Potara sur le Kaiōshinkai (chap. 509), **Akira Toriyama** l'explique directement dans *Dragon Ball Full Color : Majin Boo Arc* Vol. 6 (juillet 2014) : face à un adversaire redevenu unique, *« le véritable désir de Goku était de se battre en tête-à-tête »* plutôt que de compter sur une fusion à plusieurs. Ce choix d'honneur martial se retourne contre lui dès que l'endurance illimitée et la puissance réelle de Kid Buu épuisent totalement son Super Saiyan 3 (chap. 510–512).\n\n### 3. Le verdict unanime des guides, des magazines et de l'anime\n- ***Daizenshuu 2 : Story Guide* & *Chōzenshū 4* (pl. 24)** désignent explicitement Kid Buu comme **« l'ennemi le plus fort de l'univers »** (*宇宙最強の敵*) et l'ultime adversaire de *Dragon Ball Z*.\n- ***V-Jump* (mai 2014, p. 42)** : Akira Toriyama décrit l'arc comme une escalade de transformations *« devenant de plus en plus fortes »* jusqu'au Genkidama final, tandis que Masako Nozawa qualifie ce Majin Buu final de *« l'adversaire le plus fort de l'œuvre de Toriyama »*.\n- **Anime *Dragon Ball Z* (ép. 276–286) & *DBZ Kai* (ép. 159–165)** : le narrateur, Kaïōshin et Goku affirment explicitement que cette forme originelle surpasse en puissance et en férocité toutes ses incarnations précédentes.\n\n### 4. L'épreuve matérielle du Super Genkidama, la nature primordiale et le ki divin d'Oob\nPour abattre Kid Buu, Goku SSJ3 à pleine puissance, Vegeta SSJ2 et Mr. Buu réunis échouent : il faut restaurer la Terre, mobiliser le **Super Genkidama** alimenté par l'énergie combinée de toute la Terre (incluant Gohan Ultime, Goten, Trunks et Piccolo), de Namek et de l'Autre Monde, puis un vœu supplémentaire à Porunga pour restaurer la force de Goku (chap. 516–517). Dans *Saikyō Jump* (juin 2014, *Twel-Boo Mysteries*), Toriyama rappelle que ce Buu existait depuis des temps immémoriaux et représentait le mal pur ; enfin, ***Dragon Ball Super* (Tome 15, chap. 66)** révèle qu'**Oob** — sa réincarnation directe — hérite du colossal **ki divin** du Grand Kaïōshin qui sommeillait en Kid Buu, suffisant à lui seul pour recharger Goku jusqu'à l'Ultra Instinct Maîtrisé face à Moro-73.",
+    body: "L'analyse croisée du manga original, des transcriptions de l'anime, des encyclopédies japonaises et des commentaires d'Akira Toriyama converge vers un constat unanime : **Majin Buu Pur (Kid Buu)** représente le sommet de la lignée Majin.\n\n### 1. Le retrait de l'entrave du Grand Kaïōshin (*Manga*, Tome 42 & *DBS* Tome 6)\n- ***Dragon Ball*, Tome 42 (chap. 508)** : Kaïōshin explique explicitement que les absorptions des Kaïōshin avaient *réduit et bridé* la puissance originelle de Buu (*« La bonté qu'il avait obtenue par absorption et qui diminuait sa puissance a disparu… Maintenant, c'est le mal à l'état pur ! »*) et conclut qu'il est revenu à sa forme **« la plus redoutable et dangereuse de toutes »** (*一番厄介な魔人ブウ*).\n- ***Dragon Ball Super*, Tome 6** : confirmant rétrospectivement ce statut : *« L'âme de la partie maléfique de Majin Boo, qui était ton plus fort adversaire, a été purifiée pour renaître en tant qu'humain. »*\n\n### 2. L'illusion de la taille et la raison du duel loyal (Chap. 508–512 & *Full Color* Vol. 6)\nAu premier regard sur la silhouette juvénile de Kid Buu (chap. 508), Goku et Vegeta sous-estiment brièvement sa force *avant* qu'il ne libère son véritable ki et ne pulvérise la Terre. Quant au refus des Potara sur le Kaiōshinkai (chap. 509), **Akira Toriyama** explique dans *Dragon Ball Full Color : Majin Boo Arc* Vol. 6 (juillet 2014) que *« le véritable désir de Goku était de se battre en tête-à-tête »* contre un ennemi redevenu seul — un pari que Goku paie dès que l'endurance illimitée et la puissance réelle de Kid Buu épuisent son Super Saiyan 3.\n\n### 3. Transcriptions officielles de l'Anime (*Dragon Ball Z* & *Dragon Ball Kai*)\n- ***DBZ*, épisode 278** : *« Il est redevenu lui-même, le plus coriace et le plus puissant Majin Boo ! »*\n- ***DBZ*, épisode 279** : *« Majin Boo, t'es un mec débile, mais ta puissance, ta vitesse et tes pouvoirs de régénération sont vraiment incroyables ! T'es d'un niveau complètement différent de tous les Boo jusqu'à maintenant ! »*\n- ***DBZ*, épisode 280** : *« Majin Boo est trop fort. Plus fort que tous ceux que j'ai combattus auparavant. »*\n- ***DBZ*, épisode 284** : *« Le démon Boo s'est montré bien plus fort que tous les ennemis précédents. »*\n- ***DBZ*, épisode 285** : *« C'est le mal à l'état pur ! Le plus puissant de tous ! L'ultime Majin Boo ! »*\n- ***Dragon Ball Kai*, épisode 153** : *« La puissance de Boo est inimaginable. »*\n\n### 4. Encyclopédies, Databooks, Guides DVD & Carddass\n- ***Dragon Ball Forever* (version japonaise)** : *« Goku décide de se battre sans utiliser les Potalas. Le Super Saiyan 3 est face à un power-up (パワーアップ / Pawāappu) Majin Boo ! »*\n- ***Dragon Box* Vol. 2 (version japonaise)** : *« C'est sa forme sans absorption. Il est plus petit et ressemble à un enfant, mais il possède la plus grande puissance et habileté. »*\n- ***Dragon Book Z* Vol. 7** : *« La vraie forme pure de Boo, possédant la plus grande force [...] a aussi les plus grands pouvoirs et capacités. »*\n- ***Son Goku Densetsu* (Shueisha)** : *« C'est à ce moment qu'il a affronté le plus puissant Majin Boo. »*\n- ***Daizenshuu 2 : Story Guide* & *Chōzenshū* Vol. 1, 2 & 4 (pl. 24)** : *« L'avènement du Boo suprême »* (*Chōzenshū* Vol. 2), *« Boo est devenu si fort qu'il fait sauter la Terre en une seule attaque »* (*Chōzenshū* Vol. 1), *« l'ennemi le plus fort de l'univers »* (*Daizenshuu 2* / *Chōzenshū 4*).\n- ***Daizenshuu Carddass Part 1* & *Carddass n°293*** : *« La forme la plus forte de Majin »*, *« Transformé en le plus ancien Majin Buu pur, mais son pouvoir est plus fort ! »*, *« Il a le pouvoir étonnamment le plus fort »*, *« Buu est à sa puissance maximum »*.\n- ***Dragon Ball Z : Vol. 5 Part 13 (DVD)*** : *« Majin Buu devait muter en une forme beaucoup plus faible. Mais au lieu de cela, il devient plus fort ! »*\n\n### 5. Déclarations d'Akira Toriyama, Staff & Adaptations officielles\n- **Akira Toriyama (*Shōnen Jump*, janvier 2003)** : *« Quand vous dessinez un manga de combat, des ennemis de plus en plus forts continuent d'apparaître. Si un nouvel ennemi est plus faible que le précédent, les lecteurs ne seront pas satisfaits. »*\n- **Akira Toriyama (Toei *DB Kai* Press Screening, 2014 & *V-Jump*, mai 2014)** : *« Buu et les Saiyans, qui continuent de se transformer pour devenir de plus en plus forts […] »* ; Masako Nozawa ajoute dans le même *V-Jump* (p. 42) qu'il s'agit de *« l'adversaire le plus fort de l'œuvre de Toriyama »*.\n- ***Shōnen Jump* (novembre 2007)** : *« Dans plusieurs parties de Dragon Ball, le personnage le plus puissant est en réalité le plus petit, mignon et jeune physiquement. Par exemple, Goku petit, ou Freezer et Majin Boo dans leurs transformations finales. »*\n- **Jeux officiels supervisés** : *DBZ: Kakarot* (*« La puissance de Buu dépasse l'entendement ! Je n'avais jamais affronté quelqu'un d'aussi fort ! »* / *« Tu veux dire que ce petit Buu est encore plus puissant que son prédécesseur ? — Oui… »*), *DBZ: Budokai Tenkaichi 3* (*« Tu es le plus puissant adversaire qu'il m'ait été donné d'affronter… »*), *DBZ: Budokai 2* (*« Sa puissance est encore plus grande ! »*) et *DBZ: Buu's Fury* (*« Buu est encore plus puissant qu'il ne l'a jamais été »*).\n\n### 6. L'épreuve matérielle du Super Genkidama & le ki divin d'Oob\nPour vaincre Kid Buu, Goku SSJ3 à pleine puissance, Vegeta SSJ2 et Mr. Buu réunis échouent : il faut restaurer la Terre, mobiliser le **Super Genkidama** alimenté par toute la Terre (incluant Gohan Ultime, Goten, Trunks et Piccolo), Namek et l'Autre Monde, puis un vœu à Porunga pour restaurer la force de Goku (chap. 516–517). Enfin, ***Dragon Ball Super* (Tome 15, chap. 66)** révèle qu'**Oob** — sa réincarnation directe — hérite du colossal **ki divin** du Grand Kaïōshin qui sommeillait en Kid Buu, suffisant à lui seul pour recharger Goku jusqu'à l'Ultra Instinct Maîtrisé face à Moro-73.",
   },
   {
     key: "origine-du-nom",
@@ -469,38 +469,32 @@ export const KID_BUU_SUPPLEMENTAL_SOURCES: readonly WikiSource[] = [
   {
     n: 1,
     kind: "manga",
-    label: "Manga Dragon Ball — Tome 42, chapitres 508 à 518 (Akira Toriyama)",
+    label: "Manga Dragon Ball — Tome 42, chap. 508–518 & Dragon Ball Super Tome 6 & 15",
     url: "/wiki/sagas/buu",
   },
   {
     n: 2,
-    kind: "databook",
-    label: "Daizenshuu 2 : Story Guide & Chōzenshū 4 (pl. 24)",
-    url: "/wiki/databooks/19",
+    kind: "anime",
+    label: "Anime Dragon Ball Z (ép. 278–285) & Dragon Ball Kai (ép. 153–165)",
+    url: "/wiki/episodes",
   },
   {
     n: 3,
     kind: "databook",
-    label: "Daizenshuu 7 : Daijiten · Fiche Majin Boo",
-    url: "/wiki/databooks/4",
+    label: "Daizenshuu 2 & 7 · Chōzenshū Vol. 1, 2 & 4 (pl. 24) · Carddass n°293",
+    url: "/wiki/databooks/19",
   },
   {
     n: 4,
-    kind: "interview",
-    label: "Dragon Ball Full Color : Majin Boo Arc Vol. 6 (Akira Toriyama, 2014)",
-    url: "/wiki/interviews/db-full-color-majin-buu-arc-06",
+    kind: "databook",
+    label: "Dragon Ball Forever · Dragon Box Vol. 2 · Dragon Book Z Vol. 7 · Son Goku Densetsu",
+    url: "/wiki/databooks/4",
   },
   {
     n: 5,
     kind: "interview",
-    label: "V-Jump (mai 2014, p. 42) & Saikyō Jump (juin 2014, Twel-Boo Mysteries)",
-    url: "/wiki/interviews/saikyo-jump-june-2014-issue-twel-buu-mysteries",
-  },
-  {
-    n: 6,
-    kind: "manga",
-    label: "Dragon Ball Super Manga — Tome 15, chap. 66 (Ki divin d'Oob)",
-    url: "/wiki/sagas/moro",
+    label: "Shōnen Jump (2003, 2007), Full Color Vol. 6, V-Jump (2014) & Saikyō Jump (2014)",
+    url: "/wiki/interviews/db-full-color-majin-buu-arc-06",
   },
 ];
 

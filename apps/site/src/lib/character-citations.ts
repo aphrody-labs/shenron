@@ -457,6 +457,71 @@ const KID_BUU_CITATIONS: readonly WikiCitationItem[] = [
     sourceLabel: "Dragon Ball Full Color : Majin Boo Arc Vol. 6 (2014)",
     sourceHref: "/wiki/interviews/db-full-color-majin-buu-arc-06",
   },
+  {
+    key: "kidbuu-dbforever-powerup",
+    title: "« Power-up Majin Boo » sans les Potaras (Dragon Ball Forever)",
+    quoteJa:
+      "ポタラを使わずに戦うことを決意した悟空。超サイヤ人３がパワーアップした魔人ブウに立ち向かう！",
+    romaji:
+      "Potara o tsukawazu ni tatakau koto o ketsui shita Gokū. Chō Saiya-jin Surī ga pawāappu shita Majin Bū ni tachimukau!",
+    translationFr:
+      "« Goku décide de se battre sans utiliser les Potalas. Le Super Saiyan 3 est face à un power-up (パワーアップ) Majin Boo ! »",
+    tier: "databook",
+    bucket: "powers",
+    sourceLabel: "Dragon Ball Forever (Shueisha)",
+    sourceHref: "/wiki/databooks",
+  },
+  {
+    key: "kidbuu-dragonbox-vol2",
+    title: "Plus petit, mais puissance et habileté maximales (Dragon Box Vol. 2)",
+    quoteJa: "吸収する前の本来の姿。小柄で子供のようだが、最大のパワーと能力を持つ。",
+    romaji:
+      "Kyūshū suru mae no honrai no sugata. Kogara de kodomo no yō da ga, saidai no pawā to nōryoku o motsu.",
+    translationFr:
+      "« C'est sa forme sans absorption. Il est plus petit et ressemble à un enfant, mais il possède la plus grande puissance et habileté. »",
+    tier: "databook",
+    bucket: "additional",
+    sourceLabel: "Dragon Box Vol. 2 · Dragon Book Z Vol. 7",
+    sourceHref: "/wiki/databooks",
+  },
+  {
+    key: "kidbuu-dbz-ep279-285",
+    title: "Transcriptions officielles de l'Anime (DBZ ép. 278–285 & Kai ép. 153)",
+    quoteJa: "純粋な悪そのもの！最強にして究極の魔人ブウ！！",
+    romaji: "Junsui na aku sonomono! Saikyō ni shite kyūkyoku no Majin Bū!!",
+    translationFr:
+      "« C'est le mal à l'état pur ! Le plus puissant de tous ! L'ultime Majin Boo ! » (DBZ ép. 285) — appuyé par « T'es d'un niveau complètement différent de tous les Boo jusqu'à maintenant ! » (ép. 279) et « Plus fort que tous ceux que j'ai combattus auparavant » (ép. 280).",
+    tier: "derived",
+    bucket: "history",
+    sourceLabel: "Anime Dragon Ball Z, ép. 278–285 · DB Kai ép. 153",
+    sourceHref: "/wiki/episodes",
+  },
+  {
+    key: "kidbuu-dbs-vol6-strongest",
+    title: "Confirmation dans Dragon Ball Super (Tome 6)",
+    quoteJa: "おまえの一番強い敵だった魔人ブウの悪い魂が、人間に生まれ変わったんだ。",
+    romaji:
+      "Omae no ichiban tsuyoi teki datta Majin Bū no warui tamashii ga, ningen ni umarekawatta nda.",
+    translationFr:
+      "« L'âme de la partie maléfique de Majin Boo, qui était ton plus fort adversaire, a été purifiée pour renaître en tant qu'humain. »",
+    tier: "supervised",
+    bucket: "powers",
+    sourceLabel: "Dragon Ball Super Manga, Tome 6",
+    sourceHref: "/wiki/sagas/tournament-of-power",
+  },
+  {
+    key: "kidbuu-toriyama-sj2003",
+    title: "Principe d'escalade des ennemis (Akira Toriyama, Shōnen Jump 2003)",
+    quoteJa: "バトル漫画を描くときは、どんどん強い敵が出てこないと読者が満足しないんです。",
+    romaji:
+      "Batoru manga o kaku toki wa, dondon tsuyoi teki ga dete konai to dokusha ga manzoku shinai ndesu.",
+    translationFr:
+      "« Quand vous dessinez un manga de combat, des ennemis de plus en plus forts continuent d'apparaître. Si un nouvel ennemi est plus faible que le précédent, les lecteurs ne seront pas satisfaits. »",
+    tier: "canon",
+    bucket: "additional",
+    sourceLabel: "Akira Toriyama · Shōnen Jump, janvier 2003",
+    sourceHref: "/wiki/interviews",
+  },
 ];
 
 /**
