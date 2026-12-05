@@ -1552,10 +1552,7 @@ export default async function CharacterPage({
                 variant.transformationIds?.includes(item.id),
               );
               const existingTransformKeys = new Set(
-                items.flatMap((item) => [
-                  normalizeAbilityKey(item.slug),
-                  normalizeAbilityKey(item.name),
-                ]),
+                items.map((item) => normalizeAbilityKey(item.name)),
               );
               const fallbackAbilities =
                 isGokuMainCharacter ||
@@ -1566,9 +1563,7 @@ export default async function CharacterPage({
                   ? resolveSupplementalGokuSagaAbilities(character.slug, variant.sagaSlug)
                   : null;
               const extraTransformations = (fallbackAbilities?.transformations ?? []).filter(
-                (tr) =>
-                  !existingTransformKeys.has(normalizeAbilityKey(tr.slug)) &&
-                  !existingTransformKeys.has(normalizeAbilityKey(tr.name)),
+                (tr) => !existingTransformKeys.has(normalizeAbilityKey(tr.name)),
               );
               if (items.length === 0 && extraTransformations.length === 0) {
                 return (

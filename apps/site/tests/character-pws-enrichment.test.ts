@@ -315,8 +315,16 @@ describe("Goku missing sagas & rubric placement", () => {
 
   test("resolves complete individual Goku techniques and transformations per saga", () => {
     const saiyan = resolveSupplementalGokuSagaAbilities("son-goku", "saiyan");
+    expect(saiyan.transformations.map((t) => t.name)).toEqual(
+      expect.arrayContaining(["Kaiōken (×2)", "Kaiōken ×3", "Kaiōken ×4"]),
+    );
     expect(saiyan.techniques.map((t) => t.slug)).toEqual(
       expect.arrayContaining(["kamehameha", "kaioken", "genkidama", "bukujutsu", "zanzoken"]),
+    );
+
+    const freezer = resolveSupplementalGokuSagaAbilities("son-goku", "saga_freezer");
+    expect(freezer.transformations.map((t) => t.name)).toEqual(
+      expect.arrayContaining(["Kaiōken (×2)", "Kaiōken ×10", "Kaiōken ×20", "Super Saiyan"]),
     );
 
     const cell = resolveSupplementalGokuSagaAbilities("son-goku", "cell");
