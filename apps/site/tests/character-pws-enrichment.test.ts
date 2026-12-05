@@ -380,7 +380,7 @@ describe("Goku missing sagas & rubric placement", () => {
     expect(isMajinBooMainCharacter({ id: 32, slug: "majin-boo", name: "Majin Boo" })).toBe(true);
     expect(MAJIN_BOO_SUPPLEMENTAL_STATS.length).toBeGreaterThanOrEqual(5);
     expect(MAJIN_BOO_SUPPLEMENTAL_TECHNIQUES.length).toBeGreaterThanOrEqual(5);
-    expect(MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS.length).toBe(4);
+    expect(MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS.length).toBe(5);
     const daima = resolveSupplementalGokuSagaAbilities("son-goku", "daima");
     expect(daima.transformations.length).toBeGreaterThan(0);
     expect(daima.techniques.length).toBeGreaterThan(0);

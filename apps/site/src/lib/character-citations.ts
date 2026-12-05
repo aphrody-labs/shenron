@@ -583,7 +583,16 @@ export function resolveCharacterCitations({
     return KID_BUU_CITATIONS;
   }
   if (token.includes("majinboo") || token.includes("majinbuu") || token.includes("superbuu")) {
-    return MAJIIN_BOO_CITATIONS;
+    return [
+      ...MAJIIN_BOO_CITATIONS,
+      ...KID_BUU_CITATIONS.filter(
+        (c) =>
+          c.bucket === "powers" ||
+          c.key === "kidbuu-dbz-ep279-285" ||
+          c.key === "kidbuu-dragonbox-vol2" ||
+          c.key === "kidbuu-daizenshuu-battle184",
+      ),
+    ];
   }
 
   if (

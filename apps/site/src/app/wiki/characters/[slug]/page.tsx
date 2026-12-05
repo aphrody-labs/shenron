@@ -888,11 +888,12 @@ export default async function CharacterPage({
       : MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS;
     for (const sec of extras) {
       if (existingPanelKeys.has(sec.key)) continue;
+      const isPowerSection = /puissance|power/i.test(sec.key);
       contentPanels.push({
         key: sec.key,
         label: sec.label,
         accent: sec.accent,
-        group: versionT("anecdotes"),
+        group: isPowerSection ? versionT("powersAndForms") : versionT("anecdotes"),
         origine: "article",
         node: <WikiArticle article={sec.body} heading={sec.label} accent={sec.accent} />,
       });

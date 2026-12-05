@@ -661,6 +661,7 @@ export const MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS: ReadonlyArray<{
   accent: "gold" | "cyan" | "green" | "orange";
   body: string;
 }> = [
+  KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS[0]!,
   {
     key: "origine-du-nom",
     label: "Origine du nom",
