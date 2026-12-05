@@ -13,6 +13,7 @@ import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterPortraitWithTransformations } from "@/components/wiki/CharacterPortraitWithTransformations";
 import { DEFAULT_POWER_SCALING_CONFIG } from "@/lib/canon-engine";
 import { mergeGokuSagaBattles } from "@/lib/character-battles-enrichment";
+import { BuuFormsHierarchyChart } from "@/components/wiki/BuuFormsHierarchyChart";
 import {
   buildCharacterLiveVersionChoices,
   classifyCharacterProfileBucket,
@@ -738,9 +739,10 @@ export default async function CharacterPage({
       : mergedRelationRows;
   const relations = isKidBuu
     ? (() => {
-        const existingNames = new Set(
-          sagaScopedRelationRows.map((r) => normalizeVersionLabel(r.name)),
+        const sanitizedBase = sagaScopedRelationRows.filter(
+          (r) => r.category !== "friend" && r.category !== "ally" && !/satan/i.test(r.name),
         );
+        const existingNames = new Set(sanitizedBase.map((r) => normalizeVersionLabel(r.name)));
         const extras: CharacterRelationItem[] = KID_BUU_SUPPLEMENTAL_RELATIONS.filter(
           (item) => !existingNames.has(normalizeVersionLabel(item.name)),
         ).map((item, idx) => ({
@@ -750,7 +752,7 @@ export default async function CharacterPage({
           variantId: null,
           relatedCharacterId: null,
         }));
-        return [...sagaScopedRelationRows, ...extras];
+        return [...sanitizedBase, ...extras];
       })()
     : sagaScopedRelationRows;
   // Use a saga portrait only when its editorial evidence explicitly covers the
@@ -2293,6 +2295,13 @@ export default async function CharacterPage({
     );
   }
   for (const bucket of ["history", "relations", "powers", "additional"] as const) {
+    if (bucket === "powers" && (isKidBuu || isMajinBooMain)) {
+      profileBuckets[bucket].push(
+        <div key="buu-forms-hierarchy" className="min-w-0">
+          <BuuFormsHierarchyChart />
+        </div>,
+      );
+    }
     const bucketCitations = characterCitations.filter((citation) => citation.bucket === bucket);
     if (bucketCitations.length === 0) continue;
     profileBuckets[bucket].push(

@@ -513,12 +513,12 @@ export const KID_BUU_SUPPLEMENTAL_RELATIONS: ReadonlyArray<
   },
   {
     category: "family",
-    relationType: "Autre incarnation",
-    name: "Majin Boo (Bon)",
-    nameJa: "魔人ブウ（善）",
+    relationType: "Réincarnation",
+    name: "Oob",
+    nameJa: "ウーブ",
     image: null,
-    slug: "majin-boo",
-    description: "Expulsé du corps de Buu ; protège Mr Satan face à Kid Buu sur le Kaiōshinkai.",
+    slug: "uub",
+    description: "Réincarnation humaine et bienveillante de Kid Buu (An 784, Tome 42, chap. 518).",
     sortOrder: 2,
   },
   {
@@ -543,13 +543,80 @@ export const KID_BUU_SUPPLEMENTAL_RELATIONS: ReadonlyArray<
   },
   {
     category: "enemy",
-    relationType: "Témoin / Distraction décisive",
-    name: "Mr Satan",
+    relationType: "Adversaire (ex-double)",
+    name: "Majin Boo (Bon)",
+    nameJa: "魔人ブウ（善）",
+    image: null,
+    slug: "majin-buu",
+    description:
+      "Expulsé du corps de Buu ; défend Mr. Satan et affronte Kid Buu sur le Kaiōshinkai (chap. 512–516).",
+    sortOrder: 3,
+  },
+  {
+    category: "enemy",
+    relationType: "Adversaire décisif",
+    name: "Mr. Satan",
     nameJa: "ミスター・サタン",
     image: null,
     slug: "mr-satan",
-    description: "Convainc les Terriens de donner leur ki pour le Super Genkidama.",
-    sortOrder: 3,
+    description:
+      "Distrait Kid Buu sur le Kaiōshinkai et convainc l'humanité de donner son ki pour le Super Genkidama.",
+    sortOrder: 4,
+  },
+  {
+    category: "enemy",
+    relationType: "Victime & Adversaire",
+    name: "Grand Kaïōshin",
+    nameJa: "大界王神",
+    image: null,
+    slug: "dai-kaioshin",
+    description:
+      "Absorbé il y a des millions d'années par Kid Buu ; son cœur pur brida la férocité et la puissance du Majin.",
+    sortOrder: 5,
+  },
+  {
+    category: "enemy",
+    relationType: "Victime & Adversaire",
+    name: "Kaïōshin du Sud",
+    nameJa: "南の界王神",
+    image: null,
+    slug: "south-supreme-kai",
+    description:
+      "Le plus puissant des Kaïōshin d'époque ; résista à Kid Buu avant d'être absorbé (Tome 42, chap. 508).",
+    sortOrder: 6,
+  },
+  {
+    category: "enemy",
+    relationType: "Adversaire historique",
+    name: "Kibito-Shin (Kaïōshin)",
+    nameJa: "キビト神",
+    image: null,
+    slug: "shin",
+    description:
+      "Survivant du massacre des Kaïōshin ; sauve Goku et Vegeta lors de la destruction de la Terre.",
+    sortOrder: 7,
+  },
+  {
+    category: "enemy",
+    relationType: "Soutien du Genkidama",
+    name: "Dende",
+    nameJa: "デンデ",
+    image: null,
+    slug: "dende",
+    description:
+      "Coordonne les vœux à Porunga sur Nouvelle Namek pour restaurer la Terre et l'endurance de Goku.",
+    sortOrder: 8,
+  },
+  {
+    category: "enemy",
+    relationType: "Victimes & Donneurs de ki",
+    name: "Son Gohan, Piccolo, Goten & Trunks",
+    nameJa: "孫悟飯・ピッコロ・悟天・トランクス",
+    image: null,
+    slug: "son-gohan",
+    description:
+      "Périssent lors de la destruction instantanée de la Terre (chap. 508), puis alimentent le Super Genkidama après résurrection.",
+    sortOrder: 9,
   },
 ];
 
