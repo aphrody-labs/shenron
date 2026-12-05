@@ -296,7 +296,7 @@ export const KID_BUU_SUPPLEMENTAL_STATS: ReadonlyArray<{
   { label: "Régénération", value: "Cellulaire / moléculaire quasi infinie", accent: "purple" },
   { label: "Réincarnation", value: "Oob (ウーブ, An 784 — Tome 42, chap. 518)", accent: "gold" },
   {
-    label: "Statut canon (DBFR)",
+    label: "Classification éditoriale",
     value: "Forme ultime et la plus puissante de Majin Buu (Kid Buu > Buuhan)",
     accent: "red",
   },
@@ -387,7 +387,7 @@ export const KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS: ReadonlyArray<{
   },
   {
     key: "donnees-canoniques-databooks",
-    label: "Données Canoniques & Databooks Officiels",
+    label: "Données & Databooks Officiels",
     accent: "orange",
     body: "Le *Daizenshuu 2 : Story Guide* et le *Chōzenshū 4* (planche 24) présentent **Majin Buu Pur (Kid Buu)** comme la forme originelle et ultime de Majin Buu, qualifiée d'« ennemi le plus fort de l'univers » dans le récit final de *Dragon Ball Z*. Contrairement au Gros Buu adouci par l'absorption du Grand Kaïōshin, Kid Buu n'a plus aucune entrave morale ni frein émotionnel : il incarne la destruction pure (Manga, Tome 42, chap. 508).\n\nIl est également l'un des rares antagonistes de l'œuvre à avoir **détruit la Terre** dès son entrée en scène (chap. 508), contraignant Goku et Vegeta à utiliser les Dragon Balls de Namek et le Super Genkidama alimenté par la Terre, Namek et l'Au-delà pour l'anéantir définitivement (chap. 516).",
   },
@@ -603,7 +603,7 @@ export const MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS: ReadonlyArray<{
   },
   {
     key: "donnees-canoniques-databooks",
-    label: "Données Canoniques & Databooks Officiels",
+    label: "Données & Databooks Officiels",
     accent: "orange",
     body: "Selon le *Daizenshuu 7*, le Gros Buu porte l'empreinte du **Grand Kaïōshin** qu'il avait absorbé des millions d'années plus tôt, ce qui explique son caractère naïf, gourmand et finalement pacifique auprès de Mr Satan. Lorsque sa part maléfique se sépare (Tome 41, chap. 485) et l'absorbe, elle devient **Super Buu**, au corps plus athlétique et agressif.",
   },
@@ -848,6 +848,86 @@ const GOKU_TECH_CATALOG: Record<string, Omit<SupplementalCharacterTechnique, "id
     sourceLabel: "Dragon Ball GT, ép. 35 · Super Dragon Ball Heroes",
     sourceUrl: "/wiki/techniques/kamehameha",
   },
+  "kaiten-kogeki": {
+    name: "Kaiten Kōgeki (Attaque Tornade)",
+    slug: "kaiten-kogeki",
+    description:
+      "Rotation aérienne rapide utilisée dès le 21e Tenkaichi Budōkai pour briser la garde adverse.",
+    sourceLabel: "Manga Dragon Ball, Tome 4, chap. 49",
+    sourceUrl: "/wiki/techniques/kaiten-kogeki",
+  },
+  tsuranuke: {
+    name: "Tsuranuke ! (Poing Perforant du Singe)",
+    slug: "tsuranuke",
+    description:
+      "Assaut propulsé d'un seul bras concentrant toute l'énergie restante pour transpercer Piccolo Daimaō.",
+    sourceLabel: "Manga Dragon Ball, Tome 14, chap. 161",
+    sourceUrl: "/wiki/techniques/tsuranuke",
+  },
+  "meteor-combination": {
+    name: "Meteor Combination",
+    slug: "meteor-combination",
+    description:
+      "Enchaînement foudroyant de coups directs conclu par un Kaméhaméha à bout portant contre Piccolo Jr.",
+    sourceLabel: "Manga Dragon Ball, Tome 16, chap. 189 · DB ép. 146",
+    sourceUrl: "/wiki/techniques/meteor-combination",
+  },
+  "angry-kamehameha": {
+    name: "Kaméhaméha Colérique (« Bakayarō ! »)",
+    slug: "angry-kamehameha",
+    description:
+      "Vague d'énergie dorée projetée d'une seule main en Super Saiyan pour riposter à la trahison de Freezer.",
+    sourceLabel: "Manga Dragon Ball, Tome 28, chap. 327",
+    sourceUrl: "/wiki/techniques/kamehameha",
+  },
+  "barriere-ki": {
+    name: "Barrière de Ki (Ki Barrier)",
+    slug: "barriere-ki",
+    description:
+      "Bouclier protecteur de ki utilisé contre le poison du Trio de Dangers et pour préserver l'intégrité de Vegetto dans le corps de Buu.",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 506 · DBS ép. 98",
+    sourceUrl: "/wiki/techniques/barriere-ki",
+  },
+  "shunkan-kamehameha": {
+    name: "Kaméhaméha Instantané (Warp Kamehameha)",
+    slug: "shunkan-kamehameha",
+    description:
+      "Combinaison du Shunkan Idō et du Kaméhaméha chargé à bout portant pour désintégrer le haut du corps de Cell Parfait.",
+    sourceLabel: "Manga Dragon Ball, Tome 34, chap. 401",
+    sourceUrl: "/wiki/techniques/shunkan-idō",
+  },
+  "renzoku-energy-dan": {
+    name: "Renzoku Energy Dan (Rafales de Ki)",
+    slug: "renzoku-energy-dan",
+    description:
+      "Pluie ininterrompue de boules de ki à haute cadence déployée contre Cell Parfait puis Freezer.",
+    sourceLabel: "Manga Dragon Ball, Tome 34, chap. 402",
+    sourceUrl: "/wiki/techniques/renzoku-energy-dan",
+  },
+  "kiai-mines": {
+    name: "Mines de Ki explosives",
+    slug: "kiai-mines",
+    description:
+      "Sphères de ki dissimulées dans le sol de l'arène pour piéger Jiren au Tournoi du Pouvoir.",
+    sourceLabel: "Dragon Ball Super, ép. 123",
+    sourceUrl: "/wiki/sagas/tournament-of-power",
+  },
+  "god-bind": {
+    name: "God Bind (Immobilisation Divine)",
+    slug: "god-bind",
+    description:
+      "Technique de contention par ki divin utilisée en Super Saiyan God pour paralyser Broly en plein assaut.",
+    sourceLabel: "Film Dragon Ball Super : Broly",
+    sourceUrl: "/wiki/sagas/broly",
+  },
+  "ui-avatar": {
+    name: "Avatar Géant de Ki (Ultra Instinct)",
+    slug: "ui-avatar",
+    description:
+      "Projection colossale de ki prenant l'apparence de Goku en Ultra Instinct Maîtrisé pour maîtriser Moro-73.",
+    sourceLabel: "Dragon Ball Super Manga, chap. 66",
+    sourceUrl: "/wiki/sagas/moro",
+  },
 };
 
 const GOKU_TRANSFORMATION_CATALOG: Record<
@@ -1016,9 +1096,93 @@ function buildTransformations(
     .filter((item): item is SupplementalCharacterTransformation => item !== null);
 }
 
+const SAGA_PROGRESSION_ORDER = [
+  "pilaf",
+  "tournament-21",
+  "red-ribbon",
+  "uranai-baba",
+  "tournament-22b",
+  "piccolo-daimao",
+  "tournament-23",
+  "saiyan",
+  "namek",
+  "saga_freezer",
+  "retour_sur_terre",
+  "androids",
+  "cell",
+  "great-saiyaman",
+  "buu",
+  "oav2008",
+  "god",
+  "golden-frieza",
+  "champa",
+  "future-trunks",
+  "tournament-of-power",
+  "broly",
+  "moro",
+  "granolah",
+  "black-frieza",
+  "super-hero",
+] as const;
+
+const GOKU_NEW_TECHNIQUES_BY_SAGA: Record<string, readonly string[]> = {
+  pilaf: ["nyoibo", "kinto-un", "janken", "kamehameha"],
+  "tournament-21": ["zanzoken", "kyoken", "saru-ken", "kaiten-kogeki"],
+  "red-ribbon": [],
+  "uranai-baba": [],
+  "tournament-22b": ["hasshu-ken"],
+  "piccolo-daimao": ["tsuranuke"],
+  "tournament-23": [
+    "ki-sensing",
+    "taiyoken",
+    "ashi-kamehameha",
+    "chobakuretsumaha-kamehameha",
+    "magari-kamehameha",
+    "bukujutsu",
+    "meteor-combination",
+    "kiai",
+  ],
+  saiyan: ["kaioken", "genkidama"],
+  namek: ["telepathie"],
+  saga_freezer: ["angry-kamehameha"],
+  retour_sur_terre: ["shunkan-ido"],
+  androids: [],
+  cell: ["shunkan-kamehameha", "renzoku-energy-dan"],
+  "great-saiyaman": [],
+  buu: ["fusion-metamol", "potara", "kienzan", "barriere-ki", "ryuken"],
+  oav2008: [],
+  god: [],
+  "golden-frieza": [],
+  champa: [],
+  "future-trunks": ["mafuba", "hakai"],
+  "tournament-of-power": ["kiai-mines"],
+  broly: ["god-bind"],
+  moro: ["ui-avatar"],
+  granolah: [],
+  "black-frieza": [],
+  "super-hero": [],
+};
+
+function resolveCumulativeTechniques(sagaKey: string): string[] {
+  const idx = SAGA_PROGRESSION_ORDER.indexOf(sagaKey as (typeof SAGA_PROGRESSION_ORDER)[number]);
+  const limit = idx >= 0 ? idx : SAGA_PROGRESSION_ORDER.length - 1;
+  const collected: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i <= limit; i++) {
+    const step = SAGA_PROGRESSION_ORDER[i]!;
+    for (const tech of GOKU_NEW_TECHNIQUES_BY_SAGA[step] ?? []) {
+      if (seen.has(tech)) continue;
+      seen.add(tech);
+      collected.push(tech);
+    }
+  }
+  return collected;
+}
+
 /**
- * Provides complete canon/databook transformations and techniques for every
- * Son Goku saga and alternate version so no arc misses abilities Goku holds.
+ * Provides complete cumulative transformations and techniques for every
+ * Son Goku saga and alternate version so Goku retains all earlier abilities
+ * as the story progresses.
  */
 export function resolveSupplementalGokuSagaAbilities(
   characterSlug: string,
@@ -1031,345 +1195,111 @@ export function resolveSupplementalGokuSagaAbilities(
 
   if (characterSlug === "son-goku-xeno") {
     return {
-      transformations: buildTransformations(["ssj", "ssj3", "ssj4", "ssj4-limit-breaker"], 1),
-      techniques: buildTechniques(
-        ["nyoibo", "kamehameha", "10x-kamehameha", "bukujutsu", "shunkan-ido", "kaioken", "ryuken"],
+      transformations: buildTransformations(
+        ["ssj", "ssj2", "ssj3", "ssj4", "ssj4-limit-breaker"],
         1,
       ),
+      techniques: buildTechniques([...resolveCumulativeTechniques("buu"), "10x-kamehameha"], 1),
     };
   }
 
   if (characterSlug === "son-goku-cc") {
     return {
-      transformations: buildTransformations(["ssj", "ssjg", "ssjb", "ui-sign", "ui"], 2),
-      techniques: buildTechniques(
-        ["kamehameha", "bukujutsu", "shunkan-ido", "kaioken", "genkidama", "taiyoken", "kienzan"],
+      transformations: buildTransformations(
+        ["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ssjb-kaioken", "ui-sign", "ui"],
         2,
       ),
+      techniques: buildTechniques(resolveCumulativeTechniques("super-hero"), 2),
     };
   }
 
   if (characterSlug === "son-goku-god-fusion" || characterSlug === "son-goku-jump-force") {
     return {
-      transformations: buildTransformations(["ssjb", "ui"], 3),
-      techniques: buildTechniques(["kamehameha", "bukujutsu", "shunkan-ido", "genkidama"], 3),
+      transformations: buildTransformations(["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ui"], 3),
+      techniques: buildTechniques(resolveCumulativeTechniques("tournament-of-power"), 3),
     };
   }
 
   if (s === "saga_bardock") {
     return { transformations: [], techniques: [] };
   }
-  if (s === "pilaf") {
-    return {
-      transformations: buildTransformations(["ozaru"], 4),
-      techniques: buildTechniques(["nyoibo", "kinto-un", "janken", "kamehameha"], 4),
-    };
-  }
-  if (s === "tournament-21") {
-    return {
-      transformations: buildTransformations(["ozaru"], 5),
-      techniques: buildTechniques(
-        ["nyoibo", "kinto-un", "janken", "kamehameha", "zanzoken", "kyoken", "saru-ken"],
-        5,
-      ),
-    };
-  }
-  if (s === "red-ribbon" || s === "uranai-baba") {
-    return {
-      transformations: buildTransformations(["ozaru"], 6),
-      techniques: buildTechniques(["nyoibo", "kinto-un", "janken", "kamehameha", "zanzoken"], 6),
-    };
-  }
-  if (s === "tournament-22b") {
-    return {
-      transformations: buildTransformations(["ozaru"], 7),
-      techniques: buildTechniques(
-        ["nyoibo", "kinto-un", "janken", "kamehameha", "zanzoken", "hasshu-ken", "taiyoken"],
-        7,
-      ),
-    };
-  }
-  if (s === "piccolo-daimao") {
-    return {
-      transformations: buildTransformations(["ozaru"], 8),
-      techniques: buildTechniques(
-        ["nyoibo", "kinto-un", "janken", "kamehameha", "zanzoken", "taiyoken"],
-        8,
-      ),
-    };
-  }
-  if (s === "tournament-23") {
-    return {
-      transformations: [],
-      techniques: buildTechniques(
-        [
-          "kamehameha",
-          "chobakuretsumaha-kamehameha",
-          "ashi-kamehameha",
-          "magari-kamehameha",
-          "bukujutsu",
-          "ki-sensing",
-          "zanzoken",
-          "taiyoken",
-          "kiai",
-          "nyoibo",
-        ],
-        9,
-      ),
-    };
-  }
-  if (s === "saiyan") {
-    return {
-      transformations: [],
-      techniques: buildTechniques(
-        [
-          "kamehameha",
-          "chobakuretsumaha-kamehameha",
-          "magari-kamehameha",
-          "kaioken",
-          "genkidama",
-          "bukujutsu",
-          "ki-sensing",
-          "zanzoken",
-          "taiyoken",
-          "kinto-un",
-        ],
-        10,
-      ),
-    };
-  }
-  if (s === "namek") {
-    return {
-      transformations: [],
-      techniques: buildTechniques(
-        [
-          "kamehameha",
-          "chobakuretsumaha-kamehameha",
-          "kaioken",
-          "genkidama",
-          "bukujutsu",
-          "ki-sensing",
-          "zanzoken",
-          "telepathie",
-        ],
-        11,
-      ),
-    };
-  }
-  if (s === "saga_freezer") {
-    return {
-      transformations: buildTransformations(["ssj"], 12),
-      techniques: buildTechniques(
-        [
-          "kamehameha",
-          "chobakuretsumaha-kamehameha",
-          "kaioken",
-          "genkidama",
-          "bukujutsu",
-          "ki-sensing",
-          "zanzoken",
-          "taiyoken",
-          "kiai",
-          "telepathie",
-        ],
-        12,
-      ),
-    };
-  }
-  if (s === "retour_sur_terre" || s === "androids") {
-    return {
-      transformations: buildTransformations(["ssj"], 13),
-      techniques: buildTechniques(
-        [
-          "kamehameha",
-          "chobakuretsumaha-kamehameha",
-          "shunkan-ido",
-          "bukujutsu",
-          "ki-sensing",
-          "zanzoken",
-          "taiyoken",
-        ],
-        13,
-      ),
-    };
-  }
-  if (s === "cell") {
-    return {
-      transformations: buildTransformations(["ssj", "ssj-grade2", "ssj-fp"], 14),
-      techniques: buildTechniques(
-        [
-          "kamehameha",
-          "chobakuretsumaha-kamehameha",
-          "shunkan-ido",
-          "bukujutsu",
-          "ki-sensing",
-          "zanzoken",
-          "taiyoken",
-          "telepathie",
-          "kiai",
-        ],
-        14,
-      ),
-    };
-  }
-  if (s === "great-saiyaman") {
-    return {
-      transformations: buildTransformations(["ssj", "ssj2"], 15),
-      techniques: buildTechniques(
-        ["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing", "zanzoken"],
-        15,
-      ),
-    };
-  }
-  if (s === "buu") {
-    return {
-      transformations: buildTransformations(["ssj", "ssj2", "ssj3"], 16),
-      techniques: buildTechniques(
-        [
-          "kamehameha",
-          "chobakuretsumaha-kamehameha",
-          "genkidama",
-          "shunkan-ido",
-          "fusion-metamol",
-          "potara",
-          "kienzan",
-          "bukujutsu",
-          "ki-sensing",
-          "telepathie",
-          "kiai",
-        ],
-        16,
-      ),
-    };
-  }
-  if (s === "oav2008") {
-    return {
-      transformations: buildTransformations(["ssj"], 17),
-      techniques: buildTechniques(["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing"], 17),
-    };
-  }
-  if (s === "god") {
-    return {
-      transformations: buildTransformations(["ssj", "ssj2", "ssj3", "ssjg"], 18),
-      techniques: buildTechniques(
-        ["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing", "kiai"],
-        18,
-      ),
-    };
-  }
-  if (s === "golden-frieza") {
-    return {
-      transformations: buildTransformations(["ssj", "ssjg", "ssjb"], 19),
-      techniques: buildTechniques(["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing"], 19),
-    };
-  }
-  if (s === "champa") {
-    return {
-      transformations: buildTransformations(["ssj", "ssjg", "ssjb", "ssjb-kaioken"], 20),
-      techniques: buildTechniques(
-        ["kamehameha", "kaioken", "shunkan-ido", "bukujutsu", "ki-sensing"],
-        20,
-      ),
-    };
-  }
-  if (s === "future-trunks") {
-    return {
-      transformations: buildTransformations(["ssj", "ssjg", "ssjb"], 21),
-      techniques: buildTechniques(
-        ["kamehameha", "shunkan-ido", "mafuba", "hakai", "potara", "bukujutsu", "ki-sensing"],
-        21,
-      ),
-    };
-  }
-  if (s === "tournament-of-power") {
-    return {
-      transformations: buildTransformations(
-        ["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ssjb-kaioken", "ui-sign", "ui"],
-        22,
-      ),
-      techniques: buildTechniques(
-        [
-          "kamehameha",
-          "genkidama",
-          "kaioken",
-          "shunkan-ido",
-          "kienzan",
-          "taiyoken",
-          "kiai",
-          "bukujutsu",
-          "ki-sensing",
-        ],
-        22,
-      ),
-    };
-  }
-  if (s === "broly") {
-    return {
-      transformations: buildTransformations(["ssj", "ssjg", "ssjb"], 23),
-      techniques: buildTechniques(
-        ["kamehameha", "shunkan-ido", "fusion-metamol", "bukujutsu", "ki-sensing"],
-        23,
-      ),
-    };
-  }
-  if (s === "moro") {
-    return {
-      transformations: buildTransformations(["ssj", "ssjg", "ssjb", "ui-sign", "ui"], 24),
-      techniques: buildTechniques(
-        ["kamehameha", "shunkan-ido", "kienzan", "kiai", "bukujutsu", "ki-sensing"],
-        24,
-      ),
-    };
-  }
-  if (s === "granolah" || s === "black-frieza" || s === "super-hero") {
-    return {
-      transformations: buildTransformations(["ssj", "ssjg", "ssjb", "true-ui", "ui"], 25),
-      techniques: buildTechniques(
-        ["kamehameha", "shunkan-ido", "kiai", "bukujutsu", "ki-sensing"],
-        25,
-      ),
-    };
-  }
+
   if (s === "daima" || s.includes("daima")) {
     return {
       transformations: buildTransformations(["ssj", "ssj2", "ssj3", "ssj4"], 26),
-      techniques: buildTechniques(
-        ["nyoibo", "kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing"],
-        26,
-      ),
+      techniques: buildTechniques(resolveCumulativeTechniques("buu"), 26),
     };
   }
   if (s === "gt-black-star") {
     return {
       transformations: buildTransformations(["ssj", "ssj2", "ssj3"], 27),
-      techniques: buildTechniques(
-        ["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing", "zanzoken"],
-        27,
-      ),
+      techniques: buildTechniques(resolveCumulativeTechniques("buu"), 27),
     };
   }
   if (s.startsWith("gt-")) {
     return {
-      transformations: buildTransformations(["ssj", "ssj3", "golden-ozaru", "ssj4"], 28),
-      techniques: buildTechniques(
-        [
-          "kamehameha",
-          "10x-kamehameha",
-          "ryuken",
-          "genkidama",
-          "shunkan-ido",
-          "taiyoken",
-          "bukujutsu",
-          "ki-sensing",
-        ],
-        28,
-      ),
+      transformations: buildTransformations(["ssj", "ssj2", "ssj3", "golden-ozaru", "ssj4"], 28),
+      techniques: buildTechniques([...resolveCumulativeTechniques("buu"), "10x-kamehameha"], 28),
     };
   }
 
+  const transformsBySaga: Record<string, readonly string[]> = {
+    pilaf: ["ozaru"],
+    "tournament-21": ["ozaru"],
+    "red-ribbon": ["ozaru"],
+    "uranai-baba": ["ozaru"],
+    "tournament-22b": ["ozaru"],
+    "piccolo-daimao": ["ozaru"],
+    "tournament-23": [],
+    saiyan: [],
+    namek: [],
+    saga_freezer: ["ssj"],
+    retour_sur_terre: ["ssj"],
+    androids: ["ssj"],
+    cell: ["ssj", "ssj-grade2", "ssj-fp"],
+    "great-saiyaman": ["ssj", "ssj2"],
+    buu: ["ssj", "ssj2", "ssj3"],
+    oav2008: ["ssj", "ssj2", "ssj3"],
+    god: ["ssj", "ssj2", "ssj3", "ssjg"],
+    "golden-frieza": ["ssj", "ssj2", "ssj3", "ssjg", "ssjb"],
+    champa: ["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ssjb-kaioken"],
+    "future-trunks": ["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ssjb-kaioken"],
+    "tournament-of-power": ["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ssjb-kaioken", "ui-sign", "ui"],
+    broly: ["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ssjb-kaioken", "ui-sign", "ui"],
+    moro: ["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ssjb-kaioken", "ui-sign", "ui"],
+    granolah: ["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ssjb-kaioken", "ui-sign", "true-ui", "ui"],
+    "black-frieza": [
+      "ssj",
+      "ssj2",
+      "ssj3",
+      "ssjg",
+      "ssjb",
+      "ssjb-kaioken",
+      "ui-sign",
+      "true-ui",
+      "ui",
+    ],
+    "super-hero": [
+      "ssj",
+      "ssj2",
+      "ssj3",
+      "ssjg",
+      "ssjb",
+      "ssjb-kaioken",
+      "ui-sign",
+      "true-ui",
+      "ui",
+    ],
+  };
+
+  const sagaIdx = SAGA_PROGRESSION_ORDER.indexOf(s as (typeof SAGA_PROGRESSION_ORDER)[number]);
+  const seed = sagaIdx >= 0 ? sagaIdx + 4 : 29;
+  const transformKeys = transformsBySaga[s] ?? [];
+  const techKeys = resolveCumulativeTechniques(sagaIdx >= 0 ? s : "buu");
+
   return {
-    transformations: [],
-    techniques: buildTechniques(["kamehameha", "bukujutsu", "ki-sensing"], 29),
+    transformations: buildTransformations(transformKeys, seed),
+    techniques: buildTechniques(techKeys, seed),
   };
 }
 

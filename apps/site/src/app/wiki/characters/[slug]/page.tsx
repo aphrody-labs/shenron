@@ -11,6 +11,7 @@ import { WikiSectionsReader, type ReaderPanel } from "@/components/wiki/WikiSect
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterPortraitWithTransformations } from "@/components/wiki/CharacterPortraitWithTransformations";
 import { DEFAULT_POWER_SCALING_CONFIG } from "@/lib/canon-engine";
+import { mergeGokuSagaBattles } from "@/lib/character-battles-enrichment";
 import {
   buildCharacterLiveVersionChoices,
   classifyCharacterProfileBucket,
@@ -700,7 +701,7 @@ export default async function CharacterPage({
           ].join("\n\n")
         : null
     : null;
-  const variantBattles =
+  const rawVariantBattles =
     isSummaryVersion && showcasePreview
       ? getGokuPreviewBattles("goku-summary")
       : activeVariant
@@ -708,6 +709,14 @@ export default async function CharacterPage({
           ? getGokuPreviewBattles(activeVariant.slug)
           : await getShenronCharacterVariantBattles(activeVariant.id)
         : (character.battles ?? []);
+  const variantBattles =
+    !showcasePreview && activeVariant && isGokuMainCharacter
+      ? mergeGokuSagaBattles({
+          characterSlug: character.slug,
+          sagaSlug: activeVariant.sagaSlug,
+          existingBattles: rawVariantBattles,
+        })
+      : rawVariantBattles;
   const activeSagaVariants = activeVariant ? [activeVariant] : [];
   const relationRows = showcasePreview
     ? []
@@ -1768,7 +1777,7 @@ export default async function CharacterPage({
                           <div className="flex items-start justify-between gap-2">
                             <h5 className="text-sm font-bold text-white">{tech.name}</h5>
                             <span className="rounded-full border border-dbz-blue-light/25 bg-dbz-blue-light/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-blue-light">
-                              Canon / Source
+                              Source
                             </span>
                           </div>
                           <p className="text-xs leading-relaxed text-white/75">

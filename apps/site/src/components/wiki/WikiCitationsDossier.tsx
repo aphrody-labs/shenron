@@ -30,13 +30,13 @@ const TIER_STYLES: Record<
     badge: "border-emerald-400/35 bg-emerald-500/10 text-emerald-300",
     card: "border-emerald-500/25 bg-emerald-950/[0.15]",
     quote: "text-emerald-200/95",
-    label: "Canon Absolu · Manga",
+    label: "Manga Original",
   },
   supervised: {
     badge: "border-cyan-400/35 bg-cyan-500/10 text-cyan-300",
     card: "border-cyan-500/25 bg-cyan-950/[0.15]",
     quote: "text-cyan-200/95",
-    label: "Canon Supervisé",
+    label: "Œuvre Supervisée",
   },
   databook: {
     badge: "border-amber-400/35 bg-amber-500/10 text-amber-300",
