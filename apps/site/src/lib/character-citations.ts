@@ -445,6 +445,18 @@ const KID_BUU_CITATIONS: readonly WikiCitationItem[] = [
     sourceLabel: "Manga Dragon Ball, Tome 42, chap. 516–517",
     sourceHref: "/wiki/sagas/buu",
   },
+  {
+    key: "kidbuu-fullcolor-toriyama",
+    title: "Pourquoi Goku a combattu en 1 contre 1 (Full Color Vol. 6)",
+    quoteJa: "どんな敵でも、悟空は一対一で戦いたかったんだ。",
+    romaji: "Donna teki demo, Gokū wa ittai-ichi de tatakaitakatta nda.",
+    translationFr:
+      "« Quel que soit l'adversaire, Goku voulait se battre en tête-à-tête. » — Akira Toriyama explique que le refus des Potara relève du souhait de duel loyal face à un ennemi redevenu seul, et non d'une faiblesse de Kid Buu.",
+    tier: "supervised",
+    bucket: "powers",
+    sourceLabel: "Dragon Ball Full Color : Majin Boo Arc Vol. 6 (2014)",
+    sourceHref: "/wiki/interviews/db-full-color-majin-buu-arc-06",
+  },
 ];
 
 /**
