@@ -327,13 +327,24 @@ export function CharacterPageEditor() {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dbz-border/50 pt-4">
-            <a
-              href={tableHref("db_character_continuities", characterId, "versions")}
-              className="btn btn-ghost min-h-11"
-            >
-              <Couches className="h-4 w-4" />
-              {t("characterEditor.manageVersions")}
-            </a>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={tableHref("db_character_continuities", characterId, "versions")}
+                className="btn btn-ghost min-h-11"
+              >
+                <Couches className="h-4 w-4" />
+                {t("characterEditor.manageVersions")}
+              </a>
+              {versionId && (
+                <a
+                  href={`/admin/database/db_characters?editId=${encodeURIComponent(versionId)}`}
+                  className="btn btn-ghost min-h-11"
+                >
+                  <Livre className="h-4 w-4" />
+                  Portrait, stats &amp; fiche de base
+                </a>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => updateQuery({ step: "2" })}
@@ -487,13 +498,22 @@ export function CharacterPageEditor() {
 
               <div className="dbz-panel flex flex-wrap items-center justify-between gap-3 p-4">
                 <p className="text-xs text-white/60">{t("characterEditor.generalProfileHelp")}</p>
-                <a
-                  href={`/admin/wiki/studio/db_characters/${encodeURIComponent(versionId)}`}
-                  className="btn btn-ghost min-h-11"
-                >
-                  <Livre className="h-4 w-4" />
-                  {t("characterEditor.editGeneralProfile")}
-                </a>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={`/admin/database/db_characters?editId=${encodeURIComponent(versionId)}`}
+                    className="btn btn-ghost min-h-11"
+                  >
+                    <Couches className="h-4 w-4" />
+                    Image principale, stats &amp; attributs
+                  </a>
+                  <a
+                    href={`/admin/wiki/studio/db_characters/${encodeURIComponent(versionId)}`}
+                    className="btn btn-ghost min-h-11"
+                  >
+                    <Livre className="h-4 w-4" />
+                    {t("characterEditor.editGeneralProfile")}
+                  </a>
+                </div>
               </div>
             </>
           )}

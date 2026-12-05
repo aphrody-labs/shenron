@@ -4,10 +4,16 @@ import { resolveCharacterPwsProfile } from "@/lib/character-pws";
 import {
   enrichSonGokuVariants,
   isKidBuuCharacter,
+  isMajinBooMainCharacter,
   KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS,
   KID_BUU_SUPPLEMENTAL_STATS,
   KID_BUU_SUPPLEMENTAL_TECHNIQUES,
+  MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS,
+  MAJIN_BOO_SUPPLEMENTAL_STATS,
+  MAJIN_BOO_SUPPLEMENTAL_TECHNIQUES,
+  resolveSupplementalGokuSagaAbilities,
 } from "@/lib/character-saga-enrichment";
+import { resolveCharacterCitations } from "@/lib/character-citations";
 import {
   classifyCharacterProfileBucket,
   mergeCharacterRelations,
@@ -214,5 +220,36 @@ describe("Goku missing sagas & rubric placement", () => {
     ];
     const merged = mergeCharacterRelations(rows, 10);
     expect(merged.map((r) => r.name)).toEqual(["Nappa", "Son Gohan", "Krillin"]);
+  });
+
+  test("resolves Cosmology-style Japanese citations for Goku and Majin Buu family", () => {
+    for (const args of [
+      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "pilaf", variantSeries: "DB" },
+      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "saiyan", variantSeries: "DBZ" },
+      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "tournament-of-power", variantSeries: "DBS" },
+      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "gt-baby", variantSeries: "DBGT" },
+      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "daima", variantSeries: "DB_DAIMA" },
+      { characterSlug: "son-goku-xeno", characterName: "Son Goku (Xeno)" },
+      { characterSlug: "majin-boo", characterName: "Majin Boo" },
+      { characterSlug: "kid-buu-majin-buu-pur", characterName: "Kid Buu / Majin Buu Pur" },
+    ]) {
+      const cites = resolveCharacterCitations(args);
+      expect(cites.length).toBeGreaterThanOrEqual(2);
+      for (const c of cites) {
+        expect(c.quoteJa.length).toBeGreaterThan(3);
+        expect(c.translationFr.length).toBeGreaterThan(10);
+        expect(c.sourceHref?.startsWith("/wiki/")).toBe(true);
+      }
+    }
+  });
+
+  test("enriches Majin Boo and Goku GT/Daima fallback abilities", () => {
+    expect(isMajinBooMainCharacter({ id: 32, slug: "majin-boo", name: "Majin Boo" })).toBe(true);
+    expect(MAJIN_BOO_SUPPLEMENTAL_STATS.length).toBeGreaterThanOrEqual(5);
+    expect(MAJIN_BOO_SUPPLEMENTAL_TECHNIQUES.length).toBeGreaterThanOrEqual(5);
+    expect(MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS.length).toBe(4);
+    const daima = resolveSupplementalGokuSagaAbilities("son-goku", "daima");
+    expect(daima.transformations.length).toBeGreaterThan(0);
+    expect(daima.techniques.length).toBeGreaterThan(0);
   });
 });

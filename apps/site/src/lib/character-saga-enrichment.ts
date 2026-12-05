@@ -481,6 +481,316 @@ export const KID_BUU_SUPPLEMENTAL_RELATIONS: ReadonlyArray<
   },
 ];
 
+export interface SupplementalCharacterTransformation {
+  id: number;
+  name: string;
+  nameJa: string;
+  slug: string;
+  description: string;
+  sourceLabel: string;
+  sourceUrl?: string;
+}
+
+export function isMajinBooMainCharacter(character: {
+  id: number;
+  slug: string;
+  name: string;
+}): boolean {
+  return (
+    character.id === 32 ||
+    character.id === 89 ||
+    character.slug === "majin-boo" ||
+    character.slug === "super-buu" ||
+    (/^majin\s*boo|super\s*buu/i.test(character.name) && !isKidBuuCharacter(character))
+  );
+}
+
+export const MAJIN_BOO_SUPPLEMENTAL_STATS: ReadonlyArray<{
+  label: string;
+  value: string;
+  accent?: string;
+}> = [
+  { label: "Appellation japonaise", value: "魔人ブウ (Majin Bū)", accent: "orange" },
+  { label: "Première apparition (Manga)", value: "Tome 39, chapitre 460", accent: "cyan" },
+  { label: "Première apparition (Anime)", value: "Dragon Ball Z, épisode 232", accent: "cyan" },
+  {
+    label: "Formes principales",
+    value: "Gros Buu (Innocent) · Buu Maléfique · Super Buu (Buutenks / Buuhan) · Kid Buu",
+    accent: "purple",
+  },
+  {
+    label: "Influence",
+    value: "Absorption du Grand Kaïōshin (tempérament joueur & bon cœur)",
+    accent: "gold",
+  },
+  { label: "Meilleur ami", value: "Mr Satan & le chien Bee", accent: "green" },
+];
+
+export const MAJIN_BOO_SUPPLEMENTAL_TECHNIQUES: readonly SupplementalCharacterTechnique[] = [
+  {
+    id: -9101,
+    name: "Rayon transfigurateur (Chocolat / Bonbon)",
+    slug: "rayon-transfigurateur",
+    description:
+      "Rayon émis par l'antenne céphalique transformant sa cible en friandise, utilisé contre Dabra, Chi-Chi et les habitants de la Terre (Manga, Tomes 39–41).",
+    sourceLabel: "Manga Dragon Ball, Tomes 39–41",
+    sourceUrl: "/wiki/sagas/buu",
+  },
+  {
+    id: -9102,
+    name: "Absorption corporelle",
+    slug: "absorption",
+    description:
+      "Enveloppe un adversaire avec un fragment de son corps détaché pour assimiler sa puissance, son intelligence et ses techniques (Gotenks, Piccolo, Gohan).",
+    sourceLabel: "Manga Dragon Ball, Tomes 41–42",
+    sourceUrl: "/wiki/sagas/buu",
+  },
+  {
+    id: -9103,
+    name: "Régénération cellulaire",
+    slug: "regeneration",
+    description:
+      "Se reconstitue à partir de la moindre particule de fumée ou de matière rose, même après l'explosion finale de Majin Vegeta (Manga, Tome 39, chap. 467).",
+    sourceLabel: "Manga Dragon Ball, Tome 39, chap. 467",
+    sourceUrl: "/wiki/sagas/buu",
+  },
+  {
+    id: -9104,
+    name: "Vice Shout (Cri dimensionnel)",
+    slug: "vice-shout",
+    description:
+      "Hurlement d'une intensité telle qu'il déchire la barrière dimensionnelle de la Salle de l'Esprit et du Temps pour en sortir (Super Buu, Tome 41, chap. 492).",
+    sourceLabel: "Manga Dragon Ball, Tome 41, chap. 492",
+    sourceUrl: "/wiki/sagas/buu",
+  },
+  {
+    id: -9105,
+    name: "Human Extinction Attack",
+    slug: "human-extinction-attack",
+    description:
+      "Salve de rayons téléguidés depuis le Palais de Dieu éliminant presque toute l'humanité en quelques instants (Super Buu, Tome 41, chap. 489).",
+    sourceLabel: "Manga Dragon Ball, Tome 41, chap. 489",
+    sourceUrl: "/wiki/sagas/buu",
+  },
+  {
+    id: -9106,
+    name: "Guérison instantanée",
+    slug: "guerison",
+    description:
+      "Soigne instantanément les blessures et rend la vue au jeune garçon aveugle avant de se lier d'amitié avec Mr Satan et Bee (Manga, Tome 40, chap. 483).",
+    sourceLabel: "Manga Dragon Ball, Tome 40, chap. 483",
+    sourceUrl: "/wiki/sagas/buu",
+  },
+];
+
+export const MAJIN_BOO_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS: ReadonlyArray<{
+  key: string;
+  label: string;
+  accent: "gold" | "cyan" | "green" | "orange";
+  body: string;
+}> = [
+  {
+    key: "origine-du-nom",
+    label: "Origine du nom",
+    accent: "cyan",
+    body: "Comme **Bibidi** et **Babidi**, le nom **Buu** (魔人ブウ, *Majin Bū*) provient de la formule magique *« Bibbidi-Bobbidi-Boo »* de *Cendrillon* (1950). Akira Toriyama a conçu ces trois noms comme un trio magique cohérent.",
+  },
+  {
+    key: "apparitions",
+    label: "Apparitions",
+    accent: "green",
+    body: "- **Manga original (*Dragon Ball*)** : Tomes 39 à 42 (chapitres 460 à 519), de sa sortie du cocon jusqu'à sa vie paisible aux côtés de Mr Satan.\n- **Anime *Dragon Ball Z* / *Kai*** : Épisodes 232 à 291 (*DBZ*).\n- ***Dragon Ball Super* & *Dragon Ball GT*** : Membre comique et attachant de l'entourage de Mr Satan ; s'endort avant le Tournoi du Pouvoir dans *DBS* (après un combat d'entraînement en forme mince) et fusionne avec Oob dans *DBGT*.",
+  },
+  {
+    key: "donnees-canoniques-databooks",
+    label: "Données Canoniques & Databooks Officiels",
+    accent: "orange",
+    body: "Selon le *Daizenshuu 7*, le Gros Buu porte l'empreinte du **Grand Kaïōshin** qu'il avait absorbé des millions d'années plus tôt, ce qui explique son caractère naïf, gourmand et finalement pacifique auprès de Mr Satan. Lorsque sa part maléfique se sépare (Tome 41, chap. 485) et l'absorbe, elle devient **Super Buu**, au corps plus athlétique et agressif.",
+  },
+  {
+    key: "anecdotes",
+    label: "Anecdotes",
+    accent: "gold",
+    body: "- **Nom civil** : Lors de l'arc final et dans *Dragon Ball Super*, le Gros Buu devient officiellement **Mr Boo** et vit chez Mr Satan.\n- **Passion culinaire** : Il transforme ses adversaires en bonbons et chocolats mais voue une véritable passion aux gâteaux, puddings et glaces.",
+  },
+];
+
+export const MAJIN_BOO_SUPPLEMENTAL_SOURCES: readonly WikiSource[] = [
+  {
+    n: 1,
+    kind: "canon_reference",
+    label: "Manga Dragon Ball, Tomes 39–42, chapitres 460–519 (Akira Toriyama, Shueisha)",
+    url: "/wiki/sagas/buu",
+  },
+  {
+    n: 2,
+    kind: "databook",
+    label: "Daizenshuu 7 : Daijiten — Fiche Majin Boo & absorptions",
+    url: "/wiki/databooks/4",
+  },
+  {
+    n: 3,
+    kind: "databook",
+    label: "Chōzenshū 4 : Dragon Ball Super Encyclopedia",
+    url: "/wiki/databooks/19",
+  },
+];
+
+/**
+ * Provides sourced fallback transformations and techniques for Son Goku sagas
+ * (especially GT, Daima, Bardock, DBS manga arcs, and alternate versions)
+ * when the DB variant row has empty `transformationIds` or `techniqueIds`.
+ */
+export function resolveSupplementalGokuSagaAbilities(
+  characterSlug: string,
+  sagaSlug: string | null | undefined,
+): {
+  transformations: readonly SupplementalCharacterTransformation[];
+  techniques: readonly SupplementalCharacterTechnique[];
+} {
+  const s = (sagaSlug ?? "").toLowerCase();
+
+  if (characterSlug === "son-goku-xeno") {
+    return {
+      transformations: [
+        {
+          id: -9201,
+          name: "Super Saiyan 4 (Limit Breaker)",
+          nameJa: "超サイヤ人4（限界突破）",
+          slug: "super-saiyan-4",
+          description:
+            "Forme signature de Xeno Goku dans Super Dragon Ball Heroes, si puissante que Chronoa en restreint l'usage.",
+          sourceLabel: "Super Dragon Ball Heroes",
+          sourceUrl: "/wiki/sagas/prison-planet",
+        },
+      ],
+      techniques: [
+        {
+          id: -9301,
+          name: "10x Kamehameha & Ryūken",
+          slug: "kamehameha",
+          description:
+            "Combine le Kamehameha rouge décuplé, le Nyoibō et le Poing du Dragon pour protéger les lignes temporelles.",
+          sourceLabel: "Super Dragon Ball Heroes",
+          sourceUrl: "/wiki/techniques/kamehameha",
+        },
+      ],
+    };
+  }
+
+  if (characterSlug === "son-goku-cc") {
+    return {
+      transformations: [
+        {
+          id: -9202,
+          name: "Super Saiyan Blue & Ultra Instinct",
+          nameJa: "超サイヤ人ブルー・身勝手の極意",
+          slug: "ultra-instinct",
+          description:
+            "Goku Capsule Corp maîtrise le Super Saiyan Blue, l'Ultra Instinct et l'énergie de l'Arbre Universel.",
+          sourceLabel: "Super Dragon Ball Heroes",
+          sourceUrl: "/wiki/sagas/big-bang-mission",
+        },
+      ],
+      techniques: [
+        {
+          id: -9302,
+          name: "Kamehameha Divin & Shunkan Idō",
+          slug: "kamehameha",
+          description: "Enchaînements divins et téléportation instantanée en combat multiversel.",
+          sourceLabel: "Super Dragon Ball Heroes",
+          sourceUrl: "/wiki/techniques/kamehameha",
+        },
+      ],
+    };
+  }
+
+  if (s === "daima" || s.includes("daima")) {
+    return {
+      transformations: [
+        {
+          id: -9203,
+          name: "Super Saiyan 1 / 2 / 3 & Super Saiyan 4 (Daima)",
+          nameJa: "超サイヤ人4（DAIMA）",
+          slug: "super-saiyan-4",
+          description:
+            "Éveille le SSJ1, SSJ2, SSJ3 dans son corps miniaturisé puis débloque le Super Saiyan 4 dans le Royaume des Démons grâce à Neva.",
+          sourceLabel: "Dragon Ball Daima",
+          sourceUrl: "/wiki/sagas/daima",
+        },
+      ],
+      techniques: [
+        {
+          id: -9303,
+          name: "Nyoibō & Kamehameha",
+          slug: "kamehameha",
+          description:
+            "Reprend le bâton magique Nyoibō pour compenser sa taille réduite et achève Gomah d'un Kamehameha.",
+          sourceLabel: "Dragon Ball Daima",
+          sourceUrl: "/wiki/techniques/kamehameha",
+        },
+      ],
+    };
+  }
+
+  if (s.startsWith("gt-")) {
+    return {
+      transformations:
+        s === "gt-black-star"
+          ? [
+              {
+                id: -9204,
+                name: "Super Saiyan & Super Saiyan 3 (mini)",
+                nameJa: "超サイヤ人3",
+                slug: "super-saiyan-3",
+                description:
+                  "Conserve l'accès au Super Saiyan et brièvement au SSJ3 malgré son rajeunissement.",
+                sourceLabel: "Dragon Ball GT, ép. 1–24",
+                sourceUrl: "/wiki/sagas/gt-black-star",
+              },
+            ]
+          : [
+              {
+                id: -9205,
+                name: "Golden Ōzaru & Super Saiyan 4",
+                nameJa: "黄金大猿・超サイヤ人4",
+                slug: "super-saiyan-4",
+                description:
+                  "Fusionne la puissance du Grand Singe Doré et la raison humaine pour atteindre le Super Saiyan 4.",
+                sourceLabel: "Dragon Ball GT, ép. 34–64",
+                sourceUrl: "/wiki/sagas/gt-baby",
+              },
+            ],
+      techniques: [
+        {
+          id: -9304,
+          name: "10x Kamehameha · Ryūken · Super Genkidama",
+          slug: "kamehameha",
+          description:
+            "Déploie le Kamehameha x10 contre Baby, le Poing du Dragon contre Super C-17 et le Super Genkidama universel contre Omega Shenron.",
+          sourceLabel: "Dragon Ball GT",
+          sourceUrl: "/wiki/techniques/kamehameha",
+        },
+      ],
+    };
+  }
+
+  return {
+    transformations: [],
+    techniques: [
+      {
+        id: -9305,
+        name: "Kamehameha & arts martiaux de l'École de la Tortue",
+        slug: "kamehameha",
+        description:
+          "Technique signature transmise par Tortue Géniale et déclinée à chaque palier de puissance de Son Goku.",
+        sourceLabel: "Manga Dragon Ball · Daizenshuu 7",
+        sourceUrl: "/wiki/techniques/kamehameha",
+      },
+    ],
+  };
+}
+
 export function isKidBuuCharacter(character: { id: number; slug: string; name: string }): boolean {
   return (
     character.id === 90 ||
