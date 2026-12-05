@@ -512,6 +512,19 @@ const GOKU_BATTLES_BY_SAGA: Record<string, readonly BattleSeed[]> = {
       opponentTokens: ["kidbuu", "buupur"],
     },
   ],
+  "end-of-z": [
+    {
+      slug: "goku-vs-oob-28e-tenkaichi",
+      title: "Son Goku vs Oob (28e Tenkaichi Budōkai — End of Z)",
+      titleJa: "孫悟空 VS ウーブ（第28回天下一武道会）",
+      series: "DBZ",
+      winnerName: "Match interrompu (départ pour l'entraînement d'Oob)",
+      climaxSummary:
+        "Dix ans après Majin Buu (An 784), Goku provoque volontairement Oob pour réveiller le ki dormant du réincarné de Kid Buu, échange des coups à jeu égal puis quitte le tournoi avec lui pour devenir son maître (Manga, Tome 42, chap. 518–519 · DBZ ép. 289–291).",
+      location: "Île Papaya — 28e Tenkaichi Budōkai",
+      opponentTokens: ["oob", "uub"],
+    },
+  ],
   god: [
     {
       slug: "goku-vs-beerus-bog",
