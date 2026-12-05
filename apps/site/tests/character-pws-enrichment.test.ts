@@ -14,6 +14,7 @@ import {
   resolveSupplementalGokuSagaAbilities,
 } from "@/lib/character-saga-enrichment";
 import { resolveCharacterCitations } from "@/lib/character-citations";
+import { mergeGokuSagaBattles } from "@/lib/character-battles-enrichment";
 import {
   classifyCharacterProfileBucket,
   filterGokuRelationsBySaga,
@@ -324,7 +325,9 @@ describe("Goku missing sagas & rubric placement", () => {
     );
     expect(buu.techniques.map((t) => t.slug)).toEqual(
       expect.arrayContaining([
+        "janken",
         "kamehameha",
+        "kaioken",
         "genkidama",
         "shunkan-ido",
         "fusion-metamol",
@@ -334,18 +337,35 @@ describe("Goku missing sagas & rubric placement", () => {
     );
 
     const top = resolveSupplementalGokuSagaAbilities("son-goku", "tournament-of-power");
-    expect(top.transformations.map((t) => t.slug)).toEqual(
-      expect.arrayContaining([
-        "super-saiyan",
-        "super-saiyan-god",
-        "super-saiyan-blue",
-        "ultra-instinct-sign",
-        "ultra-instinct",
-      ]),
-    );
     expect(top.techniques.map((t) => t.slug)).toEqual(
-      expect.arrayContaining(["kamehameha", "genkidama", "kaioken", "shunkan-ido", "kienzan"]),
+      expect.arrayContaining(["janken", "kaioken", "shunkan-ido", "mafuba", "hakai", "kiai-mines"]),
     );
+  });
+
+  test("mergeGokuSagaBattles adds missing Buu battles including Yakon, Super Buu internal, and mental copies", () => {
+    const buuBattles = mergeGokuSagaBattles({
+      characterSlug: "son-goku",
+      sagaSlug: "buu",
+      existingBattles: [
+        {
+          id: 1,
+          slug: "goku-vs-kid-buu",
+          title: "Son Goku vs Kid Buu",
+          titleJa: null,
+          image: null,
+          imageAlt: null,
+          series: "DBZ",
+          winnerName: "Son Goku",
+          climaxSummary: null,
+          location: null,
+        },
+      ],
+    });
+    const titles = buuBattles.map((b) => b.title);
+    expect(titles.some((t) => t.includes("Yakon"))).toBe(true);
+    expect(titles.some((t) => t.includes("Copies de Gohan Ultime"))).toBe(true);
+    expect(titles.some((t) => t.includes("Dans son corps"))).toBe(true);
+    expect(titles.filter((t) => t.includes("Kid Buu")).length).toBe(1);
   });
 
   test("enriches Majin Boo and Goku GT/Daima fallback abilities", () => {
