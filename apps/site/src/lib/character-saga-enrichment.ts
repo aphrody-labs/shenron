@@ -407,6 +407,24 @@ export const KID_BUU_SUPPLEMENTAL_TECHNIQUES: readonly SupplementalCharacterTech
     sourceLabel: "Manga Dragon Ball, Tome 42, chap. 510",
     sourceUrl: "/wiki/manga/20510",
   },
+  {
+    id: -9008,
+    name: "Endurance illimitée & absence d'entrave mentale",
+    slug: "endurance-illimitee",
+    description:
+      "À la différence de Goku Super Saiyan 3 dont le ki s'effondre sur la durée, Kid Buu ne ressent aucune fatigue physique et maintient un débit énergétique constant malgré des désintégrations répétées (Manga, Tome 42, chap. 510–513).",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 510–513",
+    sourceUrl: "/wiki/manga/20510",
+  },
+  {
+    id: -9009,
+    name: "Absorption originelle (Kaïōshin du Sud & Grand Kaïōshin)",
+    slug: "absorption-majin",
+    description:
+      "Capacité d'absorber des adversaires pour en assimiler la puissance — bien que l'assimilation du Grand Kaïōshin ait paradoxalement bridé sa dangerosité et sa puissance brute (Manga, Tome 42, chap. 508).",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 508",
+    sourceUrl: "/wiki/manga/20508",
+  },
 ];
 
 export const KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS: ReadonlyArray<{
@@ -415,6 +433,12 @@ export const KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS: ReadonlyArray<{
   accent: "gold" | "cyan" | "green" | "orange";
   body: string;
 }> = [
+  {
+    key: "puissance-kid-buu-demonstration",
+    label: "Pourquoi Kid Buu est le Majin le plus puissant (Dossier sourcé)",
+    accent: "orange",
+    body: "L'analyse croisée du manga original, de *Dragon Ball Super*, de l'adaptation animée officielle et des encyclopédies supervisées converge vers un constat factuel : **Majin Buu Pur (Kid Buu)** représente le sommet de la lignée Majin.\n\n### 1. Le retrait de l'entrave du Grand Kaïōshin (Manga, Tome 42, chap. 508)\nLorsque toutes les absorptions — y compris le Gros Buu contenant le **Grand Kaïōshin** — sont retirées, Kaïōshin (Shin) explique explicitement que les absorptions des Kaïōshin avaient *réduit et bridé* la puissance originelle de Buu pour le rendre plus docile, et conclut immédiatement que Buu est revenu à sa forme **« la plus redoutable et dangereuse de toutes »** (*一番厄介な魔人ブウ*).\n\n### 2. L'illusion de la taille et du duel loyal (Chap. 508–512)\nAu premier regard sur la silhouette enfantine de Kid Buu (chap. 508), Goku et Vegeta sous-estiment brièvement sa force avant même qu'il ne déploie son ki réel et ne pulvérise instantanément la Terre. De même, si Goku refuse les Potara sur le Kaiōshinkai (chap. 509), c'est par fierté saiyan face à un adversaire redevenu unique — un pari qu'il reconnaît avoir perdu dès que l'endurance infinie et la puissance réelle de Kid Buu le mènent à l'épuisement total en Super Saiyan 3 (chap. 510–512).\n\n### 3. Le verdict unanime des guides officiels et de l'anime\n- ***Daizenshuu 2 : Story Guide* & *Chōzenshū 4* (pl. 24)** désignent explicitement Kid Buu comme **« l'ennemi le plus fort de l'univers »** (*宇宙最強の敵*) et l'ultime adversaire de *Dragon Ball Z*.\n- **Anime *Dragon Ball Z* (ép. 276–286) & *DBZ Kai*** : le narrateur, Kaïōshin et Goku lui-même affirment à plusieurs reprises que sa puissance comme sa férocité dépassent tout ce que ses formes précédentes ont montré.\n\n### 4. L'épreuve matérielle du Super Genkidama & le ki divin d'Oob\nPour vaincre Kid Buu, l'alliance de Goku SSJ3, Vegeta SSJ2 et Mr. Buu ne suffit pas : il faut restaurer la Terre, mobiliser le **Super Genkidama** alimenté par l'énergie combinée de toute la Terre (incluant Gohan Ultime, Goten, Trunks et Piccolo), de Namek et de l'Autre Monde, puis un vœu supplémentaire à Porunga pour restaurer la force de Goku (chap. 516–517). Enfin, dans ***Dragon Ball Super* (chap. 66)**, Oob — réincarnation directe de Kid Buu — hérite de l'immense **ki divin** du Grand Kaïōshin qui sommeillait en Kid Buu, permettant à lui seul de recharger Goku jusqu'à l'Ultra Instinct Maîtrisé contre Moro-73.",
+  },
   {
     key: "origine-du-nom",
     label: "Origine du nom",
@@ -444,27 +468,27 @@ export const KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS: ReadonlyArray<{
 export const KID_BUU_SUPPLEMENTAL_SOURCES: readonly WikiSource[] = [
   {
     n: 1,
-    kind: "canon_reference",
-    label: "Manga Dragon Ball, Tome 42, chapitres 508–517 (Akira Toriyama, Shueisha)",
-    url: "/wiki/manga/20508",
+    kind: "manga",
+    label: "Manga Dragon Ball — Tome 42, chapitres 508 à 518",
+    url: "/wiki/sagas/buu",
   },
   {
     n: 2,
     kind: "databook",
-    label: "Daizenshuu 2 : Story Guide — Chapitre final & portrait de Majin Buu Pur",
-    url: "/wiki/databooks/2",
+    label: "Daizenshuu 2 : Story Guide & Chōzenshū 4 (pl. 24)",
+    url: "/wiki/databooks/19",
   },
   {
     n: 3,
     kind: "databook",
-    label: "Chōzenshū 4 : Dragon Ball Super Encyclopedia (planche 24)",
-    url: "/wiki/databooks/19",
+    label: "Daizenshuu 7 : Daijiten · Fiche Majin Boo",
+    url: "/wiki/databooks/4",
   },
   {
     n: 4,
-    kind: "databook",
-    label: "Daizenshuu 7 : Daijiten — Dictionnaire des techniques & personnages",
-    url: "/wiki/databooks/4",
+    kind: "manga",
+    label: "Dragon Ball Super Manga — Tome 15, chap. 66 (Ki divin d'Oob)",
+    url: "/wiki/sagas/moro",
   },
 ];
 

@@ -101,11 +101,19 @@ describe("character PWS per saga & version", () => {
     expect(KID_BUU_SUPPLEMENTAL_STATS.length).toBeGreaterThanOrEqual(6);
     expect(KID_BUU_SUPPLEMENTAL_TECHNIQUES.length).toBeGreaterThanOrEqual(6);
     expect(KID_BUU_SUPPLEMENTAL_COMPLEMENTARY_SECTIONS.map((s) => s.key)).toEqual([
+      "puissance-kid-buu-demonstration",
       "origine-du-nom",
       "apparitions",
       "donnees-canoniques-databooks",
       "anecdotes",
     ]);
+    expect(
+      classifyCharacterProfileBucket(
+        "puissance-kid-buu-demonstration",
+        "Pourquoi Kid Buu est le Majin le plus puissant (Dossier sourcé)",
+        "",
+      ),
+    ).toBe("powers");
   });
 });
 
