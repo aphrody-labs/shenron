@@ -1537,60 +1537,82 @@ export default async function CharacterPage({
               );
             })}
             transformationNodes={activeSagaVariants.map((variant) => {
+              const normalizeAbilityKey = (value: string) =>
+                value
+                  .normalize("NFKD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "");
               const items = character.transformations.filter((item) =>
                 variant.transformationIds?.includes(item.id),
               );
-              if (items.length > 0) {
-                return transformationCards(items, `transformations-${variant.id}`);
-              }
+              const existingTransformKeys = new Set(
+                items.flatMap((item) => [
+                  normalizeAbilityKey(item.slug),
+                  normalizeAbilityKey(item.name),
+                ]),
+              );
               const fallbackAbilities =
                 isGokuMainCharacter ||
                 character.slug === "son-goku-xeno" ||
-                character.slug === "son-goku-cc"
+                character.slug === "son-goku-cc" ||
+                character.slug === "son-goku-god-fusion" ||
+                character.slug === "son-goku-jump-force"
                   ? resolveSupplementalGokuSagaAbilities(character.slug, variant.sagaSlug)
                   : null;
-              if (fallbackAbilities && fallbackAbilities.transformations.length > 0) {
+              const extraTransformations = (fallbackAbilities?.transformations ?? []).filter(
+                (tr) =>
+                  !existingTransformKeys.has(normalizeAbilityKey(tr.slug)) &&
+                  !existingTransformKeys.has(normalizeAbilityKey(tr.name)),
+              );
+              if (items.length === 0 && extraTransformations.length === 0) {
                 return (
-                  <div key={`transformations-${variant.id}`} className="grid gap-3 sm:grid-cols-2">
-                    {fallbackAbilities.transformations.map((tr) => (
-                      <article
-                        key={tr.id}
-                        className="dbz-panel space-y-2 border-dbz-purple/25 bg-dbz-purple/[0.06] p-4"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h5 className="text-sm font-bold text-white">{tr.name}</h5>
-                            <p lang="ja" className="font-jp text-xs text-white/50">
-                              {tr.nameJa}
-                            </p>
-                          </div>
-                          <GatedWrap
-                            href={`/wiki/transformations/${tr.slug}`}
-                            className="text-[11px] font-bold text-dbz-purple hover:text-white"
-                          >
-                            Fiche →
-                          </GatedWrap>
-                        </div>
-                        <p className="text-xs leading-relaxed text-white/75">{tr.description}</p>
-                        {tr.sourceUrl ? (
-                          <GatedWrap
-                            href={tr.sourceUrl}
-                            className="inline-block font-mono text-[11px] text-dbz-blue-light hover:text-dbz-orange hover:underline"
-                          >
-                            {tr.sourceLabel} →
-                          </GatedWrap>
-                        ) : (
-                          <p className="font-mono text-[11px] text-white/50">{tr.sourceLabel}</p>
-                        )}
-                      </article>
-                    ))}
-                  </div>
+                  <p key={`transformations-${variant.id}`} className="text-sm text-white/55">
+                    {versionT("noTransformations")}
+                  </p>
                 );
               }
               return (
-                <p key={`transformations-${variant.id}`} className="text-sm text-white/55">
-                  {versionT("noTransformations")}
-                </p>
+                <div key={`transformations-${variant.id}`} className="space-y-4">
+                  {items.length > 0 &&
+                    transformationCards(items, `transformations-db-${variant.id}`)}
+                  {extraTransformations.length > 0 && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {extraTransformations.map((tr) => (
+                        <article
+                          key={tr.id}
+                          className="dbz-panel space-y-2 border-dbz-purple/25 bg-dbz-purple/[0.06] p-4"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h5 className="text-sm font-bold text-white">{tr.name}</h5>
+                              <p lang="ja" className="font-jp text-xs text-white/50">
+                                {tr.nameJa}
+                              </p>
+                            </div>
+                            <GatedWrap
+                              href={`/wiki/transformations/${tr.slug}`}
+                              className="text-[11px] font-bold text-dbz-purple hover:text-white"
+                            >
+                              Fiche →
+                            </GatedWrap>
+                          </div>
+                          <p className="text-xs leading-relaxed text-white/75">{tr.description}</p>
+                          {tr.sourceUrl ? (
+                            <GatedWrap
+                              href={tr.sourceUrl}
+                              className="inline-block font-mono text-[11px] text-dbz-blue-light hover:text-dbz-orange hover:underline"
+                            >
+                              {tr.sourceLabel} →
+                            </GatedWrap>
+                          ) : (
+                            <p className="font-mono text-[11px] text-white/50">{tr.sourceLabel}</p>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
               );
             })}
             techniqueNodes={activeSagaVariants.map((variant) => {
@@ -1608,9 +1630,38 @@ export default async function CharacterPage({
                     return versionT("techniqueSourceOther");
                 }
               };
+              const normalizeTechKey = (value: string) =>
+                value
+                  .normalize("NFKD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "");
+              const existingTechKeys = new Set(
+                [...techniquesInArc, ...knownButUnusedTechniques].flatMap(({ technique }) => [
+                  normalizeTechKey(technique.slug),
+                  normalizeTechKey(technique.name),
+                ]),
+              );
+              const candidateSupplementalTechniques = isKidBuu
+                ? KID_BUU_SUPPLEMENTAL_TECHNIQUES
+                : isMajinBooMain
+                  ? MAJIN_BOO_SUPPLEMENTAL_TECHNIQUES
+                  : isGokuMainCharacter ||
+                      character.slug === "son-goku-xeno" ||
+                      character.slug === "son-goku-cc" ||
+                      character.slug === "son-goku-god-fusion" ||
+                      character.slug === "son-goku-jump-force"
+                    ? resolveSupplementalGokuSagaAbilities(character.slug, variant.sagaSlug)
+                        .techniques
+                    : [];
+              const extraTechniques = candidateSupplementalTechniques.filter(
+                (tech) =>
+                  !existingTechKeys.has(normalizeTechKey(tech.slug)) &&
+                  !existingTechKeys.has(normalizeTechKey(tech.name)),
+              );
               return (
                 <div key={`techniques-${variant.id}`} className="space-y-5">
-                  {techniquesInArc.length > 0 ? (
+                  {techniquesInArc.length > 0 && (
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
                       {techniquesInArc.map(({ technique }) => {
                         const uses = currentTechniqueUses.filter(
@@ -1713,21 +1764,10 @@ export default async function CharacterPage({
                         );
                       })}
                     </div>
-                  ) : isKidBuu ||
-                    isMajinBooMain ||
-                    isGokuMainCharacter ||
-                    character.slug === "son-goku-xeno" ||
-                    character.slug === "son-goku-cc" ? (
+                  )}
+                  {extraTechniques.length > 0 && (
                     <div className="grid gap-3 sm:grid-cols-2">
-                      {(isKidBuu
-                        ? KID_BUU_SUPPLEMENTAL_TECHNIQUES
-                        : isMajinBooMain
-                          ? MAJIN_BOO_SUPPLEMENTAL_TECHNIQUES
-                          : resolveSupplementalGokuSagaAbilities(
-                              character.slug,
-                              variant.sagaSlug,
-                            ).techniques
-                      ).map((tech) => (
+                      {extraTechniques.map((tech) => (
                         <article
                           key={tech.id}
                           className="dbz-panel space-y-2 border-dbz-blue-light/20 p-4"
@@ -1735,7 +1775,7 @@ export default async function CharacterPage({
                           <div className="flex items-start justify-between gap-2">
                             <h5 className="text-sm font-bold text-white">{tech.name}</h5>
                             <span className="rounded-full border border-dbz-blue-light/25 bg-dbz-blue-light/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-blue-light">
-                              Source
+                              Canon / Source
                             </span>
                           </div>
                           <p className="text-xs leading-relaxed text-white/75">
@@ -1756,7 +1796,8 @@ export default async function CharacterPage({
                         </article>
                       ))}
                     </div>
-                  ) : (
+                  )}
+                  {techniquesInArc.length === 0 && extraTechniques.length === 0 && (
                     <p className="text-sm text-white/55">{versionT("noTechniques")}</p>
                   )}
                   {knownButUnusedTechniques.length > 0 && (
@@ -2085,15 +2126,6 @@ export default async function CharacterPage({
     variantSagaSlug: activeVariant?.sagaSlug,
     variantSeries: activeVariant?.sagaSeries,
   });
-  if (characterCitations.length > 0) {
-    panels.push({
-      key: "citations-originales",
-      label: "Citations originales",
-      group: versionT("anecdotes"),
-      accent: "green",
-      node: <WikiCitationsDossier citations={characterCitations} />,
-    });
-  }
 
   const supplementalPanelKeys = new Set(["voix", "equipe-animation"]);
   const supplementalPanels = panels.filter(
@@ -2247,6 +2279,15 @@ export default async function CharacterPage({
     profileBuckets[bucket].push(
       <div key={panel.key} className="min-w-0">
         {panel.node}
+      </div>,
+    );
+  }
+  for (const bucket of ["history", "relations", "powers", "additional"] as const) {
+    const bucketCitations = characterCitations.filter((citation) => citation.bucket === bucket);
+    if (bucketCitations.length === 0) continue;
+    profileBuckets[bucket].push(
+      <div key={`citations-${bucket}`} className="min-w-0">
+        <WikiCitationsDossier id={`citations-${bucket}`} citations={bucketCitations} />
       </div>,
     );
   }

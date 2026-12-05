@@ -641,6 +641,385 @@ export const MAJIN_BOO_SUPPLEMENTAL_SOURCES: readonly WikiSource[] = [
  * (especially GT, Daima, Bardock, DBS manga arcs, and alternate versions)
  * when the DB variant row has empty `transformationIds` or `techniqueIds`.
  */
+const GOKU_TECH_CATALOG: Record<string, Omit<SupplementalCharacterTechnique, "id">> = {
+  nyoibo: {
+    name: "Nyoibō (Bâton Magique)",
+    slug: "nyoibo",
+    description:
+      "Bâton extensible légué par Son Gohan l'ancien, arme de prédilection de Goku enfant puis repris dans Dragon Ball Daima.",
+    sourceLabel: "Manga Dragon Ball, Tome 1, chap. 1",
+    sourceUrl: "/wiki/techniques/nyoibo",
+  },
+  "kinto-un": {
+    name: "Kinto-un (Nuage Magique)",
+    slug: "kinto-un",
+    description: "Nuage supersonique offert par Tortue Géniale, réservé aux personnes au cœur pur.",
+    sourceLabel: "Manga Dragon Ball, Tome 1, chap. 4",
+    sourceUrl: "/wiki/techniques/kinto-un",
+  },
+  janken: {
+    name: "Janken (Pierre-Feuille-Ciseaux)",
+    slug: "janken",
+    description:
+      "Enchaînement à mains nues (coup de poing, paume ouverte, pique aux yeux) enseigné par Son Gohan.",
+    sourceLabel: "Manga Dragon Ball, Tome 1, chap. 7",
+    sourceUrl: "/wiki/techniques/janken",
+  },
+  kamehameha: {
+    name: "Kamehameha",
+    slug: "kamehameha",
+    description:
+      "Vague d'énergie de l'École de la Tortue reproduite par Goku au premier regard (Tome 2, chap. 14) et déclinée à chaque palier.",
+    sourceLabel: "Manga Dragon Ball, Tome 2, chap. 14",
+    sourceUrl: "/wiki/techniques/kamehameha",
+  },
+  zanzoken: {
+    name: "Zanzōken (Image Rémanente)",
+    slug: "zanzoken",
+    description:
+      "Déplacement à très haute vitesse laissant des images rémanentes pour tromper l'adversaire.",
+    sourceLabel: "Manga Dragon Ball, Tome 4, chap. 45",
+    sourceUrl: "/wiki/techniques/zanzoken",
+  },
+  kyoken: {
+    name: "Kyōken (Chien Enragé)",
+    slug: "kyoken",
+    description:
+      "Attaque sauvage et imprévisible improvisée par Goku contre Jackie Chun lors du 21e Tenkaichi Budōkai.",
+    sourceLabel: "Manga Dragon Ball, Tome 5, chap. 51",
+    sourceUrl: "/wiki/techniques/kyoken",
+  },
+  "saru-ken": {
+    name: "Saru-ken (Technique du Singe)",
+    slug: "saru-ken",
+    description:
+      "Imitation acrobatique des mouvements d'un singe pour esquiver et contre-attaquer.",
+    sourceLabel: "Manga Dragon Ball, Tome 5, chap. 51",
+    sourceUrl: "/wiki/techniques/saru-ken",
+  },
+  "hasshu-ken": {
+    name: "Hasshu-ken (Poing des Huit Mains)",
+    slug: "hasshu-ken",
+    description:
+      "Parade et frappe ultra-rapides donnant l'illusion de huit bras simultanés face au Shiyō-ken de Ten Shin Han.",
+    sourceLabel: "Manga Dragon Ball, Tome 11, chap. 130",
+    sourceUrl: "/wiki/techniques/hasshu-ken",
+  },
+  "chobakuretsumaha-kamehameha": {
+    name: "Super Kamehameha (Chō Kamehameha)",
+    slug: "super-kamehameha",
+    description:
+      "Version concentrée et surpuissante du Kamehameha développée pour vaincre Piccolo Jr. au 23e Tournoi.",
+    sourceLabel: "Manga Dragon Ball, Tome 16, chap. 187",
+    sourceUrl: "/wiki/techniques/kamehameha",
+  },
+  "ashi-kamehameha": {
+    name: "Kamehameha des Pieds",
+    slug: "ashi-kamehameha",
+    description:
+      "Kamehameha projeté par les pieds pour se propulser en plein ciel avant de maîtriser le Bukūjutsu.",
+    sourceLabel: "Manga Dragon Ball, Tome 16, chap. 186",
+    sourceUrl: "/wiki/techniques/kamehameha",
+  },
+  "magari-kamehameha": {
+    name: "Kamehameha Téléguidé",
+    slug: "magari-kamehameha",
+    description:
+      "Kamehameha dont Goku courbe la trajectoire en plein vol contre Piccolo Jr. puis Raditz.",
+    sourceLabel: "Manga Dragon Ball, Tome 16, chap. 188",
+    sourceUrl: "/wiki/techniques/kamehameha",
+  },
+  bukujutsu: {
+    name: "Bukūjutsu (Danse de l'Air)",
+    slug: "bukujutsu",
+    description:
+      "Lévitation et vol par maîtrise du ki, dévoilés par Goku en finale du 23e Tenkaichi Budōkai.",
+    sourceLabel: "Manga Dragon Ball, Tome 16, chap. 193",
+    sourceUrl: "/wiki/techniques/bukujutsu",
+  },
+  "ki-sensing": {
+    name: "Perception du Ki (Ki o kanjiru)",
+    slug: "perception-du-ki",
+    description:
+      "Détection des auras et de la puissance à distance, apprise auprès de Mr. Popo et Kami-sama.",
+    sourceLabel: "Manga Dragon Ball, Tome 14, chap. 164",
+    sourceUrl: "/wiki/techniques/perception-du-ki",
+  },
+  kiai: {
+    name: "Kiai (Onde de choc de ki)",
+    slug: "kiai",
+    description:
+      "Projection d'une onde de pression invisible par les yeux ou la paume pour repousser ou creuser.",
+    sourceLabel: "Manga Dragon Ball, Tome 27, chap. 318",
+    sourceUrl: "/wiki/techniques/kiai",
+  },
+  taiyoken: {
+    name: "Taiyōken (Morsure du Soleil)",
+    slug: "taiyoken",
+    description:
+      "Éclair aveuglant émis depuis le visage, emprunté à Ten Shin Han et utilisé contre Ten Shin Han, Vegeta Ōzaru et Freezer.",
+    sourceLabel: "Manga Dragon Ball, Tome 15, chap. 178",
+    sourceUrl: "/wiki/techniques/taiyoken",
+  },
+  kaioken: {
+    name: "Kaiōken",
+    slug: "kaioken",
+    description:
+      "Technique de Maître Kaiō multipliant brièvement la force, la vitesse et le ki (×2, ×3, ×4, ×10, ×20).",
+    sourceLabel: "Manga Dragon Ball, Tome 19, chap. 226",
+    sourceUrl: "/wiki/techniques/kaioken",
+  },
+  genkidama: {
+    name: "Genkidama",
+    slug: "genkidama",
+    description:
+      "Sphère d'énergie vitale recueillie auprès des êtres vivants et astres, enseignée par Maître Kaiō.",
+    sourceLabel: "Manga Dragon Ball, Tome 19, chap. 212",
+    sourceUrl: "/wiki/techniques/genkidama",
+  },
+  telepathie: {
+    name: "Télépathie & Lecture des souvenirs",
+    slug: "telepathie",
+    description:
+      "Lecture directe des souvenirs par contact (Krilin sur Namek) et communication mentale à distance.",
+    sourceLabel: "Manga Dragon Ball, Tome 24, chap. 279",
+    sourceUrl: "/wiki/techniques/telepathie",
+  },
+  "shunkan-ido": {
+    name: "Shunkan Idō (Déplacement Instantané)",
+    slug: "shunkan-ido",
+    description:
+      "Téléportation instantanée par verrouillage d'une signature de ki, apprise sur la planète Yardrat.",
+    sourceLabel: "Manga Dragon Ball, Tome 28, chap. 336",
+    sourceUrl: "/wiki/techniques/shunkan-ido",
+  },
+  kienzan: {
+    name: "Kienzan (Disque Destructeur)",
+    slug: "kienzan",
+    description:
+      "Disque de ki tranchant utilisé contre Super Buu (Gotenks), Jiren au Tournoi du Pouvoir et Moro.",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 502",
+    sourceUrl: "/wiki/techniques/kienzan",
+  },
+  "fusion-metamol": {
+    name: "Danse de la Fusion (Metamol)",
+    slug: "fusion-metamol",
+    description:
+      "Technique de fusion apprise dans l'Autre Monde et transmise à Goten et Trunks, puis réalisée avec Vegeta (Gogeta).",
+    sourceLabel: "Manga Dragon Ball, Tome 39, chap. 469",
+    sourceUrl: "/wiki/techniques/fusion-metamol",
+  },
+  potara: {
+    name: "Fusion Potara (Vegetto)",
+    slug: "fusion-potara",
+    description:
+      "Fusion divine grâce aux Potara des Kaïōshin pour former Vegetto contre Super Buu puis Zamasu.",
+    sourceLabel: "Manga Dragon Ball, Tome 42, chap. 503",
+    sourceUrl: "/wiki/techniques/fusion-potara",
+  },
+  mafuba: {
+    name: "Mafūba (Vague d'Emprisonnement)",
+    slug: "mafuba",
+    description:
+      "Technique de scellement démoniaque apprise auprès de Tortue Géniale pour tenter de sceller Zamasu.",
+    sourceLabel: "Dragon Ball Super · Saga Trunks du Futur",
+    sourceUrl: "/wiki/techniques/mafuba",
+  },
+  hakai: {
+    name: "Hakai (Destruction — Manga DBS)",
+    slug: "hakai",
+    description:
+      "Reproduction imparfaite du ki de Destruction de Beerus contre Fusion Zamasu dans le manga Dragon Ball Super.",
+    sourceLabel: "Dragon Ball Super Manga, chap. 25",
+    sourceUrl: "/wiki/techniques/hakai",
+  },
+  ryuken: {
+    name: "Ryūken (Poing du Dragon)",
+    slug: "ryuken",
+    description:
+      "Frappe perforante invoquant un dragon d'énergie doré, employée contre Hirudegarn puis dans Dragon Ball GT.",
+    sourceLabel: "Film DBZ 13 · Dragon Ball GT, ép. 47",
+    sourceUrl: "/wiki/techniques/ryuken",
+  },
+  "10x-kamehameha": {
+    name: "10x Kamehameha",
+    slug: "10x-kamehameha",
+    description: "Variante écarlate décuplée du Kamehameha propre au Super Saiyan 4.",
+    sourceLabel: "Dragon Ball GT, ép. 35 · Super Dragon Ball Heroes",
+    sourceUrl: "/wiki/techniques/kamehameha",
+  },
+};
+
+const GOKU_TRANSFORMATION_CATALOG: Record<
+  string,
+  Omit<SupplementalCharacterTransformation, "id">
+> = {
+  ozaru: {
+    name: "Ōzaru (Grand Singe)",
+    nameJa: "大猿",
+    slug: "ozaru",
+    description:
+      "Transformation géante déclenchée à la pleine lune grâce à la queue de Saiyan (château de Pilaf et 21e Tournoi).",
+    sourceLabel: "Manga Dragon Ball, Tome 2, chap. 21",
+    sourceUrl: "/wiki/transformations/ozaru",
+  },
+  ssj: {
+    name: "Super Saiyan",
+    nameJa: "超サイヤ人",
+    slug: "super-saiyan",
+    description:
+      "Éveil légendaire déclenché par la colère après la mort de Krilin sur Namek (×50, Super Exciting Guide).",
+    sourceLabel: "Manga Dragon Ball, Tome 27, chap. 317",
+    sourceUrl: "/wiki/transformations/super-saiyan",
+  },
+  "ssj-grade2": {
+    name: "Super Saiyan Dai Ni Dankai / Dai San Dankai",
+    nameJa: "超サイヤ人第2段階・第3段階",
+    slug: "super-saiyan-grade-2",
+    description:
+      "Stades intermédiaires testés dans la Salle de l'Esprit et du Temps, écartés par Goku au profit du Full Power.",
+    sourceLabel: "Manga Dragon Ball, Tome 33, chap. 387",
+    sourceUrl: "/wiki/transformations/super-saiyan",
+  },
+  "ssj-fp": {
+    name: "Super Saiyan Full Power",
+    nameJa: "超サイヤ人フルパワー",
+    slug: "super-saiyan-full-power",
+    description:
+      "Maîtrise totale du Super Saiyan à l'état naturel, éliminant la tension nerveuse et la perte d'endurance.",
+    sourceLabel: "Manga Dragon Ball, Tome 33, chap. 390",
+    sourceUrl: "/wiki/transformations/super-saiyan",
+  },
+  ssj2: {
+    name: "Super Saiyan 2",
+    nameJa: "超サイヤ人2",
+    slug: "super-saiyan-2",
+    description:
+      "Débloqué durant les sept années d'entraînement dans l'Autre Monde (×100, Super Exciting Guide).",
+    sourceLabel: "Manga Dragon Ball, Tome 38, chap. 458",
+    sourceUrl: "/wiki/transformations/super-saiyan-2",
+  },
+  ssj3: {
+    name: "Super Saiyan 3",
+    nameJa: "超サイヤ人3",
+    slug: "super-saiyan-3",
+    description:
+      "Forme ultime du Super Saiyan classique atteinte dans l'Autre Monde, extrêmement coûteuse en énergie sur Terre.",
+    sourceLabel: "Manga Dragon Ball, Tome 40, chap. 474",
+    sourceUrl: "/wiki/transformations/super-saiyan-3",
+  },
+  ssjg: {
+    name: "Super Saiyan God",
+    nameJa: "超サイヤ人ゴッド",
+    slug: "super-saiyan-god",
+    description:
+      "Transformation au ki divin obtenue par le rituel des six Saiyans au cœur pur puis assimilée par Goku.",
+    sourceLabel: "Dragon Ball Super · Saga Battle of Gods",
+    sourceUrl: "/wiki/transformations/super-saiyan-god",
+  },
+  ssjb: {
+    name: "Super Saiyan Blue (SSGSS)",
+    nameJa: "超サイヤ人ブルー",
+    slug: "super-saiyan-blue",
+    description:
+      "Combinaison du Super Saiyan avec le ki divin du Super Saiyan God, forgée sous l'entraînement de Whis.",
+    sourceLabel: "Dragon Ball Super · Saga Résurrection de 'F'",
+    sourceUrl: "/wiki/transformations/super-saiyan-blue",
+  },
+  "ssjb-kaioken": {
+    name: "Super Saiyan Blue Kaiōken",
+    nameJa: "超サイヤ人ブルー界王拳",
+    slug: "super-saiyan-blue-kaioken",
+    description:
+      "Superposition du Kaiōken (×10 contre Hit, ×20 au Tournoi du Pouvoir) au contrôle parfait du Super Saiyan Blue.",
+    sourceLabel: "Dragon Ball Super, ép. 39 & 109",
+    sourceUrl: "/wiki/transformations/super-saiyan-blue",
+  },
+  "ui-sign": {
+    name: "Ultra Instinct Sign (Omen)",
+    nameJa: "身勝手の極意“兆”",
+    slug: "ultra-instinct-sign",
+    description:
+      "Prémice de l'état autonome divin permettant d'esquiver instinctivement sans passer par la pensée.",
+    sourceLabel: "Dragon Ball Super · Tournoi du Pouvoir",
+    sourceUrl: "/wiki/transformations/ultra-instinct",
+  },
+  ui: {
+    name: "Ultra Instinct Maîtrisé (Migatte no Gokui)",
+    nameJa: "身勝手の極意",
+    slug: "ultra-instinct",
+    description:
+      "Accomplissement complet de la technique des Anges aux cheveux argentés, porté à la maîtrise volontaire contre Moro.",
+    sourceLabel: "Dragon Ball Super · Tournoi du Pouvoir / Saga Moro",
+    sourceUrl: "/wiki/transformations/ultra-instinct",
+  },
+  "true-ui": {
+    name: "Véritable Ultra Instinct (True UI)",
+    nameJa: "真・身勝手の極意",
+    slug: "ultra-instinct",
+    description:
+      "Variante personnelle forgée contre Gas permettant à Goku d'employer l'Ultra Instinct tout en canalisant ses émotions Saiyan.",
+    sourceLabel: "Dragon Ball Super Manga · Saga Granolah, chap. 85",
+    sourceUrl: "/wiki/transformations/ultra-instinct",
+  },
+  "golden-ozaru": {
+    name: "Golden Ōzaru (Grand Singe Doré)",
+    nameJa: "黄金大猿",
+    slug: "golden-ozaru",
+    description:
+      "Stade intermédiaire de Grand Singe doré précédant l'éveil du Super Saiyan 4 sur la planète Tsuful.",
+    sourceLabel: "Dragon Ball GT, ép. 33–34",
+    sourceUrl: "/wiki/transformations/super-saiyan-4",
+  },
+  ssj4: {
+    name: "Super Saiyan 4",
+    nameJa: "超サイヤ人4",
+    slug: "super-saiyan-4",
+    description:
+      "Synthèse du pouvoir du Golden Ōzaru et de la raison humaine (DBGT) ou éveil par la magie de Neva (Daima).",
+    sourceLabel: "Dragon Ball GT, ép. 34 · Dragon Ball Daima",
+    sourceUrl: "/wiki/transformations/super-saiyan-4",
+  },
+  "ssj4-limit-breaker": {
+    name: "Super Saiyan 4 Limit Breaker",
+    nameJa: "超サイヤ人4・限界突破",
+    slug: "super-saiyan-4",
+    description: "Forme transcendée propre à Xeno Goku dans Super Dragon Ball Heroes.",
+    sourceLabel: "Super Dragon Ball Heroes · Big Bang Mission",
+    sourceUrl: "/wiki/transformations/super-saiyan-4",
+  },
+};
+
+function buildTechniques(
+  keys: readonly string[],
+  seedOffset: number,
+): SupplementalCharacterTechnique[] {
+  return keys
+    .map((key, idx) => {
+      const entry = GOKU_TECH_CATALOG[key];
+      if (!entry) return null;
+      return { id: -(9300 + seedOffset * 40 + idx), ...entry };
+    })
+    .filter((item): item is SupplementalCharacterTechnique => item !== null);
+}
+
+function buildTransformations(
+  keys: readonly string[],
+  seedOffset: number,
+): SupplementalCharacterTransformation[] {
+  return keys
+    .map((key, idx) => {
+      const entry = GOKU_TRANSFORMATION_CATALOG[key];
+      if (!entry) return null;
+      return { id: -(9200 + seedOffset * 20 + idx), ...entry };
+    })
+    .filter((item): item is SupplementalCharacterTransformation => item !== null);
+}
+
+/**
+ * Provides complete canon/databook transformations and techniques for every
+ * Son Goku saga and alternate version so no arc misses abilities Goku holds.
+ */
 export function resolveSupplementalGokuSagaAbilities(
   characterSlug: string,
   sagaSlug: string | null | undefined,
@@ -652,142 +1031,345 @@ export function resolveSupplementalGokuSagaAbilities(
 
   if (characterSlug === "son-goku-xeno") {
     return {
-      transformations: [
-        {
-          id: -9201,
-          name: "Super Saiyan 4 (Limit Breaker)",
-          nameJa: "超サイヤ人4（限界突破）",
-          slug: "super-saiyan-4",
-          description:
-            "Forme signature de Xeno Goku dans Super Dragon Ball Heroes, si puissante que Chronoa en restreint l'usage.",
-          sourceLabel: "Super Dragon Ball Heroes",
-          sourceUrl: "/wiki/sagas/prison-planet",
-        },
-      ],
-      techniques: [
-        {
-          id: -9301,
-          name: "10x Kamehameha & Ryūken",
-          slug: "kamehameha",
-          description:
-            "Combine le Kamehameha rouge décuplé, le Nyoibō et le Poing du Dragon pour protéger les lignes temporelles.",
-          sourceLabel: "Super Dragon Ball Heroes",
-          sourceUrl: "/wiki/techniques/kamehameha",
-        },
-      ],
+      transformations: buildTransformations(["ssj", "ssj3", "ssj4", "ssj4-limit-breaker"], 1),
+      techniques: buildTechniques(
+        ["nyoibo", "kamehameha", "10x-kamehameha", "bukujutsu", "shunkan-ido", "kaioken", "ryuken"],
+        1,
+      ),
     };
   }
 
   if (characterSlug === "son-goku-cc") {
     return {
-      transformations: [
-        {
-          id: -9202,
-          name: "Super Saiyan Blue & Ultra Instinct",
-          nameJa: "超サイヤ人ブルー・身勝手の極意",
-          slug: "ultra-instinct",
-          description:
-            "Goku Capsule Corp maîtrise le Super Saiyan Blue, l'Ultra Instinct et l'énergie de l'Arbre Universel.",
-          sourceLabel: "Super Dragon Ball Heroes",
-          sourceUrl: "/wiki/sagas/big-bang-mission",
-        },
-      ],
-      techniques: [
-        {
-          id: -9302,
-          name: "Kamehameha Divin & Shunkan Idō",
-          slug: "kamehameha",
-          description: "Enchaînements divins et téléportation instantanée en combat multiversel.",
-          sourceLabel: "Super Dragon Ball Heroes",
-          sourceUrl: "/wiki/techniques/kamehameha",
-        },
-      ],
+      transformations: buildTransformations(["ssj", "ssjg", "ssjb", "ui-sign", "ui"], 2),
+      techniques: buildTechniques(
+        ["kamehameha", "bukujutsu", "shunkan-ido", "kaioken", "genkidama", "taiyoken", "kienzan"],
+        2,
+      ),
     };
   }
 
+  if (characterSlug === "son-goku-god-fusion" || characterSlug === "son-goku-jump-force") {
+    return {
+      transformations: buildTransformations(["ssjb", "ui"], 3),
+      techniques: buildTechniques(["kamehameha", "bukujutsu", "shunkan-ido", "genkidama"], 3),
+    };
+  }
+
+  if (s === "saga_bardock") {
+    return { transformations: [], techniques: [] };
+  }
+  if (s === "pilaf") {
+    return {
+      transformations: buildTransformations(["ozaru"], 4),
+      techniques: buildTechniques(["nyoibo", "kinto-un", "janken", "kamehameha"], 4),
+    };
+  }
+  if (s === "tournament-21") {
+    return {
+      transformations: buildTransformations(["ozaru"], 5),
+      techniques: buildTechniques(
+        ["nyoibo", "kinto-un", "janken", "kamehameha", "zanzoken", "kyoken", "saru-ken"],
+        5,
+      ),
+    };
+  }
+  if (s === "red-ribbon" || s === "uranai-baba") {
+    return {
+      transformations: buildTransformations(["ozaru"], 6),
+      techniques: buildTechniques(["nyoibo", "kinto-un", "janken", "kamehameha", "zanzoken"], 6),
+    };
+  }
+  if (s === "tournament-22b") {
+    return {
+      transformations: buildTransformations(["ozaru"], 7),
+      techniques: buildTechniques(
+        ["nyoibo", "kinto-un", "janken", "kamehameha", "zanzoken", "hasshu-ken", "taiyoken"],
+        7,
+      ),
+    };
+  }
+  if (s === "piccolo-daimao") {
+    return {
+      transformations: buildTransformations(["ozaru"], 8),
+      techniques: buildTechniques(
+        ["nyoibo", "kinto-un", "janken", "kamehameha", "zanzoken", "taiyoken"],
+        8,
+      ),
+    };
+  }
+  if (s === "tournament-23") {
+    return {
+      transformations: [],
+      techniques: buildTechniques(
+        [
+          "kamehameha",
+          "chobakuretsumaha-kamehameha",
+          "ashi-kamehameha",
+          "magari-kamehameha",
+          "bukujutsu",
+          "ki-sensing",
+          "zanzoken",
+          "taiyoken",
+          "kiai",
+          "nyoibo",
+        ],
+        9,
+      ),
+    };
+  }
+  if (s === "saiyan") {
+    return {
+      transformations: [],
+      techniques: buildTechniques(
+        [
+          "kamehameha",
+          "chobakuretsumaha-kamehameha",
+          "magari-kamehameha",
+          "kaioken",
+          "genkidama",
+          "bukujutsu",
+          "ki-sensing",
+          "zanzoken",
+          "taiyoken",
+          "kinto-un",
+        ],
+        10,
+      ),
+    };
+  }
+  if (s === "namek") {
+    return {
+      transformations: [],
+      techniques: buildTechniques(
+        [
+          "kamehameha",
+          "chobakuretsumaha-kamehameha",
+          "kaioken",
+          "genkidama",
+          "bukujutsu",
+          "ki-sensing",
+          "zanzoken",
+          "telepathie",
+        ],
+        11,
+      ),
+    };
+  }
+  if (s === "saga_freezer") {
+    return {
+      transformations: buildTransformations(["ssj"], 12),
+      techniques: buildTechniques(
+        [
+          "kamehameha",
+          "chobakuretsumaha-kamehameha",
+          "kaioken",
+          "genkidama",
+          "bukujutsu",
+          "ki-sensing",
+          "zanzoken",
+          "taiyoken",
+          "kiai",
+          "telepathie",
+        ],
+        12,
+      ),
+    };
+  }
+  if (s === "retour_sur_terre" || s === "androids") {
+    return {
+      transformations: buildTransformations(["ssj"], 13),
+      techniques: buildTechniques(
+        [
+          "kamehameha",
+          "chobakuretsumaha-kamehameha",
+          "shunkan-ido",
+          "bukujutsu",
+          "ki-sensing",
+          "zanzoken",
+          "taiyoken",
+        ],
+        13,
+      ),
+    };
+  }
+  if (s === "cell") {
+    return {
+      transformations: buildTransformations(["ssj", "ssj-grade2", "ssj-fp"], 14),
+      techniques: buildTechniques(
+        [
+          "kamehameha",
+          "chobakuretsumaha-kamehameha",
+          "shunkan-ido",
+          "bukujutsu",
+          "ki-sensing",
+          "zanzoken",
+          "taiyoken",
+          "telepathie",
+          "kiai",
+        ],
+        14,
+      ),
+    };
+  }
+  if (s === "great-saiyaman") {
+    return {
+      transformations: buildTransformations(["ssj", "ssj2"], 15),
+      techniques: buildTechniques(
+        ["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing", "zanzoken"],
+        15,
+      ),
+    };
+  }
+  if (s === "buu") {
+    return {
+      transformations: buildTransformations(["ssj", "ssj2", "ssj3"], 16),
+      techniques: buildTechniques(
+        [
+          "kamehameha",
+          "chobakuretsumaha-kamehameha",
+          "genkidama",
+          "shunkan-ido",
+          "fusion-metamol",
+          "potara",
+          "kienzan",
+          "bukujutsu",
+          "ki-sensing",
+          "telepathie",
+          "kiai",
+        ],
+        16,
+      ),
+    };
+  }
+  if (s === "oav2008") {
+    return {
+      transformations: buildTransformations(["ssj"], 17),
+      techniques: buildTechniques(["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing"], 17),
+    };
+  }
+  if (s === "god") {
+    return {
+      transformations: buildTransformations(["ssj", "ssj2", "ssj3", "ssjg"], 18),
+      techniques: buildTechniques(
+        ["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing", "kiai"],
+        18,
+      ),
+    };
+  }
+  if (s === "golden-frieza") {
+    return {
+      transformations: buildTransformations(["ssj", "ssjg", "ssjb"], 19),
+      techniques: buildTechniques(["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing"], 19),
+    };
+  }
+  if (s === "champa") {
+    return {
+      transformations: buildTransformations(["ssj", "ssjg", "ssjb", "ssjb-kaioken"], 20),
+      techniques: buildTechniques(
+        ["kamehameha", "kaioken", "shunkan-ido", "bukujutsu", "ki-sensing"],
+        20,
+      ),
+    };
+  }
+  if (s === "future-trunks") {
+    return {
+      transformations: buildTransformations(["ssj", "ssjg", "ssjb"], 21),
+      techniques: buildTechniques(
+        ["kamehameha", "shunkan-ido", "mafuba", "hakai", "potara", "bukujutsu", "ki-sensing"],
+        21,
+      ),
+    };
+  }
+  if (s === "tournament-of-power") {
+    return {
+      transformations: buildTransformations(
+        ["ssj", "ssj2", "ssj3", "ssjg", "ssjb", "ssjb-kaioken", "ui-sign", "ui"],
+        22,
+      ),
+      techniques: buildTechniques(
+        [
+          "kamehameha",
+          "genkidama",
+          "kaioken",
+          "shunkan-ido",
+          "kienzan",
+          "taiyoken",
+          "kiai",
+          "bukujutsu",
+          "ki-sensing",
+        ],
+        22,
+      ),
+    };
+  }
+  if (s === "broly") {
+    return {
+      transformations: buildTransformations(["ssj", "ssjg", "ssjb"], 23),
+      techniques: buildTechniques(
+        ["kamehameha", "shunkan-ido", "fusion-metamol", "bukujutsu", "ki-sensing"],
+        23,
+      ),
+    };
+  }
+  if (s === "moro") {
+    return {
+      transformations: buildTransformations(["ssj", "ssjg", "ssjb", "ui-sign", "ui"], 24),
+      techniques: buildTechniques(
+        ["kamehameha", "shunkan-ido", "kienzan", "kiai", "bukujutsu", "ki-sensing"],
+        24,
+      ),
+    };
+  }
+  if (s === "granolah" || s === "black-frieza" || s === "super-hero") {
+    return {
+      transformations: buildTransformations(["ssj", "ssjg", "ssjb", "true-ui", "ui"], 25),
+      techniques: buildTechniques(
+        ["kamehameha", "shunkan-ido", "kiai", "bukujutsu", "ki-sensing"],
+        25,
+      ),
+    };
+  }
   if (s === "daima" || s.includes("daima")) {
     return {
-      transformations: [
-        {
-          id: -9203,
-          name: "Super Saiyan 1 / 2 / 3 & Super Saiyan 4 (Daima)",
-          nameJa: "超サイヤ人4（DAIMA）",
-          slug: "super-saiyan-4",
-          description:
-            "Éveille le SSJ1, SSJ2, SSJ3 dans son corps miniaturisé puis débloque le Super Saiyan 4 dans le Royaume des Démons grâce à Neva.",
-          sourceLabel: "Dragon Ball Daima",
-          sourceUrl: "/wiki/sagas/daima",
-        },
-      ],
-      techniques: [
-        {
-          id: -9303,
-          name: "Nyoibō & Kamehameha",
-          slug: "kamehameha",
-          description:
-            "Reprend le bâton magique Nyoibō pour compenser sa taille réduite et achève Gomah d'un Kamehameha.",
-          sourceLabel: "Dragon Ball Daima",
-          sourceUrl: "/wiki/techniques/kamehameha",
-        },
-      ],
+      transformations: buildTransformations(["ssj", "ssj2", "ssj3", "ssj4"], 26),
+      techniques: buildTechniques(
+        ["nyoibo", "kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing"],
+        26,
+      ),
     };
   }
-
+  if (s === "gt-black-star") {
+    return {
+      transformations: buildTransformations(["ssj", "ssj2", "ssj3"], 27),
+      techniques: buildTechniques(
+        ["kamehameha", "shunkan-ido", "bukujutsu", "ki-sensing", "zanzoken"],
+        27,
+      ),
+    };
+  }
   if (s.startsWith("gt-")) {
     return {
-      transformations:
-        s === "gt-black-star"
-          ? [
-              {
-                id: -9204,
-                name: "Super Saiyan & Super Saiyan 3 (mini)",
-                nameJa: "超サイヤ人3",
-                slug: "super-saiyan-3",
-                description:
-                  "Conserve l'accès au Super Saiyan et brièvement au SSJ3 malgré son rajeunissement.",
-                sourceLabel: "Dragon Ball GT, ép. 1–24",
-                sourceUrl: "/wiki/sagas/gt-black-star",
-              },
-            ]
-          : [
-              {
-                id: -9205,
-                name: "Golden Ōzaru & Super Saiyan 4",
-                nameJa: "黄金大猿・超サイヤ人4",
-                slug: "super-saiyan-4",
-                description:
-                  "Fusionne la puissance du Grand Singe Doré et la raison humaine pour atteindre le Super Saiyan 4.",
-                sourceLabel: "Dragon Ball GT, ép. 34–64",
-                sourceUrl: "/wiki/sagas/gt-baby",
-              },
-            ],
-      techniques: [
-        {
-          id: -9304,
-          name: "10x Kamehameha · Ryūken · Super Genkidama",
-          slug: "kamehameha",
-          description:
-            "Déploie le Kamehameha x10 contre Baby, le Poing du Dragon contre Super C-17 et le Super Genkidama universel contre Omega Shenron.",
-          sourceLabel: "Dragon Ball GT",
-          sourceUrl: "/wiki/techniques/kamehameha",
-        },
-      ],
+      transformations: buildTransformations(["ssj", "ssj3", "golden-ozaru", "ssj4"], 28),
+      techniques: buildTechniques(
+        [
+          "kamehameha",
+          "10x-kamehameha",
+          "ryuken",
+          "genkidama",
+          "shunkan-ido",
+          "taiyoken",
+          "bukujutsu",
+          "ki-sensing",
+        ],
+        28,
+      ),
     };
   }
 
   return {
     transformations: [],
-    techniques: [
-      {
-        id: -9305,
-        name: "Kamehameha & arts martiaux de l'École de la Tortue",
-        slug: "kamehameha",
-        description:
-          "Technique signature transmise par Tortue Géniale et déclinée à chaque palier de puissance de Son Goku.",
-        sourceLabel: "Manga Dragon Ball · Daizenshuu 7",
-        sourceUrl: "/wiki/techniques/kamehameha",
-      },
-    ],
+    techniques: buildTechniques(["kamehameha", "bukujutsu", "ki-sensing"], 29),
   };
 }
 

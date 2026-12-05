@@ -191,9 +191,14 @@ describe("Goku missing sagas & rubric placement", () => {
       }),
     ).toBe("powers");
     expect(
-      classifyCharacterProfileBucket("informations-complementaires", "Informations complémentaires", null, {
-        isVariantArticle: true,
-      }),
+      classifyCharacterProfileBucket(
+        "informations-complementaires",
+        "Informations complémentaires",
+        null,
+        {
+          isVariantArticle: true,
+        },
+      ),
     ).toBe("additional");
     expect(
       classifyCharacterProfileBucket("citations-originales", "Citations originales", "Anecdotes", {
@@ -254,11 +259,36 @@ describe("Goku missing sagas & rubric placement", () => {
 
   test("resolves Cosmology-style Japanese citations for Goku and Majin Buu family", () => {
     for (const args of [
-      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "pilaf", variantSeries: "DB" },
-      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "saiyan", variantSeries: "DBZ" },
-      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "tournament-of-power", variantSeries: "DBS" },
-      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "gt-baby", variantSeries: "DBGT" },
-      { characterSlug: "son-goku", characterName: "Son Goku", variantSagaSlug: "daima", variantSeries: "DB_DAIMA" },
+      {
+        characterSlug: "son-goku",
+        characterName: "Son Goku",
+        variantSagaSlug: "pilaf",
+        variantSeries: "DB",
+      },
+      {
+        characterSlug: "son-goku",
+        characterName: "Son Goku",
+        variantSagaSlug: "saiyan",
+        variantSeries: "DBZ",
+      },
+      {
+        characterSlug: "son-goku",
+        characterName: "Son Goku",
+        variantSagaSlug: "tournament-of-power",
+        variantSeries: "DBS",
+      },
+      {
+        characterSlug: "son-goku",
+        characterName: "Son Goku",
+        variantSagaSlug: "gt-baby",
+        variantSeries: "DBGT",
+      },
+      {
+        characterSlug: "son-goku",
+        characterName: "Son Goku",
+        variantSagaSlug: "daima",
+        variantSeries: "DB_DAIMA",
+      },
       { characterSlug: "son-goku-xeno", characterName: "Son Goku (Xeno)" },
       { characterSlug: "majin-boo", characterName: "Majin Boo" },
       { characterSlug: "kid-buu-majin-buu-pur", characterName: "Kid Buu / Majin Buu Pur" },
@@ -269,8 +299,53 @@ describe("Goku missing sagas & rubric placement", () => {
         expect(c.quoteJa.length).toBeGreaterThan(3);
         expect(c.translationFr.length).toBeGreaterThan(10);
         expect(c.sourceHref?.startsWith("/wiki/")).toBe(true);
+        expect(["history", "relations", "powers", "additional"]).toContain(c.bucket);
       }
     }
+  });
+
+  test("resolves complete individual Goku techniques and transformations per saga", () => {
+    const saiyan = resolveSupplementalGokuSagaAbilities("son-goku", "saiyan");
+    expect(saiyan.techniques.map((t) => t.slug)).toEqual(
+      expect.arrayContaining(["kamehameha", "kaioken", "genkidama", "bukujutsu", "zanzoken"]),
+    );
+
+    const cell = resolveSupplementalGokuSagaAbilities("son-goku", "cell");
+    expect(cell.transformations.map((t) => t.slug)).toEqual(
+      expect.arrayContaining(["super-saiyan", "super-saiyan-full-power"]),
+    );
+    expect(cell.techniques.map((t) => t.slug)).toEqual(
+      expect.arrayContaining(["kamehameha", "shunkan-ido", "bukujutsu", "taiyoken"]),
+    );
+
+    const buu = resolveSupplementalGokuSagaAbilities("son-goku", "buu");
+    expect(buu.transformations.map((t) => t.slug)).toEqual(
+      expect.arrayContaining(["super-saiyan", "super-saiyan-2", "super-saiyan-3"]),
+    );
+    expect(buu.techniques.map((t) => t.slug)).toEqual(
+      expect.arrayContaining([
+        "kamehameha",
+        "genkidama",
+        "shunkan-ido",
+        "fusion-metamol",
+        "fusion-potara",
+        "kienzan",
+      ]),
+    );
+
+    const top = resolveSupplementalGokuSagaAbilities("son-goku", "tournament-of-power");
+    expect(top.transformations.map((t) => t.slug)).toEqual(
+      expect.arrayContaining([
+        "super-saiyan",
+        "super-saiyan-god",
+        "super-saiyan-blue",
+        "ultra-instinct-sign",
+        "ultra-instinct",
+      ]),
+    );
+    expect(top.techniques.map((t) => t.slug)).toEqual(
+      expect.arrayContaining(["kamehameha", "genkidama", "kaioken", "shunkan-ido", "kienzan"]),
+    );
   });
 
   test("enriches Majin Boo and Goku GT/Daima fallback abilities", () => {
