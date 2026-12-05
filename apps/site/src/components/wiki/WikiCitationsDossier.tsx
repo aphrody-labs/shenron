@@ -3,6 +3,7 @@ import { GatedWrap } from "@/components/GatedLink";
 import { BookOpen } from "lucide-react";
 
 export type CitationTier = "canon" | "supervised" | "databook" | "derived";
+export type CitationBucket = "history" | "relations" | "powers" | "additional";
 
 export interface WikiCitationItem {
   key: string;
@@ -11,6 +12,7 @@ export interface WikiCitationItem {
   romaji?: string;
   translationFr: string;
   tier: CitationTier;
+  bucket: CitationBucket;
   sourceLabel: string;
   sourceHref?: string;
 }
@@ -51,11 +53,13 @@ const TIER_STYLES: Record<
 };
 
 export function WikiCitationsDossier({
+  id = "citations-originales",
   heading = "Citations originales & sources primaires",
   kicker = "Dossier sourcé · Version originale japonaise",
   lead = "Extraits originaux vérifiés (manga, databooks officiels et œuvres supervisées) accompagnés de leur traduction française et de liens directs vers les archives du site.",
   citations,
 }: {
+  id?: string;
   heading?: string;
   kicker?: string;
   lead?: string;
@@ -65,7 +69,7 @@ export function WikiCitationsDossier({
 
   return (
     <section
-      id="citations-originales"
+      id={id}
       className="space-y-5 rounded-2xl border border-emerald-500/25 bg-black/35 p-5 sm:p-6"
     >
       <header className="space-y-2 border-b border-white/10 pb-4">
