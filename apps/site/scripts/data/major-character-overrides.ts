@@ -1,0 +1,574 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * Curated infobox metadata, FR/JP capabilities, and Manga/Anime/Guide notes
+ * for flagship Dragon Ball characters.
+ *
+ * Strictly grounded in SOUL.md (Manga original 42 tomes > Anime DB/DBZ/DBS/Daima/GT
+ * > Daizenshuu / Chōzenshū / Super Exciting Guide).
+ */
+import type {
+  CharacterFicheCapabilityItem,
+  CharacterFicheDifference,
+  CharacterFicheInfobox,
+} from "../../src/lib/character-fiches-enrichment";
+
+export interface MajorCharacterOverride {
+  infobox?: Partial<CharacterFicheInfobox>;
+  techniques?: CharacterFicheCapabilityItem[];
+  transformations?: CharacterFicheCapabilityItem[];
+  equipment?: string[];
+  traits?: string[];
+  differencesAndGuides?: CharacterFicheDifference[];
+}
+
+export const MAJOR_CHARACTER_OVERRIDES: Record<number, MajorCharacterOverride> = {
+  1: {
+    // Son Goku
+    infobox: {
+      nicknames: ["Kakarot (カカロット)", "Le Saiyan élevé sur Terre", "Son-kun"],
+      genderFr: "Masculin",
+      birthYear: "An 737 (Planète Vegeta — Daizenshuu 7)",
+      deathYear: "An 761 (contre Raditz) · An 767 (contre Cell)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 1, Chapitre 1",
+        anime: "Dragon Ball, épisode 1",
+        guide: "Daizenshuu 7 ; Super Exciting Guide",
+      },
+    },
+    equipment: ["Nyoibō (Bâton magique)", "Kinto-un (Nuage magique)", "Dogi de l'école Kame-Sen"],
+    traits: [
+      "Cœur pur (peut monter sur le Kinto-un)",
+      "Zenkai (progression après frôlement de la mort)",
+      "Queue de Saiyan (retirée définitivement par Dieu/Kami)",
+    ],
+    differencesAndGuides: [
+      {
+        category: "guide",
+        title: "Origine et nom (Akira Toriyama & Daizenshuu 7)",
+        detail:
+          "Son Goku (孫悟空) reprend la lecture japonaise de Sun Wukong, le Roi des Singes de La Pérégrination vers l'Ouest. Akira Toriyama a conçu sa naissance sur la planète Vegeta en An 737 avec une puissance initiale de 2 BP (Daizenshuu 7, pl. 76).",
+      },
+      {
+        category: "manga-vs-anime",
+        title: "Super Saiyan Kaiōken et scènes de l'Au-delà",
+        detail:
+          "Dans le manga original, Goku n'utilise pas le Kaiōken combiné au Super Saiyan (le Super Kaiōken contre Paikuhan relève de l'arc filler du Tournoi de l'Au-delà dans l'anime DBZ, avant que le Super Saiyan Blue Kaiōken n'apparaisse dans l'anime DBS).",
+      },
+      {
+        category: "guide",
+        title: "Continuité temporelle (SOUL.md)",
+        detail:
+          "Selon SOUL.md, le parcours de Son Goku couvre les 42 tomes du manga, Dragon Ball Daima (~1 an après Majin Buu), Dragon Ball Super (~6 ans après Buu) puis Dragon Ball GT (après End of Z).",
+      },
+    ],
+  },
+  2: {
+    // Vegeta
+    infobox: {
+      nicknames: ["Prince des Saiyans", "Prince Vegeta (ベジータ王子)", "Majin Vegeta"],
+      genderFr: "Masculin",
+      birthYear: "An 732 (Planète Vegeta — Daizenshuu 7)",
+      deathYear: "An 762 (tué par Freezer sur Namek) · An 774 (sacrifice contre Majin Buu)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 17, Chapitre 204",
+        anime: "Dragon Ball Z, épisode 5 (caméo anime dès l'ép. 5)",
+        guide: "Daizenshuu 7",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Canon Garric",
+        nameJa: "ギャリック砲 (Gyarikku Hō)",
+        description:
+          "Vague d'énergie violette concentrée à deux mains, technique signature face au Kamehameha de Goku.",
+      },
+      {
+        nameFr: "Big Bang Attack",
+        nameJa: "ビッグバンアタック",
+        description: "Sphère d'énergie concentrée tirée d'une main en Super Saiyan contre C-19.",
+      },
+      {
+        nameFr: "Final Flash",
+        nameJa: "ファイナルフラッシュ",
+        description: "Rayon dévastateur chargé à deux mains utilisé contre Cell forme parfaite.",
+      },
+      {
+        nameFr: "Final Explosion",
+        nameJa: "ファイナルエクスプロージョン",
+        description:
+          "Auto-destruction libérant toute l'énergie vitale (Majin Vegeta contre Majin Buu).",
+      },
+      {
+        nameFr: "Lune artificielle (Power Ball)",
+        nameJa: "パワーボール",
+        description:
+          "Boule d'énergie émettant des ondes Brutz pour déclencher la transformation en Ōzaru.",
+      },
+    ],
+    equipment: ["Armure de combat Saiyan (modèles successifs)", "Scouter (détruit sur Terre)"],
+    traits: [
+      "Fierté royale Saiyan",
+      "Génie tactique au combat",
+      "Résistance mentale exceptionnelle (brise l'emprise de Babidi)",
+    ],
+    differencesAndGuides: [
+      {
+        category: "manga-vs-anime",
+        title: "Première apparition animée",
+        detail:
+          "Dans le manga, Vegeta apparaît pour la première fois au chapitre 204 assis sur une planète conquise avec Nappa. Dans l'anime DBZ, Toei Animation introduit un filler sur la planète Arlia (épisode 11) où ses couleurs d'armure sont temporairement vertes/oranges avant la correction officielle.",
+      },
+      {
+        category: "guide",
+        title: "Étymologie (Interview Akira Toriyama)",
+        detail:
+          "Son nom provient de l'anglais « Vegetable » (légume), en écho à la thématique alimentaire des Saiyans (Kakarot = carotte, Raditz = radis).",
+      },
+    ],
+  },
+  3: {
+    // Piccolo
+    infobox: {
+      nicknames: ["Piccolo Junior", "Ma Junior (マジュニア)", "Le Guerrier Namek"],
+      genderFr: "Asexué (reproduction par ponte des Nameks)",
+      birthYear: "An 753 (pondu par Piccolo Daimaō)",
+      deathYear: "An 762 (sacrifice pour Gohan face à Nappa) · An 774 (destruction de la Terre)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 14, Chapitre 161",
+        anime: "Dragon Ball, épisode 122",
+        guide: "Daizenshuu 7",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Makankōsappō",
+        nameJa: "魔貫光殺砲",
+        description: "Rayon perforant en spirale concentré au bout de deux doigts sur le front.",
+      },
+      {
+        nameFr: "Bakurikimaha",
+        nameJa: "爆力魔波",
+        description: "Onde de choc explosive lancée d'une main soutenue par l'autre.",
+      },
+      {
+        nameFr: "Gekiretsu Kōdan (Hellzone Grenade)",
+        nameJa: "激烈光弾",
+        description: "Multiples sphères d'énergie encerclant l'adversaire (contre C-17).",
+      },
+      {
+        nameFr: "Kyodaika (Gigantification)",
+        nameJa: "巨大化",
+        description:
+          "Technique Namek permettant d'accroître sa taille de façon colossale (23e Tenkaichi Budōkai, DBS: Super Hero).",
+      },
+      {
+        nameFr: "Régénération",
+        nameJa: "再生",
+        description:
+          "Capacité biologique Namek à régénérer ses membres tant que la tête reste intacte.",
+      },
+    ],
+    transformations: [
+      {
+        nameFr: "Fusion avec Nail",
+        nameJa: "同化 (ネイル)",
+        description: "Assimilation volontaire sur Namek en An 762.",
+      },
+      {
+        nameFr: "Fusion avec Dieu (Kami)",
+        nameJa: "同化 (神様)",
+        description: "Réunification du Fils de Katats en An 767.",
+      },
+      {
+        nameFr: "Potentiel Éveillé & Orange Piccolo",
+        nameJa: "オレンジピッコロ",
+        description: "Éveil débloqué par Shenron dans Dragon Ball Super: Super Hero.",
+      },
+    ],
+    equipment: ["Cape et turban lestés", "Vêtements matérialisés par magie"],
+    traits: [
+      "Ouïe surdéveloppée (sensible aux sifflements)",
+      "Assimilation Namek",
+      "Mentor de Son Gohan",
+    ],
+    differencesAndGuides: [
+      {
+        category: "guide",
+        title: "Origine et nom (Daizenshuu / Interview Toriyama)",
+        detail:
+          "Le nom Piccolo désigne une petite flûte traversière ; dans la langue Namek révélée sur Namek, « Piccolo » signifie aussi « autre monde ». Akira Toriyama a déclaré à plusieurs reprises que Piccolo figurait parmi ses personnages préférés.",
+      },
+      {
+        category: "manga-vs-anime",
+        title: "Nombre de doigts",
+        detail:
+          "Dans le manga original, Piccolo et les Nameks possèdent quatre doigts par main ; l'adaptation animée DBZ leur en attribue cinq pour se conformer aux standards de diffusion télévisuelle.",
+      },
+    ],
+  },
+  4: {
+    // Bulma
+    infobox: {
+      nicknames: ["Bulma Brief", "Héritière de Capsule Corporation"],
+      genderFr: "Féminin",
+      birthYear: "An 733 (Daizenshuu 7)",
+      deathYear: "An 774 (tuée par Super Buu puis ressuscitée)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 1, Chapitre 1",
+        anime: "Dragon Ball, épisode 1",
+        guide: "Daizenshuu 7",
+      },
+    },
+    equipment: ["Dragon Radar", "Hoi-Poi Capsules", "Machine à remonter le temps (version Futur)"],
+    traits: [
+      "Génie scientifique de Capsule Corporation",
+      "Initiatrice de la quête des Dragon Balls avec Son Goku",
+    ],
+    differencesAndGuides: [
+      {
+        category: "guide",
+        title: "Rôle fondateur (Daizenshuu 7 & Interviews)",
+        detail:
+          "Bulma apparaît dès le premier chapitre aux côtés de Son Goku et invente le Dragon Radar. Son nom vient des sous-vêtements de sport féminins (« bloomers »), suivant le thème vestimentaire de sa famille (Brief, Trunks, Bra).",
+      },
+    ],
+  },
+  5: {
+    // Freezer
+    infobox: {
+      nicknames: ["Empereur de l'Univers", "Seigneur Freezer (フリーザ様)"],
+      genderFr: "Masculin",
+      birthYear: "Non établi",
+      deathYear: "An 764 (tué par Trunks du Futur) · An 779 (tué par Goku en Résurrection de F)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 21, Chapitre 247",
+        anime: "Dragon Ball Z, épisode 44",
+        guide: "Daizenshuu 7",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Death Beam",
+        nameJa: "デスビーム",
+        description: "Rayon laser fin et ultrarapide tiré depuis l'index.",
+      },
+      {
+        nameFr: "Death Ball / Supernova",
+        nameJa: "デスボール",
+        description:
+          "Sphère d'énergie cataclysmique capable de détruire une planète (utilisée sur Vegeta et Namek).",
+      },
+      {
+        nameFr: "Tsuibi Kienzan (Disques téléguidés)",
+        nameJa: "追尾気円斬",
+        description: "Deux disques d'énergie tranchants téléguidés sur Namek.",
+      },
+    ],
+    transformations: [
+      { nameFr: "1re Forme (inhibée)", description: "Forme de contention à cornes courtes." },
+      { nameFr: "2e Forme", description: "Forme géante à grande puissance physique." },
+      { nameFr: "3e Forme", description: "Forme allongée intermédiaire." },
+      {
+        nameFr: "Forme Finale (véritable forme)",
+        nameJa: "最終形態",
+        description: "Forme originelle de Freezer.",
+      },
+      {
+        nameFr: "100 % Pleine Puissance",
+        nameJa: "フルパワー",
+        description: "Libération maximale de son ki sur Namek.",
+      },
+      {
+        nameFr: "Mecha Freezer",
+        nameJa: "メカフリーザ",
+        description: "Reconstruction cybernétique après Namek.",
+      },
+      {
+        nameFr: "Golden Freezer",
+        nameJa: "ゴールデンフリーザ",
+        description: "Évolution dorée obtenue par entraînement (Résurrection de F).",
+      },
+      {
+        nameFr: "Black Freezer",
+        nameJa: "ブラックフリーザ",
+        description: "Forme supérieure révélée dans le manga DBS (Arc Granola).",
+      },
+    ],
+    traits: [
+      "Survie dans le vide spatial et même sectionné",
+      "Prodigieux potentiel inné (jamais entraîné avant DBS)",
+    ],
+    differencesAndGuides: [
+      {
+        category: "guide",
+        title: "Création et inspiration (Akira Toriyama)",
+        detail:
+          "Toriyama a expliqué avoir créé Freezer en s'inspirant des spéculateurs immobiliers de la bulle japonaise (« les pires personnes qui soient ») et des monstres de son enfance pour ses transformations successives.",
+      },
+    ],
+  },
+  9: {
+    // Cell
+    infobox: {
+      nicknames: ["Bio-Androïde de Gero", "Cell Parfait", "Mr. Perfect Cell"],
+      genderFr: "Masculin",
+      birthYear: "An 786 (futur) / An 767 (présent détruit)",
+      deathYear: "An 767 (désintégré par le Kamehameha père-fils de Gohan)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 30, Chapitre 361",
+        anime: "Dragon Ball Z, épisode 141",
+        guide: "Daizenshuu 7",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Kamehameha",
+        nameJa: "かめはめ波",
+        description: "Hérité des cellules de Son Goku.",
+      },
+      {
+        nameFr: "Makankōsappō & Régénération",
+        nameJa: "魔貫光殺砲 / 再生",
+        description: "Hérités des cellules de Piccolo.",
+      },
+      {
+        nameFr: "Taiyōken",
+        nameJa: "太陽拳",
+        description: "Éblouissement utilisé pour fuir ou absorber C-17/C-18.",
+      },
+      {
+        nameFr: "Cell Juniors",
+        nameJa: "セルジュニア",
+        description: "Engendre des répliques miniatures par la queue.",
+      },
+    ],
+    transformations: [
+      { nameFr: "Forme Larvaire", description: "Stade initial issu de la machine temporelle." },
+      {
+        nameFr: "Forme Imperfecte (1re forme)",
+        nameJa: "第一形態",
+        description: "Absorbe l'énergie vitale humaine via son dard caudal.",
+      },
+      {
+        nameFr: "Forme Semi-Parfaite (2e forme)",
+        nameJa: "第二形態",
+        description: "Atteinte après absorption de C-17.",
+      },
+      {
+        nameFr: "Forme Parfaite",
+        nameJa: "完全体",
+        description: "Atteinte après absorption de C-18.",
+      },
+      {
+        nameFr: "Cell Parfait (Super Perfect Cell)",
+        nameJa: "パーフェクトセル",
+        description: "Forme à éclairs après régénération nucléaire et Zenkai.",
+      },
+    ],
+    traits: [
+      "Cellules de Goku, Vegeta, Piccolo, Freezer et Roi Cold",
+      "Noyau cellulaire dans la tête",
+    ],
+    differencesAndGuides: [
+      {
+        category: "guide",
+        title: "Appellations officielles & Cell Parfait",
+        detail:
+          "Après son auto-destruction et sa régénération grâce à son noyau et au Zenkai Saiyan, Cell revient sous sa forme à éclairs (« Cell Parfait ») sans avoir besoin de C-18.",
+      },
+    ],
+  },
+  10: {
+    // Son Gohan
+    infobox: {
+      nicknames: ["Great Saiyaman", "Guerrier Doré", "Gohan Ultime"],
+      genderFr: "Masculin",
+      birthYear: "An 757 (Daizenshuu 7)",
+      deathYear: "An 774 (destruction de la Terre, puis ressuscité)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 17, Chapitre 196",
+        anime: "Dragon Ball Z, épisode 1",
+        guide: "Daizenshuu 7",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Masenko",
+        nameJa: "魔閃光",
+        description: "Vague d'énergie enseignée par Piccolo, mains croisées au-dessus du front.",
+      },
+      {
+        nameFr: "Kamehameha",
+        nameJa: "かめはめ波",
+        description: "Utilisé notamment à une main contre Cell Parfait.",
+      },
+      {
+        nameFr: "Makankōsappō",
+        nameJa: "魔貫光殺砲",
+        description: "Utilisé en forme Beast dans Dragon Ball Super: Super Hero.",
+      },
+    ],
+    transformations: [
+      { nameFr: "Ōzaru", nameJa: "大猿", description: "Transformation Saiyan à la pleine lune." },
+      {
+        nameFr: "Super Saiyan",
+        nameJa: "超サイヤ人",
+        description: "Éveillé dans la Salle de l'Esprit et du Temps.",
+      },
+      {
+        nameFr: "Super Saiyan 2",
+        nameJa: "超サイヤ人2",
+        description: "Premier Saiyan à l'atteindre face à Cell.",
+      },
+      {
+        nameFr: "Potentiel Libéré (Gohan Ultime)",
+        nameJa: "アルティメット悟飯",
+        description: "Éveil complet par le Doyen Kaïōshin.",
+      },
+      {
+        nameFr: "Son Gohan Beast",
+        nameJa: "孫悟飯ビースト",
+        description: "Évolution ultime révélée dans Dragon Ball Super: Super Hero.",
+      },
+    ],
+    equipment: ["Costume de Great Saiyaman", "Épée Z (temporaire)"],
+    traits: ["Hybride Saiyan/Terrien au potentiel latent explosif sous le coup de la colère"],
+    differencesAndGuides: [
+      {
+        category: "guide",
+        title: "Rôle prévu par Toriyama",
+        detail:
+          "Akira Toriyama avait envisagé de faire de Son Gohan le protagoniste principal après le Cell Game, avant de conclure au fil de l'arc Buu que Goku convenait mieux au rôle de héros central.",
+      },
+    ],
+  },
+  11: {
+    // Krilin
+    infobox: {
+      nicknames: ["Kuririn (クリリン)", "Le plus fort des Terriens"],
+      genderFr: "Masculin",
+      birthYear: "An 736 (Daizenshuu 7)",
+      deathYear: "An 753 (Tambourine) · An 762 (Freezer) · An 774 (Super Buu)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 3, Chapitre 25",
+        anime: "Dragon Ball, épisode 14",
+        guide: "Daizenshuu 7",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Kienzan",
+        nameJa: "気円斬",
+        description:
+          "Disque d'énergie tranchant capable de découper des adversaires bien plus forts.",
+      },
+      {
+        nameFr: "Kamehameha",
+        nameJa: "かめはめ波",
+        description: "Appris auprès de Tortue Géniale.",
+      },
+      {
+        nameFr: "Taiyōken",
+        nameJa: "太陽拳",
+        description: "Flash aveuglant utilisé à plusieurs reprises sur Namek.",
+      },
+      {
+        nameFr: "Kakusan Energy Ha",
+        nameJa: "拡散エネルギー波",
+        description: "Tir dispersé à tête chercheuse éliminant plusieurs Saibamen.",
+      },
+    ],
+    traits: [
+      "Terrien le plus puissant (confirmé par Toriyama et Daizenshuu)",
+      "Absence de nez (utilisée comiquement contre Bacterian)",
+    ],
+  },
+  12: {
+    // Tenshinhan
+    infobox: {
+      nicknames: ["Ten", "L'homme aux trois yeux"],
+      genderFr: "Masculin",
+      birthYear: "An 733 (Daizenshuu 7)",
+      deathYear: "An 762 (contre Nappa) · An 774 (Super Buu)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 10, Chapitre 113",
+        anime: "Dragon Ball, épisode 82",
+        guide: "Daizenshuu 7",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Kikōhō / Shin Kikōhō",
+        nameJa: "気功砲 / 新気功砲",
+        description: "Canon d'énergie vitale dévastateur capable de contenir Cell 2e forme.",
+      },
+      {
+        nameFr: "Taiyōken",
+        nameJa: "太陽拳",
+        description: "Technique originale de l'école Tsuru-Sen.",
+      },
+      {
+        nameFr: "Dodonpa",
+        nameJa: "どどん波",
+        description: "Rayon perçant de l'école de Tsuru Sennin.",
+      },
+      {
+        nameFr: "Shiyōken",
+        nameJa: "四妖拳",
+        description: "Fait pousser deux bras supplémentaires dans le dos.",
+      },
+      { nameFr: "Shishin no Ken", nameJa: "四身の拳", description: "Division en quatre corps." },
+    ],
+    traits: ["Descendant du clan des Trois-Yeux (Daizenshuu 4/7)"],
+  },
+  13: {
+    // Yamcha
+    infobox: {
+      nicknames: ["Le Bandit du Désert"],
+      genderFr: "Masculin",
+      birthYear: "An 733 (Daizenshuu 7)",
+      deathYear: "An 762 (Saibaman) · An 774 (Super Buu)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 1, Chapitre 7",
+        anime: "Dragon Ball, épisode 5",
+        guide: "Daizenshuu 7",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Rōgafūfūken (Coup du Loup)",
+        nameJa: "狼牙風風拳",
+        description: "Enchaînement fulgurant imitant les crocs du loup.",
+      },
+      {
+        nameFr: "Sōkidan",
+        nameJa: "繰気弾",
+        description: "Sphère d'énergie téléguidée à distance par les doigts.",
+      },
+      { nameFr: "Kamehameha", nameJa: "かめはめ波", description: "Appris à l'école Kame-Sen." },
+    ],
+    traits: ["Ancien bandit phobique des femmes au début de la série"],
+  },
+  90: {
+    // Kid Buu
+    infobox: {
+      nicknames: ["Majin Buu (Pur)", "魔人ブウ（純粋）", "Forme originelle de Majin Buu"],
+      genderFr: "Asexué",
+      birthYear: "Temps immémoriaux (existant depuis des temps anciens — interview Toriyama)",
+      deathYear: "An 774 (désintégré par le Super Genki Dama de Son Goku)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 42, Chapitre 508",
+        anime: "Dragon Ball Z, épisode 276",
+        guide: "Daizenshuu 7 ; Chōzenshū 4 ; V-Jump",
+      },
+    },
+    differencesAndGuides: [
+      {
+        category: "guide",
+        title: "Forme originelle et dangerosité maximale (SOUL.md & Guides)",
+        detail:
+          "Kid Buu (魔人ブウ（純粋）) est la forme pure et originelle de Majin Buu, dépourvue de toute entrave morale ou émotionnelle issue des Kaïōshin absorbés. Dénué de retenue, il détruit la Terre dès son retour.",
+      },
+    ],
+  },
+};

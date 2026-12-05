@@ -72,10 +72,8 @@ export default async function PersonnagesPage() {
   // 1 307 fiches dans l'ordre d'insertion de l'ingest : le visiteur tombait sur
   // des figures d'un seul chapitre avant Goku. La note est mesurée
   // (cf. `@/lib/character-richesse`), pas saisie à la main.
-  // Restriction stricte demandée : Son Goku (1) et Kid Buu (90) uniquement
-  const allowedCharacters = characters.filter(
-    (c) => c.id === 1 || c.id === 90 || c.slug === "son-goku" || c.slug === "kid-buu",
-  );
+  // Toutes les fiches personnages sont désormais enrichies et publiées dans l'index.
+  const allowedCharacters = characters;
   const cartes = allowedCharacters
     .map((c) => ({
       id: c.id,

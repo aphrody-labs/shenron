@@ -149,6 +149,23 @@ export interface CharacterVersionMessages {
   autoSynopsis: string;
   autoManga: string;
   autoBoth: string;
+  nicknames: string;
+  genderLabel: string;
+  birthYearLabel: string;
+  deathYearLabel: string;
+  firstAppearanceLabel: string;
+  generalOverview: string;
+  decisiveBattles: string;
+  detailedBiography: string;
+  capabilitiesSection: string;
+  equipmentLabel: string;
+  traitsLabel: string;
+  nameFrLabel: string;
+  nameJaLabel: string;
+  descriptionLabel: string;
+  differencesAndGuides: string;
+  compactGallery: string;
+  sourcesFooter: string;
 }
 
 export type CharacterSagaMessages = Pick<
