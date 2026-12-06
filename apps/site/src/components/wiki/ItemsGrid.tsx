@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Item } from "@/lib/db-universe";
+import { ItemVisualFallback, itemPalette } from "@/components/wiki/ItemVisualCard";
 import { assetUrl } from "@/lib/assets";
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -84,60 +85,67 @@ export function ItemsGrid({ items, fallbackImage }: { items: Item[]; fallbackIma
 
       {/* Grille des objets */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((it) => (
-          <Link
-            key={it.slug}
-            href={`/wiki/items/${it.slug}`}
-            className="group relative flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-500/40 hover:bg-white/[0.06] hover:shadow-xl hover:shadow-orange-950/20"
-          >
-            <div className="space-y-3">
-              {(it.image || fallbackImage) && (
-                <div className="h-28 overflow-hidden rounded-lg border border-white/10 bg-black/20">
-                  <img
-                    src={assetUrl(it.image ?? fallbackImage)}
-                    alt={it.image ? it.name : "Visuel de la catégorie objets"}
-                    loading="lazy"
-                    className={
-                      it.image
-                        ? "h-full w-full object-contain"
-                        : "h-full w-full object-cover opacity-70"
-                    }
-                  />
+        {filtered.map((it) => {
+          const palette = itemPalette(it.category);
+          return (
+            <Link
+              key={it.slug}
+              href={`/wiki/items/${it.slug}`}
+              className={`group relative flex flex-col justify-between rounded-xl border ${palette.border} ${palette.hoverBorder} bg-white/[0.03] p-5 transition-all duration-300 hover:-translate-y-1 hover:bg-white/[0.06] hover:shadow-xl motion-reduce:transition-none`}
+            >
+              <div className="space-y-3">
+                <div className="h-32 overflow-hidden rounded-lg border border-white/10 bg-black/25">
+                  {it.image ? (
+                    <img
+                      src={assetUrl(it.image)}
+                      alt={it.name}
+                      loading="lazy"
+                      className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                    />
+                  ) : (
+                    <ItemVisualFallback category={it.category} slug={it.slug} nameJa={it.name_ja} />
+                  )}
                 </div>
-              )}
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-orange-300 border border-white/10">
-                  {CATEGORY_LABELS[it.category] ?? it.category}
-                </span>
-                {it.creator && (
-                  <span className="text-[11px] text-white/50 truncate max-w-[150px]">
-                    👤 {it.creator}
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${palette.badge}`}
+                  >
+                    {CATEGORY_LABELS[it.category] ?? it.category}
                   </span>
-                )}
+                  {it.creator && (
+                    <span className="truncate max-w-[150px] text-[11px] text-white/55">
+                      {it.creator}
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <h3 className="text-base font-bold text-white transition-colors group-hover:text-dbz-orange">
+                    {it.name}
+                  </h3>
+                  {it.name_ja && (
+                    <p className="mt-0.5 font-mono text-xs text-white/45">{it.name_ja}</p>
+                  )}
+                </div>
+
+                <p className="line-clamp-3 text-xs leading-relaxed text-white/70">
+                  {it.description}
+                </p>
               </div>
 
-              <div>
-                <h3 className="text-base font-bold text-white group-hover:text-orange-400 transition-colors">
-                  {it.name}
-                </h3>
-                {it.name_ja && (
-                  <p className="text-xs text-white/40 font-mono mt-0.5">{it.name_ja}</p>
-                )}
+              <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-[11px] text-white/45">
+                <span className="truncate max-w-[180px]">
+                  {it.debut_chapter ? it.debut_chapter : "Apparition manga"}
+                </span>
+                <span
+                  className={`font-bold transition-transform group-hover:translate-x-0.5 ${palette.accent}`}
+                >
+                  Explorer →
+                </span>
               </div>
-
-              <p className="text-xs text-white/70 leading-relaxed line-clamp-3">{it.description}</p>
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-white/40">
-              <span className="truncate max-w-[180px]">
-                {it.debut_chapter ? `📖 ${it.debut_chapter}` : "Apparition manga"}
-              </span>
-              <span className="text-orange-400 font-bold group-hover:translate-x-0.5 transition-transform">
-                Explorer →
-              </span>
-            </div>
-          </Link>
-        ))}
+            </Link>
+          );
+        })}
       </div>
 
       {filtered.length === 0 && (

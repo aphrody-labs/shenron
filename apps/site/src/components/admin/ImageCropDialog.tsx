@@ -130,10 +130,10 @@ export function ImageCropDialog({
       Math.max(measuredSize.width / natural.width, measuredSize.height / natural.height) * zoom;
     const left = (measuredSize.width - natural.width * scale) / 2 + pan.x;
     const top = (measuredSize.height - natural.height * scale) / 2 + pan.y;
-    const sx = Math.max(0, Math.min(natural.width, -left / scale));
-    const sy = Math.max(0, Math.min(natural.height, -top / scale));
-    const sw = Math.min(natural.width - sx, measuredSize.width / scale);
-    const sh = Math.min(natural.height - sy, measuredSize.height / scale);
+    const sx = Math.max(0, Math.min(natural.width - 1, -left / scale));
+    const sy = Math.max(0, Math.min(natural.height - 1, -top / scale));
+    const sw = Math.max(1, Math.min(natural.width - sx, measuredSize.width / scale));
+    const sh = Math.max(1, Math.min(natural.height - sy, measuredSize.height / scale));
     const outputScale = Math.min(1, 1800 / Math.max(sw, sh));
     canvas.width = Math.max(1, Math.round(sw * outputScale));
     canvas.height = Math.max(1, Math.round(sh * outputScale));

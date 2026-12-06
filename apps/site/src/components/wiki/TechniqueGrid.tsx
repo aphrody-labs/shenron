@@ -6,6 +6,7 @@ import { Pagination } from "@/components/kit/Pagination";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { CharacterCardGrid } from "@/components/wiki/CharacterPosterCard";
 import { TechniqueFamiliesView } from "@/components/wiki/TechniqueFamiliesView";
+import { TechniqueVisualFallback, techniquePalette } from "@/components/wiki/TechniqueVisualCard";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import {
   WikiFacet,
@@ -189,61 +190,72 @@ export function TechniqueGrid({
       ) : (
         <>
           <CharacterCardGrid>
-            {visible.map((technique, index) => (
-              <article key={technique.id} className="min-w-0">
-                <ClientGatedWrap
-                  access={access}
-                  href={`/wiki/techniques/${technique.slug}`}
-                  className="group/card block min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg"
-                >
-                  <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-dbz-card transition-colors group-hover/card:border-dbz-orange/60 group-focus-visible/card:border-dbz-orange/60">
-                    <WikiImg
-                      src={technique.image}
-                      alt={technique.name}
-                      loading={index < 12 ? "eager" : "lazy"}
-                      sizes="(min-width: 1280px) 180px, (min-width: 1024px) 16vw, (min-width: 640px) 25vw, 45vw"
-                      className="object-contain transition-transform duration-500 group-hover/card:scale-[1.03] motion-reduce:transition-none"
-                    />
-                    {!technique.image && (
-                      <span className="absolute inset-x-2 bottom-3 text-center text-xs leading-5 text-white/60">
-                        {t("imagePending")}
-                      </span>
-                    )}
-                    {technique.icon && (
-                      <div className="absolute bottom-2 right-2 grid h-9 w-9 place-items-center rounded-lg border border-white/15 bg-black/75">
-                        <Image src={assetUrl(technique.icon)} alt="" width={28} height={28} />
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-2 space-y-0.5 px-0.5">
-                    <h2 className="line-clamp-2 font-display text-[13px] font-semibold leading-5 text-white/90 transition-colors group-hover/card:text-dbz-orange group-focus-visible/card:text-dbz-orange">
-                      {technique.name}
-                    </h2>
-                    <p className="text-xs leading-5 text-dbz-orange/90">
-                      {libelles[technique.type ?? ""] ?? technique.type ?? t("other")}
-                    </p>
-                    {technique.creatorName && (
-                      <p className="line-clamp-2 text-xs leading-5 text-white/70">
-                        {technique.creatorName}
-                      </p>
-                    )}
-                    {technique.description && (
-                      <p className="line-clamp-2 text-xs leading-5 text-white/55">
-                        {technique.description}
-                      </p>
-                    )}
-                  </div>
-                </ClientGatedWrap>
-                {technique.source && (
-                  <a
-                    href={technique.source.url}
-                    className="mt-1 block break-words text-xs leading-5 text-white/55 underline decoration-white/20 underline-offset-4 hover:text-dbz-orange focus-visible:outline-2 focus-visible:outline-dbz-orange"
+            {visible.map((technique, index) => {
+              const palette = techniquePalette(technique.type);
+              return (
+                <article key={technique.id} className="min-w-0">
+                  <ClientGatedWrap
+                    access={access}
+                    href={`/wiki/techniques/${technique.slug}`}
+                    className="group/card block min-w-0 rounded-xl outline-none transition-transform duration-300 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg motion-reduce:transition-none"
                   >
-                    {technique.source.label}
-                  </a>
-                )}
-              </article>
-            ))}
+                    <div
+                      className={`relative aspect-[3/4] overflow-hidden rounded-xl border ${palette.border} ${palette.hoverBorder} bg-dbz-card transition-colors`}
+                    >
+                      {technique.image ? (
+                        <WikiImg
+                          src={technique.image}
+                          alt={technique.name}
+                          loading={index < 12 ? "eager" : "lazy"}
+                          sizes="(min-width: 1280px) 180px, (min-width: 1024px) 16vw, (min-width: 640px) 25vw, 45vw"
+                          className="object-contain transition-transform duration-500 group-hover/card:scale-[1.04] motion-reduce:transition-none"
+                        />
+                      ) : (
+                        <TechniqueVisualFallback
+                          name={technique.name}
+                          nameJa={technique.nameJa}
+                          slug={technique.slug}
+                          type={technique.type}
+                        />
+                      )}
+                      {technique.icon && (
+                        <div className="absolute bottom-2 right-2 grid h-9 w-9 place-items-center rounded-lg border border-white/15 bg-black/75 backdrop-blur-sm">
+                          <Image src={assetUrl(technique.icon)} alt="" width={28} height={28} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-2.5 space-y-1 px-0.5">
+                      <h2 className="line-clamp-2 font-display text-[13px] font-semibold leading-5 text-white/95 transition-colors group-hover/card:text-dbz-orange group-focus-visible/card:text-dbz-orange">
+                        {technique.name}
+                      </h2>
+                      <span
+                        className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${palette.badge}`}
+                      >
+                        {libelles[technique.type ?? ""] ?? technique.type ?? t("other")}
+                      </span>
+                      {technique.creatorName && (
+                        <p className="line-clamp-1 text-xs leading-5 text-white/70">
+                          {technique.creatorName}
+                        </p>
+                      )}
+                      {technique.description && (
+                        <p className="line-clamp-2 text-xs leading-5 text-white/55">
+                          {technique.description}
+                        </p>
+                      )}
+                    </div>
+                  </ClientGatedWrap>
+                  {technique.source && (
+                    <a
+                      href={technique.source.url}
+                      className="mt-1 block break-words text-xs leading-5 text-white/55 underline decoration-white/20 underline-offset-4 hover:text-dbz-orange focus-visible:outline-2 focus-visible:outline-dbz-orange"
+                    >
+                      {technique.source.label}
+                    </a>
+                  )}
+                </article>
+              );
+            })}
           </CharacterCardGrid>
           <Pagination
             page={safePage}
