@@ -399,6 +399,12 @@ export function CharacterVariantSagaPanel({
     });
   }, [creating, variantId, variantQuery.data, sagasOptionsQuery.data]);
 
+  useEffect(() => {
+    if (creating && !form.sagaId && sagasOptionsQuery.data?.[0]?.value) {
+      setForm((f) => ({ ...f, sagaId: sagasOptionsQuery.data![0]!.value }));
+    }
+  }, [creating, form.sagaId, sagasOptionsQuery.data]);
+
   const save = useMutation({
     mutationFn: async () => {
       const highlights = form.highlightsText
