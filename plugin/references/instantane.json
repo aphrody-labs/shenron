@@ -127,11 +127,11 @@
       "sha256": "808401eef60340c493e23af9380bd806e3f46528f5b0b492ec33a98ffb6969df"
     },
     "plugin/skills/toriyama-svg/scripts/toriyama.js": {
-      "revision": "987f6dd62",
-      "date": "2026-11-24",
+      "revision": "56d7531d7",
+      "date": "2026-12-03",
       "sources": {
         "packages/ui/src/toriyama-svg/couverture.ts": "36bb1c785adc37ba09c7d516d8ec8845ffb97de4f1f940cb3db530a6b78978c6",
-        "packages/ui/src/toriyama-svg/emblems.ts": "c9ff5f5cc92b213f57b0320ad4e37605f4d1cfef6efc770e6f2aa2e5f6f0025f",
+        "packages/ui/src/toriyama-svg/emblems.ts": "e75e93a8beffbb7cdd6b84f13d3c86eb8955b3ac369505a5ec15b29f1c0598bd",
         "packages/ui/src/toriyama-svg/geometry.ts": "3a5a477a9be910a58650ad7f2ce947d5f49db0fd55a98a7dc77774ff5c1df92b",
         "packages/ui/src/toriyama-svg/gohan-ultime.ts": "6b280c625c5bf2fba2e8c58a8f8a1cf53cbc1d80e9988d84096af26d400bf13a",
         "packages/ui/src/toriyama-svg/index.ts": "979fe5b62cfc50dcc08d6e62475c763220211cac2b6af5a7792813686296acd8",
@@ -143,7 +143,7 @@
         "packages/ui/src/toriyama-svg/sphere.ts": "7feed0aba0942253273204814be68bcfad44cbd1f64897f1d45eadf18959b8df",
         "scripts/plugin/src/toriyama.ts": "6ced9b484051c16b7deffefec12c44f4b870781e1a82a7bbd4917a5ab92054dd"
       },
-      "sha256": "c372bee86754c8a55c8cf539ea102c0b2841cfbf2ee773ff0247247d278ed817",
+      "sha256": "2858db9746eeaa8cfdfb54a9ec44fd71d2e42b99a7b6409769e6fbedf1c4f424",
       "paquet": true
     }
   }

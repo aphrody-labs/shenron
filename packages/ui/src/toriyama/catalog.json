@@ -82,12 +82,24 @@
       "module": "@aphrody/shenron-ui/toriyama/ShenronSilhouette"
     },
     {
+      "name": "svgName",
+      "module": "@aphrody/shenron-ui/toriyama/accessible-name"
+    },
+    {
       "name": "Toriyama3D",
       "module": "@aphrody/shenron-ui/toriyama/Toriyama3D"
     },
     {
       "name": "ToriyamaEmblem",
       "module": "@aphrody/shenron-ui/toriyama/ToriyamaEmblem"
+    },
+    {
+      "name": "ToriyamaName",
+      "module": "@aphrody/shenron-ui/toriyama/ToriyamaName"
+    },
+    {
+      "name": "ToriyamaTitle",
+      "module": "@aphrody/shenron-ui/toriyama/ToriyamaName"
     }
   ],
   "artwork": [

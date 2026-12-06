@@ -1,7 +1,7 @@
 // @bun
 // Généré par scripts/plugin/build-references.ts — ne pas éditer.
 // Sources : packages/ui/src/toriyama-svg/couverture.ts, packages/ui/src/toriyama-svg/emblems.ts, packages/ui/src/toriyama-svg/geometry.ts, packages/ui/src/toriyama-svg/gohan-ultime.ts, packages/ui/src/toriyama-svg/index.ts, packages/ui/src/toriyama-svg/kinto-un.ts, packages/ui/src/toriyama-svg/model3d.ts, packages/ui/src/toriyama-svg/palette.ts, packages/ui/src/toriyama-svg/potara.ts, packages/ui/src/toriyama-svg/senzu.ts, packages/ui/src/toriyama-svg/sphere.ts, scripts/plugin/src/toriyama.ts
-// Révision : 987f6dd62 (2026-11-24)
+// Révision : 56d7531d7 (2026-12-03)
 var __defProp = Object.defineProperty;
 var __returnValue = (v) => v;
 function __exportSetter(name, newValue) {
@@ -505,7 +505,6 @@ var TORIYAMA_PALETTE = {
 var EMBLEMS = {
   kame: {
     id: "kame",
-    title: "Kame School Crest",
     kanji: "\u9F9C",
     viewBox: "0 0 100 100",
     bgCircleColor: "#ff6b00",
@@ -526,7 +525,6 @@ var EMBLEMS = {
   },
   go: {
     id: "go",
-    title: "Son Goku Crest",
     kanji: "\u609F",
     viewBox: "0 0 100 100",
     bgCircleColor: "#f85b1a",
@@ -547,7 +545,6 @@ var EMBLEMS = {
   },
   kai: {
     id: "kai",
-    title: "King Kai Crest",
     kanji: "\u754C",
     viewBox: "0 0 100 100",
     bgCircleColor: "#d90429",
@@ -567,7 +564,6 @@ var EMBLEMS = {
   },
   demon: {
     id: "demon",
-    title: "Demon Clan Crest (Piccolo)",
     kanji: "\u9B54",
     viewBox: "0 0 100 100",
     bgCircleColor: "#5a189a",
@@ -590,7 +586,6 @@ var EMBLEMS = {
   },
   capsuleCorp: {
     id: "capsuleCorp",
-    title: "Capsule Corporation Official Emblem",
     viewBox: "0 0 100 100",
     bgCircleColor: "#00b4d8",
     innerCircleColor: "#ffffff",
@@ -610,7 +605,6 @@ var EMBLEMS = {
   },
   redRibbon: {
     id: "redRibbon",
-    title: "Red Ribbon Army Insignia",
     viewBox: "0 0 100 100",
     bgCircleColor: "#d90429",
     inkColor: "#121417",
@@ -635,7 +629,6 @@ var EMBLEMS = {
   },
   majin: {
     id: "majin",
-    title: "Majin Brand (M)",
     viewBox: "0 0 100 100",
     inkColor: "#121417",
     paths: [
@@ -647,7 +640,6 @@ var EMBLEMS = {
   },
   tenkaichi: {
     id: "tenkaichi",
-    title: "Tenkaichi Budokai Crest",
     kanji: "\u6B66",
     viewBox: "0 0 100 100",
     bgCircleColor: "#fed700",
@@ -667,7 +659,6 @@ var EMBLEMS = {
   },
   vegetaRoyal: {
     id: "vegetaRoyal",
-    title: "Saiyan Royal Crest (Vegeta)",
     viewBox: "0 0 100 100",
     bgCircleColor: "#1b365d",
     inkColor: "#ffd700",
