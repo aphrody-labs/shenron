@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +15,9 @@ import {
   type StageOutcome,
 } from "../src/dragon-ball/automation";
 import { digest, verifyDataset, type DatasetManifest } from "../src/dragon-ball/source-coverage";
+
+// Multi-iteration filesystem + SQLite checkpoint tests can exceed 5 s under parallel workspace runs.
+setDefaultTimeout(20_000);
 
 const roots: string[] = [];
 afterEach(async () => {

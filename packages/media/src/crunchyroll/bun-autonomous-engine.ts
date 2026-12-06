@@ -110,7 +110,9 @@ export class BunVideoAutonomousEngine {
       const isM3u8 = text.includes("#EXTM3U") || targetUrl.toLowerCase().endsWith(".m3u8");
 
       let title: string | undefined;
-      const titleMatch = text.match(/<title>([^<]+)<\/title>/i);
+      // Inline SVG <title> elements (e.g. navbar icons) can precede the streamed HTML document <title>.
+      const htmlWithoutSvg = text.replace(/<svg\b[\s\S]*?<\/svg>/gi, "");
+      const titleMatch = htmlWithoutSvg.match(/<title[^>]*>([^<]+)<\/title>/i);
       if (titleMatch) title = titleMatch[1].trim();
 
       // Scan JSON-LD pour les fiches TVEpisode

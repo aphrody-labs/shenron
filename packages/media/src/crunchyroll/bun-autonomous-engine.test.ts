@@ -22,4 +22,24 @@ describe("BunVideoAutonomousEngine", () => {
     expect(probe.status).toBe(200);
     expect(probe.title).toContain("Le dieu de la");
   });
+
+  it("ignores inline SVG <title> elements before the document <title>", async () => {
+    const server = Bun.serve({
+      port: 0,
+      fetch() {
+        return new Response(
+          "<html><body><svg><title>Dragon Ball à 4 étoiles</title></svg><title>Épisode 1 : Le dieu de la Destruction</title></body></html>",
+          { headers: { "content-type": "text/html; charset=utf-8" } },
+        );
+      },
+    });
+    try {
+      const engine = new BunVideoAutonomousEngine();
+      const probe = await engine.probeVideoPage(server.url.href);
+      expect(probe.status).toBe(200);
+      expect(probe.title).toBe("Épisode 1 : Le dieu de la Destruction");
+    } finally {
+      server.stop(true);
+    }
+  });
 });

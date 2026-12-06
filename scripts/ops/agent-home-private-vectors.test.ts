@@ -12,8 +12,8 @@ import {
   type PrivateVectorOptions,
 } from "./agent-home-notes-index";
 
-// These tests run real SQLite/VFS work; under the whole suite in parallel they outlast the 5 s default.
-setDefaultTimeout(30_000);
+// These tests run real SQLite/VFS work; under the whole suite in parallel they can outlast 30 s.
+setDefaultTimeout(60_000);
 const roots: string[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
