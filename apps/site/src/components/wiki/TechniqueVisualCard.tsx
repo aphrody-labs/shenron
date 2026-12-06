@@ -1,4 +1,3 @@
-"use client";
 // SPDX-License-Identifier: Apache-2.0
 import Image from "next/image";
 import { assetUrl } from "@/lib/assets";
