@@ -26,6 +26,7 @@ import { WikiEntityPreview } from "@/components/admin/WikiEntityPreview";
 import { WikiHistory } from "@/components/admin/WikiHistory";
 import { WikiSectionsPanel } from "@/components/admin/WikiSectionsPanel";
 import { WikiAiAssistant } from "@/components/admin/WikiAiAssistant";
+import { CharacterVisualStudio } from "@/components/admin/CharacterVisualStudio";
 import { DatabookPagesPanel } from "@/components/admin/DatabookPagesPanel";
 import { GameMediaPanel } from "@/components/admin/GameMediaPanel";
 import { CharacterStatsPanel } from "@/components/admin/CharacterStatsPanel";
@@ -65,6 +66,7 @@ function WikiStudioSession({ table, id }: Props) {
   );
 
   const [draft, setDraft] = useState<Record<string, string>>(() => toStudioDraft(cols, null));
+  const [characterViewMode, setCharacterViewMode] = useState<"visual" | "form">("visual");
   const uploads = useRef(new Set<string>());
   const [uploading, setUploading] = useState(false);
   const uploadState = (column: string, busy: boolean) => {
@@ -272,7 +274,50 @@ function WikiStudioSession({ table, id }: Props) {
           </button>
         </div>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="space-y-4">
+          {table === "db_characters" && mode === "edit" && row && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 px-4 py-2.5">
+              <span className="text-xs font-semibold text-white/70">
+                Mode d&apos;édition de la fiche personnage
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCharacterViewMode("visual")}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                    characterViewMode === "visual"
+                      ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange"
+                      : "border-white/15 bg-white/5 text-white/70 hover:text-white"
+                  }`}
+                >
+                  Éditeur visuel (Fiche publique)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCharacterViewMode("form")}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                    characterViewMode === "form"
+                      ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange"
+                      : "border-white/15 bg-white/5 text-white/70 hover:text-white"
+                  }`}
+                >
+                  Formulaire complet (colonnes)
+                </button>
+              </div>
+            </div>
+          )}
+
+          {table === "db_characters" && mode === "edit" && row && characterViewMode === "visual" ? (
+            <CharacterVisualStudio
+              characterId={id}
+              row={row}
+              onRowUpdated={(updated) => {
+                qc.setQueryData(["wiki-studio", table, id], updated);
+                setDraft(toStudioDraft(cols, updated));
+              }}
+            />
+          ) : (
+            <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           {/* Formulaire */}
           <form
             onSubmit={(e) => {
@@ -355,6 +400,8 @@ function WikiStudioSession({ table, id }: Props) {
             )}
           </div>
         </div>
+          )}
+        </div>
       )}
 
       {/* Pages du lecteur databook — panneau dédié (jsonb `pages`). */}
@@ -383,9 +430,10 @@ function WikiStudioSession({ table, id }: Props) {
           </div>
         ))}
 
-      {/* Stats scouter + transformations d'un personnage. */}
+      {/* Stats scouter + transformations d'un personnage (en mode formulaire). */}
       {!notReady &&
         table === "db_characters" &&
+        (characterViewMode === "form" || mode === "create") &&
         (mode === "edit" ? (
           <div className="mt-2 space-y-4">
             <CharacterStatsPanel characterId={id} />

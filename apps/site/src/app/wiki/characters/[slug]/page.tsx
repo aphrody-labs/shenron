@@ -1280,6 +1280,30 @@ export default async function CharacterPage({
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
                 label="Modifier variante"
+                drawer={{
+                  table: "db_character_variants",
+                  id: activeVariant.id,
+                  title: `Variante · ${activeVariant.sagaName}`,
+                  fields: [
+                    "label",
+                    "displayName",
+                    "nameJa",
+                    "form",
+                    "image",
+                    "age",
+                    "powerLevel",
+                    "ki",
+                    "maxKi",
+                    "role",
+                    "affiliation",
+                    "summary",
+                    "article",
+                    "transformationIds",
+                    "techniqueIds",
+                    "firstVolume",
+                    "lastVolume",
+                  ],
+                }}
               />
             </div>
             <h2 className="font-saiyan text-2xl uppercase tracking-wide text-white sm:text-3xl">
@@ -2372,11 +2396,23 @@ export default async function CharacterPage({
                 <AdminInlineEditButton
                   href={`/admin/wiki/studio/db_characters/${character.id}`}
                   label="Modifier l'Histoire"
+                  drawer={{
+                    table: "db_characters",
+                    id: character.id,
+                    title: `Histoire · ${pageCharacterName}`,
+                    fields: ["description", "article"],
+                  }}
                 />
                 {activeVariant && (
                   <AdminInlineEditButton
                     href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
                     label="Modifier cette saga"
+                    drawer={{
+                      table: "db_character_variants",
+                      id: activeVariant.id,
+                      title: `Récit Saga · ${activeVariant.sagaName}`,
+                      fields: ["summary", "article", "highlights", "firstVolume", "lastVolume"],
+                    }}
                   />
                 )}
               </div>
@@ -2405,11 +2441,23 @@ export default async function CharacterPage({
         },
       ];
     }
-    const editLabelMap: Record<"relations" | "powers" | "additional", string> = {
-      relations: "Modifier les relations",
-      powers: "Modifier pouvoirs & stats",
-      additional: "Modifier infos & crédits",
-    };
+    const drawerConfig = {
+      relations: {
+        label: "Modifier les relations",
+        panel: "relations" as const,
+        title: `Relations · ${pageCharacterName}`,
+      },
+      powers: {
+        label: "Modifier pouvoirs & stats",
+        panel: "stats" as const,
+        title: `Statistiques & Pouvoirs · ${pageCharacterName}`,
+      },
+      additional: {
+        label: "Modifier rubriques & infos",
+        panel: "sections" as const,
+        title: `Rubriques éditoriales · ${pageCharacterName}`,
+      },
+    }[key];
     return [
       {
         key,
@@ -2417,11 +2465,31 @@ export default async function CharacterPage({
         accent,
         node: (
           <div className="space-y-8">
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_characters/${character.id}`}
-                label={editLabelMap[key]}
+                label={drawerConfig.label}
+                drawer={{
+                  table: "db_characters",
+                  id: character.id,
+                  characterId: character.id,
+                  title: drawerConfig.title,
+                  panel: drawerConfig.panel,
+                }}
               />
+              {key === "powers" && (
+                <AdminInlineEditButton
+                  href={`/admin/wiki/studio/db_characters/${character.id}`}
+                  label="Transformations"
+                  drawer={{
+                    table: "db_characters",
+                    id: character.id,
+                    characterId: character.id,
+                    title: `Transformations · ${pageCharacterName}`,
+                    panel: "transformations",
+                  }}
+                />
+              )}
             </div>
             {content}
           </div>
@@ -2435,14 +2503,76 @@ export default async function CharacterPage({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/40 px-3 py-2">
         <AdminInlineEditButton
           href={`/admin/wiki/studio/db_characters/${character.id}`}
-          label="Modifier portrait & fiche"
+          label="Portrait & infos"
+          drawer={{
+            table: "db_characters",
+            id: character.id,
+            title: `Portrait & identité · ${pageCharacterName}`,
+            fields: [
+              "image",
+              "name",
+              "nameJa",
+              "nameRomaji",
+              "race",
+              "gender",
+              "affiliation",
+              "originPlanetId",
+              "ki",
+              "maxKi",
+              "debutEpisodeId",
+              "debutChapterId",
+              "debutSagaId",
+            ],
+          }}
         />
-        {activeVariant && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {activeVariant && (
+            <AdminInlineEditButton
+              href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+              label="Variante"
+              drawer={{
+                table: "db_character_variants",
+                id: activeVariant.id,
+                title: `Variante · ${activeVariant.sagaName}`,
+                fields: [
+                  "image",
+                  "label",
+                  "displayName",
+                  "form",
+                  "age",
+                  "powerLevel",
+                  "ki",
+                  "maxKi",
+                  "role",
+                  "affiliation",
+                  "summary",
+                ],
+              }}
+            />
+          )}
           <AdminInlineEditButton
-            href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-            label="Variante"
+            href={`/admin/wiki/studio/db_characters/${character.id}`}
+            label="+ Saga"
+            drawer={{
+              table: "db_character_variants",
+              id: "new",
+              characterId: character.id,
+              title: `Nouvelle version / saga · ${pageCharacterName}`,
+              panel: "new-variant",
+              fields: [
+                "characterId",
+                "sagaId",
+                "slug",
+                "label",
+                "displayName",
+                "form",
+                "image",
+                "role",
+                "summary",
+              ],
+            }}
           />
-        )}
+        </div>
       </div>
       {/* Portrait principal */}
       {/* Main character art with optional editor-added appearance thumbnails. */}
@@ -2619,6 +2749,16 @@ export default async function CharacterPage({
                   <span>{character.originPlanet.name}</span>
                 </span>
               )}
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_characters/${character.id}`}
+                label="Modifier en-tête"
+                drawer={{
+                  table: "db_characters",
+                  id: character.id,
+                  title: `Identité · ${pageCharacterName}`,
+                  fields: ["name", "nameJa", "nameRomaji", "race", "gender", "affiliation", "originPlanetId"],
+                }}
+              />
             </>
           }
         />
