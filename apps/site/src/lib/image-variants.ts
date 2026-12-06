@@ -34,6 +34,13 @@ const key = (p: string) => p.trim().replace(/^\.?\/+/, "");
 export function pickBestImage(candidates: readonly (string | null | undefined)[]): string | null {
   const present = candidates.filter((c): c is string => !!c && c.trim().length > 0);
   if (!present.length) return null;
+  if (
+    /^\.?\/?assets\/wiki\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|webp|gif)$/.test(
+      present[0]!.trim(),
+    )
+  ) {
+    return present[0]!;
+  }
   const measured: ImageVariant[] = [];
   for (const c of present) {
     const r = VARIANTS[key(c)];

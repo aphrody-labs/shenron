@@ -141,7 +141,12 @@ export function CharacterBaseProfilePanel({ characterId }: { characterId: string
     },
     onError: (e) => {
       setStatus("error");
-      setStatusMsg(e instanceof Error ? e.message : "Échec de l'enregistrement.");
+      const msg = e instanceof Error ? e.message : "Échec de l'enregistrement.";
+      setStatusMsg(
+        msg === "duplicate_entry"
+          ? "Une variante existe déjà pour cette saga ou ce slug. Sélectionnez-la dans le menu « Saga / Variante » ci-dessus pour la modifier, ou choisissez une autre saga / un autre slug."
+          : msg,
+      );
     },
   });
 
@@ -461,7 +466,12 @@ export function CharacterVariantSagaPanel({
     },
     onError: (e) => {
       setStatus("error");
-      setStatusMsg(e instanceof Error ? e.message : "Échec de l'enregistrement.");
+      const msg = e instanceof Error ? e.message : "Échec de l'enregistrement.";
+      setStatusMsg(
+        msg === "duplicate_entry"
+          ? "Une variante existe déjà pour cette saga ou ce slug. Sélectionnez-la dans le menu « Saga / Variante » ci-dessus pour la modifier, ou choisissez une autre saga / un autre slug."
+          : msg,
+      );
     },
   });
 
