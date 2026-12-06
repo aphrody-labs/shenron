@@ -2,9 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImageField } from "@/components/admin/ImageField";
 import { apiAt } from "@/lib/admin-api";
+import { assetUrl } from "@/lib/assets";
 import { crudBase } from "@/lib/wiki-tables";
 
 interface Option {
@@ -57,6 +58,7 @@ export function CharacterBaseProfilePanel({ characterId }: { characterId: string
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [uploading, setUploading] = useState(false);
+  const hydratedRef = useRef<string>("");
 
   const rowQuery = useQuery({
     queryKey: ["character-inline", "base", characterId],
@@ -83,8 +85,14 @@ export function CharacterBaseProfilePanel({ characterId }: { characterId: string
   });
 
   useEffect(() => {
+    hydratedRef.current = "";
+    setStatus("idle");
+  }, [characterId]);
+
+  useEffect(() => {
     const d = rowQuery.data;
-    if (!d) return;
+    if (!d || hydratedRef.current === characterId) return;
+    hydratedRef.current = characterId;
     setForm({
       name: str(d.name),
       nameJa: str(d.nameJa),
@@ -102,8 +110,7 @@ export function CharacterBaseProfilePanel({ characterId }: { characterId: string
       description: str(d.description),
       article: str(d.article),
     });
-    setStatus("idle");
-  }, [rowQuery.data]);
+  }, [characterId, rowQuery.data]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -292,6 +299,7 @@ export function CharacterVariantSagaPanel({
   const [statusMsg, setStatusMsg] = useState("");
   const [uploading, setUploading] = useState(false);
   const [creating, setCreating] = useState(false);
+  const hydratedRef = useRef<string>("");
 
   const sagasOptionsQuery = useQuery({
     queryKey: ["character-inline", "saga-options"],
@@ -331,7 +339,14 @@ export function CharacterVariantSagaPanel({
   });
 
   useEffect(() => {
+    hydratedRef.current = "";
+    setStatus("idle");
+  }, [creating, variantId]);
+
+  useEffect(() => {
     if (creating) {
+      if (hydratedRef.current === "creating") return;
+      hydratedRef.current = "creating";
       setForm({
         sagaId: sagasOptionsQuery.data?.[0]?.value ?? "",
         slug: "",
@@ -354,11 +369,11 @@ export function CharacterVariantSagaPanel({
         highlightsText: "",
         article: "",
       });
-      setStatus("idle");
       return;
     }
     const d = variantQuery.data;
-    if (!d) return;
+    if (!d || hydratedRef.current === variantId) return;
+    hydratedRef.current = variantId;
     const hl = Array.isArray(d.highlights) ? (d.highlights as string[]).join("\n") : "";
     setForm({
       sagaId: str(d.sagaId),
@@ -382,8 +397,7 @@ export function CharacterVariantSagaPanel({
       highlightsText: hl,
       article: str(d.article),
     });
-    setStatus("idle");
-  }, [creating, variantQuery.data, sagasOptionsQuery.data]);
+  }, [creating, variantId, variantQuery.data, sagasOptionsQuery.data]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -684,10 +698,15 @@ export function CharacterAppearancesAndTransformationsPanel({
 
   const deleteAppearance = useMutation({
     mutationFn: (id: number) => appearanceClient.delete(`/db_character_variant_appearances/${id}`),
+    onMutate: () => setStatus("saving"),
     onSuccess: () => {
       setStatus("saved");
       setStatusMsg("Apparence supprimée.");
       void qc.invalidateQueries({ queryKey: ["character-inline", "appearances", variantId] });
+    },
+    onError: (e) => {
+      setStatus("error");
+      setStatusMsg(e instanceof Error ? e.message : "Erreur de suppression.");
     },
   });
 
@@ -714,10 +733,15 @@ export function CharacterAppearancesAndTransformationsPanel({
   const updateTransfoImage = useMutation({
     mutationFn: ({ id, image }: { id: number; image: string }) =>
       transfoClient.put(`/db_transformations/${id}`, { image: image.trim() || null }),
+    onMutate: () => setStatus("saving"),
     onSuccess: () => {
       setStatus("saved");
       setStatusMsg("Image de transformation mise à jour.");
       void qc.invalidateQueries({ queryKey: ["character-inline", "transformations", versionId] });
+    },
+    onError: (e) => {
+      setStatus("error");
+      setStatusMsg(e instanceof Error ? e.message : "Erreur de mise à jour de la transformation.");
     },
   });
 
@@ -743,11 +767,22 @@ export function CharacterAppearancesAndTransformationsPanel({
               {appearances.map((app) => (
                 <div
                   key={String(app.id)}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-3"
                 >
-                  <div className="min-w-0 space-y-1">
-                    <p className="truncate text-sm font-bold text-white">{str(app.altText)}</p>
-                    <p className="truncate font-mono text-[11px] text-white/50">{str(app.image)}</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    {str(app.image) && (
+                      <img
+                        src={assetUrl(str(app.image))}
+                        alt={str(app.altText)}
+                        className="h-12 w-12 shrink-0 rounded border border-white/10 object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 space-y-1">
+                      <p className="truncate text-sm font-bold text-white">{str(app.altText)}</p>
+                      <p className="truncate font-mono text-[11px] text-white/50">
+                        {str(app.image)}
+                      </p>
+                    </div>
                   </div>
                   <button
                     type="button"

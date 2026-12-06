@@ -143,7 +143,7 @@ export function assertVariantEvidenceUpdate(before: Row, patch: Row): void {
   const isAdminUpload = typeof image === "string" && ADMIN_UPLOAD_RE.test(image);
   if (!writesEvidence) {
     if (record(current) && record(current.imageArtwork)) {
-      if (current.imageArtwork.image !== image)
+      if (current.imageArtwork.image !== image && !isAdminUpload)
         fail("Existing generated image and provenance must be removed together");
     }
     if (imageChanged && !isAdminUpload)
