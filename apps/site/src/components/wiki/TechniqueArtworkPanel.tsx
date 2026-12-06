@@ -3,15 +3,22 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { WikiImg } from "./WikiImg";
+import { TechniqueVisualFallback } from "./TechniqueVisualCard";
 import { assetUrl } from "@/lib/assets";
 import type { TechniqueArtwork } from "@/lib/technique-artwork";
 
 /** Only measured, reviewed attack artwork reaches this panel. */
 export function TechniqueArtworkPanel({
   name,
+  slug,
+  type,
+  nameJa,
   artwork,
 }: {
   name: string;
+  slug?: string;
+  type?: string | null;
+  nameJa?: string | null;
   artwork: TechniqueArtwork | null;
 }) {
   const t = useTranslations("techniqueArtwork");
@@ -56,7 +63,19 @@ export function TechniqueArtworkPanel({
           </figcaption>
         </figure>
       ) : (
-        <p className="p-5 text-sm leading-relaxed text-white/60">{t("pending")}</p>
+        <figure>
+          <div className="relative aspect-[4/3] w-full overflow-hidden">
+            <TechniqueVisualFallback
+              name={name}
+              nameJa={nameJa ?? null}
+              slug={slug ?? ""}
+              type={type ?? null}
+            />
+          </div>
+          <figcaption className="border-t border-white/10 px-4 py-3 text-xs leading-relaxed text-white/55">
+            {t("pending")}
+          </figcaption>
+        </figure>
       )}
     </section>
   );

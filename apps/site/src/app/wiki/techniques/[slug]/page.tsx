@@ -5,8 +5,12 @@ import {
 } from "@/components/wiki/WikiCanonicalFooter";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { WikiEmbeddedBattles } from "@/components/wiki/WikiEmbeddedBattles";
-import { WikiFicheVide } from "@/components/wiki/WikiFicheVide";
+import { WikiImg } from "@/components/wiki/WikiImg";
 import { WikiSectionsReader } from "@/components/wiki/WikiSectionsReader";
+import {
+  TechniqueVisualFallback,
+  techniquePalette,
+} from "@/components/wiki/TechniqueVisualCard";
 import { buildWikiContentPanels } from "@/lib/wiki-panels";
 import { getShenronTechnique, getShenronTechniques } from "@/lib/shenron";
 import { assetUrl } from "@/lib/db-universe";
@@ -66,9 +70,13 @@ export default async function TechniqueDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const tech = await getShenronTechnique(slug);
+  const [tech, allTechniques] = await Promise.all([
+    getShenronTechnique(slug),
+    getShenronTechniques(),
+  ]);
   if (!tech) notFound();
   const artwork = resolveTechniqueArtwork(tech);
+  const palette = techniquePalette(tech.type);
 
   const embeddedBattles =
     tech.battles && tech.battles.length > 0 ? (
@@ -84,17 +92,119 @@ export default async function TechniqueDetailPage({
     firstPanelExtra: embeddedBattles,
   });
 
-  if (contentPanels.length === 0 && embeddedBattles) {
+  if (contentPanels.length === 0) {
+    const summaryParts: string[] = [
+      `${tech.name} est répertoriée comme technique de catégorie « ${libelleType(tech.type)} » dans la base Dragon Ball FR.`,
+    ];
+    if (tech.nameJa || tech.nameRomaji) {
+      const jp = [tech.nameJa, tech.nameRomaji].filter(Boolean).join(" · ");
+      summaryParts.push(`Désignation japonaise : ${jp}.`);
+    }
+    if (tech.creatorName) {
+      summaryParts.push(`Elle est associée à ${tech.creatorName}.`);
+    }
+    if (tech.debutChapter) {
+      summaryParts.push(
+        `Première apparition manga recensée : chapitre ${tech.debutChapter.chapterNumber ?? tech.debutChapter.id}${tech.debutChapter.title ? ` (« ${tech.debutChapter.title} »)` : ""}.`,
+      );
+    } else if (tech.debutEpisode) {
+      summaryParts.push(
+        `Première apparition animée recensée : épisode ${tech.debutEpisode.numberInSeries ?? tech.debutEpisode.id}${tech.debutEpisode.title ? ` (« ${tech.debutEpisode.title} »)` : ""}.`,
+      );
+    }
+    if ((tech.practitioners?.length ?? 0) > 0) {
+      summaryParts.push(
+        `${tech.practitioners!.length} pratiquant${tech.practitioners!.length > 1 ? "s recensés" : " recensé"} dans l'encyclopédie.`,
+      );
+    }
     contentPanels.push({
       key: "presentation",
       label: "Présentation",
       accent: "orange",
       origine: "db",
-      node: <div className="wiki-content-card">{embeddedBattles}</div>,
+      node: (
+        <div className="wiki-content-card space-y-4">
+          <p className="text-sm sm:text-base leading-relaxed text-white/85">
+            {summaryParts.join(" ")}
+          </p>
+          {estTypeDeJeu(tech.type) && (
+            <p className="rounded-lg border border-white/10 bg-black/30 p-3 text-xs leading-relaxed text-white/65">
+              {NOTE_PROVENANCE}
+            </p>
+          )}
+          {embeddedBattles}
+        </div>
+      ),
     });
   }
 
   const otherPractitioners = (tech.practitioners ?? []).filter((p) => p.id !== tech.creatorId);
+
+  if (tech.creatorName || otherPractitioners.length > 0) {
+    contentPanels.push({
+      key: "practitioners",
+      label: "Pratiquants & Maîtres",
+      accent: "blue",
+      origine: "db",
+      node: (
+        <div className="wiki-content-card space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {tech.creatorName && (
+              <Link
+                href={
+                  tech.creatorSlug
+                    ? `/wiki/characters/${tech.creatorSlug}`
+                    : tech.creatorId
+                      ? `/wiki/characters/${tech.creatorId}`
+                      : "#"
+                }
+                className={`flex items-center justify-between gap-3 rounded-xl border ${palette.border} ${palette.hoverBorder} bg-white/[0.03] p-3.5 transition-colors`}
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-white">{tech.creatorName}</p>
+                  <p className="text-xs text-dbz-orange">Créateur / Référence principale</p>
+                </div>
+                <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${palette.badge}`}>
+                  Créateur
+                </span>
+              </Link>
+            )}
+            {otherPractitioners.slice(0, 11).map((p) => (
+              <GatedLink
+                key={p.id}
+                href={`/wiki/characters/${p.slug}`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5 transition-colors hover:border-dbz-orange/50 hover:bg-white/[0.06]"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-white/90">{p.name}</p>
+                  <p className="text-xs text-white/55">Pratiquant recensé</p>
+                </div>
+                <span className="text-xs text-white/40">↗</span>
+              </GatedLink>
+            ))}
+          </div>
+          {otherPractitioners.length > 11 && (
+            <p className="text-xs text-white/55">
+              +{otherPractitioners.length - 11} autres pratiquants recensés.
+            </p>
+          )}
+        </div>
+      ),
+    });
+  }
+
+  const relatedTechniques = allTechniques
+    .filter((candidate) => candidate.id !== tech.id)
+    .sort((a, b) => {
+      const aCreator = tech.creatorId != null && a.creatorId === tech.creatorId ? 2 : 0;
+      const bCreator = tech.creatorId != null && b.creatorId === tech.creatorId ? 2 : 0;
+      const aType = tech.type && a.type === tech.type ? 1 : 0;
+      const bType = tech.type && b.type === tech.type ? 1 : 0;
+      return bCreator + bType - (aCreator + aType);
+    })
+    .filter((candidate) => (tech.creatorId != null && candidate.creatorId === tech.creatorId) || (tech.type && candidate.type === tech.type))
+    .slice(0, 6);
+
   const visiblePractitioners = otherPractitioners.slice(0, 8);
   const extraPractitionerCount = Math.max(
     0,
@@ -220,7 +330,13 @@ export default async function TechniqueDetailPage({
             <div className="wiki-infobox-header">
               <T k="wiki.techniqueDetail.infoboxHeader" />
             </div>
-            <TechniqueArtworkPanel name={tech.name} artwork={artwork} />
+            <TechniqueArtworkPanel
+              name={tech.name}
+              slug={tech.slug}
+              type={tech.type}
+              nameJa={tech.nameJa}
+              artwork={artwork}
+            />
             <table className="w-full text-left text-xs sm:text-sm">
               <tbody>
                 <tr className="wiki-infobox-row">
@@ -318,17 +434,57 @@ export default async function TechniqueDetailPage({
       <div className="space-y-8">
         {contentPanels.length > 1 ? (
           <WikiSectionsReader panels={contentPanels} />
-        ) : contentPanels.length === 1 ? (
-          contentPanels[0]!.node
         ) : (
-          <div className="wiki-content-card">
-            <WikiFicheVide
-              table="db_techniques"
-              rowId={tech.id}
-              label={tech.name}
-              what="technique"
-            />
-          </div>
+          contentPanels[0]!.node
+        )}
+
+        {relatedTechniques.length > 0 && (
+          <section className="space-y-4 border-t border-white/10 pt-6">
+            <h2 className="font-saiyan text-lg uppercase tracking-wider text-dbz-orange">
+              Techniques associées &amp; variantes
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedTechniques.map((peer) => {
+                const peerPalette = techniquePalette(peer.type);
+                const peerArt = resolveTechniqueArtwork(peer);
+                return (
+                  <Link
+                    key={peer.id}
+                    href={`/wiki/techniques/${peer.slug}`}
+                    className={`group flex items-center gap-3.5 rounded-xl border ${peerPalette.border} ${peerPalette.hoverBorder} bg-white/[0.03] p-3 transition-transform duration-300 hover:-translate-y-0.5 hover:bg-white/[0.06] motion-reduce:transition-none`}
+                  >
+                    <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40">
+                      {peerArt ? (
+                        <WikiImg
+                          src={peerArt.image}
+                          alt={peer.name}
+                          sizes="56px"
+                          className="object-contain"
+                        />
+                      ) : (
+                        <TechniqueVisualFallback
+                          name={peer.name}
+                          nameJa={peer.nameJa}
+                          slug={peer.slug}
+                          type={peer.type}
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="line-clamp-2 font-semibold text-sm text-white group-hover:text-dbz-orange transition-colors">
+                        {peer.name}
+                      </p>
+                      <span
+                        className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${peerPalette.badge}`}
+                      >
+                        {libelleType(peer.type)}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
         )}
 
         <WikiCanonicalFooter
