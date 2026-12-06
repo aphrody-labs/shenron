@@ -2,6 +2,10 @@ import "server-only";
 import { and, asc, eq, like, ne, sql, inArray, count } from "drizzle-orm";
 import { foldText } from "@aphrody/shenron-config/slug";
 import { escapeLike } from "@aphrody/shenron-db/repos/wiki";
+import {
+  sortCharacterTransformations,
+  stripCharacterVersionSuffix,
+} from "@/lib/character-page-helpers";
 import { db } from "@/lib/db";
 import {
   botCharacters,
@@ -591,10 +595,8 @@ export interface CharacterWithRelations extends DBCharacter {
   voiceActors: CharacterVoiceActor[];
 }
 
-/** Retire les parenthèses de version en fin de nom : « Son Goku (GT) (Xeno) » → « Son Goku ». */
-function stripVersionSuffix(name: string): string {
-  return name.replace(/(?:\s*\([^)]*\))+\s*$/, "").trim();
-}
+/** Strips trailing version suffixes so sibling continuities resolve to a shared root name. */
+const stripVersionSuffix = stripCharacterVersionSuffix;
 
 /** Normalise (accents retirés, casse/espaces) pour comparer des noms racine. */
 const foldName = foldText;
@@ -1527,18 +1529,27 @@ export async function getShenronCharacter(
         .where(eq(botVoiceActors.visible, true)),
     ]);
 
-    const transformations = transfoRows.map(mapTransfo);
+    const transformations = sortCharacterTransformations(transfoRows.map(mapTransfo));
     const originPlanet = planetRow[0] ? mapPlanet(planetRow[0]) : null;
-    const versions: RelatedCharacter[] = versionCandidates
-      .filter((r) => foldName(stripVersionSuffix(r.name)) === selfRoot)
-      .slice(0, 16)
-      .map((r) => ({
-        id: r.id,
-        slug: formatCharacterSlug(r),
-        name: r.name,
-        image: r.image,
-        race: r.race,
-      }));
+    const DISTINCT_CONTINUITY_SUFFIX =
+      /(?:\b(?:xeno|cc|god\s*fusion|jump\s*force|futur|future|dbz|dbs|gt|daima|sdbh|grand-p[eè]re)\b)/i;
+    const selfIsDistinct = DISTINCT_CONTINUITY_SUFFIX.test(row.name);
+    const versions: RelatedCharacter[] = selfIsDistinct
+      ? []
+      : versionCandidates
+          .filter(
+            (r) =>
+              !DISTINCT_CONTINUITY_SUFFIX.test(r.name) &&
+              foldName(stripVersionSuffix(r.name)) === selfRoot,
+          )
+          .slice(0, 16)
+          .map((r) => ({
+            id: r.id,
+            slug: formatCharacterSlug(r),
+            name: r.name,
+            image: r.image,
+            race: r.race,
+          }));
     const affiliates: RelatedCharacter[] = affiliateRows.map((r) => ({
       id: r.id,
       slug: formatCharacterSlug(r),

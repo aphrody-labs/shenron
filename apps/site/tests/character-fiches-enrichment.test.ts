@@ -13,6 +13,7 @@ import {
   getCharacterTeamProfile,
   getCharacterTeamTimelineChoices,
 } from "@/lib/character-team-versions";
+import { CHARACTER_DUPLICATE_REDIRECTS } from "@aphrody/shenron-config/wiki-slugs";
 
 const FICHES = fichesData as unknown as Record<string, CharacterFicheRecord>;
 const ALL_RECORDS = Object.values(FICHES);

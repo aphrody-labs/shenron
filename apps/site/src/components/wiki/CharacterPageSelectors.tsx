@@ -54,61 +54,61 @@ export function CharacterPageSelectors({
     useShowcaseChoices &&
     pendingTimelineSlug !== null &&
     pendingTimelineSlug !== selectedTimelineSlug;
-  const choiceSet = useShowcaseChoices ? previewChoices : [character, ...versions];
+  const choiceSet = useShowcaseChoices
+    ? previewChoices
+    : versions.length > 0
+      ? versions
+      : [character];
   const choices = [...new Map(choiceSet.map((choice) => [choice.id, choice])).values()];
-  const mainName = character.name.replace(/\s+\([^()]*\)\s*$/, "");
-  const previewMain = previewChoices[0] ?? character;
-  const mainCharacter = useShowcaseChoices
-    ? previewMain
-    : (choices.find((choice) => choice.isMain) ??
-      choices.find((choice) => choice.name === mainName) ??
-      character);
-  const orderedChoices = [
-    mainCharacter,
-    ...choices.filter((choice) => choice.id !== mainCharacter.id),
-  ];
+  const orderedChoices = choices;
   const defaultSagaSlug = variants[0]?.slug ?? "";
+  if (orderedChoices.length <= 1 && variants.length === 0) {
+    return null;
+  }
 
   return (
     <div className="space-y-3 border-t border-white/10 p-4">
-      <label className="block space-y-1.5">
-        <span className="wiki-infobox-label">{labels.version}</span>
-        <select
-          value={
-            pendingTimelineSlug ??
-            (selectedTimelineSlug || (useShowcaseChoices ? previewMain.slug : character.slug))
-          }
-          aria-label={labels.version}
-          onChange={(event) => {
-            const target = orderedChoices.find(
-              (version) => version.slug === event.currentTarget.value,
-            );
-            if (!target) return;
-            if (target.seriesGroup) {
-              const query = new URLSearchParams({ timeline: target.seriesGroup });
-              router.replace(`${pathname}?${query}`, { scroll: false });
-            } else if (target.slug === SUMMARY_VERSION_SLUG) {
-              if (useShowcaseChoices) setPendingTimelineSlug(target.slug);
-              router.replace(`${pathname}?timeline=${SUMMARY_VERSION_SLUG}`, { scroll: false });
-            } else if (useShowcaseChoices) {
-              setPendingTimelineSlug(target.slug);
-              const query = new URLSearchParams({ timeline: target.slug });
-              router.replace(`${pathname}?${query}`, { scroll: false });
-            } else if (target.slug !== selectedTimelineSlug) {
-              router.push(`/wiki/characters/${target.slug}`);
+      {orderedChoices.length > 0 && (
+        <label className="block space-y-1.5">
+          <span className="wiki-infobox-label">{labels.version}</span>
+          <select
+            value={
+              pendingTimelineSlug ??
+              (selectedTimelineSlug ||
+                (useShowcaseChoices
+                  ? (previewChoices[0]?.slug ?? character.slug)
+                  : (orderedChoices[0]?.slug ?? character.slug)))
             }
-          }}
-          className="min-h-11 w-full rounded-lg border border-white/15 bg-dbz-bg px-3 text-base text-white focus-visible:outline-2 focus-visible:outline-dbz-orange sm:text-sm"
-        >
-          {orderedChoices.map((version) => (
-            <option key={version.id} value={version.slug}>
-              {useShowcaseChoices || version.id !== mainCharacter.id
-                ? version.label || version.name
-                : `${labels.main}: ${version.label || version.name}`}
-            </option>
-          ))}
-        </select>
-      </label>
+            aria-label={labels.version}
+            onChange={(event) => {
+              const target = orderedChoices.find(
+                (version) => version.slug === event.currentTarget.value,
+              );
+              if (!target) return;
+              if (target.seriesGroup) {
+                const query = new URLSearchParams({ timeline: target.seriesGroup });
+                router.replace(`${pathname}?${query}`, { scroll: false });
+              } else if (target.slug === SUMMARY_VERSION_SLUG) {
+                if (useShowcaseChoices) setPendingTimelineSlug(target.slug);
+                router.replace(`${pathname}?timeline=${SUMMARY_VERSION_SLUG}`, { scroll: false });
+              } else if (useShowcaseChoices) {
+                setPendingTimelineSlug(target.slug);
+                const query = new URLSearchParams({ timeline: target.slug });
+                router.replace(`${pathname}?${query}`, { scroll: false });
+              } else if (target.slug !== selectedTimelineSlug) {
+                router.push(`/wiki/characters/${target.slug}`);
+              }
+            }}
+            className="min-h-11 w-full rounded-lg border border-white/15 bg-dbz-bg px-3 text-base text-white focus-visible:outline-2 focus-visible:outline-dbz-orange sm:text-sm"
+          >
+            {orderedChoices.map((version) => (
+              <option key={version.id} value={version.slug}>
+                {version.label || version.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {variants.length === 1 && (
         <div className="space-y-1.5" aria-live="polite">
           <span className="wiki-infobox-label">{labels.saga}</span>

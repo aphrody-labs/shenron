@@ -7,6 +7,7 @@ import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterGrid } from "@/components/wiki/CharacterGrid";
 import { countVariantCards, getShenronCharacterCards } from "@/lib/shenron";
+import { CHARACTER_DUPLICATE_REDIRECTS } from "@/lib/wiki-slugs";
 import { dbUniverse } from "@/lib/db-universe";
 import { SectionUnavailable } from "@/components/wiki/SectionUnavailable";
 import { pageHero } from "@/lib/banner-config";
@@ -72,8 +73,9 @@ export default async function PersonnagesPage() {
   // 1 307 fiches dans l'ordre d'insertion de l'ingest : le visiteur tombait sur
   // des figures d'un seul chapitre avant Goku. La note est mesurée
   // (cf. `@/lib/character-richesse`), pas saisie à la main.
-  // Toutes les fiches personnages sont désormais enrichies et publiées dans l'index.
-  const allowedCharacters = characters;
+  // Toutes les fiches personnages sont désormais enrichies et publiées dans l'index,
+  // en excluant les doublons de formes/noms fusionnés vers leur fiche canonique.
+  const allowedCharacters = characters.filter((c) => !(c.id in CHARACTER_DUPLICATE_REDIRECTS));
   const cartes = allowedCharacters
     .map((c) => ({
       id: c.id,

@@ -100,7 +100,6 @@ import {
 import {
   CharacterBiographyAccordion,
   CharacterCapabilitiesPanel,
-  CharacterCompactGallery,
   CharacterDifferencesGuidesPanel,
   CharacterOverviewPanel,
   CharacterSourcesFooter,
@@ -553,13 +552,12 @@ export default async function CharacterPage({
     },
   });
   const versionChoices = isGokuMainCharacter
-    ? [
-        ...(showcasePreview ? [] : getGokuSeriesTimelineChoices((key) => versionT(key))),
-        ...liveTimelineChoices,
-      ]
+    ? showcasePreview
+      ? []
+      : getGokuSeriesTimelineChoices((key) => versionT(key))
     : teamProfile
-      ? [...getCharacterTeamTimelineChoices(teamProfile), ...liveTimelineChoices]
-      : liveTimelineChoices;
+      ? getCharacterTeamTimelineChoices(teamProfile)
+      : [];
   const isSummaryVersion =
     isGokuMainCharacter && showcasePreview && previewTimeline === "goku-summary";
   const variants =
@@ -2316,6 +2314,101 @@ export default async function CharacterPage({
       </div>,
     );
   }
+  const resolvedBattles =
+    ficheRecord?.decisiveBattles && ficheRecord.decisiveBattles.length > 0
+      ? ficheRecord.decisiveBattles
+      : findDecisiveBattlesForCharacter(pageCharacterName, 6);
+
+  if (!activeVariant && !isSummaryVersion && !showcasePreview) {
+    const overviewSummary =
+      ficheRecord?.overviewSummary ||
+      character.description?.trim() ||
+      `${pageCharacterName} est un personnage de l'univers Dragon Ball.`;
+    profileBuckets.history.unshift(
+      <div key="presentation-generale" className="min-w-0">
+        <CharacterOverviewPanel
+          summary={overviewSummary}
+          battles={resolvedBattles}
+          theme={characterTheme}
+          headings={{
+            overview: versionT("generalOverview"),
+            decisiveBattles: versionT("decisiveBattles"),
+          }}
+        />
+      </div>,
+    );
+    if (
+      ficheRecord &&
+      ficheRecord.biographyArcs.length > 0 &&
+      profileBuckets.history.length === 1
+    ) {
+      profileBuckets.history.push(
+        <div key="biographie-detaillee" className="min-w-0">
+          <CharacterBiographyAccordion
+            arcs={ficheRecord.biographyArcs}
+            heading={versionT("detailedBiography")}
+            theme={characterTheme}
+          />
+        </div>,
+      );
+    }
+  }
+
+  if (
+    ficheRecord &&
+    !isGokuMainCharacter &&
+    !isKidBuu &&
+    !isMajinBooMain &&
+    (ficheRecord.techniques.length > 0 ||
+      ficheRecord.transformations.length > 0 ||
+      ficheRecord.equipment.length > 0 ||
+      ficheRecord.traits.length > 0)
+  ) {
+    profileBuckets.powers.push(
+      <div key="capacites-detaillees" className="min-w-0">
+        <CharacterCapabilitiesPanel
+          techniques={ficheRecord.techniques}
+          transformations={ficheRecord.transformations}
+          equipment={ficheRecord.equipment}
+          traits={ficheRecord.traits}
+          labels={{
+            heading: versionT("capabilitiesSection"),
+            techniques: versionT("techniques"),
+            transformations: versionT("transformations"),
+            equipment: versionT("equipmentLabel"),
+            traits: versionT("traitsLabel"),
+            nameFr: versionT("nameFrLabel"),
+            nameJa: versionT("nameJaLabel"),
+            description: versionT("descriptionLabel"),
+          }}
+        />
+      </div>,
+    );
+  }
+
+  if (ficheRecord && ficheRecord.differencesAndGuides.length > 0) {
+    profileBuckets.additional.unshift(
+      <div key="differences-et-guides" className="min-w-0">
+        <CharacterDifferencesGuidesPanel
+          items={ficheRecord.differencesAndGuides}
+          heading={versionT("differencesAndGuides")}
+        />
+      </div>,
+    );
+  }
+
+  const footerSources =
+    ficheRecord?.sources && ficheRecord.sources.length > 0
+      ? ficheRecord.sources
+      : characterSources.map((s) => ({ n: s.n, label: s.label, url: s.url, kind: s.kind }));
+  if (footerSources.length > 0 && !hasInlineSourceReferences && characterSources.length === 0) {
+    profileBuckets.additional.push(
+      <div key="sources-et-references" className="min-w-0">
+        <CharacterSourcesFooter sources={footerSources} heading={versionT("sourcesFooter")} />
+      </div>,
+    );
+  }
+
   for (const bucket of ["history", "relations", "powers", "additional"] as const) {
     if (bucket === "powers" && (isKidBuu || isMajinBooMain)) {
       profileBuckets[bucket].push(
@@ -2374,163 +2467,6 @@ export default async function CharacterPage({
     }
     return [{ key, label, accent, node: <div className="space-y-8">{content}</div> }];
   });
-
-  // Enrichissement 7 sections (Présentation + Combats décisifs, Biographie en accordéon,
-  // Capacités FR/JP, Différences Manga/Anime & Guides, Galerie compacte, Footer Sources)
-  const resolvedBattles =
-    ficheRecord?.decisiveBattles && ficheRecord.decisiveBattles.length > 0
-      ? ficheRecord.decisiveBattles
-      : findDecisiveBattlesForCharacter(pageCharacterName, 6);
-
-  if (!activeVariant && !isSummaryVersion && !showcasePreview) {
-    const overviewSummary =
-      ficheRecord?.overviewSummary ||
-      character.description?.trim() ||
-      `${pageCharacterName} est un personnage de l'univers Dragon Ball.`;
-    profilePanels.unshift({
-      key: "presentation-generale",
-      label: versionT("generalOverview"),
-      accent: characterTheme.accent,
-      node: (
-        <CharacterOverviewPanel
-          summary={overviewSummary}
-          battles={resolvedBattles}
-          theme={characterTheme}
-          headings={{
-            overview: versionT("generalOverview"),
-            decisiveBattles: versionT("decisiveBattles"),
-          }}
-        />
-      ),
-    });
-  }
-
-  if (
-    ficheRecord &&
-    ficheRecord.biographyArcs.length > 0 &&
-    !activeVariant &&
-    !isSummaryVersion &&
-    !showcasePreview &&
-    !profilePanels.some((p) => p.key === "history")
-  ) {
-    profilePanels.push({
-      key: "biographie-detaillee",
-      label: versionT("detailedBiography"),
-      accent: characterTheme.accent,
-      node: (
-        <CharacterBiographyAccordion
-          arcs={ficheRecord.biographyArcs}
-          heading={versionT("detailedBiography")}
-          theme={characterTheme}
-        />
-      ),
-    });
-  }
-
-  if (
-    ficheRecord &&
-    (ficheRecord.techniques.length > 0 ||
-      ficheRecord.transformations.length > 0 ||
-      ficheRecord.equipment.length > 0 ||
-      ficheRecord.traits.length > 0)
-  ) {
-    profilePanels.push({
-      key: "capacites-detaillees",
-      label: versionT("capabilitiesSection"),
-      accent: "purple",
-      node: (
-        <CharacterCapabilitiesPanel
-          techniques={ficheRecord.techniques}
-          transformations={ficheRecord.transformations}
-          equipment={ficheRecord.equipment}
-          traits={ficheRecord.traits}
-          labels={{
-            heading: versionT("capabilitiesSection"),
-            techniques: versionT("techniques"),
-            transformations: versionT("transformations"),
-            equipment: versionT("equipmentLabel"),
-            traits: versionT("traitsLabel"),
-            nameFr: versionT("nameFrLabel"),
-            nameJa: versionT("nameJaLabel"),
-            description: versionT("descriptionLabel"),
-          }}
-        />
-      ),
-    });
-  }
-
-  if (ficheRecord && ficheRecord.differencesAndGuides.length > 0) {
-    profilePanels.push({
-      key: "differences-et-guides",
-      label: versionT("differencesAndGuides"),
-      accent: "gold",
-      node: (
-        <CharacterDifferencesGuidesPanel
-          items={ficheRecord.differencesAndGuides}
-          heading={versionT("differencesAndGuides")}
-        />
-      ),
-    });
-  }
-
-  const galleryImages: Array<{ src: string; alt: string; caption: string; source: string }> = [];
-  const seenGallery = new Set<string>();
-  const pushGallery = (
-    src: string | null | undefined,
-    alt: string,
-    caption: string,
-    source: string,
-  ) => {
-    if (!src || seenGallery.has(src)) return;
-    seenGallery.add(src);
-    galleryImages.push({ src, alt, caption, source });
-  };
-  pushGallery(
-    heroImage,
-    `${pageCharacterName} — portrait principal`,
-    pageCharacterName,
-    "Archive DBFR",
-  );
-  pushGallery(
-    character.portraitXv2,
-    `${pageCharacterName} — portrait Xenoverse 2`,
-    `${pageCharacterName} (XV2)`,
-    "DBZ: Xenoverse 2",
-  );
-  for (const tr of character.transformations.slice(0, 4)) {
-    pushGallery(
-      tr.image,
-      `${pageCharacterName} — ${tr.name}`,
-      tr.name,
-      "Transformation officielle",
-    );
-  }
-  for (const app of activePortraitAppearances.slice(0, 4)) {
-    pushGallery(
-      app.image,
-      app.altText || `${pageCharacterName} — ${app.transformationName ?? "Apparence"}`,
-      app.transformationName || pageCharacterName,
-      "Apparence saga",
-    );
-  }
-  if (galleryImages.length > 0) {
-    profilePanels.push({
-      key: "galerie-compacte",
-      label: versionT("compactGallery"),
-      accent: "cyan",
-      node: (
-        <CharacterCompactGallery
-          images={galleryImages.slice(0, 8)}
-          heading={versionT("compactGallery")}
-        />
-      ),
-    });
-  }
-
-  const footerSources =
-    ficheRecord?.sources && ficheRecord.sources.length > 0
-      ? ficheRecord.sources
-      : characterSources.map((s) => ({ n: s.n, label: s.label, url: s.url, kind: s.kind }));
 
   const infobox = (
     <div
@@ -2757,7 +2693,6 @@ export default async function CharacterPage({
     >
       <div className="space-y-10">
         <WikiSectionsReader panels={profilePanels} />
-        <CharacterSourcesFooter sources={footerSources} heading={versionT("sourcesFooter")} />
         <EntityParticipation
           kind="wiki"
           table="db_characters"
