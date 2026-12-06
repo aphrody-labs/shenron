@@ -223,6 +223,14 @@ function WikiStudioSession({ table, id }: Props) {
             {mode === "edit" ? ` · ${spec.pk} = ${id}` : ""}
           </code>
         </div>
+        {table === "db_characters" && mode === "edit" && (
+          <a
+            href={`/admin/wiki/characters?characterId=${encodeURIComponent(id)}&versionId=${encodeURIComponent(id)}&step=2`}
+            className="btn btn-ghost border-dbz-orange/40 text-dbz-orange hover:bg-dbz-orange/15"
+          >
+            Versions, sagas &amp; images
+          </a>
+        )}
         {publicUrl && (
           <a href={publicUrl} target="_blank" rel="noreferrer" className="btn btn-ghost">
             <LienExterne className="h-3.5 w-3.5" />

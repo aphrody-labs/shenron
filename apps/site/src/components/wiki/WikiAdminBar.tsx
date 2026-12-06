@@ -39,6 +39,10 @@ export function WikiAdminActions({
   if (!me?.isAdmin) return null;
 
   const studioHref = `/admin/wiki/studio/${table}/${encodeURIComponent(String(id))}`;
+  const characterEditorHref =
+    table === "db_characters"
+      ? `/admin/wiki/characters?characterId=${encodeURIComponent(String(id))}&versionId=${encodeURIComponent(String(id))}&step=2`
+      : null;
 
   async function hide() {
     if (busy) return;
@@ -68,6 +72,14 @@ export function WikiAdminActions({
       >
         <Crayon className="h-3.5 w-3.5" /> Modifier &amp; sections
       </a>
+      {characterEditorHref && (
+        <a
+          href={characterEditorHref}
+          className="inline-flex items-center gap-1.5 rounded border border-dbz-orange/40 bg-dbz-orange/15 px-3 py-1.5 font-semibold text-dbz-orange transition-colors hover:bg-dbz-orange/25 hover:text-white"
+        >
+          Versions, sagas &amp; images
+        </a>
+      )}
       <button
         type="button"
         onClick={hide}
