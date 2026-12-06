@@ -1,0 +1,220 @@
+"use client";
+// SPDX-License-Identifier: Apache-2.0
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CocheCercle, Enregistrer, Plus } from "@aphrody/shenron-ui/icones";
+import { useRouter } from "next/navigation";
+import { ApiError, apiAt } from "@/lib/admin-api";
+import { assetUrl } from "@/lib/assets";
+import { ImageField } from "@/components/admin/ImageField";
+
+type Row = Record<string, unknown>;
+
+export function VariantAppearancesPanel({
+  variantId,
+  characterId,
+}: {
+  variantId: string;
+  characterId: string;
+}) {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const client = useMemo(() => apiAt("/api/wiki-admin"), []);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [image, setImage] = useState("");
+  const [altText, setAltText] = useState("");
+  const [transformationId, setTransformationId] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const listQuery = useQuery({
+    queryKey: ["wiki-studio-variant-appearances", variantId],
+    queryFn: () =>
+      client.get<{ rows: Row[] }>(
+        `/db_character_variant_appearances?as=byParent&col=variantId&id=${encodeURIComponent(variantId)}`,
+      ),
+  });
+
+  const transfoQuery = useQuery({
+    queryKey: ["wiki-studio-char-transfos", characterId],
+    queryFn: () =>
+      client.get<{ rows: Row[] }>(
+        `/db_transformations?as=byParent&col=characterId&id=${encodeURIComponent(characterId)}`,
+      ),
+  });
+
+  const rows = listQuery.data?.rows ?? [];
+  const transfos = transfoQuery.data?.rows ?? [];
+  const transfoNameMap = useMemo(
+    () => new Map(transfos.map((t) => [Number(t.id), String(t.name ?? `#${t.id}`)])),
+    [transfos],
+  );
+
+  const startEdit = (row: Row) => {
+    setEditingId(Number(row.id));
+    setImage(row.image != null ? String(row.image) : "");
+    setAltText(row.altText != null ? String(row.altText) : "");
+    setTransformationId(row.transformationId != null ? String(row.transformationId) : "");
+    setAdding(false);
+    setStatus(null);
+  };
+
+  const startNew = () => {
+    setAdding(true);
+    setEditingId(null);
+    setImage("");
+    setAltText("");
+    setTransformationId("");
+    setStatus(null);
+  };
+
+  const save = async () => {
+    if (!image.trim() || saving) return;
+    setSaving(true);
+    setStatus(null);
+    try {
+      const payload = {
+        variantId: Number(variantId),
+        transformationId: transformationId ? Number(transformationId) : null,
+        image: image.trim(),
+        altText: altText.trim() || "Apparence",
+        visible: true,
+      };
+      if (adding) {
+        await client.post("/db_character_variant_appearances", payload);
+        setStatus({ ok: true, msg: "Apparence ajoutée à cette version." });
+        setAdding(false);
+      } else if (editingId != null) {
+        await client.put(`/db_character_variant_appearances/${editingId}`, payload);
+        setStatus({ ok: true, msg: "Apparence mise à jour." });
+        setEditingId(null);
+      }
+      await qc.invalidateQueries({ queryKey: ["wiki-studio-variant-appearances", variantId] });
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof ApiError ? `${err.status}: ${err.message}` : "Échec sauvegarde";
+      setStatus({ ok: false, msg });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-white/65">
+          Portraits et tenues associés à cette version / saga ({rows.length}).
+        </p>
+        <button type="button" onClick={startNew} className="btn btn-primary h-8 px-3 text-xs">
+          <Plus className="h-3.5 w-3.5" /> Ajouter une apparence
+        </button>
+      </div>
+
+      {status && (
+        <p
+          role={status.ok ? "status" : "alert"}
+          className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
+            status.ok
+              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+              : "border-dbz-red/40 bg-dbz-red/10 text-dbz-red"
+          }`}
+        >
+          {status.ok && <CocheCercle className="h-3.5 w-3.5 shrink-0" />}
+          {status.msg}
+        </p>
+      )}
+
+      {(adding || editingId != null) && (
+        <div className="space-y-3 rounded-xl border border-dbz-orange/35 bg-black/40 p-4">
+          <h4 className="font-saiyan text-sm uppercase text-dbz-orange">
+            {adding ? "Nouvelle apparence (3:4)" : `Apparence #${editingId}`}
+          </h4>
+          <select
+            className="input text-xs"
+            value={transformationId}
+            onChange={(e) => setTransformationId(e.target.value)}
+          >
+            <option value="">Forme de base / générale</option>
+            {transfos.map((t) => (
+              <option key={Number(t.id)} value={String(t.id)}>
+                {String(t.name ?? `#${t.id}`)}
+              </option>
+            ))}
+          </select>
+          <input
+            className="input text-xs"
+            placeholder="Libellé / alt (ex: Tenue Namek, Super Saiyan…)"
+            value={altText}
+            onChange={(e) => setAltText(e.target.value)}
+          />
+          <ImageField
+            value={image}
+            onChange={setImage}
+            subdir="characters"
+            column="image"
+            cropAspect="portrait"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className="btn btn-ghost text-xs"
+              onClick={() => {
+                setAdding(false);
+                setEditingId(null);
+              }}
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              disabled={!image.trim() || saving}
+              onClick={() => void save()}
+              className="btn btn-primary text-xs"
+            >
+              <Enregistrer className="h-3.5 w-3.5" /> Enregistrer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {listQuery.isLoading ? (
+        <p className="text-xs text-white/50">Chargement…</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {rows.map((row) => {
+            const rid = Number(row.id);
+            const tid = row.transformationId != null ? Number(row.transformationId) : null;
+            const label =
+              (tid != null ? transfoNameMap.get(tid) : null) ||
+              (row.altText ? String(row.altText) : `#${rid}`);
+            return (
+              <div
+                key={rid}
+                className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-2 space-y-2"
+              >
+                <div className="aspect-[3/4] overflow-hidden rounded-lg bg-black/40">
+                  {row.image ? (
+                    <img
+                      src={assetUrl(String(row.image))}
+                      alt={label}
+                      className="h-full w-full object-contain"
+                    />
+                  ) : null}
+                </div>
+                <p className="truncate text-xs font-semibold text-white">{label}</p>
+                <button
+                  type="button"
+                  onClick={() => startEdit(row)}
+                  className="w-full rounded border border-dbz-orange/40 bg-dbz-orange/15 py-1 text-[10px] font-bold uppercase text-dbz-orange hover:bg-dbz-orange hover:text-black"
+                >
+                  Modifier
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

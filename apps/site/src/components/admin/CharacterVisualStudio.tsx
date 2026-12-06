@@ -19,6 +19,8 @@ import { CharacterStatsPanel } from "@/components/admin/CharacterStatsPanel";
 import { TransformationsPanel } from "@/components/admin/TransformationsPanel";
 import { RelationsPanel } from "@/components/admin/RelationsPanel";
 import { WikiSectionsPanel } from "@/components/admin/WikiSectionsPanel";
+import { CharacterArcsPanel } from "@/components/admin/CharacterArcsPanel";
+import { VariantAppearancesPanel } from "@/components/admin/VariantAppearancesPanel";
 
 type Row = Record<string, unknown>;
 
@@ -54,9 +56,9 @@ export function CharacterVisualStudio({
 }) {
   const qc = useQueryClient();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
-  const [activeTab, setActiveTab] = useState<"history" | "powers" | "relations" | "sections">(
-    "history",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "history" | "arcs" | "powers" | "relations" | "sections"
+  >("history");
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [drawer, setDrawer] = useState<Omit<QuickEditDrawerProps, "onClose"> | null>(null);
 
@@ -362,6 +364,7 @@ export function CharacterVisualStudio({
             {(
               [
                 ["history", "Histoire & Sagas"],
+                ["arcs", "Arcs & Apparitions"],
                 ["powers", "Pouvoirs, Stats & Transformations"],
                 ["relations", "Relations"],
                 ["sections", "Rubriques complémentaires"],
@@ -407,21 +410,38 @@ export function CharacterVisualStudio({
                     <Crayon className="h-3 w-3" /> Modifier Histoire principale
                   </button>
                   {activeVariant && (
-                    <button
-                      type="button"
-                      className={editButtonClass}
-                      onClick={() =>
-                        setDrawer({
-                          table: "db_character_variants",
-                          id: String(activeVariant.id),
-                          title: `Récit Saga · ${str(activeVariant, "label")}`,
-                          fields: [...VARIANT_EDIT_FIELDS],
-                          onSaved: refreshVariants,
-                        })
-                      }
-                    >
-                      <Crayon className="h-3 w-3" /> Modifier cette saga
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className={editButtonClass}
+                        onClick={() =>
+                          setDrawer({
+                            table: "db_character_variants",
+                            id: String(activeVariant.id),
+                            title: `Récit Saga · ${str(activeVariant, "label")}`,
+                            fields: [...VARIANT_EDIT_FIELDS],
+                            onSaved: refreshVariants,
+                          })
+                        }
+                      >
+                        <Crayon className="h-3 w-3" /> Modifier cette saga
+                      </button>
+                      <button
+                        type="button"
+                        className={editButtonClass}
+                        onClick={() =>
+                          setDrawer({
+                            table: "db_character_variants",
+                            id: String(activeVariant.id),
+                            characterId,
+                            title: `Apparences · ${str(activeVariant, "label")}`,
+                            panel: "variant-appearances",
+                          })
+                        }
+                      >
+                        <Crayon className="h-3 w-3" /> Apparences
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -445,8 +465,19 @@ export function CharacterVisualStudio({
                   ci-dessus pour rédiger le parcours chronologique.
                 </div>
               )}
+
+              {activeVariant && (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+                  <VariantAppearancesPanel
+                    variantId={String(activeVariant.id)}
+                    characterId={characterId}
+                  />
+                </div>
+              )}
             </div>
           )}
+
+          {activeTab === "arcs" && <CharacterArcsPanel characterId={characterId} />}
 
           {activeTab === "powers" && (
             <div className="space-y-6">

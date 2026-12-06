@@ -2527,29 +2527,53 @@ export default async function CharacterPage({
         />
         <div className="flex flex-wrap items-center gap-1.5">
           {activeVariant && (
-            <AdminInlineEditButton
-              href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-              label="Variante"
-              drawer={{
-                table: "db_character_variants",
-                id: activeVariant.id,
-                title: `Variante · ${activeVariant.sagaName}`,
-                fields: [
-                  "image",
-                  "label",
-                  "displayName",
-                  "form",
-                  "age",
-                  "powerLevel",
-                  "ki",
-                  "maxKi",
-                  "role",
-                  "affiliation",
-                  "summary",
-                ],
-              }}
-            />
+            <>
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                label="Variante"
+                drawer={{
+                  table: "db_character_variants",
+                  id: activeVariant.id,
+                  title: `Variante · ${activeVariant.sagaName}`,
+                  fields: [
+                    "image",
+                    "label",
+                    "displayName",
+                    "form",
+                    "age",
+                    "powerLevel",
+                    "ki",
+                    "maxKi",
+                    "role",
+                    "affiliation",
+                    "summary",
+                  ],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                label="Apparences"
+                drawer={{
+                  table: "db_character_variants",
+                  id: activeVariant.id,
+                  characterId: character.id,
+                  title: `Apparences · ${activeVariant.sagaName}`,
+                  panel: "variant-appearances",
+                }}
+              />
+            </>
           )}
+          <AdminInlineEditButton
+            href={`/admin/wiki/studio/db_characters/${character.id}`}
+            label="Arcs"
+            drawer={{
+              table: "db_characters",
+              id: character.id,
+              characterId: character.id,
+              title: `Arcs & Apparitions · ${pageCharacterName}`,
+              panel: "arcs",
+            }}
+          />
           <AdminInlineEditButton
             href={`/admin/wiki/studio/db_characters/${character.id}`}
             label="+ Saga"

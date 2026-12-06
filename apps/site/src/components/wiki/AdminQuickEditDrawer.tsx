@@ -11,12 +11,16 @@ import { CharacterStatsPanel } from "@/components/admin/CharacterStatsPanel";
 import { TransformationsPanel } from "@/components/admin/TransformationsPanel";
 import { RelationsPanel } from "@/components/admin/RelationsPanel";
 import { WikiSectionsPanel } from "@/components/admin/WikiSectionsPanel";
+import { CharacterArcsPanel } from "@/components/admin/CharacterArcsPanel";
+import { VariantAppearancesPanel } from "@/components/admin/VariantAppearancesPanel";
 
 export type QuickEditPanelKind =
   | "stats"
   | "transformations"
   | "relations"
   | "sections"
+  | "arcs"
+  | "variant-appearances"
   | "new-variant";
 
 export interface QuickEditDrawerProps {
@@ -186,6 +190,10 @@ export function AdminQuickEditDrawer({
               entityId={effectiveCharacterId}
               entityType="character"
             />
+          ) : panel === "arcs" ? (
+            <CharacterArcsPanel characterId={effectiveCharacterId} />
+          ) : panel === "variant-appearances" ? (
+            <VariantAppearancesPanel variantId={String(id)} characterId={effectiveCharacterId} />
           ) : (
             <form
               id="quick-edit-form"
