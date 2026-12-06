@@ -439,7 +439,7 @@ const TEAM_PROFILES: CharacterTeamProfile[] = [
         summary:
           "À la fin de DBZ, Mr. Buu participe au 28e Tenkaichi Budōkai puis, dans Dragon Ball GT, fusionne définitivement avec Oob (réincarnation de Kid Buu) pour former Majuub face à Baby.",
         article:
-          "## Histoire\n\nAu 28e Tenkaichi Budōkai (*End of Z*), Buu truque discrètement le tirage au sort pour offrir à Goku son combat contre Oob. Dans *Dragon Ball GT* (*SOUL.md*), immunisé au contrôle de Baby, il se sacrifie en fusionnant avec Oob pour devenir **Majuub** et combattre Baby Vegeta (DBGT, ép. 32).",
+          "## Histoire\n\nAu 28e Tenkaichi Budōkai (*End of Z*), Buu truque discrètement le tirage au sort pour offrir à Goku son combat contre Oob. Dans *Dragon Ball GT*, immunisé au contrôle de Baby, il se sacrifie en fusionnant avec Oob pour devenir **Majuub** et combattre Baby Vegeta (DBGT, ép. 32).",
         highlights: [
           "Participe au 28e Tenkaichi Budōkai.",
           "Fusionne avec Oob pour former Majuub contre Baby.",
@@ -717,7 +717,7 @@ const TEAM_PROFILES: CharacterTeamProfile[] = [
         summary:
           "Rajeuni en enfant par le vœu de Gomah, Vegeta rejoint le Royaume des Démons avec Bulma et Piccolo, affronte le Tamagami n°2 et révèle pour la première fois le Super Saiyan 3.",
         article:
-          "## Histoire\n\nEnviron un an après la défaite de Majin Buu (*SOUL.md*), Vegeta est transformé en enfant par Gomah. Parti dans le Royaume des Démons, il affronte le Tamagami n°2 et le bat en dévoilant le **Super Saiyan 3**, avant de combattre le Roi Gomah doté du Troisième Œil Maléfique.",
+          "## Histoire\n\nEnviron un an après la défaite de Majin Buu, Vegeta est transformé en enfant par Gomah. Parti dans le Royaume des Démons, il affronte le Tamagami n°2 et le bat en dévoilant le **Super Saiyan 3**, avant de combattre le Roi Gomah doté du Troisième Œil Maléfique.",
         highlights: [
           "Vainc le Tamagami n°2 dans le Royaume des Démons.",
           "Dévoile officiellement le Super Saiyan 3 dans Dragon Ball Daima.",
@@ -746,7 +746,7 @@ const TEAM_PROFILES: CharacterTeamProfile[] = [
         summary:
           "Dans Dragon Ball GT, Vegeta devient d'abord l'hôte malgré lui de Baby, puis affronte Super C-17 et atteint le Super Saiyan 4 grâce au générateur de Bulma pour fusionner avec Goku en Gogeta SSJ4 contre Li Shenron.",
         article:
-          "## Histoire\n\nCinq ans après End of Z (*SOUL.md*), Vegeta défend la Terre mais se fait posséder par le parasite Tuffle Baby. Libéré après la défaite de Baby, il mène la résistance face à Super C-17 puis atteint le **Super Saiyan 4** grâce au générateur d'ondes Brutz de Bulma afin de former **Gogeta Super Saiyan 4** face à Omega Shenron (DBGT, ép. 27–64).",
+          "## Histoire\n\nCinq ans après End of Z, Vegeta défend la Terre mais se fait posséder par le parasite Tuffle Baby. Libéré après la défaite de Baby, il mène la résistance face à Super C-17 puis atteint le **Super Saiyan 4** grâce au générateur d'ondes Brutz de Bulma afin de former **Gogeta Super Saiyan 4** face à Omega Shenron (DBGT, ép. 27–64).",
         highlights: [
           "Hôte principal du parasite Baby.",
           "Atteint le Super Saiyan 4 et fusionne en Gogeta SSJ4 contre Omega Shenron.",
@@ -1108,7 +1108,7 @@ const TEAM_PROFILES: CharacterTeamProfile[] = [
         summary:
           "Rajeuni en enfant par Gomah, Piccolo accompagne Goku, Vegeta et Bulma dans le Royaume des Démons dont il partage partiellement les origines Namek.",
         article:
-          "## Histoire\n\nUn an après Buu (*SOUL.md*), Piccolo accompagne l'expédition vers le Royaume des Démons, découvrant les racines originelles du peuple Namek auprès de Neva et combattant les forces de Gomah.",
+          "## Histoire\n\nUn an après Buu, Piccolo accompagne l'expédition vers le Royaume des Démons, découvrant les racines originelles du peuple Namek auprès de Neva et combattant les forces de Gomah.",
         highlights: ["Explore les origines démoniaques du peuple Namek avec Neva."],
         firstVolume: null,
         lastVolume: null,
@@ -1487,7 +1487,7 @@ const TEAM_PROFILES: CharacterTeamProfile[] = [
         summary:
           "Devenu chercheur accompli et père de Pan, Gohan défend la Terre contre Baby (qui le possède brièvement), Super C-17 et Li Shenron.",
         article:
-          "## Histoire\n\nDans *Dragon Ball GT* (*SOUL.md*), Gohan consacre sa vie à ses travaux scientifiques et à sa famille avec Videl et Pan, tout en reprenant le combat lorsque la Terre est attaquée par Baby, les évadés de l'Enfer et les Dragons Maléfiques.",
+          "## Histoire\n\nDans *Dragon Ball GT*, Gohan consacre sa vie à ses travaux scientifiques et à sa famille avec Videl et Pan, tout en reprenant le combat lorsque la Terre est attaquée par Baby, les évadés de l'Enfer et les Dragons Maléfiques.",
         highlights: [
           "Père de Pan et savant accompli.",
           "Défend la Terre face à Baby et Super C-17.",
