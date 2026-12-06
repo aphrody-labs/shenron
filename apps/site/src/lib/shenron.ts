@@ -1533,7 +1533,7 @@ export async function getShenronCharacter(
     const originPlanet = planetRow[0] ? mapPlanet(planetRow[0]) : null;
     const DISTINCT_CONTINUITY_SUFFIX =
       /(?:\b(?:xeno|cc|god\s*fusion|jump\s*force|futur|future|dbz|dbs|gt|daima|sdbh|grand-p[eè]re)\b)/i;
-    const selfIsDistinct = DISTINCT_CONTINUITY_SUFFIX.test(row.name);
+    const selfIsDistinct = DISTINCT_CONTINUITY_SUFFIX.test(c.name);
     const versions: RelatedCharacter[] = selfIsDistinct
       ? []
       : versionCandidates
