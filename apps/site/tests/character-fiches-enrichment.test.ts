@@ -7,6 +7,12 @@ import {
   resolveCharacterTheme,
   type CharacterFicheRecord,
 } from "@/lib/character-fiches-enrichment";
+import {
+  enrichCharacterTeamVariants,
+  filterCharacterTeamVariantsByTimeline,
+  getCharacterTeamProfile,
+  getCharacterTeamTimelineChoices,
+} from "@/lib/character-team-versions";
 
 const FICHES = fichesData as unknown as Record<string, CharacterFicheRecord>;
 const ALL_RECORDS = Object.values(FICHES);
@@ -72,5 +78,23 @@ describe("character fiches enrichment (all 683 characters)", () => {
     expect(findDecisiveBattlesForCharacter("Son Goku").length).toBeGreaterThan(0);
     expect(findDecisiveBattlesForCharacter("Vegeta").length).toBeGreaterThan(0);
     expect(findDecisiveBattlesForCharacter("Freezer").length).toBeGreaterThan(0);
+  });
+
+  test("provides Version -> Saga profiles for Vegeta, Piccolo, Gohan, Krilin and main team", () => {
+    const teamIds = [2, 3, 10, 11, 12, 13, 4, 16, 109, 79, 17, 280, 5, 9, 326, 14, 80, 20];
+    for (const id of teamIds) {
+      const profile = getCharacterTeamProfile(id);
+      expect(profile).not.toBeNull();
+      const choices = getCharacterTeamTimelineChoices(profile!);
+      expect(choices.length).toBeGreaterThan(0);
+      const variants = enrichCharacterTeamVariants(id, []);
+      expect(variants.length).toBeGreaterThan(0);
+      const filtered = filterCharacterTeamVariantsByTimeline(
+        profile!,
+        variants,
+        profile!.defaultTimeline,
+      );
+      expect(filtered.length).toBeGreaterThan(0);
+    }
   });
 });

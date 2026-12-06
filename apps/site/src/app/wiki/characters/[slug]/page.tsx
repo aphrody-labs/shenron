@@ -105,6 +105,12 @@ import {
   CharacterOverviewPanel,
   CharacterSourcesFooter,
 } from "@/components/wiki/CharacterFicheSections";
+import {
+  enrichCharacterTeamVariants,
+  filterCharacterTeamVariantsByTimeline,
+  getCharacterTeamProfile,
+  getCharacterTeamTimelineChoices,
+} from "@/lib/character-team-versions";
 import { CHARACTER_CANONICAL_SLUGS, resolveCharacterParam } from "@/lib/wiki-slugs";
 
 export const revalidate = 3600;
@@ -523,9 +529,12 @@ export default async function CharacterPage({
   const isGokuMainCharacter = normalizeVersionLabel(character.name) === "songoku";
   const isKidBuu = isKidBuuCharacter(character);
   const isMajinBooMain = isMajinBooMainCharacter(character);
+  const teamProfile = !isGokuMainCharacter ? getCharacterTeamProfile(character.id) : null;
   const enrichedLoadedVariants = isGokuMainCharacter
     ? enrichSonGokuVariants(loadedVariants)
-    : loadedVariants;
+    : teamProfile
+      ? enrichCharacterTeamVariants(character.id, loadedVariants)
+      : loadedVariants;
   const showcasePreview = shouldUseGokuShowcasePreview(preview);
   const requestedTimeline = Array.isArray(query.timeline) ? query.timeline[0] : query.timeline;
   const previewTimeline = resolveGokuPreviewTimeline(requestedTimeline);
@@ -548,7 +557,9 @@ export default async function CharacterPage({
         ...(showcasePreview ? [] : getGokuSeriesTimelineChoices((key) => versionT(key))),
         ...liveTimelineChoices,
       ]
-    : liveTimelineChoices;
+    : teamProfile
+      ? [...getCharacterTeamTimelineChoices(teamProfile), ...liveTimelineChoices]
+      : liveTimelineChoices;
   const isSummaryVersion =
     isGokuMainCharacter && showcasePreview && previewTimeline === "goku-summary";
   const variants =
@@ -562,12 +573,16 @@ export default async function CharacterPage({
         )
       : enrichedLoadedVariants;
   const requestedSaga = Array.isArray(query.saga) ? query.saga[0] : query.saga;
-  const sagaTimeline = requestedTimeline ?? "goku-db";
+  const sagaTimeline =
+    requestedTimeline ??
+    (isGokuMainCharacter ? "goku-db" : (teamProfile?.defaultTimeline ?? character.slug));
   const sagaVariants = isSummaryVersion
     ? []
     : isGokuMainCharacter && !showcasePreview
       ? filterGokuVariantsByTimeline(variants, sagaTimeline)
-      : variants;
+      : teamProfile
+        ? filterCharacterTeamVariantsByTimeline(teamProfile, variants, sagaTimeline)
+        : variants;
   const activeVariant =
     sagaVariants.find((variant) => variant.slug === requestedSaga) ?? sagaVariants[0] ?? null;
   const activeVariantStaffCredits = variantStaffCredits.filter(
@@ -745,9 +760,7 @@ export default async function CharacterPage({
     ? (() => {
         const sanitizedBase = sagaScopedRelationRows.filter(
           (r) =>
-            r.category !== "friend" &&
-            (r.category as string) !== "ally" &&
-            !/satan/i.test(r.name),
+            r.category !== "friend" && (r.category as string) !== "ally" && !/satan/i.test(r.name),
         );
         const existingNames = new Set(sanitizedBase.map((r) => normalizeVersionLabel(r.name)));
         const extras: CharacterRelationItem[] = KID_BUU_SUPPLEMENTAL_RELATIONS.filter(
@@ -2549,7 +2562,8 @@ export default async function CharacterPage({
         selectedTimelineSlug={
           showcasePreview
             ? previewTimeline
-            : (requestedTimeline ?? (isGokuMainCharacter ? "goku-db" : character.slug))
+            : (requestedTimeline ??
+              (isGokuMainCharacter ? "goku-db" : (teamProfile?.defaultTimeline ?? character.slug)))
         }
         selectedSagaSlug={activeVariant?.slug ?? null}
         preview={preview}
