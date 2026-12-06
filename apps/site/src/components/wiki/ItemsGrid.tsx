@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import type { Item } from "@/lib/db-universe";
 import { WikiCatalogueToolbar } from "./WikiCatalogueToolbar";
 import { WikiDiscoveryCard } from "./WikiDiscoveryCard";
+import { ItemVisualFallback } from "./ItemVisualCard";
 import styles from "./wiki-editorial.module.css";
 
 const CATEGORIES = ["technologie", "relique_magique", "vehicule", "armement", "medical"] as const;
@@ -54,6 +55,9 @@ export function ItemsGrid({ items }: { items: Item[]; fallbackImage?: string }) 
             title={item.name}
             subtitle={item.name_ja}
             image={item.image}
+            fallbackMedia={
+              <ItemVisualFallback category={item.category} slug={item.slug} nameJa={item.name_ja} />
+            }
             description={item.description}
             meta={[categoryLabel(item.category), item.creator].filter(Boolean).join(" · ")}
             detail={item.debut_chapter ? t("debut") + " · " + item.debut_chapter : t("explore")}

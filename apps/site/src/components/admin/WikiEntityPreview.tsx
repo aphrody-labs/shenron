@@ -2,11 +2,16 @@
 
 /**
  * Aperçu live d'une entité wiki (`db_*`) tel qu'il apparaîtra sur la page
- * publique : héro image + titre (FR/JP/romaji) + chips de stats + description
- * rendue en markdown. Générique — s'adapte aux colonnes présentes via
- * `fieldRoles()`. Piloté par le brouillon du studio, se met à jour à la frappe.
+ * publique : pour `db_characters` et `db_character_variants`, reproduit fidèlement
+ * la fiche publique (en-tête, infobox 3:4, frise chronologique Histoire).
+ * Piloté par le brouillon du studio, se met à jour à la frappe.
  */
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
+import { CharacterHistoryTimeline } from "@/components/wiki/CharacterHistoryTimeline";
+import {
+  buildChronologicalHistory,
+  splitHistoryIntoChapters,
+} from "@/lib/character-history-chronology";
 import { assetUrl } from "@/lib/assets";
 import { columnLabel } from "@/lib/db-labels";
 import { fieldRoles, isBoolColumn } from "@/lib/wiki-fields";
@@ -30,10 +35,11 @@ export function WikiEntityPreview({ table, draft }: Props) {
 
   const val = (k?: string) => (k ? (draft[k] ?? "").trim() : "");
   const image = val(roles.image);
-  const title = val(roles.title);
+  const title = val(roles.title) || val("label") || val("displayName");
   const ja = val(roles.titleJa);
   const romaji = val(roles.titleRomaji);
   const description = val(roles.description);
+  const article = val("article") || val("summary") || val("biography");
   const ki = val("ki");
   const maxKi = val("maxKi");
 
@@ -44,12 +50,14 @@ export function WikiEntityPreview({ table, draft }: Props) {
       roles.titleJa,
       roles.titleRomaji,
       roles.description,
+      "article",
+      "summary",
+      "biography",
       "ki",
       "maxKi",
     ].filter(Boolean) as string[],
   );
-  // Chips : champs scalaires restants, non vides, non techniques. Les booléens
-  // sont rendus Oui/Non (pas la string brute "true"/"false").
+
   const chips = cols
     .filter((c) => !used.has(c) && !HIDDEN_CHIP.test(c) && val(c) !== "")
     .map((c) => {
@@ -58,7 +66,7 @@ export function WikiEntityPreview({ table, draft }: Props) {
       return { key: c, label: columnLabel(dbLabels, c), value };
     });
 
-  const isEmpty = !image && !title && !description && chips.length === 0 && !ki && !maxKi;
+  const isEmpty = !image && !title && !description && !article && chips.length === 0 && !ki && !maxKi;
 
   if (isEmpty) {
     return (
@@ -66,6 +74,139 @@ export function WikiEntityPreview({ table, draft }: Props) {
         <span className="font-saiyan text-2xl uppercase text-white/15">{t("emptyTitle")}</span>
         <p className="max-w-xs text-sm text-white/50">{t("emptyHint")}</p>
       </div>
+    );
+  }
+
+  // Fidèle miroir de la fiche publique personnage (/wiki/characters/[slug])
+  if (table === "db_characters" || table === "db_character_variants") {
+    const race = val("race");
+    const origin = val("origin");
+    const affiliation = val("affiliation");
+    const status = val("status");
+    const form = val("form");
+    const role = val("role");
+    const storyMarkdown = article || description;
+    const timelineEntries = buildChronologicalHistory(
+      splitHistoryIntoChapters(storyMarkdown),
+      [],
+    );
+
+    const infoboxRows = [
+      { label: "Nom", value: title },
+      ja || romaji ? { label: "Nom japonais", value: [ja, romaji].filter(Boolean).join(" · ") } : null,
+      form ? { label: "Forme", value: form } : null,
+      role ? { label: "Rôle", value: role } : null,
+      race ? { label: "Race", value: race } : null,
+      origin ? { label: "Origine", value: origin } : null,
+      affiliation ? { label: "Affiliation", value: affiliation } : null,
+      status ? { label: "Statut", value: status } : null,
+      ki ? { label: "Ki", value: ki } : null,
+      maxKi ? { label: "Max Ki", value: maxKi } : null,
+    ].filter((row): row is { label: string; value: string } => Boolean(row && row.value));
+
+    return (
+      <article className="space-y-6">
+        {/* En-tête identique à WikiEntityHeader */}
+        <header className="space-y-3 border-b border-white/10 pb-5">
+          <div className="flex flex-wrap items-center gap-2">
+            {race && (
+              <span className="rounded bg-dbz-orange/20 px-2.5 py-0.5 font-saiyan text-[11px] uppercase tracking-widest text-dbz-orange border border-dbz-orange/40">
+                {race}
+              </span>
+            )}
+            {status && (
+              <span className="rounded bg-black/60 px-2.5 py-0.5 font-scouter text-[11px] uppercase tracking-widest text-dbz-blue-light border border-dbz-blue/40">
+                {status}
+              </span>
+            )}
+            {affiliation && (
+              <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] text-white/80">
+                {affiliation}
+              </span>
+            )}
+          </div>
+          <h1 className="break-words font-saiyan text-3xl uppercase leading-none text-white sm:text-4xl">
+            {title || <span className="text-white/25">{t("untitled")}</span>}
+          </h1>
+          {(ja || romaji) && (
+            <div className="flex flex-wrap items-center gap-3">
+              {ja && (
+                <span lang="ja" className="text-lg font-bold tracking-widest text-dbz-orange">
+                  {ja}
+                </span>
+              )}
+              {romaji && (
+                <span className="text-xs uppercase italic tracking-[0.2em] text-white/55">
+                  {romaji}
+                </span>
+              )}
+            </div>
+          )}
+          {description && article && (
+            <p className="text-sm leading-relaxed text-white/75">{description}</p>
+          )}
+        </header>
+
+        {/* Grille fiche publique : Infobox 3:4 + Contenu chronologique */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_250px]">
+          <div className="min-w-0 space-y-6 order-2 lg:order-1">
+            {timelineEntries.length > 0 ? (
+              <div className="space-y-3">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
+                  Aperçu rubrique Histoire (chronologique)
+                </p>
+                <CharacterHistoryTimeline entries={timelineEntries} />
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-white/15 bg-black/25 p-5 text-center text-xs text-white/50">
+                Renseignez le champ <code className="text-dbz-orange">article</code> ou{" "}
+                <code className="text-dbz-orange">description</code> pour prévisualiser la frise
+                chronologique publique.
+              </div>
+            )}
+          </div>
+
+          {/* Infobox publique */}
+          <aside className="order-1 lg:order-2">
+            <div className="wiki-infobox overflow-hidden">
+              <div className="wiki-infobox-header">FICHE PERSONNAGE</div>
+              <div className="relative aspect-[3/4] w-full overflow-hidden border-b border-white/10 bg-black/50">
+                {image ? (
+                  <img
+                    key={image}
+                    src={assetUrl(image)}
+                    alt={title || ""}
+                    className="h-full w-full object-contain"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).style.opacity = "0.2";
+                    }}
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center p-4 text-center text-xs text-white/40">
+                    Portrait 3:4 manquant
+                  </div>
+                )}
+              </div>
+              {infoboxRows.length > 0 && (
+                <table className="w-full text-left text-xs">
+                  <tbody>
+                    {infoboxRows.map((row) => (
+                      <tr key={row.label} className="wiki-infobox-row">
+                        <th className="wiki-infobox-label">{row.label}</th>
+                        <td className="wiki-infobox-value text-white/90">{row.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </aside>
+        </div>
+
+        <p className="text-center text-[10px] uppercase tracking-[0.3em] text-white/25">
+          {t("footer", { table })}
+        </p>
+      </article>
     );
   }
 

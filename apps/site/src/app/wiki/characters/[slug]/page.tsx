@@ -11,6 +11,11 @@ import { CharacterPageSelectors } from "@/components/wiki/CharacterPageSelectors
 import { WikiSectionsReader, type ReaderPanel } from "@/components/wiki/WikiSectionsReader";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterPortraitWithTransformations } from "@/components/wiki/CharacterPortraitWithTransformations";
+import { CharacterHistoryTimeline } from "@/components/wiki/CharacterHistoryTimeline";
+import {
+  buildChronologicalHistory,
+  splitHistoryIntoChapters,
+} from "@/lib/character-history-chronology";
 import { DEFAULT_POWER_SCALING_CONFIG } from "@/lib/canon-engine";
 import { mergeGokuSagaBattles } from "@/lib/character-battles-enrichment";
 import { BuuFormsHierarchyChart } from "@/components/wiki/BuuFormsHierarchyChart";
@@ -2201,11 +2206,25 @@ export default async function CharacterPage({
     });
   }
 
-  // Cartes de combats : elles seront intégrées au panneau Histoire ci-dessous.
-  if (
-    variantBattles.length > 0 &&
-    !(showcasePreview && activeVariant?.slug === "goku-preview-main-majin-buu")
-  ) {
+  // Cartes de combats : intégrées chronologiquement dans le fil Histoire ci-dessous.
+  const useChronologicalTimeline = !(
+    showcasePreview && activeVariant?.slug === "goku-preview-main-majin-buu"
+  );
+  const rawHistoryMarkdown = useChronologicalTimeline
+    ? isSummaryVersion
+      ? (summaryArticle ?? character.article ?? character.description ?? "")
+      : activeVariant
+        ? (activeVariant.article?.trim() || activeVariant.summary?.trim() || character.article || "")
+        : (character.article ?? character.description ?? "")
+    : "";
+  const chronologicalHistoryEntries = useChronologicalTimeline
+    ? buildChronologicalHistory(
+        splitHistoryIntoChapters(normalizeCharacterProfileBody(rawHistoryMarkdown)),
+        variantBattles,
+      )
+    : [];
+
+  if (variantBattles.length > 0 && !useChronologicalTimeline) {
     panels.push({
       key: "history-battles",
       label: versionT("sagaHistoryHeading"),
@@ -2315,10 +2334,28 @@ export default async function CharacterPage({
     { key: "powers", label: versionT("powersAndForms"), accent: "purple" },
     { key: "additional", label: versionT("additionalInformation"), accent: "gold" },
   ] as const;
-  const profilePanels: ReaderPanel[] = profileSections.flatMap(({ key, label, accent }) => {
+  const profilePanels: ReaderPanel[] = profileSections.flatMap<ReaderPanel>(({ key, label, accent }) => {
     const content = profileBuckets[key];
     if (!content.length) return [];
-    if (key === "history" && content.length > 1) {
+    if (key === "history") {
+      const timelineNode =
+        chronologicalHistoryEntries.length > 0 ? (
+          <CharacterHistoryTimeline
+            entries={chronologicalHistoryEntries}
+            winnerLabel={t("battleWinner")}
+            winnerUnknownLabel={t("battleWinnerUnknown")}
+            detailsLabel={t("battleDetails")}
+          />
+        ) : null;
+      const techCount = character.techniques?.length ?? 0;
+      const identityChips = [
+        character.race ? { label: "Espèce / Race", value: character.race } : null,
+        character.affiliation ? { label: "Affiliation", value: character.affiliation } : null,
+        techCount > 0 ? { label: "Techniques", value: `${techCount} répertoriées` } : null,
+        variantBattles.length > 0
+          ? { label: "Combats", value: `${variantBattles.length} affrontements` }
+          : null,
+      ].filter((item): item is { label: string; value: string } => Boolean(item));
       return [
         {
           key,
@@ -2326,20 +2363,26 @@ export default async function CharacterPage({
           accent,
           node: (
             <div className="space-y-8">
-              {content[0]}
-              <div className="relative space-y-6 border-l-2 border-dbz-orange/35 pl-5 sm:pl-7">
-                {content.slice(1).map((item, idx) => (
-                  <div key={idx} className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="absolute -left-[29px] top-1.5 flex size-4 items-center justify-center rounded-full border-2 border-dbz-orange bg-dbz-bg sm:-left-[37px]"
-                    >
-                      <span className="size-1.5 rounded-full bg-dbz-orange" />
-                    </span>
-                    {item}
-                  </div>
-                ))}
-              </div>
+              {identityChips.length > 0 && (
+                <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-3">
+                  {identityChips.map((chip) => (
+                    <div key={chip.label} className="min-w-0">
+                      <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-dbz-orange/85">
+                        {chip.label}
+                      </dt>
+                      <dd className="mt-0.5 truncate text-sm font-semibold text-white">
+                        {chip.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {activeVariant && !isSummaryVersion ? content[0] : null}
+              {timelineNode ?? (
+                <div className="space-y-6">
+                  {content.slice(activeVariant && !isSummaryVersion ? 1 : 0)}
+                </div>
+              )}
             </div>
           ),
         },

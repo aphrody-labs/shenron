@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { Layers, ChevronDown, ChevronUp } from "lucide-react";
+import { TechniqueVisualFallback } from "./TechniqueVisualCard";
+import { WikiImg } from "./WikiImg";
 import type { TechniqueCard } from "./TechniqueGrid";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
@@ -150,6 +152,23 @@ export function TechniqueFamiliesView({
                           className="group flex flex-col justify-between rounded-xl border border-white/10 bg-black/50 p-3 hover:border-orange-500/50 hover:bg-black/70 transition-all shadow-md"
                         >
                           <div>
+                            <div className="relative mb-2.5 aspect-[16/10] w-full overflow-hidden rounded-lg border border-white/10 bg-black/40">
+                              {tech.image ? (
+                                <WikiImg
+                                  src={tech.image}
+                                  alt={tech.name}
+                                  sizes="(min-width: 1024px) 220px, 45vw"
+                                  className="object-contain"
+                                />
+                              ) : (
+                                <TechniqueVisualFallback
+                                  name={tech.name}
+                                  nameJa={tech.nameJa}
+                                  slug={tech.slug}
+                                  type={tech.type}
+                                />
+                              )}
+                            </div>
                             <div className="flex items-center justify-between gap-1 text-[10px] text-white/40">
                               <span>{tech.type ?? t("technique")}</span>
                               {tech.creatorName && (

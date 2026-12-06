@@ -14,6 +14,7 @@ export function WikiDiscoveryCard({
   subtitle,
   description,
   image,
+  fallbackMedia,
   meta,
   detail,
   category,
@@ -25,6 +26,7 @@ export function WikiDiscoveryCard({
   subtitle?: string | null;
   description?: ReactNode;
   image?: string | null;
+  fallbackMedia?: ReactNode;
   meta?: ReactNode;
   detail?: ReactNode;
   category: string;
@@ -39,9 +41,13 @@ export function WikiDiscoveryCard({
       style={{ "--wiki-accent": `var(--wiki-${wikiVisualTopic(category)})` } as CSSProperties}
     >
       <article className={styles.discoveryArticle}>
-        {image && (
+        {(image || fallbackMedia) && (
           <div className={styles.topicMedia}>
-            <WikiImg src={assetUrl(image)} alt={title} sizes="(min-width: 640px) 280px, 75vw" />
+            {image ? (
+              <WikiImg src={assetUrl(image)} alt={title} sizes="(min-width: 640px) 280px, 75vw" />
+            ) : (
+              fallbackMedia
+            )}
           </div>
         )}
         <div className={styles.topicContent}>

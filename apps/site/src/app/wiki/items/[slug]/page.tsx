@@ -10,6 +10,7 @@ import {
   type CanonicalFactEntry,
 } from "@/components/wiki/WikiCanonicalFooter";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
+import { ItemVisualFallback } from "@/components/wiki/ItemVisualCard";
 import { WikiEmbeddedBattles } from "@/components/wiki/WikiEmbeddedBattles";
 import { WikiFicheVide } from "@/components/wiki/WikiFicheVide";
 import { WikiSectionsReader } from "@/components/wiki/WikiSectionsReader";
@@ -139,6 +140,9 @@ export default async function ItemDetailPage({ params }: ItemDetailPageProps) {
       entity={item.name}
       source="db_items"
       image={item.image}
+      fallbackImage={
+        <ItemVisualFallback category={item.category} slug={item.slug} nameJa={item.name_ja} />
+      }
       imageAlt={item.name}
       crumbs={[
         {

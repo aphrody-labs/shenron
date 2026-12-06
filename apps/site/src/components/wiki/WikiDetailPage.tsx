@@ -43,6 +43,7 @@ export function WikiDetailPage({
   lead,
   header,
   image,
+  fallbackImage,
   imageAlt,
   imageCaption,
   aside,
@@ -65,6 +66,7 @@ export function WikiDetailPage({
   header: ReactNode;
   /** The entity's own artwork; contextual artwork must have an explicit caption. */
   image?: string | null;
+  fallbackImage?: ReactNode;
   imageAlt?: string;
   imageCaption?: ReactNode;
   /** Infobox column; omit for a single column. */
@@ -101,21 +103,25 @@ export function WikiDetailPage({
       )}
       {lead}
       {editorial
-        ? (header || image) && (
+        ? (header || image || fallbackImage) && (
             <div
-              className={`${styles.detailHeader}${image ? ` ${styles.detailHeaderIllustrated}` : ""}`}
+              className={`${styles.detailHeader}${image || fallbackImage ? ` ${styles.detailHeaderIllustrated}` : ""}`}
             >
               <div className={styles.detailHeaderCopy}>{header}</div>
-              {image && (
+              {(image || fallbackImage) && (
                 <figure className={styles.detailFigure}>
                   <div className={styles.detailArtwork}>
-                    <WikiImg
-                      src={image}
-                      alt={imageAlt ?? entity}
-                      className={styles.detailArtworkImage}
-                      loading="eager"
-                      fetchPriority="high"
-                    />
+                    {image ? (
+                      <WikiImg
+                        src={image}
+                        alt={imageAlt ?? entity}
+                        className={styles.detailArtworkImage}
+                        loading="eager"
+                        fetchPriority="high"
+                      />
+                    ) : (
+                      fallbackImage
+                    )}
                   </div>
                   {imageCaption && (
                     <figcaption className={styles.artworkCaption}>{imageCaption}</figcaption>
