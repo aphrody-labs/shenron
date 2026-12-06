@@ -97,5 +97,25 @@ describe("character fiches enrichment (all 683 characters)", () => {
       );
       expect(filtered.length).toBeGreaterThan(0);
     }
+    // Verify Majin Buu (32) has Gros Buu, Evil Buu, Super Buu, and Mr. Buu versions
+    const majinBuu = getCharacterTeamProfile(32)!;
+    expect(majinBuu).not.toBeNull();
+    expect(majinBuu.timelines.map((t) => t.slug)).toEqual([
+      "buu-gros",
+      "buu-evil",
+      "buu-super",
+      "buu-dbs-gt",
+    ]);
+    const superBuuSagas = filterCharacterTeamVariantsByTimeline(
+      majinBuu,
+      enrichCharacterTeamVariants(32, []),
+      "buu-super",
+    );
+    expect(superBuuSagas.map((s) => s.slug)).toEqual([
+      "super-buu-base",
+      "super-buu-buutenks",
+      "super-buu-buucolo",
+      "super-buu-buuhan",
+    ]);
   });
 });

@@ -252,6 +252,12 @@ for (const c of rawChars) {
     });
   }
 
+  const finalOverview = overviewSummary || `${c.name} est un personnage de l'univers Dragon Ball.`;
+  const dedupedBioArcs =
+    biographyArcs.length > 1 && biographyArcs[0]!.summary.trim() === finalOverview.trim()
+      ? biographyArcs.slice(1)
+      : biographyArcs;
+
   const baseRecord: CharacterFicheRecord = {
     id: c.id,
     slug: c.slug || String(c.id),
@@ -264,9 +270,9 @@ for (const c of rawChars) {
         manga: extractFirstManga(fullText),
       },
     },
-    overviewSummary: overviewSummary || `${c.name} est un personnage de l'univers Dragon Ball.`,
+    overviewSummary: finalOverview,
     decisiveBattles,
-    biographyArcs,
+    biographyArcs: dedupedBioArcs,
     techniques,
     transformations,
     equipment: [],

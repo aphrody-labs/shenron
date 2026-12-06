@@ -16,6 +16,7 @@ export interface TeamSeriesChoice {
   slug: string;
   seriesGroup: string;
   series: readonly string[];
+  variantSlugs?: readonly string[];
 }
 
 export interface TeamSagaSeed {
@@ -87,6 +88,370 @@ function makeVariant(characterId: number, seed: TeamSagaSeed, index: number): Ch
 }
 
 const TEAM_PROFILES: CharacterTeamProfile[] = [
+  // ── 32. MAJIN BUU (Gros Buu, Evil Buu, Super Buu, Mr. Buu DBS/GT) ──────────
+  {
+    characterId: 32,
+    defaultTimeline: "buu-gros",
+    timelines: [
+      {
+        id: -11001,
+        name: "Majin Buu (Gros Buu / Innocent)",
+        label: "Majin Buu (Gros Buu / Innocent)",
+        slug: "buu-gros",
+        seriesGroup: "buu-gros",
+        series: ["DBZ"],
+        variantSlugs: ["buu-gros-reveil", "buu-gros-ssj3-satan", "buu-good-kidbuu"],
+      },
+      {
+        id: -11002,
+        name: "Majin Buu (Purement Mauvais / Evil Buu)",
+        label: "Majin Buu (Purement Mauvais / Evil Buu)",
+        slug: "buu-evil",
+        seriesGroup: "buu-evil",
+        series: ["DBZ"],
+        variantSlugs: ["buu-evil-scission"],
+      },
+      {
+        id: -11003,
+        name: "Super Buu (Base, Buutenks, Buucolo, Buuhan)",
+        label: "Super Buu (Forme Maléfique)",
+        slug: "buu-super",
+        seriesGroup: "buu-super",
+        series: ["DBZ"],
+        variantSlugs: [
+          "super-buu-base",
+          "super-buu-buutenks",
+          "super-buu-buucolo",
+          "super-buu-buuhan",
+        ],
+      },
+      {
+        id: -11004,
+        name: "Mr. Buu (DBS · End of Z · DBGT)",
+        label: "Mr. Buu (DBS · End of Z · DBGT)",
+        slug: "buu-dbs-gt",
+        seriesGroup: "buu-dbs-gt",
+        series: ["DBS", "DBS_MANGA", "DBGT"],
+        variantSlugs: ["mr-buu-dbs-bog-top", "mr-buu-dbs-moro", "mr-buu-eoz-gt"],
+      },
+    ],
+    sagas: [
+      {
+        slug: "buu-gros-reveil",
+        sagaSlug: "majin-buu",
+        sagaName: "Réveil de Majin Buu (Babidi & Vegeta)",
+        sagaSeries: "DBZ",
+        label: "Réveil · Dabra · Majin Vegeta",
+        displayName: "Majin Buu (Gros Buu) — Réveil",
+        nameJa: "魔人ブウ（善 / 無邪気）",
+        form: "Majin Buu Innocent (Gros Buu)",
+        age: null,
+        powerLevel: "Écrase Dabra et Gohan SSJ2 · Survit au Final Explosion de Majin Vegeta",
+        ki: null,
+        maxKi: null,
+        role: "Antagoniste principal",
+        affiliation: "Babidi → Indépendant",
+        summary:
+          "Libéré de son cocon par Babidi grâce à l'énergie du duel Goku vs Majin Vegeta, Gros Buu terrasse Dabra et Son Gohan puis survit à l'explosion finale de Vegeta grâce à sa régénération.",
+        article:
+          "## Histoire\n\nRéveillé en An 774, Majin Buu adopte un comportement enfantin mais déchaîne une puissance terrifiante : il transforme Dabra en biscuit, met Son Gohan hors de combat et résiste au sacrifice de Majin Vegeta grâce à sa régénération cellulaire totale (Manga, Tome 39).",
+        highlights: ["Terrasse Dabra et Gohan.", "Survit au Final Explosion de Majin Vegeta."],
+        firstVolume: 38,
+        lastVolume: 40,
+        firstEpisode: 232,
+        lastEpisode: 244,
+        episodeSeries: "DBZ",
+      },
+      {
+        slug: "buu-gros-ssj3-satan",
+        sagaSlug: "buu-satan",
+        sagaName: "Goku SSJ3 & Amitié avec Mr. Satan",
+        sagaSeries: "DBZ",
+        label: "Goku SSJ3 · Élimination de Babidi · Mr. Satan",
+        displayName: "Majin Buu (Gros Buu) — Mr. Satan",
+        nameJa: "魔人ブウ（善）",
+        form: "Majin Buu Innocent (Gros Buu)",
+        age: null,
+        powerLevel: "Affronte Son Goku Super Saiyan 3",
+        ki: null,
+        maxKi: null,
+        role: "Antagoniste en voie de rédemption",
+        affiliation: "Mr. Satan & Bee",
+        summary:
+          "Après un duel contre Son Goku Super Saiyan 3, Buu tue Babidi pour ne plus obéir à personne, puis se lie d'amitié avec Mr. Satan et le chiot Bee et jure de ne plus tuer.",
+        article:
+          "## Histoire\n\nGoku gagne du temps en Super Saiyan 3 pour permettre à Trunks de récupérer le Dragon Radar, éveillant chez Buu le plaisir du combat. Lassé des menaces de Babidi, Buu l'élimine, construit sa maison et rencontre Mr. Satan et Bee, qui lui apprennent que tuer est mal (Manga, Tome 40).",
+        highlights: [
+          "Duel contre Goku Super Saiyan 3.",
+          "Tue Babidi et devient l'ami de Mr. Satan et Bee.",
+        ],
+        firstVolume: 40,
+        lastVolume: 40,
+        firstEpisode: 245,
+        lastEpisode: 253,
+        episodeSeries: "DBZ",
+      },
+      {
+        slug: "buu-good-kidbuu",
+        sagaSlug: "buu-good-kidbuu",
+        sagaName: "Good Buu face à Kid Buu (Planète Kaïōshin)",
+        sagaSeries: "DBZ",
+        label: "Good Buu vs Kid Buu",
+        displayName: "Mr. Buu (Good Buu) — Combat final",
+        nameJa: "魔人ブウ（善）",
+        form: "Good Buu (Mr. Buu)",
+        age: null,
+        powerLevel: "Soutien décisif contre Kid Buu",
+        ki: null,
+        maxKi: null,
+        role: "Allié héroïque",
+        affiliation: "Guerriers Z / Mr. Satan",
+        summary:
+          "Libéré du corps de Super Buu puis recraché par Kid Buu, Good Buu affronte courageusement sa forme originelle pour protéger Mr. Satan et permettre à Goku de préparer le Super Genki Dama.",
+        article:
+          "## Histoire\n\nExtrêmement affaibli face à Kid Buu, Mr. Buu tient néanmoins tête suffisamment longtemps pour que Vegeta et Goku mettent en place le Super Genki Dama. Après la victoire, les Dragon Balls effacent la mémoire des Terriens à son sujet et il s'installe chez Mr. Satan (Manga, Tome 42).",
+        highlights: [
+          "Protège Mr. Satan contre Kid Buu.",
+          "Devient officiellement Mr. Buu sur Terre.",
+        ],
+        firstVolume: 42,
+        lastVolume: 42,
+        firstEpisode: 277,
+        lastEpisode: 288,
+        episodeSeries: "DBZ",
+      },
+      {
+        slug: "buu-evil-scission",
+        sagaSlug: "buu-evil",
+        sagaName: "Scission et Absorption de Good Buu",
+        sagaSeries: "DBZ",
+        label: "Majin Buu Purement Mauvais (Evil Buu)",
+        displayName: "Majin Buu (Evil Buu)",
+        nameJa: "魔人ブウ（純粋悪）",
+        form: "Majin Buu Purement Mauvais (Gris)",
+        age: null,
+        powerLevel: "Emporte la majorité de la puissance lors de la scission",
+        ki: null,
+        maxKi: null,
+        role: "Forme transitoire maléfique",
+        affiliation: "Aucune",
+        summary:
+          "Expulsé sous forme de fumée noire lorsque Gros Buu cède à la colère après les tirs de Van Zant sur Bee et Mr. Satan, Evil Buu retourne le rayon chocolat contre Good Buu et l'absorbe.",
+        article:
+          "## Histoire\n\nNé de la colère pure de Gros Buu refusant de tuer à nouveau, Majin Buu Purement Mauvais emporte la plus grande part de sa force originelle. Il domine Good Buu, renvoie son rayon chocolat et le mange sous forme de tablette de chocolat, engendrant **Super Buu** (Manga, Tome 40, chap. 485–486).",
+        highlights: [
+          "Naît de la scission interne de Gros Buu.",
+          "Absorbe Good Buu pour former Super Buu.",
+        ],
+        firstVolume: 40,
+        lastVolume: 40,
+        firstEpisode: 254,
+        lastEpisode: 255,
+        episodeSeries: "DBZ",
+      },
+      {
+        slug: "super-buu-base",
+        sagaSlug: "super-buu-base",
+        sagaName: "Super Buu (Base — Palais de Dieu & Salle du Temps)",
+        sagaSeries: "DBZ",
+        label: "Super Buu (Base)",
+        displayName: "Super Buu — Forme de base",
+        nameJa: "魔人ブウ（悪）",
+        form: "Super Buu (Forme Maléfique)",
+        age: null,
+        powerLevel: "Nettement supérieur à Gros Buu, affronte Gotenks SSJ3",
+        ki: null,
+        maxKi: null,
+        role: "Antagoniste principal",
+        affiliation: "Aucune",
+        summary:
+          "Plus grand, plus intelligent et impitoyable que Gros Buu, Super Buu extermine l'humanité depuis le Palais de Dieu puis combat Gotenks SSJ3 dans la Salle de l'Esprit et du Temps.",
+        article:
+          "## Histoire\n\nDès sa naissance, Super Buu retrouve la trace des combattants au Palais de Dieu, déclenche l'attaque d'extinction de l'humanité (*Jinrui Zetsumetsu Kōgeki*) et exige d'affronter le guerrier promis. Enfermé dans la Salle de l'Esprit et du Temps avec Gotenks, il déchire la dimension par un cri surpuissant avant d'être submergé par Gotenks SSJ3 (Manga, Tome 40–41).",
+        highlights: [
+          "Extermine l'humanité depuis le Palais de Dieu.",
+          "Ouvre une brèche dimensionnelle par son cri.",
+        ],
+        firstVolume: 40,
+        lastVolume: 41,
+        firstEpisode: 255,
+        lastEpisode: 263,
+        episodeSeries: "DBZ",
+      },
+      {
+        slug: "super-buu-buutenks",
+        sagaSlug: "super-buu-buutenks",
+        sagaName: "Super Buu — Gotenks absorbé (Buutenks)",
+        sagaSeries: "DBZ",
+        label: "Buutenks (Gotenks + Piccolo)",
+        displayName: "Super Buu (Gotenks absorbé)",
+        nameJa: "魔人ブウ（ゴテンクス吸収）",
+        form: "Buutenks",
+        age: null,
+        powerLevel: "Domine largement Gohan Ultime",
+        ki: null,
+        maxKi: null,
+        role: "Antagoniste principal",
+        affiliation: "Aucune",
+        summary:
+          "Dépassé par Gohan Ultime, Super Buu absorbe Gotenks SSJ3 et Piccolo pour devenir Buutenks, combinant la puissance de la fusion et l'intelligence tactique de Piccolo.",
+        article:
+          "## Histoire\n\nPlanifiant son piège pendant une heure, Super Buu englobe Gotenks et Piccolo avec des fragments de son corps, prenant la veste des Métamols. Il écrase Son Gohan Ultime à l'aide du Super Ghost Kamikaze Attack et du Makankōsappō, jusqu'à la fin de la fusion de Gotenks (Manga, Tome 41–42).",
+        highlights: ["Absorbe Gotenks SSJ3 et Piccolo.", "Domine Son Gohan Ultime."],
+        firstVolume: 41,
+        lastVolume: 42,
+        firstEpisode: 264,
+        lastEpisode: 266,
+        episodeSeries: "DBZ",
+      },
+      {
+        slug: "super-buu-buucolo",
+        sagaSlug: "super-buu-buucolo",
+        sagaName: "Super Buu — Piccolo absorbé (Buucolo)",
+        sagaSeries: "DBZ",
+        label: "Buucolo (Piccolo dominant)",
+        displayName: "Super Buu (Piccolo absorbé)",
+        nameJa: "魔人ブウ（ピッコロ吸収）",
+        form: "Buucolo",
+        age: null,
+        powerLevel: "Forme tactique intermédiaire (Piccolo dominant)",
+        ki: null,
+        maxKi: null,
+        role: "Antagoniste principal",
+        affiliation: "Aucune",
+        summary:
+          "Lorsque la fusion de Gotenks prend fin à l'intérieur de son corps, l'esprit de Piccolo devient dominant (Buucolo), permettant à Buu de piéger et d'absorber Son Gohan.",
+        article:
+          "## Histoire\n\nDésormais vêtu de la cape de Piccolo et inférieur à Goku SSJ3 ou Gohan, Buucolo profite d'une diversion pour absorber Son Gohan Ultime juste avant que Goku ne lui lance une Potara (Manga, Tome 42).",
+        highlights: [
+          "Adopte l'intelligence et la cape de Piccolo.",
+          "Piège et absorbe Son Gohan Ultime.",
+        ],
+        firstVolume: 42,
+        lastVolume: 42,
+        firstEpisode: 266,
+        lastEpisode: 267,
+        episodeSeries: "DBZ",
+      },
+      {
+        slug: "super-buu-buuhan",
+        sagaSlug: "super-buu-buuhan",
+        sagaName: "Super Buu — Gohan absorbé (Buuhan)",
+        sagaSeries: "DBZ",
+        label: "Buuhan (Gohan absorbé)",
+        displayName: "Super Buu (Gohan absorbé)",
+        nameJa: "魔人ブウ（悟飯吸収）",
+        form: "Buuhan",
+        age: null,
+        powerLevel: "Forme d'absorption maximale (surclassée par Vegetto)",
+        ki: null,
+        maxKi: null,
+        role: "Antagoniste principal",
+        affiliation: "Aucune",
+        summary:
+          "Ayant absorbé Gohan Ultime, Piccolo, Goten et Trunks, Buuhan affronte Vegetto qui se laisse volontairement absorber pour libérer les prisonniers, déclenchant la régression vers Kid Buu.",
+        article:
+          "## Histoire\n\nRevêtu du dogi de Son Gohan, Buuhan déploie une puissance colossale contre Vegetto. Incapable de rivaliser avec la fusion Potaras même en le transformant en bonbon de café, Buuhan absorbe Vegetto qui active un bouclier pour pénétrer son corps. Une fois Gohan, Piccolo, Goten, Trunks et Good Buu détachés par Goku et Vegeta, Buu régresse vers sa forme originelle : **Kid Buu** (Manga, Tome 42, chap. 504–508).",
+        highlights: [
+          "Forme la plus puissante issue d'absorptions.",
+          "Duel légendaire contre Vegetto.",
+          "La libération des cocons ramène Kid Buu.",
+        ],
+        firstVolume: 42,
+        lastVolume: 42,
+        firstEpisode: 267,
+        lastEpisode: 276,
+        episodeSeries: "DBZ",
+      },
+      {
+        slug: "mr-buu-dbs-bog-top",
+        sagaSlug: "mr-buu-dbs",
+        sagaName: "Battle of Gods & Survie de l'Univers (DBS)",
+        sagaSeries: "DBS",
+        label: "Battle of Gods & Tournoi (DBS)",
+        displayName: "Mr. Buu — Dragon Ball Super",
+        nameJa: "ミスター・ブウ",
+        form: "Mr. Buu (et Shape-Up Buu)",
+        age: null,
+        powerLevel: "Bat Basil au match d'exhibition Zeno",
+        ki: null,
+        maxKi: null,
+        role: "Allié / Combattant Univers 7",
+        affiliation: "Mr. Satan / Univers 7",
+        summary:
+          "Dans Dragon Ball Super, Mr. Buu provoque la colère de Beerus pour du pudding, échoue au test écrit du tournoi U6, puis s'entraîne (Shape-Up Buu) et bat Basil avant de s'endormir pour le Tournoi du Pouvoir.",
+        article:
+          "## Histoire\n\nDevenu inséparable de Mr. Satan, Mr. Buu refuse de partager ses coupes de pudding avec Beerus, déclenchant l'affrontement de *Battle of Gods*. Plus tard, il remporte brillamment son duel contre Basil du Trio du Danger devant les deux Zeno avant de tomber en hibernation juste avant le Tournoi du Pouvoir.",
+        highlights: [
+          "Bat Basil lors du match d'exhibition Zeno.",
+          "Prend brièvement une silhouette athlétique (Shape-Up Buu).",
+        ],
+        firstVolume: null,
+        lastVolume: null,
+        firstEpisode: 1,
+        lastEpisode: 85,
+        episodeSeries: "DBS",
+      },
+      {
+        slug: "mr-buu-dbs-moro",
+        sagaSlug: "moro",
+        sagaName: "Arc Moro — Éveil du Grand Kaïōshin (DBS Manga)",
+        sagaSeries: "DBS_MANGA",
+        label: "Arc Moro (Grand Kaïōshin)",
+        displayName: "Mr. Buu — Arc Moro",
+        nameJa: "ミスター・ブウ（大界王神）",
+        form: "Mr. Buu / Grand Kaïōshin éveillé",
+        age: null,
+        powerLevel: "Immunisé à la magie d'absorption de Moro",
+        ki: null,
+        maxKi: null,
+        role: "Atout majeur contre Moro",
+        affiliation: "Patrouille Galactique / Guerriers Z",
+        summary:
+          "Dans l'arc Moro du manga DBS, la Patrouille Galactique réveille les souvenirs du Grand Kaïōshin enfouis en Mr. Buu, qui domine Moro sur Nouvelle Namek grâce à son immunité magique.",
+        article:
+          "## Histoire\n\nEmmené par Merus, Mr. Buu retrouve la mémoire du Grand Kaïōshin qu'il avait absorbé des millions d'années plus tôt. Insensible au drainage d'énergie de Moro, il accule le sorcier avant que le vœu de Moro sur Porunga ne rétablisse sa magie.",
+        highlights: [
+          "Éveille la conscience et le ki du Grand Kaïōshin.",
+          "Domine Moro sur Nouvelle Namek.",
+        ],
+        firstVolume: null,
+        lastVolume: null,
+        firstEpisode: null,
+        lastEpisode: null,
+        episodeSeries: "DBS_MANGA",
+      },
+      {
+        slug: "mr-buu-eoz-gt",
+        sagaSlug: "baby",
+        sagaName: "End of Z & Dragon Ball GT (Majuub)",
+        sagaSeries: "DBGT",
+        label: "End of Z & DBGT (Majuub)",
+        displayName: "Mr. Buu — End of Z & GT",
+        nameJa: "ミスター・ブウ",
+        form: "Mr. Buu → Fusion avec Oob (Majuub)",
+        age: null,
+        powerLevel: "Fusionne avec Oob pour affronter Baby Vegeta",
+        ki: null,
+        maxKi: null,
+        role: "Allié / Fusion Majuub",
+        affiliation: "Mr. Satan / Guerriers Z",
+        summary:
+          "À la fin de DBZ, Mr. Buu participe au 28e Tenkaichi Budōkai puis, dans Dragon Ball GT, fusionne définitivement avec Oob (réincarnation de Kid Buu) pour former Majuub face à Baby.",
+        article:
+          "## Histoire\n\nAu 28e Tenkaichi Budōkai (*End of Z*), Buu truque discrètement le tirage au sort pour offrir à Goku son combat contre Oob. Dans *Dragon Ball GT* (*SOUL.md*), immunisé au contrôle de Baby, il se sacrifie en fusionnant avec Oob pour devenir **Majuub** et combattre Baby Vegeta (DBGT, ép. 32).",
+        highlights: [
+          "Participe au 28e Tenkaichi Budōkai.",
+          "Fusionne avec Oob pour former Majuub contre Baby.",
+        ],
+        firstVolume: 42,
+        lastVolume: 42,
+        firstEpisode: 1,
+        lastEpisode: 32,
+        episodeSeries: "DBGT",
+      },
+    ],
+  },
   // ── 2. VEGETA ───────────────────────────────────────────────────────────────
   {
     characterId: 2,
@@ -2600,16 +2965,61 @@ export function getCharacterTeamTimelineChoices(profile: CharacterTeamProfile) {
   }));
 }
 
+const SAGA_SLUG_ALIASES: Record<string, string> = {
+  saiyan: "saiyans",
+  "saga-saiyan": "saiyans",
+  "saga-des-saiyans": "saiyans",
+  namek: "freezer",
+  "saga-namek": "freezer",
+  "saga-freezer": "freezer",
+  "majin-boo": "majin-buu",
+  "saga-majin-boo": "majin-buu",
+  "saga-majin-buu": "majin-buu",
+  "22e-tournoi": "22e-tenkaichi-budokai",
+  "22e-tenkaichi-budokai": "22e-tenkaichi-budokai",
+  "survie-de-l-univers": "tournament-of-power",
+  "tournoi-du-pouvoir": "tournament-of-power",
+};
+
+function canonicalSagaKey(sagaSlug: string | null | undefined, sagaName?: string | null): string {
+  const raw = (sagaSlug ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+  if (SAGA_SLUG_ALIASES[raw]) return SAGA_SLUG_ALIASES[raw]!;
+  const nameNorm = (sagaName ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+  if (/\bsaiyan/.test(nameNorm)) return "saiyans";
+  if (/\b(?:namek|freezer)\b/.test(nameNorm)) return "freezer";
+  if (/\bmajin\s*b(?:uu|oo)\b/.test(nameNorm) && !/\b(?:good|evil|super|satan|kid)\b/.test(raw)) {
+    return "majin-buu";
+  }
+  if (/\b22e\b/.test(nameNorm)) return "22e-tenkaichi-budokai";
+  return raw;
+}
+
 export function enrichCharacterTeamVariants(
   characterId: number,
   loadedVariants: CharacterVariant[],
 ): CharacterVariant[] {
   const profile = PROFILE_BY_ID.get(characterId);
   if (!profile) return loadedVariants;
-  const existingSagaSlugs = new Set(loadedVariants.map((v) => v.sagaSlug));
+  // For Majin Buu (32), use the curated multi-form Version -> Saga structure cleanly
+  // without mixing ungrouped legacy DB variants that lack form separation.
+  if (characterId === 32) {
+    return profile.sagas.map((seed, index) => makeVariant(characterId, seed, index));
+  }
+  const existingSagaKeys = new Set(
+    loadedVariants.map((v) => canonicalSagaKey(v.sagaSlug, v.sagaName)),
+  );
   const merged = [...loadedVariants];
   profile.sagas.forEach((seed, index) => {
-    if (!existingSagaSlugs.has(seed.sagaSlug)) {
+    const key = canonicalSagaKey(seed.sagaSlug, seed.sagaName);
+    if (!existingSagaKeys.has(key)) {
+      existingSagaKeys.add(key);
       merged.push(makeVariant(characterId, seed, index));
     }
   });
@@ -2623,6 +3033,11 @@ export function filterCharacterTeamVariantsByTimeline(
 ): CharacterVariant[] {
   const selected = profile.timelines.find((t) => t.slug === timelineSlug);
   if (!selected) return variants;
+  if (selected.variantSlugs && selected.variantSlugs.length > 0) {
+    const allowed = new Set(selected.variantSlugs);
+    const bySlug = variants.filter((v) => allowed.has(v.slug));
+    if (bySlug.length > 0) return bySlug;
+  }
   const filtered = variants.filter((v) => selected.series.includes(v.sagaSeries ?? ""));
   return filtered.length > 0 ? filtered : variants;
 }

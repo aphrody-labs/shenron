@@ -2320,28 +2320,30 @@ export default async function CharacterPage({
       : findDecisiveBattlesForCharacter(pageCharacterName, 6);
 
   if (!activeVariant && !isSummaryVersion && !showcasePreview) {
-    const overviewSummary =
-      ficheRecord?.overviewSummary ||
-      character.description?.trim() ||
-      `${pageCharacterName} est un personnage de l'univers Dragon Ball.`;
-    profileBuckets.history.unshift(
-      <div key="presentation-generale" className="min-w-0">
-        <CharacterOverviewPanel
-          summary={overviewSummary}
-          battles={resolvedBattles}
-          theme={characterTheme}
-          headings={{
-            overview: versionT("generalOverview"),
-            decisiveBattles: versionT("decisiveBattles"),
-          }}
-        />
-      </div>,
-    );
-    if (
-      ficheRecord &&
-      ficheRecord.biographyArcs.length > 0 &&
-      profileBuckets.history.length === 1
-    ) {
+    const hasExistingHistory = profileBuckets.history.length > 0;
+    const overviewSummary = hasExistingHistory
+      ? ""
+      : ficheRecord?.overviewSummary ||
+        character.description?.trim() ||
+        `${pageCharacterName} est un personnage de l'univers Dragon Ball.`;
+    if (overviewSummary || resolvedBattles.length > 0) {
+      profileBuckets.history.unshift(
+        <div key="presentation-generale" className="min-w-0">
+          <CharacterOverviewPanel
+            summary={overviewSummary}
+            battles={resolvedBattles}
+            theme={characterTheme}
+            headings={{
+              overview: hasExistingHistory
+                ? versionT("decisiveBattles")
+                : versionT("generalOverview"),
+              decisiveBattles: versionT("decisiveBattles"),
+            }}
+          />
+        </div>,
+      );
+    }
+    if (!hasExistingHistory && ficheRecord && ficheRecord.biographyArcs.length > 0) {
       profileBuckets.history.push(
         <div key="biographie-detaillee" className="min-w-0">
           <CharacterBiographyAccordion

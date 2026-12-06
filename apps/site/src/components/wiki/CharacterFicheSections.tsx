@@ -42,9 +42,11 @@ export function CharacterOverviewPanel({
         </h2>
       </header>
 
-      <div className="prose-wiki text-sm leading-relaxed text-white/85 sm:text-base">
-        <WikiMarkdown body={summary} />
-      </div>
+      {summary.trim().length > 0 && (
+        <div className="prose-wiki text-sm leading-relaxed text-white/85 sm:text-base">
+          <WikiMarkdown body={summary} />
+        </div>
+      )}
 
       {battles.length > 0 && (
         <div className="space-y-3 pt-2">
