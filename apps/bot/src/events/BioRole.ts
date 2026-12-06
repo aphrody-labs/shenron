@@ -39,6 +39,7 @@ export class BioRoleEvent {
   }
 
   async sync(member: GuildMember) {
+    if (member.guild.id !== env.GUILD_ID) return;
     const roleId = env.URL_IN_BIO_ROLE_ID;
     if (!roleId) return;
     if (!(await this.settings.getBool("features.bio_role", true))) return;
@@ -67,18 +68,18 @@ export class BioRoleEvent {
   }
 
   async scanAll(client: Client) {
-    for (const guild of client.guilds.cache.values()) {
-      const members = await guild.members.fetch().catch(() => null);
-      if (!members) continue;
-      for (const m of members.values()) {
-        await this.sync(m);
-      }
+    const guild = client.guilds.cache.get(env.GUILD_ID);
+    if (!guild) return;
+    const members = await guild.members.fetch().catch(() => null);
+    if (!members) return;
+    for (const m of members.values()) {
+      await this.sync(m);
     }
   }
 
   @On({ event: "presenceUpdate" })
   async onPresence([_oldP, newP]: ArgsOf<"presenceUpdate">) {
     const member = newP.member;
-    if (member) await this.sync(member);
+    if (member && member.guild.id === env.GUILD_ID) await this.sync(member);
   }
 }

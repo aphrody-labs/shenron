@@ -1,6 +1,7 @@
 import { singleton, inject } from "tsyringe";
 import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
+import { BOT_REDIS_KEYS, redisDel } from "~/lib/redis";
 import {
   XP_MESSAGE_COOLDOWN_MS,
   XP_PER_MESSAGE_MAX,
@@ -1391,6 +1392,7 @@ export class SettingsService {
   /** Force le rechargement du cache au prochain accès (appelé par /admin reload). */
   invalidate(): void {
     this.cacheTs = 0;
+    void redisDel(BOT_REDIS_KEYS.guildSettings(env.GUILD_ID));
   }
 
   private async ensureFresh() {

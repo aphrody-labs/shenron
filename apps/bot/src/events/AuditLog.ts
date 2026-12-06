@@ -311,7 +311,7 @@ export class AuditLogEventHandler {
     // KICK vocal : oldCh existe, newCh null
     if (oldCh && !newCh) {
       const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberDisconnect);
-      if (!exec) return; // départ volontaire
+      if (!exec || exec.id === newState.client.user?.id) return; // départ volontaire ou action du bot
       const embed = this.logs
         .makeEmbed("🚫 Kick vocal", 0xef4444)
         .addFields(
@@ -326,7 +326,7 @@ export class AuditLogEventHandler {
     // MOVE vocal : oldCh != newCh, les deux non nuls
     if (oldCh && newCh) {
       const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberMove);
-      if (!exec) return; // déplacement volontaire
+      if (!exec || exec.id === newState.client.user?.id) return; // déplacement volontaire ou vocal tempo du bot
       const embed = this.logs
         .makeEmbed("🔀 Déplacement vocal", 0xfbbf24)
         .addFields(

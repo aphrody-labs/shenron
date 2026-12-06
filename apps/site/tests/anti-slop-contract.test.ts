@@ -882,4 +882,18 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       [],
     );
   });
+
+  it("enforces vocal tempo bans, category inheritance, orphan cleanup, and hermetic bot tests", () => {
+    const vts = readFileSync(join(REPO_ROOT, "apps/bot/src/services/VocalTempoService.ts"), "utf8");
+    expect(vts).toContain("listBans");
+    expect(vts).toContain("permissionOverwrites.cache");
+
+    const voiceXp = readFileSync(join(REPO_ROOT, "apps/bot/src/events/VoiceXP.ts"), "utf8");
+    expect(voiceXp).toContain("sweepTempoChannels");
+    expect(voiceXp).toContain('event: "channelDelete"');
+
+    const botSetup = readFileSync(join(REPO_ROOT, "apps/bot/tests/setup.ts"), "utf8");
+    expect(botSetup).toContain("delete process.env.DATABASE_URL");
+    expect(botSetup).toContain("delete process.env.REDIS_URL");
+  });
 });

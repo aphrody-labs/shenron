@@ -948,9 +948,14 @@ export interface BotRpcContract {
   // Vocal, Permissions, Templates, Admin, Games, GuildMirror, Invites, DM, Profiles, News, Scanlate, Training, Wiki
   "vocalTempo.create": { params: { channelId: string; ownerId: string }; result: boolean };
   "vocalTempo.ownerOf": { params: { channelId: string }; result: string | null };
+  "vocalTempo.list": {
+    params: Record<string, never>;
+    result: Array<{ channelId: string; ownerId: string; createdAt: number }>;
+  };
   "vocalTempo.remove": { params: { channelId: string }; result: boolean };
   "vocalTempo.ban": { params: { ownerId: string; targetId: string }; result: boolean };
   "vocalTempo.unban": { params: { ownerId: string; targetId: string }; result: boolean };
+  "vocalTempo.listBans": { params: { ownerId: string }; result: string[] };
   "commandPermissions.list": { params: Record<string, never>; result: PermissionRule[] };
   "commandPermissions.upsert": { params: PermissionRule; result: PermissionRule };
   "commandPermissions.remove": { params: { name: string }; result: boolean };

@@ -3,6 +3,11 @@
  */
 import "reflect-metadata";
 
+// Hermetic tests must never touch the developer shell's ambient database or Redis.
+delete process.env.DATABASE_URL;
+delete process.env.REDIS_URL;
+delete process.env.VALKEY_URL;
+
 Bun.env.NODE_ENV = "test";
 Bun.env.DISCORD_TOKEN ??= "test-token";
 Bun.env.DISCORD_TOKEN_SHENRON ??= "test-token";

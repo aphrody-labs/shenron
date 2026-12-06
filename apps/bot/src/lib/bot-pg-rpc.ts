@@ -3034,6 +3034,32 @@ export class BotPgRpcStore {
         );
       }
 
+      case "vocalTempo.list": {
+        return this.tryQuery<Array<{ channelId: string; ownerId: string; createdAt: number }>>(
+          async (sql) => {
+            const rows =
+              (await sql`SELECT channel_id, owner_id, created_at FROM bot.vocal_tempo`) as Array<{
+                channel_id?: string;
+                owner_id?: string;
+                created_at?: number | string | null;
+              }>;
+            return rows
+              .filter((r) => typeof r.channel_id === "string" && r.channel_id.length > 0)
+              .map((r) => ({
+                channelId: str(r.channel_id),
+                ownerId: str(r.owner_id),
+                createdAt: num(r.created_at),
+              }));
+          },
+          () =>
+            [...mem.vocalTempo.entries()].map(([channelId, ownerId]) => ({
+              channelId,
+              ownerId,
+              createdAt: 0,
+            })),
+        );
+      }
+
       case "vocalTempo.remove": {
         const channelId = str(params.channelId);
         return this.tryQuery(
@@ -3052,7 +3078,12 @@ export class BotPgRpcStore {
           async (sql) => {
             await sql`
               INSERT INTO bot.vocal_tempo_bans (id, owner_id, banned_user_id, created_at)
-              SELECT GREATEST(COALESCE(MAX(id), 0), 0) + 1, ${ownerId}, ${targetId}, ${Date.now()} FROM bot.vocal_tempo_bans
+              SELECT GREATEST(COALESCE(MAX(id), 0), 0) + 1, ${ownerId}, ${targetId}, ${Date.now()}
+              FROM bot.vocal_tempo_bans
+              WHERE NOT EXISTS (
+                SELECT 1 FROM bot.vocal_tempo_bans
+                WHERE owner_id = ${ownerId} AND banned_user_id = ${targetId}
+              )
             `;
             return true;
           },
@@ -3076,6 +3107,22 @@ export class BotPgRpcStore {
             mem.vocalTempoBans.get(ownerId)?.delete(targetId);
             return true;
           },
+        );
+      }
+
+      case "vocalTempo.listBans": {
+        const ownerId = str(params.ownerId);
+        return this.tryQuery<string[]>(
+          async (sql) => {
+            const rows =
+              (await sql`SELECT DISTINCT banned_user_id FROM bot.vocal_tempo_bans WHERE owner_id = ${ownerId}`) as Array<{
+                banned_user_id?: string | null;
+              }>;
+            return rows
+              .map((r) => optStr(r.banned_user_id))
+              .filter((id): id is string => id !== null);
+          },
+          () => [...(mem.vocalTempoBans.get(ownerId) ?? [])],
         );
       }
 

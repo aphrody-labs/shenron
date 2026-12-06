@@ -3,6 +3,7 @@ import { Bot, Discord, On, type ArgsOf } from "discordx";
 import { ChannelType } from "discord.js";
 import { NewsService } from "~/services/NewsService";
 import { SettingsService } from "~/services/SettingsService";
+import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 
 /**
@@ -40,7 +41,7 @@ export class NewsScanEvent {
 
   @On({ event: "messageCreate" })
   async onCreate([message]: ArgsOf<"messageCreate">) {
-    if (!message.inGuild()) return;
+    if (!message.inGuild() || message.guildId !== env.GUILD_ID) return;
     if (!this.isHumanOrWebhook(message.author.bot, message.webhookId)) return;
     if (!(await this.isAnnounceSource(message.channelId, message.channel.type))) return;
     const ok = await this.news.saveFromDiscord(message);
@@ -49,7 +50,7 @@ export class NewsScanEvent {
 
   @On({ event: "messageUpdate" })
   async onUpdate([, newM]: ArgsOf<"messageUpdate">) {
-    if (!newM.inGuild()) return;
+    if (!newM.inGuild() || newM.guildId !== env.GUILD_ID) return;
     if (!this.isHumanOrWebhook(newM.author?.bot ?? true, newM.webhookId)) return;
     if (!(await this.isAnnounceSource(newM.channelId, newM.channel.type))) return;
     await this.news.saveFromDiscord(newM);
@@ -57,7 +58,7 @@ export class NewsScanEvent {
 
   @On({ event: "messageDelete" })
   async onDelete([message]: ArgsOf<"messageDelete">) {
-    if (!message.url) return;
+    if (!message.guild || message.guild.id !== env.GUILD_ID || !message.url) return;
     await this.news.deleteBySourceUrl(message.url);
   }
 }

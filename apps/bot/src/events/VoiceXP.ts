@@ -58,6 +58,7 @@ export class VoiceXPEvent {
   /** Faux au premier passage : les sleepcalls en cours au démarrage sont repris sans annonce. */
   private adopted = false;
   private emptyTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private creatingTempo = new Set<string>();
 
   constructor(
     @inject(LevelService) private levels: LevelService,
@@ -76,6 +77,12 @@ export class VoiceXPEvent {
       intervalMs: XP_VOICE_TICK_MS,
       fn: () => this.tickXP(client),
     });
+    const guild = client.guilds.cache.get(env.GUILD_ID);
+    if (guild) {
+      await this.sweepTempoChannels(guild, { adoptHubMembers: true }).catch((err) =>
+        logger.warn({ err }, "Initial vocal tempo sweep failed"),
+      );
+    }
   }
 
   private async tickXP(client: Client) {
@@ -118,6 +125,9 @@ export class VoiceXPEvent {
     }
 
     await this.closeSleepcalls(client, cfg, now);
+    await this.sweepTempoChannels(guild).catch((err) =>
+      logger.warn({ err }, "Periodic vocal tempo sweep failed"),
+    );
     if (failed > 0) throw new Error(`voice XP tick: ${failed} member write(s) failed`);
   }
 
@@ -198,8 +208,28 @@ export class VoiceXPEvent {
    * Qui gagne dans un salon (seuil de membres, micro ou casque coupé, sleepcall)
    * est tranché par `voiceChannelContext` selon les réglages `xp.*`.
    */
+  private async resolveHubId(): Promise<string | undefined> {
+    const raw = (await this.settings.getRaw("channel.vocal_tempo_hub"))?.trim();
+    return raw || env.VOCAL_TEMPO_HUB_ID;
+  }
+
+  private hasHumanMembers(channel: VoiceBasedChannel): boolean {
+    for (const member of channel.members.values()) {
+      if (!member.user?.bot) return true;
+    }
+    return false;
+  }
+
+  private cancelEmptyTimer(channelId: string) {
+    const prev = this.emptyTimers.get(channelId);
+    if (prev) {
+      clearTimeout(prev);
+      this.emptyTimers.delete(channelId);
+    }
+  }
+
   private async syncSessions(guild: Guild, cfg: XpBoostConfig, now: number) {
-    const hubId = (await this.settings.getRaw("channel.vocal_tempo_hub")) ?? env.VOCAL_TEMPO_HUB_ID;
+    const hubId = await this.resolveHubId();
 
     this.channels.clear();
     const eligible = new Set<string>();
@@ -327,6 +357,15 @@ export class VoiceXPEvent {
     }
   }
 
+  @On({ event: "channelDelete" })
+  async onChannelDelete([channel]: ArgsOf<"channelDelete">) {
+    if (!("guild" in channel) || !channel.guild || channel.guild.id !== env.GUILD_ID) return;
+    this.cancelEmptyTimer(channel.id);
+    if (await this.vts.isTempo(channel.id)) {
+      await this.vts.remove(channel.id);
+    }
+  }
+
   @On({ event: "voiceStateUpdate" })
   async onVoice([oldState, newState]: ArgsOf<"voiceStateUpdate">) {
     const guildId = newState.guild?.id ?? oldState.guild?.id;
@@ -343,12 +382,16 @@ export class VoiceXPEvent {
 
     // JOIN / MOVE
     if (newCh && (!oldCh || oldCh.id !== newCh.id)) {
+      const member = newState.member ?? (await newCh.guild.members.fetch(userId).catch(() => null));
+      if (!member?.user?.bot) {
+        this.cancelEmptyTimer(newCh.id);
+      }
+
       // Vocal tempo HUB — priorité au setting runtime (`channel.vocal_tempo_hub`)
       // qui peut être set à chaud sans redémarrer, fallback env legacy.
-      const hubId =
-        (await this.settings.getRaw("channel.vocal_tempo_hub")) ?? env.VOCAL_TEMPO_HUB_ID;
-      if (hubId && newCh.id === hubId && newState.member) {
-        await this.createTempo(newState.member, newCh);
+      const hubId = await this.resolveHubId();
+      if (hubId && newCh.id === hubId && member && !member.user?.bot) {
+        await this.createTempo(member, newCh);
         return;
       }
       // Premier gain après une minute pleine : entrer et ressortir ne rapporte
@@ -362,18 +405,68 @@ export class VoiceXPEvent {
     }
   }
 
+  async sweepTempoChannels(guild: Guild, options: { adoptHubMembers?: boolean } = {}) {
+    const tracked = await this.vts.listAll();
+    for (const { channelId } of tracked) {
+      const ch =
+        guild.channels.cache.get(channelId) ??
+        (await guild.channels.fetch(channelId).catch(() => null));
+      if (!ch) {
+        this.cancelEmptyTimer(channelId);
+        await this.vts.remove(channelId);
+        continue;
+      }
+      if (
+        ch.type === ChannelType.GuildVoice &&
+        !this.hasHumanMembers(ch) &&
+        !this.emptyTimers.has(channelId)
+      ) {
+        await this.handleMaybeEmpty(ch);
+      }
+    }
+
+    if (options.adoptHubMembers) {
+      const hubId = await this.resolveHubId();
+      if (!hubId) return;
+      const hub =
+        guild.channels.cache.get(hubId) ?? (await guild.channels.fetch(hubId).catch(() => null));
+      if (hub && hub.type === ChannelType.GuildVoice) {
+        for (const member of hub.members.values()) {
+          if (!member.user?.bot) await this.createTempo(member, hub);
+        }
+      }
+    }
+  }
+
   private async createTempo(member: GuildMember, hub: VoiceBasedChannel) {
+    if (this.creatingTempo.has(member.id)) return;
+    this.creatingTempo.add(member.id);
     try {
       const parentId = hub.parentId ?? undefined;
       const tempo = await this.vts.createFor(member.guild, member, parentId);
-      await member.voice.setChannel(tempo).catch(() => {});
+      const stillInHub = member.voice.channelId === hub.id;
+      const moved = stillInHub
+        ? await member.voice
+            .setChannel(tempo)
+            .then(() => true)
+            .catch(() => false)
+        : false;
+      if (!moved) {
+        // Creator left the hub before or during channel creation: delete immediately so no empty
+        // orphan channel is left behind.
+        await tempo.delete("Vocal tempo creator left").catch(() => {});
+        await this.vts.remove(tempo.id);
+        return;
+      }
       await this.msg.publish(
         "vocal_tempo_created",
         { user: `<@${member.id}>`, channelId: tempo.id },
         member.client,
       );
     } catch (err) {
-      logger.warn({ err }, "Failed to create vocal tempo");
+      logger.warn({ err, userId: member.id }, "Failed to create vocal tempo");
+    } finally {
+      this.creatingTempo.delete(member.id);
     }
   }
 
@@ -381,20 +474,37 @@ export class VoiceXPEvent {
     if (channel.type !== ChannelType.GuildVoice) return;
     const isTempo = await this.vts.isTempo(channel.id);
     if (!isTempo) return;
-    if (channel.members.size > 0) return;
+    if (this.hasHumanMembers(channel)) {
+      this.cancelEmptyTimer(channel.id);
+      return;
+    }
 
-    const prev = this.emptyTimers.get(channel.id);
-    if (prev) clearTimeout(prev);
-    const delayMs = await this.settings.getInt(
-      "vocal.tempo_empty_delay_ms",
-      VOCAL_TEMPO_EMPTY_DELAY_MS,
+    this.cancelEmptyTimer(channel.id);
+    const delayMs = Math.max(
+      0,
+      await this.settings.getInt("vocal.tempo_empty_delay_ms", VOCAL_TEMPO_EMPTY_DELAY_MS),
     );
     const timer = setTimeout(async () => {
       // Libéré d'emblée : un salon re-rempli gardait sinon son minuteur échu en mémoire.
       this.emptyTimers.delete(channel.id);
       const refetched = await channel.fetch().catch(() => null);
-      if (!refetched || refetched.members.size > 0) return;
-      await refetched.delete("Vocal tempo empty").catch(() => {});
+      if (!refetched) {
+        // Channel was already deleted on Discord: drop the stale tracking row.
+        await this.vts.remove(channel.id);
+        return;
+      }
+      if (refetched.type !== ChannelType.GuildVoice || this.hasHumanMembers(refetched)) return;
+      try {
+        await refetched.delete("Vocal tempo empty");
+      } catch (err) {
+        const code = (err as { code?: number } | null)?.code;
+        if (code === 10003) {
+          await this.vts.remove(channel.id);
+          return;
+        }
+        logger.warn({ err, channelId: channel.id }, "Failed to delete empty vocal tempo");
+        return;
+      }
       await this.vts.remove(channel.id);
       await this.msg.publish("vocal_tempo_destroyed", { channelId: channel.id }, channel.client);
     }, delayMs);

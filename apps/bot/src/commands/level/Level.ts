@@ -121,7 +121,7 @@ export class LevelCommands {
       lines.push("> Tu n'es pas en vocal.");
     } else {
       const hubId =
-        (await this.settings.getRaw("channel.vocal_tempo_hub")) ?? env.VOCAL_TEMPO_HUB_ID;
+        (await this.settings.getRaw("channel.vocal_tempo_hub"))?.trim() || env.VOCAL_TEMPO_HUB_ID;
       const presences = voicePresencesByChannel(interaction.guild, hubId).get(channelId) ?? [];
       const ctx = voiceChannelContext(presences, cfg, now);
       const me = ctx.earners.find((p) => p.userId === interaction.user.id);

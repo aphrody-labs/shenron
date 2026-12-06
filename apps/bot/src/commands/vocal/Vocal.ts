@@ -12,6 +12,7 @@ import {
 import { GuildOnly } from "~/guards/GuildOnly";
 import { VocalTempoService } from "~/services/VocalTempoService";
 import { errorEmbed, successEmbed } from "~/lib/embeds";
+import { logger } from "~/lib/logger";
 
 @Discord()
 @Bot("shenron")
@@ -90,31 +91,63 @@ export class VocalCommands {
         );
         return;
       }
-      await targetMember.voice.disconnect("kick voc tempo").catch(() => {});
+      const disconnected = await targetMember.voice
+        .disconnect("kick voc tempo")
+        .then(() => true)
+        .catch((err) => {
+          logger.warn(
+            { err, channelId: channel.id, targetId: target.id },
+            "voc kick disconnect failed",
+          );
+          return false;
+        });
+      if (!disconnected) {
+        await this.refuse(
+          interaction,
+          errorEmbed("Expulsion impossible", `Impossible de déconnecter ${target} de ${channel}.`),
+        );
+        return;
+      }
       await interaction.reply({
-        embeds: [successEmbed("Expulsé du vocal", `👢 ${target} a été déconnecté de ${channel}.`)],
+        embeds: [successEmbed("Expulsé du vocal", `${target} a été déconnecté de ${channel}.`)],
       });
       return;
     }
     if (action === "ban") {
       await this.vts.banUser(interaction.user.id, target.id);
-      await channel.permissionOverwrites.edit(target.id, { Connect: false }).catch(() => {});
-      if (targetMember?.voice.channelId === channel.id)
-        await targetMember.voice.disconnect("voc tempo ban").catch(() => {});
+      await channel.permissionOverwrites.edit(target.id, { Connect: false }).catch((err) => {
+        logger.warn(
+          { err, channelId: channel.id, targetId: target.id },
+          "voc ban overwrite failed",
+        );
+      });
+      if (targetMember?.voice.channelId === channel.id) {
+        await targetMember.voice.disconnect("voc tempo ban").catch((err) => {
+          logger.warn(
+            { err, channelId: channel.id, targetId: target.id },
+            "voc ban disconnect failed",
+          );
+        });
+      }
       await interaction.reply({
         embeds: [
           successEmbed(
             "Banni du vocal",
-            `🚫 ${target} ne peut plus rejoindre tes vocaux temporaires.`,
+            `${target} ne peut plus rejoindre tes vocaux temporaires.`,
           ),
         ],
       });
       return;
     }
     await this.vts.unbanUser(interaction.user.id, target.id);
-    await channel.permissionOverwrites.delete(target.id).catch(() => {});
+    await channel.permissionOverwrites.delete(target.id).catch((err) => {
+      logger.warn(
+        { err, channelId: channel.id, targetId: target.id },
+        "voc unban overwrite failed",
+      );
+    });
     await interaction.reply({
-      embeds: [successEmbed("Débanni du vocal", `✅ ${target} peut de nouveau rejoindre.`)],
+      embeds: [successEmbed("Débanni du vocal", `${target} peut de nouveau rejoindre.`)],
     });
   }
 }
