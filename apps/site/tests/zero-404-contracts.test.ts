@@ -37,4 +37,26 @@ describe("Zero-404 & static asset contracts", () => {
     );
     expect(tvWatch).not.toContain("SOVEREIGN");
   });
+
+  test("TV routes contain no 404 /recherche or /tv/episodes links and filter unplayable episodes", () => {
+    const subNav = readFileSync(join(SITE_ROOT, "src", "components", "tv", "TvSubNav.tsx"), "utf8");
+    expect(subNav).not.toContain("/recherche");
+    expect(existsSync(join(SITE_ROOT, "src", "components", "tv", "TvTopAppBar.tsx"))).toBe(false);
+
+    const seriesEpPage = readFileSync(
+      join(SITE_ROOT, "src", "app", "tv", "series", "[slug]", "[number]", "page.tsx"),
+      "utf8",
+    );
+    expect(seriesEpPage).not.toContain("/tv/episodes/");
+    expect(seriesEpPage).toContain("resolveEpisodeSeriesCode");
+
+    const epView = readFileSync(join(SITE_ROOT, "src", "app", "tv", "_episode-view.tsx"), "utf8");
+    expect(epView).toContain("playableSeriesEpisodes");
+
+    const charsPage = readFileSync(
+      join(SITE_ROOT, "src", "app", "wiki", "characters", "(index)", "page.tsx"),
+      "utf8",
+    );
+    expect(charsPage).not.toContain("allowedCharacters");
+  });
 });

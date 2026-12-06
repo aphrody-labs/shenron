@@ -5,19 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { ArrowUpDown, Bookmark, BookmarkCheck, Share2 } from "lucide-react";
-import { eraOf } from "@aphrody/shenron-config/chronology";
 import {
   ChevronDroite,
   ChevronGauche,
   Coche,
   Croix,
-  Film,
-  Historique,
   Lecture,
   Rafraichir,
   Recherche,
 } from "@aphrody/shenron-ui/icones";
-import { movieSeriesForEpisodeSeries } from "@/lib/tv";
 import { TvPageFrame } from "./TvPageFrame";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
 import { resolveTvHref, useTvHost } from "./TvSubNav";
@@ -128,7 +124,6 @@ export function TvWatchView({
 }: TvWatchViewProps) {
   const t = useTranslations("tv.watch");
   const tCommon = useTranslations("common");
-  const tCategories = useTranslations("categories");
   const router = useRouter();
   const isTvHost = useTvHost();
   const [isTheater, setIsTheater] = useState(false);
@@ -349,63 +344,31 @@ export function TvWatchView({
     return () => clearTimeout(timer);
   }, [autoplayCountdown, nextEp, router]);
 
-  const activeSeriesTab = seriesTabs?.find((tab) => tab.active);
-  const totalEpisodesCount =
-    seriesTabs && seriesTabs.length > 0
-      ? seriesTabs.reduce((acc, tab) => acc + (tab.count ?? 0), 0) || episodesList.length
-      : episodesList.length;
-  const seriesMovieCategory = movieSeriesForEpisodeSeries(activeSeriesTab?.code);
-  const seriesEra = activeSeriesTab?.code ? eraOf(activeSeriesTab.code) : null;
-  const seriesMoviesHref = resolveTvHref(
-    isTvHost,
-    seriesMovieCategory ? `/movies?series=${encodeURIComponent(seriesMovieCategory)}` : "/movies",
+  const normalizedEpisodes = useMemo(
+    () =>
+      episodesList.map((ep) => ({
+        ...ep,
+        href:
+          ep.href.startsWith("/tv/") || ep.href === "/tv"
+            ? resolveTvHref(isTvHost, ep.href.slice(3) || "/")
+            : ep.href,
+      })),
+    [episodesList, isTvHost],
   );
-  const seriesTimelineHref = resolveTvHref(
-    isTvHost,
-    seriesEra && seriesEra !== "Autre"
-      ? `/timeline?era=${encodeURIComponent(seriesEra)}`
-      : "/timeline",
+  const normalizedSeriesTabs = useMemo(
+    () =>
+      seriesTabs?.map((tab) => ({
+        ...tab,
+        href:
+          tab.href.startsWith("/tv/") || tab.href === "/tv"
+            ? resolveTvHref(isTvHost, tab.href.slice(3) || "/")
+            : tab.href,
+      })),
+    [seriesTabs, isTvHost],
   );
 
   return (
-    <TvPageFrame
-      active="episodes"
-      counts={{ episodes: totalEpisodesCount }}
-      headerAction={
-        <>
-          <Link
-            href={seriesMoviesHref}
-            style={{
-              backgroundColor: activeTheme.elevated,
-              borderColor: activeTheme.border,
-            }}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#E4E4E7] transition-all hover:brightness-125 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
-          >
-            <Film size={14} style={{ color: activeTheme.accent }} aria-hidden="true" />
-            <span>
-              {activeSeriesTab
-                ? t("moviesForSeries", { series: activeSeriesTab.label })
-                : tCategories("films.label")}
-            </span>
-          </Link>
-          <Link
-            href={seriesTimelineHref}
-            style={{
-              backgroundColor: activeTheme.elevated,
-              borderColor: activeTheme.border,
-            }}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#E4E4E7] transition-all hover:brightness-125 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
-          >
-            <Historique size={14} style={{ color: activeTheme.accent }} aria-hidden="true" />
-            <span>
-              {seriesEra && seriesEra !== "Autre"
-                ? t("era", { era: seriesEra })
-                : tCategories("chronologie.label")}
-            </span>
-          </Link>
-        </>
-      }
-    >
+    <TvPageFrame active="episodes">
       {/* Autoplay Next Episode Toast */}
       {autoplayCountdown !== null && nextEp && (
         <output
@@ -447,9 +410,9 @@ export function TvWatchView({
       )}
 
       {/* Series Strip */}
-      {seriesTabs && seriesTabs.length > 0 && (
+      {normalizedSeriesTabs && normalizedSeriesTabs.length > 0 && (
         <div className="min-w-0">
-          <SeriesSwitcherTabs seriesTabs={seriesTabs} activeTheme={activeTheme} />
+          <SeriesSwitcherTabs seriesTabs={normalizedSeriesTabs} activeTheme={activeTheme} />
         </div>
       )}
 
@@ -502,8 +465,8 @@ export function TvWatchView({
             <aside className="lg:col-span-4 min-w-0">
               <EpisodePlaylistSection
                 seriesTitle={seriesTitle}
-                episodesList={episodesList}
-                totalSeriesCount={activeSeriesTab?.count}
+                episodesList={normalizedEpisodes}
+                totalSeriesCount={normalizedEpisodes.length}
                 autoplayEnabled={autoplayEnabled}
                 onToggleAutoplay={toggleAutoplay}
                 filterQuery={episodeFilter}
@@ -562,8 +525,8 @@ export function TvWatchView({
           <aside className="lg:col-span-4 min-w-0">
             <EpisodePlaylistSection
               seriesTitle={seriesTitle}
-              episodesList={episodesList}
-              totalSeriesCount={activeSeriesTab?.count}
+              episodesList={normalizedEpisodes}
+              totalSeriesCount={normalizedEpisodes.length}
               autoplayEnabled={autoplayEnabled}
               onToggleAutoplay={toggleAutoplay}
               filterQuery={episodeFilter}

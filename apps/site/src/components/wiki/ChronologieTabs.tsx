@@ -30,8 +30,8 @@ export function ChronologieTabs({
   return (
     <div className="space-y-6">
       {/* Switcher de mode de chronologie */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-white/10 pb-4">
-        <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-xl bg-white/5 p-1 border border-white/10 max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div className="flex shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-xl bg-white/5 p-1 border border-white/10 max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={() => setActiveTab("ages")}

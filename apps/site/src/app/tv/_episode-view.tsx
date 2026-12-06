@@ -202,7 +202,22 @@ export async function renderTvPage(options: {
   const fullSeriesEpisodes = seriesCatalog?.episodes?.length
     ? seriesCatalog.episodes
     : (nav?.around ?? [ep]);
-  const episodesList: TvEpisodeItem[] = fullSeriesEpisodes.map((item) => {
+  // Zero 404s in the playlist: omit episodes that have no playable source yet (renderTvPage
+  // returns notFound() for them).
+  const playableSeriesEpisodes = fullSeriesEpisodes.filter(
+    (item) =>
+      item.id === ep.id ||
+      tvSourcesForEpisode(
+        {
+          id: item.id,
+          video_url: item.video_url ?? null,
+          stream_url: ("stream_url" in item ? item.stream_url : null) ?? null,
+          players: "players" in item ? item.players : null,
+        },
+        { includeApiFailover: true },
+      ).length > 0,
+  );
+  const episodesList: TvEpisodeItem[] = playableSeriesEpisodes.map((item) => {
     const isCurrent = item.id === ep.id;
     const itemPlayers = "players" in item ? item.players : null;
     const durationSec = item.duration_sec ?? (isCurrent ? ep.duration_sec : null);

@@ -34,6 +34,7 @@ export function CharacterPosterCard({
   sizes,
   loading = "lazy",
   access,
+  richnessPct,
   morphId,
 }: {
   href: string;
@@ -52,6 +53,8 @@ export function CharacterPosterCard({
   loading?: "lazy" | "eager";
   /** Instantané d'ouverture des rubriques ; sans lui, le lien est toujours rendu. */
   access?: AccessSnapshot | null;
+  /** Subtle content-richness indicator (0–100) rendered as a hairline bar on the portrait frame. */
+  richnessPct?: number;
   /** Identifiant de morph View Transitions partagé avec l'image de la fiche. */
   morphId?: string | number;
 }) {
@@ -86,6 +89,17 @@ export function CharacterPosterCard({
           </ViewTransition>
         ) : (
           img
+        )}
+        {typeof richnessPct === "number" && richnessPct > 0 && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-black/50"
+          >
+            <span
+              className="block h-full bg-dbz-orange/85 transition-all"
+              style={{ width: `${Math.max(6, Math.min(100, richnessPct))}%` }}
+            />
+          </span>
         )}
       </div>
       <div className="mt-2 px-0.5">

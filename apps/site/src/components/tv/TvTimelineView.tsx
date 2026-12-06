@@ -36,15 +36,10 @@ export function TvTimelineView({
   const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
   const activeTheme = TV_THEME_CONFIG[themeMode];
-  const counts = {
-    episodes: episodesCount,
-    movies: moviesCount,
-    timeline: episodesCount + moviesCount + ageEventsCount,
-  };
 
   if (empty) {
     return (
-      <TvPageFrame active="timeline" counts={counts}>
+      <TvPageFrame active="timeline">
         <div
           style={{
             backgroundColor: activeTheme.surface,
@@ -84,7 +79,7 @@ export function TvTimelineView({
   }
 
   return (
-    <TvPageFrame active="timeline" counts={counts}>
+    <TvPageFrame active="timeline">
       <header
         style={{
           backgroundColor: activeTheme.surface,

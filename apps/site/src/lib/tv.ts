@@ -8,12 +8,6 @@ export const TV_ORIGIN = "https://tv.dragonballfr.com";
 
 export type TvSection = "episodes" | "movies" | "timeline";
 
-export interface TvSubNavCounts {
-  episodes?: number;
-  movies?: number;
-  timeline?: number;
-}
-
 /** Map an episode series code (`DB`, `DBZ`, `DBS`, `DBGT`, `DB_DAIMA`) to its matching movie category. */
 export function movieSeriesForEpisodeSeries(seriesCode: string | null | undefined): string | null {
   const code = (seriesCode ?? "").trim().toUpperCase();

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { DragonBall } from "@aphrody/shenron-ui/icones";
-import { resolveTvHref, type TvSection, type TvSubNavCounts } from "@/lib/tv";
+import { resolveTvHref, type TvSection } from "@/lib/tv";
 import {
   TV_THEME_CONFIG,
   readStoredTvTheme,
@@ -16,8 +16,6 @@ import { TvSubNav, useTvHost } from "./TvSubNav";
 
 export interface TvPageFrameProps {
   active: TvSection;
-  /** Optional live section counts surfaced as badges in the unified TV navigation bar. */
-  counts?: TvSubNavCounts;
   /** Optional inline actions rendered alongside the unified TV navigation bar. */
   headerAction?: ReactNode;
   children: ReactNode;
@@ -29,7 +27,7 @@ export interface TvPageFrameProps {
  * Synchronizes the active TV visual theme, aura, max-w-[1680px] canvas, and section tabs inside
  * the unified DRAGONBALL.FR AppShell.
  */
-export function TvPageFrame({ active, counts, headerAction, children }: TvPageFrameProps) {
+export function TvPageFrame({ active, headerAction, children }: TvPageFrameProps) {
   const t = useTranslations("tv");
   const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
@@ -68,7 +66,7 @@ export function TvPageFrame({ active, counts, headerAction, children }: TvPageFr
               style={{ backgroundColor: activeTheme.border }}
               className="hidden h-5 w-px sm:inline-block"
             />
-            <TvSubNav active={active} counts={counts} bare />
+            <TvSubNav active={active} bare />
           </div>
           {headerAction && <div className="flex flex-wrap items-center gap-2">{headerAction}</div>}
         </div>

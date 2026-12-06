@@ -89,7 +89,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
   };
 
   return (
-    <TvPageFrame active="movies" counts={{ movies: movies.length }}>
+    <TvPageFrame active="movies">
       {/* Featured Movie Spotlight */}
       {featured && (
         <section

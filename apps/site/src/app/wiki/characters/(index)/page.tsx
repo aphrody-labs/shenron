@@ -70,21 +70,18 @@ export default async function PersonnagesPage() {
   }
 
   // Classement « les mieux documentés d'abord ». Sans lui, la grille servait les
-  // 1 307 fiches dans l'ordre d'insertion de l'ingest : le visiteur tombait sur
-  // des figures d'un seul chapitre avant Goku. La note est mesurée
+  // fiches dans l'ordre d'insertion de l'ingest : le visiteur tombait sur des
+  // figures d'un seul chapitre avant Goku. La note est mesurée
   // (cf. `@/lib/character-richesse`), pas saisie à la main.
-  // Restriction stricte demandée : Son Goku (1) et Kid Buu (90) uniquement
-  const allowedCharacters = characters.filter(
-    (c) => c.id === 1 || c.id === 90 || c.slug === "son-goku" || c.slug === "kid-buu",
-  );
-  const cartes = allowedCharacters
+  const cartes = characters
     .map((c) => ({
       id: c.id,
+      slug: c.slug,
       name: c.name,
       nameJa: c.nameJa,
       race: c.race,
       // `ki` retiré de la charge : déclaré dans le type de la grille mais
-      // jamais rendu — 1 307 valeurs qui traversaient le réseau pour rien.
+      // jamais rendu — évite de traverser le réseau pour rien.
       image: c.image,
       portraitXv2: c.portraitXv2,
       // Arrondi au dixième : la note ne sert qu'à trier et à afficher une
@@ -99,7 +96,7 @@ export default async function PersonnagesPage() {
     <WikiIndexPage
       eyebrow={<T k="wiki.charactersHub.eyebrow" />}
       title={<T k="wiki.charactersHub.title" />}
-      lead={<T k="wiki.charactersHub.lead" values={{ count: allowedCharacters.length }} />}
+      lead={<T k="wiki.charactersHub.lead" values={{ count: characters.length }} />}
       image={heroImage}
       imageAltKey="wiki.charactersHub.heroAlt"
       crumbs={[{ label: "Personnages", display: <T k="wiki.charactersHub.title" /> }]}

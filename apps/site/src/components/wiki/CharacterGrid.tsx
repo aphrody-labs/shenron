@@ -14,7 +14,7 @@ import {
   type FacetOption,
 } from "@/components/wiki/WikiListLayout";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
-import { comparerRichesse } from "@/lib/character-richesse";
+import { comparerRichesse, RICHESSE_MAX } from "@/lib/character-richesse";
 
 // Grille personnages filtrable (client). Importe `@/lib/assets` (client-safe),
 // JAMAIS db-universe/shenron (server-only → `postgres` fuiterait dans le bundle).
@@ -93,6 +93,7 @@ export function CharacterGrid({
   // pour qu'une liste de versions se partage.
   const t = useTranslations("wiki.characterGrid");
   const [vue, setVue] = useState<"fiches" | "versions">("fiches");
+  const [tri, setTri] = useState<"richesse" | "alpha">("richesse");
   /**
    * État repris de l'URL (`?view=versions&p=3`), lu au PREMIER RENDU.
    *
@@ -105,12 +106,17 @@ export function CharacterGrid({
    * On ne lit ici qu'une valeur rangée dans une ref : le rendu, lui, reste
    * identique à celui du serveur, donc aucun écart d'hydratation.
    */
-  const [initial] = useState<{ vue: "fiches" | "versions"; page: number }>(() => {
+  const [initial] = useState<{
+    vue: "fiches" | "versions";
+    tri: "richesse" | "alpha";
+    page: number;
+  }>(() => {
     const params =
       typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
     const p = Number(params?.get("p"));
     return {
       vue: (params?.get("view") ?? params?.get("vue")) === "versions" ? "versions" : "fiches",
+      tri: params?.get("sort") === "alpha" ? "alpha" : "richesse",
       page: Number.isFinite(p) && p > 1 ? Math.floor(p) : 1,
     };
   });
@@ -150,27 +156,22 @@ export function CharacterGrid({
   }, [vue, etatVersions]);
   useEffect(() => {
     if (initial.vue === "versions") setVue("versions");
-  }, [initial.vue]);
+    if (initial.tri === "alpha") setTri("alpha");
+  }, [initial.vue, initial.tri]);
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete("vue");
     if (vue === "versions") url.searchParams.set("view", "versions");
     else url.searchParams.delete("view");
+    if (tri === "alpha") url.searchParams.set("sort", "alpha");
+    else url.searchParams.delete("sort");
     window.history.replaceState(null, "", url.toString());
-  }, [vue]);
+  }, [vue, tri]);
 
   const [query, setQuery] = useState("");
   const [races, setRaces] = useState<string[]>([]);
   const [techniques, setTechniques] = useState<string[]>([]);
   const [arcs, setArcs] = useState<string[]>([]);
-  /**
-   * Ordre d'affichage. Par défaut « les mieux documentés », parce que c'est la
-   * seule vue qui a du sens à l'atterrissage : l'alphabétique met Abo, Abra et
-   * Adjudant Black avant Goku, et l'ordre de la base met les fiches vides
-   * devant. Le tri se fait ici (client) sur une note déjà calculée côté serveur
-   * — pas de nouvelle requête au changement.
-   */
-  const [tri, setTri] = useState<"richesse" | "alpha">("richesse");
 
   const techniqueOptions = facets?.techniqueOptions ?? [];
   const arcOptions = facets?.arcOptions ?? [];
@@ -451,6 +452,11 @@ export function CharacterGrid({
               width="full"
               loading={index < 12 ? "eager" : "lazy"}
               access={access}
+              richnessPct={
+                tri === "richesse" && typeof c.richesse === "number" && c.richesse > 0
+                  ? Math.min(100, Math.round((c.richesse / RICHESSE_MAX) * 100))
+                  : undefined
+              }
               // Morph d'élément partagé : la vignette et l'image de la fiche
               // partagent `character-img-${id}`, la grille « se déplie » au clic.
               morphId={c.id}

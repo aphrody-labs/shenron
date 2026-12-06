@@ -4,7 +4,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Film, FlecheDroite, FlecheGauche, Historique, Horloge } from "@aphrody/shenron-ui/icones";
+import { Film, FlecheDroite, FlecheGauche, Horloge } from "@aphrody/shenron-ui/icones";
 import { resolveTvHref, type TvNavLink } from "@/lib/tv";
 import {
   TV_THEME_CONFIG,
@@ -39,43 +39,13 @@ export function TvMovieDetailView({
   next,
 }: TvMovieDetailViewProps) {
   const t = useTranslations("tv");
-  const tCategories = useTranslations("categories");
-  const tBestOf = useTranslations("home.bestof");
   const tMedia = useTranslations("mediaPlayback");
   const isTvHost = useTvHost();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
   const activeTheme = TV_THEME_CONFIG[themeMode];
 
   return (
-    <TvPageFrame
-      active="movies"
-      headerAction={
-        <>
-          <Link
-            href={resolveTvHref(isTvHost, "/movies")}
-            style={{
-              backgroundColor: activeTheme.elevated,
-              borderColor: activeTheme.border,
-            }}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-medium text-[#F8F9FC] transition-colors hover:brightness-125 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
-          >
-            <FlecheGauche size={15} aria-hidden="true" />
-            <span>{tBestOf("movies.all")}</span>
-          </Link>
-          <Link
-            href={resolveTvHref(isTvHost, "/timeline")}
-            style={{
-              backgroundColor: activeTheme.elevated,
-              borderColor: activeTheme.border,
-            }}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-medium text-[#D4D4D8] transition-colors hover:brightness-125 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
-          >
-            <Historique size={14} aria-hidden="true" />
-            <span>{tCategories("chronologie.label")}</span>
-          </Link>
-        </>
-      }
-    >
+    <TvPageFrame active="movies">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA] tabular-nums">
           <span

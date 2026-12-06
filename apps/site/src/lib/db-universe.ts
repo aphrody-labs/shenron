@@ -1202,6 +1202,10 @@ export const dbUniverse = {
         nb_variantes: number;
         nb_transformations: number;
         nb_techniques: number;
+        nb_relations: number;
+        nb_battles: number;
+        nb_power_levels: number;
+        nb_arcs: number;
         a_nom_ja: boolean;
         a_race: boolean;
         a_ki: boolean;
@@ -1229,6 +1233,25 @@ export const dbUniverse = {
 				tec as (
 					select character_id as id, count(*)::int as n
 					from bot.db_character_techniques group by 1
+				),
+				rel as (
+					select character_id as id, count(*)::int as n
+					from bot.db_character_relations group by 1
+				),
+				bat as (
+					select v.character_id as id, count(*)::int as n
+					from bot.db_character_variant_battles vb
+					join bot.db_character_variants v on v.id = vb.variant_id
+					where coalesce(vb.visible, true)
+					group by 1
+				),
+				pwr as (
+					select character_id as id, count(*)::int as n
+					from bot.db_power_levels where character_id is not null group by 1
+				),
+				arc as (
+					select character_id as id, count(*)::int as n
+					from bot.db_character_arcs group by 1
 				)
 				select
 					c.id,
@@ -1239,6 +1262,10 @@ export const dbUniverse = {
 					coalesce(varn.n, 0)                       as nb_variantes,
 					coalesce(trf.n, 0)                        as nb_transformations,
 					coalesce(tec.n, 0)                        as nb_techniques,
+					coalesce(rel.n, 0)                        as nb_relations,
+					coalesce(bat.n, 0)                        as nb_battles,
+					coalesce(pwr.n, 0)                        as nb_power_levels,
+					coalesce(arc.n, 0)                        as nb_arcs,
 					coalesce(c.name_ja, '') <> ''             as a_nom_ja,
 					coalesce(c.race, '') <> ''                as a_race,
 					coalesce(c.ki, '') <> ''                  as a_ki,
@@ -1252,6 +1279,10 @@ export const dbUniverse = {
 				left join varn on varn.id = c.id
 				left join trf  on trf.id  = c.id
 				left join tec  on tec.id  = c.id
+				left join rel  on rel.id  = c.id
+				left join bat  on bat.id  = c.id
+				left join pwr  on pwr.id  = c.id
+				left join arc  on arc.id  = c.id
 				where coalesce(c.visible, true)`);
 
       const par = new Map<number, SignauxRichesse>();
@@ -1264,6 +1295,10 @@ export const dbUniverse = {
           nbVariantes: Number(r.nb_variantes),
           nbTransformations: Number(r.nb_transformations),
           nbTechniques: Number(r.nb_techniques),
+          nbRelations: Number(r.nb_relations),
+          nbBattles: Number(r.nb_battles),
+          nbPowerLevels: Number(r.nb_power_levels),
+          nbArcs: Number(r.nb_arcs),
           aNomJa: r.a_nom_ja,
           aRace: r.a_race,
           aKi: r.a_ki,

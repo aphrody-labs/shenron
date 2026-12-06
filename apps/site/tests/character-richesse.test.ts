@@ -40,6 +40,10 @@ describe("scoreRichesse", () => {
       nbVariantes: 900,
       nbTransformations: 900,
       nbTechniques: 900,
+      nbRelations: 900,
+      nbBattles: 900,
+      nbPowerLevels: 900,
+      nbArcs: 900,
       aNomJa: true,
       aRace: true,
       aKi: true,
@@ -59,11 +63,39 @@ describe("scoreRichesse", () => {
     expect(parArticle).toBe(parSections);
   });
 
-  test("le texte sature — deux fois plus long ne vaut pas deux fois mieux", () => {
-    const court = scoreRichesse(avec({ longueurArticle: 20_000 }));
-    const long = scoreRichesse(avec({ longueurArticle: 200_000 }));
-    expect(court).toBe(POIDS.texteMax);
-    expect(long).toBe(court);
+  test("le texte utilise des rendements décroissants puis sature au plafond", () => {
+    const moyen = scoreRichesse(avec({ longueurArticle: 15_000 }));
+    const riche = scoreRichesse(avec({ longueurArticle: 60_000 }));
+    const immense = scoreRichesse(avec({ longueurArticle: 200_000 }));
+    expect(riche).toBeGreaterThan(moyen);
+    expect(immense).toBe(POIDS.texteMax);
+  });
+
+  test("les relations, combats, puissances et arcs séparent les fiches phares des variantes jeu", () => {
+    const flagship = avec({
+      longueurArticle: 40_000,
+      nbSections: 10,
+      nbVariantes: 12,
+      nbTransformations: 8,
+      nbRelations: 15,
+      nbBattles: 12,
+      nbPowerLevels: 10,
+      nbArcs: 9,
+      aNomJa: true,
+      aRace: true,
+      imagePropre: true,
+    });
+    const gameVariant = avec({
+      longueurArticle: 12_000,
+      nbSections: 4,
+      nbVariantes: 2,
+      nbTransformations: 4,
+      nbTechniques: 50,
+      aNomJa: true,
+      aRace: true,
+      imagePropre: true,
+    });
+    expect(scoreRichesse(flagship)).toBeGreaterThan(scoreRichesse(gameVariant) + 20);
   });
 
   test("les liens de technique pèsent peu — c'est un import de movesets de jeu", () => {
