@@ -578,7 +578,7 @@ export function CharacterVariantSagaPanel({
             <ImageField
               value={form.image}
               onChange={(v) => setForm((f) => ({ ...f, image: v }))}
-              subdir="characters/variants"
+              subdir="character-variants"
               column="image"
               cropAspect="portrait"
               onUploadStateChange={setUploading}
@@ -794,7 +794,7 @@ export function CharacterAppearancesAndTransformationsPanel({
               <ImageField
                 value={newApp.image}
                 onChange={(v) => setNewApp((a) => ({ ...a, image: v }))}
-                subdir="characters/appearances"
+                subdir="character-appearances"
                 column="image"
                 cropAspect="portrait"
               />

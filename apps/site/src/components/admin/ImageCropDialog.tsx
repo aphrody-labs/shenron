@@ -143,14 +143,23 @@ export function ImageCropDialog({
       return;
     }
     context.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    const emitBlob = (blob: Blob | null) => {
+      if (!blob) {
+        setError(t("cropFailed"));
+        return;
+      }
+      const mime = blob.type === "image/png" ? "image/png" : "image/webp";
+      const ext = mime === "image/png" ? "png" : "webp";
+      const name = `${file.name.replace(/\.[^.]+$/, "") || "image"}.${ext}`;
+      onConfirm(new File([blob], name, { type: mime, lastModified: Date.now() }));
+    };
     canvas.toBlob(
       (blob) => {
-        if (!blob) {
-          setError(t("cropFailed"));
+        if (blob) {
+          emitBlob(blob);
           return;
         }
-        const name = `${file.name.replace(/\.[^.]+$/, "") || "image"}.webp`;
-        onConfirm(new File([blob], name, { type: "image/webp", lastModified: Date.now() }));
+        canvas.toBlob(emitBlob, "image/png");
       },
       "image/webp",
       0.92,
@@ -287,9 +296,12 @@ export function ImageCropDialog({
             {error}
           </p>
         )}
-        <footer className="flex justify-end gap-2 border-t border-white/10 pt-4">
+        <footer className="flex flex-wrap justify-end gap-2 border-t border-white/10 pt-4">
           <button type="button" className="btn btn-ghost" onClick={onCancel}>
             {t("cancel")}
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => onConfirm(file)}>
+            {t("aspect.original")}
           </button>
           <button
             type="button"
