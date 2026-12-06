@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import "server-only";
+import { createHash } from "node:crypto";
 import { sameMangaReaderChain } from "./manga-reader-neighbors";
 import {
   mangaPublicationRoot,
@@ -8,7 +9,7 @@ import {
   type MangaCdnIndex,
 } from "./manga-cdn-contract";
 
-const digest = (bytes: Uint8Array) => new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 async function readJson(
   fetcher: typeof fetch,
   url: string,

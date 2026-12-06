@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { isDeepStrictEqual } from "node:util";
 
 /** Identity, routing and parent keys must never be copied from a duplicate. */
 const EDITORIAL_FIELDS = [
@@ -65,7 +66,7 @@ export function planVariantConsolidation(
   );
   if (canonical.visible) {
     for (const [key, value] of Object.entries(source)) {
-      if (!Bun.deepEquals(value, canonical[key]))
+      if (!isDeepStrictEqual(value, canonical[key]))
         throw new Error(
           `published variant conflict: ${duplicate.slug} / ${canonical.slug} (${key})`,
         );
