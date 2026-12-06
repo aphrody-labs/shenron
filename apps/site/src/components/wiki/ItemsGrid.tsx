@@ -94,7 +94,7 @@ export function ItemsGrid({ items, fallbackImage }: { items: Item[]; fallbackIma
               className={`group relative flex flex-col justify-between rounded-xl border ${palette.border} ${palette.hoverBorder} bg-white/[0.03] p-5 transition-all duration-300 hover:-translate-y-1 hover:bg-white/[0.06] hover:shadow-xl motion-reduce:transition-none`}
             >
               <div className="space-y-3">
-                <div className="h-32 overflow-hidden rounded-lg border border-white/10 bg-black/25">
+                <div className="aspect-[5/2] w-full overflow-hidden rounded-lg border border-white/10 bg-black/25">
                   {it.image ? (
                     <img
                       src={assetUrl(it.image)}

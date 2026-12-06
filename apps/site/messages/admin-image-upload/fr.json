@@ -29,6 +29,8 @@
   "cropGifNote": "Le GIF sera converti en image fixe WebP après le recadrage.",
   "cropFailed": "Impossible de préparer cette image. Essayez un autre fichier.",
   "cropAndUpload": "Recadrer et envoyer",
+  "cropBadgeList": "Miniature wiki",
+  "cropBadgeDetail": "Fiche",
   "portraitBaseHint": "Portrait principal en forme de base. Les images de transformation se gèrent séparément ; les cartes personnages utilisent le format 3:4.",
   "zoom": "Zoom",
   "cancel": "Annuler",
@@ -37,6 +39,7 @@
     "portrait": "Portrait · 3:4",
     "landscape": "Paysage · 4:3",
     "wide": "Bandeau · 16:9",
+    "thumbnail": "Miniature · 5:2",
     "original": "Original"
   }
 }

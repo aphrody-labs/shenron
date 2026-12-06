@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { GatedLink, GatedWrap } from "@/components/GatedLink";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
+import { ItemVisualFallback } from "@/components/wiki/ItemVisualCard";
+import { assetUrl } from "@/lib/assets";
 import { dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
 import { resolveCharacterSlugByName } from "@/lib/wiki-slugs";
@@ -67,6 +69,18 @@ export default async function ItemDetailPage({ params }: ItemDetailPageProps) {
       }
       aside={
         <div className="space-y-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+          <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-white/10 bg-black/40">
+            {item.image ? (
+              <img
+                src={assetUrl(item.image)}
+                alt={item.name}
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <ItemVisualFallback category={item.category} slug={item.slug} nameJa={item.name_ja} />
+            )}
+          </div>
+
           <h3 className="text-xs font-bold uppercase tracking-wider text-white/50">
             Fiche Technique
           </h3>

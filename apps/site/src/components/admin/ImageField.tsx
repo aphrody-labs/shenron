@@ -15,7 +15,7 @@ import { api } from "@/lib/admin-api";
 import { assetUrl } from "@/lib/assets";
 import { ADMIN_IMAGE_ACCEPT, adminImageUploadError } from "@/lib/admin-image-upload";
 import { useAdminImageText } from "@/lib/admin-image-text";
-import { ImageCropDialog } from "@/components/admin/ImageCropDialog";
+import { ImageCropDialog, type CropAspect } from "@/components/admin/ImageCropDialog";
 
 interface Props {
   /** Valeur courante (chemin DB `./assets/...`, `/wiki/...` ou URL http). */
@@ -26,7 +26,8 @@ interface Props {
   /** Nom de colonne (pour l'a11y / placeholder). */
   column?: string;
   onUploadStateChange?: (uploading: boolean) => void;
-  cropAspect?: "square" | "portrait" | "landscape" | "wide";
+  cropAspect?: CropAspect;
+  cropTarget?: "technique" | "item";
 }
 
 interface GalleryFile {
@@ -49,6 +50,7 @@ export function ImageField({
   column,
   onUploadStateChange,
   cropAspect = "square",
+  cropTarget,
 }: Props) {
   const t = useAdminImageText();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -307,6 +309,13 @@ export function ImageField({
         <ImageCropDialog
           file={pendingFile}
           defaultAspect={cropAspect}
+          aspectBadges={
+            cropTarget === "technique"
+              ? { portrait: t("cropBadgeList"), landscape: t("cropBadgeDetail") }
+              : cropTarget === "item"
+                ? { thumbnail: t("cropBadgeList"), landscape: t("cropBadgeDetail") }
+                : undefined
+          }
           onCancel={() => setPendingFile(null)}
           onConfirm={(cropped) => {
             setPendingFile(null);
