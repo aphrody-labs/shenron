@@ -30,7 +30,7 @@ import { DatabookPagesPanel } from "@/components/admin/DatabookPagesPanel";
 import { GameMediaPanel } from "@/components/admin/GameMediaPanel";
 import { CharacterStatsPanel } from "@/components/admin/CharacterStatsPanel";
 import { TransformationsPanel } from "@/components/admin/TransformationsPanel";
-import { apiAt } from "@/lib/admin-api";
+import { ApiError, apiAt } from "@/lib/admin-api";
 import { entityRelations, isStudioTable } from "@/lib/wiki-fields";
 import { prepareStudioSubmission, sameStudioDraft, toStudioDraft } from "@/lib/wiki-studio-draft";
 import { publicEntityUrl, sectionEntityType } from "@/lib/wiki-entity-model";
@@ -72,9 +72,11 @@ function WikiStudioSession({ table, id }: Props) {
     else uploads.current.delete(column);
     setUploading(uploads.current.size > 0);
   };
-  const [toast, setToast] = useState<{ type: "success" | "error"; messageKey: string } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{
+    type: "success" | "error";
+    messageKey: string;
+    detail?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!toast || toast.type === "error") return;
@@ -137,7 +139,13 @@ function WikiStudioSession({ table, id }: Props) {
       if (mode === "create" && newId != null)
         router.replace(`/admin/wiki/studio/${table}/${encodeURIComponent(String(newId))}`);
     },
-    onError: () => setToast({ type: "error", messageKey: "canonEditorSync.saveFailed" }),
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 409 && mode === "edit") {
+        void qc.invalidateQueries({ queryKey: ["wiki-studio", table, id] });
+      }
+      const detail = err instanceof ApiError ? `${err.status}: ${err.message}` : undefined;
+      setToast({ type: "error", messageKey: "canonEditorSync.saveFailed", detail });
+    },
   });
   const submitDraft = () => {
     if (!save.isPending && uploads.current.size === 0) save.mutate({ draft: { ...draft }, row });
@@ -186,7 +194,10 @@ function WikiStudioSession({ table, id }: Props) {
           ) : (
             <Alerte className="h-4 w-4 shrink-0" />
           )}
-          {t(toast.messageKey)}
+          <span>
+            {t(toast.messageKey)}
+            {toast.detail ? ` (${toast.detail})` : ""}
+          </span>
           <button
             type="button"
             className="btn btn-ghost ml-auto"

@@ -333,12 +333,15 @@ function writeFailed(context: string, err: unknown): Response {
       400,
     );
   }
-  const msg = err instanceof Error ? err.message : String(err);
+  const cause = (err as { cause?: unknown })?.cause;
+  const causeMsg = cause instanceof Error ? cause.message : typeof cause === "string" ? cause : "";
+  const msg = `${err instanceof Error ? err.message : String(err)} ${causeMsg}`;
   console.error(`[${context}]`, err);
   // Signature d'une erreur du pilote PostgreSQL (code SQLSTATE) → on masque.
   const isDriverError =
     typeof (err as { code?: unknown })?.code === "string" ||
-    /constraint|violates|relation |column |syntax error/i.test(msg);
+    typeof (cause as { code?: unknown })?.code === "string" ||
+    /constraint|violates|relation |column |syntax error|timeout|connection/i.test(msg);
   if (isDriverError) {
     return privateError({ error: "wiki_admin_unavailable" }, 503);
   }

@@ -136,12 +136,12 @@ class Session {
 
   /** Connection string of this session, so a transaction can open one of its own. */
   get connectionUrl(): string {
-    return this.url;
+    return connectionString(this.url);
   }
 
   private createClient(): Client {
     return new Client({
-      connectionString: this.url,
+      connectionString: connectionString(this.url),
       types: BUN_COMPATIBLE_TYPES,
       connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
       query_timeout: QUERY_TIMEOUT_MS,
