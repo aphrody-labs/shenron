@@ -38,7 +38,10 @@ function wikiArtworkUrl(value: string): string | null {
     /^\/assets\/wiki\/[a-z0-9-]{1,32}\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(?:png|jpg|webp|gif)$/.test(
       parsed.pathname,
     );
-  return `${uploaded ? SITE_URL : CDN_ORIGIN}${parsed.pathname}${parsed.search}${parsed.hash}`;
+  if (uploaded) {
+    return `${SITE_URL}/api/wiki-assets/${parsed.pathname.slice("/assets/wiki/".length)}${parsed.search}${parsed.hash}`;
+  }
+  return `${CDN_ORIGIN}${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
 
 /**

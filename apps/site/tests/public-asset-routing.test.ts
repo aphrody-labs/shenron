@@ -18,9 +18,11 @@ describe("wiki catalogue artwork routing", () => {
     }
   });
   test("runtime uploads retain their site owner and query parameters", () => {
-    const path = "/assets/wiki/items/55b2d3a4-5c67-4890-8abc-df0123456789.webp?width=800#art";
-    expect(assetUrl(path)).toBe(`${SITE_URL}${path}`);
-    expect(assetUrl(`https://bot.dragonballfr.com${path}`)).toBe(`${SITE_URL}${path}`);
+    const rel = "items/55b2d3a4-5c67-4890-8abc-df0123456789.webp?width=800#art";
+    const path = `/assets/wiki/${rel}`;
+    const expected = `${SITE_URL}/api/wiki-assets/${rel}`;
+    expect(assetUrl(path)).toBe(expected);
+    expect(assetUrl(`https://bot.dragonballfr.com${path}`)).toBe(expected);
   });
   test("foreign providers and local manga scans keep their original URLs", () => {
     for (const path of [
