@@ -121,6 +121,15 @@ export const CHARACTER_DUPLICATE_REDIRECTS: Record<number, number> = {
   95: 449, // Dieu démon Demigra (dummy XV2) -> Démigra
   123: 298, // C-21 (dummy XV2) -> C-21
   760: 90, // Majin Boo (pur) -> Kid Buu
+  761: 32, // Majin Boo (mauvais) -> Majin Buu
+  765: 32, // Majin Boo (purement mauvais) -> Majin Buu
+  1304: 114, // Zamasu (futur) -> Zamasu
+  1308: 116, // Zamasu (Volonté) -> Zamasu fusionné
+  480: 5, // Freezer (futur) -> Freezer
+  329: 88, // Cell Jr -> Cell Junior
+  252: 68, // Broly (DBZ) -> Broly
+  1220: 109, // Trunks (futur de Cell) -> Trunks du Futur
+  289: 22, // C-1617 -> C-17
   1259: 107, // Vieux Kaio Shin -> Vieux Kaïo Shin
   1343: 136, // Âbra -> Abra
 };
@@ -148,6 +157,16 @@ export const CHARACTER_SLUG_ALIASES: Record<string, string> = {
   tienshinhan: "tenshinhan",
   "master-roshi": "tortue-geniale",
   roshi: "tortue-geniale",
+  "majin-boo-mauvais": "majin-buu",
+  "majin-boo-purement-mauvais": "majin-buu",
+  "majin-boo-pur": "kid-buu",
+  "zamasu-futur": "zamasu",
+  "zamasu-volonte": "zamasu-fusionne",
+  "freezer-futur": "freezer",
+  "cell-jr": "cell-junior",
+  "broly-dbz": "broly",
+  "trunks-futur-de-cell": "trunks-du-futur",
+  "c-1617": "c-17",
   "kame-sennin": "tortue-geniale",
   buu: "majin-buu",
   boo: "majin-buu",

@@ -982,7 +982,9 @@ export async function getShenronCharacterCards(query?: string): Promise<DBCharac
           )
           .limit(25)
       : await base.where(eq(botCharacters.visible, true));
-    return rows.map((r) => Object.assign(r, { slug: formatCharacterSlug(r) })) as DBCharacterCard[];
+    return rows
+      .filter((r) => !CHARACTER_DUPLICATE_REDIRECTS[r.id])
+      .map((r) => Object.assign(r, { slug: formatCharacterSlug(r) })) as DBCharacterCard[];
   } catch (e) {
     console.error("[shenron] getShenronCharacterCards a échoué:", e);
     throw new Error("Character cards are temporarily unavailable.", { cause: e });
@@ -1483,6 +1485,11 @@ export async function getShenronCharacter(
     }
 
     if (!c || id === null) return null;
+
+    const redirectedTargetId = CHARACTER_DUPLICATE_REDIRECTS[c.id];
+    if (redirectedTargetId && redirectedTargetId !== c.id) {
+      return getShenronCharacter(redirectedTargetId);
+    }
 
     // Les cinq requêtes qui suivent ne dépendent QUE de la ligne `c` déjà
     // chargée, jamais les unes des autres — elles étaient pourtant enchaînées :

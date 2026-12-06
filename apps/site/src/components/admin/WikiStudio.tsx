@@ -150,6 +150,13 @@ function WikiStudioSession({ table, id }: Props) {
   const submitDraft = () => {
     if (!save.isPending && uploads.current.size === 0) save.mutate({ draft: { ...draft }, row });
   };
+  const focusStudioField = (field: string) => {
+    const target = document.querySelector<HTMLElement>(`[data-studio-field="${field}"]`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const control = target.querySelector<HTMLElement>("input, textarea, select, button");
+    control?.focus({ preventScroll: true });
+  };
 
   // Le studio ne pilote que les entités « contenu » à pk simple (cf. STUDIO_TABLES) ;
   // les tables utilitaires / à pk composite restent sur l'éditeur générique.
@@ -307,7 +314,7 @@ function WikiStudioSession({ table, id }: Props) {
               <div className="mb-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
                 <Oeil className="h-3.5 w-3.5" /> {t("adminDesign.previewTitle")}
               </div>
-              <WikiEntityPreview table={table} draft={draft} />
+              <WikiEntityPreview table={table} draft={draft} onEditField={focusStudioField} />
             </div>
             {hasRelations &&
               (mode === "edit" ? (
@@ -411,7 +418,7 @@ function Field({
 }) {
   const t = useT();
   return (
-    <fieldset className="min-w-0">
+    <fieldset className="min-w-0" data-studio-field={col}>
       <legend className="mb-1 block text-xs font-semibold uppercase tracking-wider text-dbz-blue-light">
         {t(`adminWiki.fields.${col}`)}
         <span className="ml-2 font-mono font-normal normal-case text-white/25">{col}</span>

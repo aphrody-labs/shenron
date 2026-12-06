@@ -11,6 +11,7 @@ import { CharacterPageSelectors } from "@/components/wiki/CharacterPageSelectors
 import { WikiSectionsReader, type ReaderPanel } from "@/components/wiki/WikiSectionsReader";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterPortraitWithTransformations } from "@/components/wiki/CharacterPortraitWithTransformations";
+import { AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
 import { CharacterHistoryTimeline } from "@/components/wiki/CharacterHistoryTimeline";
 import {
   buildChronologicalHistory,
@@ -1276,6 +1277,10 @@ export default async function CharacterPage({
                   {activeVariant.role}
                 </span>
               )}
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                label="Modifier variante"
+              />
             </div>
             <h2 className="font-saiyan text-2xl uppercase tracking-wide text-white sm:text-3xl">
               {activeVariant.sagaName}
@@ -2363,6 +2368,18 @@ export default async function CharacterPage({
           accent,
           node: (
             <div className="space-y-8">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <AdminInlineEditButton
+                  href={`/admin/wiki/studio/db_characters/${character.id}`}
+                  label="Modifier l'Histoire"
+                />
+                {activeVariant && (
+                  <AdminInlineEditButton
+                    href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                    label="Modifier cette saga"
+                  />
+                )}
+              </div>
               {identityChips.length > 0 && (
                 <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-3">
                   {identityChips.map((chip) => (
@@ -2388,11 +2405,45 @@ export default async function CharacterPage({
         },
       ];
     }
-    return [{ key, label, accent, node: <div className="space-y-8">{content}</div> }];
+    const editLabelMap: Record<"relations" | "powers" | "additional", string> = {
+      relations: "Modifier les relations",
+      powers: "Modifier pouvoirs & stats",
+      additional: "Modifier infos & crédits",
+    };
+    return [
+      {
+        key,
+        label,
+        accent,
+        node: (
+          <div className="space-y-8">
+            <div className="flex justify-end">
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_characters/${character.id}`}
+                label={editLabelMap[key]}
+              />
+            </div>
+            {content}
+          </div>
+        ),
+      },
+    ];
   });
 
   const infobox = (
     <div className="wiki-infobox">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/40 px-3 py-2">
+        <AdminInlineEditButton
+          href={`/admin/wiki/studio/db_characters/${character.id}`}
+          label="Modifier portrait & fiche"
+        />
+        {activeVariant && (
+          <AdminInlineEditButton
+            href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+            label="Variante"
+          />
+        )}
+      </div>
       {/* Portrait principal */}
       {/* Main character art with optional editor-added appearance thumbnails. */}
       <CharacterPortraitWithTransformations

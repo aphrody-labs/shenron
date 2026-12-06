@@ -21,13 +21,15 @@ interface Props {
   table: string;
   /** Valeurs courantes du formulaire (camelCase → string). */
   draft: Record<string, string>;
+  /** Permet de focaliser/scroller directement vers un champ ou panneau du studio. */
+  onEditField?: (field: string) => void;
 }
 
 /** Champs jamais affichés en chip (clés internes, URLs, dates, techniques). */
 const HIDDEN_CHIP =
   /(^id$|Id$|^slug$|^orderIdx$|Idx$|^malId$|anilistId|^isbn$|url$|Url$|date|At$)/i;
 
-export function WikiEntityPreview({ table, draft }: Props) {
+export function WikiEntityPreview({ table, draft, onEditField }: Props) {
   const t = useTranslations("admin.wikiEntityPreview");
   const dbLabels = useTranslations("admin.database");
   const cols = Object.keys(draft);
@@ -108,21 +110,32 @@ export function WikiEntityPreview({ table, draft }: Props) {
       <article className="space-y-6">
         {/* En-tête identique à WikiEntityHeader */}
         <header className="space-y-3 border-b border-white/10 pb-5">
-          <div className="flex flex-wrap items-center gap-2">
-            {race && (
-              <span className="rounded bg-dbz-orange/20 px-2.5 py-0.5 font-saiyan text-[11px] uppercase tracking-widest text-dbz-orange border border-dbz-orange/40">
-                {race}
-              </span>
-            )}
-            {status && (
-              <span className="rounded bg-black/60 px-2.5 py-0.5 font-scouter text-[11px] uppercase tracking-widest text-dbz-blue-light border border-dbz-blue/40">
-                {status}
-              </span>
-            )}
-            {affiliation && (
-              <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] text-white/80">
-                {affiliation}
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {race && (
+                <span className="rounded bg-dbz-orange/20 px-2.5 py-0.5 font-saiyan text-[11px] uppercase tracking-widest text-dbz-orange border border-dbz-orange/40">
+                  {race}
+                </span>
+              )}
+              {status && (
+                <span className="rounded bg-black/60 px-2.5 py-0.5 font-scouter text-[11px] uppercase tracking-widest text-dbz-blue-light border border-dbz-blue/40">
+                  {status}
+                </span>
+              )}
+              {affiliation && (
+                <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] text-white/80">
+                  {affiliation}
+                </span>
+              )}
+            </div>
+            {onEditField && (
+              <button
+                type="button"
+                onClick={() => onEditField(roles.title ?? "name")}
+                className="rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
+              >
+                Modifier identité
+              </button>
             )}
           </div>
           <h1 className="break-words font-saiyan text-3xl uppercase leading-none text-white sm:text-4xl">
@@ -152,9 +165,20 @@ export function WikiEntityPreview({ table, draft }: Props) {
           <div className="min-w-0 space-y-6 order-2 lg:order-1">
             {timelineEntries.length > 0 ? (
               <div className="space-y-3">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
-                  Aperçu rubrique Histoire (chronologique)
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
+                    Aperçu rubrique Histoire (chronologique)
+                  </p>
+                  {onEditField && (
+                    <button
+                      type="button"
+                      onClick={() => onEditField(val("article") ? "article" : "description")}
+                      className="rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
+                    >
+                      Modifier Histoire
+                    </button>
+                  )}
+                </div>
                 <CharacterHistoryTimeline entries={timelineEntries} />
               </div>
             ) : (
@@ -169,7 +193,18 @@ export function WikiEntityPreview({ table, draft }: Props) {
           {/* Infobox publique */}
           <aside className="order-1 lg:order-2">
             <div className="wiki-infobox overflow-hidden">
-              <div className="wiki-infobox-header">FICHE PERSONNAGE</div>
+              <div className="wiki-infobox-header flex items-center justify-between gap-2">
+                <span>FICHE PERSONNAGE</span>
+                {onEditField && (
+                  <button
+                    type="button"
+                    onClick={() => onEditField(roles.image ?? "image")}
+                    className="rounded border border-black/30 bg-black/25 px-2 py-0.5 text-[10px] font-bold uppercase text-white hover:bg-black/45"
+                  >
+                    Portrait
+                  </button>
+                )}
+              </div>
               <div className="relative aspect-[3/4] w-full overflow-hidden border-b border-white/10 bg-black/50">
                 {image ? (
                   <img
