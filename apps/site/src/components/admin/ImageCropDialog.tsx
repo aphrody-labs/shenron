@@ -53,9 +53,8 @@ export function ImageCropDialog({
 
   const aspect = useMemo(() => {
     const preset = PRESETS.find(({ key }) => key === aspectKey);
-    if (!preset || preset.ratio)
-      return preset?.ratio || natural.width / Math.max(1, natural.height);
-    return natural.width / Math.max(1, natural.height);
+    if (preset && preset.ratio > 0) return preset.ratio;
+    return natural.width > 0 && natural.height > 0 ? natural.width / natural.height : 1;
   }, [aspectKey, natural.height, natural.width]);
 
   // The object URL is an external resource: bind via state and revoke it on change.
@@ -91,7 +90,7 @@ export function ImageCropDialog({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [measureViewport]);
+  }, [aspect, measureViewport]);
 
   const baseScale = Math.max(
     size.width / Math.max(natural.width, 1),
@@ -100,12 +99,16 @@ export function ImageCropDialog({
   const imageWidth = natural.width * baseScale * zoom;
   const imageHeight = natural.height * baseScale * zoom;
 
-  // Keep the pan inside the image bounds when they shrink (state adjusted during render).
-  const boundedPan = {
-    x: Math.max(-(imageWidth - size.width) / 2, Math.min((imageWidth - size.width) / 2, pan.x)),
-    y: Math.max(-(imageHeight - size.height) / 2, Math.min((imageHeight - size.height) / 2, pan.y)),
-  };
-  if (!Object.is(boundedPan.x, pan.x) || !Object.is(boundedPan.y, pan.y)) setPan(boundedPan);
+  useEffect(() => {
+    if (!natural.width || !size.width) return;
+    const maxPanX = Math.max(0, (imageWidth - size.width) / 2);
+    const maxPanY = Math.max(0, (imageHeight - size.height) / 2);
+    setPan((current) => {
+      const nextX = Math.max(-maxPanX, Math.min(maxPanX, current.x)) || 0;
+      const nextY = Math.max(-maxPanY, Math.min(maxPanY, current.y)) || 0;
+      return nextX === current.x && nextY === current.y ? current : { x: nextX, y: nextY };
+    });
+  }, [imageHeight, imageWidth, natural.width, size.height, size.width]);
 
   const finish = useCallback(() => {
     const image = imageRef.current;
@@ -260,20 +263,33 @@ export function ImageCropDialog({
                 alt={t("cropPreview")}
                 draggable={false}
                 onLoad={(event) => {
+                  setError("");
                   setNatural({
                     width: event.currentTarget.naturalWidth,
                     height: event.currentTarget.naturalHeight,
                   });
                   requestAnimationFrame(measureViewport);
                 }}
-                className="pointer-events-none absolute max-w-none select-none"
-                style={{
-                  width: imageWidth,
-                  height: imageHeight,
-                  left: `calc(50% + ${pan.x}px)`,
-                  top: `calc(50% + ${pan.y}px)`,
-                  transform: "translate(-50%, -50%)",
+                onError={() => {
+                  setError(t("cropFailed"));
                 }}
+                className="pointer-events-none absolute max-w-none select-none"
+                style={
+                  imageWidth > 0 && imageHeight > 0
+                    ? {
+                        width: imageWidth,
+                        height: imageHeight,
+                        left: `calc(50% + ${pan.x}px)`,
+                        top: `calc(50% + ${pan.y}px)`,
+                        transform: "translate(-50%, -50%)",
+                      }
+                    : {
+                        inset: 0,
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "contain",
+                      }
+                }
               />
             ) : null}
             <div className="pointer-events-none absolute inset-0 border border-white/50" />

@@ -44,6 +44,7 @@ export function ImageField({
   const busyRef = useRef(false);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [cropLoading, setCropLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -96,7 +97,8 @@ export function ImageField({
   );
 
   const openOptionalCrop = useCallback(async () => {
-    if (!preview || busyRef.current) return;
+    if (!preview || busyRef.current || cropLoading) return;
+    setCropLoading(true);
     setError(null);
     try {
       let res: Response;
@@ -121,11 +123,18 @@ export function ImageField({
         type: blob.type || "image/png",
         lastModified: Date.now(),
       });
+      const invalid = await adminImageUploadError(file);
+      if (invalid) {
+        setError(t(invalid));
+        return;
+      }
       setPendingFile(file);
     } catch {
       setError(t("cropLoadFailed"));
+    } finally {
+      setCropLoading(false);
     }
-  }, [preview, t, value]);
+  }, [cropLoading, preview, t, value]);
 
   const onDrop = useCallback(
     (e: DragEvent<HTMLDivElement>) => {
@@ -282,9 +291,13 @@ export function ImageField({
               type="button"
               className="btn btn-ghost h-7 px-2 text-xs"
               onClick={() => void openOptionalCrop()}
-              disabled={uploading}
+              disabled={uploading || cropLoading}
             >
-              <Crop className="h-3 w-3" />
+              {cropLoading ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Crop className="h-3 w-3" />
+              )}
               {t("crop")}
             </button>
             <button
