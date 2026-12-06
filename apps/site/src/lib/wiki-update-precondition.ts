@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { createHash } from "node:crypto";
 import { canonicalWikiSnapshot as canonical, WikiUpdateRequestError } from "./wiki-snapshot";
 export { WikiUpdateRequestError } from "./wiki-snapshot";
 
@@ -11,7 +12,7 @@ export class WikiUpdatePreconditionError extends Error {
 
 /** Hash the canonical administrative JSON snapshot, never a public projection. */
 export function wikiUpdateSnapshotHash(row: Record<string, unknown>): string {
-  return new Bun.CryptoHasher("sha256").update(canonical(row)).digest("hex");
+  return createHash("sha256").update(canonical(row)).digest("hex");
 }
 
 /** Reserved HTTP preconditions are kept outside mutable column coercion. */

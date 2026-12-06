@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import "server-only";
+import { isDeepStrictEqual } from "node:util";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { wikiRevisions } from "@/db/schema";
@@ -67,7 +68,7 @@ const jsonValue = (value: unknown) =>
   (value !== null &&
     typeof value === "object" &&
     (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null));
-const same = (a: unknown, b: unknown) => Bun.deepEquals(a, b);
+const same = (a: unknown, b: unknown) => isDeepStrictEqual(a, b);
 const camel = (key: string) =>
   key.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
 const camelRow = (row: Row) =>
