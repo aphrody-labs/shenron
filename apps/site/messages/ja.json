@@ -11978,6 +11978,8 @@
     "cropGifNote": "トリミング後、GIFは静止WebP画像に変換されます。",
     "cropFailed": "画像を準備できませんでした。別のファイルをお試しください。",
     "cropAndUpload": "トリミングしてアップロード",
+    "cropBadgeList": "Wikiサムネイル",
+    "cropBadgeDetail": "詳細ページ",
     "portraitBaseHint": "基本形態のメイン画像です。変身画像は別に管理します。キャラクターカードの比率は3:4です。",
     "zoom": "ズーム",
     "cancel": "キャンセル",

@@ -17,11 +17,13 @@ type Preset = (typeof PRESETS)[number]["key"];
 export function ImageCropDialog({
   file,
   defaultAspect,
+  aspectBadges,
   onCancel,
   onConfirm,
 }: {
   file: File;
   defaultAspect: "square" | "portrait" | "landscape" | "wide";
+  aspectBadges?: Partial<Record<Preset, string>>;
   onCancel: () => void;
   onConfirm: (cropped: File) => void;
 }) {
@@ -180,22 +182,30 @@ export function ImageCropDialog({
         </header>
 
         <div className="flex flex-wrap gap-2" aria-label={t("cropAspect")}>
-          {PRESETS.map(({ key }) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={aspectKey === key}
-              onClick={() => {
-                setAspectKey(key);
-                setPan({ x: 0, y: 0 });
-                // The viewport ratio changes on the next commit: measure it once laid out.
-                requestAnimationFrame(measureViewport);
-              }}
-              className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${aspectKey === key ? "border-dbz-orange bg-dbz-orange/15 text-dbz-orange" : "border-white/15 bg-white/5 text-white/70 hover:border-white/40"}`}
-            >
-              {t(`aspect.${key}`)}
-            </button>
-          ))}
+          {PRESETS.map(({ key }) => {
+            const badge = aspectBadges?.[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={aspectKey === key}
+                onClick={() => {
+                  setAspectKey(key);
+                  setPan({ x: 0, y: 0 });
+                  // The viewport ratio changes on the next commit: measure it once laid out.
+                  requestAnimationFrame(measureViewport);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${aspectKey === key ? "border-dbz-orange bg-dbz-orange/15 text-dbz-orange" : "border-white/15 bg-white/5 text-white/70 hover:border-white/40"}`}
+              >
+                <span>{t(`aspect.${key}`)}</span>
+                {badge && (
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/90">
+                    {badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex min-h-[220px] items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-black/60 p-3">

@@ -19,6 +19,7 @@ interface Props {
   column?: string;
   onUploadStateChange?: (uploading: boolean) => void;
   cropAspect?: "square" | "portrait" | "landscape" | "wide";
+  cropTarget?: "technique" | "item";
 }
 
 /**
@@ -35,6 +36,7 @@ export function ImageField({
   column,
   onUploadStateChange,
   cropAspect = "square",
+  cropTarget,
 }: Props) {
   const t = useTranslations("adminImageUpload");
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -318,6 +320,13 @@ export function ImageField({
         <ImageCropDialog
           file={pendingFile}
           defaultAspect={cropAspect}
+          aspectBadges={
+            cropTarget === "technique"
+              ? { portrait: t("cropBadgeList"), landscape: t("cropBadgeDetail") }
+              : cropTarget === "item"
+                ? { wide: t("cropBadgeList"), landscape: t("cropBadgeDetail") }
+                : undefined
+          }
           onCancel={() => setPendingFile(null)}
           onConfirm={(cropped) => {
             setPendingFile(null);

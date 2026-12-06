@@ -11978,6 +11978,8 @@
     "cropGifNote": "The GIF will become a still WebP image after cropping.",
     "cropFailed": "This image could not be prepared. Try another file.",
     "cropAndUpload": "Crop and upload",
+    "cropBadgeList": "Wiki thumbnail",
+    "cropBadgeDetail": "Detail page",
     "portraitBaseHint": "Main portrait in base form. Transformation images are managed separately; character cards use a 3:4 frame.",
     "zoom": "Zoom",
     "cancel": "Cancel",

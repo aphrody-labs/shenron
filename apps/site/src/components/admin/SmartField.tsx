@@ -75,18 +75,22 @@ export function SmartField({ table, col, value, onChange, original, onUploadStat
     );
   }
   if (isImageColumn(table, col)) {
+    const isTechniqueImage = table === "db_techniques" && col === "image";
+    const isItemImage = table === "db_items" && col === "image";
     return (
       <ImageField
         value={value}
         onChange={onChange}
         subdir={uploadSubdir(table)}
         column={col}
+        cropTarget={isTechniqueImage ? "technique" : isItemImage ? "item" : undefined}
         cropAspect={
           (table === "db_characters" && col === "image") ||
           (table === "db_character_variants" && col === "image") ||
-          (table === "db_character_variant_appearances" && col === "image")
+          (table === "db_character_variant_appearances" && col === "image") ||
+          isTechniqueImage
             ? "portrait"
-            : table === "db_character_variant_staff_credits" && col === "image"
+            : isItemImage || (table === "db_character_variant_staff_credits" && col === "image")
               ? "wide"
               : undefined
         }
