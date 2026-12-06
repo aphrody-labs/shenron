@@ -127,10 +127,10 @@ export function ImageCropDialog({
       Math.max(measuredSize.width / natural.width, measuredSize.height / natural.height) * zoom;
     const left = (measuredSize.width - natural.width * scale) / 2 + pan.x;
     const top = (measuredSize.height - natural.height * scale) / 2 + pan.y;
-    const sx = Math.max(0, Math.min(natural.width, -left / scale));
-    const sy = Math.max(0, Math.min(natural.height, -top / scale));
-    const sw = Math.min(natural.width - sx, measuredSize.width / scale);
-    const sh = Math.min(natural.height - sy, measuredSize.height / scale);
+    const sx = Math.max(0, Math.min(natural.width - 1, -left / scale));
+    const sy = Math.max(0, Math.min(natural.height - 1, -top / scale));
+    const sw = Math.max(1, Math.min(natural.width - sx, measuredSize.width / scale));
+    const sh = Math.max(1, Math.min(natural.height - sy, measuredSize.height / scale));
     const outputScale = Math.min(1, 1800 / Math.max(sw, sh));
     canvas.width = Math.max(1, Math.round(sw * outputScale));
     canvas.height = Math.max(1, Math.round(sh * outputScale));
@@ -140,14 +140,23 @@ export function ImageCropDialog({
       return;
     }
     context.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    const emitBlob = (blob: Blob | null) => {
+      if (!blob) {
+        setError(t("cropFailed"));
+        return;
+      }
+      const mime = blob.type === "image/png" ? "image/png" : "image/webp";
+      const ext = mime === "image/png" ? "png" : "webp";
+      const name = `${file.name.replace(/\.[^.]+$/, "") || "image"}.${ext}`;
+      onConfirm(new File([blob], name, { type: mime, lastModified: Date.now() }));
+    };
     canvas.toBlob(
       (blob) => {
-        if (!blob) {
-          setError(t("cropFailed"));
+        if (blob) {
+          emitBlob(blob);
           return;
         }
-        const name = `${file.name.replace(/\.[^.]+$/, "") || "image"}.webp`;
-        onConfirm(new File([blob], name, { type: "image/webp", lastModified: Date.now() }));
+        canvas.toBlob((pngBlob) => emitBlob(pngBlob), "image/png");
       },
       "image/webp",
       0.92,

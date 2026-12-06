@@ -99,7 +99,21 @@ export function ImageField({
     if (!preview || busyRef.current) return;
     setError(null);
     try {
-      const res = await fetch(preview, { cache: "no-store" });
+      let res: Response;
+      try {
+        res = await fetch(preview, { cache: "no-store" });
+      } catch {
+        res = await fetch(`/api/admin/image-proxy?url=${encodeURIComponent(preview)}`, {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+      }
+      if (!res.ok) {
+        res = await fetch(`/api/admin/image-proxy?url=${encodeURIComponent(preview)}`, {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+      }
       if (!res.ok) throw new Error(t("cropLoadFailed"));
       const blob = await res.blob();
       const rawName = value.split("/").pop()?.split("?")[0] || "image.webp";

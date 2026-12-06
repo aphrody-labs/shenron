@@ -8,7 +8,24 @@ export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
-/** Verify actual pixels and relay unchanged bytes to the existing persistent storage owner. */
+interface R2BucketLike {
+  put(
+    key: string,
+    value: Uint8Array,
+    options?: { httpMetadata?: { contentType?: string; cacheControl?: string } },
+  ): Promise<unknown>;
+}
+
+async function getCdnBucket(): Promise<R2BucketLike | null> {
+  try {
+    const cf = (await import("cloudflare:workers")) as { env?: { CDN?: R2BucketLike } };
+    return cf.env?.CDN ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Verify actual pixels/headers and store in R2 CDN (Workers) or relay to bot storage. */
 export async function POST(req: Request) {
   try {
     if (!(await isCurrentUserAdmin())) return json({ error: "forbidden" }, 403);
@@ -18,8 +35,7 @@ export async function POST(req: Request) {
   const announcedBytes = Number(req.headers.get("content-length"));
   if (Number.isFinite(announcedBytes) && announcedBytes > MAX_ADMIN_IMAGE_BYTES + 65_536)
     return json({ error: "image_too_large" }, 413);
-  const token = process.env.SHENRON_ADMIN_TOKEN ?? "";
-  if (!token) return json({ error: "upload_unavailable" }, 503);
+
   let form: FormData;
   try {
     form = await req.formData();
@@ -33,24 +49,48 @@ export async function POST(req: Request) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const kind = sniffAdminImage(bytes);
   if (!kind) return json({ error: "invalid_image" }, 415);
+
   let dimensions: { width: number; height: number };
   try {
     dimensions = await verifyAdminImage(bytes);
   } catch {
     return json({ error: "invalid_image" }, 415);
   }
+
   const requested = String(form.get("subdir") ?? "")
     .trim()
     .toLowerCase();
   const subdir = /^[a-z0-9-]{1,32}$/.test(requested) ? requested : "uploads";
-  const clean = new File([bytes], "upload." + kind.ext, { type: kind.type });
+
+  // On Cloudflare Workers, write directly to the bound `shenron-cdn` R2 bucket.
+  const cdn = await getCdnBucket();
+  if (cdn) {
+    try {
+      const uuid = crypto.randomUUID();
+      const key = `assets/wiki/${subdir}/${uuid}.${kind.ext}`;
+      await cdn.put(key, bytes, {
+        httpMetadata: {
+          contentType: kind.type,
+          cacheControl: "public, max-age=31536000, immutable",
+        },
+      });
+      return json({ path: `./${key}`, ...dimensions, bytes: file.size, mime: kind.type }, 201);
+    } catch {
+      return json({ error: "upload_failed" }, 502);
+    }
+  }
+
+  const token = process.env.SHENRON_ADMIN_TOKEN ?? "";
+  if (!token) return json({ error: "upload_unavailable" }, 503);
+
+  const clean = new File([bytes], `upload.${kind.ext}`, { type: kind.type });
   const upstream = new FormData();
   upstream.append("file", clean, clean.name);
   upstream.append("subdir", subdir);
   try {
-    const response = await fetch(API_URL + "/api/assets/upload", {
+    const response = await fetch(`${API_URL}/api/assets/upload`, {
       method: "POST",
-      headers: { authorization: "Bearer " + token },
+      headers: { authorization: `Bearer ${token}` },
       body: upstream,
       cache: "no-store",
       redirect: "manual",
@@ -59,11 +99,7 @@ export async function POST(req: Request) {
     const data = (await response.json().catch(() => ({}))) as { path?: unknown };
     if (response.ok) {
       const expectedPath = new RegExp(
-        "^\\./assets/wiki/" +
-          subdir +
-          "/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\\." +
-          kind.ext +
-          "$",
+        `^\\./assets/wiki/${subdir}/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\\.${kind.ext}$`,
       );
       if (typeof data.path !== "string" || !expectedPath.test(data.path))
         return json({ error: "invalid_storage_response" }, 502);
