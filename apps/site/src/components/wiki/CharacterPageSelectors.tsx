@@ -139,8 +139,14 @@ export function CharacterPageSelectors({
             onChange={(event) => {
               const next = event.currentTarget.value;
               const query = new URLSearchParams();
-              if (useShowcaseChoices || selectedTimelineSlug.startsWith("goku-"))
-                query.set("timeline", selectedTimelineSlug || previewMain.slug);
+              const hasSeriesGroup = orderedChoices.some(
+                (v) => v.seriesGroup && v.slug === selectedTimelineSlug,
+              );
+              if (useShowcaseChoices || hasSeriesGroup || selectedTimelineSlug.startsWith("goku-"))
+                query.set(
+                  "timeline",
+                  selectedTimelineSlug || (previewChoices[0]?.slug ?? character.slug),
+                );
               query.set("saga", next);
               router.replace(`${pathname}?${query.toString()}`, { scroll: false });
             }}
