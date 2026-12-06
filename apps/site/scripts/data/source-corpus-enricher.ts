@@ -290,6 +290,9 @@ export function enrichFicheWithCorpus(
   }
 
   // 4. Enrich technique Japanese kanji/kana & primary databook references from `faits.json` + `lexicon/terms.json`
+  const seenTechLower = new Set(
+    techniques.map((t) => (t.nameFr ?? "").toLowerCase()).filter(Boolean),
+  );
   for (let i = 0; i < techniques.length; i++) {
     const t = techniques[i]!;
     const lower = (t.nameFr ?? "").toLowerCase();
@@ -306,6 +309,118 @@ export function enrichFicheWithCorpus(
     }
   }
 
+  // 4b. Auto-detect verified techniques from `faits.json` and `lexicon` mentioned in the character's narrative
+  const narrativeCorpus = [
+    fiche.overviewSummary,
+    ...fiche.biographyArcs.map((a) => `${a.arc}\n${a.summary}`),
+  ].join("\n");
+  for (const ft of faitTechniques) {
+    const lower = ft.nom.toLowerCase();
+    if (seenTechLower.has(lower) || ft.nom.length < 5) continue;
+    const techRe = new RegExp(`(?<!\\p{L})${escapeRegex(ft.nom)}(?!\\p{L})`, "iu");
+    if (!techRe.test(narrativeCorpus)) continue;
+    const refN = ft.source ? addSource(sources, ft.source, "guide") : undefined;
+    techniques.push({
+      nameFr: ft.nom,
+      nameJa: ft.ja,
+      description: `Technique attestée dans le parcours du personnage (${ft.source ?? "Dictionnaire des techniques"}).`,
+      ...(refN ? { sourceRef: refN } : {}),
+    });
+    seenTechLower.add(lower);
+  }
+  for (const term of lexiconTerms) {
+    if (term.kind !== "technique" || !term.fr || term.fr.trim().length < 6) continue;
+    const fr = term.fr.trim();
+    const lower = fr.toLowerCase();
+    if (seenTechLower.has(lower)) continue;
+    const techRe = new RegExp(`(?<!\\p{L})${escapeRegex(fr)}(?!\\p{L})`, "u");
+    if (!techRe.test(narrativeCorpus)) continue;
+    techniques.push({
+      nameFr: fr,
+      nameJa: term.ja || undefined,
+      description: "Technique référencée dans le lexique canonique Dragon Ball FR.",
+    });
+    seenTechLower.add(lower);
+    if (techniques.length >= 24) break;
+  }
+
+  // 5. Split overly long single biography arc into clean chronological/thematic accordions
+  let biographyArcs = fiche.biographyArcs;
+  if (biographyArcs.length === 1 && biographyArcs[0]!.summary.length > 350) {
+    const rawBody = biographyArcs[0]!.summary;
+    const paragraphs = rawBody
+      .replace(/\r\n?/g, "\n")
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter((p) => p.length > 0);
+    if (paragraphs.length >= 2) {
+      const eraLabel = (p: string, idx: number): string => {
+        if (/Dragon Ball Daima/i.test(p)) return "Dragon Ball Daima";
+        if (
+          /Dragon Ball Super|Tournoi du Pouvoir|Univers\s*\d+|Zamasu|Goku Black|Moro|Granola/i.test(
+            p,
+          )
+        )
+          return "Dragon Ball Super";
+        if (/Majin Buu|Babidi|25e\s+Tenkaichi/i.test(p)) return "Saga Majin Buu";
+        if (/Cell|Cyborg|C-17|C-18|Dr\.?\s*Gero/i.test(p)) return "Saga Cyborgs & Cell";
+        if (/Namek|Freezer|Ginyu/i.test(p)) return "Saga Namek & Freezer";
+        if (/Saiyan|Raditz|Nappa|Vegeta/i.test(p)) return "Saga Saiyans";
+        if (/Piccolo Daima[ōo]|Ruban Rouge|Tenkaichi|Dragon Ball/i.test(p))
+          return "Dragon Ball (Original)";
+        return idx === 0 ? "Origines & Introduction" : `Développement (${idx + 1})`;
+      };
+      const grouped: Array<{ arc: string; summary: string }> = [];
+      for (let idx = 0; idx < paragraphs.length; idx++) {
+        const p = paragraphs[idx]!;
+        const label = eraLabel(p, idx);
+        const last = grouped[grouped.length - 1];
+        if (last && last.arc === label) {
+          last.summary = `${last.summary}\n\n${p}`;
+        } else {
+          grouped.push({ arc: label, summary: p });
+        }
+      }
+      if (grouped.length >= 2) {
+        biographyArcs = grouped.slice(0, 8);
+      }
+    }
+  }
+
+  // 6. Enrich short overviewSummary from biographyArcs[0] without duplicating
+  let overviewSummary = fiche.overviewSummary;
+  if (overviewSummary.trim().length < 180 && biographyArcs.length > 0) {
+    const firstSent = biographyArcs[0]!.summary
+      .replace(/\r\n?/g, " ")
+      .replace(/[#*_`]/g, "")
+      .trim()
+      .split(/(?<=[.!?])\s+/)[0];
+    if (
+      firstSent &&
+      firstSent.length >= 40 &&
+      !overviewSummary.toLowerCase().includes(firstSent.slice(0, 30).toLowerCase())
+    ) {
+      overviewSummary = `${overviewSummary.trim()} ${firstSent}`.trim();
+    }
+  }
+
+  // 7. Enrich Infobox firstAppearance.guide if cited in sources
+  let infobox = fiche.infobox;
+  if (!infobox.firstAppearance.guide) {
+    const guideMatch = sources.find((s) =>
+      /daizenshuu|ch[ōo]zensh[ūu]|super exciting guide|v-jump/i.test(s.label),
+    );
+    if (guideMatch) {
+      infobox = {
+        ...infobox,
+        firstAppearance: {
+          ...infobox.firstAppearance,
+          guide: guideMatch.label.slice(0, 90),
+        },
+      };
+    }
+  }
+
   // Remove generic boilerplate guide card if real corpus entries were added
   const cleanedDiffs = addedRichGuide
     ? diffs.filter((d) => d.title !== "Référencement encyclopédique et guides")
@@ -313,6 +428,9 @@ export function enrichFicheWithCorpus(
 
   return {
     ...fiche,
+    infobox,
+    overviewSummary,
+    biographyArcs,
     techniques,
     differencesAndGuides: cleanedDiffs,
     sources,

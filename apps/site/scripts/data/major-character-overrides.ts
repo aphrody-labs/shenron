@@ -570,6 +570,30 @@ export const MAJOR_CHARACTER_OVERRIDES: Record<number, MajorCharacterOverride> =
           "Kid Buu (魔人ブウ（純粋）) est la forme pure et originelle de Majin Buu, dépourvue de toute entrave morale ou émotionnelle issue des Kaïōshin absorbés. Dénué de retenue, il détruit la Terre dès son retour.",
       },
     ],
+    techniques: [
+      {
+        nameFr: "Planet Burst",
+        nameJa: "プラネットバースト",
+        description: "Sphère de ki gigantesque utilisée pour détruire la Terre en un instant.",
+      },
+      {
+        nameFr: "Kai Kai",
+        nameJa: "カイカイ",
+        description:
+          "Téléportation instantanée copiée sur Kibitoshin, permettant de voyager jusqu'au Kaiōshinkai.",
+      },
+      {
+        nameFr: "Kamehameha",
+        nameJa: "かめはめ波",
+        description: "Reproduit instantanément après l'avoir observé face à Son Goku.",
+      },
+      {
+        nameFr: "Régénération cellulaire",
+        nameJa: "再生",
+        description:
+          "Capacité à se reconstituer intégralement à partir d'une infime particule de matière.",
+      },
+    ],
   },
   16: {
     // Trunks (présent)
@@ -906,6 +930,311 @@ export const MAJOR_CHARACTER_OVERRIDES: Record<number, MajorCharacterOverride> =
         nameFr: "Kienzan",
         nameJa: "気円斬",
         description: "Disque d'énergie tranchant maîtrisé aux côtés de Krilin.",
+      },
+    ],
+  },
+  6: {
+    // Zabon
+    infobox: {
+      nicknames: ["Zarbon"],
+      genderFr: "Masculin",
+      birthYear: "Non établi",
+      deathYear: "An 762 (tué par Vegeta sur Namek)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 21, Chapitre 247",
+        anime: "Dragon Ball Z, épisode 44",
+        guide: "Daizenshuu 7 ; Super Exciting Guide",
+      },
+    },
+    transformations: [
+      {
+        nameFr: "Forme monstrueuse",
+        nameJa: "変身形態",
+        description:
+          "Transformation dissimulée libérant une puissance brute bien supérieure à sa forme élégante.",
+      },
+    ],
+    techniques: [
+      {
+        nameFr: "Elegant Blaster",
+        nameJa: "エレガントブラスター",
+        description: "Vague d'énergie dévastatrice exécutée d'une seule main.",
+      },
+    ],
+  },
+  25: {
+    // Dr. Gero (C-20)
+    infobox: {
+      nicknames: ["C-20", "Docteur Gero", "人造人間20号"],
+      genderFr: "Masculin (humain cybernétisé)",
+      birthYear: "Non établi",
+      deathYear: "An 767 (tué par C-17 dans son laboratoire)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 28, Chapitre 337",
+        anime: "Dragon Ball Z, épisode 126",
+        guide: "Daizenshuu 7 ; Chōzenshū 4",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Absorption d'énergie",
+        nameJa: "エネルギー吸収",
+        description:
+          "Dispositifs logés dans les paumes absorbant directement le ki et les attaques adverses.",
+      },
+      {
+        nameFr: "Rayons oculaires",
+        nameJa: "怪光線",
+        description: "Faisceaux laser tirés depuis les yeux.",
+      },
+    ],
+  },
+  29: {
+    // Nail
+    infobox: {
+      nicknames: ["ネイル", "Guerrier protecteur du Grand Chef"],
+      genderFr: "Asexué (Namek)",
+      birthYear: "Non établi",
+      deathYear: "An 762 (assimilé volontairement par Piccolo sur Namek)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 23, Chapitre 265",
+        anime: "Dragon Ball Z, épisode 53",
+        guide: "Daizenshuu 7",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Mystic Flasher",
+        nameJa: "ミスティックフラッシャー",
+        description: "Décharge d'énergie lancée à bout portant depuis la main.",
+      },
+      {
+        nameFr: "Assimilation Namek",
+        nameJa: "同化",
+        description: "Fusion permanente avec Piccolo pour multiplier sa puissance face à Freezer.",
+      },
+    ],
+  },
+  32: {
+    // Majin Buu
+    infobox: {
+      nicknames: ["Boo", "Gros Buu", "Mr. Buu", "魔人ブウ"],
+      genderFr: "Asexué",
+      birthYear: "Temps immémoriaux (scellé par Bibidi, réveillé en An 774)",
+      deathYear: "Vivant (Mr. Buu vit auprès de Mr. Satan sur Terre)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 39, Chapitre 460",
+        anime: "Dragon Ball Z, épisode 232",
+        guide: "Daizenshuu 7 ; Chōzenshū 4",
+      },
+    },
+    transformations: [
+      {
+        nameFr: "Majin Buu (Gros Buu / Innocent)",
+        nameJa: "魔人ブウ（無邪気）",
+        description: "Forme issue de l'absorption du Grand Kaïōshin.",
+      },
+      {
+        nameFr: "Evil Buu (Purement mauvais)",
+        nameJa: "魔人ブウ（純粋悪）",
+        description: "Incarnation grise de sa colère expulsée hors de son corps.",
+      },
+      {
+        nameFr: "Super Buu",
+        nameJa: "魔人ブウ（悪）",
+        description: "Forme longiligne et combative absorbant Gotenks, Piccolo puis Son Gohan.",
+      },
+    ],
+    techniques: [
+      {
+        nameFr: "Rayon chocolat (Transmutation)",
+        nameJa: "お菓子光線",
+        description: "Faisceau émis depuis son antenne transformant ses cibles en friandises.",
+      },
+      {
+        nameFr: "Régénération cellulaire",
+        nameJa: "再生",
+        description: "Reconstitution quasi instantanée à partir de la moindre particule.",
+      },
+      {
+        nameFr: "Kamehameha",
+        nameJa: "かめはめ波",
+        description: "Appris instantanément par simple observation face à Son Goku.",
+      },
+    ],
+  },
+  33: {
+    // Beerus
+    infobox: {
+      nicknames: ["Dieu de la Destruction de l'Univers 7", "ビルス"],
+      genderFr: "Masculin",
+      birthYear: "Plusieurs dizaines de millions d'années avant l'An 778",
+      deathYear: "Vivant (lié vitalement au Kaïōshin de l'Est)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball Super, Chapitre 1",
+        anime: "Film Dragon Ball Z : Battle of Gods (2013) ; DBS épisode 1",
+        guide: "Chōzenshū 4",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Hakai (Destruction)",
+        nameJa: "破壊",
+        description: "Pouvoir absolu des Dieux de la Destruction effaçant matière et âme.",
+      },
+      {
+        nameFr: "Sphère de Destruction",
+        nameJa: "破壊玉",
+        description: "Astre d'énergie destructrice capable d'anéantir des planètes.",
+      },
+      {
+        nameFr: "Ultra Instinct (maîtrise partielle)",
+        nameJa: "身勝手の極意",
+        description: "Mouvement réflexe divin enseigné par Whis.",
+      },
+    ],
+  },
+  35: {
+    // Zen'ō
+    infobox: {
+      nicknames: ["Roi de Tout", "全王"],
+      genderFr: "Non établi",
+      birthYear: "Temps immémoriaux",
+      deathYear: "Vivant",
+      firstAppearance: {
+        manga: "Manga Dragon Ball Super, Chapitre 13",
+        anime: "Dragon Ball Super, épisode 40",
+        guide: "V-Jump ; Dragon Ball Super",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Effacement universel",
+        nameJa: "消滅",
+        description:
+          "Capacité instantanée à effacer des univers entiers ou une ligne temporelle complète.",
+      },
+    ],
+  },
+  44: {
+    // Grand Prêtre
+    infobox: {
+      nicknames: ["Daishinkan", "大神官"],
+      genderFr: "Masculin (Ange)",
+      birthYear: "Temps immémoriaux",
+      deathYear: "Vivant",
+      firstAppearance: {
+        manga: "Manga Dragon Ball Super, Chapitre 18",
+        anime: "Dragon Ball Super, épisode 55",
+        guide: "Dragon Ball Super",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Manipulation spatiale et matérielle",
+        nameJa: "空間創造",
+        description:
+          "Matérialisation instantanée de l'arène en Kachi Katchin dans le Monde du Néant.",
+      },
+    ],
+  },
+  68: {
+    // Broly
+    infobox: {
+      nicknames: ["Super Saiyan Légendaire", "ブロリー"],
+      genderFr: "Masculin",
+      birthYear: "An 737",
+      deathYear: "Vivant (DBS) / Tué en An 767 (films DBZ non-canon)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball Super (mention Ch. 42) ; adaptation DBS Broly",
+        anime: "Film DBZ 8 (1993, non-canon) ; Film DBS : Broly (2018, canon supervisé)",
+        guide: "Daizenshuu 6 ; DBS Broly Official Guide",
+      },
+    },
+    transformations: [
+      {
+        nameFr: "État Ikari (Colère / Ôzaru maîtrisé)",
+        nameJa: "怒り",
+        description: "Canalisation de la puissance de l'Ôzaru sous forme humanoïde.",
+      },
+      {
+        nameFr: "Super Saiyan (Pleine Puissance)",
+        nameJa: "超サイヤ人フルパワー",
+        description: "Stade ultime à la croissance de ki explosive face à Gogeta.",
+      },
+    ],
+    techniques: [
+      {
+        nameFr: "Gigantic Meteor / Eraser Cannon",
+        nameJa: "ギガンティック・ミーティア",
+        description: "Salves et sphères de ki vertes surpuissantes.",
+      },
+    ],
+  },
+  101: {
+    // Jaco
+    infobox: {
+      nicknames: ["Jaco Teirimentenpibosshi", "Super Élite de la Patrouille Galactique"],
+      genderFr: "Masculin",
+      birthYear: "Non établi",
+      deathYear: "Vivant",
+      firstAppearance: {
+        manga: "Jaco the Galactic Patrolman, Chapitre 1 (2013)",
+        anime: "Film DBZ : La Résurrection de 'F' (2015) ; DBS épisode 20",
+        guide: "Chōzenshū 4",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Elite Beam",
+        nameJa: "エリートビーム",
+        description: "Tir de son pistolet réglementaire de la Patrouille Galactique.",
+      },
+    ],
+  },
+  124: {
+    // Paikuhan
+    infobox: {
+      nicknames: ["Paulkuhan", "Guerrier de la Galaxie Ouest"],
+      genderFr: "Masculin",
+      birthYear: "Non établi",
+      deathYear: "Décédé (résident de l'Au-delà, exclusif anime/films)",
+      firstAppearance: {
+        anime: "Dragon Ball Z, épisode 195 (filler de l'Au-delà)",
+        guide: "Daizenshuu 5 ; Daizenshuu 6",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Thunder Flash",
+        nameJa: "サンダーフラッシュ",
+        description: "Vague d'énergie ardente concentrée entre les deux poings.",
+      },
+      {
+        nameFr: "Hyper Tornado",
+        nameJa: "ハイパートルネード",
+        description: "Tourbillon piégeant l'adversaire par rotation ultrarapide.",
+      },
+    ],
+  },
+  125: {
+    // Gamma 1
+    infobox: {
+      nicknames: ["ガンマ1号", "Super-héros de l'Armée du Ruban Rouge"],
+      genderFr: "Asexué (cyborg artificiel créé par le Dr. Hedo)",
+      birthYear: "An 783",
+      deathYear: "Vivant (rejoint Capsule Corporation à la fin de Super Hero)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball Super, Chapitre 91",
+        anime: "Film Dragon Ball Super : Super Hero (2022)",
+        guide: "DBS Super Hero Pamphlet",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Gamma Blaster",
+        nameJa: "ガンマブラスター",
+        description: "Pistolet laser de précision manié avec un style de super-héros.",
       },
     ],
   },
