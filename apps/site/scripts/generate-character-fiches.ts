@@ -18,6 +18,7 @@ import {
 } from "../src/lib/character-fiches-enrichment";
 import { MISSING_45_FICHES } from "./data/missing-45-fiches";
 import { MAJOR_CHARACTER_OVERRIDES } from "./data/major-character-overrides";
+import { enrichFicheWithCorpus } from "./data/source-corpus-enricher";
 
 interface RawCharacter {
   id: number;
@@ -168,10 +169,13 @@ for (const c of rawChars) {
   const majorOverride = MAJOR_CHARACTER_OVERRIDES[c.id];
 
   if (missingCurated) {
-    fiches[c.id] = {
-      ...missingCurated,
-      slug: c.slug || String(c.id),
-    };
+    fiches[c.id] = enrichFicheWithCorpus(
+      {
+        ...missingCurated,
+        slug: c.slug || String(c.id),
+      },
+      { name: c.name, nameJa: c.name_ja, nameRomaji: c.name_romaji },
+    );
     continue;
   }
 
@@ -192,7 +196,16 @@ for (const c of rawChars) {
       if (!overviewSummary || sec.body.length > overviewSummary.length) {
         overviewSummary = sec.body.split("\n\n")[0] || overviewSummary;
       }
-    } else if (h.includes("histoire") || h.includes("biographie") || h.includes("contexte")) {
+    } else if (
+      h.includes("histoire") ||
+      h.includes("biographie") ||
+      h.includes("contexte") ||
+      h.includes("origine") ||
+      h.includes("parcours") ||
+      h.includes("dragon ball") ||
+      h.includes("saga") ||
+      h.includes("arc ")
+    ) {
       const subs = extractSubSections(sec.body);
       if (subs.length > 0) {
         for (const sub of subs) {
@@ -318,7 +331,11 @@ for (const c of rawChars) {
     }
   }
 
-  fiches[c.id] = baseRecord;
+  fiches[c.id] = enrichFicheWithCorpus(baseRecord, {
+    name: c.name,
+    nameJa: c.name_ja,
+    nameRomaji: c.name_romaji,
+  });
 }
 
 mkdirSync("apps/site/src/data/characters", { recursive: true });

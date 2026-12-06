@@ -571,4 +571,342 @@ export const MAJOR_CHARACTER_OVERRIDES: Record<number, MajorCharacterOverride> =
       },
     ],
   },
+  16: {
+    // Trunks (présent)
+    infobox: {
+      nicknames: ["Trunks Brief"],
+      genderFr: "Masculin",
+      birthYear: "An 766",
+      deathYear: "An 774 (explosion de la Terre par Majin Buu, ressuscité par Porunga)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 28, Chapitre 337",
+        anime: "Dragon Ball Z, épisode 126",
+        guide: "Daizenshuu 7 ; Super Exciting Guide",
+      },
+    },
+    transformations: [
+      {
+        nameFr: "Super Saiyan",
+        nameJa: "超サイヤ人",
+        description:
+          "Maîtrisé dès l'enfance à la surprise de Vegeta lors de l'entraînement dans la salle de gravité.",
+      },
+      {
+        nameFr: "Gotenks",
+        nameJa: "ゴテンクス",
+        description: "Fusion métamole avec Son Goten, capable d'atteindre le Super Saiyan 3.",
+      },
+    ],
+    techniques: [
+      {
+        nameFr: "Fusion",
+        nameJa: "フュージョン",
+        description: "Danse métamole exécutée avec Son Goten pour former Gotenks.",
+      },
+      {
+        nameFr: "Finish Buster",
+        nameJa: "フィニッシュバスター",
+        description: "Sphère d'énergie concentrée au-dessus de la tête.",
+      },
+    ],
+  },
+  17: {
+    // Tortue Géniale / Kamé Sennin
+    infobox: {
+      nicknames: ["Kamé Sennin", "Maître des Tortues", "Jackie Chun"],
+      genderFr: "Masculin",
+      birthYear: "An 430",
+      deathYear:
+        "An 753 (Mafūba contre Piccolo Daimaō, ressuscité par Shenron) ; An 774 (ressuscité)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 1, Chapitre 3",
+        anime: "Dragon Ball, épisode 3",
+        guide: "Daizenshuu 7 ; Chōzenshū 4",
+      },
+    },
+    transformations: [
+      {
+        nameFr: "Puissance maximale (Max Power)",
+        nameJa: "MAXパワー",
+        description:
+          "Hypertrophie musculaire permettant de déchaîner le Kamehameha originel à pleine puissance.",
+      },
+    ],
+    techniques: [
+      {
+        nameFr: "Kamehameha",
+        nameJa: "かめはめ波",
+        description:
+          "Créateur de la technique emblématique de l'école des Tortues (50 ans d'entraînement).",
+      },
+      {
+        nameFr: "Mafūba",
+        nameJa: "魔封波",
+        description: "Technique de scellement apprise auprès de Maître Mutaito au péril de sa vie.",
+      },
+      {
+        nameFr: "Bankoku Bikkuri Shō",
+        nameJa: "萬國驚天掌",
+        description: "Décharge électrique immobilisant l'adversaire entre deux paumes.",
+      },
+    ],
+  },
+  18: {
+    // Bardock
+    infobox: {
+      nicknames: ["Baddack"],
+      genderFr: "Masculin",
+      birthYear: "Non établi",
+      deathYear: "An 737 (destruction de la planète Vegeta par Freezer)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 26, Chapitre 307 (caméo) ; Dragon Ball Minus",
+        anime: "TV Special DBZ : Le Père de Son Goku (1990)",
+        guide: "Daizenshuu 6 ; Chōzenshū 4",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Final Spirit Cannon",
+        nameJa: "ファイナルスピリッツキャノン",
+        description: "Vague d'énergie ultime lancée en solitaire contre le vaisseau de Freezer.",
+      },
+    ],
+  },
+  20: {
+    // Mr. Satan
+    infobox: {
+      nicknames: ["Mark", "Champion du monde", "Héros de la Terre"],
+      genderFr: "Masculin",
+      birthYear: "An 736",
+      deathYear: "Vivant (sauvé lors de l'explosion de la Terre en An 774)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 33, Chapitre 393",
+        anime: "Dragon Ball Z, épisode 173",
+        guide: "Daizenshuu 7 ; Super Exciting Guide",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Dynamite Kick",
+        nameJa: "ダイナマイトキック",
+        description: "Coup de pied sauté signature de Mr. Satan lors des tournois.",
+      },
+      {
+        nameFr: "Satan Miracle Special Ultra Super Megaton Punch",
+        nameJa: "サタンミラクルスペシャルウルトラスーパーメガトンパンチ",
+        description: "Enchaînement théâtral destiné à impressionner le public.",
+      },
+    ],
+  },
+  34: {
+    // Whis
+    infobox: {
+      nicknames: ["Ange de l'Univers 7"],
+      genderFr: "Masculin",
+      birthYear: "Temps immémoriaux",
+      deathYear: "Vivant",
+      firstAppearance: {
+        manga: "Manga Dragon Ball Super, Chapitre 1",
+        anime: "Film Dragon Ball Z : Battle of Gods (2013) ; DBS épisode 1",
+        guide: "Chōzenshū 4",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Ultra Instinct (état naturel)",
+        nameJa: "身勝手の極意",
+        description:
+          "Maîtrise permanente de la séparation entre la conscience et le mouvement du corps.",
+      },
+      {
+        nameFr: "Retour temporel (3 minutes)",
+        nameJa: "時間の巻き戻し",
+        description: "Capacité angélique de remonter le temps sur une fenêtre de trois minutes.",
+      },
+    ],
+  },
+  38: {
+    // Jiren
+    infobox: {
+      nicknames: ["Jiren le Gris", "灰色のジレン"],
+      genderFr: "Masculin",
+      birthYear: "Non établi",
+      deathYear: "Vivant (effacé puis restauré au Tournoi du Pouvoir)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball Super, Chapitre 30",
+        anime: "Dragon Ball Super, épisode 85",
+        guide: "V-Jump ; Dragon Ball Super",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Power Impact",
+        nameJa: "パワーインパクト",
+        description: "Sphère d'énergie compressive déclenchée d'un simple mouvement de main.",
+      },
+      {
+        nameFr: "Regard de pression (Eye Glare)",
+        nameJa: "衝撃波",
+        description: "Onde de choc invisible générée par le seul regard de Jiren.",
+      },
+    ],
+  },
+  79: {
+    // Son Goten
+    infobox: {
+      nicknames: ["Goten"],
+      genderFr: "Masculin",
+      birthYear: "An 767",
+      deathYear: "An 774 (explosion de la Terre par Majin Buu, ressuscité par Porunga)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 36, Chapitre 424",
+        anime: "Dragon Ball Z, épisode 201",
+        guide: "Daizenshuu 7 ; Super Exciting Guide",
+      },
+    },
+    transformations: [
+      {
+        nameFr: "Super Saiyan",
+        nameJa: "超サイヤ人",
+        description: "Éveillé dès le plus jeune âge lors des entraînements avec Chichi.",
+      },
+      {
+        nameFr: "Gotenks",
+        nameJa: "ゴテンクス",
+        description: "Fusion métamole réalisée avec Trunks.",
+      },
+    ],
+    techniques: [
+      {
+        nameFr: "Kamehameha",
+        nameJa: "かめはめ波",
+        description: "Appris auprès de Son Gohan et exécuté dès le 25e Tenkaichi Budōkai.",
+      },
+      {
+        nameFr: "Fusion",
+        nameJa: "フュージョン",
+        description: "Danse métamole enseignée par Son Goku et Piccolo.",
+      },
+    ],
+  },
+  106: {
+    // Hit
+    infobox: {
+      nicknames: ["L'assassin infaillible", "Hit l'assassin de l'Univers 6"],
+      genderFr: "Masculin",
+      birthYear: "Plus de 1 000 ans avant l'An 779",
+      deathYear: "Vivant (effacé puis restauré au Tournoi du Pouvoir)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball Super, Chapitre 7",
+        anime: "Dragon Ball Super, épisode 32",
+        guide: "V-Jump ; Dragon Ball Super",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Saut temporel (Tokitobashi)",
+        nameJa: "時とばし",
+        description:
+          "Technique emblématique permettant de sauter 0,1 seconde (puis davantage) dans le temps.",
+      },
+    ],
+  },
+  109: {
+    // Trunks du Futur
+    infobox: {
+      nicknames: ["Trunks (futur alternatif)"],
+      genderFr: "Masculin",
+      birthYear: "An 766 (ligne temporelle future)",
+      deathYear:
+        "An 767 de sa timeline (version tuée par Cell) ; survivant dans sa ligne temporelle",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 28, Chapitre 331",
+        anime: "Dragon Ball Z, épisode 119",
+        guide: "Daizenshuu 7 ; Chōzenshū 4",
+      },
+    },
+    transformations: [
+      {
+        nameFr: "Super Saiyan",
+        nameJa: "超サイヤ人",
+        description: "Utilisé pour abattre Mecha Freezer et le Roi Cold.",
+      },
+      {
+        nameFr: "Super Saiyan (3e stade / Dai San Dankai)",
+        nameJa: "超サイヤ人第3段階",
+        description: "Forme à masse musculaire extrême sacrifiant la vitesse face à Cell.",
+      },
+      {
+        nameFr: "Super Saiyan 2",
+        nameJa: "超サイヤ人2",
+        description: "Atteint pour vaincre Dabra et Babidi dans sa ligne temporelle (DBS).",
+      },
+    ],
+    techniques: [
+      {
+        nameFr: "Burning Attack",
+        nameJa: "バーニングアタック",
+        description: "Série de gestes rapides suivie d'une sphère d'énergie lancée contre Freezer.",
+      },
+      {
+        nameFr: "Épée de Trunks",
+        nameJa: "トランクスの剣",
+        description: "Arme blanche tranchante maniée avec du ki contre Freezer et Zamasu.",
+      },
+    ],
+  },
+  114: {
+    // Zamasu
+    infobox: {
+      nicknames: ["Apprenti Kaïōshin de l'Univers 10"],
+      genderFr: "Masculin (Kaïōshin)",
+      birthYear: "Non établi",
+      deathYear: "Effacé par Beerus (présent) et Zen'ō (futur)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball Super, Chapitre 16",
+        anime: "Dragon Ball Super, épisode 52",
+        guide: "Dragon Ball Super",
+      },
+    },
+    transformations: [
+      {
+        nameFr: "Zamasu fusionné",
+        nameJa: "合体ザマス",
+        description: "Fusion par Potara entre Goku Black et Zamasu du futur.",
+      },
+    ],
+    techniques: [
+      {
+        nameFr: "Lame de ki (Shinsō / Lame divine)",
+        nameJa: "神裂斬",
+        description: "Épée d'énergie formée autour de la main droite.",
+      },
+    ],
+  },
+  280: {
+    // C-18
+    infobox: {
+      nicknames: ["Lazuli", "N°18", "人造人間18号"],
+      genderFr: "Féminin",
+      birthYear: "Non établi (humaine modifiée par le Dr. Gero)",
+      deathYear: "An 774 (transformée en chocolat par Super Buu, ressuscitée par Porunga)",
+      firstAppearance: {
+        manga: "Manga Dragon Ball, Tome 29, Chapitre 349",
+        anime: "Dragon Ball Z, épisode 133",
+        guide: "Daizenshuu 7 ; Chōzenshū 4",
+      },
+    },
+    techniques: [
+      {
+        nameFr: "Énergie infinie",
+        nameJa: "永久エネルギー炉",
+        description: "Réacteur interne offrant une endurance inépuisable et un ki indétectable.",
+      },
+      {
+        nameFr: "Kienzan",
+        nameJa: "気円斬",
+        description: "Disque d'énergie tranchant maîtrisé aux côtés de Krilin.",
+      },
+    ],
+  },
 };
