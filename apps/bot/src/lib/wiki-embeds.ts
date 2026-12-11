@@ -8,7 +8,7 @@
  * on `/ask` and the forum menus, autocomplete names past Discord's 100-char
  * limit). One implementation, aligned on `lib/embeds.ts`.
  */
-import { resolveApiUrl, resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
+import { resolveApiUrl, resolveSiteUrl, resolveTvUrl } from "@aphrody/shenron-config/public-urls";
 import { Pagination } from "@discordx/pagination";
 import {
   ActionRowBuilder,
@@ -25,6 +25,7 @@ import {
 import { logger } from "~/lib/logger";
 
 export const SITE_URL = resolveSiteUrl(Bun.env);
+export const TV_URL = resolveTvUrl(Bun.env);
 export const API_URL = resolveApiUrl(Bun.env);
 const BRAND_ICON = `${SITE_URL}/favicon.ico`;
 const BRAND = SITE_URL.replace(/^https?:\/\//, "");

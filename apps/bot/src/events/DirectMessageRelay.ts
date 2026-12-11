@@ -265,7 +265,7 @@ export class DirectMessageRelay {
       `• Databooks : ${dataDatabooks ? `${dataDatabooks.ouvrages} ouvrages | ${dataDatabooks.planches} pages | ${dataDatabooks.transcrites} transcrites` : "métriques PostgreSQL indisponibles"}`,
       `• Manga : ${dataManga.tomes} vols / ${dataManga.chapitres} chaps / ${dataManga.pages} pages`,
       `• Wiki Bot/Public : ${dataWiki.personnages} chars, ${dataWiki.techniques} techs, ${dataWiki.revisions} revisions`,
-      `• Pipeline OCR/traduction : non mesuré ici — état réel via A2A (cible ocr, statut) ; aucun état GPU n'est affirmé.`,
+      `• Pipeline OCR/traduction : non mesuré ici — état réel via /api/v1/protocols ; aucun état GPU n'est affirmé.`,
     ].join("\n");
   }
 

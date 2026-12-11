@@ -10,7 +10,7 @@ import { GuildMirrorService } from "~/services/GuildMirrorService";
 const FULL_SYNC_INTERVAL_MS = 6 * 60 * 60_000;
 
 /**
- * Keeps the SQLite guild mirror (members, roles, channels) current: one full
+ * Keeps the guild mirror (members, roles, channels) current: one full
  * sync at startup and every 6 h, gateway events in between.
  */
 @Discord()
@@ -33,7 +33,7 @@ export class GuildMirrorEvent {
     try {
       this.cron.register({
         name: "guild-mirror",
-        description: "Synchronisation complète des salons, rôles et membres vers SQLite",
+        description: "Synchronisation complète des salons, rôles et membres",
         intervalMs: FULL_SYNC_INTERVAL_MS,
         fn: sync,
       });

@@ -12,6 +12,7 @@
  * (fallback silencieux côté Discord, pas de crash bot).
  */
 import { container } from "tsyringe";
+import { DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 import { SettingsService } from "~/services/SettingsService";
 
 export type SanctionAction =
@@ -26,7 +27,7 @@ export type SanctionAction =
   | "unjail"
   | "purge";
 
-const BASE = "https://bot.dragonballfr.com/assets/sanctions";
+const BASE = `${DEFAULT_PUBLIC_ORIGINS.cdn}/assets/sanctions`;
 
 const DEFAULT_GIFS: Record<SanctionAction, string> = {
   jail: `${BASE}/jail.gif`,

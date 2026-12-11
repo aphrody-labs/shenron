@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { singleton } from "tsyringe";
+import { resolveSiteUrl, resolveTvUrl } from "@aphrody/shenron-config/public-urls";
 import { BotPgRpcStore } from "./bot-pg-rpc";
 import type {
   BotEpisodeDetail,
@@ -52,6 +53,87 @@ export type BackendStats = BotStatsResponse;
 export type BackendEpisode = BotEpisodeDetail;
 export type BackendSearchResponse = BotSearchResponse;
 
+export type BotGalleryMediaKind = "image" | "video" | "svg" | "community";
+export type BotGallerySort = "relevance" | "newest" | "oldest" | "title_asc" | "title_desc";
+
+export interface BotGalleryItem {
+  id: string;
+  title: string;
+  titleJa?: string | null;
+  kind: BotGalleryMediaKind;
+  entityType: string;
+  entityId: string;
+  series: string;
+  mimeType: string;
+  thumbnailUrl: string;
+  url: string;
+  downloadUrl: string;
+  contextUrl: string;
+  composeUrl: string;
+  tags: string[];
+  author?: string | null;
+  createdAt: string;
+  score?: number;
+}
+
+export interface BotGalleryResponse {
+  total: number;
+  limit: number;
+  offset: number;
+  query: string;
+  sort: BotGallerySort;
+  counts: Record<BotGalleryMediaKind | "all", number>;
+  items: BotGalleryItem[];
+}
+
+export interface BotAssetContextBundle {
+  entity: {
+    type: string;
+    id: string;
+    slug?: string;
+    name: string;
+    nameJa?: string | null;
+    summary?: string | null;
+    canonicalUrl: string;
+  };
+  assets: Array<{
+    kind: string;
+    url: string;
+    mimeType?: string;
+    label?: string;
+  }>;
+  render: {
+    cardSvg: string;
+    posterSvg: string;
+    sheetSvg: string;
+    embedCardSvg: string;
+  };
+}
+
+export interface BotPublicDbCatalog {
+  available: boolean;
+  totalTables?: number;
+  totalRows?: number;
+  tables?: Array<{
+    key: string;
+    count: number;
+    wikiPath: string;
+    v1Path: string | null;
+  }>;
+  [key: string]: unknown;
+}
+
+export interface BotProtocolsInfo {
+  service?: string;
+  http?: {
+    alpn?: string[];
+    altSvc?: string;
+    [key: string]: unknown;
+  };
+  downloaders?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 /**
  * Full-TypeScript data & RPC client for `apps/bot`.
  *
@@ -80,6 +162,8 @@ export class BackendApiError extends Error {
 
 export interface BackendClientOptions {
   baseUrl?: string;
+  siteUrl?: string;
+  tvUrl?: string;
   token?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
@@ -99,6 +183,8 @@ function resolveToken(explicit?: string): string {
 @singleton()
 export class BackendClient {
   private explicitBaseUrl?: string;
+  private explicitSiteUrl?: string;
+  private explicitTvUrl?: string;
   private explicitToken?: string;
   private explicitDatabaseUrl?: string;
   private explicitTransport?: "direct" | "http";
@@ -110,6 +196,8 @@ export class BackendClient {
   static withOptions(options: BackendClientOptions = {}): BackendClient {
     const client = new BackendClient();
     client.explicitBaseUrl = options.baseUrl;
+    client.explicitSiteUrl = options.siteUrl;
+    client.explicitTvUrl = options.tvUrl;
     client.explicitToken = options.token;
     client.explicitDatabaseUrl = options.databaseUrl;
     client.explicitTransport = options.transport;
@@ -142,6 +230,14 @@ export class BackendClient {
 
   get baseUrl(): string {
     return normalizeBaseUrl(this.explicitBaseUrl);
+  }
+
+  get siteUrl(): string {
+    return (this.explicitSiteUrl ?? resolveSiteUrl(process.env)).trim().replace(/\/+$/, "");
+  }
+
+  get tvUrl(): string {
+    return (this.explicitTvUrl ?? resolveTvUrl(process.env)).trim().replace(/\/+$/, "");
   }
 
   async close(): Promise<void> {
@@ -218,6 +314,55 @@ export class BackendClient {
     return parsed as T;
   }
 
+  /** Public GET/HEAD request against `dragonballfr.com` (never forwards internal bot tokens). */
+  async requestSite<T>(
+    path: string,
+    init: {
+      query?: Record<string, string | number | boolean | undefined | null>;
+      timeoutMs?: number;
+    } = {},
+  ): Promise<T> {
+    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+    const url = new URL(`${this.siteUrl}${normalizedPath}`);
+    if (init.query) {
+      for (const [k, v] of Object.entries(init.query)) {
+        if (v !== undefined && v !== null && String(v).length > 0) {
+          url.searchParams.set(k, String(v));
+        }
+      }
+    }
+
+    const res = await this.fetchImpl(url.toString(), {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(init.timeoutMs ?? this.timeoutMs),
+    });
+
+    const contentType = res.headers.get("content-type") ?? "";
+    const isJson = contentType.includes("application/json") || contentType.includes("+json");
+    const parsed = isJson ? await res.json().catch(() => null) : await res.text().catch(() => "");
+
+    if (!res.ok) {
+      const detail =
+        typeof parsed === "object" && parsed !== null
+          ? String(
+              (parsed as Record<string, unknown>).detail ??
+                (parsed as Record<string, unknown>).error ??
+                (parsed as Record<string, unknown>).message ??
+                res.statusText,
+            )
+          : String(parsed || res.statusText);
+      throw new BackendApiError(
+        `Public Site API GET ${normalizedPath} failed (${res.status}): ${detail}`,
+        res.status,
+        normalizedPath,
+        parsed,
+      );
+    }
+
+    return parsed as T;
+  }
+
   /** Generic typed RPC (direct `BotPgRpcStore` by default, or HTTP `/api/internal/bot/rpc`). */
   rpc<M extends BotRpcAction>(method: M, params?: BotRpcParams<M>): Promise<BotRpcResult<M>>;
   rpc<TResult = unknown>(method: string, params?: Record<string, unknown>): Promise<TResult>;
@@ -270,6 +415,78 @@ export class BackendClient {
     if (!this.useHttpTransport) return this.getStore().stats();
     return this.request<BotStatsResponse>("/api/internal/bot/stats");
   }
+
+  /** Rust Axum HTTP/3, FluxDown, and MangaDownloader capability discovery (`GET /api/v1/protocols`). */
+  protocols(): Promise<BotProtocolsInfo> {
+    return this.request<BotProtocolsInfo>("/api/v1/protocols");
+  }
+
+  // ── Public TV Gallery, Assets & Catalog ─────────────────────────────────
+
+  readonly gallery = {
+    search: (params?: {
+      q?: string;
+      kind?: BotGalleryMediaKind;
+      series?: string;
+      entity?: string;
+      sort?: BotGallerySort;
+      limit?: number;
+      offset?: number;
+    }) => this.requestSite<BotGalleryResponse>("/api/gallery", { query: params }),
+    pageUrl: (q?: string) => {
+      const url = new URL("/gallery", this.tvUrl);
+      if (q?.trim()) url.searchParams.set("q", q.trim());
+      return url.toString();
+    },
+  };
+
+  readonly assets = {
+    context: (params: {
+      type?: string;
+      id?: string | number;
+      slug?: string;
+      q?: string;
+      src?: string;
+      chapter?: string | number;
+      page?: string | number;
+    }) => this.requestSite<BotAssetContextBundle>("/api/assets/context", { query: params }),
+    composeUrl: (params: {
+      type?: string;
+      id?: string | number;
+      slug?: string;
+      q?: string;
+      layout?: "card" | "poster" | "sheet";
+      theme?: string;
+      embed?: boolean;
+    }) => {
+      const url = new URL("/api/assets/compose", this.siteUrl);
+      for (const [k, v] of Object.entries(params)) {
+        if (v !== undefined && v !== null && String(v).length > 0) {
+          url.searchParams.set(k, k === "embed" ? (v ? "1" : "0") : String(v));
+        }
+      }
+      return url.toString();
+    },
+    toriyamaSvgUrl: (
+      asset: string,
+      params?: Record<string, string | number | boolean | undefined>,
+    ) => {
+      const url = new URL(
+        `/api/assets/toriyama-svg/${encodeURIComponent(asset.trim())}`,
+        this.siteUrl,
+      );
+      if (params) {
+        for (const [k, v] of Object.entries(params)) {
+          if (v !== undefined) url.searchParams.set(k, String(v));
+        }
+      }
+      return url.toString();
+    },
+  };
+
+  readonly catalog = {
+    db: () => this.requestSite<BotPublicDbCatalog>("/api/catalog/db"),
+  };
 
   // ── Episodes & Search ───────────────────────────────────────────────────
 
