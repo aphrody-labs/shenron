@@ -1,4 +1,4 @@
-# Publication npm des paquets du workspace avec `bun publish` (jeton org NPM_TOKEN).
+# Publication npmjs.org + GitHub Packages des paquets du workspace avec `bun publish`.
 name: npm-publish
 
 on:
@@ -8,6 +8,15 @@ on:
         description: "Dossiers des paquets séparés par des espaces, ou 'all' pour les 13 paquets publics en ordre topologique"
         required: true
         default: "all"
+      registry:
+        description: "Registre cible : npmjs, github ou both"
+        required: true
+        type: choice
+        default: both
+        options:
+          - both
+          - npmjs
+          - github
       dry_run:
         description: "bun publish --dry-run"
         type: boolean
@@ -18,6 +27,8 @@ on:
 
 permissions:
   contents: read
+  packages: write
+  id-token: write
 
 jobs:
   publish:
@@ -31,35 +42,78 @@ jobs:
       - name: Publish
         env:
           PACKAGES: ${{ inputs.packages }}
+          REGISTRY: ${{ inputs.registry }}
           DRY_RUN: ${{ inputs.dry_run }}
           TAG: ${{ inputs.tag }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if [ "$DRY_RUN" != "true" ]; then
-            if [ -z "${NPM_TOKEN:-}" ]; then
-              echo "::error::NPM_TOKEN secret is empty or not configured."
-              exit 1
-            fi
-            umask 077
-            printf '//registry.npmjs.org/:_authToken=%s\nregistry=https://registry.npmjs.org/\n' "$NPM_TOKEN" > "$HOME/.npmrc"
-          fi
-          # Remove root bunfig.toml in this ephemeral runner so its @aphrody GitHub Packages scope does not override npmjs.org.
+          # Remove root bunfig.toml in this ephemeral runner so its @aphrody scope does not override explicit registry targets.
           rm -f bunfig.toml
+
           if [ "$PACKAGES" = "all" ]; then
             PACKAGES="packages/config packages/client packages/engine packages/koharu packages/lexicon packages/auth packages/db packages/media packages/native packages/dbxv2 packages/pipeline packages/api packages/ui"
           fi
-          for dir in $PACKAGES; do
-            name="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).name)' "$dir/package.json")"
-            version="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).version)' "$dir/package.json")"
-            if [ "$DRY_RUN" != "true" ] && curl -fsS "https://registry.npmjs.org/${name}/${version}" >/dev/null 2>&1; then
-              echo "Skipping ${name}@${version} (${dir}): already published on npm."
-              continue
+
+          publish_to_npmjs() {
+            if [ "$DRY_RUN" != "true" ]; then
+              if [ -z "${NPM_TOKEN:-}" ]; then
+                echo "::warning::NPM_TOKEN secret is empty; skipping npmjs.org publish."
+                return 0
+              fi
+              umask 077
+              printf '//registry.npmjs.org/:_authToken=%s\nregistry=https://registry.npmjs.org/\n' "$NPM_TOKEN" > "$HOME/.npmrc"
             fi
-            echo "Publishing ${name}@${version} (${dir})..."
-            if [ "$DRY_RUN" = "true" ]; then
-              (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --access public --tag "$TAG" --dry-run)
-            else
-              (cd "$dir" && bun run --if-present build && (NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --access public --tag "$TAG" || npm publish --access public --tag "$TAG"))
-            fi
-          done
+            for dir in $PACKAGES; do
+              name="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).name)' "$dir/package.json")"
+              version="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).version)' "$dir/package.json")"
+              if [ "$DRY_RUN" != "true" ] && curl -fsS "https://registry.npmjs.org/${name}/${version}" >/dev/null 2>&1; then
+                echo "[npmjs] Skipping ${name}@${version} (${dir}): already published."
+                continue
+              fi
+              echo "[npmjs] Publishing ${name}@${version} (${dir})..."
+              if [ "$DRY_RUN" = "true" ]; then
+                (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --registry https://registry.npmjs.org/ --access public --tag "$TAG" --dry-run)
+              else
+                if ! (cd "$dir" && bun run --if-present build && (NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --registry https://registry.npmjs.org/ --access public --tag "$TAG" || npm publish --registry https://registry.npmjs.org/ --access public --tag "$TAG")); then
+                  if [ "$REGISTRY" = "npmjs" ]; then
+                    exit 1
+                  fi
+                  echo "::warning::[npmjs] Could not publish ${name}@${version} (check NPM_TOKEN create/publish scope for new packages); continuing to GitHub Packages."
+                fi
+              fi
+            done
+          }
+
+          publish_to_github() {
+            umask 077
+            printf '//npm.pkg.github.com/:_authToken=%s\n@aphrody:registry=https://npm.pkg.github.com/\n' "$GITHUB_TOKEN" > "$HOME/.npmrc"
+            for dir in $PACKAGES; do
+              name="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).name)' "$dir/package.json")"
+              version="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).version)' "$dir/package.json")"
+              if [ "$DRY_RUN" != "true" ] && curl -fsS -H "Authorization: Bearer ${GITHUB_TOKEN}" "https://npm.pkg.github.com/${name}/${version}" >/dev/null 2>&1; then
+                echo "[github] Skipping ${name}@${version} (${dir}): already published."
+                continue
+              fi
+              echo "[github] Publishing ${name}@${version} (${dir})..."
+              bun -e '
+                const p = process.argv[1];
+                const pkg = JSON.parse(await Bun.file(p).text());
+                pkg.publishConfig = { ...(pkg.publishConfig ?? {}), registry: "https://npm.pkg.github.com/" };
+                await Bun.write(p, `${JSON.stringify(pkg, null, 2)}\n`);
+              ' "$dir/package.json"
+              if [ "$DRY_RUN" = "true" ]; then
+                (cd "$dir" && bun run --if-present build && bun publish --registry https://npm.pkg.github.com/ --tag "$TAG" --dry-run)
+              else
+                (cd "$dir" && bun run --if-present build && (bun publish --registry https://npm.pkg.github.com/ --tag "$TAG" || npm publish --registry https://npm.pkg.github.com/ --tag "$TAG"))
+              fi
+            done
+          }
+
+          if [ "$REGISTRY" = "npmjs" ] || [ "$REGISTRY" = "both" ]; then
+            publish_to_npmjs
+          fi
+          if [ "$REGISTRY" = "github" ] || [ "$REGISTRY" = "both" ]; then
+            publish_to_github
+          fi

@@ -45,6 +45,7 @@ const BASELINE_FILE = join(import.meta.dir, "check-workspace-packages.baseline.j
  */
 const PACKAGES: Readonly<Record<string, string>> = {
   "@aphrody/shenron-config": "packages/config",
+  "@aphrody/shenron-client": "packages/client",
   "@aphrody/shenron-db": "packages/db",
   "@aphrody/shenron-dbxv2": "packages/dbxv2",
   "@aphrody/shenron-auth": "packages/auth",
@@ -76,6 +77,7 @@ const ALLOWED_EDGES: Readonly<
 > = {
   // Leaf.
   "@aphrody/shenron-config": { runtime: [], dev: [] },
+  "@aphrody/shenron-client": { runtime: [], dev: [] },
   "@aphrody/shenron-db": { runtime: ["@aphrody/shenron-config"], dev: [] },
   "@aphrody/shenron-auth": { runtime: ["@aphrody/shenron-config"], dev: ["@aphrody/shenron-db"] },
   // Private DBXV2 access: reads the private database through the db subpath only (never public).

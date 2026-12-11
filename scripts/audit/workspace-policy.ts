@@ -5,6 +5,7 @@ import { join } from "node:path";
 export const PUBLIC_LIBRARY_FILES: Readonly<Record<string, readonly string[]>> = {
   "@aphrody/shenron-api": ["src", "LICENSE", "openapi"],
   "@aphrody/shenron-auth": ["src", "LICENSE"],
+  "@aphrody/shenron-client": ["src", "README.md", "LICENSE"],
   "@aphrody/shenron-config": ["src", "LICENSE", "tsconfig"],
   "@aphrody/shenron-db": ["src", "LICENSE"],
   "@aphrody/shenron-dbxv2": ["src", "LICENSE"],
