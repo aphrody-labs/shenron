@@ -54,6 +54,7 @@ Standalone architectural reference for **dragonballfr.com** — everything an ex
 ### Anime, Movies & Timeline
 - `https://tv.dragonballfr.com/` — Anime hub across all 9 series (`/episodes` redirects 308 here)
 - `https://tv.dragonballfr.com/movies` — 28 movies, OVAs & TV specials
+- `https://tv.dragonballfr.com/gallery` — Public TV & Encyclopaedia Gallery (images, videos, SVGs & community uploads)
 - `https://tv.dragonballfr.com/timeline` & `https://dragonballfr.com/timeline` — Official chronological order
 
 ### RAG, Sources & Community

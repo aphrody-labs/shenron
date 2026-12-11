@@ -9,7 +9,8 @@ export interface ManifestEntry {
 export interface StoredObject {
   size: number;
   etag?: string;
-  httpMetadata?: { contentType?: string };
+  httpEtag?: string;
+  httpMetadata?: { contentType?: string; cacheControl?: string };
   customMetadata?: Record<string, string>;
   body?: ReadableStream<Uint8Array>;
   json?<T>(): Promise<T>;
@@ -148,6 +149,14 @@ const CANONICAL_MIME_BY_EXT: Readonly<Record<string, string>> = {
   ".woff2": "font/woff2",
 };
 
+const DIRECT_UPLOAD_IMAGE_MIME: Readonly<Record<string, string>> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+};
+
+const DIRECT_UPLOAD_DEFAULT_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
+
 function resolveAssetContentType(path: string, contentType?: string | null): string {
   const trimmed = contentType?.trim() ?? "";
   if (trimmed && trimmed !== "application/octet-stream") return trimmed;
@@ -157,6 +166,108 @@ function resolveAssetContentType(path: string, contentType?: string | null): str
     if (canonical) return canonical;
   }
   return trimmed || "application/octet-stream";
+}
+
+function resolveDirectObjectContentType(path: string, contentType?: string | null): string {
+  const resolved = resolveAssetContentType(path, contentType);
+  if (resolved !== "application/octet-stream") return resolved;
+  const dot = path.lastIndexOf(".");
+  if (dot >= 0) {
+    const imageMime = DIRECT_UPLOAD_IMAGE_MIME[path.slice(dot).toLowerCase()];
+    if (imageMime) return imageMime;
+  }
+  return resolved;
+}
+
+function formatObjectEtag(obj: StoredObject): string | undefined {
+  const raw = obj.httpEtag ?? obj.etag;
+  if (!raw) return undefined;
+  return raw.startsWith('"') || raw.startsWith('W/"') ? raw : `"${raw}"`;
+}
+
+function matchesIfNoneMatch(request: Request, etag: string | null): boolean {
+  if (!etag) return false;
+  const normalized = etag.replace(/^W\//, "");
+  const etags = request.headers
+    .get("If-None-Match")
+    ?.split(",")
+    .map((tag) => tag.trim().replace(/^W\//, ""));
+  return Boolean(etags?.includes("*") || etags?.includes(normalized));
+}
+
+function directObjectHeaders(
+  path: string,
+  obj: StoredObject,
+  defaultCacheControl: string,
+): Headers {
+  const etag = formatObjectEtag(obj);
+  const headers = new Headers({
+    "Content-Type": resolveDirectObjectContentType(path, obj.httpMetadata?.contentType),
+    "Cache-Control": resolveCacheControl(
+      path,
+      obj.httpMetadata?.cacheControl || defaultCacheControl,
+    ),
+    "Content-Length": String(obj.size),
+    "Accept-Ranges": "bytes",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+    "Access-Control-Expose-Headers":
+      "Content-Length, Content-Range, ETag, X-Content-SHA256, X-Content-Size",
+  });
+  if (etag) headers.set("ETag", etag);
+  return applyZeroTrustHeaders(headers);
+}
+
+async function serveDirectR2Object(
+  request: Request,
+  env: CdnEnvironment,
+  path: string,
+  defaultCacheControl = DIRECT_UPLOAD_DEFAULT_CACHE,
+): Promise<Response | undefined> {
+  const r2Key = path.slice(1);
+  if (request.method === "HEAD") {
+    const meta = await env.CDN.head(r2Key);
+    if (!meta) return undefined;
+    const headers = directObjectHeaders(path, meta, defaultCacheControl);
+    if (matchesIfNoneMatch(request, headers.get("ETag"))) {
+      headers.delete("Content-Length");
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(null, { status: 200, headers });
+  }
+  const rangeHeader = request.headers.get("Range");
+  if (rangeHeader || request.headers.has("If-None-Match")) {
+    const meta = await env.CDN.head(r2Key);
+    if (!meta) return undefined;
+    const headers = directObjectHeaders(path, meta, defaultCacheControl);
+    if (matchesIfNoneMatch(request, headers.get("ETag"))) {
+      headers.delete("Content-Length");
+      return new Response(null, { status: 304, headers });
+    }
+    const ifRange = request.headers.get("If-Range");
+    const useRange = rangeHeader && (!ifRange || ifRange === headers.get("ETag"));
+    const range = useRange ? byteRange(rangeHeader, meta.size) : undefined;
+    if (useRange && !range) {
+      headers.set("Content-Range", `bytes */${meta.size}`);
+      headers.delete("Content-Length");
+      return new Response(null, { status: 416, headers });
+    }
+    const obj = await env.CDN.get(r2Key, range ? { range } : undefined);
+    if (!obj || !obj.body) return undefined;
+    if (range) {
+      headers.set("Content-Length", String(range.length));
+      headers.set(
+        "Content-Range",
+        `bytes ${range.offset}-${range.offset + range.length - 1}/${meta.size}`,
+      );
+      return new Response(obj.body, { status: 206, headers });
+    }
+    return new Response(obj.body, { status: 200, headers });
+  }
+  const obj = await env.CDN.get(r2Key);
+  if (!obj || !obj.body) return undefined;
+  const headers = directObjectHeaders(path, obj, defaultCacheControl);
+  return new Response(obj.body, { status: 200, headers });
 }
 
 function isDynamicFallbackAssetPath(path: string): boolean {
@@ -566,6 +677,14 @@ export async function handleCdn(
     );
     return new Response(request.method === "HEAD" ? null : obj.body, { status: 200, headers });
   }
+  if (path.startsWith("/assets/gallery/public/")) {
+    try {
+      const direct = await serveDirectR2Object(request, env, path);
+      return direct ?? failure(404);
+    } catch {
+      return failure(503);
+    }
+  }
   try {
     const prefix = env.MANIFEST_PREFIX ?? "_migration/manifests/";
     if (!/^_migration\/manifests(?:\/[a-zA-Z0-9_-]+)*\/$/.test(prefix)) return failure(503);
@@ -595,6 +714,10 @@ export async function handleCdn(
     }
     if (!entries || typeof entries !== "object" || Array.isArray(entries)) return failure(503);
     if (!Object.hasOwn(entries, path)) {
+      if (path.startsWith("/assets/wiki/")) {
+        const direct = await serveDirectR2Object(request, env, path);
+        if (direct) return direct;
+      }
       const dynamicOrigin = env.DYNAMIC_ORIGIN?.trim().replace(/\/+$/, "") ?? "";
       if (isDynamicFallbackAssetPath(path) && ALLOWED_DYNAMIC_ORIGINS.has(dynamicOrigin)) {
         const upstreamUrl = new URL(request.url);

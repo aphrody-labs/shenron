@@ -61,7 +61,7 @@ function Row({ d }: { d: AdminDatabook }) {
   const format = useFormatter();
   const published = d.published_at ? new Date(toMillis(d.published_at)) : null;
   const badge = categoryBadge(d);
-  const coverUrl = d.cover ? (/^https?:\/\//.test(d.cover) ? d.cover : assetCdnUrl(d.cover)) : null;
+  const coverUrl = d.cover ? assetCdnUrl(d.cover) || null : null;
   const hasDesc = !!d.description?.trim();
   const isVisible = d.visible !== false;
   const pages = pagesCount(d.pages);

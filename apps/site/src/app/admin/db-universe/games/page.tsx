@@ -72,11 +72,7 @@ export default async function AdminGamesPage() {
             </thead>
             <tbody>
               {games.map((g) => {
-                const coverUrl = g.cover
-                  ? /^https?:\/\//.test(g.cover)
-                    ? g.cover
-                    : assetCdnUrl(g.cover)
-                  : null;
+                const coverUrl = g.cover ? assetCdnUrl(g.cover) || null : null;
                 return (
                   <tr
                     key={g.id}

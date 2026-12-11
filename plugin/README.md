@@ -118,11 +118,16 @@ Add the public Streamable HTTP MCP server directly (no API key needed for public
 }
 ```
 
-### TypeScript / Bun / Edge SDK
+### TypeScript / Bun / Edge SDK & Cross-Platform CLI
 
 ```bash
 command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
 bun add @aphrody/shenron-client
+
+# Windows / macOS / Linux CLI (zero curl required — avoids PowerShell curl alias issues)
+bunx @aphrody-labs/shenron-client health
+bunx @aphrody-labs/shenron-client context character son-goku
+bunx @aphrody-labs/shenron-client compose character son-goku --layout sheet --embed --out goku-sheet.svg
 ```
 
 ---
@@ -217,6 +222,7 @@ bun skills/dragon-ball-japonais/scripts/lexique.js cherche ベジータ
 | --- | --- |
 | [`references/architecture-site.md`](references/architecture-site.md) | Full production topology (`dragonballfr.com`, `tv.`, `api.`, `docs.`, `cdn.`), live DB counts, and 113-page route map |
 | [`references/api-rest.md`](references/api-rest.md) | Complete verified public REST API table across all domains |
+| [`references/cdn-media.md`](references/cdn-media.md) | CDN, image/video streaming, TV gallery, on-the-fly asset composition & CLI reference |
 | [`references/mcp-tools.md`](references/mcp-tools.md) | Complete verified catalogue of public read-only MCP tools & elevated auth boundary |
 | [`references/client-sdk.md`](references/client-sdk.md) | `@aphrody/shenron-client` TypeScript/Bun SDK installation, error model & namespaces |
 | [`references/execution.md`](references/execution.md) | Shared offline-first execution contract, evidence tagging & safety rules |
@@ -251,9 +257,10 @@ const [categories, goku, canon, rag] = await Promise.all([
 
 | Domain | Endpoints |
 | --- | --- |
-| **Health & OpenAPI** | `GET /api/health`, `GET /api/health/ready`, `GET https://api.dragonballfr.com/api/v1/health`, `GET /api/openapi.json`, `GET https://docs.dragonballfr.com/health` |
+| **Health, Catalog & Protocols** | `GET /api/health`, `GET /api/health/ready`, `GET https://api.dragonballfr.com/api/v1/health`, `GET https://api.dragonballfr.com/api/v1/protocols`, `GET /api/catalog/db`, `GET /api/openapi.json`, `GET https://docs.dragonballfr.com/health` |
 | **Wiki & Lore** | `GET /api/public/wiki/categories`, `GET /api/public/wiki/{category}`, `GET /api/public/wiki/{category}/{idOrSlug}`, `GET /api/search?q=`, `GET /api/wiki/contributors`, `GET /api/wiki/events`, `GET /api/wiki/media`, `GET /api/wiki/timelines`, `GET /api/wiki/variants` |
 | **Series, Episodes & Movies** | `GET https://api.dragonballfr.com/api/v1/series`, `GET /api/episodes`, `GET /api/episodes/{id}`, `GET /api/movies`, `GET /api/movies/{id}`, `GET /api/crunchyroll/series`, `GET /api/crunchyroll/resolve` |
+| **Gallery & Asset Graph** | `GET https://tv.dragonballfr.com/gallery`, `GET /api/gallery`, `POST /api/gallery/upload`, `GET /api/assets/context`, `GET`/`POST /api/assets/compose`, `GET /api/assets/toriyama-svg`, `GET /api/assets/crop`, `GET /api/assets/episode-clip` |
 | **Manga & Databooks** | `GET /api/manga`, `GET /api/manga/search?q=`, `GET https://api.dragonballfr.com/api/v1/manga/{volumes,chapters,pages}`, `GET /api/databooks`, `GET /api/databooks/search?q=` |
 | **Canon & Timeline** | `GET /api/canon?q=`, `GET /api/canon/references`, `GET /api/timeline`, `GET https://api.dragonballfr.com/api/v1/wiki/timeline/{events,atlas}` |
 | **Lexicon, RAG & Sources** | `GET /api/public/lexicon`, `GET /api/public/lexicon/{idOrForm}`, `GET https://api.dragonballfr.com/api/public/rag/{search,context}`, `GET https://api.dragonballfr.com/api/v1/sources`, `GET https://api.dragonballfr.com/api/public/vfs/info` |

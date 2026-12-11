@@ -311,7 +311,7 @@ const member = (id: string) =>
     id,
     username: "goku",
     displayName: "Son Goku",
-    displayAvatarURL: () => "https://cdn.example/a.png",
+    displayAvatarURL: () => "",
   }) as never;
 
 d("services pick the frame", () => {
@@ -347,7 +347,7 @@ d("services pick the frame", () => {
     const backgrounds = new RecordingBackgrounds(await twoToned());
     const board = new LeaderboardService(backgrounds);
     const card = await board.renderCard(
-      [{ id: "1", username: "Goku", avatarURL: "https://cdn.example/a.png", xp: 10, zeni: 5 }],
+      [{ id: "1", username: "Goku", avatarURL: "", xp: 10, zeni: 5 }],
       { title: "Top", page: 1, totalPages: 1 },
     );
     expect(card.height).toBe(1280);

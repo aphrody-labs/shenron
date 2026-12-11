@@ -81,11 +81,7 @@ export default async function AdminFilmsPage() {
             </thead>
             <tbody>
               {movies.map((m) => {
-                const posterUrl = m.poster
-                  ? /^https?:\/\//.test(m.poster)
-                    ? m.poster
-                    : assetCdnUrl(m.poster)
-                  : null;
+                const posterUrl = m.poster ? assetCdnUrl(m.poster) || null : null;
                 return (
                   <tr
                     key={m.id}

@@ -47,7 +47,7 @@ if (res.ok) {
 
 | Namespace | Methods |
 | --- | --- |
-| **Root** | `health()`, `siteHealth()`, `siteReady()`, `localHealth()`, `openApi()`, `publicStats()`, `leaderboard(q)`, `search(q)`, `request(method, path, opts)`, `binary(path, opts)` |
+| **Root** | `health()`, `siteHealth()`, `siteReady()`, `localHealth()`, `openApi()`, `publicStats()`, `leaderboard(q)`, `search(q)`, `protocols()`, `publicDb()`, `request(method, path, opts)`, `binary(path, opts)` |
 | `wiki` | `categories()`, `list(category, query)`, `get(category, idOrSlug)` |
 | `series` | `list()`, `get(slugOrCode)` |
 | `episodes` | `list(query)`, `get(idOrSlug)`, `neighbors(idOrSlug)`, `timeline(id, query)` |
@@ -63,6 +63,26 @@ if (res.ok) {
 | `memory` | `list(query)`, `delete(id)`, `clear()` |
 | `account` | `session()`, `favorites()`, `saveFavorites(body)`, `watchProgress()`, `saveWatchProgress(body)`, `removeWatchProgress(body)` |
 | `site` | `config(section)`, `saveConfig(section, config)` |
+| `plugin` | `index()`, `export(format)`, `archive()`, `file(path)` |
 | `vfs` | `info()`, `stat(path)`, `list(path)`, `file(path)`, `query(q)` |
-| `mcp` | `card()`, `call(method, params)` (JSON-RPC 2.0) |
+| `cdn` | `url(path)`, `health()`, `healthJson()`, `head(path)`, `fetch(path, opts)`, `wikiAssetUrl(path)`, `extImageUrl(path)` |
+| `media` | `episodeVideoUrl(id)`, `episodeVideoHead(id)`, `episodeVideoRange(id, range)`, `videoProxyUrl(sourceUrl)`, `interviewVideoUrl(slug)`, `episodeTimeline(id, query)` |
+| `assets` | `toriyamaSvgCatalog()`, `toriyamaSvgUrl(asset, query)`, `toriyamaSvg(asset, query)`, `cropUrl(query)`, `cropJson(query)`, `episodeClipUrl(query)`, `context(query)`, `composeUrl(query)`, `compose(query)`, `composeJson(query)` |
+| `gallery` | `search(query)` |
+| `mcp` | `card()`, `call(method, params)`, `initialize(clientInfo)`, `listTools()`, `callTool(name, args)`, `listResources()`, `readResource(uri)` |
 | `admin` | `stats()`, `economyStats()`, `bots()`, `monitoring()`, `pipeline()`, `moderation()` |
+
+## Cross-Platform CLI (Windows / macOS / Linux — Zero `curl`)
+
+Use `bunx @aphrody-labs/shenron-client` to query the live API and render standalone assets from Windows PowerShell, CMD, macOS, or Linux without `curl` quoting or alias issues:
+
+```bash
+bunx @aphrody-labs/shenron-client health
+bunx @aphrody-labs/shenron-client search "kamehameha"
+bunx @aphrody-labs/shenron-client canon "Dragon Ball GT"
+bunx @aphrody-labs/shenron-client context character son-goku
+bunx @aphrody-labs/shenron-client context --src https://cdn.dragonballfr.com/assets/wiki/son-goku.webp
+bunx @aphrody-labs/shenron-client compose character son-goku --layout sheet --theme nuit --embed --out goku-sheet.svg
+bunx @aphrody-labs/shenron-client svg dragon-ball --stars 4 --size 512 --out db4.svg
+bunx @aphrody-labs/shenron-client crop --chapter 1 --page 1 --x 0 --y 0 --w 0.5 --h 0.5 --out panel.svg
+```

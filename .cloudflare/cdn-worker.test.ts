@@ -643,4 +643,119 @@ describe("CDN manifest and import", () => {
       expect(call.headers.has("Authorization")).toBe(false);
     }
   });
+
+  test("serves direct R2 uploads under assets/gallery/public/* and unmanifested assets/wiki/*", async () => {
+    class DirectUploadBucket extends Bucket {
+      metaByKey = new Map<
+        string,
+        { etag?: string; httpMetadata?: { contentType?: string; cacheControl?: string } }
+      >();
+      override async head(key: string) {
+        const data = this.objects.get(key);
+        if (!data) return null;
+        const extra = this.metaByKey.get(key);
+        return { ...this.metadata(data), ...extra };
+      }
+      override async get(key: string, options?: { range?: { offset: number; length: number } }) {
+        const obj = await super.get(key, options);
+        if (!obj) return null;
+        const extra = this.metaByKey.get(key);
+        return extra ? { ...obj, ...extra } : obj;
+      }
+    }
+
+    const bucket = new DirectUploadBucket();
+    const galleryBytes = new TextEncoder().encode("community-gallery-webp");
+    const galleryKey = "assets/gallery/public/550e8400-e29b-41d4-a716-446655440000.webp";
+    bucket.objects.set(galleryKey, galleryBytes);
+    bucket.metaByKey.set(galleryKey, {
+      etag: "etag-gallery-1",
+      httpMetadata: {
+        contentType: "image/webp",
+        cacheControl: "public, max-age=31536000, immutable",
+      },
+    });
+
+    const wikiUploadBytes = new TextEncoder().encode("admin-wiki-upload-png");
+    const wikiUploadKey = "assets/wiki/uploads/11111111-2222-4333-8444-555555555555.png";
+    bucket.objects.set(wikiUploadKey, wikiUploadBytes);
+    bucket.metaByKey.set(wikiUploadKey, {
+      etag: "etag-wiki-1",
+    });
+
+    const env = { CDN: bucket };
+
+    // Public TV gallery upload: GET, HEAD, OPTIONS, Range, 416, 304, missing 404.
+    const galleryGet = await handleCdn(request(`/${galleryKey}`), env);
+    expect(galleryGet.status).toBe(200);
+    expect(galleryGet.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(galleryGet.headers.get("Accept-Ranges")).toBe("bytes");
+    expect(galleryGet.headers.get("ETag")).toBe('"etag-gallery-1"');
+    expect(galleryGet.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(galleryGet.headers.get("Content-Type")).toBe("image/webp");
+    expect(galleryGet.headers.get("Cross-Origin-Resource-Policy")).toBe("cross-origin");
+    expect(await galleryGet.text()).toBe("community-gallery-webp");
+
+    const galleryHead = await handleCdn(request(`/${galleryKey}`, "HEAD"), env);
+    expect(galleryHead.status).toBe(200);
+    expect(galleryHead.headers.get("Content-Length")).toBe(String(galleryBytes.length));
+    expect(galleryHead.headers.get("ETag")).toBe('"etag-gallery-1"');
+    expect(galleryHead.body).toBeNull();
+
+    const galleryOpt = await handleCdn(request(`/${galleryKey}`, "OPTIONS"), env);
+    expect(galleryOpt.status).toBe(204);
+    expect(galleryOpt.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+    const galleryRange = await handleCdn(
+      request(`/${galleryKey}`, "GET", { Range: "bytes=0-8" }),
+      env,
+    );
+    expect(galleryRange.status).toBe(206);
+    expect(galleryRange.headers.get("Content-Range")).toBe(`bytes 0-8/${galleryBytes.length}`);
+    expect(await galleryRange.text()).toBe("community");
+
+    const galleryBadRange = await handleCdn(
+      request(`/${galleryKey}`, "GET", { Range: "bytes=999-1000" }),
+      env,
+    );
+    expect(galleryBadRange.status).toBe(416);
+
+    const gallery304 = await handleCdn(
+      request(`/${galleryKey}`, "GET", { "If-None-Match": '"etag-gallery-1"' }),
+      env,
+    );
+    expect(gallery304.status).toBe(304);
+
+    const galleryMissing = await handleCdn(
+      request("/assets/gallery/public/does-not-exist.webp"),
+      env,
+    );
+    expect(galleryMissing.status).toBe(404);
+
+    // Unmanifested admin upload under assets/wiki/* falls back to direct R2 object.
+    const wikiGet = await handleCdn(request(`/${wikiUploadKey}`), env);
+    expect(wikiGet.status).toBe(200);
+    expect(wikiGet.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(wikiGet.headers.get("Accept-Ranges")).toBe("bytes");
+    expect(wikiGet.headers.get("ETag")).toBe('"etag-wiki-1"');
+    expect(wikiGet.headers.get("Content-Type")).toBe("image/png");
+    expect(wikiGet.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(await wikiGet.text()).toBe("admin-wiki-upload-png");
+
+    // Non-UUID unmanifested wiki upload keeps the mutable SWR default cache-control.
+    const mutableWikiKey = "assets/wiki/uploads/hero-banner.png";
+    bucket.objects.set(mutableWikiKey, wikiUploadBytes);
+    const mutableWikiGet = await handleCdn(request(`/${mutableWikiKey}`), env);
+    expect(mutableWikiGet.status).toBe(200);
+    expect(mutableWikiGet.headers.get("Cache-Control")).toBe(
+      "public, max-age=86400, stale-while-revalidate=604800",
+    );
+
+    const wikiHead = await handleCdn(request(`/${wikiUploadKey}`, "HEAD"), env);
+    expect(wikiHead.status).toBe(200);
+    expect(wikiHead.headers.get("Content-Length")).toBe(String(wikiUploadBytes.length));
+
+    const wikiMissing = await handleCdn(request("/assets/wiki/uploads/missing.png"), env);
+    expect(wikiMissing.status).toBe(404);
+  });
 });
