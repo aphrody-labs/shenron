@@ -92,8 +92,12 @@ describe("site llms.txt", () => {
   });
 
   test.skipIf(!hasLlmsRoute)("each site /api/* path has a route.ts", () => {
+    const siteOnly = normaliseSource(text).replace(
+      /https?:\/\/api\.dragonballfr\.com\/api\/[A-Za-z0-9_{}\-/]*/g,
+      "",
+    );
     const paths = new Set(
-      [...normaliseSource(text).matchAll(/\/api\/(?!public\/)[A-Za-z0-9_{}\-/]*/g)].map((m) =>
+      [...siteOnly.matchAll(/\/api\/(?!public\/)[A-Za-z0-9_{}\-/]*/g)].map((m) =>
         m[0].replace(/\/+$/, ""),
       ),
     );

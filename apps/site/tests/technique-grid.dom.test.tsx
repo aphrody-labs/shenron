@@ -46,7 +46,7 @@ test("technique catalogue starts with searchable cards and honest missing artwor
   const html = render(<TechniqueGrid {...props} />);
   expect(html).toContain("Rechercher une technique");
   expect(html).toContain('href="/wiki/techniques/kamehameha"');
-  expect(html).toContain("Illustration à documenter");
+  expect(html).toContain("/techniques/kamehameha.svg");
   expect(html).not.toContain("kinto-un-icone.svg");
   expect(html).not.toContain("HIÉRARCHIE");
 });
