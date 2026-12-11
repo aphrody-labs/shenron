@@ -78,7 +78,7 @@ describe("createShenronApi (wiki group)", () => {
       "public, max-age=3600, s-maxage=7200, stale-while-revalidate=14400",
     );
     expect(res.headers.get("etag")).toMatch(/^"[0-9a-f]{8}-[0-9a-f]+"$/);
-    expect(res.headers.get("access-control-allow-origin")).toBe("https://dragonballfr.com");
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
   });
 
   test("list with defaults and validated query", async () => {
@@ -140,10 +140,10 @@ describe("createShenronApi (wiki group)", () => {
     expect(await unknown.json()).toEqual({ error: "Not found" });
     const options = await api.request("/api/public/wiki/categories", {
       method: "OPTIONS",
-      headers: { origin: "https://www.dragonballfr.com" },
+      headers: { origin: "https://example.com" },
     });
     expect(options.status).toBe(204);
-    expect(options.headers.get("access-control-allow-origin")).toBe("https://www.dragonballfr.com");
+    expect(options.headers.get("access-control-allow-origin")).toBe("*");
     expect(options.headers.get("access-control-allow-methods")).toBe("GET, HEAD, POST, OPTIONS");
   });
 

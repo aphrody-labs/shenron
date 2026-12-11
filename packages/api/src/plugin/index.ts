@@ -365,7 +365,8 @@ export function pluginIndex(bundle: PluginBundle, origin: string) {
     formats: urls.exports,
     archive: urls.archive,
     install: {
-      claude: "claude plugin marketplace add <repository> && claude plugin install shenron@shenron",
+      claude:
+        "claude plugin marketplace add aphrody-labs/shenron && claude plugin install shenron@shenron",
       agy: `mkdir -p ~/.shenron-plugin && curl -fsSL ${urls.archive} | tar -xz -C ~/.shenron-plugin && agy plugin install ~/.shenron-plugin/${PLUGIN_ARCHIVE_ROOT}`,
       agyPrompt: urls.agyPrompt,
       agyFull: `agy -i "$(curl -fsSL ${urls.agyPrompt})"`,

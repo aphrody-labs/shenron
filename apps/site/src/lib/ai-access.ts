@@ -46,7 +46,7 @@ export const PUBLIC_API_PREFIXES = [
 
 /** Upstream of the public MCP endpoint, or null when it is not deployed. */
 export function mcpUpstream(env: NodeJS.ProcessEnv = process.env): URL | null {
-  const raw = env.SHENRON_MCP_URL?.trim();
+  const raw = env.SHENRON_MCP_URL?.trim() || env.SHENRON_HOST_URL?.trim();
   if (!raw) return null;
   try {
     const url = new URL(raw);

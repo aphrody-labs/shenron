@@ -69,6 +69,38 @@ html:root[lang="ja"] {
 [data-shell-variant="site"] [data-shell-header="site"]::after {
   display: none;
 }
+/* Constrain horizontal header nav so multi-section context navs (e.g. /admin) wrap instead of overflowing the viewport. */
+[data-shell-variant="site"] [data-shell-header="site"] [data-shell-navigation="horizontal"] > nav {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-shell-variant="site"]
+  [data-shell-header="site"]
+  [data-shell-navigation="horizontal"]
+  > nav:has(> a) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem 0.25rem;
+}
+[data-shell-variant="site"]
+  [data-shell-header="site"]
+  [data-shell-navigation="horizontal"]
+  > nav:has(> a)
+  > a {
+  margin-bottom: 0;
+  min-height: 2.25rem;
+  white-space: nowrap;
+}
+[data-shell-variant="site"]
+  [data-shell-header="site"]
+  [data-shell-navigation="horizontal"]
+  > nav:has(> a)
+  > ul {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
 [data-shell-variant="site"] :focus-visible {
   outline-color: var(--ring);
 }

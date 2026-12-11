@@ -1,94 +1,101 @@
-# MCP Shenron et GraphQL
+# MCP Shenron (Streamable HTTP & stdio) et GraphQL
 
-Le MCP enrichit les instantanés lorsque son serveur et les API derrière lui
-répondent. Sans connexion, les compétences restent utilisables hors ligne.
+Le serveur MCP **Shenron** (`shenron-mcp`) expose la connaissance sourcée de `dragonballfr.com` à tout agent compatible MCP, sans avoir besoin du dépôt git. Sans connexion, les instantanés embarqués du plugin (`faits.ts`, `canon.js`, `lexique.js`) restent utilisables hors ligne.
 
-## Transports et droits
+## 1. Endpoint public Streamable HTTP & découverte
 
-Le plugin Claude Code lance `shenron-mcp` en stdio depuis son `PATH`. Les
-manifestes Antigravity et OpenAI déclarent `https://dragonballfr.com/mcp`.
-Le catalogue stdio contient les outils enregistrés par le binaire ; un outil
-administratif exige encore l'authentification officielle de son API cible.
+| Ressource | URL | Authentification |
+| --- | --- | --- |
+| **Endpoint MCP (Streamable HTTP)** | `https://dragonballfr.com/mcp` | **Aucune** pour les 48 outils publics en lecture ; Bearer token ou IP autorisée pour les outils élevés |
+| **Carte de découverte MCP** | `https://dragonballfr.com/.well-known/mcp.json` | Aucune (JSON public, `Access-Control-Allow-Origin: *`) |
+| **Carte A2A** | `https://dragonballfr.com/.well-known/agent-card.json` | Aucune |
 
-Le transport HTTP public distingue les requêtes :
+### Configuration client
 
-- sans autorisation élevée, uniquement les outils publics filtrés en lecture ;
-- avec un Bearer valide ou une IP autorisée par la configuration du serveur,
-  le catalogue élevé ; un Bearer présent mais invalide est refusé ;
-- les outils de scanlation ne sont enregistrés que dans les builds disposant
-  de la feature `koharu`, et restent exclus du catalogue anonyme.
+- **Claude Code (`.mcp.json` du plugin) :** déclare `shenron-public` (`type: "http"`, `url: "https://dragonballfr.com/mcp"`) utilisable immédiatement sans binaire local, ainsi que `shenron` (`command: "shenron-mcp"` en stdio) pour les postes où le binaire est installé.
+- **Antigravity CLI (`agy`, `mcp_config.json`) :** déclare `serverUrl: "https://dragonballfr.com/mcp"`.
+- **OpenAI / ChatGPT (`openai/mcp.json`) :** déclare `url: "https://dragonballfr.com/mcp"`.
 
-Ces règles proviennent de `ShenronMcp::public_tools`, du filtre `is_public` et
-du transport HTTP du code Shenron, relus le 11 octobre 2026. Les lectures qui
-exposent des données non publiques ou nécessitent un credential serveur sont
-également élevées. Ne pas déduire le palier du seul nombre d'outils.
+## 2. Exemples JSON-RPC 2.0 (vérifiés en production)
 
-## Catalogue réel
+Le transport Streamable HTTP accepte `POST https://dragonballfr.com/mcp` avec `Content-Type: application/json` et `Accept: application/json, text/event-stream` :
 
-Les noms de protocole sont `dragonball.*` et `dbfr_*`. Certains clients les
-normalisent, par exemple avec un préfixe `mcp__`. Utiliser le nom et le schéma
-réellement reçus dans `tools/list`, pas une ancienne liste copiée.
+```bash
+# 1. Initialisation MCP
+curl -sS -X POST https://dragonballfr.com/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-03-26",
+      "capabilities": {},
+      "clientInfo": { "name": "external-agent", "version": "1.0" }
+    }
+  }'
 
-Exemples de recherches du catalogue : `dragonball.rag_search`,
-`dragonball.rag_context`, `dragonball.wiki_search`, `dragonball.manga_search`,
-`dragonball.databooks_search`, `dragonball.canon_check` et
-`dragonball.lexicon_search`. Les annotations et schémas décrivent les effets,
-les champs et les paramètres. Un outil annoncé ne prouve pas que le RAG, les
-modèles ou l'API cible sont joignables.
+# 2. Lister les outils disponibles (48 outils publics sans auth)
+curl -sS -X POST https://dragonballfr.com/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 
-Le binaire lit les origines API de son environnement configuré ; les défauts
-publics sont `https://bot.dragonballfr.com` et `https://dragonballfr.com`.
-Une réponse en erreur reste une source injoignable, sans résultat inventé.
-Les secrets des opérations élevées demeurent dans l'environnement protégé du
-serveur et ne sont jamais distribués dans le plugin ou transmis aux prompts.
-
-## A2A et administration
-
-`dragonball.a2a_send` est un outil **élevé avec effet externe**, exclu du
-catalogue anonyme. Il peut créer une tâche ou transmettre un rapport ; une
-soumission ne prouve pas qu'un pair a exécuté la tâche. Les consultations
-`dragonball.a2a_task_status`, `dragonball.a2a_task_list` et
-`dragonball.a2a_agent_card` lisent leurs schémas courants. Un verdict `FAIT`
-requiert un artefact réel. N'envoyer une tâche que dans le périmètre autorisé.
-
-Les outils `dragonball.admin_*`, les dépôts `dbfr_*` et les writers d'agents
-restent élevés, avec gardes d'API distinctes. Consulter le catalogue puis le
-[contrat d'administration](../../shenron-admin/SKILL.md) avant toute action.
-L'OCR et la traduction respectent le gel éditorial courant.
-
-Voir aussi le [contrat de synchronisation](../../../references/synchronization.md)
-pour la distinction entre MCP, A2A et configuration Infra.
-
-## GraphQL Shenron
-
-GraphQL est une interface de lecture pour parcourir les relations entre entités.
-Le schéma et les autorisations peuvent évoluer ; inspecte le schéma courant
-avant de composer une requête. L'URL
-`https://bot.dragonballfr.com/graphql` répondait le 2026-10-01 (la requête
-`{ counts { characters planets sagas } }` ci-dessous a été exécutée avec
-succès), mais le serveur peut exposer ou retirer cette route selon la release. En cas d'erreur, utilise les outils MCP ou
-l'OpenAPI public courant plutôt que de supposer que GraphQL est disponible.
-
-Exemple, vérifié le 2026-10-01 mais à revérifier contre le schéma du serveur :
-
-```graphql
-{
-  counts {
-    characters
-    planets
-    sagas
-  }
-}
+# 3. Appeler un outil (ex. recherche RAG sourcée)
+curl -sS -X POST https://dragonballfr.com/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "dragonball.rag_search",
+      "arguments": { "q": "Super Saiyan", "limit": 5 }
+    }
+  }'
 ```
 
-N'envoie pas de mutation GraphQL depuis ce plugin. Les écritures éditoriales
-passent par les flux d'administration Shenron autorisés et versionnés.
+## 3. Paliers d'accès (Public vs Élevé)
 
-## Modes de recherche
+Le transport HTTP public distingue deux paliers :
 
-`local: true` ou `SHENRON_LOCAL_RAG=1` force le corpus local Shenron ;
-`SHENRON_AUTO_FALLBACK=1` y replie la recherche lorsque l'API bot échoue.
-Ces modes sont vérifiés dans `crates/shenron-mcp/src/dragonball_tools.rs` (aphrody-labs/wiki) le
-2026-10-04. Lire le mode retourné et ouvrir sa source : un index local peut
-ne pas contenir les pages du manga. RAG, compute et base éditoriale restent
-séparés ; un résultat généré ne modifie aucune fiche.
+- **Anonyme (aucun en-tête `Authorization`) :** expose uniquement les **48 outils publics en lecture seule** (RAG, wiki, manga, databooks, canon, chronologie, lexique, stats bot, lecture A2A).
+- **Élevé (`Authorization: Bearer <token>` valide ou IP d'administration autorisée) :** ajoute les outils d'écriture et d'administration (`dbfr_deposit`, `dragonball.a2a_send`, `dragonball.admin_*`, `dragonball.agent_*`, `dragonball.databook_*`, `dragonball.site_config_*`, `dragonball.reports_*`, plan de données `db.*`, `redis.*`, `memory.*`). Un Bearer présent mais invalide est refusé.
+- **Scanlation (`koharu`) :** uniquement enregistré dans les builds disposant de la feature `koharu`, jamais dans le catalogue anonyme.
+
+Les secrets des opérations élevées restent sur le serveur et ne sont jamais distribués dans le plugin.
+
+## 4. Catalogue des 48 outils publics (vérifié sur `/.well-known/mcp.json`)
+
+Les noms de protocole utilisent le préfixe `dragonball.*` ou `dbfr_*` (certains clients les normalisent avec `mcp__` ou `_`). Toujours consulter `tools/list` pour les schémas d'arguments exacts.
+
+| Domaine | Outils publics (lecture seule, sans auth) |
+| --- | --- |
+| **RAG & Recherche** | `dragonball.rag_search`, `dragonball.rag_context`, `dragonball.rag_ask`, `dragonball.search`, `dragonball.sources`, `dragonball.sources_search`, `dragonball.data_coverage` |
+| **Wiki** | `dragonball.wiki_categories`, `dragonball.wiki_list`, `dragonball.wiki_get`, `dragonball.wiki_search`, `dragonball.wiki_events`, `dragonball.wiki_media`, `dragonball.wiki_timelines`, `dragonball.wiki_variants`, `dragonball.wiki_contributors` |
+| **Canon** | `dragonball.canon_check`, `dragonball.canon_references` |
+| **Chronologie** | `dragonball.timeline`, `dragonball.chronologie` |
+| **Lexique** | `dragonball.lexicon_search` |
+| **Manga** | `dragonball.manga_catalog`, `dragonball.manga_volumes`, `dragonball.manga_volume`, `dragonball.manga_tomes`, `dragonball.manga_chapter`, `dragonball.manga_chapitre`, `dragonball.manga_chapter_page`, `dragonball.manga_page`, `dragonball.manga_planche`, `dragonball.manga_search`, `dragonball.manga_recherche`, `dragonball.manga_search_pages` |
+| **Databooks** | `dragonball.databooks_search`, `dragonball.databooks_get`, `dragonball.databooks_plates`, `dragonball.databooks_planches`, `dbfr_databooks`, `dbfr_pages`, `dbfr_texts`, `dbfr_textes` |
+| **Actualités & Bot** | `dragonball.news`, `dragonball.bot_stats`, `dragonball.bot_commands`, `dragonball.bot_leaderboard` |
+| **A2A (lecture)** | `dragonball.a2a_agent_card`, `dragonball.a2a_task_list`, `dragonball.a2a_task_status` |
+
+## 5. A2A et administration
+
+- `dragonball.a2a_send` est un outil **élevé avec effet externe**, exclu du catalogue anonyme. Un verdict `FAIT` requiert un artefact réel.
+- Les outils `dragonball.admin_*`, `dbfr_deposit` et les writers `dragonball.agent_*` exigent le palier élevé et des gardes d'API distinctes. Consulter le [contrat d'administration](../../shenron-admin/SKILL.md) et le [contrat de synchronisation](../../../references/synchronization.md) avant toute action.
+
+## 6. Modes de recherche locaux (`shenron-mcp` stdio)
+
+Lorsque le binaire `shenron-mcp` tourne localement :
+- `local: true` ou `SHENRON_LOCAL_RAG=1` interroge le corpus local sans réseau ;
+- `SHENRON_AUTO_FALLBACK=1` replie la recherche sur le corpus local si l'API distante échoue.
+
+Lire toujours le champ `mode` retourné et ouvrir la source citée : un index local peut ne pas couvrir les pages du manga.
+
+## 7. GraphQL (hérité / facultatif)
+
+L'interface GraphQL en lecture (`https://bot.dragonballfr.com/graphql`) peut être exposée ou retirée selon la release. Inspecter le schéma courant avant toute requête et privilégier les outils MCP ou l'OpenAPI 3.1 (`/api/public/openapi.json`) en cas d'indisponibilité. Ne jamais envoyer de mutation GraphQL depuis ce plugin.

@@ -51,8 +51,15 @@ use tower_http::cors::{Any, CorsLayer};
 use crate::{ShenronMcp, access::Access};
 
 /// Hosts accepted by default (loopback for local use, the public site behind its proxy).
-pub const DEFAULT_ALLOWED_HOSTS: &[&str] =
-    &["localhost", "127.0.0.1", "[::1]", "dragonballfr.com", "mcp.dragonballfr.com"];
+pub const DEFAULT_ALLOWED_HOSTS: &[&str] = &[
+    "localhost",
+    "127.0.0.1",
+    "[::1]",
+    "dragonballfr.com",
+    "www.dragonballfr.com",
+    "api.dragonballfr.com",
+    "mcp.dragonballfr.com",
+];
 
 type Service = StreamableHttpService<ShenronMcp, LocalSessionManager>;
 
@@ -203,10 +210,12 @@ pub fn mcp_routes(server: ShenronMcp, access: Access) -> Router {
         card: Arc::new(discovery_card(tiered)),
     };
     let card = Arc::clone(&state.card);
+    let card_alias = Arc::clone(&state.card);
     Router::new()
         .route("/mcp", any(mcp))
         .with_state(state)
         .route("/.well-known/mcp.json", get(move || std::future::ready(Json((*card).clone()))))
+        .route("/api/mcp/card", get(move || std::future::ready(Json((*card_alias).clone()))))
         .layer(cors())
         .layer(tower_http::limit::RequestBodyLimitLayer::new(1 << 20))
 }
@@ -678,6 +687,12 @@ mod tests {
             .await
             .expect("json");
         assert_eq!(card["authentication"]["write"], "bearer token or allow-listed IP");
+        let card_alias_res = client.get(format!("{base}/api/mcp/card")).send().await.expect("alias");
+        assert_eq!(card_alias_res.status(), reqwest::StatusCode::OK);
+        assert_eq!(
+            card_alias_res.headers().get("access-control-allow-origin").and_then(|v| v.to_str().ok()),
+            Some("*")
+        );
         let preflight = client
             .request(Method::OPTIONS, format!("{base}/mcp"))
             .header("origin", "https://claude.ai")

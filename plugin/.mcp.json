@@ -7,6 +7,10 @@
         "SHENRON_MCP_LOG": "warn",
         "SHENRON_API_URL": "https://api.dragonballfr.com"
       }
+    },
+    "shenron-public": {
+      "type": "http",
+      "url": "https://dragonballfr.com/mcp"
     }
   }
 }

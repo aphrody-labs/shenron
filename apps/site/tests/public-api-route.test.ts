@@ -79,15 +79,15 @@ describe("app/api/public/[...route]", () => {
     expect(await res.json()).toEqual({ error: "Not found" });
   });
 
-  test("OPTIONS → 204 avec l'allowlist CORS", async () => {
+  test("OPTIONS → 204 avec CORS public *", async () => {
     setSiteWikiPort(fakeWiki);
     const res = await route.OPTIONS(
       req("/api/public/wiki/categories", {
         method: "OPTIONS",
-        headers: { origin: "https://dragonballfr.com" },
+        headers: { origin: "https://example.com" },
       }),
     );
     expect(res.status).toBe(204);
-    expect(res.headers.get("access-control-allow-origin")).toBe("https://dragonballfr.com");
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
   });
 });

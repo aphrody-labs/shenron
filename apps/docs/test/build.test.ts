@@ -20,6 +20,15 @@ describe("@aphrody/shenron-docs (MDX -> JSX -> Cloudflare Workers Static Assets)
     const homeHtml = readFileSync(join(ROOT, "dist", "index.html"), "utf8");
     expect(homeHtml).toContain("Shenron Docs");
     expect(homeHtml).toContain("@aphrody/shenron-client");
+    expect(homeHtml).toContain('<h2 id="surfaces">Surfaces</h2>');
+    expect(homeHtml).toContain('<h2 id="quick-example">Quick Example</h2>');
+
+    const headersPath = join(ROOT, "dist", "_headers");
+    expect(existsSync(headersPath)).toBe(true);
+    const headersFile = readFileSync(headersPath, "utf8");
+    expect(headersFile).toContain("X-Content-Type-Options: nosniff");
+    expect(headersFile).toContain("Referrer-Policy: strict-origin-when-cross-origin");
+    expect(headersFile).toContain("X-Frame-Options: DENY");
 
     const openApi = JSON.parse(readFileSync(join(ROOT, "dist", "openapi.json"), "utf8")) as {
       openapi: string;

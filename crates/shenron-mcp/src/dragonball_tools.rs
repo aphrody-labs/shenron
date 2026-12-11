@@ -488,12 +488,19 @@ pub(crate) async fn wiki_search(r: WikiSearchRequest) -> CallToolResult {
     if let Some(e) = categories.iter().find_map(|c| check_category(c).err()) {
         return err(e);
     }
+    let limit = s(r.limit.map(|l| l.clamp(1, 50)));
     let query = vec![
-        ("q", Some(r.query)),
-        ("limit", s(r.limit.map(|l| l.clamp(1, 50)))),
+        ("q", Some(r.query.clone())),
+        ("limit", limit.clone()),
         ("categories", (!categories.is_empty()).then(|| categories.join(","))),
     ];
-    done(api_get("/api/public/wiki/search", query).await)
+    match api_get("/api/public/wiki/search", query).await {
+        Ok(data) => ok(data),
+        Err(e) if e.starts_with("API 404 ") => {
+            done(site_get("/api/search", vec![("q", Some(r.query)), ("limit", limit)]).await)
+        },
+        Err(e) => err(e),
+    }
 }
 
 /// Input of `dragonball.wiki_list`.
@@ -538,10 +545,12 @@ async fn resolve_wiki_id(category: &str, id: &str) -> Result<String, String> {
         return Ok(id.to_owned());
     }
     let wanted = slug::slugify(id);
+    let search_term = id.replace('-', " ");
     let list =
-        api_get(&format!("/api/public/wiki/{category}"), vec![("q", Some(id.to_owned()))]).await?;
+        api_get(&format!("/api/public/wiki/{category}"), vec![("q", Some(search_term))]).await?;
     let found = list
-        .get(category)
+        .get("items")
+        .or_else(|| list.get(category))
         .and_then(Value::as_array)
         .into_iter()
         .flatten()

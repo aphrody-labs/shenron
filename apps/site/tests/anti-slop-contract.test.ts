@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 
 const SITE_SRC = join(import.meta.dir, "..", "src");
 const REPO_ROOT = join(import.meta.dir, "..", "..", "..");
@@ -124,7 +124,7 @@ function jsxTextLiterals(paths: string[], allowed: ReadonlySet<string>): string[
   for (const diagnostic of report.diagnostics) {
     const span = diagnostic.labels[0]?.span;
     if (!span) continue;
-    const file = diagnostic.filename.startsWith("/")
+    const file = isAbsolute(diagnostic.filename)
       ? diagnostic.filename
       : join(REPO_ROOT, diagnostic.filename);
     // oxc spans are UTF-8 byte offsets.
@@ -689,7 +689,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       const dir = join(REPO_ROOT, root);
       if (!existsSync(dir)) continue;
       for (const file of new Bun.Glob("**/*.{ts,tsx,js,mjs}").scanSync({ cwd: dir })) {
-        const path = `${root}/${file}`;
+        const path = `${root}/${file.replaceAll("\\", "/")}`;
         if (ENTRY_POINTS.has(path)) continue;
         const text = readFileSync(join(dir, file), "utf8");
         text.split("\n").forEach((line, index) => {

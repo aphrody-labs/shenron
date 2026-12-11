@@ -24,10 +24,14 @@ const CANONICAL_ORIGIN = CANONICAL_URL.origin;
 const TV_CANONICAL_URL = new URL(TV_URL);
 const TV_HOSTNAME = TV_CANONICAL_URL.hostname.toLowerCase();
 
-/** Map a wiki/apex TV path (`/tv*`, `/wiki/episodes*`, `/wiki/movies*`, `/wiki/timeline*`) to `tv.dragonballfr.com`. */
+/** Map a wiki/apex TV path (`/tv*`, `/episodes*`, `/wiki/episodes*`, `/wiki/movies*`, `/wiki/timeline*`) to `tv.dragonballfr.com`. */
 function apexToTvSubdomainPath(pathname: string): string | null {
   if (pathname === "/tv" || pathname === "/tv/") return "/";
   if (pathname.startsWith("/tv/")) return pathname.slice("/tv".length);
+  if (pathname === "/episodes" || pathname === "/episodes/") return "/";
+  if (pathname.startsWith("/episodes/")) {
+    return `/watch/${pathname.slice("/episodes/".length)}`;
+  }
   if (pathname === "/wiki/episodes" || pathname === "/wiki/episodes/") return "/";
   if (pathname.startsWith("/wiki/episodes/series/")) {
     const rest = pathname.slice("/wiki/episodes/series/".length);
@@ -395,6 +399,12 @@ export async function proxy(request: NextRequest) {
   const legacyTarget = LEGACY_WIKI_REDIRECTS[pathname];
   if (legacyTarget) {
     return NextResponse.redirect(new URL(legacyTarget, request.url), 308);
+  }
+  if (pathname === "/databooks" || pathname === "/databooks/") {
+    return permanentTo(request, "/wiki/databooks");
+  }
+  if (pathname.startsWith("/databooks/")) {
+    return permanentTo(request, `/wiki${pathname}`);
   }
 
   // Actualités et bulletins WDBN déplacés de /wiki/interviews/<slug> vers /news/<slug>.

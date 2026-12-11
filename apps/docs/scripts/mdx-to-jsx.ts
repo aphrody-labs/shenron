@@ -14,7 +14,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { mdxComponents } from "../src/components/mdx";
+import { mdxComponents, slugifyHeading } from "../src/components/mdx";
 import { DOCS_CSS, DocsShell, type NavSection, type TocHeading } from "../src/layout/shell";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -36,14 +36,6 @@ interface CompiledPage {
   jsxPath: string;
   frontmatter: Frontmatter;
   headings: TocHeading[];
-}
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-");
 }
 
 function parseFrontmatter(raw: string): { frontmatter: Frontmatter; body: string } {
@@ -82,7 +74,7 @@ function extractHeadings(markdown: string): TocHeading[] {
     headings.push({
       depth: m[1]!.length,
       text,
-      id: slugify(text),
+      id: slugifyHeading(text),
     });
   }
   return headings;
@@ -131,6 +123,17 @@ export async function buildDocs(): Promise<{ pages: number; jsxFiles: number }> 
 
   writeFileSync(join(DIST_DIR, "assets", "docs.css"), DOCS_CSS.trim() + "\n", "utf8");
   writeFileSync(join(DIST_DIR, "openapi.json"), readFileSync(OPENAPI_SOURCE, "utf8"), "utf8");
+  writeFileSync(
+    join(DIST_DIR, "_headers"),
+    [
+      "/*",
+      "  X-Content-Type-Options: nosniff",
+      "  Referrer-Policy: strict-origin-when-cross-origin",
+      "  X-Frame-Options: DENY",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
 
   const pages: CompiledPage[] = [];
   for (const file of new Glob("**/*.mdx").scanSync(CONTENT_DIR)) {

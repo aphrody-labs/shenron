@@ -3,11 +3,14 @@
   "sources": [
     {
       "root": ".",
-      "evidence": ["references/instantane.json"]
+      "evidence": [
+        "references/instantane.json"
+      ]
     }
   ],
   "knowledge": [
     "GEMINI.md",
+    "README.md",
     "agents/dbfr-ocr.md",
     "agents/dbfr-traducteur.md",
     "agents/dbfr-wiki.md",

@@ -1,187 +1,229 @@
-# API REST publique dragonballfr.com — catalogue complet
+# API REST publique dragonballfr.com & api.dragonballfr.com — catalogue complet
 
-> **Facultatif.** Ces routes enrichissent l'instantané embarqué ([faits](faits.md), [doctrine de canon](../../dragon-ball-canon/references/doctrine.md)) quand `https://bot.dragonballfr.com` et `https://dragonballfr.com` répondent. Une seule sonde courte : sur un délai dépassé, un 503 ou un champ `error`, revenir à l'instantané et le dire, sans rien inventer. Routes sondées le 2026-10-01 (HTTP 200 sauf mention) ; l'OpenAPI courant (`/api/openapi.json`) ne décrit qu'une partie de ces routes, à revérifier avant de s'y fier.
+> **Facultatif (hors ligne d'abord).** Ces routes enrichissent les instantanés embarqués ([faits](faits.md), [doctrine de canon](../../dragon-ball-canon/references/doctrine.md), [lexique canonique](../../dragon-ball-japonais/references/lexique-canonique.md)) quand les serveurs répondent. Une seule sonde courte suffit : sur un délai dépassé, un 5xx ou un champ `error`, revenir à l'instantané et le dire, sans rien inventer.
 
-Base : `https://api.dragonballfr.com` (ou `https://dragonballfr.com`, backend natif Rust `shenron-api` / `shenron serve`) · préfixe moderne : `/api/v1` (plus routes `/api/public` et passerelle locale LLM `/api/llm/*` sur `127.0.0.1:5091`) · **lecture publique sans authentification**, CORS ouvert. Spec machine : `GET /api/openapi.json`.
-
-## API native Rust `shenron-api` (`/api/v1`, v1.4.5)
-
-| Méthode & chemin                                     | Paramètres                                        | Renvoie                                                                                               |
-| ---------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/health`                                 | —                                                 | État Rust `shenron-api`, PostgreSQL et cache Redis 8 / MemoryCache                                    |
-| `GET /api/v1/series`                                 | —                                                 | Catalogue des 9 séries Dragon Ball (`slug`, `titleNative`, `titleRomaji`, `langs`, `latestEpisodes`)  |
-| `GET /api/v1/series/{slugOrCode}`                    | `q`, `limit`, `offset`                            | Métadonnées complètes de la série + liste paginée des épisodes                                        |
-| `GET /api/v1/episodes/{slugOrId}`                    | —                                                 | Fiche canonique, sources vidéo/CDN, sous-titres et frise d’images                                     |
-| `GET /api/v1/stream/episode/{slugOrId}`              | `lang` (`vostfr`\|`vf`\|`vo`)                     | Proxy flux HLS/MP4 avec bascule récursive et repli R2 présigné (`X-Shenron-Stream-Provider`)          |
-| `GET /api/v1/stream/movie/{slugOrId}`                | `lang`                                            | Proxy flux film avec bascule récursive                                                                |
-| `GET /api/v1/sources`                                | —                                                 | Sources canoniques indexées (`bot.db_sources`) + métriques de couverture temps réel                   |
-| `GET /api/v1/corpus/search`                          | `q` (requis), `kind`, `limit`                     | Recherche plein-texte dans le corpus RAG (`external_source_records`, `canon_references`, `databooks`) |
-| `GET /api/v1/search`                                 | `q` (requis), `category`, `limit`                 | Recherche transverse épisodes, films, personnages, sagas, jeux et chronologie                         |
-| `GET\|POST /api/v1/ratings/{targetType}/{targetId}`  | `episode`\|`movie`\|`game`\|`arc`                 | Notes communautaires (1–5 étoiles) persistées en PostgreSQL                                           |
-| `GET\|POST /api/v1/comments/{targetKind}/{targetId}` | `post`\|`wiki`\|`databook`\|`tierlist`\|`comment` | Commentaires communautaires + `POST /api/v1/comments/{commentId}/react`                               |
-
----
-
-Base historique : `https://bot.dragonballfr.com` · préfixe : `/api/public` · **lecture seule,
-sans authentification**, CORS ouvert. Réponses JSON (sauf images PNG). Spec
-machine : `GET /api/openapi.json` ; UI : `https://bot.dragonballfr.com/api/docs`.
+- **Origines publiques :** `https://dragonballfr.com` (site, wiki, canon, plugin, MCP `/mcp`), `https://api.dragonballfr.com` (backend natif Rust `shenron-api`), `https://tv.dragonballfr.com` (épisodes/streaming) et `https://docs.dragonballfr.com` (documentation).
+- **Accès public :** **lecture sans authentification**, `Access-Control-Allow-Origin: *` sur `/api/public/*`, `/api/openapi.json`, `/api/public/openapi.json` et `/mcp`. Les écritures et routes `/api/admin/*`, `/api/v1/admin/*` ou `/api/v1/account/*` exigent une authentification dédiée.
+- **Spécification machine (OpenAPI 3.1) :** `GET https://dragonballfr.com/api/public/openapi.json` et `GET https://api.dragonballfr.com/api/openapi.json` (90 routes déclarées sur `Shenron Native Rust API` lors de la sonde live).
+- **Client TypeScript / Bun officiel :** `@aphrody/shenron-client` (`bun add @aphrody/shenron-client`, doc sur `https://docs.dragonballfr.com`).
 
 ## Sommaire
 
-- [RAG (recherche / réponse)](#rag)
-- [Wiki — listes et fiches](#wiki)
+- [Santé, OpenAPI et Distribution du plugin](#santé-openapi-et-distribution-du-plugin)
+- [Wiki — catégories, listes et fiches](#wiki--catégories-listes-et-fiches)
+- [Séries, Épisodes, Films et Streaming TV](#séries-épisodes-films-et-streaming-tv)
+- [Crunchyroll](#crunchyroll)
 - [Manga](#manga)
+- [Databooks](#databooks)
 - [Canon (arbitre de canonicité)](#canon-arbitre-de-canonicité)
-- [Bot & communauté](#bot--communauté)
-- [Divers (news, sources, profils, eval)](#divers)
+- [Chronologie & Atlas (Timeline)](#chronologie--atlas-timeline)
+- [Lexique japonais / français / anglais](#lexique-japonais--français--anglais)
+- [RAG & Recherche transverse](#rag--recherche-transverse)
+- [Chat & Modèles](#chat--modèles)
+- [Bot Discord & Communauté](#bot-discord--communauté)
+- [SDK `@aphrody/shenron-client`](#sdk-aphrodyshenron-client)
 - [Champs des entités](#champs-des-entités)
 
 ---
 
-## RAG
+## Santé, OpenAPI et Distribution du plugin
 
-| Méthode & chemin                 | Paramètres                                                                                                    | Renvoie                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `GET /api/public/rag/search`     | `q` (requis, ≥2 car.), `limit` (1–25, déf. 8), `lang`, `entity`, `sourceId`, `kind`, `lexicalOnly`            | `{ q, mode, results: RagHit[] }`                                                     |
-| `GET /api/public/rag/context`    | `q` (requis), `limit` (1–12, déf. 6), `maxChars` (500–16000, déf. 6000), `lang`, `entity`, `sourceId`, `kind` | `{ q, mode, context, sources[] }` — passages intégraux numérotés `[n]`, URL absolues |
-| `GET\|POST /api/public/rag/chat` | `q`, `persona` (déf. `whis`), `lang`, `entity`, `sourceId` — en query-string **ou** body JSON                 | `{ answer, hits: RagHit[], mode }`                                                   |
+| Méthode & chemin | Origine | Renvoie |
+| --- | --- | --- |
+| `GET /api/v1/health` · `GET /health` | `api.dragonballfr.com` | État Rust `shenron-api`, PostgreSQL et Redis / cache |
+| `GET /api/health` · `GET /api/health/ready` | `dragonballfr.com` | Santé et disponibilité du site |
+| `GET /api/public/openapi.json` · `GET /api/openapi.json` | `dragonballfr.com` / `api.` | Spécification OpenAPI 3.1 complète (JSON) |
+| `GET /.well-known/mcp.json` | `dragonballfr.com` | Carte de découverte MCP (transport, 48 outils publics, palier élevé) |
+| `GET /api/public/plugin` | `dragonballfr.com` | Index JSON du plugin (`skills`, `agents`, `files`, `formats`, `archive`, `install`) |
+| `GET /api/public/plugin/export/{json,md,txt,html}` | `dragonballfr.com` | Export complet du plugin dans le format demandé (`?full=1` inclut les gros JSON) |
+| `GET /api/public/plugin/archive.tar.gz` | `dragonballfr.com` | Archive gzip prête pour `agy plugin install` (dossier racine `shenron/`) |
+| `GET /api/public/plugin/agy.md` | `dragonballfr.com` | Prompt d'installation autonome pour `agy -i` |
+| `GET /api/public/plugin/file?path=<chemin>` | `dragonballfr.com` | Fichier individuel du plugin (`&format=raw\|json\|md\|txt\|html`) |
 
-`mode` ∈ `hybrid+rerank | hybrid | lexical` (dégradation gracieuse si le sidecar
-sémantique est indisponible). `RagHit` = `{ kind, title, url, snippet }`.
+---
 
-```bash
-curl -s "https://bot.dragonballfr.com/api/public/rag/search?q=comment+Goku+devient+super+saiyan&limit=5" | jq
-curl -s -X POST "https://bot.dragonballfr.com/api/public/rag/chat" \
-  -H 'content-type: application/json' -d '{"q":"qui est Vegeta ?"}' | jq '.hits'
-```
+## Wiki — catégories, listes et fiches
 
-> La réponse de `rag/chat` porte `answer`, `citations` (passages cités par `[n]` dans la réponse :
-> `{n, id, title, url, sourceId?, kind?}`, toujours issus de `hits`), `refusal` (`true` quand aucune
-> source n'établit la réponse : « Non établi dans les sources », aucune invention), `lang` (`fr`, `en` ou
-> `ja`), `hits` et `mode`.
->
-> `rag/chat` rédige `answer` par le LLM à partir des
-> `hits` (backend choisi par `RAG_BACKEND` côté bot). Si le LLM est
-> indisponible, la route répond avec `error: "llm_unavailable"` (code dans
-> `apps/bot/src/api/server.ts`) : un texte de repli n'est jamais servi
-> en 200. Le 2026-10-01, `GET /api/public/rag/search` répondait
-> `{"results":[],"error":"index_unavailable"}` et `GET .../rag/chat` un 500 :
-> lis toujours `error` avant de conclure à une absence de résultat. Dans tous les cas, `hits` et leurs URLs
-> sont les éléments à contrôler et citer.
+Base : `https://dragonballfr.com` ou `https://api.dragonballfr.com`.
 
-## Wiki
-
-Recherche plein-texte transverse : `GET /api/public/wiki/search?q=...&limit=` (1–50, déf. 20).
-
-Le registre des catégories (21 le 2026-10-01 : characters, planets, races,
-techniques, transformations, sagas, arcs, episodes, movies, games, tools,
-battles, items, dragons, wishes, locations, tournaments, voice_actors,
-soundtracks, power_levels, timeline_events) est servi par
-`GET /api/public/wiki/categories` ; le tableau ci-dessous ne liste que les
-routes historiques. Chaque catégorie expose une **liste** (`?limit=` 1–200 déf. 50, `&offset=`) et une
-**fiche** (par `id` numérique ou `slug`) :
-
-| Catégorie       | Liste                          | Fiche                         |
-| --------------- | ------------------------------ | ----------------------------- |
-| Personnages     | `GET .../wiki/characters`      | `.../wiki/characters/{id}`    |
-| Planètes        | `GET .../wiki/planets`         | `.../wiki/planets/{id}`       |
-| Races           | `GET .../wiki/races`           | `.../wiki/races/{slug}`       |
-| Techniques      | `GET .../wiki/techniques`      | `.../wiki/techniques/{slug}`  |
-| Transformations | `GET .../wiki/transformations` | —                             |
-| Sagas           | `GET .../wiki/sagas`           | `.../wiki/sagas/{slug}`       |
-| Arcs            | —                              | `.../wiki/arcs/{slug}`        |
-| Épisodes        | `GET .../wiki/episodes`        | `.../wiki/episodes/{id}`      |
-| Films           | `GET .../wiki/movies`          | `.../wiki/movies/{slug}`      |
-| Jeux            | `GET .../wiki/games`           | `.../wiki/games/{slug}`       |
-| Outils/objets   | `GET .../wiki/tools`           | `.../wiki/tools/{slug}`       |
-| Tomes manga     | `GET .../wiki/manga/volumes`   | `.../wiki/manga/volumes/{id}` |
-| Actus           | `GET .../wiki/news`            | —                             |
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/public/wiki/categories` | — | Registre des 21 catégories (`characters`, `planets`, `races`, `techniques`, `transformations`, `sagas`, `arcs`, `episodes`, `movies`, `games`, `tools`, `battles`, `items`, `dragons`, `wishes`, `locations`, `tournaments`, `voice_actors`, `soundtracks`, `power_levels`, `timeline_events`) |
+| `GET /api/public/wiki/{category}` | `limit` (1–200, déf. 50), `offset` | Liste paginée de la catégorie |
+| `GET /api/public/wiki/{category}/{idOrSlug}` | path | Fiche complète d'une entité par `id` ou `slug` |
+| `GET /api/public/wiki/search` | `q`, `limit` (1–50, déf. 20) | Recherche plein-texte transverse du wiki |
+| `GET /api/v1/characters` · `GET /api/v1/characters/{slugOrId}` | `limit`, `offset` | Personnages via l'API native v1 |
+| `GET /api/v1/sagas` · `GET /api/v1/sagas/{slugOrId}` | `limit`, `offset` | Sagas via l'API native v1 |
+| `GET /api/v1/games` · `GET /api/v1/games/{slugOrId}` | `limit`, `offset` | Jeux vidéo Dragon Ball (`.../games/cdn/manifest`, `.../games/steam/{appId}`) |
 
 ```bash
-curl -s "https://bot.dragonballfr.com/api/public/wiki/sagas" | jq '.sagas[] | {name, series, order_idx, slug}'
-curl -s "https://bot.dragonballfr.com/api/public/wiki/characters/1" | jq
-curl -s "https://bot.dragonballfr.com/api/public/wiki/search?q=kamehameha&limit=5" | jq
+curl -sS "https://dragonballfr.com/api/public/wiki/categories" | jq '.categories'
+curl -sS "https://dragonballfr.com/api/public/wiki/characters/son-goku" | jq
 ```
+
+---
+
+## Séries, Épisodes, Films et Streaming TV
+
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/v1/series` | — | Catalogue des 9 séries Dragon Ball (`slug`, `titleNative`, `titleRomaji`, `langs`, `latestEpisodes`) |
+| `GET /api/v1/series/{slugOrCode}` | `q`, `limit`, `offset` | Métadonnées complètes de la série + liste paginée des épisodes |
+| `GET /api/v1/episodes` · `GET /api/episodes` | `series`, `limit`, `offset` | Liste paginée des épisodes |
+| `GET /api/v1/episodes/{slugOrId}` · `GET /api/episodes/{slugOrId}` | — | Fiche canonique, sources vidéo/CDN, sous-titres et frise d'images |
+| `GET /api/v1/episodes/{slugOrId}/neighbors` | — | Épisodes précédent / suivant dans la série |
+| `GET /api/episodes/{id}/timeline` | `kind` (`frame`\|`gif`), `index` | Frise visuelle d'un épisode |
+| `GET /api/v1/movies` · `GET /api/movies` | `limit`, `offset` | Liste des films Dragon Ball |
+| `GET /api/v1/movies/{slugOrId}` · `GET /api/movies/{slugOrId}` | — | Fiche détaillée d'un film |
+| `GET /api/v1/stream/episode/{slugOrId}` | `lang` (`vostfr`\|`vf`\|`vo`) | Proxy flux HLS/MP4 avec bascule récursive et repli R2 (`X-Shenron-Stream-Provider`) |
+| `GET /api/v1/stream/movie/{slugOrId}` | `lang` | Proxy flux film |
+| `GET /api/v1/tv/enrichment/{slugOrId}` | — | Enrichissement TV d'un épisode |
+
+---
+
+## Crunchyroll
+
+Base : `https://dragonballfr.com`.
+
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/crunchyroll/series` | — | Catalogue des séries Dragon Ball disponibles sur Crunchyroll |
+| `GET /api/crunchyroll/series/{series}` | path | Détail et épisodes d'une série Crunchyroll |
+| `GET /api/crunchyroll/resolve` | query (`series`, `episode`, etc.) | Résolution d'un épisode vers son lien/identifiant Crunchyroll |
+
+---
 
 ## Manga
 
-| Chemin                                                          | Paramètres   | Renvoie                                                                            |
-| --------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
-| `GET /api/public/manga/tomes`                                   | —            | `volumes[]` : `series`, `volume`, `pages`, `lines`, `pagesWithJa`, `pageRange`     |
-| `GET /api/public/manga/tomes/{series}/{volume}`                 | path         | détail d'un volume : `pageCount`, `pages[]` (`page`, `lang`, `lines`, `text`)      |
-| `GET /api/public/manga/page/{series}/{volume}/{page}`           | path         | métadonnées d'une page : `volume`, `page`, `lang`, `lines`, `text`                 |
-| `GET /api/public/manga/search`                                  | `q`, `limit` | recherche texte (OCR) : `results[]` (`series`, `volume`, `page`, `snippet`)        |
-| `GET /api/public/manga/color/{channelId}/{attachmentId}/{file}` | path         | redirection 302 vers l'image « Full Color » (ancien chemin `couleur` encore servi) |
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/v1/manga/volumes` · `GET /api/manga` | `limit`, `offset` | Tomes du manga Dragon Ball |
+| `GET /api/v1/manga/chapters` | `volumeId`, `limit`, `offset` | Chapitres d'un tome |
+| `GET /api/v1/manga/pages` | `chapterId`, `limit`, `offset` | Pages d'un chapitre |
+| `GET /api/manga/search` · `GET /api/public/manga/search` | `q`, `limit` | Recherche plein-texte (OCR) dans les planches du manga |
+| `GET /api/public/manga/tomes` | — | Liste des volumes indexés (`series`, `volume`, `pages`, `lines`, `pagesWithJa`, `pageRange`) |
+| `GET /api/public/manga/tomes/{series}/{volume}` | path | Détail d'un volume (`pageCount`, `pages[]`) |
+| `GET /api/public/manga/page/{series}/{volume}/{page}` | path | Métadonnées et texte d'une page |
 
-```bash
-curl -s "https://bot.dragonballfr.com/api/public/manga/search?q=kamehameha&limit=5" | jq
-```
+---
+
+## Databooks
+
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/v1/databooks` · `GET /api/databooks` | `limit`, `offset` | Catalogue des databooks officiels (Daizenshuu, Chouzenshuu, Super Exciting Guide, etc.) |
+| `GET /api/databooks/search` | `q`, `limit` | Recherche dans les planches et transcriptions (note : index trigramme bruité sous 3 caractères ; un OCR isolé peut être faux) |
+
+---
 
 ## Canon (arbitre de canonicité)
 
-Base : `https://dragonballfr.com` (API du site, pas du bot). Lecture seule, CORS ouvert.
+Base : `https://dragonballfr.com` (et `GET /api/v1/canon` sur `api.dragonballfr.com`). Lecture seule, CORS ouvert.
 
-| Méthode & chemin            | Paramètres                                                                    | Renvoie                                                                                                    |
-| --------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `GET /api/canon`            | —                                                                             | la doctrine : `tiers`, `doctrine`, `admittedSources`, `forbiddenSources`, `heuristics`, `entries`, `stats` |
-| `GET /api/canon?q=`         | `q` (≤ 400 car.)                                                              | `{ question, verdict, references, plates, records, suggestions, mode }`                                    |
-| `GET /api/canon/references` | `q`, `provenance` (shenron\|databooks\|manuel\|manga), `limit` ≤100, `offset` | `{ total, items: CanonReference[] }`                                                                       |
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/canon` · `GET /api/v1/canon` | — | Doctrine complète : `tiers`, `doctrine`, `admittedSources`, `forbiddenSources`, `heuristics`, `entries`, `stats` |
+| `GET /api/canon?q=` | `q` (≤ 400 car.) | `{ question, verdict, references, plates, records, suggestions, mode }` |
+| `GET /api/canon/references` | `q`, `provenance` (`shenron`\|`databooks`\|`manuel`\|`manga`), `limit` ≤ 100, `offset` | `{ total, items: CanonReference[] }` |
 
-`verdict` = `{ tier, tierLabel, tierDefinition, score (0-100), verdict, explanation, sources, matchedKeywords, doctrine, origin, nature, color, toriyamaQuote, suggestions }` (clés relevées le 2026-10-05 ; `references` et `plates` peuvent être vides, ce qui ne prouve rien : cite alors seulement la doctrine).
-`origin` ∈ `entry:<id>` (sujet tranché) · `heuristic:<id>` (famille de formulations) · `fallback` (la doctrine ne sait pas — ne pas inventer).
-Les cinq rangs, par autorité décroissante, avec leur score **par défaut** dans `canon-engine.ts` : `CANON_ABSOLU` (100), `CANON_SUPERVISE` (88), `EXTENSION_OFFICIELLE` (70), `NON_CANON_DERIVE` (20), `APOCRYPHE_FANON` (0). Ce score de rang ne sert que de défaut : **chaque sujet tranché porte son propre score** (par exemple `broly` 85, `daima` 98 en `CANON_SUPERVISE` ; `db-gt` 15, `bardock-tv-special-1990` 30 en `NON_CANON_DERIVE`), chaque famille de formulations aussi (`supervision-officielle` 85, `jeux-video` 15), et le repli `fallback` vaut 50 sans établir aucun rang. Lire le `score` du verdict, jamais celui du rang. **Ce que chaque rang contient est une doctrine éditée à la main et elle change** : la liste complète des sujets et de leurs scores est dans la [doctrine embarquée](../../dragon-ball-canon/references/doctrine.md). Deux niveaux coexistent dans `/api/canon` : `entries[]` (un verdict par sujet : `{id, title, tier, score}`, 44 entrées le 2026-10-01, ex. `db-gt` = `NON_CANON_DERIVE`, `daima` et `broly` = `CANON_SUPERVISE`) et `tiers[].includes` (description générale de chaque rang). Le 2026-10-01 ces deux niveaux n'étaient pas parfaitement cohérents (`tiers` rangeait GT dans la « trame principale » alors que l'entrée `db-gt` le classait `NON_CANON_DERIVE`) : cite le verdict et l'`origin` renvoyés pour le sujet, signale l'écart s'il y en a un, et ne tranche pas toi-même.
-`references[]` = `{ id, subject, text (original), textFr, source, year, lang, provenance, href }` — les déclarations de Toriyama et les planches de databooks traduites qui parlent du sujet. `plates[]` porte l'image, la transcription japonaise (`text`), la traduction (`textFr`), `verified` et l'ancre `/wiki/databooks/{id}#planche-{n}` ; `records[]` les fiches du wiki (`title`, `excerpt`).
-
-Chaque rang de `tiers` est `{ id, label, shortLabel, color, score, definition, includes }` ; `stats` est `{ references, byProvenance }`. Chaque valeur n'a qu'un nom, l'anglais.
+- `origin` ∈ `entry:<id>` (sujet tranché) · `heuristic:<id>` (famille de formulations) · `fallback` (la doctrine n'a pas tranché — ne pas inventer).
+- Les cinq rangs et leur score **par défaut** : `CANON_ABSOLU` (100), `CANON_SUPERVISE` (88), `EXTENSION_OFFICIELLE` (70), `NON_CANON_DERIVE` (20), `APOCRYPHE_FANON` (0). Lire toujours `verdict.score` (chaque sujet porte son propre score, ex. `broly` 85, `daima` 98, `db-gt` 15 ; le repli `fallback` vaut 50 sans établir de rang).
+- Hors ligne, la même logique tourne dans `bun skills/dragon-ball-canon/scripts/canon.js`.
 
 ```bash
-curl -s "https://dragonballfr.com/api/canon?q=Broly+est-il+canon" | jq '.verdict.tier, .references[0].source'
-curl -s "https://dragonballfr.com/api/canon/references?q=Kaioken&provenance=databooks" | jq '.total'
+curl -sS "https://dragonballfr.com/api/canon?q=Broly+est-il+canon" | jq '.verdict.tier, .verdict.score, .verdict.origin'
 ```
 
-Le corpus est alimenté en continu par l'ingestion canon (unité `shenron-canon-ingest` ; script `apps/site/scripts/canon-ingest.ts`) ; la doctrine s'édite dans `/admin/canon` du site (redirection vers la connexion si non authentifié).
+---
 
-## Bot & communauté
+## Chronologie & Atlas (Timeline)
 
-| Chemin                                         | Paramètres | Renvoie                                                          |
-| ---------------------------------------------- | ---------- | ---------------------------------------------------------------- |
-| `GET /api/public/stats`                        | —          | stats serveur Discord (membres, niveaux…)                        |
-| `GET /api/public/presence`                     | —          | présence/état temps réel                                         |
-| `GET /api/public/personas`                     | —          | les 6 personas (Shenron, Beerus, Whis, Grand Prêtre, Enma, Kaïo) |
-| `GET /api/public/commands`                     | —          | commandes Discord publiques                                      |
-| `GET /api/public/leaderboard`                  | `limit`    | classement par niveau/XP                                         |
-| `GET /api/public/user/{discordId}`             | path       | profil public d'un membre                                        |
-| `GET /api/public/shop`                         | —          | boutique                                                         |
-| `GET /api/public/profile/{discordId}/card.png` | path       | **image PNG** carte de profil                                    |
-| `GET /api/public/profile/{discordId}/scan.png` | path       | **image PNG** scouter                                            |
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/timeline` · `GET /api/v1/timeline` | `limit`, `offset` | Chronologie Dragon Ball sourcée |
+| `GET /api/v1/wiki/timeline` | — | Données de chronologie du wiki |
+| `GET /api/v1/wiki/timeline/events` | `era`, `limit`, `offset` | Événements paginés filtrables par ère |
+| `GET /api/v1/wiki/timeline/atlas` | — | Atlas de la chronologie (lieux / univers / lignes temporelles) |
 
-## Divers
+---
 
-| Chemin                                                  | Renvoie                                                                              |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `GET /api/public/news`                                  | actualités Dragon Ball (`?limit=`)                                                   |
-| `GET /api/public/sources`                               | sources/corpus indexés par le RAG                                                    |
-| `GET /api/public/data/coverage`                         | couverture réelle par corpus et par rubrique wiki (outil `dragonball_data_coverage`) |
-| `GET /api/public/assets`                                | assets exposés                                                                       |
-| `GET /api/public/eval/{cache-stats,reports,lore-stats}` | diagnostics (qualité RAG/LLM, stats lore)                                            |
-| `GET /graphql`                                          | endpoint GraphQL (GraphiQL activé) — cf. `mcp-graphql.md`                            |
-| `GET /api/openapi.json` · `GET /api/docs`               | spec OpenAPI 3.1 + UI Scalar                                                         |
-| `GET /health`                                           | sonde                                                                                |
+## Lexique japonais / français / anglais
+
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/public/lexicon` | `kind`, `lang`, `limit`, `offset` | Liste paginée du lexique canonique Shenron |
+| `GET /api/public/lexicon/{idOrForm}` | path | Entrée détaillée (graphie japonaise, forme française du wiki, forme anglaise sourcée, alias) |
+
+Hors ligne : `bun skills/dragon-ball-japonais/scripts/lexique.js`.
+
+---
+
+## RAG & Recherche transverse
+
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/public/rag/search` | `q` (requis, ≥ 2 car.), `limit` (1–25, déf. 8), `lang`, `entity`, `sourceId`, `kind`, `lexicalOnly` | `{ q, mode, results: RagHit[] }` |
+| `GET /api/public/rag/context` | `q` (requis), `limit` (1–12, déf. 6), `maxChars` (500–16000, déf. 6000), `lang`, `entity`, `sourceId`, `kind` | `{ q, mode, context, sources[] }` — passages numérotés `[n]` avec URLs |
+| `GET /api/v1/corpus/search` | `q` (requis), `kind`, `limit` | Recherche plein-texte dans le corpus RAG (`external_source_records`, `canon_references`, `databooks`) |
+| `GET /api/v1/search` · `GET /api/search` | `q` (requis), `category`, `limit` | Recherche transverse épisodes, films, personnages, sagas, jeux et chronologie |
+| `GET /api/public/sources` · `GET /api/v1/sources` | — | Sources canoniques indexées et métriques de couverture |
+| `GET /api/public/data/coverage` | — | Couverture réelle par corpus et par rubrique wiki |
+
+> Lire toujours `error` et `mode` (`hybrid+rerank | hybrid | lexical`) : un index absent (`error: "index_unavailable"`) ou une recherche vide ne prouve aucune absence. Le score RAG et une réponse générée ne sont pas une preuve : contrôler et citer `hits` et leurs URLs.
+
+---
+
+## Chat & Modèles
+
+| Méthode & chemin | Auth | Renvoie |
+| --- | --- | --- |
+| `GET /api/v1/models` · `GET /v1/models` | Public | Modèles disponibles |
+| `POST /api/v1/chat` | Session / Bearer utilisateur | Chat Dragon Ball (JSON ou SSE avec `stream: true`) ; annulation via `POST /api/v1/chat/streams/{streamId}/cancel` |
+| `POST /v1/chat/completions` | Selon passerelle | Interface compatible OpenAI Chat Completions |
+| `GET\|POST /api/public/rag/chat` | Public (selon disponibilité LLM) | Réponse RAG avec `answer`, `citations[]`, `refusal`, `hits[]`, `mode` |
+
+---
+
+## Bot Discord & Communauté
+
+| Méthode & chemin | Paramètres | Renvoie |
+| --- | --- | --- |
+| `GET /api/public/stats` | — | Statistiques publiques du serveur Discord |
+| `GET /api/public/leaderboard` · `GET /api/v1/leaderboard` | `limit` | Classement communautaire par niveau/XP |
+| `GET /api/public/personas` | — | Les 6 personas (Shenron, Beerus, Whis, Grand Prêtre, Enma, Kaïo) |
+| `GET /api/public/commands` | — | Commandes Discord publiques |
+| `GET /api/public/news` | `limit` | Actualités Dragon Ball |
+| `GET\|POST /api/v1/ratings/{targetType}/{targetId}` | `episode`\|`movie`\|`game`\|`arc` | Notes communautaires (1–5 étoiles) |
+| `GET\|POST /api/v1/comments/{targetKind}/{targetId}` | `post`\|`wiki`\|`databook`\|`tierlist`\|`comment` | Commentaires communautaires (+ `POST /api/v1/comments/{commentId}/react`) |
+| `GET /api/public/profile/{discordId}/{card,scan}.png` | path | Cartes PNG de profil et scouter |
+
+---
+
+## SDK `@aphrody/shenron-client`
+
+Client TypeScript zéro-dépendance (Bun, Node ≥ 20, Cloudflare Workers, navigateur) ne levant jamais d'exception sur erreur HTTP/réseau (retourne `ApiResult<T>`) :
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const client = createShenronClient({
+  baseUrl: "https://dragonballfr.com", // ou "https://api.dragonballfr.com"
+  locale: "fr",
+});
+
+const goku = await client.wiki.get("characters", "son-goku");
+const canon = await client.canon.check("Broly");
+const series = await client.crunchyroll.series();
+const mcpCard = await client.mcp.card();
+```
+
+---
 
 ## Champs des entités
 
-- **Character** : `id, name, name_ja, name_romaji, race, gender, affiliation, ki,
-  max_ki, origin_planet_id, description, image`. `ki`/`max_ki` sont indicatifs et
-  dépendent du support (databook/anime) — à citer avec contexte.
-- **Saga** : `id, name, name_ja, slug, series, order_idx, description, image`.
-  Trie par `order_idx` pour l'ordre chronologique au sein d'une `series`.
+- **Character** : `id, name, name_ja, name_romaji, race, gender, affiliation, ki, max_ki, origin_planet_id, description, image` (`ki`/`max_ki` sont indicatifs selon le support : à citer avec contexte).
+- **Saga** : `id, name, name_ja, slug, series, order_idx, description, image` (trier par `order_idx`).
 - **Technique** : `id, name, name_ja, slug, type, creator_id, description`.
-  `creator_id` → `characters/{id}` (le créateur).
-- **Planet** : `id, name, slug, description, image` (+ habitants via `origin_planet_id`).
-- **Race / Transformation** : `id, name, name_ja, slug, description, image`.
+- **Planet / Race / Transformation** : `id, name, name_ja, slug, description, image`.
 - **Episode / Movie / Game** : `id, title|name, slug, series/saga, description, …`.
-- **RagHit** : `kind` (character|planet|race|technique|transformation|saga|movie|
-  game|episode|source), `title`, `url` (relative au site → préfixer `https://dragonballfr.com`), `snippet`.
-
-> Les `url` renvoyées par le RAG/wiki sont relatives (`/wiki/...`) : préfixe-les
-> par `https://dragonballfr.com` pour un lien cliquable.
+- **RagHit** : `kind`, `title`, `url` (si relative `/wiki/...`, préfixer `https://dragonballfr.com`), `snippet`.

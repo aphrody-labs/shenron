@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { GET as card } from "../src/app/api/mcp/card/route";
+import { GET as card, OPTIONS as cardOptions } from "../src/app/api/mcp/card/route";
 import { OPTIONS, POST } from "../src/app/mcp/route";
 
 const realFetch = globalThis.fetch;
 const realUpstream = process.env.SHENRON_MCP_URL;
+const realHostUrl = process.env.SHENRON_HOST_URL;
 
 let calls: Array<{ url: string; headers: Headers }> = [];
 
@@ -17,6 +18,8 @@ afterEach(() => {
   globalThis.fetch = realFetch;
   if (realUpstream === undefined) delete process.env.SHENRON_MCP_URL;
   else process.env.SHENRON_MCP_URL = realUpstream;
+  if (realHostUrl === undefined) delete process.env.SHENRON_HOST_URL;
+  else process.env.SHENRON_HOST_URL = realHostUrl;
 });
 
 function stubFetch(respond: (url: string) => Response): void {
@@ -74,6 +77,7 @@ describe("/mcp relay", () => {
 
   test("answers 503 when no upstream is configured", async () => {
     delete process.env.SHENRON_MCP_URL;
+    delete process.env.SHENRON_HOST_URL;
     const response = await POST(
       new Request("https://dragonballfr.com/mcp", { method: "POST", body: "{}" }),
     );
@@ -100,8 +104,14 @@ describe("/.well-known/mcp.json", () => {
     expect(String(body.description)).toContain("any Dragon Ball question");
   });
 
-  test("is hidden when the server is not deployed", async () => {
+  test("is hidden when the server is not deployed and exposes CORS", async () => {
     delete process.env.SHENRON_MCP_URL;
-    expect((await card()).status).toBe(404);
+    delete process.env.SHENRON_HOST_URL;
+    const res = await card();
+    expect(res.status).toBe(404);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    const preflight = cardOptions();
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
   });
 });

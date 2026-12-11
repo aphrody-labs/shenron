@@ -1100,6 +1100,11 @@ export function createShenronApi(
     (mcp !== null && (pathname === mcpPrefix || pathname.startsWith(`${mcpPrefix}/`)));
 
   const ALLOWED_METHODS = ["GET", "HEAD", "POST", "OPTIONS"];
+  const isPublicCorsPath = (pathname: string): boolean =>
+    pathname === "/api/openapi.json" ||
+    pathname === mcpPrefix ||
+    pathname.startsWith(`${mcpPrefix}/`) ||
+    pathname.startsWith("/api/public/");
 
   async function proxyMcp(
     request: Request,
@@ -1141,10 +1146,21 @@ export function createShenronApi(
     const method = request.method.toUpperCase();
     const ip = ports.clientIp(request);
     const methods = [...ALLOWED_METHODS];
-    const cors = corsHeaders(request.headers.get("origin"), ports.cors.allowedOrigins, methods);
-    cors["Access-Control-Allow-Headers"] =
-      "Content-Type, Authorization, Last-Event-ID, X-Shenron-Owner";
-    cors["Access-Control-Expose-Headers"] = "X-Stream-Id, ETag";
+    const cors: Record<string, string> = isPublicCorsPath(path)
+      ? {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": methods.join(", "),
+          "Access-Control-Allow-Headers":
+            "Content-Type, Authorization, Last-Event-ID, X-Shenron-Owner, Mcp-Session-Id, MCP-Protocol-Version",
+          "Access-Control-Expose-Headers": "X-Stream-Id, ETag, Mcp-Session-Id",
+          "Access-Control-Max-Age": "600",
+        }
+      : {
+          ...corsHeaders(request.headers.get("origin"), ports.cors.allowedOrigins, methods),
+          "Access-Control-Allow-Headers":
+            "Content-Type, Authorization, Last-Event-ID, X-Shenron-Owner",
+          "Access-Control-Expose-Headers": "X-Stream-Id, ETag",
+        };
     const finish = (response: Response) => {
       log({
         event: `${o.service}.api`,

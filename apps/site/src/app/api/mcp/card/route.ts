@@ -18,19 +18,31 @@ interface UpstreamCard {
   version?: string;
 }
 
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-headers": "accept, authorization, content-type",
+};
+
+export function OPTIONS(): Response {
+  return new Response(null, { status: 204, headers: CORS });
+}
+
 export async function GET(): Promise<Response> {
   const upstream = mcpUpstream();
-  if (!upstream) return Response.json({ error: "MCP server not deployed" }, { status: 404 });
+  if (!upstream) {
+    return Response.json({ error: "MCP server not deployed" }, { status: 404, headers: CORS });
+  }
   let tools: string[] = [];
   let elevatedTools: string[] = [];
   try {
-    const card = (await (
-      await fetch(new URL("/.well-known/mcp.json", upstream), { cache: "no-store" })
-    ).json()) as UpstreamCard;
+    const res = await fetch(new URL("/.well-known/mcp.json", upstream), { cache: "no-store" });
+    if (!res.ok) throw new Error(`upstream ${res.status}`);
+    const card = (await res.json()) as UpstreamCard;
     tools = card.tools ?? [];
     elevatedTools = card.elevatedTools ?? [];
   } catch {
-    return Response.json({ error: "MCP server unreachable" }, { status: 502 });
+    return Response.json({ error: "MCP server unreachable" }, { status: 502, headers: CORS });
   }
   return Response.json(
     {
@@ -45,6 +57,6 @@ export async function GET(): Promise<Response> {
       elevatedToolCount: elevatedTools.length,
       elevatedTools,
     },
-    { headers: { "access-control-allow-origin": "*", "cache-control": "public, max-age=600" } },
+    { headers: { ...CORS, "cache-control": "public, max-age=600" } },
   );
 }

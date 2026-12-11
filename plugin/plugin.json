@@ -1,7 +1,7 @@
 {
   "name": "shenron",
-  "version": "1.4.6",
-  "description": "Dragon Ball universe & Shenron repo plugin: sourced canon & Japanese lexicon, databooks OCR, Toriyama SVG, codebase best practices, autonomous Agent Home, and cloud/web MCP for dragonballfr.com.",
+  "version": "1.4.7",
+  "description": "Dragon Ball universe & Shenron (dragonballfr.com) standalone plugin: sourced offline facts, canon arbiter, Japanese lexicon, databooks OCR, Toriyama SVG, public REST/OpenAPI 3.1 API, and public Streamable HTTP MCP.",
   "author": {
     "name": "aphrody-dev",
     "email": "contact@aphrody.com"

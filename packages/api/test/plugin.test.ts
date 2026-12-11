@@ -169,8 +169,17 @@ describe("plugin endpoints", () => {
   );
 
   test("index, exports in four formats and files, with a revalidating ETag", async () => {
-    const index = await api.request("https://dragonballfr.com/api/public/plugin");
+    const index = await api.request("https://dragonballfr.com/api/public/plugin", {
+      headers: { origin: "https://example.com" },
+    });
     expect(index.status).toBe(200);
+    expect(index.headers.get("access-control-allow-origin")).toBe("*");
+    const preflight = await api.request("https://dragonballfr.com/api/public/plugin", {
+      method: "OPTIONS",
+      headers: { origin: "https://example.com" },
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
     const body = (await index.json()) as { files: { path: string; url: string }[] };
     expect(body.files.some((f) => f.path === ".claude-plugin/plugin.json")).toBe(true);
 
