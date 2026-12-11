@@ -276,6 +276,15 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number>(-1);
   const [editorItem, setEditorItem] = useState<GalleryItem | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [brokenIds, setBrokenIds] = useState<Set<string>>(() => new Set());
+  const markBroken = useCallback((id: string) => {
+    setBrokenIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
   const [convertingId, setConvertingId] = useState<string | null>(null);
 
   // Public upload modal state
@@ -638,1016 +647,1044 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
         </div>
       }
     >
-      {/* Cinema Studio Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-white/10 bg-[#141210]/90 px-5 py-4 shadow-lg">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-              {t("title")}
-            </h1>
-            <Badge variant="secondary">{t("capabilitiesBadge")}</Badge>
-          </div>
-          <p className="text-xs text-white/65 sm:text-sm">{t("subtitle")}</p>
-        </div>
-
-        {/* View Mode Switcher */}
-        <fieldset
-          aria-label={t("viewModeAria")}
-          className="inline-flex items-center rounded-xl border border-white/15 bg-black/50 p-1"
-        >
-          {VIEW_MODES.map(({ id, labelKey, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setViewMode(id)}
-              aria-pressed={viewMode === id}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                viewMode === id
-                  ? "bg-[#FF850D] text-[#0F0F0F]"
-                  : "text-white/75 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t(labelKey)}</span>
-            </button>
-          ))}
-        </fieldset>
-      </header>
-
-      {/* Smart Search, Dynamic Facets & Complete Sort Toolbar */}
-      <section
-        aria-label={t("toolbarAria")}
-        className="space-y-3 rounded-2xl border border-white/10 bg-[#141210]/90 p-4 shadow-lg"
-      >
-        {/* Row 1: Smart Fuzzy Search + Entity Facet + Sort + Per-page */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[260px] flex-1">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-white/50"
-              aria-hidden="true"
-            />
-            <label htmlFor={`${idPrefix}-search`} className="sr-only">
-              {t("searchAria")}
-            </label>
-            <input
-              ref={searchInputRef}
-              id={`${idPrefix}-search`}
-              type="search"
-              value={query}
-              onChange={(e) => {
-                const next = e.target.value;
-                setQuery(next);
-                setPage(1);
-                if (next.trim() && sort !== "relevance") setSort("relevance");
-              }}
-              placeholder={t("searchPlaceholder")}
-              aria-label={t("searchAria")}
-              className="w-full rounded-xl border border-white/15 bg-black/55 py-2.5 pl-10 pr-16 text-sm text-white placeholder:text-white/45 focus:border-[#FF850D] focus:outline-hidden"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  setPage(1);
-                }}
-                aria-label={t("clearSearch")}
-                className="absolute right-2.5 top-2 rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            ) : (
-              <kbd className="pointer-events-none absolute right-3 top-2.5 hidden rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-white/50 sm:inline">
-                {"/"}
-              </kbd>
-            )}
+      <div className="min-w-0 max-w-full overflow-x-clip space-y-4">
+        {/* Cinema Studio Header */}
+        <header className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-white/10 bg-[#141210]/90 px-5 py-4 shadow-lg">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+                {t("title")}
+              </h1>
+              <Badge variant="secondary">{t("capabilitiesBadge")}</Badge>
+            </div>
+            <p className="text-xs text-white/65 sm:text-sm">{t("subtitle")}</p>
           </div>
 
-          <label className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white/80">
-            <span className="text-white/55">{t("entityLabel")}</span>
-            <select
-              value={entity}
-              onChange={(e) => {
-                setEntity(e.target.value as EntityFilter);
-                setPage(1);
-              }}
-              aria-label={t("entityFilterAria")}
-              className="bg-transparent text-xs font-semibold text-white focus:outline-hidden"
-            >
-              <option value="all" className="bg-[#141210] text-white">
-                {t("allCount", { count: data.total })}
-              </option>
-              {ENTITY_ORDER.map((id) => {
-                const count = entityCounts[id] ?? 0;
-                if (count === 0 && entity !== id) return null;
-                return (
-                  <option key={id} value={id} className="bg-[#141210] text-white">
-                    {t("optionCount", { label: resolveEntityLabel(id), count })}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-
-          <label className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white/80">
-            <ArrowUpDown className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value as GallerySort);
-                setPage(1);
-              }}
-              aria-label={t("sortAria")}
-              className="bg-transparent text-xs font-semibold text-white focus:outline-hidden"
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id} className="bg-[#141210] text-white">
-                  {t(opt.labelKey)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white/80">
-            <span className="text-white/55">{t("perPageLabel")}</span>
-            <select
-              value={limit}
-              onChange={(e) => {
-                setLimit(Number(e.target.value));
-                setPage(1);
-              }}
-              aria-label={t("perPageAria")}
-              className="bg-transparent font-mono text-xs font-semibold text-white focus:outline-hidden"
-            >
-              {LIMIT_OPTIONS.map((n) => (
-                <option key={n} value={n} className="bg-[#141210] text-white">
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {/* Row 2: Quick Search Suggestion Chips */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="mr-1 text-white/50">{t("suggestionsLabel")}</span>
-          {QUICK_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              onClick={() => {
-                setQuery(chip);
-                setSort("relevance");
-                setPage(1);
-              }}
-              className={`rounded-full border px-2.5 py-0.5 text-xs transition ${
-                query.toLowerCase() === chip.toLowerCase()
-                  ? "border-[#FF850D] bg-[#FF850D]/20 text-[#FF850D]"
-                  : "border-white/10 bg-white/5 text-white/75 hover:border-white/25 hover:text-white"
-              }`}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-
-        {/* Row 3: Dynamic Buckets (Collections) Facets */}
-        {bucketEntries.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
-            <span className="inline-flex items-center gap-1 pr-1 text-xs text-white/55">
-              <Layers className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
-              {t("collectionsLabel")}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setBucket("all");
-                setPage(1);
-              }}
-              aria-pressed={bucket === "all"}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                bucket === "all"
-                  ? "bg-[#FF850D] font-bold text-[#0F0F0F]"
-                  : "border border-white/10 bg-white/5 text-white/75 hover:bg-white/10"
-              }`}
-            >
-              {t("allCollections")}
-            </button>
-            {bucketEntries.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                onClick={() => {
-                  setBucket(entry.id);
-                  setPage(1);
-                }}
-                aria-pressed={bucket === entry.id}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  bucket === entry.id
-                    ? "bg-[#FF850D] font-bold text-[#0F0F0F]"
-                    : "border border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
-                }`}
-              >
-                <span>{entry.label}</span>
-                <span className="font-mono text-[10px] opacity-75">{entry.count}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Row 4: Media Kind Pills + Linked/Orphan Filter + Series Pills */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            {KIND_FILTERS.map(({ id, labelKey, Icon }) => (
+          {/* View Mode Switcher */}
+          <fieldset
+            aria-label={t("viewModeAria")}
+            className="inline-flex items-center rounded-xl border border-white/15 bg-black/50 p-1"
+          >
+            {VIEW_MODES.map(({ id, labelKey, Icon }) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => {
-                  setKind(id);
-                  setPage(1);
-                }}
-                aria-pressed={kind === id}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  kind === id
+                onClick={() => setViewMode(id)}
+                aria-pressed={viewMode === id}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  viewMode === id
                     ? "bg-[#FF850D] text-[#0F0F0F]"
-                    : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/10"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t(labelKey)}</span>
-                <span className="font-mono text-[11px] opacity-75">
-                  {data.facets?.byKind?.[id] ?? data.counts[id]}
-                </span>
               </button>
             ))}
+          </fieldset>
+        </header>
 
-            <span className="hidden h-4 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
+        {/* Smart Search, Dynamic Facets & Complete Sort Toolbar */}
+        <section
+          aria-label={t("toolbarAria")}
+          className="space-y-3 rounded-2xl border border-white/10 bg-[#141210]/90 p-4 shadow-lg"
+        >
+          {/* Row 1: Smart Fuzzy Search + Entity Facet + Sort + Per-page */}
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+            <div className="relative min-w-0 w-full flex-1 sm:min-w-[260px]">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-white/50"
+                aria-hidden="true"
+              />
+              <label htmlFor={`${idPrefix}-search`} className="sr-only">
+                {t("searchAria")}
+              </label>
+              <input
+                ref={searchInputRef}
+                id={`${idPrefix}-search`}
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setQuery(next);
+                  setPage(1);
+                  if (next.trim() && sort !== "relevance") setSort("relevance");
+                }}
+                placeholder={t("searchPlaceholder")}
+                aria-label={t("searchAria")}
+                className="w-full rounded-xl border border-white/15 bg-black/55 py-2.5 pl-10 pr-16 text-sm text-white placeholder:text-white/45 focus:border-[#FF850D] focus:outline-hidden"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setPage(1);
+                  }}
+                  aria-label={t("clearSearch")}
+                  className="absolute right-2.5 top-2 rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <kbd className="pointer-events-none absolute right-3 top-2.5 hidden rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-white/50 sm:inline">
+                  {"/"}
+                </kbd>
+              )}
+            </div>
 
-            {linkedOptions.map(({ id, label, count, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  setLinked(id);
+            <label className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white/80">
+              <span className="text-white/55">{t("entityLabel")}</span>
+              <select
+                value={entity}
+                onChange={(e) => {
+                  setEntity(e.target.value as EntityFilter);
                   setPage(1);
                 }}
-                aria-pressed={linked === id}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition ${
-                  linked === id
-                    ? "bg-white font-semibold text-black"
-                    : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                aria-label={t("entityFilterAria")}
+                className="bg-transparent text-xs font-semibold text-white focus:outline-hidden"
+              >
+                <option value="all" className="bg-[#141210] text-white">
+                  {t("allCount", { count: data.total })}
+                </option>
+                {ENTITY_ORDER.map((id) => {
+                  const count = entityCounts[id] ?? 0;
+                  if (count === 0 && entity !== id) return null;
+                  return (
+                    <option key={id} value={id} className="bg-[#141210] text-white">
+                      {t("optionCount", { label: resolveEntityLabel(id), count })}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+
+            <label className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white/80">
+              <ArrowUpDown className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
+              <select
+                value={sort}
+                onChange={(e) => {
+                  setSort(e.target.value as GallerySort);
+                  setPage(1);
+                }}
+                aria-label={t("sortAria")}
+                className="bg-transparent text-xs font-semibold text-white focus:outline-hidden"
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id} className="bg-[#141210] text-white">
+                    {t(opt.labelKey)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white/80">
+              <span className="text-white/55">{t("perPageLabel")}</span>
+              <select
+                value={limit}
+                onChange={(e) => {
+                  setLimit(Number(e.target.value));
+                  setPage(1);
+                }}
+                aria-label={t("perPageAria")}
+                className="bg-transparent font-mono text-xs font-semibold text-white focus:outline-hidden"
+              >
+                {LIMIT_OPTIONS.map((n) => (
+                  <option key={n} value={n} className="bg-[#141210] text-white">
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {/* Row 2: Quick Search Suggestion Chips */}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="mr-1 text-white/50">{t("suggestionsLabel")}</span>
+            {QUICK_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => {
+                  setQuery(chip);
+                  setSort("relevance");
+                  setPage(1);
+                }}
+                className={`rounded-full border px-2.5 py-0.5 text-xs transition ${
+                  query.toLowerCase() === chip.toLowerCase()
+                    ? "border-[#FF850D] bg-[#FF850D]/20 text-[#FF850D]"
+                    : "border-white/10 bg-white/5 text-white/75 hover:border-white/25 hover:text-white"
                 }`}
               >
-                {Icon && <Icon className="h-3 w-3" aria-hidden="true" />}
-                <span>{label}</span>
-                <span className="font-mono text-[10px] opacity-75">{count}</span>
+                {chip}
               </button>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setSeries("all");
-                setPage(1);
-              }}
-              aria-pressed={series === "all"}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                series === "all"
-                  ? "bg-white font-semibold text-black"
-                  : "border border-white/10 bg-white/5 text-white/75 hover:bg-white/10"
-              }`}
-            >
-              {t("allSeries")}
-            </button>
-            {seriesEntries.map((s) => (
+          {/* Row 3: Dynamic Buckets (Collections) Facets */}
+          {bucketEntries.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
+              <span className="inline-flex items-center gap-1 pr-1 text-xs text-white/55">
+                <Layers className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
+                {t("collectionsLabel")}
+              </span>
               <button
-                key={s.id}
                 type="button"
                 onClick={() => {
-                  setSeries(s.id);
+                  setBucket("all");
                   setPage(1);
                 }}
-                aria-pressed={series === s.id}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  series === s.id
+                aria-pressed={bucket === "all"}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  bucket === "all"
+                    ? "bg-[#FF850D] font-bold text-[#0F0F0F]"
+                    : "border border-white/10 bg-white/5 text-white/75 hover:bg-white/10"
+                }`}
+              >
+                {t("allCollections")}
+              </button>
+              {bucketEntries.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => {
+                    setBucket(entry.id);
+                    setPage(1);
+                  }}
+                  aria-pressed={bucket === entry.id}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                    bucket === entry.id
+                      ? "bg-[#FF850D] font-bold text-[#0F0F0F]"
+                      : "border border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
+                  }`}
+                >
+                  <span>{entry.label}</span>
+                  <span className="font-mono text-[10px] opacity-75">{entry.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Row 4: Media Kind Pills + Linked/Orphan Filter + Series Pills */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {KIND_FILTERS.map(({ id, labelKey, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setKind(id);
+                    setPage(1);
+                  }}
+                  aria-pressed={kind === id}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    kind === id
+                      ? "bg-[#FF850D] text-[#0F0F0F]"
+                      : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/10"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t(labelKey)}</span>
+                  <span className="font-mono text-[11px] opacity-75">
+                    {data.facets?.byKind?.[id] ?? data.counts[id]}
+                  </span>
+                </button>
+              ))}
+
+              <span className="hidden h-4 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
+
+              {linkedOptions.map(({ id, label, count, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setLinked(id);
+                    setPage(1);
+                  }}
+                  aria-pressed={linked === id}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition ${
+                    linked === id
+                      ? "bg-white font-semibold text-black"
+                      : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                  }`}
+                >
+                  {Icon && <Icon className="h-3 w-3" aria-hidden="true" />}
+                  <span>{label}</span>
+                  <span className="font-mono text-[10px] opacity-75">{count}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSeries("all");
+                  setPage(1);
+                }}
+                aria-pressed={series === "all"}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  series === "all"
                     ? "bg-white font-semibold text-black"
                     : "border border-white/10 bg-white/5 text-white/75 hover:bg-white/10"
                 }`}
               >
-                <span>{s.label}</span>
-                {s.count > 0 && <span className="font-mono text-[10px] opacity-70">{s.count}</span>}
+                {t("allSeries")}
               </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Row 5: Live Result Counter, Reset, Page Status & API Link */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-xs text-white/60">
-          <div className="flex flex-wrap items-center gap-3">
-            <span>
-              {loading
-                ? t("searching")
-                : t("resultsSummary", {
-                    shown: displayedItems.length,
-                    total: data.total,
-                    page: currentPage,
-                    totalPages,
-                  })}
-              {query ? t("fuzzyForQuery", { query }) : ""}
-            </span>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="inline-flex items-center gap-1 rounded-md border border-[#FF850D]/40 bg-[#FF850D]/10 px-2 py-0.5 text-xs font-semibold text-[#FF850D] hover:bg-[#FF850D]/20"
-              >
-                <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                {t("resetFilters")}
-              </button>
-            )}
-          </div>
-          <a
-            href="/api/gallery"
-            target="_blank"
-            rel="noreferrer"
-            className="font-mono text-[11px] text-[#FF850D] hover:underline"
-          >
-            {t("apiLinkLabel")}
-          </a>
-        </div>
-      </section>
-
-      {/* Gallery Content: Empty / Grid / List / Mosaic */}
-      {displayedItems.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-[#141210]/80 p-12 text-center text-sm text-white/70">
-          <p>{t("emptyState")}</p>
-          <div className="flex flex-wrap gap-2">
-            {hasActiveFilters && (
-              <Button variant="secondary" size="sm" onClick={resetAllFilters}>
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("resetFilters")}
-              </Button>
-            )}
-            <Button variant="primary" size="sm" onClick={() => setUploadOpen(true)}>
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("uploadMedia")}
-            </Button>
-          </div>
-        </div>
-      ) : viewMode === "grid" ? (
-        <section
-          aria-label={t("gridAria")}
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-        >
-          {displayedItems.map((item, itemIdx) => {
-            const isChecked = selectedIds.includes(item.id);
-            const isOrphan = item.linked === false || item.entityType === "orphan";
-            return (
-              <article
-                key={item.id}
-                className={`group flex flex-col overflow-hidden rounded-2xl border bg-[#141210]/90 transition ${
-                  isChecked
-                    ? "border-[#FF850D] ring-1 ring-[#FF850D]/50"
-                    : "border-white/10 hover:border-[#FF850D]/60"
-                }`}
-              >
-                <div className="relative w-full overflow-hidden bg-black/60">
-                  <AspectRatio ratio={16 / 10} fit="cover">
-                    <button
-                      type="button"
-                      onClick={() => setLightboxIndex(itemIdx)}
-                      aria-label={t("openLargeAria", { title: item.title })}
-                      className="h-full w-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF850D]"
-                    >
-                      <img
-                        src={item.thumbnailUrl}
-                        alt={item.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                      />
-                    </button>
-                  </AspectRatio>
-                  <button
-                    type="button"
-                    onClick={() => toggleSelect(item.id)}
-                    aria-label={
-                      isChecked
-                        ? t("deselectAria", { title: item.title })
-                        : t("selectAria", { title: item.title })
-                    }
-                    aria-pressed={isChecked}
-                    className={`absolute left-2.5 top-2.5 inline-flex h-6 w-6 items-center justify-center rounded-md border transition ${
-                      isChecked
-                        ? "border-[#FF850D] bg-[#FF850D] text-[#0F0F0F]"
-                        : "border-white/30 bg-black/70 text-transparent hover:border-white"
-                    }`}
-                  >
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                  <span className="pointer-events-none absolute bottom-2 left-2.5 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] font-bold text-[#FF850D]">
-                    {item.kind === "video" ? t("videoGifBadge") : item.kind.toUpperCase()}
-                  </span>
-                  {isOrphan && (
-                    <span className="pointer-events-none absolute bottom-2 right-2.5 rounded-md border border-amber-400/40 bg-black/85 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
-                      {t("orphanBadge")}
-                    </span>
+              {seriesEntries.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    setSeries(s.id);
+                    setPage(1);
+                  }}
+                  aria-pressed={series === s.id}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                    series === s.id
+                      ? "bg-white font-semibold text-black"
+                      : "border border-white/10 bg-white/5 text-white/75 hover:bg-white/10"
+                  }`}
+                >
+                  <span>{s.label}</span>
+                  {s.count > 0 && (
+                    <span className="font-mono text-[10px] opacity-70">{s.count}</span>
                   )}
-                  <span className="pointer-events-none absolute right-2.5 top-2.5 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] text-white/90">
-                    {item.series}
-                  </span>
-                </div>
+                </button>
+              ))}
+            </div>
+          </div>
 
-                <div className="flex flex-1 flex-col gap-2 p-3.5">
-                  <div className="line-clamp-1 text-sm font-bold text-white" title={item.title}>
-                    {item.title}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60">
-                    <span className="rounded bg-white/10 px-1.5 py-0.5 text-white/80">
-                      {resolveEntityLabel(item.entityType)}
-                    </span>
-                    <span className="font-mono text-[10px] text-white/45">{item.mimeType}</span>
-                    {item.author && (
-                      <span className="truncate">{t("byAuthor", { author: item.author })}</span>
-                    )}
-                  </div>
-
-                  {/* Quick Convert Strip */}
-                  <div className="flex items-center gap-1 pt-0.5 text-[11px]">
-                    <span className="text-white/45">{t("convertLabel")}</span>
-                    {QUICK_FORMATS.map((fmt) => (
-                      <button
-                        key={fmt}
-                        type="button"
-                        disabled={convertingId === `${item.id}:${fmt}`}
-                        onClick={() => void handleQuickConvert(item, fmt)}
-                        className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] uppercase text-white/80 hover:border-[#FF850D]/60 hover:text-[#FF850D] disabled:opacity-40"
-                      >
-                        {fmt}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyUrl(item.url)}
-                      aria-label={t("copyCdnUrlAria", { title: item.title })}
-                      title={t("copyCdnUrlTitle")}
-                      className="ml-auto rounded p-1 text-white/55 hover:bg-white/10 hover:text-white"
-                    >
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  {/* Primary Card Actions */}
-                  <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditorItem(item)}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#FF850D] px-2.5 py-1.5 text-xs font-bold text-[#0F0F0F] transition hover:brightness-110"
-                    >
-                      <Paintbrush className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t("editCanvas")}
-                    </button>
-                    <a
-                      href={item.downloadUrl}
-                      download
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={t("downloadAria", { title: item.title })}
-                      title={t("downloadOriginalTitle")}
-                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/10"
-                    >
-                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                    <a
-                      href={item.composeUrl}
-                      download={`${item.id}-card.svg`}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={t("cardSvgAria", { title: item.title })}
-                      title={t("cardSvgTitle")}
-                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/10"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
-                    </a>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          {/* Row 5: Live Result Counter, Reset, Page Status & API Link */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-xs text-white/60">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>
+                {loading
+                  ? t("searching")
+                  : t("resultsSummary", {
+                      shown: displayedItems.length,
+                      total: data.total,
+                      page: currentPage,
+                      totalPages,
+                    })}
+                {query ? t("fuzzyForQuery", { query }) : ""}
+              </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#FF850D]/40 bg-[#FF850D]/10 px-2 py-0.5 text-xs font-semibold text-[#FF850D] hover:bg-[#FF850D]/20"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  {t("resetFilters")}
+                </button>
+              )}
+            </div>
+            <a
+              href="/api/gallery"
+              target="_blank"
+              rel="noreferrer"
+              className="font-mono text-[11px] text-[#FF850D] hover:underline"
+            >
+              {t("apiLinkLabel")}
+            </a>
+          </div>
         </section>
-      ) : viewMode === "list" ? (
-        <section
-          aria-label={t("listAria")}
-          className="overflow-x-auto rounded-2xl border border-white/10 bg-[#141210]/90 shadow-lg"
-        >
-          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-white/10 text-white/55">
-                <th className="w-10 px-3 py-3">
-                  <span className="sr-only">{t("colSelection")}</span>
-                </th>
-                <th className="px-3 py-3 font-semibold">{t("colMedia")}</th>
-                <th className="px-3 py-3 font-semibold">{t("colEntity")}</th>
-                <th className="px-3 py-3 font-semibold">{t("colSeries")}</th>
-                <th className="px-3 py-3 font-semibold">{t("colFormat")}</th>
-                <th className="px-3 py-3 font-semibold">{t("colTags")}</th>
-                <th className="px-3 py-3 text-right font-semibold">{t("colActions")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/10">
-              {displayedItems.map((item, itemIdx) => {
-                const isChecked = selectedIds.includes(item.id);
-                const isOrphan = item.linked === false || item.entityType === "orphan";
-                return (
-                  <tr
-                    key={item.id}
-                    className={`transition ${isChecked ? "bg-[#FF850D]/10" : "hover:bg-white/5"}`}
-                  >
-                    <td className="px-3 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleSelect(item.id)}
-                        aria-label={
-                          isChecked
-                            ? t("deselectAria", { title: item.title })
-                            : t("selectAria", { title: item.title })
-                        }
-                        aria-pressed={isChecked}
-                        className={`inline-flex h-5 w-5 items-center justify-center rounded border ${
-                          isChecked
-                            ? "border-[#FF850D] bg-[#FF850D] text-[#0F0F0F]"
-                            : "border-white/25 bg-black/40 text-transparent hover:border-white"
-                        }`}
-                      >
-                        <Check className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </td>
-                    <td className="px-3 py-2.5">
+
+        {/* Gallery Content: Empty / Grid / List / Mosaic */}
+        {displayedItems.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-[#141210]/80 p-12 text-center text-sm text-white/70">
+            <p>{t("emptyState")}</p>
+            <div className="flex flex-wrap gap-2">
+              {hasActiveFilters && (
+                <Button variant="secondary" size="sm" onClick={resetAllFilters}>
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("resetFilters")}
+                </Button>
+              )}
+              <Button variant="primary" size="sm" onClick={() => setUploadOpen(true)}>
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("uploadMedia")}
+              </Button>
+            </div>
+          </div>
+        ) : viewMode === "grid" ? (
+          <section
+            aria-label={t("gridAria")}
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          >
+            {displayedItems.map((item, itemIdx) => {
+              const isChecked = selectedIds.includes(item.id);
+              const isOrphan = item.linked === false || item.entityType === "orphan";
+              return (
+                <article
+                  key={item.id}
+                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-[#141210]/90 transition ${
+                    isChecked
+                      ? "border-[#FF850D] ring-1 ring-[#FF850D]/50"
+                      : "border-white/10 hover:border-[#FF850D]/60"
+                  }`}
+                >
+                  <div className="relative w-full overflow-hidden bg-black/60">
+                    <AspectRatio ratio={16 / 10} fit="cover">
                       <button
                         type="button"
                         onClick={() => setLightboxIndex(itemIdx)}
-                        className="flex items-center gap-3 text-left hover:text-[#FF850D]"
+                        aria-label={t("openLargeAria", { title: item.title })}
+                        className="h-full w-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF850D]"
                       >
+                        {brokenIds.has(item.id) ? (
+                          <div className="flex h-full w-full items-center justify-center bg-black/70 text-white/30">
+                            <ImageIcon className="h-8 w-8" aria-hidden="true" />
+                          </div>
+                        ) : (
+                          <img
+                            src={item.thumbnailUrl}
+                            alt={item.title}
+                            loading="lazy"
+                            decoding="async"
+                            onError={() => markBroken(item.id)}
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          />
+                        )}
+                      </button>
+                    </AspectRatio>
+                    <button
+                      type="button"
+                      onClick={() => toggleSelect(item.id)}
+                      aria-label={
+                        isChecked
+                          ? t("deselectAria", { title: item.title })
+                          : t("selectAria", { title: item.title })
+                      }
+                      aria-pressed={isChecked}
+                      className={`absolute left-2.5 top-2.5 inline-flex h-6 w-6 items-center justify-center rounded-md border transition ${
+                        isChecked
+                          ? "border-[#FF850D] bg-[#FF850D] text-[#0F0F0F]"
+                          : "border-white/30 bg-black/70 text-transparent hover:border-white"
+                      }`}
+                    >
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <span className="pointer-events-none absolute bottom-2 left-2.5 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] font-bold text-[#FF850D]">
+                      {item.kind === "video" ? t("videoGifBadge") : item.kind.toUpperCase()}
+                    </span>
+                    {isOrphan && (
+                      <span className="pointer-events-none absolute bottom-2 right-2.5 rounded-md border border-amber-400/40 bg-black/85 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                        {t("orphanBadge")}
+                      </span>
+                    )}
+                    <span className="pointer-events-none absolute right-2.5 top-2.5 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] text-white/90">
+                      {item.series}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-1 flex-col gap-2 p-3.5">
+                    <div className="line-clamp-1 text-sm font-bold text-white" title={item.title}>
+                      {item.title}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60">
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-white/80">
+                        {resolveEntityLabel(item.entityType)}
+                      </span>
+                      <span className="font-mono text-[10px] text-white/45">{item.mimeType}</span>
+                      {item.author && (
+                        <span className="truncate">{t("byAuthor", { author: item.author })}</span>
+                      )}
+                    </div>
+
+                    {/* Quick Convert Strip */}
+                    <div className="flex items-center gap-1 pt-0.5 text-[11px]">
+                      <span className="text-white/45">{t("convertLabel")}</span>
+                      {QUICK_FORMATS.map((fmt) => (
+                        <button
+                          key={fmt}
+                          type="button"
+                          disabled={convertingId === `${item.id}:${fmt}`}
+                          onClick={() => void handleQuickConvert(item, fmt)}
+                          className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] uppercase text-white/80 hover:border-[#FF850D]/60 hover:text-[#FF850D] disabled:opacity-40"
+                        >
+                          {fmt}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyUrl(item.url)}
+                        aria-label={t("copyCdnUrlAria", { title: item.title })}
+                        title={t("copyCdnUrlTitle")}
+                        className="ml-auto rounded p-1 text-white/55 hover:bg-white/10 hover:text-white"
+                      >
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    {/* Primary Card Actions */}
+                    <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditorItem(item)}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#FF850D] px-2.5 py-1.5 text-xs font-bold text-[#0F0F0F] transition hover:brightness-110"
+                      >
+                        <Paintbrush className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t("editCanvas")}
+                      </button>
+                      <a
+                        href={item.downloadUrl}
+                        download
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={t("downloadAria", { title: item.title })}
+                        title={t("downloadOriginalTitle")}
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/10"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                      <a
+                        href={item.composeUrl}
+                        download={`${item.id}-card.svg`}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={t("cardSvgAria", { title: item.title })}
+                        title={t("cardSvgTitle")}
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/10"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        ) : viewMode === "list" ? (
+          <section
+            aria-label={t("listAria")}
+            className="overflow-x-auto rounded-2xl border border-white/10 bg-[#141210]/90 shadow-lg"
+          >
+            <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-white/10 text-white/55">
+                  <th className="w-10 px-3 py-3">
+                    <span className="sr-only">{t("colSelection")}</span>
+                  </th>
+                  <th className="px-3 py-3 font-semibold">{t("colMedia")}</th>
+                  <th className="px-3 py-3 font-semibold">{t("colEntity")}</th>
+                  <th className="px-3 py-3 font-semibold">{t("colSeries")}</th>
+                  <th className="px-3 py-3 font-semibold">{t("colFormat")}</th>
+                  <th className="px-3 py-3 font-semibold">{t("colTags")}</th>
+                  <th className="px-3 py-3 text-right font-semibold">{t("colActions")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {displayedItems.map((item, itemIdx) => {
+                  const isChecked = selectedIds.includes(item.id);
+                  const isOrphan = item.linked === false || item.entityType === "orphan";
+                  return (
+                    <tr
+                      key={item.id}
+                      className={`transition ${isChecked ? "bg-[#FF850D]/10" : "hover:bg-white/5"}`}
+                    >
+                      <td className="px-3 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleSelect(item.id)}
+                          aria-label={
+                            isChecked
+                              ? t("deselectAria", { title: item.title })
+                              : t("selectAria", { title: item.title })
+                          }
+                          aria-pressed={isChecked}
+                          className={`inline-flex h-5 w-5 items-center justify-center rounded border ${
+                            isChecked
+                              ? "border-[#FF850D] bg-[#FF850D] text-[#0F0F0F]"
+                              : "border-white/25 bg-black/40 text-transparent hover:border-white"
+                          }`}
+                        >
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIndex(itemIdx)}
+                          className="flex items-center gap-3 text-left hover:text-[#FF850D]"
+                        >
+                          {brokenIds.has(item.id) ? (
+                            <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded-md border border-white/10 bg-black/70 text-white/30">
+                              <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                            </div>
+                          ) : (
+                            <img
+                              src={item.thumbnailUrl}
+                              alt={item.title}
+                              loading="lazy"
+                              decoding="async"
+                              onError={() => markBroken(item.id)}
+                              className="h-10 w-16 shrink-0 rounded-md border border-white/10 object-cover"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <div className="max-w-[240px] truncate font-semibold text-white">
+                              {item.title}
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[11px] text-white/50">
+                              {item.author && <span>{t("byAuthor", { author: item.author })}</span>}
+                              {isOrphan && (
+                                <span className="text-amber-300">{t("unservedLabel")}</span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      </td>
+                      <td className="px-3 py-2.5 text-white/80">
+                        {resolveEntityLabel(item.entityType)}
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-white/85">{item.series}</td>
+                      <td className="px-3 py-2.5 font-mono text-[11px] text-white/60">
+                        {item.mimeType}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <div className="flex max-w-[180px] flex-wrap gap-1">
+                          {item.tags.slice(0, 3).map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/75"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditorItem(item)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#FF850D] px-2.5 py-1 text-[11px] font-bold text-[#0F0F0F] hover:brightness-110"
+                          >
+                            <Paintbrush className="h-3 w-3" aria-hidden="true" />
+                            {t("canvasShort")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleQuickConvert(item, "webp")}
+                            className="rounded-lg border border-white/15 px-2 py-1 font-mono text-[10px] text-white/85 hover:bg-white/10"
+                          >
+                            {tw("formatWebp")}
+                          </button>
+                          <a
+                            href={item.downloadUrl}
+                            download
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={t("downloadAria", { title: item.title })}
+                            className="rounded-lg border border-white/15 p-1.5 text-white/85 hover:bg-white/10"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                          <a
+                            href={item.contextUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={t("jsonContextAria", { title: item.title })}
+                            className="rounded-lg border border-white/15 p-1.5 text-white/85 hover:bg-white/10"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        ) : (
+          <section
+            aria-label={t("mosaicAria")}
+            className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+          >
+            {displayedItems.map((item, itemIdx) => (
+              <div
+                key={item.id}
+                className="overflow-hidden rounded-xl border border-white/10 bg-black/60"
+              >
+                <Overlay
+                  showOn="hover-or-focus"
+                  scrim="dark"
+                  position="bottom"
+                  content={
+                    <div className="w-full p-2">
+                      <div className="line-clamp-1 text-xs font-bold text-white">{item.title}</div>
+                      <div className="mt-1 flex items-center justify-between gap-1">
+                        <span className="font-mono text-[10px] text-[#FF850D]">{item.series}</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setEditorItem(item)}
+                            aria-label={t("editCanvasAria", { title: item.title })}
+                            className="rounded bg-[#FF850D] p-1 text-[#0F0F0F]"
+                          >
+                            <Paintbrush className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                          <a
+                            href={item.downloadUrl}
+                            download
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={t("downloadAria", { title: item.title })}
+                            className="rounded bg-white/15 p-1 text-white hover:bg-white/25"
+                          >
+                            <Download className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                >
+                  <AspectRatio ratio={1} fit="cover">
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIndex(itemIdx)}
+                      aria-label={t("openItemAria", { title: item.title })}
+                      className="h-full w-full"
+                    >
+                      {brokenIds.has(item.id) ? (
+                        <div className="flex h-full w-full items-center justify-center bg-black/70 text-white/30">
+                          <ImageIcon className="h-8 w-8" aria-hidden="true" />
+                        </div>
+                      ) : (
                         <img
                           src={item.thumbnailUrl}
                           alt={item.title}
                           loading="lazy"
-                          className="h-10 w-16 shrink-0 rounded-md border border-white/10 object-cover"
+                          decoding="async"
+                          onError={() => markBroken(item.id)}
+                          className="h-full w-full object-cover"
                         />
-                        <div className="min-w-0">
-                          <div className="max-w-[240px] truncate font-semibold text-white">
-                            {item.title}
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[11px] text-white/50">
-                            {item.author && <span>{t("byAuthor", { author: item.author })}</span>}
-                            {isOrphan && (
-                              <span className="text-amber-300">{t("unservedLabel")}</span>
-                            )}
-                          </div>
-                        </div>
-                      </button>
-                    </td>
-                    <td className="px-3 py-2.5 text-white/80">
-                      {resolveEntityLabel(item.entityType)}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-white/85">{item.series}</td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-white/60">
-                      {item.mimeType}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <div className="flex max-w-[180px] flex-wrap gap-1">
-                        {item.tags.slice(0, 3).map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/75"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setEditorItem(item)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#FF850D] px-2.5 py-1 text-[11px] font-bold text-[#0F0F0F] hover:brightness-110"
-                        >
-                          <Paintbrush className="h-3 w-3" aria-hidden="true" />
-                          {t("canvasShort")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleQuickConvert(item, "webp")}
-                          className="rounded-lg border border-white/15 px-2 py-1 font-mono text-[10px] text-white/85 hover:bg-white/10"
-                        >
-                          {tw("formatWebp")}
-                        </button>
-                        <a
-                          href={item.downloadUrl}
-                          download
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={t("downloadAria", { title: item.title })}
-                          className="rounded-lg border border-white/15 p-1.5 text-white/85 hover:bg-white/10"
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                        <a
-                          href={item.contextUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={t("jsonContextAria", { title: item.title })}
-                          className="rounded-lg border border-white/15 p-1.5 text-white/85 hover:bg-white/10"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
-      ) : (
-        <section
-          aria-label={t("mosaicAria")}
-          className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
-        >
-          {displayedItems.map((item, itemIdx) => (
-            <div
-              key={item.id}
-              className="overflow-hidden rounded-xl border border-white/10 bg-black/60"
-            >
-              <Overlay
-                showOn="hover-or-focus"
-                scrim="dark"
-                position="bottom"
-                content={
-                  <div className="w-full p-2">
-                    <div className="line-clamp-1 text-xs font-bold text-white">{item.title}</div>
-                    <div className="mt-1 flex items-center justify-between gap-1">
-                      <span className="font-mono text-[10px] text-[#FF850D]">{item.series}</span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setEditorItem(item)}
-                          aria-label={t("editCanvasAria", { title: item.title })}
-                          className="rounded bg-[#FF850D] p-1 text-[#0F0F0F]"
-                        >
-                          <Paintbrush className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                        <a
-                          href={item.downloadUrl}
-                          download
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={t("downloadAria", { title: item.title })}
-                          className="rounded bg-white/15 p-1 text-white hover:bg-white/25"
-                        >
-                          <Download className="h-3 w-3" aria-hidden="true" />
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                }
-              >
-                <AspectRatio ratio={1} fit="cover">
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIndex(itemIdx)}
-                    aria-label={t("openItemAria", { title: item.title })}
-                    className="h-full w-full"
-                  >
-                    <img
-                      src={item.thumbnailUrl}
-                      alt={item.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                </AspectRatio>
-              </Overlay>
-            </div>
-          ))}
-        </section>
-      )}
+                      )}
+                    </button>
+                  </AspectRatio>
+                </Overlay>
+              </div>
+            ))}
+          </section>
+        )}
 
-      {/* Real Server-backed Pagination Bar */}
-      {totalPages > 1 && (
-        <nav
-          aria-label={t("paginationAria")}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#141210]/90 px-4 py-3 text-xs text-white/75"
-        >
-          <span>{t("pageSummary", { page: currentPage, totalPages, total: data.total })}</span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => goToPage(currentPage - 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black/40 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("previous")}
-            </button>
-            {pageNumbers.map((entry, idx) =>
-              entry === "ellipsis" ? (
-                <span
-                  key={idx === 1 ? "ellipsis-start" : "ellipsis-end"}
-                  className="px-1.5 text-white/45"
-                >
-                  {"…"}
-                </span>
-              ) : (
-                <button
-                  key={entry}
-                  type="button"
-                  onClick={() => goToPage(entry)}
-                  aria-current={entry === currentPage ? "page" : undefined}
-                  className={`min-w-8 rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition ${
-                    entry === currentPage
-                      ? "bg-[#FF850D] text-[#0F0F0F]"
-                      : "border border-white/15 bg-black/40 text-white/80 hover:bg-white/10"
-                  }`}
-                >
-                  {entry}
-                </button>
-              ),
-            )}
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => goToPage(currentPage + 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black/40 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
-            >
-              {t("next")}
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </nav>
-      )}
-
-      {/* Multi-select Batch Bar */}
-      {selectedItems.length > 0 && (
-        <section
-          aria-label={t("batchAria")}
-          className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-[#FF850D]/50 bg-[#141210]/95 px-4 py-2.5 text-xs text-white shadow-2xl backdrop-blur-xs"
-        >
-          <Badge variant="primary">{t("selectedCount", { count: selectedItems.length })}</Badge>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              void handleCopyUrl(
-                selectedItems.map((i) => i.url).join("\n"),
-                t("urlsCopied", { count: selectedItems.length }),
-              )
-            }
+        {/* Real Server-backed Pagination Bar */}
+        {totalPages > 1 && (
+          <nav
+            aria-label={t("paginationAria")}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#141210]/90 px-4 py-3 text-xs text-white/75"
           >
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("copyCdnUrls")}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              const first = selectedItems[0];
-              if (first) window.open(first.contextUrl, "_blank", "noopener,noreferrer");
-            }}
-          >
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("openContext")}
-          </Button>
-          <button
-            type="button"
-            onClick={() => setSelectedIds(displayedItems.map((i) => i.id))}
-            className="rounded-lg px-2 py-1 text-white/75 hover:bg-white/10 hover:text-white"
-          >
-            {t("selectAll")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedIds([])}
-            aria-label={t("clearSelectionAria")}
-            className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </section>
-      )}
-
-      {/* Astryx Lightbox with Pinch/Wheel/Keyboard Zoom, Swipe & Studio Actions */}
-      <Lightbox
-        isOpen={lightboxIndex >= 0}
-        onOpenChange={(open) => {
-          if (!open) setLightboxIndex(-1);
-        }}
-        media={lightboxMedia}
-        index={Math.max(0, lightboxIndex)}
-        onIndexChange={setLightboxIndex}
-        hasZoom
-      />
-
-      {/* Interactive HTML5 Canvas Editor & Format Converter Modal */}
-      {editorItem && (
-        <GalleryCanvasEditor
-          item={editorItem}
-          onClose={() => setEditorItem(null)}
-          onPublished={() => {
-            setKind("community");
-            setBucket("all");
-            setEntity("all");
-            setLinked("all");
-            setPage(1);
-            void fetchGallery({
-              q: "",
-              kind: "community",
-              entity: "all",
-              series: "all",
-              linked: "all",
-              bucket: "all",
-              sort: "newest",
-              page: 1,
-              limit,
-            });
-          }}
-        />
-      )}
-
-      {/* Public Upload Modal with Drag-and-Drop Preview */}
-      {uploadOpen && (
-        <dialog
-          open
-          aria-modal="true"
-          aria-label={t("uploadDialogAria")}
-          className="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center bg-transparent p-4 text-white"
-        >
-          <button
-            type="button"
-            aria-label={t("closeUploadAria")}
-            onClick={() => setUploadOpen(false)}
-            className="fixed inset-0 bg-black/85 backdrop-blur-xs"
-          />
-          <form
-            onSubmit={(e) => void handlePublicUpload(e)}
-            className="relative z-10 w-full max-w-lg space-y-4 rounded-2xl border border-white/15 bg-[#141210] p-6 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white">{t("uploadDialogTitle")}</h2>
+            <span>{t("pageSummary", { page: currentPage, totalPages, total: data.total })}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setUploadOpen(false)}
-                aria-label={t("closeUploadAria")}
-                className="rounded-lg p-1 text-white/70 hover:bg-white/10 hover:text-white"
+                disabled={currentPage <= 1}
+                onClick={() => goToPage(currentPage - 1)}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black/40 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("previous")}
+              </button>
+              {pageNumbers.map((entry, idx) =>
+                entry === "ellipsis" ? (
+                  <span
+                    key={idx === 1 ? "ellipsis-start" : "ellipsis-end"}
+                    className="px-1.5 text-white/45"
+                  >
+                    {"…"}
+                  </span>
+                ) : (
+                  <button
+                    key={entry}
+                    type="button"
+                    onClick={() => goToPage(entry)}
+                    aria-current={entry === currentPage ? "page" : undefined}
+                    className={`min-w-8 rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition ${
+                      entry === currentPage
+                        ? "bg-[#FF850D] text-[#0F0F0F]"
+                        : "border border-white/15 bg-black/40 text-white/80 hover:bg-white/10"
+                    }`}
+                  >
+                    {entry}
+                  </button>
+                ),
+              )}
+              <button
+                type="button"
+                disabled={currentPage >= totalPages}
+                onClick={() => goToPage(currentPage + 1)}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black/40 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
+              >
+                {t("next")}
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
-            <p className="text-xs text-white/65">{t("uploadHint")}</p>
+          </nav>
+        )}
 
-            {/* Drag-and-Drop Zone */}
-            <label
-              htmlFor={`${idPrefix}-upload-file`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setUploadDragActive(true);
-              }}
-              onDragLeave={() => setUploadDragActive(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setUploadDragActive(false);
-                const dropped = e.dataTransfer.files?.[0] ?? null;
-                if (dropped) handleUploadFilePick(dropped);
-              }}
-              className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-5 text-center transition ${
-                uploadDragActive
-                  ? "border-[#FF850D] bg-[#FF850D]/10"
-                  : "border-white/20 bg-black/40 hover:border-white/40"
-              }`}
+        {/* Multi-select Batch Bar */}
+        {selectedItems.length > 0 && (
+          <section
+            aria-label={t("batchAria")}
+            className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-[#FF850D]/50 bg-[#141210]/95 px-4 py-2.5 text-xs text-white shadow-2xl backdrop-blur-xs"
+          >
+            <Badge variant="primary">{t("selectedCount", { count: selectedItems.length })}</Badge>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                void handleCopyUrl(
+                  selectedItems.map((i) => i.url).join("\n"),
+                  t("urlsCopied", { count: selectedItems.length }),
+                )
+              }
             >
-              {uploadPreviewUrl ? (
-                <img
-                  src={uploadPreviewUrl}
-                  alt={t("uploadPreviewAlt")}
-                  className="max-h-36 rounded-lg object-contain"
-                />
-              ) : (
-                <Upload className="h-6 w-6 text-[#FF850D]" aria-hidden="true" />
-              )}
-              <span className="text-xs font-medium text-white/85">
-                {uploadFile
-                  ? t("uploadFileInfo", {
-                      name: uploadFile.name,
-                      kb: (uploadFile.size / 1024).toFixed(1),
-                    })
-                  : t("uploadDropzonePrompt")}
-              </span>
-              <input
-                id={`${idPrefix}-upload-file`}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                onChange={(e) => handleUploadFilePick(e.target.files?.[0] ?? null)}
-                aria-label={t("uploadFileAria")}
-                className="hidden"
-              />
-            </label>
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("copyCdnUrls")}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                const first = selectedItems[0];
+                if (first) window.open(first.contextUrl, "_blank", "noopener,noreferrer");
+              }}
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("openContext")}
+            </Button>
+            <button
+              type="button"
+              onClick={() => setSelectedIds(displayedItems.map((i) => i.id))}
+              className="rounded-lg px-2 py-1 text-white/75 hover:bg-white/10 hover:text-white"
+            >
+              {t("selectAll")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              aria-label={t("clearSelectionAria")}
+              className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </section>
+        )}
 
-            <div className="space-y-3">
-              <div>
-                <label
-                  htmlFor={`${idPrefix}-upload-title`}
-                  className="mb-1 block text-xs text-white/75"
+        {/* Astryx Lightbox with Pinch/Wheel/Keyboard Zoom, Swipe & Studio Actions */}
+        <Lightbox
+          isOpen={lightboxIndex >= 0}
+          onOpenChange={(open) => {
+            if (!open) setLightboxIndex(-1);
+          }}
+          media={lightboxMedia}
+          index={Math.max(0, lightboxIndex)}
+          onIndexChange={setLightboxIndex}
+          hasZoom
+        />
+
+        {/* Interactive HTML5 Canvas Editor & Format Converter Modal */}
+        {editorItem && (
+          <GalleryCanvasEditor
+            item={editorItem}
+            onClose={() => setEditorItem(null)}
+            onPublished={() => {
+              setKind("community");
+              setBucket("all");
+              setEntity("all");
+              setLinked("all");
+              setPage(1);
+              void fetchGallery({
+                q: "",
+                kind: "community",
+                entity: "all",
+                series: "all",
+                linked: "all",
+                bucket: "all",
+                sort: "newest",
+                page: 1,
+                limit,
+              });
+            }}
+          />
+        )}
+
+        {/* Public Upload Modal with Drag-and-Drop Preview */}
+        {uploadOpen && (
+          <dialog
+            open
+            aria-modal="true"
+            aria-label={t("uploadDialogAria")}
+            className="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center bg-transparent p-4 text-white"
+          >
+            <button
+              type="button"
+              aria-label={t("closeUploadAria")}
+              onClick={() => setUploadOpen(false)}
+              className="fixed inset-0 bg-black/85 backdrop-blur-xs"
+            />
+            <form
+              onSubmit={(e) => void handlePublicUpload(e)}
+              className="relative z-10 w-full max-w-lg space-y-4 rounded-2xl border border-white/15 bg-[#141210] p-6 shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-white">{t("uploadDialogTitle")}</h2>
+                <button
+                  type="button"
+                  onClick={() => setUploadOpen(false)}
+                  aria-label={t("closeUploadAria")}
+                  className="rounded-lg p-1 text-white/70 hover:bg-white/10 hover:text-white"
                 >
-                  {t("uploadTitleLabel")}
-                </label>
-                <input
-                  id={`${idPrefix}-upload-title`}
-                  type="text"
-                  value={uploadTitle}
-                  onChange={(e) => setUploadTitle(e.target.value)}
-                  placeholder={t("uploadTitlePlaceholder")}
-                  required
-                  aria-label={t("uploadTitleLabel")}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white focus:border-[#FF850D] focus:outline-hidden"
-                />
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
               </div>
+              <p className="text-xs text-white/65">{t("uploadHint")}</p>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Drag-and-Drop Zone */}
+              <label
+                htmlFor={`${idPrefix}-upload-file`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setUploadDragActive(true);
+                }}
+                onDragLeave={() => setUploadDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setUploadDragActive(false);
+                  const dropped = e.dataTransfer.files?.[0] ?? null;
+                  if (dropped) handleUploadFilePick(dropped);
+                }}
+                className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-5 text-center transition ${
+                  uploadDragActive
+                    ? "border-[#FF850D] bg-[#FF850D]/10"
+                    : "border-white/20 bg-black/40 hover:border-white/40"
+                }`}
+              >
+                {uploadPreviewUrl ? (
+                  <img
+                    src={uploadPreviewUrl}
+                    alt={t("uploadPreviewAlt")}
+                    className="max-h-36 rounded-lg object-contain"
+                  />
+                ) : (
+                  <Upload className="h-6 w-6 text-[#FF850D]" aria-hidden="true" />
+                )}
+                <span className="text-xs font-medium text-white/85">
+                  {uploadFile
+                    ? t("uploadFileInfo", {
+                        name: uploadFile.name,
+                        kb: (uploadFile.size / 1024).toFixed(1),
+                      })
+                    : t("uploadDropzonePrompt")}
+                </span>
+                <input
+                  id={`${idPrefix}-upload-file`}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={(e) => handleUploadFilePick(e.target.files?.[0] ?? null)}
+                  aria-label={t("uploadFileAria")}
+                  className="hidden"
+                />
+              </label>
+
+              <div className="space-y-3">
                 <div>
                   <label
-                    htmlFor={`${idPrefix}-upload-series`}
+                    htmlFor={`${idPrefix}-upload-title`}
                     className="mb-1 block text-xs text-white/75"
                   >
-                    {t("uploadSeriesLabel")}
-                  </label>
-                  <select
-                    id={`${idPrefix}-upload-series`}
-                    value={uploadSeries}
-                    onChange={(e) => setUploadSeries(e.target.value)}
-                    aria-label={t("uploadSeriesAria")}
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white focus:border-[#FF850D] focus:outline-hidden"
-                  >
-                    {UPLOAD_SERIES_OPTIONS.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label
-                    htmlFor={`${idPrefix}-upload-author`}
-                    className="mb-1 block text-xs text-white/75"
-                  >
-                    {t("uploadAuthorLabel")}
+                    {t("uploadTitleLabel")}
                   </label>
                   <input
-                    id={`${idPrefix}-upload-author`}
+                    id={`${idPrefix}-upload-title`}
                     type="text"
-                    value={uploadAuthor}
-                    onChange={(e) => setUploadAuthor(e.target.value)}
-                    placeholder={t("uploadAuthorPlaceholder")}
-                    aria-label={t("uploadAuthorAria")}
+                    value={uploadTitle}
+                    onChange={(e) => setUploadTitle(e.target.value)}
+                    placeholder={t("uploadTitlePlaceholder")}
+                    required
+                    aria-label={t("uploadTitleLabel")}
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white focus:border-[#FF850D] focus:outline-hidden"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-upload-series`}
+                      className="mb-1 block text-xs text-white/75"
+                    >
+                      {t("uploadSeriesLabel")}
+                    </label>
+                    <select
+                      id={`${idPrefix}-upload-series`}
+                      value={uploadSeries}
+                      onChange={(e) => setUploadSeries(e.target.value)}
+                      aria-label={t("uploadSeriesAria")}
+                      className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white focus:border-[#FF850D] focus:outline-hidden"
+                    >
+                      {UPLOAD_SERIES_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-upload-author`}
+                      className="mb-1 block text-xs text-white/75"
+                    >
+                      {t("uploadAuthorLabel")}
+                    </label>
+                    <input
+                      id={`${idPrefix}-upload-author`}
+                      type="text"
+                      value={uploadAuthor}
+                      onChange={(e) => setUploadAuthor(e.target.value)}
+                      placeholder={t("uploadAuthorPlaceholder")}
+                      aria-label={t("uploadAuthorAria")}
+                      className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white focus:border-[#FF850D] focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor={`${idPrefix}-upload-tags`}
+                    className="mb-1 block text-xs text-white/75"
+                  >
+                    {t("uploadTagsLabel")}
+                  </label>
+                  <input
+                    id={`${idPrefix}-upload-tags`}
+                    type="text"
+                    value={uploadTags}
+                    onChange={(e) => setUploadTags(e.target.value)}
+                    placeholder={t("uploadTagsPlaceholder")}
+                    aria-label={t("uploadTagsAria")}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white focus:border-[#FF850D] focus:outline-hidden"
                   />
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor={`${idPrefix}-upload-tags`}
-                  className="mb-1 block text-xs text-white/75"
-                >
-                  {t("uploadTagsLabel")}
-                </label>
-                <input
-                  id={`${idPrefix}-upload-tags`}
-                  type="text"
-                  value={uploadTags}
-                  onChange={(e) => setUploadTags(e.target.value)}
-                  placeholder={t("uploadTagsPlaceholder")}
-                  aria-label={t("uploadTagsAria")}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white focus:border-[#FF850D] focus:outline-hidden"
-                />
+              {uploadStatus && <p className="font-mono text-xs text-[#FF850D]">{uploadStatus}</p>}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="secondary" size="sm" onClick={() => setUploadOpen(false)}>
+                  {t("cancel")}
+                </Button>
+                <Button variant="primary" size="sm" type="submit" disabled={uploading}>
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  {uploading ? t("sending") : t("publish")}
+                </Button>
               </div>
-            </div>
-
-            {uploadStatus && <p className="font-mono text-xs text-[#FF850D]">{uploadStatus}</p>}
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="secondary" size="sm" onClick={() => setUploadOpen(false)}>
-                {t("cancel")}
-              </Button>
-              <Button variant="primary" size="sm" type="submit" disabled={uploading}>
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                {uploading ? t("sending") : t("publish")}
-              </Button>
-            </div>
-          </form>
-        </dialog>
-      )}
+            </form>
+          </dialog>
+        )}
+      </div>
     </TvPageFrame>
   );
 }

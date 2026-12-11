@@ -718,6 +718,7 @@ function EpisodeDetailsSection({
                   src={prevEp.thumbnail}
                   alt={prevEp.title}
                   loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                 />
                 {prevEp.duration && (
@@ -765,6 +766,7 @@ function EpisodeDetailsSection({
                   src={nextEp.thumbnail}
                   alt={nextEp.title}
                   loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                 />
                 {nextEp.duration && (
@@ -812,6 +814,7 @@ function EpisodeDetailsSection({
                   src={gif.gifUrl}
                   alt={t("gifAlt", { seconds: Math.round(gif.startSeconds) })}
                   loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform motion-reduce:transition-none group-hover:scale-[1.03]"
                 />
                 <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-mono text-white tabular-nums">
@@ -834,6 +837,7 @@ function EpisodeDetailsSection({
                     src={frame.url}
                     alt={frame.caption ?? t("frameAlt", { number: index + 1 })}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform motion-reduce:transition-none group-hover:scale-[1.03]"
                   />
                   {typeof frame.timecodeSec === "number" && (
@@ -1115,7 +1119,7 @@ function EpisodePlaylistSection({
               key={ep.id}
               href={ep.href}
               aria-current={ep.active ? "page" : undefined}
-              className={`flex gap-3 p-2 rounded-lg transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+              className={`flex gap-3 p-2 rounded-lg transition-colors group [content-visibility:auto] [contain-intrinsic-size:auto_96px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
                 ep.active ? "bg-white/[0.11]" : "hover:bg-white/[0.06]"
               }`}
             >
@@ -1126,6 +1130,7 @@ function EpisodePlaylistSection({
                   alt={ep.title}
                   className="w-full h-full object-cover"
                   loading="lazy"
+                  decoding="async"
                 />
                 {ep.duration && (
                   <span className="absolute bottom-1 right-1 bg-black/85 text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded text-[#F1F1F1]">

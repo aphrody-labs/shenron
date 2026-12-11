@@ -9,7 +9,7 @@ import { tvCanonicalUrl } from "@/lib/tv";
 
 export const dynamic = "force-dynamic";
 
-const GALLERY_TITLE = "Galerie TV Dragon Ball — Images, Vidéos, SVG & Uploads";
+const GALLERY_TITLE = "Galerie Dragon Ball — DBFR TV";
 const GALLERY_DESC =
   "Galerie publique Dragon Ball : portraits, frames, GIFs, vidéos, couvertures manga, databooks et SVG Toriyama avec recherche fuzzy et téléchargement.";
 

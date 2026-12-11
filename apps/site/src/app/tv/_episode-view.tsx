@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { excerpt } from "@/lib/episode-text";
 import { JsonLd } from "@/components/JsonLd";
@@ -16,12 +17,12 @@ import {
   resolveEpisodeSeriesCode,
 } from "@/lib/episode-series-links";
 import { ogMeta } from "@/lib/og";
-import { tvCanonicalUrl } from "@/lib/tv";
+import { isTvHostname, resolveTvHref, tvCanonicalUrl } from "@/lib/tv";
 import { tvSourcesForEpisode } from "@/lib/tv-sources";
 import { videoLanguages } from "@/lib/video-languages";
 import { T } from "@/components/T";
 
-const DEFAULT_TV_TITLE = "TV Dragon Ball — Lecteur Streaming Haute Définition";
+const DEFAULT_TV_TITLE = "Dragon Ball Streaming HD — DBFR TV";
 const DEFAULT_TV_DESCRIPTION =
   "Regardez Dragon Ball, Dragon Ball Z, GT, Kai, Super et Daima en streaming direct avec ambient lighting, raccourcis clavier et lecteur TV.";
 
@@ -121,8 +122,8 @@ export async function buildTvMetadata(options: {
   const seriesLabel = EPISODE_SERIES_LABELS[ep.series] ?? ep.series;
   const title =
     ep.number_in_series === null
-      ? `${ep.title} — ${seriesLabel} · TV Dragon Ball`
-      : `Épisode ${ep.number_in_series} : ${ep.title} — ${seriesLabel} · TV Dragon Ball`;
+      ? `${ep.title} — ${seriesLabel} · DBFR TV`
+      : `Épisode ${ep.number_in_series} : ${ep.title} — ${seriesLabel} · DBFR TV`;
   const description = excerpt(ep.synopsis) || DEFAULT_TV_DESCRIPTION;
   const sources = tvSourcesForEpisode(ep, { includeApiFailover: true });
   // Zero hollow episodes: never render a watch page without at least one playable source.
@@ -187,6 +188,10 @@ export async function renderTvPage(options: {
   const episodeSchema = buildEpisodeSchema(ep, { seriesLabel });
   const subtitles = mapEpisodeSubtitles(ep.subtitles);
 
+  const hdrs = await headers().catch(() => null);
+  const reqHost = (hdrs?.get("x-forwarded-host") || hdrs?.get("host") || "").split(",")[0]!.trim();
+  const onTvHost = isTvHostname(reqHost);
+
   const seriesOrder = Object.keys(EPISODE_SERIES_LABELS);
   const seriesCountMap = new Map((availableSeries ?? []).map((item) => [item.series, item.count]));
   const seriesTabs: TvSeriesTab[] = seriesOrder
@@ -194,7 +199,7 @@ export async function renderTvPage(options: {
     .map((code) => ({
       code,
       label: EPISODE_SERIES_LABELS[code] ?? code,
-      href: `/tv/series/${episodeSeriesSlug(code)}`,
+      href: resolveTvHref(onTvHost, `/series/${episodeSeriesSlug(code)}`),
       active: code === ep.series,
       count: seriesCountMap.get(code),
     }));
@@ -233,7 +238,7 @@ export async function renderTvPage(options: {
         ? assetUrl(item.image)
         : `/api/v1/media/card?kind=episode&id=${encodeURIComponent(String(item.id))}&format=svg`,
       duration: formatDuration(durationSec),
-      href: `/tv/watch/${episodeSlug(item)}`,
+      href: resolveTvHref(onTvHost, `/watch/${episodeSlug(item)}`),
       active: isCurrent,
       languages: [...new Set(langs)],
     };
@@ -248,9 +253,9 @@ export async function renderTvPage(options: {
 
   const airDate = ep.air_date ? ep.air_date * 1000 : undefined;
 
-  const canonical =
-    options.canonicalPath ??
-    (options.watchSlug ? `/tv/watch/${episodeSlug(ep)}` : `/tv?ep=${ep.id}`);
+  const canonicalSubpath = (
+    options.canonicalPath ?? (options.watchSlug ? `/watch/${episodeSlug(ep)}` : `/?ep=${ep.id}`)
+  ).replace(/^\/tv(?=\/|$|\?)/, "");
 
   return (
     <>
@@ -268,7 +273,7 @@ export async function renderTvPage(options: {
         initialFrames={initialFrames}
         episodesList={episodesList}
         seriesTabs={seriesTabs}
-        canonicalUrl={`${SITE_URL}${canonical}`}
+        canonicalUrl={tvCanonicalUrl(canonicalSubpath || "/")}
       />
     </>
   );

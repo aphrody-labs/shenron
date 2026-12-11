@@ -32,10 +32,10 @@ export async function generateMetadata({
   const description =
     rawDescription.length > 160 ? `${rawDescription.slice(0, 157).trimEnd()}…` : rawDescription;
   return {
-    title: `${m.title} — Shenron TV`,
+    title: `${m.title} — DBFR TV`,
     description,
     ...ogMeta({
-      title: `${m.title} — Shenron TV`,
+      title: `${m.title} — DBFR TV`,
       description,
       image: m.poster ? assetUrl(m.poster) : undefined,
       video: m.video_url || m.stream_url || undefined,

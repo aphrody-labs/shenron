@@ -148,6 +148,20 @@ function titleFromPath(path: string): string {
   );
 }
 
+/** Expired/ephemeral Discord CDN attachment URLs return 404 once `ex=` elapses. */
+function isEphemeralDiscordUrl(url: string): boolean {
+  return /^https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\//i.test(url);
+}
+
+/** Strip Discord markdown (`**`, `__`, `~~`, backticks) and leading emoji/channel prefixes from news titles. */
+function cleanDiscordTitle(raw: string): string {
+  return raw
+    .replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\s・|│›»–—-]+/u, "")
+    .replace(/(\*\*|__|~~|`)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function staticToriyamaSvgItems(): GalleryItem[] {
   const specs = [
     {
@@ -690,7 +704,8 @@ async function buildPublicGalleryCorpus(): Promise<GalleryItem[]> {
   const seenUrls = new Set<string>(allItems.map((item) => item.url));
 
   const pushUnique = (item: GalleryItem) => {
-    if (seenUrls.has(item.url)) return;
+    if (!item.url || isEphemeralDiscordUrl(item.url) || seenUrls.has(item.url)) return;
+    if (item.thumbnailUrl && isEphemeralDiscordUrl(item.thumbnailUrl)) return;
     allItems.push(item);
     seenUrls.add(item.url);
     if (item.thumbnailUrl) seenUrls.add(item.thumbnailUrl);
@@ -1395,9 +1410,10 @@ async function buildPublicGalleryCorpus(): Promise<GalleryItem[]> {
   for (const article of news) {
     const img = assetUrl(article.image);
     if (!img) continue;
+    const cleanTitle = cleanDiscordTitle(article.title) || article.title;
     pushUnique({
       id: `news-${article.id}`,
-      title: article.title,
+      title: cleanTitle,
       titleJa: article.titleJa,
       kind: "image",
       entityType: "news",
@@ -1408,7 +1424,7 @@ async function buildPublicGalleryCorpus(): Promise<GalleryItem[]> {
       url: img,
       downloadUrl: img,
       contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
-      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(article.title)}&layout=card&embed=1`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(cleanTitle)}&layout=card&embed=1`,
       tags: ["news", "actualite", article.category ?? ""].filter(Boolean),
       linked: true,
       bucket: "news",

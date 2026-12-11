@@ -10,11 +10,11 @@ import { TvMoviesView } from "@/components/tv/TvMoviesView";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Films & OAV — Shenron TV",
+  title: "Films & OAV — DBFR TV",
   description:
-    "Tous les films, téléfilms et OAV Dragon Ball, Z, GT, Super et Daima en streaming sur Shenron TV.",
+    "Tous les films, téléfilms et OAV Dragon Ball, Z, GT, Super et Daima en streaming sur DBFR TV.",
   ...ogMeta({
-    title: "Films & OAV Dragon Ball — Shenron TV",
+    title: "Films & OAV Dragon Ball — DBFR TV",
     description: "Tous les longs métrages, téléfilms et OAV Dragon Ball en streaming VF et VOSTFR.",
     type: "website",
     canonical: tvCanonicalUrl("/movies"),
