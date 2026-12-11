@@ -1,0 +1,32 @@
+---
+title: アカウント・サイト設定・管理
+description: リーダーアカウント（お気に入り・視聴進捗）、動的サイト設定、VFS、プラグイン出力、fail-closed 管理エンドポイント。
+section: api-reference
+order: 6
+---
+
+## リーダーアカウント（お気に入り & TV 視聴進捗）
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/account/session" auth="public" summary="現在の訪問者セッション状態を返却。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/account/favorites" auth="reader" summary="保存済みのお気に入りキャラクター・エピソード一覧。" />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/account/favorites" auth="reader" summary="お気に入り一覧を保存。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/account/watch-progress" auth="reader" summary="tv.dragonballfr.com の視聴進捗を取得。" />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/account/watch-progress" auth="reader" summary="エピソード再生位置を更新。" />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/account/watch-progress/remove" auth="reader" summary="視聴履歴からエピソードを削除。" />
+
+## 動的サイト設定 & VFS / プラグイン出力
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/site/{section}" auth="public" summary="有効なサイト設定を取得（launch, chronology, banners, home, theme）。" />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/site/{section}" auth="admin" summary="設定を PostgreSQL に保存（DB 未接続時は 503 を返却）。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/vfs/info" auth="public" summary="PostgreSQL 18 および RAG コーパスの実件数。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/plugin/export/{format}" auth="public" summary="指定形式（claude, openai, agy, json）でプラグインバンドルを出力。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/plugin/archive.tar.gz" auth="public" summary="完全なプラグインアーカイブを取得。" />
+
+## 管理エンドポイント（fail-closed）
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/stats/totals" auth="admin" summary="プラットフォーム全体の検証済み総件数。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/economy/stats" auth="admin" summary="Discord コミュニティ経済統計。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/bots" auth="admin" summary="Discord ボット稼働状況。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health/monitoring" auth="admin" summary="全サービス詳細テレメトリ（Rust API・PostgreSQL・Redis・Workers・CDN）。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/admin/pipeline" auth="admin" summary="インデックス・OCR・メディアパイプライン状態。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/moderation/stats" auth="admin" summary="モデレーション統計。" />

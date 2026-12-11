@@ -1,0 +1,100 @@
+---
+title: Serveur MCP (Streamable HTTP)
+description: Connectez n'importe quel agent IA (Claude Web, Claude Desktop, Gemini, Cursor, Codex, Antigravity) au serveur MCP public https://dragonballfr.com/mcp sans authentification.
+section: api-reference
+order: 5
+---
+
+Le serveur **Model Context Protocol (MCP)** de Shenron est exposé publiquement en **Streamable HTTP** sur **`https://dragonballfr.com/mcp`** avec `Access-Control-Allow-Origin: *` et **aucune authentification requise** pour l'ensemble des outils Dragon Ball en lecture seule.
+
+<Endpoint method="POST" host="https://dragonballfr.com" path="/mcp" auth="public" summary="Point d'entrée JSON-RPC 2.0 Streamable HTTP (initialize, tools/list, tools/call, resources/list)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/.well-known/mcp.json" auth="public" summary="Carte de découverte MCP standardisée (CORS: *)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/mcp/card" auth="public" summary="Métadonnées complètes du serveur MCP et capacités exposées." />
+
+## Configuration clé en main par client IA
+
+### Claude Desktop, Cursor, Windsurf, Codex & Antigravity (`mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "shenron": {
+      "type": "http",
+      "url": "https://dragonballfr.com/mcp"
+    }
+  }
+}
+```
+
+### Claude Code (CLI)
+
+```bash
+claude mcp add --transport http shenron https://dragonballfr.com/mcp
+```
+
+### Claude Web & Gemini Web (zéro installation)
+
+1. Ajoutez l'URL distante `https://dragonballfr.com/mcp` dans les connecteurs MCP distants (Claude Web) ou utilisez le pack de connaissances `SHENRON-KNOWLEDGE.md` depuis la [release GitHub `v1.4.7`](https://github.com/aphrody-labs/shenron-plugin/releases/tag/v1.4.7) dans Claude Projects ou Gemini Gems.
+2. Aucune dépendance Bun, Rust ou binaire local n'est requise côté navigateur.
+
+## Test rapide en ligne de commande (`curl`)
+
+```bash
+curl -sS -X POST https://dragonballfr.com/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+## Catalogue complet des outils publics MCP
+
+### RAG, sources & recherche globale
+
+| Outil | Rôle |
+| --- | --- |
+| `dragonball.rag_search` | Recherche hybride BM25 + embeddings + reranking sur manga, databooks, Kanzenshuu et wiki |
+| `dragonball.rag_context` | Contexte complet numéroté `[n]` avec URLs absolues dans un budget `maxChars` |
+| `dragonball.rag_ask` | Réponse naturelle sourcée citant les passages récupérés |
+| `dragonball.search` | Recherche globale tolérante aux fautes sur toutes les entités du site |
+| `dragonball.sources` | Liste des 28 corpus et sources externes officiels |
+| `dragonball.sources_search` | Recherche dans les sources externes (archives, presse, interviews) |
+| `dragonball.data_coverage` | Couverture réelle indexée par corpus, type et modèle d'embeddings |
+
+### Wiki, créateurs & éditions
+
+| Outil | Rôle |
+| --- | --- |
+| `dragonball.wiki_categories` | Registre des catégories wiki avec totaux réels |
+| `dragonball.wiki_list` | Liste paginée d'une catégorie |
+| `dragonball.wiki_get` | Fiche complète d'une entité par ID ou slug |
+| `dragonball.wiki_search` | Recherche plein texte sur les fiches wiki |
+| `dragonball.wiki_variants` | Variantes et formes des personnages par saga |
+| `dragonball.wiki_contributors` | Auteurs, éditeurs, animateurs, seiyū et compositeurs |
+| `dragonball.wiki_media` | Éditions médias (tankōbon, kanzenban, full color, guides, romans) |
+
+### Canon & chronologies
+
+| Outil | Rôle |
+| --- | --- |
+| `dragonball.canon_check` | Verdict déterministe (5 rangs, score, règles, citations Toriyama, planches) |
+| `dragonball.canon_references` | Corpus de preuves filtrable par `q` et `provenance` |
+| `dragonball.timeline` | Chronologie éditoriale officielle (`era`, `kind`) |
+| `dragonball.wiki_timelines` | Continuités narratives (`manga-canon`, `anime-toei`, `movies-dbz`, `xenoverse`) |
+| `dragonball.wiki_events` | Combats, tournois et événements filtrables (`canon`, `series`, `kind`) |
+
+### Manga, databooks, lexique & communauté
+
+| Outil | Rôle |
+| --- | --- |
+| `dragonball.manga_catalog` | Point d'entrée complet (329 tomes, 979 chapitres, URLs de lecture) |
+| `dragonball.manga_volumes` / `manga_volume` | Liste des tomes ou chapitres d'un tome |
+| `dragonball.manga_chapter` / `manga_chapter_page` / `manga_page` | Lecture page à page avec transcription OCR et bulles |
+| `dragonball.manga_search` / `manga_search_pages` | Recherche OCR dans les planches manga |
+| `dragonball.databooks_search` / `databooks_plates` / `databooks_get` | Recherche dans les 448 databooks et leurs planches transcrites |
+| `dbfr_databooks` / `dbfr_pages` / `dbfr_texts` | Accès structuré au catalogue et aux textes de planches DBFR |
+| `dragonball.lexicon_search` | Recherche sur les 772 termes japonais / français / anglais |
+| `dragonball.news` / `bot_stats` / `bot_leaderboard` / `bot_commands` | Actualités Dragon Ball et statistiques communautaires publiques |
+
+<Callout type="warning" title="Outils d'écriture & administration masqués par défaut">
+  Les outils privilégiés (`dbfr_deposit`, `dragonball.admin_*`, `dragonball.site_config_*`, `db.*`, `redis.*`, `memory.*`) ne sont jamais exposés aux appelants anonymes et exigent un jeton Bearer valide ou une origine administrateur autorisée.
+</Callout>

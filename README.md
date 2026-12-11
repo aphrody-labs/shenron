@@ -9,12 +9,28 @@ Plateforme unifiée Rust/WASM + Bun derrière `dragonballfr.com` : portail web (
 | Surface          | Où                                                     | Rôle                                                                              |
 | ---------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | **Site**         | Worker Cloudflare `shenron-site` (`apps/site`, vinext) | Interface web, auth locale Better Auth, Hyperdrive vers PostgreSQL sur `n3`       |
+| **Docs**         | Worker `shenron-docs` (`apps/docs`, MDX → JSX)         | Documentation multilingue `FR / EN / JA` ([docs.dragonballfr.com](https://docs.dragonballfr.com)) |
 | **CDN**          | Worker `shenron-cdn` + bucket R2 `shenron-cdn`         | `cdn.dragonballfr.com` ([.cloudflare/wrangler.jsonc](.cloudflare/wrangler.jsonc)) |
 | **Backend Rust** | `n3`, `shenron.service` (`shenron serve`)              | API v1/public/local, serveur MCP Streamable HTTP `/mcp`, proxy média              |
 | **Bot**          | `n3`, `shenron-bot.service` (`apps/bot`)               | Bot Discord.js v14 Gateway, appelle l'API via `SHENRON_API_URL`                   |
 | **Données**      | `n3`, PostgreSQL 18 + `pgvector`                       | Schéma Drizzle `packages/db`, SQL `infra/sql`, sauvegarde `shenron ops backup-pg` |
 
-Détail des hôtes : [docs/operations/production.md](docs/operations/production.md).
+Détail des hôtes : [docs/operations/production.md](docs/operations/production.md). Documentation publique multilingue : **[docs.dragonballfr.com](https://docs.dragonballfr.com)**.
+
+## Setup clé en main (Bun obligatoire — développeurs & agents IA)
+
+> **Règle stricte** : toute exécution locale dans Shenron (installation, scripts, tests, SDK, plugin Dev) utilise **exclusivement Bun** (jamais `node`, `npm`, `yarn` ou `pnpm`). Tout agent IA doit installer Bun en premier si la commande `bun` est absente.
+
+```bash
+# macOS / Linux
+curl -fsSL https://bun.sh/install | bash && export PATH="$HOME/.bun/bin:$PATH"
+
+# Windows (PowerShell)
+powershell -c "irm bun.sh/install.ps1 | iex"
+
+# Bootstrap complet clé en main
+bun --version && bun install && just check
+```
 
 ## Livraison (GitHub Actions)
 

@@ -1,0 +1,134 @@
+---
+title: Quickstart & Turnkey Bun Setup
+description: Mandatory Bun installation, turnkey one-command agent bootstrap, REST calls, TypeScript SDK, and public MCP setup in under two minutes.
+section: getting-started
+order: 2
+---
+
+This guide gives any developer or autonomous AI agent a **turnkey setup** to query `dragonballfr.com`, run local Shenron tooling, or connect the public MCP server.
+
+<Callout type="warning" title="Strict Agent Rule: Install Bun First">
+  All local tooling (SDK, scripts, CLI, Dev plugin, test gates) requires <strong>Bun</strong>. Never use <code>node</code>, <code>npm</code>, <code>yarn</code>, or <code>pnpm</code>. If <code>bun</code> is missing in your execution environment, install it first before running any project command.
+</Callout>
+
+## 1. Install Bun (Turnkey)
+
+Run the installer for your OS and confirm `bun --version`:
+
+### macOS & Linux
+
+```bash
+curl -fsSL https://bun.sh/install | bash
+export PATH="$HOME/.bun/bin:$PATH"
+bun --version
+```
+
+### Windows (PowerShell)
+
+```powershell
+powershell -c "irm bun.sh/install.ps1 | iex"
+$env:PATH = "$env:USERPROFILE\.bun\bin;$env:PATH"
+bun --version
+```
+
+### Docker / CI Container
+
+```dockerfile
+FROM oven/bun:canary
+WORKDIR /app
+```
+
+## 2. One-Command Agent Bootstrap
+
+Verify Bun and live production connectivity in one shell block:
+
+```bash
+# 1) Ensure Bun is installed
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+
+# 2) Verify public API and MCP discovery (zero auth)
+curl -fsS https://dragonballfr.com/api/health/ready
+curl -fsS https://api.dragonballfr.com/api/v1/health
+curl -fsS https://dragonballfr.com/.well-known/mcp.json
+```
+
+Initialize a TypeScript project with `@aphrody/shenron-client`:
+
+```bash
+bun init -y
+bun add @aphrody/shenron-client
+```
+
+## 3. First TypeScript Script with Bun
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://dragonballfr.com",
+  locale: "en",
+});
+
+const [categories, canon, rag] = await Promise.all([
+  shenron.wiki.categories(),
+  shenron.canon.check("Broly Super"),
+  shenron.rag.search({ q: "Super Saiyan Namek", limit: 3 }),
+]);
+
+if (categories.ok) console.log("Categories:", categories.value.categories);
+if (canon.ok) console.log("Canon verdict:", canon.value);
+if (rag.ok) console.log("RAG passages:", rag.value.results);
+```
+
+Run directly with zero build step:
+
+```bash
+bun run index.ts
+```
+
+## 4. Direct HTTP Calls (`curl`)
+
+```bash
+# Typo-tolerant cross-entity search
+curl -s "https://dragonballfr.com/api/search?q=vegeta"
+
+# Trilingual lexicon (772 Japanese / French / English terms)
+curl -s "https://dragonballfr.com/api/public/lexicon?q=Kamehameha&lang=en"
+
+# Akira Toriyama interviews (291 indexed records)
+curl -s "https://dragonballfr.com/api/interviews/search?q=Toriyama"
+
+# Episodes by series (881 episodes across 9 series)
+curl -s "https://dragonballfr.com/api/episodes?series=DBZ&limit=5"
+
+# Resolve official Crunchyroll watch URL
+curl -s "https://dragonballfr.com/api/crunchyroll/resolve?series=DBZ&number=1"
+```
+
+## 5. Zero-Dependency MCP Connection (Claude, Gemini, Cursor, Codex, Antigravity)
+
+For cloud-only hosts (Claude Web, Gemini Web) or any MCP client, point directly to the public Streamable HTTP endpoint:
+
+```json
+{
+  "mcpServers": {
+    "shenron": {
+      "type": "http",
+      "url": "https://dragonballfr.com/mcp"
+    }
+  }
+}
+```
+
+## 6. Contributing to the Shenron Monorepo
+
+```bash
+git clone https://github.com/aphrody-labs/shenron.git
+cd shenron
+bun install
+bun run just check
+```
+
+<Callout type="note" title="Targeted Bun Tests">
+  Never run bare <code>bun test</code> at the monorepo root: always pass an explicit path (e.g. <code>bun test apps/docs/test/</code> or <code>bun --filter @aphrody/shenron-client test</code>).
+</Callout>

@@ -1,0 +1,53 @@
+---
+title: TypeScript SDK (@aphrody/shenron-client)
+description: dragonballfr.com / api.dragonballfr.com 向け公式ゼロ依存 TypeScript クライアント。Bun・Cloudflare Workers・Deno・ブラウザ完全対応。
+section: sdk-plugins
+order: 1
+---
+
+**`@aphrody/shenron-client`** は、Wiki・シリーズ・エピソード・映画・漫画・データブック・正史・年表・Crunchyroll・用語集・RAG・SSE チャット・メモリ・アカウント・VFS・MCP・管理 API をすべて型安全に呼び出せる **ランタイム依存ゼロ** の公式 SDK です。
+
+## Bun によるワンコマンド導入
+
+```bash
+# 1) Bun が未導入なら即時インストール
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+
+# 2) SDK を追加
+bun add @aphrody/shenron-client
+```
+
+## 初期化と `ApiResult<T>`
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://dragonballfr.com",
+  locale: "ja",
+  timeoutMs: 15_000,
+  token: () => process.env.SHENRON_USER_TOKEN,
+  adminToken: () => process.env.SHENRON_ADMIN_TOKEN,
+});
+
+const goku = await shenron.wiki.get("characters", "son-goku");
+if (goku.ok) {
+  console.log(goku.status, goku.etag, goku.value);
+} else {
+  // goku.kind: "http" | "timeout" | "unreachable" | "invalid_json"
+  console.error(goku.kind, goku.detail);
+}
+```
+
+## SDK 名前空間一覧
+
+| 名前空間 | 主なメソッド |
+| --- | --- |
+| ルート | `health()`, `siteHealth()`, `siteReady()`, `localHealth()`, `openApi()`, `publicStats()`, `leaderboard()`, `search(q)`, `request()`, `binary()` |
+| `wiki` | `categories()`, `list(category, query)`, `get(category, idOrSlug)` |
+| `series` / `episodes` / `movies` | `list()`, `get()`, `neighbors()`, `timeline()` |
+| `manga` / `databooks` | `list()`, `volumes()`, `chapters()`, `pages()`, `search(q)` |
+| `canon` / `timeline` / `crunchyroll` | `check(q)`, `events({ era })`, `atlas()`, `resolve({ series, number })` |
+| `lexicon` / `rag` | `list({ q, lang })`, `search({ q, limit })`, `context({ q, maxChars })` |
+| `chat` / `memory` | `models()`, `send()`, `stream()` *(SSE AsyncGenerator)*, `cancel()`, `clear()` |
+| `account` / `site` / `vfs` / `mcp` / `admin` | `session()`, `favorites()`, `watchProgress()`, `config()`, `info()`, `call()`, `monitoring()` |

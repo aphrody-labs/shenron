@@ -1,0 +1,134 @@
+---
+title: Démarrage rapide & Setup Bun
+description: Installation obligatoire de Bun, configuration clé en main pour agents IA, appels REST, SDK TypeScript et connexion MCP en moins de deux minutes.
+section: getting-started
+order: 2
+---
+
+Ce guide fournit le **setup clé en main** pour tout développeur ou agent autonome souhaitant interroger `dragonballfr.com`, exécuter les outils Shenron en local ou brancher le serveur MCP public.
+
+<Callout type="warning" title="Règle stricte pour les agents : installez Bun en priorité">
+  Toute exécution locale (SDK, scripts, CLI, plugin Dev, vérifications) exige <strong>Bun</strong>. N'utilisez jamais <code>node</code>, <code>npm</code>, <code>yarn</code> ou <code>pnpm</code>. Si <code>bun</code> n'est pas encore présent dans votre environnement, installez-le immédiatement avant toute autre commande.
+</Callout>
+
+## 1. Installer Bun (clé en main)
+
+Exécutez la commande correspondant à votre système puis vérifiez `bun --version` :
+
+### macOS & Linux
+
+```bash
+curl -fsSL https://bun.sh/install | bash
+export PATH="$HOME/.bun/bin:$PATH"
+bun --version
+```
+
+### Windows (PowerShell)
+
+```powershell
+powershell -c "irm bun.sh/install.ps1 | iex"
+$env:PATH = "$env:USERPROFILE\.bun\bin;$env:PATH"
+bun --version
+```
+
+### Docker / Conteneur CI
+
+```dockerfile
+FROM oven/bun:canary
+WORKDIR /app
+```
+
+## 2. Bootstrap agent en une commande
+
+Copiez ce bloc pour initialiser un espace de travail agent prêt à interroger Shenron via le SDK et vérifier la connectivité temps réel :
+
+```bash
+# 1) Garantir la présence de Bun
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+
+# 2) Tester l'API publique et le serveur MCP (zéro auth)
+curl -fsS https://dragonballfr.com/api/health/ready
+curl -fsS https://api.dragonballfr.com/api/v1/health
+curl -fsS https://dragonballfr.com/.well-known/mcp.json
+```
+
+Pour un projet TypeScript/Bun consommant l'API :
+
+```bash
+bun init -y
+bun add @aphrody/shenron-client
+```
+
+## 3. Premier script TypeScript avec Bun
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://dragonballfr.com",
+  locale: "fr",
+});
+
+const [categories, canon, rag] = await Promise.all([
+  shenron.wiki.categories(),
+  shenron.canon.check("Broly Super"),
+  shenron.rag.search({ q: "Super Saiyan Namek", limit: 3 }),
+]);
+
+if (categories.ok) console.log("Catégories:", categories.value.categories);
+if (canon.ok) console.log("Verdict canon:", canon.value);
+if (rag.ok) console.log("Passages RAG:", rag.value.results);
+```
+
+Exécutez directement sans étape de build :
+
+```bash
+bun run index.ts
+```
+
+## 4. Appels HTTP directs (`curl`)
+
+```bash
+# Recherche multi-entités tolérante aux fautes de frappe
+curl -s "https://dragonballfr.com/api/search?q=vegeta"
+
+# Lexique trilingue (772 termes japonais / français / anglais)
+curl -s "https://dragonballfr.com/api/public/lexicon?q=Kamehameha&lang=fr"
+
+# Interviews d'Akira Toriyama (291 archives indexées)
+curl -s "https://dragonballfr.com/api/interviews/search?q=Toriyama"
+
+# Épisodes d'une série (881 épisodes sur 9 séries)
+curl -s "https://dragonballfr.com/api/episodes?series=DBZ&limit=5"
+
+# Résolution d'un lien officiel Crunchyroll
+curl -s "https://dragonballfr.com/api/crunchyroll/resolve?series=DBZ&number=1"
+```
+
+## 5. Connexion MCP sans installation locale (Claude, Gemini, Cursor, Codex, Antigravity)
+
+Pour les environnements purement cloud (Claude Web, Gemini Web) ou tout client MCP, aucune dépendance locale n'est nécessaire : pointez vers l'URL Streamable HTTP publique :
+
+```json
+{
+  "mcpServers": {
+    "shenron": {
+      "type": "http",
+      "url": "https://dragonballfr.com/mcp"
+    }
+  }
+}
+```
+
+## 6. Développer dans le monorepo Shenron
+
+```bash
+git clone https://github.com/aphrody-labs/shenron.git
+cd shenron
+bun install
+bun run just check
+```
+
+<Callout type="note" title="Tests ciblés avec Bun">
+  Ne lancez jamais <code>bun test</code> sans argument à la racine du monorepo : passez toujours un chemin explicite (ex. <code>bun test apps/docs/test/</code> ou <code>bun --filter @aphrody/shenron-client test</code>).
+</Callout>

@@ -1,0 +1,104 @@
+---
+title: Overview
+description: Shenron platform (dragonballfr.com) — public REST API, OpenAPI 3.1, Streamable HTTP MCP server, TypeScript SDK, AI plugins, and verified Dragon Ball corpus.
+section: getting-started
+order: 1
+---
+
+**Shenron** powers the entire **dragonballfr.com** ecosystem: Dragon Ball Wiki encyclopedia, anime & movies portal, manga reader, official databooks, deterministic canon arbiter, trilingual Japanese/French/English lexicon, hybrid RAG search, and public Streamable HTTP MCP server.
+
+<StatGrid>
+  <Stat value="881" label="Episodes (9 series)" />
+  <Stat value="683" label="Indexed characters" />
+  <Stat value="448" label="Databooks & guides" />
+  <Stat value="329" label="Manga volumes (979 ch.)" />
+  <Stat value="291" label="Interviews (88 Toriyama)" />
+  <Stat value="772" label="JP/FR/EN lexicon terms" />
+  <Stat value="172" label="Site & edge routes" />
+  <Stat value="117" label="Native Rust routes" />
+</StatGrid>
+
+<Callout type="tip" title="Zero-auth public read surface">
+  All public read endpoints (`/api/public/*`, `/api/openapi.json`, `/mcp`, `/.well-known/mcp.json`) require no API key and return `Access-Control-Allow-Origin: *`. Write and admin routes stay strictly fail-closed.
+</Callout>
+
+## Explore the documentation
+
+<CardGrid>
+  <LinkCard
+    title="Quickstart & Turnkey Bun Setup"
+    href="/en/quickstart/"
+    meta="Bun + SDK + MCP"
+    description="Mandatory Bun installation, one-command agent bootstrap, TypeScript SDK, cURL, and public MCP connection."
+  />
+  <LinkCard
+    title="API Reference & OpenAPI 3.1"
+    href="/en/api/"
+    meta="172 + 117 routes"
+    description="Complete endpoint reference covering Wiki, TV, Manga, Databooks, Canon, Lexicon, RAG, SSE/WS Chat, and Admin."
+  />
+  <LinkCard
+    title="Public MCP Server"
+    href="/en/api/mcp/"
+    meta="35+ tools"
+    description="Connect Claude Web, Claude Desktop, Gemini, Cursor, Codex, and Antigravity directly to https://dragonballfr.com/mcp."
+  />
+  <LinkCard
+    title="TypeScript SDK (@aphrody/shenron-client)"
+    href="/en/client/"
+    meta="0 dependencies"
+    description="Zero-dependency typed client for Bun, Cloudflare Workers, and browsers with discriminated ApiResult and SSE streaming."
+  />
+  <LinkCard
+    title="AI Plugins (Open & Dev) & Exports"
+    href="/en/plugins/"
+    meta="v1.4.7"
+    description="Zero-dependency Open Plugin for web/desktop AI hosts, Monorepo Dev Plugin, and complete JSON/Markdown exports."
+  />
+  <LinkCard
+    title="Dragon Ball Corpus & Toriyama Interviews"
+    href="/en/corpus/"
+    meta="Verified sources"
+    description="All 9 series, 28 movies, 41 sagas, unified Age 737–784 timeline, 5-tier canon doctrine, and 291 interviews."
+  />
+</CardGrid>
+
+## Production Surfaces
+
+| Surface | Canonical URL | Runtime & Role |
+| --- | --- | --- |
+| **Main Web App & Wiki** | `https://dragonballfr.com` | Cloudflare Worker (`shenron-site`, vinext + Hyperdrive) |
+| **TV & Episodes Portal** | `https://tv.dragonballfr.com` | Dedicated portal for 9 anime series, 28 movies & timeline |
+| **Native Rust API & MCP** | `https://api.dragonballfr.com` | Unified `shenron` binary on `n3`, PostgreSQL 18 (`pgvector`) + Redis 8 |
+| **Public MCP Server** | `https://dragonballfr.com/mcp` | Streamable HTTP JSON-RPC 2.0, `/.well-known/mcp.json` |
+| **Multilingual Docs** | `https://docs.dragonballfr.com` | Cloudflare Workers Static Assets (`FR` / `EN` / `JA`, MDX → JSX) |
+| **Immutable Media CDN** | `https://cdn.dragonballfr.com` | Cloudflare Worker + R2 (`CORS: *`, covers, plates, frames) |
+
+## Turnkey Agent Setup (Bun Required)
+
+Shenron standardizes on **Bun exclusively** (never Node, npm, yarn, or pnpm) for local SDK execution, scripts, tests, and the developer plugin:
+
+```bash
+# macOS / Linux
+curl -fsSL https://bun.sh/install | bash
+
+# Windows (PowerShell)
+powershell -c "irm bun.sh/install.ps1 | iex"
+
+# Verify installation
+bun --version
+```
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://dragonballfr.com",
+  locale: "en",
+});
+
+const goku = await shenron.wiki.get("characters", "son-goku");
+if (goku.ok) {
+  console.log(goku.value);
+}
+```

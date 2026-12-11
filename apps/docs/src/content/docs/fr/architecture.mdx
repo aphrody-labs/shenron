@@ -1,0 +1,67 @@
+---
+title: Architecture & Design System
+description: Topologie Cloudflare Workers + hôte unique n3 (Rust, PostgreSQL 18, Redis 8), structure du monorepo et charte visuelle Akira Toriyama.
+section: getting-started
+order: 4
+---
+
+Shenron repose sur une architecture hybride **edge + serveur natif** conçue pour une latence minimale, des déploiements atomiques sans interruption et une zéro-dérive entre contrats TypeScript et backend Rust.
+
+## Topologie de production
+
+| Couche | Composant | Infrastructure |
+| --- | --- | --- |
+| **Edge Web & Wiki** | `shenron-site` (`apps/site`) | Cloudflare Workers + Hyperdrive (`dragonballfr.com`, `tv.dragonballfr.com`) |
+| **Edge Docs** | `shenron-docs` (`apps/docs`) | Cloudflare Workers Static Assets (`docs.dragonballfr.com`, 3 langues FR/EN/JA) |
+| **Edge CDN** | `shenron-cdn` | Cloudflare Worker + R2 (`cdn.dragonballfr.com`, images, couvertures, planches) |
+| **Backend natif** | Binaire unique `shenron` (`crates/shenron-cli`) | Hôte unique `n3` derrière Cloudflare Tunnel (`api.dragonballfr.com`) |
+| **Base de données** | PostgreSQL 18 + extension `pgvector` | Schéma Drizzle (`packages/db`) + migrations SQL (`infra/sql`) sur `n3` |
+| **Cache & temps réel** | Redis 8 | Cache requêtes, limitation de débit et coordination sur `n3` |
+| **Bot Discord** | `apps/bot` (Discord.js + Bun) | Passerelle sur `n3` consommant uniquement `SHENRON_API_URL` (jamais de connexion DB directe) |
+
+<Callout type="note" title="Frontends et bot sans accès SQL direct">
+  Conformément au contrat d'architecture Shenron, les frontends web et le bot Discord n'ouvrent jamais de connexion PostgreSQL directe : toute lecture ou écriture passe par l'API HTTP typée ou Hyperdrive contrôlé côté Worker.
+</Callout>
+
+## Structure du monorepo
+
+```text
+shenron/
+├── crates/                 # Workspace Rust (shenron-cli, shenron-api, shenron-mcp, shenron-theme…)
+├── apps/
+│   ├── site/               # Application principale dragonballfr.com & tv.dragonballfr.com
+│   ├── docs/               # Documentation multilingue docs.dragonballfr.com (MDX -> JSX)
+│   ├── activity/           # Activité Discord embarquée
+│   └── bot/                # Bot Discord.js sur Bun
+├── packages/
+│   ├── api/                # Contrats Zod, serveur Bun/Elysia, OpenAPI 3.1 (openapi/public.json)
+│   ├── client/             # SDK public @aphrody/shenron-client (0 dépendance)
+│   ├── ui/                 # Design System Shenron (tokens CSS DBZ + SVGs mesurés Toriyama)
+│   ├── db/                 # Schéma Drizzle PostgreSQL 18
+│   ├── lexicon/            # Lexique trilingue canonique (772 termes)
+│   └── config/             # URLs publiques, flags de lancement et configuration partagée
+├── plugin/                 # Plugin développeur (18 skills, 7 sous-agents, 10 références)
+├── infra/                  # Unités systemd, environment.json, tests Hurl
+└── scripts/                # Générateurs d'exports, publication R2 & synchronisation plugin
+```
+
+## Direction Artistique Shenron (Akira Toriyama)
+
+Le design system (`packages/ui/src/styles.css` et `docs/design/design-system/shenron/MASTER.md`) s'appuie sur des **mesures colorimétriques réelles** relevées sur les couvertures des tankōbon originaux et des éditions couleur d'Akira Toriyama :
+
+| Rôle | Shenron Nuit (sombre par défaut) | Shenron Jour (parchemin clair) | Origine mesurée |
+| --- | --- | --- | --- |
+| Fond principal | `#0a0a0a` | `#efe9d8` | Noir profond DB officiel / papier parchemin (`--color-os`) |
+| Surface carte | `#141410` | `#e7dfc9` | Surface élevée chaude (`--color-dbz-card`) |
+| Texte principal | `#efe9d8` | `#131b08` | Blanc os / encre de planche (`--color-encre`) |
+| Accent primaire | `#e78220` | `#c46f1b` | Orange du gi de Goku (mesuré à 27,4 %, contraste AA 7,18:1) |
+| Lien | `#ff9c48` | `#844500` | Contraste AA/AAA garanti sur Nuit et Jour |
+| Anneau focus | `#4ba8ff` | `#087cb2` | Bleu Ki (`--color-dbz-ki`) |
+| Succès / GET | `#2e9b41` | `#1b7340` | Vert des écailles de Shenron |
+
+### Identité vectorielle mesurée (`toriyama-svg`)
+
+- **Wordmark `Dragon Ball France`** (`packages/ui/src/toriyama-svg/wordmark.ts`) : tracés vectoriels officiels à dégradés jaune/rouge et nuage Kinto-Un intégré, affichés dans l'en-tête de cette documentation.
+- **Boule de cristal à 4 étoiles** (`packages/ui/src/toriyama-svg/sphere.ts`) : mesurée sur la couverture du tome 1 original (dégradé radial excentré à 11 arrêts `#fdffea` → `#ef9a2b`, cerne noir 4,5 %, étoiles `#e81f23`).
+- **Icône Kinto-Un** (`docs/design/themes/dragon-ball/assets/logo/kinto-un-mark.svg`) : favicon et pastille applicative.
+- **Typographie** : `Google Sans Flex` (interface & titres avec axe `ROND 100`), `JetBrains Mono` (code, badges HTTP, scouter), `Newsreader` (citations de sources primaires) et pile japonaise dédiée pour `lang="ja"`.

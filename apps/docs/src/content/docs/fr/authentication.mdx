@@ -1,0 +1,64 @@
+---
+title: Authentification & Sécurité
+description: Niveaux d'accès public, lecteur, propriétaire, bot et administrateur, politique CORS, cache ETag et format d'erreur standardisé.
+section: getting-started
+order: 3
+---
+
+Shenron applique une séparation stricte entre la **surface publique de lecture** (ouverte, cacheable, `CORS: *`) et les **routes privilégiées** (écriture, mémoire utilisateur, configuration du site, administration), toutes protégées en mode **fail-closed**.
+
+## Niveaux d'autorisation
+
+| Niveau | Mécanisme accepté | Périmètre |
+| --- | --- | --- |
+| `public` | Aucun en-tête requis | Wiki, séries, épisodes, films, manga, databooks, canon, chronologie, lexique, RAG public, interviews, OpenAPI, MCP lecture seule |
+| `user` / `reader` | Cookie de session signé ou `Authorization: Bearer <token>` | Session compte, favoris, progression de visionnage (`watch-progress`) |
+| `owner` | `Authorization: Bearer <token>` propriétaire | Chat IA streamé (`/api/v1/chat`), reprise/annulation de flux, WebSocket, synchronisation de conversations, mémoire, OCR |
+| `bot` | `X-Shenron-Bot-Secret` ou jeton service interne | Pont passerelle Discord.js (`apps/bot`) vers l'API Rust |
+| `admin` | `Authorization: Bearer <adminToken>`, cookie admin signé ou `CF-Access-Jwt-Assertion` (Cloudflare Access) | Configuration du site (`POST /api/v1/site/*`), monitoring, stats globales, économie, modération, pipeline et outils MCP d'écriture |
+
+<Callout type="warning" title="Politique fail-closed">
+  Si un secret serveur n'est pas configuré ou si le jeton est absent/invalide, les routes <code>owner</code>, <code>bot</code> et <code>admin</code> refusent systématiquement la requête avec <code>401 Unauthorized</code> ou <code>403 Forbidden</code>. Aucun repli permissif n'existe en production.
+</Callout>
+
+## Utilisation avec `@aphrody/shenron-client`
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://api.dragonballfr.com",
+  locale: "fr",
+  token: () => process.env.SHENRON_USER_TOKEN,
+  adminToken: () => process.env.SHENRON_ADMIN_TOKEN,
+});
+
+// Route publique : aucun en-tête Authorization envoyé
+const health = await shenron.health();
+
+// Route privilégiée : envoie automatiquement Authorization: Bearer <adminToken>
+const stats = await shenron.admin.stats();
+```
+
+## Politique CORS
+
+- **Endpoints publics** (`/api/public/*`, `/api/openapi.json`, `/mcp`, `/api/mcp/card`, `/.well-known/mcp.json`, `/plugin`, `cdn.dragonballfr.com`) : renvoient `Access-Control-Allow-Origin: *` et répondent aux pré-requêtes `OPTIONS`.
+- **Endpoints privilégiés** (`/api/agent/v1/*`, `/api/admin/*`, `/api/v1/memory*`, `POST /api/v1/site/*`) : origine restreinte au domaine `dragonballfr.com` et aux clients authentifiés.
+
+## Enveloppe d'erreur JSON standard
+
+Toute route `/api/*` (y compris une route inconnue) renvoie systématiquement du JSON avec le code HTTP exact (`400`, `401`, `403`, `404`, `413`, `429`, `500`, `502`, `503`, `504`) — jamais de page HTML 502 générique :
+
+```json
+{
+  "error": "API route not found",
+  "code": "not_found",
+  "status": 404
+}
+```
+
+## Cache HTTP, ETag & localisation
+
+- **Cache conditionnel** : les lectures publiques émettent `ETag` et `Cache-Control`. Envoyez `If-None-Match` pour recevoir `304 Not Modified` sans transférer le corps.
+- **Négociation de langue** : envoyez `Accept-Language: fr`, `en` ou `ja` (le SDK définit cet en-tête automatiquement via l'option `locale`).
+- **En-têtes de sécurité** : `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`.

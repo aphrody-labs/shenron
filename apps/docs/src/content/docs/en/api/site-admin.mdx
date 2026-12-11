@@ -1,0 +1,43 @@
+---
+title: Account, Site Config & Admin
+description: Reader account endpoints (favorites, watch progress), dynamic site configuration, VFS corpus API, plugin export endpoints, and fail-closed admin routes.
+section: api-reference
+order: 6
+---
+
+## Reader Account (Favorites & TV Watch Progress)
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/account/session" auth="public" summary="Returns current visitor session state (anonymous or signed in)." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/account/favorites" auth="reader" summary="User's saved characters, episodes, and works." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/account/favorites" auth="reader" summary="Save reader favorites." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/account/watch-progress" auth="reader" summary="Playback progress across tv.dragonballfr.com." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/account/watch-progress" auth="reader" summary="Update episode playback position." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/account/watch-progress/remove" auth="reader" summary="Remove an episode from continue-watching." />
+
+## Dynamic Site Configuration
+
+The `launch`, `chronology`, `banners`, `home`, and `theme` sections control public site behavior live without redeployment:
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/site/{section}" auth="public" summary="Read active site configuration for one section (launch, chronology, banners, home, theme)." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/site/{section}" auth="admin" summary="Persist updated configuration to PostgreSQL (returns 503 if PostgreSQL is unreachable)." />
+
+## Virtual File System (VFS) & Plugin Exports
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/vfs/info" auth="public" summary="Live PostgreSQL 18 dataset and RAG corpus totals." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/vfs/list?path=/" auth="public" summary="List virtual corpus directories." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/vfs/stat?path=<path>" auth="public" summary="Inspect metadata for a single VFS node." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/vfs/file?path=<path>" auth="public" summary="Download raw text or binary content from the VFS." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/plugin" auth="public" summary="Public plugin index and download metadata." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/plugin/export/{format}" auth="public" summary="Export plugin bundle in a target format (claude, openai, agy, json)." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/plugin/archive.tar.gz" auth="public" summary="Download complete plugin archive." />
+
+## Fail-Closed Admin Endpoints
+
+All administrative endpoints require a valid admin Bearer token, signed admin cookie, or Cloudflare Access JWT:
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/stats/totals" auth="admin" summary="Verified platform-wide entity totals." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/economy/stats" auth="admin" summary="Discord community economy statistics." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/bots" auth="admin" summary="Live Discord bot status." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health/monitoring" auth="admin" summary="Detailed service telemetry (Rust API, PostgreSQL, Redis, Workers, CDN)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/admin/pipeline" auth="admin" summary="Indexing, OCR, and media pipeline telemetry." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/moderation/stats" auth="admin" summary="Community moderation metrics." />

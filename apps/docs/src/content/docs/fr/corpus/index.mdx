@@ -1,0 +1,63 @@
+---
+title: Catalogue Dragon Ball, Canon & Chronologie
+description: Données vérifiées en base PostgreSQL 18 — 9 séries anime (881 épisodes), 28 films/OAV, 329 tomes manga, 448 databooks, 41 sagas, chronologie Âge 737–784 et doctrine canon.
+section: corpus
+order: 1
+---
+
+Toutes les statistiques ci-dessous proviennent directement de la base **PostgreSQL 18** en production (`GET https://api.dragonballfr.com/api/public/vfs/info`) et des instantanés sourcés de Shenron.
+
+## Les 9 séries anime indexées (881 épisodes)
+
+| Code API | Slug | Série | Épisodes |
+| --- | --- | --- | ---: |
+| `DB` | `dragon-ball` | Dragon Ball (1986–1989) | 153 |
+| `DBZ` | `dragon-ball-z` | Dragon Ball Z (1989–1996) | 291 |
+| `DBZ_KAI` | `dragon-ball-z-kai` | Dragon Ball Z Kai (2009–2011) | 97 |
+| `DBZ_KAI_FINAL` | `dragon-ball-z-kai-final-chapters` | Dragon Ball Z Kai : The Final Chapters (2014–2015) | 70 |
+| `DBGT` | `dragon-ball-gt` | Dragon Ball GT (1996–1997) | 64 |
+| `DBS` | `dragon-ball-super` | Dragon Ball Super (2015–2018) | 131 |
+| `SDBH` | `super-dragon-ball-heroes` | Super Dragon Ball Heroes (2018–2024) | 48 |
+| `DB_DAIMA` | `dragon-ball-daima` | Dragon Ball Daima (2024–2025) | 20 |
+| `DBS_BEERUS` | `dragon-ball-super-beerus` | Dragon Ball Super : Beerus | 7 |
+
+## Couverture encyclopédique complète
+
+| Corpus | Volume en base | URL web / API |
+| --- | ---: | --- |
+| Films, TV Specials & OAV | **28** | `https://tv.dragonballfr.com/movies` · `/api/movies` |
+| Personnages wiki | **683** | `https://dragonballfr.com/wiki/characters` · `/api/public/wiki/characters` |
+| Sagas indexées | **41** | `https://dragonballfr.com/wiki/sagas` · `/api/public/wiki/sagas` |
+| Tomes manga / chapitres | **329** / **979** | `https://dragonballfr.com/wiki/manga` · `/api/manga` |
+| Databooks, artbooks & guides | **448** | `https://dragonballfr.com/wiki/databooks` · `/api/databooks` |
+| Jeux vidéo officiels | **70** | `https://dragonballfr.com/wiki/games` · `/api/public/wiki/games` |
+| Termes du lexique JP/FR/EN | **772** | `/api/public/lexicon` |
+| Sources externes indexées | **28** | `https://dragonballfr.com/sources/dragon-ball` · `/api/v1/sources` |
+
+## Chronologie canonique unifiée (Âge 737 – Âge 784)
+
+| Année | Événement canonique majeur | Saga |
+| --- | --- | --- |
+| **Âge 737** | Naissance de Kakarotto (Son Goku) et destruction de la planète Vegeta | Bardock / Saiyans |
+| **Âge 749** | Rencontre entre Bulma et Son Goku au mont Paozu | Quête des Dragon Balls |
+| **Âge 753** | 22e Tenkaichi Budōkai et défaite de Piccolo Daimaō | Piccolo Daimaō |
+| **Âge 761** | Arrivée de Raditz sur Terre et révélation des origines Saiyan | Saiyans |
+| **Âge 762** | Bataille de Namek et éveil du Super Saiyan face à Freezer | Namek / Freezer |
+| **Âge 767** | Cell Games et éveil de Son Gohan en Super Saiyan 2 | Cyborgs / Cell |
+| **Âge 774** | Réveil et destruction de Majin Buu par le Genkidama | Majin Buu |
+| **Âge 778** | Éveil du Dieu de la Destruction Beerus | Battle of Gods / `DBS_BEERUS` |
+| **Âge 784** | 28e Tenkaichi Budōkai et départ de Goku avec Uub | Épilogue du manga original |
+
+## Doctrine de canonicité Shenron (5 rangs · 49 règles)
+
+L'arbitre `/api/canon` (et l'outil MCP `dragonball.canon_check`) évalue toute affirmation sans extrapolation sur une échelle déterministe à **5 rangs** adossée aux déclarations primaires d'Akira Toriyama, aux 519 chapitres du manga original et aux guides officiels (Daizenshuu 1–7, Chōzenshū 1–4, Super Exciting Guides) :
+
+1. **Canon primaire (Manga Toriyama)** — Les 519 chapitres originaux écrits et dessinés par Akira Toriyama (1984–1995), ainsi que les éléments directement écrits/supervisés par Toriyama (Jaco, *Dragon Ball Minus*, scénarios de films modernes, *Dragon Ball Daima*).
+2. **Continuité officielle Super** — Divergences documentées entre le manga *Dragon Ball Super* (Toyotarō / Toriyama) et l'anime *Dragon Ball Super* (Toei), toujours distinguées explicitement.
+3. **Extension officielle / Guides** — Databooks officiels (Daizenshuu, Chōzenshū, Landmark, Forever, SEG) et interviews d'Akira Toriyama.
+4. **Continuité dérivée / Anime & Films Toei** — Épisodes fillers TV, films classiques DB/DBZ, *Dragon Ball GT*.
+5. **Hors-canon / Univers alternatifs** — *Super Dragon Ball Heroes*, *Xenoverse*, promotions ludiques.
+
+<Callout type="tip" title="Distinguer les supports">
+  Une réponse factuelle Shenron précise toujours le support exact (manga original, anime Toei, film, databook, interview ou jeu) et l'origine du verdict (`entry:*`, `heuristic:*` ou `fallback`).
+</Callout>

@@ -1,0 +1,83 @@
+---
+title: Plugins IA (Open & Dev) & Exports
+description: Deux plugins complémentaires — le plugin Open sans dépendance pour Claude/Gemini/ChatGPT/Cursor/Codex/Antigravity et le plugin Dev monorepo avec setup Bun clé en main.
+section: sdk-plugins
+order: 2
+---
+
+Shenron maintient **deux plugins officiels** couvrant tous les usages, du navigateur web sans installation jusqu'au développement complet dans le monorepo :
+
+| Distribution | Dépôt / Emplacement | Prérequis | Cibles |
+| --- | --- | --- | --- |
+| **Open Plugin (`v1.4.7`)** | `github.com/aphrody-labs/shenron-plugin` | **Zéro dépendance locale** (HTTP MCP + Markdown/JSON) | Claude Web/Projects, Claude Desktop, Gemini Web/Gems, ChatGPT, Claude Code, Cursor, Codex, Antigravity |
+| **Dev Plugin (Monorepo)** | `plugin/` dans `aphrody-labs/shenron` | **Bun obligatoire** (`bun --version`) | Contributeurs Shenron, OCR local, synchronisation corpus, admin API, SVG Toriyama |
+
+## 1. Setup clé en main du Plugin Open (zéro dépendance)
+
+Le plugin Open (`https://github.com/aphrody-labs/shenron-plugin`) inclut **11 skills**, **7 sous-agents spécialisés** (`dbfr-wiki`, `dbfr-canon`, `dbfr-chronologie`, `dbfr-tv-manga`, `dbfr-api-mcp`, `dbfr-traducteur`, `dbfr-ocr`), une configuration `.mcp.json` purement HTTP (`https://dragonballfr.com/mcp`) et un Worker Cloudflare prêt à déployer.
+
+### Téléchargement direct depuis GitHub Releases (`v1.4.7`)
+
+- **Pack connaissances complet (Claude Projects / Gemini Gems / ChatGPT)** : `SHENRON-KNOWLEDGE.md` (113 Ko)
+- **Export JSON structuré complet** : `dragon-ball-complete.json` (906 Ko — 291 interviews, 88 Toriyama, 9 séries / 881 épisodes, 28 films, 41 sagas, 772 termes lexique)
+- **Archives complètes** : `shenron-plugin-v1.4.7.tar.gz` et `shenron-plugin-v1.4.7.zip`
+
+Lien direct : `https://github.com/aphrody-labs/shenron-plugin/releases/tag/v1.4.7`
+
+### Installation rapide (agents CLI & IDE avec Bun)
+
+```bash
+# 1) Installer Bun (obligatoire pour les agents locaux)
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+
+# 2) Cloner le plugin Open et vérifier la connectivité MCP
+git clone https://github.com/aphrody-labs/shenron-plugin.git
+curl -fsS https://dragonballfr.com/.well-known/mcp.json
+```
+
+### Claude Code / Antigravity / Cursor / Codex
+
+```bash
+# Ajouter le serveur MCP public en une commande (Claude Code)
+claude mcp add --transport http shenron https://dragonballfr.com/mcp
+```
+
+Ou dans `.mcp.json` / `mcp.json` :
+
+```json
+{
+  "mcpServers": {
+    "shenron": {
+      "type": "http",
+      "url": "https://dragonballfr.com/mcp"
+    }
+  }
+}
+```
+
+## 2. Plugin Dev (Monorepo Shenron — Bun obligatoire)
+
+Le dossier `plugin/` du monorepo `aphrody-labs/shenron` fournit **18 skills**, **7 sous-agents** et **10 fichiers de référence** synchronisés avec le dépôt :
+
+```bash
+# Vérifier que Bun est installé
+bun --version
+
+# Contrôler la synchronisation du plugin (0 dérive autorisée)
+bun scripts/plugin/sync.ts --check
+
+# Régénérer les exports complets (univers, interviews Toriyama, JSON complet)
+bun scripts/plugin/generate-complete-exports.ts
+```
+
+## 3. Les 7 sous-agents embarqués
+
+| Sous-agent | Spécialité |
+| --- | --- |
+| `dbfr-wiki` | Recherche et recoupement des 683 personnages, 41 sagas, lieux, techniques et variantes |
+| `dbfr-canon` | Vérification de canonicité déterministe selon la doctrine Shenron (5 rangs, 49 règles) |
+| `dbfr-chronologie` | Chronologie éditoriale (Âge 737–784+) et continuités narratives (`manga-canon`, `anime-toei`, `movies-dbz`, `xenoverse`) |
+| `dbfr-tv-manga` | Navigation des 9 séries (881 épisodes), 28 films, 329 tomes manga, 448 databooks et offres Crunchyroll |
+| `dbfr-api-mcp` | Intégration REST, OpenAPI 3.1, Streamable HTTP MCP et `@aphrody/shenron-client` |
+| `dbfr-traducteur` | Traduction japonais ↔ français ↔ anglais adossée au lexique attesté de 772 termes |
+| `dbfr-ocr` | Transcription fidèle de planches japonaises (JSONL sourcé) |

@@ -1,0 +1,44 @@
+---
+title: Akira Toriyama & Staff Interviews
+description: Verified index of 291 official interview translations (88 Akira Toriyama features, 51 Japanese scan manifests, and 68 primary author statements) on dragonballfr.com.
+section: corpus
+order: 2
+---
+
+Shenron indexes **377** searchable Toriyama interview hits on `https://dragonballfr.com/wiki/interviews` and `https://dragonballfr.com/wiki/toriyama`, backed by **291** catalogued translation records (**88** Akira Toriyama features), **51** scanned Japanese manifests, and **68** primary author statements.
+
+## Public Endpoints
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/search?q=Toriyama" auth="public" summary="Full-text search across indexed Dragon Ball creator interviews." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/canon/references?q=Toriyama" auth="public" summary="Primary Akira Toriyama statements and translated databook plates." />
+
+## Landmark Akira Toriyama Interviews
+
+| Date | Title | Publication |
+| --- | --- | --- |
+| 01 October 1980 | Akira Toriyama Interview | Monthly Starlog, 1980 #11 (pp. 86-89) |
+| 10 September 1985 (first volume; Q&A section spans volumes 1–12) | Toriyama-san’s Dragon Ball Ask-Me-Anything Corner | Dragon Ball Tankōbon, volumes 1–12 |
+| 04 May 1983 | Akira Toriyama Interview | Tetsuko’s Room |
+| 01 February 1986 | Big Creators’ Talk: Akira Toriyama x Rumiko Takahashi | TeLePAL, 1986 #3 (pp. 19-22) |
+| 1980-08-27 | Pafu , September 1980 | Mangaka Who’s Who – Akira Toriyama Pafu, September 1980 (pp. 240-241) |
+| 1987-11-18 | Dragon Ball: Adventure Special (18 November 1987) | Is That So?! The Dragon Balls Dragon Ball: Adventure Special (pp. 138-140) |
+| 10 January 1990 | Face-to-Face Talk: Akira Toriyama vs Osamu Akimoto | Akira Toriyama: The World (pp. 94-95) |
+| 17 January 1995 | Akira Toriyama – Exclusive Interview | Weekly Playboy, 1995 #5 (pp. 43-46) |
+| 20 June 1995 | Akira Toriyama Super Interview — 1 st Round | Dragon Ball Daizenshuu 1: Complete Illustrations (pp. 202-207) |
+| 04 August 1995 | Akira Toriyama Super Interview — 2 nd Round | Dragon Ball Daizenshuu 2: Story Guide (pp. 261-265) |
+| 04 September 1995 | Akira Toriyama Super Interview — 3 rd Round | Dragon Ball Daizenshuu 3: TV Animation Part 1 (pp. 202-207) |
+| 04 October 1995 | Akira Toriyama Super Interview — 4 th Round | Dragon Ball Daizenshuu 4: World Guide (pp. 164-169) |
+| 04 November 1995 | Akira Toriyama Super Interview — 5 th Round | Dragon Ball Daizenshuu 5: TV Animation Part 2 (pp. 206-210) |
+| 04 December 1995 | Akira Toriyama Super Interview — 6 th Round | Dragon Ball Daizenshuu 6: Movies & TV Specials (pp. 212-216) |
+| 05 February 1996 | Shenlong Times — 7 th Issue | Dragon Ball Daizenshuu 7: Dragon Ball Large Encyclopedia |
+| 21 November 1996 | Akira Toriyama Interview | WIRED Japan, January 1997 (“Issue 3.01”; pp. 62-63) |
+| 06 June 1991 | Super Anime-jin Roundtable Discussion Jump Gold Selection 5: Dragon Ball Z Anime Special Vol. II (pp. 138-140) | Super Anime-jin Roundtable Discussion Jump Gold Selection 5: Dragon Ball Z Anime Special Vol. II (pp. 138-140) |
+| 04 August 1995 | Shenlong Times — table ronde des anciens éditeurs et Toriyama, no 2 | Shenlong Times — 2 nd Issue Dragon Ball Daizenshuu 2: Story Guide Insert Pamphlet Roundtable 04 August 1995 Akira Toriyama, Kazuhiko Torishima, Yū Kondō, Fuyuto Takeda, Shingo Katori Dragon Ball (Manga), Editors, Story |
+| 1995-10-04 | Dragon Ball Daizenshuu 4: World Guide | Akira Toriyama’s Best Dragon Ball Daizenshuu 4: World Guide (pp. 38-39, 106, 108-109, 146-147) |
+| 1996-02-05 | Dragon Ball Daizenshuu 7: Dragon Ball Large Encyclopedia | Secret Stories of the Dragon Ball Characters Dragon Ball Daizenshuu 7: Dragon Ball Large Encyclopedia (p. 112) |
+
+## Regenerating Complete Exports with Bun
+
+```bash
+bun scripts/plugin/generate-complete-exports.ts
+```

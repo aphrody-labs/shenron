@@ -1,0 +1,60 @@
+---
+title: RAG, Chat IA & Mémoire
+description: Recherche hybride BM25 + pgvector, contexte borné citable, chat streamé SSE, WebSocket temps réel, synchronisation de conversations et OCR.
+section: api-reference
+order: 4
+---
+
+Le moteur RAG natif de Shenron (Rust + PostgreSQL 18 `pgvector` + BM25 + fusion RRF) fournit des passages sourcés vérifiables sur l'ensemble du corpus Dragon Ball (manga, databooks, Kanzenshuu, wiki et interviews).
+
+## Recherche RAG publique (sans authentification)
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/rag/search?q=<requête>&limit=5" auth="public" summary="Recherche hybride (vecteurs + lexical) renvoyant les passages sourcés avec score et URL canonique." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/rag/context?q=<requête>&maxChars=6000" auth="public" summary="Assemble un bloc de contexte numéroté [1], [2]… borné par maxChars pour alimenter directement un prompt LLM." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/sources" auth="public" summary="Liste des 28 sources externes officielles indexées." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/vfs/info" auth="public" summary="Compteurs temps réel du catalogue PostgreSQL 18 et du corpus RAG." />
+
+### Paramètres de requête RAG
+
+| Paramètre | Défaut | Description |
+| --- | --- | --- |
+| `q` | requis | Requête naturelle en français, anglais ou japonais |
+| `limit` | `5` | Nombre maximum de passages (borné côté serveur) |
+| `maxChars` | `6000` | Budget maximal en caractères pour `/api/public/rag/context` |
+| `mode` | `"hybrid"` | Accepte `"lexical"` pour forcer la recherche plein texte pure |
+
+## Chat sourcé (SSE & WebSocket)
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/models" auth="public" summary="Catalogue des modèles disponibles côté serveur." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/chat" auth="owner" summary="Envoie un message (message ou messages[]) et diffuse la réponse en Server-Sent Events (SSE)." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/chat/streams/{streamId}" auth="owner" summary="Reprend un flux SSE interrompu via son identifiant de stream." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/chat/streams/{streamId}/cancel" auth="owner" summary="Annule immédiatement une génération SSE en cours." />
+<Endpoint method="WS" host="wss://api.dragonballfr.com" path="/api/v1/chat/ws" auth="owner" summary="Canal WebSocket bidirectionnel avec keep-alive (idleTimeout 120s, pings actifs)." />
+
+### Exemple de streaming SSE avec `@aphrody/shenron-client`
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://api.dragonballfr.com",
+  token: process.env.SHENRON_USER_TOKEN,
+});
+
+for await (const frame of shenron.chat.stream({
+  message: "Quelle est la date exacte de l'éveil de Beerus dans la chronologie officielle ?",
+})) {
+  if (frame.event === "delta") {
+    process.stdout.write(String(frame.data));
+  }
+}
+```
+
+## Mémoire, synchronisation & OCR (`owner`)
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/memory" auth="owner" summary="Liste les entrées de mémoire persistées." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/memory/{id}/delete" auth="owner" summary="Supprime une entrée mémoire précise." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/memory/clear" auth="owner" summary="Efface toutes les entrées mémoire de l'utilisateur authentifié." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/sync/conversations" auth="owner" summary="Pousse des conversations locales vers le serveur." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/sync/conversations" auth="owner" summary="Récupère les conversations synchronisées." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/ocr" auth="owner" summary="Transcription OCR japonaise/française d'une planche Dragon Ball." />

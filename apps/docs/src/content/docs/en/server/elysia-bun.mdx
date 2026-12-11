@@ -1,0 +1,72 @@
+---
+title: Bun, Elysia & Rust Backend
+description: Bun 1.4.5+ & Elysia 1.4 runtime, OpenAPI 3.1 / Scalar UI, unified shenron Rust binary, independent Cloudflare Workers lanes, and atomic R2 deploys to n3.
+section: server-runtime
+order: 1
+---
+
+Shenron pairs a high-throughput **Bun canary TypeScript runtime** (`@aphrody/shenron-api/elysia`, Discord bot, MDX → JSX docs compiler) with a **single compiled Rust binary `shenron`** running in production on `n3`.
+
+## Bun 1.4.5+ & Elysia 1.4 Runtime (`@aphrody/shenron-api/elysia`)
+
+- **Native OpenAPI 3.1**: `@elysiajs/openapi` with Zod v4 `z.toJSONSchema` conversion and interactive **Scalar** UI at `/openapi`.
+- **Bun 1.4.5+ static buffering**: pre-serialized JSON documents (`/openapi.json`, discovery cards) are served directly from static buffers.
+- **Uninterrupted SSE streams**: `server.timeout(request, 0)` disables idle timeouts on `/api/v1/chat` and `/api/v1/chat/streams/{streamId}`.
+- **Hardened WebSockets**: `idleTimeout: 120` and `sendPings: true` on `/api/v1/chat/ws`.
+- **Strict parameter coercion**: `z.coerce` on `NumericIdParams` and explicit per-surface CORS policies.
+
+```ts
+import { createShenronElysiaApp } from "@aphrody/shenron-api/elysia";
+
+const app = createShenronElysiaApp({
+  corsOrigin: "*",
+  openApiPath: "/openapi",
+});
+
+app.listen(8787);
+```
+
+## Unified Rust Binary (`crates/shenron-cli`)
+
+The `crates/*` workspace builds the single `shenron` binary exposing:
+
+| Subcommand | Role |
+| --- | --- |
+| `shenron serve` | Runs native HTTP API (`shenron-api`), `pgvector` RAG, WebSocket, and Redis 8 |
+| `shenron mcp` | Exposes `shenron-mcp` over Streamable HTTP or stdio |
+| `shenron deploy check` | Validates `infra/environment.json` and live surface readiness |
+| `shenron deploy cloudflare` | Deploys Cloudflare Workers (`shenron-site`, `shenron-docs`, `shenron-cdn`) |
+| `shenron ops` | Operational diagnostics for PostgreSQL, Redis, and R2 |
+
+### Rust Engineering Contract
+
+- Zero `.unwrap()` or panics on fallible paths.
+- `#![forbid(unsafe_code)]` in pure crates.
+- Fail-closed `require_admin` / `require_bot` middleware.
+- Unknown `/api/*` paths always return JSON `404` (never HTML 502 proxy errors).
+
+## Zero-Block Independent Deploy Pipeline
+
+CI deployments (`.github/workflows/deploy-prd.yml`) run on **independent lanes** with per-lane concurrency (`deploy-prd-<lane>`):
+
+| Lane | Target | Mechanism |
+| --- | --- | --- |
+| `site` | `dragonballfr.com` & `tv.dragonballfr.com` | Cloudflare Worker build (`shenron-site`) |
+| `docs` | `docs.dragonballfr.com` | MDX → JSX build (`apps/docs`) → Cloudflare Workers Static Assets (`shenron-docs`) |
+| `bot` | Discord bot on `n3` | R2 artifact upload → atomic pull via `shenron-pull.timer` |
+| `rust` | Native Rust API `api.dragonballfr.com` on `n3` | Linux x64 release build → R2 upload → atomic symlink swap + healthcheck + auto-rollback |
+
+## Verification Gates
+
+```bash
+# Repository gates
+just check
+just test
+just deploy-check-fast
+
+# Live production health verification
+hurl --test infra/hurl/shenron-health.hurl
+
+# Secret scan before every commit
+gitleaks protect --staged
+```

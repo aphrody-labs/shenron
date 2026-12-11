@@ -1,0 +1,72 @@
+---
+title: Bun, Elysia & Backend Rust
+description: Runtime Bun 1.4.5+ / Elysia 1.4, OpenAPI 3.1 / Scalar, binaire Rust shenron, déploiements indépendants Cloudflare Workers et publication atomique R2 vers n3.
+section: server-runtime
+order: 1
+---
+
+Shenron combine un **runtime TypeScript ultra-rapide sur Bun canary** (serveur `@aphrody/shenron-api/elysia`, bot Discord, scripts de build MDX → JSX) et un **binaire Rust unique `shenron`** compilé pour la production sur l'hôte `n3`.
+
+## Serveur Bun 1.4.5+ & Elysia 1.4 (`@aphrody/shenron-api/elysia`)
+
+- **OpenAPI 3.1 natif** : `@elysiajs/openapi` avec conversion Zod v4 via `z.toJSONSchema` et interface **Scalar** servie sur `/openapi`.
+- **Optimisation Bun 1.4.5+** : les réponses JSON statiques pré-sérialisées (`/openapi.json`, cartes de découverte) sont servies directement depuis des buffers statiques.
+- **Streaming SSE sans coupure** : `server.timeout(request, 0)` désactive l'expiration prématurée sur `/api/v1/chat` et `/api/v1/chat/streams/{streamId}`.
+- **WebSocket robuste** : `idleTimeout: 120` et `sendPings: true` sur `/api/v1/chat/ws`.
+- **Validation stricte** : paramètres numériques convertis via `z.coerce` (`NumericIdParams`), en-têtes CORS explicites par classe de route.
+
+```ts
+import { createShenronElysiaApp } from "@aphrody/shenron-api/elysia";
+
+const app = createShenronElysiaApp({
+  corsOrigin: "*",
+  openApiPath: "/openapi",
+});
+
+app.listen(8787);
+```
+
+## Binaire Rust unique (`crates/shenron-cli`)
+
+Le workspace `crates/*` compile le binaire unique `shenron` exposant les sous-commandes :
+
+| Commande | Rôle |
+| --- | --- |
+| `shenron serve` | Démarre l'API HTTP native (`shenron-api`), RAG `pgvector`, WebSocket et Redis 8 |
+| `shenron mcp` | Expose le serveur MCP (`shenron-mcp`) en Streamable HTTP ou stdio |
+| `shenron deploy check` | Valide `infra/environment.json` et l'état des surfaces avant déploiement |
+| `shenron deploy cloudflare` | Déploie les Workers Cloudflare (`shenron-site`, `shenron-docs`, `shenron-cdn`) |
+| `shenron ops` | Diagnostics opérationnels PostgreSQL, Redis et R2 |
+
+### Règles d'ingénierie Rust
+
+- Aucun `.unwrap()` ni `panic!` sur les chemins faillibles.
+- `#![forbid(unsafe_code)]` dans les crates pures.
+- Authentification `require_admin` / `require_bot` strictement fail-closed.
+- Toute route `/api/*` non reconnue retourne un JSON `404` (jamais de proxy HTML 502).
+
+## Pipeline de déploiement zéro blocage
+
+Les déploiements CI (`.github/workflows/deploy-prd.yml`) fonctionnent par **voies indépendantes** avec groupes de concurrence isolés (`deploy-prd-<lane>`) :
+
+| Voie (`lane`) | Cible | Mécanisme |
+| --- | --- | --- |
+| `site` | `dragonballfr.com` & `tv.dragonballfr.com` | Build Worker Cloudflare (`shenron-site`) |
+| `docs` | `docs.dragonballfr.com` | Build MDX → JSX (`apps/docs`) → Cloudflare Workers Static Assets (`shenron-docs`) |
+| `bot` | Bot Discord sur `n3` | Publication d'artefacts dans R2 → pull atomique par `shenron-pull.timer` |
+| `rust` | API Rust `api.dragonballfr.com` sur `n3` | Compilation Linux x64 → publication R2 → bascule symlink atomique + healthcheck + rollback auto |
+
+## Portes de vérification obligatoires
+
+```bash
+# Portes globales du dépôt
+just check
+just test
+just deploy-check-fast
+
+# Vérification live de la production
+hurl --test infra/hurl/shenron-health.hurl
+
+# Scan de secrets avant commit
+gitleaks protect --staged
+```

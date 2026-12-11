@@ -1,0 +1,31 @@
+---
+title: Vue d'ensemble API & OpenAPI 3.1
+description: Inventaire complet des 172 routes site, 117 routes Rust et 66 opérations contractuelles, sondes de santé et matrice OpenAPI 3.1 générée automatiquement.
+section: api-reference
+order: 1
+---
+
+La surface HTTP Shenron expose **172 routes site/edge** (`https://dragonballfr.com/api/*`), **117 routes Rust natives** (`https://api.dragonballfr.com/api/*`) et **66 opérations contractuelles** vérifiées par schéma dans `@aphrody/shenron-api`.
+
+## Sondes de santé & découverte
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/health" auth="public" summary="Santé du backend Rust natif (PostgreSQL 18, Redis 8, version binaire)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health" auth="public" summary="Sonde de vivacité du Worker Cloudflare shenron-site." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health/ready" auth="public" summary="Sonde de disponibilité complète (API, PostgreSQL, corpus RAG)." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/local/health" auth="public" summary="Santé du runtime local, du corpus et du pipeline OCR." />
+<Endpoint method="GET" host="https://docs.dragonballfr.com" path="/health" auth="public" summary="Santé du Worker de documentation multilingue." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/openapi.json" auth="public" summary="Spécification OpenAPI 3.1 canonique (miroir sur /openapi.json)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/.well-known/mcp.json" auth="public" summary="Carte de découverte du serveur MCP public." />
+
+## Conventions globales
+
+- **Pagination** : `?limit=20&offset=0` (borné selon la ressource, généralement `limit <= 100`).
+- **Filtrage texte** : `?q=<requête>` (recherche plein texte tolérante aux fautes de frappe sur les routes wiki/search/interviews).
+- **Localisation** : en-tête `Accept-Language: fr`, `en` ou `ja`, ou paramètre `?lang=fr|en|ja` sur le lexique.
+- **Validation stricte** : toute route `/api/*` inconnue retourne un statut `404` JSON propre.
+
+## Spécification OpenAPI 3.1 (générée depuis `packages/api/openapi/public.json`)
+
+Le tableau ci-dessous est généré directement lors du build à partir du contrat OpenAPI 3.1 source afin de garantir une absence totale de dérive. Téléchargez le schéma JSON complet sur [`/openapi.json`](/openapi.json).
+
+<OpenApiTable />

@@ -1,0 +1,82 @@
+---
+title: TypeScript SDK (@aphrody/shenron-client)
+description: Official zero-dependency TypeScript client for dragonballfr.com and api.dragonballfr.com — compatible with Bun, Cloudflare Workers, Deno, and browsers.
+section: sdk-plugins
+order: 1
+---
+
+**`@aphrody/shenron-client`** wraps every Shenron surface (Wiki, Series, Episodes, Movies, Manga, Databooks, Canon, Timeline, Crunchyroll, Lexicon, RAG, SSE Chat, Memory, Account, VFS, MCP, and Admin) with **zero runtime dependencies**.
+
+## Turnkey Installation with Bun
+
+```bash
+# 1) Install Bun if not already available
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+
+# 2) Add the official SDK
+bun add @aphrody/shenron-client
+```
+
+## Client Initialization
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://dragonballfr.com", // default: https://dragonballfr.com
+  locale: "en",                        // "fr" | "en" | "ja" -> Accept-Language
+  timeoutMs: 15_000,                   // default AbortSignal.timeout
+  token: () => process.env.SHENRON_USER_TOKEN,
+  adminToken: () => process.env.SHENRON_ADMIN_TOKEN,
+  userAgent: "my-agent/1.0",
+});
+```
+
+## Discriminated `ApiResult<T>` (Never Throws on Network/HTTP Errors)
+
+Every method (except `chat.stream()`) resolves to `ApiResult<T>` so autonomous agents and Workers never crash on transient network errors:
+
+```ts
+const res = await shenron.wiki.get("characters", "son-goku");
+
+if (res.ok) {
+  console.log("Status:", res.status, "ETag:", res.etag);
+  console.log(res.value);
+} else {
+  // res.kind: "http" | "timeout" | "unreachable" | "invalid_json"
+  console.error(res.kind, res.status, res.detail);
+}
+```
+
+## Complete SDK Namespaces
+
+| Namespace | Key Methods |
+| --- | --- |
+| Root | `health()`, `siteHealth()`, `siteReady()`, `localHealth()`, `openApi()`, `publicStats()`, `leaderboard()`, `search(q)`, `request()`, `binary()` |
+| `wiki` | `categories()`, `list(category, query)`, `get(category, idOrSlug)` |
+| `series` | `list()`, `get(slugOrCode)` |
+| `episodes` | `list(query)`, `get(idOrSlug)`, `neighbors(idOrSlug)`, `timeline(id, query)` |
+| `movies` | `list(query)`, `get(idOrSlug)` |
+| `manga` | `list()`, `volumes()`, `chapters()`, `pages()`, `search(q)` |
+| `databooks` | `list(query)` |
+| `canon` | `check(q)` |
+| `timeline` | `list()`, `events({ era })`, `atlas()` |
+| `crunchyroll` | `series()`, `seriesDetail(series)`, `resolve({ series, number })` |
+| `lexicon` | `list({ q, lang })`, `get(idOrForm)` |
+| `rag` | `search({ q, limit, mode })`, `context({ q, maxChars })` |
+| `chat` | `models()`, `send(body)`, `stream(body)` *(SSE AsyncGenerator)*, `cancel(streamId)` |
+| `memory` | `list()`, `delete(id)`, `clear()` |
+| `account` | `session()`, `favorites()`, `saveFavorites()`, `watchProgress()`, `saveWatchProgress()`, `removeWatchProgress()` |
+| `site` | `config(section)`, `saveConfig(section, config)` |
+| `vfs` | `info()`, `stat(path)`, `list(path)`, `file(path)`, `query(q)` |
+| `mcp` | `card()`, `call(method, params)` |
+| `admin` | `stats()`, `economyStats()`, `bots()`, `monitoring()`, `pipeline()`, `moderation()` |
+
+## Calling MCP Directly via the SDK
+
+```ts
+const tools = await shenron.mcp.call("tools/list");
+if (tools.ok) {
+  console.log(tools.value.result);
+}
+```

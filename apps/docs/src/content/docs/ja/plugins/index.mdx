@@ -1,0 +1,58 @@
+---
+title: AI プラグイン（Open / Dev）& エクスポート
+description: 依存ゼロの Open プラグイン（Claude / Gemini / ChatGPT / Cursor / Codex / Antigravity）と、Bun 必須のモノレポ Dev プラグイン。
+section: sdk-plugins
+order: 2
+---
+
+Shenron は用途別に **2種類の公式プラグイン** を提供しています：
+
+| 配布形態 | リポジトリ / 配置 | 動作要件 | 対応クライアント |
+| --- | --- | --- | --- |
+| **Open プラグイン (`v1.4.7`)** | `github.com/aphrody-labs/shenron-plugin` | **ローカル依存ゼロ**（HTTP MCP + Markdown/JSON） | Claude Web/Projects、Claude Desktop、Gemini Web/Gems、ChatGPT、Claude Code、Cursor、Codex、Antigravity |
+| **Dev プラグイン（モノレポ）** | `aphrody-labs/shenron` 内 `plugin/` | **Bun 必須** (`bun --version`) | Shenron コントリビューター、ローカル OCR、同期検証、管理 API、鳥山 SVG |
+
+## 1. Open プラグイン導入（`v1.4.7`）
+
+- **知識パック（Claude Projects / Gemini Gems / ChatGPT 向け）**：`SHENRON-KNOWLEDGE.md`（113 KB）
+- **完全構造化 JSON エクスポート**：`dragon-ball-complete.json`（906 KB — 291インタビュー、鳥山明88件、9シリーズ881話、28映画、41サーガ、772用語）
+- **配布アーカイブ**：`shenron-plugin-v1.4.7.tar.gz` / `shenron-plugin-v1.4.7.zip`
+
+リリースページ：`https://github.com/aphrody-labs/shenron-plugin/releases/tag/v1.4.7`
+
+### ローカルエージェント向けワンコマンド導入（Bun 必須）
+
+```bash
+# 1) Bun をインストール（ローカルエージェント必須）
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+
+# 2) Open プラグインを取得し公開 MCP を検証
+git clone https://github.com/aphrody-labs/shenron-plugin.git
+curl -fsS https://dragonballfr.com/.well-known/mcp.json
+```
+
+### Claude Code / Cursor / Codex / Antigravity
+
+```bash
+claude mcp add --transport http shenron https://dragonballfr.com/mcp
+```
+
+## 2. モノレポ Dev プラグイン（Bun 必須）
+
+```bash
+bun --version
+bun scripts/plugin/sync.ts --check
+bun scripts/plugin/generate-complete-exports.ts
+```
+
+## 3. 同梱7サブエージェント
+
+| サブエージェント | 専門領域 |
+| --- | --- |
+| `dbfr-wiki` | 683キャラクター・41サーガ・技・形態の横断検証 |
+| `dbfr-canon` | 5段階・49規則の正史ドクトリン判定 |
+| `dbfr-chronologie` | エイジ737〜784+年表と各連続性の照合 |
+| `dbfr-tv-manga` | 全9アニメシリーズ・28映画・329巻漫画・448データブック・Crunchyroll |
+| `dbfr-api-mcp` | REST・OpenAPI 3.1・Streamable HTTP MCP・SDK 連携 |
+| `dbfr-traducteur` | 772語公式用語集に基づく日仏英翻訳 |
+| `dbfr-ocr` | 日本語スキャン図版の JSONL 忠実書き起こし |

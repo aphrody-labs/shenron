@@ -3,7 +3,6 @@
   "compilerOptions": {
     "noEmit": true,
     "jsx": "react-jsx",
-    "rootDir": ".",
     "skipLibCheck": true,
     "types": ["bun"]
   },

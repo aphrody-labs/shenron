@@ -1,0 +1,104 @@
+---
+title: 概要
+description: Shenron プラットフォーム（dragonballfr.com）— 公開 REST API、OpenAPI 3.1、Streamable HTTP MCP サーバー、TypeScript SDK、AI プラグイン、検証済みドラゴンボール・コーパス。
+section: getting-started
+order: 1
+---
+
+**Shenron** は **dragonballfr.com** の全サービスを支える統合プラットフォームです。ドラゴンボール Wiki 百科事典、アニメ・映画ポータル、漫画リーダー、公式データブック、決定論的正史（カノン）判定エンジン、日仏英3言語用語集、ハイブリッド RAG 検索、そして公開 Streamable HTTP MCP サーバーを提供します。
+
+<StatGrid>
+  <Stat value="881" label="エピソード（全9シリーズ）" />
+  <Stat value="683" label="登録キャラクター" />
+  <Stat value="448" label="データブック・公式ガイド" />
+  <Stat value="329" label="漫画単行本（979話）" />
+  <Stat value="291" label="インタビュー（鳥山明 88件）" />
+  <Stat value="772" label="日仏英 用語集" />
+  <Stat value="172" label="サイト・エッジルート" />
+  <Stat value="117" label="Rust ネイティブルート" />
+</StatGrid>
+
+<Callout type="tip" title="認証不要の公開読み取り API">
+  すべての公開読み取りエンドポイント（`/api/public/*`、`/api/openapi.json`、`/mcp`、`/.well-known/mcp.json`）は API キー不要で `Access-Control-Allow-Origin: *` を返します。書き込み・管理系ルートは厳格な fail-closed 保護を適用しています。
+</Callout>
+
+## ドキュメントを探索
+
+<CardGrid>
+  <LinkCard
+    title="クイックスタート & Bun ワンコマンド導入"
+    href="/ja/quickstart/"
+    meta="Bun + SDK + MCP"
+    description="Bun の必須インストール手順、AI エージェント向けワンコマンド導入、TypeScript SDK・cURL・MCP の接続方法。"
+  />
+  <LinkCard
+    title="API リファレンス & OpenAPI 3.1"
+    href="/ja/api/"
+    meta="172 + 117 ルート"
+    description="Wiki、TV、漫画、データブック、正史、用語集、RAG、SSE/WS チャット、管理 API の全エンドポイント一覧。"
+  />
+  <LinkCard
+    title="公開 MCP サーバー"
+    href="/ja/api/mcp/"
+    meta="35+ ツール"
+    description="Claude Web、Claude Desktop、Gemini、Cursor、Codex、Antigravity から https://dragonballfr.com/mcp へ直接接続。"
+  />
+  <LinkCard
+    title="TypeScript SDK (@aphrody/shenron-client)"
+    href="/ja/client/"
+    meta="依存関係ゼロ"
+    description="Bun・Cloudflare Workers・ブラウザ対応の型安全クライアント。ApiResult と SSE ストリーミングを標準装備。"
+  />
+  <LinkCard
+    title="AI プラグイン（Open / Dev）& エクスポート"
+    href="/ja/plugins/"
+    meta="v1.4.7"
+    description="依存関係ゼロの Open プラグイン、モノレポ向け Dev プラグイン、完全 JSON / Markdown 出力。"
+  />
+  <LinkCard
+    title="ドラゴンボール・コーパス & 鳥山明アーカイブ"
+    href="/ja/corpus/"
+    meta="一次資料ベース"
+    description="全9シリーズ・28映画・41サーガ・エイジ737〜784年表・5段階正史ドクトリン・291件のインタビュー。"
+  />
+</CardGrid>
+
+## 本番サーフェス一覧
+
+| サーフェス | 正規 URL | ランタイムと役割 |
+| --- | --- | --- |
+| **メイン Web & Wiki** | `https://dragonballfr.com` | Cloudflare Worker（`shenron-site`、vinext + Hyperdrive） |
+| **TV・エピソードポータル** | `https://tv.dragonballfr.com` | 全9アニメシリーズ・28映画・年表専用ポータル |
+| **ネイティブ Rust API & MCP** | `https://api.dragonballfr.com` | `n3` 単一バイナリ `shenron`、PostgreSQL 18 (`pgvector`) + Redis 8 |
+| **公開 MCP サーバー** | `https://dragonballfr.com/mcp` | Streamable HTTP JSON-RPC 2.0、`/.well-known/mcp.json` |
+| **多言語ドキュメント** | `https://docs.dragonballfr.com` | Cloudflare Workers Static Assets（`FR` / `EN` / `JA`、MDX → JSX） |
+| **不変メディア CDN** | `https://cdn.dragonballfr.com` | Cloudflare Worker + R2（`CORS: *`、表紙・原画・フレーム） |
+
+## AI エージェント向けワンコマンド導入（Bun 必須）
+
+Shenron のローカル実行（SDK、スクリプト、テスト、開発プラグイン）は **Bun 専用** です（Node、npm、yarn、pnpm は使用しません）：
+
+```bash
+# macOS / Linux
+curl -fsSL https://bun.sh/install | bash
+
+# Windows (PowerShell)
+powershell -c "irm bun.sh/install.ps1 | iex"
+
+# バージョン確認
+bun --version
+```
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://dragonballfr.com",
+  locale: "ja",
+});
+
+const goku = await shenron.wiki.get("characters", "son-goku");
+if (goku.ok) {
+  console.log(goku.value);
+}
+```

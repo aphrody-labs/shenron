@@ -38,7 +38,34 @@ Works **offline-first** (embedded sourced Dragon Ball facts, deterministic canon
 
 ---
 
-## Quick Install
+## Quick Install (Turnkey Bun Setup + Zero-Dependency Web Option)
+
+> **Mandatory rule for local/CLI AI agents**: install **Bun** first whenever running local scripts, SDK calls, plugin sync, or verification commands. Never use `node`, `npm`, `yarn`, or `pnpm`. (Web-only hosts like Claude Web and Gemini Web use the zero-dependency HTTP MCP & `SHENRON-KNOWLEDGE.md` below without local installs.)
+
+### Step 0 — Turnkey Bun Bootstrap (Local Agents & Developers)
+
+```bash
+# macOS / Linux
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+export PATH="$HOME/.bun/bin:$PATH"
+bun --version
+
+# Verify live public API & MCP discovery
+curl -fsS https://dragonballfr.com/api/health/ready
+curl -fsS https://dragonballfr.com/.well-known/mcp.json
+```
+
+<details>
+<summary>Windows PowerShell Bun bootstrap</summary>
+
+```powershell
+if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
+  powershell -c "irm bun.sh/install.ps1 | iex"
+}
+bun --version
+```
+
+</details>
 
 ### Claude Code (Plugin Marketplace)
 
@@ -91,11 +118,11 @@ Add the public Streamable HTTP MCP server directly (no API key needed for public
 }
 ```
 
-### TypeScript / Bun / Node / Edge SDK
+### TypeScript / Bun / Edge SDK
 
 ```bash
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
 bun add @aphrody/shenron-client
-# or: npm install @aphrody/shenron-client
 ```
 
 ---

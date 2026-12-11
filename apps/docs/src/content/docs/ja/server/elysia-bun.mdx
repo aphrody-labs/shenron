@@ -1,0 +1,34 @@
+---
+title: Bun・Elysia & Rust バックエンド
+description: Bun 1.4.5+ / Elysia 1.4 ランタイム、OpenAPI 3.1 / Scalar UI、単一 Rust バイナリ shenron、Cloudflare Workers と n3 R2 アトミックデプロイ。
+section: server-runtime
+order: 1
+---
+
+Shenron は高速な **Bun canary TypeScript ランタイム**（`@aphrody/shenron-api/elysia`・Discord ボット・MDX → JSX ビルド）と、`n3` 上で稼働する **単一 Rust バイナリ `shenron`** を組み合わせています。
+
+## Bun 1.4.5+ & Elysia 1.4 (`@aphrody/shenron-api/elysia`)
+
+- **ネイティブ OpenAPI 3.1**：`@elysiajs/openapi` + Zod v4 `z.toJSONSchema`、`/openapi` に **Scalar UI** を提供。
+- **静的バッファ配信**：`/openapi.json` などの事前シリアライズ済み JSON をゼロコピー配信。
+- **無中断 SSE**：`server.timeout(request, 0)` により `/api/v1/chat` の長時間ストリーミングを保護。
+- **堅牢な WebSocket**：`idleTimeout: 120`・`sendPings: true`。
+
+## 単一 Rust バイナリ (`crates/shenron-cli`)
+
+| コマンド | 役割 |
+| --- | --- |
+| `shenron serve` | ネイティブ API (`shenron-api`)、pgvector RAG、WebSocket、Redis 8 を起動 |
+| `shenron mcp` | `shenron-mcp` を Streamable HTTP / stdio で公開 |
+| `shenron deploy check` | `infra/environment.json` と本番サーフェスを事前検証 |
+| `shenron deploy cloudflare` | Cloudflare Workers (`shenron-site`, `shenron-docs`, `shenron-cdn`) をデプロイ |
+| `shenron ops` | PostgreSQL・Redis・R2 運用診断 |
+
+## 独立レーン CI/CD デプロイ
+
+| レーン (`lane`) | デプロイ先 | 方式 |
+| --- | --- | --- |
+| `site` | `dragonballfr.com` / `tv.dragonballfr.com` | Cloudflare Worker (`shenron-site`) |
+| `docs` | `docs.dragonballfr.com` | MDX → JSX → Cloudflare Workers Static Assets (`shenron-docs`) |
+| `bot` | `n3` Discord ボット | R2 公開 → `shenron-pull.timer` アトミック切替 |
+| `rust` | `n3` Rust API (`api.dragonballfr.com`) | Linux x64 リリースビルド → R2 → アトミック切替＆ヘルスチェック自動ロールバック |

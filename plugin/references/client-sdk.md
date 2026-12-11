@@ -5,12 +5,17 @@ Zero-dependency TypeScript client for `https://dragonballfr.com` and `https://ap
 - **Package**: `@aphrody/shenron-client` (Apache-2.0, ESM + `.d.ts`, works in Bun, Node 20+, Cloudflare Workers, and browsers)
 - **Docs**: `https://docs.dragonballfr.com/client/`
 
-## Install
+## Turnkey Install (Bun Required for Local Agents)
+
+> **Agent rule**: install **Bun** first if missing. Never use `node`, `npm`, `yarn`, or `pnpm`.
 
 ```bash
+# macOS / Linux
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+
+# Windows (PowerShell): powershell -c "irm bun.sh/install.ps1 | iex"
+
 bun add @aphrody/shenron-client
-# or
-npm install @aphrody/shenron-client
 ```
 
 ## Client Initialization

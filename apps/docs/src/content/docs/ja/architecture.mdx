@@ -1,0 +1,59 @@
+---
+title: アーキテクチャ & デザインシステム
+description: Cloudflare Workers + 単一ホスト n3（Rust / PostgreSQL 18 / Redis 8）構成、モノレポ構造、鳥山明実測パレットと SVG アイデンティティ。
+section: getting-started
+order: 4
+---
+
+Shenron は **エッジ（Cloudflare Workers）＋ネイティブサーバー（`n3`）** のハイブリッド構成を採用し、低遅延・無停止アトミックデプロイ・契約と実装のゼロドリフトを実現しています。
+
+## 本番トポロジー
+
+| レイヤー | コンポーネント | インフラ |
+| --- | --- | --- |
+| **エッジ Web & Wiki** | `shenron-site` (`apps/site`) | Cloudflare Workers + Hyperdrive (`dragonballfr.com`, `tv.dragonballfr.com`) |
+| **エッジ Docs** | `shenron-docs` (`apps/docs`) | Cloudflare Workers Static Assets (`docs.dragonballfr.com`, FR / EN / JA) |
+| **エッジ CDN** | `shenron-cdn` | Cloudflare Worker + R2 (`cdn.dragonballfr.com`) |
+| **ネイティブ API** | 単一バイナリ `shenron` (`crates/shenron-cli`) | `n3` ホスト＋Cloudflare Tunnel (`api.dragonballfr.com`) |
+| **データベース** | PostgreSQL 18 + `pgvector` | Drizzle スキーマ (`packages/db`) + SQL (`infra/sql`) |
+| **キャッシュ** | Redis 8 | クエリキャッシュ・レート制限 |
+| **Discord ボット** | `apps/bot` (Discord.js on Bun) | `SHENRON_API_URL` 経由のみ（直接 DB 接続禁止） |
+
+## モノレポ構造
+
+```text
+shenron/
+├── crates/                 # Rust ワークスペース (shenron-cli, shenron-api, shenron-mcp, shenron-theme)
+├── apps/
+│   ├── site/               # メインサイト dragonballfr.com & tv.dragonballfr.com
+│   ├── docs/               # 多言語ドキュメント docs.dragonballfr.com (MDX -> JSX)
+│   ├── activity/           # Discord Activity
+│   └── bot/                # Bun 製 Discord.js ボット
+├── packages/
+│   ├── api/                # Zod 契約、Bun/Elysia サーバー、OpenAPI 3.1
+│   ├── client/             # 依存ゼロ SDK @aphrody/shenron-client
+│   ├── ui/                 # デザインシステム（DBZ トークン＋鳥山 SVG）
+│   ├── db/                 # Drizzle PostgreSQL 18 スキーマ
+│   └── lexicon/            # 3言語用語集（772語）
+└── plugin/                 # 開発者プラグイン（18スキル、7サブエージェント）
+```
+
+## Shenron アートディレクション（鳥山明実測パレット）
+
+デザインシステム（`packages/ui/src/styles.css`・`MASTER.md`）は、単行本表紙およびフルカラー版から実測した色彩値に基づいています：
+
+| 役割 | Shenron 夜（デフォルト暗色） | Shenron 昼（羊皮紙明色） | 実測根拠 |
+| --- | --- | --- | --- |
+| 背景 | `#0a0a0a` | `#efe9d8` | 公式漆黒 / 原稿用紙トーン（`--color-os`） |
+| カード面 | `#141410` | `#e7dfc9` | 暖色高架サーフェス（`--color-dbz-card`） |
+| 本文 | `#efe9d8` | `#131b08` | 骨白 / ペン入れインク（`--color-encre`） |
+| メインアクセント | `#e78220` | `#c46f1b` | 悟空の道着オレンジ（実測 27.4%、AA 7.18:1） |
+| リンク | `#ff9c48` | `#844500` | 夜・昼ともに WCAG AA/AAA 適合 |
+| フォーカス枠 | `#4ba8ff` | `#087cb2` | 気ブルー（`--color-dbz-ki`） |
+| 成功 / GET | `#2e9b41` | `#1b7340` | 神龍の鱗グリーン |
+
+### 実測ベクターロゴ（`toriyama-svg`）
+
+- **`Dragon Ball France` ワードマーク**（`packages/ui/src/toriyama-svg/wordmark.ts`）：黄・赤グラデーションと筋斗雲を含む公式実測 SVG。
+- **四星球（4スター・ドラゴンボール）**（`packages/ui/src/toriyama-svg/sphere.ts`）：単行本1巻表紙から実測した11段階放射グラデーションと赤星ポリゴン。
+- **筋斗雲アイコン**（`kinto-un-mark.svg`）：ファビコン・アプリアイコン。

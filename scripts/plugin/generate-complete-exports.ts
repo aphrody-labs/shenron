@@ -278,18 +278,18 @@ export async function generateCompleteExports(outExportDir?: string) {
   // 3. apps/docs/src/content/docs/corpus/interviews-toriyama.mdx (for docs.dragonballfr.com)
   const docsInterviewsMdx = [
     "---",
-    "title: Akira Toriyama & Interviews",
-    `description: Verified index of ${records.length} official interview translations, ${jpManifests.length} Japanese scan manifests, and ${quotes.length} primary Akira Toriyama statements on dragonballfr.com.`,
-    "section: API Reference",
-    "order: 7",
+    "title: Akira Toriyama & Staff Interviews",
+    `description: Verified index of ${records.length} official interview translations (${toriyamaRecords.length} Akira Toriyama features, ${jpManifests.length} Japanese scan manifests, and ${quotes.length} primary author statements) on dragonballfr.com.`,
+    "section: corpus",
+    "order: 2",
     "---",
     "",
-    `Shenron indexes **${interviewsSearch?.total ?? 377}** searchable Toriyama interview hits on \`https://dragonballfr.com/wiki/interviews\` and \`https://dragonballfr.com/wiki/toriyama\`, backed by **${records.length}** catalogued translation records, **${jpManifests.length}** scanned Japanese manifests, and **${quotes.length}** primary author statements.`,
+    `Shenron indexes **${interviewsSearch?.total ?? 377}** searchable Toriyama interview hits on \`https://dragonballfr.com/wiki/interviews\` and \`https://dragonballfr.com/wiki/toriyama\`, backed by **${records.length}** catalogued translation records (**${toriyamaRecords.length}** Akira Toriyama features), **${jpManifests.length}** scanned Japanese manifests, and **${quotes.length}** primary author statements.`,
     "",
-    "## Live Endpoints",
+    "## Public Endpoints",
     "",
-    '<Endpoint method="GET" path="/api/interviews/search?q=Toriyama" auth="public" summary="Full-text search across indexed Dragon Ball creator interviews." />',
-    '<Endpoint method="GET" path="/api/canon/references?q=Toriyama" auth="public" summary="Primary Akira Toriyama statements and translated databook plates." />',
+    '<Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/search?q=Toriyama" auth="public" summary="Full-text search across indexed Dragon Ball creator interviews." />',
+    '<Endpoint method="GET" host="https://dragonballfr.com" path="/api/canon/references?q=Toriyama" auth="public" summary="Primary Akira Toriyama statements and translated databook plates." />',
     "",
     "## Landmark Akira Toriyama Interviews",
     "",
@@ -302,9 +302,15 @@ export async function generateCompleteExports(outExportDir?: string) {
       return `| ${date} | ${title} | ${pub} |`;
     }),
     "",
+    "## Regenerating Complete Exports with Bun",
+    "",
+    "```bash",
+    "bun scripts/plugin/generate-complete-exports.ts",
+    "```",
+    "",
   ].join("\n");
   writeFileSync(
-    join(ROOT, "apps/docs/src/content/docs/corpus/interviews-toriyama.mdx"),
+    join(ROOT, "apps/docs/src/content/docs/en/corpus/interviews-toriyama.mdx"),
     docsInterviewsMdx,
     "utf8",
   );

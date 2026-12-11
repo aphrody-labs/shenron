@@ -1,0 +1,55 @@
+---
+title: Wiki, Lexique & Canon
+description: Endpoints encyclopédiques (personnages, sagas, techniques, interviews), lexique trilingue de 772 termes et arbitre de canonicité déterministe.
+section: api-reference
+order: 2
+---
+
+Toutes les routes ci-dessous sont **publiques** (sans authentification) et renvoient du JSON UTF-8 avec `Access-Control-Allow-Origin: *`.
+
+## Catégories & entités du Wiki
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/wiki/categories" auth="public" summary="Registre des catégories du wiki avec totaux réels en base (name/total et slug/count)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/wiki/{category}?q=&limit=20&offset=0" auth="public" summary="Liste paginée d'une catégorie (characters, sagas, manga, databooks, games, techniques, transformations, locations, races, items)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/wiki/{category}/{idOrSlug}" auth="public" summary="Fiche détaillée par ID numérique ou slug canonique (ex. son-goku, vegeta, freezer)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/search?q=<requête>" auth="public" summary="Recherche globale tolérante aux fautes sur personnages, sagas, épisodes, films, manga et databooks." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/variants" auth="public" summary="Formes et variantes des personnages groupées par saga." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/contributors" auth="public" summary="Auteurs, éditeurs, animateurs, seiyū et compositeurs." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/events" auth="public" summary="Combats, tournois Tenkaichi Budōkai et événements narratifs." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/media" auth="public" summary="Éditions médias (tankōbon, kanzenban, full color, guides officiels)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/timelines" auth="public" summary="Continuités narratives (manga-canon, anime-toei, movies-dbz, xenoverse)." />
+
+## Interviews & Archives Akira Toriyama
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/search?q=Toriyama" auth="public" summary="Recherche plein texte dans les 291 archives d'interviews (88 centrées sur Akira Toriyama, 377 occurrences indexées)." />
+
+## Lexique trilingue (772 termes JP / FR / EN)
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/lexicon?q=<terme>&lang=fr|en|ja" auth="public" summary="Recherche dans les 772 termes canoniques japonais (kanji/kana/rōmaji), français (Glénat/anime) et anglais." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/lexicon/{idOrForm}" auth="public" summary="Fiche attestée d'un terme précis (ex. kamehameha, genkidama, saiyan)." />
+
+## Arbitre de canonicité & chronologie
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/canon?q=<sujet>" auth="public" summary="Verdict de canonicité déterministe : rang (5 niveaux), score /100, règles doctrinales et déclarations primaires." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/canon/references?q=<sujet>" auth="public" summary="Corpus de preuves primaires (citations Akira Toriyama, planches databooks)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/timeline" auth="public" summary="Chronologie éditoriale officielle (Âge 737 à Âge 784+)." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/wiki/timeline/events?era=<ère>" auth="public" summary="Événements chronologiques filtrables par ère." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/wiki/timeline/atlas" auth="public" summary="Données complètes de l'atlas chronologique." />
+
+## Exemple Bun / TypeScript
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({ locale: "fr" });
+
+const res = await shenron.canon.check("Dragon Ball Daima");
+if (res.ok) {
+  console.log(res.value);
+}
+
+const lex = await shenron.lexicon.list({ q: "kinto", lang: "fr" });
+if (lex.ok) {
+  console.log(lex.value.items);
+}
+```

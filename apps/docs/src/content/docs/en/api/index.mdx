@@ -1,0 +1,31 @@
+---
+title: API Overview & OpenAPI 3.1
+description: Complete inventory of 172 site routes, 117 native Rust routes, and 66 contract operations, health probes, and build-time OpenAPI 3.1 operations matrix.
+section: api-reference
+order: 1
+---
+
+The Shenron HTTP API exposes **172 site/edge routes** (`https://dragonballfr.com/api/*`), **117 native Rust backend routes** (`https://api.dragonballfr.com/api/*`), and **66 schema-verified contract operations** in `@aphrody/shenron-api`.
+
+## Health & Discovery Probes
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/health" auth="public" summary="Native Rust API health (PostgreSQL 18, Redis 8, binary version)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health" auth="public" summary="Cloudflare Worker liveness probe for shenron-site." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health/ready" auth="public" summary="Full site readiness probe (API, PostgreSQL, RAG corpus)." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/local/health" auth="public" summary="Local runtime, corpus, and OCR pipeline health." />
+<Endpoint method="GET" host="https://docs.dragonballfr.com" path="/health" auth="public" summary="Multilingual documentation Worker health." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/openapi.json" auth="public" summary="Canonical OpenAPI 3.1 specification (mirrored at /openapi.json)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/.well-known/mcp.json" auth="public" summary="Standardized public MCP discovery card." />
+
+## Global Conventions
+
+- **Pagination**: `?limit=20&offset=0` (server-capped per resource, typically `limit <= 100`).
+- **Search**: `?q=<query>` (typo-tolerant full-text search on wiki, global search, and interview endpoints).
+- **Localization**: `Accept-Language: fr`, `en`, or `ja` header, or `?lang=fr|en|ja` on lexicon endpoints.
+- **Strict JSON 404**: any unknown `/api/*` path returns a clean JSON `404` envelope.
+
+## OpenAPI 3.1 Operations Matrix (Generated from `packages/api/openapi/public.json`)
+
+This table is compiled directly from the source OpenAPI 3.1 document at build time so it never drifts from production. Download the full schema at [`/openapi.json`](/openapi.json).
+
+<OpenApiTable />

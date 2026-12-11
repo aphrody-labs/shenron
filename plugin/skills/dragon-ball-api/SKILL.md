@@ -26,7 +26,14 @@ Use this skill whenever an agent or developer needs to query live Dragon Ball da
 - **Lexicon & RAG**: `GET /api/public/lexicon?q=<term>`, `GET /api/public/rag/search?q=<query>&limit=5`, `GET /api/public/rag/context?q=<query>&maxChars=6000`
 - **Sources & Stats**: `GET https://api.dragonballfr.com/api/v1/sources`, `GET https://api.dragonballfr.com/api/public/vfs/info`, `GET /api/public/leaderboard?limit=10`
 
-## TypeScript / Bun SDK (`@aphrody/shenron-client`)
+## Turnkey Bun Setup & TypeScript SDK (`@aphrody/shenron-client`)
+
+> **Mandatory for local/CLI agents**: install **Bun** first if missing (`curl -fsSL https://bun.sh/install | bash` on macOS/Linux, `powershell -c "irm bun.sh/install.ps1 | iex"` on Windows). Never use `node`, `npm`, `yarn`, or `pnpm`.
+
+```bash
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+bun add @aphrody/shenron-client
+```
 
 ```ts
 import { createShenronClient } from "@aphrody/shenron-client";

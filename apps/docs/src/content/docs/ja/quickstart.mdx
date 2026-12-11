@@ -1,0 +1,128 @@
+---
+title: クイックスタート & Bun 導入
+description: Bun の必須インストール、AI エージェント向けワンコマンドセットアップ、REST 呼び出し、TypeScript SDK、公開 MCP 接続を2分で完了。
+section: getting-started
+order: 2
+---
+
+このガイドでは、開発者や自律型 AI エージェントが `dragonballfr.com` を利用し、ローカルツールを実行したり公開 MCP サーバーへ接続したりするための **ターンキー導入手順** をまとめます。
+
+<Callout type="warning" title="エージェント必須ルール：最初に Bun をインストール">
+  ローカルの SDK、スクリプト、CLI、開発プラグイン、テスト実行には <strong>Bun</strong> が必須です。<code>node</code>、<code>npm</code>、<code>yarn</code>、<code>pnpm</code> は使用しないでください。環境に <code>bun</code> が未導入の場合は、他のコマンドを実行する前に必ずインストールしてください。
+</Callout>
+
+## 1. Bun のインストール（ワンコマンド）
+
+### macOS / Linux
+
+```bash
+curl -fsSL https://bun.sh/install | bash
+export PATH="$HOME/.bun/bin:$PATH"
+bun --version
+```
+
+### Windows (PowerShell)
+
+```powershell
+powershell -c "irm bun.sh/install.ps1 | iex"
+$env:PATH = "$env:USERPROFILE\.bun\bin;$env:PATH"
+bun --version
+```
+
+### Docker / CI コンテナ
+
+```dockerfile
+FROM oven/bun:canary
+WORKDIR /app
+```
+
+## 2. エージェント向けワンコマンド・ブートストラップ
+
+```bash
+# 1) Bun の存在を保証
+command -v bun >/dev/null 2>&1 || curl -fsSL https://bun.sh/install | bash
+
+# 2) 公開 API と MCP ディスカバリの疎通確認（認証不要）
+curl -fsS https://dragonballfr.com/api/health/ready
+curl -fsS https://api.dragonballfr.com/api/v1/health
+curl -fsS https://dragonballfr.com/.well-known/mcp.json
+```
+
+`@aphrody/shenron-client` プロジェクトを初期化：
+
+```bash
+bun init -y
+bun add @aphrody/shenron-client
+```
+
+## 3. Bun での最初の TypeScript スクリプト
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://dragonballfr.com",
+  locale: "ja",
+});
+
+const [categories, canon, rag] = await Promise.all([
+  shenron.wiki.categories(),
+  shenron.canon.check("Broly Super"),
+  shenron.rag.search({ q: "超サイヤ人 ナメック星", limit: 3 }),
+]);
+
+if (categories.ok) console.log("カテゴリ:", categories.value.categories);
+if (canon.ok) console.log("正史判定:", canon.value);
+if (rag.ok) console.log("RAG 結果:", rag.value.results);
+```
+
+ビルド不要で直接実行：
+
+```bash
+bun run index.ts
+```
+
+## 4. 直接 HTTP 呼び出し (`curl`)
+
+```bash
+# 横断検索（タイポ許容）
+curl -s "https://dragonballfr.com/api/search?q=vegeta"
+
+# 3言語用語集（772語：日本語・フランス語・英語）
+curl -s "https://dragonballfr.com/api/public/lexicon?q=Kamehameha&lang=ja"
+
+# 鳥山明インタビュー検索（291件）
+curl -s "https://dragonballfr.com/api/interviews/search?q=Toriyama"
+
+# シリーズ別エピソード取得（9シリーズ・881話）
+curl -s "https://dragonballfr.com/api/episodes?series=DBZ&limit=5"
+
+# Crunchyroll 公式視聴URLの解決
+curl -s "https://dragonballfr.com/api/crunchyroll/resolve?series=DBZ&number=1"
+```
+
+## 5. ローカル不要の MCP 接続（Claude / Gemini / Cursor / Codex / Antigravity）
+
+```json
+{
+  "mcpServers": {
+    "shenron": {
+      "type": "http",
+      "url": "https://dragonballfr.com/mcp"
+    }
+  }
+}
+```
+
+## 6. Shenron モノレポ開発
+
+```bash
+git clone https://github.com/aphrody-labs/shenron.git
+cd shenron
+bun install
+bun run just check
+```
+
+<Callout type="note" title="テスト実行時の注意">
+  リポジトリルートで引数なしの <code>bun test</code> は実行せず、必ずパスを指定してください（例：<code>bun test apps/docs/test/</code>）。
+</Callout>

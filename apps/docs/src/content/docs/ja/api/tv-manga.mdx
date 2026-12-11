@@ -1,0 +1,38 @@
+---
+title: TV・アニメ・漫画・データブック
+description: 全9アニメシリーズ（881話）、28映画/OVA、Crunchyroll 視聴解決、329巻漫画（979話）、448冊の公式データブック API。
+section: api-reference
+order: 3
+---
+
+Shenron メディア API は、`tv.dragonballfr.com` の動画カタログ、Crunchyroll 公式視聴リンク、漫画アーカイブ、および PostgreSQL 18 に収録された 448 冊のデータブックを統一インターフェースで提供します。
+
+## アニメシリーズ & エピソード（9シリーズ・881話）
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/series" auth="public" summary="全9シリーズ一覧（DBS_BEERUS, DB_DAIMA, DB, DBZ, DBZ_KAI, DBZ_KAI_FINAL, DBGT, DBS, SDBH）。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/series/{slugOrCode}" auth="public" summary="単一シリーズの詳細メタデータ。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes?series=DBZ&limit=20&offset=0" auth="public" summary="全881エピソードのページネーション一覧（series で絞り込み可能）。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}" auth="public" summary="エピソード詳細（日仏英タイトル、あらすじ、視聴リンク、字幕）。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/episodes/{slugOrId}/neighbors" auth="public" summary="前後のエピソードへのナビゲーション。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/timeline?kind=frame" auth="public" summary="エピソードの時系列フレーム・GIF。" />
+
+## 劇場版・TV スペシャル・OVA（28作品）
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/movies" auth="public" summary="全28作品の映画・スペシャル・OVA カタログ。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/movies/{id}" auth="public" summary="単一映画の詳細情報。" />
+
+## Crunchyroll 公式視聴リンク解決
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/crunchyroll/series" auth="public" summary="Crunchyroll 対応シリーズ一覧。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/crunchyroll/series/{series}" auth="public" summary="特定シリーズの全 Crunchyroll 視聴オファー。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/crunchyroll/resolve?series=DBZ&number=1" auth="public" summary="エピソード ID または series+number から Crunchyroll 公式 URL を解決。" />
+
+## 漫画（329巻・979話）& 公式データブック（448冊）
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/manga" auth="public" summary="漫画総合カタログ（単行本・完全版・フルカラー・超）。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/manga/search?q=<語句>" auth="public" summary="OCR 書き起こし済み漫画ページの全文検索。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/manga/volumes" auth="public" summary="329巻のページネーション一覧。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/manga/chapters?volumeId=1" auth="public" summary="979話のページネーション一覧。" />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/manga/pages?chapterId=1" auth="public" summary="チャプターごとのページ一覧。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/databooks" auth="public" summary="大全集・超全集・画集・公式ガイド全448冊のカタログ。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/databooks/search?q=<語句>" auth="public" summary="データブック図版の書き起こし全文検索。" />

@@ -1,0 +1,60 @@
+---
+title: RAG, Grounded Chat & Memory
+description: Hybrid BM25 + pgvector search, bounded citation context, SSE streaming chat, realtime WebSocket, conversation sync, memory, and OCR.
+section: api-reference
+order: 4
+---
+
+Shenron's native RAG engine (Rust + PostgreSQL 18 `pgvector` + BM25 + RRF fusion) returns verifiable, citation-ready passages across manga, databooks, Kanzenshuu archives, wiki records, and creator interviews.
+
+## Public RAG Search (Zero Auth)
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/rag/search?q=<query>&limit=5" auth="public" summary="Hybrid vector + lexical search returning scored passages with canonical URLs." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/rag/context?q=<query>&maxChars=6000" auth="public" summary="Builds a numbered [1], [2]… citation block bounded by maxChars for LLM grounding." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/sources" auth="public" summary="All 28 official indexed external Dragon Ball sources." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/vfs/info" auth="public" summary="Live PostgreSQL 18 catalog and RAG corpus totals." />
+
+### RAG Query Parameters
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `q` | required | Natural-language query in French, English, or Japanese |
+| `limit` | `5` | Maximum returned passages (server-bounded) |
+| `maxChars` | `6000` | Character budget for `/api/public/rag/context` |
+| `mode` | `"hybrid"` | Accepts `"lexical"` to force pure lexical matching |
+
+## Grounded Chat (SSE & WebSocket)
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/models" auth="public" summary="Available server-side model registry." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/chat" auth="owner" summary="Send a message (message or messages[]) and stream Server-Sent Events (SSE)." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/chat/streams/{streamId}" auth="owner" summary="Resume an interrupted SSE stream by streamId." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/chat/streams/{streamId}/cancel" auth="owner" summary="Cancel an active SSE generation immediately." />
+<Endpoint method="WS" host="wss://api.dragonballfr.com" path="/api/v1/chat/ws" auth="owner" summary="Bidirectional WebSocket channel with keep-alive (idleTimeout 120s, active pings)." />
+
+### SSE Streaming with `@aphrody/shenron-client`
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({
+  baseUrl: "https://api.dragonballfr.com",
+  token: process.env.SHENRON_USER_TOKEN,
+});
+
+for await (const frame of shenron.chat.stream({
+  message: "When does Beerus awaken in the official Dragon Ball timeline?",
+})) {
+  if (frame.event === "delta") {
+    process.stdout.write(String(frame.data));
+  }
+}
+```
+
+## Memory, Conversation Sync & OCR (`owner`)
+
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/memory" auth="owner" summary="List persisted memory records." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/memory/{id}/delete" auth="owner" summary="Delete one memory entry." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/memory/clear" auth="owner" summary="Clear all memory entries for the authenticated owner." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/sync/conversations" auth="owner" summary="Push local conversations to the server." />
+<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/sync/conversations" auth="owner" summary="Pull synchronized conversations." />
+<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/ocr" auth="owner" summary="Japanese/French OCR transcription of a Dragon Ball scan." />
