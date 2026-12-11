@@ -423,11 +423,21 @@ export async function buildDocs(): Promise<{
     );
   writeFileSync(join(DIST_DIR, "404.html"), notFoundHtml, "utf8");
 
-  // Emit sitemap.xml
-  const urls = [
-    "https://docs.dragonballfr.com/",
-    ...allPages.map((p) => `https://docs.dragonballfr.com${p.href}`),
-  ];
+  // Emit robots.txt
+  writeFileSync(
+    join(DIST_DIR, "robots.txt"),
+    [
+      "User-agent: *",
+      "Allow: /",
+      "",
+      "Sitemap: https://docs.dragonballfr.com/sitemap.xml",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  // Emit sitemap.xml (canonical localized URLs only; root `/` is mirrored from `/fr/`)
+  const urls = allPages.map((p) => `https://docs.dragonballfr.com${p.href}`);
   const sitemapXml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -448,6 +458,11 @@ export async function buildDocs(): Promise<{
     "- OpenAPI 3.1 JSON: https://docs.dragonballfr.com/openapi.json",
     "- Public MCP Server: https://dragonballfr.com/mcp",
     "- MCP Discovery Card: https://dragonballfr.com/.well-known/mcp.json",
+    "- Public TV Gallery: https://tv.dragonballfr.com/gallery",
+    "- Public Assets & Open Data: https://dragonballfr.com/assets",
+    "- Public Gallery API: https://dragonballfr.com/api/gallery",
+    "- Public DB Catalog API: https://dragonballfr.com/api/catalog/db",
+    "- Live Protocol Discovery API: https://api.dragonballfr.com/api/v1/protocols",
     "- Open Zero-Dependency Plugin: https://github.com/aphrody-labs/shenron-plugin",
     "",
     "## Turnkey Bun Setup for Agents",

@@ -58,6 +58,20 @@ The Shenron HTTP API exposes **172 site/edge routes** (`https://dragonballfr.com
   auth="public"
   summary="Standardized public MCP discovery card."
 />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/protocols"
+  auth="public"
+  summary="Live transport, HTTP/3 Alt-Svc, compression, streaming, and downloader capability discovery."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/catalog/db"
+  auth="public"
+  summary="Public read-only Dragon Ball database catalog listing all 25 visible tables, live counts, and canonical REST, CDN, MCP, and Gallery endpoints."
+/>
 
 ## Global Conventions
 

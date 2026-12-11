@@ -1043,7 +1043,78 @@ export function DocsShell({
   const s = DOCS_STRINGS[locale];
   const meta = LOCALE_META[locale];
   const homeHref = localizedHref(locale, "");
+  const homeUrl = `https://docs.dragonballfr.com${homeHref}`;
   const canonicalUrl = `https://docs.dragonballfr.com${localizedHref(locale, slugPath)}`;
+  const ogImageUrl = "https://dragonballfr.com/opengraph-image";
+  const pageTitle = `${title} | ${s.siteTitle}`;
+  const isHome = slugPath === "";
+
+  const breadcrumbItems: Array<{ "@type": string; position: number; name: string; item: string }> =
+    [{ "@type": "ListItem", position: 1, name: s.siteTitle, item: homeUrl }];
+  if (!isHome) {
+    if (sectionTitle) {
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 2,
+        name: sectionTitle,
+        item: canonicalUrl,
+      });
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 3,
+        name: title,
+        item: canonicalUrl,
+      });
+    } else {
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 2,
+        name: title,
+        item: canonicalUrl,
+      });
+    }
+  }
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      isHome
+        ? {
+            "@type": "WebSite",
+            name: s.siteTitle,
+            url: homeUrl,
+            inLanguage: meta.htmlLang,
+            description,
+            publisher: {
+              "@type": "Organization",
+              name: "DBFR — Dragon Ball FR",
+              url: "https://dragonballfr.com",
+            },
+          }
+        : {
+            "@type": "TechArticle",
+            headline: title,
+            description,
+            url: canonicalUrl,
+            inLanguage: meta.htmlLang,
+            isPartOf: {
+              "@type": "WebSite",
+              name: s.siteTitle,
+              url: homeUrl,
+            },
+            publisher: {
+              "@type": "Organization",
+              name: "DBFR — Dragon Ball FR",
+              url: "https://dragonballfr.com",
+            },
+          },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: breadcrumbItems,
+      },
+    ],
+  };
+  const jsonLdScript = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
 
   return (
     <html
@@ -1056,7 +1127,7 @@ export function DocsShell({
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>{`${title} | ${s.siteTitle}`}</title>
+        <title>{pageTitle}</title>
         <meta name="description" content={description} />
         <link rel="icon" type="image/svg+xml" href="/icon.svg" />
         <link rel="canonical" href={canonicalUrl} />
@@ -1074,12 +1145,18 @@ export function DocsShell({
           href={`https://docs.dragonballfr.com${localizedHref("fr", slugPath)}`}
         />
         <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
-        <meta property="og:type" content="website" />
+        <meta property="og:type" content={isHome ? "website" : "article"} />
         <meta property="og:site_name" content="Shenron Docs — DBFR" />
         <meta property="og:locale" content={meta.ogLocale} />
-        <meta property="og:title" content={`${title} | ${s.siteTitle}`} />
+        <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:image" content={ogImageUrl} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={ogImageUrl} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript }} />
         <link rel="stylesheet" href="/assets/docs.css" />
         <script dangerouslySetInnerHTML={{ __html: DOCS_THEME_BOOT_JS }} />
       </head>

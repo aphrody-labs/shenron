@@ -138,6 +138,29 @@ order: 7
   summary="エンティティデータと画像・動画・鳥山 SVG・音声メタデータを合成し、1回の API 呼び出しでスタンドアロン SVG カード／ポスター／シートを生成（embed=1 でオフライン対応、POST JSON 対応）。"
 />
 
+## 公開 TV ギャラリー・コミュニティ投稿・Discord `/gallery` コマンド
+
+公開ギャラリー UI は [`https://tv.dragonballfr.com/gallery`](https://tv.dragonballfr.com/gallery) で稼働しており、あいまい検索、種別フィルター（`image`、`video`、`svg`、`community`）、並び替え（`relevance`、`newest`、`oldest`、`title_asc`、`title_desc`）、および Cloudflare R2（`assets/gallery/public/<uuid>.<ext>`）へのコミュニティ画像アップロードに対応しています：
+
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/gallery?q=goku&kind=image&series=DBZ&sort=relevance&limit=48&offset=0"
+  auth="public"
+  summary="TV・百科事典ギャラリー公開 API。あいまい検索、kind/series/entity フィルター、並び替え、コンテキスト連携ダウンロードおよび合成 URL を返却（HEAD/OPTIONS 対応、CORS *）。"
+/>
+<Endpoint
+  method="POST"
+  host="https://dragonballfr.com"
+  path="/api/gallery/upload"
+  auth="public"
+  summary="コミュニティ画像の公開マルチパート投稿（file, title, series, author, tags）。マジックバイト検査・画像サイズ検証・容量上限チェック後に R2 へ直接保存（OPTIONS 対応、CORS *）。"
+/>
+
+### Discord Bot `/gallery` スラッシュコマンド
+
+Shenron Discord Bot（`apps/bot`）は `GET /api/gallery` と連携した `/gallery` コマンドを提供し、`query`、`kind`（`image`, `video`, `svg`, `community`）、`series`（`DB`, `DBZ`, `DBGT`, `DBS`, `DAIMA`）、`sort`（`relevance`, `newest`, `oldest`, `title_asc`, `title_desc`）でページ付き Embed とラスター画像プレビュー、`https://tv.dragonballfr.com/gallery` への直リンクを返します。
+
 ## Windows / macOS / Linux 対応 Bun CLI（`curl` 不要）
 
 Windows PowerShell では `curl` が `Invoke-WebRequest` にエイリアスされ失敗しやすいため、クロスプラットフォームの Bun CLI を利用してください：

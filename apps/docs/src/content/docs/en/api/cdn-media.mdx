@@ -147,6 +147,29 @@ Every image, video, SVG, and audio asset can be linked to its Dragon Ball entity
   summary="Composes linked image, video, SVG, and audio assets with entity context into a standalone SVG card, poster, or sheet (add embed=1 to inline the image as base64 for offline viewing; POST JSON also supported)."
 />
 
+## Public TV Gallery, Community Upload & Discord `/gallery`
+
+The public gallery UI is live at [`https://tv.dragonballfr.com/gallery`](https://tv.dragonballfr.com/gallery) and exposes fuzzy search, multi-modality filters (`image`, `video`, `svg`, `community`), sorting (`relevance`, `newest`, `oldest`, `title_asc`, `title_desc`), and community image uploads stored directly in Cloudflare R2 (`assets/gallery/public/<uuid>.<ext>`):
+
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/gallery?q=goku&kind=image&series=DBZ&sort=relevance&limit=48&offset=0"
+  auth="public"
+  summary="Public TV & Encyclopaedia Gallery API with fuzzy search, kind/series/entity filters, sorting, and context-linked download and compose URLs (HEAD and OPTIONS supported, CORS *)."
+/>
+<Endpoint
+  method="POST"
+  host="https://dragonballfr.com"
+  path="/api/gallery/upload"
+  auth="public"
+  summary="Public community multipart image upload (file, title, series, author, tags) with magic-byte sniffing, image dimension verification, size cap, and direct R2 storage (OPTIONS supported, CORS *)."
+/>
+
+### Discord Bot `/gallery` Slash Command
+
+The Shenron Discord bot (`apps/bot`) exposes `/gallery` backed by `GET /api/gallery` with optional `query`, `kind` (`image`, `video`, `svg`, `community`), `series` (`DB`, `DBZ`, `DBGT`, `DBS`, `DAIMA`), and `sort` (`relevance`, `newest`, `oldest`, `title_asc`, `title_desc`) arguments, returning paginated embeds with raster previews and direct links to `https://tv.dragonballfr.com/gallery`, Compose Card, and `/assets`.
+
 ## Cross-Platform CLI (Windows PowerShell, macOS & Linux — Zero `curl` Issues)
 
 On Windows PowerShell, `curl` is aliased to `Invoke-WebRequest` and breaks standard flags. Use the built-in Bun CLI instead — it works identically on Windows, macOS, and Linux:

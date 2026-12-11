@@ -32,6 +32,7 @@ describe("@aphrody/shenron-docs (Multilingual FR/EN/JA MDX -> JSX -> Cloudflare 
     expect(existsSync(join(ROOT, "dist", "index.html"))).toBe(true);
     expect(existsSync(join(ROOT, "dist", "icon.svg"))).toBe(true);
     expect(existsSync(join(ROOT, "dist", "openapi.json"))).toBe(true);
+    expect(existsSync(join(ROOT, "dist", "robots.txt"))).toBe(true);
     expect(existsSync(join(ROOT, "dist", "sitemap.xml"))).toBe(true);
     expect(existsSync(join(ROOT, "dist", "llms.txt"))).toBe(true);
     expect(existsSync(join(ROOT, "dist", "assets", "docs.css"))).toBe(true);
@@ -46,6 +47,11 @@ describe("@aphrody/shenron-docs (Multilingual FR/EN/JA MDX -> JSX -> Cloudflare 
     expect(frHome).toContain("docs-db-sphere-4");
     expect(frHome.toLowerCase()).toContain('hreflang="ja"');
     expect(frHome).toContain("bun.sh/install");
+    expect(frHome).toContain('property="og:image"');
+    expect(frHome).toContain('name="twitter:card" content="summary_large_image"');
+    expect(frHome).toContain('type="application/ld+json"');
+    expect(frHome).toContain('"@type":"WebSite"');
+    expect(frHome).toContain('"@type":"BreadcrumbList"');
 
     const jaHome = readFileSync(join(ROOT, "dist", "ja", "index.html"), "utf8");
     expect(jaHome).toContain('lang="ja"');
@@ -54,6 +60,27 @@ describe("@aphrody/shenron-docs (Multilingual FR/EN/JA MDX -> JSX -> Cloudflare 
     const enApi = readFileSync(join(ROOT, "dist", "en", "api", "index.html"), "utf8");
     expect(enApi).toContain("openapi-table");
     expect(enApi).toContain("/api/v1/health");
+    expect(enApi).toContain("/api/v1/protocols");
+    expect(enApi).toContain("/api/catalog/db");
+    expect(enApi).toContain('"@type":"TechArticle"');
+
+    const robotsTxt = readFileSync(join(ROOT, "dist", "robots.txt"), "utf8");
+    expect(robotsTxt).toContain("User-agent: *");
+    expect(robotsTxt).toContain("Allow: /");
+    expect(robotsTxt).toContain("Sitemap: https://docs.dragonballfr.com/sitemap.xml");
+
+    const sitemapXml = readFileSync(join(ROOT, "dist", "sitemap.xml"), "utf8");
+    expect(sitemapXml).not.toContain("<loc>https://docs.dragonballfr.com/</loc>");
+    expect(sitemapXml).toContain("<loc>https://docs.dragonballfr.com/fr/</loc>");
+    expect(sitemapXml).toContain("<loc>https://docs.dragonballfr.com/en/</loc>");
+    expect(sitemapXml).toContain("<loc>https://docs.dragonballfr.com/ja/</loc>");
+
+    const llmsTxt = readFileSync(join(ROOT, "dist", "llms.txt"), "utf8");
+    expect(llmsTxt).toContain("https://tv.dragonballfr.com/gallery");
+    expect(llmsTxt).toContain("https://dragonballfr.com/assets");
+    expect(llmsTxt).toContain("https://dragonballfr.com/api/gallery");
+    expect(llmsTxt).toContain("https://dragonballfr.com/api/catalog/db");
+    expect(llmsTxt).toContain("https://api.dragonballfr.com/api/v1/protocols");
 
     const headersFile = readFileSync(join(ROOT, "dist", "_headers"), "utf8");
     expect(headersFile).toContain("X-Content-Type-Options: nosniff");
@@ -76,6 +103,9 @@ describe("@aphrody/shenron-docs (Multilingual FR/EN/JA MDX -> JSX -> Cloudflare 
           }
           if (url.pathname === "/llms.txt") {
             return new Response(readFileSync(join(ROOT, "dist", "llms.txt"), "utf8"));
+          }
+          if (url.pathname === "/robots.txt") {
+            return new Response(readFileSync(join(ROOT, "dist", "robots.txt"), "utf8"));
           }
           return new Response("<h1>Shenron Docs</h1>", {
             headers: { "Content-Type": "text/html; charset=utf-8" },
@@ -103,6 +133,11 @@ describe("@aphrody/shenron-docs (Multilingual FR/EN/JA MDX -> JSX -> Cloudflare 
     const llms = await worker.fetch(new Request("https://docs.dragonballfr.com/llms.txt"), env);
     expect(llms.status).toBe(200);
     expect(await llms.text()).toContain("https://docs.dragonballfr.com/fr/");
+
+    const robots = await worker.fetch(new Request("https://docs.dragonballfr.com/robots.txt"), env);
+    expect(robots.status).toBe(200);
+    expect(robots.headers.get("Content-Type")).toContain("text/plain");
+    expect(await robots.text()).toContain("Sitemap: https://docs.dragonballfr.com/sitemap.xml");
 
     const legacyEn = await worker.fetch(
       new Request("https://docs.dragonballfr.com/api/mcp", {

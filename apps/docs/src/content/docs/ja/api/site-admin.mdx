@@ -132,3 +132,19 @@ order: 6
   auth="admin"
   summary="モデレーション統計。"
 />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/admin/files?prefix=assets/gallery/&limit=100"
+  auth="admin"
+  summary="管理 UI /admin/assets 向けに Cloudflare R2 CDN バケットのオブジェクト一覧を取得（/api/assets/context・crop・compose リンク付き）。"
+/>
+<Endpoint
+  method="DELETE"
+  host="https://dragonballfr.com"
+  path="/api/admin/files"
+  auth="admin"
+  summary="/admin/assets ファイルマネージャーから assets/wiki/ または assets/gallery/ 配下の R2 オブジェクトを安全に削除。"
+/>
+
+管理者認証付きの **Assets & ファイルサーバースタジオ** UI は `/admin/assets` で提供され、R2 オブジェクト管理・コンテキスト連携・切り抜き・ギャラリーモデレーションを行います。

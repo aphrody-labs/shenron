@@ -58,6 +58,20 @@ Shenron HTTP API は **172本のサイト／エッジルート**（`https://drag
   auth="public"
   summary="公開 MCP ディスカバリカード。"
 />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/protocols"
+  auth="public"
+  summary="トランスポート、HTTP/3 Alt-Svc、圧縮、ストリーミングおよびダウンローダー機能のライブ検出。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/catalog/db"
+  auth="public"
+  summary="公開読み取り専用のドラゴンボールデータベースカタログ（公開25テーブル、ライブ件数、REST・CDN・MCP・ギャラリーの正規エンドポイント一覧）。"
+/>
 
 ## 共通仕様
 

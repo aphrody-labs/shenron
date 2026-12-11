@@ -167,3 +167,19 @@ All administrative endpoints require a valid admin Bearer token, signed admin co
   auth="admin"
   summary="Community moderation metrics."
 />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/admin/files?prefix=assets/gallery/&limit=100"
+  auth="admin"
+  summary="Lists Cloudflare R2 CDN bucket objects for the /admin/assets studio UI, enriched with /api/assets/context, /api/assets/crop, and /api/assets/compose links."
+/>
+<Endpoint
+  method="DELETE"
+  host="https://dragonballfr.com"
+  path="/api/admin/files"
+  auth="admin"
+  summary="Safely deletes an uploaded R2 object under assets/wiki/ or assets/gallery/ from the /admin/assets file manager."
+/>
+
+The interactive **Assets & File Server Studio** is served at `/admin/assets` (admin-authenticated) and manages R2 objects, context links, crops, and gallery moderation.

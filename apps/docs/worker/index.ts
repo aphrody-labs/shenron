@@ -46,7 +46,8 @@ export default {
       request.method === "OPTIONS" &&
       (url.pathname === "/health" ||
         url.pathname === "/openapi.json" ||
-        url.pathname === "/llms.txt")
+        url.pathname === "/llms.txt" ||
+        url.pathname === "/robots.txt")
     ) {
       return new Response(null, {
         status: 204,
@@ -71,8 +72,8 @@ export default {
       return new Response(asset.body, { status: asset.status, headers });
     }
 
-    if (url.pathname === "/llms.txt") {
-      const asset = await env.ASSETS.fetch(new Request(new URL("/llms.txt", url.origin)));
+    if (url.pathname === "/llms.txt" || url.pathname === "/robots.txt") {
+      const asset = await env.ASSETS.fetch(new Request(new URL(url.pathname, url.origin)));
       const headers = new Headers(asset.headers);
       headers.set("Content-Type", "text/plain; charset=utf-8");
       for (const [k, v] of Object.entries(PUBLIC_CORS_HEADERS)) headers.set(k, v);

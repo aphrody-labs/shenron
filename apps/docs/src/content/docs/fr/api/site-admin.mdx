@@ -167,3 +167,19 @@ Toutes ces routes exigent un jeton administrateur valide (`Authorization: Bearer
   auth="admin"
   summary="Métriques de modération communautaire."
 />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/admin/files?prefix=assets/gallery/&limit=100"
+  auth="admin"
+  summary="Liste les objets du bucket Cloudflare R2 CDN pour le studio /admin/assets, enrichis des liens /api/assets/context, /api/assets/crop et /api/assets/compose."
+/>
+<Endpoint
+  method="DELETE"
+  host="https://dragonballfr.com"
+  path="/api/admin/files"
+  auth="admin"
+  summary="Supprime en sécurité un objet R2 téléversé sous assets/wiki/ ou assets/gallery/ depuis le gestionnaire de fichiers /admin/assets."
+/>
+
+Le **Studio Assets & Serveur de fichiers** est accessible sur `/admin/assets` (authentification admin requise) pour gérer les objets R2, les liens contextuels, les recadrages et la modération de la galerie.

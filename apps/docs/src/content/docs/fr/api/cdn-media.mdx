@@ -147,6 +147,29 @@ Chaque image, vidéo, SVG et piste audio peut être lié à ses données Dragon 
   summary="Combine les assets liés (image, vidéo, SVG, audio) et le contexte de l'entité pour rendre une image SVG autonome (card, poster ou sheet ; embed=1 embarque l'image en base64 hors-ligne ; POST JSON supporté)."
 />
 
+## Galerie TV publique, envoi communautaire & commande Discord `/gallery`
+
+L'interface publique de la galerie est accessible sur [`https://tv.dragonballfr.com/gallery`](https://tv.dragonballfr.com/gallery) avec recherche tolérante aux fautes, filtres multimodaux (`image`, `video`, `svg`, `community`), tri complet (`relevance`, `newest`, `oldest`, `title_asc`, `title_desc`) et téléversement communautaire directement stocké sur Cloudflare R2 (`assets/gallery/public/<uuid>.<ext>`) :
+
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/gallery?q=goku&kind=image&series=DBZ&sort=relevance&limit=48&offset=0"
+  auth="public"
+  summary="API publique de la Galerie TV & Encyclopédie avec recherche floue, filtres kind/series/entity, tri et liens contextuels de téléchargement et composition (HEAD et OPTIONS supportés, CORS *)."
+/>
+<Endpoint
+  method="POST"
+  host="https://dragonballfr.com"
+  path="/api/gallery/upload"
+  auth="public"
+  summary="Envoi public d'image communautaire en multipart (file, title, series, author, tags) avec contrôle des octets magiques, vérification des dimensions, limite de taille et stockage direct R2 (OPTIONS supporté, CORS *)."
+/>
+
+### Commande slash Discord `/gallery`
+
+Le bot Discord Shenron (`apps/bot`) expose la commande `/gallery` reliée à `GET /api/gallery` avec les options `query`, `kind` (`image`, `video`, `svg`, `community`), `series` (`DB`, `DBZ`, `DBGT`, `DBS`, `DAIMA`) et `sort` (`relevance`, `newest`, `oldest`, `title_asc`, `title_desc`), renvoyant des embeds paginés avec aperçu raster et liens directs vers `https://tv.dragonballfr.com/gallery`, Compose Card et `/assets`.
+
 ## CLI Multiplateforme (Windows PowerShell, macOS & Linux — Sans `curl`)
 
 Sous Windows PowerShell, `curl` est un alias d'`Invoke-WebRequest` qui casse les options habituelles. Utilisez directement la CLI Bun — identique sur Windows, macOS et Linux :

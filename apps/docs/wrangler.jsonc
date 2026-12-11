@@ -17,6 +17,7 @@
     "run_worker_first": [
       "/openapi.json",
       "/llms.txt",
+      "/robots.txt",
       "/health",
       "/quickstart",
       "/quickstart/*",
