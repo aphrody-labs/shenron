@@ -44,6 +44,8 @@ jobs:
             umask 077
             printf '//registry.npmjs.org/:_authToken=%s\nregistry=https://registry.npmjs.org/\n' "$NPM_TOKEN" > "$HOME/.npmrc"
           fi
+          # Remove root bunfig.toml in this ephemeral runner so its @aphrody GitHub Packages scope does not override npmjs.org.
+          rm -f bunfig.toml
           if [ "$PACKAGES" = "all" ]; then
             PACKAGES="packages/config packages/client packages/engine packages/koharu packages/lexicon packages/auth packages/db packages/media packages/native packages/dbxv2 packages/pipeline packages/api packages/ui"
           fi
@@ -56,8 +58,8 @@ jobs:
             fi
             echo "Publishing ${name}@${version} (${dir})..."
             if [ "$DRY_RUN" = "true" ]; then
-              (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --config /dev/null --registry https://registry.npmjs.org/ --access public --tag "$TAG" --dry-run)
+              (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --access public --tag "$TAG" --dry-run)
             else
-              (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --config /dev/null --registry https://registry.npmjs.org/ --access public --tag "$TAG")
+              (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --access public --tag "$TAG")
             fi
           done
