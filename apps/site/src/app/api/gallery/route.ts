@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * GET /api/gallery — Public TV & Encyclopaedia Gallery API with smart/fuzzy search,
- * full sorting, multi-modality filters (image, video, svg, community), and context-linked
- * download/compose URLs.
+ * dynamic facets, full sorting, pagination, multi-modality filters (image, video, svg,
+ * community), and full coverage of all Dragon Ball entities plus unlinked/orphan assets.
  */
 import { PUBLIC_ASSET_CORS } from "@aphrody/shenron-ui/toriyama-svg/render";
 import { queryPublicGallery } from "@/lib/gallery-catalog";
@@ -15,16 +15,21 @@ export function OPTIONS() {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const limitRaw = Number(searchParams.get("limit") ?? 48);
+  const limitRaw = Number(searchParams.get("limit") ?? 60);
   const offsetRaw = Number(searchParams.get("offset") ?? 0);
+  const pageParam = searchParams.get("page");
+  const pageRaw = pageParam !== null ? Number(pageParam) : null;
 
   const result = await queryPublicGallery({
     q: searchParams.get("q"),
     kind: searchParams.get("kind"),
     series: searchParams.get("series"),
     entity: searchParams.get("entity"),
+    linked: searchParams.get("linked"),
+    bucket: searchParams.get("bucket"),
     sort: searchParams.get("sort"),
-    limit: Number.isFinite(limitRaw) ? limitRaw : 48,
+    page: pageRaw !== null && Number.isFinite(pageRaw) ? pageRaw : null,
+    limit: Number.isFinite(limitRaw) ? limitRaw : 60,
     offset: Number.isFinite(offsetRaw) ? offsetRaw : 0,
   });
 
