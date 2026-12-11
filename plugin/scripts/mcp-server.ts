@@ -13,7 +13,7 @@ import * as readline from "node:readline";
 import { resolve } from "node:path";
 
 const PROTOCOL_VERSION = "2026-07-28";
-const SERVER_VERSION = "1.4.6";
+const SERVER_VERSION = "1.4.7";
 const WORKSPACE_ROOT = resolve(
   process.env.SHENRON_WORKSPACE && process.env.SHENRON_WORKSPACE !== "."
     ? process.env.SHENRON_WORKSPACE
