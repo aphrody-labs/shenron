@@ -87,6 +87,14 @@ describe("@aphrody/shenron-docs (Multilingual FR/EN/JA MDX -> JSX -> Cloudflare 
     const health = await worker.fetch(new Request("https://docs.dragonballfr.com/health"), env);
     expect(health.status).toBe(200);
     expect(health.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(health.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+    const preflight = await worker.fetch(
+      new Request("https://docs.dragonballfr.com/openapi.json", { method: "OPTIONS" }),
+      env,
+    );
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
 
     const spec = await worker.fetch(new Request("https://docs.dragonballfr.com/openapi.json"), env);
     expect(spec.status).toBe(200);

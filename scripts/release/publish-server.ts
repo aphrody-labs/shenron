@@ -197,7 +197,10 @@ async function main(): Promise<void> {
   const cfAccount = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const cfBucket = process.env.SHENRON_S3_BUCKET?.trim() || DEFAULT_BUCKET;
   const r2RestUrl = (key: string) =>
-    `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/r2/buckets/${cfBucket}/objects/${encodeURIComponent(key)}`;
+    `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/r2/buckets/${cfBucket}/objects/${key
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}`;
 
   async function r2ReadLatest(): Promise<ServerManifest | undefined> {
     if (client) {
@@ -245,7 +248,13 @@ async function main(): Promise<void> {
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
-      throw new Error(`R2 REST write failed (${res.status}) for ${key}: ${detail.slice(0, 200)}`);
+      const hint =
+        res.status === 403
+          ? " (CLOUDFLARE_API_TOKEN needs 'Workers R2 Storage:Edit' permission, or provide SHENRON_S3_ACCESS_KEY_ID/SHENRON_S3_SECRET_ACCESS_KEY)"
+          : "";
+      throw new Error(
+        `R2 REST write failed (${res.status}) for ${key}${hint}: ${detail.slice(0, 200)}`,
+      );
     }
   }
 

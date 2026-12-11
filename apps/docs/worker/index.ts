@@ -17,6 +17,12 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Frame-Options": "DENY",
 };
 
+const PUBLIC_CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Content-Type",
+};
+
 const LEGACY_PREFIXES = [
   "/quickstart",
   "/authentication",
@@ -36,10 +42,22 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    if (
+      request.method === "OPTIONS" &&
+      (url.pathname === "/health" ||
+        url.pathname === "/openapi.json" ||
+        url.pathname === "/llms.txt")
+    ) {
+      return new Response(null, {
+        status: 204,
+        headers: { ...PUBLIC_CORS_HEADERS, ...SECURITY_HEADERS },
+      });
+    }
+
     if (url.pathname === "/health") {
       return Response.json(
         { ok: true, service: "shenron-docs", host: url.hostname, locales: ["fr", "en", "ja"] },
-        { headers: { "Cache-Control": "no-store", ...SECURITY_HEADERS } },
+        { headers: { "Cache-Control": "no-store", ...PUBLIC_CORS_HEADERS, ...SECURITY_HEADERS } },
       );
     }
 
@@ -47,7 +65,7 @@ export default {
       const asset = await env.ASSETS.fetch(new Request(new URL("/openapi.json", url.origin)));
       const headers = new Headers(asset.headers);
       headers.set("Content-Type", "application/json; charset=utf-8");
-      headers.set("Access-Control-Allow-Origin", "*");
+      for (const [k, v] of Object.entries(PUBLIC_CORS_HEADERS)) headers.set(k, v);
       headers.set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
       for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
       return new Response(asset.body, { status: asset.status, headers });
@@ -57,7 +75,7 @@ export default {
       const asset = await env.ASSETS.fetch(new Request(new URL("/llms.txt", url.origin)));
       const headers = new Headers(asset.headers);
       headers.set("Content-Type", "text/plain; charset=utf-8");
-      headers.set("Access-Control-Allow-Origin", "*");
+      for (const [k, v] of Object.entries(PUBLIC_CORS_HEADERS)) headers.set(k, v);
       for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
       return new Response(asset.body, { status: asset.status, headers });
     }

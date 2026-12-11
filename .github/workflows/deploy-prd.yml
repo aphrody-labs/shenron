@@ -33,10 +33,10 @@ on:
           - docs
           - bot
 
-# Latest push supersedes queued waiting runs immediately — zero manual gates or holds.
+# Serialize deploys without killing an in-progress Rust or Site release mid-flight.
 concurrency:
   group: deploy-prd-${{ github.event.inputs.lane || 'push' }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
