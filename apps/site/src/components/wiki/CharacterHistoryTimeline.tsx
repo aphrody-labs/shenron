@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import Link from "next/link";
+import { GatedLink } from "@/components/GatedLink";
+import { T } from "@/components/T";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import type { ChronologicalHistoryEntry } from "@/lib/character-history-chronology";
@@ -51,7 +52,14 @@ export function CharacterHistoryTimeline({
               </div>
               {entry.battles.length > 0 && (
                 <span className="rounded-full border border-dbz-red/35 bg-dbz-red/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-red">
-                  {entry.battles.length} {entry.battles.length > 1 ? "combats" : "combat"}
+                  {entry.battles.length}{" "}
+                  <T
+                    k={
+                      entry.battles.length > 1
+                        ? "wikiAdminUi.battlePlural"
+                        : "wikiAdminUi.battleSingular"
+                    }
+                  />
                 </span>
               )}
             </header>
@@ -75,7 +83,7 @@ export function CharacterHistoryTimeline({
                 </p>
                 <div className="grid grid-cols-1 gap-3.5">
                   {entry.battles.map((b, bIdx) => (
-                    <Link
+                    <GatedLink
                       key={`${b.slug}-${b.id ?? bIdx}`}
                       href="/wiki/events"
                       className={`dbz-panel group relative overflow-hidden border-dbz-red/25 transition-all hover:border-dbz-red/60 ${b.image ? "min-h-36" : "p-4"}`}
@@ -120,7 +128,7 @@ export function CharacterHistoryTimeline({
                           </span>
                         </div>
                       </div>
-                    </Link>
+                    </GatedLink>
                   ))}
                 </div>
               </div>

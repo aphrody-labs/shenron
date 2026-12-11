@@ -278,7 +278,7 @@ function WikiStudioSession({ table, id }: Props) {
           {table === "db_characters" && mode === "edit" && row && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 px-4 py-2.5">
               <span className="text-xs font-semibold text-white/70">
-                Mode d&apos;édition de la fiche personnage
+                {t("wikiAdminUi.characterEditMode")}
               </span>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -290,7 +290,7 @@ function WikiStudioSession({ table, id }: Props) {
                       : "border-white/15 bg-white/5 text-white/70 hover:text-white"
                   }`}
                 >
-                  Éditeur visuel (Fiche publique)
+                  {t("wikiAdminUi.visualEditorMode")}
                 </button>
                 <button
                   type="button"
@@ -301,7 +301,7 @@ function WikiStudioSession({ table, id }: Props) {
                       : "border-white/15 bg-white/5 text-white/70 hover:text-white"
                   }`}
                 >
-                  Formulaire complet (colonnes)
+                  {t("wikiAdminUi.fullFormMode")}
                 </button>
               </div>
             </div>

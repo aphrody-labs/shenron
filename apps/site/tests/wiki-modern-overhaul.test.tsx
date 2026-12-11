@@ -147,11 +147,11 @@ describe("wiki modern overhaul — components & layout", () => {
     expect(html).toContain("Complet");
   });
 
-  test("characters index page preserves the owner allowedCharacters filter", async () => {
+  test("characters index page uses launch config without legacy allowedCharacters filter", async () => {
     const source = await Bun.file(
       new URL("../src/app/wiki/characters/(index)/page.tsx", import.meta.url),
     ).text();
-    expect(source).toContain("allowedCharacters");
-    expect(source).toContain("allowedCharacters.length");
+    expect(source).not.toContain("allowedCharacters");
+    expect(source).toContain("CharacterGrid");
   });
 });

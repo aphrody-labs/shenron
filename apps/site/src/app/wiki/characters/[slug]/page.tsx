@@ -515,6 +515,7 @@ export default async function CharacterPage({
   const locale = await getLocale();
   const versionT = await getTranslations("wikiPublic.characterVersions");
   const t = await getTranslations("wiki.characterDetail");
+  const tw = await getTranslations("wikiAdminUi");
   const isGokuMainCharacter = normalizeVersionLabel(character.name) === "songoku";
   const isKidBuu = isKidBuuCharacter(character);
   const isMajinBooMain = isMajinBooMainCharacter(character);
@@ -1279,7 +1280,7 @@ export default async function CharacterPage({
               )}
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                label="Modifier variante"
+                label={tw("editVariant")}
                 drawer={{
                   table: "db_character_variants",
                   id: activeVariant.id,
@@ -2396,7 +2397,7 @@ export default async function CharacterPage({
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <AdminInlineEditButton
                     href={`/admin/wiki/studio/db_characters/${character.id}`}
-                    label="Modifier l'Histoire"
+                    label={tw("editHistory")}
                     drawer={{
                       table: "db_characters",
                       id: character.id,
@@ -2407,7 +2408,7 @@ export default async function CharacterPage({
                   {activeVariant && (
                     <AdminInlineEditButton
                       href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                      label="Modifier cette saga"
+                      label={tw("editThisSaga")}
                       drawer={{
                         table: "db_character_variants",
                         id: activeVariant.id,
@@ -2481,7 +2482,7 @@ export default async function CharacterPage({
                 {key === "powers" && (
                   <AdminInlineEditButton
                     href={`/admin/wiki/studio/db_characters/${character.id}`}
-                    label="Transformations"
+                    label={tw("transformations")}
                     drawer={{
                       table: "db_characters",
                       id: character.id,
@@ -2505,7 +2506,7 @@ export default async function CharacterPage({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/40 px-3 py-2">
         <AdminInlineEditButton
           href={`/admin/wiki/studio/db_characters/${character.id}`}
-          label="Portrait & infos"
+          label={tw("portraitAndInfo")}
           drawer={{
             table: "db_characters",
             id: character.id,
@@ -2532,7 +2533,7 @@ export default async function CharacterPage({
             <>
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                label="Variante"
+                label={tw("variant")}
                 drawer={{
                   table: "db_character_variants",
                   id: activeVariant.id,
@@ -2554,7 +2555,7 @@ export default async function CharacterPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                label="Apparences"
+                label={tw("appearances")}
                 drawer={{
                   table: "db_character_variants",
                   id: activeVariant.id,
@@ -2567,7 +2568,7 @@ export default async function CharacterPage({
           )}
           <AdminInlineEditButton
             href={`/admin/wiki/studio/db_characters/${character.id}`}
-            label="Arcs"
+            label={tw("arcs")}
             drawer={{
               table: "db_characters",
               id: character.id,
@@ -2578,7 +2579,7 @@ export default async function CharacterPage({
           />
           <AdminInlineEditButton
             href={`/admin/wiki/studio/db_characters/${character.id}`}
-            label="+ Saga"
+            label={tw("addSaga")}
             drawer={{
               table: "db_character_variants",
               id: "new",
@@ -2777,7 +2778,7 @@ export default async function CharacterPage({
               )}
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_characters/${character.id}`}
-                label="Modifier en-tête"
+                label={tw("editHeader")}
                 drawer={{
                   table: "db_characters",
                   id: character.id,

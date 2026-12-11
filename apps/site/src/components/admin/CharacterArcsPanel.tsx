@@ -1,6 +1,7 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CocheCercle, Enregistrer, Plus } from "@aphrody/shenron-ui/icones";
 import { useRouter } from "next/navigation";
@@ -10,6 +11,7 @@ import { ImageField } from "@/components/admin/ImageField";
 type Row = Record<string, unknown>;
 
 export function CharacterArcsPanel({ characterId }: { characterId: string }) {
+  const tw = useTranslations("wikiAdminUi");
   const router = useRouter();
   const qc = useQueryClient();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
@@ -107,9 +109,7 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-white/65">
-          Gérer les apparitions, notes et portraits du personnage arc par arc ({rows.length}).
-        </p>
+        <p className="text-xs text-white/65">{tw("manageCharacterArcs", { count: rows.length })}</p>
         {availableArcs.length > 0 && (
           <button
             type="button"
@@ -119,7 +119,7 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
             }}
             className="btn btn-primary h-8 px-3 text-xs"
           >
-            <Plus className="h-3.5 w-3.5" /> Ajouter un arc
+            <Plus className="h-3.5 w-3.5" /> {tw("addArc")}
           </button>
         )}
       </div>
@@ -140,13 +140,13 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
 
       {adding && (
         <div className="space-y-3 rounded-xl border border-dbz-orange/35 bg-black/40 p-4">
-          <h4 className="font-saiyan text-sm uppercase text-dbz-orange">Nouvel arc</h4>
+          <h4 className="font-saiyan text-sm uppercase text-dbz-orange">{tw("newArc")}</h4>
           <select
             className="input text-xs"
             value={newArcId}
             onChange={(e) => setNewArcId(e.target.value)}
           >
-            <option value="">Choisir un arc…</option>
+            <option value="">{tw("chooseArc")}</option>
             {availableArcs.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
@@ -155,7 +155,7 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
           </select>
           <textarea
             className="input min-h-[70px] text-xs"
-            placeholder="Note / rôle dans cet arc…"
+            placeholder={tw("arcNotePlaceholder")}
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
           />
@@ -172,7 +172,7 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
               className="btn btn-ghost text-xs"
               onClick={() => setAdding(false)}
             >
-              Annuler
+              {tw("cancel")}
             </button>
             <button
               type="button"
@@ -180,17 +180,17 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
               onClick={() => void createArc()}
               className="btn btn-primary text-xs"
             >
-              <Enregistrer className="h-3.5 w-3.5" /> Ajouter
+              <Enregistrer className="h-3.5 w-3.5" /> {tw("add")}
             </button>
           </div>
         </div>
       )}
 
       {arcsQuery.isLoading ? (
-        <p className="text-xs text-white/50">Chargement des arcs…</p>
+        <p className="text-xs text-white/50">{tw("loadingArcs")}</p>
       ) : rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-white/15 p-4 text-center text-xs text-white/50">
-          Aucun arc associé à ce personnage pour l&apos;instant.
+          {tw("noArcsYet")}
         </p>
       ) : (
         <div className="space-y-3">
@@ -211,7 +211,7 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
                       onClick={() => startEdit(row)}
                       className="rounded border border-dbz-orange/40 bg-dbz-orange/15 px-2.5 py-1 text-[10px] font-bold uppercase text-dbz-orange hover:bg-dbz-orange hover:text-black"
                     >
-                      Modifier
+                      {tw("edit")}
                     </button>
                   )}
                 </div>
@@ -221,7 +221,7 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
                     <textarea
                       className="input min-h-[80px] text-xs"
                       value={note}
-                      placeholder="Note sur le personnage dans cet arc…"
+                      placeholder={tw("arcEditNotePlaceholder")}
                       onChange={(e) => setNote(e.target.value)}
                     />
                     <ImageField
@@ -237,7 +237,7 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
                         className="btn btn-ghost text-xs"
                         onClick={() => setEditingArcId(null)}
                       >
-                        Annuler
+                        {tw("cancel")}
                       </button>
                       <button
                         type="button"
@@ -245,7 +245,7 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
                         onClick={() => void saveEdit()}
                         className="btn btn-primary text-xs"
                       >
-                        <Enregistrer className="h-3.5 w-3.5" /> Enregistrer
+                        <Enregistrer className="h-3.5 w-3.5" /> {tw("save")}
                       </button>
                     </div>
                   </div>

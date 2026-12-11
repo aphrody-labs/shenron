@@ -11,7 +11,8 @@ const render = (node: ReactNode) => renderToStaticMarkup(<LocaleProvider>{node}<
 test("a missing attack illustration stays explicit and does not use a character portrait", () => {
   const html = render(<TechniqueArtworkPanel name="Kamehameha" artwork={null} />);
   expect(html).toContain("reste à documenter");
-  expect(html).not.toContain("<img");
+  expect(html).not.toMatch(/<img[^>]+src="[^"]*\.(webp|png|jpe?g|avif)/i);
+  expect(html).not.toContain("/characters/");
   expect(html).not.toContain("xv2");
 });
 

@@ -98,6 +98,7 @@ export default async function AdminAssetsPage({
   searchParams: Promise<LegacyParams>;
 }) {
   const t = await getTranslations("admin.dbAssets");
+  const tw = await getTranslations("wikiAdminUi");
   const common = await getTranslations("common");
   const brut = await searchParams;
   const bucket = brut.bucket ?? "";
@@ -141,13 +142,13 @@ export default async function AdminAssetsPage({
               href="/admin/assets"
               className="rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
             >
-              Serveur de fichiers R2
+              {tw("r2FileServer")}
             </Link>
             <Link
               href="/tv/gallery"
               className="rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
             >
-              Galerie publique TV
+              {tw("publicTvGallery")}
             </Link>
           </>
         }

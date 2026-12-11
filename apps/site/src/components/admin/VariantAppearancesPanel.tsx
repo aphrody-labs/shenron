@@ -1,6 +1,7 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CocheCercle, Enregistrer, Plus } from "@aphrody/shenron-ui/icones";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,7 @@ export function VariantAppearancesPanel({
   variantId: string;
   characterId: string;
 }) {
+  const tw = useTranslations("wikiAdminUi");
   const router = useRouter();
   const qc = useQueryClient();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
@@ -104,10 +106,10 @@ export function VariantAppearancesPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-white/65">
-          Portraits et tenues associés à cette version / saga ({rows.length}).
+          {tw("variantAppearancesIntro", { count: rows.length })}
         </p>
         <button type="button" onClick={startNew} className="btn btn-primary h-8 px-3 text-xs">
-          <Plus className="h-3.5 w-3.5" /> Ajouter une apparence
+          <Plus className="h-3.5 w-3.5" /> {tw("addAppearance")}
         </button>
       </div>
 
@@ -135,7 +137,7 @@ export function VariantAppearancesPanel({
             value={transformationId}
             onChange={(e) => setTransformationId(e.target.value)}
           >
-            <option value="">Forme de base / générale</option>
+            <option value="">{tw("baseForm")}</option>
             {transfos.map((t) => (
               <option key={Number(t.id)} value={String(t.id)}>
                 {String(t.name ?? `#${t.id}`)}
@@ -144,7 +146,7 @@ export function VariantAppearancesPanel({
           </select>
           <input
             className="input text-xs"
-            placeholder="Libellé / alt (ex: Tenue Namek, Super Saiyan…)"
+            placeholder={tw("appearanceAltPlaceholder")}
             value={altText}
             onChange={(e) => setAltText(e.target.value)}
           />
@@ -164,7 +166,7 @@ export function VariantAppearancesPanel({
                 setEditingId(null);
               }}
             >
-              Annuler
+              {tw("cancel")}
             </button>
             <button
               type="button"
@@ -172,14 +174,14 @@ export function VariantAppearancesPanel({
               onClick={() => void save()}
               className="btn btn-primary text-xs"
             >
-              <Enregistrer className="h-3.5 w-3.5" /> Enregistrer
+              <Enregistrer className="h-3.5 w-3.5" /> {tw("save")}
             </button>
           </div>
         </div>
       )}
 
       {listQuery.isLoading ? (
-        <p className="text-xs text-white/50">Chargement…</p>
+        <p className="text-xs text-white/50">{tw("loading")}</p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {rows.map((row) => {
@@ -208,7 +210,7 @@ export function VariantAppearancesPanel({
                   onClick={() => startEdit(row)}
                   className="w-full rounded border border-dbz-orange/40 bg-dbz-orange/15 py-1 text-[10px] font-bold uppercase text-dbz-orange hover:bg-dbz-orange hover:text-black"
                 >
-                  Modifier
+                  {tw("edit")}
                 </button>
               </div>
             );

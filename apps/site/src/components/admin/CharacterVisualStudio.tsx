@@ -1,6 +1,7 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crayon, Plus } from "@aphrody/shenron-ui/icones";
 import { apiAt } from "@/lib/admin-api";
@@ -54,6 +55,7 @@ export function CharacterVisualStudio({
   row: Row;
   onRowUpdated: (updated: Row) => void;
 }) {
+  const tw = useTranslations("wikiAdminUi");
   const qc = useQueryClient();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
   const [activeTab, setActiveTab] = useState<
@@ -150,7 +152,7 @@ export function CharacterVisualStudio({
               })
             }
           >
-            <Crayon className="h-3 w-3" /> Modifier identité &amp; badges
+            <Crayon className="h-3 w-3" /> {tw("editIdentityBadges")}
           </button>
         </div>
 
@@ -206,7 +208,7 @@ export function CharacterVisualStudio({
                 }
               >
                 <Crayon className="h-3 w-3" />{" "}
-                {activeVariant ? "Portrait variante" : "Portrait 3:4"}
+                {activeVariant ? tw("variantPortrait") : tw("portrait34")}
               </button>
               <button
                 type="button"
@@ -233,7 +235,7 @@ export function CharacterVisualStudio({
                   })
                 }
               >
-                <Plus className="h-3 w-3" /> Saga
+                <Plus className="h-3 w-3" /> {tw("saga")}
               </button>
             </div>
 
@@ -247,7 +249,7 @@ export function CharacterVisualStudio({
                 />
               ) : (
                 <div className="flex h-full items-center justify-center p-4 text-center text-xs text-white/40">
-                  Aucune image (3:4)
+                  {tw("noImage34")}
                 </div>
               )}
             </div>
@@ -255,7 +257,7 @@ export function CharacterVisualStudio({
             {/* Sélecteur des versions / sagas */}
             <div className="border-b border-white/10 bg-black/30 p-3 space-y-2">
               <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-white/55">
-                <span>Versions &amp; Sagas ({variants.length})</span>
+                <span>{tw("versionsAndSagas", { count: variants.length })}</span>
                 {activeVariant && (
                   <button
                     type="button"
@@ -270,7 +272,7 @@ export function CharacterVisualStudio({
                     }
                     className="text-dbz-orange hover:underline"
                   >
-                    Éditer
+                    {tw("editShort")}
                   </button>
                 )}
               </div>
@@ -284,7 +286,7 @@ export function CharacterVisualStudio({
                       : "border-white/15 bg-white/5 text-white/75 hover:border-white/40"
                   }`}
                 >
-                  Fiche principale
+                  {tw("mainSheet")}
                 </button>
                 {variants.map((v) => {
                   const vid = Number(v.id);
@@ -355,7 +357,7 @@ export function CharacterVisualStudio({
                   })
                 }
               >
-                <Crayon className="h-3 w-3" /> Modifier attributs &amp; Ki
+                <Crayon className="h-3 w-3" /> {tw("editAttributesKi")}
               </button>
             </div>
           </div>
@@ -410,7 +412,7 @@ export function CharacterVisualStudio({
                       })
                     }
                   >
-                    <Crayon className="h-3 w-3" /> Modifier Histoire principale
+                    <Crayon className="h-3 w-3" /> {tw("editMainHistory")}
                   </button>
                   {activeVariant && (
                     <>
@@ -427,7 +429,7 @@ export function CharacterVisualStudio({
                           })
                         }
                       >
-                        <Crayon className="h-3 w-3" /> Modifier cette saga
+                        <Crayon className="h-3 w-3" /> {tw("editThisSaga")}
                       </button>
                       <button
                         type="button"
@@ -442,7 +444,7 @@ export function CharacterVisualStudio({
                           })
                         }
                       >
-                        <Crayon className="h-3 w-3" /> Apparences
+                        <Crayon className="h-3 w-3" /> {tw("appearances")}
                       </button>
                     </>
                   )}
@@ -452,7 +454,7 @@ export function CharacterVisualStudio({
               {activeVariant && str(activeVariant, "summary") && (
                 <div className="rounded-2xl border border-dbz-orange/30 bg-dbz-orange/[0.06] p-5">
                   <h3 className="mb-2 font-saiyan text-lg uppercase text-dbz-orange">
-                    Résumé de la saga
+                    {tw("sagaSummary")}
                   </h3>
                   <div className="prose prose-invert max-w-none text-sm">
                     <WikiMarkdown body={str(activeVariant, "summary")} />
@@ -464,8 +466,7 @@ export function CharacterVisualStudio({
                 <CharacterHistoryTimeline entries={timelineEntries} />
               ) : (
                 <div className="rounded-2xl border border-dashed border-white/15 bg-black/25 p-8 text-center text-sm text-white/55">
-                  Aucun récit rédigé pour l&apos;instant. Cliquez sur « Modifier Histoire principale
-                  » ci-dessus pour rédiger le parcours chronologique.
+                  {tw("noStoryYet")}
                 </div>
               )}
 

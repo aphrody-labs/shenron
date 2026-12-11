@@ -251,6 +251,7 @@ async function quickConvertImage(item: GalleryItem, target: QuickFormat): Promis
 
 export function TvGalleryView({ initialData }: TvGalleryViewProps) {
   const t = useTranslations("galleryStudio");
+  const tw = useTranslations("wikiAdminUi");
   const idPrefix = useId();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -1188,7 +1189,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                           onClick={() => void handleQuickConvert(item, "webp")}
                           className="rounded-lg border border-white/15 px-2 py-1 font-mono text-[10px] text-white/85 hover:bg-white/10"
                         >
-                          {"WebP"}
+                          {tw("formatWebp")}
                         </button>
                         <a
                           href={item.downloadUrl}

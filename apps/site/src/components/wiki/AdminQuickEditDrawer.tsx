@@ -146,14 +146,14 @@ export function AdminQuickEditDrawer({
         <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/50 px-5 py-4">
           <div className="min-w-0">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
-              Édition en temps réel
+              {t("wikiAdminUi.liveEdit")}
             </p>
             <h2 className="truncate font-saiyan text-xl uppercase text-white">{title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t("wikiAdminUi.close")}
             className="btn btn-ghost px-2.5 py-2"
           >
             <Croix className="h-4 w-4" />
@@ -172,7 +172,7 @@ export function AdminQuickEditDrawer({
           {savedOk && (
             <p className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs font-medium text-emerald-300">
               <CocheCercle className="h-4 w-4 shrink-0" />
-              Enregistré et mis à jour sur la fiche.
+              {t("wikiAdminUi.savedToSheet")}
             </p>
           )}
 
@@ -232,7 +232,7 @@ export function AdminQuickEditDrawer({
         {(!panel || panel === "new-variant") && (
           <footer className="flex items-center justify-end gap-2 border-t border-white/10 bg-black/50 px-5 py-4">
             <button type="button" onClick={onClose} className="btn btn-ghost">
-              Annuler
+              {t("wikiAdminUi.cancel")}
             </button>
             <button
               type="submit"

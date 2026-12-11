@@ -159,12 +159,14 @@ export default async function TechniqueDetailPage({
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-white">{tech.creatorName}</p>
-                  <p className="text-xs text-dbz-orange">Créateur / Référence principale</p>
+                  <p className="text-xs text-dbz-orange">
+                    <T k="wikiAdminUi.creatorMainRef" />
+                  </p>
                 </div>
                 <span
                   className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${palette.badge}`}
                 >
-                  Créateur
+                  <T k="wikiAdminUi.creator" />
                 </span>
               </Link>
             )}
@@ -176,7 +178,9 @@ export default async function TechniqueDetailPage({
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-white/90">{p.name}</p>
-                  <p className="text-xs text-white/55">Pratiquant recensé</p>
+                  <p className="text-xs text-white/55">
+                    <T k="wikiAdminUi.recordedPractitioner" />
+                  </p>
                 </div>
                 <span className="text-xs text-white/40">↗</span>
               </GatedLink>
@@ -184,7 +188,10 @@ export default async function TechniqueDetailPage({
           </div>
           {otherPractitioners.length > 11 && (
             <p className="text-xs text-white/55">
-              +{otherPractitioners.length - 11} autres pratiquants recensés.
+              <T
+                k="wikiAdminUi.otherRecordedPractitioners"
+                values={{ count: otherPractitioners.length - 11 }}
+              />
             </p>
           )}
         </div>
@@ -444,7 +451,7 @@ export default async function TechniqueDetailPage({
         {relatedTechniques.length > 0 && (
           <section className="space-y-4 border-t border-white/10 pt-6">
             <h2 className="font-saiyan text-lg uppercase tracking-wider text-dbz-orange">
-              Techniques associées &amp; variantes
+              <T k="wikiAdminUi.relatedTechniquesVariants" />
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {relatedTechniques.map((peer) => {

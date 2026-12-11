@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Badge, Button } from "@cloudflare/kumo";
 import { toast } from "@/lib/toast";
 import {
@@ -73,6 +74,7 @@ const KIND_TABS = [
 ] as const;
 
 export function AdminAssetsStudio() {
+  const tw = useTranslations("wikiAdminUi");
   const [prefix, setPrefix] = useState("assets/wiki/");
   const [kind, setKind] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -160,34 +162,29 @@ export function AdminAssetsStudio() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Assets, Médias &amp; Serveur de fichiers R2
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Navigation unifiée CDN/R2 (images, vidéos, SVG Toriyama, audio), liens contextuels et
-            import vérifié par signature binaire.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{tw("assetsStudioTitle")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{tw("assetsStudioSubtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={data?.backend === "r2-live" ? "primary" : "secondary"}>
-            {data?.backend === "r2-live" ? "R2 Live" : "Catalogue CDN"}
+            {data?.backend === "r2-live" ? tw("r2Live") : tw("cdnCatalog")}
           </Badge>
           <a
             href="/admin/db-universe/assets"
             className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"
           >
-            DB Assets
+            {tw("dbAssets")}
           </a>
           <a
             href="/tv/gallery"
             className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            Galerie publique TV
+            {tw("publicTvGallery")}
           </a>
           <Button variant="primary" size="sm" onClick={() => void loadFiles()}>
             <RefreshCw className="h-3.5 w-3.5" />
-            Actualiser
+            {tw("refresh")}
           </Button>
         </div>
       </header>
@@ -233,7 +230,7 @@ export function AdminAssetsStudio() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filtrer par nom, chemin, MIME..."
+                placeholder={tw("filterPlaceholder")}
                 className="w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-xs"
               />
             </div>
@@ -242,19 +239,19 @@ export function AdminAssetsStudio() {
 
         <div className="rounded-2xl border border-border bg-card p-4">
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Upload direct vers R2 CDN
+            {tw("directR2Upload")}
           </div>
           <div className="mt-2 flex items-center gap-2">
             <input
               type="text"
               value={uploadSubdir}
               onChange={(e) => setUploadSubdir(e.target.value)}
-              placeholder="sous-dossier (ex: uploads)"
+              placeholder={tw("subdirPlaceholder")}
               className="w-36 rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-xs"
             />
             <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
               <Upload className="h-3.5 w-3.5" />
-              {uploading ? "Import..." : "Importer image"}
+              {uploading ? tw("importing") : tw("importImage")}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif"
@@ -272,7 +269,7 @@ export function AdminAssetsStudio() {
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-mono text-xs">
-            <span className="text-muted-foreground">Préfixe :</span>
+            <span className="text-muted-foreground">{tw("prefixLabel")}</span>
             <span className="rounded bg-muted px-2 py-0.5 font-semibold">/{prefix}</span>
             {prefix !== "assets/" && (
               <button
@@ -280,14 +277,14 @@ export function AdminAssetsStudio() {
                 onClick={() => setPrefix(parentPrefix)}
                 className="rounded border border-border px-2 py-0.5 hover:bg-muted"
               >
-                .. (Parent)
+                {tw("parentDir")}
               </button>
             )}
           </div>
           <span className="text-xs text-muted-foreground">
             {data
               ? `${data.folders.length} dossiers · ${data.files.length} fichiers`
-              : "Chargement..."}
+              : tw("loading")}
           </span>
         </div>
 
@@ -315,11 +312,11 @@ export function AdminAssetsStudio() {
 
         {loading ? (
           <div className="py-10 text-center text-sm text-muted-foreground">
-            Chargement du serveur de fichiers...
+            {tw("loadingFileServer")}
           </div>
         ) : data && data.files.length === 0 ? (
           <div className="py-10 text-center text-sm text-muted-foreground">
-            Aucun fichier dans ce préfixe pour ce filtre.
+            {tw("noFilesInPrefix")}
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -362,7 +359,7 @@ export function AdminAssetsStudio() {
                       className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted"
                     >
                       <Copy className="h-3 w-3" />
-                      CDN
+                      {tw("cdn")}
                     </button>
                     <a
                       href={file.contextUrl}
@@ -370,7 +367,7 @@ export function AdminAssetsStudio() {
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted"
                     >
-                      Contexte
+                      {tw("context")}
                     </a>
                     <a
                       href={file.composeUrl}
@@ -379,14 +376,14 @@ export function AdminAssetsStudio() {
                       className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted"
                     >
                       <Sparkles className="h-3 w-3" />
-                      Carte
+                      {tw("card")}
                     </a>
                     {file.deletable && (
                       <button
                         type="button"
                         onClick={() => void handleDelete(file.key)}
                         className="ml-auto inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2 py-1 text-[11px] text-destructive hover:bg-destructive/10"
-                        title="Supprimer sur R2"
+                        title={tw("deleteOnR2")}
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>

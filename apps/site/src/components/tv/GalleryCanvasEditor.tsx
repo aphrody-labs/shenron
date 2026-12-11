@@ -325,6 +325,7 @@ function renderComposition(
 
 export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanvasEditorProps) {
   const t = useTranslations("galleryStudio");
+  const tw = useTranslations("wikiAdminUi");
   const idPrefix = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -653,7 +654,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                   }`}
                 >
                   <FlipHorizontal2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  {"H"}
+                  {tw("flipHShort")}
                 </button>
                 <button
                   type="button"
@@ -667,7 +668,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                   }`}
                 >
                   <FlipVertical2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  {"V"}
+                  {tw("flipVShort")}
                 </button>
               </div>
 
@@ -696,7 +697,9 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                   <ZoomIn className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
                   {t("canvasZoom")}
                 </span>
-                <span className="font-mono text-white">{`${zoom.toFixed(2)}x`}</span>
+                <span className="font-mono text-white">
+                  {tw("zoomRatio", { ratio: zoom.toFixed(2) })}
+                </span>
               </label>
               <input
                 id={`${idPrefix}-zoom`}

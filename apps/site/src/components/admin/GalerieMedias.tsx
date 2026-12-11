@@ -59,6 +59,7 @@ const poids = (octets: number | null, t: Translate) =>
 export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: string }) {
   const router = useRouter();
   const t = useTranslations("admin.mediaGallery");
+  const tw = useTranslations("wikiAdminUi");
   const tc = useTranslations("common");
   const [ouvert, setOuvert] = useState<number | null>(null);
   const [zoom, setZoom] = useState(false);
@@ -341,7 +342,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
                   rel="noreferrer"
                   className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  Contexte
+                  {tw("context")}
                 </a>
                 <a
                   href={`/api/assets/compose?src=${encodeURIComponent(m.url)}&layout=card&embed=1`}
@@ -349,7 +350,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
                   rel="noreferrer"
                   className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  Carte SVG
+                  {tw("cardSvg")}
                 </a>
                 <button
                   type="button"
@@ -359,7 +360,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
                   }}
                   className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  CDN
+                  {tw("cdn")}
                 </button>
               </div>
               <div className="flex flex-wrap gap-1">

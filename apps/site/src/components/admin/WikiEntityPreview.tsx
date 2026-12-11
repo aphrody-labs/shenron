@@ -31,6 +31,7 @@ const HIDDEN_CHIP =
 
 export function WikiEntityPreview({ table, draft, onEditField }: Props) {
   const t = useTranslations("admin.wikiEntityPreview");
+  const tw = useTranslations("wikiAdminUi");
   const dbLabels = useTranslations("admin.database");
   const cols = Object.keys(draft);
   const roles = fieldRoles(cols);
@@ -134,7 +135,7 @@ export function WikiEntityPreview({ table, draft, onEditField }: Props) {
                 onClick={() => onEditField(roles.title ?? "name")}
                 className="rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
               >
-                Modifier identité
+                {tw("editIdentity")}
               </button>
             )}
           </div>
@@ -167,7 +168,7 @@ export function WikiEntityPreview({ table, draft, onEditField }: Props) {
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
-                    Aperçu rubrique Histoire (chronologique)
+                    {tw("historyPreviewTitle")}
                   </p>
                   {onEditField && (
                     <button
@@ -175,7 +176,7 @@ export function WikiEntityPreview({ table, draft, onEditField }: Props) {
                       onClick={() => onEditField(val("article") ? "article" : "description")}
                       className="rounded-lg border border-dbz-orange/40 bg-dbz-orange/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black"
                     >
-                      Modifier Histoire
+                      {tw("editHistoryShort")}
                     </button>
                   )}
                 </div>
@@ -183,9 +184,11 @@ export function WikiEntityPreview({ table, draft, onEditField }: Props) {
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-white/15 bg-black/25 p-5 text-center text-xs text-white/50">
-                Renseignez le champ <code className="text-dbz-orange">article</code> ou{" "}
-                <code className="text-dbz-orange">description</code> pour prévisualiser la frise
-                chronologique publique.
+                {tw("historyPreviewHintPrefix")}{" "}
+                <code className="text-dbz-orange">{tw("fieldArticle")}</code>{" "}
+                {tw("historyPreviewHintOr")}{" "}
+                <code className="text-dbz-orange">{tw("fieldDescription")}</code>{" "}
+                {tw("historyPreviewHintSuffix")}
               </div>
             )}
           </div>
@@ -194,14 +197,14 @@ export function WikiEntityPreview({ table, draft, onEditField }: Props) {
           <aside className="order-1 lg:order-2">
             <div className="wiki-infobox overflow-hidden">
               <div className="wiki-infobox-header flex items-center justify-between gap-2">
-                <span>FICHE PERSONNAGE</span>
+                <span>{tw("characterSheetTag")}</span>
                 {onEditField && (
                   <button
                     type="button"
                     onClick={() => onEditField(roles.image ?? "image")}
                     className="rounded border border-black/30 bg-black/25 px-2 py-0.5 text-[10px] font-bold uppercase text-white hover:bg-black/45"
                   >
-                    Portrait
+                    {tw("portrait")}
                   </button>
                 )}
               </div>
@@ -218,7 +221,7 @@ export function WikiEntityPreview({ table, draft, onEditField }: Props) {
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center p-4 text-center text-xs text-white/40">
-                    Portrait 3:4 manquant
+                    {tw("missingPortrait34")}
                   </div>
                 )}
               </div>
