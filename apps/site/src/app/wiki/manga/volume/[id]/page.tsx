@@ -12,6 +12,10 @@ import { ExternalLink } from "@aphrody/shenron-ui/external";
 import { MediaFacts } from "@/components/media/MediaFacts";
 import { MediaPager } from "@/components/media/MediaPager";
 import { MediaTitle } from "@/components/media/MediaTitle";
+import { EntityAssetActionBar } from "@/components/media/EntityAssetActionBar";
+import { FavoriteButton } from "@/components/FavoriteButton";
+import { TrackHistory } from "@/components/history/TrackHistory";
+import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { isEditableAsset } from "@/lib/images";
 import { assetUrl } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
@@ -215,6 +219,22 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
               />
             </CadreCase>
 
+            <FavoriteButton
+              kind="chapter"
+              id={volume.id}
+              title={titre}
+              href={`/wiki/manga/volume/${volume.id}`}
+              image={volume.cover ?? null}
+              caption={serie}
+            />
+            <TrackHistory
+              kind="chapter"
+              id={volume.id}
+              title={titre}
+              href={`/wiki/manga/volume/${volume.id}`}
+              image={volume.cover ?? null}
+            />
+
             <MediaFacts
               facts={[
                 { label: t("seriesLabel"), value: serie },
@@ -289,6 +309,14 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
               <VolumeChaptersList chapters={volume.chapters} />
             </section>
 
+            <EntityAssetActionBar
+              entityType="manga"
+              entityId={String(volume.id)}
+              title={titre}
+              coverUrl={volume.cover ? assetUrl(volume.cover) : null}
+              cropChapterId={chapitresLisibles[0]?.id ?? null}
+            />
+
             <AccesApi
               chemin={`/api/manga/volume/${volume.id}`}
               legende={
@@ -320,6 +348,14 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
               ratio="poster"
               prev={pager(prevVolume, t("previousVolume"))}
               next={pager(nextVolume, t("nextVolume"))}
+            />
+
+            <EntityParticipation
+              kind="wiki"
+              id={volume.id}
+              path={`/wiki/manga/volume/${volume.id}`}
+              label={titre}
+              contributeColumn={null}
             />
           </div>
         </div>

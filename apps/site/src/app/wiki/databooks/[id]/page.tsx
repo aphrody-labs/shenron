@@ -17,6 +17,9 @@ import { parseDatabookId } from "@/lib/databooks-rules";
 import { toMillis, yearOf } from "@/lib/epoch";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { TrackHistory } from "@/components/history/TrackHistory";
+import { EntityAssetActionBar } from "@/components/media/EntityAssetActionBar";
+import { MediaPager } from "@/components/media/MediaPager";
+import { AccesApi } from "@/components/manga/AccesApi";
 import { publicDatabookImage } from "@/lib/databook-media";
 import { T, TDate } from "@/components/T";
 
@@ -163,8 +166,19 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
   if (n !== null && MIGRATED_LIGHT_NOVELS.has(n)) permanentRedirect("/wiki/manga");
   if (n !== null && MIGRATED_BOOKS_TO_MANGA[n])
     permanentRedirect(`/wiki/manga/volume/${MIGRATED_BOOKS_TO_MANGA[n]}`);
-  const book = n === null ? null : await dbUniverse.databook(n);
+  const [book, allSummaries] = await Promise.all([
+    n === null ? Promise.resolve(null) : dbUniverse.databook(n),
+    dbUniverse.databookSummaries({ order: "desc" }).catch(() => null),
+  ]);
   if (!book) notFound();
+
+  const siblingList = allSummaries?.items ?? [];
+  const currentIdx = siblingList.findIndex((item) => item.id === book.id);
+  const prevBook = currentIdx > 0 ? (siblingList[currentIdx - 1] ?? null) : null;
+  const nextBook =
+    currentIdx >= 0 && currentIdx + 1 < siblingList.length
+      ? (siblingList[currentIdx + 1] ?? null)
+      : null;
 
   const category = resolveDatabookCategory(book.category);
   const isInterview = book.kind === "interview" || category === "Interview";
@@ -421,6 +435,62 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
           <DatabookReader pages={pagesDuLecteur} title={book.title} bookId={book.id} />
         </section>
       )}
+
+      <div className="mt-10 space-y-6">
+        <EntityAssetActionBar
+          entityType="databook"
+          entityId={String(book.id)}
+          title={book.title}
+          coverUrl={cover}
+        />
+
+        <AccesApi
+          chemin={`/api/databooks/${book.id}`}
+          legende={`${book.title} — ${filledPages.length} planches indexées`}
+          variantes={[
+            {
+              label: "Transcriptions",
+              chemin: `/api/databooks/${book.id}/texts`,
+            },
+            {
+              label: "Contexte & Assets",
+              chemin: `/api/assets/context?type=databook&id=${book.id}`,
+            },
+          ]}
+        />
+
+        {(prevBook || nextBook) && (
+          <MediaPager
+            ariaLabel="Navigation entre databooks"
+            ratio="poster"
+            prev={
+              prevBook
+                ? {
+                    href: `/wiki/databooks/${prevBook.id}`,
+                    label: "Databook précédent",
+                    title: prevBook.title,
+                    image: publicDatabookImage(prevBook.cover)
+                      ? assetUrl(publicDatabookImage(prevBook.cover)!)
+                      : null,
+                  }
+                : null
+            }
+            next={
+              nextBook
+                ? {
+                    href: `/wiki/databooks/${nextBook.id}`,
+                    label: "Databook suivant",
+                    title: nextBook.title,
+                    image: publicDatabookImage(nextBook.cover)
+                      ? assetUrl(publicDatabookImage(nextBook.cover)!)
+                      : null,
+                  }
+                : null
+            }
+          />
+        )}
+      </div>
+
       <EntityParticipation
         kind="databook"
         id={book.id}

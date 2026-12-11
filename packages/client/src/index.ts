@@ -1141,7 +1141,7 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
       request<Record<string, unknown>>("GET", "/api/v1/protocols", reqOpts),
 
     publicDb: (reqOpts?: RequestOptions) =>
-      request<Record<string, unknown>>("GET", "/api/public/db", reqOpts),
+      request<Record<string, unknown>>("GET", "/api/catalog/db", reqOpts),
 
     mcp: {
       card: (reqOpts?: RequestOptions) =>

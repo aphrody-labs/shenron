@@ -13,6 +13,7 @@ import { SERIE_COULEUR } from "@/lib/manga-editions";
 import { MangaDialogueSearch } from "@/components/manga/MangaDialogueSearch";
 import { ogMeta } from "@/lib/og";
 import { LibraryNav } from "@/components/library/LibraryNav";
+import { ContributeRail } from "@/components/kit";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -308,6 +309,8 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
 
         <MangaInfoSection />
       </details>
+
+      <ContributeRail className="mt-12" quoiKey="kit.contribute.what.databookPlate" />
     </WikiIndexPage>
   );
 }
