@@ -4,6 +4,7 @@
  */
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD";
+export type SupportedLocale = "fr" | "en" | "ja";
 
 export interface ErrorEnvelope {
   error: string;
@@ -27,26 +28,76 @@ export type ApiFailure =
   | { ok: false; kind: "invalid_json"; path: string; detail: string };
 
 export type ApiResult<T> =
-  | { ok: true; value: T; status: number; etag?: string; headers: Headers }
+  | {
+      ok: true;
+      value: T;
+      status: number;
+      etag?: string;
+      cached?: boolean;
+      headers: Headers;
+    }
   | ApiFailure;
 
+export class ShenronApiError extends Error {
+  readonly kind: ApiFailure["kind"];
+  readonly path: string;
+  readonly status?: number;
+  readonly detail: string;
+  readonly envelope?: ErrorEnvelope;
+
+  constructor(failure: ApiFailure) {
+    super(
+      failure.kind === "http"
+        ? `Shenron API ${failure.status} on ${failure.path}: ${failure.detail}`
+        : `Shenron API ${failure.kind} on ${failure.path}: ${failure.detail}`,
+    );
+    this.name = "ShenronApiError";
+    this.kind = failure.kind;
+    this.path = failure.path;
+    this.detail = failure.detail;
+    if (failure.kind === "http") {
+      this.status = failure.status;
+      this.envelope = failure.error;
+    }
+  }
+}
+
 export interface ShenronClientOptions {
-  /** Base URL of the Shenron API (default `https://dragonballfr.com`). */
+  /** Base URL for site/edge routes (default `https://dragonballfr.com`). */
   baseUrl?: string | URL;
+  /**
+   * Optional dedicated base URL for native Rust API routes (`/api/v1/*`, `/api/public/vfs/*`, `/api/public/rag/*`).
+   * Defaults to `https://api.dragonballfr.com` when `baseUrl` is unset, or inherits `baseUrl` when a custom `baseUrl` is passed.
+   */
+  apiBaseUrl?: string | URL;
   /** Optional custom `fetch` implementation (defaults to `globalThis.fetch`). */
   fetch?: typeof fetch;
   /** Per-request timeout in milliseconds (default `15000`). */
   timeoutMs?: number;
+  /** Max retries for transient GET/HEAD failures (`429`, `502`, `503`, `504`, network; default `2`). */
+  retries?: number;
+  /** Base backoff delay in milliseconds (default `250`). */
+  retryDelayMs?: number;
+  /** Enable bounded in-memory ETag `If-None-Match` cache for GET requests (default `true`). */
+  etagCache?: boolean;
+  /** Max cached ETag entries (default `200`). */
+  maxCacheEntries?: number;
   /** Bearer token for owner/reader/user authenticated endpoints. */
   token?: string | (() => string | null | undefined);
   /** Admin Bearer token for `/api/admin/*`, `/api/stats/totals`, `/api/economy/stats`, etc. */
   adminToken?: string | (() => string | null | undefined);
-  /** Preferred locale sent via `Accept-Language` (e.g. `"fr"`, `"en"`, `"ja"`). */
-  locale?: string;
+  /** Shared secret for Discord bot gateway calls (`X-Shenron-Bot-Secret`). */
+  botSecret?: string | (() => string | null | undefined);
+  /** Preferred locale sent via `Accept-Language` (`"fr"`, `"en"`, `"ja"`). */
+  locale?: SupportedLocale | string;
   /** Optional custom `User-Agent` header. */
   userAgent?: string;
   /** Additional static headers merged into every request. */
   headers?: Record<string, string>;
+  /** Optional hook called before each fetch attempt. */
+  onRequest?: (info: { method: HttpMethod; url: URL; attempt: number }) => void;
+  /** Optional hook called after each HTTP response. */
+  onResponse?: (info: { method: HttpMethod; url: URL; status: number; durationMs: number }) => void;
 }
 
 export type QueryValue =
@@ -107,6 +158,56 @@ export interface HealthResponse {
   service?: string;
   version?: string;
   runtime?: string;
+  database?: { connected?: boolean; latencyMs?: number; [key: string]: unknown };
+  cache?: { connected?: boolean; backend?: string; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
+export interface VfsInfoResponse {
+  episodes?: number;
+  movies?: number;
+  characters?: number;
+  sagas?: number;
+  mangaVolumes?: number;
+  mangaChapters?: number;
+  databooks?: number;
+  games?: number;
+  [key: string]: unknown;
+}
+
+export interface SeriesSummary {
+  code?: string;
+  slug?: string;
+  title?: string;
+  episodeCount?: number;
+  [key: string]: unknown;
+}
+
+export interface CanonVerdict {
+  query?: string;
+  tier?: string;
+  score?: number;
+  verdict?: string;
+  origin?: string;
+  references?: Record<string, unknown>[];
+  [key: string]: unknown;
+}
+
+export interface LexiconEntry {
+  id?: string | number;
+  ja?: string;
+  romaji?: string;
+  fr?: string;
+  en?: string;
+  kind?: string;
+  [key: string]: unknown;
+}
+
+export interface InterviewSearchResponse {
+  q?: string;
+  total?: number;
+  items?: Record<string, unknown>[];
+  results?: Record<string, unknown>[];
   [key: string]: unknown;
 }
 
@@ -114,6 +215,7 @@ export interface RagSearchQuery extends QueryParams {
   q: string;
   limit?: number;
   kind?: string;
+  mode?: "hybrid" | "lexical";
   maxChars?: number;
 }
 
@@ -155,6 +257,22 @@ export interface CrunchyrollResolveQuery extends QueryParams {
   crunchyroll?: string;
 }
 
+export interface McpToolDefinition {
+  name: string;
+  description?: string;
+  inputSchema?: Record<string, unknown>;
+}
+
+export interface McpToolListResult {
+  tools: McpToolDefinition[];
+}
+
+export interface McpToolCallResult {
+  content: Array<{ type: string; text?: string; [key: string]: unknown }>;
+  isError?: boolean;
+  structuredContent?: unknown;
+}
+
 export interface McpJsonRpcResponse<T = unknown> {
   jsonrpc: "2.0";
   id: number | string | null;
@@ -162,4 +280,5 @@ export interface McpJsonRpcResponse<T = unknown> {
   error?: { code: number; message: string; data?: unknown };
 }
 
+export type PluginExportFormat = "claude" | "openai" | "agy" | "json" | string;
 export type SiteConfigSection = "launch" | "chronology" | "banners" | "home" | "theme" | "canon";

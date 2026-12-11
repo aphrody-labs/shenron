@@ -3,28 +3,42 @@
  * `@aphrody/shenron-client` — complete zero-dependency typed API client for Shenron
  * (`dragonballfr.com` and `api.dragonballfr.com`).
  *
- * Never throws on network/HTTP/JSON errors: every method resolves to `ApiResult<T>`,
- * except `chat.stream()` which yields typed `ChatStreamEvent` frames.
+ * Features:
+ * - Zero runtime dependencies (Bun, Cloudflare Workers, Deno, Node 20+, Browsers)
+ * - Dual-host routing (`dragonballfr.com` + `api.dragonballfr.com`) out of the box
+ * - Discriminated `ApiResult<T>` (never throws on HTTP/network errors) + `unwrap()` helper
+ * - Automatic exponential-backoff retries on transient GET/HEAD failures (`429`, `502`, `503`, `504`)
+ * - Bounded in-memory ETag (`If-None-Match` / `304 Not Modified`) cache
+ * - Full Streamable HTTP MCP helper (JSON + SSE framing) & SSE chat streaming
  */
-import type {
-  ApiResult,
-  ChatRequest,
-  ChatStreamEvent,
-  CrunchyrollResolveQuery,
-  ErrorEnvelope,
-  HealthResponse,
-  HttpMethod,
-  McpJsonRpcResponse,
-  PaginatedResponse,
-  PaginationQuery,
-  QueryParams,
-  RagContextResponse,
-  RagSearchQuery,
-  RagSearchResponse,
-  ShenronClientOptions,
-  SiteConfigSection,
-  WikiCategoriesResponse,
-  WikiCategory,
+import {
+  ShenronApiError,
+  type ApiResult,
+  type CanonVerdict,
+  type ChatRequest,
+  type ChatStreamEvent,
+  type CrunchyrollResolveQuery,
+  type ErrorEnvelope,
+  type HealthResponse,
+  type HttpMethod,
+  type InterviewSearchResponse,
+  type LexiconEntry,
+  type McpJsonRpcResponse,
+  type McpToolCallResult,
+  type McpToolListResult,
+  type PaginatedResponse,
+  type PaginationQuery,
+  type PluginExportFormat,
+  type QueryParams,
+  type RagContextResponse,
+  type RagSearchQuery,
+  type RagSearchResponse,
+  type SeriesSummary,
+  type ShenronClientOptions,
+  type SiteConfigSection,
+  type VfsInfoResponse,
+  type WikiCategoriesResponse,
+  type WikiCategory,
 } from "./types";
 
 export * from "./types";
@@ -32,6 +46,17 @@ export * from "./types";
 export const DEFAULT_BASE_URL = "https://dragonballfr.com";
 export const DEFAULT_API_BASE_URL = "https://api.dragonballfr.com";
 export const DEFAULT_TIMEOUT_MS = 15_000;
+export const DEFAULT_RETRIES = 2;
+export const DEFAULT_RETRY_DELAY_MS = 250;
+export const DEFAULT_MAX_CACHE_ENTRIES = 200;
+
+const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
+
+/** Unwraps an `ApiResult<T>` or throws a typed `ShenronApiError`. */
+export function unwrap<T>(result: ApiResult<T>): T {
+  if (result.ok) return result.value;
+  throw new ShenronApiError(result);
+}
 
 function resolveToken(value?: string | (() => string | null | undefined)): string | null {
   if (!value) return null;
@@ -72,18 +97,93 @@ function formatError(err: unknown): string {
   return err instanceof Error ? `${err.name}: ${err.message}` : String(err);
 }
 
+function parseRetryAfterMs(header: string | null): number | null {
+  if (!header) return null;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, 30_000);
+  const dateMs = Date.parse(header);
+  if (Number.isFinite(dateMs)) return Math.min(Math.max(0, dateMs - Date.now()), 30_000);
+  return null;
+}
+
+function sleepWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+function parseMcpSseJson(raw: string): unknown {
+  const dataLines: string[] = [];
+  for (const line of raw.split(/\r?\n/)) {
+    if (line.startsWith("data:")) {
+      dataLines.push(line.slice(5).trimStart());
+    }
+  }
+  if (dataLines.length === 0) return undefined;
+  return JSON.parse(dataLines.join("\n"));
+}
+
 export interface RequestOptions {
   query?: QueryParams;
   body?: unknown;
   headers?: Record<string, string>;
-  auth?: "public" | "user" | "admin";
+  auth?: "public" | "user" | "admin" | "bot";
+  /** Route against `apiBaseUrl` instead of `baseUrl`. */
+  target?: "site" | "api";
   signal?: AbortSignal;
   timeoutMs?: number;
+  /** Override retry count for this call. */
+  retries?: number;
+  /** Bypass ETag conditional cache for this call. */
+  noCache?: boolean;
 }
 
 export function createShenronClient(options: ShenronClientOptions = {}) {
   const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
+  const apiBaseUrl =
+    options.apiBaseUrl ?? (options.baseUrl ? options.baseUrl : DEFAULT_API_BASE_URL);
   const defaultTimeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const defaultRetries = Math.max(0, options.retries ?? DEFAULT_RETRIES);
+  const retryDelayMs = Math.max(0, options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS);
+  const etagCacheEnabled = options.etagCache !== false;
+  const maxCacheEntries = Math.max(1, options.maxCacheEntries ?? DEFAULT_MAX_CACHE_ENTRIES);
+
+  const etagStore = new Map<string, { etag: string; value: unknown }>();
+
+  function cacheGet(key: string) {
+    const hit = etagStore.get(key);
+    if (!hit) return undefined;
+    // Refresh LRU order
+    etagStore.delete(key);
+    etagStore.set(key, hit);
+    return hit;
+  }
+
+  function cacheSet(key: string, etag: string, value: unknown) {
+    if (etagStore.has(key)) etagStore.delete(key);
+    etagStore.set(key, { etag, value });
+    if (etagStore.size > maxCacheEntries) {
+      const oldest = etagStore.keys().next().value;
+      if (oldest !== undefined) etagStore.delete(oldest);
+    }
+  }
+
+  function resolveBase(target?: "site" | "api"): string | URL {
+    return target === "api" ? apiBaseUrl : baseUrl;
+  }
 
   function buildHeaders(reqOpts: RequestOptions = {}, accept = "application/json"): Headers {
     const headers = new Headers({ Accept: accept, ...options.headers, ...reqOpts.headers });
@@ -102,6 +202,10 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
         if (tok) headers.set("Authorization", `Bearer ${tok}`);
       }
     }
+    if (reqOpts.auth === "bot" && !headers.has("X-Shenron-Bot-Secret")) {
+      const secret = resolveToken(options.botSecret);
+      if (secret) headers.set("X-Shenron-Bot-Secret", secret);
+    }
     return headers;
   }
 
@@ -116,36 +220,100 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
     reqOpts: RequestOptions = {},
   ): Promise<ApiResult<T>> {
     const fetchFn = options.fetch ?? globalThis.fetch;
-    const url = buildUrl(baseUrl, path, reqOpts.query);
+    const url = buildUrl(resolveBase(reqOpts.target), path, reqOpts.query);
+    const cacheKey = `${method}:${url.toString()}:${options.locale ?? ""}`;
+    const canUseCache = etagCacheEnabled && method === "GET" && !reqOpts.noCache;
+    const cachedEntry = canUseCache ? cacheGet(cacheKey) : undefined;
+
     const headers = buildHeaders(reqOpts);
+    if (cachedEntry && !headers.has("If-None-Match")) {
+      headers.set("If-None-Match", cachedEntry.etag);
+    }
+
     let body: string | undefined;
     if (reqOpts.body !== undefined && method !== "GET" && method !== "HEAD") {
       if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
       body = typeof reqOpts.body === "string" ? reqOpts.body : JSON.stringify(reqOpts.body);
     }
 
-    let response: Response;
-    try {
-      response = await fetchFn(url, {
-        method,
-        headers,
-        body,
-        signal: makeSignal(reqOpts),
-      });
-    } catch (err) {
+    const maxAttempts =
+      (reqOpts.retries ?? (method === "GET" || method === "HEAD" ? defaultRetries : 0)) + 1;
+
+    let response: Response | undefined;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const startedAt = Date.now();
+      options.onRequest?.({ method, url, attempt });
+      try {
+        response = await fetchFn(url, {
+          method,
+          headers,
+          body,
+          signal: makeSignal(reqOpts),
+        });
+        options.onResponse?.({
+          method,
+          url,
+          status: response.status,
+          durationMs: Date.now() - startedAt,
+        });
+      } catch (err) {
+        const timedOut = isTimeoutError(err);
+        if (attempt < maxAttempts && !reqOpts.signal?.aborted) {
+          await sleepWithSignal(retryDelayMs * 2 ** (attempt - 1), reqOpts.signal).catch(() => {});
+          continue;
+        }
+        return {
+          ok: false,
+          kind: timedOut ? "timeout" : "unreachable",
+          path: url.pathname,
+          detail: formatError(err),
+        };
+      }
+
+      if (RETRYABLE_STATUSES.has(response.status) && attempt < maxAttempts) {
+        const retryAfter = parseRetryAfterMs(response.headers.get("retry-after"));
+        const delay = retryAfter ?? retryDelayMs * 2 ** (attempt - 1);
+        try {
+          await response.body?.cancel();
+        } catch {
+          // Ignore body cancel errors before retry
+        }
+        await sleepWithSignal(delay, reqOpts.signal).catch(() => {});
+        continue;
+      }
+      break;
+    }
+
+    if (!response) {
       return {
         ok: false,
-        kind: isTimeoutError(err) ? "timeout" : "unreachable",
+        kind: "unreachable",
         path: url.pathname,
-        detail: formatError(err),
+        detail: "No response received",
+      };
+    }
+
+    if (response.status === 304 && cachedEntry) {
+      return {
+        ok: true,
+        value: cachedEntry.value as T,
+        status: 304,
+        etag: response.headers.get("etag") ?? cachedEntry.etag,
+        cached: true,
+        headers: response.headers,
       };
     }
 
     const text = method === "HEAD" ? "" : await response.text();
+    const contentType = response.headers.get("content-type") ?? "";
     let parsed: unknown = undefined;
     if (text.length > 0) {
       try {
-        parsed = JSON.parse(text);
+        if (contentType.includes("text/event-stream")) {
+          parsed = parseMcpSseJson(text);
+        } else {
+          parsed = JSON.parse(text);
+        }
       } catch (err) {
         if (!response.ok) {
           return {
@@ -178,6 +346,10 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
     }
 
     const etag = response.headers.get("etag") ?? undefined;
+    if (canUseCache && etag && parsed !== undefined) {
+      cacheSet(cacheKey, etag, parsed);
+    }
+
     return {
       ok: true,
       value: parsed as T,
@@ -192,7 +364,7 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
     reqOpts: RequestOptions = {},
   ): Promise<ApiResult<ArrayBuffer>> {
     const fetchFn = options.fetch ?? globalThis.fetch;
-    const url = buildUrl(baseUrl, path, reqOpts.query);
+    const url = buildUrl(resolveBase(reqOpts.target), path, reqOpts.query);
     const headers = buildHeaders(reqOpts, "*/*");
     let response: Response;
     try {
@@ -230,18 +402,21 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
   }
 
   async function* streamSse(
+    method: "GET" | "POST",
     path: string,
-    body: unknown,
+    body?: unknown,
     reqOpts: RequestOptions = {},
   ): AsyncGenerator<ChatStreamEvent, void, void> {
     const fetchFn = options.fetch ?? globalThis.fetch;
-    const url = buildUrl(baseUrl, path, reqOpts.query);
+    const url = buildUrl(resolveBase(reqOpts.target), path, reqOpts.query);
     const headers = buildHeaders(reqOpts, "text/event-stream, application/json");
-    headers.set("Content-Type", "application/json");
+    if (body !== undefined && method === "POST") {
+      headers.set("Content-Type", "application/json");
+    }
     const response = await fetchFn(url, {
-      method: "POST",
+      method,
       headers,
-      body: JSON.stringify(body),
+      body: body !== undefined && method === "POST" ? JSON.stringify(body) : undefined,
       signal: reqOpts.signal,
     });
     if (!response.ok || !response.body) {
@@ -299,233 +474,520 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
     }
   }
 
+  /** Iterates over any offset-paginated Shenron endpoint seamlessly. */
+  async function* paginate<T>(
+    fetchPage: (q: PaginationQuery) => Promise<ApiResult<PaginatedResponse<T>>>,
+    initialQuery: PaginationQuery = {},
+  ): AsyncGenerator<T, void, void> {
+    const limit = initialQuery.limit ?? 50;
+    let offset = initialQuery.offset ?? 0;
+    while (true) {
+      const page = await fetchPage({ ...initialQuery, limit, offset });
+      if (!page.ok) throw new ShenronApiError(page);
+      const items = page.value.items ?? [];
+      for (const item of items) yield item;
+      offset += items.length;
+      if (items.length < limit || (typeof page.value.total === "number" && offset >= page.value.total)) {
+        break;
+      }
+    }
+  }
+
   let mcpId = 1;
+
+  function mcpCall<T = unknown>(
+    method: string,
+    params: Record<string, unknown> = {},
+    reqOpts?: Omit<RequestOptions, "body">,
+  ) {
+    return request<McpJsonRpcResponse<T>>("POST", "/mcp", {
+      ...reqOpts,
+      headers: { Accept: "application/json, text/event-stream", ...reqOpts?.headers },
+      body: { jsonrpc: "2.0", id: mcpId++, method, params },
+    });
+  }
 
   return {
     request,
     binary,
+    paginate,
+    clearCache: () => etagStore.clear(),
 
-    health: () => request<HealthResponse>("GET", "/api/v1/health"),
-    siteHealth: () => request<HealthResponse>("GET", "/api/health"),
-    siteReady: () => request<HealthResponse>("GET", "/api/health/ready"),
-    localHealth: () => request<HealthResponse>("GET", "/api/local/health"),
-    openApi: () => request<Record<string, unknown>>("GET", "/api/openapi.json"),
-    publicStats: () => request<Record<string, unknown>>("GET", "/api/public/stats"),
-    leaderboard: (query?: PaginationQuery) =>
-      request<Record<string, unknown>>("GET", "/api/public/leaderboard", { query }),
+    health: (reqOpts?: RequestOptions) =>
+      request<HealthResponse>("GET", "/api/v1/health", { target: "api", ...reqOpts }),
+    siteHealth: (reqOpts?: RequestOptions) => request<HealthResponse>("GET", "/api/health", reqOpts),
+    siteReady: (reqOpts?: RequestOptions) =>
+      request<HealthResponse>("GET", "/api/health/ready", reqOpts),
+    localHealth: (reqOpts?: RequestOptions) =>
+      request<HealthResponse>("GET", "/api/local/health", { target: "api", ...reqOpts }),
+    openApi: (reqOpts?: RequestOptions) =>
+      request<Record<string, unknown>>("GET", "/api/openapi.json", reqOpts),
+    publicStats: (reqOpts?: RequestOptions) =>
+      request<Record<string, unknown>>("GET", "/api/public/stats", reqOpts),
+    leaderboard: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+      request<Record<string, unknown>>("GET", "/api/public/leaderboard", { ...reqOpts, query }),
+    search: (q: string, query?: PaginationQuery, reqOpts?: RequestOptions) =>
+      request<Record<string, unknown>>("GET", "/api/search", { ...reqOpts, query: { ...query, q } }),
 
     wiki: {
-      categories: () => request<WikiCategoriesResponse>("GET", "/api/public/wiki/categories"),
-      list: (category: WikiCategory | string, query?: PaginationQuery) =>
+      categories: (reqOpts?: RequestOptions) =>
+        request<WikiCategoriesResponse>("GET", "/api/public/wiki/categories", reqOpts),
+      list: (category: WikiCategory | string, query?: PaginationQuery, reqOpts?: RequestOptions) =>
         request<PaginatedResponse>("GET", `/api/public/wiki/${encodeURIComponent(category)}`, {
+          ...reqOpts,
           query,
         }),
-      get: (category: WikiCategory | string, idOrSlug: string | number) =>
+      get: (category: WikiCategory | string, idOrSlug: string | number, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>(
           "GET",
           `/api/public/wiki/${encodeURIComponent(category)}/${encodeURIComponent(String(idOrSlug))}`,
+          reqOpts,
         ),
+      variants: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/wiki/variants", { ...reqOpts, query }),
+      contributors: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/wiki/contributors", { ...reqOpts, query }),
+      events: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/wiki/events", { ...reqOpts, query }),
+      media: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/wiki/media", { ...reqOpts, query }),
+      timelines: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/wiki/timelines", reqOpts),
+    },
+
+    interviews: {
+      search: (q: string, query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<InterviewSearchResponse>("GET", "/api/interviews/search", {
+          ...reqOpts,
+          query: { ...query, q },
+        }),
     },
 
     series: {
-      list: () => request<Record<string, unknown>>("GET", "/api/v1/series"),
-      get: (slugOrCode: string) =>
-        request<Record<string, unknown>>("GET", `/api/v1/series/${encodeURIComponent(slugOrCode)}`),
+      list: (reqOpts?: RequestOptions) =>
+        request<{ series?: SeriesSummary[]; items?: SeriesSummary[]; [key: string]: unknown }>(
+          "GET",
+          "/api/v1/series",
+          { target: "api", ...reqOpts },
+        ),
+      get: (slugOrCode: string, reqOpts?: RequestOptions) =>
+        request<SeriesSummary>("GET", `/api/v1/series/${encodeURIComponent(slugOrCode)}`, {
+          target: "api",
+          ...reqOpts,
+        }),
     },
 
     episodes: {
-      list: (query?: PaginationQuery & { series?: string }) =>
-        request<PaginatedResponse>("GET", "/api/episodes", { query }),
-      get: (idOrSlug: string | number) =>
+      list: (query?: PaginationQuery & { series?: string }, reqOpts?: RequestOptions) =>
+        request<PaginatedResponse>("GET", "/api/episodes", { ...reqOpts, query }),
+      get: (idOrSlug: string | number, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>(
           "GET",
           `/api/episodes/${encodeURIComponent(String(idOrSlug))}`,
+          reqOpts,
         ),
-      neighbors: (idOrSlug: string | number) =>
+      neighbors: (idOrSlug: string | number, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>(
           "GET",
           `/api/v1/episodes/${encodeURIComponent(String(idOrSlug))}/neighbors`,
+          { target: "api", ...reqOpts },
         ),
-      timeline: (id: number | string, query?: { kind?: "frame" | "gif"; index?: number }) =>
+      timeline: (
+        id: number | string,
+        query?: { kind?: "frame" | "gif"; index?: number },
+        reqOpts?: RequestOptions,
+      ) =>
         request<Record<string, unknown>>(
           "GET",
           `/api/episodes/${encodeURIComponent(String(id))}/timeline`,
-          { query },
+          { ...reqOpts, query },
         ),
     },
 
     movies: {
-      list: (query?: PaginationQuery) =>
-        request<PaginatedResponse>("GET", "/api/movies", { query }),
-      get: (idOrSlug: string | number) =>
+      list: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<PaginatedResponse>("GET", "/api/movies", { ...reqOpts, query }),
+      get: (idOrSlug: string | number, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>(
           "GET",
           `/api/movies/${encodeURIComponent(String(idOrSlug))}`,
+          reqOpts,
         ),
     },
 
     manga: {
-      list: (query?: PaginationQuery) =>
-        request<Record<string, unknown>>("GET", "/api/manga", { query }),
-      volumes: (query?: PaginationQuery) =>
-        request<PaginatedResponse>("GET", "/api/v1/manga/volumes", { query }),
-      chapters: (query?: PaginationQuery & { volumeId?: number }) =>
-        request<PaginatedResponse>("GET", "/api/v1/manga/chapters", { query }),
-      pages: (query?: PaginationQuery & { chapterId?: number }) =>
-        request<PaginatedResponse>("GET", "/api/v1/manga/pages", { query }),
-      search: (q: string, query?: PaginationQuery) =>
-        request<Record<string, unknown>>("GET", "/api/manga/search", { query: { ...query, q } }),
+      list: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/manga", { ...reqOpts, query }),
+      volumes: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<PaginatedResponse>("GET", "/api/v1/manga/volumes", {
+          target: "api",
+          ...reqOpts,
+          query,
+        }),
+      chapters: (query?: PaginationQuery & { volumeId?: number }, reqOpts?: RequestOptions) =>
+        request<PaginatedResponse>("GET", "/api/v1/manga/chapters", {
+          target: "api",
+          ...reqOpts,
+          query,
+        }),
+      pages: (query?: PaginationQuery & { chapterId?: number }, reqOpts?: RequestOptions) =>
+        request<PaginatedResponse>("GET", "/api/v1/manga/pages", {
+          target: "api",
+          ...reqOpts,
+          query,
+        }),
+      search: (q: string, query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/manga/search", {
+          ...reqOpts,
+          query: { ...query, q },
+        }),
     },
 
     databooks: {
-      list: (query?: PaginationQuery) =>
-        request<Record<string, unknown>>("GET", "/api/databooks", { query }),
+      list: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/databooks", { ...reqOpts, query }),
+      search: (q: string, query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/databooks/search", {
+          ...reqOpts,
+          query: { ...query, q },
+        }),
     },
 
     canon: {
-      check: (q?: string) =>
-        request<Record<string, unknown>>("GET", "/api/canon", { query: q ? { q } : undefined }),
+      check: (q?: string, reqOpts?: RequestOptions) =>
+        request<CanonVerdict>("GET", "/api/canon", {
+          ...reqOpts,
+          query: q ? { q } : undefined,
+        }),
+      references: (q?: string, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/canon/references", {
+          ...reqOpts,
+          query: q ? { q } : undefined,
+        }),
     },
 
     timeline: {
-      list: (query?: PaginationQuery) =>
-        request<Record<string, unknown>>("GET", "/api/timeline", { query }),
-      events: (query?: PaginationQuery & { era?: string }) =>
-        request<PaginatedResponse>("GET", "/api/v1/wiki/timeline/events", { query }),
-      atlas: () => request<Record<string, unknown>>("GET", "/api/v1/wiki/timeline/atlas"),
+      list: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/timeline", { ...reqOpts, query }),
+      events: (query?: PaginationQuery & { era?: string }, reqOpts?: RequestOptions) =>
+        request<PaginatedResponse>("GET", "/api/v1/wiki/timeline/events", {
+          target: "api",
+          ...reqOpts,
+          query,
+        }),
+      atlas: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/v1/wiki/timeline/atlas", {
+          target: "api",
+          ...reqOpts,
+        }),
     },
 
     crunchyroll: {
-      series: () => request<Record<string, unknown>>("GET", "/api/crunchyroll/series"),
-      seriesDetail: (series: string) =>
+      series: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/crunchyroll/series", reqOpts),
+      seriesDetail: (series: string, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>(
           "GET",
           `/api/crunchyroll/series/${encodeURIComponent(series)}`,
+          reqOpts,
         ),
-      resolve: (query: CrunchyrollResolveQuery) =>
-        request<Record<string, unknown>>("GET", "/api/crunchyroll/resolve", { query }),
+      resolve: (query: CrunchyrollResolveQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/crunchyroll/resolve", { ...reqOpts, query }),
     },
 
     lexicon: {
-      list: (query?: PaginationQuery & { kind?: string; lang?: string }) =>
-        request<PaginatedResponse>("GET", "/api/public/lexicon", { query }),
-      get: (idOrForm: string) =>
-        request<Record<string, unknown>>(
+      list: (query?: PaginationQuery & { kind?: string; lang?: string }, reqOpts?: RequestOptions) =>
+        request<PaginatedResponse<LexiconEntry>>("GET", "/api/public/lexicon", {
+          ...reqOpts,
+          query,
+        }),
+      get: (idOrForm: string, reqOpts?: RequestOptions) =>
+        request<LexiconEntry>(
           "GET",
           `/api/public/lexicon/${encodeURIComponent(idOrForm)}`,
+          reqOpts,
         ),
     },
 
-    rag: {
-      search: (query: RagSearchQuery) =>
-        request<RagSearchResponse>("GET", "/api/public/rag/search", { query }),
-      context: (query: RagSearchQuery) =>
-        request<RagContextResponse>("GET", "/api/public/rag/context", { query }),
+    sources: {
+      list: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/v1/sources", { target: "api", ...reqOpts }),
     },
 
-    search: (q: string, query?: PaginationQuery) =>
-      request<Record<string, unknown>>("GET", "/api/search", { query: { ...query, q } }),
+    rag: {
+      search: (query: RagSearchQuery, reqOpts?: RequestOptions) =>
+        request<RagSearchResponse>("GET", "/api/public/rag/search", {
+          target: "api",
+          ...reqOpts,
+          query,
+        }),
+      context: (query: RagSearchQuery, reqOpts?: RequestOptions) =>
+        request<RagContextResponse>("GET", "/api/public/rag/context", {
+          target: "api",
+          ...reqOpts,
+          query,
+        }),
+    },
 
     chat: {
-      models: () => request<Record<string, unknown>>("GET", "/api/v1/models"),
+      models: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/v1/models", { target: "api", ...reqOpts }),
       send: (body: ChatRequest, reqOpts?: Omit<RequestOptions, "body">) =>
         request<Record<string, unknown>>("POST", "/api/v1/chat", {
+          target: "api",
           auth: "user",
           ...reqOpts,
           body,
         }),
       stream: (body: ChatRequest, reqOpts?: Omit<RequestOptions, "body">) =>
-        streamSse("/api/v1/chat", { ...body, stream: true }, { auth: "user", ...reqOpts }),
-      cancel: (streamId: string) =>
+        streamSse("POST", "/api/v1/chat", { ...body, stream: true }, {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+        }),
+      resume: (streamId: string, reqOpts?: Omit<RequestOptions, "body">) =>
+        streamSse("GET", `/api/v1/chat/streams/${encodeURIComponent(streamId)}`, undefined, {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+        }),
+      cancel: (streamId: string, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>(
           "POST",
           `/api/v1/chat/streams/${encodeURIComponent(streamId)}/cancel`,
-          { auth: "user" },
+          { target: "api", auth: "user", ...reqOpts },
         ),
+      socketUrl: () => {
+        const u = buildUrl(apiBaseUrl, "/api/v1/chat/ws");
+        u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
+        return u.toString();
+      },
+    },
+
+    conversations: {
+      list: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<PaginatedResponse>("GET", "/api/v1/conversations", {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+          query,
+        }),
+      get: (id: string, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", `/api/v1/conversations/${encodeURIComponent(id)}`, {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+        }),
+      syncPush: (body: Record<string, unknown>, reqOpts?: Omit<RequestOptions, "body">) =>
+        request<Record<string, unknown>>("POST", "/api/v1/sync/conversations", {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+          body,
+        }),
+      syncPull: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/v1/sync/conversations", {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+          query,
+        }),
+    },
+
+    ocr: {
+      transcribe: (body: Record<string, unknown>, reqOpts?: Omit<RequestOptions, "body">) =>
+        request<Record<string, unknown>>("POST", "/api/v1/ocr", {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+          body,
+        }),
     },
 
     memory: {
-      list: (query?: PaginationQuery) =>
-        request<Record<string, unknown>>("GET", "/api/v1/memory", { auth: "user", query }),
-      delete: (id: string) =>
+      list: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/v1/memory", {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+          query,
+        }),
+      delete: (id: string, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>(
           "POST",
           `/api/v1/memory/${encodeURIComponent(id)}/delete`,
-          { auth: "user" },
+          { target: "api", auth: "user", ...reqOpts },
         ),
-      clear: () =>
-        request<Record<string, unknown>>("POST", "/api/v1/memory/clear", { auth: "user" }),
+      clear: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("POST", "/api/v1/memory/clear", {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+        }),
     },
 
     account: {
-      session: () =>
-        request<Record<string, unknown>>("GET", "/api/v1/account/session", { auth: "user" }),
-      favorites: () =>
-        request<Record<string, unknown>>("GET", "/api/v1/account/favorites", { auth: "user" }),
-      saveFavorites: (body: Record<string, unknown>) =>
+      session: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/v1/account/session", {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+        }),
+      favorites: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/v1/account/favorites", {
+          target: "api",
+          auth: "user",
+          ...reqOpts,
+        }),
+      saveFavorites: (body: Record<string, unknown>, reqOpts?: Omit<RequestOptions, "body">) =>
         request<Record<string, unknown>>("POST", "/api/v1/account/favorites", {
+          target: "api",
           auth: "user",
+          ...reqOpts,
           body,
         }),
-      watchProgress: () =>
+      watchProgress: (reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>("GET", "/api/v1/account/watch-progress", {
+          target: "api",
           auth: "user",
+          ...reqOpts,
         }),
-      saveWatchProgress: (body: Record<string, unknown>) =>
+      saveWatchProgress: (body: Record<string, unknown>, reqOpts?: Omit<RequestOptions, "body">) =>
         request<Record<string, unknown>>("POST", "/api/v1/account/watch-progress", {
+          target: "api",
           auth: "user",
+          ...reqOpts,
           body,
         }),
-      removeWatchProgress: (body: Record<string, unknown>) =>
+      removeWatchProgress: (
+        body: Record<string, unknown>,
+        reqOpts?: Omit<RequestOptions, "body">,
+      ) =>
         request<Record<string, unknown>>("POST", "/api/v1/account/watch-progress/remove", {
+          target: "api",
           auth: "user",
+          ...reqOpts,
           body,
         }),
     },
 
     site: {
-      config: (section: SiteConfigSection) =>
-        request<Record<string, unknown>>("GET", `/api/v1/site/${encodeURIComponent(section)}`),
-      saveConfig: (section: SiteConfigSection, config: Record<string, unknown>) =>
+      config: (section: SiteConfigSection, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", `/api/v1/site/${encodeURIComponent(section)}`, {
+          target: "api",
+          ...reqOpts,
+        }),
+      saveConfig: (
+        section: SiteConfigSection,
+        config: Record<string, unknown>,
+        reqOpts?: Omit<RequestOptions, "body">,
+      ) =>
         request<Record<string, unknown>>("POST", `/api/v1/site/${encodeURIComponent(section)}`, {
+          target: "api",
           auth: "admin",
+          ...reqOpts,
           body: { config },
         }),
     },
 
+    plugin: {
+      index: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/public/plugin", { target: "api", ...reqOpts }),
+      export: (format: PluginExportFormat, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>(
+          "GET",
+          `/api/public/plugin/export/${encodeURIComponent(format)}`,
+          { target: "api", ...reqOpts },
+        ),
+      archive: (reqOpts?: RequestOptions) =>
+        binary("/api/public/plugin/archive.tar.gz", { target: "api", ...reqOpts }),
+      file: (path: string, reqOpts?: RequestOptions) =>
+        binary("/api/public/plugin/file", { target: "api", ...reqOpts, query: { path } }),
+    },
+
     vfs: {
-      info: () => request<Record<string, unknown>>("GET", "/api/public/vfs/info"),
-      stat: (path: string) =>
-        request<Record<string, unknown>>("GET", "/api/v1/vfs/stat", { query: { path } }),
-      list: (path?: string) =>
+      info: (reqOpts?: RequestOptions) =>
+        request<VfsInfoResponse>("GET", "/api/public/vfs/info", { target: "api", ...reqOpts }),
+      stat: (path: string, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/v1/vfs/stat", {
+          target: "api",
+          ...reqOpts,
+          query: { path },
+        }),
+      list: (path?: string, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>("GET", "/api/v1/vfs/list", {
+          target: "api",
+          ...reqOpts,
           query: path ? { path } : undefined,
         }),
-      file: (path: string) => binary("/api/v1/vfs/file", { query: { path } }),
-      query: (q: string) =>
-        request<Record<string, unknown>>("GET", "/api/v1/vfs/query", { query: { q } }),
+      file: (path: string, reqOpts?: RequestOptions) =>
+        binary("/api/v1/vfs/file", { target: "api", ...reqOpts, query: { path } }),
+      query: (q: string, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/v1/vfs/query", {
+          target: "api",
+          ...reqOpts,
+          query: { q },
+        }),
     },
 
     mcp: {
-      card: () => request<Record<string, unknown>>("GET", "/.well-known/mcp.json"),
-      call: <T = unknown>(method: string, params: Record<string, unknown> = {}) =>
-        request<McpJsonRpcResponse<T>>("POST", "/mcp", {
-          headers: { Accept: "application/json, text/event-stream" },
-          body: { jsonrpc: "2.0", id: mcpId++, method, params },
-        }),
+      card: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/.well-known/mcp.json", reqOpts),
+      call: mcpCall,
+      initialize: (
+        clientInfo: { name: string; version: string } = {
+          name: "@aphrody/shenron-client",
+          version: "1.4.7",
+        },
+        reqOpts?: Omit<RequestOptions, "body">,
+      ) =>
+        mcpCall(
+          "initialize",
+          {
+            protocolVersion: "2025-03-26",
+            capabilities: {},
+            clientInfo,
+          },
+          reqOpts,
+        ),
+      listTools: (reqOpts?: Omit<RequestOptions, "body">) =>
+        mcpCall<McpToolListResult>("tools/list", {}, reqOpts),
+      callTool: (
+        name: string,
+        args: Record<string, unknown> = {},
+        reqOpts?: Omit<RequestOptions, "body">,
+      ) => mcpCall<McpToolCallResult>("tools/call", { name, arguments: args }, reqOpts),
+      listResources: (reqOpts?: Omit<RequestOptions, "body">) =>
+        mcpCall("resources/list", {}, reqOpts),
+      readResource: (uri: string, reqOpts?: Omit<RequestOptions, "body">) =>
+        mcpCall("resources/read", { uri }, reqOpts),
     },
 
     admin: {
-      stats: () => request<Record<string, unknown>>("GET", "/api/stats/totals", { auth: "admin" }),
-      economyStats: () =>
-        request<Record<string, unknown>>("GET", "/api/economy/stats", { auth: "admin" }),
-      bots: () => request<Record<string, unknown>>("GET", "/api/bots", { auth: "admin" }),
-      monitoring: () =>
-        request<Record<string, unknown>>("GET", "/api/health/monitoring", { auth: "admin" }),
-      pipeline: () =>
-        request<Record<string, unknown>>("GET", "/api/admin/pipeline", { auth: "admin" }),
-      moderation: () =>
-        request<Record<string, unknown>>("GET", "/api/moderation/stats", { auth: "admin" }),
+      stats: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/stats/totals", { auth: "admin", ...reqOpts }),
+      economyStats: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/economy/stats", {
+          auth: "admin",
+          ...reqOpts,
+        }),
+      bots: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/bots", { auth: "admin", ...reqOpts }),
+      monitoring: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/health/monitoring", {
+          auth: "admin",
+          ...reqOpts,
+        }),
+      pipeline: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/admin/pipeline", {
+          auth: "admin",
+          ...reqOpts,
+        }),
+      moderation: (reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/moderation/stats", {
+          auth: "admin",
+          ...reqOpts,
+        }),
     },
   };
 }

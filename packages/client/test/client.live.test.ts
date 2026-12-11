@@ -3,22 +3,32 @@ import { describe, expect, test } from "bun:test";
 import { createShenronClient } from "../src/index";
 
 describe("@aphrody/shenron-client live integration", () => {
-  const client = createShenronClient({ baseUrl: "https://dragonballfr.com", locale: "fr" });
+  // Zero-config dual-host client: dragonballfr.com + api.dragonballfr.com
+  const client = createShenronClient({ locale: "fr" });
 
-  test("health, wiki categories, leaderboard, openapi, and MCP card work live", async () => {
-    const [health, cats, lb, spec, mcp] = await Promise.all([
+  test("live site, native Rust API, interviews, VFS, OpenAPI, and MCP all succeed", async () => {
+    const [health, ready, cats, vfs, interviews, spec, mcpCard, mcpTools] = await Promise.all([
       client.health(),
+      client.siteReady(),
       client.wiki.categories(),
-      client.leaderboard({ limit: 3 }),
+      client.vfs.info(),
+      client.interviews.search("Toriyama"),
       client.openApi(),
       client.mcp.card(),
+      client.mcp.listTools(),
     ]);
 
     expect(health.ok).toBe(true);
+    expect(ready.ok).toBe(true);
     expect(cats.ok).toBe(true);
     if (cats.ok) expect(cats.value.categories.length).toBeGreaterThanOrEqual(5);
-    expect(lb.ok).toBe(true);
+    expect(vfs.ok).toBe(true);
+    expect(interviews.ok).toBe(true);
     expect(spec.ok).toBe(true);
-    expect(mcp.ok).toBe(true);
+    expect(mcpCard.ok).toBe(true);
+    expect(mcpTools.ok).toBe(true);
+    if (mcpTools.ok) {
+      expect((mcpTools.value.result?.tools?.length ?? 0)).toBeGreaterThanOrEqual(20);
+    }
   });
 });
