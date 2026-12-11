@@ -6,6 +6,7 @@
  */
 import "server-only";
 import { desc, eq } from "drizzle-orm";
+import { listToriyamaIcons } from "@aphrody/shenron-ui/toriyama-svg/icons";
 import { db } from "@/lib/db";
 import {
   botCharacters,
@@ -106,7 +107,7 @@ function staticToriyamaSvgItems(): GalleryItem[] {
       tags: ["logo", "wordmark", "toriyama", "svg"],
     },
   ];
-  return specs.map((s) => {
+  const heroItems: GalleryItem[] = specs.map((s) => {
     const url = `${SITE_URL}/api/assets/toriyama-svg/${s.path}`;
     return {
       id: `svg-${s.id}`,
@@ -126,6 +127,37 @@ function staticToriyamaSvgItems(): GalleryItem[] {
       createdAt: "2026-01-01T00:00:00.000Z",
     };
   });
+
+  const iconItems: GalleryItem[] = listToriyamaIcons().map((icon) => {
+    const url = `${SITE_URL}/api/assets/toriyama-svg/${encodeURIComponent(icon.id)}?size=256&variant=ink`;
+    return {
+      id: `svg-icon-${icon.id}`,
+      title: `${icon.label} (Vol. ${icon.volume}, Ch. ${icon.chapter})`,
+      titleJa: icon.labelJa,
+      kind: "svg",
+      entityType: "svg",
+      entityId: icon.id,
+      series: icon.volume >= 17 ? "DBZ" : "DB",
+      mimeType: "image/svg+xml",
+      thumbnailUrl: url,
+      url,
+      downloadUrl: `${SITE_URL}/api/assets/toriyama-svg/${encodeURIComponent(icon.id)}?size=512&variant=duotone`,
+      contextUrl: `${SITE_URL}/api/assets/toriyama-svg`,
+      composeUrl: `${SITE_URL}/api/assets/compose?svg=${encodeURIComponent(icon.id)}&title=${encodeURIComponent(icon.label)}&subtitle=${encodeURIComponent(`Tome ${icon.volume} · Chapitre ${icon.chapter}`)}&layout=card`,
+      tags: [
+        ...icon.tags,
+        icon.category,
+        `vol-${icon.volume}`,
+        `ch-${icon.chapter}`,
+        "icon",
+        "toriyama",
+        "svg",
+      ],
+      createdAt: "2026-01-02T00:00:00.000Z",
+    };
+  });
+
+  return [...heroItems, ...iconItems];
 }
 
 async function fetchCommunityUploads(): Promise<GalleryItem[]> {

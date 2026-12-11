@@ -6,6 +6,12 @@
  */
 import { EMBLEMS } from "./emblems";
 import {
+  getToriyamaIcon,
+  listToriyamaIcons,
+  renderToriyamaIconSvg,
+  type ToriyamaIconVariant,
+} from "./icons";
+import {
   KINTO_UN_ILLUSTRATION,
   corpsNuage,
   svgIcone as kintoIconSvg,
@@ -145,11 +151,44 @@ export function renderToriyamaSvgAsset(
     return { id: `emblem-${key}`, svg: directEmblem };
   }
 
+  const icon = getToriyamaIcon(key);
+  if (icon) {
+    const iconVariant: ToriyamaIconVariant =
+      variant === "duotone" || variant === "ink" ? variant : "outline";
+    const strokeRaw = params.get("stroke") ?? params.get("strokeWidth");
+    const strokeWidth = strokeRaw ? Number.parseFloat(strokeRaw) : undefined;
+    const svg = renderToriyamaIconSvg(icon.id, {
+      size: clampInt(params.get("size"), 64, 12, 2048),
+      variant: iconVariant,
+      strokeWidth: Number.isFinite(strokeWidth) ? strokeWidth : undefined,
+      color: params.get("color") ?? undefined,
+      accentColor: params.get("accent") ?? undefined,
+    });
+    if (svg) return { id: `icon-${icon.id}`, svg };
+  }
+
   return null;
 }
 
 export function listToriyamaSvgCatalog(basePath = "/api/assets/toriyama-svg") {
   const prefix = basePath.replace(/\/+$/, "");
+  const icons = listToriyamaIcons().map((icon) => ({
+    id: icon.id,
+    label: icon.label,
+    labelJa: icon.labelJa,
+    category: icon.category,
+    volume: icon.volume,
+    chapter: icon.chapter,
+    tags: icon.tags,
+    url: `${prefix}/${icon.id}?size=64&variant=duotone`,
+    params: [
+      "size=12..2048",
+      "variant=outline|duotone|ink",
+      "stroke=0.5..4",
+      "color=hex|currentColor",
+      "accent=hex",
+    ],
+  }));
   return {
     assets: [
       { id: "wordmark", url: `${prefix}/wordmark`, params: [] },
@@ -180,6 +219,8 @@ export function listToriyamaSvgCatalog(basePath = "/api/assets/toriyama-svg") {
         params: [`name=${Object.keys(EMBLEMS).join("|")}`, "size=16..2048"],
       },
     ],
+    iconCount: icons.length,
+    icons,
   };
 }
 
@@ -223,6 +264,7 @@ export interface NormalizedCropBox {
   height: number;
   radius: number;
   inkBorder: boolean;
+  style?: "panel" | "icon";
 }
 
 /** Parses normalized (`0..1`) crop coordinates into an explicit output canvas. */
@@ -245,21 +287,30 @@ export function parseCropBox(params: URLSearchParams): NormalizedCropBox | null 
   ) {
     return null;
   }
-  const width = clampInt(params.get("width"), 800, 32, 2048);
-  const height = clampInt(
-    params.get("height"),
-    Math.max(32, Math.round((width * h) / w)),
-    32,
-    2048,
+  const style = params.get("style") === "icon" ? "icon" : "panel";
+  const width = clampInt(params.get("width"), style === "icon" ? 256 : 800, 32, 2048);
+  const height =
+    style === "icon"
+      ? clampInt(params.get("height"), width, 32, 2048)
+      : clampInt(params.get("height"), Math.max(32, Math.round((width * h) / w)), 32, 2048);
+  const defaultRadius = style === "icon" ? Math.round(Math.min(width, height) * 0.22) : 0;
+  const radius = clampInt(
+    params.get("radius"),
+    defaultRadius,
+    0,
+    Math.round(Math.min(width, height) / 2),
   );
-  const radius = clampInt(params.get("radius"), 0, 0, 128);
-  const inkBorder = params.get("inkBorder") === "1" || params.get("inkBorder") === "true";
-  return { x, y, w, h, width, height, radius, inkBorder };
+  const inkBorder =
+    style === "icon"
+      ? params.get("inkBorder") !== "0" && params.get("inkBorder") !== "false"
+      : params.get("inkBorder") === "1" || params.get("inkBorder") === "true";
+  return { x, y, w, h, width, height, radius, inkBorder, style };
 }
 
 /**
  * Renders a lossless, Workers/Bun/browser-safe SVG panel cutout that crops the source image
  * to `(x, y, w, h)` in normalized coordinates, with optional authentic Toriyama ink border.
+ * When `box.style === "icon"`, renders a crisp manga-panel icon cutout with Toriyama ink ring.
  */
 export function renderCroppedPanelSvg(sourceUrl: string, box: NormalizedCropBox): string {
   const fullW = Math.round(box.width / box.w);
@@ -267,11 +318,14 @@ export function renderCroppedPanelSvg(sourceUrl: string, box: NormalizedCropBox)
   const offsetX = -Math.round(box.x * fullW);
   const offsetY = -Math.round(box.y * fullH);
   const clipId = "panel-crop-clip";
+  const strokeW = box.style === "icon" ? Math.max(3, Math.round(box.width * 0.03)) : 4;
+  const inset = strokeW / 2;
   const border = box.inkBorder
-    ? `<rect x="2" y="2" width="${box.width - 4}" height="${box.height - 4}" rx="${box.radius}" fill="none" stroke="#131b08" stroke-width="4"/>`
+    ? `<rect x="${inset}" y="${inset}" width="${box.width - strokeW}" height="${box.height - strokeW}" rx="${box.radius}" fill="none" stroke="#131b08" stroke-width="${strokeW}"/>`
     : "";
+  const label = box.style === "icon" ? "Dragon Ball manga panel icon" : "Dragon Ball panel cutout";
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box.width} ${box.height}" width="${box.width}" height="${box.height}" role="img" aria-label="Dragon Ball panel cutout">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box.width} ${box.height}" width="${box.width}" height="${box.height}" role="img" aria-label="${label}">` +
     `<defs><clipPath id="${clipId}"><rect x="0" y="0" width="${box.width}" height="${box.height}" rx="${box.radius}"/></clipPath></defs>` +
     `<g clip-path="url(#${clipId})"><image href="${escapeAttr(sourceUrl)}" x="${offsetX}" y="${offsetY}" width="${fullW}" height="${fullH}" preserveAspectRatio="none"/></g>` +
     `${border}</svg>\n`

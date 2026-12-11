@@ -127,26 +127,27 @@
       "sha256": "808401eef60340c493e23af9380bd806e3f46528f5b0b492ec33a98ffb6969df"
     },
     "plugin/skills/toriyama-svg/scripts/toriyama.js": {
-      "revision": "f9473aba0",
+      "revision": "a728f7c55+modifications",
       "date": "2026-12-12",
       "sources": {
-        "packages/ui/src/toriyama-svg/compose.ts": "143f8bb260202e71703d7d116160624b630a2404b922dd1c54dbfb622c00347a",
+        "packages/ui/src/toriyama-svg/compose.ts": "ba20d5bd2b1d570cc52abe9528784499259506a69aefdacfd12a142985ddd3e3",
         "packages/ui/src/toriyama-svg/couverture.ts": "36bb1c785adc37ba09c7d516d8ec8845ffb97de4f1f940cb3db530a6b78978c6",
         "packages/ui/src/toriyama-svg/emblems.ts": "e75e93a8beffbb7cdd6b84f13d3c86eb8955b3ac369505a5ec15b29f1c0598bd",
         "packages/ui/src/toriyama-svg/geometry.ts": "3a5a477a9be910a58650ad7f2ce947d5f49db0fd55a98a7dc77774ff5c1df92b",
         "packages/ui/src/toriyama-svg/gohan-ultime.ts": "6b280c625c5bf2fba2e8c58a8f8a1cf53cbc1d80e9988d84096af26d400bf13a",
-        "packages/ui/src/toriyama-svg/index.ts": "20c53cfd8db34be6f1f95348d46a2a463ad8ff548071e06abca42ec3cd6fcdb6",
+        "packages/ui/src/toriyama-svg/icons.ts": "5ac8693a3fa8de2e4dbd4d9d9cbace29e2d8ca9730c13c80d32a05f8e36901e1",
+        "packages/ui/src/toriyama-svg/index.ts": "3863a669fef1be9834092360b0b934dc54ffa2eb1e20c6b0cf58be0e677fc16e",
         "packages/ui/src/toriyama-svg/kinto-un.ts": "6b311cc99bdb314203d3581de916352c80c456297de443ebedd659865cf4efb9",
         "packages/ui/src/toriyama-svg/model3d.ts": "90ae7b1f6d121f3302a582dc7e3ebe60a3638f5db5f482613d9ac179909fa179",
         "packages/ui/src/toriyama-svg/palette.ts": "7a29876231c964e37b77a55c6ebac456fe3e8153b740c27dcb92ca1dbd8ad0cb",
         "packages/ui/src/toriyama-svg/potara.ts": "e0d2f40c58b92850437b00a5380cc42ca1a40987e2f0ae0ac235769ff3636863",
-        "packages/ui/src/toriyama-svg/render.ts": "f192aa9998ae90ea72201e7ed947067e500c90eacf7d7b243f89b446ce69658c",
+        "packages/ui/src/toriyama-svg/render.ts": "907193574840a6c3dfcbcf7fa498618e4125d6d5dbe8433d46161a0ebb1acd5c",
         "packages/ui/src/toriyama-svg/senzu.ts": "20e9c4d397d4a7dd4fa4c151ddbec8250c1866e543eded730fbbb425a275381a",
         "packages/ui/src/toriyama-svg/sphere.ts": "7feed0aba0942253273204814be68bcfad44cbd1f64897f1d45eadf18959b8df",
         "packages/ui/src/toriyama-svg/wordmark.ts": "6723721a17a8579ba745cb0f96a57c38263fd122f0d9458c6e14a60c235d0629",
         "scripts/plugin/src/toriyama.ts": "6ced9b484051c16b7deffefec12c44f4b870781e1a82a7bbd4917a5ab92054dd"
       },
-      "sha256": "05b1cfe2852fd37a8461d85087e7196d1a6973f1f38d1688d74c3e101d3b7d92",
+      "sha256": "0a6d4ed28c5760371f9a2c3b0ffc0261453c2acb3eda037910ad2323df8ca3db",
       "paquet": true
     }
   }
