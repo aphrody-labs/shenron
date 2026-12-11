@@ -5,7 +5,7 @@
 **Official standalone Dragon Ball encyclopedia, canon arbiter, trilingual lexicon, public REST API, and Streamable HTTP MCP plugin for [dragonballfr.com](https://dragonballfr.com).**
 
 [![Release](https://img.shields.io/github/v/release/aphrody-labs/shenron-plugin?label=release&color=d97706)](https://github.com/aphrody-labs/shenron-plugin/releases/latest)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/aphrody-labs/shenron/blob/main/LICENSE)
 [![Skills](https://img.shields.io/badge/skills-18-10b981.svg)](#skills-18)
 [![Sub-Agents](https://img.shields.io/badge/sub--agents-7-6366f1.svg)](#sub-agents-7)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-f59e0b.svg)](https://dragonballfr.com/.well-known/mcp.json)
@@ -300,4 +300,4 @@ curl -sS -X POST https://dragonballfr.com/mcp \
 - **Standalone Plugin**: [aphrody-labs/shenron-plugin](https://github.com/aphrody-labs/shenron-plugin)
 - **Main Platform**: [aphrody-labs/shenron](https://github.com/aphrody-labs/shenron)
 - **Documentation**: [docs.dragonballfr.com](https://docs.dragonballfr.com)
-- **License**: [Apache-2.0](LICENSE)
+- **License**: [Apache-2.0](https://github.com/aphrody-labs/shenron/blob/main/LICENSE)
