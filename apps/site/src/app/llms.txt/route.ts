@@ -59,6 +59,16 @@ export const runtime = "nodejs";
 // cache vit dans `Cache-Control` (s-maxage 3600) côté CDN.
 export const dynamic = "force-dynamic";
 
+const PUBLIC_CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-headers": "Accept",
+};
+
+export function OPTIONS(): Response {
+  return new Response(null, { status: 204, headers: PUBLIC_CORS });
+}
+
 export async function GET(): Promise<Response> {
   const cfg = await getLaunchConfig().catch(() => null);
   const snapshot: AccessSnapshot = cfg ?? { openKeys: [], access: {} };
@@ -136,7 +146,7 @@ export async function GET(): Promise<Response> {
     "",
     `- [${SITE_URL}/plugin](${SITE_URL}/plugin): the whole plugin as one HTML page.`,
     `- [${SITE_URL}/plugin.md](${SITE_URL}/plugin.md), [${SITE_URL}/plugin.txt](${SITE_URL}/plugin.txt), [${SITE_URL}/plugin.json](${SITE_URL}/plugin.json): the same export in Markdown, text and JSON (\`?full=1\` inlines large generated files).`,
-    `- [${SITE_URL}/api/public/plugin](${SITE_URL}/api/public/plugin): JSON index (skills, agents, files, SHA-256 of each).`,
+    `- [https://github.com/aphrody-labs/shenron-plugin](https://github.com/aphrody-labs/shenron-plugin): standalone public plugin repository and GitHub releases.`,
     `- \`${SITE_URL}/plugin/<path>\`: one file, raw; \`?format=md|txt|html|json\` wraps it.`,
     "",
     "## Sections",
@@ -176,6 +186,7 @@ export async function GET(): Promise<Response> {
 
   return new Response(lines.join("\n"), {
     headers: {
+      ...PUBLIC_CORS,
       "content-type": "text/plain; charset=utf-8",
       "Cache-Control": "public, max-age=600, s-maxage=3600",
     },

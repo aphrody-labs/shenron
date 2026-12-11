@@ -121,7 +121,7 @@ describe("plugin servi par le site", () => {
       "/plugin.md",
       "/plugin.txt",
       "/plugin.json",
-      "/api/public/plugin",
+      "aphrody-labs/shenron-plugin",
     ])
       expect(source).toContain(path);
   });

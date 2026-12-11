@@ -9,6 +9,15 @@ import { SITE_URL } from "@/lib/config";
 export const runtime = "nodejs";
 
 const PROFILE = "https://www.rfc-editor.org/info/rfc9727";
+const PUBLIC_CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-headers": "Accept",
+};
+
+export function OPTIONS(): Response {
+  return new Response(null, { status: 204, headers: PUBLIC_CORS });
+}
 
 export function GET(): Response {
   const body = {
@@ -24,6 +33,7 @@ export function GET(): Response {
   };
   return new Response(JSON.stringify(body), {
     headers: {
+      ...PUBLIC_CORS,
       "content-type": `application/linkset+json; profile="${PROFILE}"`,
       "Cache-Control": "public, max-age=600, s-maxage=3600",
     },

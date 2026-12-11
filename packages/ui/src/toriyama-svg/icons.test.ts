@@ -8,8 +8,8 @@ import {
 } from "./icons";
 
 describe("@aphrody/shenron-ui/toriyama-svg/icons", () => {
-  test("exposes >= 48 unique canonical manga icons across all 6 categories", () => {
-    expect(TORIYAMA_ICON_SET.length).toBeGreaterThanOrEqual(48);
+  test("exposes >= 66 unique canonical manga icons across all 6 categories", () => {
+    expect(TORIYAMA_ICON_SET.length).toBeGreaterThanOrEqual(66);
     const ids = new Set(TORIYAMA_ICON_SET.map((i) => i.id));
     expect(ids.size).toBe(TORIYAMA_ICON_SET.length);
 
@@ -53,6 +53,11 @@ describe("@aphrody/shenron-ui/toriyama-svg/icons", () => {
     const ink = renderToriyamaIconSvg("shenron-head", { size: 64, variant: "ink" });
     expect(ink).toContain('fill="#FAF6F0"');
     expect(ink).toContain('stroke="#131B08"');
+
+    for (const id of ["kame-house", "saiyan-armor", "kaioken", "hyperbolic-time-chamber"]) {
+      const rendered = renderToriyamaIconSvg(id, { size: 64, variant: "duotone" });
+      expect(rendered).toContain('viewBox="0 0 24 24"');
+    }
 
     const sanitized = renderToriyamaIconSvg("senzu-bean", {
       color: '" onclick="alert(1)',

@@ -18,6 +18,16 @@ import { searchExternalSources, type ExternalSourceRecord } from "@/lib/external
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const PUBLIC_CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-headers": "Accept, Content-Type",
+};
+
+export function OPTIONS(): Response {
+  return new Response(null, { status: 204, headers: PUBLIC_CORS });
+}
+
 // Public route, no cache per query: each call costs pg_trgm over every entity
 // category. The command palette debounces, so 60 per minute per IP is generous.
 const searchRateLimit = createMemoryRateLimiter({
@@ -108,7 +118,7 @@ export async function GET(req: Request) {
   // coût pg_trgm (ILIKE + similarité trigramme) ; ~100 chars couvrent tout.
   const url = new URL(req.url);
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
-  if (q.length < 2) return Response.json(empty(q));
+  if (q.length < 2) return Response.json(empty(q), { headers: PUBLIC_CORS });
   // Read-only route: only a real Redis verdict limits. The shared limiter fails
   // closed when Redis is down (`backend: "unavailable"`); here that would turn a
   // Redis slowdown into a search outage, so the request is served instead.
@@ -118,7 +128,11 @@ export async function GET(req: Request) {
       { error: "rate_limited" },
       {
         status: 429,
-        headers: { "retry-after": String(decision.retryAfter), "cache-control": "no-store" },
+        headers: {
+          ...PUBLIC_CORS,
+          "retry-after": String(decision.retryAfter),
+          "cache-control": "no-store",
+        },
       },
     );
   const [results, cfg, external] = await Promise.all([
@@ -130,13 +144,14 @@ export async function GET(req: Request) {
   if (results === null)
     return Response.json(
       { error: "Search unavailable" },
-      { status: 503, headers: { "cache-control": "no-store", "retry-after": "5" } },
+      { status: 503, headers: { ...PUBLIC_CORS, "cache-control": "no-store", "retry-after": "5" } },
     );
   const wiki = filtrerSurAcces(results, cfg);
   return Response.json(
     { ...wiki, sources: external.records },
     {
       headers: {
+        ...PUBLIC_CORS,
         "cache-control": "public, max-age=30, stale-while-revalidate=120",
       },
     },

@@ -1,7 +1,7 @@
 // @bun
 // Généré par scripts/plugin/build-references.ts — ne pas éditer.
 // Sources : packages/ui/src/toriyama-svg/compose.ts, packages/ui/src/toriyama-svg/couverture.ts, packages/ui/src/toriyama-svg/emblems.ts, packages/ui/src/toriyama-svg/geometry.ts, packages/ui/src/toriyama-svg/gohan-ultime.ts, packages/ui/src/toriyama-svg/icons.ts, packages/ui/src/toriyama-svg/index.ts, packages/ui/src/toriyama-svg/kinto-un.ts, packages/ui/src/toriyama-svg/model3d.ts, packages/ui/src/toriyama-svg/palette.ts, packages/ui/src/toriyama-svg/potara.ts, packages/ui/src/toriyama-svg/render.ts, packages/ui/src/toriyama-svg/senzu.ts, packages/ui/src/toriyama-svg/sphere.ts, packages/ui/src/toriyama-svg/wordmark.ts, scripts/plugin/src/toriyama.ts
-// Révision : 295ce5279 (2026-12-12)
+// Révision : 295ce5279+modifications (2026-12-12)
 var __defProp = Object.defineProperty;
 var __returnValue = (v) => v;
 function __exportSetter(name, newValue) {
@@ -1903,6 +1903,247 @@ var TORIYAMA_ICON_SET = [
       "M9.5 15.8h5"
     ],
     accentPaths: ["M7 10.5c0-2.2 2.2-3.5 5-3.5s5 1.3 5 3.5v4c0 2.5-2.2 4.5-5 4.5s-5-2-5-4.5v-4Z"]
+  },
+  {
+    id: "kame-house",
+    label: "Kame House",
+    labelJa: "\u30AB\u30E1\u30CF\u30A6\u30B9",
+    category: "places",
+    volume: 1,
+    chapter: 3,
+    tags: ["kame-house", "island", "roshi", "beach", "tome-1"],
+    paths: [
+      "M3 19.5c2.5-1.5 5.5-2 9-2s6.5.5 9 2",
+      "M6.5 17.5V11l5.5-4.5L17.5 11v6.5",
+      "M5 11.5L12 6l7 5.5",
+      "M10.5 17.5v-4h3v4",
+      "M17.5 8.5c1.5-1.8 2.8-2 3.5-1.5M18 9.5c1.5-.3 2.5.2 3 1"
+    ],
+    accentPaths: ["M6.5 11L12 6.5L17.5 11v6.5h-11V11Z"]
+  },
+  {
+    id: "kame-shell",
+    label: "Carapace de Tortue (Entra\xEEnement)",
+    labelJa: "\u4E80\u306E\u7532\u7F85",
+    category: "relics",
+    volume: 3,
+    chapter: 29,
+    tags: ["kame-shell", "turtle-shell", "training", "roshi", "goku", "krilin", "tome-3"],
+    paths: [
+      "M12 3.5c4.5 0 7.5 3.8 7.5 8.5s-3 8.5-7.5 8.5s-7.5-3.8-7.5-8.5s3-8.5 7.5-8.5Z",
+      "M9.5 8.5h5l2 3.5l-2 3.5h-5l-2-3.5l2-3.5Z",
+      "M12 3.5v5M12 15.5v5M4.5 12h3M16.5 12h3"
+    ],
+    accentPaths: ["M9.5 8.5h5l2 3.5l-2 3.5h-5l-2-3.5l2-3.5Z"]
+  },
+  {
+    id: "roshi-sunglasses",
+    label: "Lunettes de Kam\xE9 Sennin",
+    labelJa: "\u4E80\u4ED9\u4EBA\u306E\u30B5\u30F3\u30B0\u30E9\u30B9",
+    category: "relics",
+    volume: 1,
+    chapter: 3,
+    tags: ["roshi", "kame-sennin", "sunglasses", "muten-roshi", "tome-1"],
+    paths: [
+      "M3 10h7v4a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-4Z",
+      "M14 10h7v4a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-4Z",
+      "M10 11.5h4M3 10l2-3M21 10l-2-3"
+    ],
+    accentPaths: [
+      "M3 10h7v4a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-4Z",
+      "M14 10h7v4a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-4Z"
+    ]
+  },
+  {
+    id: "gohan-4star-hat",
+    label: "Chapeau 4 \xC9toiles de Gohan",
+    labelJa: "\u609F\u98EF\u306E\u5E3D\u5B50",
+    category: "relics",
+    volume: 17,
+    chapter: 196,
+    tags: ["gohan", "hat", "4-stars", "suu-shinchuu", "tome-17"],
+    paths: [
+      "M12 4a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5Z",
+      "M5 17.5c0-4.2 3.1-7.5 7-7.5s7 3.3 7 7.5",
+      "M3.5 17.5h17v2h-17z",
+      "M8.5 13.5l3.5-1.5l3.5 1.5"
+    ],
+    accentPaths: ["M12 4a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5Z"]
+  },
+  {
+    id: "saiyan-armor",
+    label: "Armure de Combat Saiyan",
+    labelJa: "\u6226\u95D8\u670D",
+    category: "tech",
+    volume: 17,
+    chapter: 195,
+    tags: ["saiyan-armor", "battle-armor", "vegeta", "raditz", "freezer", "tome-17"],
+    paths: [
+      "M3 6.5l5.5 2l1.5-2h4l1.5 2l5.5-2l-1.5 4.5l-3.5 1v7.5h-8V12l-3.5-1L3 6.5Z",
+      "M8 12h8M8 15.5h8M12 8.5v3.5"
+    ],
+    accentPaths: ["M8 8.5h8v11H8z"]
+  },
+  {
+    id: "freeza-hover-pod",
+    label: "Pod Flottant de Freezer",
+    labelJa: "\u30D5\u30EA\u30FC\u30B6\u306E\u30DD\u30C3\u30C9",
+    category: "tech",
+    volume: 21,
+    chapter: 247,
+    tags: ["freezer", "frieza", "hover-pod", "chair", "namek", "tome-21"],
+    paths: [
+      "M4.5 10.5c0-2.5 3.4-4 7.5-4s7.5 1.5 7.5 4v2c0 4-3.4 7-7.5 7s-7.5-3-7.5-7v-2Z",
+      "M5 11.5c2 1.2 4.4 1.8 7 1.8s5-.6 7-1.8",
+      "M8.5 16.5h7"
+    ],
+    accentPaths: ["M4.5 10.5c0-2.5 3.4-4 7.5-4s7.5 1.5 7.5 4v2c0 4-3.4 7-7.5 7s-7.5-3-7.5-7v-2Z"]
+  },
+  {
+    id: "namekian-ship",
+    label: "Vaisseau Namek de Dieu",
+    labelJa: "\u30CA\u30E1\u30C3\u30AF\u661F\u306E\u5B87\u5B99\u8239",
+    category: "tech",
+    volume: 21,
+    chapter: 244,
+    tags: ["namekian-ship", "spaceship", "kami", "bulma", "namek", "tome-21"],
+    paths: [
+      "M12 4.5c4.8 0 8.5 3.2 8.5 7.5s-3.7 7.5-8.5 7.5s-8.5-3.2-8.5-7.5s3.7-7.5 8.5-7.5Z",
+      "M8 6.5L6.5 3.5M16 6.5l1.5-3M8 17.5L6.5 20.5M16 17.5l1.5 3",
+      "M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5Z"
+    ],
+    accentPaths: ["M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5Z"]
+  },
+  {
+    id: "heart-medicine",
+    label: "M\xE9dicament pour le C\u0153ur",
+    labelJa: "\u5FC3\u81D3\u75C5\u306E\u7279\u52B9\u85AC",
+    category: "relics",
+    volume: 28,
+    chapter: 335,
+    tags: ["heart-medicine", "trunks", "goku", "android", "virus", "tome-28"],
+    paths: [
+      "M9.5 3.5h5v3h-5z",
+      "M7.5 8.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-10Z",
+      "M12 11.2c-.8-1-2.5-.8-2.5.7c0 1.4 2.5 3.1 2.5 3.1s2.5-1.7 2.5-3.1c0-1.5-1.7-1.7-2.5-.7Z"
+    ],
+    accentPaths: [
+      "M12 11.2c-.8-1-2.5-.8-2.5.7c0 1.4 2.5 3.1 2.5 3.1s2.5-1.7 2.5-3.1c0-1.5-1.7-1.7-2.5-.7Z"
+    ]
+  },
+  {
+    id: "hyperbolic-time-chamber",
+    label: "Salle de l'Esprit et du Temps",
+    labelJa: "\u7CBE\u795E\u3068\u6642\u306E\u90E8\u5C4B",
+    category: "places",
+    volume: 31,
+    chapter: 366,
+    tags: [
+      "room-of-spirit-and-time",
+      "hyperbolic-time-chamber",
+      "hourglass",
+      "training",
+      "tome-31"
+    ],
+    paths: [
+      "M6.5 3.5h11M6.5 20.5h11",
+      "M8 3.5v3.2c0 2 1.8 3.6 4 5.3c2.2-1.7 4-3.3 4-5.3V3.5",
+      "M8 20.5v-3.2c0-2 1.8-3.6 4-5.3c2.2 1.7 4 3.3 4 5.3v3.2",
+      "M10.5 18.5h3"
+    ],
+    accentPaths: ["M9 19.5c.6-2 1.7-3.2 3-4.2c1.3 1 2.4 2.2 3 4.2H9Z"]
+  },
+  {
+    id: "cell-games-ring",
+    label: "Ar\xE8ne du Cell Game",
+    labelJa: "\u30BB\u30EB\u30B2\u30FC\u30E0\u4F1A\u5834",
+    category: "places",
+    volume: 33,
+    chapter: 390,
+    tags: ["cell-games", "cell", "ring", "arena", "gohan", "tome-33"],
+    paths: [
+      "M4 13.5L12 9l8 4.5L12 18l-8-4.5Z",
+      "M4 13.5v3L12 21l8-4.5v-3",
+      "M8 11.25l8 4.5M16 11.25l-8 4.5",
+      "M12 4.5l1.5 2.5h-3L12 4.5Z"
+    ],
+    accentPaths: ["M4 13.5L12 9l8 4.5L12 18l-8-4.5Z"]
+  },
+  {
+    id: "king-kai-planet",
+    label: "Plan\xE8te de Ka\xEF\u014D",
+    labelJa: "\u754C\u738B\u661F",
+    category: "places",
+    volume: 18,
+    chapter: 210,
+    tags: ["king-kai-planet", "kaio", "bubbles", "otherworld", "tome-18"],
+    paths: [
+      "M12 10.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11Z",
+      "M9.5 10.8V7.8l2.5-2l2.5 2v3",
+      "M16.5 12.2l1.8-2.2M17.5 10a1.5 1.5 0 1 0 2.2-1.8"
+    ],
+    accentPaths: ["M12 10.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11Z"]
+  },
+  {
+    id: "otherworld-halo",
+    label: "Aur\xE9ole de l'Au-Del\xE0",
+    labelJa: "\u5929\u4F7F\u306E\u8F2A",
+    category: "relics",
+    volume: 18,
+    chapter: 205,
+    tags: ["halo", "otherworld", "goku", "afterlife", "tome-18"],
+    paths: [
+      "M3.5 12c0-2.6 3.8-4.5 8.5-4.5s8.5 1.9 8.5 4.5s-3.8 4.5-8.5 4.5s-8.5-1.9-8.5-4.5Z",
+      "M7 12c0-1.1 2.2-2 5-2s5 .9 5 2s-2.2 2-5 2s-5-.9-5-2Z"
+    ],
+    accentPaths: [
+      "M3.5 12c0-2.6 3.8-4.5 8.5-4.5s8.5 1.9 8.5 4.5s-3.8 4.5-8.5 4.5s-8.5-1.9-8.5-4.5Z"
+    ]
+  },
+  {
+    id: "babidi-cocoon",
+    label: "Cocon de Majin Buu",
+    labelJa: "\u9B54\u4EBA\u30D6\u30A6\u306E\u7389",
+    category: "relics",
+    volume: 38,
+    chapter: 447,
+    tags: ["buu", "babidi", "cocoon", "seal", "majin", "tome-38"],
+    paths: [
+      "M12 3.5c4.5 0 7.5 3.6 7.5 8.5s-3 8.5-7.5 8.5s-7.5-3.6-7.5-8.5s3-8.5 7.5-8.5Z",
+      "M8.5 14l1.2-4l2.3 3l2.3-3l1.2 4",
+      "M6 17.5h12"
+    ],
+    accentPaths: ["M12 3.5c4.5 0 7.5 3.6 7.5 8.5s-3 8.5-7.5 8.5s-7.5-3.6-7.5-8.5s3-8.5 7.5-8.5Z"]
+  },
+  {
+    id: "tsuru-emblem",
+    label: "Embl\xE8me Grue (Tsuru)",
+    labelJa: "\u9DB4",
+    category: "emblems",
+    volume: 10,
+    chapter: 113,
+    tags: ["tsuru", "crane", "tenshinhan", "chaozu", "tsuru-sennin", "tome-10"],
+    paths: [
+      "M12 2.75a9.25 9.25 0 1 0 0 18.5a9.25 9.25 0 1 0 0-18.5Z",
+      "M6.5 13.5c2.2-3.5 4.2-4.8 5.5-5.5c1.3.7 3.3 2 5.5 5.5",
+      "M12 8v8.5M9.5 14.5l2.5 2l2.5-2"
+    ],
+    accentPaths: ["M12 2.75a9.25 9.25 0 1 0 0 18.5a9.25 9.25 0 1 0 0-18.5Z"]
+  },
+  {
+    id: "kaioken",
+    label: "Ka\xEF\u014Dken",
+    labelJa: "\u754C\u738B\u62F3",
+    category: "techniques",
+    volume: 19,
+    chapter: 226,
+    tags: ["kaioken", "aura", "kaio", "goku", "technique", "tome-19"],
+    paths: [
+      "M12 2.5c2.5 3.2 5.5 6.2 5.5 10.5a5.5 5.5 0 0 1-11 0c0-4.3 3-7.3 5.5-10.5Z",
+      "M12 8.5c1.3 1.7 2.5 3.2 2.5 5.2a2.5 2.5 0 0 1-5 0c0-2 1.2-3.5 2.5-5.2Z",
+      "M4.5 19.5l2-2M19.5 19.5l-2-2"
+    ],
+    accentPaths: ["M12 2.5c2.5 3.2 5.5 6.2 5.5 10.5a5.5 5.5 0 0 1-11 0c0-4.3 3-7.3 5.5-10.5Z"]
   }
 ];
 var ICON_MAP = new Map(TORIYAMA_ICON_SET.map((icon) => [icon.id, icon]));
