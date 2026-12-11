@@ -18,14 +18,18 @@ import {
   type AssetContextBundleResponse,
   type AssetContextQuery,
   type AssetCropQuery,
+  type AssetProbeResponse,
   type ByteRangeOptions,
   type CanonVerdict,
   type CdnObjectMetadata,
   type ChatRequest,
   type ChatStreamEvent,
   type CrunchyrollResolveQuery,
+  type DbCatalogResponse,
   type EpisodeClipQuery,
   type ErrorEnvelope,
+  type GalleryQuery,
+  type GallerySearchResult,
   type HealthResponse,
   type HttpMethod,
   type InterviewSearchResponse,
@@ -36,6 +40,7 @@ import {
   type PaginatedResponse,
   type PaginationQuery,
   type PluginExportFormat,
+  type ProtocolsResponse,
   type QueryParams,
   type RagContextResponse,
   type RagSearchQuery,
@@ -43,6 +48,8 @@ import {
   type SeriesSummary,
   type ShenronClientOptions,
   type SiteConfigSection,
+  type ToriyamaIconQuery,
+  type ToriyamaSvgCatalogResponse,
   type VfsInfoResponse,
   type WikiCategoriesResponse,
   type WikiCategory,
@@ -1086,10 +1093,18 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
 
     assets: {
       toriyamaSvgCatalog: (reqOpts?: RequestOptions) =>
-        request<{ assets: Record<string, unknown>[] }>("GET", "/api/assets/toriyama-svg", reqOpts),
+        request<ToriyamaSvgCatalogResponse>("GET", "/api/assets/toriyama-svg", reqOpts),
       toriyamaSvgUrl: (
         asset: string,
-        query?: { stars?: number; size?: number; variant?: string; name?: string },
+        query?: {
+          stars?: number;
+          size?: number;
+          variant?: string;
+          name?: string;
+          stroke?: number;
+          color?: string;
+          accent?: string;
+        },
       ) =>
         buildUrl(
           baseUrl,
@@ -1098,7 +1113,15 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
         ).toString(),
       toriyamaSvg: (
         asset: string,
-        query?: { stars?: number; size?: number; variant?: string; name?: string },
+        query?: {
+          stars?: number;
+          size?: number;
+          variant?: string;
+          name?: string;
+          stroke?: number;
+          color?: string;
+          accent?: string;
+        },
         reqOpts?: RequestOptions,
       ) => binary(`/api/assets/toriyama-svg/${encodeURIComponent(asset)}`, { ...reqOpts, query }),
       cropUrl: (query: AssetCropQuery) => buildUrl(baseUrl, "/api/assets/crop", query).toString(),
@@ -1122,26 +1145,32 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
         }),
     },
 
+    toriyamaIcons: (reqOpts?: RequestOptions) =>
+      request<ToriyamaSvgCatalogResponse>("GET", "/api/assets/toriyama-svg", reqOpts),
+
+    toriyamaIconSvg: (id: string, opts?: ToriyamaIconQuery, reqOpts?: RequestOptions) =>
+      binary(`/api/assets/toriyama-svg/${encodeURIComponent(id)}`, { ...reqOpts, query: opts }),
+
     gallery: {
-      search: (
-        query?: {
-          q?: string;
-          kind?: "all" | "image" | "video" | "svg" | "community";
-          series?: string;
-          entity?: string;
-          sort?: "relevance" | "newest" | "oldest" | "title_asc" | "title_desc";
-          limit?: number;
-          offset?: number;
-        },
-        reqOpts?: RequestOptions,
-      ) => request<Record<string, unknown>>("GET", "/api/gallery", { ...reqOpts, query }),
+      search: (query?: GalleryQuery, reqOpts?: RequestOptions) =>
+        request<GallerySearchResult>("GET", "/api/gallery", { ...reqOpts, query }),
     },
 
     protocols: (reqOpts?: RequestOptions) =>
-      request<Record<string, unknown>>("GET", "/api/v1/protocols", reqOpts),
+      request<ProtocolsResponse>("GET", "/api/v1/protocols", { target: "api", ...reqOpts }),
+
+    probeAsset: (url: string, opts?: { method?: "HEAD" | "GET" }, reqOpts?: RequestOptions) =>
+      request<AssetProbeResponse>("POST", "/api/v1/assets/probe", {
+        target: "api",
+        ...reqOpts,
+        body: { url, ...opts },
+      }),
+
+    dbCatalog: (reqOpts?: RequestOptions) =>
+      request<DbCatalogResponse>("GET", "/api/catalog/db", reqOpts),
 
     publicDb: (reqOpts?: RequestOptions) =>
-      request<Record<string, unknown>>("GET", "/api/catalog/db", reqOpts),
+      request<DbCatalogResponse>("GET", "/api/catalog/db", reqOpts),
 
     mcp: {
       card: (reqOpts?: RequestOptions) =>

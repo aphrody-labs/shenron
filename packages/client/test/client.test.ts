@@ -273,4 +273,66 @@ describe("@aphrody/shenron-client", () => {
     expect(svg.ok).toBe(true);
     if (svg.ok) expect(new TextDecoder().decode(svg.value)).toContain("<svg");
   });
+
+  test("covers gallery facets, toriyama icons, dbCatalog, protocols, and probeAsset", async () => {
+    const seen: { url: string; method: string; body?: string }[] = [];
+    const client = createShenronClient({
+      baseUrl: "https://dragonballfr.com",
+      apiBaseUrl: "https://api.dragonballfr.com",
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        seen.push({
+          url,
+          method: init?.method ?? "GET",
+          body: typeof init?.body === "string" ? init.body : undefined,
+        });
+        if (url.includes("/api/assets/toriyama-svg/scouter")) {
+          return new Response('<svg viewBox="0 0 24 24"></svg>', {
+            headers: { "Content-Type": "image/svg+xml" },
+          });
+        }
+        return Response.json({ ok: true, iconCount: 51, total: 4911, available: true });
+      }) as unknown as typeof fetch,
+    });
+
+    const gal = await client.gallery.search({
+      q: "goku",
+      linked: "orphan",
+      bucket: "orphan",
+      page: 2,
+      limit: 60,
+    });
+    expect(gal.ok).toBe(true);
+    expect(seen[0]?.url).toBe(
+      "https://dragonballfr.com/api/gallery?q=goku&linked=orphan&bucket=orphan&page=2&limit=60",
+    );
+
+    const icons = await client.toriyamaIcons();
+    expect(icons.ok).toBe(true);
+    expect(seen[1]?.url).toBe("https://dragonballfr.com/api/assets/toriyama-svg");
+
+    const svg = await client.toriyamaIconSvg("scouter", {
+      size: 64,
+      variant: "duotone",
+      stroke: 1.75,
+    });
+    expect(svg.ok).toBe(true);
+    expect(seen[2]?.url).toBe(
+      "https://dragonballfr.com/api/assets/toriyama-svg/scouter?size=64&variant=duotone&stroke=1.75",
+    );
+
+    const cat = await client.dbCatalog();
+    expect(cat.ok).toBe(true);
+    expect(seen[3]?.url).toBe("https://dragonballfr.com/api/catalog/db");
+
+    const proto = await client.protocols();
+    expect(proto.ok).toBe(true);
+    expect(seen[4]?.url).toBe("https://api.dragonballfr.com/api/v1/protocols");
+
+    const probe = await client.probeAsset("https://cdn.dragonballfr.com/health.json");
+    expect(probe.ok).toBe(true);
+    expect(seen[5]?.url).toBe("https://api.dragonballfr.com/api/v1/assets/probe");
+    expect(seen[5]?.method).toBe("POST");
+    expect(seen[5]?.body).toContain("https://cdn.dragonballfr.com/health.json");
+  });
 });

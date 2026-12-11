@@ -415,3 +415,101 @@ export interface AssetContextBundleResponse {
 
 export type PluginExportFormat = "claude" | "openai" | "agy" | "json" | string;
 export type SiteConfigSection = "launch" | "chronology" | "banners" | "home" | "theme" | "canon";
+
+export type GalleryMediaKind = "image" | "video" | "svg" | "community";
+export type GalleryLinkedFilter = "all" | "linked" | "orphan";
+export type GallerySort =
+  | "relevance"
+  | "newest"
+  | "oldest"
+  | "title_asc"
+  | "title_desc"
+  | "series"
+  | "entity";
+
+export interface GalleryQuery {
+  q?: string;
+  kind?: "all" | GalleryMediaKind;
+  entity?: string;
+  series?: string;
+  linked?: GalleryLinkedFilter;
+  bucket?: string;
+  sort?: GallerySort;
+  page?: number;
+  offset?: number;
+  limit?: number;
+  [key: string]: string | number | boolean | null | undefined;
+}
+
+export interface GalleryFacets {
+  byKind: Record<string, number>;
+  byEntity: Record<string, number>;
+  bySeries: Record<string, number>;
+  byLinked: { all: number; linked: number; orphan: number };
+  byBucket: Record<string, number>;
+}
+
+export interface GallerySearchResult {
+  total: number;
+  limit: number;
+  offset: number;
+  page: number;
+  totalPages: number;
+  hasMore: boolean;
+  query: string | null;
+  sort: GallerySort;
+  counts: Record<string, number>;
+  facets: GalleryFacets;
+  items: Record<string, unknown>[];
+}
+
+export interface ToriyamaIconQuery {
+  size?: number;
+  variant?: "outline" | "duotone" | "ink";
+  stroke?: number;
+  color?: string;
+  accent?: string;
+  [key: string]: string | number | boolean | null | undefined;
+}
+
+export interface ToriyamaIconCatalogItem {
+  id: string;
+  label: string;
+  labelJa: string;
+  category: string;
+  volume: number;
+  chapter: number;
+  tags: string[];
+  url: string;
+  params: string[];
+}
+
+export interface ToriyamaSvgCatalogResponse {
+  assets: Record<string, unknown>[];
+  iconCount?: number;
+  icons?: ToriyamaIconCatalogItem[];
+}
+
+export interface DbCatalogResponse {
+  available: boolean;
+  tables: Record<string, unknown>[];
+  endpoints?: Record<string, string>;
+  [key: string]: unknown;
+}
+
+export interface ProtocolsResponse {
+  http?: Record<string, unknown>;
+  compression?: string[];
+  downloaders?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface AssetProbeResponse {
+  ok: boolean;
+  url: string;
+  status?: number;
+  contentType?: string;
+  contentLength?: number | null;
+  acceptRanges?: boolean;
+  [key: string]: unknown;
+}

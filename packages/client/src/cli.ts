@@ -67,6 +67,11 @@ Commands:
     --embed             Inline primary image as base64 data URI for offline SVG viewing
     --out <file.svg>    Save rendered SVG directly to disk
   svg <asset> [--stars 4] [--size 512] [--variant illustration|icon|monochrome] [--out file.svg]
+  icons [iconId] [--size 64] [--variant outline|duotone|ink] [--stroke 1.75] [--color hex] [--accent hex] [--out file.svg]
+  gallery [query] [--kind all|image|video|svg|community] [--entity ...] [--series ...] [--linked all|linked|orphan] [--bucket ...] [--sort ...] [--page 1] [--limit 60]
+  catalog                                        Inspect the public 25-table Dragon Ball DB catalog
+  protocols                                      Inspect live api.dragonballfr.com transport & downloader capabilities
+  probe <url>                                    Probe a remote asset URL via /api/v1/assets/probe
   crop [--chapter N --page N | --src URL] [--x 0 --y 0 --w 1 --h 1] [--out panel.svg]
   search <query>                                 Search the Dragon Ball encyclopaedia
   canon <subject>                                Query the Shenron canon engine
@@ -206,6 +211,9 @@ export async function runCli(argv: string[]): Promise<number> {
       size: numFlag(flags, "size"),
       variant: strFlag(flags, "variant"),
       name: strFlag(flags, "name"),
+      stroke: numFlag(flags, "stroke"),
+      color: strFlag(flags, "color"),
+      accent: strFlag(flags, "accent"),
     });
     if (!res.ok) {
       console.error(JSON.stringify(res, null, 2));
@@ -213,6 +221,81 @@ export async function runCli(argv: string[]): Promise<number> {
     }
     await writeOrPrintBinary(res.value, strFlag(flags, "out"));
     return 0;
+  }
+
+  if (cmd === "icons") {
+    const iconId = positional[1];
+    if (!iconId) {
+      const res = await client.toriyamaIcons();
+      console.log(JSON.stringify(res.ok ? res.value : res, null, 2));
+      return res.ok ? 0 : 1;
+    }
+    const variantRaw = strFlag(flags, "variant");
+    const variant =
+      variantRaw === "duotone" || variantRaw === "ink" || variantRaw === "outline"
+        ? variantRaw
+        : undefined;
+    const res = await client.toriyamaIconSvg(iconId, {
+      size: numFlag(flags, "size"),
+      variant,
+      stroke: numFlag(flags, "stroke"),
+      color: strFlag(flags, "color"),
+      accent: strFlag(flags, "accent"),
+    });
+    if (!res.ok) {
+      console.error(JSON.stringify(res, null, 2));
+      return 1;
+    }
+    await writeOrPrintBinary(res.value, strFlag(flags, "out"));
+    return 0;
+  }
+
+  if (cmd === "gallery") {
+    const q = positional.slice(1).join(" ").trim() || strFlag(flags, "q");
+    const res = await client.gallery.search({
+      q,
+      kind: strFlag(flags, "kind") as "all" | "image" | "video" | "svg" | "community" | undefined,
+      entity: strFlag(flags, "entity"),
+      series: strFlag(flags, "series"),
+      linked: strFlag(flags, "linked") as "all" | "linked" | "orphan" | undefined,
+      bucket: strFlag(flags, "bucket"),
+      sort: strFlag(flags, "sort") as
+        | "relevance"
+        | "newest"
+        | "oldest"
+        | "title_asc"
+        | "title_desc"
+        | "series"
+        | "entity"
+        | undefined,
+      page: numFlag(flags, "page"),
+      limit: numFlag(flags, "limit"),
+    });
+    console.log(JSON.stringify(res.ok ? res.value : res, null, 2));
+    return res.ok ? 0 : 1;
+  }
+
+  if (cmd === "catalog") {
+    const res = await client.dbCatalog();
+    console.log(JSON.stringify(res.ok ? res.value : res, null, 2));
+    return res.ok ? 0 : 1;
+  }
+
+  if (cmd === "protocols") {
+    const res = await client.protocols();
+    console.log(JSON.stringify(res.ok ? res.value : res, null, 2));
+    return res.ok ? 0 : 1;
+  }
+
+  if (cmd === "probe") {
+    const targetUrl = positional[1];
+    if (!targetUrl) {
+      console.error("Usage: shenron-client probe <url>");
+      return 1;
+    }
+    const res = await client.probeAsset(targetUrl);
+    console.log(JSON.stringify(res.ok ? res.value : res, null, 2));
+    return res.ok ? 0 : 1;
   }
 
   if (cmd === "crop") {
