@@ -110,4 +110,29 @@ describe("TV gallery fuzzy search", () => {
     const bySeries = filterAndPaginateGallery(corpus, { sort: "series" });
     expect(bySeries.items.map((i) => i.series)).toEqual(["DB", "DB", "DBZ"]);
   });
+
+  test("gallery-catalog uses sequential Hyperdrive queries (no Promise.all) and covers all DB media tables", async () => {
+    const src = await Bun.file(new URL("../src/lib/gallery-catalog.ts", import.meta.url)).text();
+    expect(src).not.toContain("Promise.all(");
+    for (const sym of [
+      "botPlanets",
+      "botTechniques",
+      "botBattles",
+      "botContributors",
+      "botCharacterVariants",
+      "botCharacterVariantAppearances",
+      "botCharacterRelations",
+      "botCharacterArcs",
+      "botMangaChapters",
+      "botMediaVolumes",
+      "botMediaPublications",
+      "botDragonballcnVolumes",
+      "cardCatalogCards",
+      "posts",
+      "portraitXv2",
+      "scenePreview",
+    ]) {
+      expect(src).toContain(sym);
+    }
+  });
 });

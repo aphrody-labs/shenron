@@ -1,28 +1,43 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Public TV Gallery catalog with smart/fuzzy search, dynamic facets, full sorting,
- * multi-modality media across 100% of the Dragon Ball corpus (characters, episodes,
- * movies, manga volumes, databooks, interviews, transformations, sagas, games, items,
- * dragons, locations, voice actors, news, Toriyama SVGs, R2 community uploads, AND
- * every catalogued/orphaned `db_assets` file served nowhere else).
+ * multi-modality media across 100% of the Dragon Ball corpus (characters + XV2 portraits,
+ * variants, appearances, relations, arcs, episodes + scene previews, movies, manga volumes &
+ * chapters, DragonBallCN & media volumes/publications, databooks, interviews, transformations,
+ * techniques, battles, sagas, planets, games, items, dragons, locations, voice actors,
+ * contributors, official cards, news, editorial posts, Toriyama SVGs, R2 community uploads,
+ * AND every catalogued/orphaned `db_assets` file served nowhere else).
  */
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, isNotNull } from "drizzle-orm";
 import { listToriyamaIcons } from "@aphrody/shenron-ui/toriyama-svg/icons";
 import { db } from "@/lib/db";
+import { cardCatalogCards, posts } from "@/db/schema";
 import {
   botAssets,
+  botBattles,
+  botCharacterArcs,
+  botCharacterRelations,
   botCharacters,
+  botCharacterVariantAppearances,
+  botCharacterVariants,
+  botContributors,
   botDatabooks,
+  botDragonballcnVolumes,
   botDragons,
   botEpisodes,
   botGames,
   botItems,
   botLocations,
+  botMangaChapters,
   botMangaVolumes,
+  botMediaPublications,
+  botMediaVolumes,
   botMovies,
   botNews,
+  botPlanets,
   botSagas,
+  botTechniques,
   botTransformations,
   botVoiceActors,
 } from "@/db/bot-schema";
@@ -81,8 +96,14 @@ async function getCdnBucket(): Promise<R2BucketLike | null> {
   }
 }
 
-function isoFromEpoch(value: number | null | undefined, fallback: string): string {
-  if (!value || !Number.isFinite(value)) return fallback;
+function isoFromEpoch(value: Date | number | string | null | undefined, fallback: string): string {
+  if (!value) return fallback;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? fallback : value.toISOString();
+  if (typeof value === "string") {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? fallback : d.toISOString();
+  }
+  if (!Number.isFinite(value)) return fallback;
   const ms = value > 1e12 ? value : value * 1000;
   const d = new Date(ms);
   return Number.isNaN(d.getTime()) ? fallback : d.toISOString();
@@ -275,246 +296,462 @@ async function fetchCommunityUploads(): Promise<GalleryItem[]> {
 }
 
 async function buildPublicGalleryCorpus(): Promise<GalleryItem[]> {
-  const [
-    chars,
-    episodes,
-    movies,
-    mangas,
-    databooks,
-    transformations,
-    sagas,
-    games,
-    items,
-    dragons,
-    locations,
-    voiceActors,
-    news,
-    assets,
-    community,
-  ] = await Promise.all([
-    db
-      .select({
-        id: botCharacters.id,
-        slug: botCharacters.slug,
-        name: botCharacters.name,
-        nameJa: botCharacters.nameJa,
-        race: botCharacters.race,
-        image: botCharacters.image,
-      })
-      .from(botCharacters)
-      .where(eq(botCharacters.visible, true))
-      .orderBy(desc(botCharacters.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botEpisodes.id,
-        series: botEpisodes.series,
-        numberInSeries: botEpisodes.numberInSeries,
-        title: botEpisodes.title,
-        titleJa: botEpisodes.titleJa,
-        image: botEpisodes.image,
-        airDate: botEpisodes.airDate,
-      })
-      .from(botEpisodes)
-      .where(eq(botEpisodes.visible, true))
-      .orderBy(desc(botEpisodes.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botMovies.id,
-        slug: botMovies.slug,
-        title: botMovies.title,
-        titleJa: botMovies.titleJa,
-        series: botMovies.series,
-        poster: botMovies.poster,
-        releaseDate: botMovies.releaseDate,
-      })
-      .from(botMovies)
-      .where(eq(botMovies.visible, true))
-      .orderBy(desc(botMovies.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botMangaVolumes.id,
-        series: botMangaVolumes.series,
-        volumeNumber: botMangaVolumes.volumeNumber,
-        title: botMangaVolumes.title,
-        titleJa: botMangaVolumes.titleJa,
-        cover: botMangaVolumes.cover,
-        publishedAt: botMangaVolumes.publishedAt,
-      })
-      .from(botMangaVolumes)
-      .where(eq(botMangaVolumes.visible, true))
-      .orderBy(desc(botMangaVolumes.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botDatabooks.id,
-        title: botDatabooks.title,
-        titleJa: botDatabooks.titleJa,
-        kind: botDatabooks.kind,
-        category: botDatabooks.category,
-        cover: botDatabooks.cover,
-        publishedAt: botDatabooks.publishedAt,
-      })
-      .from(botDatabooks)
-      .where(eq(botDatabooks.visible, true))
-      .orderBy(desc(botDatabooks.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botTransformations.id,
-        name: botTransformations.name,
-        image: botTransformations.image,
-      })
-      .from(botTransformations)
-      .where(eq(botTransformations.visible, true))
-      .orderBy(desc(botTransformations.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botSagas.id,
-        slug: botSagas.slug,
-        name: botSagas.name,
-        nameJa: botSagas.nameJa,
-        series: botSagas.series,
-        image: botSagas.image,
-      })
-      .from(botSagas)
-      .where(eq(botSagas.visible, true))
-      .orderBy(desc(botSagas.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botGames.id,
-        slug: botGames.slug,
-        title: botGames.title,
-        titleJa: botGames.titleJa,
-        cover: botGames.cover,
-        releaseDate: botGames.releaseDate,
-      })
-      .from(botGames)
-      .where(eq(botGames.visible, true))
-      .orderBy(desc(botGames.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botItems.id,
-        slug: botItems.slug,
-        name: botItems.name,
-        nameJa: botItems.nameJa,
-        category: botItems.category,
-        image: botItems.image,
-      })
-      .from(botItems)
-      .where(eq(botItems.visible, true))
-      .orderBy(desc(botItems.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botDragons.id,
-        slug: botDragons.slug,
-        name: botDragons.name,
-        nameJa: botDragons.nameJa,
-        image: botDragons.image,
-      })
-      .from(botDragons)
-      .where(eq(botDragons.visible, true))
-      .orderBy(desc(botDragons.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botLocations.id,
-        slug: botLocations.slug,
-        name: botLocations.name,
-        nameJa: botLocations.nameJa,
-        realmType: botLocations.realmType,
-        image: botLocations.image,
-      })
-      .from(botLocations)
-      .where(eq(botLocations.visible, true))
-      .orderBy(desc(botLocations.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botVoiceActors.id,
-        slug: botVoiceActors.slug,
-        name: botVoiceActors.name,
-        nameJa: botVoiceActors.nameJa,
-        nationality: botVoiceActors.nationality,
-        image: botVoiceActors.image,
-      })
-      .from(botVoiceActors)
-      .where(eq(botVoiceActors.visible, true))
-      .orderBy(desc(botVoiceActors.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botNews.id,
-        title: botNews.title,
-        titleJa: botNews.titleJa,
-        category: botNews.category,
-        image: botNews.image,
-        publishedAt: botNews.publishedAt,
-      })
-      .from(botNews)
-      .orderBy(desc(botNews.id))
-      .catch(() => []),
-    db
-      .select({
-        id: botAssets.id,
-        path: botAssets.path,
-        mimeType: botAssets.mimeType,
-        entityType: botAssets.entityType,
-        entityId: botAssets.entityId,
-        role: botAssets.role,
-        attribution: botAssets.attribution,
-        createdAt: botAssets.createdAt,
-      })
-      .from(botAssets)
-      .orderBy(desc(botAssets.id))
-      .catch(() => []),
-    fetchCommunityUploads(),
-  ]);
+  // Sequential queries on Hyperdrive `db` (single `pg.Client` per Workers request; never `Promise.all`).
+  const community = await fetchCommunityUploads();
+  const chars = await db
+    .select({
+      id: botCharacters.id,
+      slug: botCharacters.slug,
+      name: botCharacters.name,
+      nameJa: botCharacters.nameJa,
+      race: botCharacters.race,
+      image: botCharacters.image,
+      portraitXv2: botCharacters.portraitXv2,
+    })
+    .from(botCharacters)
+    .where(eq(botCharacters.visible, true))
+    .orderBy(desc(botCharacters.id))
+    .catch(() => []);
+
+  const episodes = await db
+    .select({
+      id: botEpisodes.id,
+      series: botEpisodes.series,
+      numberInSeries: botEpisodes.numberInSeries,
+      title: botEpisodes.title,
+      titleJa: botEpisodes.titleJa,
+      image: botEpisodes.image,
+      scenePreview: botEpisodes.scenePreview,
+      airDate: botEpisodes.airDate,
+    })
+    .from(botEpisodes)
+    .where(eq(botEpisodes.visible, true))
+    .orderBy(desc(botEpisodes.id))
+    .catch(() => []);
+
+  const movies = await db
+    .select({
+      id: botMovies.id,
+      slug: botMovies.slug,
+      title: botMovies.title,
+      titleJa: botMovies.titleJa,
+      series: botMovies.series,
+      poster: botMovies.poster,
+      releaseDate: botMovies.releaseDate,
+    })
+    .from(botMovies)
+    .where(eq(botMovies.visible, true))
+    .orderBy(desc(botMovies.id))
+    .catch(() => []);
+
+  const mangas = await db
+    .select({
+      id: botMangaVolumes.id,
+      series: botMangaVolumes.series,
+      volumeNumber: botMangaVolumes.volumeNumber,
+      title: botMangaVolumes.title,
+      titleJa: botMangaVolumes.titleJa,
+      cover: botMangaVolumes.cover,
+      publishedAt: botMangaVolumes.publishedAt,
+    })
+    .from(botMangaVolumes)
+    .where(eq(botMangaVolumes.visible, true))
+    .orderBy(desc(botMangaVolumes.id))
+    .catch(() => []);
+
+  const mangaChapters = await db
+    .select({
+      id: botMangaChapters.id,
+      series: botMangaChapters.series,
+      chapterNumber: botMangaChapters.chapterNumber,
+      title: botMangaChapters.title,
+      titleJa: botMangaChapters.titleJa,
+      cover: botMangaChapters.cover,
+      publishedAt: botMangaChapters.publishedAt,
+    })
+    .from(botMangaChapters)
+    .where(isNotNull(botMangaChapters.cover))
+    .orderBy(desc(botMangaChapters.id))
+    .catch(() => []);
+
+  const mediaVolumes = await db
+    .select({
+      id: botMediaVolumes.id,
+      slug: botMediaVolumes.slug,
+      number: botMediaVolumes.number,
+      title: botMediaVolumes.title,
+      cover: botMediaVolumes.cover,
+    })
+    .from(botMediaVolumes)
+    .where(isNotNull(botMediaVolumes.cover))
+    .orderBy(desc(botMediaVolumes.id))
+    .catch(() => []);
+
+  const mediaPublications = await db
+    .select({
+      id: botMediaPublications.id,
+      publicationType: botMediaPublications.publicationType,
+      title: botMediaPublications.title,
+      titleJa: botMediaPublications.titleJa,
+      cover: botMediaPublications.cover,
+      publishedAt: botMediaPublications.publishedAt,
+    })
+    .from(botMediaPublications)
+    .where(isNotNull(botMediaPublications.cover))
+    .orderBy(desc(botMediaPublications.id))
+    .catch(() => []);
+
+  const dragonballcnVolumes = await db
+    .select({
+      did: botDragonballcnVolumes.did,
+      category: botDragonballcnVolumes.category,
+      title: botDragonballcnVolumes.title,
+      arc: botDragonballcnVolumes.arc,
+      coverUrl: botDragonballcnVolumes.coverUrl,
+      date: botDragonballcnVolumes.date,
+    })
+    .from(botDragonballcnVolumes)
+    .where(isNotNull(botDragonballcnVolumes.coverUrl))
+    .catch(() => []);
+
+  const databooks = await db
+    .select({
+      id: botDatabooks.id,
+      title: botDatabooks.title,
+      titleJa: botDatabooks.titleJa,
+      kind: botDatabooks.kind,
+      category: botDatabooks.category,
+      cover: botDatabooks.cover,
+      publishedAt: botDatabooks.publishedAt,
+    })
+    .from(botDatabooks)
+    .where(eq(botDatabooks.visible, true))
+    .orderBy(desc(botDatabooks.id))
+    .catch(() => []);
+
+  const transformations = await db
+    .select({
+      id: botTransformations.id,
+      name: botTransformations.name,
+      image: botTransformations.image,
+    })
+    .from(botTransformations)
+    .where(eq(botTransformations.visible, true))
+    .orderBy(desc(botTransformations.id))
+    .catch(() => []);
+
+  const planets = await db
+    .select({
+      id: botPlanets.id,
+      name: botPlanets.name,
+      nameJa: botPlanets.nameJa,
+      image: botPlanets.image,
+    })
+    .from(botPlanets)
+    .where(isNotNull(botPlanets.image))
+    .orderBy(desc(botPlanets.id))
+    .catch(() => []);
+
+  const techniques = await db
+    .select({
+      id: botTechniques.id,
+      slug: botTechniques.slug,
+      name: botTechniques.name,
+      nameJa: botTechniques.nameJa,
+      type: botTechniques.type,
+      image: botTechniques.image,
+    })
+    .from(botTechniques)
+    .where(isNotNull(botTechniques.image))
+    .orderBy(desc(botTechniques.id))
+    .catch(() => []);
+
+  const battles = await db
+    .select({
+      id: botBattles.id,
+      slug: botBattles.slug,
+      title: botBattles.title,
+      titleJa: botBattles.titleJa,
+      series: botBattles.series,
+      image: botBattles.image,
+    })
+    .from(botBattles)
+    .where(isNotNull(botBattles.image))
+    .orderBy(desc(botBattles.id))
+    .catch(() => []);
+
+  const contributors = await db
+    .select({
+      id: botContributors.id,
+      slug: botContributors.slug,
+      name: botContributors.name,
+      nameJa: botContributors.nameJa,
+      category: botContributors.category,
+      image: botContributors.image,
+    })
+    .from(botContributors)
+    .where(isNotNull(botContributors.image))
+    .orderBy(desc(botContributors.id))
+    .catch(() => []);
+
+  const characterVariants = await db
+    .select({
+      id: botCharacterVariants.id,
+      slug: botCharacterVariants.slug,
+      label: botCharacterVariants.label,
+      displayName: botCharacterVariants.displayName,
+      nameJa: botCharacterVariants.nameJa,
+      form: botCharacterVariants.form,
+      image: botCharacterVariants.image,
+    })
+    .from(botCharacterVariants)
+    .where(isNotNull(botCharacterVariants.image))
+    .orderBy(desc(botCharacterVariants.id))
+    .catch(() => []);
+
+  const variantAppearances = await db
+    .select({
+      id: botCharacterVariantAppearances.id,
+      variantId: botCharacterVariantAppearances.variantId,
+      image: botCharacterVariantAppearances.image,
+      altText: botCharacterVariantAppearances.altText,
+    })
+    .from(botCharacterVariantAppearances)
+    .where(eq(botCharacterVariantAppearances.visible, true))
+    .orderBy(desc(botCharacterVariantAppearances.id))
+    .catch(() => []);
+
+  const characterRelations = await db
+    .select({
+      id: botCharacterRelations.id,
+      slug: botCharacterRelations.slug,
+      name: botCharacterRelations.name,
+      nameJa: botCharacterRelations.nameJa,
+      category: botCharacterRelations.category,
+      image: botCharacterRelations.image,
+    })
+    .from(botCharacterRelations)
+    .where(isNotNull(botCharacterRelations.image))
+    .orderBy(desc(botCharacterRelations.id))
+    .catch(() => []);
+
+  const characterArcs = await db
+    .select({
+      characterId: botCharacterArcs.characterId,
+      arcId: botCharacterArcs.arcId,
+      note: botCharacterArcs.note,
+      appearanceImage: botCharacterArcs.appearanceImage,
+    })
+    .from(botCharacterArcs)
+    .where(isNotNull(botCharacterArcs.appearanceImage))
+    .catch(() => []);
+
+  const sagas = await db
+    .select({
+      id: botSagas.id,
+      slug: botSagas.slug,
+      name: botSagas.name,
+      nameJa: botSagas.nameJa,
+      series: botSagas.series,
+      image: botSagas.image,
+    })
+    .from(botSagas)
+    .where(eq(botSagas.visible, true))
+    .orderBy(desc(botSagas.id))
+    .catch(() => []);
+
+  const games = await db
+    .select({
+      id: botGames.id,
+      slug: botGames.slug,
+      title: botGames.title,
+      titleJa: botGames.titleJa,
+      cover: botGames.cover,
+      releaseDate: botGames.releaseDate,
+    })
+    .from(botGames)
+    .where(eq(botGames.visible, true))
+    .orderBy(desc(botGames.id))
+    .catch(() => []);
+
+  const items = await db
+    .select({
+      id: botItems.id,
+      slug: botItems.slug,
+      name: botItems.name,
+      nameJa: botItems.nameJa,
+      category: botItems.category,
+      image: botItems.image,
+    })
+    .from(botItems)
+    .where(eq(botItems.visible, true))
+    .orderBy(desc(botItems.id))
+    .catch(() => []);
+
+  const dragons = await db
+    .select({
+      id: botDragons.id,
+      slug: botDragons.slug,
+      name: botDragons.name,
+      nameJa: botDragons.nameJa,
+      image: botDragons.image,
+    })
+    .from(botDragons)
+    .where(eq(botDragons.visible, true))
+    .orderBy(desc(botDragons.id))
+    .catch(() => []);
+
+  const locations = await db
+    .select({
+      id: botLocations.id,
+      slug: botLocations.slug,
+      name: botLocations.name,
+      nameJa: botLocations.nameJa,
+      realmType: botLocations.realmType,
+      image: botLocations.image,
+    })
+    .from(botLocations)
+    .where(eq(botLocations.visible, true))
+    .orderBy(desc(botLocations.id))
+    .catch(() => []);
+
+  const voiceActors = await db
+    .select({
+      id: botVoiceActors.id,
+      slug: botVoiceActors.slug,
+      name: botVoiceActors.name,
+      nameJa: botVoiceActors.nameJa,
+      nationality: botVoiceActors.nationality,
+      image: botVoiceActors.image,
+    })
+    .from(botVoiceActors)
+    .where(eq(botVoiceActors.visible, true))
+    .orderBy(desc(botVoiceActors.id))
+    .catch(() => []);
+
+  const cards = await db
+    .select({
+      id: cardCatalogCards.id,
+      slug: cardCatalogCards.slug,
+      name: cardCatalogCards.name,
+      nameJa: cardCatalogCards.nameJa,
+      cardNumber: cardCatalogCards.cardNumber,
+      rarity: cardCatalogCards.rarity,
+      frontImageUrl: cardCatalogCards.frontImageUrl,
+      createdAt: cardCatalogCards.createdAt,
+    })
+    .from(cardCatalogCards)
+    .where(isNotNull(cardCatalogCards.frontImageUrl))
+    .orderBy(desc(cardCatalogCards.createdAt))
+    .catch(() => []);
+
+  const editorialPosts = await db
+    .select({
+      id: posts.id,
+      slug: posts.slug,
+      title: posts.title,
+      cover: posts.cover,
+      publishedAt: posts.publishedAt,
+    })
+    .from(posts)
+    .where(eq(posts.published, true))
+    .orderBy(desc(posts.publishedAt))
+    .catch(() => []);
+
+  const news = await db
+    .select({
+      id: botNews.id,
+      title: botNews.title,
+      titleJa: botNews.titleJa,
+      category: botNews.category,
+      image: botNews.image,
+      publishedAt: botNews.publishedAt,
+    })
+    .from(botNews)
+    .orderBy(desc(botNews.id))
+    .catch(() => []);
+
+  const assets = await db
+    .select({
+      id: botAssets.id,
+      path: botAssets.path,
+      mimeType: botAssets.mimeType,
+      entityType: botAssets.entityType,
+      entityId: botAssets.entityId,
+      role: botAssets.role,
+      attribution: botAssets.attribution,
+      createdAt: botAssets.createdAt,
+    })
+    .from(botAssets)
+    .orderBy(desc(botAssets.id))
+    .catch(() => []);
 
   const allItems: GalleryItem[] = [...community, ...staticToriyamaSvgItems()];
   const seenUrls = new Set<string>(allItems.map((item) => item.url));
 
   const pushUnique = (item: GalleryItem) => {
+    if (seenUrls.has(item.url)) return;
     allItems.push(item);
     seenUrls.add(item.url);
     if (item.thumbnailUrl) seenUrls.add(item.thumbnailUrl);
   };
 
   for (const c of chars) {
-    const img = assetUrl(c.image);
-    if (!img) continue;
     const slug = c.slug || String(c.id);
-    pushUnique({
-      id: `char-${c.id}`,
-      title: c.name,
-      titleJa: c.nameJa,
-      kind: "image",
-      entityType: "character",
-      entityId: slug,
-      series: "DBZ",
-      mimeType: inferMimeFromPath(img),
-      thumbnailUrl: img,
-      url: img,
-      downloadUrl: img,
-      contextUrl: `${SITE_URL}/api/assets/context?type=character&slug=${encodeURIComponent(slug)}`,
-      composeUrl: `${SITE_URL}/api/assets/compose?type=character&slug=${encodeURIComponent(slug)}&layout=sheet&embed=1`,
-      tags: ["personnage", "character", c.race ?? ""].filter(Boolean),
-      linked: true,
-      bucket: "wiki",
-      createdAt: `2025-01-01T00:00:${String(c.id % 60).padStart(2, "0")}.000Z`,
-    });
+    const img = assetUrl(c.image);
+    if (img) {
+      pushUnique({
+        id: `char-${c.id}`,
+        title: c.name,
+        titleJa: c.nameJa,
+        kind: "image",
+        entityType: "character",
+        entityId: slug,
+        series: "DBZ",
+        mimeType: inferMimeFromPath(img),
+        thumbnailUrl: img,
+        url: img,
+        downloadUrl: img,
+        contextUrl: `${SITE_URL}/api/assets/context?type=character&slug=${encodeURIComponent(slug)}`,
+        composeUrl: `${SITE_URL}/api/assets/compose?type=character&slug=${encodeURIComponent(slug)}&layout=sheet&embed=1`,
+        tags: ["personnage", "character", c.race ?? ""].filter(Boolean),
+        linked: true,
+        bucket: "wiki",
+        createdAt: `2025-01-01T00:00:${String(c.id % 60).padStart(2, "0")}.000Z`,
+      });
+    }
+    const xv2 = assetUrl(c.portraitXv2);
+    if (xv2 && !seenUrls.has(xv2)) {
+      pushUnique({
+        id: `char-xv2-${c.id}`,
+        title: `${c.name} (Portrait XV2)`,
+        titleJa: c.nameJa,
+        kind: "image",
+        entityType: "character",
+        entityId: slug,
+        series: "DBZ",
+        mimeType: inferMimeFromPath(xv2),
+        thumbnailUrl: xv2,
+        url: xv2,
+        downloadUrl: xv2,
+        contextUrl: `${SITE_URL}/api/assets/context?type=character&slug=${encodeURIComponent(slug)}`,
+        composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(xv2)}&title=${encodeURIComponent(c.name)}&layout=card&embed=1`,
+        tags: ["personnage", "character", "xv2", "portrait", c.race ?? ""].filter(Boolean),
+        linked: true,
+        bucket: "games",
+        createdAt: `2025-01-01T00:00:${String(c.id % 60).padStart(2, "0")}.000Z`,
+      });
+    }
   }
 
   for (const ep of episodes) {
     const thumb = assetUrl(ep.image);
     const epNum = ep.numberInSeries ?? ep.id;
     const label = `${ep.series} #${epNum} — ${ep.title || `Épisode ${epNum}`}`;
+    const createdAt = isoFromEpoch(
+      ep.airDate,
+      `2025-06-01T00:00:${String(ep.id % 60).padStart(2, "0")}.000Z`,
+    );
     pushUnique({
       id: `ep-vid-${ep.id}`,
       title: label,
@@ -532,11 +769,30 @@ async function buildPublicGalleryCorpus(): Promise<GalleryItem[]> {
       tags: ["episode", "video", "gif", ep.series],
       linked: true,
       bucket: "tv",
-      createdAt: isoFromEpoch(
-        ep.airDate,
-        `2025-06-01T00:00:${String(ep.id % 60).padStart(2, "0")}.000Z`,
-      ),
+      createdAt,
     });
+    const scene = assetUrl(ep.scenePreview);
+    if (scene && !seenUrls.has(scene)) {
+      pushUnique({
+        id: `ep-scene-${ep.id}`,
+        title: `${label} (Frame)`,
+        titleJa: ep.titleJa,
+        kind: "image",
+        entityType: "episode",
+        entityId: String(ep.id),
+        series: ep.series,
+        mimeType: inferMimeFromPath(scene),
+        thumbnailUrl: scene,
+        url: scene,
+        downloadUrl: scene,
+        contextUrl: `${SITE_URL}/api/assets/context?type=episode&id=${ep.id}`,
+        composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(scene)}&title=${encodeURIComponent(label)}&layout=card&embed=1`,
+        tags: ["episode", "frame", "scene", ep.series],
+        linked: true,
+        bucket: "tv",
+        createdAt,
+      });
+    }
   }
 
   for (const m of movies) {
@@ -594,6 +850,108 @@ async function buildPublicGalleryCorpus(): Promise<GalleryItem[]> {
     });
   }
 
+  for (const ch of mangaChapters) {
+    const cover = assetUrl(ch.cover);
+    if (!cover) continue;
+    const title = ch.title || `${ch.series} Chapitre ${ch.chapterNumber ?? ch.id}`;
+    pushUnique({
+      id: `chapter-${ch.id}`,
+      title,
+      titleJa: ch.titleJa,
+      kind: "image",
+      entityType: "chapter",
+      entityId: String(ch.id),
+      series: ch.series,
+      mimeType: inferMimeFromPath(cover),
+      thumbnailUrl: cover,
+      url: cover,
+      downloadUrl: cover,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(cover)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(cover)}&title=${encodeURIComponent(title)}&layout=poster&embed=1`,
+      tags: ["manga", "chapitre", "chapter", ch.series],
+      linked: true,
+      bucket: "manga",
+      createdAt: isoFromEpoch(
+        ch.publishedAt,
+        `2025-03-02T00:00:${String(ch.id % 60).padStart(2, "0")}.000Z`,
+      ),
+    });
+  }
+
+  for (const mv of mediaVolumes) {
+    const cover = assetUrl(mv.cover);
+    if (!cover) continue;
+    const title = mv.title || `Tome ${mv.number}`;
+    pushUnique({
+      id: `media-vol-${mv.id}`,
+      title,
+      kind: "image",
+      entityType: "manga",
+      entityId: mv.slug,
+      series: "DB",
+      mimeType: inferMimeFromPath(cover),
+      thumbnailUrl: cover,
+      url: cover,
+      downloadUrl: cover,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(cover)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(cover)}&title=${encodeURIComponent(title)}&layout=poster&embed=1`,
+      tags: ["manga", "volume", "edition"],
+      linked: true,
+      bucket: "manga",
+      createdAt: `2025-03-03T00:00:${String(mv.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const pub of mediaPublications) {
+    const cover = assetUrl(pub.cover);
+    if (!cover) continue;
+    pushUnique({
+      id: `media-pub-${pub.id}`,
+      title: pub.title,
+      titleJa: pub.titleJa,
+      kind: "image",
+      entityType: "databook",
+      entityId: String(pub.id),
+      series: "DB",
+      mimeType: inferMimeFromPath(cover),
+      thumbnailUrl: cover,
+      url: cover,
+      downloadUrl: cover,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(cover)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(cover)}&title=${encodeURIComponent(pub.title)}&layout=poster&embed=1`,
+      tags: ["publication", pub.publicationType],
+      linked: true,
+      bucket: "databooks",
+      createdAt: isoFromEpoch(
+        pub.publishedAt,
+        `2025-02-05T00:00:${String(pub.id % 60).padStart(2, "0")}.000Z`,
+      ),
+    });
+  }
+
+  for (const dbcn of dragonballcnVolumes) {
+    const cover = assetUrl(dbcn.coverUrl);
+    if (!cover) continue;
+    pushUnique({
+      id: `dbcn-${dbcn.did}`,
+      title: dbcn.title,
+      kind: "image",
+      entityType: "manga",
+      entityId: dbcn.did,
+      series: "DB",
+      mimeType: inferMimeFromPath(cover),
+      thumbnailUrl: cover,
+      url: cover,
+      downloadUrl: cover,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(cover)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(cover)}&title=${encodeURIComponent(dbcn.title)}&layout=poster&embed=1`,
+      tags: ["manga", "archive", dbcn.category, dbcn.arc ?? ""].filter(Boolean),
+      linked: true,
+      bucket: "manga",
+      createdAt: isoFromEpoch(dbcn.date, "2025-03-04T00:00:00.000Z"),
+    });
+  }
+
   for (const d of databooks) {
     const cover = assetUrl(d.cover);
     if (!cover) continue;
@@ -643,6 +1001,199 @@ async function buildPublicGalleryCorpus(): Promise<GalleryItem[]> {
       linked: true,
       bucket: "wiki",
       createdAt: `2025-01-15T00:00:${String(t.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const p of planets) {
+    const img = assetUrl(p.image);
+    if (!img) continue;
+    pushUnique({
+      id: `planet-${p.id}`,
+      title: p.name,
+      titleJa: p.nameJa,
+      kind: "image",
+      entityType: "planet",
+      entityId: String(p.id),
+      series: "DBZ",
+      mimeType: inferMimeFromPath(img),
+      thumbnailUrl: img,
+      url: img,
+      downloadUrl: img,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(p.name)}&layout=card&embed=1`,
+      tags: ["planete", "planet", "cosmologie"],
+      linked: true,
+      bucket: "wiki",
+      createdAt: `2025-01-14T00:00:${String(p.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const tech of techniques) {
+    const img = assetUrl(tech.image);
+    if (!img) continue;
+    pushUnique({
+      id: `technique-${tech.id}`,
+      title: tech.name,
+      titleJa: tech.nameJa,
+      kind: "image",
+      entityType: "technique",
+      entityId: tech.slug,
+      series: "DBZ",
+      mimeType: inferMimeFromPath(img),
+      thumbnailUrl: img,
+      url: img,
+      downloadUrl: img,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(tech.name)}&layout=card&embed=1`,
+      tags: ["technique", tech.type ?? ""].filter(Boolean),
+      linked: true,
+      bucket: "wiki",
+      createdAt: `2025-01-16T00:00:${String(tech.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const b of battles) {
+    const img = assetUrl(b.image);
+    if (!img) continue;
+    pushUnique({
+      id: `battle-${b.id}`,
+      title: b.title,
+      titleJa: b.titleJa,
+      kind: "image",
+      entityType: "battle",
+      entityId: b.slug,
+      series: b.series || "DBZ",
+      mimeType: inferMimeFromPath(img),
+      thumbnailUrl: img,
+      url: img,
+      downloadUrl: img,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(b.title)}&layout=card&embed=1`,
+      tags: ["combat", "battle", b.series ?? ""].filter(Boolean),
+      linked: true,
+      bucket: "wiki",
+      createdAt: `2025-01-18T00:00:${String(b.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const contrib of contributors) {
+    const img = assetUrl(contrib.image);
+    if (!img) continue;
+    pushUnique({
+      id: `contributor-${contrib.id}`,
+      title: contrib.name,
+      titleJa: contrib.nameJa,
+      kind: "image",
+      entityType: "contributor",
+      entityId: contrib.slug,
+      series: "DB",
+      mimeType: inferMimeFromPath(img),
+      thumbnailUrl: img,
+      url: img,
+      downloadUrl: img,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(contrib.name)}&layout=card&embed=1`,
+      tags: ["staff", "contributor", contrib.category].filter(Boolean),
+      linked: true,
+      bucket: "wiki",
+      createdAt: `2025-01-05T00:00:${String(contrib.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const variant of characterVariants) {
+    const img = assetUrl(variant.image);
+    if (!img) continue;
+    const title = variant.displayName || variant.label;
+    pushUnique({
+      id: `variant-${variant.id}`,
+      title,
+      titleJa: variant.nameJa,
+      kind: "image",
+      entityType: "variant",
+      entityId: variant.slug,
+      series: "DBZ",
+      mimeType: inferMimeFromPath(img),
+      thumbnailUrl: img,
+      url: img,
+      downloadUrl: img,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(title)}&layout=card&embed=1`,
+      tags: ["variante", "variant", variant.form ?? ""].filter(Boolean),
+      linked: true,
+      bucket: "wiki",
+      createdAt: `2025-01-04T00:00:${String(variant.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const app of variantAppearances) {
+    const img = assetUrl(app.image);
+    if (!img) continue;
+    const title = app.altText || titleFromPath(app.image);
+    pushUnique({
+      id: `appearance-${app.id}`,
+      title,
+      kind: "image",
+      entityType: "variant",
+      entityId: String(app.variantId),
+      series: "DBZ",
+      mimeType: inferMimeFromPath(img),
+      thumbnailUrl: img,
+      url: img,
+      downloadUrl: img,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(title)}&layout=card&embed=1`,
+      tags: ["apparence", "variant"],
+      linked: true,
+      bucket: "wiki",
+      createdAt: `2025-01-04T00:00:${String(app.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const rel of characterRelations) {
+    const img = assetUrl(rel.image);
+    if (!img) continue;
+    pushUnique({
+      id: `relation-${rel.id}`,
+      title: rel.name,
+      titleJa: rel.nameJa,
+      kind: "image",
+      entityType: "character",
+      entityId: rel.slug || String(rel.id),
+      series: "DBZ",
+      mimeType: inferMimeFromPath(img),
+      thumbnailUrl: img,
+      url: img,
+      downloadUrl: img,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(rel.name)}&layout=card&embed=1`,
+      tags: ["relation", rel.category].filter(Boolean),
+      linked: true,
+      bucket: "wiki",
+      createdAt: `2025-01-03T00:00:${String(rel.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const arc of characterArcs) {
+    const img = assetUrl(arc.appearanceImage);
+    if (!img) continue;
+    const title = arc.note ? arc.note.slice(0, 80) : titleFromPath(img);
+    pushUnique({
+      id: `char-arc-${arc.characterId}-${arc.arcId}`,
+      title,
+      kind: "image",
+      entityType: "variant",
+      entityId: `${arc.characterId}-${arc.arcId}`,
+      series: "DBZ",
+      mimeType: inferMimeFromPath(img),
+      thumbnailUrl: img,
+      url: img,
+      downloadUrl: img,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(title)}&layout=card&embed=1`,
+      tags: ["arc", "apparence"],
+      linked: true,
+      bucket: "wiki",
+      createdAt: "2025-01-03T00:00:00.000Z",
     });
   }
 
@@ -790,6 +1341,54 @@ async function buildPublicGalleryCorpus(): Promise<GalleryItem[]> {
       linked: true,
       bucket: "wiki",
       createdAt: `2025-01-06T00:00:${String(va.id % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  for (const card of cards) {
+    const img = assetUrl(card.frontImageUrl);
+    if (!img) continue;
+    const title = `${card.name} (${card.cardNumber})`;
+    pushUnique({
+      id: `card-${card.id}`,
+      title,
+      titleJa: card.nameJa,
+      kind: "image",
+      entityType: "card",
+      entityId: card.slug,
+      series: "DBS",
+      mimeType: inferMimeFromPath(img),
+      thumbnailUrl: img,
+      url: img,
+      downloadUrl: img,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(img)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(img)}&title=${encodeURIComponent(title)}&layout=card&embed=1`,
+      tags: ["card", "carte", card.rarity ?? ""].filter(Boolean),
+      linked: true,
+      bucket: "cards",
+      createdAt: isoFromEpoch(card.createdAt, "2025-05-10T00:00:00.000Z"),
+    });
+  }
+
+  for (const post of editorialPosts) {
+    const cover = assetUrl(post.cover);
+    if (!cover) continue;
+    pushUnique({
+      id: `post-${post.id}`,
+      title: post.title,
+      kind: "image",
+      entityType: "post",
+      entityId: post.slug,
+      series: "DBS",
+      mimeType: inferMimeFromPath(cover),
+      thumbnailUrl: cover,
+      url: cover,
+      downloadUrl: cover,
+      contextUrl: `${SITE_URL}/api/assets/context?src=${encodeURIComponent(cover)}`,
+      composeUrl: `${SITE_URL}/api/assets/compose?src=${encodeURIComponent(cover)}&title=${encodeURIComponent(post.title)}&layout=card&embed=1`,
+      tags: ["article", "post", "editorial"],
+      linked: true,
+      bucket: "news",
+      createdAt: isoFromEpoch(post.publishedAt, "2025-05-05T00:00:00.000Z"),
     });
   }
 
