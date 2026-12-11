@@ -56,8 +56,8 @@ jobs:
             fi
             echo "Publishing ${name}@${version} (${dir})..."
             if [ "$DRY_RUN" = "true" ]; then
-              (cd "$dir" && bun run --if-present build && bun publish --access public --tag "$TAG" --dry-run)
+              (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --config /dev/null --registry https://registry.npmjs.org/ --access public --tag "$TAG" --dry-run)
             else
-              (cd "$dir" && bun run --if-present build && bun publish --access public --tag "$TAG")
+              (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --config /dev/null --registry https://registry.npmjs.org/ --access public --tag "$TAG")
             fi
           done

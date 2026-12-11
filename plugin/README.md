@@ -17,6 +17,18 @@
 
 ---
 
+## Open Plugin vs Dev Plugin
+
+| Edition | Repository | Dependencies | Target Clients |
+| --- | --- | --- | --- |
+| **Open Plugin** | [aphrody-labs/shenron-plugin](https://github.com/aphrody-labs/shenron-plugin) | **Zero** (no Bun, no Rust, no CLI) | **Claude Web / Projects**, **Claude Desktop**, **Gemini Web / Gems**, Claude Code, Cursor, Codex, Antigravity `agy` |
+| **Dev Plugin** *(this folder)* | [aphrody-labs/shenron](https://github.com/aphrody-labs/shenron) (`plugin/`) | Bun + optional `shenron-mcp` binary | Shenron monorepo contributors, admins, local LLM gateway & harvester ops |
+
+- For **Claude Web / Gemini Web** (zero install, zero CLI): attach [`SHENRON-KNOWLEDGE.md`](https://github.com/aphrody-labs/shenron-plugin/releases/latest/download/SHENRON-KNOWLEDGE.md) directly to a Claude Project or Gemini Gem.
+- For **Claude Desktop / Cursor / Claude Code** (zero binaries): connect to the public Streamable HTTP MCP at `https://dragonballfr.com/mcp`.
+
+---
+
 ## Why Shenron?
 
 Works **offline-first** (embedded sourced Dragon Ball facts, deterministic canon engine, and 772-term Japanese/French/English lexicon) and connects **without authentication** to the live **dragonballfr.com** PostgreSQL 18 catalog, grounded RAG, public REST API (`CORS: *`), and Streamable HTTP MCP server. **No checkout of the Shenron git repository is required.**
