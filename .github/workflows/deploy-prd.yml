@@ -35,7 +35,7 @@ on:
 
 # Latest push supersedes queued waiting runs immediately — zero manual gates or holds.
 concurrency:
-  group: deploy-prd
+  group: deploy-prd-${{ github.event.inputs.lane || 'push' }}
   cancel-in-progress: true
 
 permissions:

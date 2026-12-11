@@ -60,6 +60,6 @@ jobs:
             if [ "$DRY_RUN" = "true" ]; then
               (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --access public --tag "$TAG" --dry-run)
             else
-              (cd "$dir" && bun run --if-present build && NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --access public --tag "$TAG")
+              (cd "$dir" && bun run --if-present build && (NPM_CONFIG_TOKEN="$NPM_TOKEN" bun publish --access public --tag "$TAG" || npm publish --access public --tag "$TAG"))
             fi
           done

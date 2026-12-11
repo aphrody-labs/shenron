@@ -23,7 +23,7 @@ import { cp, mkdir, mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { describeS3, resolveS3, s3Client, sha256File } from "./s3";
+import { DEFAULT_BUCKET, describeS3, resolveS3, s3Client, sha256File } from "./s3";
 import {
   LANES,
   LATEST_KEY,
@@ -193,9 +193,63 @@ async function main(): Promise<void> {
     if (lanes.includes("bot")) await buildBot();
   }
 
-  const latest = client?.file(LATEST_KEY);
-  const previous: ServerManifest | undefined =
-    latest && (await latest.exists()) ? parseManifest(await latest.json()) : undefined;
+  const cfToken = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  const cfAccount = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const cfBucket = process.env.SHENRON_S3_BUCKET?.trim() || DEFAULT_BUCKET;
+  const r2RestUrl = (key: string) =>
+    `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/r2/buckets/${cfBucket}/objects/${encodeURIComponent(key)}`;
+
+  async function r2ReadLatest(): Promise<ServerManifest | undefined> {
+    if (client) {
+      try {
+        const f = client.file(LATEST_KEY);
+        if (await f.exists()) return parseManifest(await f.json());
+        return undefined;
+      } catch {
+        // Fall through to Cloudflare R2 REST API v4 when S3 credentials lack permission.
+      }
+    }
+    if (!cfToken || !cfAccount) return undefined;
+    const res = await fetch(r2RestUrl(LATEST_KEY), {
+      headers: { Authorization: `Bearer ${cfToken}` },
+    });
+    if (res.status === 404) return undefined;
+    if (!res.ok) throw new Error(`R2 REST read failed (${res.status}) for ${LATEST_KEY}`);
+    return parseManifest(await res.json());
+  }
+
+  let useRestApi = false;
+  async function r2Write(
+    key: string,
+    body: ReturnType<typeof Bun.file> | string,
+    contentType: string,
+  ): Promise<void> {
+    if (client && !useRestApi) {
+      try {
+        await client.write(key, body, { type: contentType });
+        return;
+      } catch (err) {
+        if (!cfToken || !cfAccount) throw err;
+        useRestApi = true;
+      }
+    }
+    if (!cfToken || !cfAccount)
+      throw new Error("R2 upload failed and Cloudflare REST credentials are missing");
+    const res = await fetch(r2RestUrl(key), {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${cfToken}`,
+        "Content-Type": contentType,
+      },
+      body: typeof body === "string" ? body : await body.arrayBuffer(),
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      throw new Error(`R2 REST write failed (${res.status}) for ${key}: ${detail.slice(0, 200)}`);
+    }
+  }
+
+  const previous: ServerManifest | undefined = await r2ReadLatest();
 
   const work = await mkdtemp(join(tmpdir(), "shenron-publish-"));
   const missing: string[] = [];
@@ -216,19 +270,15 @@ async function main(): Promise<void> {
     const fresh = manifest.files.filter((file) => sources.has(file.key));
 
     let uploaded = 0;
-    if (!dryRun && client) {
+    if (!dryRun && (client || (cfToken && cfAccount))) {
       await pool(fresh, 8, async (file) => {
-        await client.file(file.key).write(Bun.file(sources.get(file.key)!), {
-          type: "application/octet-stream",
-        });
+        await r2Write(file.key, Bun.file(sources.get(file.key)!), "application/octet-stream");
         uploaded++;
       });
       // Re-read just before the switch so a lane published meanwhile is not dropped.
-      const now = (await latest!.exists()) ? parseManifest(await latest!.json()) : undefined;
+      const now = await r2ReadLatest();
       manifest = mergeManifest(now, sha, built);
-      await client.write(LATEST_KEY, `${JSON.stringify(manifest, null, 2)}\n`, {
-        type: "application/json",
-      });
+      await r2Write(LATEST_KEY, `${JSON.stringify(manifest, null, 2)}\n`, "application/json");
     }
 
     const pullKey = manifest.files.find((f) => f.lane === "rust" && f.path === "shenron-pull")?.key;
