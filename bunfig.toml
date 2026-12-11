@@ -19,6 +19,7 @@ minimumReleaseAgeExcludes = [
   "@ai-sdk/provider-utils",
   "@ai-sdk/provider",
   "@types/react",
+  "@astryxdesign/core",
 ]
 
 [install.cache]

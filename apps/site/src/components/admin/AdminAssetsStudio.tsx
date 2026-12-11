@@ -3,6 +3,15 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Banner } from "@astryxdesign/core/Banner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
 import { Badge, Button } from "@cloudflare/kumo";
 import { toast } from "@/lib/toast";
 import {
@@ -13,6 +22,8 @@ import {
   Folder,
   HardDrive,
   ImageIcon,
+  LayoutGrid,
+  List,
   Music,
   RefreshCw,
   Search,
@@ -84,6 +95,7 @@ export function AdminAssetsStudio() {
   const [uploading, setUploading] = useState(false);
   const [uploadSubdir, setUploadSubdir] = useState("uploads");
   const [notice, setNotice] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
 
   const loadFiles = useCallback(async () => {
     setLoading(true);
@@ -261,7 +273,17 @@ export function AdminAssetsStudio() {
               />
             </label>
           </div>
-          {notice && <p className="mt-2 font-mono text-xs text-primary">{notice}</p>}
+          {notice && (
+            <div className="mt-2">
+              <Banner
+                status="info"
+                title={notice}
+                isDismissable
+                dismissLabel={tw("dismiss")}
+                onDismiss={() => setNotice(null)}
+              />
+            </div>
+          )}
         </div>
       </section>
 
@@ -281,11 +303,37 @@ export function AdminAssetsStudio() {
               </button>
             )}
           </div>
-          <span className="text-xs text-muted-foreground">
-            {data
-              ? `${data.folders.length} dossiers · ${data.files.length} fichiers`
-              : tw("loading")}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {data
+                ? `${data.folders.length} dossiers · ${data.files.length} fichiers`
+                : tw("loading")}
+            </span>
+            <div className="inline-flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-pressed={viewMode === "grid"}
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ${
+                  viewMode === "grid" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                {tw("viewGrid")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                aria-pressed={viewMode === "table"}
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ${
+                  viewMode === "table" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                }`}
+              >
+                <List className="h-3.5 w-3.5" aria-hidden="true" />
+                {tw("viewTable")}
+              </button>
+            </div>
+          </div>
         </div>
 
         {data && data.folders.length > 0 && (
@@ -305,8 +353,8 @@ export function AdminAssetsStudio() {
         )}
 
         {error && (
-          <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-            {error}
+          <div className="mb-4">
+            <Banner status="error" title={error} />
           </div>
         )}
 
@@ -318,6 +366,96 @@ export function AdminAssetsStudio() {
           <div className="py-10 text-center text-sm text-muted-foreground">
             {tw("noFilesInPrefix")}
           </div>
+        ) : viewMode === "table" ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHeaderCell>{tw("colName")}</TableHeaderCell>
+                <TableHeaderCell>{tw("colKind")}</TableHeaderCell>
+                <TableHeaderCell>{tw("colSize")}</TableHeaderCell>
+                <TableHeaderCell>{tw("colMime")}</TableHeaderCell>
+                <TableHeaderCell>{tw("colActions")}</TableHeaderCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data?.files.map((file) => (
+                <TableRow key={file.key}>
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      {file.kind === "image" || file.kind === "svg" ? (
+                        <img
+                          src={file.url}
+                          alt={file.name}
+                          loading="lazy"
+                          className="h-9 w-12 shrink-0 rounded border border-border object-cover"
+                        />
+                      ) : file.kind === "video" ? (
+                        <Film className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                      ) : (
+                        <HardDrive
+                          className="h-5 w-5 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="max-w-[240px] truncate font-mono text-xs" title={file.key}>
+                        {file.name}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                      {file.kind}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-xs">{formatBytes(file.bytes)}</span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-[11px] text-muted-foreground">{file.mime}</span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => copyText(file.url, "URL CDN")}
+                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted"
+                      >
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                        {tw("cdn")}
+                      </button>
+                      <a
+                        href={file.contextUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted"
+                      >
+                        {tw("context")}
+                      </a>
+                      <a
+                        href={file.composeUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted"
+                      >
+                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        {tw("card")}
+                      </a>
+                      {file.deletable && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(file.key)}
+                          className="inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2 py-1 text-[11px] text-destructive hover:bg-destructive/10"
+                          title={tw("deleteOnR2")}
+                        >
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {data?.files.map((file) => (

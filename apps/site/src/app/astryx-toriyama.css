@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Shenron Toriyama theme bridge for @astryxdesign/core (cascade-layered, zero build plugin). */
+@layer astryx-theme {
+  :root {
+    --color-accent: var(--color-dbz-orange, #ff850d);
+    --color-accent-hover: #ff9933;
+    --color-on-accent: #0f0f0f;
+    --color-bg: var(--background, #0f0e0d);
+    --color-surface: var(--card, #161311);
+    --color-surface-raised: var(--popover, #1c1815);
+    --color-text: var(--foreground, #f8f9fc);
+    --color-text-secondary: var(--muted-foreground, #a8a29e);
+    --color-border: var(--border, rgba(255, 255, 255, 0.12));
+    --radius-element: 0.75rem;
+  }
+}

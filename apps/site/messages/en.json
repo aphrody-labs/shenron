@@ -14099,6 +14099,14 @@
     "flipHShort": "H",
     "flipVShort": "V",
     "zoomRatio": "{ratio}x",
-    "formatWebp": "WebP"
+    "formatWebp": "WebP",
+    "dismiss": "Dismiss",
+    "viewGrid": "Grid",
+    "viewTable": "Table",
+    "colName": "File",
+    "colKind": "Type",
+    "colSize": "Size",
+    "colMime": "MIME",
+    "colActions": "Actions"
   }
 }

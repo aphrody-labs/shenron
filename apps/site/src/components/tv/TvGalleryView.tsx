@@ -2,6 +2,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { Lightbox, type LightboxMedia } from "@astryxdesign/core/Lightbox";
+import { Overlay } from "@astryxdesign/core/Overlay";
 import { Badge, Button } from "@cloudflare/kumo";
 import { useTranslations } from "next-intl";
 import {
@@ -270,7 +273,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [loading, setLoading] = useState(false);
 
-  const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number>(-1);
   const [editorItem, setEditorItem] = useState<GalleryItem | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [convertingId, setConvertingId] = useState<string | null>(null);
@@ -368,32 +371,19 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
           target.tagName === "SELECT" ||
           target.isContentEditable);
 
-      if (e.key === "/" && !inField && !editorItem && !uploadOpen && !lightboxItem) {
+      if (e.key === "/" && !inField && !editorItem && !uploadOpen && lightboxIndex < 0) {
         e.preventDefault();
         searchInputRef.current?.focus();
         return;
       }
 
-      if (lightboxItem && !editorItem) {
-        if (e.key === "Escape") {
-          setLightboxItem(null);
-        } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-          const idx = displayedItems.findIndex((x) => x.id === lightboxItem.id);
-          if (idx === -1) return;
-          const nextIdx =
-            e.key === "ArrowRight"
-              ? (idx + 1) % displayedItems.length
-              : (idx - 1 + displayedItems.length) % displayedItems.length;
-          const next = displayedItems[nextIdx];
-          if (next) setLightboxItem(next);
-        }
-      } else if (uploadOpen && e.key === "Escape") {
+      if (uploadOpen && e.key === "Escape") {
         setUploadOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [displayedItems, editorItem, lightboxItem, uploadOpen]);
+  }, [editorItem, lightboxIndex, uploadOpen]);
 
   const seriesEntries = useMemo(() => {
     const known = ["DB", "DBZ", "DBGT", "DBKAI", "DBS", "DB_DAIMA"];
@@ -543,9 +533,70 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
     }
   };
 
-  const lightboxIndex = lightboxItem
-    ? displayedItems.findIndex((x) => x.id === lightboxItem.id)
-    : -1;
+  const lightboxMedia = useMemo<LightboxMedia[]>(
+    () =>
+      displayedItems.map((item) => ({
+        src: item.url,
+        alt: item.title,
+        type: item.kind === "video" ? "video" : "image",
+        caption: (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white">
+            <div className="min-w-0">
+              <div className="truncate font-bold">{item.title}</div>
+              <div className="font-mono text-[11px] text-[#FF850D]">
+                {`${resolveEntityLabel(item.entityType)} · ${item.series} · ${item.mimeType}${
+                  item.linked === false ? t("unservedElsewhere") : ""
+                }`}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setLightboxIndex(-1);
+                  setEditorItem(item);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#FF850D] px-2.5 py-1 text-xs font-bold text-[#0F0F0F]"
+              >
+                <Paintbrush className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("editCanvas")}
+              </button>
+              <a
+                href={item.downloadUrl}
+                download
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-black/50 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/15"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("original")}
+              </a>
+              <a
+                href={item.composeUrl}
+                download={`${item.id}-card.svg`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-black/50 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/15"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
+                {t("svgSheet")}
+              </a>
+              <a
+                href={item.contextUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-black/50 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/15"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("jsonContext")}
+              </a>
+            </div>
+          </div>
+        ),
+      })),
+    [displayedItems, resolveEntityLabel, t],
+  );
+
   const totalPages = Math.max(1, data.totalPages || 1);
   const currentPage = Math.min(page, totalPages);
   const pageNumbers = buildPageNumbers(currentPage, totalPages);
@@ -950,7 +1001,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
           aria-label={t("gridAria")}
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         >
-          {displayedItems.map((item) => {
+          {displayedItems.map((item, itemIdx) => {
             const isChecked = selectedIds.includes(item.id);
             const isOrphan = item.linked === false || item.entityType === "orphan";
             return (
@@ -962,20 +1013,22 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                     : "border-white/10 hover:border-[#FF850D]/60"
                 }`}
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/60">
-                  <button
-                    type="button"
-                    onClick={() => setLightboxItem(item)}
-                    aria-label={t("openLargeAria", { title: item.title })}
-                    className="h-full w-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF850D]"
-                  >
-                    <img
-                      src={item.thumbnailUrl}
-                      alt={item.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    />
-                  </button>
+                <div className="relative w-full overflow-hidden bg-black/60">
+                  <AspectRatio ratio={16 / 10} fit="cover">
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIndex(itemIdx)}
+                      aria-label={t("openLargeAria", { title: item.title })}
+                      className="h-full w-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF850D]"
+                    >
+                      <img
+                        src={item.thumbnailUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    </button>
+                  </AspectRatio>
                   <button
                     type="button"
                     onClick={() => toggleSelect(item.id)}
@@ -1103,7 +1156,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
-              {displayedItems.map((item) => {
+              {displayedItems.map((item, itemIdx) => {
                 const isChecked = selectedIds.includes(item.id);
                 const isOrphan = item.linked === false || item.entityType === "orphan";
                 return (
@@ -1133,7 +1186,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                     <td className="px-3 py-2.5">
                       <button
                         type="button"
-                        onClick={() => setLightboxItem(item)}
+                        onClick={() => setLightboxIndex(itemIdx)}
                         className="flex items-center gap-3 text-left hover:text-[#FF850D]"
                       >
                         <img
@@ -1223,50 +1276,60 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
           aria-label={t("mosaicAria")}
           className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
         >
-          {displayedItems.map((item) => (
+          {displayedItems.map((item, itemIdx) => (
             <div
               key={item.id}
-              className="group relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-black/60"
+              className="overflow-hidden rounded-xl border border-white/10 bg-black/60"
             >
-              <button
-                type="button"
-                onClick={() => setLightboxItem(item)}
-                aria-label={t("openItemAria", { title: item.title })}
-                className="h-full w-full"
-              >
-                <img
-                  src={item.thumbnailUrl}
-                  alt={item.title}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                />
-              </button>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent p-2.5 opacity-0 transition group-hover:opacity-100">
-                <div className="line-clamp-1 text-xs font-bold text-white">{item.title}</div>
-                <div className="mt-1 flex items-center justify-between gap-1">
-                  <span className="font-mono text-[10px] text-[#FF850D]">{item.series}</span>
-                  <div className="pointer-events-auto flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setEditorItem(item)}
-                      aria-label={t("editCanvasAria", { title: item.title })}
-                      className="rounded bg-[#FF850D] p-1 text-[#0F0F0F]"
-                    >
-                      <Paintbrush className="h-3 w-3" aria-hidden="true" />
-                    </button>
-                    <a
-                      href={item.downloadUrl}
-                      download
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={t("downloadAria", { title: item.title })}
-                      className="rounded bg-white/15 p-1 text-white hover:bg-white/25"
-                    >
-                      <Download className="h-3 w-3" aria-hidden="true" />
-                    </a>
+              <Overlay
+                showOn="hover-or-focus"
+                scrim="dark"
+                position="bottom"
+                content={
+                  <div className="w-full p-2">
+                    <div className="line-clamp-1 text-xs font-bold text-white">{item.title}</div>
+                    <div className="mt-1 flex items-center justify-between gap-1">
+                      <span className="font-mono text-[10px] text-[#FF850D]">{item.series}</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditorItem(item)}
+                          aria-label={t("editCanvasAria", { title: item.title })}
+                          className="rounded bg-[#FF850D] p-1 text-[#0F0F0F]"
+                        >
+                          <Paintbrush className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                        <a
+                          href={item.downloadUrl}
+                          download
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={t("downloadAria", { title: item.title })}
+                          className="rounded bg-white/15 p-1 text-white hover:bg-white/25"
+                        >
+                          <Download className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                }
+              >
+                <AspectRatio ratio={1} fit="cover">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(itemIdx)}
+                    aria-label={t("openItemAria", { title: item.title })}
+                    className="h-full w-full"
+                  >
+                    <img
+                      src={item.thumbnailUrl}
+                      alt={item.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                </AspectRatio>
+              </Overlay>
             </div>
           ))}
         </section>
@@ -1375,174 +1438,17 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
         </section>
       )}
 
-      {/* Lightbox Modal with Keyboard Navigation, Quick Convert & Canvas Launch */}
-      {lightboxItem && (
-        <dialog
-          open
-          aria-modal="true"
-          aria-label={lightboxItem.title}
-          className="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center bg-transparent p-4 text-white"
-        >
-          <button
-            type="button"
-            aria-label={t("closePreviewAria")}
-            onClick={() => setLightboxItem(null)}
-            className="fixed inset-0 bg-black/85 backdrop-blur-xs"
-          />
-          <div className="relative z-10 max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/15 bg-[#141210] p-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h2 className="text-lg font-bold text-white">{lightboxItem.title}</h2>
-                <p className="mt-0.5 font-mono text-xs text-[#FF850D]">
-                  {`${resolveEntityLabel(lightboxItem.entityType)} · ${lightboxItem.series} · ${lightboxItem.mimeType}${
-                    lightboxItem.linked === false ? t("unservedElsewhere") : ""
-                  }${lightboxIndex >= 0 ? ` · ${lightboxIndex + 1}/${displayedItems.length}` : ""}`}
-                </p>
-              </div>
-              <div className="flex items-center gap-1">
-                {displayedItems.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const prev =
-                          displayedItems[
-                            (lightboxIndex - 1 + displayedItems.length) % displayedItems.length
-                          ];
-                        if (prev) setLightboxItem(prev);
-                      }}
-                      aria-label={t("prevMediaAria")}
-                      className="rounded-lg p-1.5 text-white/75 hover:bg-white/10 hover:text-white"
-                    >
-                      <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = displayedItems[(lightboxIndex + 1) % displayedItems.length];
-                        if (next) setLightboxItem(next);
-                      }}
-                      aria-label={t("nextMediaAria")}
-                      className="rounded-lg p-1.5 text-white/75 hover:bg-white/10 hover:text-white"
-                    >
-                      <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setLightboxItem(null)}
-                  aria-label={t("closePreviewAria")}
-                  className="rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-black/60">
-              {lightboxItem.kind === "video" ? (
-                <video
-                  src={lightboxItem.url}
-                  poster={lightboxItem.thumbnailUrl}
-                  controls
-                  className="max-h-[54vh] w-full"
-                >
-                  <track kind="captions" />
-                </video>
-              ) : (
-                <img
-                  src={lightboxItem.url}
-                  alt={lightboxItem.title}
-                  className="mx-auto max-h-[54vh] object-contain"
-                />
-              )}
-            </div>
-
-            {lightboxItem.tags.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {lightboxItem.tags.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => {
-                      setQuery(tag);
-                      setSort("relevance");
-                      setPage(1);
-                      setLightboxItem(null);
-                    }}
-                    className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs text-white/75 hover:border-[#FF850D] hover:text-[#FF850D]"
-                  >
-                    {`#${tag}`}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  const target = lightboxItem;
-                  setLightboxItem(null);
-                  setEditorItem(target);
-                }}
-              >
-                <Paintbrush className="h-4 w-4" aria-hidden="true" />
-                {t("editCanvas")}
-              </Button>
-              <a
-                href={lightboxItem.downloadUrl}
-                download
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                {t("original")}
-              </a>
-              {QUICK_FORMATS.map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  onClick={() => void handleQuickConvert(lightboxItem, fmt)}
-                  className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 font-mono text-xs uppercase text-white/90 hover:border-[#FF850D] hover:text-[#FF850D]"
-                >
-                  {fmt}
-                </button>
-              ))}
-              <a
-                href={lightboxItem.composeUrl}
-                download={`${lightboxItem.id}-card.svg`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
-              >
-                <Sparkles className="h-4 w-4 text-[#FF850D]" aria-hidden="true" />
-                {t("svgSheet")}
-              </a>
-              <a
-                href={lightboxItem.contextUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-3.5 py-2 text-xs font-semibold text-white/85 hover:bg-white/10"
-              >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                {t("jsonContext")}
-              </a>
-              <button
-                type="button"
-                onClick={() => void handleCopyUrl(lightboxItem.url)}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs text-white/80 hover:bg-white/10"
-              >
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("copyUrl")}
-              </button>
-            </div>
-          </div>
-        </dialog>
-      )}
+      {/* Astryx Lightbox with Pinch/Wheel/Keyboard Zoom, Swipe & Studio Actions */}
+      <Lightbox
+        isOpen={lightboxIndex >= 0}
+        onOpenChange={(open) => {
+          if (!open) setLightboxIndex(-1);
+        }}
+        media={lightboxMedia}
+        index={Math.max(0, lightboxIndex)}
+        onIndexChange={setLightboxIndex}
+        hasZoom
+      />
 
       {/* Interactive HTML5 Canvas Editor & Format Converter Modal */}
       {editorItem && (

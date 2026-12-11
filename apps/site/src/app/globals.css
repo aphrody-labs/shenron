@@ -1,4 +1,8 @@
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import "tailwindcss";
+@import "@astryxdesign/core/astryx.css";
+@import "./astryx-toriyama.css";
 @import "@aphrody/shenron-ui/styles.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";

@@ -14099,6 +14099,14 @@
     "flipHShort": "H",
     "flipVShort": "V",
     "zoomRatio": "{ratio}x",
-    "formatWebp": "WebP"
+    "formatWebp": "WebP",
+    "dismiss": "閉じる",
+    "viewGrid": "グリッド",
+    "viewTable": "テーブル",
+    "colName": "ファイル",
+    "colKind": "種別",
+    "colSize": "サイズ",
+    "colMime": "MIME",
+    "colActions": "操作"
   }
 }

@@ -36,6 +36,7 @@
     "@aphrody/shenron-native": "workspace:*",
     "@aphrody/shenron-pipeline": "workspace:*",
     "@aphrody/shenron-ui": "workspace:*",
+    "@astryxdesign/core": "0.7.23",
     "@cloudflare/kumo": "2.20.0",
     "@codemirror/lang-markdown": "catalog:",
     "@codemirror/language-data": "catalog:",
