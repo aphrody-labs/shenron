@@ -5,8 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       packages:
-        description: "Dossiers des paquets, relatifs au dépôt, séparés par des espaces"
+        description: "Dossiers des paquets séparés par des espaces, ou 'all' pour les 13 paquets publics en ordre topologique"
         required: true
+        default: "all"
       dry_run:
         description: "bun publish --dry-run"
         type: boolean
@@ -34,6 +35,21 @@ jobs:
           TAG: ${{ inputs.tag }}
           NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          set -euo pipefail
+          if [ "$PACKAGES" = "all" ]; then
+            PACKAGES="packages/config packages/client packages/engine packages/koharu packages/lexicon packages/auth packages/db packages/media packages/native packages/dbxv2 packages/pipeline packages/api packages/ui"
+          fi
           for dir in $PACKAGES; do
-            (cd "$dir" && bun run --if-present build && bun publish --access public --tag "$TAG" $([ "$DRY_RUN" = true ] && echo --dry-run))
+            name="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).name)' "$dir/package.json")"
+            version="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).version)' "$dir/package.json")"
+            if [ "$DRY_RUN" != "true" ] && curl -fsS "https://registry.npmjs.org/${name}/${version}" >/dev/null 2>&1; then
+              echo "Skipping ${name}@${version} (${dir}): already published on npm."
+              continue
+            fi
+            echo "Publishing ${name}@${version} (${dir})..."
+            if [ "$DRY_RUN" = "true" ]; then
+              (cd "$dir" && bun run --if-present build && bun publish --access public --tag "$TAG" --dry-run)
+            else
+              (cd "$dir" && bun run --if-present build && bun publish --access public --tag "$TAG")
+            fi
           done

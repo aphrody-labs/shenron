@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       lane:
-        description: "Lane to deploy (auto, all, rust, site, bot)"
+        description: "Lane to deploy (all, rust, site, docs, bot)"
         required: false
         default: "all"
         type: choice
@@ -30,6 +30,7 @@ on:
           - all
           - rust
           - site
+          - docs
           - bot
 
 # Latest push supersedes queued waiting runs immediately — zero manual gates or holds.
@@ -55,6 +56,7 @@ jobs:
     outputs:
       rust: ${{ steps.lanes.outputs.rust }}
       site: ${{ steps.lanes.outputs.site }}
+      docs: ${{ steps.lanes.outputs.docs }}
       bot: ${{ steps.lanes.outputs.bot }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,6 +72,7 @@ jobs:
             req="${{ github.event.inputs.lane || 'all' }}"
             [ "$req" = "all" ] || [ "$req" = "rust" ] && echo "rust=true" >> "$GITHUB_OUTPUT" || echo "rust=false" >> "$GITHUB_OUTPUT"
             [ "$req" = "all" ] || [ "$req" = "site" ] && echo "site=true" >> "$GITHUB_OUTPUT" || echo "site=false" >> "$GITHUB_OUTPUT"
+            [ "$req" = "all" ] || [ "$req" = "docs" ] && echo "docs=true" >> "$GITHUB_OUTPUT" || echo "docs=false" >> "$GITHUB_OUTPUT"
             [ "$req" = "all" ] || [ "$req" = "bot" ]  && echo "bot=true"  >> "$GITHUB_OUTPUT" || echo "bot=false"  >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -87,6 +90,11 @@ jobs:
           has_lane() { printf '%s' "$plan_json" | bun -e 'const p = JSON.parse(await Bun.stdin.text()); process.exit(p.lanes.includes(process.argv[1]) ? 0 : 1);' -- "$1"; }
           has_lane rust && echo "rust=true" >> "$GITHUB_OUTPUT" || echo "rust=false" >> "$GITHUB_OUTPUT"
           has_lane site && echo "site=true" >> "$GITHUB_OUTPUT" || echo "site=false" >> "$GITHUB_OUTPUT"
+          if has_lane site || [ -n "$(git diff --name-only "$base" HEAD -- apps/docs packages/api/openapi)" ]; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs=false" >> "$GITHUB_OUTPUT"
+          fi
           has_lane bot  && echo "bot=true"  >> "$GITHUB_OUTPUT" || echo "bot=false"  >> "$GITHUB_OUTPUT"
 
   deploy-rust:
@@ -146,7 +154,7 @@ jobs:
   deploy-docs:
     name: Build & Deploy MDX Docs to Cloudflare Workers (shenron-docs)
     needs: [plan]
-    if: needs.plan.outputs.site == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.plan.outputs.docs == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -164,6 +172,10 @@ jobs:
           set -euo pipefail
           cd apps/docs
           bun run deploy
+      - name: Verify live docs Worker (docs.dragonballfr.com)
+        run: |
+          curl -fsS https://docs.dragonballfr.com/health
+          curl -fsS https://docs.dragonballfr.com/openapi.json >/dev/null
 
   deploy-bot:
     name: Build & Publish Bun Discord Bot (R2 -> shenron-pull on n3)
