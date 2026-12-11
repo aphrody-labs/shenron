@@ -2,8 +2,8 @@ name: Wiki & Official Sources Auto-Sync
 
 on:
   schedule:
-    # Daily at 04:00 UTC.
-    - cron: "0 4 * * *"
+    # Daily at 04:15 UTC (staggered from auto-audit.yml at 04:00 UTC).
+    - cron: "15 4 * * *"
   workflow_dispatch:
     inputs:
       apply:
@@ -62,3 +62,13 @@ jobs:
           fi
       - name: Audit the web engine
         run: bun test scripts/ops/web-engine.test.ts
+      - name: Revalidate Cloudflare edge caches (TV, Wiki, Home)
+        if: env.APPLY_MODE == 'true'
+        env:
+          SHENRON_ADMIN_TOKEN: ${{ secrets.SHENRON_ADMIN_TOKEN }}
+        run: |
+          if [ -n "${SHENRON_ADMIN_TOKEN:-}" ]; then
+            curl -fsS -X POST -H "Authorization: Bearer ${SHENRON_ADMIN_TOKEN}" https://dragonballfr.com/api/admin/tv-sync
+          else
+            echo "SHENRON_ADMIN_TOKEN unset — skipping edge tv-sync revalidation"
+          fi

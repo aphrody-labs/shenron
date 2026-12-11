@@ -40,3 +40,15 @@ hurl --test infra/hurl/shenron-health.hurl
 - Contrôle databooks : `DATABOOKS_FREEZE_FILE`.
 
 Synchronisation GitHub <-> Cloudflare (`.cloudflare/cli/secrets-sync.ts`, workflow `secrets-sync`) : GitHub Actions est la source des valeurs. `to-github --env-file <fichier> --apply --dispatch` dépose les valeurs d'un fichier dotenv de production dans GitHub puis déclenche le workflow, qui les pousse vers les Workers (`to-cloudflare --apply`) ; chaque exécution (push, quotidienne) échoue sur toute dérive de noms dans un sens ou dans l'autre (`check`). Aucune des deux API ne relit une valeur : seuls les noms circulent en sens inverse.
+
+## Automatisation, auto-restart et propriétaires uniques
+
+Chaque tâche vitale appartient à un seul propriétaire sans duplication :
+
+- **Services persistants `n3` (`infra/systemd/*.service`)** : `shenron.service` (API Rust + MCP), `shenron-bot.service` (Discord Gateway), `shenron-n3-tunnel.service` (Cloudflare Tunnel) et `fluxdown.service` (téléchargement loopback) utilisent tous `Restart=always`, `RestartSec=5` et `StartLimitIntervalSec=0`.
+- **Timers `n3` (`infra/systemd/*.timer`)** :
+  - `shenron-pull.timer` (chaque minute) : tire les releases R2 publiées par CI.
+  - `shenron-tv-sources-refresh.timer` (toutes les 30 min, `Persistent=true`, `Restart=on-failure`) : vérifie les sources vidéo TV, puis revalide `POST /api/admin/tv-sync` et précharge `POST /api/v1/crawl/enrich`.
+  - `shenron-postgres-backup.timer` (quotidien) : sauvegarde PostgreSQL (`shenron ops backup-pg`).
+- **Workflows planifiés GitHub Actions (`.github/workflows/`)** : `auto-audit.yml` (`0 4 * * *`), `wiki-sources-sync.yml` (`15 4 * * *`, synchronise Crunchyroll, streams, crawl/VFS/RAG puis déclenche `/api/admin/tv-sync`), `secrets-sync.yml` (`17 5 * * *`), `manga-factory.yml` & `ops-verify.yml` (`0 */6 * * *`), `bun-canary-watch.yml` (`0 7 * * *`), `update-deps.yml` (lundi `0 6 * * 1`), `codeql.yml` (mardi `0 7 * * 2`).
+- **Cloudflare Workers** : `shenron-site`, `shenron-docs` et `shenron-cdn` servent l'edge SSR, la documentation MDX et le CDN R2 sans dépendance SSH.

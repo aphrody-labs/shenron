@@ -6,6 +6,7 @@ Description=Shenron Discord Gateway bot
 Documentation=https://github.com/aphrody-labs/shenron/blob/main/docs/decisions/0010-backend-unique-dioxus-ssr-purge-docker-next.md
 After=network-online.target postgresql.service
 Wants=network-online.target postgresql.service
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -16,7 +17,7 @@ WorkingDirectory=/var/lib/shenron
 Environment=SHENRON_BOT_ASSETS_DIR=/opt/shenron/current/share
 EnvironmentFile=/etc/shenron/bot.env
 ExecStart=/opt/shenron/current/shenron-bot
-Restart=on-failure
+Restart=always
 RestartSec=5
 KillSignal=SIGTERM
 TimeoutStopSec=25

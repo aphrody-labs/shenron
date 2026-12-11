@@ -7,6 +7,7 @@ Description=FluxDown headless Rust download engine and MCP server (loopback)
 Documentation=https://github.com/zerx-lab/FluxDown
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -17,8 +18,8 @@ Environment=HOME=/var/lib/fluxdown
 Environment=FLUXDOWN_BIND=127.0.0.1:17800
 EnvironmentFile=-/etc/shenron/fluxdown.env
 ExecStart=/usr/local/bin/fluxdown-agent --server
-Restart=on-failure
-RestartSec=3
+Restart=always
+RestartSec=5
 KillSignal=SIGTERM
 TimeoutStopSec=20
 

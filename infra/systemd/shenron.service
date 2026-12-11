@@ -8,6 +8,7 @@ Description=Shenron unified Rust backend (API + MCP + Media Proxy + Subdomain Ro
 Documentation=https://github.com/aphrody-labs/shenron
 After=network-online.target postgresql.service
 Wants=network-online.target postgresql.service
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -21,8 +22,8 @@ EnvironmentFile=-/etc/shenron/bot.env
 EnvironmentFile=-/etc/shenron/shenron.env
 EnvironmentFile=-/etc/shenron/server.env
 ExecStart=/opt/shenron/current/shenron serve --listen ${SHENRON_LISTEN} --public
-Restart=on-failure
-RestartSec=3
+Restart=always
+RestartSec=5
 KillSignal=SIGTERM
 TimeoutStopSec=30
 

@@ -17,6 +17,10 @@ EnvironmentFile=-/etc/shenron/bot.env
 EnvironmentFile=-/etc/shenron/shenron.env
 EnvironmentFile=-/etc/shenron/server.env
 ExecStart=/usr/local/bin/bun scripts/ops/refresh-tv-sources.ts --apply --limit=100
+ExecStartPost=-/usr/bin/curl -fsS -X POST -H "Authorization: Bearer ${SHENRON_ADMIN_TOKEN}" https://dragonballfr.com/api/admin/tv-sync
+ExecStartPost=-/usr/bin/curl -fsS -X POST -H "Authorization: Bearer ${SHENRON_API_ADMIN_TOKEN}" -H "Content-Type: application/json" -d '{"kind":"game"}' http://127.0.0.1:3000/api/v1/crawl/enrich
+Restart=on-failure
+RestartSec=30
 TimeoutStartSec=180
 
 # Resource bounds

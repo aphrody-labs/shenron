@@ -10,6 +10,7 @@ Description=Shenron Cloudflare Tunnel connector (n3 origin: PostgreSQL, bot)
 Documentation=https://github.com/aphrody-labs/shenron/blob/main/docs/decisions/0012-cloudflare-migration-single-vps.md
 After=network-online.target postgresql.service
 Wants=network-online.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -17,8 +18,8 @@ User=root
 UMask=0077
 EnvironmentFile=/etc/cloudflared/shenron-n3.env
 ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel --metrics 127.0.0.1:20243 run
-Restart=on-failure
-RestartSec=10
+Restart=always
+RestartSec=5
 TimeoutStopSec=45
 NoNewPrivileges=true
 PrivateTmp=true
