@@ -324,5 +324,94 @@ export interface EpisodeClipQuery extends QueryParams {
   end?: number;
 }
 
+export interface AssetContextQuery extends QueryParams {
+  type?:
+    | "character"
+    | "episode"
+    | "manga"
+    | "databook"
+    | "movie"
+    | "saga"
+    | "soundtrack"
+    | "item"
+    | "dragon"
+    | "image";
+  id?: string | number;
+  slug?: string;
+  q?: string;
+  src?: string;
+  chapter?: number;
+  page?: number;
+}
+
+export interface AssetComposeQuery extends AssetContextQuery {
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  image?: string;
+  video?: string;
+  audio?: string;
+  svg?: string;
+  stars?: number;
+  theme?: "nuit" | "jour";
+  layout?: "card" | "poster" | "sheet";
+  embed?: boolean | 0 | 1;
+  format?: "svg" | "json";
+}
+
+export interface LinkedAssetRecord {
+  id: string;
+  kind: "image" | "video" | "svg" | "audio";
+  role: string;
+  label: string;
+  url: string;
+  mimeType: string;
+  source: string;
+  context: {
+    entityType: string;
+    entityId: string;
+    title: string;
+    subtitle?: string | null;
+    series?: string | null;
+    saga?: string | null;
+    canon?: string | null;
+    webUrl?: string | null;
+    apiUrl?: string | null;
+  };
+  cropUrl?: string;
+  composeUrl?: string;
+  meta?: Record<string, string | number | boolean | null>;
+}
+
+export interface AssetContextBundleResponse {
+  entity: {
+    type: string;
+    id: string;
+    slug?: string | null;
+    title: string;
+    titleJa?: string | null;
+    subtitle?: string | null;
+    description?: string | null;
+    series?: string | null;
+    saga?: string | null;
+    canon?: string | null;
+    tags: string[];
+    facts: Array<{ label: string; value: string }>;
+    webUrl: string;
+    apiUrl: string;
+  };
+  assets: {
+    all: LinkedAssetRecord[];
+    byKind: Record<"image" | "video" | "svg" | "audio", LinkedAssetRecord[]>;
+    counts: Record<"image" | "video" | "svg" | "audio" | "total", number>;
+  };
+  render: {
+    cardSvg: string;
+    posterSvg: string;
+    sheetSvg: string;
+    embedCardSvg: string;
+  };
+}
+
 export type PluginExportFormat = "claude" | "openai" | "agy" | "json" | string;
 export type SiteConfigSection = "launch" | "chronology" | "banners" | "home" | "theme" | "canon";

@@ -227,4 +227,50 @@ describe("@aphrody/shenron-client", () => {
       range: "bytes=0-2",
     });
   });
+
+  test("resolves context-linked asset bundles and composed SVG URLs", async () => {
+    const urls: string[] = [];
+    const client = createShenronClient({
+      fetch: (async (input: RequestInfo | URL) => {
+        const u = String(input);
+        urls.push(u);
+        if (u.includes("/api/assets/compose")) {
+          return new Response("<svg xmlns='http://www.w3.org/2000/svg'/>", {
+            status: 200,
+            headers: { "Content-Type": "image/svg+xml" },
+          });
+        }
+        return Response.json({
+          entity: {
+            type: "character",
+            id: "1",
+            slug: "son-goku",
+            title: "Son Goku",
+            tags: [],
+            facts: [],
+            webUrl: "https://dragonballfr.com/wiki/characters/son-goku",
+            apiUrl: u,
+          },
+          assets: {
+            all: [],
+            byKind: { image: [], video: [], svg: [], audio: [] },
+            counts: { image: 0, video: 0, svg: 0, audio: 0, total: 0 },
+          },
+          render: { cardSvg: "", posterSvg: "", sheetSvg: "", embedCardSvg: "" },
+        });
+      }) as typeof fetch,
+    });
+
+    const ctx = await client.assets.context({ type: "character", slug: "son-goku" });
+    expect(ctx.ok).toBe(true);
+    if (ctx.ok) expect(ctx.value.entity.title).toBe("Son Goku");
+
+    expect(
+      client.assets.composeUrl({ type: "character", slug: "son-goku", layout: "sheet", embed: 1 }),
+    ).toContain("/api/assets/compose?type=character&slug=son-goku&layout=sheet&embed=1");
+
+    const svg = await client.assets.compose({ type: "character", slug: "son-goku", embed: 1 });
+    expect(svg.ok).toBe(true);
+    if (svg.ok) expect(new TextDecoder().decode(svg.value)).toContain("<svg");
+  });
 });

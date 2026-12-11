@@ -121,6 +121,32 @@ order: 7
   summary="全881話から HD フレーム・アニメーション GIF・MP4 バイトレンジを即時抽出。"
 />
 
+## コンテキスト連携アセットグラフ＆合成レンダリング API
+
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/context?type=character&slug=son-goku"
+  auth="public"
+  summary="キャラクター・エピソード・漫画・データブック・サントラ・画像 URL（逆引き src）から、構造化データと紐づく画像・動画・SVG・音声アセットを一括解決。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/compose?type=character&slug=son-goku&layout=sheet&theme=nuit&embed=1"
+  auth="public"
+  summary="エンティティデータと画像・動画・鳥山 SVG・音声メタデータを合成し、1回の API 呼び出しでスタンドアロン SVG カード／ポスター／シートを生成（embed=1 でオフライン対応、POST JSON 対応）。"
+/>
+
+## Windows / macOS / Linux 対応 Bun CLI（`curl` 不要）
+
+Windows PowerShell では `curl` が `Invoke-WebRequest` にエイリアスされ失敗しやすいため、クロスプラットフォームの Bun CLI を利用してください：
+
+```bash
+bunx @aphrody-labs/shenron-client context character son-goku
+bunx @aphrody-labs/shenron-client compose character son-goku --layout sheet --embed --out goku-sheet.svg
+```
+
 ## `@aphrody/shenron-client` での利用例
 
 ```ts

@@ -43,4 +43,14 @@ const imageUrl = client.cdn.url("assets/wiki/son-goku.webp");
 const head = await client.cdn.head("assets/wiki/son-goku.webp");
 const rangeBytes = await client.media.episodeVideoRange(875, { start: 0, end: 65535 });
 const interviewUrl = client.media.interviewVideoUrl("toriyama-1995");
+const contextBundle = await client.assets.context({ type: "character", slug: "son-goku" });
+const composedCard = await client.assets.compose({ type: "character", slug: "son-goku", layout: "sheet", embed: 1 });
 ```
+
+## Context-Linked Asset Graph & Cross-Platform CLI (Zero `curl` on Windows)
+
+- `GET https://dragonballfr.com/api/assets/context?type=character&slug=son-goku` (also supports `type=episode|manga|databook|saga|soundtrack`, `q=...`, or reverse image lookup `src=<cdn-url>`): links every image, video, SVG, and audio asset to its full structured Dragon Ball entity data.
+- `GET` / `POST https://dragonballfr.com/api/assets/compose?type=character&slug=son-goku&layout=card|poster|sheet&theme=nuit|jour&embed=1`: renders a standalone visual image (`image/svg+xml`) combining the entity's data + primary image + Toriyama SVG + linked media provenance (`embed=1` inlines the image as base64 for offline viewing).
+- Windows / macOS / Linux CLI (avoids Windows PowerShell `curl` alias issues):
+  - `bunx @aphrody-labs/shenron-client context character son-goku`
+  - `bunx @aphrody-labs/shenron-client compose character son-goku --layout sheet --embed --out goku-sheet.svg`

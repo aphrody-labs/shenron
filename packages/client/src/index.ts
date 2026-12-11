@@ -14,6 +14,9 @@
 import {
   ShenronApiError,
   type ApiResult,
+  type AssetComposeQuery,
+  type AssetContextBundleResponse,
+  type AssetContextQuery,
   type AssetCropQuery,
   type ByteRangeOptions,
   type CanonVerdict,
@@ -1106,6 +1109,17 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
         }),
       episodeClipUrl: (query: EpisodeClipQuery) =>
         buildUrl(baseUrl, "/api/assets/episode-clip", query).toString(),
+      context: (query: AssetContextQuery, reqOpts?: RequestOptions) =>
+        request<AssetContextBundleResponse>("GET", "/api/assets/context", { ...reqOpts, query }),
+      composeUrl: (query: AssetComposeQuery) =>
+        buildUrl(baseUrl, "/api/assets/compose", query).toString(),
+      compose: (query: Omit<AssetComposeQuery, "format">, reqOpts?: RequestOptions) =>
+        binary("/api/assets/compose", { ...reqOpts, query: { ...query, format: "svg" } }),
+      composeJson: (query: Omit<AssetComposeQuery, "format">, reqOpts?: RequestOptions) =>
+        request<AssetContextBundleResponse>("GET", "/api/assets/compose", {
+          ...reqOpts,
+          query: { ...query, format: "json" },
+        }),
     },
 
     mcp: {

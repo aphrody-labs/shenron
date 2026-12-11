@@ -128,6 +128,43 @@ Toutes les ressources visuelles et vidéo de **dragonballfr.com** sont accessibl
   summary="Extrait à la volée une frame HD, un GIF animé ou une plage MP4 (HTTP 206) depuis l'un des 881 épisodes."
 />
 
+## Graphe d'Assets Liés au Contexte & Rendu d'Image Composée
+
+Chaque image, vidéo, SVG et piste audio peut être lié à ses données Dragon Ball et composé en une seule requête en carte visuelle, poster ou fiche multi-assets :
+
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/context?type=character&slug=son-goku"
+  auth="public"
+  summary="Résout n'importe quelle entité (character, episode, manga, databook, saga, soundtrack, recherche q, ou URL d'image src inversée) avec ses données structurées et tous ses assets image, vidéo, SVG et audio."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/compose?type=character&slug=son-goku&layout=sheet&theme=nuit&embed=1"
+  auth="public"
+  summary="Combine les assets liés (image, vidéo, SVG, audio) et le contexte de l'entité pour rendre une image SVG autonome (card, poster ou sheet ; embed=1 embarque l'image en base64 hors-ligne ; POST JSON supporté)."
+/>
+
+## CLI Multiplateforme (Windows PowerShell, macOS & Linux — Sans `curl`)
+
+Sous Windows PowerShell, `curl` est un alias d'`Invoke-WebRequest` qui casse les options habituelles. Utilisez directement la CLI Bun — identique sur Windows, macOS et Linux :
+
+```bash
+# Résoudre une entité + tous ses assets liés (image / vidéo / SVG / audio)
+bunx @aphrody-labs/shenron-client context character son-goku
+
+# Retrouver le contexte et les données d'une image CDN par son URL
+bunx @aphrody-labs/shenron-client context --src "https://cdn.dragonballfr.com/assets/wiki/son-goku.webp"
+
+# Composer et enregistrer une fiche visuelle autonome (image + données + SVG Toriyama)
+bunx @aphrody-labs/shenron-client compose character son-goku --layout sheet --embed --out goku-sheet.svg
+
+# Alternative PowerShell native (sans curl)
+# irm "https://dragonballfr.com/api/assets/context?type=character&slug=son-goku" | ConvertTo-Json -Depth 6
+```
+
 ## Utilisation avec `@aphrody/shenron-client`
 
 ```ts

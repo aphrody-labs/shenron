@@ -13,3 +13,4 @@ export * as gohanUltime from "./gohan-ultime";
 export * as couverture from "./couverture";
 export * from "./model3d";
 export * from "./render";
+export * from "./compose";
