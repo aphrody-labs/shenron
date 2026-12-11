@@ -590,6 +590,14 @@
       "label": "Chronologie",
       "blurb": "La frise temporelle complète du macrocosme"
     },
+    "gallery": {
+      "label": "Galerie",
+      "blurb": "Illustrations officielles, jaquettes et visuels d'archive"
+    },
+    "assets": {
+      "label": "Assets",
+      "blurb": "Sprites, fiches composées, logos et ressources visuelles Dragon Ball"
+    },
     "personnages": {
       "label": "Personnages",
       "blurb": "Du mortel au Kaïōshin"

@@ -127,6 +127,24 @@ const PARTICIPATION_KEYS = new Set(["modifications", "contribuer", "corriger", "
 /** Destinations hors registre : elles ne sont pas refermables, donc pas gatables. */
 const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
   {
+    href: "https://tv.dragonballfr.com/gallery",
+    label: getReferenceTranslations("categories")("gallery.label"),
+    blurb: getReferenceTranslations("categories")("gallery.blurb"),
+    journey: "oeuvres",
+    audience: "public",
+    priority: 0.8,
+    changeFrequency: "weekly",
+  },
+  {
+    href: "/assets",
+    label: getReferenceTranslations("categories")("assets.label"),
+    blurb: getReferenceTranslations("categories")("assets.blurb"),
+    journey: "archives",
+    audience: "public",
+    priority: 0.8,
+    changeFrequency: "weekly",
+  },
+  {
     href: "/catalog",
     label: getReferenceTranslations("catalog")("title"),
     blurb: getReferenceTranslations("catalog")("description"),

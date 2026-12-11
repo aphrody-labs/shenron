@@ -47,6 +47,14 @@ describe("proxy consolidated origin & 308 subdomain redirects", () => {
     const timeline = await proxy(hostRequest("wiki.dragonballfr.com", "/chronologie"));
     expect(timeline.status).toBe(308);
     expect(timeline.headers.get("location")).toBe("https://tv.dragonballfr.com/timeline");
+
+    const gallery = await proxy(hostRequest("wiki.dragonballfr.com", "/gallery"));
+    expect(gallery.status).toBe(308);
+    expect(gallery.headers.get("location")).toBe("https://tv.dragonballfr.com/gallery");
+
+    const galerie = await proxy(hostRequest("wiki.dragonballfr.com", "/galerie"));
+    expect(galerie.status).toBe(308);
+    expect(galerie.headers.get("location")).toBe("https://tv.dragonballfr.com/gallery");
   });
 
   test("tv.dragonballfr.com serves TV routes directly via internal rewrite", async () => {
@@ -79,6 +87,10 @@ describe("proxy consolidated origin & 308 subdomain redirects", () => {
   test("apex /wiki/episodes, /wiki/movies, /wiki/timeline and /tv redirect to tv.dragonballfr.com", async () => {
     const cases: Array<[string, string]> = [
       ["/tv", "https://tv.dragonballfr.com/"],
+      ["/gallery", "https://tv.dragonballfr.com/gallery"],
+      ["/galerie", "https://tv.dragonballfr.com/gallery"],
+      ["/gallery/goku", "https://tv.dragonballfr.com/gallery/goku"],
+      ["/galerie/goku", "https://tv.dragonballfr.com/gallery/goku"],
       ["/wiki/episodes", "https://tv.dragonballfr.com/"],
       ["/wiki/episodes/875", "https://tv.dragonballfr.com/watch/875"],
       ["/wiki/movies", "https://tv.dragonballfr.com/movies"],

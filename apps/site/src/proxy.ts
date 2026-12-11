@@ -24,10 +24,24 @@ const CANONICAL_ORIGIN = CANONICAL_URL.origin;
 const TV_CANONICAL_URL = new URL(TV_URL);
 const TV_HOSTNAME = TV_CANONICAL_URL.hostname.toLowerCase();
 
-/** Map a wiki/apex TV path (`/tv*`, `/episodes*`, `/wiki/episodes*`, `/wiki/movies*`, `/wiki/timeline*`) to `tv.dragonballfr.com`. */
+/** Map a wiki/apex TV path (`/tv*`, `/episodes*`, `/gallery*`, `/galerie*`, `/wiki/episodes*`, `/wiki/movies*`, `/wiki/timeline*`) to `tv.dragonballfr.com`. */
 function apexToTvSubdomainPath(pathname: string): string | null {
   if (pathname === "/tv" || pathname === "/tv/") return "/";
   if (pathname.startsWith("/tv/")) return pathname.slice("/tv".length);
+  if (
+    pathname === "/gallery" ||
+    pathname === "/gallery/" ||
+    pathname === "/galerie" ||
+    pathname === "/galerie/"
+  ) {
+    return "/gallery";
+  }
+  if (pathname.startsWith("/gallery/")) {
+    return `/gallery/${pathname.slice("/gallery/".length)}`;
+  }
+  if (pathname.startsWith("/galerie/")) {
+    return `/gallery/${pathname.slice("/galerie/".length)}`;
+  }
   if (pathname === "/episodes" || pathname === "/episodes/") return "/";
   if (pathname.startsWith("/episodes/")) {
     return `/watch/${pathname.slice("/episodes/".length)}`;
@@ -89,6 +103,7 @@ function handleTvSubdomain(request: NextRequest): NextResponse {
   if (path.startsWith("/films/")) return redirectTv(`/movies/${path.slice("/films/".length)}`);
   if (path === "/chronologie" || path === "/chronologie/") return redirectTv("/timeline");
   if (path === "/galerie" || path === "/galerie/") return redirectTv("/gallery");
+  if (path.startsWith("/galerie/")) return redirectTv(`/gallery/${path.slice("/galerie/".length)}`);
   const epMatch = /^\/episodes?\/(.+)$/.exec(path);
   if (epMatch) return redirectTv(`/watch/${epMatch[1]}`);
   if (path.startsWith("/player/")) return redirectTv(`/watch/${path.slice("/player/".length)}`);
@@ -127,6 +142,11 @@ function subdomainConsolidatedPath(
   if (normalizedHost === `wiki.${CANONICAL_HOSTNAME}`) {
     if (path === "/chronologie" || path === "/timeline")
       return { origin: TV_CANONICAL_URL, path: "/timeline" };
+    if (path === "/galerie" || path === "/gallery")
+      return { origin: TV_CANONICAL_URL, path: "/gallery" };
+    if (path.startsWith("/galerie/"))
+      return { origin: TV_CANONICAL_URL, path: `/gallery/${path.slice("/galerie/".length)}` };
+    if (path.startsWith("/gallery/")) return { origin: TV_CANONICAL_URL, path };
     if (path === "/films" || path === "/movies")
       return { origin: TV_CANONICAL_URL, path: "/movies" };
     if (path.startsWith("/films/"))

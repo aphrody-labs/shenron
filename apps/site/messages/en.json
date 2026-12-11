@@ -590,6 +590,14 @@
       "label": "Timeline",
       "blurb": "Complete canonical macrocosm timeline and eras"
     },
+    "gallery": {
+      "label": "Gallery",
+      "blurb": "Official illustrations, covers and archive artwork"
+    },
+    "assets": {
+      "label": "Assets",
+      "blurb": "Sprites, composed sheets, logos and Dragon Ball visual resources"
+    },
     "personnages": {
       "label": "Characters",
       "blurb": "From mortal warriors to Supreme Kais"

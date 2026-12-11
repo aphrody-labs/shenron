@@ -6,6 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SHELL_HIDDEN_HREFS, isAdminHref, publicShellJourneys } from "@/lib/shell-nav";
+import { sitemapDestinations } from "@/lib/site-map";
+import { MOBILE_MORE_DESTINATIONS } from "@/lib/site-menu";
 import { ALL_ENTRIES } from "@aphrody/shenron-config/wiki-launch";
 
 const source = (relative: string) => readFileSync(path.join(import.meta.dir, relative), "utf8");
@@ -50,5 +52,21 @@ describe("public shell navigation", () => {
     const layout = source("../src/app/admin/layout.tsx");
     expect(layout).toContain("AdminSidebar");
     expect(source("../src/components/admin/AdminSidebar.tsx")).toContain("ShellContextNav");
+  });
+
+  test("gallery and assets are exposed in navigation, mobile sheet, and sitemap", () => {
+    const sitemapHrefs = sitemapDestinations().map((dest) => dest.href);
+    expect(sitemapHrefs).toContain("https://tv.dragonballfr.com/gallery");
+    expect(sitemapHrefs).toContain("/assets");
+
+    const shellHrefs = publicShellJourneys(null).flatMap((journey) =>
+      journey.items.map((item) => item.href),
+    );
+    expect(shellHrefs).toContain("https://tv.dragonballfr.com/gallery");
+    expect(shellHrefs).toContain("/assets");
+
+    const mobileHrefs = MOBILE_MORE_DESTINATIONS.map((dest) => dest.href);
+    expect(mobileHrefs).toContain("https://tv.dragonballfr.com/gallery");
+    expect(mobileHrefs).toContain("/assets");
   });
 });
