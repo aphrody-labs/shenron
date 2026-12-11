@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Badge, Button } from "@cloudflare/kumo";
-import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import {
   Crop,
   Download,
@@ -20,6 +20,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 import type { GalleryItem } from "@/lib/gallery-fuzzy";
+import { toast } from "@/lib/toast";
 
 export interface GalleryCanvasEditorProps {
   item: GalleryItem;
@@ -41,7 +42,12 @@ interface FilterState {
 
 interface EditorPreset {
   id: string;
-  label: string;
+  labelKey:
+    | "canvasPresetOriginal"
+    | "canvasPresetManga"
+    | "canvasPresetToriyama"
+    | "canvasPresetSsj"
+    | "canvasPresetCinema";
   filters: FilterState;
 }
 
@@ -55,35 +61,35 @@ const DEFAULT_FILTERS: FilterState = {
 };
 
 const DB_PRESETS: EditorPreset[] = [
-  { id: "original", label: "Original", filters: DEFAULT_FILTERS },
+  { id: "original", labelKey: "canvasPresetOriginal", filters: DEFAULT_FILTERS },
   {
     id: "manga",
-    label: "Manga N&B",
+    labelKey: "canvasPresetManga",
     filters: { brightness: 108, contrast: 145, saturate: 0, grayscale: 100, sepia: 0, blur: 0 },
   },
   {
     id: "toriyama",
-    label: "Toriyama Chaud",
+    labelKey: "canvasPresetToriyama",
     filters: { brightness: 104, contrast: 112, saturate: 132, grayscale: 0, sepia: 18, blur: 0 },
   },
   {
     id: "ssj",
-    label: "Super Saiyan",
+    labelKey: "canvasPresetSsj",
     filters: { brightness: 112, contrast: 120, saturate: 162, grayscale: 0, sepia: 12, blur: 0 },
   },
   {
     id: "cinema",
-    label: "Cinéma",
+    labelKey: "canvasPresetCinema",
     filters: { brightness: 96, contrast: 126, saturate: 92, grayscale: 0, sepia: 6, blur: 0 },
   },
 ];
 
-const CROP_PRESETS: Array<{ id: CropPreset; label: string; ratio: number | null }> = [
-  { id: "original", label: "Original", ratio: null },
-  { id: "16:9", label: "16:9", ratio: 16 / 9 },
-  { id: "1:1", label: "1:1", ratio: 1 },
-  { id: "4:5", label: "4:5", ratio: 4 / 5 },
-  { id: "9:16", label: "9:16", ratio: 9 / 16 },
+const CROP_PRESETS: Array<{ id: CropPreset; ratio: number | null }> = [
+  { id: "original", ratio: null },
+  { id: "16:9", ratio: 16 / 9 },
+  { id: "1:1", ratio: 1 },
+  { id: "4:5", ratio: 4 / 5 },
+  { id: "9:16", ratio: 9 / 16 },
 ];
 
 const FORMAT_OPTIONS: Array<{ id: OutputFormat; label: string; ext: string }> = [
@@ -98,10 +104,19 @@ const SCALE_OPTIONS = [
   { value: 2, label: "2x" },
 ] as const;
 
+const FILTER_SLIDERS = [
+  { key: "brightness", labelKey: "canvasBrightness", min: 50, max: 180, unit: "%" },
+  { key: "contrast", labelKey: "canvasContrast", min: 50, max: 180, unit: "%" },
+  { key: "saturate", labelKey: "canvasSaturate", min: 0, max: 220, unit: "%" },
+  { key: "grayscale", labelKey: "canvasGrayscale", min: 0, max: 100, unit: "%" },
+  { key: "sepia", labelKey: "canvasSepia", min: 0, max: 100, unit: "%" },
+  { key: "blur", labelKey: "canvasBlur", min: 0, max: 8, unit: "px" },
+] as const;
+
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} o`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} Mo`;
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 function drawStar(
@@ -309,6 +324,7 @@ function renderComposition(
 }
 
 export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanvasEditorProps) {
+  const t = useTranslations("galleryStudio");
   const idPrefix = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -358,9 +374,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
     };
     const onError = () => {
       if (!active) return;
-      setLoadError(
-        "Impossible de charger cette image dans le canvas (CORS ou format non supporté).",
-      );
+      setLoadError(t("canvasLoadError"));
       setLoading(false);
     };
     img.addEventListener("load", onLoad, { once: true });
@@ -371,7 +385,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
       img.removeEventListener("load", onLoad);
       img.removeEventListener("error", onError);
     };
-  }, [sourceUrl]);
+  }, [sourceUrl, t]);
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -433,18 +447,18 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
 
   const exportBlob = useCallback(async (): Promise<Blob> => {
     const canvas = canvasRef.current;
-    if (!canvas) throw new Error("Canvas indisponible");
+    if (!canvas) throw new Error(t("canvasExportError"));
     return new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
         (blob) => {
           if (blob) resolve(blob);
-          else reject(new Error("Échec de l'export canvas"));
+          else reject(new Error(t("canvasExportError")));
         },
         format,
         format === "image/png" ? undefined : quality / 100,
       );
     });
-  }, [format, quality]);
+  }, [format, quality, t]);
 
   const handleReset = () => {
     setRotation(0);
@@ -479,9 +493,11 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success(`Export ${fmtMeta.label} téléchargé (${formatBytes(blob.size)})`);
+      toast.success(
+        t("canvasExportSuccess", { format: fmtMeta.label, size: formatBytes(blob.size) }),
+      );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur d'export");
+      toast.error(err instanceof Error ? err.message : t("canvasExportError"));
     } finally {
       setExporting(false);
     }
@@ -505,28 +521,35 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
       if (!res.ok || !body.ok) {
         throw new Error(body.error || `HTTP ${res.status}`);
       }
-      toast.success("Création publiée dans la galerie communautaire !");
+      toast.success(t("canvasPublishSuccess"));
       onPublished?.();
       onClose();
     } catch (err) {
-      toast.error(`Publication impossible : ${err instanceof Error ? err.message : "erreur"}`);
+      toast.error(
+        t("canvasPublishError", {
+          message: err instanceof Error ? err.message : t("canvasExportError"),
+        }),
+      );
     } finally {
       setPublishing(false);
     }
   };
 
   const formatMeta = FORMAT_OPTIONS.find((f) => f.id === format) ?? FORMAT_OPTIONS[1]!;
+  const dimsText = outputDims
+    ? `${outputDims.width} × ${outputDims.height} px${outputBytes !== null ? ` · ${formatBytes(outputBytes)}` : ""}`
+    : null;
 
   return (
     <dialog
       open
       aria-modal="true"
-      aria-label={`Studio Canvas : ${item.title}`}
+      aria-label={t("canvasDialogAria", { title: item.title })}
       className="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center bg-transparent p-3 text-white sm:p-5"
     >
       <button
         type="button"
-        aria-label="Fermer le studio canvas"
+        aria-label={t("canvasCloseAria")}
         onClick={onClose}
         className="fixed inset-0 bg-black/85 backdrop-blur-xs"
       />
@@ -535,27 +558,24 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <Sparkles className="h-4 w-4 text-[#FF850D]" aria-hidden="true" />
-            <h2 className="text-sm font-bold text-white sm:text-base">
-              Studio Canvas &amp; Convertisseur
-            </h2>
+            <h2 className="text-sm font-bold text-white sm:text-base">{t("canvasTitle")}</h2>
             <Badge variant="secondary">{item.series}</Badge>
             <span className="max-w-[260px] truncate text-xs text-white/60">{item.title}</span>
           </div>
           <div className="flex items-center gap-2">
-            {outputDims && (
+            {dimsText && (
               <span className="rounded-lg border border-white/10 bg-black/40 px-2.5 py-1 font-mono text-xs text-white/80">
-                {outputDims.width} × {outputDims.height} px
-                {outputBytes !== null ? ` · ${formatBytes(outputBytes)}` : ""}
+                {dimsText}
               </span>
             )}
             <Button variant="secondary" size="sm" onClick={handleReset}>
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Réinitialiser
+              {t("canvasReset")}
             </Button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Fermer le studio canvas"
+              aria-label={t("canvasCloseAria")}
               className="rounded-lg p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF850D]"
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -570,7 +590,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
             {loading ? (
               <div className="flex flex-col items-center gap-2 text-sm text-white/70">
                 <Loader2 className="h-6 w-6 animate-spin text-[#FF850D]" aria-hidden="true" />
-                <span>Chargement du média dans le canvas…</span>
+                <span>{t("canvasLoading")}</span>
               </div>
             ) : loadError ? (
               <div className="max-w-md space-y-3 rounded-xl border border-red-500/30 bg-red-950/30 p-4 text-center text-xs text-red-200">
@@ -582,13 +602,13 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF850D] px-3 py-1.5 font-bold text-[#0F0F0F]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Télécharger l&apos;original
+                  {t("canvasDownloadOriginal")}
                 </a>
               </div>
             ) : (
               <canvas
                 ref={canvasRef}
-                aria-label={`Aperçu canvas de ${item.title}`}
+                aria-label={t("canvasPreviewAria", { title: item.title })}
                 className="max-h-[60vh] max-w-full rounded-xl border border-white/10 bg-black/40 object-contain shadow-xl"
               />
             )}
@@ -600,31 +620,31 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
             <section className="space-y-2.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
                 <Crop className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
-                <span>Transformation &amp; Recadrage</span>
+                <span>{t("canvasTransformSection")}</span>
               </div>
               <div className="grid grid-cols-4 gap-1.5">
                 <button
                   type="button"
                   onClick={() => setRotation((r) => (r + 270) % 360)}
-                  aria-label="Pivoter de -90 degrés"
+                  aria-label={t("canvasRotateLeftAria")}
                   className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-black/40 px-2 py-1.5 text-xs text-white/90 hover:bg-white/10"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  -90°
+                  {"-90°"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setRotation((r) => (r + 90) % 360)}
-                  aria-label="Pivoter de +90 degrés"
+                  aria-label={t("canvasRotateRightAria")}
                   className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-black/40 px-2 py-1.5 text-xs text-white/90 hover:bg-white/10"
                 >
                   <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  +90°
+                  {"+90°"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFlipH((v) => !v)}
-                  aria-label="Miroir horizontal"
+                  aria-label={t("canvasFlipHAria")}
                   aria-pressed={flipH}
                   className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs ${
                     flipH
@@ -632,12 +652,13 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                       : "border-white/15 bg-black/40 text-white/90 hover:bg-white/10"
                   }`}
                 >
-                  <FlipHorizontal2 className="h-3.5 w-3.5" aria-hidden="true" />H
+                  <FlipHorizontal2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {"H"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFlipV((v) => !v)}
-                  aria-label="Miroir vertical"
+                  aria-label={t("canvasFlipVAria")}
                   aria-pressed={flipV}
                   className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs ${
                     flipV
@@ -645,7 +666,8 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                       : "border-white/15 bg-black/40 text-white/90 hover:bg-white/10"
                   }`}
                 >
-                  <FlipVertical2 className="h-3.5 w-3.5" aria-hidden="true" />V
+                  <FlipVertical2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {"V"}
                 </button>
               </div>
 
@@ -661,7 +683,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                         : "border border-white/15 bg-black/40 text-white/80 hover:bg-white/10"
                     }`}
                   >
-                    {preset.label}
+                    {preset.id === "original" ? t("canvasPresetOriginal") : preset.id}
                   </button>
                 ))}
               </div>
@@ -672,9 +694,9 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
               >
                 <span className="inline-flex items-center gap-1">
                   <ZoomIn className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
-                  Zoom
+                  {t("canvasZoom")}
                 </span>
-                <span className="font-mono text-white">{zoom.toFixed(2)}x</span>
+                <span className="font-mono text-white">{`${zoom.toFixed(2)}x`}</span>
               </label>
               <input
                 id={`${idPrefix}-zoom`}
@@ -684,7 +706,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                 step={0.05}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
-                aria-label="Zoom du canvas"
+                aria-label={t("canvasZoomAria")}
                 className="w-full accent-[#FF850D]"
               />
             </section>
@@ -693,7 +715,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
             <section className="space-y-2.5 border-t border-white/10 pt-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
                 <Sliders className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
-                <span>Filtres &amp; Préréglages Dragon Ball</span>
+                <span>{t("canvasFiltersSection")}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {DB_PRESETS.map((preset) => (
@@ -710,31 +732,19 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                         : "border border-white/15 bg-black/40 text-white/80 hover:bg-white/10"
                     }`}
                   >
-                    {preset.label}
+                    {t(preset.labelKey)}
                   </button>
                 ))}
               </div>
 
-              {(
-                [
-                  { key: "brightness", label: "Luminosité", min: 50, max: 180, unit: "%" },
-                  { key: "contrast", label: "Contraste", min: 50, max: 180, unit: "%" },
-                  { key: "saturate", label: "Saturation", min: 0, max: 220, unit: "%" },
-                  { key: "grayscale", label: "Noir & Blanc", min: 0, max: 100, unit: "%" },
-                  { key: "sepia", label: "Sépia", min: 0, max: 100, unit: "%" },
-                  { key: "blur", label: "Flou", min: 0, max: 8, unit: "px" },
-                ] as const
-              ).map(({ key, label, min, max, unit }) => (
+              {FILTER_SLIDERS.map(({ key, labelKey, min, max, unit }) => (
                 <div key={key} className="space-y-1">
                   <label
                     htmlFor={`${idPrefix}-${key}`}
                     className="flex items-center justify-between text-xs text-white/75"
                   >
-                    <span>{label}</span>
-                    <span className="font-mono text-white">
-                      {filters[key]}
-                      {unit}
-                    </span>
+                    <span>{t(labelKey)}</span>
+                    <span className="font-mono text-white">{`${filters[key]}${unit}`}</span>
                   </label>
                   <input
                     id={`${idPrefix}-${key}`}
@@ -747,7 +757,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                       setActivePreset("custom");
                       setFilters((prev) => ({ ...prev, [key]: Number(e.target.value) }));
                     }}
-                    aria-label={label}
+                    aria-label={t(labelKey)}
                     className="w-full accent-[#FF850D]"
                   />
                 </div>
@@ -758,10 +768,10 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
             <section className="space-y-2.5 border-t border-white/10 pt-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
                 <Type className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
-                <span>Légende &amp; Filigrane Toriyama</span>
+                <span>{t("canvasOverlaySection")}</span>
               </div>
               <label htmlFor={`${idPrefix}-caption`} className="sr-only">
-                Texte de légende sur le canvas
+                {t("canvasCaptionAria")}
               </label>
               <input
                 id={`${idPrefix}-caption`}
@@ -771,8 +781,8 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                   setCaption(e.target.value);
                   if (e.target.value.trim() && !showCaption) setShowCaption(true);
                 }}
-                placeholder="Légende sur l'image…"
-                aria-label="Texte de légende sur le canvas"
+                placeholder={t("canvasCaptionPlaceholder")}
+                aria-label={t("canvasCaptionAria")}
                 className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white placeholder:text-white/45 focus:border-[#FF850D] focus:outline-hidden"
               />
               <div className="flex flex-wrap gap-3 text-xs text-white/80">
@@ -781,29 +791,27 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                     type="checkbox"
                     checked={showCaption}
                     onChange={(e) => setShowCaption(e.target.checked)}
-                    aria-label="Afficher la barre de légende"
+                    aria-label={t("canvasShowCaptionAria")}
                     className="accent-[#FF850D]"
                   />
-                  <span>Barre de légende</span>
+                  <span>{t("canvasCaptionBar")}</span>
                 </label>
                 <label className="inline-flex cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
                     checked={showWatermark}
                     onChange={(e) => setShowWatermark(e.target.checked)}
-                    aria-label="Afficher le badge Boule 4 étoiles"
+                    aria-label={t("canvasShowWatermarkAria")}
                     className="accent-[#FF850D]"
                   />
-                  <span>Badge 4 étoiles</span>
+                  <span>{t("canvasWatermarkBadge")}</span>
                 </label>
               </div>
             </section>
 
             {/* Export & Format Conversion */}
             <section className="space-y-2.5 border-t border-white/10 pt-3">
-              <div className="text-xs font-semibold text-white/85">
-                Conversion de format &amp; Export
-              </div>
+              <div className="text-xs font-semibold text-white/85">{t("canvasExportSection")}</div>
               <div className="grid grid-cols-3 gap-1.5">
                 {FORMAT_OPTIONS.map((opt) => (
                   <button
@@ -833,7 +841,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                         : "border border-white/15 bg-black/40 text-white/80 hover:bg-white/10"
                     }`}
                   >
-                    Échelle {opt.label}
+                    {t("canvasScaleOption", { scale: opt.label })}
                   </button>
                 ))}
               </div>
@@ -844,8 +852,8 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                     htmlFor={`${idPrefix}-quality`}
                     className="flex items-center justify-between text-xs text-white/75"
                   >
-                    <span>Qualité {formatMeta.label}</span>
-                    <span className="font-mono text-white">{quality}%</span>
+                    <span>{t("canvasQualityLabel", { format: formatMeta.label })}</span>
+                    <span className="font-mono text-white">{`${quality}%`}</span>
                   </label>
                   <input
                     id={`${idPrefix}-quality`}
@@ -855,7 +863,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                     step={5}
                     value={quality}
                     onChange={(e) => setQuality(Number(e.target.value))}
-                    aria-label="Qualité d'export"
+                    aria-label={t("canvasQualityAria")}
                     className="w-full accent-[#FF850D]"
                   />
                 </div>
@@ -870,7 +878,9 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                   className="w-full justify-center"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  {exporting ? "Export…" : `Télécharger (${formatMeta.label})`}
+                  {exporting
+                    ? t("canvasExporting")
+                    : t("canvasDownloadFormat", { format: formatMeta.label })}
                 </Button>
                 <Button
                   variant="secondary"
@@ -880,7 +890,7 @@ export function GalleryCanvasEditor({ item, onClose, onPublished }: GalleryCanva
                   className="w-full justify-center"
                 >
                   <Upload className="h-4 w-4" aria-hidden="true" />
-                  {publishing ? "Publication…" : "Publier dans la galerie"}
+                  {publishing ? t("canvasPublishing") : t("canvasPublishGallery")}
                 </Button>
               </div>
             </section>

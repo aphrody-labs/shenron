@@ -1,7 +1,6 @@
 import { requireAdmin } from "@/lib/session";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { QueryProvider } from "@aphrody/shenron-ui/admin/QueryProvider";
-import { Toaster } from "sonner";
 import { AdminWorkspace } from "@/components/admin/AdminWorkspace";
 import type { Metadata } from "next";
 
@@ -31,7 +30,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <QueryProvider>
       <AdminSidebar />
       <AdminWorkspace>{children}</AdminWorkspace>
-      <Toaster richColors position="bottom-right" />
     </QueryProvider>
   );
 }

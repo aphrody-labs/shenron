@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge, Button } from "@cloudflare/kumo";
-import { Toaster, toast } from "sonner";
+import { useTranslations } from "next-intl";
 import {
   ArrowUpDown,
   Check,
@@ -39,6 +39,7 @@ import type {
   GallerySearchResponse,
   GallerySort,
 } from "@/lib/gallery-fuzzy";
+import { toast } from "@/lib/toast";
 
 export interface TvGalleryViewProps {
   initialData: GallerySearchResponse;
@@ -50,27 +51,27 @@ type QuickFormat = "png" | "webp" | "jpeg";
 
 const KIND_FILTERS: Array<{
   id: "all" | GalleryMediaKind;
-  label: string;
+  labelKey: "kindAll" | "kindImage" | "kindVideo" | "kindSvg" | "kindCommunity";
   Icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "all", label: "Tout", Icon: Sparkles },
-  { id: "image", label: "Images", Icon: ImageIcon },
-  { id: "video", label: "Vidéos & GIFs", Icon: Film },
-  { id: "svg", label: "SVG Toriyama", Icon: FileCode2 },
-  { id: "community", label: "Communauté", Icon: Users },
+  { id: "all", labelKey: "kindAll", Icon: Sparkles },
+  { id: "image", labelKey: "kindImage", Icon: ImageIcon },
+  { id: "video", labelKey: "kindVideo", Icon: Film },
+  { id: "svg", labelKey: "kindSvg", Icon: FileCode2 },
+  { id: "community", labelKey: "kindCommunity", Icon: Users },
 ];
 
-const BUCKET_LABELS: Record<string, string> = {
-  wiki: "Wiki",
-  tv: "TV & Épisodes",
-  manga: "Tomes Manga",
-  databooks: "Databooks & Interviews",
-  games: "Jeux vidéo",
-  news: "Actualités",
-  "toriyama-svg": "SVG Toriyama",
-  community: "Communauté",
-  assets: "Assets CDN",
-  orphan: "Non servis / Orphelins",
+const BUCKET_LABEL_KEYS: Record<string, string> = {
+  wiki: "bucketWiki",
+  tv: "bucketTv",
+  manga: "bucketManga",
+  databooks: "bucketDatabooks",
+  games: "bucketGames",
+  news: "bucketNews",
+  "toriyama-svg": "bucketToriyamaSvg",
+  community: "bucketCommunity",
+  assets: "bucketAssets",
+  orphan: "bucketOrphan",
 };
 
 const BUCKET_ORDER = [
@@ -86,25 +87,25 @@ const BUCKET_ORDER = [
   "orphan",
 ] as const;
 
-const ENTITY_LABELS: Record<string, string> = {
-  character: "Personnages",
-  episode: "Épisodes",
-  movie: "Films & OAV",
-  manga: "Tomes Manga",
-  databook: "Databooks",
-  interview: "Interviews",
-  transformation: "Transformations",
-  saga: "Sagas",
-  game: "Jeux vidéo",
-  item: "Objets",
-  dragon: "Dragons",
-  location: "Lieux",
-  voice_actor: "Seiyū / Voix",
-  news: "Actualités",
-  asset: "Assets CDN",
-  orphan: "Orphelins (non servis)",
-  svg: "SVG Toriyama",
-  community: "Communauté",
+const ENTITY_LABEL_KEYS: Record<string, string> = {
+  character: "entityCharacter",
+  episode: "entityEpisode",
+  movie: "entityMovie",
+  manga: "entityManga",
+  databook: "entityDatabook",
+  interview: "entityInterview",
+  transformation: "entityTransformation",
+  saga: "entitySaga",
+  game: "entityGame",
+  item: "entityItem",
+  dragon: "entityDragon",
+  location: "entityLocation",
+  voice_actor: "entityVoiceActor",
+  news: "entityNews",
+  asset: "entityAsset",
+  orphan: "entityOrphan",
+  svg: "entitySvg",
+  community: "entityCommunity",
 };
 
 const ENTITY_ORDER: GalleryEntityType[] = [
@@ -137,15 +138,40 @@ const SERIES_LABELS: Record<string, string> = {
   DB_DAIMA: "Daima",
 };
 
-const SORT_OPTIONS: Array<{ id: GallerySort; label: string }> = [
-  { id: "relevance", label: "Pertinence (Fuzzy)" },
-  { id: "newest", label: "Plus récents" },
-  { id: "oldest", label: "Plus anciens" },
-  { id: "title_asc", label: "Titre A → Z" },
-  { id: "title_desc", label: "Titre Z → A" },
-  { id: "series", label: "Par série" },
-  { id: "entity", label: "Par type" },
+const UPLOAD_SERIES_OPTIONS = [
+  { id: "DB", label: "Dragon Ball" },
+  { id: "DBZ", label: "Dragon Ball Z" },
+  { id: "DBGT", label: "Dragon Ball GT" },
+  { id: "DBKAI", label: "Dragon Ball Kai" },
+  { id: "DBS", label: "Dragon Ball Super" },
+  { id: "DB_DAIMA", label: "Dragon Ball Daima" },
+] as const;
+
+const SORT_OPTIONS: Array<{
+  id: GallerySort;
+  labelKey:
+    | "sortRelevance"
+    | "sortNewest"
+    | "sortOldest"
+    | "sortTitleAsc"
+    | "sortTitleDesc"
+    | "sortSeries"
+    | "sortEntity";
+}> = [
+  { id: "relevance", labelKey: "sortRelevance" },
+  { id: "newest", labelKey: "sortNewest" },
+  { id: "oldest", labelKey: "sortOldest" },
+  { id: "title_asc", labelKey: "sortTitleAsc" },
+  { id: "title_desc", labelKey: "sortTitleDesc" },
+  { id: "series", labelKey: "sortSeries" },
+  { id: "entity", labelKey: "sortEntity" },
 ];
+
+const VIEW_MODES = [
+  { id: "grid", labelKey: "viewGrid", Icon: LayoutGrid },
+  { id: "list", labelKey: "viewList", Icon: List },
+  { id: "mosaic", labelKey: "viewMosaic", Icon: Grid2x2 },
+] as const;
 
 const LIMIT_OPTIONS = [48, 60, 96, 120] as const;
 
@@ -160,9 +186,7 @@ const QUICK_CHIPS = [
   "DBZ",
 ] as const;
 
-function entityLabel(entityType: string): string {
-  return ENTITY_LABELS[entityType] ?? entityType;
-}
+const QUICK_FORMATS: QuickFormat[] = ["png", "webp", "jpeg"];
 
 function buildPageNumbers(current: number, total: number): Array<number | "ellipsis"> {
   if (total <= 7) {
@@ -187,11 +211,7 @@ async function quickConvertImage(item: GalleryItem, target: QuickFormat): Promis
     const el = new Image();
     el.crossOrigin = "anonymous";
     el.addEventListener("load", () => resolve(el), { once: true });
-    el.addEventListener(
-      "error",
-      () => reject(new Error("Chargement CORS impossible pour ce média")),
-      { once: true },
-    );
+    el.addEventListener("error", () => reject(new Error("CORS")), { once: true });
     el.src = src;
   });
 
@@ -199,7 +219,7 @@ async function quickConvertImage(item: GalleryItem, target: QuickFormat): Promis
   canvas.width = img.naturalWidth || 1200;
   canvas.height = img.naturalHeight || 800;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Contexte canvas indisponible");
+  if (!ctx) throw new Error("Canvas");
   if (target === "jpeg") {
     ctx.fillStyle = "#0F0F0F";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -208,7 +228,7 @@ async function quickConvertImage(item: GalleryItem, target: QuickFormat): Promis
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error("Échec de conversion"))),
+      (b) => (b ? resolve(b) : reject(new Error("Blob"))),
       mime,
       target === "png" ? undefined : 0.92,
     );
@@ -230,6 +250,7 @@ async function quickConvertImage(item: GalleryItem, target: QuickFormat): Promis
 }
 
 export function TvGalleryView({ initialData }: TvGalleryViewProps) {
+  const t = useTranslations("galleryStudio");
   const idPrefix = useId();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -264,6 +285,22 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
   const [uploadTags, setUploadTags] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+
+  const resolveEntityLabel = useCallback(
+    (entityType: string): string => {
+      const key = ENTITY_LABEL_KEYS[entityType];
+      return key ? t(key) : entityType;
+    },
+    [t],
+  );
+
+  const resolveBucketLabel = useCallback(
+    (bucketId: string): string => {
+      const key = BUCKET_LABEL_KEYS[bucketId];
+      return key ? t(key) : bucketId;
+    },
+    [t],
+  );
 
   const fetchGallery = useCallback(
     async (opts: {
@@ -362,7 +399,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
     const bySeries = data.facets?.bySeries ?? {};
     const extras = Object.keys(bySeries)
       .filter((k) => k !== "all" && !known.includes(k) && (bySeries[k] ?? 0) > 0)
-      .sort();
+      .toSorted();
     return [...known, ...extras].map((id) => ({
       id,
       label: SERIES_LABELS[id] ?? id,
@@ -375,15 +412,15 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
     const known: string[] = [...BUCKET_ORDER];
     const extras = Object.keys(byBucket)
       .filter((k) => k !== "all" && !known.includes(k) && (byBucket[k] ?? 0) > 0)
-      .sort();
+      .toSorted();
     return [...known, ...extras]
       .map((id) => ({
         id,
-        label: BUCKET_LABELS[id] ?? id,
+        label: resolveBucketLabel(id),
         count: byBucket[id] ?? 0,
       }))
       .filter((entry) => entry.count > 0 || bucket === entry.id);
-  }, [data.facets?.byBucket, bucket]);
+  }, [data.facets?.byBucket, bucket, resolveBucketLabel]);
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
@@ -414,12 +451,12 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
     [displayedItems, selectedIds],
   );
 
-  const handleCopyUrl = async (url: string, label = "URL CDN copiée") => {
+  const handleCopyUrl = async (url: string, label?: string) => {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success(label);
+      toast.success(label ?? t("urlCopied"));
     } catch {
-      toast.error("Impossible d'accéder au presse-papiers");
+      toast.error(t("clipboardError"));
     }
   };
 
@@ -428,9 +465,9 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
     setConvertingId(token);
     try {
       await quickConvertImage(item, format);
-      toast.success(`${item.title} converti en ${format.toUpperCase()}`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Conversion impossible");
+      toast.success(t("convertedSuccess", { title: item.title, format: format.toUpperCase() }));
+    } catch {
+      toast.error(t("convertError"));
     } finally {
       setConvertingId(null);
     }
@@ -457,7 +494,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
   const handlePublicUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uploadFile) {
-      setUploadStatus("Sélectionnez une image PNG, JPEG, WebP ou GIF.");
+      setUploadStatus(t("selectImageError"));
       return;
     }
     setUploading(true);
@@ -467,7 +504,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
       form.append("file", uploadFile);
       form.append("title", uploadTitle || uploadFile.name);
       form.append("series", uploadSeries);
-      form.append("author", uploadAuthor || "Communauté DBFR");
+      form.append("author", uploadAuthor || t("uploadAuthorPlaceholder"));
       form.append("tags", uploadTags);
 
       const res = await fetch("/api/gallery/upload", { method: "POST", body: form });
@@ -475,7 +512,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
       if (!res.ok || !body.ok) {
         throw new Error(body.error || `HTTP ${res.status}`);
       }
-      toast.success("Image publiée dans la galerie publique !");
+      toast.success(t("uploadSuccess"));
       handleUploadFilePick(null);
       setUploadTitle("");
       setUploadTags("");
@@ -497,9 +534,9 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
         limit,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "échec upload";
-      setUploadStatus(`Erreur : ${msg}`);
-      toast.error(`Upload échoué : ${msg}`);
+      const msg = err instanceof Error ? err.message : "upload";
+      setUploadStatus(t("errorPrefix", { message: msg }));
+      toast.error(t("uploadFailed", { message: msg }));
     } finally {
       setUploading(false);
     }
@@ -520,14 +557,20 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const linkedOptions = [
+    { id: "all" as const, label: t("linkedAll"), count: linkedCounts.all, Icon: null },
+    { id: "linked" as const, label: t("linkedOnly"), count: linkedCounts.linked, Icon: Link2 },
+    { id: "orphan" as const, label: t("linkedOrphan"), count: linkedCounts.orphan, Icon: Unlink2 },
+  ];
+
   return (
     <TvPageFrame
       active="gallery"
       headerAction={
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="primary">{data.total} médias</Badge>
+          <Badge variant="primary">{t("mediaCount", { count: data.total })}</Badge>
           {linkedCounts.orphan > 0 && (
-            <Badge variant="secondary">{linkedCounts.orphan} orphelins</Badge>
+            <Badge variant="secondary">{t("orphanCount", { count: linkedCounts.orphan })}</Badge>
           )}
           <Button
             variant="primary"
@@ -538,41 +581,29 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
             }}
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
-            <span>Uploader un média</span>
+            <span>{t("uploadMedia")}</span>
           </Button>
         </div>
       }
     >
-      <Toaster position="bottom-right" theme="dark" richColors />
-
       {/* Cinema Studio Header */}
       <header className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-white/10 bg-[#141210]/90 px-5 py-4 shadow-lg">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-              Galerie &amp; Studio Média Dragon Ball
+              {t("title")}
             </h1>
-            <Badge variant="secondary">Corpus complet · Canvas · PNG / WebP / JPEG</Badge>
+            <Badge variant="secondary">{t("capabilitiesBadge")}</Badge>
           </div>
-          <p className="text-xs text-white/65 sm:text-sm">
-            Couvre 100 % des tomes manga, databooks, interviews, épisodes, fiches wiki, icônes SVG
-            Toriyama et assets CDN non servis ailleurs — avec filtres à facettes dynamiques et
-            studio Canvas intégré.
-          </p>
+          <p className="text-xs text-white/65 sm:text-sm">{t("subtitle")}</p>
         </div>
 
         {/* View Mode Switcher */}
         <fieldset
-          aria-label="Mode d'affichage de la galerie"
+          aria-label={t("viewModeAria")}
           className="inline-flex items-center rounded-xl border border-white/15 bg-black/50 p-1"
         >
-          {(
-            [
-              { id: "grid", label: "Grille", Icon: LayoutGrid },
-              { id: "list", label: "Liste", Icon: List },
-              { id: "mosaic", label: "Mosaïque", Icon: Grid2x2 },
-            ] as const
-          ).map(({ id, label, Icon }) => (
+          {VIEW_MODES.map(({ id, labelKey, Icon }) => (
             <button
               key={id}
               type="button"
@@ -585,7 +616,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
               }`}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{label}</span>
+              <span>{t(labelKey)}</span>
             </button>
           ))}
         </fieldset>
@@ -593,7 +624,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
 
       {/* Smart Search, Dynamic Facets & Complete Sort Toolbar */}
       <section
-        aria-label="Recherche, filtres à facettes et tri de la galerie"
+        aria-label={t("toolbarAria")}
         className="space-y-3 rounded-2xl border border-white/10 bg-[#141210]/90 p-4 shadow-lg"
       >
         {/* Row 1: Smart Fuzzy Search + Entity Facet + Sort + Per-page */}
@@ -604,7 +635,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
               aria-hidden="true"
             />
             <label htmlFor={`${idPrefix}-search`} className="sr-only">
-              Recherche intelligente dans la galerie Dragon Ball
+              {t("searchAria")}
             </label>
             <input
               ref={searchInputRef}
@@ -617,8 +648,8 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 setPage(1);
                 if (next.trim() && sort !== "relevance") setSort("relevance");
               }}
-              placeholder="Recherche fuzzy (raccourci / : gokou, tome 1, databook, interview, namek, scouter)..."
-              aria-label="Recherche intelligente dans la galerie Dragon Ball"
+              placeholder={t("searchPlaceholder")}
+              aria-label={t("searchAria")}
               className="w-full rounded-xl border border-white/15 bg-black/55 py-2.5 pl-10 pr-16 text-sm text-white placeholder:text-white/45 focus:border-[#FF850D] focus:outline-hidden"
             />
             {query ? (
@@ -628,38 +659,38 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                   setQuery("");
                   setPage(1);
                 }}
-                aria-label="Effacer la recherche"
+                aria-label={t("clearSearch")}
                 className="absolute right-2.5 top-2 rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : (
               <kbd className="pointer-events-none absolute right-3 top-2.5 hidden rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-white/50 sm:inline">
-                /
+                {"/"}
               </kbd>
             )}
           </div>
 
           <label className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white/80">
-            <span className="text-white/55">Entité</span>
+            <span className="text-white/55">{t("entityLabel")}</span>
             <select
               value={entity}
               onChange={(e) => {
                 setEntity(e.target.value as EntityFilter);
                 setPage(1);
               }}
-              aria-label="Filtrer par type d'entité"
+              aria-label={t("entityFilterAria")}
               className="bg-transparent text-xs font-semibold text-white focus:outline-hidden"
             >
               <option value="all" className="bg-[#141210] text-white">
-                Tous ({data.total})
+                {t("allCount", { count: data.total })}
               </option>
               {ENTITY_ORDER.map((id) => {
                 const count = entityCounts[id] ?? 0;
                 if (count === 0 && entity !== id) return null;
                 return (
                   <option key={id} value={id} className="bg-[#141210] text-white">
-                    {entityLabel(id)} ({count})
+                    {t("optionCount", { label: resolveEntityLabel(id), count })}
                   </option>
                 );
               })}
@@ -674,26 +705,26 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 setSort(e.target.value as GallerySort);
                 setPage(1);
               }}
-              aria-label="Trier les médias"
+              aria-label={t("sortAria")}
               className="bg-transparent text-xs font-semibold text-white focus:outline-hidden"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id} className="bg-[#141210] text-white">
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white/80">
-            <span className="text-white/55">Par page</span>
+            <span className="text-white/55">{t("perPageLabel")}</span>
             <select
               value={limit}
               onChange={(e) => {
                 setLimit(Number(e.target.value));
                 setPage(1);
               }}
-              aria-label="Nombre de médias par page"
+              aria-label={t("perPageAria")}
               className="bg-transparent font-mono text-xs font-semibold text-white focus:outline-hidden"
             >
               {LIMIT_OPTIONS.map((n) => (
@@ -707,7 +738,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
 
         {/* Row 2: Quick Search Suggestion Chips */}
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="mr-1 text-white/50">Suggestions :</span>
+          <span className="mr-1 text-white/50">{t("suggestionsLabel")}</span>
           {QUICK_CHIPS.map((chip) => (
             <button
               key={chip}
@@ -733,7 +764,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
           <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
             <span className="inline-flex items-center gap-1 pr-1 text-xs text-white/55">
               <Layers className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
-              Collections :
+              {t("collectionsLabel")}
             </span>
             <button
               type="button"
@@ -748,7 +779,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                   : "border border-white/10 bg-white/5 text-white/75 hover:bg-white/10"
               }`}
             >
-              Toutes
+              {t("allCollections")}
             </button>
             {bucketEntries.map((entry) => (
               <button
@@ -775,7 +806,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
         {/* Row 4: Media Kind Pills + Linked/Orphan Filter + Series Pills */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            {KIND_FILTERS.map(({ id, label, Icon }) => (
+            {KIND_FILTERS.map(({ id, labelKey, Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -791,7 +822,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{label}</span>
+                <span>{t(labelKey)}</span>
                 <span className="font-mono text-[11px] opacity-75">
                   {data.facets?.byKind?.[id] ?? data.counts[id]}
                 </span>
@@ -800,18 +831,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
 
             <span className="hidden h-4 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
 
-            {(
-              [
-                { id: "all", label: "Tous statuts", count: linkedCounts.all, Icon: null },
-                { id: "linked", label: "Liés au site", count: linkedCounts.linked, Icon: Link2 },
-                {
-                  id: "orphan",
-                  label: "Non servis / Orphelins",
-                  count: linkedCounts.orphan,
-                  Icon: Unlink2,
-                },
-              ] as const
-            ).map(({ id, label, count, Icon }) => (
+            {linkedOptions.map(({ id, label, count, Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -847,7 +867,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                   : "border border-white/10 bg-white/5 text-white/75 hover:bg-white/10"
               }`}
             >
-              Toutes séries
+              {t("allSeries")}
             </button>
             {seriesEntries.map((s) => (
               <button
@@ -876,9 +896,14 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
           <div className="flex flex-wrap items-center gap-3">
             <span>
               {loading
-                ? "Recherche en cours…"
-                : `${displayedItems.length} affichés · ${data.total} résultats (page ${currentPage}/${totalPages})`}
-              {query ? ` pour « ${query} » (fuzzy actif)` : ""}
+                ? t("searching")
+                : t("resultsSummary", {
+                    shown: displayedItems.length,
+                    total: data.total,
+                    page: currentPage,
+                    totalPages,
+                  })}
+              {query ? t("fuzzyForQuery", { query }) : ""}
             </span>
             {hasActiveFilters && (
               <button
@@ -887,7 +912,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 className="inline-flex items-center gap-1 rounded-md border border-[#FF850D]/40 bg-[#FF850D]/10 px-2 py-0.5 text-xs font-semibold text-[#FF850D] hover:bg-[#FF850D]/20"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                Réinitialiser les filtres
+                {t("resetFilters")}
               </button>
             )}
           </div>
@@ -897,7 +922,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
             rel="noreferrer"
             className="font-mono text-[11px] text-[#FF850D] hover:underline"
           >
-            API JSON /api/gallery
+            {t("apiLinkLabel")}
           </a>
         </div>
       </section>
@@ -905,23 +930,23 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
       {/* Gallery Content: Empty / Grid / List / Mosaic */}
       {displayedItems.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-[#141210]/80 p-12 text-center text-sm text-white/70">
-          <p>Aucun média trouvé pour ces critères.</p>
+          <p>{t("emptyState")}</p>
           <div className="flex flex-wrap gap-2">
             {hasActiveFilters && (
               <Button variant="secondary" size="sm" onClick={resetAllFilters}>
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Réinitialiser les filtres
+                {t("resetFilters")}
               </Button>
             )}
             <Button variant="primary" size="sm" onClick={() => setUploadOpen(true)}>
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              Uploader un média
+              {t("uploadMedia")}
             </Button>
           </div>
         </div>
       ) : viewMode === "grid" ? (
         <section
-          aria-label="Grille des médias"
+          aria-label={t("gridAria")}
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         >
           {displayedItems.map((item) => {
@@ -940,7 +965,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                   <button
                     type="button"
                     onClick={() => setLightboxItem(item)}
-                    aria-label={`Ouvrir ${item.title} en grand`}
+                    aria-label={t("openLargeAria", { title: item.title })}
                     className="h-full w-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF850D]"
                   >
                     <img
@@ -954,7 +979,9 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                     type="button"
                     onClick={() => toggleSelect(item.id)}
                     aria-label={
-                      isChecked ? `Désélectionner ${item.title}` : `Sélectionner ${item.title}`
+                      isChecked
+                        ? t("deselectAria", { title: item.title })
+                        : t("selectAria", { title: item.title })
                     }
                     aria-pressed={isChecked}
                     className={`absolute left-2.5 top-2.5 inline-flex h-6 w-6 items-center justify-center rounded-md border transition ${
@@ -966,11 +993,11 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <span className="pointer-events-none absolute bottom-2 left-2.5 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] font-bold text-[#FF850D]">
-                    {item.kind === "video" ? "VIDÉO / GIF" : item.kind.toUpperCase()}
+                    {item.kind === "video" ? t("videoGifBadge") : item.kind.toUpperCase()}
                   </span>
                   {isOrphan && (
                     <span className="pointer-events-none absolute bottom-2 right-2.5 rounded-md border border-amber-400/40 bg-black/85 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
-                      ORPHELIN
+                      {t("orphanBadge")}
                     </span>
                   )}
                   <span className="pointer-events-none absolute right-2.5 top-2.5 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] text-white/90">
@@ -984,16 +1011,18 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60">
                     <span className="rounded bg-white/10 px-1.5 py-0.5 text-white/80">
-                      {entityLabel(item.entityType)}
+                      {resolveEntityLabel(item.entityType)}
                     </span>
                     <span className="font-mono text-[10px] text-white/45">{item.mimeType}</span>
-                    {item.author && <span className="truncate">par {item.author}</span>}
+                    {item.author && (
+                      <span className="truncate">{t("byAuthor", { author: item.author })}</span>
+                    )}
                   </div>
 
                   {/* Quick Convert Strip */}
                   <div className="flex items-center gap-1 pt-0.5 text-[11px]">
-                    <span className="text-white/45">Convertir :</span>
-                    {(["png", "webp", "jpeg"] as const).map((fmt) => (
+                    <span className="text-white/45">{t("convertLabel")}</span>
+                    {QUICK_FORMATS.map((fmt) => (
                       <button
                         key={fmt}
                         type="button"
@@ -1007,8 +1036,8 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                     <button
                       type="button"
                       onClick={() => void handleCopyUrl(item.url)}
-                      aria-label={`Copier l'URL CDN de ${item.title}`}
-                      title="Copier l'URL CDN"
+                      aria-label={t("copyCdnUrlAria", { title: item.title })}
+                      title={t("copyCdnUrlTitle")}
                       className="ml-auto rounded p-1 text-white/55 hover:bg-white/10 hover:text-white"
                     >
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1023,15 +1052,15 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                       className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#FF850D] px-2.5 py-1.5 text-xs font-bold text-[#0F0F0F] transition hover:brightness-110"
                     >
                       <Paintbrush className="h-3.5 w-3.5" aria-hidden="true" />
-                      Éditer / Canvas
+                      {t("editCanvas")}
                     </button>
                     <a
                       href={item.downloadUrl}
                       download
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={`Télécharger ${item.title}`}
-                      title="Télécharger l'original"
+                      aria-label={t("downloadAria", { title: item.title })}
+                      title={t("downloadOriginalTitle")}
                       className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/10"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1041,8 +1070,8 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                       download={`${item.id}-card.svg`}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={`Télécharger la carte SVG de ${item.title}`}
-                      title="Carte contextuelle SVG autonome"
+                      aria-label={t("cardSvgAria", { title: item.title })}
+                      title={t("cardSvgTitle")}
                       className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/10"
                     >
                       <Sparkles className="h-3.5 w-3.5 text-[#FF850D]" aria-hidden="true" />
@@ -1055,21 +1084,21 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
         </section>
       ) : viewMode === "list" ? (
         <section
-          aria-label="Liste détaillée des médias"
+          aria-label={t("listAria")}
           className="overflow-x-auto rounded-2xl border border-white/10 bg-[#141210]/90 shadow-lg"
         >
           <table className="w-full min-w-[820px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-white/10 text-white/55">
                 <th className="w-10 px-3 py-3">
-                  <span className="sr-only">Sélection</span>
+                  <span className="sr-only">{t("colSelection")}</span>
                 </th>
-                <th className="px-3 py-3 font-semibold">Média</th>
-                <th className="px-3 py-3 font-semibold">Entité</th>
-                <th className="px-3 py-3 font-semibold">Série</th>
-                <th className="px-3 py-3 font-semibold">Format</th>
-                <th className="px-3 py-3 font-semibold">Tags</th>
-                <th className="px-3 py-3 text-right font-semibold">Actions Studio</th>
+                <th className="px-3 py-3 font-semibold">{t("colMedia")}</th>
+                <th className="px-3 py-3 font-semibold">{t("colEntity")}</th>
+                <th className="px-3 py-3 font-semibold">{t("colSeries")}</th>
+                <th className="px-3 py-3 font-semibold">{t("colFormat")}</th>
+                <th className="px-3 py-3 font-semibold">{t("colTags")}</th>
+                <th className="px-3 py-3 text-right font-semibold">{t("colActions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
@@ -1086,7 +1115,9 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                         type="button"
                         onClick={() => toggleSelect(item.id)}
                         aria-label={
-                          isChecked ? `Désélectionner ${item.title}` : `Sélectionner ${item.title}`
+                          isChecked
+                            ? t("deselectAria", { title: item.title })
+                            : t("selectAria", { title: item.title })
                         }
                         aria-pressed={isChecked}
                         className={`inline-flex h-5 w-5 items-center justify-center rounded border ${
@@ -1115,13 +1146,17 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                             {item.title}
                           </div>
                           <div className="flex items-center gap-1.5 text-[11px] text-white/50">
-                            {item.author && <span>par {item.author}</span>}
-                            {isOrphan && <span className="text-amber-300">· non servi</span>}
+                            {item.author && <span>{t("byAuthor", { author: item.author })}</span>}
+                            {isOrphan && (
+                              <span className="text-amber-300">{t("unservedLabel")}</span>
+                            )}
                           </div>
                         </div>
                       </button>
                     </td>
-                    <td className="px-3 py-2.5 text-white/80">{entityLabel(item.entityType)}</td>
+                    <td className="px-3 py-2.5 text-white/80">
+                      {resolveEntityLabel(item.entityType)}
+                    </td>
                     <td className="px-3 py-2.5 font-mono text-white/85">{item.series}</td>
                     <td className="px-3 py-2.5 font-mono text-[11px] text-white/60">
                       {item.mimeType}
@@ -1146,21 +1181,21 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                           className="inline-flex items-center gap-1 rounded-lg bg-[#FF850D] px-2.5 py-1 text-[11px] font-bold text-[#0F0F0F] hover:brightness-110"
                         >
                           <Paintbrush className="h-3 w-3" aria-hidden="true" />
-                          Canvas
+                          {t("canvasShort")}
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleQuickConvert(item, "webp")}
                           className="rounded-lg border border-white/15 px-2 py-1 font-mono text-[10px] text-white/85 hover:bg-white/10"
                         >
-                          WebP
+                          {"WebP"}
                         </button>
                         <a
                           href={item.downloadUrl}
                           download
                           target="_blank"
                           rel="noreferrer"
-                          aria-label={`Télécharger ${item.title}`}
+                          aria-label={t("downloadAria", { title: item.title })}
                           className="rounded-lg border border-white/15 p-1.5 text-white/85 hover:bg-white/10"
                         >
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1169,7 +1204,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                           href={item.contextUrl}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label={`Contexte JSON de ${item.title}`}
+                          aria-label={t("jsonContextAria", { title: item.title })}
                           className="rounded-lg border border-white/15 p-1.5 text-white/85 hover:bg-white/10"
                         >
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1184,7 +1219,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
         </section>
       ) : (
         <section
-          aria-label="Mosaïque visuelle des médias"
+          aria-label={t("mosaicAria")}
           className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
         >
           {displayedItems.map((item) => (
@@ -1195,7 +1230,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
               <button
                 type="button"
                 onClick={() => setLightboxItem(item)}
-                aria-label={`Ouvrir ${item.title}`}
+                aria-label={t("openItemAria", { title: item.title })}
                 className="h-full w-full"
               >
                 <img
@@ -1213,7 +1248,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                     <button
                       type="button"
                       onClick={() => setEditorItem(item)}
-                      aria-label={`Éditer ${item.title} dans le canvas`}
+                      aria-label={t("editCanvasAria", { title: item.title })}
                       className="rounded bg-[#FF850D] p-1 text-[#0F0F0F]"
                     >
                       <Paintbrush className="h-3 w-3" aria-hidden="true" />
@@ -1223,7 +1258,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                       download
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={`Télécharger ${item.title}`}
+                      aria-label={t("downloadAria", { title: item.title })}
                       className="rounded bg-white/15 p-1 text-white hover:bg-white/25"
                     >
                       <Download className="h-3 w-3" aria-hidden="true" />
@@ -1239,13 +1274,10 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
       {/* Real Server-backed Pagination Bar */}
       {totalPages > 1 && (
         <nav
-          aria-label="Pagination de la galerie"
+          aria-label={t("paginationAria")}
           className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#141210]/90 px-4 py-3 text-xs text-white/75"
         >
-          <span>
-            Page <strong className="text-white">{currentPage}</strong> sur{" "}
-            <strong className="text-white">{totalPages}</strong> · {data.total} médias
-          </span>
+          <span>{t("pageSummary", { page: currentPage, totalPages, total: data.total })}</span>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -1254,12 +1286,15 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
               className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black/40 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Précédent
+              {t("previous")}
             </button>
             {pageNumbers.map((entry, idx) =>
               entry === "ellipsis" ? (
-                <span key={`e-${idx}`} className="px-1.5 text-white/45">
-                  …
+                <span
+                  key={idx === 1 ? "ellipsis-start" : "ellipsis-end"}
+                  className="px-1.5 text-white/45"
+                >
+                  {"…"}
                 </span>
               ) : (
                 <button
@@ -1283,7 +1318,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
               onClick={() => goToPage(currentPage + 1)}
               className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black/40 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
             >
-              Suivant
+              {t("next")}
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
@@ -1293,22 +1328,22 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
       {/* Multi-select Batch Bar */}
       {selectedItems.length > 0 && (
         <section
-          aria-label="Actions groupées sur la sélection"
+          aria-label={t("batchAria")}
           className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-[#FF850D]/50 bg-[#141210]/95 px-4 py-2.5 text-xs text-white shadow-2xl backdrop-blur-xs"
         >
-          <Badge variant="primary">{selectedItems.length} sélectionnés</Badge>
+          <Badge variant="primary">{t("selectedCount", { count: selectedItems.length })}</Badge>
           <Button
             variant="secondary"
             size="sm"
             onClick={() =>
               void handleCopyUrl(
                 selectedItems.map((i) => i.url).join("\n"),
-                `${selectedItems.length} URLs CDN copiées`,
+                t("urlsCopied", { count: selectedItems.length }),
               )
             }
           >
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            Copier URLs CDN
+            {t("copyCdnUrls")}
           </Button>
           <Button
             variant="secondary"
@@ -1319,19 +1354,19 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
             }}
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            Ouvrir contexte
+            {t("openContext")}
           </Button>
           <button
             type="button"
             onClick={() => setSelectedIds(displayedItems.map((i) => i.id))}
             className="rounded-lg px-2 py-1 text-white/75 hover:bg-white/10 hover:text-white"
           >
-            Tout sélectionner
+            {t("selectAll")}
           </button>
           <button
             type="button"
             onClick={() => setSelectedIds([])}
-            aria-label="Vider la sélection"
+            aria-label={t("clearSelectionAria")}
             className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -1349,7 +1384,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
         >
           <button
             type="button"
-            aria-label="Fermer l'aperçu"
+            aria-label={t("closePreviewAria")}
             onClick={() => setLightboxItem(null)}
             className="fixed inset-0 bg-black/85 backdrop-blur-xs"
           />
@@ -1358,10 +1393,9 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
               <div className="min-w-0">
                 <h2 className="text-lg font-bold text-white">{lightboxItem.title}</h2>
                 <p className="mt-0.5 font-mono text-xs text-[#FF850D]">
-                  {entityLabel(lightboxItem.entityType)} · {lightboxItem.series} ·{" "}
-                  {lightboxItem.mimeType}
-                  {lightboxItem.linked === false ? " · non servi ailleurs" : ""}
-                  {lightboxIndex >= 0 ? ` · ${lightboxIndex + 1}/${displayedItems.length}` : ""}
+                  {`${resolveEntityLabel(lightboxItem.entityType)} · ${lightboxItem.series} · ${lightboxItem.mimeType}${
+                    lightboxItem.linked === false ? t("unservedElsewhere") : ""
+                  }${lightboxIndex >= 0 ? ` · ${lightboxIndex + 1}/${displayedItems.length}` : ""}`}
                 </p>
               </div>
               <div className="flex items-center gap-1">
@@ -1376,7 +1410,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                           ];
                         if (prev) setLightboxItem(prev);
                       }}
-                      aria-label="Média précédent"
+                      aria-label={t("prevMediaAria")}
                       className="rounded-lg p-1.5 text-white/75 hover:bg-white/10 hover:text-white"
                     >
                       <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -1387,7 +1421,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                         const next = displayedItems[(lightboxIndex + 1) % displayedItems.length];
                         if (next) setLightboxItem(next);
                       }}
-                      aria-label="Média suivant"
+                      aria-label={t("nextMediaAria")}
                       className="rounded-lg p-1.5 text-white/75 hover:bg-white/10 hover:text-white"
                     >
                       <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -1397,7 +1431,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 <button
                   type="button"
                   onClick={() => setLightboxItem(null)}
-                  aria-label="Fermer l'aperçu"
+                  aria-label={t("closePreviewAria")}
                   className="rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
@@ -1438,7 +1472,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                     }}
                     className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs text-white/75 hover:border-[#FF850D] hover:text-[#FF850D]"
                   >
-                    #{tag}
+                    {`#${tag}`}
                   </button>
                 ))}
               </div>
@@ -1455,7 +1489,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 }}
               >
                 <Paintbrush className="h-4 w-4" aria-hidden="true" />
-                Éditer / Canvas
+                {t("editCanvas")}
               </Button>
               <a
                 href={lightboxItem.downloadUrl}
@@ -1465,9 +1499,9 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                Original
+                {t("original")}
               </a>
-              {(["png", "webp", "jpeg"] as const).map((fmt) => (
+              {QUICK_FORMATS.map((fmt) => (
                 <button
                   key={fmt}
                   type="button"
@@ -1485,7 +1519,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
               >
                 <Sparkles className="h-4 w-4 text-[#FF850D]" aria-hidden="true" />
-                Fiche SVG
+                {t("svgSheet")}
               </a>
               <a
                 href={lightboxItem.contextUrl}
@@ -1494,7 +1528,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-3.5 py-2 text-xs font-semibold text-white/85 hover:bg-white/10"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                JSON Contexte
+                {t("jsonContext")}
               </a>
               <button
                 type="button"
@@ -1502,7 +1536,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                 className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs text-white/80 hover:bg-white/10"
               >
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                Copier URL
+                {t("copyUrl")}
               </button>
             </div>
           </div>
@@ -1540,12 +1574,12 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
         <dialog
           open
           aria-modal="true"
-          aria-label="Uploader un média dans la galerie"
+          aria-label={t("uploadDialogAria")}
           className="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center bg-transparent p-4 text-white"
         >
           <button
             type="button"
-            aria-label="Fermer la fenêtre d'upload"
+            aria-label={t("closeUploadAria")}
             onClick={() => setUploadOpen(false)}
             className="fixed inset-0 bg-black/85 backdrop-blur-xs"
           />
@@ -1554,20 +1588,17 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
             className="relative z-10 w-full max-w-lg space-y-4 rounded-2xl border border-white/15 bg-[#141210] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white">Uploader un média dans la galerie</h2>
+              <h2 className="text-lg font-bold text-white">{t("uploadDialogTitle")}</h2>
               <button
                 type="button"
                 onClick={() => setUploadOpen(false)}
-                aria-label="Fermer la fenêtre d'upload"
+                aria-label={t("closeUploadAria")}
                 className="rounded-lg p-1 text-white/70 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <p className="text-xs text-white/65">
-              Formats vérifiés par signature binaire : PNG, JPEG, WebP, GIF. Stocké sur le CDN R2 et
-              lié automatiquement à l&apos;API contextuelle.
-            </p>
+            <p className="text-xs text-white/65">{t("uploadHint")}</p>
 
             {/* Drag-and-Drop Zone */}
             <label
@@ -1592,7 +1623,7 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
               {uploadPreviewUrl ? (
                 <img
                   src={uploadPreviewUrl}
-                  alt="Aperçu du fichier à uploader"
+                  alt={t("uploadPreviewAlt")}
                   className="max-h-36 rounded-lg object-contain"
                 />
               ) : (
@@ -1600,15 +1631,18 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
               )}
               <span className="text-xs font-medium text-white/85">
                 {uploadFile
-                  ? `${uploadFile.name} (${(uploadFile.size / 1024).toFixed(1)} Ko)`
-                  : "Glissez-déposez une image ici ou cliquez pour choisir"}
+                  ? t("uploadFileInfo", {
+                      name: uploadFile.name,
+                      kb: (uploadFile.size / 1024).toFixed(1),
+                    })
+                  : t("uploadDropzonePrompt")}
               </span>
               <input
                 id={`${idPrefix}-upload-file`}
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={(e) => handleUploadFilePick(e.target.files?.[0] ?? null)}
-                aria-label="Fichier image à uploader"
+                aria-label={t("uploadFileAria")}
                 className="hidden"
               />
             </label>
@@ -1619,16 +1653,16 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                   htmlFor={`${idPrefix}-upload-title`}
                   className="mb-1 block text-xs text-white/75"
                 >
-                  Titre du média
+                  {t("uploadTitleLabel")}
                 </label>
                 <input
                   id={`${idPrefix}-upload-title`}
                   type="text"
                   value={uploadTitle}
                   onChange={(e) => setUploadTitle(e.target.value)}
-                  placeholder="Ex: Son Goku Super Saiyan Namek"
+                  placeholder={t("uploadTitlePlaceholder")}
                   required
-                  aria-label="Titre du média"
+                  aria-label={t("uploadTitleLabel")}
                   className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white focus:border-[#FF850D] focus:outline-hidden"
                 />
               </div>
@@ -1639,21 +1673,20 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                     htmlFor={`${idPrefix}-upload-series`}
                     className="mb-1 block text-xs text-white/75"
                   >
-                    Série
+                    {t("uploadSeriesLabel")}
                   </label>
                   <select
                     id={`${idPrefix}-upload-series`}
                     value={uploadSeries}
                     onChange={(e) => setUploadSeries(e.target.value)}
-                    aria-label="Série Dragon Ball"
+                    aria-label={t("uploadSeriesAria")}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white focus:border-[#FF850D] focus:outline-hidden"
                   >
-                    <option value="DB">Dragon Ball</option>
-                    <option value="DBZ">Dragon Ball Z</option>
-                    <option value="DBGT">Dragon Ball GT</option>
-                    <option value="DBKAI">Dragon Ball Kai</option>
-                    <option value="DBS">Dragon Ball Super</option>
-                    <option value="DB_DAIMA">Dragon Ball Daima</option>
+                    {UPLOAD_SERIES_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
@@ -1661,15 +1694,15 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                     htmlFor={`${idPrefix}-upload-author`}
                     className="mb-1 block text-xs text-white/75"
                   >
-                    Pseudo / Crédit
+                    {t("uploadAuthorLabel")}
                   </label>
                   <input
                     id={`${idPrefix}-upload-author`}
                     type="text"
                     value={uploadAuthor}
                     onChange={(e) => setUploadAuthor(e.target.value)}
-                    placeholder="Communauté DBFR"
-                    aria-label="Pseudo ou crédit auteur"
+                    placeholder={t("uploadAuthorPlaceholder")}
+                    aria-label={t("uploadAuthorAria")}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white focus:border-[#FF850D] focus:outline-hidden"
                   />
                 </div>
@@ -1680,15 +1713,15 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                   htmlFor={`${idPrefix}-upload-tags`}
                   className="mb-1 block text-xs text-white/75"
                 >
-                  Tags (séparés par virgules)
+                  {t("uploadTagsLabel")}
                 </label>
                 <input
                   id={`${idPrefix}-upload-tags`}
                   type="text"
                   value={uploadTags}
                   onChange={(e) => setUploadTags(e.target.value)}
-                  placeholder="goku, namek, fanart"
-                  aria-label="Tags séparés par virgules"
+                  placeholder={t("uploadTagsPlaceholder")}
+                  aria-label={t("uploadTagsAria")}
                   className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white focus:border-[#FF850D] focus:outline-hidden"
                 />
               </div>
@@ -1698,11 +1731,11 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="secondary" size="sm" onClick={() => setUploadOpen(false)}>
-                Annuler
+                {t("cancel")}
               </Button>
               <Button variant="primary" size="sm" type="submit" disabled={uploading}>
                 <Upload className="h-4 w-4" aria-hidden="true" />
-                {uploading ? "Envoi…" : "Publier"}
+                {uploading ? t("sending") : t("publish")}
               </Button>
             </div>
           </form>
