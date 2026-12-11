@@ -3,9 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { PageShell } from "@/components/kit";
+import { JsonLd } from "@/components/JsonLd";
 import { T, TNumber } from "@/components/T";
 import { PublicOpenDataPanel } from "@/components/wiki/PublicOpenDataPanel";
 import { readCdnPage } from "@/lib/cdn-catalog";
+import { SITE_URL } from "@/lib/config";
 import { getDictionary } from "@/lib/i18n";
 import { ogMeta } from "@/lib/og";
 import { getPublicDbCatalog } from "@/lib/public-db-catalog";
@@ -67,8 +69,28 @@ export default async function AssetsHubPage() {
   const rootFolders =
     cdn?.page.entries.filter((entry) => entry.mime === "inode/directory").slice(0, 18) ?? [];
 
+  const assetsCanonical = `${SITE_URL}/assets`;
+  const collectionSchema = {
+    "@context": "https://schema.org" as const,
+    "@type": "CollectionPage" as const,
+    name: frAssets.title,
+    description: frAssets.subtitle,
+    url: assetsCanonical,
+    isPartOf: { "@type": "WebSite" as const, name: "Dragon Ball France", url: SITE_URL },
+  };
+  const breadcrumbSchema = {
+    "@context": "https://schema.org" as const,
+    "@type": "BreadcrumbList" as const,
+    itemListElement: [
+      { "@type": "ListItem" as const, position: 1, name: "Dragon Ball France", item: SITE_URL },
+      { "@type": "ListItem" as const, position: 2, name: frAssets.title, item: assetsCanonical },
+    ],
+  };
+
   return (
     <PageShell rhythm="loose" className="space-y-12">
+      <JsonLd data={collectionSchema} />
+      <JsonLd data={breadcrumbSchema} />
       <PageHeader
         eyebrow={<T k="assetsPage.eyebrow" />}
         title={<T k="assetsPage.title" />}

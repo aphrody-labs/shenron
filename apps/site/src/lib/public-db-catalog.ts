@@ -170,7 +170,9 @@ export interface PublicDbCatalogPayload {
 export const getPublicDbCatalog = cache(async (): Promise<PublicDbCatalogPayload> => {
   const [counts, corpus] = await Promise.all([dbUniverse.counts(), getPublicCorpusStats()]);
   const siteOrigin = SITE_URL.replace(/\/+$/, "");
-  const apiOrigin = API_URL.replace(/\/+$/, "");
+  const rawApiOrigin = API_URL.replace(/\/+$/, "");
+  const apiOrigin =
+    rawApiOrigin === "https://bot.dragonballfr.com" ? "https://api.dragonballfr.com" : rawApiOrigin;
   const cdnOrigin = DEFAULT_PUBLIC_ORIGINS.cdn.replace(/\/+$/, "");
 
   const tables: PublicDbTableEntry[] = PUBLIC_DB_TABLES.map((meta) => {
@@ -206,7 +208,7 @@ export const getPublicDbCatalog = cache(async (): Promise<PublicDbCatalogPayload
     tables,
     corpus,
     endpoints: {
-      publicDb: `${siteOrigin}/api/public/db`,
+      publicDb: `${siteOrigin}/api/catalog/db`,
       catalog: `${siteOrigin}/api/catalog`,
       openapi: `${siteOrigin}/api/openapi.json`,
       v1Base: `${apiOrigin}/api/v1/`,

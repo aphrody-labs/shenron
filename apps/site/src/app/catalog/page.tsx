@@ -32,7 +32,7 @@ export default async function CatalogIndex() {
         <Link href="/assets" className="dbz-button inline-flex">
           <T k="assetsPage.eyebrow" />
         </Link>
-        <Link href="/api/public/db" prefetch={false} className="dbz-button inline-flex">
+        <Link href="/api/catalog/db" prefetch={false} className="dbz-button inline-flex">
           <T k="openData.links.publicDb" />
         </Link>
       </div>

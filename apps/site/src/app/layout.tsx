@@ -179,9 +179,31 @@ export default async function RootLayout({
         <link rel="preconnect" href={CDN_ORIGIN} />
         <link rel="preconnect" href={CDN_ORIGIN} crossOrigin="anonymous" />
         <link rel="dns-prefetch" href={CDN_ORIGIN} />
-        <link rel="preconnect" href={API_ORIGIN} />
-        <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href={API_ORIGIN} />
+        <link
+          rel="preconnect"
+          href={
+            API_ORIGIN === "https://bot.dragonballfr.com"
+              ? "https://api.dragonballfr.com"
+              : API_ORIGIN
+          }
+        />
+        <link
+          rel="preconnect"
+          href={
+            API_ORIGIN === "https://bot.dragonballfr.com"
+              ? "https://api.dragonballfr.com"
+              : API_ORIGIN
+          }
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="dns-prefetch"
+          href={
+            API_ORIGIN === "https://bot.dragonballfr.com"
+              ? "https://api.dragonballfr.com"
+              : API_ORIGIN
+          }
+        />
         <link rel="dns-prefetch" href="https://comic.dragonballcn.com" />
         <link rel="dns-prefetch" href="https://s4.anilist.co" />
         <link rel="dns-prefetch" href={DISCORD_CDN} />

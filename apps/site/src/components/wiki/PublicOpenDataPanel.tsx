@@ -27,7 +27,7 @@ export function PublicOpenDataPanel({
   showTables?: boolean;
 }) {
   const links: OpenDataLink[] = [
-    { key: "publicDb", href: "/api/public/db", displayPath: "/api/public/db" },
+    { key: "publicDb", href: "/api/catalog/db", displayPath: "/api/catalog/db" },
     {
       key: "publicApi",
       href: catalog.endpoints.v1Base,
