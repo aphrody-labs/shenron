@@ -2,7 +2,6 @@
 import { isCurrentUserAdmin } from "@/lib/session";
 import { AdminMediaQueryError, readAdminMediaLibrary } from "@/lib/admin-media-library";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const json = (body: unknown, status = 200) =>

@@ -1122,6 +1122,27 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
         }),
     },
 
+    gallery: {
+      search: (
+        query?: {
+          q?: string;
+          kind?: "all" | "image" | "video" | "svg" | "community";
+          series?: string;
+          entity?: string;
+          sort?: "relevance" | "newest" | "oldest" | "title_asc" | "title_desc";
+          limit?: number;
+          offset?: number;
+        },
+        reqOpts?: RequestOptions,
+      ) => request<Record<string, unknown>>("GET", "/api/gallery", { ...reqOpts, query }),
+    },
+
+    protocols: (reqOpts?: RequestOptions) =>
+      request<Record<string, unknown>>("GET", "/api/v1/protocols", reqOpts),
+
+    publicDb: (reqOpts?: RequestOptions) =>
+      request<Record<string, unknown>>("GET", "/api/public/db", reqOpts),
+
     mcp: {
       card: (reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>("GET", "/.well-known/mcp.json", reqOpts),

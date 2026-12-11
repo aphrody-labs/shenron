@@ -6,7 +6,7 @@
 
 export const TV_ORIGIN = "https://tv.dragonballfr.com";
 
-export type TvSection = "episodes" | "movies" | "timeline";
+export type TvSection = "episodes" | "movies" | "timeline" | "gallery";
 
 /** Map an episode series code (`DB`, `DBZ`, `DBS`, `DBGT`, `DB_DAIMA`) to its matching movie category. */
 export function movieSeriesForEpisodeSeries(seriesCode: string | null | undefined): string | null {

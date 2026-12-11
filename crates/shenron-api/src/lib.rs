@@ -13,6 +13,7 @@ pub mod auth;
 pub mod bot_rpc;
 pub mod db;
 pub mod discord;
+pub mod downloader;
 pub mod env;
 pub mod front;
 mod http;
@@ -34,7 +35,10 @@ use axum::{
 };
 use serde_json::json;
 use shenron_lexicon::Lexicon;
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::{
+    compression::CompressionLayer,
+    cors::{Any, CorsLayer},
+};
 
 use crate::{
     bot_rpc::{BotMemoryFallback, SharedBotFallback},
@@ -56,6 +60,8 @@ pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("get", "/api/health"),
     ("get", "/api/health/check"),
     ("get", "/api/v1/health"),
+    ("get", "/api/v1/protocols"),
+    ("post", "/api/v1/assets/probe"),
     ("get", "/api/v1/auth/status"),
     ("get", "/api/v1/providers/status"),
     ("get", "/api/v1/env/diagnostics"),
@@ -376,6 +382,8 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .route("/api/internal/bot/rpc", post(bot_rpc::handle_bot_rpc))
         .route("/assets/wiki/{category}/{filename}", get(v1::handle_wiki_upload_asset))
         .route("/vendor/hls.min.js", get(v1::handle_vendor_hls))
+        .route("/api/v1/protocols", get(downloader::handle_protocols))
+        .route("/api/v1/assets/probe", post(downloader::handle_asset_probe))
         .with_state(state.clone());
 
     if let Some(lexicon) = ports.lexicon {
@@ -411,7 +419,10 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         });
     }
 
-    api.layer(cors).layer(middleware::from_fn(front::subdomain_redirect_middleware))
+    api.layer(CompressionLayer::new())
+        .layer(cors)
+        .layer(middleware::from_fn(downloader::http3_alt_svc_middleware))
+        .layer(middleware::from_fn(front::subdomain_redirect_middleware))
 }
 
 fn ok(policy: &str) -> Response {

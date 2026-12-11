@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
+import { Image as ImageIcon } from "lucide-react";
 import { Film, Historique, Tv } from "@aphrody/shenron-ui/icones";
 import { isTvHostname, resolveTvHref, type TvSection } from "@/lib/tv";
 import {
@@ -54,6 +55,12 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
       href: resolveTvHref(isTvHost, "/timeline"),
       label: tCategories("chronologie.label"),
       Icon: Historique,
+    },
+    {
+      id: "gallery" as const,
+      href: resolveTvHref(isTvHost, "/gallery"),
+      label: "Galerie",
+      Icon: ImageIcon,
     },
   ];
 

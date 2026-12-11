@@ -13750,5 +13750,39 @@
     "profile": {
       "label": "プレイヤープロフィール"
     }
+  },
+  "openData": {
+    "eyebrow": "オープンデータ",
+    "title": "ドラゴンボールDB・公開API・CDN",
+    "subtitle": "公開テーブル、メディア、アセットグラフは認証なしで読み取り専用アクセス可能です。",
+    "totalRecords": "{tables}テーブルに{count}件の公開レコードを収録",
+    "tablesHeading": "公開テーブル一覧（リアルタイム）",
+    "endpointsHeading": "公開エンドポイント",
+    "links": {
+      "publicDb": "公開DB JSON",
+      "publicApi": "REST API v1",
+      "openApi": "OpenAPI仕様",
+      "assetsContext": "コンテキスト連動アセットAPI",
+      "gallery": "メディアギャラリーAPI",
+      "cdn": "公開CDN",
+      "cdnBrowser": "CDNアセットブラウザ",
+      "mcp": "MCPサーバー",
+      "catalog": "カタログエクスプローラー"
+    }
+  },
+  "assetsPage": {
+    "eyebrow": "メディア・CDN",
+    "title": "ドラゴンボール公開アセット",
+    "subtitle": "公開CDN、コンテキスト連動アセットグラフ、SVGカード合成API、メディアギャラリーを探索できます。",
+    "cdnFiles": "CDNに{count}件のファイルを公開中",
+    "browseCdn": "CDNディレクトリを参照",
+    "openCdnRoot": "CDNを直接開く",
+    "endpointsTitle": "読み取り専用アセットAPI",
+    "contextDesc": "キャラクター・エピソード・漫画・データブック・画像URLから関連アセットを解決します。",
+    "composeDesc": "百科事典データからSVGカードやシートを生成します。",
+    "svgDesc": "ドラゴンボールの世界観に着想を得たベクターアイコン・エンブレム群。",
+    "galleryDesc": "公開メディア（画像・動画・表紙・フレーム）のページ分割インデックス。",
+    "rootFolders": "CDNルートフォルダ",
+    "unavailable": "CDNインデックスは一時的に利用できません。"
   }
 }

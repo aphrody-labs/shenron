@@ -5,6 +5,10 @@ import Link from "next/link";
 import { Bouclier, Bulle, Etincelle, Groupe, Livre, Recompense } from "@aphrody/shenron-ui/icones";
 import { DISCORD_INVITE } from "@/lib/config";
 import { T } from "@/components/T";
+import { PublicOpenDataPanel } from "@/components/wiki/PublicOpenDataPanel";
+import { getPublicDbCatalog } from "@/lib/public-db-catalog";
+
+export const revalidate = 300;
 
 /** The original manga runs to 42 volumes: a fact of the work, kept out of the catalogue. */
 const MANGA_VOLUMES = 42;
@@ -16,7 +20,8 @@ export const metadata = {
   alternates: { canonical: "/about" },
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const publicDb = await getPublicDbCatalog();
   return (
     <>
       <PageHero
@@ -153,6 +158,9 @@ export default function AboutPage() {
             </div>
           </div>
         </section>
+
+        {/* Données ouvertes & API publique */}
+        <PublicOpenDataPanel catalog={publicDb} showTables />
 
         {/* Appel à l'action */}
         <section className="text-center space-y-6 max-w-xl mx-auto py-8">

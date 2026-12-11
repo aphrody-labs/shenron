@@ -8,7 +8,9 @@ import { getPublicActivitySafe, prettyPath } from "@/lib/analytics";
 import { ogMeta } from "@/lib/og";
 import { T, TNumber } from "@/components/T";
 import { PublicCorpusStats } from "@/components/wiki/PublicCorpusStats";
+import { PublicOpenDataPanel } from "@/components/wiki/PublicOpenDataPanel";
 import { getPublicCorpusStats } from "@/lib/public-corpus-stats";
+import { getPublicDbCatalog } from "@/lib/public-db-catalog";
 
 // `getShenronStats` (bot, live) → 30 s. La section audience (getPublicActivity)
 // n'expose que des agrégats NON-SENSIBLES → CDN/ISR-safe (aucun cookie/header,
@@ -29,10 +31,11 @@ export const metadata: Metadata = {
 };
 
 export default async function StatsPage() {
-  const [stats, activity, corpusCounts] = await Promise.all([
+  const [stats, activity, corpusCounts, publicDb] = await Promise.all([
     getShenronStats(),
     getPublicActivitySafe(),
     getPublicCorpusStats(),
+    getPublicDbCatalog(),
   ]);
   const maxViews = Math.max(1, ...activity.popularPages.map((p) => p.views));
 
@@ -94,6 +97,10 @@ export default async function StatsPage() {
         <T k="corpusStats.title" />
       </h2>
       <PublicCorpusStats counts={corpusCounts} />
+
+      <div className="mt-12">
+        <PublicOpenDataPanel catalog={publicDb} showTables />
+      </div>
 
       {/* --- Activité du site (audience web, anonymisée) --- */}
       <h2 className="font-saiyan text-2xl text-dbz-orange uppercase mt-14 mb-2">

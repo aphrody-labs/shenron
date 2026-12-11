@@ -133,6 +133,13 @@ const ADMIN_LINKS: AdminLink[] = [
     section: "site",
   },
   {
+    href: "/admin/assets",
+    label: "Assets & Fichiers",
+    description: "Serveur de fichiers R2, images, vidéos, SVG et uploads",
+    icon: <ImageIcon className="h-4 w-4" />,
+    section: "site",
+  },
+  {
     href: "/admin/sync",
     label: "Synchronisation",
     description: "Synchroniser Discord ↔ base de données",

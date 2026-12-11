@@ -13750,5 +13750,39 @@
     "profile": {
       "label": "Profil joueur"
     }
+  },
+  "openData": {
+    "eyebrow": "Données ouvertes",
+    "title": "Base Dragon Ball, API publique & CDN",
+    "subtitle": "Toutes les tables publiques, les médias et le graphe d'assets sont accessibles en lecture seule sans authentification.",
+    "totalRecords": "{count} fiches publiques indexées dans {tables} tables",
+    "tablesHeading": "Tables publiques en direct",
+    "endpointsHeading": "Points d'accès publics",
+    "links": {
+      "publicDb": "Catalogue DB JSON",
+      "publicApi": "API REST v1",
+      "openApi": "Spécification OpenAPI",
+      "assetsContext": "Graphe d'assets contextuel",
+      "gallery": "Galerie médias API",
+      "cdn": "CDN public",
+      "cdnBrowser": "Explorateur d'assets CDN",
+      "mcp": "Serveur MCP",
+      "catalog": "Explorateur du catalogue"
+    }
+  },
+  "assetsPage": {
+    "eyebrow": "Médiathèque & CDN",
+    "title": "Assets publics Dragon Ball",
+    "subtitle": "Explorez le CDN public, le graphe contextuel d'images, le compositeur de cartes SVG et la galerie médias.",
+    "cdnFiles": "{count} fichiers publiés sur le CDN",
+    "browseCdn": "Parcourir l'arborescence CDN",
+    "openCdnRoot": "Ouvrir le CDN direct",
+    "endpointsTitle": "APIs d'assets en lecture seule",
+    "contextDesc": "Résout un personnage, épisode, manga, databook ou URL d'image vers toutes ses ressources liées.",
+    "composeDesc": "Génère des cartes et fiches SVG prêtes à l'emploi depuis les données de l'encyclopédie.",
+    "svgDesc": "Bibliothèque d'icônes et éléments vectoriels inspirés de l'univers Dragon Ball.",
+    "galleryDesc": "Index paginé des médias publics (images, vidéos, couvertures, frames).",
+    "rootFolders": "Dossiers racine du CDN",
+    "unavailable": "L'index CDN est momentanément indisponible."
   }
 }

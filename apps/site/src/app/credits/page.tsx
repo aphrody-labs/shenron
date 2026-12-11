@@ -4,7 +4,11 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import type { Metadata } from "next";
 import { DISCORD_INVITE } from "@/lib/config";
 import { T } from "@/components/T";
+import { PublicOpenDataPanel } from "@/components/wiki/PublicOpenDataPanel";
+import { getPublicDbCatalog } from "@/lib/public-db-catalog";
 import { CreditsRightsLead, CreditsSubtitle } from "./CreditsText";
+
+export const revalidate = 300;
 
 /** The takedown delay is a commitment: it lives here, not in the catalogue. */
 const TAKEDOWN_HOURS = 48;
@@ -73,7 +77,10 @@ const DATA_SOURCES = [
 ];
 
 const TECH = [
-  { name: "Next.js 15", link: "https://nextjs.org" },
+  { name: "Next.js / Vinext", link: "https://nextjs.org" },
+  { name: "Bun", link: "https://bun.sh" },
+  { name: "Rust / Axum", link: "https://github.com/tokio-rs/axum" },
+  { name: "Cloudflare Workers & R2", link: "https://workers.cloudflare.com" },
   { name: "Tailwind CSS v4", link: "https://tailwindcss.com" },
   {
     name: "Google Sans Flex (Google Fonts)",
@@ -87,7 +94,8 @@ const TECH = [
   { name: "Drizzle ORM", link: "https://orm.drizzle.team" },
 ];
 
-export default function CreditsPage() {
+export default async function CreditsPage() {
+  const publicDb = await getPublicDbCatalog();
   return (
     <PageShell width="narrow" rhythm="loose">
       <PageHeader
@@ -177,6 +185,10 @@ export default function CreditsPage() {
             </a>
           ))}
         </div>
+      </section>
+
+      <section className="mb-16">
+        <PublicOpenDataPanel catalog={publicDb} />
       </section>
 
       <section

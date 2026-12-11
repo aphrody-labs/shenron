@@ -13750,5 +13750,39 @@
     "profile": {
       "label": "Player profile"
     }
+  },
+  "openData": {
+    "eyebrow": "Open Data",
+    "title": "Dragon Ball Database, Public API & CDN",
+    "subtitle": "All public tables, media, and the asset graph are available read-only without authentication.",
+    "totalRecords": "{count} public records indexed across {tables} tables",
+    "tablesHeading": "Live public tables",
+    "endpointsHeading": "Public endpoints",
+    "links": {
+      "publicDb": "Public DB JSON",
+      "publicApi": "REST API v1",
+      "openApi": "OpenAPI Spec",
+      "assetsContext": "Asset Context Graph",
+      "gallery": "Media Gallery API",
+      "cdn": "Public CDN",
+      "cdnBrowser": "CDN Asset Browser",
+      "mcp": "MCP Server",
+      "catalog": "Catalog Explorer"
+    }
+  },
+  "assetsPage": {
+    "eyebrow": "Media & CDN",
+    "title": "Public Dragon Ball Assets",
+    "subtitle": "Browse the public CDN, context-linked asset graph, SVG card composer, and media gallery.",
+    "cdnFiles": "{count} published files on the CDN",
+    "browseCdn": "Browse CDN directory tree",
+    "openCdnRoot": "Open direct CDN",
+    "endpointsTitle": "Read-only asset APIs",
+    "contextDesc": "Resolves any character, episode, manga, databook, or image URL to all linked assets.",
+    "composeDesc": "Renders ready-to-use SVG cards and sheets from encyclopedia records.",
+    "svgDesc": "Vector icon and emblem library inspired by the Dragon Ball universe.",
+    "galleryDesc": "Paginated index of public media (images, videos, covers, frames).",
+    "rootFolders": "CDN root folders",
+    "unavailable": "The CDN index is temporarily unavailable."
   }
 }
