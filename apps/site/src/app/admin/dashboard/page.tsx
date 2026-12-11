@@ -7,128 +7,168 @@ import {
   Activity,
   ArrowUpRight,
   BookOpen,
+  Bot,
   CircleAlert,
   Coins,
   Command,
-  Cpu,
   Database,
-  MessageSquare,
+  Globe,
+  HardDrive,
   Layers,
+  MessageSquare,
+  Palette,
+  PanelsTopLeft,
   Radio,
   RefreshCw,
   Server,
   Settings,
-  PanelsTopLeft,
   Shield,
+  Swords,
   TrendingUp,
   Users,
 } from "lucide-react";
 import { api } from "@/lib/admin-api";
-import { formatBytes } from "@/lib/admin-format";
-import { type BotSummary } from "@/components/admin/BotSelector";
 import { AdminPageHeader } from "@aphrody/shenron-ui/admin";
 import styles from "./Dashboard.module.css";
-import { NativePipelinePanel } from "@/components/admin/NativePipelinePanel";
-
 import {
   DashboardBots,
-  DashboardMonitoring,
-  DashboardTotals,
   DashboardLive,
+  DashboardMonitoring,
+  DashboardPipeline,
+  DashboardTotals,
   dashboardHealthy,
+  totalCatalogItems,
+  type CatalogCountsData,
+  type DashboardBot,
   type LiveDashboardResponse,
   type LiveService,
 } from "@/lib/admin-dashboard";
 
-async function getLiveDashboard(signal: AbortSignal): Promise<LiveDashboardResponse> {
-  const response = await fetch("/api/admin/dashboard-live", { cache: "no-store", signal });
+async function getLiveDashboard(
+  signal: AbortSignal,
+  fresh = false,
+): Promise<LiveDashboardResponse> {
+  const url = fresh ? "/api/admin/dashboard-live?fresh=1" : "/api/admin/dashboard-live";
+  const response = await fetch(url, { cache: "no-store", signal });
   if (!response.ok) throw new Error(`Live dashboard probe unavailable (HTTP ${response.status})`);
   return DashboardLive.parse(await response.json());
 }
 
-function formatDuration(ms: number, locale: string): string {
-  if (!Number.isFinite(ms) || ms < 0) return "—";
-  const seconds = Math.floor(ms / 1000);
-  const unit =
-    seconds >= 86400 ? "day" : seconds >= 3600 ? "hour" : seconds >= 60 ? "minute" : "second";
-  const divisor = { day: 86400, hour: 3600, minute: 60, second: 1 }[unit];
-  return new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit,
-    unitDisplay: "short",
-    maximumFractionDigits: 1,
-  }).format(seconds / divisor);
-}
+type QuickActionItem = {
+  href: string;
+  namespace: "adminDashboard" | "adminDesign";
+  label: string;
+  description: string;
+  icon: typeof PanelsTopLeft;
+};
 
-const QUICK_ACTIONS = [
+const QUICK_ACTIONS: readonly QuickActionItem[] = [
   {
     href: "/studio",
+    namespace: "adminDashboard",
     label: "studio",
     description: "studioDescription",
     icon: PanelsTopLeft,
   },
   {
     href: "/admin/wiki",
+    namespace: "adminDashboard",
     label: "wiki",
     description: "wikiDescription",
     icon: BookOpen,
   },
   {
     href: "/admin/cards",
+    namespace: "adminDashboard",
     label: "cards",
     description: "cardsDescription",
     icon: Layers,
   },
   {
     href: "/admin/levels",
+    namespace: "adminDashboard",
     label: "levels",
     description: "levelsDescription",
     icon: TrendingUp,
   },
   {
     href: "/admin/moderation",
+    namespace: "adminDashboard",
     label: "moderation",
     description: "moderationDescription",
     icon: Shield,
   },
   {
     href: "/admin/economy",
+    namespace: "adminDashboard",
     label: "economy",
     description: "economyDescription",
     icon: Coins,
   },
   {
     href: "/admin/send",
+    namespace: "adminDashboard",
     label: "send",
     description: "sendDescription",
     icon: MessageSquare,
   },
   {
     href: "/admin/settings",
+    namespace: "adminDashboard",
     label: "settings",
     description: "settingsDescription",
     icon: Settings,
+  },
+  {
+    href: "/admin/design",
+    namespace: "adminDesign",
+    label: "title",
+    description: "designDescription",
+    icon: Palette,
+  },
+  {
+    href: "/admin/home",
+    namespace: "adminDesign",
+    label: "homeLayout",
+    description: "homeLayoutDescription",
+    icon: PanelsTopLeft,
   },
 ];
 
 const SERVICE_COPY: Record<LiveService["id"], { label: string; description: string }> = {
   api: { label: "apiLabel", description: "apiDescription" },
-  database: {
-    label: "databaseLabel",
-    description: "databaseDescription",
-  },
+  database: { label: "databaseLabel", description: "databaseDescription" },
   redis: { label: "redisLabel", description: "redisDescription" },
-  backOffice: {
-    label: "backOfficeLabel",
-    description: "backOfficeDescription",
-  },
+  bot: { label: "botLabel", description: "botDescription" },
+  mcp: { label: "mcpLabel", description: "mcpDescription" },
+  docs: { label: "docsLabel", description: "docsDescription" },
+  cdn: { label: "cdnLabel", description: "cdnDescription" },
+  arena: { label: "arenaLabel", description: "arenaDescription" },
 };
+
+const CATALOG_TILES: readonly {
+  key: keyof CatalogCountsData | "mangaPages";
+  href: string;
+  labelKey: string;
+}[] = [
+  { key: "characters", href: "/admin/wiki/characters", labelKey: "catalog.characters" },
+  { key: "episodes", href: "/admin/db-universe/episodes", labelKey: "catalog.episodes" },
+  { key: "movies", href: "/admin/db-universe/movies", labelKey: "catalog.movies" },
+  { key: "sagas", href: "/admin/db-universe/sagas", labelKey: "catalog.sagas" },
+  { key: "games", href: "/admin/db-universe/games", labelKey: "catalog.games" },
+  { key: "mangaVolumes", href: "/admin/wiki", labelKey: "catalog.mangaVolumes" },
+  { key: "mangaChapters", href: "/admin/wiki", labelKey: "catalog.mangaChapters" },
+  { key: "mangaPages", href: "/workshop/transcription", labelKey: "catalog.mangaPages" },
+  { key: "databooks", href: "/admin/db-universe/databooks", labelKey: "catalog.databooks" },
+  { key: "timeline", href: "/admin/timeline", labelKey: "catalog.timeline" },
+];
 
 export default function DashboardPage() {
   const queryClient = useQueryClient();
   const t = useTranslations("adminDashboard");
   const tDesign = useTranslations("adminDesign");
   const locale = useLocale();
+
   const bots = useQuery({
     queryKey: ["admin", "dashboard-bots"],
     queryFn: async ({ signal }) => DashboardBots.parse(await api.get("/bots", { signal })),
@@ -146,6 +186,12 @@ export default function DashboardPage() {
       DashboardTotals.parse(await api.get("/stats/totals", { signal })),
     refetchInterval: 60_000,
   });
+  const pipeline = useQuery({
+    queryKey: ["admin", "dashboard-pipeline"],
+    queryFn: async ({ signal }) =>
+      DashboardPipeline.parse(await api.get("/admin/pipeline", { signal })),
+    refetchInterval: 60_000,
+  });
   const live = useQuery({
     queryKey: ["admin", "dashboard-live"],
     queryFn: ({ signal }) => getLiveDashboard(signal),
@@ -157,36 +203,45 @@ export default function DashboardPage() {
   const botData = bots.isError ? undefined : bots.data;
   const monitoringData = health.isError ? undefined : health.data;
   const totalsData = stats.isError ? undefined : stats.data;
-  const onlineCount = botData?.bots.filter((bot) => bot.online).length ?? 0;
-  const totalCount = botData?.bots.length ?? 0;
-  const avgPing =
-    botData && botData.bots.some((bot) => bot.online && bot.wsPing >= 0)
-      ? Math.round(
-          botData.bots
-            .filter((bot) => bot.online && bot.wsPing >= 0)
-            .reduce((sum, bot) => sum + bot.wsPing, 0) /
-            Math.max(1, botData.bots.filter((bot) => bot.online && bot.wsPing >= 0).length),
-        )
-      : null;
-  const hasError = bots.isError || health.isError || stats.isError || live.isError;
+  const pipelineData = pipeline.isError ? undefined : pipeline.data;
+
+  const catalog = monitoringData?.catalog ?? totalsData?.catalog ?? pipelineData?.catalog;
+  const totalEntities = totalCatalogItems(catalog);
+  const totalServices = liveData?.services.length ?? 0;
+  const onlineServices = liveData?.services.filter((service) => service.state === "ok").length ?? 0;
   const unavailableServices = liveData?.services.filter((service) => service.state !== "ok") ?? [];
+  const onlineBotsCount = botData?.bots.filter((bot) => bot.status === "online").length ?? 0;
+  const totalBotsCount = botData?.bots.length ?? 0;
+
+  const hasError =
+    bots.isError || health.isError || stats.isError || pipeline.isError || live.isError;
+  const isFetching =
+    bots.isFetching ||
+    health.isFetching ||
+    stats.isFetching ||
+    pipeline.isFetching ||
+    live.isFetching;
+
   const allLiveServicesHealthy =
     dashboardHealthy(liveData) &&
     !hasError &&
     !bots.isPending &&
     !health.isPending &&
     !stats.isPending &&
-    totalCount > 0 &&
-    onlineCount === totalCount &&
-    liveData?.agents.activeTasks !== null &&
-    liveData?.agents.recentActivity !== null &&
-    monitoringData?.botStatus.online === true;
+    totalBotsCount > 0 &&
+    onlineBotsCount === totalBotsCount &&
+    monitoringData?.ok === true &&
+    monitoringData.database.connected === true;
+
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["admin", "native-pipeline"] });
+    void queryClient.fetchQuery({
+      queryKey: ["admin", "dashboard-live"],
+      queryFn: ({ signal }) => getLiveDashboard(signal, true),
+    });
     void bots.refetch();
     void health.refetch();
     void stats.refetch();
-    void live.refetch();
+    void pipeline.refetch();
   };
 
   return (
@@ -200,13 +255,18 @@ export default function DashboardPage() {
               type="button"
               onClick={refresh}
               className={styles.toolbarButton}
-              aria-busy={
-                bots.isFetching || health.isFetching || stats.isFetching || live.isFetching
-              }
+              aria-busy={isFetching}
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              {t("nativePipeline.refresh")}
+              <RefreshCw
+                className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+              {t("refresh")}
             </button>
+            <Link href="/admin/services" className={styles.toolbarButton}>
+              <Server className="h-4 w-4" aria-hidden="true" />
+              {t("servicesLink")}
+            </Link>
             <Link href="/admin/live" className={styles.toolbarButton}>
               {t("liveLink")}
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -218,28 +278,29 @@ export default function DashboardPage() {
           </>
         }
       />
+
       {hasError && (
         <div
           role="alert"
           className="flex flex-col gap-3 rounded-xl border border-amber-300/25 bg-amber-300/[.08] p-4 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="flex items-start gap-2">
-            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             {t("metricsError")}
           </p>
           <button
             type="button"
             onClick={refresh}
-            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl px-4 font-medium hover:bg-white/10"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-border px-4 font-medium hover:bg-muted"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
             {t("retry")}
           </button>
         </div>
       )}
 
       <section aria-labelledby="system-health-title">
-        <div className="mb-4 flex items-end justify-between">
+        <div className={styles.sectionHead}>
           <div>
             <h2 id="system-health-title" className="text-lg font-semibold text-foreground">
               {t("communityTitle")}
@@ -247,55 +308,112 @@ export default function DashboardPage() {
             <p className="mt-1 text-sm text-muted-foreground">{t("communityDescription")}</p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             {t("autoUpdate")}
           </span>
         </div>
+
         <div className={styles.metricGrid}>
-          <KpiCard label={t("onlineBots")} icon={<Server className="h-5 w-5" />}>
+          <KpiCard label={t("activeServices")} icon={<Server className="h-5 w-5" aria-hidden="true" />}>
             <Metric
-              value={botData ? onlineCount : "—"}
-              suffix={botData ? ` / ${totalCount}` : ""}
+              value={liveData ? onlineServices : "—"}
+              suffix={liveData ? ` / ${totalServices}` : ""}
             />
             <MetricHelp>
-              {totalCount > 0
-                ? onlineCount === totalCount
+              {totalServices > 0
+                ? unavailableServices.length === 0
                   ? t("operational")
-                  : t("offlineCount", { count: totalCount - onlineCount })
+                  : t("offlineCount", { count: unavailableServices.length })
                 : "—"}
             </MetricHelp>
           </KpiCard>
-          <KpiCard label={t("users")} icon={<Users className="h-5 w-5" />}>
-            <Metric value={totalsData ? totalsData.stats.totalUsers.toLocaleString(locale) : "—"} />
+
+          <KpiCard label={t("users")} icon={<Users className="h-5 w-5" aria-hidden="true" />}>
+            <Metric value={totalsData ? totalsData.users.toLocaleString(locale) : "—"} />
             <MetricHelp>
               {totalsData
                 ? t("totals", {
-                    active: totalsData.stats.totalActiveUsers.toLocaleString(locale),
-                    guilds: totalsData.stats.totalGuilds.toLocaleString(locale),
+                    shopItems: totalsData.shopItems.toLocaleString(locale),
+                    tickets: totalsData.tickets.toLocaleString(locale),
                   })
                 : "—"}
             </MetricHelp>
           </KpiCard>
-          <KpiCard label={t("latency")} icon={<Activity className="h-5 w-5" />}>
-            <Metric value={avgPing ?? "—"} suffix=" ms" />
+
+          <KpiCard label={t("latency")} icon={<Activity className="h-5 w-5" aria-hidden="true" />}>
+            <Metric
+              value={monitoringData ? monitoringData.database.latencyMs : "—"}
+              suffix={monitoringData ? " ms" : ""}
+            />
             <MetricHelp>
-              {avgPing === null ? t("measuring") : avgPing < 200 ? t("fast") : t("slow")}
+              {monitoringData
+                ? t("cacheSummary", {
+                    backend: monitoringData.cache.backend,
+                    entries: monitoringData.cache.memoryEntries.toLocaleString(locale),
+                  })
+                : t("measuring")}
             </MetricHelp>
           </KpiCard>
-          <KpiCard label={t("resources")} icon={<Cpu className="h-5 w-5" />}>
-            <Metric
-              value={monitoringData ? formatBytes(monitoringData.pid.rss).split(" ")[0] : "—"}
-              suffix={monitoringData ? ` ${formatBytes(monitoringData.pid.rss).split(" ")[1]}` : ""}
-            />
-            <MetricHelp>{t("resourceDescription")}</MetricHelp>
+
+          <KpiCard label={t("catalogTotal")} icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}>
+            <Metric value={totalEntities !== null ? totalEntities.toLocaleString(locale) : "—"} />
+            <MetricHelp>
+              {pipelineData
+                ? t("pipelineSummary", {
+                    pages: pipelineData.mangaPages.toLocaleString(locale),
+                    chunks: pipelineData.ragChunks.toLocaleString(locale),
+                  })
+                : "—"}
+            </MetricHelp>
           </KpiCard>
         </div>
       </section>
+
       <div className={styles.workbench}>
         <div className={styles.operations}>
-          <NativePipelinePanel />
+          <section
+            aria-labelledby="catalog-overview-title"
+            className="rounded-xl border border-border bg-card p-4"
+          >
+            <div className={styles.sectionHead}>
+              <div>
+                <h2 id="catalog-overview-title" className="text-lg font-semibold text-foreground">
+                  {t("catalogTitle")}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("catalogDescription")}</p>
+              </div>
+              {monitoringData && (
+                <span className="font-mono text-xs text-muted-foreground">
+                  {monitoringData.runtime}
+                  {" · "}
+                  {t("versionValue", { version: monitoringData.version })}
+                </span>
+              )}
+            </div>
+            {health.isError && stats.isError && pipeline.isError ? (
+              <EmptyState text={t("catalogUnavailable")} />
+            ) : (
+              <div className={styles.catalogGrid}>
+                {CATALOG_TILES.map((tile) => {
+                  const value =
+                    tile.key === "mangaPages"
+                      ? pipelineData?.mangaPages
+                      : catalog?.[tile.key];
+                  return (
+                    <Link key={tile.key} href={tile.href} className={styles.catalogTile}>
+                      <span className="text-xs text-muted-foreground">{t(tile.labelKey)}</span>
+                      <span className="font-mono text-xl font-semibold text-foreground tabular-nums">
+                        {typeof value === "number" ? value.toLocaleString(locale) : "—"}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
           <section aria-labelledby="quick-actions-title">
-            <div className="flex items-center justify-between">
+            <div className={styles.sectionHead}>
               <div>
                 <h2 id="quick-actions-title" className="text-lg font-semibold text-foreground">
                   {t("quickTitle")}
@@ -304,55 +422,35 @@ export default function DashboardPage() {
               </div>
               <span className="hidden text-sm text-muted-foreground sm:inline-flex sm:items-center sm:gap-1">
                 {t("shortcuts", { count: QUICK_ACTIONS.length })}{" "}
-                <ArrowUpRight className="h-4 w-4" />
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
             <div className={styles.tools}>
-              {QUICK_ACTIONS.map(({ href, label, description, icon: Icon }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="group flex min-h-12 items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-primary">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-medium text-foreground">{t(label)}</p>
-                    <p className="mt-1 text-sm leading-5 text-muted-foreground">{t(description)}</p>
-                  </div>
-                </Link>
-              ))}
-              <Link
-                href="/admin/design"
-                className="group flex min-h-12 items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-primary">
-                  <Settings className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-medium text-foreground">{tDesign("title")}</span>
-                  <span className="mt-1 block text-sm leading-5 text-muted-foreground">
-                    {tDesign("designDescription")}
-                  </span>
-                </span>
-              </Link>
-              <Link
-                href="/admin/home"
-                className="group flex min-h-12 items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-primary">
-                  <PanelsTopLeft className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-medium text-foreground">{tDesign("homeLayout")}</span>
-                  <span className="mt-1 block text-sm leading-5 text-muted-foreground">
-                    {tDesign("homeLayoutDescription")}
-                  </span>
-                </span>
-              </Link>
+              {QUICK_ACTIONS.map(({ href, namespace, label, description, icon: Icon }) => {
+                const titleText = namespace === "adminDesign" ? tDesign(label) : t(label);
+                const descText =
+                  namespace === "adminDesign" ? tDesign(description) : t(description);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className="group flex min-h-12 items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span
+                      className={`${styles.toolIcon} grid shrink-0 place-items-center rounded-xl bg-muted text-primary`}
+                    >
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-foreground">{titleText}</p>
+                      <p className="mt-1 text-sm leading-5 text-muted-foreground">{descText}</p>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </section>
+
           <section aria-labelledby="bots-title">
             <h2 id="bots-title" className="text-lg font-semibold text-foreground">
               {t("botsTitle")}
@@ -360,9 +458,7 @@ export default function DashboardPage() {
             <p className="mt-1 text-sm text-muted-foreground">{t("botsDescription")}</p>
             <div className={styles.botGrid}>
               {bots.isPending ? (
-                Array.from({ length: 3 }, (_, index) => (
-                  <div key={index} className="h-28 animate-pulse rounded-xl bg-muted" />
-                ))
+                <div className="h-28 animate-pulse rounded-xl bg-muted" />
               ) : bots.isError ? (
                 <EmptyState text={t("botsUnavailable")} />
               ) : botData?.bots.length ? (
@@ -373,6 +469,7 @@ export default function DashboardPage() {
             </div>
           </section>
         </div>
+
         <aside className={styles.observability} aria-label={t("healthTitle")}>
           <section
             aria-labelledby="live-operations-title"
@@ -394,6 +491,7 @@ export default function DashboardPage() {
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Radio
                   className={`h-3.5 w-3.5 ${live.isFetching ? "animate-pulse text-primary" : ""}`}
+                  aria-hidden="true"
                 />
                 {liveData
                   ? t("sampledAt", {
@@ -402,6 +500,7 @@ export default function DashboardPage() {
                   : t("probeLoading")}
               </div>
             </div>
+
             {live.isError ? (
               <p
                 role="alert"
@@ -420,14 +519,14 @@ export default function DashboardPage() {
                   {liveData?.services.map((service) => (
                     <LiveServiceCard key={service.id} service={service} />
                   )) ??
-                    Array.from({ length: 4 }, (_, index) => (
-                      <div key={index} className="h-28 animate-pulse rounded-xl bg-muted" />
+                    Array.from({ length: 8 }, (_, index) => (
+                      <div key={index} className="h-24 animate-pulse rounded-xl bg-muted" />
                     ))}
                 </div>
-                <AgentActivity agents={liveData?.agents} />
               </>
             )}
           </section>
+
           <section
             aria-labelledby="host-title"
             className="rounded-xl border border-border bg-card p-4"
@@ -437,16 +536,35 @@ export default function DashboardPage() {
             </h2>
             {monitoringData ? (
               <dl className={styles.hostMetrics}>
-                <HostMetric label={t("os")} value={monitoringData.host.platform} />
-                <HostMetric label={t("cores")} value={monitoringData.host.cpu.count} />
+                <HostMetric label={t("runtime")} value={monitoringData.runtime} />
                 <HostMetric
-                  label={t("memory")}
-                  value={`${formatBytes(monitoringData.host.memory.used)} / ${formatBytes(monitoringData.host.memory.total)} (${monitoringData.host.memory.usage} %)`}
+                  label={t("version")}
+                  value={t("versionValue", { version: monitoringData.version })}
                 />
                 <HostMetric
-                  label={t("uptime")}
-                  value={formatDuration(monitoringData.pid.uptime, locale)}
+                  label={t("databaseMetric")}
+                  value={
+                    monitoringData.database.connected
+                      ? t("dbConnected", { latency: monitoringData.database.latencyMs })
+                      : t("down")
+                  }
                 />
+                <HostMetric
+                  label={t("cacheMetric")}
+                  value={t("cacheSummary", {
+                    backend: monitoringData.cache.backend,
+                    entries: monitoringData.cache.memoryEntries.toLocaleString(locale),
+                  })}
+                />
+                {pipelineData && (
+                  <HostMetric
+                    label={t("ragMetric")}
+                    value={t("pipelineSummary", {
+                      pages: pipelineData.mangaPages.toLocaleString(locale),
+                      chunks: pipelineData.ragChunks.toLocaleString(locale),
+                    })}
+                  />
+                )}
               </dl>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">{t("hostUnavailable")}</p>
@@ -473,7 +591,7 @@ function KpiCard({
         <span className="text-primary">{icon}</span>
         <h3 className="text-sm font-medium">{label}</h3>
       </div>
-      <div className="mt-5">{children}</div>
+      <div className="mt-4">{children}</div>
     </article>
   );
 }
@@ -495,7 +613,7 @@ function HostMetric({ label, value }: { label: string; value: React.ReactNode })
   return (
     <div className="flex items-baseline justify-between gap-4 border-t border-border py-3 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium text-foreground">{value}</dd>
+      <dd className="text-right font-mono font-medium text-foreground">{value}</dd>
     </div>
   );
 }
@@ -530,10 +648,31 @@ function LiveSummary({
     >
       <span
         className={`mt-1 h-2 w-2 shrink-0 rounded-full ${healthy ? "bg-emerald-400" : "bg-amber-300"}`}
+        aria-hidden="true"
       />
       {message}
     </p>
   );
+}
+
+function serviceIcon(id: LiveService["id"]) {
+  switch (id) {
+    case "database":
+    case "redis":
+      return <Database className="h-4 w-4" aria-hidden="true" />;
+    case "bot":
+      return <Bot className="h-4 w-4" aria-hidden="true" />;
+    case "docs":
+      return <BookOpen className="h-4 w-4" aria-hidden="true" />;
+    case "cdn":
+      return <HardDrive className="h-4 w-4" aria-hidden="true" />;
+    case "mcp":
+      return <Globe className="h-4 w-4" aria-hidden="true" />;
+    case "arena":
+      return <Swords className="h-4 w-4" aria-hidden="true" />;
+    default:
+      return <Activity className="h-4 w-4" aria-hidden="true" />;
+  }
 }
 
 function LiveServiceCard({ service }: { service: LiveService }) {
@@ -544,12 +683,6 @@ function LiveServiceCard({ service }: { service: LiveService }) {
     down: "bg-rose-400",
     unknown: "bg-muted-foreground",
   }[service.state];
-  const icon =
-    service.id === "database" || service.id === "redis" ? (
-      <Database className="h-5 w-5" />
-    ) : (
-      <Activity className="h-5 w-5" />
-    );
   const stateLabel = {
     ok: "ok",
     degraded: "degraded",
@@ -557,25 +690,36 @@ function LiveServiceCard({ service }: { service: LiveService }) {
     unknown: "unknown",
   }[service.state];
   const copy = SERVICE_COPY[service.id];
+  const detailText = service.detail.startsWith("HTTP ")
+    ? t("httpFailure", { status: service.detail.slice(5) })
+    : t.has(`details.${service.detail}`)
+      ? t(`details.${service.detail}`)
+      : service.detail;
+
   return (
-    <article className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-primary">{icon}</span>
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <span className={`h-2 w-2 rounded-full ${stateStyle}`} />
+    <article className="rounded-xl border border-border bg-card p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 text-primary">
+          {serviceIcon(service.id)}
+          <h3 className="!mt-0 text-sm font-medium text-foreground">{t(copy.label)}</h3>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground tabular-nums">
+          {service.latencyMs !== null && (
+            <span className="font-mono text-[11px]">
+              {t("latencyValue", { latency: service.latencyMs })}
+            </span>
+          )}
+          <span className={`h-2 w-2 rounded-full ${stateStyle}`} aria-hidden="true" />
           {t(stateLabel)}
         </span>
       </div>
-      <h3 className="mt-4 text-sm font-medium text-foreground">{t(copy.label)}</h3>
-      <p className="mt-1 text-sm leading-5 text-muted-foreground">{t(copy.description)}</p>
-      <details className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{t(copy.description)}</p>
+      <details className="mt-2 text-xs text-muted-foreground">
         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
           {t("technical")}
         </summary>
-        <p className="mt-2 break-words">
-          {service.detail.startsWith("HTTP ")
-            ? t("httpFailure", { status: service.detail.slice(5) })
-            : t(`details.${service.detail}`)}
+        <p className="mt-1 break-words">
+          {detailText}
           {service.latencyMs === null ? "" : t("responseTime", { latency: service.latencyMs })}
         </p>
       </details>
@@ -583,94 +727,37 @@ function LiveServiceCard({ service }: { service: LiveService }) {
   );
 }
 
-function AgentActivity({ agents }: { agents: LiveDashboardResponse["agents"] | undefined }) {
-  const t = useTranslations("adminDashboard");
-  return (
-    <div className={styles.agentActivity}>
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-          <Radio className="h-5 w-5" />
-        </span>
-        <div>
-          <h3 className="text-sm font-medium text-foreground">{t("agentsTitle")}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {agents?.activeTasks === null || agents?.recentActivity === null
-              ? t("agentsUnavailable")
-              : agents
-                ? (agents.activeTasks ?? 0) > 0 || (agents.recentActivity ?? 0) > 0
-                  ? t("agentCounts", {
-                      tasks: agents.activeTasks ?? "—",
-                      messages: agents.recentActivity ?? "—",
-                      limit: 100,
-                    })
-                  : t("agentsIdle")
-                : t("agentsLoading")}
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {agents?.activePeers.length ? (
-          agents.activePeers.map((peer) => (
-            <span
-              key={peer}
-              className="rounded-lg bg-muted px-2.5 py-1 text-xs text-muted-foreground"
-            >
-              {peer}
-            </span>
-          ))
-        ) : (
-          <span className="text-sm text-muted-foreground">
-            {!agents
-              ? t("agentsLoading")
-              : agents.recentActivity === null
-                ? t("agentsUnavailable")
-                : t("noActivity")}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function BotCard({ bot }: { bot: BotSummary }) {
+function BotCard({ bot }: { bot: DashboardBot }) {
   const t = useTranslations("adminDashboard");
   const locale = useLocale();
+  const isOnline = bot.status === "online";
+  const dotColor = isOnline
+    ? "bg-emerald-400"
+    : bot.status === "degraded"
+      ? "bg-amber-300"
+      : "bg-rose-400";
+  const statusText = isOnline
+    ? t("online")
+    : bot.status === "degraded"
+      ? t("degraded")
+      : t("offline");
+
   return (
     <article
-      className={`flex min-h-28 gap-3 rounded-xl border border-border bg-card p-4 ${bot.online ? "" : "opacity-60"}`}
-      title={bot.username ?? bot.name}
+      className={`flex min-h-24 items-start gap-3 rounded-xl border border-border bg-card p-4 ${isOnline ? "" : "opacity-75"}`}
     >
-      {bot.avatar ? (
-        <img
-          src={bot.avatar}
-          alt=""
-          className={`h-12 w-12 shrink-0 rounded-full ${bot.online ? "" : "grayscale"}`}
-        />
-      ) : (
-        <div className="h-12 w-12 shrink-0 rounded-full bg-white/10" />
-      )}
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-muted text-primary">
+        <Bot className="h-5 w-5" aria-hidden="true" />
+      </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <h3 className="truncate font-medium text-foreground">{bot.name}</h3>
-          <span
-            className={`h-2 w-2 shrink-0 rounded-full ${bot.online ? "bg-emerald-400" : "bg-rose-400"}`}
-            title={bot.online ? t("online") : t("offline")}
-          />
+          <span className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`} aria-hidden="true" />
+          <span className="text-xs text-muted-foreground">{statusText}</span>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {bot.online ? (
-            <>
-              {t("botLatency", {
-                ping: bot.wsPing >= 0 ? bot.wsPing : "—",
-                uptime: bot.uptime === null ? "—" : formatDuration(bot.uptime, locale),
-              })}
-            </>
-          ) : (
-            t("offline")
-          )}
-        </p>
+        <p className="mt-1 font-mono text-xs text-muted-foreground">{bot.runtime}</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          {t("botCounts", { commands: bot.commandCount, guilds: bot.guildCount })}
+          {t("botUsers", { users: bot.users.toLocaleString(locale) })}
         </p>
       </div>
     </article>

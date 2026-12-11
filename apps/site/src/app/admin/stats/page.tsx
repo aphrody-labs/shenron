@@ -2,20 +2,26 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { RefreshCw } from "lucide-react";
 import { Bulle, Eclair, Tendance, Trophee } from "@aphrody/shenron-ui/icones";
 import { api } from "@/lib/admin-api";
 import { useBotFormat } from "@/components/admin/bot/useBotFormat";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
+import { ErrorState, errorMessage, SkeletonRows } from "@/components/admin/bot/BotUi";
 
-interface User {
-  id: string;
+interface LeaderboardEntry {
+  rank: number;
+  discordId: string;
+  username: string;
+  avatarUrl?: string | null;
   xp: number;
-  zeni: number;
-  lastLevelReached: number;
+  level: number;
 }
 
-/** Enveloppe de `/stats/totals` — chaque total peut manquer si le bot répond partiellement. */
 interface TotalsResponse {
+  users?: number;
+  shopItems?: number;
+  tickets?: number;
   stats?: {
     totalUsers?: number;
     totalActiveUsers?: number;
@@ -23,89 +29,148 @@ interface TotalsResponse {
   };
 }
 
+interface PublicStatsResponse {
+  users?: number;
+  totalXp?: number;
+  totalZeni?: number;
+  achievementsUnlocked?: number;
+  shopItems?: number;
+}
+
 export default function StatsPage() {
   const t = useTranslations("admin.stats");
   const tLeaderboards = useTranslations("admin.leaderboards");
   const locale = useLocale();
   const { number: fmtNum } = useBotFormat();
+
   const totals = useQuery({
     queryKey: ["stats", "totals"],
     queryFn: () => api.get<TotalsResponse>("/stats/totals"),
   });
+  const publicStats = useQuery({
+    queryKey: ["stats", "public"],
+    queryFn: () => api.get<PublicStatsResponse>("/public/stats"),
+  });
   const top = useQuery({
-    queryKey: ["bot", "users", "top"],
-    queryFn: () => api.get<{ users: User[] }>("/levels/top?metric=xp&limit=20"),
+    queryKey: ["bot", "users", "leaderboard"],
+    queryFn: () => api.get<{ leaderboard: LeaderboardEntry[] }>("/v1/leaderboard?limit=20"),
   });
 
-  // Diviseur des barres : jamais 0 (le premier joueur peut être à 0 XP sur un
-  // serveur neuf → largeur NaN et barres invisibles).
-  const maxXp = Math.max(1, top.data?.users[0]?.xp ?? 0);
+  const rows = top.data?.leaderboard ?? [];
+  const maxXp = Math.max(1, rows[0]?.xp ?? 0);
+  const totalUsers = totals.data?.users ?? totals.data?.stats?.totalUsers ?? publicStats.data?.users;
+  const totalZeni = publicStats.data?.totalZeni;
+  const achievements = publicStats.data?.achievementsUnlocked;
+  const hasError = totals.isError || publicStats.isError || top.isError;
+
+  const refresh = () => {
+    void totals.refetch();
+    void publicStats.refetch();
+    void top.refetch();
+  };
 
   return (
     <div className="space-y-4">
+      {hasError && (
+        <ErrorState
+          message={
+            errorMessage(top.error) ??
+            errorMessage(totals.error) ??
+            errorMessage(publicStats.error)
+          }
+          onRetry={refresh}
+          retrying={totals.isFetching || publicStats.isFetching || top.isFetching}
+        />
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MiniStat
-          icon={<Bulle className="h-4 w-4" />}
+          icon={<Bulle className="h-4 w-4" aria-hidden="true" />}
           title={t("totalPlayers")}
-          value={fmtNum(totals.data?.stats?.totalUsers)}
+          value={fmtNum(totalUsers)}
         />
         <MiniStat
-          icon={<Tendance className="h-4 w-4" />}
-          title={t("activePlayers")}
-          value={fmtNum(totals.data?.stats?.totalActiveUsers)}
-        />
-        <MiniStat
-          icon={<Trophee className="h-4 w-4" />}
+          icon={<Trophee className="h-4 w-4" aria-hidden="true" />}
           title={t("topXp")}
-          value={fmtNum(top.data?.users[0]?.xp)}
+          value={fmtNum(rows[0]?.xp)}
         />
         <MiniStat
-          icon={<Eclair className="h-4 w-4" />}
-          title={t("totalCommands")}
-          value={fmtNum(totals.data?.stats?.totalCommands)}
+          icon={<Tendance className="h-4 w-4" aria-hidden="true" />}
+          title={t("totalZeni")}
+          value={typeof totalZeni === "number" ? formatZeni(totalZeni, locale) : "—"}
+        />
+        <MiniStat
+          icon={<Eclair className="h-4 w-4" aria-hidden="true" />}
+          title={t("achievements")}
+          value={fmtNum(achievements)}
         />
       </div>
 
-      <div className="card">
-        <h2 className="mb-4 text-lg font-semibold">{t("leaderboard")}</h2>
-        <div className="space-y-2">
-          {top.data?.users.map((u, i) => (
-            <div key={u.id} className="flex items-center gap-3">
-              <span className="w-8 text-right font-mono text-xs text-zinc-500">#{i + 1}</span>
-              <code className="w-32 truncate text-xs">{u.id}</code>
-              <div className="relative flex-1">
-                <div className="h-6 rounded bg-zinc-800">
-                  <div
-                    className="h-full rounded bg-gradient-to-r from-brand-600 to-brand-400 transition-all"
-                    style={{ width: `${((u.xp ?? 0) / maxXp) * 100}%` }}
-                  />
-                </div>
-              </div>
-              <span className="w-24 text-right font-mono text-xs">
-                {tLeaderboards("xpValue", { count: u.xp ?? 0 })}
-              </span>
-              <span className="w-20 text-right font-mono text-xs text-amber-400">
-                {formatZeni(u.zeni ?? 0, locale)}
-              </span>
-              <span className="w-16 text-right font-mono text-xs text-zinc-500">
-                {t("level", { level: u.lastLevelReached ?? 0 })}
-              </span>
-            </div>
-          ))}
+      <section className="rounded-xl border border-border bg-card p-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-foreground">{t("leaderboard")}</h2>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={top.isFetching}
+            className="btn btn-ghost"
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={`h-3.5 w-3.5 ${top.isFetching ? "animate-spin" : ""}`}
+            />
+            {t("refresh")}
+          </button>
         </div>
-      </div>
+
+        {top.isLoading ? (
+          <SkeletonRows count={5} className="h-10" />
+        ) : rows.length === 0 ? (
+          <p className="py-4 text-sm text-muted-foreground">{t("empty")}</p>
+        ) : (
+          <div className="space-y-2.5">
+            {rows.map((u) => (
+              <div
+                key={u.discordId}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-border/60 bg-background/40 px-3 py-2 sm:flex-nowrap"
+              >
+                <span className="w-7 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
+                  #{u.rank}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground sm:w-40 sm:flex-none">
+                  {u.username || u.discordId}
+                </span>
+                <div className="order-last w-full sm:order-none sm:flex-1">
+                  <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all"
+                      style={{ width: `${Math.max(2, ((u.xp ?? 0) / maxXp) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+                <span className="shrink-0 font-mono text-xs text-foreground tabular-nums">
+                  {tLeaderboards("xpValue", { count: u.xp ?? 0 })}
+                </span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+                  {t("level", { level: u.level ?? 0 })}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
 
 function MiniStat({ icon, title, value }: { icon: React.ReactNode; title: string; value: string }) {
   return (
-    <div className="card">
-      <div className="mb-2 flex items-center gap-2 text-zinc-400">
-        {icon}
+    <article className="rounded-xl border border-border bg-card p-4">
+      <div className="mb-2 flex items-center gap-2 text-muted-foreground">
+        <span className="text-primary">{icon}</span>
         <h3 className="text-xs font-medium uppercase tracking-wide">{title}</h3>
       </div>
-      <p className="text-3xl font-bold text-brand-400">{value}</p>
-    </div>
+      <p className="font-mono text-2xl font-bold text-foreground tabular-nums">{value}</p>
+    </article>
   );
 }

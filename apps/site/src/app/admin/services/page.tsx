@@ -1,7 +1,7 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { ChevronDown, Play, SearchX, Wrench } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, Play, RefreshCw, SearchX, Wrench } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useId, useMemo, useState } from "react";
 import { useConfirm } from "@/components/admin/admin-ui";
@@ -14,6 +14,7 @@ import {
 } from "@/components/admin/bot/BotUi";
 import { PlainField } from "@/components/editor/PlainField";
 import { api } from "@/lib/admin-api";
+import { DashboardLive, type LiveDashboardResponse, type LiveService } from "@/lib/admin-dashboard";
 
 interface ServiceAction {
   service: string;
@@ -26,18 +27,50 @@ interface UnifiedServerStatus {
   service?: string;
   version?: string;
   runtime?: string;
-  db?: { ok?: boolean; latencyMs?: number };
-  cache?: { mode?: string; ok?: boolean };
-  indexer?: { running?: boolean; lastRunAt?: string | null };
+  db?: { ok?: boolean; connected?: boolean; configured?: boolean; latencyMs?: number };
+  cache?: { mode?: string; backend?: string; ok?: boolean; connected?: boolean; memoryEntries?: number };
 }
 
+async function fetchLiveServices(
+  signal: AbortSignal,
+  fresh = false,
+): Promise<LiveDashboardResponse> {
+  const res = await fetch(
+    fresh ? "/api/admin/dashboard-live?fresh=1" : "/api/admin/dashboard-live",
+    { credentials: "include", cache: "no-store", signal },
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return DashboardLive.parse(await res.json());
+}
+
+const LIVE_LABEL_KEY: Record<LiveService["id"], string> = {
+  api: "apiLabel",
+  database: "databaseLabel",
+  redis: "redisLabel",
+  bot: "botLabel",
+  mcp: "mcpLabel",
+  docs: "docsLabel",
+  cdn: "cdnLabel",
+  arena: "arenaLabel",
+};
+
 export default function ServicesPage() {
+  const queryClient = useQueryClient();
   const t = useTranslations("adminBot.services");
+  const tDash = useTranslations("adminDashboard");
   const [filter, setFilter] = useState("");
+
+  const liveServices = useQuery({
+    queryKey: ["admin", "dashboard-live"],
+    queryFn: ({ signal }) => fetchLiveServices(signal),
+    refetchInterval: 15_000,
+    retry: false,
+  });
 
   const services = useQuery({
     queryKey: ["services"],
     queryFn: () => api.get<{ actions: ServiceAction[] }>("/services"),
+    retry: false,
   });
 
   const serverStatus = useQuery({
@@ -66,51 +99,135 @@ export default function ServicesPage() {
   }, [services.data, filter]);
 
   const total = services.data?.actions.length ?? 0;
+  const dbOnline =
+    serverStatus.data?.db?.connected ?? serverStatus.data?.db?.ok ?? false;
+  const cacheLabel = serverStatus.data?.cache?.backend ?? serverStatus.data?.cache?.mode;
+  const cacheOnline =
+    serverStatus.data?.cache?.connected ?? serverStatus.data?.cache?.ok ?? true;
+
+  const refreshLive = () => {
+    void queryClient.fetchQuery({
+      queryKey: ["admin", "dashboard-live"],
+      queryFn: ({ signal }) => fetchLiveServices(signal, true),
+    });
+    void serverStatus.refetch();
+    void services.refetch();
+  };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {serverStatus.isSuccess && serverStatus.data?.ok && (
         <output
           aria-live="polite"
-          className="rounded-lg border border-border bg-card px-4 py-3 text-xs text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-2"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground"
         >
           <span className="inline-flex items-center gap-2 font-semibold text-foreground">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
+            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
             <span>
-              {serverStatus.data.service ?? "shenron-server"}
-              {serverStatus.data.version ? ` v${serverStatus.data.version}` : ""}
+              {serverStatus.data.service ?? tDash("apiLabel")}
+              {serverStatus.data.version
+                ? ` ${tDash("versionValue", { version: serverStatus.data.version })}`
+                : ""}
             </span>
           </span>
           {serverStatus.data.runtime && (
-            <span className="tabular-nums">{serverStatus.data.runtime}</span>
+            <span className="font-mono tabular-nums">{serverStatus.data.runtime}</span>
           )}
           {serverStatus.data.db && (
             <span className="inline-flex items-center gap-1.5 tabular-nums">
               <span
                 aria-hidden="true"
                 className={`h-1.5 w-1.5 rounded-full ${
-                  serverStatus.data.db.ok ? "bg-emerald-400" : "bg-red-400"
+                  dbOnline ? "bg-emerald-400" : "bg-rose-400"
                 }`}
               />
-              {serverStatus.data.db.ok ? t("dbOperational") : t("dbOffline")}
+              {dbOnline ? t("dbOperational") : t("dbOffline")}
               {typeof serverStatus.data.db.latencyMs === "number"
-                ? ` (${serverStatus.data.db.latencyMs} ms)`
+                ? ` (${tDash("latencyValue", { latency: serverStatus.data.db.latencyMs })})`
                 : ""}
             </span>
           )}
-          {serverStatus.data.cache?.mode && (
-            <span>{t("cacheMode", { mode: serverStatus.data.cache.mode })}</span>
+          {cacheLabel && (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  cacheOnline ? "bg-emerald-400" : "bg-rose-400"
+                }`}
+              />
+              {t("cacheMode", { mode: cacheLabel })}
+            </span>
           )}
         </output>
       )}
       {serverStatus.isError && (
         <output
           aria-live="polite"
-          className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive"
+          className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive"
         >
           {t("statusUnavailable", { error: errorMessage(serverStatus.error) ?? "" })}
         </output>
       )}
+
+      <Section
+        title={t("liveSectionTitle")}
+        actions={
+          <button
+            type="button"
+            onClick={refreshLive}
+            disabled={liveServices.isFetching}
+            className="btn btn-ghost"
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={`h-3.5 w-3.5 ${liveServices.isFetching ? "animate-spin" : ""}`}
+            />
+            {tDash("refresh")}
+          </button>
+        }
+      >
+        {liveServices.isError ? (
+          <ErrorState
+            message={errorMessage(liveServices.error)}
+            onRetry={refreshLive}
+            retrying={liveServices.isFetching}
+          />
+        ) : liveServices.isLoading ? (
+          <SkeletonRows count={2} className="h-20" />
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {(liveServices.data?.services ?? []).map((svc) => {
+              const dotClass = {
+                ok: "bg-emerald-400",
+                degraded: "bg-amber-300",
+                down: "bg-rose-400",
+                unknown: "bg-muted-foreground",
+              }[svc.state];
+              return (
+                <article
+                  key={svc.id}
+                  className="rounded-xl border border-border bg-background/40 p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-medium text-foreground">
+                      {tDash(LIVE_LABEL_KEY[svc.id])}
+                    </h3>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className={`h-2 w-2 rounded-full ${dotClass}`} aria-hidden="true" />
+                      {tDash(svc.state)}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+                    {svc.latencyMs !== null
+                      ? tDash("latencyValue", { latency: svc.latencyMs })
+                      : "—"}
+                  </p>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </Section>
 
       <p className="max-w-3xl text-sm text-muted-foreground">
         {t("intro")} <span className="text-xs">{t("warning")}</span>
@@ -132,18 +249,12 @@ export default function ServicesPage() {
         </div>
       )}
 
-      {services.isError ? (
-        <ErrorState
-          message={errorMessage(services.error)}
-          onRetry={() => services.refetch()}
-          retrying={services.isFetching}
-        />
-      ) : services.isLoading ? (
-        <SkeletonRows count={3} className="h-24" />
-      ) : total === 0 ? (
-        <EmptyState title={t("empty")} icon={<Wrench />} />
+      {services.isLoading ? (
+        <SkeletonRows count={2} className="h-20" />
+      ) : services.isError || total === 0 ? (
+        <EmptyState title={t("empty")} icon={<Wrench aria-hidden="true" />} />
       ) : grouped.length === 0 ? (
-        <EmptyState title={t("noMatch", { query: filter })} icon={<SearchX />} />
+        <EmptyState title={t("noMatch", { query: filter })} icon={<SearchX aria-hidden="true" />} />
       ) : (
         grouped.map(([svc, actions]) => <ServiceGroup key={svc} service={svc} actions={actions} />)
       )}
@@ -220,7 +331,7 @@ function ActionRow({ action }: { action: ServiceAction }) {
         className="flex w-full items-start gap-3 p-3 text-left transition-colors hover:bg-muted/30"
       >
         <ChevronDown
-          aria-hidden
+          aria-hidden="true"
           className={`mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "" : "-rotate-90"}`}
         />
         <div className="min-w-0 flex-1">
@@ -243,7 +354,7 @@ function ActionRow({ action }: { action: ServiceAction }) {
             hideLabel
           />
           <button type="submit" disabled={mutation.isPending} className="btn btn-primary">
-            <Play aria-hidden className="h-3.5 w-3.5" />
+            <Play aria-hidden="true" className="h-3.5 w-3.5" />
             {mutation.isPending ? t("running") : t("run")}
           </button>
           <div aria-live="polite">

@@ -36,6 +36,8 @@ mock.module("@/lib/api-token", () => ({
 }));
 mock.module("@/lib/config", () => ({
   API_URL: "http://bot.test",
+  CDN_ORIGIN: "http://cdn.test",
+  DOCS_ORIGIN: "http://docs.test",
   botApiBaseUrl: () => "http://bot.test",
   SITE_URL: "https://dragonballfr.com",
   TV_URL: "https://tv.dragonballfr.com",
@@ -147,9 +149,47 @@ mock.module("@/lib/proxy-admin", () => ({
 }));
 mock.module("@/lib/member-roles", () => ({ getMemberRoleIds: async () => [] }));
 
-globalThis.fetch = mock(
-  async () => new Response(JSON.stringify({ status: "ok" }), { status: 200 }),
-) as unknown as typeof fetch;
+globalThis.fetch = mock(async (input: string | URL | Request) => {
+  const url = String(input);
+  if (url.endsWith("/api/v1/health")) {
+    return Response.json({
+      ok: true,
+      status: "ok",
+      service: "shenron-api",
+      version: "1.4.6",
+      runtime: "rust",
+      database: { configured: true, connected: true, latencyMs: 1 },
+      cache: { backend: "redis-8", connected: true, memoryEntries: 13 },
+    });
+  }
+  if (url.endsWith("/api/bots")) {
+    return Response.json({
+      bots: [
+        {
+          id: "shenron-bot",
+          name: "Shenron",
+          status: "online",
+          runtime: "bun-gateway-rust-api",
+          users: 8675,
+        },
+      ],
+      total: 1,
+    });
+  }
+  if (url.endsWith("/api/local/health")) {
+    return Response.json({ ok: true, corpusDocs: 2, groups: { mcp: true } });
+  }
+  if (url === "http://docs.test/health") {
+    return Response.json({ ok: true });
+  }
+  if (url === "http://cdn.test/health") {
+    return new Response("cdn ok", { status: 200 });
+  }
+  if (url.endsWith("/arena-ws/health")) {
+    return Response.json({ ok: true, runtime: "rust" });
+  }
+  return new Response(JSON.stringify({ status: "ok" }), { status: 200 });
+}) as unknown as typeof fetch;
 
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, unknown>> }) => unknown;
 type RouteModule = Record<string, unknown>;

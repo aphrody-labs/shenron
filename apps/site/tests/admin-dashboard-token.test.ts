@@ -9,44 +9,61 @@ mock.module("@/lib/api-token", () => ({
     req.headers.get("authorization") === "Bearer test-admin-token",
 }));
 mock.module("@/lib/config", () => ({
-  API_URL: "http://bot.test",
-  botApiBaseUrl: () => "http://bot.test",
+  API_URL: "http://api.test",
+  CDN_ORIGIN: "http://cdn.test",
+  DOCS_ORIGIN: "http://docs.test",
+  botApiBaseUrl: () => "http://api.test",
 }));
-mock.module("@/lib/env", () => ({ env: { SHENRON_ADMIN_TOKEN: "test-admin-token" } }));
-mock.module("@/lib/db", () => ({ db: { execute: async () => [{ ok: 1 }] } }));
-mock.module("@/lib/a2a-hub", () => ({
-  fetchEnvelopes: async () => ({ status: 200, body: [] }),
-  postJsonRpc: async (request: { params: { status: string } }) => ({
-    status: 200,
-    body: { result: { totalSize: request.params.status === "working" ? 1 : 0 } },
-  }),
+mock.module("@/lib/env", () => ({
+  env: { SHENRON_ADMIN_TOKEN: "test-admin-token", SHENRON_HOST_URL: "http://api.test" },
 }));
-mock.module("@/lib/admin-dashboard-probes", () => ({ pingDashboardRedis: async () => {} }));
 
-globalThis.fetch = mock(async (input: string | URL | Request) =>
-  Response.json(
-    String(input).endsWith("/health")
-      ? { status: "ok" }
-      : {
-          botStatus: { online: false, uptime: null },
-          pid: { cpu: 1, memory: 1, uptime: 1, rss: 1 },
-          host: {
-            cpu: { count: 1, usage: 1 },
-            memory: { total: 1, free: 0, used: 1, usage: 1 },
-            platform: "linux",
-            uptime: 1,
-          },
-          latency: { ws: -1, db: 1 },
+globalThis.fetch = mock(async (input: string | URL | Request) => {
+  const url = String(input);
+  if (url.endsWith("/api/v1/health")) {
+    return Response.json({
+      ok: true,
+      status: "ok",
+      service: "shenron-api",
+      version: "1.4.6",
+      runtime: "rust",
+      database: { configured: true, connected: true, latencyMs: 1 },
+      cache: { backend: "redis-8", connected: true, memoryEntries: 13 },
+    });
+  }
+  if (url.endsWith("/api/bots")) {
+    return Response.json({
+      bots: [
+        {
+          id: "shenron-bot",
+          name: "Shenron",
+          status: "degraded",
+          runtime: "bun-gateway-rust-api",
+          users: 8675,
         },
-  ),
-) as unknown as typeof fetch;
+      ],
+      total: 1,
+    });
+  }
+  if (url.endsWith("/api/local/health")) {
+    return Response.json({ ok: true, corpusDocs: 2, groups: { mcp: true } });
+  }
+  if (url === "http://docs.test/health") {
+    return Response.json({ ok: true });
+  }
+  if (url === "http://cdn.test/health") {
+    return new Response("cdn ok", { status: 200 });
+  }
+  return Response.json({ ok: true, runtime: "rust" });
+}) as unknown as typeof fetch;
+
 const { GET } = await import("../src/app/api/admin/dashboard-live/route");
 
 describe("sonde dashboard par jeton admin", () => {
   test("refuse l'anonyme et accepte le Bearer valide", async () => {
     expect((await GET(new NextRequest("http://test/api/admin/dashboard-live"))).status).toBe(403);
     const response = await GET(
-      new NextRequest("http://test/api/admin/dashboard-live", {
+      new NextRequest("http://test/api/admin/dashboard-live?fresh=1", {
         headers: { authorization: "Bearer test-admin-token" },
       }),
     );
@@ -56,12 +73,14 @@ describe("sonde dashboard par jeton admin", () => {
       "ok",
     );
     expect(
-      payload.services.find((service: { id: string }) => service.id === "backOffice"),
+      payload.services.find((service: { id: string }) => service.id === "redis").state,
+    ).toBe("ok");
+    expect(
+      payload.services.find((service: { id: string }) => service.id === "bot"),
     ).toMatchObject({
       state: "degraded",
       detail: "bot_offline",
     });
-    expect(payload.agents.activeTasks).toBe(1);
     expect(response.headers.get("cache-control")).toContain("private");
     expect((await GET(new NextRequest("http://test/api/admin/dashboard-live"))).status).toBe(403);
   });

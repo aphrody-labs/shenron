@@ -87,6 +87,15 @@ export const STATIC_PREFIX = (process.env.NEXT_PUBLIC_CDN_URL ?? "").trim().repl
 /** Origine du CDN objet (planches manga, illustrations wiki). */
 export const CDN_ORIGIN: string = DEFAULT_PUBLIC_ORIGINS.cdn;
 
+/** Origine de la documentation publique (`https://docs.dragonballfr.com`). */
+export const DOCS_ORIGIN: string = (
+  process.env.NEXT_PUBLIC_DOCS_URL ??
+  process.env.SHENRON_DOCS_URL ??
+  "https://docs.dragonballfr.com"
+)
+  .trim()
+  .replace(/\/+$/, "");
+
 /** URL publique du site (OG, liens absolus, metadataBase). Sans slash final. */
 export const SITE_URL = resolveSiteUrl(PUBLIC_ENV);
 

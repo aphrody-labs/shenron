@@ -3,32 +3,39 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import DashboardPage from "../src/app/admin/dashboard/page";
+import { LIVE_SERVICE_IDS } from "../src/lib/admin-dashboard";
 import fr from "../messages/fr.json";
 import en from "../messages/en.json";
 import ja from "../messages/ja.json";
 
-const monitoring = {
-  botStatus: { online: true, uptime: 60000 },
-  pid: { cpu: 1, memory: 1000000, uptime: 60000, rss: 1048576 },
-  host: {
-    cpu: { count: 4, usage: 10 },
-    memory: { total: 2000000, free: 1000000, used: 1000000, usage: 50 },
-    platform: "linux",
-    uptime: 900000,
-  },
-  latency: { ws: 42, db: 1 },
+const catalog = {
+  episodes: 881,
+  movies: 28,
+  sagas: 41,
+  games: 70,
+  characters: 683,
+  mangaVolumes: 329,
+  mangaChapters: 979,
+  databooks: 448,
+  timeline: 32,
 };
+
+const monitoring = {
+  ok: true,
+  status: "healthy",
+  runtime: "rust",
+  version: "1.4.6",
+  database: { configured: true, connected: true, latencyMs: 1 },
+  cache: { backend: "redis-8", connected: true, memoryEntries: 13 },
+  catalog,
+};
+
 const bot = {
-  id: "shenron",
+  id: "shenron-bot",
   name: "Shenron",
-  username: "Shenron",
-  avatar: null,
-  online: true,
-  uptime: 60000,
-  wsPing: 42,
-  intents: 0,
-  guildCount: 1,
-  commandCount: 118,
+  status: "online" as const,
+  runtime: "bun-gateway-rust-api",
+  users: 8675,
 };
 
 function render(
@@ -37,7 +44,6 @@ function render(
     unknown?: boolean;
     botsMissing?: boolean;
     offline?: boolean;
-    automationUnavailable?: boolean;
     monitoringError?: boolean;
     statsError?: boolean;
     botsError?: boolean;
@@ -49,25 +55,37 @@ function render(
   });
   if (!options.botsMissing)
     client.setQueryData(["admin", "dashboard-bots"], {
-      bots: [{ ...bot, online: !options.offline }],
+      bots: [{ ...bot, status: options.offline ? "offline" : "online" }],
+      total: 1,
     });
   client.setQueryData(["admin", "dashboard-monitoring"], monitoring);
   client.setQueryData(["admin", "dashboard-totals"], {
-    stats: { totalUsers: 5757, totalActiveUsers: 2210, totalGuilds: 1, totalCommands: 118 },
+    users: 8675,
+    shopItems: 67,
+    tickets: 34,
+    catalog,
+  });
+  client.setQueryData(["admin", "dashboard-pipeline"], {
+    ok: true,
+    runtime: "rust",
+    ragChunks: 2,
+    mangaPages: 12593,
+    catalog,
   });
   client.setQueryData(["admin", "dashboard-live"], {
-    services: ["api", "database", "redis", "backOffice"].map((id) => ({
+    services: LIVE_SERVICE_IDS.map((id) => ({
       id,
       label: id,
       state: options.unknown && id === "redis" ? "unknown" : "ok",
-      latencyMs: 1,
+      latencyMs: 4,
       detail: "response_ok",
     })),
-    agents: {
-      activePeers: [],
-      activeTasks: options.automationUnavailable ? null : 0,
-      recentActivity: options.automationUnavailable ? null : 0,
-      latestActivityAt: null,
+    runtime: {
+      runtime: "rust",
+      version: "1.4.6",
+      cacheBackend: "redis-8",
+      cacheEntries: 13,
+      corpusDocs: 2,
     },
     sampledAt: "2026-10-10T12:00:00Z",
     refreshAfterMs: 10000,
@@ -105,20 +123,21 @@ describe("admin dashboard rendered evidence", () => {
   test("failed metric refreshes stop presenting cached values as current", () => {
     const unavailableMonitoring = render("fr", { monitoringError: true });
     expect(unavailableMonitoring).toContain(fr.adminDashboard.hostUnavailable);
-    expect(unavailableMonitoring).not.toContain("linux");
+    expect(unavailableMonitoring).not.toContain("v1.4.6");
     const stats = render("en", { statsError: true });
-    expect(stats).not.toContain("5,757");
+    expect(stats).not.toContain("67 shop items");
     const bots = render("fr", { botsError: true });
     expect(bots).toContain(fr.adminDashboard.botsUnavailable);
-    expect(bots).not.toContain(fr.adminDashboard.operational);
+    expect(bots).not.toContain("bun-gateway-rust-api");
   });
-  test("failed live refresh hides cached service and agent evidence", () => {
+
+  test("failed live refresh hides cached service evidence", () => {
     const html = render("fr", { liveError: true });
     expect(html).toContain(fr.adminDashboard.liveError);
     expect(html).not.toContain(fr.adminDashboard.healthy);
     expect(html).not.toContain(fr.adminDashboard.technical);
-    expect(html).not.toContain(fr.adminDashboard.agentsIdle);
   });
+
   for (const locale of ["fr", "en", "ja"] as const) {
     test(`renders real metrics and all dictionary keys in ${locale}`, () => {
       const html = render(locale);
@@ -126,22 +145,20 @@ describe("admin dashboard rendered evidence", () => {
       expect(html).toContain(messages.title);
       expect(html).toContain(messages.healthy);
       expect(html).toContain("Shenron");
-      expect(html).toContain("118");
-      expect(html).toContain("1.0");
+      expect(html).toContain("rust");
+      expect(html).toContain("redis-8");
       expect(html).not.toContain("adminDashboard.");
       expect(html).not.toContain("MISSING_MESSAGE");
     });
   }
+
   test("unknown service and offline Discord never render an all-healthy summary", () => {
     expect(render("fr", { unknown: true })).not.toContain(fr.adminDashboard.healthy);
     expect(render("fr", { offline: true })).not.toContain(fr.adminDashboard.healthy);
   });
-  test("missing bots stay unmeasured and unavailable automation is explicit", () => {
+
+  test("missing bots stay unmeasured", () => {
     const missing = render("fr", { botsMissing: true });
     expect(missing).not.toContain(fr.adminDashboard.healthy);
-    expect(missing).not.toContain("0 / 0");
-    const automation = render("fr", { automationUnavailable: true });
-    expect(automation).toContain(fr.adminDashboard.agentsUnavailable);
-    expect(automation).not.toContain(fr.adminDashboard.healthy);
   });
 });

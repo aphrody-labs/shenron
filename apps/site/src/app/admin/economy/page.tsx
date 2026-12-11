@@ -26,7 +26,10 @@ import { useBotFormat } from "@/components/admin/bot/useBotFormat";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
 interface EconomyStats {
-  zeni: {
+  totalUsers?: number;
+  totalZeni?: number;
+  shopItems?: number;
+  zeni?: {
     total: number;
     avg: number;
     max: number;
@@ -34,9 +37,9 @@ interface EconomyStats {
     rich: number;
     zero: number;
   };
-  fusions: number;
-  inventoryItems: number;
-  shopItemsActive: number;
+  fusions?: number;
+  inventoryItems?: number;
+  shopItemsActive?: number;
 }
 interface UserRow {
   id: string;
@@ -278,42 +281,54 @@ export default function AdminEconomyPage() {
           {t("economy.statsError")}
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            icon={Piece}
-            label={t("economy.statZeni")}
-            value={fmtNum(stats.data?.zeni.total)}
-            sub={t("economy.statZeniSub", { amount: fmtNum(stats.data?.zeni.max) })}
-            color="text-amber-400"
-          />
-          <StatCard
-            icon={Groupe}
-            label={t("economy.statMembers")}
-            value={fmtNum(stats.data?.zeni.users)}
-            sub={t("economy.statMembersSub", {
-              rich: stats.data?.zeni.rich ?? 0,
-              zero: stats.data?.zeni.zero ?? 0,
-            })}
-            color="text-blue-400"
-          />
-          <StatCard
-            icon={Tendance}
-            label={t("economy.statAverage")}
-            value={fmtNum(Math.round(stats.data?.zeni.avg ?? 0))}
-            sub={t("economy.statAverageSub")}
-            color="text-emerald-400"
-          />
-          <StatCard
-            icon={Trophee}
-            label={t("economy.statInventory")}
-            value={fmtNum(stats.data?.inventoryItems)}
-            sub={t("economy.statInventorySub", {
-              fusions: stats.data?.fusions ?? 0,
-              items: stats.data?.shopItemsActive ?? 0,
-            })}
-            color="text-purple-400"
-          />
-        </div>
+        (() => {
+          const totalZeni = stats.data?.zeni?.total ?? stats.data?.totalZeni;
+          const totalUsers = stats.data?.zeni?.users ?? stats.data?.totalUsers;
+          const avgZeni =
+            stats.data?.zeni?.avg ??
+            (typeof totalZeni === "number" && typeof totalUsers === "number" && totalUsers > 0
+              ? Math.round(totalZeni / totalUsers)
+              : undefined);
+          const shopCount = stats.data?.shopItemsActive ?? stats.data?.shopItems;
+          return (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard
+                icon={Piece}
+                label={t("economy.statZeni")}
+                value={fmtNum(totalZeni)}
+                sub={t("economy.statZeniSub", { amount: fmtNum(stats.data?.zeni?.max) })}
+                color="text-amber-400"
+              />
+              <StatCard
+                icon={Groupe}
+                label={t("economy.statMembers")}
+                value={fmtNum(totalUsers)}
+                sub={t("economy.statMembersSub", {
+                  rich: fmtNum(stats.data?.zeni?.rich),
+                  zero: fmtNum(stats.data?.zeni?.zero),
+                })}
+                color="text-blue-400"
+              />
+              <StatCard
+                icon={Tendance}
+                label={t("economy.statAverage")}
+                value={fmtNum(typeof avgZeni === "number" ? Math.round(avgZeni) : undefined)}
+                sub={t("economy.statAverageSub")}
+                color="text-emerald-400"
+              />
+              <StatCard
+                icon={Trophee}
+                label={t("economy.statInventory")}
+                value={fmtNum(stats.data?.inventoryItems ?? shopCount)}
+                sub={t("economy.statInventorySub", {
+                  fusions: fmtNum(stats.data?.fusions),
+                  items: fmtNum(shopCount),
+                })}
+                color="text-purple-400"
+              />
+            </div>
+          );
+        })()
       )}
 
       {/* Top zenis */}

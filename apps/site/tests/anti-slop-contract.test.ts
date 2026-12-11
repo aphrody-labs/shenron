@@ -930,4 +930,37 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(siteHealth).not.toContain('"0.1.0"');
   });
+
+  it("keeps admin dashboard and services factual without legacy TCP Redis, Docker pipeline, or dead endpoints", () => {
+    const dashboardLive = readFileSync(
+      join(SITE_SRC, "app", "api", "admin", "dashboard-live", "route.ts"),
+      "utf8",
+    );
+    expect(dashboardLive).not.toContain("pingDashboardRedis");
+    expect(dashboardLive).not.toContain("a2a-hub");
+    expect(dashboardLive).toContain("/api/v1/health");
+    expect(dashboardLive).toContain("/api/local/health");
+    expect(dashboardLive).toContain("/arena-ws/health");
+
+    const dashboardPage = readFileSync(
+      join(SITE_SRC, "app", "admin", "dashboard", "page.tsx"),
+      "utf8",
+    );
+    expect(dashboardPage).not.toContain("NativePipelinePanel");
+    expect(existsSync(join(SITE_SRC, "lib", "admin-dashboard-probes.ts"))).toBe(false);
+    expect(existsSync(join(SITE_SRC, "components", "admin", "NativePipelinePanel.tsx"))).toBe(
+      false,
+    );
+
+    const servicesPage = readFileSync(
+      join(SITE_SRC, "app", "admin", "services", "page.tsx"),
+      "utf8",
+    );
+    expect(servicesPage).toContain("db?.connected");
+    expect(servicesPage).toContain("cache?.backend");
+
+    const statsPage = readFileSync(join(SITE_SRC, "app", "admin", "stats", "page.tsx"), "utf8");
+    expect(statsPage).toContain("/v1/leaderboard");
+    expect(statsPage).not.toContain("/levels/top");
+  });
 });

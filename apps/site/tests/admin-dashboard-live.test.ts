@@ -9,38 +9,67 @@ mock.module("@/lib/api-token", () => ({
     req.headers.get("authorization") === "Bearer test-admin-token",
 }));
 mock.module("@/lib/config", () => ({
-  API_URL: "http://bot.test",
-  botApiBaseUrl: () => "http://bot.test",
+  API_URL: "http://api.test",
+  CDN_ORIGIN: "http://cdn.test",
+  DOCS_ORIGIN: "http://docs.test",
+  botApiBaseUrl: () => "http://api.test",
 }));
-mock.module("@/lib/env", () => ({ env: { SHENRON_ADMIN_TOKEN: "test-admin-token" } }));
-mock.module("@/lib/db", () => ({ db: { execute: async () => [{ ok: 1 }] } }));
-mock.module("@/lib/a2a-hub", () => ({
-  fetchEnvelopes: async () => ({
-    status: 200,
-    body: [{ ts: new Date().toISOString(), from: "codex", to: "shenron-dragonball" }],
-  }),
-  postJsonRpc: async (request: { params: { status: string } }) => ({
-    status: 200,
-    body: { result: { totalSize: request.params.status === "working" ? 1 : 0 } },
-  }),
+mock.module("@/lib/env", () => ({
+  env: { SHENRON_ADMIN_TOKEN: "test-admin-token", SHENRON_HOST_URL: "http://api.test" },
 }));
-mock.module("@/lib/admin-dashboard-probes", () => ({ pingDashboardRedis: async () => {} }));
 
 const originalFetch = globalThis.fetch;
-globalThis.fetch = mock(
-  async () => new Response(JSON.stringify({ status: "ok" }), { status: 200 }),
-) as unknown as typeof fetch;
+globalThis.fetch = mock(async (input: string | URL | Request) => {
+  const url = String(input);
+  if (url.endsWith("/api/v1/health")) {
+    return Response.json({
+      ok: true,
+      status: "ok",
+      service: "shenron-api",
+      version: "1.4.6",
+      runtime: "rust",
+      database: { configured: true, connected: true, latencyMs: 1 },
+      cache: { backend: "redis-8", connected: true, memoryEntries: 13 },
+    });
+  }
+  if (url.endsWith("/api/bots")) {
+    return Response.json({
+      bots: [
+        {
+          id: "shenron-bot",
+          name: "Shenron",
+          status: "online",
+          runtime: "bun-gateway-rust-api",
+          users: 8675,
+        },
+      ],
+      total: 1,
+    });
+  }
+  if (url.endsWith("/api/local/health")) {
+    return Response.json({ ok: true, corpusDocs: 2, groups: { mcp: true } });
+  }
+  if (url === "http://docs.test/health") {
+    return Response.json({ ok: true, service: "shenron-docs" });
+  }
+  if (url === "http://cdn.test/health") {
+    return new Response("cdn ok\n", { status: 200 });
+  }
+  if (url.endsWith("/arena-ws/health")) {
+    return Response.json({ ok: true, players: 0, rooms: 0, runtime: "rust" });
+  }
+  return new Response("not found", { status: 404 });
+}) as unknown as typeof fetch;
 
 const { GET } = await import("../src/app/api/admin/dashboard-live/route");
 
 afterEach(() => {
-  globalThis.fetch = originalFetch;
   isAdmin = true;
 });
 
 describe("sondes live du dashboard admin", () => {
-  test("mesure API, PostgreSQL, Redis, BO et activité A2A dans un instantané non caché", async () => {
-    const response = await GET(new NextRequest("http://test/api/admin/dashboard-live"));
+  test("mesure les 8 services actifs de production dans un instantané non caché", async () => {
+    const response = await GET(new NextRequest("http://test/api/admin/dashboard-live?fresh=1"));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toContain("no-store");
 
@@ -49,15 +78,25 @@ describe("sondes live du dashboard admin", () => {
       "api",
       "database",
       "redis",
-      "backOffice",
+      "bot",
+      "mcp",
+      "docs",
+      "cdn",
+      "arena",
     ]);
     expect(
       body.services.every(
-        (service: { latencyMs: unknown }) => typeof service.latencyMs === "number",
+        (service: { state: string; latencyMs: unknown }) =>
+          service.state === "ok" && typeof service.latencyMs === "number",
       ),
     ).toBe(true);
-    expect(body.agents.activePeers).toEqual(["codex"]);
-    expect(body.agents.activeTasks).toBe(1);
+    expect(body.runtime).toEqual({
+      runtime: "rust",
+      version: "1.4.6",
+      cacheBackend: "redis-8",
+      cacheEntries: 13,
+      corpusDocs: 2,
+    });
     expect(typeof body.sampledAt).toBe("string");
   });
 
@@ -81,5 +120,6 @@ describe("sondes live du dashboard admin", () => {
       }),
     );
     expect(response.status).toBe(200);
+    globalThis.fetch = originalFetch;
   });
 });
