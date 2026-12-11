@@ -714,7 +714,7 @@ export async function handleCdn(
     }
     if (!entries || typeof entries !== "object" || Array.isArray(entries)) return failure(503);
     if (!Object.hasOwn(entries, path)) {
-      if (path.startsWith("/assets/wiki/")) {
+      if (path.startsWith("/assets/wiki/") || path.startsWith("/assets/fluxdown/")) {
         const direct = await serveDirectR2Object(request, env, path);
         if (direct) return direct;
       }

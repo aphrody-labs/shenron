@@ -78,6 +78,15 @@ describe("no placeholder data on the home", () => {
         createElement(HomeView, {
           config,
           access: null,
+          liveHubs: [
+            {
+              href: "https://docs.dragonballfr.com",
+              labelKey: "openData.links.publicApi",
+              noteKey: "openData.subtitle",
+              count: 42,
+              external: true,
+            },
+          ],
           stats: {
             users: 0,
             totalXp: 0,
@@ -111,6 +120,7 @@ describe("no placeholder data on the home", () => {
     );
     expect(html).toContain('id="personnages"');
     expect(html).toContain("Son Goku");
+    expect(html).toContain('href="https://docs.dragonballfr.com"');
     expect(html).toContain('id="custom-real"');
     for (const empty of ["custom-empty", "community", "pantheon", "sagas", "tops", "actualites"])
       expect(html).not.toContain(`id="${empty}"`);

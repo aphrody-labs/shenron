@@ -429,7 +429,7 @@
     "settings": "設定"
   },
   "footer": {
-    "tagline": "ドラゴンボール百科事典、Shenron TV、フランス語圏 Discord コミュニティ。",
+    "tagline": "ドラゴンボール百科事典、DBFR TV、フランス語圏 Discord コミュニティ。",
     "columns": {
       "explore": "探検する",
       "community": "コミュニティ",
@@ -6242,9 +6242,9 @@
     "dbUniverse": {
       "actions": "操作",
       "movies": {
-        "title": "Shenron TV・劇場版＆OVA",
+        "title": "DBFR TV・劇場版＆OVA",
         "subtitle": "{count, plural, other {#本の長編を登録済み}}",
-        "syncLabel": "Shenron TV・劇場版＆OVA（wiki外）",
+        "syncLabel": "DBFR TV・劇場版＆OVA（wiki外）",
         "intro": "ドラゴンボールの全劇場版の一覧です。各行右側の操作で項目を編集・削除するか、新しく追加できます。",
         "add": "映画を追加",
         "emptyTitle": "登録された映画はありません",
@@ -7247,7 +7247,7 @@
       "title": "同期",
       "intro": "データ構成の概要です。ボットのデータベースがDiscord、サイト、自動バックアップとどのように同期するかを示します。データの流れの把握や同期ずれの診断に役立ちます。",
       "tagline": "DB ↔ Discord ↔ サイト · 毎日04:00 UTCに同期",
-      "liveBar": "Shenron TVの自動同期と自動更新",
+      "liveBar": "DBFR TVの自動同期と自動更新",
       "gatewayOnline": "オンラインのGatewayクライアント",
       "membersInDb": "データベース上のメンバー",
       "autoTasks": "自動タスク",
@@ -7508,9 +7508,9 @@
       "emptyText": "データブックかインタビューを追加して始めましょう。"
     },
     "dbEpisodes": {
-      "title": "Shenron TV · エピソード",
+      "title": "DBFR TV · エピソード",
       "subtitle": "{series} · {total, plural, other {#話}}",
-      "syncLabel": "Shenron TV · エピソード（Wiki外）",
+      "syncLabel": "DBFR TV · エピソード（Wiki外）",
       "intro": "シリーズごとのエピソード一覧を確認できます。下のシリーズを選択すると表示を絞り込めます。MAL番号はそのアニメのMyAnimeListページにリンクしています。",
       "addEpisode": "エピソードを追加",
       "chooseSeries": "シリーズを選択",
@@ -8143,14 +8143,14 @@
       "colLength": "長さ"
     },
     "timeline": {
-      "liveBar": "Shenron TV · 年表（Wiki外）",
+      "liveBar": "DBFR TV · 年表（Wiki外）",
       "saved": "年表を保存しました。公開ページは最新です。",
       "failed": "失敗しました：{message}",
       "loading": "年表を読み込み中…",
       "loadError": "読み込みエラー：{error}",
       "heading": "全体年表",
       "stats": "<strong>{total}</strong>件の公式順 · キュレーション済み{curated, plural, other {#件}} · 非表示{hidden, plural, other {#件}} · 固定{pinned, plural, other {#件}}。変更は保存後に公開されます。",
-      "viewOnTvTitle": "Shenron TVの公開年表を見る",
+      "viewOnTvTitle": "DBFR TVの公開年表を見る",
       "viewOnTv": "TVで見る",
       "resetAllConfirm": "キュレーション（順序、非表示、日付、メモ）をすべてリセットしますか？",
       "resetAll": "すべて自動",
@@ -11753,14 +11753,14 @@
       "goku": "悟空 SSGテーマ",
       "beerus": "ビルステーマ"
     },
-    "brandHome": "Shenron TV — ホーム",
-    "topNavLabel": "Shenron TV ナビゲーション",
+    "brandHome": "DBFR TV — ホーム",
+    "topNavLabel": "DBFR TV ナビゲーション",
     "searchLabel": "エピソード・映画・サーガを検索 (Ctrl+K)",
     "searchPlaceholder": "エピソードや映画を検索…",
     "portalNavLabel": "Dragon Ball FR ポータル",
     "portal": "ポータル",
     "searchShortLabel": "検索 (Ctrl+K)",
-    "mobileNavLabel": "Shenron TV モバイルナビゲーション",
+    "mobileNavLabel": "DBFR TV モバイルナビゲーション",
     "searchTab": "検索",
     "movieNavigation": "映画ナビゲーション",
     "timeline": {

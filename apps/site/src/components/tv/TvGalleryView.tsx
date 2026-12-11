@@ -285,6 +285,15 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
       return next;
     });
   }, []);
+  const inspectImg = useCallback(
+    (el: HTMLImageElement | null) => {
+      if (el && el.complete && el.naturalWidth === 0) {
+        const id = el.dataset.galleryId;
+        if (id) markBroken(id);
+      }
+    },
+    [markBroken],
+  );
   const [convertingId, setConvertingId] = useState<string | null>(null);
 
   // Public upload modal state
@@ -1039,8 +1048,10 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                           </div>
                         ) : (
                           <img
+                            ref={inspectImg}
                             src={item.thumbnailUrl}
                             alt={item.title}
+                            data-gallery-id={item.id}
                             loading="lazy"
                             decoding="async"
                             onError={() => markBroken(item.id)}
@@ -1215,8 +1226,10 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                             </div>
                           ) : (
                             <img
+                              ref={inspectImg}
                               src={item.thumbnailUrl}
                               alt={item.title}
+                              data-gallery-id={item.id}
                               loading="lazy"
                               decoding="async"
                               onError={() => markBroken(item.id)}
@@ -1355,8 +1368,10 @@ export function TvGalleryView({ initialData }: TvGalleryViewProps) {
                         </div>
                       ) : (
                         <img
+                          ref={inspectImg}
                           src={item.thumbnailUrl}
                           alt={item.title}
+                          data-gallery-id={item.id}
                           loading="lazy"
                           decoding="async"
                           onError={() => markBroken(item.id)}

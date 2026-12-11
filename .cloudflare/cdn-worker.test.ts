@@ -757,5 +757,25 @@ describe("CDN manifest and import", () => {
 
     const wikiMissing = await handleCdn(request("/assets/wiki/uploads/missing.png"), env);
     expect(wikiMissing.status).toBe(404);
+
+    // Unmanifested fluxdown cards under assets/fluxdown/* fall back to direct R2 object.
+    const fluxdownBytes = new TextEncoder().encode("fluxdown-card-jpg");
+    const fluxdownKey = "assets/fluxdown/cards/goku-ssj.jpg";
+    bucket.objects.set(fluxdownKey, fluxdownBytes);
+    bucket.metaByKey.set(fluxdownKey, { etag: "etag-fluxdown-1" });
+
+    const fluxdownGet = await handleCdn(request(`/${fluxdownKey}`), env);
+    expect(fluxdownGet.status).toBe(200);
+    expect(fluxdownGet.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(fluxdownGet.headers.get("ETag")).toBe('"etag-fluxdown-1"');
+    expect(fluxdownGet.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(await fluxdownGet.text()).toBe("fluxdown-card-jpg");
+
+    const fluxdownHead = await handleCdn(request(`/${fluxdownKey}`, "HEAD"), env);
+    expect(fluxdownHead.status).toBe(200);
+    expect(fluxdownHead.headers.get("Content-Length")).toBe(String(fluxdownBytes.length));
+
+    const fluxdownMissing = await handleCdn(request("/assets/fluxdown/cards/missing.jpg"), env);
+    expect(fluxdownMissing.status).toBe(404);
   });
 });

@@ -160,10 +160,11 @@ export function HomeView(rawProps: HomeViewProps) {
   const canonAt = tops >= 0 ? tops + 1 : flow.length;
   const covered = coveredDestinations(config, shown, access);
   const showJourney =
-    config.journey.enabled &&
-    config.journey.destinations.some(
-      (destination) => destination.enabled && !covered.includes(destination.href),
-    );
+    (config.journey.enabled &&
+      config.journey.destinations.some(
+        (destination) => destination.enabled && !covered.includes(destination.href),
+      )) ||
+    (props.liveHubs?.length ?? 0) > 0;
 
   // Each editorial section keeps the real clip selected in the home configuration.
   const blocks = flow.map((s) => (

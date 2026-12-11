@@ -429,7 +429,7 @@
     "settings": "Paramètres"
   },
   "footer": {
-    "tagline": "Encyclopédie Dragon Ball, Shenron TV et communauté Discord francophone.",
+    "tagline": "Encyclopédie Dragon Ball, DBFR TV et communauté Discord francophone.",
     "columns": {
       "explore": "Explorer",
       "community": "Communauté",
@@ -6242,9 +6242,9 @@
     "dbUniverse": {
       "actions": "Actions",
       "movies": {
-        "title": "Shenron TV · Films & OAV",
+        "title": "DBFR TV · Films & OAV",
         "subtitle": "{count, plural, one {# long-métrage catalogué} other {# long-métrages catalogués}}",
-        "syncLabel": "Shenron TV · Films & OAV (hors wiki)",
+        "syncLabel": "DBFR TV · Films & OAV (hors wiki)",
         "intro": "Liste de tous les films Dragon Ball. Modifiez ou supprimez une fiche via les actions à droite de chaque ligne, ou ajoutez-en une.",
         "add": "Ajouter un film",
         "emptyTitle": "Aucun film enregistré",
@@ -7247,7 +7247,7 @@
       "title": "SYNCHRONISATION",
       "intro": "Vue d'ensemble de l'architecture de données : comment la base de données du bot se synchronise avec Discord, le site et les sauvegardes automatiques. Utile pour comprendre les flux et diagnostiquer une désynchronisation.",
       "tagline": "DB ↔ Discord ↔ Site · synchronisation quotidienne à 04:00 UTC",
-      "liveBar": "Auto-sync & auto-refresh Shenron TV",
+      "liveBar": "Auto-sync & auto-refresh DBFR TV",
       "gatewayOnline": "Clients Gateway en ligne",
       "membersInDb": "Membres en base",
       "autoTasks": "Tâches automatiques",
@@ -7508,9 +7508,9 @@
       "emptyText": "Ajoutez un databook ou une interview pour commencer."
     },
     "dbEpisodes": {
-      "title": "Shenron TV · Épisodes",
+      "title": "DBFR TV · Épisodes",
       "subtitle": "{series} · {total, plural, one {# épisode} other {# épisodes}}",
-      "syncLabel": "Shenron TV · Épisodes (hors wiki)",
+      "syncLabel": "DBFR TV · Épisodes (hors wiki)",
       "intro": "Consultez la liste des épisodes par série. Sélectionnez une série ci-dessous pour filtrer l'affichage. Le numéro MAL renvoie vers la fiche MyAnimeList de l'anime.",
       "addEpisode": "Ajouter un épisode",
       "chooseSeries": "Choisir une série",
@@ -8143,14 +8143,14 @@
       "colLength": "Longueur"
     },
     "timeline": {
-      "liveBar": "Shenron TV · Chronologie (hors wiki)",
+      "liveBar": "DBFR TV · Chronologie (hors wiki)",
       "saved": "Chronologie enregistrée. La page publique est à jour.",
       "failed": "Échec : {message}",
       "loading": "Chargement de la chronologie…",
       "loadError": "Erreur de chargement : {error}",
       "heading": "Chronologie universelle",
       "stats": "Ordre officiel de <strong>{total}</strong> entrées · {curated, plural, one {# curatée} other {# curatées}} · {hidden, plural, one {# masquée} other {# masquées}} · {pinned, plural, one {# épinglée} other {# épinglées}}. Les changements s'appliquent au public après enregistrement.",
-      "viewOnTvTitle": "Voir la frise publique Shenron TV",
+      "viewOnTvTitle": "Voir la frise publique DBFR TV",
       "viewOnTv": "Voir sur TV",
       "resetAllConfirm": "Réinitialiser TOUTE la curation (ordre, masquages, dates, notes) ?",
       "resetAll": "Tout auto",
@@ -11753,14 +11753,14 @@
       "goku": "Thème Goku SSG",
       "beerus": "Thème Beerus"
     },
-    "brandHome": "Shenron TV — Accueil",
-    "topNavLabel": "Navigation Shenron TV",
+    "brandHome": "DBFR TV — Accueil",
+    "topNavLabel": "Navigation DBFR TV",
     "searchLabel": "Rechercher un épisode, un film ou une saga (Ctrl+K)",
     "searchPlaceholder": "Rechercher un épisode, un film…",
     "portalNavLabel": "Portail Dragon Ball FR",
     "portal": "Portail",
     "searchShortLabel": "Rechercher (Ctrl+K)",
-    "mobileNavLabel": "Navigation mobile Shenron TV",
+    "mobileNavLabel": "Navigation mobile DBFR TV",
     "searchTab": "Recherche",
     "movieNavigation": "Navigation films",
     "timeline": {
