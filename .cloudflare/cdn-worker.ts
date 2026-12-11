@@ -52,6 +52,7 @@ const ALLOWED_DYNAMIC_ORIGINS = new Set([
   "https://dragonballfr.com",
   "https://www.dragonballfr.com",
   "https://tv.dragonballfr.com",
+  "https://docs.dragonballfr.com",
   "https://wiki.dragonballfr.com",
   "https://games.dragonballfr.com",
   "https://dev.dragonballfr.com",
@@ -136,6 +137,15 @@ const CANONICAL_MIME_BY_EXT: Readonly<Record<string, string>> = {
   ".mp4": "video/mp4",
   ".webm": "video/webm",
   ".vtt": "text/vtt; charset=utf-8",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".m4a": "audio/mp4",
+  ".woff2": "font/woff2",
 };
 
 function resolveAssetContentType(path: string, contentType?: string | null): string {
@@ -507,6 +517,29 @@ export async function handleCdn(
   if (dynamic) return dynamic;
   const path = publicPath(new URL(request.url));
   if (!path) return failure(404);
+  if (path === "/health.json") {
+    return new Response(
+      request.method === "HEAD"
+        ? null
+        : JSON.stringify({
+            ok: true,
+            service: "shenron-cdn",
+            origin: ORIGIN,
+            features: ["range", "etag", "cors", "zstd", "br", "hls", "mp4", "webp", "avif"],
+          }),
+      {
+        status: 200,
+        headers: applyZeroTrustHeaders(
+          new Headers({
+            "Content-Type": "application/json; charset=utf-8",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+            "Cache-Control": "no-store",
+          }),
+        ),
+      },
+    );
+  }
   if (path.startsWith("/releases/")) {
     const r2Key = path.slice(1);
     const obj = await env.CDN.get(r2Key);

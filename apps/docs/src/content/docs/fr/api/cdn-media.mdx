@@ -1,0 +1,56 @@
+---
+title: CDN, Images & Streaming Vidéo
+description: Accès public au CDN Cloudflare R2 (cdn.dragonballfr.com), assets wiki, couvertures manga, planches databooks et streaming vidéo MP4/HLS avec HTTP Range et CORS *.
+section: api-reference
+order: 7
+---
+
+Toutes les ressources visuelles et vidéo de **dragonballfr.com** sont accessibles publiquement avec `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, `Accept-Ranges: bytes` et mise en cache immuable.
+
+## CDN immuable Cloudflare R2 (`https://cdn.dragonballfr.com`)
+
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/health" auth="public" summary="Sonde texte de santé du Worker shenron-cdn (retourne cdn ok)." />
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/health.json" auth="public" summary="Sonde JSON structurée avec les capacités actives (range, etag, cors, zstd, br, hls, mp4, webp, avif)." />
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/assets/wiki/{chemin}" auth="public" summary="Portraits personnages, cartes, visuels wiki (WebP, AVIF, PNG, JPEG, GIF, SVG)." />
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/assets/ext/{chemin}" auth="public" summary="Couvertures manga, planches databooks, jaquettes officielles HD et modèles 3D .glb." />
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/releases/{chemin}" auth="public" summary="Artefacts de release publics et manifests SHA256SUMS (Range + ETag)." />
+
+### En-têtes & garanties techniques
+
+- **Streaming partiel RFC 9110** : `Accept-Ranges: bytes`, réponses `206 Partial Content` avec `Content-Range` et validation `If-Range`.
+- **Intégrité & cache** : adressage SHA-256 vérifié côté R2, `ETag` + `304 Not Modified` sur `If-None-Match`, `Cache-Control: public, max-age=31536000, immutable` sur les objets adressés par empreinte.
+- **Compression adaptative** : négociation automatique `zstd` et `br` sur SVG, JSON, WASM, GLTF et polices.
+- **CORS complet** : `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET, HEAD, OPTIONS`, `Access-Control-Expose-Headers: Content-Length, Content-Range, ETag, X-Content-SHA256, X-Content-Size`.
+
+## Endpoints Images & Vidéos (`https://dragonballfr.com`)
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki-assets/{chemin}" auth="public" summary="Proxy direct R2 / redirection 307 CDN pour les images wiki (PNG, JPG, WebP, AVIF, GIF, SVG, CORS: *)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/ext-image/{chemin}" auth="public" summary="Proxy mis en cache 1st-party pour les portraits Wikimedia du staff et d'Akira Toriyama (zéro cookie tiers)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/video" auth="public" summary="Streaming vidéo MP4 d'un épisode avec support HTTP Range (206), HEAD, OPTIONS et CORS *." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/timeline?kind=frame" auth="public" summary="Frames HD et GIFs chronologiques d'un épisode." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/media/video?source={url}" auth="public" summary="Proxy vidéo vérifié avec support HTTP Range et CORS * pour les sources autorisées." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/video/{slug}" auth="public" summary="Streaming MP4 des archives vidéo d'interviews (Range 206 + repli CDN automatique)." />
+
+## Utilisation avec `@aphrody/shenron-client`
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({ locale: "fr" });
+
+// URLs canoniques CDN, images wiki et vidéos
+const imgUrl = shenron.cdn.url("assets/wiki/son-goku.webp");
+const videoUrl = shenron.media.episodeVideoUrl(875);
+
+// Métadonnées HEAD sans télécharger le fichier
+const meta = await shenron.cdn.head("assets/wiki/son-goku.webp");
+if (meta.ok) {
+  console.log(meta.value.contentType, meta.value.contentLength, meta.value.etag);
+}
+
+// Lecture d'une plage d'octets vidéo (HTTP 206 Partial Content)
+const chunk = await shenron.media.episodeVideoRange(875, { start: 0, end: 65535 });
+if (chunk.ok) {
+  console.log("Octets reçus:", chunk.value.byteLength);
+}
+```

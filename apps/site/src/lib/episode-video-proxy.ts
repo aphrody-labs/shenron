@@ -78,6 +78,10 @@ export async function streamEpisodeVideo(
       "Accept-Ranges": "bytes",
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+      "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges",
+      "Cross-Origin-Resource-Policy": "cross-origin",
     });
     if (contentRange) headers.set("Content-Range", contentRange);
     // An origin that ignores Range answers 200 with the whole body; saying so keeps players from

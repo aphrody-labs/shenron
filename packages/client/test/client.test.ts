@@ -166,4 +166,51 @@ describe("@aphrody/shenron-client", () => {
       expect(new Uint8Array(res.value)).toEqual(bytes);
     }
   });
+
+  test("resolves CDN, image, and Range video URLs & headers cleanly", async () => {
+    const seen: { url: string; method: string; range: string | null }[] = [];
+    const client = createShenronClient({
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const hdrs = new Headers(init?.headers);
+        seen.push({ url: String(input), method: init?.method ?? "GET", range: hdrs.get("Range") });
+        if (init?.method === "HEAD") {
+          return new Response(null, {
+            status: 200,
+            headers: {
+              "Content-Type": "image/webp",
+              "Content-Length": "4096",
+              "Accept-Ranges": "bytes",
+              ETag: '"img-1"',
+            },
+          });
+        }
+        return new Response(new Uint8Array([9, 8, 7]), {
+          status: 206,
+          headers: { "Content-Range": "bytes 0-2/100" },
+        });
+      }) as typeof fetch,
+    });
+
+    expect(client.cdn.url("assets/wiki/goku.webp")).toBe("https://cdn.dragonballfr.com/assets/wiki/goku.webp");
+    expect(client.cdn.wikiAssetUrl("goku.webp")).toBe("https://dragonballfr.com/api/wiki-assets/goku.webp");
+    expect(client.media.episodeVideoUrl(875)).toBe("https://dragonballfr.com/api/episodes/875/video");
+    expect(client.media.interviewVideoUrl("toriyama-1995")).toBe(
+      "https://dragonballfr.com/api/interviews/video/toriyama-1995",
+    );
+
+    const meta = await client.cdn.head("/assets/wiki/goku.webp");
+    expect(meta.ok).toBe(true);
+    if (meta.ok) {
+      expect(meta.value.contentType).toBe("image/webp");
+      expect(meta.value.contentLength).toBe(4096);
+    }
+
+    const chunk = await client.media.episodeVideoRange(875, { start: 0, end: 2 });
+    expect(chunk.ok).toBe(true);
+    expect(seen[1]).toEqual({
+      url: "https://dragonballfr.com/api/episodes/875/video",
+      method: "GET",
+      range: "bytes=0-2",
+    });
+  });
 });

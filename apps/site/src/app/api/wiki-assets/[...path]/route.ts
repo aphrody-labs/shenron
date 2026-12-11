@@ -8,8 +8,21 @@ const MIME_BY_EXT: Record<string, string> = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   webp: "image/webp",
+  avif: "image/avif",
   gif: "image/gif",
+  svg: "image/svg+xml",
 };
+
+const ASSET_CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Cross-Origin-Resource-Policy": "cross-origin",
+  "X-Content-Type-Options": "nosniff",
+};
+
+export function OPTIONS() {
+  return new Response(null, { status: 204, headers: ASSET_CORS_HEADERS });
+}
 
 interface R2ObjectBodyLike {
   body: ReadableStream<Uint8Array> | null;
@@ -48,15 +61,24 @@ export async function GET(_req: Request, context: { params: Promise<{ path: stri
 
   const r2Obj = await getFromR2(`assets/wiki/${path.join("/")}`);
   if (r2Obj?.body) {
-    return new Response(r2Obj.body, {
+    return new Response(_req.method === "HEAD" ? null : r2Obj.body, {
       status: 200,
       headers: {
         "Content-Type": r2Obj.httpMetadata?.contentType || contentType,
         "Cache-Control": "public, max-age=31536000, immutable",
+        ...ASSET_CORS_HEADERS,
       },
     });
   }
 
   const cdnBase = ASSET_BASE.replace(/\/+$/, "");
-  return Response.redirect(`${cdnBase}/assets/wiki/${path.join("/")}`, 307);
+  return new Response(null, {
+    status: 307,
+    headers: {
+      Location: `${cdnBase}/assets/wiki/${path.join("/")}`,
+      ...ASSET_CORS_HEADERS,
+    },
+  });
 }
+
+export const HEAD = GET;

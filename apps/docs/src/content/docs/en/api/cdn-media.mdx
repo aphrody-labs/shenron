@@ -1,0 +1,56 @@
+---
+title: CDN, Images & Video Streaming
+description: Public Cloudflare R2 CDN (cdn.dragonballfr.com), wiki images, manga covers, databook plates, and MP4/HLS video streaming with HTTP Range and CORS *.
+section: api-reference
+order: 7
+---
+
+All image and video assets on **dragonballfr.com** are publicly accessible with `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, `Accept-Ranges: bytes`, and immutable edge caching.
+
+## Immutable Cloudflare R2 CDN (`https://cdn.dragonballfr.com`)
+
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/health" auth="public" summary="Plain-text health probe for the shenron-cdn Worker (returns cdn ok)." />
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/health.json" auth="public" summary="Structured JSON probe listing active capabilities (range, etag, cors, zstd, br, hls, mp4, webp, avif)." />
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/assets/wiki/{path}" auth="public" summary="Character portraits, cards, and wiki imagery (WebP, AVIF, PNG, JPEG, GIF, SVG)." />
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/assets/ext/{path}" auth="public" summary="Manga covers, databook plates, official HD box art, and 3D .glb models." />
+<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/releases/{path}" auth="public" summary="Public release artifacts and SHA256SUMS manifests (Range + ETag)." />
+
+### Technical Guarantees
+
+- **RFC 9110 Byte-Range Streaming**: `Accept-Ranges: bytes`, `206 Partial Content` with `Content-Range`, and `If-Range` validation.
+- **Integrity & Caching**: SHA-256 content-addressed R2 objects, `ETag` + `304 Not Modified` on `If-None-Match`, `Cache-Control: public, max-age=31536000, immutable` on hashed assets.
+- **Adaptive Compression**: automatic `zstd` and `br` negotiation for SVG, JSON, WASM, GLTF, and fonts.
+- **Full Cross-Origin Support**: `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET, HEAD, OPTIONS`, `Access-Control-Expose-Headers: Content-Length, Content-Range, ETag, X-Content-SHA256, X-Content-Size`.
+
+## Image & Video Endpoints (`https://dragonballfr.com`)
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki-assets/{path}" auth="public" summary="Direct R2 stream / 307 CDN redirect for wiki images (PNG, JPG, WebP, AVIF, GIF, SVG, CORS: *)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/ext-image/{path}" auth="public" summary="First-party cached proxy for Wikimedia portraits of staff & Akira Toriyama (zero third-party cookies)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/video" auth="public" summary="MP4 episode video streaming with HTTP Range (206), HEAD, OPTIONS, and CORS *." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/timeline?kind=frame" auth="public" summary="Chronological HD episode frames and GIFs." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/media/video?source={url}" auth="public" summary="Verified video stream proxy with HTTP Range and CORS * for approved sources." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/video/{slug}" auth="public" summary="MP4 streaming for interview video archives (Range 206 + automatic CDN fallback)." />
+
+## Usage with `@aphrody/shenron-client`
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const shenron = createShenronClient({ locale: "en" });
+
+// Canonical CDN, wiki image, and video URLs
+const imgUrl = shenron.cdn.url("assets/wiki/son-goku.webp");
+const videoUrl = shenron.media.episodeVideoUrl(875);
+
+// Inspect metadata with HEAD without downloading bytes
+const meta = await shenron.cdn.head("assets/wiki/son-goku.webp");
+if (meta.ok) {
+  console.log(meta.value.contentType, meta.value.contentLength, meta.value.etag);
+}
+
+// Fetch a byte range of an episode video (HTTP 206 Partial Content)
+const chunk = await shenron.media.episodeVideoRange(875, { start: 0, end: 65535 });
+if (chunk.ok) {
+  console.log("Bytes received:", chunk.value.byteLength);
+}
+```

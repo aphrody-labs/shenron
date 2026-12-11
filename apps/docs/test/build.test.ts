@@ -8,11 +8,11 @@ import worker from "../worker/index";
 const ROOT = resolve(import.meta.dir, "..");
 
 describe("@aphrody/shenron-docs (Multilingual FR/EN/JA MDX -> JSX -> Cloudflare Workers)", () => {
-  test("compiles all 45 FR/EN/JA MDX pages, Toriyama brand SVGs, fonts, search indices, and OpenAPI", async () => {
+  test("compiles all 48 FR/EN/JA MDX pages, Toriyama brand SVGs, fonts, search indices, and OpenAPI", async () => {
     const res = await buildDocs();
     expect(res.locales).toEqual(["fr", "en", "ja"]);
-    expect(res.pages).toBe(45);
-    expect(res.jsxFiles).toBe(45);
+    expect(res.pages).toBe(48);
+    expect(res.jsxFiles).toBe(48);
 
     for (const locale of ["fr", "en", "ja"] as const) {
       expect(existsSync(join(ROOT, ".generated", "mdx", locale, "index.jsx"))).toBe(true);

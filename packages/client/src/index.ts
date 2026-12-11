@@ -14,7 +14,9 @@
 import {
   ShenronApiError,
   type ApiResult,
+  type ByteRangeOptions,
   type CanonVerdict,
+  type CdnObjectMetadata,
   type ChatRequest,
   type ChatStreamEvent,
   type CrunchyrollResolveQuery,
@@ -45,6 +47,7 @@ export * from "./types";
 
 export const DEFAULT_BASE_URL = "https://dragonballfr.com";
 export const DEFAULT_API_BASE_URL = "https://api.dragonballfr.com";
+export const DEFAULT_CDN_BASE_URL = "https://cdn.dragonballfr.com";
 export const DEFAULT_TIMEOUT_MS = 15_000;
 export const DEFAULT_RETRIES = 2;
 export const DEFAULT_RETRY_DELAY_MS = 250;
@@ -141,8 +144,8 @@ export interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>;
   auth?: "public" | "user" | "admin" | "bot";
-  /** Route against `apiBaseUrl` instead of `baseUrl`. */
-  target?: "site" | "api";
+  /** Route against `apiBaseUrl` or `cdnBaseUrl` instead of `baseUrl`. */
+  target?: "site" | "api" | "cdn";
   signal?: AbortSignal;
   timeoutMs?: number;
   /** Override retry count for this call. */
@@ -155,6 +158,7 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
   const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
   const apiBaseUrl =
     options.apiBaseUrl ?? (options.baseUrl ? options.baseUrl : DEFAULT_API_BASE_URL);
+  const cdnBaseUrl = options.cdnBaseUrl ?? DEFAULT_CDN_BASE_URL;
   const defaultTimeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const defaultRetries = Math.max(0, options.retries ?? DEFAULT_RETRIES);
   const retryDelayMs = Math.max(0, options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS);
@@ -181,8 +185,76 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
     }
   }
 
-  function resolveBase(target?: "site" | "api"): string | URL {
-    return target === "api" ? apiBaseUrl : baseUrl;
+  function resolveBase(target?: "site" | "api" | "cdn"): string | URL {
+    if (target === "api") return apiBaseUrl;
+    if (target === "cdn") return cdnBaseUrl;
+    return baseUrl;
+  }
+
+  function formatRangeHeader(range?: ByteRangeOptions | string): string | undefined {
+    if (!range) return undefined;
+    if (typeof range === "string") return range;
+    return `bytes=${range.start}-${range.end !== undefined ? range.end : ""}`;
+  }
+
+  async function headMetadata(
+    path: string,
+    reqOpts: RequestOptions = {},
+  ): Promise<ApiResult<CdnObjectMetadata>> {
+    const fetchFn = options.fetch ?? globalThis.fetch;
+    const url = buildUrl(resolveBase(reqOpts.target), path, reqOpts.query);
+    const headers = buildHeaders(reqOpts, "*/*");
+    let response: Response;
+    try {
+      response = await fetchFn(url, {
+        method: "HEAD",
+        headers,
+        signal: makeSignal(reqOpts),
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        kind: isTimeoutError(err) ? "timeout" : "unreachable",
+        path: url.pathname,
+        detail: formatError(err),
+      };
+    }
+    if (!response.ok) {
+      return {
+        ok: false,
+        kind: "http",
+        path: url.pathname,
+        status: response.status,
+        detail: `HTTP ${response.status}`,
+      };
+    }
+    const lenRaw = response.headers.get("content-length");
+    const contentLength = lenRaw && /^\d+$/.test(lenRaw) ? Number(lenRaw) : null;
+    const etag = response.headers.get("etag") ?? undefined;
+    return {
+      ok: true,
+      status: response.status,
+      ...(etag ? { etag } : {}),
+      headers: response.headers,
+      value: {
+        url: url.toString(),
+        contentType: response.headers.get("content-type") ?? "application/octet-stream",
+        contentLength,
+        ...(etag ? { etag } : {}),
+        ...(response.headers.get("x-content-sha256")
+          ? { sha256: response.headers.get("x-content-sha256")! }
+          : {}),
+        ...(response.headers.get("cache-control")
+          ? { cacheControl: response.headers.get("cache-control")! }
+          : {}),
+        ...(response.headers.get("accept-ranges")
+          ? { acceptRanges: response.headers.get("accept-ranges")! }
+          : {}),
+        ...(response.headers.get("content-range")
+          ? { contentRange: response.headers.get("content-range")! }
+          : {}),
+      },
+    };
   }
 
   function buildHeaders(reqOpts: RequestOptions = {}, accept = "application/json"): Headers {
@@ -928,6 +1000,69 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
           ...reqOpts,
           query: { q },
         }),
+    },
+
+    cdn: {
+      url: (path: string) => buildUrl(cdnBaseUrl, path).toString(),
+      health: (reqOpts?: RequestOptions) =>
+        headMetadata("/health", { target: "cdn", ...reqOpts }),
+      healthJson: (reqOpts?: RequestOptions) =>
+        request<HealthResponse>("GET", "/health.json", { target: "cdn", ...reqOpts }),
+      head: (path: string, reqOpts?: RequestOptions) =>
+        headMetadata(path, { target: "cdn", ...reqOpts }),
+      fetch: (
+        path: string,
+        opts?: RequestOptions & { range?: ByteRangeOptions | string },
+      ) => {
+        const rangeHeader = formatRangeHeader(opts?.range);
+        return binary(path, {
+          target: "cdn",
+          ...opts,
+          headers: {
+            ...opts?.headers,
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+        });
+      },
+      wikiAssetUrl: (path: string) =>
+        buildUrl(baseUrl, `/api/wiki-assets/${path.replace(/^\/+/, "")}`).toString(),
+      extImageUrl: (path: string) =>
+        buildUrl(baseUrl, `/api/ext-image/${path.replace(/^\/+/, "")}`).toString(),
+    },
+
+    media: {
+      episodeVideoUrl: (id: number | string) =>
+        buildUrl(baseUrl, `/api/episodes/${encodeURIComponent(String(id))}/video`).toString(),
+      episodeVideoHead: (id: number | string, reqOpts?: RequestOptions) =>
+        headMetadata(`/api/episodes/${encodeURIComponent(String(id))}/video`, reqOpts),
+      episodeVideoRange: (
+        id: number | string,
+        range: ByteRangeOptions | string,
+        reqOpts?: RequestOptions,
+      ) => {
+        const rangeHeader = formatRangeHeader(range);
+        return binary(`/api/episodes/${encodeURIComponent(String(id))}/video`, {
+          ...reqOpts,
+          headers: {
+            ...reqOpts?.headers,
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+        });
+      },
+      videoProxyUrl: (sourceUrl: string) =>
+        buildUrl(baseUrl, "/api/media/video", { source: sourceUrl }).toString(),
+      interviewVideoUrl: (slug: string) =>
+        buildUrl(baseUrl, `/api/interviews/video/${encodeURIComponent(slug)}`).toString(),
+      episodeTimeline: (
+        id: number | string,
+        query?: { kind?: "frame" | "gif"; index?: number },
+        reqOpts?: RequestOptions,
+      ) =>
+        request<Record<string, unknown>>(
+          "GET",
+          `/api/episodes/${encodeURIComponent(String(id))}/timeline`,
+          { ...reqOpts, query },
+        ),
     },
 
     mcp: {
