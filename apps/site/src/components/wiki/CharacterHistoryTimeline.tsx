@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { GatedLink } from "@/components/GatedLink";
+import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { T } from "@/components/T";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
@@ -7,12 +8,14 @@ import type { ChronologicalHistoryEntry } from "@/lib/character-history-chronolo
 
 export function CharacterHistoryTimeline({
   entries,
+  access = null,
   winnerLabel = "Vainqueur",
   winnerUnknownLabel = "Indéterminé",
   detailsLabel = "Voir le combat →",
   battlesHeading = "Affrontements de cette période",
 }: {
   entries: readonly ChronologicalHistoryEntry[];
+  access?: AccessSnapshot | null;
   winnerLabel?: string;
   winnerUnknownLabel?: string;
   detailsLabel?: string;
@@ -83,8 +86,9 @@ export function CharacterHistoryTimeline({
                 </p>
                 <div className="grid grid-cols-1 gap-3.5">
                   {entry.battles.map((b, bIdx) => (
-                    <GatedLink
+                    <ClientGatedWrap
                       key={`${b.slug}-${b.id ?? bIdx}`}
+                      access={access}
                       href="/wiki/events"
                       className={`dbz-panel group relative overflow-hidden border-dbz-red/25 transition-all hover:border-dbz-red/60 ${b.image ? "min-h-36" : "p-4"}`}
                     >
@@ -128,7 +132,7 @@ export function CharacterHistoryTimeline({
                           </span>
                         </div>
                       </div>
-                    </GatedLink>
+                    </ClientGatedWrap>
                   ))}
                 </div>
               </div>
