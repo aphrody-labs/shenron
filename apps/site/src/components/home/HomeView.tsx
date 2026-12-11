@@ -32,7 +32,7 @@ import { HOME_GAMES, HomeGames } from "./HomeGames";
 import { HomeHero } from "./HomeHero";
 import type { BeerusFeature } from "./HomeBeerusFeature";
 import { HomeGuardians, HomeLivePanel, HomeLiveProvider, HomePantheon } from "./HomeLive";
-import { HomeMenuJourney } from "./HomeMenuJourney";
+import { HomeMenuJourney, type HomeLiveHub } from "./HomeMenuJourney";
 import { HomeSection } from "./HomeSection";
 import { SectionScene } from "./SectionScene";
 import { HomeScreenDeck } from "./HomeScreenDeck";
@@ -45,6 +45,7 @@ export interface HomeViewProps {
   heroFrame?: string;
   beerus?: BeerusFeature | null;
   access: AccessSnapshot | null;
+  liveHubs?: readonly HomeLiveHub[];
   stats: BotStats;
   personas: PersonaLive[];
   topMembers: TopMember[];
@@ -214,7 +215,12 @@ export function HomeView(rawProps: HomeViewProps) {
 
         {showJourney && (
           <SectionScene scene={SECTION_SCENE.universe}>
-            <HomeMenuJourney access={access} config={config.journey} covered={covered} />
+            <HomeMenuJourney
+              access={access}
+              config={config.journey}
+              covered={covered}
+              liveHubs={props.liveHubs}
+            />
           </SectionScene>
         )}
 

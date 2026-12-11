@@ -12,17 +12,21 @@ import { getHomeConfig } from "@/lib/home-config";
 import { getSagaBestOf } from "@/lib/home-bestof-data";
 import { getHomeCommunityTops } from "@/lib/community-tops-data";
 import { botSagas, botCharacters } from "@/db/bot-schema";
-import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { listFeed } from "@/lib/feed";
 import { ogMeta } from "@/lib/og";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { readMediaCatalog } from "@/lib/media-catalog";
 import { pageHero } from "@/lib/banner-config";
 import type { BeerusFeature } from "@/components/home/HomeBeerusFeature";
+import type { HomeLiveHub } from "@/components/home/HomeMenuJourney";
 import { getEpisodesCached } from "@/lib/episodes-shared";
 import { DBS_BEERUS_SERIES_CODE } from "@/lib/episode-series-catalogue";
 import { isShenronEpisodeVideoURL } from "@/lib/episode-video-source";
 import { markdownToPlainText } from "@/lib/markdown-plain";
+import { queryPublicGallery } from "@/lib/gallery-catalog";
+import { getPublicDbCatalog } from "@/lib/public-db-catalog";
+import { tvCanonicalUrl } from "@/lib/tv";
 
 /** Real-time 60s edge ISR; live community state refreshes immediately after hydration. */
 export const revalidate = 60;
@@ -73,7 +77,7 @@ const VITRINE_SAGAS = 8;
  */
 async function getFeaturedCharacters() {
   try {
-    return await db
+    const pool = await db
       .select({
         id: botCharacters.id,
         name: botCharacters.name,
@@ -90,8 +94,20 @@ async function getFeaturedCharacters() {
           ne(botCharacters.image, ""),
         ),
       )
-      .orderBy(asc(botCharacters.id))
-      .limit(VITRINE_PERSONNAGES);
+      .orderBy(
+        desc(
+          sql`length(coalesce(${botCharacters.article}, '')) + length(coalesce(${botCharacters.description}, ''))`,
+        ),
+        asc(botCharacters.id),
+      )
+      .limit(VITRINE_PERSONNAGES * 4);
+    if (pool.length <= VITRINE_PERSONNAGES) return pool;
+    const daySeed = Math.floor(Date.now() / 86_400_000);
+    const start = (daySeed * VITRINE_PERSONNAGES) % pool.length;
+    return Array.from(
+      { length: VITRINE_PERSONNAGES },
+      (_, idx) => pool[(start + idx) % pool.length]!,
+    );
   } catch (e) {
     console.error("Failed to fetch characters:", e);
     return [];
@@ -165,49 +181,52 @@ async function getBeerusFeature(): Promise<BeerusFeature | null> {
 }
 
 export default async function Home() {
-  const [
-    feed,
-    personas,
-    stats,
-    characters,
-    sagas,
-    bestof,
-    communityTops,
-    leaderboard,
-    presence,
-    config,
-    access,
-    catalog,
-    canonDoctrine,
-    canonReferences,
-    heroFrame,
-    beerus,
-  ] = await Promise.all([
-    getHomeFeed(),
+  // Sequential Drizzle reads on Hyperdrive `db` (single `pg.Client` per Workers request).
+  const feed = await getHomeFeed();
+  const characters = await getFeaturedCharacters();
+  const sagas = await getSagas();
+  const bestof = await getSagaBestOf();
+  const communityTops = await getHomeCommunityTops();
+  const config = await getHomeConfig();
+  const access = await getLaunchConfig().catch(() => null);
+  const catalog = await readMediaCatalog().catch(() => null);
+  const canonDoctrine = await getCanonConfig();
+  const canonReferences = await getCanonReferences();
+  const heroFrame = await pageHero("episodes").catch(() => "");
+  const beerus = await getBeerusFeature();
+  const galleryPreview = await queryPublicGallery({ limit: 1, sort: "newest" }).catch(() => null);
+  const dbCatalog = await getPublicDbCatalog().catch(() => null);
+
+  // External HTTP bot API calls (independent of Hyperdrive `db`).
+  const [personas, stats, leaderboard, presence] = await Promise.all([
     getShenronPersonas(900).catch(() => []),
-    // 15 min : ces valeurs ne servent qu'à peupler le premier rendu, le suivi
-    // temps réel les remplace dès l'hydratation.
     getShenronStats(900),
-    getFeaturedCharacters(),
-    getSagas(),
-    getSagaBestOf(),
-    getHomeCommunityTops(),
     getShenronLeaderboardResult(12, true, 900),
     getShenronPresence(900).catch(() => ({ total: 0, online: 0, members: [] })),
-    getHomeConfig(),
-    // Instantané de la configuration de lancement : les îlots client ne peuvent
-    // pas le lire. Sans lui, l'accueil publie des liens vers des rubriques
-    // fermées dès que la section correspondante est activée.
-    getLaunchConfig().catch(() => null),
-    readMediaCatalog().catch(() => null),
-    // L'arbitre de canonicité : doctrine (rangs, sujets tranchés) et taille du
-    // corpus de preuves. Ces lectures ne throw jamais (repli sur la doctrine du
-    // dépôt), l'accueil reste cacheable.
-    getCanonConfig(),
-    getCanonReferences(),
-    pageHero("episodes").catch(() => ""),
-    getBeerusFeature(),
   ]);
+
+  const liveHubs: HomeLiveHub[] = [
+    {
+      href: tvCanonicalUrl("/gallery"),
+      labelKey: "categories.gallery.label",
+      noteKey: "categories.gallery.blurb",
+      count: galleryPreview?.total ?? null,
+      external: true,
+    },
+    {
+      href: "/assets",
+      labelKey: "categories.assets.label",
+      noteKey: "categories.assets.blurb",
+      count: dbCatalog?.totalRecords ?? null,
+    },
+    {
+      href: "https://docs.dragonballfr.com",
+      labelKey: "openData.links.publicApi",
+      noteKey: "openData.subtitle",
+      count: dbCatalog?.tableCount ?? null,
+      external: true,
+    },
+  ];
 
   return (
     <HomeView
@@ -215,6 +234,7 @@ export default async function Home() {
       heroFrame={heroFrame}
       beerus={beerus}
       access={access}
+      liveHubs={liveHubs}
       stats={stats}
       personas={personas.map((p: any) => ({
         id: p.id,

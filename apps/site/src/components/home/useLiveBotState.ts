@@ -4,7 +4,7 @@
 // toutes les 25 s (gelé quand l'onglet est masqué) + flux SSE `a2a/events` pour
 // la pulsation temps réel. Tout est défensif (try/catch, fallback sur l'état SSR
 // initial) : la home reflète l'état réel mais ne casse jamais si l'API hoquette.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 const API_BASE = "";
 
@@ -63,30 +63,9 @@ export interface LiveState {
   events: LiveEvent[];
 }
 
-function labelForEvent(type: string, data: unknown): string {
-  const d = (data ?? {}) as Record<string, unknown>;
-  const who = (d.username as string) || (d.name as string) || "Un guerrier";
-  switch (type) {
-    case "level-up":
-    case "levelup":
-      return `${who} passe niveau ${d.level ?? ""}`.trim();
-    case "achievement":
-      return `${who} débloque un succès`;
-    case "message-xp":
-    case "xp":
-      return `${who} gagne de l'XP`;
-    case "fusion":
-      return `Fusion accomplie`;
-    default:
-      // Type non mappé du bus a2a → libellé FR neutre (jamais le type brut).
-      return "Activité sur le serveur";
-  }
-}
-
-/** Sondage sans flux temps réel : c'est la seule source de fraîcheur. */
+/** Sondage des stats et de la présence publiques. */
 const PERIODE_SANS_FLUX = 25_000;
-/** Avec flux : simple filet de rattrapage, le SSE fait le travail. */
-const PERIODE_AVEC_FLUX = 90_000;
+const EMPTY_EVENTS: LiveEvent[] = [];
 
 export function useLiveBotState(initial: {
   stats: BotStats;
@@ -104,17 +83,6 @@ export function useLiveBotState(initial: {
   const [presence, setPresence] = useState<PresenceState>(
     initial.presence ?? { total: 0, online: 0, members: [] },
   );
-  const [connected, setConnected] = useState(false);
-  const [events, setEvents] = useState<LiveEvent[]>([]);
-  // Pas d'horodatage de sondage exposé ici. Le tenir en état forçait un rendu
-  // complet de l'accueil (près de mille lignes de JSX, quatre grilles, le
-  // best-of) à chaque sondage, même quand l'API renvoyait exactement les mêmes
-  // chiffres ; le passer en référence et le renvoyer quand même ne faisait que
-  // publier une valeur figée, lue pendant le rendu, que personne n'affichait.
-  // Les valeurs qui, elles, changent l'écran ont chacune leur état.
-  const evKey = useRef(0);
-  /** Réarme le sondage à une nouvelle cadence, sans le redémarrer entièrement. */
-  const cadenceRef = useRef<((ms: number) => void) | null>(null);
 
   // ── Poll stats + personas ───────────────────────────────────────────────
   useEffect(() => {
@@ -165,13 +133,7 @@ export function useLiveBotState(initial: {
     // qu'on vient de recevoir. Le sondage garde alors un rôle de filet — il
     // rattrape ce qu'un événement manqué aurait laissé passer — mais à une
     // cadence de filet.
-    let id: ReturnType<typeof setInterval> | null = null;
-    const armer = (ms: number) => {
-      if (id) clearInterval(id);
-      id = setInterval(pull, ms);
-    };
-    cadenceRef.current = armer;
-    armer(PERIODE_SANS_FLUX);
+    const id = setInterval(pull, PERIODE_SANS_FLUX);
 
     const onVis = () => {
       if (!document.hidden) pull();
@@ -181,65 +143,12 @@ export function useLiveBotState(initial: {
     return () => {
       alive = false;
       ac.abort();
-      if (id) clearInterval(id);
-      cadenceRef.current = null;
+      clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
 
-  // Le flux se connecte et se coupe au fil de la navigation : la cadence suit.
-  useEffect(() => {
-    cadenceRef.current?.(connected ? PERIODE_AVEC_FLUX : PERIODE_SANS_FLUX);
-  }, [connected]);
-
-  // ── SSE temps réel (a2a/events public) ──────────────────────────────────
-  useEffect(() => {
-    if (typeof window === "undefined" || !("EventSource" in window)) return;
-    let es: EventSource | null = null;
-    let retry: ReturnType<typeof setTimeout> | null = null;
-
-    const connect = () => {
-      try {
-        es = new EventSource(`${API_BASE}/api/a2a/events`);
-      } catch {
-        return;
-      }
-      es.addEventListener("open", () => setConnected(true));
-      es.addEventListener("message", (e) => {
-        let type = "event";
-        let data: unknown = null;
-        try {
-          const parsed = JSON.parse(e.data);
-          type = parsed.type ?? parsed.event ?? "event";
-          data = parsed.data ?? parsed;
-        } catch {
-          /* keep-alive / message brut */
-        }
-        if (type === "ping" || type === "keep-alive") return;
-        evKey.current += 1;
-        const ev: LiveEvent = {
-          key: evKey.current,
-          type,
-          label: labelForEvent(type, data),
-        };
-        setEvents((prev) => [ev, ...prev].slice(0, 6));
-      });
-      es.addEventListener("error", () => {
-        setConnected(false);
-        es?.close();
-        // Un flux qui tombe peut notifier plusieurs erreurs d'affilée : sans
-        // cette annulation, chacune armait sa propre reconnexion et on
-        // ouvrait autant de `EventSource` concurrents vers le bot.
-        if (retry) clearTimeout(retry);
-        retry = setTimeout(connect, 8_000);
-      });
-    };
-    connect();
-    return () => {
-      es?.close();
-      if (retry) clearTimeout(retry);
-    };
-  }, []);
+  // Live SSE `/api/a2a/events` was retired; polling above refreshes live bot stats & presence cleanly.
 
   const onlineCount = personas.reduce((n, p) => n + (p.online ? 1 : 0), 0);
   return {
@@ -249,7 +158,7 @@ export function useLiveBotState(initial: {
     topMembersAvailable,
     presence,
     onlineCount,
-    connected,
-    events,
+    connected: false,
+    events: EMPTY_EVENTS,
   };
 }
