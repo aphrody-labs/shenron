@@ -2,6 +2,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { Badge, Button } from "@cloudflare/kumo";
+import { toast } from "sonner";
 import {
   Copy,
   ExternalLink,
@@ -113,10 +115,14 @@ export function AdminAssetsStudio() {
       const res = await fetch("/api/admin/upload", { method: "POST", body: form });
       const body = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
       if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-      setNotice(`Fichier importé sur R2 : ${body.path ?? file.name}`);
+      const msg = `Fichier importé sur R2 : ${body.path ?? file.name}`;
+      setNotice(msg);
+      toast.success(msg);
       await loadFiles();
     } catch (err) {
-      setNotice(`Erreur upload : ${err instanceof Error ? err.message : "échec"}`);
+      const msg = `Erreur upload : ${err instanceof Error ? err.message : "échec"}`;
+      setNotice(msg);
+      toast.error(msg);
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -130,15 +136,18 @@ export function AdminAssetsStudio() {
     });
     if (res.ok) {
       setNotice(`Supprimé : ${key}`);
+      toast.success(`Supprimé : ${key}`);
       await loadFiles();
     } else {
       setNotice(`Suppression refusée pour ${key}`);
+      toast.error(`Suppression refusée pour ${key}`);
     }
   };
 
   const copyText = (text: string, label: string) => {
     void navigator.clipboard?.writeText(text);
     setNotice(`${label} copié`);
+    toast.success(`${label} copié`);
   };
 
   const parentPrefix = (() => {
@@ -160,9 +169,15 @@ export function AdminAssetsStudio() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-border bg-muted/50 px-3 py-1 font-mono text-xs">
-            Source : {data?.backend === "r2-live" ? "R2 Live" : "Catalogue CDN"}
-          </span>
+          <Badge variant={data?.backend === "r2-live" ? "primary" : "secondary"}>
+            {data?.backend === "r2-live" ? "R2 Live" : "Catalogue CDN"}
+          </Badge>
+          <a
+            href="/admin/db-universe/assets"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"
+          >
+            DB Assets
+          </a>
           <a
             href="/tv/gallery"
             className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"
@@ -170,14 +185,10 @@ export function AdminAssetsStudio() {
             <ExternalLink className="h-3.5 w-3.5" />
             Galerie publique TV
           </a>
-          <button
-            type="button"
-            onClick={() => void loadFiles()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
-          >
+          <Button variant="primary" size="sm" onClick={() => void loadFiles()}>
             <RefreshCw className="h-3.5 w-3.5" />
             Actualiser
-          </button>
+          </Button>
         </div>
       </header>
 

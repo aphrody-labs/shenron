@@ -135,6 +135,22 @@ export default async function AdminAssetsPage({
       <AdminHeader
         title={t("title")}
         subtitle={t("subtitle", { total, all: stats.total, page, pages })}
+        right={
+          <>
+            <Link
+              href="/admin/assets"
+              className="rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
+            >
+              Serveur de fichiers R2
+            </Link>
+            <Link
+              href="/tv/gallery"
+              className="rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
+            >
+              Galerie publique TV
+            </Link>
+          </>
+        }
       />
 
       {/* Ce que le corpus a dans le ventre, mesuré — pas déclaré. */}

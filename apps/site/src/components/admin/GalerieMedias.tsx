@@ -2,10 +2,10 @@
 "use client";
 
 import { useFocusTrap } from "@aphrody/shenron-ui/use-focus-trap";
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { DbRowActions } from "@/components/admin/DbCrud";
 
 /**
@@ -302,19 +302,17 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
               >
                 {/* `contain` et non `cover` : une galerie d'archive ne rogne pas ses pièces. */}
                 <div
-                  className={`relative aspect-square bg-dbz-bg border-2 overflow-hidden transition-colors ${
+                  className={`relative aspect-square bg-muted/40 border overflow-hidden rounded-lg transition-colors ${
                     selection.has(m.id)
-                      ? "border-dbz-orange"
-                      : "border-dbz-border group-hover:border-dbz-orange/60"
+                      ? "border-primary ring-2 ring-primary/40"
+                      : "border-border group-hover:border-primary/60"
                   }`}
                 >
-                  <Image
+                  <img
                     src={m.url}
                     alt={m.role ?? m.chemin}
-                    fill
-                    sizes="(max-width: 768px) 50vw, 16vw"
-                    className="object-contain"
-                    unoptimized
+                    loading="lazy"
+                    className="h-full w-full object-contain p-1"
                   />
                 </div>
               </button>
@@ -335,6 +333,34 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
                   {m.role ? ` · ${m.role}` : ""}
                 </span>
                 <DbRowActions table="db_assets" id={m.id} />
+              </div>
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                <a
+                  href={`/api/assets/context?src=${encodeURIComponent(m.url)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  Contexte
+                </a>
+                <a
+                  href={`/api/assets/compose?src=${encodeURIComponent(m.url)}&layout=card&embed=1`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  Carte SVG
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(m.url);
+                    toast.success("URL CDN copiée");
+                  }}
+                  className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  CDN
+                </button>
               </div>
               <div className="flex flex-wrap gap-1">
                 {m.typeEntite ? (
@@ -394,14 +420,7 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
             {zoom ? (
               <img src={media.url} alt={media.chemin} className="max-w-none mx-auto" />
             ) : (
-              <Image
-                src={media.url}
-                alt={media.chemin}
-                fill
-                sizes="100vw"
-                className="object-contain"
-                unoptimized
-              />
+              <img src={media.url} alt={media.chemin} className="h-full w-full object-contain" />
             )}
           </button>
 

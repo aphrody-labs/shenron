@@ -48,9 +48,8 @@ export function normalizeFuzzy(value: string): string {
 export function boundedLevenshtein(a: string, b: string, maxDist = 2): number {
   if (a === b) return 0;
   if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
-  const prev = new Array<number>(b.length + 1);
-  const curr = new Array<number>(b.length + 1);
-  for (let j = 0; j <= b.length; j++) prev[j] = j;
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const curr = Array.from({ length: b.length + 1 }, () => 0);
   for (let i = 1; i <= a.length; i++) {
     curr[0] = i;
     let rowMin = curr[0];

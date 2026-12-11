@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+import type React from "react";
+
 export function AdminHeader({
   title,
   subtitle,
@@ -8,18 +11,16 @@ export function AdminHeader({
   right?: React.ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div>
-        <h1 className="font-saiyan text-3xl sm:text-4xl uppercase tracking-wide text-dbz-orange">
-          {title}
-        </h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h1>
         {subtitle && (
-          <p className="mt-1 font-mono text-xs uppercase tracking-widest text-dbz-yellow/80">
+          <p className="mt-1 font-mono text-xs uppercase tracking-wider text-muted-foreground">
             {subtitle}
           </p>
         )}
       </div>
-      {right && <div className="flex items-center gap-2">{right}</div>}
+      {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
     </header>
   );
 }
