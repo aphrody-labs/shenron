@@ -116,6 +116,23 @@ const PALETTES = {
   },
 } as const;
 
+const SAFE_DATA_IMAGE_URI = /^data:image\/(?:png|jpe?g|webp|avif|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+function safeImageHref(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (SAFE_DATA_IMAGE_URI.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.toString();
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function esc(value: string): string {
   return value
     .replaceAll("&", "&amp;")
@@ -177,7 +194,7 @@ export function renderContextCardSvg(
   const height = layout === "poster" ? 1200 : layout === "sheet" ? 900 : 630;
 
   const primaryImage = assets.byKind.image[0] ?? null;
-  const imageHref = options.embeddedImageDataUri || primaryImage?.url || null;
+  const imageHref = safeImageHref(options.embeddedImageDataUri) || safeImageHref(primaryImage?.url);
 
   const badgeParams = new URLSearchParams();
   badgeParams.set("size", "96");

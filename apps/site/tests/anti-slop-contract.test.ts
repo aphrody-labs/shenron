@@ -389,6 +389,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
         "-I",
         "-i",
         "-l",
+        "-w",
         "-e",
         retired,
         "--",

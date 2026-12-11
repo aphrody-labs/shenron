@@ -75,6 +75,9 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_ADMIN_IMAGE_BYTES) {
+    return Response.json({ error: "image_too_large" }, { status: 413, headers: PUBLIC_ASSET_CORS });
+  }
   const kind = sniffAdminImage(bytes);
   if (!kind) {
     return Response.json(
@@ -90,7 +93,8 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "corrupt_image" }, { status: 415, headers: PUBLIC_ASSET_CORS });
   }
 
-  const title = cleanText(form.get("title"), 80) || file.name.replace(/\.[^.]+$/, "").slice(0, 80);
+  const title =
+    cleanText(form.get("title"), 80) || cleanText(file.name.replace(/\.[^.]+$/, ""), 80) || "Image";
   const rawSeries = cleanText(form.get("series"), 16).toUpperCase();
   const series = ALLOWED_SERIES.has(rawSeries) ? rawSeries : "DBZ";
   const author = cleanText(form.get("author"), 40) || "Communauté DBFR";

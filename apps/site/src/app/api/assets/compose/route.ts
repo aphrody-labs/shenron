@@ -12,11 +12,42 @@ import {
   type AssetContextBundle,
   type LinkedAsset,
 } from "@aphrody/shenron-ui/toriyama-svg/compose";
-import { PUBLIC_ASSET_CORS } from "@aphrody/shenron-ui/toriyama-svg/render";
+import {
+  PUBLIC_ASSET_CORS,
+  resolveApprovedMediaUrl,
+} from "@aphrody/shenron-ui/toriyama-svg/render";
 import { fetchImageAsDataUri, resolveAssetContextBundle } from "@/lib/asset-context-resolver";
-import { SITE_URL } from "@/lib/config";
+import { ASSET_ORIGIN, CDN_ORIGIN, SITE_URL } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
+
+const MAX_COMPOSE_JSON_BYTES = 32_768;
+const SVG_SECURITY_HEADERS: Record<string, string> = {
+  "Content-Security-Policy": "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'",
+  "X-Content-Type-Options": "nosniff",
+};
+const ALLOWED_COMPOSE_HOSTS = new Set(
+  [ASSET_ORIGIN, CDN_ORIGIN, SITE_URL]
+    .map((origin) => {
+      try {
+        return new URL(origin).hostname;
+      } catch {
+        return "";
+      }
+    })
+    .filter(Boolean),
+);
+
+function sanitizeMediaInput(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  return (
+    resolveApprovedMediaUrl(raw, {
+      siteOrigin: SITE_URL,
+      cdnOrigin: CDN_ORIGIN,
+      allowedHosts: ALLOWED_COMPOSE_HOSTS,
+    }) ?? undefined
+  );
+}
 
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: PUBLIC_ASSET_CORS });
@@ -147,7 +178,16 @@ function buildCustomBundle(input: ComposeBody): AssetContextBundle {
   };
 }
 
-async function handleCompose(request: Request, input: ComposeBody): Promise<Response> {
+async function handleCompose(request: Request, rawInput: ComposeBody): Promise<Response> {
+  const input: ComposeBody = {
+    ...rawInput,
+    title: rawInput.title?.trim().slice(0, 120) || undefined,
+    subtitle: rawInput.subtitle?.trim().slice(0, 160) || undefined,
+    description: rawInput.description?.trim().slice(0, 600) || undefined,
+    image: sanitizeMediaInput(rawInput.image),
+    video: sanitizeMediaInput(rawInput.video),
+    audio: sanitizeMediaInput(rawInput.audio),
+  };
   let bundle = await resolveAssetContextBundle({
     type: input.type ?? null,
     id: input.id ?? null,
@@ -265,6 +305,7 @@ async function handleCompose(request: Request, input: ComposeBody): Promise<Resp
     status: 200,
     headers: {
       ...PUBLIC_ASSET_CORS,
+      ...SVG_SECURITY_HEADERS,
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "public, max-age=600, stale-while-revalidate=3600",
     },
@@ -302,9 +343,23 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const len = Number(request.headers.get("content-length"));
+  if (Number.isFinite(len) && len > MAX_COMPOSE_JSON_BYTES) {
+    return Response.json(
+      { error: "payload_too_large" },
+      { status: 413, headers: PUBLIC_ASSET_CORS },
+    );
+  }
   let body: ComposeBody;
   try {
-    body = (await request.json()) as ComposeBody;
+    const raw = await request.text();
+    if (raw.length > MAX_COMPOSE_JSON_BYTES) {
+      return Response.json(
+        { error: "payload_too_large" },
+        { status: 413, headers: PUBLIC_ASSET_CORS },
+      );
+    }
+    body = JSON.parse(raw) as ComposeBody;
   } catch {
     return Response.json(
       { error: "invalid_json_body" },

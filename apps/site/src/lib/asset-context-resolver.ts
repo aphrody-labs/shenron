@@ -1025,6 +1025,9 @@ export async function resolveAssetContextBundle(
   return null;
 }
 
+const RASTER_IMAGE_MIME = /^image\/(?:png|jpe?g|webp|avif|gif)$/i;
+const MAX_EMBED_IMAGE_BYTES = 4 * 1024 * 1024;
+
 export async function fetchImageAsDataUri(rawUrl: string): Promise<string | null> {
   const approved = resolveApprovedMediaUrl(rawUrl, {
     siteOrigin: SITE_URL,
@@ -1033,17 +1036,18 @@ export async function fetchImageAsDataUri(rawUrl: string): Promise<string | null
   });
   if (!approved) return null;
   try {
-    const res = await fetch(approved, { signal: AbortSignal.timeout(5000) });
+    const res = await fetch(approved, {
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
     if (!res.ok) return null;
     const ct = res.headers.get("content-type")?.split(";")[0]?.trim() || "image/webp";
-    if (!ct.startsWith("image/")) return null;
+    if (!RASTER_IMAGE_MIME.test(ct)) return null;
+    const announced = Number(res.headers.get("content-length"));
+    if (Number.isFinite(announced) && announced > MAX_EMBED_IMAGE_BYTES) return null;
     const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.byteLength === 0 || buf.byteLength > 4 * 1024 * 1024) return null;
-    let binary = "";
-    for (let i = 0; i < buf.byteLength; i++) {
-      binary += String.fromCharCode(buf[i]!);
-    }
-    return `data:${ct};base64,${btoa(binary)}`;
+    if (buf.byteLength === 0 || buf.byteLength > MAX_EMBED_IMAGE_BYTES) return null;
+    return `data:${ct};base64,${Buffer.from(buf).toString("base64")}`;
   } catch {
     return null;
   }
